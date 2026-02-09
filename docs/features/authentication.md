@@ -10,6 +10,7 @@ Role-based authentication system using BetterAuth with Prisma adapter and MongoD
 ## Overview
 
 Authentication is the foundation of the Eggflame platform, supporting three user types:
+
 - **Admin** - Eggflame staff who manage the platform
 - **Brand** - Companies running marketing campaigns
 - **Creator** - Content creators (invite-only registration)
@@ -27,6 +28,7 @@ import { admin, organization } from "better-auth/plugins";
 ```
 
 **Key Features:**
+
 - Prisma adapter with MongoDB provider
 - Email/password authentication
 - Admin plugin for user management
@@ -37,9 +39,10 @@ import { admin, organization } from "better-auth/plugins";
 
 ### Client Configuration
 
-**File:** [`src/lib/auth-client.ts`](../../src/lib/auth-client.ts)
+**File:** [`src/lib/auth/client.ts`](../../src/lib/auth/client.ts)
 
 React hooks for authentication:
+
 - `signIn`
 - `signUp`
 - `signOut`
@@ -54,11 +57,11 @@ All auth endpoints available at `/api/auth/*`
 
 ## User Roles
 
-| Role | Description | Registration |
-|------|-------------|--------------|
-| `admin` | Eggflame staff | Manual/Seed only |
-| `brand` | Company accounts | Hidden signup URL |
-| `creator` | Content creators | Invite-only |
+| Role      | Description      | Registration      |
+| --------- | ---------------- | ----------------- |
+| `admin`   | Eggflame staff   | Manual/Seed only  |
+| `brand`   | Company accounts | Hidden signup URL |
+| `creator` | Content creators | Invite-only       |
 
 ## Database Schema
 

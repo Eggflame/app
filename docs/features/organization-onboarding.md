@@ -78,13 +78,13 @@ Uses `@react-email/components` for email-safe HTML rendering.
 
 ### Authentication Config
 
-#### [MODIFY] [auth.ts](file:///Users/timevci/Development/eggflame/app/src/lib/auth.ts)
+#### [MODIFY] [server.ts](file:///Users/timevci/Development/eggflame/app/src/lib/auth/server.ts)
 
 - Add `magicLink` plugin for invitation flow
 - Configure `sendMagicLink` using email abstraction
 - Add database hook to mark new org owners as unverified
 
-#### [MODIFY] [auth-client.ts](file:///Users/timevci/Development/eggflame/app/src/lib/auth-client.ts)
+#### [MODIFY] [client.ts](file:///Users/timevci/Development/eggflame/app/src/lib/auth/client.ts)
 
 - Add `magicLinkClient` plugin
 
@@ -176,9 +176,9 @@ For **creators**:
 
 ---
 
-### Middleware
+### Proxy
 
-#### [MODIFY] [middleware.ts](file:///Users/timevci/Development/eggflame/app/src/middleware.ts)
+#### [MODIFY] [proxy.ts](file:///Users/timevci/Development/eggflame/app/src/proxy.ts)
 
 Add check for incomplete onboarding:
 
@@ -196,8 +196,8 @@ Add check for incomplete onboarding:
 | NEW    | `src/emails/magic-link.tsx`                                       | Magic link email template          |
 | NEW    | `src/emails/components/layout.tsx`                                | Shared email layout                |
 | NEW    | `src/emails/components/button.tsx`                                | Email CTA button                   |
-| MODIFY | `src/lib/auth.ts`                                                 | Add magicLink plugin               |
-| MODIFY | `src/lib/auth-client.ts`                                          | Add magicLinkClient                |
+| MODIFY | `src/lib/auth/server.ts`                                          | Add magicLink plugin               |
+| MODIFY | `src/lib/auth/client.ts`                                          | Add magicLinkClient                |
 | NEW    | `src/app/admin/organizations/new/page.tsx`                        | Admin create org page              |
 | NEW    | `src/components/admin/organizations/create-organization-form.tsx` | Create org form                    |
 | NEW    | `src/actions/organizations.ts`                                    | Server action for org creation     |

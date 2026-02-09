@@ -4,8 +4,8 @@ import { betterAuth } from "better-auth";
 import { prismaAdapter } from "better-auth/adapters/prisma";
 import { nextCookies } from "better-auth/next-js";
 import { admin, magicLink, organization } from "better-auth/plugins";
-import { email } from "./email";
-import { prisma } from "./prisma";
+import { email } from "../email";
+import { prisma } from "../prisma";
 
 export const auth = betterAuth({
   database: prismaAdapter(prisma, {
@@ -27,6 +27,10 @@ export const auth = betterAuth({
               type: ["brand", "creator"],
               required: true,
               defaultValue: "creator",
+            },
+            onboardingComplete: {
+              type: "boolean",
+              required: false,
             },
           },
         },

@@ -14,13 +14,3 @@ export const authClient = createAuthClient({
     magicLinkClient(),
   ],
 });
-
-export const {
-  signIn,
-  signUp,
-  signOut,
-  useSession,
-  getSession,
-  revokeSession,
-  revokeSessions,
-} = authClient;

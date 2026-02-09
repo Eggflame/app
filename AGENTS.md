@@ -111,6 +111,13 @@ Strong success criteria let you loop independently. Weak criteria ("make it work
 - **Modern Pattern**: Do NOT use the old shadcn Form component. Instead use the new pattern of Fields combined with `react-hook-form`.
 - **Reference**: See `src/components/auth/login-form.tsx` as reference.
 
+#### Validation (Zod)
+
+- **Modern Types**: Use top-level Zod namespace types instead of string refinements.
+- **Examples**: Instead of `z.string().email()`, use `z.email()`.
+- **Supported Types**: `z.email()`, `z.uuid()`, `z.url()`, `z.emoji()`, `z.base64()`, `z.nanoid()`, `z.cuid()`, `z.cuid2()`, `z.ulid()`, `z.ipv4()`, `z.ipv6()`, `z.cidrv4()`, `z.cidrv6()`.
+- **ISO Types**: `z.iso.date()`, `z.iso.time()`, `z.iso.datetime()`, `z.iso.duration()`.
+
 #### Database (Prisma)
 
 - **Schema Changes**: After editing `schema.prisma`, run `pnpm db:generate`.
@@ -120,7 +127,7 @@ Strong success criteria let you loop independently. Weak criteria ("make it work
 #### Authentication (BetterAuth)
 
 - **Server-Side**: Use `auth.api` or `from "@/lib/auth"` for server-side checks.
-- **Client-Side**: Use `authClient` from `@/lib/auth-client` for client-side hooks (`useSession`, `signIn`, `signOut`).
+- **Client-Side**: Use `authClient` from `@/lib/auth` for client-side hooks (`useSession`, `signIn`, `signOut`).
 - **Users & Orgs**: Users cannot create organizations freely. `activeOrganizationId` in session tracks context.
 - **CRUD Operations**: When doing CRUD on users, organizations, members and anything related to auth, always use `better-auth`'s built-in helpers. Unless absolutely necessary, never use prisma directly.
 
@@ -133,7 +140,7 @@ Strong success criteria let you loop independently. Weak criteria ("make it work
 
 - `src/app/`: Next.js App Router.
 - `src/components/ui/`: Shadcn UI components.
-- `src/lib/`: Core utilities (`auth.ts`, `auth-client.ts`, `prisma.ts`, `utils.ts`).
+- `src/lib/`: Core utilities (`auth/server.ts`, `auth/client.ts`, `prisma.ts`, `utils.ts`).
 - `generated/prisma/`: Generated Prisma client.
 
 ## 4. Environment & Commands
