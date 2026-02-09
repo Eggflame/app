@@ -64,6 +64,14 @@ export const auth = betterAuth({
   advanced: {
     cookiePrefix: "egflm",
   },
+  user: {
+    additionalFields: {
+      onboardingComplete: {
+        type: "boolean",
+        required: false,
+      },
+    },
+  },
 });
 
 export type Auth = typeof auth;

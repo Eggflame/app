@@ -9,21 +9,22 @@ datasource db {
 }
 
 model User {
-  id            String       @id @map("_id")
-  name          String
-  email         String
-  emailVerified Boolean      @default(false)
-  image         String?
-  createdAt     DateTime     @default(now())
-  updatedAt     DateTime     @updatedAt
-  banned        Boolean?     @default(false)
-  banReason     String?
-  banExpires    DateTime?
-  role          String?
-  sessions      Session[]
-  accounts      Account[]
-  members       Member[]
-  invitations   Invitation[]
+  id                 String       @id @map("_id")
+  name               String
+  email              String
+  emailVerified      Boolean      @default(false)
+  image              String?
+  createdAt          DateTime     @default(now())
+  updatedAt          DateTime     @updatedAt
+  banned             Boolean?     @default(false)
+  banReason          String?
+  banExpires         DateTime?
+  role               String?
+  onboardingComplete Boolean?
+  sessions           Session[]
+  accounts           Account[]
+  members            Member[]
+  invitations        Invitation[]
 
   @@unique([email])
   @@map("user")
@@ -100,20 +101,22 @@ model Organization {
   channels          Channel[]
   deliverables      Deliverable[]
 
+  onboardingComplete Boolean?
+
   @@unique([slug])
   @@map("organization")
 }
 
 model Campaign {
-  id        String   @id @map("_id") @default(cuid()) // Using cuid or similar ID strategy as others seem to use String @id
+  id        String    @id @default(cuid()) @map("_id") // Using cuid or similar ID strategy as others seem to use String @id
   name      String
   brief     String?
   budget    Float?
   startDate DateTime?
   endDate   DateTime?
-  status    String   @default("draft") // e.g., draft, active, completed
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+  status    String    @default("draft") // e.g., draft, active, completed
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
 
   brandId String
   brand   Organization @relation("BrandCampaigns", fields: [brandId], references: [id])
@@ -129,20 +132,20 @@ model Campaign {
 }
 
 model Deliverable {
-  id          String   @id @map("_id") @default(cuid())
+  id          String    @id @default(cuid()) @map("_id")
   title       String
   description String?
-  status      String   @default("pending") // e.g., pending, submitted, approved, paid
+  status      String    @default("pending") // e.g., pending, submitted, approved, paid
   dueDate     DateTime?
   amount      Float?
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
 
   campaignId String
   campaign   Campaign @relation(fields: [campaignId], references: [id], onDelete: Cascade)
 
-  creatorId    String
-  creator      Organization @relation(fields: [creatorId], references: [id])
+  creatorId String
+  creator   Organization @relation(fields: [creatorId], references: [id])
 
   channelId String?
   channel   Channel? @relation(fields: [channelId], references: [id])
@@ -154,8 +157,8 @@ model Deliverable {
 }
 
 model Channel {
-  id        String   @id @map("_id") @default(cuid())
-  platform  String   // e.g., linkedin, youtube, substack
+  id        String   @id @default(cuid()) @map("_id")
+  platform  String // e.g., linkedin, youtube, substack
   handle    String
   url       String?
   createdAt DateTime @default(now())
