@@ -1,6 +1,8 @@
 "use server";
 
 import { auth } from "@/lib/auth";
+import { logger } from "@/lib/logger";
+import { prisma } from "@/lib/prisma";
 import { headers } from "next/headers";
 import { z } from "zod";
 import { ActionError, adminActionClient } from "./client";
@@ -17,39 +19,68 @@ export const createOrganizationWithOwner = adminActionClient
   .inputSchema(createOrganizationSchema)
   .action(
     async ({ parsedInput: { name, slug, type, ownerEmail, ownerName } }) => {
-      const result = await auth.api.createUser({
-        body: {
-          email: ownerEmail, // required
-          password: `temp_${Math.random().toString(36).slice(2)}`,
-          name: ownerName, // required
-          role: "user",
+      const existingOrganization = await prisma.organization.findUnique({
+        where: {
+          slug,
         },
       });
 
-      if (!result?.user) {
-        throw new ActionError("Failed to create user");
+      if (existingOrganization) {
+        throw new ActionError("Organization already exists");
       }
 
-      const organization = await auth.api.createOrganization({
-        headers: await headers(),
-        body: {
+      logger.info(`Creating organization ${name} with owner ${ownerEmail}`);
+      const organization = await prisma.organization.create({
+        data: {
           name,
           slug,
           type,
-          userId: result.user.id,
+          createdAt: new Date(),
         },
-        asResponse: false,
       });
 
       if (!organization) {
         throw new ActionError("Failed to create organization");
       }
 
-      await auth.api.signInMagicLink({
-        headers: await headers(),
+      logger.info(`Organization created with ID ${organization.id}`);
+
+      const result = await auth.api.createUser({
         body: {
           email: ownerEmail,
+          name: ownerName,
+          role: "user",
         },
+        headers: await headers(),
+      });
+
+      if (!result.user) {
+        throw new ActionError("Failed to create user");
+      }
+
+      const member = await auth.api.addMember({
+        body: {
+          userId: result.user.id,
+          organizationId: organization.id,
+          role: "owner",
+        },
+        headers: await headers(),
+      });
+
+      if (!member) {
+        throw new ActionError("Failed to add member");
+      }
+
+      logger.info(
+        `User ${ownerEmail} added to organization ${organization.id}`,
+      );
+
+      await auth.api.signInMagicLink({
+        body: {
+          email: ownerEmail,
+          callbackURL: `/onboarding/user`,
+        },
+        headers: await headers(),
       });
 
       return {

@@ -26,7 +26,7 @@ export const authActionClient = actionClient.use(async ({ next }) => {
   if (!session?.user) {
     throw new ActionError("Unauthorized");
   }
-  return next({ ctx: { user: session.user } });
+  return next({ ctx: { user: session.user, session: session.session } });
 });
 
 export const adminActionClient = actionClient.use(async ({ next }) => {

@@ -3,7 +3,7 @@ import { auth } from "@/lib/auth";
 import { logger } from "@/lib/logger";
 import { headers } from "next/headers";
 import { z } from "zod";
-import { ActionError, actionClient } from "./client";
+import { ActionError, actionClient, authActionClient } from "./client";
 
 const inputSchema = z.object({
   email: z.email(),
@@ -33,4 +33,90 @@ export const loginAction = actionClient
     });
 
     logger.info("User logged in successfully");
+  });
+
+const createPasswordSchema = z
+  .object({
+    password: z.string().min(8, "Password must be at least 8 characters"),
+    confirmPassword: z.string(),
+  })
+  .refine((data) => data.password === data.confirmPassword, {
+    message: "Passwords do not match",
+    path: ["confirmPassword"],
+  });
+
+export const setPasswordAction = authActionClient
+  .inputSchema(createPasswordSchema)
+  .action(async ({ parsedInput }) => {
+    const { password } = parsedInput;
+
+    await auth.api.setPassword({
+      body: {
+        newPassword: password,
+      },
+      headers: await headers(),
+    });
+
+    await auth.api.updateUser({
+      body: {
+        onboardingComplete: true,
+      },
+      headers: await headers(),
+    });
+
+    logger.info("Password set successfully");
+  });
+
+const baseOrganizationSchema = z.object({
+  organizationId: z.string(),
+  name: z.string().min(2, "Name must be at least 2 characters"),
+  slug: z.string().min(2, "Slug must be at least 2 characters"),
+});
+
+const brandSchema = baseOrganizationSchema.extend({
+  type: z.literal("brand"),
+  website: z.url("Invalid URL").optional().or(z.literal("")),
+});
+
+const creatorSchema = baseOrganizationSchema.extend({
+  type: z.literal("creator"),
+  linkedin: z.url("Invalid LinkedIn URL").optional().or(z.literal("")),
+  youtube: z.url("Invalid YouTube URL").optional().or(z.literal("")),
+  substack: z.url("Invalid Substack URL").optional().or(z.literal("")),
+});
+
+const organizationProfileSchema = z.discriminatedUnion("type", [
+  brandSchema,
+  creatorSchema,
+]);
+
+export const updateOrganizationProfileAction = authActionClient
+  .inputSchema(organizationProfileSchema)
+  .action(async ({ parsedInput, ctx }) => {
+    const { organizationId, name, slug, type, ...rest } = parsedInput;
+    const { session } = ctx;
+
+    if (session.activeOrganizationId !== organizationId) {
+      throw new ActionError(
+        "You are not authorized to update this organization",
+      );
+    }
+
+    await auth.api.updateOrganization({
+      body: {
+        organizationId,
+        data: {
+          name,
+          slug,
+          type,
+          onboardingComplete: true,
+          metadata: {
+            ...rest,
+          },
+        },
+      },
+      headers: await headers(),
+    });
+
+    logger.info("Organization profile updated successfully");
   });
