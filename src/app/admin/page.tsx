@@ -1,13 +1,13 @@
-import { headers } from "next/headers";
+import { isAuthenticated } from "@/lib/auth/helpers";
 import { redirect } from "next/navigation";
-import { auth } from "@/lib/auth";
 
 async function AdminPage() {
-  const session = await auth.api.getSession({ headers: await headers() });
+  const result = await isAuthenticated();
 
-  if (!session) {
+  if (!result?.user) {
     redirect("/login");
   }
+
   return <div>AdminPage</div>;
 }
 

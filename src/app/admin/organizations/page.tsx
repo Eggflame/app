@@ -1,22 +1,35 @@
 import { Heading } from "@/components/admin/navigation/heading";
 import { DataTable } from "@/components/admin/organizations/data-table";
 import { Button } from "@/components/ui/button";
+import { isAuthenticated } from "@/lib/auth/helpers";
+import { prisma } from "@/lib/prisma";
 import { Plus } from "lucide-react";
+import Link from "next/link";
+import { redirect } from "next/navigation";
 
 export default async function OrganizationsPage() {
+  const result = await isAuthenticated();
+
+  if (!result?.user) {
+    redirect("/login");
+  }
+
+  const organizations = await prisma.organization.findMany();
   return (
     <div className="container mx-auto space-y-4">
       <Heading
         title="Organizations"
         description="Manage your organizations and users."
         action={
-          <Button size="lg">
-            <Plus className="mr-2 h-4 w-4" />
-            Add Organization
+          <Button size="lg" asChild>
+            <Link href="/admin/organizations/new">
+              <Plus className="mr-2 h-4 w-4" />
+              Add Organization
+            </Link>
           </Button>
         }
       />
-      <DataTable data={[]} />
+      <DataTable data={organizations || []} />
     </div>
   );
 }
