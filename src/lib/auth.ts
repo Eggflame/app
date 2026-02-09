@@ -1,7 +1,10 @@
+import { MagicLinkEmail } from "@/emails/magic-link";
+import { pretty, render } from "@react-email/render";
 import { betterAuth } from "better-auth";
 import { prismaAdapter } from "better-auth/adapters/prisma";
 import { nextCookies } from "better-auth/next-js";
-import { admin, organization } from "better-auth/plugins";
+import { admin, magicLink, organization } from "better-auth/plugins";
+import { email } from "./email";
 import { prisma } from "./prisma";
 
 export const auth = betterAuth({
@@ -28,6 +31,20 @@ export const auth = betterAuth({
           },
         },
       },
+    }),
+    magicLink({
+      sendMagicLink: async ({ email: to, url }) => {
+        const html = await pretty(
+          await render(MagicLinkEmail({ actionUrl: url })),
+        );
+
+        await email.send({
+          to,
+          subject: "Complete your registration",
+          html,
+        });
+      },
+      disableSignUp: true, // Only allow sign-in/invite, we will update this later
     }),
     nextCookies(),
   ],
