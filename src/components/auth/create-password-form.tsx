@@ -1,5 +1,6 @@
 "use client";
 
+import { setPasswordAction } from "@/actions/auth";
 import { Button } from "@/components/ui/button";
 import {
   Field,
@@ -9,12 +10,11 @@ import {
   FieldSet,
 } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
-import { authClient } from "@/lib/auth";
 import { zodResolver } from "@hookform/resolvers/zod";
+import { logger } from "better-auth";
+import { useAction } from "next-safe-action/hooks";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
 import { Controller, useForm } from "react-hook-form";
-import { toast } from "sonner";
 import { z } from "zod";
 
 const createPasswordSchema = z
@@ -31,7 +31,18 @@ type CreatePasswordValues = z.infer<typeof createPasswordSchema>;
 
 export function CreatePasswordForm() {
   const router = useRouter();
-  const [isLoading, setIsLoading] = useState(false);
+
+  const { executeAsync, isPending } = useAction(setPasswordAction, {
+    onError: ({ error }) => {
+      logger.error(
+        error.serverError || "Something went wrong setting password",
+      );
+    },
+    onSuccess: () => {
+      logger.info("Password set successfully");
+      router.push("/onboarding/organization");
+    },
+  });
 
   const form = useForm<CreatePasswordValues>({
     resolver: zodResolver(createPasswordSchema),
@@ -42,25 +53,7 @@ export function CreatePasswordForm() {
   });
 
   async function onSubmit(values: CreatePasswordValues) {
-    setIsLoading(true);
-    await authClient.changePassword(
-      {
-        newPassword: values.password,
-        currentPassword: "",
-        revokeOtherSessions: true,
-      },
-      {
-        onSuccess: () => {
-          toast.success("Password set successfully");
-          router.refresh();
-        },
-        onError: (ctx) => {
-          toast.error(ctx.error.message || "Failed to set password");
-          setIsLoading(false);
-        },
-      },
-    );
-    setIsLoading(false);
+    await executeAsync(values);
   }
 
   return (
@@ -99,8 +92,8 @@ export function CreatePasswordForm() {
               )}
             />
 
-            <Button type="submit" className="w-full" disabled={isLoading}>
-              {isLoading ? "Setting password..." : "Set Password"}
+            <Button type="submit" className="w-full" disabled={isPending}>
+              {isPending ? "Setting password..." : "Set Password"}
             </Button>
           </FieldGroup>
         </FieldSet>

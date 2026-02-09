@@ -1,5 +1,6 @@
 "use client";
 
+import { updateOrganizationProfileAction } from "@/actions/auth";
 import { Button } from "@/components/ui/button";
 import {
   Field,
@@ -9,40 +10,31 @@ import {
   FieldSet,
 } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
-import { authClient } from "@/lib/auth";
+import { Organization } from "@/generated/prisma/client";
 import { zodResolver } from "@hookform/resolvers/zod";
+import { logger } from "better-auth";
+import { useAction } from "next-safe-action/hooks";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
 import { Controller, useForm } from "react-hook-form";
-import { toast } from "sonner";
 import { z } from "zod";
 
-// Base schema
-const baseSchema = z.object({
+const baseOrganizationSchema = z.object({
+  organizationId: z.string(),
   name: z.string().min(2, "Name must be at least 2 characters"),
   slug: z.string().min(2, "Slug must be at least 2 characters"),
 });
 
-// Brand specific schema
-const brandSchema = baseSchema.extend({
+const brandSchema = baseOrganizationSchema.extend({
+  type: z.literal("brand"),
   website: z.url("Invalid URL").optional().or(z.literal("")),
 });
 
-// Creator specific schema
-const creatorSchema = baseSchema.extend({
+const creatorSchema = baseOrganizationSchema.extend({
+  type: z.literal("creator"),
   linkedin: z.url("Invalid LinkedIn URL").optional().or(z.literal("")),
   youtube: z.url("Invalid YouTube URL").optional().or(z.literal("")),
   substack: z.url("Invalid Substack URL").optional().or(z.literal("")),
 });
-
-type Organization = {
-  id: string;
-  name: string;
-  slug: string;
-  metadata?: {
-    type?: "brand" | "creator";
-  };
-};
 
 interface CreateOrgProfileFormProps {
   organization: Organization;
@@ -52,52 +44,45 @@ export function CreateOrgProfileForm({
   organization,
 }: CreateOrgProfileFormProps) {
   const router = useRouter();
-  const [isLoading, setIsLoading] = useState(false);
-  const type = organization.metadata?.type || "brand";
+  const type = organization.type || "brand";
 
-  // Dynamic schema based on type
+  const { executeAsync, isPending } = useAction(
+    updateOrganizationProfileAction,
+    {
+      onError: ({ error }) => {
+        logger.error(error.serverError || "Failed to update profile");
+      },
+      onSuccess: () => {
+        logger.info("Profile updated successfully");
+        router.push("/dashboard");
+      },
+    },
+  );
+
   const schema = type === "creator" ? creatorSchema : brandSchema;
   type FormValues = z.infer<typeof schema>;
 
   const form = useForm<FormValues>({
     resolver: zodResolver(schema),
     defaultValues: {
+      organizationId: organization.id,
       name: organization.name,
       slug: organization.slug,
+      type,
       ...(type === "brand"
         ? { website: "" }
         : { linkedin: "", youtube: "", substack: "" }),
-    },
+    } as FormValues,
   });
 
   async function onSubmit(values: FormValues) {
-    setIsLoading(true);
-
-    await authClient.organization.update(
-      {
-        organizationId: organization.id,
-        data: {
-          name: values.name,
-          slug: values.slug,
-          metadata: {
-            type,
-            ...(values as any),
-            onboardingComplete: true, // Mark as complete
-          },
-        },
-      },
-      {
-        onSuccess: () => {
-          toast.success("Profile updated successfully");
-          router.refresh();
-        },
-        onError: (ctx) => {
-          toast.error(ctx.error.message || "Failed to update profile");
-        },
-      },
-    );
-
-    setIsLoading(false);
+    await executeAsync({
+      organizationId: organization.id,
+      name: values.name,
+      slug: values.slug,
+      type,
+      ...(values as any),
+    });
   }
 
   return (
@@ -197,8 +182,8 @@ export function CreateOrgProfileForm({
               </>
             )}
 
-            <Button type="submit" className="w-full" disabled={isLoading}>
-              {isLoading ? "Saving..." : "Complete Setup"}
+            <Button type="submit" className="w-full" disabled={isPending}>
+              {isPending ? "Saving..." : "Complete Setup"}
             </Button>
           </FieldGroup>
         </FieldSet>
