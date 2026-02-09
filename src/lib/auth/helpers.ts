@@ -1,17 +1,16 @@
 import { headers } from "next/headers";
-import { auth } from "./server";
+import { cache } from "react";
+import { auth } from ".";
 
-export const isAuthenticated = async () => {
-  "use cache";
+export const isAuthenticated = cache(async () => {
   const session = await auth.api.getSession({
     headers: await headers(),
   });
 
   return session ?? null;
-};
+});
 
-export const getActiveOrganization = async () => {
-  "use cache";
+export const getActiveOrganization = cache(async () => {
   const session = await isAuthenticated();
 
   if (!session) {
@@ -33,7 +32,7 @@ export const getActiveOrganization = async () => {
   });
 
   return organization ?? null;
-};
+});
 
 export const setActiveOrganization = async () => {
   const orgs = await auth.api.listOrganizations({

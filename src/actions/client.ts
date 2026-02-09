@@ -1,9 +1,10 @@
+import { auth } from "@/lib/auth";
+import { logger } from "@/lib/logger";
 import {
   createSafeActionClient,
   DEFAULT_SERVER_ERROR_MESSAGE,
 } from "next-safe-action";
-import { auth } from "@/lib/auth";
-import { logger } from "@/lib/logger";
+import { headers } from "next/headers";
 
 export class ActionError extends Error {}
 
@@ -19,7 +20,9 @@ export const actionClient = createSafeActionClient({
 });
 
 export const authActionClient = actionClient.use(async ({ next }) => {
-  const session = await auth.api.getSession();
+  const session = await auth.api.getSession({
+    headers: await headers(),
+  });
   if (!session?.user) {
     throw new ActionError("Unauthorized");
   }
@@ -27,11 +30,14 @@ export const authActionClient = actionClient.use(async ({ next }) => {
 });
 
 export const adminActionClient = actionClient.use(async ({ next }) => {
-  const session = await auth.api.getSession();
+  const session = await auth.api.getSession({
+    headers: await headers(),
+  });
   if (!session?.user) {
     throw new ActionError("Unauthorized");
   }
-  if (session.user?.role !== "ADMIN") {
+
+  if (session.user?.role !== "admin") {
     throw new ActionError("Unauthorized");
   }
   return next({ ctx: { user: session.user } });

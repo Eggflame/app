@@ -9,7 +9,7 @@ datasource db {
 }
 
 model User {
-  id                 String       @id @map("_id")
+  id                 String       @id @default(auto()) @map("_id") @db.ObjectId
   name               String
   email              String
   emailVerified      Boolean      @default(false)
@@ -31,14 +31,14 @@ model User {
 }
 
 model Session {
-  id                   String   @id @map("_id")
+  id                   String   @id @default(auto()) @map("_id") @db.ObjectId
   expiresAt            DateTime
   token                String
   createdAt            DateTime @default(now())
   updatedAt            DateTime @updatedAt
   ipAddress            String?
   userAgent            String?
-  userId               String
+  userId               String   @db.ObjectId
   user                 User     @relation(fields: [userId], references: [id], onDelete: Cascade)
   impersonatedBy       String?
   activeOrganizationId String?
@@ -49,10 +49,10 @@ model Session {
 }
 
 model Account {
-  id                    String    @id @map("_id")
+  id                    String    @id @default(auto()) @map("_id") @db.ObjectId
   accountId             String
   providerId            String
-  userId                String
+  userId                String    @db.ObjectId
   user                  User      @relation(fields: [userId], references: [id], onDelete: Cascade)
   accessToken           String?
   refreshToken          String?
@@ -69,7 +69,7 @@ model Account {
 }
 
 model Verification {
-  id         String   @id @map("_id")
+  id         String   @id @default(auto()) @map("_id") @db.ObjectId
   identifier String
   value      String
   expiresAt  DateTime
@@ -86,7 +86,7 @@ enum OrganizationType {
 }
 
 model Organization {
-  id                String           @id @map("_id")
+  id                String           @id @default(auto()) @map("_id") @db.ObjectId
   name              String
   slug              String
   logo              String?
@@ -108,7 +108,7 @@ model Organization {
 }
 
 model Campaign {
-  id        String    @id @default(cuid()) @map("_id") // Using cuid or similar ID strategy as others seem to use String @id
+  id        String    @id @default(auto()) @map("_id") @db.ObjectId // Using cuid or similar ID strategy as others seem to use String @id
   name      String
   brief     String?
   budget    Float?
@@ -118,10 +118,10 @@ model Campaign {
   createdAt DateTime  @default(now())
   updatedAt DateTime  @updatedAt
 
-  brandId String
+  brandId String       @db.ObjectId
   brand   Organization @relation("BrandCampaigns", fields: [brandId], references: [id])
 
-  creatorId String?
+  creatorId String?       @db.ObjectId
   creator   Organization? @relation("CreatorCampaigns", fields: [creatorId], references: [id])
 
   deliverables Deliverable[]
@@ -132,7 +132,7 @@ model Campaign {
 }
 
 model Deliverable {
-  id          String    @id @default(cuid()) @map("_id")
+  id          String    @id @default(auto()) @map("_id") @db.ObjectId
   title       String
   description String?
   status      String    @default("pending") // e.g., pending, submitted, approved, paid
@@ -141,13 +141,13 @@ model Deliverable {
   createdAt   DateTime  @default(now())
   updatedAt   DateTime  @updatedAt
 
-  campaignId String
+  campaignId String   @db.ObjectId
   campaign   Campaign @relation(fields: [campaignId], references: [id], onDelete: Cascade)
 
-  creatorId String
+  creatorId String       @db.ObjectId
   creator   Organization @relation(fields: [creatorId], references: [id])
 
-  channelId String?
+  channelId String?  @db.ObjectId
   channel   Channel? @relation(fields: [channelId], references: [id])
 
   @@index([campaignId])
@@ -157,14 +157,14 @@ model Deliverable {
 }
 
 model Channel {
-  id        String   @id @default(cuid()) @map("_id")
+  id        String   @id @default(auto()) @map("_id") @db.ObjectId
   platform  String // e.g., linkedin, youtube, substack
   handle    String
   url       String?
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
-  organizationId String
+  organizationId String       @db.ObjectId
   organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
 
   deliverables Deliverable[]
@@ -174,10 +174,10 @@ model Channel {
 }
 
 model Member {
-  id             String       @id @map("_id")
-  organizationId String
+  id             String       @id @default(auto()) @map("_id") @db.ObjectId
+  organizationId String       @db.ObjectId
   organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
-  userId         String
+  userId         String       @db.ObjectId
   user           User         @relation(fields: [userId], references: [id], onDelete: Cascade)
   role           String       @default("member")
   createdAt      DateTime
@@ -188,15 +188,15 @@ model Member {
 }
 
 model Invitation {
-  id             String       @id @map("_id")
-  organizationId String
+  id             String       @id @default(auto()) @map("_id") @db.ObjectId
+  organizationId String       @db.ObjectId
   organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
   email          String
   role           String?
   status         String       @default("pending")
   expiresAt      DateTime
   createdAt      DateTime     @default(now())
-  inviterId      String
+  inviterId      String       @db.ObjectId
   user           User         @relation(fields: [inviterId], references: [id], onDelete: Cascade)
 
   @@index([organizationId])
