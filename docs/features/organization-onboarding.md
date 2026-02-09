@@ -125,40 +125,54 @@ Client component with:
 
 ---
 
-### Onboarding Flow (Multi-Step)
+### Onboarding Flow (Server-Side Driven)
 
 #### [NEW] [page.tsx](<file:///Users/timevci/Development/eggflame/app/src/app/(auth)/onboarding/page.tsx>)
 
-Multi-step onboarding page:
+This is a **Server Component** that acts as a traffic controller. It checks the user's state in the database and renders the appropriate independent form component. There is no shared client-side state between steps.
 
-| Step | Condition                    | Content                   |
-| ---- | ---------------------------- | ------------------------- |
-| 1    | No password set              | Password creation form    |
-| 2    | Password set, org incomplete | Organization profile form |
-| ✓    | Both complete                | Redirect to `/dashboard`  |
+Logic:
 
-#### [NEW] [onboarding-form.tsx](file:///Users/timevci/Development/eggflame/app/src/components/auth/onboarding-form.tsx)
+1. Fetch User and their Organization.
+2. **Check 1**: Does user have a password?
+   - NO: Render `<OnboardingPasswordForm />`
+   - YES: Proceed.
+3. **Check 2**: Is organization metadata complete?
+   - NO: Render `<OnboardingOrgProfileForm />`
+   - YES: Redirect to `/dashboard`
 
-Step 1: Password creation form
+#### [NEW] [create-password-form.tsx](file:///Users/timevci/Development/eggflame/app/src/components/auth/create-password-form.tsx)
 
-- Password + confirmation fields
-- Validation (min 8 chars, etc.)
-- Updates user password via better-auth
+**Independent Client Component**
 
-#### [NEW] [org-profile-form.tsx](file:///Users/timevci/Development/eggflame/app/src/components/auth/org-profile-form.tsx)
+- Used when user has no password (first login via magic link).
+- Fields: Password, Confirm Password.
+- Action: Updates user profile via `better-auth`.
+- On Success: `router.refresh()` (triggers Server Component to re-evaluate and show next step).
+
+#### [NEW] [create-org-profile-form.tsx](file:///Users/timevci/Development/eggflame/app/src/components/auth/create-org-profile-form.tsx)
+
+**Independent Client Component**
+
+- Used when user has password but org profile is incomplete.
+- Fields dynamic based on Organization Type (Brand vs Creator).
+- Action: Server Action to update organization metadata.
+- On Success: `router.refresh()` (triggers redirect to dashboard).
+
+#### [NEW] [create-org-profile-form.tsx](file:///Users/timevci/Development/eggflame/app/src/components/auth/create-org-profile-form.tsx)
 
 Step 2: Organization profile form
 
 For **brands**:
 
-- Logo upload
-- Additional metadata (stored in `organization.metadata`)
+- Logo upload (optional)
+- Additional metadata (stored in `organization.metadata`) (optional)
 
 For **creators**:
 
-- Logo upload
-- Channels (LinkedIn, YouTube, Substack URLs)
-- Additional metadata
+- Logo upload (optional)
+- Channels (LinkedIn, YouTube, Substack URLs) (required)
+- Additional metadata (stored in `organization.metadata`) (optional)
 
 ---
 
@@ -188,8 +202,8 @@ Add check for incomplete onboarding:
 | NEW    | `src/components/admin/organizations/create-organization-form.tsx` | Create org form                    |
 | NEW    | `src/actions/organizations.ts`                                    | Server action for org creation     |
 | NEW    | `src/app/(auth)/onboarding/page.tsx`                              | Multi-step onboarding page         |
-| NEW    | `src/components/auth/onboarding-form.tsx`                         | Password creation form             |
-| NEW    | `src/components/auth/org-profile-form.tsx`                        | Org profile form                   |
+| NEW    | `src/components/auth/create-password-form.tsx`                    | Password creation form             |
+| NEW    | `src/components/auth/create-org-profile-form.tsx`                 | Org profile form                   |
 | MODIFY | `src/middleware.ts`                                               | Force onboarding redirect          |
 
 ---

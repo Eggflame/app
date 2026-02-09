@@ -28,6 +28,7 @@ Before implementing:
 - No "flexibility" or "configurability" that wasn't requested.
 - No error handling for impossible scenarios.
 - If you write 200 lines and it could be 50, rewrite it.
+- Never use unnecessary comments.
 
 Ask yourself: "Would a senior engineer say this is overcomplicated?" If yes, simplify.
 
@@ -69,6 +70,14 @@ For multi-step tasks, state a brief plan:
 
 Strong success criteria let you loop independently. Weak criteria ("make it work") require constant clarification.
 
+### 2.5. Feature Workflow
+
+**Documentation drives development.**
+
+- **Docs First**: Before creating a feature/improvement, always create a md file in `docs/features`.
+- **Branch Naming**: Use the name of this file in the git branch name like `feat/{slug}`.
+- **Git Commit**: After finishing a task, always immediately do a git commit (unless requesting review). NEVER push. The user will review and push.
+
 ## 3. Tech Stack & Rules
 
 ### 3.1. Core Tech Stack
@@ -97,6 +106,11 @@ Strong success criteria let you loop independently. Weak criteria ("make it work
 - **Class Merging**: Always use `cn()` from `@/lib/utils` when merging classes, especially for reusable components accepting `className` props.
 - **Shadcn UI**: Follow the existing pattern (radix-vega style). Do not modify `src/components/ui` directly if possible; use the CLI defaults or match existing style.
 
+#### Forms
+
+- **Modern Pattern**: Do NOT use the old shadcn Form component. Instead use the new pattern of Fields combined with `react-hook-form`.
+- **Reference**: See `src/components/auth/login-form.tsx` as reference.
+
 #### Database (Prisma)
 
 - **Schema Changes**: After editing `schema.prisma`, run `pnpm db:generate`.
@@ -108,6 +122,7 @@ Strong success criteria let you loop independently. Weak criteria ("make it work
 - **Server-Side**: Use `auth.api` or `from "@/lib/auth"` for server-side checks.
 - **Client-Side**: Use `authClient` from `@/lib/auth-client` for client-side hooks (`useSession`, `signIn`, `signOut`).
 - **Users & Orgs**: Users cannot create organizations freely. `activeOrganizationId` in session tracks context.
+- **CRUD Operations**: When doing CRUD on users, organizations, members and anything related to auth, always use `better-auth`'s built-in helpers. Unless absolutely necessary, never use prisma directly.
 
 #### Code Organization
 
