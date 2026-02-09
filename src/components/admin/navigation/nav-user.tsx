@@ -1,8 +1,5 @@
 "use client";
 
-import { ChevronsUpDown, LogOut } from "lucide-react";
-import { useRouter } from "next/navigation";
-import { useState } from "react";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -28,23 +25,23 @@ import {
   SidebarMenuItem,
   useSidebar,
 } from "@/components/ui/sidebar";
-import { signOut } from "@/lib/auth-client";
+import { Skeleton } from "@/components/ui/skeleton";
+import { authClient } from "@/lib/auth";
+import { ChevronsUpDown, LogOut } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { useState } from "react";
 
-export function NavUser({
-  user,
-}: {
-  user: {
-    name: string;
-    email: string;
-    avatar: string;
-  };
-}) {
+export function NavUser() {
+  const { data: session } = authClient.useSession();
+
+  const user = session?.user;
+
   const { isMobile } = useSidebar();
   const [showLogoutDialog, setShowLogoutDialog] = useState(false);
 
   const router = useRouter();
   const handleLogout = async () => {
-    await signOut({
+    await authClient.signOut({
       fetchOptions: {
         onSuccess: () => {
           router.push("/login");
@@ -52,6 +49,10 @@ export function NavUser({
       },
     });
   };
+
+  if (!user) {
+    return <NavUserSkeleton />;
+  }
 
   return (
     <SidebarMenu>
@@ -63,7 +64,7 @@ export function NavUser({
               className="data-[state=open]:bg-sidebar-accent data-[state=open]:text-sidebar-accent-foreground"
             >
               <Avatar className="h-8 w-8 rounded-lg">
-                <AvatarImage src={user.avatar} alt={user.name} />
+                <AvatarImage src={user.image || ""} alt={user.name} />
                 <AvatarFallback className="rounded-lg">
                   {user.name.split(" ")[0][0].toUpperCase() +
                     user.name.split(" ")[1][0].toUpperCase()}
@@ -85,7 +86,7 @@ export function NavUser({
             <DropdownMenuLabel className="p-0 font-normal">
               <div className="flex items-center gap-2 px-1 py-1.5 text-left text-sm">
                 <Avatar className="h-8 w-8 rounded-lg">
-                  <AvatarImage src={user.avatar} alt={user.name} />
+                  <AvatarImage src={user.image || ""} alt={user.name} />
                   <AvatarFallback className="rounded-lg">
                     {user.name.split(" ")[0][0].toUpperCase() +
                       user.name.split(" ")[1][0].toUpperCase()}
@@ -140,3 +141,20 @@ export function NavUser({
     </SidebarMenu>
   );
 }
+
+const NavUserSkeleton = () => {
+  return (
+    <SidebarMenu>
+      <SidebarMenuItem>
+        <SidebarMenuButton size="lg">
+          <Skeleton className="h-8 w-8 rounded-lg" />
+          <div className="grid flex-1 text-left text-sm leading-tight">
+            <Skeleton className="h-4 w-24" />
+            <Skeleton className="h-3 w-32" />
+          </div>
+          <ChevronsUpDown className="ml-auto size-4" />
+        </SidebarMenuButton>
+      </SidebarMenuItem>
+    </SidebarMenu>
+  );
+};
