@@ -80,7 +80,7 @@ export function VerifyOtpForm({ className, email, otp, ...props }: Props) {
     if (email && otp) {
       execute({ email, otp });
     }
-  }, [email, otp, execute]);
+  }, []);
 
   function onSubmit(data: z.infer<typeof formSchema>) {
     execute(data);
@@ -149,11 +149,12 @@ export function VerifyOtpForm({ className, email, otp, ...props }: Props) {
                     onClick={handleResend}
                     disabled={isResendPending}
                   >
-                    {isResendPending ? (
-                      <Loader2 className="animate-spin mr-1 size-3" />
-                    ) : (
-                      <RefreshCwIcon className="mr-1 size-3" />
-                    )}
+                    <RefreshCwIcon
+                      className={cn(
+                        "mr-1 size-3",
+                        isResendPending && "animate-spin",
+                      )}
+                    />
                     Resend Code
                   </Button>
                 </div>

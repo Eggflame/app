@@ -1,6 +1,6 @@
 # Organization Onboarding Flow
 
-Admin-initiated onboarding for brands and creators using better-auth organization plugin.
+Admin-initiated onboarding for brands and creators using better-auth organization plugin with OTP verification.
 
 ---
 
@@ -17,12 +17,12 @@ sequenceDiagram
     System->>System: Create Organization (brand/creator)
     System->>System: Create User (unverified)
     System->>System: Add User as Member (owner)
-    System->>Email: Send Magic Link
-    Email->>NewUser: Magic Link Email
-    NewUser->>System: Click Magic Link
-    System->>NewUser: /onboarding (Step 1: Password)
+    System->>Email: Send OTP
+    Email->>NewUser: OTP Email
+    NewUser->>System: Click Link or Enter OTP
+    System->>NewUser: /onboarding/user (Step 1: Password)
     NewUser->>System: Set Password
-    System->>NewUser: /onboarding (Step 2: Org Details)
+    System->>NewUser: /onboarding/organization (Step 2: Org Details)
     NewUser->>System: Complete Org Profile
     System->>NewUser: Redirect to /dashboard
 ```
@@ -32,84 +32,51 @@ sequenceDiagram
 ## User Review Required
 
 > [!IMPORTANT]
-> **Magic Link Flow**: better-auth's `magicLink` plugin sends a one-time link. After clicking, we'll use a custom `afterSignIn` hook to check if `user.emailVerified === false` and redirect to `/onboarding`.
+> **OTP Flow**: We use better-auth's `emailOTP` plugin instead of Magic Link. This provides a more secure and familiar "verify email" experience, which can also handle "forgot password" flows in a unified way. The OTP email contains both a code and a clickable link.
 
 > [!WARNING]
-> **First-time Password**: The user won't have a password initially. We'll create the account with `password: null`, then force password creation via a protected route.
+> **First-time Password**: The user is created without a password. The `/onboarding/user` page forces password creation before allowing access to the dashboard.
 
 ---
 
-## Proposed Changes
+## Implemented Changes
 
-### Email Abstraction Layer
+### Email System
 
 #### [NEW] [email.ts](file:///Users/timevci/Development/eggflame/app/src/lib/email.ts)
 
-Simple abstraction — consumers call `email.send()`, provider is swapped internally:
+Simple abstraction for sending emails. Currently uses a logger in development but can be swapped for providers like Resend.
 
-```typescript
-// Usage (never changes):
-import { email } from "@/lib/email";
-await email.send({ to, subject, html });
+#### [NEW] [otp-email.tsx](file:///Users/timevci/Development/eggflame/app/src/emails/otp-email.tsx)
 
-// Internal: swap provider by changing the implementation
-// Currently: LoggerEmailProvider (logs to console)
-// Future: just replace with ResendEmailProvider, etc.
-```
+React Email template for OTP verifications. Handles:
 
-Exports:
-
-- `email.send({ to, subject, html })` — core send function
-- `sendMagicLinkEmail(to, link)` — convenience wrapper
-
-#### [NEW] Email Templates (react-email)
-
-```
-src/emails/
-├── magic-link.tsx      # Magic link invitation email
-└── components/
-    ├── layout.tsx      # Shared email layout (header, footer)
-    └── button.tsx      # CTA button component
-```
-
-Uses `@react-email/components` for email-safe HTML rendering.
-
----
+- Sign In invitation
+- Email Verification
+- Password Reset
 
 ### Authentication Config
 
-#### [MODIFY] [server.ts](file:///Users/timevci/Development/eggflame/app/src/lib/auth/server.ts)
+#### [MODIFY] [index.ts](file:///Users/timevci/Development/eggflame/app/src/lib/auth/index.ts)
 
-- Add `magicLink` plugin for invitation flow
-- Configure `sendMagicLink` using email abstraction
-- Add database hook to mark new org owners as unverified
-
-#### [MODIFY] [client.ts](file:///Users/timevci/Development/eggflame/app/src/lib/auth/client.ts)
-
-- Add `magicLinkClient` plugin
-
----
+- Replaced `better-auth` config
+- Added `emailOTP` plugin
+- Configured `organization` plugin with `type` (brand/creator) and `onboardingComplete` fields
+- Configured `user` schema with `onboardingComplete` field
 
 ### Admin UI
 
 #### [NEW] [page.tsx](file:///Users/timevci/Development/eggflame/app/src/app/admin/organizations/new/page.tsx)
 
-Create Organization form with fields:
-
-- Organization name (→ auto-generates slug)
-- Organization type (brand/creator dropdown)
-- Owner email
-- Owner name
-
 #### [NEW] [create-organization-form.tsx](file:///Users/timevci/Development/eggflame/app/src/components/admin/organizations/create-organization-form.tsx)
 
-Client component with:
+Admin form to create new organizations. Inputs:
 
-- Form validation (zod schema)
-- Submit to server action
-- Success/error handling
-
----
+- Organization Name
+- Slug (auto-generated)
+- Type (Brand/Creator)
+- Owner Name
+- Owner Email
 
 ### Server Actions
 
@@ -117,94 +84,58 @@ Client component with:
 
 `createOrganizationWithOwner` action:
 
-1. Validate admin session
-2. Create Organization via better-auth API
-3. Create User (no password, emailVerified: false)
-4. Add User as Member with role "owner"
-5. Send magic link email via email abstraction
+1. Creates Organization
+2. Creates User (role: user)
+3. Adds User to Org (role: owner)
+4. Sends OTP for initial sign-in
 
----
+### Onboarding Flow (Split Pages)
 
-### Onboarding Flow (Server-Side Driven)
+Instead of a single traffic controller, we use specific pages that redirect based on state.
 
-#### [NEW] [page.tsx](<file:///Users/timevci/Development/eggflame/app/src/app/(auth)/onboarding/page.tsx>)
+#### [NEW] [page.tsx](<file:///Users/timevci/Development/eggflame/app/src/app/(auth)/onboarding/user/page.tsx>)
 
-This is a **Server Component** that acts as a traffic controller. It checks the user's state in the database and renders the appropriate independent form component. There is no shared client-side state between steps.
+**Step 1: User Setup**
 
-Logic:
+- Checks if user is authenticated
+- Checks if `user.onboardingComplete`. If yes:
+  - If org is complete → `/dashboard`
+  - If org incomplete → `/onboarding/organization`
+- Renders `<CreatePasswordForm />`
 
-1. Fetch User and their Organization.
-2. **Check 1**: Does user have a password?
-   - NO: Render `<OnboardingPasswordForm />`
-   - YES: Proceed.
-3. **Check 2**: Is organization metadata complete?
-   - NO: Render `<OnboardingOrgProfileForm />`
-   - YES: Redirect to `/dashboard`
+#### [NEW] [page.tsx](<file:///Users/timevci/Development/eggflame/app/src/app/(auth)/onboarding/organization/page.tsx>)
 
-#### [NEW] [create-password-form.tsx](file:///Users/timevci/Development/eggflame/app/src/components/auth/create-password-form.tsx)
+**Step 2: Organization Setup**
 
-**Independent Client Component**
+- Checks if user is authenticated
+- Checks `user.onboardingComplete`. If no → `/onboarding/user`
+- Checks `organization.onboardingComplete`. If yes → `/dashboard`
+- Renders `<CreateOrgProfileForm />`
 
-- Used when user has no password (first login via magic link).
-- Fields: Password, Confirm Password.
-- Action: Updates user profile via `better-auth`.
-- On Success: `router.refresh()` (triggers Server Component to re-evaluate and show next step).
+#### [NEW] [verify-otp-form.tsx](file:///Users/timevci/Development/eggflame/app/src/components/auth/verify-otp-form.tsx)
 
-#### [NEW] [create-org-profile-form.tsx](file:///Users/timevci/Development/eggflame/app/src/components/auth/create-org-profile-form.tsx)
+#### [NEW] [page.tsx](<file:///Users/timevci/Development/eggflame/app/src/app/(auth)/verify-otp/page.tsx>)
 
-**Independent Client Component**
-
-- Used when user has password but org profile is incomplete.
-- Fields dynamic based on Organization Type (Brand vs Creator).
-- Action: Server Action to update organization metadata.
-- On Success: `router.refresh()` (triggers redirect to dashboard).
-
-#### [NEW] [create-org-profile-form.tsx](file:///Users/timevci/Development/eggflame/app/src/components/auth/create-org-profile-form.tsx)
-
-Step 2: Organization profile form
-
-For **brands**:
-
-- Logo upload (optional)
-- Additional metadata (stored in `organization.metadata`) (optional)
-
-For **creators**:
-
-- Logo upload (optional)
-- Channels (LinkedIn, YouTube, Substack URLs) (required)
-- Additional metadata (stored in `organization.metadata`) (optional)
-
----
-
-### Proxy
-
-#### [MODIFY] [proxy.ts](file:///Users/timevci/Development/eggflame/app/src/proxy.ts)
-
-Add check for incomplete onboarding:
-
-- Check user/org onboarding status
-- If incomplete → redirect to `/onboarding`
-- Exceptions: `/onboarding`, `/api/auth/*`, static assets
+Handles the OTP verification link click.
 
 ---
 
 ## File Summary
 
-| Action | File                                                              | Purpose                            |
-| ------ | ----------------------------------------------------------------- | ---------------------------------- |
-| NEW    | `src/lib/email.ts`                                                | Email abstraction (logger for now) |
-| NEW    | `src/emails/magic-link.tsx`                                       | Magic link email template          |
-| NEW    | `src/emails/components/layout.tsx`                                | Shared email layout                |
-| NEW    | `src/emails/components/button.tsx`                                | Email CTA button                   |
-| MODIFY | `src/lib/auth/server.ts`                                          | Add magicLink plugin               |
-| MODIFY | `src/lib/auth/client.ts`                                          | Add magicLinkClient                |
-| NEW    | `src/app/admin/organizations/new/page.tsx`                        | Admin create org page              |
-| NEW    | `src/components/admin/organizations/create-organization-form.tsx` | Create org form                    |
-| NEW    | `src/actions/organizations.ts`                                    | Server action for org creation     |
-| NEW    | `src/app/(auth)/onboarding/page.tsx`                              | Multi-step onboarding page         |
-| NEW    | `src/components/auth/create-password-form.tsx`                    | Password creation form             |
-| NEW    | `src/components/auth/create-org-profile-form.tsx`                 | Org profile form                   |
-| MODIFY | `src/middleware.ts`                                               | Force onboarding redirect          |
+| Action | File                                                              | Purpose                        |
+| ------ | ----------------------------------------------------------------- | ------------------------------ |
+| NEW    | `src/lib/email.ts`                                                | Email abstraction              |
+| NEW    | `src/emails/otp-email.tsx`                                        | OTP email template             |
+| NEW    | `src/lib/auth/index.ts`                                           | Auth config                    |
+| NEW    | `src/app/admin/organizations/new/page.tsx`                        | Admin create org page          |
+| NEW    | `src/components/admin/organizations/create-organization-form.tsx` | Create org form                |
+| NEW    | `src/actions/organizations.ts`                                    | Server action for org creation |
+| NEW    | `src/app/(auth)/onboarding/user/page.tsx`                         | User onboarding step           |
+| NEW    | `src/app/(auth)/onboarding/organization/page.tsx`                 | Org onboarding step            |
+| NEW    | `src/app/(auth)/verify-otp/page.tsx`                              | OTP Verification page          |
+| NEW    | `src/components/auth/create-password-form.tsx`                    | Password creation form         |
+| NEW    | `src/components/auth/create-org-profile-form.tsx`                 | Org profile form               |
+| NEW    | `src/components/auth/verify-otp-form.tsx`                         | OTP input form                 |
 
 ---
 
@@ -216,22 +147,22 @@ Add check for incomplete onboarding:
    - Navigate to `/admin/organizations/new`
    - Fill form with test organization + email
    - Verify organization created in database
-   - Verify user created with `emailVerified: false`
-   - Check console/logs for magic link URL
+   - Verify user created
+   - Check console/logs for OTP email
 
 2. **User onboarding flow:**
-   - Open magic link from logs
-   - Lands on `/onboarding` Step 1 (password)
-   - Set password → advances to Step 2
-   - Complete org profile (logo, channels if creator)
+   - Click link in OTP email (simulated)
+   - Lands on `/verify-otp` -> redirects to session establishment
+   - Redirects to `/onboarding/user`
+   - Set password → Redirects to `/onboarding/organization`
+   - Complete org profile
    - Verify redirect to `/dashboard`
 
-3. **Onboarding enforcement:**
-   - Try accessing `/dashboard` before completing onboarding
-   - Verify redirect back to `/onboarding`
-   - After completion, verify full access
+3. **State Enforcement:**
+   - Try accessing `/onboarding/organization` as a fresh user → Redirects to `/onboarding/user`
+   - Try accessing `/dashboard` as incomplete user → Redirects to appropriate onboarding step (Handled by component logic, not global middleware yet)
 
-### Automated Tests
+### Automated Tests coverage
 
-- Unit test for `createOrganizationWithOwner` action (validate inputs, check DB writes)
-- Integration test for email abstraction (verify logger output)
+- `src/actions/organizations.ts`: `createOrganizationWithOwner` logic
+- Email content generation tests
