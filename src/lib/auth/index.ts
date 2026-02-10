@@ -1,9 +1,9 @@
-import { MagicLinkEmail } from "@/emails/magic-link";
+import { OtpEmail } from "@/emails/otp-email";
 import { pretty, render } from "@react-email/render";
 import { betterAuth } from "better-auth";
 import { prismaAdapter } from "better-auth/adapters/prisma";
 import { nextCookies } from "better-auth/next-js";
-import { admin, magicLink, organization } from "better-auth/plugins";
+import { admin, emailOTP, organization } from "better-auth/plugins";
 import { ObjectId } from "bson";
 import { email } from "../email";
 import { prisma } from "../prisma";
@@ -42,19 +42,30 @@ export const auth = betterAuth({
         },
       },
     }),
-    magicLink({
-      sendMagicLink: async ({ email: to, url }) => {
+    emailOTP({
+      sendVerificationOTP: async ({ email: to, otp, type }) => {
+        const baseUrl =
+          process.env.BETTER_AUTH_URL ||
+          process.env.NEXT_PUBLIC_APP_URL ||
+          "http://localhost:3000";
+        const validationLink = `${baseUrl}/verify-otp?email=${to}&otp=${otp}`;
         const html = await pretty(
-          await render(MagicLinkEmail({ actionUrl: url })),
+          await render(OtpEmail({ otp, type, validationLink })),
         );
+
+        const subjects = {
+          "sign-in": "You have been invited to Eggflame",
+          "email-verification": "Verify your email",
+          "forget-password": "Reset your password",
+        };
 
         await email.send({
           to,
-          subject: "Complete your registration",
+          subject: subjects[type],
           html,
         });
       },
-      disableSignUp: true, // Only allow sign-in/invite, we will update this later
+      disableSignUp: true,
     }),
     nextCookies(),
   ],

@@ -35,7 +35,28 @@ export const loginAction = actionClient
     logger.info("User logged in successfully");
   });
 
-const createPasswordSchema = z
+const verifyOtpSchema = z.object({
+  email: z.email("Enter a valid email address"),
+  otp: z.string().length(6, "OTP must be 6 digits"),
+});
+
+export const verifyOtpAction = actionClient
+  .inputSchema(verifyOtpSchema)
+  .action(async ({ parsedInput }) => {
+    const { email, otp } = parsedInput;
+
+    const result = await auth.api.signInEmailOTP({
+      body: {
+        email,
+        otp,
+      },
+      headers: await headers(),
+    });
+
+    return result;
+  });
+
+const setPasswordSchema = z
   .object({
     password: z.string().min(8, "Password must be at least 8 characters"),
     confirmPassword: z.string(),
@@ -46,7 +67,7 @@ const createPasswordSchema = z
   });
 
 export const setPasswordAction = authActionClient
-  .inputSchema(createPasswordSchema)
+  .inputSchema(setPasswordSchema)
   .action(async ({ parsedInput }) => {
     const { password } = parsedInput;
 
