@@ -141,3 +141,27 @@ export const updateOrganizationProfileAction = authActionClient
 
     logger.info("Organization profile updated successfully");
   });
+
+const resendInvitationSchema = z.object({
+  email: z.email("Invalid email address"),
+});
+
+export const resendInvitationAction = actionClient
+  .inputSchema(resendInvitationSchema)
+  .action(async ({ parsedInput }) => {
+    const { email } = parsedInput;
+
+    await auth.api.sendVerificationOTP({
+      body: {
+        email,
+        type: "sign-in",
+      },
+      headers: await headers(),
+    });
+
+    logger.info(`Invitation resent to ${email}`);
+
+    return {
+      success: true,
+    };
+  });

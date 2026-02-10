@@ -1,6 +1,6 @@
 "use client";
 
-import { verifyOtpAction } from "@/actions/auth";
+import { resendInvitationAction, verifyOtpAction } from "@/actions/auth";
 import { Button } from "@/components/ui/button";
 import {
   Field,
@@ -55,6 +55,18 @@ export function VerifyOtpForm({ className, email, otp, ...props }: Props) {
     },
   });
 
+  const { execute: executeResend, isPending: isResendPending } = useAction(
+    resendInvitationAction,
+    {
+      onSuccess: () => {
+        toast.success("Invitation code resent");
+      },
+      onError: ({ error }) => {
+        toast.error(error.serverError || "Failed to resend invitation");
+      },
+    },
+  );
+
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
     mode: "onSubmit",
@@ -73,6 +85,19 @@ export function VerifyOtpForm({ className, email, otp, ...props }: Props) {
   function onSubmit(data: z.infer<typeof formSchema>) {
     execute(data);
   }
+
+  const handleResend = () => {
+    if (email) {
+      executeResend({ email });
+    } else {
+      const formEmail = form.getValues("email");
+      if (formEmail) {
+        executeResend({ email: formEmail });
+      } else {
+        toast.error("Please enter your email address first");
+      }
+    }
+  };
 
   return (
     <form
@@ -117,8 +142,18 @@ export function VerifyOtpForm({ className, email, otp, ...props }: Props) {
                   <FieldLabel htmlFor="otp-verification">
                     Verification code
                   </FieldLabel>
-                  <Button variant="outline" size="xs">
-                    <RefreshCwIcon />
+                  <Button
+                    variant="outline"
+                    size="xs"
+                    type="button"
+                    onClick={handleResend}
+                    disabled={isResendPending}
+                  >
+                    {isResendPending ? (
+                      <Loader2 className="animate-spin mr-1 size-3" />
+                    ) : (
+                      <RefreshCwIcon className="mr-1 size-3" />
+                    )}
                     Resend Code
                   </Button>
                 </div>

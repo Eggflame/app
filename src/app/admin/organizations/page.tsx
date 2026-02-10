@@ -14,7 +14,24 @@ export default async function OrganizationsPage() {
     redirect("/login");
   }
 
-  const organizations = await prisma.organization.findMany();
+  const organizations = await prisma.organization.findMany({
+    include: {
+      members: {
+        where: {
+          role: "owner",
+        },
+        include: {
+          user: true,
+        },
+      },
+    },
+  });
+
+  const formattedOrganizations = organizations.map((org) => ({
+    ...org,
+    ownerEmail: org.members[0]?.user.email,
+  }));
+
   return (
     <div className="container mx-auto space-y-4">
       <Heading
@@ -29,7 +46,7 @@ export default async function OrganizationsPage() {
           </Button>
         }
       />
-      <DataTable data={organizations || []} />
+      <DataTable data={formattedOrganizations || []} />
     </div>
   );
 }

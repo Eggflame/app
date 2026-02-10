@@ -1,10 +1,6 @@
 "use client";
 
-import { ColumnDef } from "@tanstack/react-table";
-import { format } from "date-fns";
-import { MoreVertical } from "lucide-react";
-import { z } from "zod";
-
+import { resendInvitationAction } from "@/actions/auth";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -15,6 +11,12 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { ColumnDef } from "@tanstack/react-table";
+import { format } from "date-fns";
+import { MoreVertical } from "lucide-react";
+import { useAction } from "next-safe-action/hooks";
+import { toast } from "sonner";
+import { z } from "zod";
 
 // Define the schema based on the Prisma model
 export const schema = z.object({
@@ -23,6 +25,7 @@ export const schema = z.object({
   slug: z.string(),
   type: z.enum(["brand", "creator"]),
   createdAt: z.date().or(z.string()),
+  ownerEmail: z.string().email().optional(),
 });
 
 export type Organization = z.infer<typeof schema>;
@@ -91,25 +94,46 @@ export const columns: ColumnDef<Organization>[] = [
   },
   {
     id: "actions",
-    cell: () => (
-      <DropdownMenu>
-        <DropdownMenuTrigger asChild>
-          <Button
-            variant="ghost"
-            className="data-[state=open]:bg-muted text-muted-foreground flex size-8"
-            size="icon"
-          >
-            <MoreVertical className="h-4 w-4" />
-            <span className="sr-only">Open menu</span>
-          </Button>
-        </DropdownMenuTrigger>
-        <DropdownMenuContent align="end" className="w-32">
-          <DropdownMenuItem>Edit</DropdownMenuItem>
-          <DropdownMenuItem>View Details</DropdownMenuItem>
-          <DropdownMenuSeparator />
-          <DropdownMenuItem variant="destructive">Delete</DropdownMenuItem>
-        </DropdownMenuContent>
-      </DropdownMenu>
-    ),
+    cell: ({ row }) => <CellAction row={row} />,
   },
 ];
+
+function CellAction({ row }: { row: { original: Organization } }) {
+  const { execute, isPending } = useAction(resendInvitationAction, {
+    onSuccess: () => {
+      toast.success("Invitation resent successfully");
+    },
+    onError: ({ error }) => {
+      toast.error(error.serverError || "Failed to resend invitation");
+    },
+  });
+
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <Button
+          variant="ghost"
+          className="data-[state=open]:bg-muted text-muted-foreground flex size-8"
+          size="icon"
+        >
+          <MoreVertical className="h-4 w-4" />
+          <span className="sr-only">Open menu</span>
+        </Button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end" className="w-32">
+        <DropdownMenuItem>Edit</DropdownMenuItem>
+        <DropdownMenuItem>View Details</DropdownMenuItem>
+        {row.original.ownerEmail && (
+          <DropdownMenuItem
+            onClick={() => execute({ email: row.original.ownerEmail! })}
+            disabled={isPending}
+          >
+            Resend Invitation
+          </DropdownMenuItem>
+        )}
+        <DropdownMenuSeparator />
+        <DropdownMenuItem variant="destructive">Delete</DropdownMenuItem>
+      </DropdownMenuContent>
+    </DropdownMenu>
+  );
+}
