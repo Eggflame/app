@@ -36,7 +36,13 @@ async function OrganizationSetupPage() {
     redirect("/dashboard");
   }
 
-  return <CreateOrgProfileForm organization={organization} />;
+  return (
+    <div className="bg-background flex min-h-svh flex-col items-center justify-center gap-6 p-6 md:p-10">
+      <div className="w-full max-w-sm">
+        <CreateOrgProfileForm organization={organization} />
+      </div>
+    </div>
+  );
 }
 
 export default OrganizationSetupPage;

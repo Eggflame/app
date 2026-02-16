@@ -48,7 +48,10 @@ export const auth = betterAuth({
           process.env.BETTER_AUTH_URL ||
           process.env.NEXT_PUBLIC_APP_URL ||
           "http://localhost:3000";
-        const validationLink = `${baseUrl}/verify-otp?email=${to}&otp=${otp}`;
+        const url = new URL(`${baseUrl}/verify-otp`);
+        url.searchParams.set("email", to);
+        url.searchParams.set("otp", otp);
+        const validationLink = url.toString();
         const html = await pretty(
           await render(OtpEmail({ otp, type, validationLink })),
         );

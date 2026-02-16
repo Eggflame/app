@@ -103,7 +103,17 @@ export function CreateOrgProfileForm({
               render={({ field, fieldState }) => (
                 <Field data-invalid={fieldState.invalid}>
                   <FieldLabel>Organization Name</FieldLabel>
-                  <Input {...field} />
+                  <Input
+                    {...field}
+                    onChange={(e) => {
+                      field.onChange(e);
+                      const slug = e.target.value
+                        .toLowerCase()
+                        .replace(/[^a-z0-9]+/g, "-")
+                        .replace(/(^-|-$)+/g, "");
+                      form.setValue("slug", slug);
+                    }}
+                  />
                   <FieldError errors={[fieldState.error]} />
                 </Field>
               )}
