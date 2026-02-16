@@ -16,7 +16,7 @@
   - See: [Authentication Feature](./features/authentication.md)
 - Basic and usable admin panel
 - No deployments yet
-- API that provides access to the core data models
+- REST API that provides access to the core data models
 
 ### Core Data Models
 

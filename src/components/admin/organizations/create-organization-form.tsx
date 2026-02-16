@@ -1,6 +1,6 @@
 "use client";
 
-import { createOrganizationWithOwner } from "@/actions/organizations";
+import { createOrganizationWithOwner } from "@/actions/admin";
 import { Button } from "@/components/ui/button";
 import {
   Field,

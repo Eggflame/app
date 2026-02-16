@@ -1,6 +1,6 @@
 "use client";
 
-import { updateOrganizationProfileAction } from "@/actions/auth";
+import { updateOrganizationProfileAction } from "@/actions/organizations";
 import { Button } from "@/components/ui/button";
 import {
   Field,

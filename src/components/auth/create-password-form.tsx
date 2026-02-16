@@ -1,6 +1,6 @@
 "use client";
 
-import { setPasswordAction } from "@/actions/auth";
+import { setPasswordAction } from "@/actions/user";
 import { Button } from "@/components/ui/button";
 import {
   Field,
