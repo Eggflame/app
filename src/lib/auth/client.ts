@@ -1,5 +1,6 @@
 import {
   adminClient,
+  apiKeyClient,
   emailOTPClient,
   inferOrgAdditionalFields,
   organizationClient,
@@ -12,5 +13,6 @@ export const authClient = createAuthClient({
     adminClient(),
     organizationClient({ schema: inferOrgAdditionalFields() }),
     emailOTPClient(),
+    apiKeyClient(),
   ],
 });

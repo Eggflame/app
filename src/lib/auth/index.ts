@@ -3,7 +3,7 @@ import { pretty, render } from "@react-email/render";
 import { betterAuth } from "better-auth";
 import { prismaAdapter } from "better-auth/adapters/prisma";
 import { nextCookies } from "better-auth/next-js";
-import { admin, emailOTP, organization } from "better-auth/plugins";
+import { admin, apiKey, emailOTP, organization } from "better-auth/plugins";
 import { ObjectId } from "bson";
 import { email } from "../email";
 import { prisma } from "../prisma";
@@ -24,6 +24,7 @@ export const auth = betterAuth({
   },
   plugins: [
     admin(),
+    apiKey(),
     organization({
       allowUserToCreateOrganization: false,
       schema: {
