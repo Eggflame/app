@@ -17,12 +17,12 @@ const baseOrganizationSchema = z.object({
   slug: z.string().min(2, "Slug must be at least 2 characters"),
 });
 
-const brandSchema = baseOrganizationSchema.extend({
+export const brandSchema = baseOrganizationSchema.extend({
   type: z.literal("brand"),
   website: z.url("Invalid URL").optional().or(z.literal("")),
 });
 
-const creatorSchema = baseOrganizationSchema.extend({
+export const creatorSchema = baseOrganizationSchema.extend({
   type: z.literal("creator"),
   linkedin: z.url("Invalid LinkedIn URL").optional().or(z.literal("")),
   youtube: z.url("Invalid YouTube URL").optional().or(z.literal("")),

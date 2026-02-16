@@ -10,31 +10,18 @@ import {
   FieldSet,
 } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
-import { Organization } from "@/generated/prisma/client";
+import {
+  brandSchema,
+  creatorSchema,
+  Organization,
+} from "@/lib/validations/organizations";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { logger } from "better-auth";
+
 import { useAction } from "next-safe-action/hooks";
 import { useRouter } from "next/navigation";
 import { Controller, useForm } from "react-hook-form";
 import { z } from "zod";
-
-const baseOrganizationSchema = z.object({
-  organizationId: z.string(),
-  name: z.string().min(2, "Name must be at least 2 characters"),
-  slug: z.string().min(2, "Slug must be at least 2 characters"),
-});
-
-const brandSchema = baseOrganizationSchema.extend({
-  type: z.literal("brand"),
-  website: z.url("Invalid URL").optional().or(z.literal("")),
-});
-
-const creatorSchema = baseOrganizationSchema.extend({
-  type: z.literal("creator"),
-  linkedin: z.url("Invalid LinkedIn URL").optional().or(z.literal("")),
-  youtube: z.url("Invalid YouTube URL").optional().or(z.literal("")),
-  substack: z.url("Invalid Substack URL").optional().or(z.literal("")),
-});
 
 interface CreateOrgProfileFormProps {
   organization: Organization;
