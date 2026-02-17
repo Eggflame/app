@@ -1,6 +1,6 @@
 import { Plus } from "lucide-react";
 import Link from "next/link";
-import { redirect } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { Heading } from "@/components/admin/navigation/heading";
 import { DataTable } from "@/components/admin/organizations/data-table";
 import { Button } from "@/components/ui/button";
@@ -12,6 +12,10 @@ export default async function OrganizationsPage() {
 
   if (!result?.user) {
     redirect("/login");
+  }
+
+  if (result.user.role !== "admin") {
+    notFound();
   }
 
   const organizations = await db.organization.findMany({
