@@ -1,5 +1,4 @@
 import { createRoute, OpenAPIHono, z } from "@hono/zod-openapi";
-import type { ZodSchema } from "zod";
 import type { AppContext } from "@/api/app";
 import { withRequiredScope } from "@/api/middleware/scope";
 import {
@@ -15,12 +14,10 @@ import {
   getChannelsByOrganization,
   updateChannel,
 } from "@/db/channels";
-import { logger } from "@/lib/logger";
 import { getChannelsSchema } from "@/schemas/channels";
+import { validateResponse } from "../utils/validate-response";
 
 const app = new OpenAPIHono<AppContext>();
-
-// ─── List channels ───────────────────────────────────────────────────────────
 
 app.openapi(
   createRoute({
@@ -60,8 +57,6 @@ app.openapi(
     return c.json(validateResponse(result, channelResponseSchema));
   },
 );
-
-// ─── Get channel by ID ──────────────────────────────────────────────────────
 
 app.openapi(
   createRoute({
@@ -115,8 +110,6 @@ app.openapi(
   },
 );
 
-// ─── Create channel ──────────────────────────────────────────────────────────
-
 app.openapi(
   createRoute({
     method: "post",
@@ -156,8 +149,6 @@ app.openapi(
     return c.json(validateResponse(channel, singleChannelResponseSchema), 201);
   },
 );
-
-// ─── Update channel ──────────────────────────────────────────────────────────
 
 app.openapi(
   createRoute({
@@ -221,8 +212,6 @@ app.openapi(
   },
 );
 
-// ─── Delete channel ──────────────────────────────────────────────────────────
-
 app.openapi(
   createRoute({
     method: "delete",
@@ -277,21 +266,5 @@ app.openapi(
     return c.json({ deleted: true, id: channel.id }, 200);
   },
 );
-
-// ─── Helpers ─────────────────────────────────────────────────────────────────
-
-const validateResponse = <T>(data: unknown, schema: ZodSchema<T>): T => {
-  const result = schema.safeParse(data);
-
-  if (!result.success) {
-    const cause = result.error.flatten();
-
-    logger.error(`Response validation failed: ${JSON.stringify(cause)}`);
-
-    throw new Error(`Response validation failed: ${JSON.stringify(cause)}`);
-  }
-
-  return result.data;
-};
 
 export const channelsRouter = app;

@@ -1,5 +1,4 @@
 import { createRoute, OpenAPIHono, z } from "@hono/zod-openapi";
-import type { ZodSchema } from "zod";
 import type { AppContext } from "@/api/app";
 import { withRequiredScope } from "@/api/middleware/scope";
 import {
@@ -15,12 +14,10 @@ import {
   getCampaignsByOrganization,
   updateCampaign,
 } from "@/db/campaigns";
-import { logger } from "@/lib/logger";
 import { getCampaignsSchema } from "@/schemas/campaigns";
+import { validateResponse } from "../utils/validate-response";
 
 const app = new OpenAPIHono<AppContext>();
-
-// ─── List campaigns ──────────────────────────────────────────────────────────
 
 app.openapi(
   createRoute({
@@ -60,8 +57,6 @@ app.openapi(
     return c.json(validateResponse(result, campaignResponseSchema));
   },
 );
-
-// ─── Get campaign by ID ──────────────────────────────────────────────────────
 
 app.openapi(
   createRoute({
@@ -124,8 +119,6 @@ app.openapi(
   },
 );
 
-// ─── Create campaign ─────────────────────────────────────────────────────────
-
 app.openapi(
   createRoute({
     method: "post",
@@ -172,8 +165,6 @@ app.openapi(
     );
   },
 );
-
-// ─── Update campaign ─────────────────────────────────────────────────────────
 
 app.openapi(
   createRoute({
@@ -252,8 +243,6 @@ app.openapi(
   },
 );
 
-// ─── Delete campaign ─────────────────────────────────────────────────────────
-
 app.openapi(
   createRoute({
     method: "delete",
@@ -308,21 +297,5 @@ app.openapi(
     return c.json({ deleted: true, id: campaign.id }, 200);
   },
 );
-
-// ─── Helpers ─────────────────────────────────────────────────────────────────
-
-const validateResponse = <T>(data: unknown, schema: ZodSchema<T>): T => {
-  const result = schema.safeParse(data);
-
-  if (!result.success) {
-    const cause = result.error.flatten();
-
-    logger.error(`Response validation failed: ${JSON.stringify(cause)}`);
-
-    throw new Error(`Response validation failed: ${JSON.stringify(cause)}`);
-  }
-
-  return result.data;
-};
 
 export const campaignsRouter = app;

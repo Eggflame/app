@@ -73,3 +73,104 @@ Permanently deletes a campaign.
 
 - **Path Parameters**: `id`
 - **Scope Required**: `campaigns:delete` or `campaigns:all`
+
+### Deliverables
+
+Manages deliverables within campaigns.
+
+#### List all deliverables
+
+`GET /deliverables`
+
+Retrieves a list of deliverables for the organization.
+
+- **Query Parameters**: `cursor`, `pageSize`, `sort`, `order`, `expand` (optional array: `campaign`, `creator`, `channel`)
+- **Scope Required**: `deliverables:read` or `deliverables:all`
+
+#### Get a deliverable
+
+`GET /deliverables/{id}`
+
+Retrieves a single deliverable by its ID.
+
+- **Path Parameters**: `id`
+- **Query Parameters**: `expand` (optional array: `campaign`, `creator`, `channel`)
+- **Scope Required**: `deliverables:read` or `deliverables:all`
+
+#### Create a deliverable
+
+`POST /deliverables`
+
+Creates a new deliverable.
+
+- **Body**: JSON object with `title` (required), `campaignId` (required), `description`, `status`, `dueDate`, `amount`, `channelId`.
+- **Scope Required**: `deliverables:write` or `deliverables:all`
+
+#### Update a deliverable
+
+`PATCH /deliverables/{id}`
+
+Updates an existing deliverable.
+
+- **Path Parameters**: `id`
+- **Body**: JSON object with fields to update.
+- **Scope Required**: `deliverables:write` or `deliverables:all`
+
+#### Delete a deliverable
+
+`DELETE /deliverables/{id}`
+
+Permanently deletes a deliverable.
+
+- **Path Parameters**: `id`
+- **Scope Required**: `deliverables:delete` or `deliverables:all`
+
+### Channels
+
+Manages social media channels for organizations.
+
+#### List all channels
+
+`GET /channels`
+
+Retrieves a list of channels for the organization.
+
+- **Query Parameters**: `cursor`, `pageSize`, `sort`, `order`
+- **Scope Required**: `channels:read` or `channels:all`
+
+#### Get a channel
+
+`GET /channels/{id}`
+
+Retrieves a single channel by its ID.
+
+- **Path Parameters**: `id`
+- **Scope Required**: `channels:read` or `channels:all`
+
+#### Create a channel
+
+`POST /channels`
+
+Creates a new channel.
+
+- **Body**: JSON object with `platform` (required), `handle` (required), `url`.
+- **Scope Required**: `channels:write` or `channels:all`
+
+#### Update a channel
+
+`PATCH /channels/{id}`
+
+Updates an existing channel.
+
+- **Path Parameters**: `id`
+- **Body**: JSON object with fields to update.
+- **Scope Required**: `channels:write` or `channels:all`
+
+#### Delete a channel
+
+`DELETE /channels/{id}`
+
+Permanently deletes a channel.
+
+- **Path Parameters**: `id`
+- **Scope Required**: `channels:delete` or `channels:all`

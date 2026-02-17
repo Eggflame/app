@@ -1,5 +1,4 @@
 import { createRoute, OpenAPIHono, z } from "@hono/zod-openapi";
-import type { ZodSchema } from "zod";
 import type { AppContext } from "@/api/app";
 import { withRequiredScope } from "@/api/middleware/scope";
 import {
@@ -15,12 +14,10 @@ import {
   getDeliverablesByOrganization,
   updateDeliverable,
 } from "@/db/deliverables";
-import { logger } from "@/lib/logger";
 import { getDeliverablesSchema } from "@/schemas/deliverables";
+import { validateResponse } from "../utils/validate-response";
 
 const app = new OpenAPIHono<AppContext>();
-
-// ─── List deliverables ───────────────────────────────────────────────────────
 
 app.openapi(
   createRoute({
@@ -60,8 +57,6 @@ app.openapi(
     return c.json(validateResponse(result, deliverableResponseSchema));
   },
 );
-
-// ─── Get deliverable by ID ───────────────────────────────────────────────────
 
 app.openapi(
   createRoute({
@@ -124,8 +119,6 @@ app.openapi(
   },
 );
 
-// ─── Create deliverable ──────────────────────────────────────────────────────
-
 app.openapi(
   createRoute({
     method: "post",
@@ -171,8 +164,6 @@ app.openapi(
     );
   },
 );
-
-// ─── Update deliverable ──────────────────────────────────────────────────────
 
 app.openapi(
   createRoute({
@@ -246,8 +237,6 @@ app.openapi(
   },
 );
 
-// ─── Delete deliverable ──────────────────────────────────────────────────────
-
 app.openapi(
   createRoute({
     method: "delete",
@@ -302,21 +291,5 @@ app.openapi(
     return c.json({ deleted: true, id: deliverable.id }, 200);
   },
 );
-
-// ─── Helpers ─────────────────────────────────────────────────────────────────
-
-const validateResponse = <T>(data: unknown, schema: ZodSchema<T>): T => {
-  const result = schema.safeParse(data);
-
-  if (!result.success) {
-    const cause = result.error.flatten();
-
-    logger.error(`Response validation failed: ${JSON.stringify(cause)}`);
-
-    throw new Error(`Response validation failed: ${JSON.stringify(cause)}`);
-  }
-
-  return result.data;
-};
 
 export const deliverablesRouter = app;
