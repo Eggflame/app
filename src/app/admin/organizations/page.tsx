@@ -1,11 +1,11 @@
+import { Plus } from "lucide-react";
+import Link from "next/link";
+import { redirect } from "next/navigation";
 import { Heading } from "@/components/admin/navigation/heading";
 import { DataTable } from "@/components/admin/organizations/data-table";
 import { Button } from "@/components/ui/button";
 import { isAuthenticated } from "@/lib/auth/helpers";
-import { prisma } from "@/lib/prisma";
-import { Plus } from "lucide-react";
-import Link from "next/link";
-import { redirect } from "next/navigation";
+import { db } from "@/lib/prisma";
 
 export default async function OrganizationsPage() {
   const result = await isAuthenticated();
@@ -14,7 +14,12 @@ export default async function OrganizationsPage() {
     redirect("/login");
   }
 
-  const organizations = await prisma.organization.findMany({
+  const organizations = await db.organization.findMany({
+    where: {
+      type: {
+        not: "admin",
+      },
+    },
     include: {
       members: {
         where: {
@@ -30,6 +35,7 @@ export default async function OrganizationsPage() {
   const formattedOrganizations = organizations.map((org) => ({
     ...org,
     ownerEmail: org.members[0]?.user.email,
+    type: org.type as "brand" | "creator",
   }));
 
   return (

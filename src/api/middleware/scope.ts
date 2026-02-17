@@ -1,7 +1,7 @@
 import type { MiddlewareHandler } from "hono";
 
 export const SCOPES = {
-  campaigns: ["all", "read"],
+  campaigns: ["all", "read", "write", "delete"],
 } as const;
 
 export type Scope = {

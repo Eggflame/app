@@ -1,13 +1,6 @@
 "use client";
 
 import {
-  Sidebar,
-  SidebarContent,
-  SidebarFooter,
-  SidebarHeader,
-  SidebarRail,
-} from "@/components/ui/sidebar";
-import {
   Building2,
   LayoutDashboard,
   Search,
@@ -15,6 +8,14 @@ import {
   Workflow,
 } from "lucide-react";
 import type * as React from "react";
+import { Suspense } from "react";
+import {
+  Sidebar,
+  SidebarContent,
+  SidebarFooter,
+  SidebarHeader,
+  SidebarRail,
+} from "@/components/ui/sidebar";
 import { Brand } from "./brand";
 import { NavMain } from "./nav-main";
 import { NavSecondary } from "./nav-secondary";
@@ -89,7 +90,9 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
         <Brand />
       </SidebarHeader>
       <SidebarContent>
-        <NavMain items={data.navMain} />
+        <Suspense fallback={null}>
+          <NavMain items={data.navMain} />
+        </Suspense>
         <NavSecondary items={data.navSecondary} className="mt-auto" />
       </SidebarContent>
       <SidebarFooter>

@@ -3,7 +3,7 @@
 import { headers } from "next/headers";
 import { auth } from "@/lib/auth";
 import { logger } from "@/lib/logger";
-import { prisma } from "@/lib/prisma";
+import { db } from "@/lib/prisma";
 import { createOrganizationSchema } from "@/schemas/admin";
 import { ActionError, adminActionClient } from "./client";
 
@@ -11,7 +11,7 @@ export const createOrganizationWithOwner = adminActionClient
   .inputSchema(createOrganizationSchema)
   .action(
     async ({ parsedInput: { name, slug, type, ownerEmail, ownerName } }) => {
-      const existingOrganization = await prisma.organization.findUnique({
+      const existingOrganization = await db.organization.findUnique({
         where: {
           slug,
         },
@@ -22,7 +22,7 @@ export const createOrganizationWithOwner = adminActionClient
       }
 
       logger.info(`Creating organization ${name} with owner ${ownerEmail}`);
-      const organization = await prisma.organization.create({
+      const organization = await db.organization.create({
         data: {
           name,
           slug,

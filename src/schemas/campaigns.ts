@@ -10,3 +10,27 @@ export const getCampaignsSchema = z.object({
 });
 
 export type CampaignSchemaOptions = z.infer<typeof getCampaignsSchema>;
+
+export const createCampaignSchema = z.object({
+  name: z.string().min(1, "Name is required"),
+  brief: z.string().optional(),
+  budget: z.number().optional(),
+  startDate: z.coerce.date().optional(),
+  endDate: z.coerce.date().optional(),
+  status: z.enum(["draft", "active", "completed"]).optional(),
+  creatorId: z.string().optional(),
+});
+
+export type CreateCampaignInput = z.infer<typeof createCampaignSchema>;
+
+export const updateCampaignSchema = z.object({
+  name: z.string().min(1).optional(),
+  brief: z.string().nullable().optional(),
+  budget: z.number().nullable().optional(),
+  startDate: z.coerce.date().nullable().optional(),
+  endDate: z.coerce.date().nullable().optional(),
+  status: z.enum(["draft", "active", "completed"]).optional(),
+  creatorId: z.string().nullable().optional(),
+});
+
+export type UpdateCampaignInput = z.infer<typeof updateCampaignSchema>;

@@ -1,18 +1,16 @@
 import "dotenv/config";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { mockDeep, mockReset } from "vitest-mock-extended";
+import { db } from "@/lib/prisma";
 import type { PrismaClient } from "../generated/prisma/client";
-import { prisma } from "../src/lib/prisma";
 
 // 1. Mock the module
 vi.mock("../src/lib/prisma", () => ({
-  prisma: mockDeep<PrismaClient>(),
+  db: mockDeep<PrismaClient>(),
 }));
 
 // 2. Helper to get the mock with correct type
-const prismaMock = prisma as unknown as ReturnType<
-  typeof mockDeep<PrismaClient>
->;
+const prismaMock = db as unknown as ReturnType<typeof mockDeep<PrismaClient>>;
 
 describe("Schema Verification (Mocked)", () => {
   beforeEach(() => {
@@ -38,7 +36,7 @@ describe("Schema Verification (Mocked)", () => {
       metadata: null,
     } as any);
 
-    const brand = await prisma.organization.create({
+    const brand = await db.organization.create({
       data: {
         id: brandId,
         name: "Test Brand",
@@ -66,7 +64,7 @@ describe("Schema Verification (Mocked)", () => {
       metadata: null,
     } as any);
 
-    const creator = await prisma.organization.create({
+    const creator = await db.organization.create({
       data: {
         id: creatorId,
         name: "Test Creator",
@@ -89,7 +87,7 @@ describe("Schema Verification (Mocked)", () => {
       updatedAt: new Date(),
     } as any);
 
-    const channel = await prisma.channel.create({
+    const channel = await db.channel.create({
       data: {
         platform: "linkedin",
         handle: "testcreator",
@@ -112,7 +110,7 @@ describe("Schema Verification (Mocked)", () => {
       updatedAt: new Date(),
     } as any);
 
-    const campaign = await prisma.campaign.create({
+    const campaign = await db.campaign.create({
       data: {
         name: "Summer Launch",
         brief: "Brief",
@@ -142,7 +140,7 @@ describe("Schema Verification (Mocked)", () => {
       updatedAt: new Date(),
     } as any);
 
-    const deliverable = await prisma.deliverable.create({
+    const deliverable = await db.deliverable.create({
       data: {
         title: "LinkedIn Post",
         campaignId: campaign.id,
@@ -166,7 +164,7 @@ describe("Schema Verification (Mocked)", () => {
       campaigns: [{ id: campaignId }],
     } as any);
 
-    const brandWithCampaigns = await prisma.organization.findUnique({
+    const brandWithCampaigns = await db.organization.findUnique({
       where: { id: brand.id },
       include: { campaigns: true },
     });
@@ -179,7 +177,7 @@ describe("Schema Verification (Mocked)", () => {
       assignedCampaigns: [{ id: campaignId }],
     } as any);
 
-    const creatorWithCampaigns = await prisma.organization.findUnique({
+    const creatorWithCampaigns = await db.organization.findUnique({
       where: { id: creator.id },
       include: { assignedCampaigns: true },
     });
