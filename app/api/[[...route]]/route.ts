@@ -1,12 +1,7 @@
-import { createApp } from "@/api/app";
 import { handle } from "hono/vercel";
+import { app } from "@/api/app";
 
 export const runtime = "nodejs";
-
-const app = createApp();
-
-// Add routes here
-// app.route("/organizations", organizations);
 
 export const GET = handle(app);
 export const POST = handle(app);

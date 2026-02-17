@@ -23,6 +23,7 @@
     "@prisma/client": "~6.19.2",
     "@react-email/components": "^1.0.7",
     "@react-email/render": "^2.0.4",
+    "@scalar/hono-api-reference": "^0.9.41",
     "@tanstack/react-table": "^8.21.3",
     "better-auth": "^1.4.18",
     "bson": "^7.2.0",

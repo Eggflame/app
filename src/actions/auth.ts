@@ -1,12 +1,12 @@
 "use server";
+import { headers } from "next/headers";
 import { auth } from "@/lib/auth";
 import { logger } from "@/lib/logger";
 import {
   loginSchema,
   resendInvitationSchema,
   verifyOtpSchema,
-} from "@/lib/validations/auth";
-import { headers } from "next/headers";
+} from "@/schemas/auth";
 import { ActionError, actionClient } from "./client";
 
 export const loginAction = actionClient

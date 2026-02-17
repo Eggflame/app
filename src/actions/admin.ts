@@ -1,10 +1,10 @@
 "use server";
 
+import { headers } from "next/headers";
 import { auth } from "@/lib/auth";
 import { logger } from "@/lib/logger";
 import { prisma } from "@/lib/prisma";
-import { createOrganizationSchema } from "@/lib/validations/admin";
-import { headers } from "next/headers";
+import { createOrganizationSchema } from "@/schemas/admin";
 import { ActionError, adminActionClient } from "./client";
 
 export const createOrganizationWithOwner = adminActionClient

@@ -1,8 +1,8 @@
 "use server";
+import { headers } from "next/headers";
 import { auth } from "@/lib/auth";
 import { logger } from "@/lib/logger";
-import { setPasswordSchema } from "@/lib/validations/user";
-import { headers } from "next/headers";
+import { setPasswordSchema } from "@/schemas/user";
 import { ActionError, authActionClient } from "./client";
 
 export const setPasswordAction = authActionClient

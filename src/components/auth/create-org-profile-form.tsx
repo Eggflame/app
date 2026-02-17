@@ -1,5 +1,11 @@
 "use client";
 
+import { zodResolver } from "@hookform/resolvers/zod";
+import { logger } from "better-auth";
+import { useRouter } from "next/navigation";
+import { useAction } from "next-safe-action/hooks";
+import { Controller, useForm } from "react-hook-form";
+import type { z } from "zod";
 import { updateOrganizationProfileAction } from "@/actions/organizations";
 import { Button } from "@/components/ui/button";
 import {
@@ -13,15 +19,8 @@ import { Input } from "@/components/ui/input";
 import {
   brandSchema,
   creatorSchema,
-  Organization,
-} from "@/lib/validations/organizations";
-import { zodResolver } from "@hookform/resolvers/zod";
-import { logger } from "better-auth";
-
-import { useAction } from "next-safe-action/hooks";
-import { useRouter } from "next/navigation";
-import { Controller, useForm } from "react-hook-form";
-import { z } from "zod";
+  type Organization,
+} from "@/schemas/organizations";
 
 interface CreateOrgProfileFormProps {
   organization: Organization;

@@ -1,9 +1,9 @@
 "use server";
 
+import { headers } from "next/headers";
 import { auth } from "@/lib/auth";
 import { logger } from "@/lib/logger";
-import { updateOrganizationProfileSchema } from "@/lib/validations/organizations";
-import { headers } from "next/headers";
+import { updateOrganizationProfileSchema } from "@/schemas/organizations";
 import { ActionError, authActionClient } from "./client";
 
 export const updateOrganizationProfileAction = authActionClient
