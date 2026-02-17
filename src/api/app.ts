@@ -1,15 +1,20 @@
 import { OpenAPIHono } from "@hono/zod-openapi";
 import { Scalar } from "@scalar/hono-api-reference";
-import type { UserWithRole } from "better-auth/plugins";
 import type { Context } from "hono";
 import { cors } from "hono/cors";
 import { logger } from "@/lib/logger";
+import { routers } from "./routers";
 
 // Define the Context structure
 export type AppContext = {
   Variables: {
-    user: UserWithRole;
-    permissions: Record<string, string[]>;
+    organizationId: string;
+    scopes?:
+      | {
+          [key: string]: string[];
+        }
+      | null
+      | undefined;
   };
 };
 
@@ -26,7 +31,7 @@ const app = new OpenAPIHono<AppContext>({
       );
     }
   },
-});
+}).basePath("/api");
 
 app.use(async (c, next) => {
   logger.info(`[${c.req.method}] ${c.req.path}`);
@@ -64,21 +69,6 @@ app.get("/health", (c) => {
   return c.json({ status: "ok" }, 200);
 });
 
-app.notFound((c: Context) => {
-  return c.json({ message: "Not Found", ok: false }, 404);
-});
-
-app.onError((err: Error, c: Context) => {
-  return c.json(
-    {
-      message: err.message,
-      ok: false,
-      stack: process.env.NODE_ENV === "production" ? undefined : err.stack,
-    },
-    500,
-  );
-});
-
 app.doc("/openapi", {
   openapi: "3.1.0",
   info: {
@@ -111,5 +101,22 @@ app.get(
   "/",
   Scalar({ url: "/openapi", pageTitle: "Eggflame API", theme: "saturn" }),
 );
+
+app.route("/", routers);
+
+app.notFound((c: Context) => {
+  return c.json({ message: "Not Found", ok: false }, 404);
+});
+
+app.onError((err: Error, c: Context) => {
+  return c.json(
+    {
+      message: err.message,
+      ok: false,
+      stack: process.env.NODE_ENV === "production" ? undefined : err.stack,
+    },
+    500,
+  );
+});
 
 export { app };

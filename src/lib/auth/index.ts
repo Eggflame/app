@@ -1,15 +1,15 @@
-import { OtpEmail } from "@/emails/otp-email";
 import { pretty, render } from "@react-email/render";
 import { betterAuth } from "better-auth";
 import { prismaAdapter } from "better-auth/adapters/prisma";
 import { nextCookies } from "better-auth/next-js";
 import { admin, apiKey, emailOTP, organization } from "better-auth/plugins";
 import { ObjectId } from "bson";
+import { OtpEmail } from "@/emails/otp-email";
 import { email } from "../email";
-import { prisma } from "../prisma";
+import { db } from "../prisma";
 
 export const auth = betterAuth({
-  database: prismaAdapter(prisma, {
+  database: prismaAdapter(db, {
     provider: "mongodb",
   }),
   advanced: {
@@ -24,7 +24,13 @@ export const auth = betterAuth({
   },
   plugins: [
     admin(),
-    apiKey(),
+    apiKey({
+      rateLimit: {
+        enabled: true,
+        timeWindow: 1000 * 60 * 60 * 24, // 1 day
+        maxRequests: 100, // 100 requests per day
+      },
+    }),
     organization({
       allowUserToCreateOrganization: false,
       schema: {
