@@ -12,12 +12,21 @@ async function createAdminUser({
   password: string;
   email: string;
 }) {
-  await auth.api.createUser({
+  const { user } = await auth.api.createUser({
     body: {
       name,
       password,
       email,
       role: "admin",
+    },
+  });
+
+  await auth.api.createOrganization({
+    body: {
+      name: "Admin Organization",
+      slug: "admin-organization",
+      userId: user.id,
+      type: "admin",
     },
   });
 }

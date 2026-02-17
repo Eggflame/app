@@ -37,6 +37,7 @@ app.use(async (c, next) => {
   logger.info(`[${c.req.method}] ${c.req.path}`);
   await next();
 });
+
 app.use(
   "*",
   cors({
@@ -84,7 +85,7 @@ app.doc("/openapi", {
   },
   servers: [
     {
-      url: "https://eggflame.com/api",
+      url: process.env.NEXT_PUBLIC_API_URL || "http://localhost:3000",
       description: "Production API",
     },
   ],
@@ -99,7 +100,7 @@ app.openAPIRegistry.registerComponent("securitySchemes", "token", {
 
 app.get(
   "/",
-  Scalar({ url: "/openapi", pageTitle: "Eggflame API", theme: "saturn" }),
+  Scalar({ url: "/api/openapi", pageTitle: "Eggflame API", theme: "saturn" }),
 );
 
 app.route("/", routers);

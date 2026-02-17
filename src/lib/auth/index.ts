@@ -37,7 +37,7 @@ export const auth = betterAuth({
         organization: {
           additionalFields: {
             type: {
-              type: ["brand", "creator"],
+              type: ["brand", "creator", "admin"],
               required: true,
               defaultValue: "creator",
             },

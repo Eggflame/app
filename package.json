@@ -14,7 +14,8 @@
     "db:migrate": "prisma migrate dev",
     "db:studio": "prisma studio",
     "auth:generate": "pnpm dlx @better-auth/cli@latest generate",
-    "script:create-admin": "tsx src/scripts/create-admin-user.ts"
+    "script:create-admin": "tsx src/scripts/create-admin-user.ts",
+    "script:create-api-key": "tsx src/scripts/create-api-key.ts"
   },
   "dependencies": {
     "@base-ui/react": "^1.1.0",

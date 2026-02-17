@@ -1,18 +1,16 @@
 import type { MiddlewareHandler } from "hono";
 
-export const SCOPES = [
-  {
-    campaigns: ["all", "read"],
-  },
-] as const;
+export const SCOPES = {
+  campaigns: ["all", "read"],
+} as const;
 
-export type Scope = (typeof SCOPES)[number];
+export type Scope = {
+  [K in keyof typeof SCOPES]?: (typeof SCOPES)[K][number][];
+};
 
-export const withRequiredScope = (
-  ...requiredScopes: Scope[]
-): MiddlewareHandler => {
+export const withRequiredScope = (requiredScopes: Scope): MiddlewareHandler => {
   return async (c, next) => {
-    const scopes = c.get("scopes") as Scope[] | undefined;
+    const scopes = c.get("scopes") as Record<string, string[]> | undefined;
 
     if (!scopes) {
       return c.json(
@@ -26,8 +24,22 @@ export const withRequiredScope = (
     }
 
     // Check if user has at least one of the required scopes
-    const hasRequiredScope = requiredScopes.some((requiredScope) =>
-      Object.values(scopes).includes(requiredScope),
+    const hasRequiredScope = Object.entries(requiredScopes).every(
+      ([resource, actions]) => {
+        const userActions = scopes[resource];
+
+        if (!userActions) {
+          return false;
+        }
+
+        if (userActions.includes("all")) {
+          return true;
+        }
+
+        return actions.every((action) =>
+          userActions.includes(action as string),
+        );
+      },
     );
 
     if (!hasRequiredScope) {
