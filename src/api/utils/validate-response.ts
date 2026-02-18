@@ -1,11 +1,11 @@
-import type { ZodSchema } from "zod";
+import { type ZodType, z } from "zod";
 import { logger } from "@/lib/logger";
 
-export const validateResponse = <T>(data: unknown, schema: ZodSchema<T>): T => {
+export const validateResponse = <T>(data: unknown, schema: ZodType<T>): T => {
   const result = schema.safeParse(data);
 
   if (!result.success) {
-    const cause = result.error.flatten();
+    const cause = z.flattenError(result.error);
 
     logger.error(`Response validation failed: ${JSON.stringify(cause)}`);
 
