@@ -5,6 +5,7 @@ import {
   LayoutDashboard,
   Search,
   Settings2,
+  Wallpaper,
   Workflow,
 } from "lucide-react";
 import type * as React from "react";
@@ -30,19 +31,16 @@ const data = {
       items: [],
     },
     {
-      title: "Organizations",
-      url: "/admin/organizations",
+      title: "Brands",
+      url: "/admin/brands",
       icon: Building2,
-      items: [
-        {
-          title: "Brands",
-          url: "/admin/organizations?type=brand",
-        },
-        {
-          title: "Creators",
-          url: "/admin/organizations?type=creator",
-        },
-      ],
+      items: [],
+    },
+    {
+      title: "Creators",
+      url: "/admin/creators",
+      icon: Wallpaper,
+      items: [],
     },
 
     {

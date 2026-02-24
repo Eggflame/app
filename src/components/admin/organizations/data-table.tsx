@@ -8,9 +8,8 @@ import {
   getFilteredRowModel,
   getPaginationRowModel,
   getSortedRowModel,
-  useReactTable,
-  type ColumnFiltersState,
   type SortingState,
+  useReactTable,
   type VisibilityState,
 } from "@tanstack/react-table";
 import {
@@ -24,7 +23,7 @@ import {
 } from "lucide-react";
 import { parseAsString, useQueryState } from "nuqs";
 import * as React from "react";
-import { z } from "zod";
+import type { z } from "zod";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -50,7 +49,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { columns, schema } from "./columns";
+import { columns, type schema } from "./columns";
 
 export function DataTable({
   data: initialData,
@@ -72,27 +71,6 @@ export function DataTable({
     "q",
     parseAsString.withDefault("").withOptions({ shallow: false }),
   );
-  const [type, setType] = useQueryState(
-    "type",
-    parseAsString.withDefault("all").withOptions({ shallow: false }),
-  );
-
-  const columnFilters = React.useMemo<ColumnFiltersState>(() => {
-    const filters: ColumnFiltersState = [];
-    if (type && type !== "all") {
-      filters.push({
-        id: "type",
-        value: type,
-      });
-    }
-    if (search) {
-      filters.push({
-        id: "name",
-        value: search,
-      });
-    }
-    return filters;
-  }, [type, search]);
 
   const table = useReactTable({
     data,
@@ -101,7 +79,6 @@ export function DataTable({
       sorting,
       columnVisibility,
       rowSelection,
-      columnFilters,
       pagination,
     },
     getRowId: (row) => row.id.toString(),
@@ -130,32 +107,6 @@ export function DataTable({
               onChange={(event) => setSearch(event.target.value)}
               className="pl-8"
             />
-          </div>
-          <div className="flex items-center gap-2">
-            <Button
-              variant={type === "all" ? "default" : "outline"}
-              size="sm"
-              onClick={() => setType("all")}
-              className="h-9 rounded-md px-3"
-            >
-              All
-            </Button>
-            <Button
-              variant={type === "brand" ? "default" : "outline"}
-              size="sm"
-              onClick={() => setType(type === "brand" ? "all" : "brand")}
-              className="h-9 rounded-md px-3"
-            >
-              Brand
-            </Button>
-            <Button
-              variant={type === "creator" ? "default" : "outline"}
-              size="sm"
-              onClick={() => setType(type === "creator" ? "all" : "creator")}
-              className="h-9 rounded-md px-3"
-            >
-              Creator
-            </Button>
           </div>
         </div>
         <div className="flex items-center gap-2">

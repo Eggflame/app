@@ -21,7 +21,7 @@ export default async function OrganizationsPage() {
   const organizations = await db.organization.findMany({
     where: {
       type: {
-        not: "admin",
+        equals: "brand",
       },
     },
     include: {
@@ -45,13 +45,13 @@ export default async function OrganizationsPage() {
   return (
     <div className="container mx-auto space-y-4">
       <Heading
-        title="Organizations"
-        description="Manage your organizations and users."
+        title="Brands"
+        description="Manage your brands and users."
         action={
           <Button size="lg" asChild>
-            <Link href="/admin/organizations/new">
+            <Link href="/admin/brands/new">
               <Plus className="mr-2 h-4 w-4" />
-              Add Organization
+              Add Brand
             </Link>
           </Button>
         }
