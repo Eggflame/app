@@ -7,6 +7,7 @@ import { useAction } from "next-safe-action/hooks";
 import { toast } from "sonner";
 import { adminRemoveMemberAction } from "@/actions/admin/members";
 import { resendInvitationAction } from "@/actions/auth";
+import { StatusBadge } from "@/components/admin/shared/status-badge";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -18,7 +19,6 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
   Table,
@@ -81,8 +81,7 @@ export function MembersTable({ members, organizationId }: MembersTableProps) {
       <Table>
         <TableHeader className="bg-muted">
           <TableRow>
-            <TableHead>Name</TableHead>
-            <TableHead>Email</TableHead>
+            <TableHead>Member</TableHead>
             <TableHead>Role</TableHead>
             <TableHead>Joined</TableHead>
             <TableHead className="w-24 text-right">Actions</TableHead>
@@ -91,34 +90,33 @@ export function MembersTable({ members, organizationId }: MembersTableProps) {
         <TableBody>
           {members.map((member) => (
             <TableRow key={member.id}>
-              <TableCell className="font-medium">
-                {member.user.name || "—"}
-              </TableCell>
-              <TableCell className="text-muted-foreground">
-                {member.user.email}
+              <TableCell>
+                <div>
+                  <div className="font-medium">{member.user.name || "—"}</div>
+                  <div className="text-muted-foreground text-xs">
+                    {member.user.email}
+                  </div>
+                </div>
               </TableCell>
               <TableCell>
-                <Badge variant="outline" className="capitalize">
-                  {member.role}
-                </Badge>
+                <StatusBadge status={member.role} />
               </TableCell>
-              <TableCell className="text-muted-foreground">
+              <TableCell className="text-muted-foreground text-sm">
                 {format(new Date(member.createdAt), "MMM d, yyyy")}
               </TableCell>
               <TableCell className="text-right">
                 <div className="flex items-center justify-end gap-1">
-                  {/* Resend invitation */}
                   <AlertDialog>
                     <Tooltip>
                       <TooltipTrigger asChild>
                         <AlertDialogTrigger asChild>
                           <Button
-                            variant="ghost"
+                            variant="outline"
                             size="icon"
-                            className="h-8 w-8"
+                            className="h-7 w-7"
                             disabled={disabled}
                           >
-                            <Mail className="h-4 w-4" />
+                            <Mail className="h-3.5 w-3.5" />
                             <span className="sr-only">Resend invitation</span>
                           </Button>
                         </AlertDialogTrigger>
@@ -146,18 +144,17 @@ export function MembersTable({ members, organizationId }: MembersTableProps) {
                     </AlertDialogContent>
                   </AlertDialog>
 
-                  {/* Remove member */}
                   <AlertDialog>
                     <Tooltip>
                       <TooltipTrigger asChild>
                         <AlertDialogTrigger asChild>
                           <Button
-                            variant="ghost"
+                            variant="outline"
                             size="icon"
-                            className="text-destructive hover:text-destructive h-8 w-8"
+                            className="text-destructive hover:text-destructive h-7 w-7"
                             disabled={disabled}
                           >
-                            <Trash2 className="h-4 w-4" />
+                            <Trash2 className="h-3.5 w-3.5" />
                             <span className="sr-only">Remove member</span>
                           </Button>
                         </AlertDialogTrigger>
@@ -198,7 +195,7 @@ export function MembersTable({ members, organizationId }: MembersTableProps) {
           {members.length === 0 && (
             <TableRow>
               <TableCell
-                colSpan={5}
+                colSpan={4}
                 className="text-muted-foreground h-24 text-center"
               >
                 No members yet.
