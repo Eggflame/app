@@ -1,10 +1,8 @@
-import { format } from "date-fns";
 import { notFound, redirect } from "next/navigation";
-import { BreadcrumbOverride } from "@/components/admin/navigation/breadcrumb-context";
-import { Heading } from "@/components/admin/navigation/heading";
 import { EditOrganizationForm } from "@/components/admin/organizations/edit-organization-form";
 import { MembersTable } from "@/components/admin/organizations/members-table";
-import { Badge } from "@/components/ui/badge";
+import { CampaignsTable } from "@/components/admin/shared/campaigns-table";
+import { EntityHeader } from "@/components/admin/shared/entity-header";
 import {
   Card,
   CardContent,
@@ -12,18 +10,10 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
 import { isAuthenticated } from "@/lib/auth/helpers";
 import { db } from "@/lib/prisma";
 
-export default async function EditBrandPage({
+export default async function BrandDetailPage({
   params,
 }: {
   params: Promise<{ id: string }>;
@@ -61,19 +51,18 @@ export default async function EditBrandPage({
 
   return (
     <div className="container mx-auto space-y-6">
-      <BreadcrumbOverride segment={id} label={organization.name} />
-      <Heading
-        title={organization.name}
-        description={`Brand · ${organization.slug}`}
+      <EntityHeader
+        id={id}
+        name={organization.name}
+        slug={organization.slug}
+        type={organization.type}
+        createdAt={organization.createdAt}
       />
 
+      {/* Details + Members — two columns */}
       <div className="grid gap-6 lg:grid-cols-2">
         <Card>
-          <CardHeader>
-            <CardTitle>Details</CardTitle>
-            <CardDescription>Update the brand name and slug.</CardDescription>
-          </CardHeader>
-          <CardContent>
+          <CardContent className="pt-6">
             <EditOrganizationForm
               initialData={{
                 id: organization.id,
@@ -81,7 +70,6 @@ export default async function EditBrandPage({
                 slug: organization.slug,
                 type: organization.type,
               }}
-              backPath="/admin/brands"
             />
           </CardContent>
         </Card>
@@ -103,7 +91,7 @@ export default async function EditBrandPage({
         </Card>
       </div>
 
-      {/* Campaigns */}
+      {/* Campaigns — full width */}
       <Card>
         <CardHeader>
           <CardTitle>Campaigns</CardTitle>
@@ -113,54 +101,10 @@ export default async function EditBrandPage({
           </CardDescription>
         </CardHeader>
         <CardContent>
-          <div className="overflow-hidden rounded-lg border">
-            <Table>
-              <TableHeader className="bg-muted">
-                <TableRow>
-                  <TableHead>Name</TableHead>
-                  <TableHead>Creator</TableHead>
-                  <TableHead>Status</TableHead>
-                  <TableHead>Budget</TableHead>
-                  <TableHead className="text-right">Created</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {organization.campaigns.map((campaign) => (
-                  <TableRow key={campaign.id}>
-                    <TableCell className="font-medium">
-                      {campaign.name}
-                    </TableCell>
-                    <TableCell className="text-muted-foreground">
-                      {campaign.creator?.name || "—"}
-                    </TableCell>
-                    <TableCell>
-                      <Badge variant="outline" className="capitalize">
-                        {campaign.status}
-                      </Badge>
-                    </TableCell>
-                    <TableCell className="text-muted-foreground">
-                      {campaign.budget
-                        ? `€${campaign.budget.toLocaleString()}`
-                        : "—"}
-                    </TableCell>
-                    <TableCell className="text-muted-foreground text-right">
-                      {format(new Date(campaign.createdAt), "MMM d, yyyy")}
-                    </TableCell>
-                  </TableRow>
-                ))}
-                {organization.campaigns.length === 0 && (
-                  <TableRow>
-                    <TableCell
-                      colSpan={5}
-                      className="text-muted-foreground h-24 text-center"
-                    >
-                      No campaigns yet.
-                    </TableCell>
-                  </TableRow>
-                )}
-              </TableBody>
-            </Table>
-          </div>
+          <CampaignsTable
+            campaigns={organization.campaigns}
+            relatedLabel="Creator"
+          />
         </CardContent>
       </Card>
     </div>
