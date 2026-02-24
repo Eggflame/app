@@ -23,6 +23,7 @@ import {
   Search,
   X,
 } from "lucide-react";
+import { useRouter } from "next/navigation";
 import { parseAsArrayOf, parseAsString, useQueryState } from "nuqs";
 import * as React from "react";
 import type { z } from "zod";
@@ -70,6 +71,7 @@ export function DataTable({
   brands,
   creators,
 }: DataTableProps) {
+  const router = useRouter();
   const [rowSelection, setRowSelection] = React.useState({});
   const [columnVisibility, setColumnVisibility] =
     React.useState<VisibilityState>({});
@@ -435,6 +437,18 @@ export function DataTable({
                   <TableRow
                     key={row.id}
                     data-state={row.getIsSelected() && "selected"}
+                    className="cursor-pointer"
+                    onClick={(e) => {
+                      const target = e.target as HTMLElement;
+                      if (
+                        target.closest("button") ||
+                        target.closest("input[type=checkbox]") ||
+                        target.closest("[role=menuitem]") ||
+                        target.closest("a")
+                      )
+                        return;
+                      router.push(`/admin/campaigns/${row.original.id}`);
+                    }}
                   >
                     {row.getVisibleCells().map((cell) => (
                       <TableCell key={cell.id}>

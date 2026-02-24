@@ -1,5 +1,7 @@
 "use client";
 
+import { usePathname } from "next/navigation";
+import { Fragment } from "react/jsx-runtime";
 import {
   Breadcrumb,
   BreadcrumbItem,
@@ -10,11 +12,11 @@ import {
 } from "@/components/ui/breadcrumb";
 import { Separator } from "@/components/ui/separator";
 import { SidebarTrigger } from "@/components/ui/sidebar";
-import { usePathname } from "next/navigation";
-import { Fragment } from "react/jsx-runtime";
+import { useBreadcrumbOverrides } from "./breadcrumb-context";
 
 export function Header() {
   const pathname = usePathname();
+  const { overrides } = useBreadcrumbOverrides();
   const pathSegments = pathname.split("/").filter((segment) => segment !== "");
 
   return (
@@ -30,16 +32,17 @@ export function Header() {
             {pathSegments.map((segment, index) => {
               const href = `/${pathSegments.slice(0, index + 1).join("/")}`;
               const isLast = index === pathSegments.length - 1;
+              const label = overrides[segment] ?? segment;
               return (
                 <Fragment key={href}>
                   <BreadcrumbItem>
                     {isLast ? (
                       <BreadcrumbPage className="capitalize">
-                        {segment}
+                        {label}
                       </BreadcrumbPage>
                     ) : (
                       <BreadcrumbLink href={href} className="capitalize">
-                        {segment}
+                        {label}
                       </BreadcrumbLink>
                     )}
                   </BreadcrumbItem>

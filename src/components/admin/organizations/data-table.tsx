@@ -21,6 +21,7 @@ import {
   Columns as IconLayoutColumns,
   Search,
 } from "lucide-react";
+import { useRouter } from "next/navigation";
 import { parseAsString, useQueryState } from "nuqs";
 import * as React from "react";
 import type { z } from "zod";
@@ -51,11 +52,13 @@ import {
 } from "@/components/ui/table";
 import { columns, type schema } from "./columns";
 
-export function DataTable({
-  data: initialData,
-}: {
+interface DataTableProps {
   data: z.infer<typeof schema>[];
-}) {
+  basePath: string;
+}
+
+export function DataTable({ data: initialData, basePath }: DataTableProps) {
+  const router = useRouter();
   const [data] = React.useState(() => initialData);
   const [rowSelection, setRowSelection] = React.useState({});
   const [columnVisibility, setColumnVisibility] =
@@ -172,6 +175,18 @@ export function DataTable({
                   <TableRow
                     key={row.id}
                     data-state={row.getIsSelected() && "selected"}
+                    className="cursor-pointer"
+                    onClick={(e) => {
+                      const target = e.target as HTMLElement;
+                      if (
+                        target.closest("button") ||
+                        target.closest("input[type=checkbox]") ||
+                        target.closest("[role=menuitem]") ||
+                        target.closest("a")
+                      )
+                        return;
+                      router.push(`${basePath}/${row.original.id}`);
+                    }}
                   >
                     {row.getVisibleCells().map((cell) => (
                       <TableCell key={cell.id}>

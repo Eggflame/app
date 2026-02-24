@@ -1,5 +1,6 @@
 import { notFound, redirect } from "next/navigation";
 import { EditCampaignForm } from "@/components/admin/campaigns/edit-campaign-form";
+import { BreadcrumbOverride } from "@/components/admin/navigation/breadcrumb-context";
 import { Heading } from "@/components/admin/navigation/heading";
 import { isAuthenticated } from "@/lib/auth/helpers";
 import { db } from "@/lib/prisma";
@@ -46,10 +47,8 @@ export default async function EditCampaignPage({
 
   return (
     <div className="container mx-auto space-y-4">
-      <Heading
-        title="Edit Campaign"
-        description={`Edit details for ${campaign.name}`}
-      />
+      <BreadcrumbOverride segment={id} label={campaign.name} />
+      <Heading title={campaign.name} description={`Campaign details`} />
       <EditCampaignForm
         initialData={campaign}
         brands={brands}

@@ -56,7 +56,10 @@ export default async function OrganizationsPage() {
           </Button>
         }
       />
-      <DataTable data={formattedOrganizations || []} />
+      <DataTable
+        data={formattedOrganizations || []}
+        basePath="/admin/creators"
+      />
     </div>
   );
 }

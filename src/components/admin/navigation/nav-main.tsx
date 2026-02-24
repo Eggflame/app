@@ -60,7 +60,8 @@ export function NavMain({
 
   // Loose check for groups to stay open if path matches
   function checkIsGroupActive(url: string) {
-    return url.split("?")[0] === pathname;
+    const basePath = url.split("?")[0];
+    return pathname === basePath || pathname.startsWith(`${basePath}/`);
   }
 
   return (
