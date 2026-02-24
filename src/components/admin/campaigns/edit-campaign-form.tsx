@@ -87,8 +87,12 @@ export function EditCampaignForm({
     });
   }
 
+  const isDirty = form.formState.isDirty;
+  const isValid = form.formState.isValid;
+  const isSubmitting = status === "executing";
+
   return (
-    <form onSubmit={form.handleSubmit(onSubmit)} className="max-w-2xl">
+    <form onSubmit={form.handleSubmit(onSubmit)}>
       <FieldSet>
         <FieldGroup>
           <div className="grid grid-cols-2 gap-4">
@@ -262,8 +266,8 @@ export function EditCampaignForm({
             />
           </div>
 
-          <Button type="submit" disabled={status === "executing"}>
-            {status === "executing" ? "Updating..." : "Update Campaign"}
+          <Button type="submit" disabled={!isDirty || !isValid || isSubmitting}>
+            {isSubmitting ? "Updating..." : "Update Campaign"}
           </Button>
         </FieldGroup>
       </FieldSet>

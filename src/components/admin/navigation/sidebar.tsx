@@ -71,6 +71,9 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
   // Inject active entity as a sub-item when on a detail page
   const navMain = useMemo(() => {
     return baseNavMain.map((item) => {
+      // Don't inject sub-items for Dashboard
+      if (item.url === "/admin") return item;
+
       // Check if current path is a detail page under this nav group
       const isDetailRoute =
         pathname.startsWith(`${item.url}/`) && pathname !== item.url;

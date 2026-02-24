@@ -63,8 +63,12 @@ export function EditOrganizationForm({
     execute(values);
   }
 
+  const isDirty = form.formState.isDirty;
+  const isValid = form.formState.isValid;
+  const isSubmitting = status === "executing";
+
   return (
-    <form onSubmit={form.handleSubmit(onSubmit)} className="max-w-2xl">
+    <form onSubmit={form.handleSubmit(onSubmit)}>
       <FieldSet>
         <FieldGroup>
           <div className="grid grid-cols-2 gap-4">
@@ -93,18 +97,9 @@ export function EditOrganizationForm({
             />
           </div>
 
-          <div className="flex items-center gap-3">
-            <Button type="submit" disabled={status === "executing"}>
-              {status === "executing" ? "Saving..." : "Save Changes"}
-            </Button>
-            <Button
-              type="button"
-              variant="outline"
-              onClick={() => router.push(backPath)}
-            >
-              Cancel
-            </Button>
-          </div>
+          <Button type="submit" disabled={!isDirty || !isValid || isSubmitting}>
+            {isSubmitting ? "Saving..." : "Save Changes"}
+          </Button>
         </FieldGroup>
       </FieldSet>
     </form>
