@@ -5,7 +5,6 @@ import { format } from "date-fns";
 import { MoreHorizontal } from "lucide-react";
 import Link from "next/link";
 import { useAction } from "next-safe-action/hooks";
-import { useQueryState } from "nuqs";
 import { toast } from "sonner";
 import { z } from "zod";
 import { adminDeleteCampaignAction } from "@/actions/admin/campaigns";
@@ -114,8 +113,6 @@ export const columns: ColumnDef<Campaign>[] = [
 ];
 
 function CellAction({ row }: { row: { original: Campaign } }) {
-  const [organizationId] = useQueryState("organizationId");
-
   const { execute, status } = useAction(adminDeleteCampaignAction, {
     onSuccess: () => {
       toast.success("Campaign deleted successfully");
@@ -126,11 +123,7 @@ function CellAction({ row }: { row: { original: Campaign } }) {
   });
 
   const handleDelete = () => {
-    if (!organizationId) {
-      toast.error("Organization context missing");
-      return;
-    }
-    execute({ id: row.original.id, organizationId });
+    execute({ id: row.original.id, organizationId: row.original.brandId });
   };
 
   return (

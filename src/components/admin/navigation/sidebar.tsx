@@ -47,24 +47,7 @@ const data = {
       title: "Campaigns",
       url: "/admin/campaigns",
       icon: Workflow,
-      items: [
-        {
-          title: "All",
-          url: "/admin/campaigns?type=all",
-        },
-        {
-          title: "Draft",
-          url: "/admin/campaigns?type=draft",
-        },
-        {
-          title: "Active",
-          url: "/admin/campaigns?type=active",
-        },
-        {
-          title: "Completed",
-          url: "/admin/campaigns?type=completed",
-        },
-      ],
+      items: [],
     },
   ],
   navSecondary: [

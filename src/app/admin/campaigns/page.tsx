@@ -4,7 +4,6 @@ import { notFound, redirect } from "next/navigation";
 import { DataTable } from "@/components/admin/campaigns/data-table";
 import { Heading } from "@/components/admin/navigation/heading";
 import { Button } from "@/components/ui/button";
-import { getCampaignsByOrganization } from "@/db/campaigns";
 import { isAuthenticated } from "@/lib/auth/helpers";
 import { db } from "@/lib/prisma";
 
@@ -23,33 +22,35 @@ export default async function CampaignsPage({
     notFound();
   }
 
-  const { organizationId, q } = await searchParams;
+  const { q } = await searchParams;
 
-  // Fetch only necessary fields for the selector
-  const organizations = await db.organization.findMany({
-    where: {
-      type: {
-        not: "admin",
-      },
-    },
-    select: {
-      id: true,
-      name: true,
-      slug: true,
+  // Fetch all campaigns with relations (filtering is done client-side)
+  const campaigns = await db.campaign.findMany({
+    ...(typeof q === "string" && q.trim()
+      ? { where: { name: { contains: q, mode: "insensitive" as const } } }
+      : {}),
+    include: {
+      brand: true,
+      creator: true,
     },
     orderBy: {
-      name: "asc",
+      createdAt: "desc",
     },
   });
 
-  let campaigns: any[] = [];
-
-  if (typeof organizationId === "string") {
-    campaigns = await getCampaignsByOrganization(organizationId, {
-      q: typeof q === "string" ? q : undefined,
-      expand: ["brand", "creator"],
-    });
-  }
+  // Fetch brand and creator organizations for filter dropdowns
+  const [brands, creators] = await Promise.all([
+    db.organization.findMany({
+      where: { type: "brand" },
+      select: { id: true, name: true },
+      orderBy: { name: "asc" },
+    }),
+    db.organization.findMany({
+      where: { type: "creator" },
+      select: { id: true, name: true },
+      orderBy: { name: "asc" },
+    }),
+  ]);
 
   return (
     <div className="container mx-auto space-y-4">
@@ -65,7 +66,7 @@ export default async function CampaignsPage({
           </Button>
         }
       />
-      <DataTable data={campaigns} organizations={organizations} />
+      <DataTable data={campaigns as any} brands={brands} creators={creators} />
     </div>
   );
 }
