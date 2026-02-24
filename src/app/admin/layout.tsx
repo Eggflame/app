@@ -1,5 +1,4 @@
 import { BreadcrumbProvider } from "@/components/admin/navigation/breadcrumb-context";
-import { Header } from "@/components/admin/navigation/header";
 import { AppSidebar } from "@/components/admin/navigation/sidebar";
 import { SidebarInset, SidebarProvider } from "@/components/ui/sidebar";
 
@@ -13,8 +12,7 @@ function Layout(props: Props) {
       <SidebarProvider>
         <AppSidebar />
         <SidebarInset>
-          <Header />
-          <div className="flex flex-1 flex-col gap-4 p-4 pt-0">
+          <div className="flex flex-1 flex-col gap-4 p-4 py-6">
             {props.children}
           </div>
         </SidebarInset>
