@@ -42,7 +42,7 @@ export const createChannelBodySchema = z
       description: "Channel handle or username",
       example: "johndoe",
     }),
-    url: z.string().url().optional().openapi({
+    url: z.url().optional().openapi({
       description: "Channel URL",
       example: "https://linkedin.com/in/johndoe",
     }),
@@ -59,7 +59,7 @@ export const updateChannelBodySchema = z
       description: "Channel handle or username",
       example: "updated_handle",
     }),
-    url: z.string().url().nullable().optional().openapi({
+    url: z.url().nullable().optional().openapi({
       description: "Channel URL",
       example: "https://youtube.com/@updated_handle",
     }),
