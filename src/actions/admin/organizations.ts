@@ -41,3 +41,30 @@ export const adminUpdateOrganizationAction = adminActionClient
 
     return updated;
   });
+
+export const adminDeleteOrganizationAction = adminActionClient
+  .inputSchema(z.object({ id: z.string() }))
+  .action(async ({ parsedInput }) => {
+    const org = await db.organization.findUnique({
+      where: { id: parsedInput.id },
+      select: { id: true, type: true },
+    });
+
+    if (!org) {
+      throw new ActionError("Organization not found");
+    }
+
+    // Delete campaigns first (no cascade in schema)
+    await db.campaign.deleteMany({
+      where: {
+        OR: [{ brandId: parsedInput.id }, { creatorId: parsedInput.id }],
+      },
+    });
+
+    // Delete org (members, invitations, channels cascade)
+    await db.organization.delete({
+      where: { id: parsedInput.id },
+    });
+
+    return { type: org.type };
+  });

@@ -1,6 +1,17 @@
 "use client";
 
+import { adminDeleteOrganizationAction } from "@/actions/admin/organizations";
 import { resendInvitationAction } from "@/actions/auth";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -14,7 +25,9 @@ import {
 import { ColumnDef } from "@tanstack/react-table";
 import { format } from "date-fns";
 import { MoreVertical } from "lucide-react";
+import { useRouter } from "next/navigation";
 import { useAction } from "next-safe-action/hooks";
+import { useState } from "react";
 import { toast } from "sonner";
 import { z } from "zod";
 
@@ -99,41 +112,102 @@ export const columns: ColumnDef<Organization>[] = [
 ];
 
 function CellAction({ row }: { row: { original: Organization } }) {
-  const { execute, isPending } = useAction(resendInvitationAction, {
-    onSuccess: () => {
-      toast.success("Invitation resent successfully");
+  const router = useRouter();
+  const [deleteOpen, setDeleteOpen] = useState(false);
+
+  const { execute: resendInvite, isPending: isResending } = useAction(
+    resendInvitationAction,
+    {
+      onSuccess: () => {
+        toast.success("Invitation resent successfully");
+      },
+      onError: ({ error }) => {
+        toast.error(error.serverError || "Failed to resend invitation");
+      },
     },
-    onError: ({ error }) => {
-      toast.error(error.serverError || "Failed to resend invitation");
+  );
+
+  const { execute: deleteOrg, isPending: isDeleting } = useAction(
+    adminDeleteOrganizationAction,
+    {
+      onSuccess: () => {
+        toast.success("Organization deleted");
+        router.refresh();
+      },
+      onError: ({ error }) => {
+        toast.error(error.serverError || "Failed to delete organization");
+      },
     },
-  });
+  );
+
+  const disabled = isResending || isDeleting;
+  const basePath =
+    row.original.type === "brand" ? "/admin/brands" : "/admin/creators";
 
   return (
-    <DropdownMenu>
-      <DropdownMenuTrigger asChild>
-        <Button
-          variant="ghost"
-          className="data-[state=open]:bg-muted text-muted-foreground flex size-8"
-          size="icon"
-        >
-          <MoreVertical className="h-4 w-4" />
-          <span className="sr-only">Open menu</span>
-        </Button>
-      </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" className="w-32">
-        <DropdownMenuItem>Edit</DropdownMenuItem>
-        <DropdownMenuItem>View Details</DropdownMenuItem>
-        {row.original.ownerEmail && (
-          <DropdownMenuItem
-            onClick={() => execute({ email: row.original.ownerEmail! })}
-            disabled={isPending}
+    <>
+      <AlertDialog open={deleteOpen} onOpenChange={setDeleteOpen}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Delete organization?</AlertDialogTitle>
+            <AlertDialogDescription>
+              This will permanently delete{" "}
+              <strong>{row.original.name}</strong> and all associated data
+              including campaigns, members, invitations, and channels. This
+              action cannot be undone.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogAction
+              variant="destructive"
+              onClick={() => deleteOrg({ id: row.original.id })}
+            >
+              Delete
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+
+      <DropdownMenu>
+        <DropdownMenuTrigger asChild>
+          <Button
+            variant="ghost"
+            className="data-[state=open]:bg-muted text-muted-foreground flex size-8"
+            size="icon"
           >
-            Resend Invitation
+            <MoreVertical className="h-4 w-4" />
+            <span className="sr-only">Open menu</span>
+          </Button>
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align="end" className="w-40">
+          <DropdownMenuItem
+            onClick={() =>
+              router.push(`${basePath}/${row.original.id}`)
+            }
+          >
+            View Details
           </DropdownMenuItem>
-        )}
-        <DropdownMenuSeparator />
-        <DropdownMenuItem variant="destructive">Delete</DropdownMenuItem>
-      </DropdownMenuContent>
-    </DropdownMenu>
+          {row.original.ownerEmail && (
+            <DropdownMenuItem
+              onClick={() =>
+                resendInvite({ email: row.original.ownerEmail! })
+              }
+              disabled={disabled}
+            >
+              Resend Invitation
+            </DropdownMenuItem>
+          )}
+          <DropdownMenuSeparator />
+          <DropdownMenuItem
+            variant="destructive"
+            onClick={() => setDeleteOpen(true)}
+            disabled={disabled}
+          >
+            Delete
+          </DropdownMenuItem>
+        </DropdownMenuContent>
+      </DropdownMenu>
+    </>
   );
 }

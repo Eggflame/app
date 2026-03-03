@@ -1,7 +1,5 @@
 "use client";
 
-import { logger } from "@/lib/logger";
-
 export default function GlobalError({
   error,
   reset,
@@ -9,7 +7,7 @@ export default function GlobalError({
   error: Error & { digest?: string };
   reset: () => void;
 }) {
-  logger.error(error);
+  console.error(error);
   return (
     <html lang="en">
       <body>
@@ -28,6 +26,7 @@ export default function GlobalError({
           </h1>
           <button
             onClick={() => reset()}
+            type="button"
             style={{ textDecoration: "underline", cursor: "pointer" }}
           >
             Try again

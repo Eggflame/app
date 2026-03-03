@@ -5,6 +5,7 @@ import {
   LayoutDashboard,
   Search,
   Settings2,
+  Users,
   Wallpaper,
   Workflow,
 } from "lucide-react";
@@ -47,6 +48,12 @@ const baseNavMain = [
     title: "Campaigns",
     url: "/admin/campaigns",
     icon: Workflow,
+    items: [] as { title: string; url: string }[],
+  },
+  {
+    title: "Users",
+    url: "/admin/users",
+    icon: Users,
     items: [] as { title: string; url: string }[],
   },
 ];
