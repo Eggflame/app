@@ -1,5 +1,5 @@
 import { render } from "@react-email/render";
-import { ReactElement } from "react";
+import type { ReactElement } from "react";
 import { logger } from "./logger";
 
 interface SendEmailOptions {
