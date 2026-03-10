@@ -3,29 +3,13 @@ import Link from "next/link";
 import { Heading } from "@/components/admin/navigation/heading";
 import { DataTable } from "@/components/admin/organizations/data-table";
 import { Button } from "@/components/ui/button";
+import { getOrganizationsWithMembers } from "@/db/organizations";
 import { requireAdmin } from "@/lib/auth/helpers";
-import { db } from "@/lib/prisma";
 
 export default async function OrganizationsPage() {
   await requireAdmin();
 
-  const organizations = await db.organization.findMany({
-    where: {
-      type: {
-        equals: "creator",
-      },
-    },
-    include: {
-      members: {
-        where: {
-          role: "owner",
-        },
-        include: {
-          user: true,
-        },
-      },
-    },
-  });
+  const organizations = await getOrganizationsWithMembers("creator");
 
   const formattedOrganizations = organizations.map((org) => ({
     ...org,

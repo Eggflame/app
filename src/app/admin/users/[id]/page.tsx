@@ -5,10 +5,10 @@ import { StatusBadge } from "@/components/admin/shared/status-badge";
 import { BanUserCard } from "@/components/admin/users/ban-user-card";
 import { DeleteUserCard } from "@/components/admin/users/delete-user-card";
 import { EditUserForm } from "@/components/admin/users/edit-user-form";
+import { ImpersonateButton } from "@/components/admin/users/impersonate-button";
 import { UserApiKeysTable } from "@/components/admin/users/user-apikeys-table";
 import { UserOrgsTable } from "@/components/admin/users/user-orgs-table";
 import { UserSessionsTable } from "@/components/admin/users/user-sessions-table";
-import { ImpersonateButton } from "@/components/admin/users/impersonate-button";
 import { Badge } from "@/components/ui/badge";
 import {
   Card,
@@ -18,8 +18,8 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { getAdminUserWithRelations } from "@/db/users";
 import { requireAdmin } from "@/lib/auth/helpers";
-import { db } from "@/lib/prisma";
 
 export default async function UserDetailPage({
   params,
@@ -30,25 +30,7 @@ export default async function UserDetailPage({
 
   const { id } = await params;
 
-  const user = await db.user.findUnique({
-    where: { id },
-    include: {
-      members: {
-        include: {
-          organization: {
-            select: { id: true, name: true, type: true },
-          },
-        },
-      },
-      sessions: {
-        where: { expiresAt: { gt: new Date() } },
-        orderBy: { createdAt: "desc" },
-      },
-      apikeys: {
-        orderBy: { createdAt: "desc" },
-      },
-    },
-  });
+  const user = await getAdminUserWithRelations(id);
 
   if (!user) {
     notFound();

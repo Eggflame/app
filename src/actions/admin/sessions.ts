@@ -1,15 +1,13 @@
 "use server";
 
 import { z } from "zod";
-import { db } from "@/lib/prisma";
+import { deleteSessionByToken, deleteSessionsByUserId } from "@/db/sessions";
 import { adminActionClient } from "../client";
 
 export const adminRevokeSessionAction = adminActionClient
   .inputSchema(z.object({ sessionToken: z.string() }))
   .action(async ({ parsedInput }) => {
-    await db.session.delete({
-      where: { token: parsedInput.sessionToken },
-    });
+    await deleteSessionByToken(parsedInput.sessionToken);
 
     return { success: true };
   });
@@ -17,9 +15,7 @@ export const adminRevokeSessionAction = adminActionClient
 export const adminRevokeAllUserSessionsAction = adminActionClient
   .inputSchema(z.object({ userId: z.string() }))
   .action(async ({ parsedInput }) => {
-    await db.session.deleteMany({
-      where: { userId: parsedInput.userId },
-    });
+    await deleteSessionsByUserId(parsedInput.userId);
 
     return { success: true };
   });

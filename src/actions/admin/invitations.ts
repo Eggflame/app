@@ -9,6 +9,7 @@ export const adminCancelInvitationAction = adminActionClient
   .action(async ({ parsedInput }) => {
     await auth.api.cancelInvitation({
       body: { invitationId: parsedInput.invitationId },
+      headers: {},
     });
 
     return { success: true };

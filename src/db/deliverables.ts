@@ -133,3 +133,7 @@ export const deleteDeliverable = async (id: string, organizationId: string) => {
 
   return existing;
 };
+
+export const countDeliverables = async () => {
+  return await db.deliverable.count();
+};

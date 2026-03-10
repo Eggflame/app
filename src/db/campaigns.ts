@@ -175,3 +175,56 @@ export const deleteCampaign = async (id: string, organizationId: string) => {
 
   return existing;
 };
+
+export const deleteCampaignsByOrganizationId = async (
+  organizationId: string,
+) => {
+  return await db.campaign.deleteMany({
+    where: {
+      OR: [{ brandId: organizationId }, { creatorId: organizationId }],
+    },
+  });
+};
+
+export const countCampaigns = async () => {
+  return await db.campaign.count();
+};
+
+export const getRecentCampaigns = async (take: number = 5) => {
+  return await db.campaign.findMany({
+    orderBy: { createdAt: "desc" },
+    take,
+    select: {
+      id: true,
+      name: true,
+      status: true,
+      createdAt: true,
+      brand: { select: { name: true } },
+    },
+  });
+};
+
+export const getAllCampaignsWithRelations = async (searchQuery?: string) => {
+  return await db.campaign.findMany({
+    ...(searchQuery?.trim()
+      ? {
+          where: {
+            name: { contains: searchQuery, mode: "insensitive" as const },
+          },
+        }
+      : {}),
+    include: {
+      brand: true,
+      creator: true,
+    },
+    orderBy: {
+      createdAt: "desc",
+    },
+  });
+};
+
+export const getAdminCampaignById = async (id: string) => {
+  return await db.campaign.findUnique({
+    where: { id },
+  });
+};

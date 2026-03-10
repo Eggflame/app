@@ -3,8 +3,9 @@ import Link from "next/link";
 import { DataTable } from "@/components/admin/campaigns/data-table";
 import { Heading } from "@/components/admin/navigation/heading";
 import { Button } from "@/components/ui/button";
+import { getAllCampaignsWithRelations } from "@/db/campaigns";
+import { getAllOrganizationsByType } from "@/db/organizations";
 import { requireAdmin } from "@/lib/auth/helpers";
-import { db } from "@/lib/prisma";
 
 export default async function CampaignsPage({
   searchParams,
@@ -16,31 +17,14 @@ export default async function CampaignsPage({
   const { q } = await searchParams;
 
   // Fetch all campaigns with relations (filtering is done client-side)
-  const campaigns = await db.campaign.findMany({
-    ...(typeof q === "string" && q.trim()
-      ? { where: { name: { contains: q, mode: "insensitive" as const } } }
-      : {}),
-    include: {
-      brand: true,
-      creator: true,
-    },
-    orderBy: {
-      createdAt: "desc",
-    },
-  });
+  const campaigns = await getAllCampaignsWithRelations(
+    typeof q === "string" ? q : undefined,
+  );
 
   // Fetch brand and creator organizations for filter dropdowns
   const [brands, creators] = await Promise.all([
-    db.organization.findMany({
-      where: { type: "brand" },
-      select: { id: true, name: true },
-      orderBy: { name: "asc" },
-    }),
-    db.organization.findMany({
-      where: { type: "creator" },
-      select: { id: true, name: true },
-      orderBy: { name: "asc" },
-    }),
+    getAllOrganizationsByType("brand"),
+    getAllOrganizationsByType("creator"),
   ]);
 
   return (

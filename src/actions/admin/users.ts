@@ -1,23 +1,21 @@
 "use server";
 
 import { z } from "zod";
+import { updateUser } from "@/db/users";
 import { auth } from "@/lib/auth";
-import { db } from "@/lib/prisma";
-import { updateUserSchema, banUserSchema } from "@/schemas/admin";
-import { ActionError, adminActionClient } from "../client";
+import { banUserSchema, updateUserSchema } from "@/schemas/admin";
+import { adminActionClient } from "../client";
 
 export const adminUpdateUserAction = adminActionClient
   .inputSchema(updateUserSchema)
   .action(async ({ parsedInput }) => {
     const { userId, name, role } = parsedInput;
 
-    await db.user.update({
-      where: { id: userId },
-      data: { name },
-    });
+    await updateUser(userId, { name });
 
     await auth.api.setRole({
       body: { userId, role },
+      headers: {},
     });
 
     return { success: true };

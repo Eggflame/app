@@ -18,8 +18,9 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { getApiKeysByUserIds } from "@/db/apikeys";
+import { getOrganizationWithRelationsForBrand } from "@/db/organizations";
 import { requireAdmin } from "@/lib/auth/helpers";
-import { db } from "@/lib/prisma";
 
 export default async function BrandDetailPage({
   params,
@@ -30,24 +31,7 @@ export default async function BrandDetailPage({
 
   const { id } = await params;
 
-  const organization = await db.organization.findFirst({
-    where: { id, type: "brand" },
-    include: {
-      members: {
-        include: { user: { select: { id: true, name: true, email: true } } },
-      },
-      invitations: {
-        include: { user: { select: { id: true, name: true, email: true } } },
-        orderBy: { createdAt: "desc" },
-      },
-      campaigns: {
-        include: {
-          creator: { select: { name: true } },
-        },
-        orderBy: { createdAt: "desc" },
-      },
-    },
-  });
+  const organization = await getOrganizationWithRelationsForBrand(id);
 
   if (!organization) {
     notFound();
@@ -55,13 +39,7 @@ export default async function BrandDetailPage({
 
   const memberUserIds = organization.members.map((m) => m.user.id);
   const orgApiKeys = memberUserIds.length
-    ? await db.apikey.findMany({
-        where: { userId: { in: memberUserIds } },
-        include: {
-          user: { select: { name: true, email: true } },
-        },
-        orderBy: { createdAt: "desc" },
-      })
+    ? await getApiKeysByUserIds(memberUserIds)
     : [];
 
   return (

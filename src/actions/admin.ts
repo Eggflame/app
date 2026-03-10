@@ -1,9 +1,9 @@
 "use server";
 
 import { headers } from "next/headers";
+import { createOrganization, getOrganizationBySlug } from "@/db/organizations";
 import { auth } from "@/lib/auth";
 import { logger } from "@/lib/logger";
-import { db } from "@/lib/prisma";
 import { createOrganizationSchema } from "@/schemas/admin";
 import { ActionError, adminActionClient } from "./client";
 
@@ -11,25 +11,14 @@ export const createOrganizationWithOwner = adminActionClient
   .inputSchema(createOrganizationSchema)
   .action(
     async ({ parsedInput: { name, slug, type, ownerEmail, ownerName } }) => {
-      const existingOrganization = await db.organization.findUnique({
-        where: {
-          slug,
-        },
-      });
+      const existingOrganization = await getOrganizationBySlug(slug);
 
       if (existingOrganization) {
         throw new ActionError("Organization already exists");
       }
 
       logger.info(`Creating organization ${name} with owner ${ownerEmail}`);
-      const organization = await db.organization.create({
-        data: {
-          name,
-          slug,
-          type,
-          createdAt: new Date(),
-        },
-      });
+      const organization = await createOrganization({ name, slug, type });
 
       if (!organization) {
         throw new ActionError("Failed to create organization");

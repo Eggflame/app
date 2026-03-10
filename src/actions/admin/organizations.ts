@@ -1,7 +1,13 @@
 "use server";
 
 import { z } from "zod";
-import { db } from "@/lib/prisma";
+import { deleteCampaignsByOrganizationId } from "@/db/campaigns";
+import {
+  deleteOrganizationById,
+  getOrganizationById,
+  getOrganizationBySlug,
+  updateOrganization,
+} from "@/db/organizations";
 import { ActionError, adminActionClient } from "../client";
 
 const updateOrganizationSchema = z.object({
@@ -13,9 +19,7 @@ const updateOrganizationSchema = z.object({
 export const adminUpdateOrganizationAction = adminActionClient
   .inputSchema(updateOrganizationSchema)
   .action(async ({ parsedInput }) => {
-    const existing = await db.organization.findUnique({
-      where: { id: parsedInput.id },
-    });
+    const existing = await getOrganizationById(parsedInput.id);
 
     if (!existing) {
       throw new ActionError("Organization not found");
@@ -23,20 +27,15 @@ export const adminUpdateOrganizationAction = adminActionClient
 
     // Check slug uniqueness if changed
     if (parsedInput.slug !== existing.slug) {
-      const slugTaken = await db.organization.findUnique({
-        where: { slug: parsedInput.slug },
-      });
+      const slugTaken = await getOrganizationBySlug(parsedInput.slug);
       if (slugTaken) {
         throw new ActionError("Slug is already taken");
       }
     }
 
-    const updated = await db.organization.update({
-      where: { id: parsedInput.id },
-      data: {
-        name: parsedInput.name,
-        slug: parsedInput.slug,
-      },
+    const updated = await updateOrganization(parsedInput.id, {
+      name: parsedInput.name,
+      slug: parsedInput.slug,
     });
 
     return updated;
@@ -45,26 +44,14 @@ export const adminUpdateOrganizationAction = adminActionClient
 export const adminDeleteOrganizationAction = adminActionClient
   .inputSchema(z.object({ id: z.string() }))
   .action(async ({ parsedInput }) => {
-    const org = await db.organization.findUnique({
-      where: { id: parsedInput.id },
-      select: { id: true, type: true },
-    });
+    const org = await getOrganizationById(parsedInput.id);
 
     if (!org) {
       throw new ActionError("Organization not found");
     }
 
-    // Delete campaigns first (no cascade in schema)
-    await db.campaign.deleteMany({
-      where: {
-        OR: [{ brandId: parsedInput.id }, { creatorId: parsedInput.id }],
-      },
-    });
-
-    // Delete org (members, invitations, channels cascade)
-    await db.organization.delete({
-      where: { id: parsedInput.id },
-    });
+    await deleteCampaignsByOrganizationId(parsedInput.id);
+    await deleteOrganizationById(parsedInput.id);
 
     return { type: org.type };
   });

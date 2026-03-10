@@ -1,24 +1,16 @@
 import { CreateCampaignForm } from "@/components/admin/campaigns/create-campaign-form";
 import { Heading } from "@/components/admin/navigation/heading";
+import { getAllOrganizationsByType } from "@/db/organizations";
 import { requireAdmin } from "@/lib/auth/helpers";
-import { db } from "@/lib/prisma";
 
 export default async function CreateCampaignPage() {
   await requireAdmin();
 
   // Fetch Brands
-  const brands = await db.organization.findMany({
-    where: { type: "brand" },
-    select: { id: true, name: true },
-    orderBy: { name: "asc" },
-  });
+  const brands = await getAllOrganizationsByType("brand");
 
   // Fetch Creators
-  const creators = await db.organization.findMany({
-    where: { type: "creator" },
-    select: { id: true, name: true },
-    orderBy: { name: "asc" },
-  });
+  const creators = await getAllOrganizationsByType("creator");
 
   return (
     <div className="container mx-auto space-y-4">

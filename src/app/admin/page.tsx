@@ -16,8 +16,12 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+import { countCampaigns, getRecentCampaigns } from "@/db/campaigns";
+import { countDeliverables } from "@/db/deliverables";
+import { countOrganizationsByType } from "@/db/organizations";
+import { countActiveSessions } from "@/db/sessions";
+import { countUsers, getRecentUsers } from "@/db/users";
 import { requireAdmin } from "@/lib/auth/helpers";
-import { db } from "@/lib/prisma";
 
 async function AdminPage() {
   await requireAdmin();
@@ -32,28 +36,14 @@ async function AdminPage() {
     recentUsers,
     recentCampaigns,
   ] = await Promise.all([
-    db.user.count(),
-    db.organization.count({ where: { type: "brand" } }),
-    db.organization.count({ where: { type: "creator" } }),
-    db.campaign.count(),
-    db.deliverable.count(),
-    db.session.count({ where: { expiresAt: { gt: new Date() } } }),
-    db.user.findMany({
-      orderBy: { createdAt: "desc" },
-      take: 5,
-      select: { id: true, name: true, email: true, createdAt: true },
-    }),
-    db.campaign.findMany({
-      orderBy: { createdAt: "desc" },
-      take: 5,
-      select: {
-        id: true,
-        name: true,
-        status: true,
-        createdAt: true,
-        brand: { select: { name: true } },
-      },
-    }),
+    countUsers(),
+    countOrganizationsByType("brand"),
+    countOrganizationsByType("creator"),
+    countCampaigns(),
+    countDeliverables(),
+    countActiveSessions(),
+    getRecentUsers(5),
+    getRecentCampaigns(5),
   ]);
 
   return (
@@ -68,11 +58,7 @@ async function AdminPage() {
         <StatCard title="Brands" value={brandCount} icon={Building2} />
         <StatCard title="Creators" value={creatorCount} icon={Wallpaper} />
         <StatCard title="Campaigns" value={campaignCount} icon={Workflow} />
-        <StatCard
-          title="Deliverables"
-          value={deliverableCount}
-          icon={Zap}
-        />
+        <StatCard title="Deliverables" value={deliverableCount} icon={Zap} />
         <StatCard
           title="Active Sessions"
           value={sessionCount}

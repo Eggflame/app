@@ -2,8 +2,9 @@ import { notFound } from "next/navigation";
 import { EditCampaignForm } from "@/components/admin/campaigns/edit-campaign-form";
 import { BreadcrumbOverride } from "@/components/admin/navigation/breadcrumb-context";
 import { Heading } from "@/components/admin/navigation/heading";
+import { getAdminCampaignById } from "@/db/campaigns";
+import { getAllOrganizationsByType } from "@/db/organizations";
 import { requireAdmin } from "@/lib/auth/helpers";
-import { db } from "@/lib/prisma";
 
 export default async function EditCampaignPage({
   params,
@@ -15,27 +16,17 @@ export default async function EditCampaignPage({
   const { id } = await params;
 
   // Fetch campaign to get data and brandId
-  const campaign = await db.campaign.findUnique({
-    where: { id },
-  });
+  const campaign = await getAdminCampaignById(id);
 
   if (!campaign) {
     notFound();
   }
 
   // Fetch Brands
-  const brands = await db.organization.findMany({
-    where: { type: "brand" },
-    select: { id: true, name: true },
-    orderBy: { name: "asc" },
-  });
+  const brands = await getAllOrganizationsByType("brand");
 
   // Fetch Creators
-  const creators = await db.organization.findMany({
-    where: { type: "creator" },
-    select: { id: true, name: true },
-    orderBy: { name: "asc" },
-  });
+  const creators = await getAllOrganizationsByType("creator");
 
   return (
     <div className="container mx-auto space-y-4">

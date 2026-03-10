@@ -1,0 +1,137 @@
+import type { Organization } from "@/generated/prisma/client";
+import type { OrganizationType } from "@/generated/prisma/enums";
+import { db } from "@/lib/prisma";
+
+export const getOrganizationBySlug = async (slug: string) => {
+  return await db.organization.findUnique({
+    where: {
+      slug,
+    },
+  });
+};
+
+export const getOrganizationById = async (id: string) => {
+  return await db.organization.findUnique({
+    where: {
+      id,
+    },
+  });
+};
+
+export const createOrganization = async ({
+  name,
+  slug,
+  type,
+}: {
+  name: string;
+  slug: string;
+  type: OrganizationType;
+}) => {
+  return await db.organization.create({
+    data: {
+      name,
+      slug,
+      type,
+      createdAt: new Date(),
+    },
+  });
+};
+
+export const updateOrganization = async (
+  id: string,
+  data: Partial<Organization>,
+) => {
+  return await db.organization.update({
+    where: {
+      id,
+    },
+    data,
+  });
+};
+
+export const deleteOrganizationById = async (id: string) => {
+  return await db.organization.delete({
+    where: {
+      id,
+    },
+  });
+};
+
+export const countOrganizationsByType = async (type?: OrganizationType) => {
+  return await db.organization.count({
+    where: type ? { type } : undefined,
+  });
+};
+
+export const getAllOrganizationsByType = async (type: OrganizationType) => {
+  return await db.organization.findMany({
+    where: { type },
+    select: { id: true, name: true },
+    orderBy: { name: "asc" },
+  });
+};
+
+export const getOrganizationsWithMembers = async (type: OrganizationType) => {
+  return await db.organization.findMany({
+    where: {
+      type: {
+        equals: type,
+      },
+    },
+    include: {
+      members: {
+        where: {
+          role: "owner",
+        },
+        include: {
+          user: true,
+        },
+      },
+    },
+  });
+};
+
+export const getOrganizationWithRelationsForBrand = async (id: string) => {
+  return await db.organization.findFirst({
+    where: { id, type: "brand" },
+    include: {
+      members: {
+        include: { user: { select: { id: true, name: true, email: true } } },
+      },
+      invitations: {
+        include: { user: { select: { id: true, name: true, email: true } } },
+        orderBy: { createdAt: "desc" },
+      },
+      campaigns: {
+        include: {
+          creator: { select: { name: true } },
+        },
+        orderBy: { createdAt: "desc" },
+      },
+    },
+  });
+};
+
+export const getOrganizationWithRelationsForCreator = async (id: string) => {
+  return await db.organization.findFirst({
+    where: { id, type: "creator" },
+    include: {
+      members: {
+        include: { user: { select: { id: true, name: true, email: true } } },
+      },
+      invitations: {
+        include: { user: { select: { id: true, name: true, email: true } } },
+        orderBy: { createdAt: "desc" },
+      },
+      channels: {
+        orderBy: { createdAt: "desc" },
+      },
+      assignedCampaigns: {
+        include: {
+          brand: { select: { name: true } },
+        },
+        orderBy: { createdAt: "desc" },
+      },
+    },
+  });
+};
