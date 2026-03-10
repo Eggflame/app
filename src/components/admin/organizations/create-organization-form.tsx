@@ -6,7 +6,7 @@ import { useAction } from "next-safe-action/hooks";
 import { Controller, useForm } from "react-hook-form";
 import { toast } from "sonner";
 import { z } from "zod";
-import { createOrganizationWithOwner } from "@/actions/admin";
+import { adminCreateOrganizationAction } from "@/actions/admin/organizations";
 import { Button } from "@/components/ui/button";
 import {
   Field,
@@ -47,7 +47,7 @@ export function CreateOrganizationForm() {
     },
   });
 
-  const { execute, status } = useAction(createOrganizationWithOwner, {
+  const { execute, status } = useAction(adminCreateOrganizationAction, {
     onSuccess: () => {
       toast.success("Organization created successfully");
       router.push(`/admin/${form.watch("type")}s`);
