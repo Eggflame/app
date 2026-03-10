@@ -1,9 +1,9 @@
 import { notFound } from "next/navigation";
-import { EditCampaignForm } from "@/components/admin/campaigns/edit-campaign-form";
 import { BreadcrumbOverride } from "@/components/admin/navigation/breadcrumb-context";
 import { Heading } from "@/components/admin/navigation/heading";
-import { getAdminCampaignById } from "@/db/campaigns";
-import { getAllOrganizationsByType } from "@/db/organizations";
+import { EditCampaignForm } from "@/features/campaigns/components/admin/campaigns/edit-campaign-form";
+import { getAdminCampaignById } from "@/features/campaigns/db";
+import { getAllOrganizationsByType } from "@/features/organizations/db";
 import { requireAdmin } from "@/lib/auth/helpers";
 
 export default async function EditCampaignPage({

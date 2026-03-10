@@ -1,4 +1,4 @@
-import { VerifyOtpForm } from "@/components/auth/verify-otp-form";
+import { VerifyOtpForm } from "@/features/auth/components/ui/verify-otp-form";
 
 type Props = {
   searchParams: Promise<{ otp: string; email: string }>;

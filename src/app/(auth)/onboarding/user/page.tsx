@@ -1,5 +1,5 @@
 import { redirect } from "next/navigation";
-import { CreatePasswordForm } from "@/components/auth/create-password-form";
+import { CreatePasswordForm } from "@/features/auth/components/ui/create-password-form";
 import { requireAuth, requireOrgOnboarded } from "@/lib/auth/helpers";
 
 async function SetPasswordPage() {

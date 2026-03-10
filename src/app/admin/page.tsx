@@ -16,11 +16,17 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import { countCampaigns, getRecentCampaigns } from "@/db/campaigns";
-import { countDeliverables } from "@/db/deliverables";
-import { countOrganizationsByType } from "@/db/organizations";
-import { countActiveSessions } from "@/db/sessions";
-import { countUsers, getRecentUsers } from "@/db/users";
+import {
+  countActiveSessions,
+  countUsers,
+  getRecentUsers,
+} from "@/features/auth/db";
+import { countDeliverables } from "@/features/campaigns/db";
+import {
+  countCampaigns,
+  getRecentCampaigns,
+} from "@/features/campaigns/db";
+import { countOrganizationsByType } from "@/features/organizations/db";
 import { requireAdmin } from "@/lib/auth/helpers";
 
 async function AdminPage() {

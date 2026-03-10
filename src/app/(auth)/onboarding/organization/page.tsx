@@ -1,6 +1,6 @@
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
-import { CreateOrgProfileForm } from "@/components/auth/create-org-profile-form";
+import { CreateOrgProfileForm } from "@/features/auth/components/ui/create-org-profile-form";
 import { auth } from "@/lib/auth";
 import {
   getActiveOrganization,

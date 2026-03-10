@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { Inter } from "next/font/google";
 import { NuqsAdapter } from "nuqs/adapters/next/app";
 import { Toaster } from "sonner";
-import { ImpersonationBanner } from "@/components/admin/impersonation-banner";
+import { ImpersonationBanner } from "@/features/auth/components/admin/impersonation-banner";
 import "./globals.css";
 
 const inter = Inter({

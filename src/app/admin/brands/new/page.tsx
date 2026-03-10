@@ -1,5 +1,5 @@
 import { Heading } from "@/components/admin/navigation/heading";
-import { CreateOrganizationForm } from "@/components/admin/organizations/create-organization-form";
+import { CreateOrganizationForm } from "@/features/organizations/components/admin/organizations/create-organization-form";
 import { requireAdmin } from "@/lib/auth/helpers";
 
 export default async function CreateOrganizationPage() {

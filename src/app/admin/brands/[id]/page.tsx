@@ -1,13 +1,5 @@
 import { Plus } from "lucide-react";
 import { notFound } from "next/navigation";
-import { OrgApiKeysTable } from "@/components/admin/organizations/apikeys-table";
-import { DeleteOrganizationCard } from "@/components/admin/organizations/delete-organization-card";
-import { EditOrganizationForm } from "@/components/admin/organizations/edit-organization-form";
-import { InvitationsTable } from "@/components/admin/organizations/invitations-table";
-import { InviteMemberDialog } from "@/components/admin/organizations/invite-member-dialog";
-import { MembersTable } from "@/components/admin/organizations/members-table";
-import { AddCampaignDialog } from "@/components/admin/shared/add-campaign-dialog";
-import { CampaignsTable } from "@/components/admin/shared/campaigns-table";
 import { EntityHeader } from "@/components/admin/shared/entity-header";
 import { Button } from "@/components/ui/button";
 import {
@@ -18,8 +10,16 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { getApiKeysByUserIds } from "@/db/apikeys";
-import { getOrganizationWithRelationsForBrand } from "@/db/organizations";
+import { AddCampaignDialog } from "@/features/campaigns/components/admin/campaigns/add-campaign-dialog";
+import { CampaignsTable } from "@/features/campaigns/components/admin/campaigns/campaigns-table";
+import { OrgApiKeysTable } from "@/features/developer/components/org-apikeys-table";
+import { getApiKeysByUserIds } from "@/features/developer/db";
+import { DeleteOrganizationCard } from "@/features/organizations/components/admin/organizations/delete-organization-card";
+import { EditOrganizationForm } from "@/features/organizations/components/admin/organizations/edit-organization-form";
+import { InvitationsTable } from "@/features/organizations/components/admin/organizations/invitations-table";
+import { InviteMemberDialog } from "@/features/organizations/components/admin/organizations/invite-member-dialog";
+import { MembersTable } from "@/features/organizations/components/admin/organizations/members-table";
+import { getOrganizationWithRelationsForBrand } from "@/features/organizations/db";
 import { requireAdmin } from "@/lib/auth/helpers";
 
 export default async function BrandDetailPage({

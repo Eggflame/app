@@ -1,9 +1,9 @@
 import { Plus } from "lucide-react";
 import Link from "next/link";
 import { Heading } from "@/components/admin/navigation/heading";
-import { DataTable } from "@/components/admin/organizations/data-table";
 import { Button } from "@/components/ui/button";
-import { getOrganizationsWithMembers } from "@/db/organizations";
+import { DataTable } from "@/features/organizations/components/admin/organizations/data-table";
+import { getOrganizationsWithMembers } from "@/features/organizations/db";
 import { requireAdmin } from "@/lib/auth/helpers";
 
 export default async function OrganizationsPage() {
