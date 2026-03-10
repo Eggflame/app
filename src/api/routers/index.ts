@@ -1,9 +1,9 @@
 import { OpenAPIHono } from "@hono/zod-openapi";
+import { campaignsRouter } from "@/features/campaigns/api/campaigns";
+import { deliverablesRouter } from "@/features/campaigns/api/deliverables";
+import { channelsRouter } from "@/features/channels/api/routes";
 import type { AppContext } from "../app";
 import { authMiddleware } from "../middleware/auth";
-import { campaignsRouter } from "./campaigns";
-import { channelsRouter } from "./channels";
-import { deliverablesRouter } from "./deliverables";
 
 const routers = new OpenAPIHono<AppContext>();
 
