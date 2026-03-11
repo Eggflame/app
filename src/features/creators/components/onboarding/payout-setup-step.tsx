@@ -16,9 +16,7 @@ export function PayoutSetupStep({
   return (
     <div className="flex flex-col gap-6">
       <Card className="flex flex-col items-center p-8 text-center pt-12">
-        <div className="mb-6 flex items-center justify-center">
-          <Image src={stripeLogo} alt="Powered by Stripe" className="h-10 w-auto" />
-        </div>
+
 
 
         <h2 className="text-2xl font-bold">Payout Setup</h2>
@@ -49,6 +47,10 @@ export function PayoutSetupStep({
         </div>
 
         {/* Security badges removed here */}
+        
+        <div className="mt-8 flex items-center justify-center grayscale opacity-80">
+          <Image src={stripeLogo} alt="Powered by Stripe" className="h-8 w-auto" />
+        </div>
       </Card>
 
       <div className="flex gap-3">
