@@ -116,9 +116,11 @@ model Organization {
 
   onboardingComplete Boolean?
 
-  stripeCustomerId String
+  stripeCustomerId String?
+  stripeAccountId String?
   billingAddress   Address?
   taxId            String?
+
 
   @@unique([slug])
   @@map("organization")

@@ -76,6 +76,10 @@ export function CreatorIdentityStep({
   });
 
   const onSubmit = async (data: CreatorIdentityData) => {
+    if (!form.formState.isDirty) {
+      onNext(data);
+      return;
+    }
     await executeAsync(data);
   };
 

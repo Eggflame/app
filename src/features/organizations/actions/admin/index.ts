@@ -4,13 +4,10 @@ import { headers } from "next/headers";
 import { z } from "zod";
 import { deleteCampaignsByOrganizationId } from "@/features/campaigns/db";
 import {
-  createOrganization,
   deleteOrganizationById,
-  updateOrganization,
-} from "@/features/organizations/db";
-import {
   getOrganizationById,
   getOrganizationBySlug,
+  updateOrganization,
 } from "@/features/organizations/db";
 import { createOrganizationSchema } from "@/features/organizations/schemas/admin";
 import { auth } from "@/lib/auth";
@@ -73,15 +70,6 @@ export const adminCreateOrganizationAction = adminActionClient
         throw new ActionError("Organization already exists");
       }
 
-      logger.info(`Creating organization ${name} with owner ${ownerEmail}`);
-      const organization = await createOrganization({ name, slug, type });
-
-      if (!organization) {
-        throw new ActionError("Failed to create organization");
-      }
-
-      logger.info(`Organization created with ID ${organization.id}`);
-
       const result = await auth.api.createUser({
         body: {
           email: ownerEmail,
@@ -95,18 +83,21 @@ export const adminCreateOrganizationAction = adminActionClient
         throw new ActionError("Failed to create user");
       }
 
-      const member = await auth.api.addMember({
+      logger.info(`Creating organization ${name} with owner ${ownerEmail}`);
+      const organization = await auth.api.createOrganization({
         body: {
+          name,
+          slug,
           userId: result.user.id,
-          organizationId: organization.id,
-          role: "owner",
+          type,
         },
-        headers: await headers(),
       });
 
-      if (!member) {
-        throw new ActionError("Failed to add member");
+      if (!organization) {
+        throw new ActionError("Failed to create organization");
       }
+
+      logger.info(`Organization created with ID ${organization.id}`);
 
       logger.info(
         `User ${ownerEmail} added to organization ${organization.id}`,

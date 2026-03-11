@@ -10,6 +10,7 @@ import { auth } from "@/lib/auth";
 import { logger } from "@/lib/logger";
 import { db } from "@/lib/prisma";
 import { ActionError, authActionClient } from "@/lib/server-actions";
+import { stripe } from "@/lib/stripe";
 
 export const setAccountSecurityAction = authActionClient
   .inputSchema(accountSecuritySchema)
@@ -33,7 +34,7 @@ export const setAccountSecurityAction = authActionClient
     } catch (error: any) {
       logger.error("Failed to set password during creator onboarding", error);
       throw new ActionError(
-        error.message || "Failed to secure your account. Please try again."
+        error.message || "Failed to secure your account. Please try again.",
       );
     }
   });
@@ -62,7 +63,9 @@ export const updateCreatorIdentityAction = authActionClient
         },
         headers: await headers(),
       });
-      logger.info(`Creator identity updated for org ${session.activeOrganizationId}`);
+      logger.info(
+        `Creator identity updated for org ${session.activeOrganizationId}`,
+      );
       return { success: true };
     } catch (error: any) {
       logger.error("Failed to update creator identity", error);
@@ -82,7 +85,7 @@ export const saveChannelPortfolioAction = authActionClient
 
     try {
       const validChannels = accounts.filter(
-        (acc) => acc.platform && (acc.username || acc.profileUrl)
+        (acc) => acc.platform && (acc.username || acc.profileUrl),
       );
 
       // Clean existing channels maybe? Or just add. Let's delete existing first so we don't end up with duplicates if they submit multiple times.
@@ -101,21 +104,40 @@ export const saveChannelPortfolioAction = authActionClient
         });
       }
 
-      // Mark the org as onboarding complete
-      await auth.api.updateOrganization({
-        body: {
-          organizationId: session.activeOrganizationId,
-          data: {
-            onboardingComplete: true,
-          },
-        },
-        headers: await headers(),
-      });
-
-      logger.info(`Channel portfolio saved for org ${session.activeOrganizationId}`);
+      logger.info(
+        `Channel portfolio saved for org ${session.activeOrganizationId}`,
+      );
       return { success: true };
     } catch (error: any) {
       logger.error("Failed to save channel portfolio", error);
       throw new ActionError("Failed to save your channel portfolio.");
     }
   });
+
+export const startPayoutSetupAction = authActionClient.action(
+  async ({ ctx }) => {
+    const accountLink = await stripe.accountLinks.create({
+      account: ctx.organization.stripeAccountId!,
+      refresh_url: `${process.env.BETTER_AUTH_URL}/onboarding?step=4`,
+      return_url: `${process.env.BETTER_AUTH_URL}/onboarding?step=5`,
+      type: "account_onboarding",
+    });
+
+    return accountLink.url;
+  },
+);
+
+export const completeOnboardingAction = authActionClient.action(
+  async ({ ctx }) => {
+    // Mark the org as onboarding complete
+    await auth.api.updateOrganization({
+      body: {
+        organizationId: ctx.session.activeOrganizationId!,
+        data: {
+          onboardingComplete: true,
+        },
+      },
+      headers: await headers(),
+    });
+  },
+);

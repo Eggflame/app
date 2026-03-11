@@ -5,7 +5,10 @@ import { nextCookies } from "better-auth/next-js";
 import { admin, apiKey, emailOTP, organization } from "better-auth/plugins";
 import { ObjectId } from "bson";
 import { OtpEmail } from "@/emails/otp-email";
+import { createEmptyStripeAccount } from "@/features/creators/stripe";
+import { updateOrganization } from "@/features/organizations/db";
 import { email } from "../email";
+import { logger } from "../logger";
 import { db } from "../prisma";
 import { stripe } from "../stripe";
 
@@ -46,9 +49,15 @@ export const auth = betterAuth({
               type: "boolean",
               required: false,
             },
+            // For brands
             stripeCustomerId: {
               type: "string",
-              required: true,
+              required: false,
+            },
+            // For creators
+            stripeAccountId: {
+              type: "string",
+              required: false,
             },
             billingAddress: {
               type: "json",
@@ -63,15 +72,34 @@ export const auth = betterAuth({
       },
       organizationHooks: {
         afterCreateOrganization: async ({ organization, user }) => {
-          try {
-            const customer = await stripe.customers.create({
-              email: user.email,
-              name: organization.name,
-              address:
-                organization.type === "brand" ? organization.address : null,
-            });
-            // TODO: Brand tax ids.
-          } catch (e) {}
+          if (organization.type === "creator") {
+            try {
+              const account = await createEmptyStripeAccount();
+              const updatedCreator = await updateOrganization(organization.id, {
+                stripeAccountId: account.id,
+              });
+              logger.info(
+                `Created empty account ${account.id} for creator ${updatedCreator.id}`,
+              );
+            } catch (e) {}
+          }
+
+          if (organization.type === "brand") {
+            try {
+              const customer = await stripe.customers.create({
+                email: user.email,
+                name: organization.name,
+                address: organization.address,
+              });
+              const updateBrand = await updateOrganization(organization.id, {
+                stripeCustomerId: customer.id,
+              });
+              logger.info(
+                `Created stripe customer ${customer.id} for creator ${updateBrand.id}`,
+              );
+              // TODO: Brand tax ids.
+            } catch (e) {}
+          }
         },
       },
     }),

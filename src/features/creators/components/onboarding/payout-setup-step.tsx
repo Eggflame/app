@@ -1,9 +1,12 @@
 "use client";
 
 import { Info } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { useAction } from "next-safe-action/hooks";
 import StripeLogo from "@/components/icons/powered_by_stripe.svg";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { startPayoutSetupAction } from "../../actions/onboarding";
 
 export function PayoutSetupStep({
   onBack,
@@ -12,6 +15,14 @@ export function PayoutSetupStep({
   onBack: () => void;
   onNext: () => void;
 }) {
+  const router = useRouter();
+  const { executeAsync, isPending } = useAction(startPayoutSetupAction, {
+    onSettled: ({ result }) => {
+      if (result.data) {
+        router.push(result.data);
+      }
+    },
+  });
   return (
     <div className="flex flex-col gap-6">
       <Card className="flex flex-col items-center p-8 text-center pt-12">
@@ -24,9 +35,10 @@ export function PayoutSetupStep({
         <Button
           className="mt-6 w-full max-w-md"
           size="lg"
-          onClick={() => {
-            onNext();
+          onClick={async () => {
+            await executeAsync();
           }}
+          disabled={isPending}
         >
           Start Payout Setup
         </Button>

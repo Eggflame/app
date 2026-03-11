@@ -71,6 +71,10 @@ export function ChannelPortfolioStep({
   });
 
   const onSubmit = async (data: ChannelPortfolioData) => {
+    if (!form.formState.isDirty) {
+      onNext(data);
+      return;
+    }
     await executeAsync(data);
   };
 
