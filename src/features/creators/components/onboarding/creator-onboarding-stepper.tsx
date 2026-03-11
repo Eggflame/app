@@ -3,12 +3,17 @@
 import { useOnboardingStepper } from "@/features/creators/hooks/use-onboarding-stepper";
 import { AccountSecurityStep } from "./account-security-step";
 import { ChannelPortfolioStep } from "./channel-portfolio-step";
+import { CompletedStep } from "./completed-step";
 import { CreatorIdentityStep } from "./creator-identity-step";
 import { PayoutSetupStep } from "./payout-setup-step";
 
-import { CompletedStep } from "./completed-step";
-
-const STEP_LABELS = ["Basics", "Identity", "Portfolio", "Payout", "Completed"] as const;
+const STEP_LABELS = [
+  "Basics",
+  "Identity",
+  "Portfolio",
+  "Payout",
+  "Completed",
+] as const;
 
 export function CreatorOnboardingStepper() {
   const stepper = useOnboardingStepper();
@@ -120,7 +125,7 @@ export function CreatorOnboardingStepper() {
         />
       )}
 
-      {stepper.currentStep === 4 && <CompletedStep />}
+      {stepper.currentStep === 4 && <CompletedStep onBack={stepper.back} />}
     </div>
   );
 }

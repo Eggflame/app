@@ -1,13 +1,12 @@
 "use client";
 
 import { CheckCircle2 } from "lucide-react";
+import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { useOnboardingStepper } from "@/features/creators/hooks/use-onboarding-stepper";
 
-export function CompletedStep() {
-  const stepper = useOnboardingStepper();
-
+export function CompletedStep({ onBack }: { onBack: () => void }) {
+  const router = useRouter();
   return (
     <div className="flex flex-col gap-6">
       <Card className="flex flex-col items-center p-8 text-center pt-12">
@@ -27,16 +26,16 @@ export function CompletedStep() {
           className="mt-8 w-full max-w-sm"
           onClick={() => {
             // Placeholder: redirect to dashboard
-            window.location.href = "/";
+            router.push("/dashboard");
           }}
         >
           Go to Dashboard
         </Button>
       </Card>
-      
+
       {/* For local dev testing we can allow going back to see data */}
       <div className="flex gap-3">
-        <Button type="button" variant="outline" onClick={stepper.back}>
+        <Button type="button" variant="outline" onClick={onBack}>
           Back
         </Button>
       </div>
