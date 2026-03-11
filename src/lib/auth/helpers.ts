@@ -59,12 +59,17 @@ export const setActiveOrganization = async () => {
 export async function requireAuth() {
   const session = await isAuthenticated();
   if (!session?.user) redirect("/login");
-  return session;
+  const organization = await getActiveOrganization();
+  return {
+    session: session.session,
+    user: session.user,
+    organization,
+  };
 }
 
 /** Ensures the user is an admin. Returns 404 for non-admins. */
 export async function requireAdmin() {
-  const session = await requireAuth();
-  if (session.user.role !== "admin") notFound();
-  return session;
+  const auth = await requireAuth();
+  if (auth.user.role !== "admin") notFound();
+  return auth;
 }
