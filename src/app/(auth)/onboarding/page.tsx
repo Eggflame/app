@@ -1,7 +1,9 @@
 import { CreatorOnboardingStepper } from "@/features/creators/components/onboarding/creator-onboarding-stepper";
 import { OnboardingNavbar } from "@/features/creators/components/onboarding/onboarding-navbar";
 
-async function CreatorSetupPage() {
+async function OnboardingPage() {
+  // TODO: Check if organization is onboarded
+  // TODO: Check organization type
   return (
     <div className="w-full">
       <OnboardingNavbar />
@@ -12,4 +14,4 @@ async function CreatorSetupPage() {
   );
 }
 
-export default CreatorSetupPage;
+export default OnboardingPage;
