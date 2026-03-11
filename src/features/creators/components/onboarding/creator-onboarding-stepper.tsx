@@ -15,8 +15,12 @@ const STEP_LABELS = [
   "Completed",
 ] as const;
 
-export function CreatorOnboardingStepper() {
-  const stepper = useOnboardingStepper();
+export function CreatorOnboardingStepper({
+  userOnboardingComplete,
+}: {
+  userOnboardingComplete?: boolean;
+}) {
+  const stepper = useOnboardingStepper({ userOnboardingComplete });
 
   if (!stepper.isLoaded) {
     return null;
@@ -55,21 +59,26 @@ export function CreatorOnboardingStepper() {
               key={label}
               type="button"
               onClick={() => {
+                if (i === 0 && stepper.currentStep > 0) return; // Prevent going back to Account Security
                 if (i < stepper.currentStep) stepper.goToStep(i);
               }}
-              disabled={i > stepper.currentStep}
+              disabled={
+                i > stepper.currentStep || (i === 0 && stepper.currentStep > 0)
+              }
               className={`flex items-center gap-1.5 text-sm ${
                 i === stepper.currentStep
                   ? "text-foreground font-medium"
                   : i < stepper.currentStep
                     ? "text-muted-foreground hover:text-foreground cursor-pointer"
-                    : "text-muted-foreground/50 cursor-default"
+                    : "text-muted-foreground/50 cursor-default hover:text-muted"
               }`}
             >
               <span
                 className={`flex size-5 items-center justify-center rounded-full text-xs ${
                   i < stepper.currentStep
-                    ? "bg-primary text-primary-foreground"
+                    ? i === 0
+                      ? "bg-muted-foreground/30 text-muted-foreground" // Disabled look for step 0
+                      : "bg-primary text-primary-foreground"
                     : i === stepper.currentStep
                       ? "border-primary border-2"
                       : "border-muted-foreground/30 border"
@@ -98,7 +107,6 @@ export function CreatorOnboardingStepper() {
             stepper.saveStepData("creatorIdentity", data);
             stepper.next();
           }}
-          onBack={stepper.back}
         />
       )}
 
@@ -114,10 +122,7 @@ export function CreatorOnboardingStepper() {
       )}
 
       {stepper.currentStep === 3 && (
-        <PayoutSetupStep
-          onBack={stepper.back}
-          onNext={() => stepper.next()}
-        />
+        <PayoutSetupStep onBack={stepper.back} onNext={() => stepper.next()} />
       )}
 
       {stepper.currentStep === 4 && <CompletedStep onBack={stepper.back} />}

@@ -50,11 +50,9 @@ const NICHE_LABELS: Record<string, string> = {
 export function CreatorIdentityStep({
   defaultValues,
   onNext,
-  onBack,
 }: {
   defaultValues?: CreatorIdentityData;
   onNext: (data: CreatorIdentityData) => void;
-  onBack: () => void;
 }) {
   const form = useForm<CreatorIdentityData>({
     resolver: zodResolver(creatorIdentitySchema),
@@ -183,9 +181,6 @@ export function CreatorIdentityStep({
       </Card>
 
       <div className="flex gap-3">
-        <Button type="button" variant="outline" onClick={onBack} disabled={isPending}>
-          Back
-        </Button>
         <Button type="submit" className="flex-1" disabled={isPending}>
           {isPending ? "Saving..." : "Continue"}
         </Button>

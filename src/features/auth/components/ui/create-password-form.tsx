@@ -167,7 +167,7 @@ export function CreatePasswordForm() {
                 {PASSWORD_CHECKS.map((check) => {
                   const passed = check.test(
                     passwordValue ?? "",
-                    confirmPasswordValue ?? ""
+                    confirmPasswordValue ?? "",
                   );
                   return (
                     <div

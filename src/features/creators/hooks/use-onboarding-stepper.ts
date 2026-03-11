@@ -24,17 +24,26 @@ function saveToStorage(step: number, data: CreatorOnboardingData) {
   localStorage.setItem(STORAGE_KEY, JSON.stringify({ step, data }));
 }
 
-export function useOnboardingStepper() {
+export function useOnboardingStepper({
+  userOnboardingComplete,
+}: {
+  userOnboardingComplete?: boolean;
+} = {}) {
   const [currentStep, setCurrentStep] = useState(0);
   const [data, setData] = useState<CreatorOnboardingData>({});
   const [isLoaded, setIsLoaded] = useState(false);
 
   useEffect(() => {
     const stored = loadFromStorage();
-    setCurrentStep(stored.step);
+    if (stored.step === 0 && userOnboardingComplete) {
+      setCurrentStep(1);
+      saveToStorage(1, stored.data);
+    } else {
+      setCurrentStep(stored.step);
+    }
     setData(stored.data);
     setIsLoaded(true);
-  }, []);
+  }, [userOnboardingComplete]);
 
   const saveStepData = useCallback(
     <K extends keyof CreatorOnboardingData>(

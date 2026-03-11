@@ -13,9 +13,15 @@ async function OnboardingPage() {
   }
 
   // TODO: Add brand onboarding stepper
-  return auth.organization.type === "creator" ? (
-    <CreatorOnboardingStepper />
-  ) : null;
+  if (auth.organization.type === "creator") {
+    return (
+      <CreatorOnboardingStepper
+        userOnboardingComplete={!!auth.user.onboardingComplete}
+      />
+    );
+  }
+
+  return null;
 }
 
 export default OnboardingPage;
