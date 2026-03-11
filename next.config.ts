@@ -8,6 +8,14 @@ const nextConfig: NextConfig = {
   },
   output: "standalone",
   serverExternalPackages: ["pino"],
+  turbopack: {
+    rules: {
+      "*.svg": {
+        loaders: ["@svgr/webpack"],
+        as: "*.js",
+      },
+    },
+  },
 };
 
 export default nextConfig;

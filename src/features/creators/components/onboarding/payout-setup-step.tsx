@@ -1,10 +1,9 @@
 "use client";
 
-import { ArrowRight, Info } from "lucide-react";
-import Image from "next/image";
+import { Info } from "lucide-react";
+import StripeLogo from "@/components/icons/powered_by_stripe.svg";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import stripeLogo from "@/components/icons/powered_by_stripe.svg";
 
 export function PayoutSetupStep({
   onBack,
@@ -16,9 +15,6 @@ export function PayoutSetupStep({
   return (
     <div className="flex flex-col gap-6">
       <Card className="flex flex-col items-center p-8 text-center pt-12">
-
-
-
         <h2 className="text-2xl font-bold">Payout Setup</h2>
         <p className="text-muted-foreground mt-2 max-w-md">
           Secure your earnings with industry-leading financial infrastructure
@@ -33,8 +29,7 @@ export function PayoutSetupStep({
             onNext();
           }}
         >
-          Begin Stripe Verification
-          <ArrowRight className="ml-2 size-4" />
+          Start Payout Setup
         </Button>
 
         <div className="bg-muted/50 mt-4 flex items-start gap-3 rounded-md p-4 text-left">
@@ -45,11 +40,8 @@ export function PayoutSetupStep({
             servers.
           </p>
         </div>
-
-        {/* Security badges removed here */}
-        
-        <div className="mt-8 flex items-center justify-center grayscale opacity-80">
-          <Image src={stripeLogo} alt="Powered by Stripe" className="h-8 w-auto" />
+        <div className="flex items-center justify-center">
+          <StripeLogo className="h-10" />
         </div>
       </Card>
 
