@@ -25,6 +25,8 @@
     "@react-email/components": "^1.0.7",
     "@react-email/render": "^2.0.4",
     "@scalar/hono-api-reference": "^0.9.41",
+    "@scaleway/sdk": "^3.3.2",
+    "@scaleway/sdk-client": "^2.2.1",
     "@tanstack/react-table": "^8.21.3",
     "better-auth": "^1.4.18",
     "bson": "^7.2.0",
