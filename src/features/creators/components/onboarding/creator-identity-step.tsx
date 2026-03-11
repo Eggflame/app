@@ -171,10 +171,10 @@ export function CreatorIdentityStep({
 
       <div className="flex gap-3">
         <Button type="button" variant="outline" onClick={onBack}>
-          ← Back
+          Back
         </Button>
         <Button type="submit" className="flex-1">
-          Continue to Portfolio →
+          Continue
         </Button>
       </div>
     </form>

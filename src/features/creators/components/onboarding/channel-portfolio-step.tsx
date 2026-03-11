@@ -13,8 +13,8 @@ import {
 } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import {
-  channelPortfolioSchema,
   type ChannelPortfolioData,
+  channelPortfolioSchema,
 } from "@/features/creators/schemas/onboarding";
 
 const DEFAULT_PLATFORMS = [
@@ -23,9 +23,18 @@ const DEFAULT_PLATFORMS = [
   { platform: "TikTok", username: "", profileUrl: "" },
 ];
 
-const PLATFORM_LABELS: Record<string, { username: string; urlPlaceholder: string }> = {
-  Instagram: { username: "@Username", urlPlaceholder: "https://instagram.com/..." },
-  YouTube: { username: "Channel Name", urlPlaceholder: "https://youtube.com/c/..." },
+const PLATFORM_LABELS: Record<
+  string,
+  { username: string; urlPlaceholder: string }
+> = {
+  Instagram: {
+    username: "@Username",
+    urlPlaceholder: "https://instagram.com/...",
+  },
+  YouTube: {
+    username: "Channel Name",
+    urlPlaceholder: "https://youtube.com/c/...",
+  },
   TikTok: { username: "@Username", urlPlaceholder: "https://tiktok.com/@..." },
 };
 
@@ -50,14 +59,11 @@ export function ChannelPortfolioStep({
   });
 
   return (
-    <form
-      onSubmit={form.handleSubmit(onNext)}
-      className="flex flex-col gap-6"
-    >
+    <form onSubmit={form.handleSubmit(onNext)} className="flex flex-col gap-6">
       <Card className="p-6">
         <FieldGroup>
           <div>
-            <h2 className="text-xl font-bold">Social Accounts</h2>
+            <h2 className="text-xl font-bold">Channels</h2>
             <FieldDescription>
               Add the platforms where you are most active and influential.
             </FieldDescription>
@@ -81,10 +87,7 @@ export function ChannelPortfolioStep({
                         <span className="text-sm font-medium">
                           {labels.username}
                         </span>
-                        <Input
-                          {...field}
-                          placeholder="Enter handle"
-                        />
+                        <Input {...field} placeholder="Enter handle" />
                         {fieldState.invalid && (
                           <FieldError errors={[fieldState.error]} />
                         )}
@@ -99,10 +102,7 @@ export function ChannelPortfolioStep({
                         <span className="text-sm font-medium">
                           Link to Profile
                         </span>
-                        <Input
-                          {...field}
-                          placeholder={labels.urlPlaceholder}
-                        />
+                        <Input {...field} placeholder={labels.urlPlaceholder} />
                         {fieldState.invalid && (
                           <FieldError errors={[fieldState.error]} />
                         )}

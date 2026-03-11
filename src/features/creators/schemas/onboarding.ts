@@ -1,13 +1,25 @@
 import { z } from "zod";
 
-export const accountSecuritySchema = z.object({
-  password: z
-    .string()
-    .min(12, "Password must be at least 12 characters")
-    .regex(/[A-Z]/, "Must include an uppercase letter")
-    .regex(/[0-9]/, "Must include a number")
-    .regex(/[!@#$%^&*(),.?":{}|<>]/, "Must include a special character"),
-});
+export const accountSecuritySchema = z
+  .object({
+    password: z
+      .string()
+      .min(6, "Password must be at least 6 characters")
+      .regex(/[A-Z]/, "Must include an uppercase letter")
+      .regex(/[0-9]/, "Must include a number")
+      .regex(/[!@#$%^&*(),.?":{}|<>]/, "Must include a special character"),
+    confirmPassword: z.string(),
+  })
+  .check((ctx) => {
+    if (ctx.value.password !== ctx.value.confirmPassword) {
+      ctx.issues.push({
+        code: "custom",
+        input: ctx.value.confirmPassword,
+        message: "Passwords do not match",
+        path: ["confirmPassword"],
+      });
+    }
+  });
 
 const CREATIVE_NICHES = [
   "fashion",

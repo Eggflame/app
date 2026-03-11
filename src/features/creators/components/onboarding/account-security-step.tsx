@@ -20,7 +20,7 @@ import {
 } from "@/features/creators/schemas/onboarding";
 
 const PASSWORD_CHECKS = [
-  { label: "At least 12 characters", test: (v: string) => v.length >= 12 },
+  { label: "At least 6 characters", test: (v: string) => v.length >= 6 },
   {
     label: "Include one uppercase letter",
     test: (v: string) => /[A-Z]/.test(v),
@@ -44,7 +44,7 @@ export function AccountSecurityStep({
   const form = useForm<AccountSecurityData>({
     resolver: zodResolver(accountSecuritySchema),
     mode: "onSubmit",
-    defaultValues: defaultValues ?? { password: "" },
+    defaultValues: defaultValues ?? { password: "", confirmPassword: "" },
   });
 
   const passwordValue = form.watch("password");
@@ -63,8 +63,8 @@ export function AccountSecurityStep({
           <div>
             <h3 className="text-lg font-semibold">Create Your Password</h3>
             <FieldDescription>
-              Your password must be at least 12 characters long and include a
-              mix of character types for maximum security.
+              Your password must be at least 6 characters long and include a mix
+              of character types for maximum security.
             </FieldDescription>
           </div>
 
@@ -97,6 +97,27 @@ export function AccountSecurityStep({
                     )}
                   </button>
                 </div>
+                {fieldState.invalid && (
+                  <FieldError errors={[fieldState.error]} />
+                )}
+              </Field>
+            )}
+          />
+
+          <Controller
+            name="confirmPassword"
+            control={form.control}
+            render={({ field, fieldState }) => (
+              <Field data-invalid={fieldState.invalid}>
+                <FieldLabel htmlFor="confirmPassword">
+                  Confirm Password
+                </FieldLabel>
+                <Input
+                  {...field}
+                  id="confirmPassword"
+                  type={showPassword ? "text" : "password"}
+                  placeholder="Re-enter your password"
+                />
                 {fieldState.invalid && (
                   <FieldError errors={[fieldState.error]} />
                 )}
@@ -140,7 +161,7 @@ export function AccountSecurityStep({
 
       <div className="flex gap-3">
         <Button type="submit" className="flex-1">
-          Continue to Step 2
+          Continue
         </Button>
       </div>
     </form>

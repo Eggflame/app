@@ -4,7 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import type { CreatorOnboardingData } from "@/features/creators/schemas/onboarding";
 
 const STORAGE_KEY = "creator-onboarding";
-const TOTAL_STEPS = 4;
+const TOTAL_STEPS = 5;
 
 function loadFromStorage(): {
   step: number;

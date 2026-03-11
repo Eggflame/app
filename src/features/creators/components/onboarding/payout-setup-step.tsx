@@ -1,28 +1,25 @@
 "use client";
 
-import { ArrowRight, Info, Lock, Shield } from "lucide-react";
+import { ArrowRight, Info } from "lucide-react";
+import Image from "next/image";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import stripeLogo from "@/components/icons/powered_by_stripe.svg";
 
-export function PayoutSetupStep({ onBack }: { onBack: () => void }) {
+export function PayoutSetupStep({
+  onBack,
+  onNext,
+}: {
+  onBack: () => void;
+  onNext: () => void;
+}) {
   return (
     <div className="flex flex-col gap-6">
-      <Card className="flex flex-col items-center p-8 text-center">
-        <div className="border-muted mb-6 flex items-center justify-center rounded-lg border p-6">
-          <div className="flex items-center gap-2">
-            <div className="bg-primary flex size-10 items-center justify-center rounded-lg">
-              <span className="text-primary-foreground text-lg font-bold">S</span>
-            </div>
-            <div className="flex items-baseline gap-1.5">
-              <span className="text-lg font-bold uppercase tracking-wider">
-                Stripe
-              </span>
-              <span className="border-muted-foreground/30 text-muted-foreground rounded border px-1.5 py-0.5 text-[10px] font-semibold uppercase">
-                Connect
-              </span>
-            </div>
-          </div>
+      <Card className="flex flex-col items-center p-8 text-center pt-12">
+        <div className="mb-6 flex items-center justify-center">
+          <Image src={stripeLogo} alt="Powered by Stripe" className="h-10 w-auto" />
         </div>
+
 
         <h2 className="text-2xl font-bold">Payout Setup</h2>
         <p className="text-muted-foreground mt-2 max-w-md">
@@ -34,7 +31,8 @@ export function PayoutSetupStep({ onBack }: { onBack: () => void }) {
           className="mt-6 w-full max-w-md"
           size="lg"
           onClick={() => {
-            // Placeholder — will redirect to Stripe Connect onboarding
+            // Simulate Stripe flow complete
+            onNext();
           }}
         >
           Begin Stripe Verification
@@ -50,22 +48,12 @@ export function PayoutSetupStep({ onBack }: { onBack: () => void }) {
           </p>
         </div>
 
-        <div className="text-muted-foreground mt-6 flex items-center justify-center gap-6 text-xs font-medium uppercase tracking-wider">
-          <span className="flex items-center gap-1.5">
-            <Lock className="size-3" /> Encrypted
-          </span>
-          <span className="flex items-center gap-1.5">
-            <Shield className="size-3" /> Secure
-          </span>
-          <span className="flex items-center gap-1.5">
-            <Shield className="size-3" /> PCI Compliant
-          </span>
-        </div>
+        {/* Security badges removed here */}
       </Card>
 
       <div className="flex gap-3">
         <Button type="button" variant="outline" onClick={onBack}>
-          ← Back
+          Back
         </Button>
       </div>
     </div>

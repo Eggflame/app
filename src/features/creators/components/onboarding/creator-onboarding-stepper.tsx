@@ -6,7 +6,9 @@ import { ChannelPortfolioStep } from "./channel-portfolio-step";
 import { CreatorIdentityStep } from "./creator-identity-step";
 import { PayoutSetupStep } from "./payout-setup-step";
 
-const STEP_LABELS = ["Basics", "Identity", "Portfolio", "Review"] as const;
+import { CompletedStep } from "./completed-step";
+
+const STEP_LABELS = ["Basics", "Identity", "Portfolio", "Payout", "Completed"] as const;
 
 export function CreatorOnboardingStepper() {
   const stepper = useOnboardingStepper();
@@ -34,7 +36,7 @@ export function CreatorOnboardingStepper() {
         <div className="flex gap-1.5">
           {Array.from({ length: stepper.totalSteps }).map((_, i) => (
             <div
-              key={i}
+              key={Math.random()}
               className={`h-1.5 flex-1 rounded-full transition-colors ${
                 i <= stepper.currentStep ? "bg-primary" : "bg-muted"
               }`}
@@ -108,7 +110,17 @@ export function CreatorOnboardingStepper() {
         />
       )}
 
-      {stepper.currentStep === 3 && <PayoutSetupStep onBack={stepper.back} />}
+      {stepper.currentStep === 3 && (
+        <PayoutSetupStep
+          onBack={stepper.back}
+          onNext={() => {
+            // we could save something if needed, but for now just advance
+            stepper.next();
+          }}
+        />
+      )}
+
+      {stepper.currentStep === 4 && <CompletedStep />}
     </div>
   );
 }
