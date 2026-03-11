@@ -3,7 +3,7 @@
 import { Flame } from "lucide-react";
 import Link from "next/link";
 
-export function OnboardingNavbar() {
+export function AuthNavbar() {
   return (
     <header>
       <div className="mx-auto flex h-14 container items-center justify-between">
