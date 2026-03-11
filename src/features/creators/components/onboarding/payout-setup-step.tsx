@@ -25,7 +25,6 @@ export function PayoutSetupStep({
           className="mt-6 w-full max-w-md"
           size="lg"
           onClick={() => {
-            // Simulate Stripe flow complete
             onNext();
           }}
         >

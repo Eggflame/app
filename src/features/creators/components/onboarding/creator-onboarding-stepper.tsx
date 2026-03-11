@@ -85,9 +85,7 @@ export function CreatorOnboardingStepper() {
 
       {stepper.currentStep === 0 && (
         <AccountSecurityStep
-          defaultValues={stepper.data.accountSecurity}
-          onNext={(data) => {
-            stepper.saveStepData("accountSecurity", data);
+          onNext={() => {
             stepper.next();
           }}
         />
@@ -118,10 +116,7 @@ export function CreatorOnboardingStepper() {
       {stepper.currentStep === 3 && (
         <PayoutSetupStep
           onBack={stepper.back}
-          onNext={() => {
-            // we could save something if needed, but for now just advance
-            stepper.next();
-          }}
+          onNext={() => stepper.next()}
         />
       )}
 

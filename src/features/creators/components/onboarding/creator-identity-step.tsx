@@ -2,7 +2,9 @@
 
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Camera } from "lucide-react";
+import { useAction } from "next-safe-action/hooks";
 import { Controller, useForm } from "react-hook-form";
+import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import {
@@ -26,6 +28,7 @@ import {
   type CreatorIdentityData,
   creatorIdentitySchema,
 } from "@/features/creators/schemas/onboarding";
+import { updateCreatorIdentityAction } from "@/features/creators/actions/onboarding";
 
 const NICHE_LABELS: Record<string, string> = {
   "artificial-intelligence": "Artificial Intelligence",
@@ -65,8 +68,21 @@ export function CreatorIdentityStep({
 
   const bioValue = form.watch("bio") ?? "";
 
+  const { executeAsync, isPending } = useAction(updateCreatorIdentityAction, {
+    onSuccess: () => {
+      onNext(form.getValues());
+    },
+    onError: ({ error }) => {
+      toast.error(error.serverError || "Failed to update your identity.");
+    },
+  });
+
+  const onSubmit = async (data: CreatorIdentityData) => {
+    await executeAsync(data);
+  };
+
   return (
-    <form onSubmit={form.handleSubmit(onNext)} className="flex flex-col gap-6">
+    <form onSubmit={form.handleSubmit(onSubmit)} className="flex flex-col gap-6">
       <Card className="p-6">
         <FieldGroup>
           <div className="flex items-center gap-4">
@@ -167,11 +183,11 @@ export function CreatorIdentityStep({
       </Card>
 
       <div className="flex gap-3">
-        <Button type="button" variant="outline" onClick={onBack}>
+        <Button type="button" variant="outline" onClick={onBack} disabled={isPending}>
           Back
         </Button>
-        <Button type="submit" className="flex-1">
-          Continue
+        <Button type="submit" className="flex-1" disabled={isPending}>
+          {isPending ? "Saving..." : "Continue"}
         </Button>
       </div>
     </form>

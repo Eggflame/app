@@ -2,8 +2,10 @@
 
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Check, Eye, EyeOff } from "lucide-react";
+import { useAction } from "next-safe-action/hooks";
 import { useState } from "react";
 import { Controller, useForm } from "react-hook-form";
+import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import {
@@ -18,6 +20,7 @@ import {
   type AccountSecurityData,
   accountSecuritySchema,
 } from "@/features/creators/schemas/onboarding";
+import { setAccountSecurityAction } from "@/features/creators/actions/onboarding";
 
 const PASSWORD_CHECKS = [
   { label: "At least 6 characters", test: (v: string) => v.length >= 6 },
@@ -25,18 +28,20 @@ const PASSWORD_CHECKS = [
     label: "Include one uppercase letter",
     test: (v: string) => /[A-Z]/.test(v),
   },
-  { label: "Include one number (0-9)", test: (v: string) => /[0-9]/.test(v) },
+  { label: "Include one number (0-9)", test: (p: string) => /[0-9]/.test(p) },
   {
     label: "Include one special character (!@#$)",
-    test: (v: string) => /[!@#$%^&*(),.?":{}|<>]/.test(v),
+    test: (p: string) => /[!@#$%^&*(),.?":{}|<>]/.test(p),
+  },
+  {
+    label: "Passwords match",
+    test: (p: string, cp: string) => p.length > 0 && p === cp,
   },
 ] as const;
 
 export function AccountSecurityStep({
-  defaultValues,
   onNext,
 }: {
-  defaultValues?: AccountSecurityData;
   onNext: (data: AccountSecurityData) => void;
 }) {
   const [showPassword, setShowPassword] = useState(false);
@@ -44,13 +49,27 @@ export function AccountSecurityStep({
   const form = useForm<AccountSecurityData>({
     resolver: zodResolver(accountSecuritySchema),
     mode: "onSubmit",
-    defaultValues: defaultValues ?? { password: "", confirmPassword: "" },
+    defaultValues: { password: "", confirmPassword: "" },
   });
 
   const passwordValue = form.watch("password");
+  const confirmPasswordValue = form.watch("confirmPassword");
+
+  const { executeAsync, isPending } = useAction(setAccountSecurityAction, {
+    onSuccess: () => {
+      onNext(form.getValues());
+    },
+    onError: ({ error }) => {
+      toast.error(error.serverError || "Failed to secure your account.");
+    },
+  });
+
+  const onSubmit = async (data: AccountSecurityData) => {
+    await executeAsync(data);
+  };
 
   return (
-    <form onSubmit={form.handleSubmit(onNext)} className="flex flex-col gap-6">
+    <form onSubmit={form.handleSubmit(onSubmit)} className="flex flex-col gap-6">
       <Card className="p-6">
         <FieldGroup>
           <div>
@@ -131,7 +150,10 @@ export function AccountSecurityStep({
             </p>
             <div className="flex flex-col gap-2">
               {PASSWORD_CHECKS.map((check) => {
-                const passed = check.test(passwordValue ?? "");
+                const passed = check.test(
+                  passwordValue ?? "",
+                  confirmPasswordValue ?? ""
+                );
                 return (
                   <div
                     key={check.label}
@@ -160,8 +182,8 @@ export function AccountSecurityStep({
       </Card>
 
       <div className="flex gap-3">
-        <Button type="submit" className="flex-1">
-          Continue
+        <Button type="submit" className="flex-1" disabled={isPending}>
+          {isPending ? "Securing Account..." : "Continue"}
         </Button>
       </div>
     </form>
