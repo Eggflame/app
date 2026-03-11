@@ -33,10 +33,10 @@ let transactionalEmailClient: InstanceType<typeof Tem.v1alpha1.API> | null =
 const getClient = () => {
   if (!transactionalEmailClient) {
     const client = createClient({
-      accessKey: process.env.SCALEWAY_ACCESS_KEY,
-      secretKey: process.env.SCALEWAY_SECRET_KEY,
-      defaultOrganizationId: process.env.SCALEWAY_ORGANIZATION_ID,
-      defaultProjectId: process.env.SCALEWAY_PROJECT_ID,
+      accessKey: process.env.SCW_ACCESS_KEY,
+      secretKey: process.env.SCW_SECRET_KEY,
+      defaultOrganizationId: process.env.SCW_DEFAULT_ORGANIZATION_ID,
+      defaultProjectId: process.env.SCW_DEFAULT_PROJECT_ID,
       defaultRegion: "fr-par",
       defaultZone: "fr-par-1",
     });
