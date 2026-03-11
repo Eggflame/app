@@ -7,6 +7,7 @@ import { ObjectId } from "bson";
 import { OtpEmail } from "@/emails/otp-email";
 import { email } from "../email";
 import { db } from "../prisma";
+import { stripe } from "../stripe";
 
 export const auth = betterAuth({
   database: prismaAdapter(db, {
@@ -45,7 +46,32 @@ export const auth = betterAuth({
               type: "boolean",
               required: false,
             },
+            stripeCustomerId: {
+              type: "string",
+              required: true,
+            },
+            billingAddress: {
+              type: "json",
+              required: false,
+            },
+            taxId: {
+              type: "string",
+              required: false,
+            },
           },
+        },
+      },
+      organizationHooks: {
+        afterCreateOrganization: async ({ organization, user }) => {
+          try {
+            const customer = await stripe.customers.create({
+              email: user.email,
+              name: organization.name,
+              address:
+                organization.type === "brand" ? organization.address : null,
+            });
+            // TODO: Brand tax ids.
+          } catch (e) {}
         },
       },
     }),
