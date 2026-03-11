@@ -23,25 +23,24 @@ import {
 import { Textarea } from "@/components/ui/textarea";
 import {
   CREATIVE_NICHES,
-  creatorIdentitySchema,
   type CreatorIdentityData,
+  creatorIdentitySchema,
 } from "@/features/creators/schemas/onboarding";
 
 const NICHE_LABELS: Record<string, string> = {
-  fashion: "Fashion & Style",
-  beauty: "Beauty & Skincare",
-  fitness: "Fitness & Health",
-  food: "Food & Cooking",
-  travel: "Travel & Adventure",
-  technology: "Technology & Gadgets",
-  gaming: "Gaming",
-  music: "Music",
-  art: "Art & Design",
-  photography: "Photography",
-  lifestyle: "Lifestyle",
-  education: "Education",
-  business: "Business & Finance",
-  comedy: "Comedy & Entertainment",
+  "artificial-intelligence": "Artificial Intelligence",
+  "machine-learning": "Machine Learning",
+  "data-science": "Data Science",
+  "data-engineering": "Data Engineering",
+  "software-engineering": "Software Engineering",
+  "web-development": "Web Development",
+  "mobile-development": "Mobile Development",
+  "cloud-computing": "Cloud Computing",
+  cybersecurity: "Cybersecurity",
+  devops: "DevOps",
+  blockchain: "Blockchain",
+  robotics: "Robotics",
+  "product-management": "Product Management",
   other: "Other",
 };
 
@@ -57,16 +56,17 @@ export function CreatorIdentityStep({
   const form = useForm<CreatorIdentityData>({
     resolver: zodResolver(creatorIdentitySchema),
     mode: "onSubmit",
-    defaultValues: defaultValues ?? { niche: undefined, bio: "", websiteUrl: "" },
+    defaultValues: defaultValues ?? {
+      niche: undefined,
+      bio: "",
+      websiteUrl: "",
+    },
   });
 
   const bioValue = form.watch("bio") ?? "";
 
   return (
-    <form
-      onSubmit={form.handleSubmit(onNext)}
-      className="flex flex-col gap-6"
-    >
+    <form onSubmit={form.handleSubmit(onNext)} className="flex flex-col gap-6">
       <Card className="p-6">
         <FieldGroup>
           <div className="flex items-center gap-4">
@@ -98,11 +98,8 @@ export function CreatorIdentityStep({
             control={form.control}
             render={({ field, fieldState }) => (
               <Field data-invalid={fieldState.invalid}>
-                <FieldLabel htmlFor="niche">Primary Creative Niche</FieldLabel>
-                <Select
-                  value={field.value}
-                  onValueChange={field.onChange}
-                >
+                <FieldLabel htmlFor="niche">Creative Niche</FieldLabel>
+                <Select value={field.value} onValueChange={field.onChange}>
                   <SelectTrigger id="niche" className="w-full">
                     <SelectValue placeholder="Select your area of expertise" />
                   </SelectTrigger>

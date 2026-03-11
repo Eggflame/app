@@ -22,20 +22,19 @@ export const accountSecuritySchema = z
   });
 
 const CREATIVE_NICHES = [
-  "fashion",
-  "beauty",
-  "fitness",
-  "food",
-  "travel",
-  "technology",
-  "gaming",
-  "music",
-  "art",
-  "photography",
-  "lifestyle",
-  "education",
-  "business",
-  "comedy",
+  "artificial-intelligence",
+  "machine-learning",
+  "data-science",
+  "data-engineering",
+  "software-engineering",
+  "web-development",
+  "mobile-development",
+  "cloud-computing",
+  "cybersecurity",
+  "devops",
+  "blockchain",
+  "robotics",
+  "product-management",
   "other",
 ] as const;
 
