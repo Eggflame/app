@@ -1,4 +1,6 @@
 import { redirect } from "next/navigation";
+import { BrandOnboardingStepper } from "@/features/brands/components/onboarding/brand-onboarding-stepper";
+import { getBrandOnboardingState } from "@/features/brands/lib/get-brand-onboarding-state";
 import { CreatorOnboardingStepper } from "@/features/creators/components/onboarding/creator-onboarding-stepper";
 import { getCreatorOnboardingState } from "@/features/creators/lib/get-creator-onboarding-state";
 import { getStripeAccountStatus } from "@/features/creators/stripe";
@@ -14,7 +16,21 @@ async function OnboardingPage() {
     redirect("/dashboard");
   }
 
-  // TODO: Add brand onboarding stepper
+  if (auth.organization.type === "brand") {
+    const { initialStep, initialData } = await getBrandOnboardingState(
+      auth.user.id,
+      (auth.organization.billingAddress as any) ?? null,
+      (auth.organization.taxId as string) ?? null,
+    );
+
+    return (
+      <BrandOnboardingStepper
+        initialStep={initialStep}
+        initialData={initialData}
+      />
+    );
+  }
+
   if (auth.organization.type === "creator") {
     const stripeAccountStatus = await getStripeAccountStatus(
       auth.organization.stripeAccountId!,

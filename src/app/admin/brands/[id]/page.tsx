@@ -10,6 +10,7 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { ApprovalActions } from "@/features/brands/components/admin/approval-actions";
 import { AddCampaignDialog } from "@/features/campaigns/components/admin/campaigns/add-campaign-dialog";
 import { CampaignsTable } from "@/features/campaigns/components/admin/campaigns/campaigns-table";
 import { OrgApiKeysTable } from "@/features/developer/components/org-apikeys-table";
@@ -51,6 +52,16 @@ export default async function BrandDetailPage({
         type={organization.type}
         createdAt={organization.createdAt}
       />
+
+      <Card className="p-4">
+        <div className="flex items-center justify-between">
+          <h3 className="text-sm font-medium">Approval</h3>
+          <ApprovalActions
+            organizationId={organization.id}
+            currentStatus={organization.approvalStatus}
+          />
+        </div>
+      </Card>
 
       <Tabs defaultValue="overview" className="w-full space-y-6">
         <TabsList

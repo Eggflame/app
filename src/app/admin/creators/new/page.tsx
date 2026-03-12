@@ -1,17 +1,17 @@
 import { Heading } from "@/components/admin/navigation/heading";
-import { CreateOrganizationForm } from "@/features/organizations/components/admin/organizations/create-organization-form";
+import { CreateCreatorForm } from "@/features/creators/components/admin/create-creator-form";
 import { requireAdmin } from "@/lib/auth/helpers";
 
-export default async function CreateOrganizationPage() {
+export default async function CreateCreatorPage() {
   await requireAdmin();
 
   return (
     <div className="container mx-auto space-y-4">
       <Heading
-        title="Create Organization"
-        description="Onboard a new Brand or Creator organization."
+        title="Create Creator"
+        description="Onboard a new creator organization."
       />
-      <CreateOrganizationForm />
+      <CreateCreatorForm />
     </div>
   );
 }

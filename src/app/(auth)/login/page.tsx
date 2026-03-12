@@ -1,15 +1,17 @@
 import { redirect } from "next/navigation";
 import { LoginForm } from "@/features/auth/components/ui/login-form";
-import { requireAuth } from "@/lib/auth/helpers";
+import { getActiveOrganization, isAuthenticated } from "@/lib/auth/helpers";
 
 async function LoginPage() {
-  const auth = await requireAuth();
+  const session = await isAuthenticated();
 
-  if (auth.session && auth.organization?.onboardingComplete) {
-    redirect("/dashboard");
-  }
+  if (session?.user) {
+    const organization = await getActiveOrganization();
 
-  if (auth.session && !auth.organization?.onboardingComplete) {
+    if (organization?.onboardingComplete) {
+      redirect("/dashboard");
+    }
+
     redirect("/onboarding");
   }
 

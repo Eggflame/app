@@ -87,6 +87,12 @@ enum OrganizationType {
   creator
 }
 
+enum ApprovalStatus {
+  pending
+  approved
+  rejected
+}
+
 type Address {
   line1      String
   line2      String?
@@ -113,6 +119,7 @@ model Organization {
   deliverables      Deliverable[]
 
   onboardingComplete Boolean?
+  approvalStatus     ApprovalStatus?
 
   stripeCustomerId String?
   stripeAccountId  String?

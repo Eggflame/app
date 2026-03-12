@@ -67,6 +67,10 @@ export const auth = betterAuth({
               type: "string",
               required: false,
             },
+            approvalStatus: {
+              type: ["pending", "approved", "rejected"],
+              required: false,
+            },
           },
         },
       },
