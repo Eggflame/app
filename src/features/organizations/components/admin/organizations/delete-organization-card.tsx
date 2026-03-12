@@ -46,9 +46,9 @@ export function DeleteOrganizationCard({
   });
 
   return (
-    <Card className="border-destructive/50">
+    <Card className="border-destructive">
       <CardHeader>
-        <CardTitle className="text-destructive">Danger Zone</CardTitle>
+        <CardTitle>Danger Zone</CardTitle>
         <CardDescription>
           Permanently delete this organization and all related data. This action
           cannot be undone.

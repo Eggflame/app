@@ -10,10 +10,8 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { ApprovalActions } from "@/features/brands/components/admin/approval-actions";
 import { AddCampaignDialog } from "@/features/campaigns/components/admin/campaigns/add-campaign-dialog";
 import { CampaignsTable } from "@/features/campaigns/components/admin/campaigns/campaigns-table";
-import { OrgApiKeysTable } from "@/features/developer/components/org-apikeys-table";
 import { getApiKeysByUserIds } from "@/features/developer/db";
 import { DeleteOrganizationCard } from "@/features/organizations/components/admin/organizations/delete-organization-card";
 import { EditOrganizationForm } from "@/features/organizations/components/admin/organizations/edit-organization-form";
@@ -53,23 +51,13 @@ export default async function BrandDetailPage({
         createdAt={organization.createdAt}
       />
 
-      <Card className="p-4">
-        <div className="flex items-center justify-between">
-          <h3 className="text-sm font-medium">Approval</h3>
-          <ApprovalActions
-            organizationId={organization.id}
-            currentStatus={organization.approvalStatus}
-          />
-        </div>
-      </Card>
-
       <Tabs defaultValue="overview" className="w-full space-y-6">
-        <TabsList className="w-full justify-start border-b border-border p-0">
+        <TabsList className="justify-start" variant="line">
           <TabsTrigger value="overview">Profile</TabsTrigger>
           <TabsTrigger value="members">Members</TabsTrigger>
           <TabsTrigger value="invitations">Invitations</TabsTrigger>
-          <TabsTrigger value="apikeys">API Keys</TabsTrigger>
           <TabsTrigger value="campaigns">Campaigns</TabsTrigger>
+          <TabsTrigger value="danger">Danger Zone</TabsTrigger>
         </TabsList>
 
         <TabsContent value="overview">
@@ -81,11 +69,6 @@ export default async function BrandDetailPage({
                 slug: organization.slug,
                 type: organization.type,
               }}
-            />
-            <DeleteOrganizationCard
-              organizationId={organization.id}
-              organizationName={organization.name}
-              type={organization.type}
             />
           </div>
         </TabsContent>
@@ -133,22 +116,6 @@ export default async function BrandDetailPage({
           </Card>
         </TabsContent>
 
-        <TabsContent value="apikeys">
-          <Card>
-            <CardHeader>
-              <CardTitle>API Keys</CardTitle>
-              <CardDescription>
-                {orgApiKeys.length} API{" "}
-                {orgApiKeys.length === 1 ? "key" : "keys"} from organization
-                members
-              </CardDescription>
-            </CardHeader>
-            <CardContent>
-              <OrgApiKeysTable apiKeys={orgApiKeys} />
-            </CardContent>
-          </Card>
-        </TabsContent>
-
         <TabsContent value="campaigns">
           <Card>
             <CardHeader className="flex flex-row items-center justify-between space-y-0">
@@ -175,6 +142,14 @@ export default async function BrandDetailPage({
               />
             </CardContent>
           </Card>
+        </TabsContent>
+
+        <TabsContent value="danger">
+          <DeleteOrganizationCard
+            organizationId={organization.id}
+            organizationName={organization.name}
+            type={organization.type}
+          />
         </TabsContent>
       </Tabs>
     </div>

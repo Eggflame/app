@@ -43,7 +43,7 @@ export function DeleteUserCard({ userId, userName }: DeleteUserCardProps) {
   return (
     <Card className="border-destructive/50">
       <CardHeader>
-        <CardTitle className="text-destructive">Danger Zone</CardTitle>
+        <CardTitle>Danger Zone</CardTitle>
         <CardDescription>
           Permanently delete this user and all their data. This action cannot be
           undone.

@@ -56,7 +56,7 @@ export default async function UserDetailPage({
       </div>
 
       <Tabs defaultValue="profile" className="w-full space-y-6">
-        <TabsList className="w-full justify-start border-b border-border p-0">
+        <TabsList className="justify-start" variant="line">
           <TabsTrigger value="profile">Profile</TabsTrigger>
           <TabsTrigger value="organizations">Organizations</TabsTrigger>
           <TabsTrigger value="sessions">
@@ -65,6 +65,7 @@ export default async function UserDetailPage({
           <TabsTrigger value="apikeys">
             API Keys ({user.apikeys.length})
           </TabsTrigger>
+          <TabsTrigger value="danger">Danger Zone</TabsTrigger>
         </TabsList>
 
         <TabsContent value="profile">
@@ -77,12 +78,6 @@ export default async function UserDetailPage({
                 role: user.role,
               }}
             />
-            <div className="space-y-6">
-              <DeleteUserCard
-                userId={user.id}
-                userName={user.name || user.email}
-              />
-            </div>
           </div>
         </TabsContent>
 
@@ -129,6 +124,10 @@ export default async function UserDetailPage({
               <UserApiKeysTable apiKeys={user.apikeys} />
             </CardContent>
           </Card>
+        </TabsContent>
+
+        <TabsContent value="danger">
+          <DeleteUserCard userId={user.id} userName={user.name || user.email} />
         </TabsContent>
       </Tabs>
     </div>
