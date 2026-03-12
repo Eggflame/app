@@ -60,10 +60,7 @@ export default async function CreatorDetailPage({
       />
 
       <Tabs defaultValue="overview" className="w-full space-y-6">
-        <TabsList
-          variant="line"
-          className="w-full justify-start border-b border-border p-0"
-        >
+        <TabsList className="w-full justify-start border-b border-border p-0">
           <TabsTrigger value="overview">Profile</TabsTrigger>
           <TabsTrigger value="members">Members</TabsTrigger>
           <TabsTrigger value="invitations">Invitations</TabsTrigger>

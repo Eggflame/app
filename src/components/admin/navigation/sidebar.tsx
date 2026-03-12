@@ -105,9 +105,9 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
 
   return (
     <Sidebar collapsible="icon" {...props}>
-      <SidebarHeader>
+      <SidebarHeader className="h-16 border-b border-sidebar-border">
         <Link href="/admin">
-          <Brand className="p-2" />
+          <Brand className="p-2 w-40" />
         </Link>
       </SidebarHeader>
       <SidebarContent>

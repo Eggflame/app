@@ -1,7 +1,6 @@
 import { format } from "date-fns";
 import { notFound } from "next/navigation";
 import { BreadcrumbOverride } from "@/components/admin/navigation/breadcrumb-context";
-import { StatusBadge } from "@/components/admin/shared/status-badge";
 import { Badge } from "@/components/ui/badge";
 import {
   Card,
@@ -45,7 +44,7 @@ export default async function UserDetailPage({
             <h1 className="text-xl font-semibold tracking-tight">
               {user.name || "—"}
             </h1>
-            <StatusBadge status={user.role || "user"} />
+            <Badge variant="outline">{user.role || "user"}</Badge>
             {user.banned && <Badge variant="destructive">Banned</Badge>}
           </div>
           <p className="text-muted-foreground text-sm mt-1">
@@ -57,10 +56,7 @@ export default async function UserDetailPage({
       </div>
 
       <Tabs defaultValue="profile" className="w-full space-y-6">
-        <TabsList
-          variant="line"
-          className="w-full justify-start border-b border-border p-0"
-        >
+        <TabsList className="w-full justify-start border-b border-border p-0">
           <TabsTrigger value="profile">Profile</TabsTrigger>
           <TabsTrigger value="organizations">Organizations</TabsTrigger>
           <TabsTrigger value="sessions">
