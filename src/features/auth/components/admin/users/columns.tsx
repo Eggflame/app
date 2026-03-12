@@ -2,7 +2,6 @@
 
 import type { ColumnDef } from "@tanstack/react-table";
 import { format } from "date-fns";
-import { MoreVertical } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useAction } from "next-safe-action/hooks";
 import { useState } from "react";
@@ -21,13 +20,6 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
 import { adminDeleteUserAction } from "@/features/auth/actions/admin/users";
 import { authClient } from "@/lib/auth/client";
 
@@ -114,16 +106,15 @@ export const columns: ColumnDef<User>[] = [
   },
   {
     accessorKey: "createdAt",
-    header: () => <div className="text-right">Created At</div>,
+    header: () => <div>Created At</div>,
     cell: ({ row }) => {
       const date = new Date(row.original.createdAt);
-      return (
-        <div className="text-right font-medium">{format(date, "PPP")}</div>
-      );
+      return <div className="font-medium">{format(date, "PPP")}</div>;
     },
   },
   {
     id: "actions",
+    header: () => <div className="text-right">Actions</div>,
     cell: ({ row }) => <CellAction row={row} />,
   },
 ];
@@ -139,8 +130,7 @@ function CellAction({ row }: { row: { original: User } }) {
         toast.success("User deleted");
         router.refresh();
       },
-      onError: ({ error }) =>
-        toast.error(error.serverError || "Failed to delete user"),
+      onError: () => toast.error("Failed to delete user"),
     },
   );
 
@@ -159,7 +149,7 @@ function CellAction({ row }: { row: { original: User } }) {
   const disabled = isDeleting;
 
   return (
-    <>
+    <div className="flex gap-2 justify-end">
       <AlertDialog open={deleteOpen} onOpenChange={setDeleteOpen}>
         <AlertDialogContent size="sm">
           <AlertDialogHeader>
@@ -182,36 +172,16 @@ function CellAction({ row }: { row: { original: User } }) {
         </AlertDialogContent>
       </AlertDialog>
 
-      <DropdownMenu>
-        <DropdownMenuTrigger asChild>
-          <Button
-            variant="ghost"
-            className="data-[state=open]:bg-muted text-muted-foreground flex size-8"
-            size="icon"
-          >
-            <MoreVertical className="h-4 w-4" />
-            <span className="sr-only">Open menu</span>
-          </Button>
-        </DropdownMenuTrigger>
-        <DropdownMenuContent align="end" className="w-40">
-          <DropdownMenuItem
-            onClick={() => router.push(`/admin/users/${row.original.id}`)}
-          >
-            View
-          </DropdownMenuItem>
-          <DropdownMenuItem onClick={handleImpersonate} disabled={disabled}>
-            Impersonate
-          </DropdownMenuItem>
-          <DropdownMenuSeparator />
-          <DropdownMenuItem
-            variant="destructive"
-            onClick={() => setDeleteOpen(true)}
-            disabled={disabled}
-          >
-            Delete
-          </DropdownMenuItem>
-        </DropdownMenuContent>
-      </DropdownMenu>
-    </>
+      <Button variant="outline" onClick={handleImpersonate} disabled={disabled}>
+        Impersonate
+      </Button>
+      <Button
+        variant="destructive"
+        onClick={() => setDeleteOpen(true)}
+        disabled={disabled}
+      >
+        Delete
+      </Button>
+    </div>
   );
 }

@@ -57,8 +57,7 @@ export function OrgApiKeysTable({ apiKeys }: OrgApiKeysTableProps) {
         toast.success("API key updated");
         router.refresh();
       },
-      onError: ({ error }) =>
-        toast.error(error.serverError || "Failed to update API key"),
+      onError: () => toast.error("Failed to update API key"),
     },
   );
 
@@ -69,8 +68,7 @@ export function OrgApiKeysTable({ apiKeys }: OrgApiKeysTableProps) {
         toast.success("API key deleted");
         router.refresh();
       },
-      onError: ({ error }) =>
-        toast.error(error.serverError || "Failed to delete API key"),
+      onError: () => toast.error("Failed to delete API key"),
     },
   );
 

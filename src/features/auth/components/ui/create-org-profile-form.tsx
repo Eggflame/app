@@ -39,8 +39,8 @@ export function CreateOrgProfileForm({
         logger.info("Profile updated successfully");
         router.push("/dashboard");
       },
-      onError: ({ error }) => {
-        logger.error(error.serverError || "Failed to update profile");
+      onError: () => {
+        logger.error("Failed to update profile");
       },
     },
   );

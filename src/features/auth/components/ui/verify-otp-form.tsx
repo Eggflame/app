@@ -48,8 +48,8 @@ export function VerifyOtpForm({ className, email, otp, ...props }: Props) {
       toast.success("Signed in successfully");
       router.push("/");
     },
-    onError: ({ error }) => {
-      toast.error(error.serverError || "Invalid OTP");
+    onError: () => {
+      toast.error("Invalid OTP");
     },
   });
 
@@ -59,8 +59,8 @@ export function VerifyOtpForm({ className, email, otp, ...props }: Props) {
       onSuccess: () => {
         toast.success("Invitation code resent");
       },
-      onError: ({ error }) => {
-        toast.error(error.serverError || "Failed to resend invitation");
+      onError: () => {
+        toast.error("Failed to resend invitation");
       },
     },
   );

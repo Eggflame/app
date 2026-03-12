@@ -16,11 +16,11 @@ import {
   FieldLabel,
 } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
+import { setAccountSecurityAction } from "@/features/creators/actions/onboarding";
 import {
   type AccountSecurityData,
   accountSecuritySchema,
 } from "@/features/creators/schemas/onboarding";
-import { setAccountSecurityAction } from "@/features/creators/actions/onboarding";
 
 const PASSWORD_CHECKS = [
   { label: "At least 6 characters", test: (v: string) => v.length >= 6 },
@@ -59,8 +59,8 @@ export function AccountSecurityStep({
     onSuccess: () => {
       onNext(form.getValues());
     },
-    onError: ({ error }) => {
-      toast.error(error.serverError || "Failed to secure your account.");
+    onError: () => {
+      toast.error("Failed to secure your account.");
     },
   });
 
@@ -69,7 +69,10 @@ export function AccountSecurityStep({
   };
 
   return (
-    <form onSubmit={form.handleSubmit(onSubmit)} className="flex flex-col gap-6">
+    <form
+      onSubmit={form.handleSubmit(onSubmit)}
+      className="flex flex-col gap-6"
+    >
       <Card className="p-6">
         <FieldGroup>
           <div>
@@ -152,7 +155,7 @@ export function AccountSecurityStep({
               {PASSWORD_CHECKS.map((check) => {
                 const passed = check.test(
                   passwordValue ?? "",
-                  confirmPasswordValue ?? ""
+                  confirmPasswordValue ?? "",
                 );
                 return (
                   <div

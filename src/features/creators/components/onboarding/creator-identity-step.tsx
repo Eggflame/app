@@ -70,8 +70,8 @@ export function CreatorIdentityStep({
     onSuccess: () => {
       onNext(form.getValues());
     },
-    onError: ({ error }) => {
-      toast.error(error.serverError || "Failed to update your identity.");
+    onError: () => {
+      toast.error("Failed to update your identity.");
     },
   });
 

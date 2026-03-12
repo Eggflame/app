@@ -69,8 +69,8 @@ export function EditCampaignForm({
       router.refresh(); // Refresh to show updated data
       router.push("/admin/campaigns");
     },
-    onError: ({ error }) => {
-      toast.error(error.serverError || "Failed to update campaign");
+    onError: () => {
+      toast.error("Failed to update campaign");
     },
   });
 

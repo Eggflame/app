@@ -37,8 +37,8 @@ export function CreateCreatorForm() {
       toast.success("Creator created successfully");
       router.push("/admin/creators");
     },
-    onError: ({ error }) => {
-      toast.error(error.serverError || "Failed to create creator");
+    onError: () => {
+      toast.error("Failed to create creator");
     },
   });
 

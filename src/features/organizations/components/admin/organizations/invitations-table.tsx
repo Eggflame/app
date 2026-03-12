@@ -53,8 +53,7 @@ export function InvitationsTable({ invitations }: InvitationsTableProps) {
       toast.success("Invitation canceled");
       router.refresh();
     },
-    onError: ({ error }) =>
-      toast.error(error.serverError || "Failed to cancel invitation"),
+    onError: () => toast.error("Failed to cancel invitation"),
   });
 
   return (

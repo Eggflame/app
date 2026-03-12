@@ -17,8 +17,8 @@ export function CompletedStep({ onBack }: { onBack?: () => void }) {
       onSuccess: () => {
         toast.success("Onboarding complete!");
       },
-      onError: ({ error }) => {
-        toast.error(error.serverError || "Failed to complete onboarding.");
+      onError: () => {
+        toast.error("Failed to complete onboarding.");
       },
     },
   );

@@ -48,8 +48,8 @@ export function BillingInfoStep({
     onSuccess: () => {
       onNext(form.getValues());
     },
-    onError: ({ error }) => {
-      toast.error(error.serverError || "Failed to save billing info.");
+    onError: () => {
+      toast.error("Failed to save billing info.");
     },
   });
 

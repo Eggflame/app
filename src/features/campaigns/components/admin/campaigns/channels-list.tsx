@@ -117,16 +117,14 @@ export function ChannelsCard({ channels, organizationId }: ChannelsCardProps) {
   const { executeAsync: createChannel, isPending: isCreating } = useAction(
     adminCreateChannelAction,
     {
-      onError: ({ error }) =>
-        toast.error(error.serverError || "Failed to save channel"),
+      onError: () => toast.error("Failed to save channel"),
     },
   );
 
   const { executeAsync: deleteChannel, isPending: isDeleting } = useAction(
     adminDeleteChannelAction,
     {
-      onError: ({ error }) =>
-        toast.error(error.serverError || "Failed to remove channel"),
+      onError: () => toast.error("Failed to remove channel"),
     },
   );
 

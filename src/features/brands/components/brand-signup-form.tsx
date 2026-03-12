@@ -52,8 +52,8 @@ export function BrandSignupForm() {
       toast.success("Account created! Redirecting...");
       router.push("/dashboard");
     },
-    onError: ({ error }) => {
-      toast.error(error.serverError || "Failed to create account.");
+    onError: () => {
+      toast.error("Failed to create account.");
     },
   });
 

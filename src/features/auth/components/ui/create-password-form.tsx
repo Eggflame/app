@@ -63,10 +63,8 @@ export function CreatePasswordForm() {
       logger.info("Password set successfully");
       router.push("/onboarding/organization");
     },
-    onError: ({ error }) => {
-      logger.error(
-        error.serverError || "Something went wrong setting password",
-      );
+    onError: () => {
+      logger.error("Something went wrong setting password");
     },
   });
 

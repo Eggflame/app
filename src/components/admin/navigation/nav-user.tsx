@@ -100,7 +100,6 @@ export function NavUser() {
             </DropdownMenuLabel>
             <DropdownMenuSeparator />
             <DropdownMenuItem
-              variant="destructive"
               onSelect={(e) => {
                 e.preventDefault();
                 setShowLogoutDialog(true);
@@ -127,7 +126,6 @@ export function NavUser() {
           <AlertDialogFooter>
             <AlertDialogCancel>Cancel</AlertDialogCancel>
             <AlertDialogAction
-              variant="destructive"
               onClick={(e) => {
                 e.preventDefault();
                 handleLogout();

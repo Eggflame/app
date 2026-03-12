@@ -57,8 +57,7 @@ export function MembersTable({ members, organizationId }: MembersTableProps) {
     resendInvitationAction,
     {
       onSuccess: () => toast.success("Invitation resent"),
-      onError: ({ error }) =>
-        toast.error(error.serverError || "Failed to resend invitation"),
+      onError: () => toast.error("Failed to resend invitation"),
     },
   );
 
@@ -69,8 +68,7 @@ export function MembersTable({ members, organizationId }: MembersTableProps) {
         toast.success("Member removed");
         router.refresh();
       },
-      onError: ({ error }) =>
-        toast.error(error.serverError || "Failed to remove member"),
+      onError: () => toast.error("Failed to remove member"),
     },
   );
 

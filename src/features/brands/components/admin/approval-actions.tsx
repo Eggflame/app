@@ -20,8 +20,8 @@ export function ApprovalActions({
       toast.success("Approval status updated");
       router.refresh();
     },
-    onError: ({ error }) => {
-      toast.error(error.serverError || "Failed to update approval status");
+    onError: () => {
+      toast.error("Failed to update approval status");
     },
   });
 

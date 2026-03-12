@@ -37,8 +37,7 @@ export function DeleteUserCard({ userId, userName }: DeleteUserCardProps) {
       toast.success("User deleted");
       router.push("/admin/users");
     },
-    onError: ({ error }) =>
-      toast.error(error.serverError || "Failed to delete user"),
+    onError: () => toast.error("Failed to delete user"),
   });
 
   return (
