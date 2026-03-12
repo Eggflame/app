@@ -1,4 +1,6 @@
+import { redirect } from "next/navigation";
 import { VerifyOtpForm } from "@/features/auth/components/ui/verify-otp-form";
+import { checkEmailVerified } from "@/features/auth/db";
 
 type Props = {
   searchParams: Promise<{ otp: string; email: string }>;
@@ -7,11 +9,17 @@ type Props = {
 async function VerifyOtpPage({ searchParams }: Props) {
   const { otp, email } = await searchParams;
 
+  if (email) {
+    const verified = await checkEmailVerified(email);
+
+    if (verified) {
+      redirect("/dashboard");
+    }
+  }
+
   return (
-    <div className="bg-background flex min-h-svh flex-col items-center justify-center gap-6 p-6 md:p-10">
-      <div className="w-full max-w-sm">
-        <VerifyOtpForm otp={otp} email={email} />
-      </div>
+    <div className="w-full max-w-lg">
+      <VerifyOtpForm otp={otp} email={email} />
     </div>
   );
 }

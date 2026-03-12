@@ -1,6 +1,6 @@
 import { redirect } from "next/navigation";
-import { hasPassword } from "@/features/auth/db";
 import { CreatePasswordForm } from "@/features/auth/components/ui/create-password-form";
+import { hasPassword } from "@/features/auth/db";
 import { requireAuth } from "@/lib/auth/helpers";
 
 async function SetPasswordPage() {
@@ -18,10 +18,8 @@ async function SetPasswordPage() {
   }
 
   return (
-    <div className="bg-background flex min-h-svh flex-col items-center justify-center gap-6 p-6 md:p-10">
-      <div className="w-full max-w-sm">
-        <CreatePasswordForm />
-      </div>
+    <div className="w-full max-w-lg">
+      <CreatePasswordForm />
     </div>
   );
 }

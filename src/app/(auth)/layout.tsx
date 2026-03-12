@@ -3,9 +3,11 @@ import { AuthNavbar } from "@/components/navigation/auth-navbar";
 
 function Layout({ children }: PropsWithChildren) {
   return (
-    <div className="w-full">
+    <div className="flex flex-col min-h-svh w-full">
       <AuthNavbar />
-      {children}
+      <div className="flex grow items-center justify-center p-6 md:p-10">
+        {children}
+      </div>
     </div>
   );
 }

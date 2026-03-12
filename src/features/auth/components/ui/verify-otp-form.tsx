@@ -9,6 +9,7 @@ import { Controller, useForm } from "react-hook-form";
 import { toast } from "sonner";
 import { z } from "zod";
 import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import {
   Field,
   FieldDescription,
@@ -97,99 +98,125 @@ export function VerifyOtpForm({ className, email, otp, ...props }: Props) {
   };
 
   return (
-    <form
-      onSubmit={form.handleSubmit(onSubmit)}
-      className={cn("flex flex-col gap-6", className)}
-      {...props}
-    >
-      <FieldGroup>
+    <Card>
+      <CardHeader>
         <div className="flex flex-col items-center gap-1 text-center">
           <h1 className="text-2xl font-bold">Verify your email</h1>
           <p className="text-muted-foreground text-sm text-balance">
             Enter the 6-digit code sent to your email
           </p>
         </div>
-        {!email && (
-          <Controller
-            name="email"
-            control={form.control}
-            render={({ field, fieldState }) => (
-              <Field data-invalid={fieldState.invalid}>
-                <FieldLabel htmlFor="email">Email</FieldLabel>
-                <Input
-                  id="email"
-                  type="email"
-                  placeholder="Enter your email"
-                  {...field}
-                />
-                {fieldState.invalid && (
-                  <FieldError errors={[fieldState.error]} />
-                )}
-              </Field>
-            )}
-          />
-        )}
-        <Controller
-          name="otp"
-          control={form.control}
-          render={({ field, fieldState }) => (
-            <Field data-invalid={fieldState.invalid}>
-              <Field>
-                <div className="flex items-center justify-between">
-                  <FieldLabel htmlFor="otp-verification">
-                    Verification code
-                  </FieldLabel>
-                  <Button
-                    variant="outline"
-                    size="xs"
-                    type="button"
-                    onClick={handleResend}
-                    disabled={isResendPending}
-                  >
-                    <RefreshCwIcon
-                      className={cn(
-                        "mr-1 size-3",
-                        isResendPending && "animate-spin",
-                      )}
+      </CardHeader>
+      <CardContent>
+        <form
+          onSubmit={form.handleSubmit(onSubmit)}
+          className={cn("flex flex-col gap-6", className)}
+          {...props}
+        >
+          <FieldGroup>
+            {!email && (
+              <Controller
+                name="email"
+                control={form.control}
+                render={({ field, fieldState }) => (
+                  <Field data-invalid={fieldState.invalid}>
+                    <FieldLabel htmlFor="email">Email</FieldLabel>
+                    <Input
+                      id="email"
+                      type="email"
+                      placeholder="Enter your email"
+                      {...field}
                     />
-                    Resend Code
-                  </Button>
-                </div>
-                <InputOTP
-                  maxLength={6}
-                  id="otp-verification"
-                  required
-                  {...field}
-                >
-                  <InputOTPGroup className="*:data-[slot=input-otp-slot]:h-12 *:data-[slot=input-otp-slot]:w-11 *:data-[slot=input-otp-slot]:text-xl">
-                    <InputOTPSlot index={0} />
-                    <InputOTPSlot index={1} />
-                    <InputOTPSlot index={2} />
-                  </InputOTPGroup>
-                  <InputOTPSeparator className="mx-2" />
-                  <InputOTPGroup className="*:data-[slot=input-otp-slot]:h-12 *:data-[slot=input-otp-slot]:w-11 *:data-[slot=input-otp-slot]:text-xl">
-                    <InputOTPSlot index={3} />
-                    <InputOTPSlot index={4} />
-                    <InputOTPSlot index={5} />
-                  </InputOTPGroup>
-                </InputOTP>
-                <FieldDescription>
-                  Enter the 6-digit code sent to your email address.
-                </FieldDescription>
-              </Field>
-              {fieldState.invalid && <FieldError errors={[fieldState.error]} />}
+                    {fieldState.invalid && (
+                      <FieldError errors={[fieldState.error]} />
+                    )}
+                  </Field>
+                )}
+              />
+            )}
+            <Controller
+              name="otp"
+              control={form.control}
+              render={({ field, fieldState }) => (
+                <Field data-invalid={fieldState.invalid}>
+                  <Field>
+                    <div className="flex items-center justify-between">
+                      <FieldLabel htmlFor="otp-verification">
+                        Verification code
+                      </FieldLabel>
+                      <Button
+                        variant="outline"
+                        size="xs"
+                        type="button"
+                        onClick={handleResend}
+                        disabled={isResendPending}
+                      >
+                        <RefreshCwIcon
+                          className={cn(
+                            "mr-1 size-3",
+                            isResendPending && "animate-spin",
+                          )}
+                        />
+                        Resend Code
+                      </Button>
+                    </div>
+                    <InputOTP
+                      maxLength={6}
+                      id="otp-verification"
+                      required
+                      {...field}
+                    >
+                      <InputOTPGroup className="w-full">
+                        <InputOTPSlot
+                          index={0}
+                          className="flex-1 h-16 text-3xl"
+                        />
+                        <InputOTPSlot
+                          index={1}
+                          className="flex-1 h-16 text-3xl"
+                        />
+                        <InputOTPSlot
+                          index={2}
+                          className="flex-1 h-16 text-3xl"
+                        />
+                      </InputOTPGroup>
+                      <InputOTPSeparator className="mx-2" />
+                      <InputOTPGroup className="w-full">
+                        <InputOTPSlot
+                          index={3}
+                          className="flex-1 h-16 text-3xl"
+                        />
+                        <InputOTPSlot
+                          index={4}
+                          className="flex-1 h-16 text-3xl"
+                        />
+                        <InputOTPSlot
+                          index={5}
+                          className="flex-1 h-16 text-3xl"
+                        />
+                      </InputOTPGroup>
+                    </InputOTP>
+                    <FieldDescription>
+                      Enter the 6-digit code sent to your email address.
+                    </FieldDescription>
+                  </Field>
+                  {fieldState.invalid && (
+                    <FieldError errors={[fieldState.error]} />
+                  )}
+                </Field>
+              )}
+            />
+            <Field>
+              <Button type="submit" disabled={isPending}>
+                {isPending ? (
+                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                ) : null}
+                Verify
+              </Button>
             </Field>
-          )}
-        />
-        <Field>
-          <Button type="submit" disabled={isPending}>
-            {isPending ? (
-              <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-            ) : null}
-            Verify
-          </Button>
-        </Field>
-      </FieldGroup>
-    </form>
+          </FieldGroup>
+        </form>
+      </CardContent>
+    </Card>
   );
 }

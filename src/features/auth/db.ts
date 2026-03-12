@@ -67,3 +67,11 @@ export const hasPassword = async (userId: string) => {
   });
   return !!account?.password;
 };
+
+export const checkEmailVerified = async (email: string) => {
+  const user = await db.user.findUnique({
+    where: { email },
+    select: { emailVerified: true },
+  });
+  return !!user?.emailVerified;
+};
