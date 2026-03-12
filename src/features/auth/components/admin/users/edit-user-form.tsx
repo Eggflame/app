@@ -74,7 +74,7 @@ export function EditUserForm({ user }: EditUserFormProps) {
           </div>
           <div className="space-y-2">
             <Label htmlFor="email">Email</Label>
-            <Input id="email" value={user.email} disabled />
+            <Input id="email" value={user.email} />
           </div>
           <div className="space-y-2">
             <Label htmlFor="role">Role</Label>

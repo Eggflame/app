@@ -100,11 +100,7 @@ export const columns: ColumnDef<User>[] = [
       if (row.original.banned) {
         return <Badge variant="destructive">Banned</Badge>;
       }
-      return (
-        <Badge variant="outline" className="text-green-600 border-green-200">
-          Active
-        </Badge>
-      );
+      return <Badge variant="outline">Active</Badge>;
     },
   },
   {

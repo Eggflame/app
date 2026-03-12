@@ -58,7 +58,10 @@ export function BillingInfoStep({
   };
 
   return (
-    <form onSubmit={form.handleSubmit(onSubmit)} className="flex flex-col gap-6">
+    <form
+      onSubmit={form.handleSubmit(onSubmit)}
+      className="flex flex-col gap-6"
+    >
       <Card className="p-6">
         <FieldGroup>
           <div>
@@ -150,7 +153,7 @@ export function BillingInfoStep({
             render={({ field, fieldState }) => (
               <Field data-invalid={fieldState.invalid}>
                 <FieldLabel>Tax ID</FieldLabel>
-                <Input {...field} placeholder="EU VAT number" />
+                <Input {...field} placeholder="Tax ID" />
                 <FieldError errors={[fieldState.error]} />
               </Field>
             )}

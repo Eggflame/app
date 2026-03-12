@@ -266,7 +266,7 @@ export function DataTable({
                 <Button variant="outline" size="sm" disabled={!creatorCount}>
                   Creator
                   {creatorCount > 0 && (
-                    <Badge variant="secondary" className="ml-1.5 px-1.5">
+                    <Badge variant="outline" className="ml-1.5 px-1.5">
                       {creatorCount}
                     </Badge>
                   )}
@@ -292,7 +292,7 @@ export function DataTable({
                 <Button variant="outline" size="sm" disabled={!brandCount}>
                   Brand
                   {brandCount > 0 && (
-                    <Badge variant="secondary" className="ml-1.5 px-1.5">
+                    <Badge variant="outline" className="ml-1.5 px-1.5">
                       {brandCount}
                     </Badge>
                   )}
@@ -318,7 +318,7 @@ export function DataTable({
                 <Button variant="outline" size="sm">
                   Status
                   {statusCount > 0 && (
-                    <Badge variant="secondary" className="ml-1.5 px-1.5">
+                    <Badge variant="outline" className="ml-1.5 px-1.5">
                       {statusCount}
                     </Badge>
                   )}

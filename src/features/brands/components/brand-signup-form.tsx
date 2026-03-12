@@ -9,7 +9,12 @@ import { Controller, useForm } from "react-hook-form";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { Field, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field";
+import {
+  Field,
+  FieldError,
+  FieldGroup,
+  FieldLabel,
+} from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { brandSignupAction } from "@/features/brands/actions/signup";
 import {
@@ -84,7 +89,11 @@ export function BrandSignupForm() {
               render={({ field, fieldState }) => (
                 <Field data-invalid={fieldState.invalid}>
                   <FieldLabel>Email</FieldLabel>
-                  <Input {...field} type="email" placeholder="john@company.com" />
+                  <Input
+                    {...field}
+                    type="email"
+                    placeholder="john@company.com"
+                  />
                   <FieldError errors={[fieldState.error]} />
                 </Field>
               )}
@@ -111,7 +120,9 @@ export function BrandSignupForm() {
                       type="button"
                       onClick={() => setShowPassword((prev) => !prev)}
                       className="text-muted-foreground absolute top-1/2 right-3 -translate-y-1/2"
-                      aria-label={showPassword ? "Hide password" : "Show password"}
+                      aria-label={
+                        showPassword ? "Hide password" : "Show password"
+                      }
                     >
                       {showPassword ? (
                         <EyeOff className="size-4" />
@@ -271,7 +282,7 @@ export function BrandSignupForm() {
             render={({ field, fieldState }) => (
               <Field data-invalid={fieldState.invalid} className="max-w-xs">
                 <FieldLabel>Tax ID</FieldLabel>
-                <Input {...field} placeholder="EU VAT number" />
+                <Input {...field} placeholder="Tax ID" />
                 <FieldError errors={[fieldState.error]} />
               </Field>
             )}

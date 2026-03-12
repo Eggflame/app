@@ -114,7 +114,7 @@ export function OrgApiKeysTable({ apiKeys }: OrgApiKeysTableProps) {
                     Enabled
                   </Badge>
                 ) : (
-                  <Badge variant="secondary">Disabled</Badge>
+                  <Badge variant="outline">Disabled</Badge>
                 )}
               </TableCell>
               <TableCell className="text-muted-foreground text-sm">

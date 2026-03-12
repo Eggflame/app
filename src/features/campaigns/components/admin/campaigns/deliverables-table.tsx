@@ -1,7 +1,7 @@
 import { format } from "date-fns";
 import { FileText } from "lucide-react";
 import { EmptyState } from "@/components/admin/shared/empty-state";
-import { StatusBadge } from "@/components/admin/shared/status-badge";
+import { Badge } from "@/components/ui/badge";
 import {
   Table,
   TableBody,
@@ -56,7 +56,7 @@ export function DeliverablesTable({ deliverables }: DeliverablesTableProps) {
                   : "—"}
               </TableCell>
               <TableCell>
-                <StatusBadge status={deliverable.status} />
+                <Badge variant="outline">{deliverable.status}</Badge>
               </TableCell>
               <TableCell className="text-muted-foreground">
                 {deliverable.amount

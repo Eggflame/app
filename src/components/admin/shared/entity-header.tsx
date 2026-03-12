@@ -1,6 +1,6 @@
 import { format } from "date-fns";
 import { BreadcrumbOverride } from "@/components/admin/navigation/breadcrumb-context";
-import { StatusBadge } from "@/components/admin/shared/status-badge";
+import { Badge } from "@/components/ui/badge";
 
 interface EntityHeaderProps {
   id: string;
@@ -23,7 +23,7 @@ export function EntityHeader({
       <div>
         <div className="flex items-center gap-2.5">
           <h1 className="text-xl font-semibold tracking-tight">{name}</h1>
-          <StatusBadge status={type} />
+          <Badge variant="outline">{type}</Badge>
         </div>
         <p className="text-muted-foreground text-sm mt-1">
           /{slug} · {format(new Date(createdAt), "MMM d, yyyy")}

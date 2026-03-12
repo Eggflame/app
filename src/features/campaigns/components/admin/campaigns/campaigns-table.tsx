@@ -2,7 +2,7 @@ import { format } from "date-fns";
 import { Megaphone } from "lucide-react";
 import Link from "next/link";
 import { EmptyState } from "@/components/admin/shared/empty-state";
-import { StatusBadge } from "@/components/admin/shared/status-badge";
+import { Badge } from "@/components/ui/badge";
 import {
   Table,
   TableBody,
@@ -70,7 +70,7 @@ export function CampaignsTable({
                   {related || "—"}
                 </TableCell>
                 <TableCell>
-                  <StatusBadge status={campaign.status} />
+                  <Badge variant="outline">{campaign.status}</Badge>
                 </TableCell>
                 <TableCell className="text-muted-foreground">
                   {campaign.budget

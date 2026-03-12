@@ -31,17 +31,13 @@ export function ApprovalActions({
     <div className="flex items-center gap-3">
       <span className="text-muted-foreground text-sm">
         Status:{" "}
-        <span className="font-medium">
-          {currentStatus ?? "N/A"}
-        </span>
+        <span className="font-medium capitalize">{currentStatus ?? "N/A"}</span>
       </span>
       {currentStatus === "pending" && (
         <>
           <Button
             size="sm"
-            onClick={() =>
-              execute({ organizationId, status: "approved" })
-            }
+            onClick={() => execute({ organizationId, status: "approved" })}
             disabled={isPending}
           >
             Approve
@@ -49,9 +45,7 @@ export function ApprovalActions({
           <Button
             size="sm"
             variant="destructive"
-            onClick={() =>
-              execute({ organizationId, status: "rejected" })
-            }
+            onClick={() => execute({ organizationId, status: "rejected" })}
             disabled={isPending}
           >
             Reject
@@ -61,24 +55,10 @@ export function ApprovalActions({
       {currentStatus === "rejected" && (
         <Button
           size="sm"
-          onClick={() =>
-            execute({ organizationId, status: "approved" })
-          }
+          onClick={() => execute({ organizationId, status: "approved" })}
           disabled={isPending}
         >
           Approve
-        </Button>
-      )}
-      {currentStatus === "approved" && (
-        <Button
-          size="sm"
-          variant="destructive"
-          onClick={() =>
-            execute({ organizationId, status: "rejected" })
-          }
-          disabled={isPending}
-        >
-          Reject
         </Button>
       )}
     </div>

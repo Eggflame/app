@@ -5,7 +5,6 @@ import { Mail, Trash2 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useAction } from "next-safe-action/hooks";
 import { toast } from "sonner";
-import { StatusBadge } from "@/components/admin/shared/status-badge";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -17,6 +16,7 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
   Table,
@@ -99,7 +99,7 @@ export function MembersTable({ members, organizationId }: MembersTableProps) {
                 </div>
               </TableCell>
               <TableCell>
-                <StatusBadge status={member.role} />
+                <Badge variant="outline">{member.role}</Badge>
               </TableCell>
               <TableCell className="text-muted-foreground text-sm">
                 {format(new Date(member.createdAt), "MMM d, yyyy")}

@@ -200,7 +200,7 @@ export function CreateBrandForm() {
             render={({ field, fieldState }) => (
               <Field data-invalid={fieldState.invalid}>
                 <FieldLabel>Tax ID</FieldLabel>
-                <Input {...field} placeholder="EU VAT number" />
+                <Input {...field} placeholder="Tax ID" />
                 <FieldError errors={[fieldState.error]} />
               </Field>
             )}
