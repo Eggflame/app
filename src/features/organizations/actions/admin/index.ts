@@ -9,6 +9,7 @@ import {
   getOrganizationBySlug,
   updateOrganization,
 } from "@/features/organizations/db";
+import { countryTaxIdMap } from "@/consts";
 import {
   createBrandSchema,
   createCreatorSchema,
@@ -190,6 +191,16 @@ export const adminCreateBrandAction = adminActionClient
                 country: billingAddress.country,
               },
             });
+
+            if (taxId) {
+              const taxIdTypes = countryTaxIdMap.get(billingAddress.country);
+              if (taxIdTypes?.[0]) {
+                await stripe.customers.createTaxId(org.stripeCustomerId, {
+                  type: taxIdTypes[0] as any,
+                  value: taxId,
+                });
+              }
+            }
           } catch (e: any) {
             logger.error("Failed to sync billing to Stripe", e);
           }

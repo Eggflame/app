@@ -10,7 +10,7 @@ export async function getBrandOnboardingState(
   const userHasPassword = await hasPassword(userId);
 
   let billingInfo: BillingInfoData | undefined;
-  if (billingAddress) {
+  if (billingAddress && taxId) {
     billingInfo = {
       billingAddress: {
         line1: billingAddress.line1,
@@ -20,7 +20,7 @@ export async function getBrandOnboardingState(
         postalCode: billingAddress.postalCode,
         country: billingAddress.country,
       },
-      taxId: taxId ?? undefined,
+      taxId,
     };
   }
 

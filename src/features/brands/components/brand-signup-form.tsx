@@ -270,7 +270,7 @@ export function BrandSignupForm() {
             control={form.control}
             render={({ field, fieldState }) => (
               <Field data-invalid={fieldState.invalid} className="max-w-xs">
-                <FieldLabel>Tax ID (Optional)</FieldLabel>
+                <FieldLabel>Tax ID</FieldLabel>
                 <Input {...field} placeholder="EU VAT number" />
                 <FieldError errors={[fieldState.error]} />
               </Field>

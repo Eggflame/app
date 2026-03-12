@@ -1,6 +1,7 @@
 "use server";
 
 import { headers } from "next/headers";
+import { countryTaxIdMap } from "@/consts";
 import { billingInfoSchema } from "@/features/brands/schemas/onboarding";
 import { updateOrganization } from "@/features/organizations/db";
 import { auth } from "@/lib/auth";
@@ -27,7 +28,7 @@ export const saveBillingInfoAction = authActionClient
         taxId: taxId || null,
       });
 
-      // Sync billing address to Stripe customer
+      // Sync billing address and tax ID to Stripe customer
       if (organization.stripeCustomerId) {
         await stripe.customers.update(organization.stripeCustomerId, {
           address: {
@@ -39,6 +40,14 @@ export const saveBillingInfoAction = authActionClient
             country: billingAddress.country,
           },
         });
+
+        const taxIdTypes = countryTaxIdMap.get(billingAddress.country);
+        if (taxIdTypes?.[0]) {
+          await stripe.customers.createTaxId(organization.stripeCustomerId, {
+            type: taxIdTypes[0] as any,
+            value: taxId,
+          });
+        }
       }
 
       logger.info(`Billing info saved for org ${organization.id}`);

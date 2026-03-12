@@ -17,7 +17,7 @@ export const createBrandSchema = z.object({
   ownerEmail: z.email("Invalid email address"),
   ownerName: z.string().min(2, "Owner name must be at least 2 characters"),
   billingAddress: addressSchema.optional(),
-  taxId: z.string().optional(),
+  taxId: z.string().min(1, "Tax ID is required").optional(),
 });
 
 export type CreateBrandInput = z.infer<typeof createBrandSchema>;

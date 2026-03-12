@@ -149,7 +149,7 @@ export function BillingInfoStep({
             control={form.control}
             render={({ field, fieldState }) => (
               <Field data-invalid={fieldState.invalid}>
-                <FieldLabel>Tax ID (Optional)</FieldLabel>
+                <FieldLabel>Tax ID</FieldLabel>
                 <Input {...field} placeholder="EU VAT number" />
                 <FieldError errors={[fieldState.error]} />
               </Field>

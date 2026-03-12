@@ -11,7 +11,7 @@ export const addressSchema = z.object({
 
 export const billingInfoSchema = z.object({
   billingAddress: addressSchema,
-  taxId: z.string().optional(),
+  taxId: z.string().min(1, "Tax ID is required"),
 });
 
 export type BillingInfoData = z.infer<typeof billingInfoSchema>;

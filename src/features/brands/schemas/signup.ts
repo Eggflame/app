@@ -15,7 +15,7 @@ export const brandSignupSchema = z
     companyName: z.string().min(2, "Company name must be at least 2 characters"),
     slug: z.string().min(2, "Slug must be at least 2 characters"),
     billingAddress: addressSchema,
-    taxId: z.string().optional(),
+    taxId: z.string().min(1, "Tax ID is required"),
   })
   .check((ctx) => {
     if (ctx.value.password !== ctx.value.confirmPassword) {
