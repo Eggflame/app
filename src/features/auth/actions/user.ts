@@ -23,18 +23,5 @@ export const setPasswordAction = authActionClient
       );
     }
 
-    try {
-      await auth.api.updateUser({
-        body: {
-          onboardingComplete: true,
-        },
-        headers: await headers(),
-      });
-    } catch (error: any) {
-      throw new ActionError(
-        error.message || "Something went wrong while updating user",
-      );
-    }
-
     logger.info("Password set successfully");
   });

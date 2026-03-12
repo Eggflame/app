@@ -1,5 +1,6 @@
 import { redirect } from "next/navigation";
 import { CreatorOnboardingStepper } from "@/features/creators/components/onboarding/creator-onboarding-stepper";
+import { getCreatorOnboardingState } from "@/features/creators/lib/get-creator-onboarding-state";
 import { requireAuth } from "@/lib/auth/helpers";
 
 async function OnboardingPage() {
@@ -14,9 +15,17 @@ async function OnboardingPage() {
 
   // TODO: Add brand onboarding stepper
   if (auth.organization.type === "creator") {
+    const { initialStep, initialData } = await getCreatorOnboardingState(
+      auth.user.id,
+      auth.organization.id,
+      auth.organization.metadata,
+      auth.organization.stripeAccountId,
+    );
+
     return (
       <CreatorOnboardingStepper
-        userOnboardingComplete={!!auth.user.onboardingComplete}
+        initialStep={initialStep}
+        initialData={initialData}
       />
     );
   }

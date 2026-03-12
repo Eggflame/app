@@ -140,14 +140,7 @@ export const auth = betterAuth({
     window: 60, // 1 minute
     max: 10, // 10 requests per minute
   },
-  user: {
-    additionalFields: {
-      onboardingComplete: {
-        type: "boolean",
-        required: false,
-      },
-    },
-  },
+  user: {},
 });
 
 export type Auth = typeof auth;

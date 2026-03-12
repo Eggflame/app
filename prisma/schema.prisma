@@ -10,22 +10,21 @@ datasource db {
 }
 
 model User {
-  id                 String       @id @default(auto()) @map("_id") @db.ObjectId
-  name               String
-  email              String
-  emailVerified      Boolean      @default(false)
-  image              String?
-  createdAt          DateTime     @default(now())
-  updatedAt          DateTime     @updatedAt
-  banned             Boolean?     @default(false)
-  banReason          String?
-  banExpires         DateTime?
-  role               String?
-  onboardingComplete Boolean?
-  sessions           Session[]
-  accounts           Account[]
-  members            Member[]
-  invitations        Invitation[]
+  id            String       @id @default(auto()) @map("_id") @db.ObjectId
+  name          String
+  email         String
+  emailVerified Boolean      @default(false)
+  image         String?
+  createdAt     DateTime     @default(now())
+  updatedAt     DateTime     @updatedAt
+  banned        Boolean?     @default(false)
+  banReason     String?
+  banExpires    DateTime?
+  role          String?
+  sessions      Session[]
+  accounts      Account[]
+  members       Member[]
+  invitations   Invitation[]
 
   apikeys Apikey[]
 
@@ -117,10 +116,9 @@ model Organization {
   onboardingComplete Boolean?
 
   stripeCustomerId String?
-  stripeAccountId String?
+  stripeAccountId  String?
   billingAddress   Address?
   taxId            String?
-
 
   @@unique([slug])
   @@map("organization")
@@ -178,7 +176,7 @@ model Deliverable {
 model Channel {
   id        String   @id @default(auto()) @map("_id") @db.ObjectId
   platform  String // e.g., linkedin, youtube, substack
-  handle    String
+  handle    String?
   url       String?
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt

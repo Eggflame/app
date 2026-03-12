@@ -24,11 +24,6 @@ export const setAccountSecurityAction = authActionClient
         },
         headers: await headers(),
       });
-      // Try to mark user onboarding complete, but maybe it's not strictly necessary if org completion matters more. Let's do it anyway.
-      await auth.api.updateUser({
-        body: { onboardingComplete: true },
-        headers: await headers(),
-      });
       logger.info(`Password set for user ${ctx.user.email}`);
       return { success: true };
     } catch (error: any) {
@@ -98,7 +93,7 @@ export const saveChannelPortfolioAction = authActionClient
           data: validChannels.map((acc) => ({
             organizationId: session.activeOrganizationId!,
             platform: acc.platform,
-            handle: acc.username || "unknown",
+            handle: acc.username || null,
             url: acc.profileUrl || null,
           })),
         });

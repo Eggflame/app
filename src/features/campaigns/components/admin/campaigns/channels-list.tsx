@@ -79,7 +79,7 @@ const platforms: PlatformConfig[] = [
 interface Channel {
   id: string;
   platform: string;
-  handle: string;
+  handle: string | null;
   url: string | null;
 }
 

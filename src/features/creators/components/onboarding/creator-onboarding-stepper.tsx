@@ -1,6 +1,7 @@
 "use client";
 
 import { useOnboardingStepper } from "@/features/creators/hooks/use-onboarding-stepper";
+import type { CreatorOnboardingData } from "@/features/creators/schemas/onboarding";
 import { AccountSecurityStep } from "./account-security-step";
 import { ChannelPortfolioStep } from "./channel-portfolio-step";
 import { CompletedStep } from "./completed-step";
@@ -16,15 +17,13 @@ const STEP_LABELS = [
 ] as const;
 
 export function CreatorOnboardingStepper({
-  userOnboardingComplete,
+  initialStep = 0,
+  initialData = {},
 }: {
-  userOnboardingComplete?: boolean;
+  initialStep?: number;
+  initialData?: CreatorOnboardingData;
 }) {
-  const stepper = useOnboardingStepper({ userOnboardingComplete });
-
-  if (!stepper.isLoaded) {
-    return null;
-  }
+  const stepper = useOnboardingStepper({ initialStep, initialData });
 
   return (
     <div className="mx-auto w-full max-w-2xl py-8">
@@ -45,7 +44,7 @@ export function CreatorOnboardingStepper({
         <div className="flex gap-1.5">
           {Array.from({ length: stepper.totalSteps }).map((_, i) => (
             <div
-              key={Math.random()}
+              key={i}
               className={`h-1.5 flex-1 rounded-full transition-colors ${
                 i <= stepper.currentStep ? "bg-primary" : "bg-muted"
               }`}

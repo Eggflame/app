@@ -1,4 +1,5 @@
 import { redirect } from "next/navigation";
+import { hasPassword } from "@/features/auth/db";
 import { CreatePasswordForm } from "@/features/auth/components/ui/create-password-form";
 import { requireAuth } from "@/lib/auth/helpers";
 
@@ -12,7 +13,7 @@ async function SetPasswordPage() {
     redirect("/onboarding");
   }
 
-  if (session.user.onboardingComplete) {
+  if (await hasPassword(session.user.id)) {
     redirect("/dashboard");
   }
 

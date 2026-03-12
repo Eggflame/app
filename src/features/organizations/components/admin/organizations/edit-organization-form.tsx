@@ -28,7 +28,7 @@ import { adminUpdateOrganizationAction } from "@/features/organizations/actions/
 export interface Channel {
   id: string;
   platform: string;
-  handle: string;
+  handle: string | null;
   url: string | null;
 }
 
