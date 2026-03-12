@@ -24,7 +24,7 @@ import {
 } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { adminCreateCampaignAction } from "@/features/campaigns/actions/admin/campaigns";
-import { createCampaignSchema } from "@/features/campaigns/schemas/campaigns";
+import { createCampaignSchema } from "@/features/campaigns/schemas";
 
 // Extend the schema to include organizationId selection
 const schema = createCampaignSchema.extend({
@@ -69,7 +69,7 @@ export function CreateCampaignForm({
   }
 
   return (
-    <form onSubmit={form.handleSubmit(onSubmit)} className="max-w-2xl">
+    <form onSubmit={form.handleSubmit(onSubmit)}>
       <FieldSet>
         <FieldGroup>
           <div className="grid grid-cols-2 gap-4">
@@ -240,7 +240,12 @@ export function CreateCampaignForm({
             />
           </div>
 
-          <Button type="submit" disabled={status === "executing"}>
+          <Button
+            type="submit"
+            disabled={status === "executing"}
+            className="w-fit"
+            size="lg"
+          >
             {status === "executing" ? "Creating..." : "Create Campaign"}
           </Button>
         </FieldGroup>

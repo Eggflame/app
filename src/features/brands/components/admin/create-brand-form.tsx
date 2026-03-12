@@ -49,7 +49,7 @@ export function CreateBrandForm() {
   }
 
   return (
-    <form onSubmit={form.handleSubmit(onSubmit)} className="max-w-2xl">
+    <form onSubmit={form.handleSubmit(onSubmit)}>
       <FieldSet>
         <FieldGroup>
           <div className="grid grid-cols-2 gap-4">
@@ -116,7 +116,7 @@ export function CreateBrandForm() {
           </div>
 
           <hr className="my-2" />
-          <h3 className="text-sm font-medium">Billing (Optional)</h3>
+          <h3 className="text-sm font-medium">Billing Information</h3>
 
           <Controller
             control={form.control}
@@ -206,8 +206,13 @@ export function CreateBrandForm() {
             )}
           />
 
-          <Button type="submit" disabled={status === "executing"}>
-            {status === "executing" ? "Creating..." : "Create Brand"}
+          <Button
+            type="submit"
+            disabled={status === "executing"}
+            className="w-fit"
+            size="lg"
+          >
+            {status === "executing" ? "Adding..." : "Add Brand"}
           </Button>
         </FieldGroup>
       </FieldSet>

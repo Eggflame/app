@@ -1,23 +1,21 @@
 import { createRoute, OpenAPIHono, z } from "@hono/zod-openapi";
 import type { AppContext } from "@/api/app";
 import { withRequiredScope } from "@/api/middleware/scope";
+import { validateResponse } from "@/api/utils/validate-response";
 import {
   campaignResponseSchema,
   createCampaignBodySchema,
   singleCampaignResponseSchema,
   updateCampaignBodySchema,
 } from "@/features/campaigns/api/schemas";
-import { validateResponse } from "@/api/utils/validate-response";
 import {
   createCampaign,
   deleteCampaign,
-  updateCampaign,
-} from "@/features/campaigns/db";
-import {
   getCampaignById,
   getCampaignsByOrganization,
+  updateCampaign,
 } from "@/features/campaigns/db";
-import { getCampaignsSchema } from "@/features/campaigns/schemas/campaigns";
+import { getCampaignsSchema } from "@/features/campaigns/schemas";
 
 const app = new OpenAPIHono<AppContext>();
 

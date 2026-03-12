@@ -8,7 +8,7 @@ export default async function CreateCreatorPage() {
   return (
     <div className="container mx-auto space-y-4">
       <Heading
-        title="Create Creator"
+        title="Add a Creator"
         description="Onboard a new creator organization."
       />
       <CreateCreatorForm />

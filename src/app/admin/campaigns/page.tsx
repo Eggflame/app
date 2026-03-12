@@ -1,7 +1,4 @@
-import { Plus } from "lucide-react";
-import Link from "next/link";
 import { Heading } from "@/components/admin/navigation/heading";
-import { Button } from "@/components/ui/button";
 import { DataTable } from "@/features/campaigns/components/admin/campaigns/data-table";
 import { getAllCampaignsWithRelations } from "@/features/campaigns/db";
 import { getAllOrganizationsByType } from "@/features/organizations/db";
@@ -16,13 +13,8 @@ export default async function CampaignsPage({
 
   const { q } = await searchParams;
 
-  // Fetch all campaigns with relations (filtering is done client-side)
-  const campaigns = await getAllCampaignsWithRelations(
-    typeof q === "string" ? q : undefined,
-  );
-
-  // Fetch brand and creator organizations for filter dropdowns
-  const [brands, creators] = await Promise.all([
+  const [campaigns, brands, creators] = await Promise.all([
+    getAllCampaignsWithRelations(typeof q === "string" ? q : undefined),
     getAllOrganizationsByType("brand"),
     getAllOrganizationsByType("creator"),
   ]);
@@ -31,17 +23,9 @@ export default async function CampaignsPage({
     <div className="container mx-auto space-y-4">
       <Heading
         title="Campaigns"
-        description="Manage marketing campaigns across organizations."
-        action={
-          <Button size="lg" asChild>
-            <Link href="/admin/campaigns/new">
-              <Plus className="mr-2 h-4 w-4" />
-              Add Campaign
-            </Link>
-          </Button>
-        }
+        description="Manage marketing campaigns across creators and brands."
       />
-      <DataTable data={campaigns as any} brands={brands} creators={creators} />
+      <DataTable data={campaigns} brands={brands} creators={creators} />
     </div>
   );
 }

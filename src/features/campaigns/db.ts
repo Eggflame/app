@@ -2,7 +2,7 @@ import type {
   CampaignSchemaOptions,
   CreateCampaignInput,
   UpdateCampaignInput,
-} from "@/features/campaigns/schemas/campaigns";
+} from "@/features/campaigns/schemas";
 import type {
   CreateDeliverableInput,
   DeliverableSchemaOptions,

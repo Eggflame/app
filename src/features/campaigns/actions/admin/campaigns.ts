@@ -4,17 +4,15 @@ import { z } from "zod";
 import {
   createCampaign,
   deleteCampaign,
-  updateCampaign,
-} from "@/features/campaigns/db";
-import {
   getCampaignById,
   getCampaignsByOrganization,
+  updateCampaign,
 } from "@/features/campaigns/db";
 import {
   createCampaignSchema,
   getCampaignsSchema,
   updateCampaignSchema,
-} from "@/features/campaigns/schemas/campaigns";
+} from "@/features/campaigns/schemas";
 import { ActionError, adminActionClient } from "@/lib/server-actions";
 
 export const adminGetCampaignsAction = adminActionClient

@@ -3,8 +3,6 @@
 import {
   Building2,
   LayoutDashboard,
-  Search,
-  Settings2,
   Users,
   Wallpaper,
   Workflow,
@@ -23,7 +21,6 @@ import {
 } from "@/components/ui/sidebar";
 import { useBreadcrumbOverrides } from "./breadcrumb-context";
 import { NavMain } from "./nav-main";
-import { NavSecondary } from "./nav-secondary";
 import { NavUser } from "./nav-user";
 
 const baseNavMain = [
@@ -56,19 +53,6 @@ const baseNavMain = [
     url: "/admin/users",
     icon: Users,
     items: [] as { title: string; url: string }[],
-  },
-];
-
-const navSecondary = [
-  {
-    title: "Settings",
-    url: "/admin/settings",
-    icon: Settings2,
-  },
-  {
-    title: "Search",
-    url: "/admin/search",
-    icon: Search,
   },
 ];
 
@@ -105,18 +89,17 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
 
   return (
     <Sidebar collapsible="icon" {...props}>
-      <SidebarHeader className="h-16 border-b border-sidebar-border">
-        <Link href="/admin">
-          <Brand className="p-2 w-40" />
+      <SidebarHeader className="h-14 border-b border-sidebar-border">
+        <Link href="/admin" className="w-fit">
+          <Brand className="p-2 group-data-[collapsible=icon]:hidden hover:brightness-110 transition-all duration-200" />
         </Link>
       </SidebarHeader>
       <SidebarContent>
         <Suspense fallback={null}>
           <NavMain items={navMain} />
         </Suspense>
-        <NavSecondary items={navSecondary} className="mt-auto" />
       </SidebarContent>
-      <SidebarFooter>
+      <SidebarFooter className="mt-auto">
         <NavUser />
       </SidebarFooter>
       <SidebarRail />

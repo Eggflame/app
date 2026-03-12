@@ -47,7 +47,7 @@ export function CreateCreatorForm() {
   }
 
   return (
-    <form onSubmit={form.handleSubmit(onSubmit)} className="max-w-2xl">
+    <form onSubmit={form.handleSubmit(onSubmit)}>
       <FieldSet>
         <FieldGroup>
           <div className="grid grid-cols-2 gap-4">
@@ -113,8 +113,13 @@ export function CreateCreatorForm() {
             />
           </div>
 
-          <Button type="submit" disabled={status === "executing"}>
-            {status === "executing" ? "Creating..." : "Create Creator"}
+          <Button
+            type="submit"
+            disabled={status === "executing"}
+            className="w-fit"
+            size="lg"
+          >
+            {status === "executing" ? "Adding..." : "Add Creator"}
           </Button>
         </FieldGroup>
       </FieldSet>

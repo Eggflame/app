@@ -24,7 +24,7 @@ import {
 } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { adminUpdateCampaignAction } from "@/features/campaigns/actions/admin/campaigns";
-import { updateCampaignSchema } from "@/features/campaigns/schemas/campaigns";
+import { updateCampaignSchema } from "@/features/campaigns/schemas";
 
 // We need id and organizationId for the action
 const schema = updateCampaignSchema.extend({

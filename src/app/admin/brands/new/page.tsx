@@ -8,7 +8,7 @@ export default async function CreateBrandPage() {
   return (
     <div className="container mx-auto space-y-4">
       <Heading
-        title="Create Brand"
+        title="Add a Brand"
         description="Onboard a new brand organization."
       />
       <CreateBrandForm />

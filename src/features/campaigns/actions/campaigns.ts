@@ -4,17 +4,15 @@ import { z } from "zod";
 import {
   createCampaign,
   deleteCampaign,
-  updateCampaign,
-} from "@/features/campaigns/db";
-import {
   getCampaignById,
   getCampaignsByOrganization,
+  updateCampaign,
 } from "@/features/campaigns/db";
 import {
   createCampaignSchema,
   getCampaignsSchema,
   updateCampaignSchema,
-} from "@/features/campaigns/schemas/campaigns";
+} from "@/features/campaigns/schemas";
 import { ActionError, authActionClient } from "@/lib/server-actions";
 
 export const getCampaignsAction = authActionClient
@@ -52,10 +50,7 @@ export const getCampaignAction = authActionClient
 export const createCampaignAction = authActionClient
   .inputSchema(createCampaignSchema)
   .action(async ({ parsedInput, ctx }) => {
-    const campaign = await createCampaign(
-      ctx.organization.id,
-      parsedInput,
-    );
+    const campaign = await createCampaign(ctx.organization.id, parsedInput);
 
     return campaign;
   });
@@ -84,10 +79,7 @@ export const updateCampaignAction = authActionClient
 export const deleteCampaignAction = authActionClient
   .inputSchema(z.object({ id: z.string() }))
   .action(async ({ parsedInput, ctx }) => {
-    const campaign = await deleteCampaign(
-      parsedInput.id,
-      ctx.organization.id,
-    );
+    const campaign = await deleteCampaign(parsedInput.id, ctx.organization.id);
 
     if (!campaign) {
       throw new ActionError("Campaign not found or you don't have permission");

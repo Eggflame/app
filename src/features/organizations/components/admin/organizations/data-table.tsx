@@ -19,13 +19,14 @@ import {
   ChevronsLeft,
   ChevronsRight,
   Columns as IconLayoutColumns,
+  Plus,
   Search,
 } from "lucide-react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { parseAsString, useQueryState } from "nuqs";
 import * as React from "react";
 import type { z } from "zod";
-
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -55,9 +56,14 @@ import { columns, type schema } from "./columns";
 interface DataTableProps {
   data: z.infer<typeof schema>[];
   basePath: string;
+  organizationType: "brand" | "creator";
 }
 
-export function DataTable({ data: initialData, basePath }: DataTableProps) {
+export function DataTable({
+  data: initialData,
+  basePath,
+  organizationType,
+}: DataTableProps) {
   const router = useRouter();
   const [data] = React.useState(() => initialData);
   const [rowSelection, setRowSelection] = React.useState({});
@@ -105,7 +111,7 @@ export function DataTable({ data: initialData, basePath }: DataTableProps) {
           <div className="relative w-full max-w-sm">
             <Search className="absolute left-2 top-2.5 h-4 w-4 text-muted-foreground" />
             <Input
-              placeholder="Filter organizations..."
+              placeholder={`Filter ${organizationType}s...`}
               value={search}
               onChange={(event) => setSearch(event.target.value)}
               className="pl-8"
@@ -145,6 +151,12 @@ export function DataTable({ data: initialData, basePath }: DataTableProps) {
                 })}
             </DropdownMenuContent>
           </DropdownMenu>
+          <Button size="sm" asChild>
+            <Link href={`${basePath}/new`}>
+              <Plus className="mr-2 h-4 w-4" />
+              <span>Add {organizationType}</span>
+            </Link>
+          </Button>
         </div>
       </div>
 

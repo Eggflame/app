@@ -20,14 +20,14 @@ import {
   ChevronsRight,
   Columns as IconLayoutColumns,
   ListFilter,
+  Plus,
   Search,
   X,
 } from "lucide-react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { parseAsArrayOf, parseAsString, useQueryState } from "nuqs";
 import * as React from "react";
-import type { z } from "zod";
-
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -52,10 +52,16 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { columns, type schema } from "./columns";
+import type { Campaign, Organization } from "@/generated/prisma/client";
+import { columns } from "./columns";
+
+export type CampaignWithRelations = Campaign & {
+  brand: Organization | null;
+  creator: Organization | null;
+};
 
 interface DataTableProps {
-  data: z.infer<typeof schema>[];
+  data: CampaignWithRelations[];
   brands: { id: string; name: string }[];
   creators: { id: string; name: string }[];
 }
@@ -340,7 +346,7 @@ export function DataTable({
           </div>
 
           {/* Columns toggle — pushed right */}
-          <div className="ml-auto">
+          <div className="ml-auto flex gap-2 items-center">
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
                 <Button variant="outline" size="sm">
@@ -368,6 +374,12 @@ export function DataTable({
                   ))}
               </DropdownMenuContent>
             </DropdownMenu>
+            <Button size="sm" asChild>
+              <Link href="/admin/campaigns/new">
+                <Plus className="mr-2 h-4 w-4" />
+                <span className="hidden sm:inline">Add Campaign</span>
+              </Link>
+            </Button>
           </div>
         </div>
 

@@ -6,7 +6,6 @@ import { MoreHorizontal } from "lucide-react";
 import Link from "next/link";
 import { useAction } from "next-safe-action/hooks";
 import { toast } from "sonner";
-import { z } from "zod";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -18,32 +17,9 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { adminDeleteCampaignAction } from "@/features/campaigns/actions/admin/campaigns";
+import type { CampaignWithRelations } from "./data-table";
 
-// Define the schema based on the Campaign model + expanded relation
-export const schema = z.object({
-  id: z.string(),
-  name: z.string(),
-  status: z.enum(["draft", "active", "completed"]),
-  startDate: z.date().nullable().optional(),
-  endDate: z.date().nullable().optional(),
-  brandId: z.string(),
-  creatorId: z.string().nullable(),
-  brand: z
-    .object({
-      name: z.string(),
-    })
-    .optional(),
-  creator: z
-    .object({
-      name: z.string(),
-    })
-    .nullable()
-    .optional(),
-});
-
-export type Campaign = z.infer<typeof schema>;
-
-export const columns: ColumnDef<Campaign>[] = [
+export const columns: ColumnDef<CampaignWithRelations>[] = [
   {
     id: "select",
     header: ({ table }) => (
@@ -112,7 +88,7 @@ export const columns: ColumnDef<Campaign>[] = [
   },
 ];
 
-function CellAction({ row }: { row: { original: Campaign } }) {
+function CellAction({ row }: { row: { original: CampaignWithRelations } }) {
   const { execute, status } = useAction(adminDeleteCampaignAction, {
     onSuccess: () => {
       toast.success("Campaign deleted successfully");
