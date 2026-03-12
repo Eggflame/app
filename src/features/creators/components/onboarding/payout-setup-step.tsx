@@ -8,13 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { startPayoutSetupAction } from "../../actions/onboarding";
 
-export function PayoutSetupStep({
-  onBack,
-  onNext,
-}: {
-  onBack: () => void;
-  onNext: () => void;
-}) {
+export function PayoutSetupStep({ onBack }: { onBack: () => void }) {
   const router = useRouter();
   const { executeAsync, isPending } = useAction(startPayoutSetupAction, {
     onSettled: ({ result }) => {

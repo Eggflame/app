@@ -20,14 +20,8 @@ import { ActionError, authActionClient } from "@/lib/server-actions";
 export const getChannelsAction = authActionClient
   .inputSchema(getChannelsSchema)
   .action(async ({ parsedInput, ctx }) => {
-    const { session } = ctx;
-
-    if (!session.activeOrganizationId) {
-      throw new ActionError("No active organization found");
-    }
-
     const channels = await getChannelsByOrganization(
-      session.activeOrganizationId,
+      ctx.organization.id,
       parsedInput,
     );
 
@@ -37,15 +31,9 @@ export const getChannelsAction = authActionClient
 export const getChannelAction = authActionClient
   .inputSchema(z.object({ id: z.string() }))
   .action(async ({ parsedInput, ctx }) => {
-    const { session } = ctx;
-
-    if (!session.activeOrganizationId) {
-      throw new ActionError("No active organization found");
-    }
-
     const channel = await getChannelById(
       parsedInput.id,
-      session.activeOrganizationId,
+      ctx.organization.id,
     );
 
     if (!channel) {
@@ -58,14 +46,8 @@ export const getChannelAction = authActionClient
 export const createChannelAction = authActionClient
   .inputSchema(createChannelSchema)
   .action(async ({ parsedInput, ctx }) => {
-    const { session } = ctx;
-
-    if (!session.activeOrganizationId) {
-      throw new ActionError("No active organization found");
-    }
-
     const channel = await createChannel(
-      session.activeOrganizationId,
+      ctx.organization.id,
       parsedInput,
     );
 
@@ -80,15 +62,9 @@ export const updateChannelAction = authActionClient
     }),
   )
   .action(async ({ parsedInput, ctx }) => {
-    const { session } = ctx;
-
-    if (!session.activeOrganizationId) {
-      throw new ActionError("No active organization found");
-    }
-
     const channel = await updateChannel(
       parsedInput.id,
-      session.activeOrganizationId,
+      ctx.organization.id,
       parsedInput.data,
     );
 
@@ -102,15 +78,9 @@ export const updateChannelAction = authActionClient
 export const deleteChannelAction = authActionClient
   .inputSchema(z.object({ id: z.string() }))
   .action(async ({ parsedInput, ctx }) => {
-    const { session } = ctx;
-
-    if (!session.activeOrganizationId) {
-      throw new ActionError("No active organization found");
-    }
-
     const channel = await deleteChannel(
       parsedInput.id,
-      session.activeOrganizationId,
+      ctx.organization.id,
     );
 
     if (!channel) {

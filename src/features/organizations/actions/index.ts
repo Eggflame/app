@@ -10,9 +10,9 @@ export const updateOrganizationProfileAction = authActionClient
   .inputSchema(updateOrganizationProfileSchema)
   .action(async ({ parsedInput, ctx }) => {
     const { organizationId, name, slug, type, ...rest } = parsedInput;
-    const { session } = ctx;
+    const { organization } = ctx;
 
-    if (session.activeOrganizationId !== organizationId) {
+    if (organization.id !== organizationId) {
       throw new ActionError(
         "You are not authorized to update this organization",
       );

@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation";
 import { CreatorOnboardingStepper } from "@/features/creators/components/onboarding/creator-onboarding-stepper";
 import { getCreatorOnboardingState } from "@/features/creators/lib/get-creator-onboarding-state";
+import { getStripeAccountStatus } from "@/features/creators/stripe";
 import { requireAuth } from "@/lib/auth/helpers";
 
 async function OnboardingPage() {
@@ -15,11 +16,15 @@ async function OnboardingPage() {
 
   // TODO: Add brand onboarding stepper
   if (auth.organization.type === "creator") {
+    const stripeAccountStatus = await getStripeAccountStatus(
+      auth.organization.stripeAccountId!,
+    );
+
     const { initialStep, initialData } = await getCreatorOnboardingState(
       auth.user.id,
       auth.organization.id,
       auth.organization.metadata,
-      auth.organization.stripeAccountId,
+      stripeAccountStatus.isDetailsSubmitted,
     );
 
     return (

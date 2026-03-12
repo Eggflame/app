@@ -9,7 +9,7 @@ export async function getCreatorOnboardingState(
   userId: string,
   organizationId: string,
   organizationMetadata: string | null,
-  stripeAccountId: string | null | undefined,
+  stripeAccountDetailsSubmitted: boolean,
 ) {
   const channels = await db.channel.findMany({
     where: { organizationId },
@@ -51,7 +51,7 @@ export async function getCreatorOnboardingState(
       initialStep = 2;
       if (channelPortfolio) {
         initialStep = 3;
-        if (stripeAccountId) {
+        if (stripeAccountDetailsSubmitted) {
           initialStep = 4;
         }
       }

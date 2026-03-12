@@ -20,14 +20,8 @@ import { ActionError, authActionClient } from "@/lib/server-actions";
 export const getCampaignsAction = authActionClient
   .inputSchema(getCampaignsSchema)
   .action(async ({ parsedInput, ctx }) => {
-    const { session } = ctx;
-
-    if (!session.activeOrganizationId) {
-      throw new ActionError("No active organization found");
-    }
-
     const campaigns = await getCampaignsByOrganization(
-      session.activeOrganizationId,
+      ctx.organization.id,
       parsedInput,
     );
 
@@ -42,15 +36,9 @@ export const getCampaignAction = authActionClient
     }),
   )
   .action(async ({ parsedInput, ctx }) => {
-    const { session } = ctx;
-
-    if (!session.activeOrganizationId) {
-      throw new ActionError("No active organization found");
-    }
-
     const campaign = await getCampaignById(
       parsedInput.id,
-      session.activeOrganizationId,
+      ctx.organization.id,
       { expand: parsedInput.expand },
     );
 
@@ -64,14 +52,8 @@ export const getCampaignAction = authActionClient
 export const createCampaignAction = authActionClient
   .inputSchema(createCampaignSchema)
   .action(async ({ parsedInput, ctx }) => {
-    const { session } = ctx;
-
-    if (!session.activeOrganizationId) {
-      throw new ActionError("No active organization found");
-    }
-
     const campaign = await createCampaign(
-      session.activeOrganizationId,
+      ctx.organization.id,
       parsedInput,
     );
 
@@ -86,15 +68,9 @@ export const updateCampaignAction = authActionClient
     }),
   )
   .action(async ({ parsedInput, ctx }) => {
-    const { session } = ctx;
-
-    if (!session.activeOrganizationId) {
-      throw new ActionError("No active organization found");
-    }
-
     const campaign = await updateCampaign(
       parsedInput.id,
-      session.activeOrganizationId,
+      ctx.organization.id,
       parsedInput.data,
     );
 
@@ -108,15 +84,9 @@ export const updateCampaignAction = authActionClient
 export const deleteCampaignAction = authActionClient
   .inputSchema(z.object({ id: z.string() }))
   .action(async ({ parsedInput, ctx }) => {
-    const { session } = ctx;
-
-    if (!session.activeOrganizationId) {
-      throw new ActionError("No active organization found");
-    }
-
     const campaign = await deleteCampaign(
       parsedInput.id,
-      session.activeOrganizationId,
+      ctx.organization.id,
     );
 
     if (!campaign) {

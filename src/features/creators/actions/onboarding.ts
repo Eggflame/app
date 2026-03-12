@@ -11,6 +11,7 @@ import { logger } from "@/lib/logger";
 import { db } from "@/lib/prisma";
 import { ActionError, authActionClient } from "@/lib/server-actions";
 import { stripe } from "@/lib/stripe";
+import { getStripeAccountStatus } from "../stripe";
 
 export const setAccountSecurityAction = authActionClient
   .inputSchema(accountSecuritySchema)
@@ -38,16 +39,12 @@ export const updateCreatorIdentityAction = authActionClient
   .inputSchema(creatorIdentitySchema)
   .action(async ({ parsedInput, ctx }) => {
     const { niche, bio, websiteUrl } = parsedInput;
-    const { session } = ctx;
-
-    if (!session.activeOrganizationId) {
-      throw new ActionError("No active organization found.");
-    }
+    const { organization } = ctx;
 
     try {
       await auth.api.updateOrganization({
         body: {
-          organizationId: session.activeOrganizationId,
+          organizationId: organization.id,
           data: {
             metadata: {
               niche,
@@ -58,9 +55,7 @@ export const updateCreatorIdentityAction = authActionClient
         },
         headers: await headers(),
       });
-      logger.info(
-        `Creator identity updated for org ${session.activeOrganizationId}`,
-      );
+      logger.info(`Creator identity updated for org ${organization.id}`);
       return { success: true };
     } catch (error: any) {
       logger.error("Failed to update creator identity", error);
@@ -72,11 +67,7 @@ export const saveChannelPortfolioAction = authActionClient
   .inputSchema(channelPortfolioSchema)
   .action(async ({ parsedInput, ctx }) => {
     const { accounts } = parsedInput;
-    const { session } = ctx;
-
-    if (!session.activeOrganizationId) {
-      throw new ActionError("No active organization found.");
-    }
+    const { organization } = ctx;
 
     try {
       const validChannels = accounts.filter(
@@ -85,13 +76,13 @@ export const saveChannelPortfolioAction = authActionClient
 
       // Clean existing channels maybe? Or just add. Let's delete existing first so we don't end up with duplicates if they submit multiple times.
       await db.channel.deleteMany({
-        where: { organizationId: session.activeOrganizationId },
+        where: { organizationId: organization.id },
       });
 
       if (validChannels.length > 0) {
         await db.channel.createMany({
           data: validChannels.map((acc) => ({
-            organizationId: session.activeOrganizationId!,
+            organizationId: ctx.organization.id,
             platform: acc.platform,
             handle: acc.username || null,
             url: acc.profileUrl || null,
@@ -99,9 +90,7 @@ export const saveChannelPortfolioAction = authActionClient
         });
       }
 
-      logger.info(
-        `Channel portfolio saved for org ${session.activeOrganizationId}`,
-      );
+      logger.info(`Channel portfolio saved for org ${organization.id}`);
       return { success: true };
     } catch (error: any) {
       logger.error("Failed to save channel portfolio", error);
@@ -111,8 +100,20 @@ export const saveChannelPortfolioAction = authActionClient
 
 export const startPayoutSetupAction = authActionClient.action(
   async ({ ctx }) => {
+    if (!ctx.organization.stripeAccountId) {
+      throw new ActionError("No Stripe account found.");
+    }
+
+    const stripeAccountStatus = await getStripeAccountStatus(
+      ctx.organization.stripeAccountId,
+    );
+
+    if (stripeAccountStatus.isDetailsSubmitted) {
+      throw new ActionError("Stripe account details already submitted.");
+    }
+
     const accountLink = await stripe.accountLinks.create({
-      account: ctx.organization.stripeAccountId!,
+      account: ctx.organization.stripeAccountId,
       refresh_url: `${process.env.BETTER_AUTH_URL}/onboarding?step=4`,
       return_url: `${process.env.BETTER_AUTH_URL}/onboarding?step=5`,
       type: "account_onboarding",
@@ -124,10 +125,22 @@ export const startPayoutSetupAction = authActionClient.action(
 
 export const completeOnboardingAction = authActionClient.action(
   async ({ ctx }) => {
+    if (!ctx.organization.stripeAccountId) {
+      throw new ActionError("No Stripe account found.");
+    }
+
+    const stripeAccountStatus = await getStripeAccountStatus(
+      ctx.organization.stripeAccountId,
+    );
+
+    if (!stripeAccountStatus.isDetailsSubmitted) {
+      throw new ActionError("Stripe account details not submitted.");
+    }
+
     // Mark the org as onboarding complete
     await auth.api.updateOrganization({
       body: {
-        organizationId: ctx.session.activeOrganizationId!,
+        organizationId: ctx.organization.id,
         data: {
           onboardingComplete: true,
         },

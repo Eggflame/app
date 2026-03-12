@@ -121,7 +121,7 @@ export function CreatorOnboardingStepper({
       )}
 
       {stepper.currentStep === 3 && (
-        <PayoutSetupStep onBack={stepper.back} onNext={() => stepper.next()} />
+        <PayoutSetupStep onBack={stepper.back} />
       )}
 
       {stepper.currentStep === 4 && <CompletedStep onBack={stepper.back} />}

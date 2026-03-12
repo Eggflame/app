@@ -20,14 +20,8 @@ import { ActionError, authActionClient } from "@/lib/server-actions";
 export const getDeliverablesAction = authActionClient
   .inputSchema(getDeliverablesSchema)
   .action(async ({ parsedInput, ctx }) => {
-    const { session } = ctx;
-
-    if (!session.activeOrganizationId) {
-      throw new ActionError("No active organization found");
-    }
-
     const deliverables = await getDeliverablesByOrganization(
-      session.activeOrganizationId,
+      ctx.organization.id,
       parsedInput,
     );
 
@@ -42,15 +36,9 @@ export const getDeliverableAction = authActionClient
     }),
   )
   .action(async ({ parsedInput, ctx }) => {
-    const { session } = ctx;
-
-    if (!session.activeOrganizationId) {
-      throw new ActionError("No active organization found");
-    }
-
     const deliverable = await getDeliverableById(
       parsedInput.id,
-      session.activeOrganizationId,
+      ctx.organization.id,
       { expand: parsedInput.expand },
     );
 
@@ -64,14 +52,8 @@ export const getDeliverableAction = authActionClient
 export const createDeliverableAction = authActionClient
   .inputSchema(createDeliverableSchema)
   .action(async ({ parsedInput, ctx }) => {
-    const { session } = ctx;
-
-    if (!session.activeOrganizationId) {
-      throw new ActionError("No active organization found");
-    }
-
     const deliverable = await createDeliverable(
-      session.activeOrganizationId,
+      ctx.organization.id,
       parsedInput,
     );
 
@@ -86,15 +68,9 @@ export const updateDeliverableAction = authActionClient
     }),
   )
   .action(async ({ parsedInput, ctx }) => {
-    const { session } = ctx;
-
-    if (!session.activeOrganizationId) {
-      throw new ActionError("No active organization found");
-    }
-
     const deliverable = await updateDeliverable(
       parsedInput.id,
-      session.activeOrganizationId,
+      ctx.organization.id,
       parsedInput.data,
     );
 
@@ -110,15 +86,9 @@ export const updateDeliverableAction = authActionClient
 export const deleteDeliverableAction = authActionClient
   .inputSchema(z.object({ id: z.string() }))
   .action(async ({ parsedInput, ctx }) => {
-    const { session } = ctx;
-
-    if (!session.activeOrganizationId) {
-      throw new ActionError("No active organization found");
-    }
-
     const deliverable = await deleteDeliverable(
       parsedInput.id,
-      session.activeOrganizationId,
+      ctx.organization.id,
     );
 
     if (!deliverable) {
