@@ -12,7 +12,6 @@ import {
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { DeleteUserCard } from "@/features/auth/components/admin/users/delete-user-card";
 import { EditUserForm } from "@/features/auth/components/admin/users/edit-user-form";
-import { ImpersonateButton } from "@/features/auth/components/admin/users/impersonate-button";
 import { UserOrgsTable } from "@/features/auth/components/admin/users/user-orgs-table";
 import { UserSessionsTable } from "@/features/auth/components/admin/users/user-sessions-table";
 import { getAdminUserWithRelations } from "@/features/auth/db";
@@ -52,7 +51,6 @@ export default async function UserDetailPage({
             {format(new Date(user.createdAt), "MMM d, yyyy")}
           </p>
         </div>
-        <ImpersonateButton userId={user.id} />
       </div>
 
       <Tabs defaultValue="profile" className="w-full space-y-6">
@@ -69,16 +67,14 @@ export default async function UserDetailPage({
         </TabsList>
 
         <TabsContent value="profile">
-          <div className="grid gap-6 lg:grid-cols-2">
-            <EditUserForm
-              user={{
-                id: user.id,
-                name: user.name,
-                email: user.email,
-                role: user.role,
-              }}
-            />
-          </div>
+          <EditUserForm
+            user={{
+              id: user.id,
+              name: user.name,
+              email: user.email,
+              role: user.role,
+            }}
+          />
         </TabsContent>
 
         <TabsContent value="organizations">

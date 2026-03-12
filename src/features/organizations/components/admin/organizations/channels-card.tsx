@@ -33,7 +33,10 @@ import {
 import { adminDeleteChannelAction } from "@/features/channels/actions/admin";
 import { AddChannelDialog } from "@/features/organizations/components/admin/organizations/add-channel-dialog";
 
-const platformIcons: Record<string, { src: string }> = {
+const platformIcons: Record<
+  string,
+  React.ComponentType<React.SVGProps<SVGSVGElement>>
+> = {
   youtube: YoutubeIcon,
   instagram: InstagramIcon,
   tiktok: TiktokIcon,
@@ -95,9 +98,9 @@ export function ChannelsCard({ organizationId, channels }: ChannelsCardProps) {
           organizationId={organizationId}
           existingPlatforms={channels.map((ch) => ch.platform.toLowerCase())}
         >
-          <Button type="button" variant="outline" size="sm">
+          <Button type="button" size="sm">
             <Plus className="mr-1 h-3.5 w-3.5" />
-            Add
+            Add Channel
           </Button>
         </AddChannelDialog>
       </CardHeader>
@@ -110,7 +113,7 @@ export function ChannelsCard({ organizationId, channels }: ChannelsCardProps) {
           <div className="space-y-2">
             {channels.map((channel) => {
               const key = channel.platform.toLowerCase();
-              const icon = platformIcons[key];
+              const Icon = platformIcons[key];
               const label = platformLabels[key] || channel.platform;
 
               return (
@@ -119,13 +122,7 @@ export function ChannelsCard({ organizationId, channels }: ChannelsCardProps) {
                   className="flex items-center justify-between rounded-lg border px-3 py-2"
                 >
                   <div className="flex items-center gap-3 min-w-0">
-                    {icon && (
-                      <img
-                        src={icon.src}
-                        alt={label}
-                        className="h-4 w-4 shrink-0 dark:invert"
-                      />
-                    )}
+                    <Icon className="h-4 w-4 shrink-0 fill-primary-foreground" />
                     <div className="min-w-0">
                       <span className="text-sm font-medium">{label}</span>
                       <p className="text-xs text-muted-foreground truncate">

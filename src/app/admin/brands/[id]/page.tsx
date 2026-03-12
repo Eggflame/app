@@ -61,16 +61,14 @@ export default async function BrandDetailPage({
         </TabsList>
 
         <TabsContent value="overview">
-          <div className="grid gap-6 lg:grid-cols-2">
-            <EditOrganizationForm
-              initialData={{
-                id: organization.id,
-                name: organization.name,
-                slug: organization.slug,
-                type: organization.type,
-              }}
-            />
-          </div>
+          <EditOrganizationForm
+            initialData={{
+              id: organization.id,
+              name: organization.name,
+              slug: organization.slug,
+              type: organization.type,
+            }}
+          />
         </TabsContent>
 
         <TabsContent value="members">

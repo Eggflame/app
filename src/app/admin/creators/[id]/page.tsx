@@ -68,7 +68,7 @@ export default async function CreatorDetailPage({
         </TabsList>
 
         <TabsContent value="overview">
-          <div className="grid gap-6 lg:grid-cols-2">
+          <div className="grid gap-6">
             <EditOrganizationForm
               initialData={{
                 id: organization.id,
