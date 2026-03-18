@@ -2,6 +2,7 @@
 
 import type { ColumnDef } from "@tanstack/react-table";
 import { format } from "date-fns";
+import { Trash2, UserRound } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useAction } from "next-safe-action/hooks";
 import { useState } from "react";
@@ -20,6 +21,12 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+} from "@/components/ui/tooltip";
 import { adminDeleteUserAction } from "@/features/auth/actions/admin/users";
 import { authClient } from "@/lib/auth/client";
 
@@ -172,16 +179,36 @@ function CellAction({ row }: { row: { original: User } }) {
         </AlertDialogContent>
       </AlertDialog>
 
-      <Button variant="outline" onClick={handleImpersonate} disabled={disabled}>
-        Impersonate
-      </Button>
-      <Button
-        variant="destructive"
-        onClick={() => setDeleteOpen(true)}
-        disabled={disabled}
-      >
-        Delete
-      </Button>
+      <TooltipProvider delayDuration={0}>
+        <Tooltip>
+          <TooltipTrigger asChild>
+            <Button
+              variant="outline"
+              size="icon-sm"
+              onClick={handleImpersonate}
+              disabled={disabled}
+            >
+              <UserRound />
+              <span className="sr-only">Impersonate</span>
+            </Button>
+          </TooltipTrigger>
+          <TooltipContent>Impersonate</TooltipContent>
+        </Tooltip>
+        <Tooltip>
+          <TooltipTrigger asChild>
+            <Button
+              variant="destructive"
+              size="icon-sm"
+              onClick={() => setDeleteOpen(true)}
+              disabled={disabled}
+            >
+              <Trash2 />
+              <span className="sr-only">Delete</span>
+            </Button>
+          </TooltipTrigger>
+          <TooltipContent>Delete</TooltipContent>
+        </Tooltip>
+      </TooltipProvider>
     </div>
   );
 }

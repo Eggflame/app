@@ -2,6 +2,7 @@
 
 import type { ColumnDef } from "@tanstack/react-table";
 import { format } from "date-fns";
+import { Mail, Trash2 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useAction } from "next-safe-action/hooks";
 import { useState } from "react";
@@ -20,6 +21,12 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+} from "@/components/ui/tooltip";
 import { resendInvitationAction } from "@/features/auth/actions/auth";
 import { adminDeleteOrganizationAction } from "@/features/organizations/actions/admin";
 
@@ -157,22 +164,38 @@ function CellAction({ row }: { row: { original: Organization } }) {
         </AlertDialogContent>
       </AlertDialog>
 
-      {row.original.ownerEmail && (
-        <Button
-          variant="outline"
-          onClick={() => resendInvite({ email: row.original.ownerEmail! })}
-          disabled={disabled}
-        >
-          Resend Invitation
-        </Button>
-      )}
-      <Button
-        variant="destructive"
-        onClick={() => setDeleteOpen(true)}
-        disabled={disabled}
-      >
-        Delete
-      </Button>
+      <TooltipProvider delayDuration={0}>
+        {row.original.ownerEmail && (
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <Button
+                variant="outline"
+                size="icon-sm"
+                onClick={() => resendInvite({ email: row.original.ownerEmail! })}
+                disabled={disabled}
+              >
+                <Mail />
+                <span className="sr-only">Resend Invitation</span>
+              </Button>
+            </TooltipTrigger>
+            <TooltipContent>Resend Invitation</TooltipContent>
+          </Tooltip>
+        )}
+        <Tooltip>
+          <TooltipTrigger asChild>
+            <Button
+              variant="destructive"
+              size="icon-sm"
+              onClick={() => setDeleteOpen(true)}
+              disabled={disabled}
+            >
+              <Trash2 />
+              <span className="sr-only">Delete</span>
+            </Button>
+          </TooltipTrigger>
+          <TooltipContent>Delete</TooltipContent>
+        </Tooltip>
+      </TooltipProvider>
     </div>
   );
 }
