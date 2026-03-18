@@ -19,6 +19,21 @@ import { getCampaignsSchema } from "@/features/campaigns/schemas";
 
 const app = new OpenAPIHono<AppContext>();
 
+function toApiResponse(campaign: {
+  brandId: string;
+  creatorId?: string | null;
+  brand?: object;
+  creator?: object | null;
+  [key: string]: unknown;
+}) {
+  const { brandId, creatorId, ...rest } = campaign;
+  return {
+    ...rest,
+    brand: rest.brand ?? brandId,
+    creator: rest.creator ?? creatorId ?? null,
+  };
+}
+
 app.openapi(
   createRoute({
     method: "get",
@@ -54,7 +69,7 @@ app.openapi(
       ...filter,
     });
 
-    return c.json(validateResponse(result, campaignResponseSchema));
+    return c.json(validateResponse(result.map(toApiResponse), campaignResponseSchema));
   },
 );
 
@@ -113,7 +128,7 @@ app.openapi(
     }
 
     return c.json(
-      validateResponse(campaign, singleCampaignResponseSchema),
+      validateResponse(toApiResponse(campaign), singleCampaignResponseSchema),
       200,
     );
   },
@@ -160,7 +175,7 @@ app.openapi(
     });
 
     return c.json(
-      validateResponse(campaign, singleCampaignResponseSchema),
+      validateResponse(toApiResponse(campaign), singleCampaignResponseSchema),
       201,
     );
   },
@@ -237,7 +252,7 @@ app.openapi(
     }
 
     return c.json(
-      validateResponse(campaign, singleCampaignResponseSchema),
+      validateResponse(toApiResponse(campaign), singleCampaignResponseSchema),
       200,
     );
   },

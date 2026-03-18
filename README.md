@@ -29,6 +29,7 @@ Eggflame connects brands with content creators (influencers) to run structured m
 ## Features
 
 ### Phase 1: Foundation (Month 1)
+
 - **Authentication** - Role-based access with invite-only creator registration and hidden brand signup
 - **Admin Panel** - Management interface for users, organizations, and campaigns
 - **Core Data Models:**
@@ -38,34 +39,40 @@ Eggflame connects brands with content creators (influencers) to run structured m
   - **Organization** - Brand or creator entities
   - **Channel** - Creator platforms (LinkedIn, Substack, YouTube) for future metrics
 
-### Phase 2: Billing (Month 2)
+### Phase 2 Payouts (Month 2)
+
+- Stripe Connect for creator payouts
+- Admin-controlled fund release on deliverable completion
+- Creator payout status tracking
+
+### Phase 3: Billing (Month 3)
+
 - Stripe payment integration
 - Automatic invoice generation from campaign data
 - Moneybird accounting sync
 - Brand payment tracking portal
 
-### Phase 3: Payouts (Month 3)
-- Stripe Connect for creator payouts
-- Admin-controlled fund release on deliverable completion
-- Creator payout status tracking
-
 ### Phase 4: Workflow (Month 4)
+
 - Draft upload and review system
 - Brand approval and revision requests
 - Comments per deliverable
 - Automatic email notifications (deadlines, approvals, payouts)
 
 ### Phase 5: Contracts (Month 5)
+
 - Terms & Conditions management
 - Digital acceptance tracking
 - Legal-safe audit logging
 
 ### Phase 6: Analytics (Month 6)
+
 - Automatic tracking link generation (eggfla.me/abc123)
 - Click-through rate analytics
 - Brand and creator analytics dashboards
 
 ### Future Roadmap
+
 - Automatic metric collection from creator channels
 - Media kit generation for creators
 - Algorithmic creator pricing based on performance metrics
@@ -77,24 +84,29 @@ Eggflame connects brands with content creators (influencers) to run structured m
 ## Tech Stack
 
 ### Frontend
+
 - **Next.js** - React framework with React Server Components
 - **TailwindCSS** - Utility-first CSS framework
 - **Shadcn UI** - Component library
 
 ### Backend
+
 - **Next.js Server Actions** - Server-side logic
 - **Prisma** - Database ORM
 - **MongoDB** - Primary database
 
 ### Authentication
+
 - **BetterAuth** - Authentication library
 
 ### Payments & Accounting
+
 - **Stripe** - Payment processing and invoicing
 - **Stripe Connect** - Creator payout handling
 - **Moneybird** - Accounting and bookkeeping integration
 
 ### DevOps
+
 - **Docker** - Containerization
 - **GitHub Actions** - CI/CD pipeline
 - **VPS + Coolify** - Deployment infrastructure (TBD)
@@ -103,7 +115,7 @@ Eggflame connects brands with content creators (influencers) to run structured m
 
 ## Getting Started
 
-*Documentation coming soon*
+_Documentation coming soon_
 
 ---
 

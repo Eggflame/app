@@ -15,7 +15,9 @@
     "db:studio": "prisma studio",
     "auth:generate": "pnpm dlx @better-auth/cli@latest generate",
     "script:create-admin": "tsx src/scripts/create-admin-user.ts",
-    "script:create-api-key": "tsx src/scripts/create-api-key.ts"
+    "script:create-api-key": "tsx src/scripts/create-api-key.ts",
+    "test:e2e": "playwright test",
+    "test:e2e:ui": "playwright test --ui"
   },
   "dependencies": {
     "@base-ui/react": "^1.1.0",
@@ -56,6 +58,7 @@
   },
   "devDependencies": {
     "@biomejs/biome": "2.3.13",
+    "@playwright/test": "^1.58.2",
     "@svgr/webpack": "^8.1.0",
     "@tailwindcss/postcss": "^4",
     "@types/node": "^25.1.0",
