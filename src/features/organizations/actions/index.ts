@@ -34,10 +34,11 @@ export const updateOrganizationProfileAction = authActionClient
         },
         headers: await headers(),
       });
-    } catch (error: any) {
+    } catch (error: unknown) {
       throw new ActionError(
-        error.message ||
-          "Something went wrong while updating organization profile",
+        error instanceof Error
+          ? error.message
+          : "Something went wrong while updating organization profile",
       );
     }
     logger.info("Organization profile updated successfully");

@@ -44,7 +44,7 @@ export const saveBillingInfoAction = authActionClient
         const taxIdTypes = countryTaxIdMap.get(billingAddress.country);
         if (taxIdTypes?.[0]) {
           await stripe.customers.createTaxId(organization.stripeCustomerId, {
-            type: taxIdTypes[0] as any,
+            type: taxIdTypes[0],
             value: taxId,
           });
         }
@@ -52,8 +52,8 @@ export const saveBillingInfoAction = authActionClient
 
       logger.info(`Billing info saved for org ${organization.id}`);
       return { success: true };
-    } catch (error: any) {
-      logger.error("Failed to save billing info", error);
+    } catch (error: unknown) {
+      logger.error({ err: error }, "Failed to save billing info");
       throw new ActionError("Failed to save billing information.");
     }
   });
@@ -74,8 +74,8 @@ export const completeBrandOnboardingAction = authActionClient.action(
 
       logger.info(`Brand onboarding completed for org ${ctx.organization.id}`);
       return { success: true };
-    } catch (error: any) {
-      logger.error("Failed to complete brand onboarding", error);
+    } catch (error: unknown) {
+      logger.error({ err: error }, "Failed to complete brand onboarding");
       throw new ActionError("Failed to complete onboarding.");
     }
   },

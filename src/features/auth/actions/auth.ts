@@ -30,9 +30,11 @@ export const loginAction = actionClient
           rememberMe,
         },
       });
-    } catch (error: any) {
+    } catch (error: unknown) {
       throw new ActionError(
-        error.message || "Something went wrong while logging in",
+        error instanceof Error
+          ? error.message
+          : "Something went wrong while logging in",
       );
     }
 
@@ -54,9 +56,11 @@ export const verifyOtpAction = actionClient
       });
 
       return result;
-    } catch (error: any) {
+    } catch (error: unknown) {
       throw new ActionError(
-        error.message || "Something went wrong while verifying OTP",
+        error instanceof Error
+          ? error.message
+          : "Something went wrong while verifying OTP",
       );
     }
   });
@@ -74,9 +78,11 @@ export const resendInvitationAction = actionClient
         },
         headers: await headers(),
       });
-    } catch (error: any) {
+    } catch (error: unknown) {
       throw new ActionError(
-        error.message || "Something went wrong while resending invitation",
+        error instanceof Error
+          ? error.message
+          : "Something went wrong while resending invitation",
       );
     }
 

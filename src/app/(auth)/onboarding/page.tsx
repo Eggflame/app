@@ -4,6 +4,7 @@ import { getBrandOnboardingState } from "@/features/brands/lib/get-brand-onboard
 import { CreatorOnboardingStepper } from "@/features/creators/components/onboarding/creator-onboarding-stepper";
 import { getCreatorOnboardingState } from "@/features/creators/lib/get-creator-onboarding-state";
 import { getStripeAccountStatus } from "@/features/creators/stripe";
+import type { Address } from "@/generated/prisma/client";
 import { requireAuth } from "@/lib/auth/helpers";
 
 async function OnboardingPage() {
@@ -19,7 +20,7 @@ async function OnboardingPage() {
   if (auth.organization.type === "brand") {
     const { initialStep, initialData } = await getBrandOnboardingState(
       auth.user.id,
-      (auth.organization.billingAddress as any) ?? null,
+      (auth.organization.billingAddress as Address | null) ?? null,
       (auth.organization.taxId as string) ?? null,
     );
 

@@ -98,12 +98,12 @@ export const brandSignupAction = actionClient
           const taxIdTypes = countryTaxIdMap.get(billingAddress.country);
           if (taxIdTypes?.[0] && taxId) {
             await stripe.customers.createTaxId(updatedOrg.stripeCustomerId, {
-              type: taxIdTypes[0] as any,
+              type: taxIdTypes[0],
               value: taxId,
             });
           }
-        } catch (e: any) {
-          logger.error("Failed to sync billing to Stripe during signup", e);
+        } catch (e: unknown) {
+          logger.error({ err: e }, "Failed to sync billing to Stripe during signup");
         }
       }
 

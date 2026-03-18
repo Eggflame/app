@@ -140,7 +140,7 @@ export const auth = betterAuth({
     updateAge: 60 * 60 * 24, // 1 day
   },
   rateLimit: {
-    enabled: true,
+    enabled: process.env.DISABLE_RATE_LIMIT !== "true",
     window: 60, // 1 minute
     max: 10, // 10 requests per minute
   },

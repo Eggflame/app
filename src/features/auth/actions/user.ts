@@ -17,9 +17,11 @@ export const setPasswordAction = authActionClient
         },
         headers: await headers(),
       });
-    } catch (error: any) {
+    } catch (error: unknown) {
       throw new ActionError(
-        error.message || "Something went wrong while setting password",
+        error instanceof Error
+          ? error.message
+          : "Something went wrong while setting password",
       );
     }
 

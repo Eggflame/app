@@ -196,13 +196,13 @@ export const adminCreateBrandAction = adminActionClient
               const taxIdTypes = countryTaxIdMap.get(billingAddress.country);
               if (taxIdTypes?.[0]) {
                 await stripe.customers.createTaxId(org.stripeCustomerId, {
-                  type: taxIdTypes[0] as any,
+                  type: taxIdTypes[0],
                   value: taxId,
                 });
               }
             }
-          } catch (e: any) {
-            logger.error("Failed to sync billing to Stripe", e);
+          } catch (e: unknown) {
+            logger.error({ err: e }, "Failed to sync billing to Stripe");
           }
         }
       }

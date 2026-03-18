@@ -4,7 +4,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { Loader2 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useAction } from "next-safe-action/hooks";
-import { Controller, useForm } from "react-hook-form";
+import { Controller, type Resolver, useForm } from "react-hook-form";
 import { toast } from "sonner";
 import { z } from "zod";
 import { Button } from "@/components/ui/button";
@@ -24,6 +24,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
+import type { Campaign } from "@/generated/prisma/client";
 import { adminUpdateCampaignAction } from "@/features/campaigns/actions/admin/campaigns";
 import { updateCampaignSchema } from "@/features/campaigns/schemas";
 
@@ -36,7 +37,7 @@ const schema = updateCampaignSchema.extend({
 type FormValues = z.infer<typeof schema>;
 
 interface EditCampaignFormProps {
-  initialData: any; // Using any to avoid complex Prisma include types for now, but should be typed
+  initialData: Campaign;
   brands: { id: string; name: string }[];
   creators: { id: string; name: string }[];
 }
@@ -48,13 +49,13 @@ export function EditCampaignForm({
 }: EditCampaignFormProps) {
   const router = useRouter();
   const form = useForm<FormValues>({
-    resolver: zodResolver(schema) as any,
+    resolver: zodResolver(schema) as Resolver<FormValues>,
     defaultValues: {
       id: initialData.id,
       brandId: initialData.brandId,
       name: initialData.name,
       brief: initialData.brief || "",
-      status: initialData.status,
+      status: initialData.status as FormValues["status"],
       creatorId: initialData.creatorId || "none",
       budget: initialData.budget || undefined,
       startDate: initialData.startDate

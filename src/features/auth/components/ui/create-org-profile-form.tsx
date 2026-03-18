@@ -63,13 +63,24 @@ export function CreateOrgProfileForm({
   });
 
   async function onSubmit(values: FormValues) {
-    await executeAsync({
+    const base = {
       organizationId: organization.id,
       name: values.name,
       slug: values.slug,
-      type,
-      ...(values as any),
-    });
+    };
+    if (type === "brand") {
+      const v = values as z.infer<typeof brandSchema>;
+      await executeAsync({ ...base, type: "brand", website: v.website });
+    } else {
+      const v = values as z.infer<typeof creatorSchema>;
+      await executeAsync({
+        ...base,
+        type: "creator",
+        linkedin: v.linkedin,
+        youtube: v.youtube,
+        substack: v.substack,
+      });
+    }
   }
 
   return (

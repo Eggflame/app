@@ -27,10 +27,12 @@ export const setAccountSecurityAction = authActionClient
       });
       logger.info(`Password set for user ${ctx.user.email}`);
       return { success: true };
-    } catch (error: any) {
-      logger.error("Failed to set password during creator onboarding", error);
+    } catch (error: unknown) {
+      logger.error({ err: error }, "Failed to set password during creator onboarding");
       throw new ActionError(
-        error.message || "Failed to secure your account. Please try again.",
+        error instanceof Error
+          ? error.message
+          : "Failed to secure your account. Please try again.",
       );
     }
   });
@@ -57,8 +59,8 @@ export const updateCreatorIdentityAction = authActionClient
       });
       logger.info(`Creator identity updated for org ${organization.id}`);
       return { success: true };
-    } catch (error: any) {
-      logger.error("Failed to update creator identity", error);
+    } catch (error: unknown) {
+      logger.error({ err: error }, "Failed to update creator identity");
       throw new ActionError("Failed to save your creator profile details.");
     }
   });
@@ -92,8 +94,8 @@ export const saveChannelPortfolioAction = authActionClient
 
       logger.info(`Channel portfolio saved for org ${organization.id}`);
       return { success: true };
-    } catch (error: any) {
-      logger.error("Failed to save channel portfolio", error);
+    } catch (error: unknown) {
+      logger.error({ err: error }, "Failed to save channel portfolio");
       throw new ActionError("Failed to save your channel portfolio.");
     }
   });

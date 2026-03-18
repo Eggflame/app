@@ -1,4 +1,9 @@
-export const countryTaxIdMap: Map<string, string[]> = new Map([
+import type Stripe from "stripe";
+
+export const countryTaxIdMap = new Map<
+  string,
+  Stripe.CustomerCreateTaxIdParams.Type[]
+>([
   ["AE", ["ae_trn"]],
   ["AT", ["eu_vat"]],
   ["AU", ["au_abn", "au_arn"]],
