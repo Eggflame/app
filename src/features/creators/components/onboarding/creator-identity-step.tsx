@@ -1,7 +1,7 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Camera } from "lucide-react";
+import { Camera, Loader2 } from "lucide-react";
 import { useAction } from "next-safe-action/hooks";
 import { Controller, useForm } from "react-hook-form";
 import { toast } from "sonner";
@@ -186,7 +186,11 @@ export function CreatorIdentityStep({
 
       <div className="flex gap-3">
         <Button type="submit" className="flex-1" disabled={isPending}>
-          {isPending ? "Saving..." : "Continue"}
+          {isPending ? (
+            <Loader2 className="mr-2 size-4 animate-spin" />
+          ) : (
+            "Continue"
+          )}
         </Button>
       </div>
     </form>

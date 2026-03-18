@@ -2,6 +2,7 @@
 
 import { zodResolver } from "@hookform/resolvers/zod";
 import { logger } from "better-auth";
+import { Loader2 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useAction } from "next-safe-action/hooks";
 import { Controller, useForm } from "react-hook-form";
@@ -179,7 +180,11 @@ export function CreateOrgProfileForm({
             )}
 
             <Button type="submit" className="w-full" disabled={isPending}>
-              {isPending ? "Saving..." : "Complete Setup"}
+              {isPending ? (
+                <Loader2 className="mr-2 size-4 animate-spin" />
+              ) : (
+                "Complete Setup"
+              )}
             </Button>
           </FieldGroup>
         </FieldSet>

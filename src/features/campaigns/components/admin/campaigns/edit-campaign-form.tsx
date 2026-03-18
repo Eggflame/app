@@ -1,6 +1,7 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
+import { Loader2 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useAction } from "next-safe-action/hooks";
 import { Controller, useForm } from "react-hook-form";
@@ -267,7 +268,11 @@ export function EditCampaignForm({
           </div>
 
           <Button type="submit" disabled={!isDirty || !isValid || isSubmitting}>
-            {isSubmitting ? "Updating..." : "Update Campaign"}
+            {isSubmitting ? (
+              <Loader2 className="mr-2 size-4 animate-spin" />
+            ) : (
+              "Update Campaign"
+            )}
           </Button>
         </FieldGroup>
       </FieldSet>

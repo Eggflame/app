@@ -1,5 +1,6 @@
 "use client";
 
+import { Loader2 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useAction } from "next-safe-action/hooks";
 import { useState } from "react";
@@ -200,7 +201,11 @@ export function ChannelsCard({ channels, organizationId }: ChannelsCardProps) {
           disabled={isSaving || !isDirty}
           className="w-fit"
         >
-          {isSaving ? "Saving..." : "Save Changes"}
+          {isSaving ? (
+            <Loader2 className="mr-2 size-4 animate-spin" />
+          ) : (
+            "Save Changes"
+          )}
         </Button>
       </CardContent>
     </Card>

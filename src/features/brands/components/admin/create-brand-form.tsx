@@ -1,6 +1,7 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
+import { Loader2 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useAction } from "next-safe-action/hooks";
 import { Controller, useForm } from "react-hook-form";
@@ -212,7 +213,11 @@ export function CreateBrandForm() {
             className="w-fit"
             size="lg"
           >
-            {status === "executing" ? "Adding..." : "Add Brand"}
+            {status === "executing" ? (
+              <Loader2 className="mr-2 size-4 animate-spin" />
+            ) : (
+              "Add Brand"
+            )}
           </Button>
         </FieldGroup>
       </FieldSet>

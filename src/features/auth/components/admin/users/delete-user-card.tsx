@@ -1,5 +1,6 @@
 "use client";
 
+import { Loader2 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useAction } from "next-safe-action/hooks";
 import { toast } from "sonner";
@@ -53,7 +54,11 @@ export function DeleteUserCard({ userId, userName }: DeleteUserCardProps) {
         <AlertDialog>
           <AlertDialogTrigger asChild>
             <Button variant="destructive" disabled={isPending}>
-              {isPending ? "Deleting..." : "Delete User"}
+              {isPending ? (
+                <Loader2 className="mr-2 size-4 animate-spin" />
+              ) : (
+                "Delete User"
+              )}
             </Button>
           </AlertDialogTrigger>
           <AlertDialogContent size="sm">

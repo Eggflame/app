@@ -1,6 +1,6 @@
 "use client";
 
-import { Clock } from "lucide-react";
+import { Clock, Loader2 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useAction } from "next-safe-action/hooks";
 import { toast } from "sonner";
@@ -57,7 +57,11 @@ export function CompletedStep({ onBack }: { onBack?: () => void }) {
           onClick={handleComplete}
           disabled={isPending || hasSucceeded}
         >
-          {isPending ? "Completing..." : "Go to Dashboard"}
+          {isPending ? (
+            <Loader2 className="mr-2 size-4 animate-spin" />
+          ) : (
+            "Go to Dashboard"
+          )}
         </Button>
       </div>
     </div>

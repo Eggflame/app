@@ -1,7 +1,7 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Info, Plus } from "lucide-react";
+import { Info, Loader2, Plus } from "lucide-react";
 import { useAction } from "next-safe-action/hooks";
 import { Controller, useFieldArray, useForm } from "react-hook-form";
 import { toast } from "sonner";
@@ -169,7 +169,11 @@ export function ChannelPortfolioStep({
           Back
         </Button>
         <Button type="submit" className="flex-1" disabled={isPending}>
-          {isPending ? "Saving..." : "Continue"}
+          {isPending ? (
+            <Loader2 className="mr-2 size-4 animate-spin" />
+          ) : (
+            "Continue"
+          )}
         </Button>
       </div>
     </form>
