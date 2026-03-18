@@ -20,14 +20,14 @@ import { ActionError, adminActionClient } from "@/lib/server-actions";
 export const adminGetDeliverablesAction = adminActionClient
   .inputSchema(
     getDeliverablesSchema.extend({
-      organizationId: z.string(),
+      creatorId: z.string(),
     }),
   )
   .action(async ({ parsedInput }) => {
-    const { organizationId, ...filter } = parsedInput;
+    const { creatorId, ...filter } = parsedInput;
 
     const deliverables = await getDeliverablesByOrganization(
-      organizationId,
+      creatorId,
       filter,
     );
 
@@ -38,14 +38,14 @@ export const adminGetDeliverableAction = adminActionClient
   .inputSchema(
     z.object({
       id: z.string(),
-      organizationId: z.string(),
+      creatorId: z.string(),
       expand: z.array(z.enum(["campaign", "creator", "channel"])).optional(),
     }),
   )
   .action(async ({ parsedInput }) => {
     const deliverable = await getDeliverableById(
       parsedInput.id,
-      parsedInput.organizationId,
+      parsedInput.creatorId,
       { expand: parsedInput.expand },
     );
 
@@ -59,13 +59,13 @@ export const adminGetDeliverableAction = adminActionClient
 export const adminCreateDeliverableAction = adminActionClient
   .inputSchema(
     createDeliverableSchema.extend({
-      organizationId: z.string(),
+      creatorId: z.string(),
     }),
   )
   .action(async ({ parsedInput }) => {
-    const { organizationId, ...data } = parsedInput;
+    const { creatorId, ...data } = parsedInput;
 
-    const deliverable = await createDeliverable(organizationId, data);
+    const deliverable = await createDeliverable(creatorId, data);
 
     return deliverable;
   });
@@ -74,14 +74,14 @@ export const adminUpdateDeliverableAction = adminActionClient
   .inputSchema(
     z.object({
       id: z.string(),
-      organizationId: z.string(),
+      creatorId: z.string(),
       data: updateDeliverableSchema,
     }),
   )
   .action(async ({ parsedInput }) => {
     const deliverable = await updateDeliverable(
       parsedInput.id,
-      parsedInput.organizationId,
+      parsedInput.creatorId,
       parsedInput.data,
     );
 
@@ -96,13 +96,13 @@ export const adminDeleteDeliverableAction = adminActionClient
   .inputSchema(
     z.object({
       id: z.string(),
-      organizationId: z.string(),
+      creatorId: z.string(),
     }),
   )
   .action(async ({ parsedInput }) => {
     const deliverable = await deleteDeliverable(
       parsedInput.id,
-      parsedInput.organizationId,
+      parsedInput.creatorId,
     );
 
     if (!deliverable) {

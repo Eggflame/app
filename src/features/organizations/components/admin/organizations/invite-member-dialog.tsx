@@ -1,12 +1,20 @@
 "use client";
 
+import { zodResolver } from "@hookform/resolvers/zod";
 import { useRouter } from "next/navigation";
 import { useAction } from "next-safe-action/hooks";
 import { useState } from "react";
+import { Controller, useForm } from "react-hook-form";
 import { toast } from "sonner";
+import { z } from "zod";
 import { Button } from "@/components/ui/button";
+import {
+  Field,
+  FieldError,
+  FieldGroup,
+  FieldLabel,
+} from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import {
   Select,
   SelectContent,
@@ -25,6 +33,14 @@ import {
 } from "@/components/ui/sheet";
 import { adminInviteMemberAction } from "@/features/organizations/actions/admin/members";
 
+const inviteMemberSchema = z.object({
+  name: z.string().min(1, "Name is required"),
+  email: z.email("Valid email is required"),
+  role: z.enum(["member", "owner"]),
+});
+
+type FormValues = z.infer<typeof inviteMemberSchema>;
+
 interface InviteMemberDialogProps {
   organizationId: string;
   children: React.ReactNode;
@@ -36,34 +52,29 @@ export function InviteMemberDialog({
 }: InviteMemberDialogProps) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
-  const [email, setEmail] = useState("");
-  const [name, setName] = useState("");
-  const [role, setRole] = useState<"member" | "owner">("member");
+
+  const form = useForm<FormValues>({
+    resolver: zodResolver(inviteMemberSchema),
+    defaultValues: {
+      name: "",
+      email: "",
+      role: "member",
+    },
+  });
 
   const { executeAsync, isPending } = useAction(adminInviteMemberAction);
 
-  function reset() {
-    setEmail("");
-    setName("");
-    setRole("member");
-  }
-
-  async function onSubmit(e: React.FormEvent) {
-    e.preventDefault();
-    if (!email || !name) return;
-
+  async function onSubmit(values: FormValues) {
     const result = await executeAsync({
       organizationId,
-      email,
-      name,
-      role,
+      ...values,
     });
 
     if (result?.serverError) {
       toast.error(result.serverError || "Failed to invite member");
     } else {
       toast.success("Member invited — a sign-in OTP has been sent");
-      reset();
+      form.reset();
       setOpen(false);
       router.refresh();
     }
@@ -79,42 +90,62 @@ export function InviteMemberDialog({
             Add a new member and send them a sign-in invitation.
           </SheetDescription>
         </SheetHeader>
-        <form onSubmit={onSubmit} className="flex flex-col gap-4 px-4 flex-1">
-          <div className="space-y-2">
-            <Label>Name</Label>
-            <Input
-              placeholder="Full name"
-              value={name}
-              onChange={(e) => setName(e.target.value)}
+        <form
+          onSubmit={form.handleSubmit(onSubmit)}
+          className="flex flex-col gap-4 px-4 flex-1"
+        >
+          <FieldGroup>
+            <Controller
+              control={form.control}
+              name="name"
+              render={({ field, fieldState }) => (
+                <Field data-invalid={fieldState.invalid}>
+                  <FieldLabel>Name</FieldLabel>
+                  <Input placeholder="Full name" {...field} />
+                  <FieldError errors={[fieldState.error]} />
+                </Field>
+              )}
             />
-          </div>
-          <div className="space-y-2">
-            <Label>Email</Label>
-            <Input
-              type="email"
-              placeholder="email@example.com"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
+
+            <Controller
+              control={form.control}
+              name="email"
+              render={({ field, fieldState }) => (
+                <Field data-invalid={fieldState.invalid}>
+                  <FieldLabel>Email</FieldLabel>
+                  <Input
+                    type="email"
+                    placeholder="email@example.com"
+                    {...field}
+                  />
+                  <FieldError errors={[fieldState.error]} />
+                </Field>
+              )}
             />
-          </div>
-          <div className="space-y-2">
-            <Label>Role</Label>
-            <Select
-              value={role}
-              onValueChange={(v) => setRole(v as "member" | "owner")}
-            >
-              <SelectTrigger className="w-full">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="member">Member</SelectItem>
-                <SelectItem value="owner">Owner</SelectItem>
-              </SelectContent>
-            </Select>
-          </div>
+
+            <Controller
+              control={form.control}
+              name="role"
+              render={({ field, fieldState }) => (
+                <Field data-invalid={fieldState.invalid}>
+                  <FieldLabel>Role</FieldLabel>
+                  <Select value={field.value} onValueChange={field.onChange}>
+                    <SelectTrigger className="w-full">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="member">Member</SelectItem>
+                      <SelectItem value="owner">Owner</SelectItem>
+                    </SelectContent>
+                  </Select>
+                  <FieldError errors={[fieldState.error]} />
+                </Field>
+              )}
+            />
+          </FieldGroup>
         </form>
         <SheetFooter>
-          <Button onClick={onSubmit} disabled={isPending || !email || !name}>
+          <Button onClick={form.handleSubmit(onSubmit)} disabled={isPending}>
             {isPending ? "Inviting…" : "Invite Member"}
           </Button>
         </SheetFooter>

@@ -54,13 +54,13 @@ export const adminGetCampaignAction = adminActionClient
 export const adminCreateCampaignAction = adminActionClient
   .inputSchema(
     createCampaignSchema.extend({
-      organizationId: z.string(),
+      brandId: z.string(),
     }),
   )
   .action(async ({ parsedInput }) => {
-    const { organizationId, ...data } = parsedInput;
+    const { brandId, ...data } = parsedInput;
 
-    const campaign = await createCampaign(organizationId, data);
+    const campaign = await createCampaign(brandId, data);
 
     return campaign;
   });

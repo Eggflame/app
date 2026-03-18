@@ -27,9 +27,9 @@ import { Textarea } from "@/components/ui/textarea";
 import { adminCreateCampaignAction } from "@/features/campaigns/actions/admin/campaigns";
 import { createCampaignSchema } from "@/features/campaigns/schemas";
 
-// Extend the schema to include organizationId selection
+// Extend the schema to include brandId selection
 const schema = createCampaignSchema.extend({
-  organizationId: z.string().min(1, "Brand is required"),
+  brandId: z.string().min(1, "Brand is required"),
 });
 
 type FormValues = z.infer<typeof schema>;
@@ -50,7 +50,7 @@ export function CreateCampaignForm({
       name: "",
       brief: "",
       status: "draft",
-      organizationId: "",
+      brandId: "",
       creatorId: "",
     },
   });
@@ -76,7 +76,7 @@ export function CreateCampaignForm({
           <div className="grid grid-cols-2 gap-4">
             <Controller
               control={form.control}
-              name="organizationId"
+              name="brandId"
               render={({ field, fieldState }) => (
                 <Field data-invalid={fieldState.invalid}>
                   <FieldLabel>Brand</FieldLabel>

@@ -20,8 +20,9 @@ import { ActionError, authActionClient } from "@/lib/server-actions";
 export const getDeliverablesAction = authActionClient
   .inputSchema(getDeliverablesSchema)
   .action(async ({ parsedInput, ctx }) => {
+    const creatorId = ctx.organization.id;
     const deliverables = await getDeliverablesByOrganization(
-      ctx.organization.id,
+      creatorId,
       parsedInput,
     );
 
@@ -36,9 +37,10 @@ export const getDeliverableAction = authActionClient
     }),
   )
   .action(async ({ parsedInput, ctx }) => {
+    const creatorId = ctx.organization.id;
     const deliverable = await getDeliverableById(
       parsedInput.id,
-      ctx.organization.id,
+      creatorId,
       { expand: parsedInput.expand },
     );
 
@@ -52,8 +54,9 @@ export const getDeliverableAction = authActionClient
 export const createDeliverableAction = authActionClient
   .inputSchema(createDeliverableSchema)
   .action(async ({ parsedInput, ctx }) => {
+    const creatorId = ctx.organization.id;
     const deliverable = await createDeliverable(
-      ctx.organization.id,
+      creatorId,
       parsedInput,
     );
 
@@ -68,9 +71,10 @@ export const updateDeliverableAction = authActionClient
     }),
   )
   .action(async ({ parsedInput, ctx }) => {
+    const creatorId = ctx.organization.id;
     const deliverable = await updateDeliverable(
       parsedInput.id,
-      ctx.organization.id,
+      creatorId,
       parsedInput.data,
     );
 
@@ -86,9 +90,10 @@ export const updateDeliverableAction = authActionClient
 export const deleteDeliverableAction = authActionClient
   .inputSchema(z.object({ id: z.string() }))
   .action(async ({ parsedInput, ctx }) => {
+    const creatorId = ctx.organization.id;
     const deliverable = await deleteDeliverable(
       parsedInput.id,
-      ctx.organization.id,
+      creatorId,
     );
 
     if (!deliverable) {

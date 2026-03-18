@@ -50,7 +50,8 @@ export const getCampaignAction = authActionClient
 export const createCampaignAction = authActionClient
   .inputSchema(createCampaignSchema)
   .action(async ({ parsedInput, ctx }) => {
-    const campaign = await createCampaign(ctx.organization.id, parsedInput);
+    const brandId = ctx.organization.id;
+    const campaign = await createCampaign(brandId, parsedInput);
 
     return campaign;
   });

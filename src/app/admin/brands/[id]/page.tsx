@@ -12,7 +12,6 @@ import {
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { AddCampaignDialog } from "@/features/campaigns/components/admin/campaigns/add-campaign-dialog";
 import { CampaignsTable } from "@/features/campaigns/components/admin/campaigns/campaigns-table";
-import { getApiKeysByUserIds } from "@/features/developer/db";
 import { DeleteOrganizationCard } from "@/features/organizations/components/admin/organizations/delete-organization-card";
 import { EditOrganizationForm } from "@/features/organizations/components/admin/organizations/edit-organization-form";
 import { InvitationsTable } from "@/features/organizations/components/admin/organizations/invitations-table";
@@ -30,25 +29,20 @@ export default async function BrandDetailPage({
 
   const { id } = await params;
 
-  const organization = await getOrganizationWithRelationsForBrand(id);
+  const brand = await getOrganizationWithRelationsForBrand(id);
 
-  if (!organization) {
+  if (!brand) {
     notFound();
   }
-
-  const memberUserIds = organization.members.map((m) => m.user.id);
-  const orgApiKeys = memberUserIds.length
-    ? await getApiKeysByUserIds(memberUserIds)
-    : [];
 
   return (
     <div className="container mx-auto space-y-6">
       <EntityHeader
         id={id}
-        name={organization.name}
-        slug={organization.slug}
-        type={organization.type}
-        createdAt={organization.createdAt}
+        name={brand.name}
+        slug={brand.slug}
+        type={brand.type}
+        createdAt={brand.createdAt}
       />
 
       <Tabs defaultValue="overview" className="w-full space-y-6">
@@ -63,10 +57,10 @@ export default async function BrandDetailPage({
         <TabsContent value="overview">
           <EditOrganizationForm
             initialData={{
-              id: organization.id,
-              name: organization.name,
-              slug: organization.slug,
-              type: organization.type,
+              id: brand.id,
+              name: brand.name,
+              slug: brand.slug,
+              type: brand.type,
             }}
           />
         </TabsContent>
@@ -77,11 +71,11 @@ export default async function BrandDetailPage({
               <div className="space-y-1.5">
                 <CardTitle>Members</CardTitle>
                 <CardDescription>
-                  {organization.members.length}{" "}
-                  {organization.members.length === 1 ? "member" : "members"}
+                  {brand.members.length}{" "}
+                  {brand.members.length === 1 ? "member" : "members"}
                 </CardDescription>
               </div>
-              <InviteMemberDialog organizationId={organization.id}>
+              <InviteMemberDialog organizationId={brand.id}>
                 <Button variant="outline" size="sm">
                   <Plus className="mr-1 h-3.5 w-3.5" />
                   Invite Member
@@ -89,10 +83,7 @@ export default async function BrandDetailPage({
               </InviteMemberDialog>
             </CardHeader>
             <CardContent>
-              <MembersTable
-                members={organization.members}
-                organizationId={organization.id}
-              />
+              <MembersTable members={brand.members} organizationId={brand.id} />
             </CardContent>
           </Card>
         </TabsContent>
@@ -102,14 +93,12 @@ export default async function BrandDetailPage({
             <CardHeader>
               <CardTitle>Invitations</CardTitle>
               <CardDescription>
-                {organization.invitations.length}{" "}
-                {organization.invitations.length === 1
-                  ? "invitation"
-                  : "invitations"}
+                {brand.invitations.length}{" "}
+                {brand.invitations.length === 1 ? "invitation" : "invitations"}
               </CardDescription>
             </CardHeader>
             <CardContent>
-              <InvitationsTable invitations={organization.invitations} />
+              <InvitationsTable invitations={brand.invitations} />
             </CardContent>
           </Card>
         </TabsContent>
@@ -120,13 +109,11 @@ export default async function BrandDetailPage({
               <div className="space-y-1.5">
                 <CardTitle>Campaigns</CardTitle>
                 <CardDescription>
-                  {organization.campaigns.length}{" "}
-                  {organization.campaigns.length === 1
-                    ? "campaign"
-                    : "campaigns"}
+                  {brand.campaigns.length}{" "}
+                  {brand.campaigns.length === 1 ? "campaign" : "campaigns"}
                 </CardDescription>
               </div>
-              <AddCampaignDialog organizationId={organization.id}>
+              <AddCampaignDialog brandId={brand.id}>
                 <Button variant="outline" size="sm">
                   <Plus className="mr-1 h-3.5 w-3.5" />
                   New Campaign
@@ -135,7 +122,7 @@ export default async function BrandDetailPage({
             </CardHeader>
             <CardContent>
               <CampaignsTable
-                campaigns={organization.campaigns}
+                campaigns={brand.campaigns}
                 relatedLabel="Creator"
               />
             </CardContent>
@@ -144,9 +131,9 @@ export default async function BrandDetailPage({
 
         <TabsContent value="danger">
           <DeleteOrganizationCard
-            organizationId={organization.id}
-            organizationName={organization.name}
-            type={organization.type}
+            organizationId={brand.id}
+            organizationName={brand.name}
+            type={brand.type}
           />
         </TabsContent>
       </Tabs>

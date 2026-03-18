@@ -1,10 +1,12 @@
 "use client";
 
+import { zodResolver } from "@hookform/resolvers/zod";
 import { Loader2 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useAction } from "next-safe-action/hooks";
-import { useState } from "react";
+import { Controller, useForm } from "react-hook-form";
 import { toast } from "sonner";
+import { z } from "zod";
 import FacebookIcon from "@/components/icons/facebook.svg";
 import InstagramIcon from "@/components/icons/instagram.svg";
 import SubstackIcon from "@/components/icons/substack.svg";
@@ -77,6 +79,17 @@ const platforms: PlatformConfig[] = [
   },
 ];
 
+const channelsSchema = z.object({
+  youtube: z.string(),
+  instagram: z.string(),
+  tiktok: z.string(),
+  twitter: z.string(),
+  substack: z.string(),
+  facebook: z.string(),
+});
+
+type FormValues = z.infer<typeof channelsSchema>;
+
 interface Channel {
   id: string;
   platform: string;
@@ -92,28 +105,29 @@ interface ChannelsCardProps {
 export function ChannelsCard({ channels, organizationId }: ChannelsCardProps) {
   const router = useRouter();
 
-  // Build initial values from existing channels
   const channelMap = new Map(
     channels.map((ch) => [ch.platform.toLowerCase(), ch]),
   );
 
-  const [values, setValues] = useState<Record<string, string>>(() => {
-    const initial: Record<string, string> = {};
-    for (const platform of platforms) {
-      const existing = channelMap.get(platform.key);
-      initial[platform.key] = existing?.url || existing?.handle || "";
-    }
-    return initial;
+  const defaultValues: FormValues = {
+    youtube: "",
+    instagram: "",
+    tiktok: "",
+    twitter: "",
+    substack: "",
+    facebook: "",
+  };
+
+  for (const platform of platforms) {
+    const existing = channelMap.get(platform.key);
+    defaultValues[platform.key as keyof FormValues] =
+      existing?.url || existing?.handle || "";
+  }
+
+  const form = useForm<FormValues>({
+    resolver: zodResolver(channelsSchema),
+    defaultValues,
   });
-
-  // Track what was originally saved
-  const [originalValues] = useState<Record<string, string>>(() => ({
-    ...values,
-  }));
-
-  const isDirty = platforms.some(
-    (p) => values[p.key] !== originalValues[p.key],
-  );
 
   const { executeAsync: createChannel, isPending: isCreating } = useAction(
     adminCreateChannelAction,
@@ -131,15 +145,14 @@ export function ChannelsCard({ channels, organizationId }: ChannelsCardProps) {
 
   const isSaving = isCreating || isDeleting;
 
-  async function handleSave() {
+  async function onSubmit(values: FormValues) {
     const promises: Promise<unknown>[] = [];
 
     for (const platform of platforms) {
-      const newValue = values[platform.key].trim();
+      const newValue = values[platform.key as keyof FormValues].trim();
       const existing = channelMap.get(platform.key);
 
       if (newValue && !existing) {
-        // Create new channel
         const isUrl = newValue.includes(".");
         promises.push(
           createChannel({
@@ -154,7 +167,6 @@ export function ChannelsCard({ channels, organizationId }: ChannelsCardProps) {
           }),
         );
       } else if (!newValue && existing) {
-        // Delete existing channel
         promises.push(deleteChannel({ id: existing.id, organizationId }));
       }
       // TODO: Update existing channel if value changed but still non-empty
@@ -175,30 +187,31 @@ export function ChannelsCard({ channels, organizationId }: ChannelsCardProps) {
       </CardHeader>
       <CardContent className="space-y-2">
         {platforms.map((platform) => (
-          <InputGroup key={platform.key}>
-            <InputGroupAddon>
-              <img
-                src={platform.icon.src}
-                alt={platform.label}
-                className="h-4 w-4 dark:invert"
-              />
-            </InputGroupAddon>
-            <InputGroupInput
-              placeholder={platform.placeholder}
-              value={values[platform.key]}
-              onChange={(e) =>
-                setValues((prev) => ({
-                  ...prev,
-                  [platform.key]: e.target.value,
-                }))
-              }
-            />
-          </InputGroup>
+          <Controller
+            key={platform.key}
+            control={form.control}
+            name={platform.key as keyof FormValues}
+            render={({ field }) => (
+              <InputGroup>
+                <InputGroupAddon>
+                  <img
+                    src={platform.icon.src}
+                    alt={platform.label}
+                    className="h-4 w-4 dark:invert"
+                  />
+                </InputGroupAddon>
+                <InputGroupInput
+                  placeholder={platform.placeholder}
+                  {...field}
+                />
+              </InputGroup>
+            )}
+          />
         ))}
 
         <Button
-          onClick={handleSave}
-          disabled={isSaving || !isDirty}
+          onClick={form.handleSubmit(onSubmit)}
+          disabled={isSaving || !form.formState.isDirty}
           className="w-fit"
         >
           {isSaving ? (

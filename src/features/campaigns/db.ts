@@ -104,7 +104,7 @@ export const getAdminCampaignById = async (id: string) => {
 };
 
 export const createCampaign = async (
-  organizationId: string,
+  brandId: string,
   data: CreateCampaignInput,
 ) => {
   return await db.campaign.create({
@@ -115,7 +115,7 @@ export const createCampaign = async (
       startDate: data.startDate,
       endDate: data.endDate,
       status: data.status ?? "draft",
-      brandId: organizationId,
+      brandId,
       creatorId: data.creatorId,
     },
     include: { brand: true, creator: true },
@@ -190,11 +190,11 @@ export const deleteCampaignsByOrganizationId = async (
 // ── Deliverable queries ─────────────────────────────────────
 
 export const getDeliverablesByOrganization = async (
-  organizationId: string,
+  creatorId: string,
   options: DeliverableSchemaOptions,
 ) => {
   return await db.deliverable.findMany({
-    where: { creatorId: organizationId },
+    where: { creatorId },
     include: {
       campaign: options.expand?.includes("campaign") ?? false,
       creator: options.expand?.includes("creator") ?? false,
@@ -211,11 +211,11 @@ export const getDeliverablesByOrganization = async (
 
 export const getDeliverableById = async (
   id: string,
-  organizationId: string,
+  creatorId: string,
   options?: Pick<DeliverableSchemaOptions, "expand">,
 ) => {
   return await db.deliverable.findFirst({
-    where: { id, creatorId: organizationId },
+    where: { id, creatorId },
     include: {
       campaign: options?.expand?.includes("campaign") ?? false,
       creator: options?.expand?.includes("creator") ?? false,
@@ -229,7 +229,7 @@ export const countDeliverables = async () => {
 };
 
 export const createDeliverable = async (
-  organizationId: string,
+  creatorId: string,
   data: CreateDeliverableInput,
 ) => {
   return await db.deliverable.create({
@@ -240,7 +240,7 @@ export const createDeliverable = async (
       dueDate: data.dueDate,
       amount: data.amount,
       campaignId: data.campaignId,
-      creatorId: organizationId,
+      creatorId,
       channelId: data.channelId,
     },
     include: { campaign: true, creator: true, channel: true },
@@ -249,11 +249,11 @@ export const createDeliverable = async (
 
 export const updateDeliverable = async (
   id: string,
-  organizationId: string,
+  creatorId: string,
   data: UpdateDeliverableInput,
 ) => {
   const existing = await db.deliverable.findFirst({
-    where: { id, creatorId: organizationId },
+    where: { id, creatorId },
   });
   if (!existing) return null;
 
@@ -272,9 +272,9 @@ export const updateDeliverable = async (
   });
 };
 
-export const deleteDeliverable = async (id: string, organizationId: string) => {
+export const deleteDeliverable = async (id: string, creatorId: string) => {
   const existing = await db.deliverable.findFirst({
-    where: { id, creatorId: organizationId },
+    where: { id, creatorId },
   });
   if (!existing) return null;
 

@@ -1,12 +1,20 @@
 "use client";
 
+import { zodResolver } from "@hookform/resolvers/zod";
 import { useRouter } from "next/navigation";
 import { useAction } from "next-safe-action/hooks";
 import { useState } from "react";
+import { Controller, useForm } from "react-hook-form";
 import { toast } from "sonner";
+import type { z } from "zod";
 import { Button } from "@/components/ui/button";
+import {
+  Field,
+  FieldError,
+  FieldGroup,
+  FieldLabel,
+} from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import {
   Select,
   SelectContent,
@@ -24,6 +32,7 @@ import {
   SheetTrigger,
 } from "@/components/ui/sheet";
 import { adminCreateChannelAction } from "@/features/channels/actions/admin";
+import { createChannelSchema } from "@/features/channels/schemas";
 
 const platforms = [
   { key: "youtube", label: "YouTube" },
@@ -33,6 +42,8 @@ const platforms = [
   { key: "substack", label: "Substack" },
   { key: "facebook", label: "Facebook" },
 ];
+
+type FormValues = z.infer<typeof createChannelSchema>;
 
 interface AddChannelDialogProps {
   organizationId: string;
@@ -47,42 +58,41 @@ export function AddChannelDialog({
 }: AddChannelDialogProps) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
-  const [platform, setPlatform] = useState("");
-  const [handle, setHandle] = useState("");
-  const [url, setUrl] = useState("");
 
   const availablePlatforms = platforms.filter(
     (p) => !existingPlatforms.includes(p.key),
   );
 
+  const form = useForm<FormValues>({
+    resolver: zodResolver(createChannelSchema),
+    defaultValues: {
+      platform: "",
+      handle: "",
+      url: undefined,
+    },
+  });
+
   const { executeAsync, isPending } = useAction(adminCreateChannelAction);
 
-  function reset() {
-    setPlatform("");
-    setHandle("");
-    setUrl("");
-  }
-
-  async function onSubmit(e: React.FormEvent) {
-    e.preventDefault();
-    if (!platform || !handle) return;
+  async function onSubmit(values: FormValues) {
+    const url = values.url?.trim()
+      ? values.url.startsWith("http")
+        ? values.url
+        : `https://${values.url}`
+      : undefined;
 
     const result = await executeAsync({
       organizationId,
-      platform,
-      handle,
-      url: url.trim()
-        ? url.startsWith("http")
-          ? url
-          : `https://${url}`
-        : undefined,
+      platform: values.platform,
+      handle: values.handle,
+      url,
     });
 
     if (result?.serverError) {
       toast.error(result.serverError || "Failed to add channel");
     } else {
       toast.success("Channel added");
-      reset();
+      form.reset();
       setOpen(false);
       router.refresh();
     }
@@ -98,44 +108,65 @@ export function AddChannelDialog({
             Add a social media or content channel.
           </SheetDescription>
         </SheetHeader>
-        <form onSubmit={onSubmit} className="flex flex-col gap-4 px-4 flex-1">
-          <div className="space-y-2">
-            <Label>Platform</Label>
-            <Select value={platform} onValueChange={setPlatform}>
-              <SelectTrigger className="w-full">
-                <SelectValue placeholder="Select platform" />
-              </SelectTrigger>
-              <SelectContent>
-                {availablePlatforms.map((p) => (
-                  <SelectItem key={p.key} value={p.key}>
-                    {p.label}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
-          <div className="space-y-2">
-            <Label>Handle</Label>
-            <Input
-              placeholder="@username or handle"
-              value={handle}
-              onChange={(e) => setHandle(e.target.value)}
+        <form
+          onSubmit={form.handleSubmit(onSubmit)}
+          className="flex flex-col gap-4 px-4 flex-1"
+        >
+          <FieldGroup>
+            <Controller
+              control={form.control}
+              name="platform"
+              render={({ field, fieldState }) => (
+                <Field data-invalid={fieldState.invalid}>
+                  <FieldLabel>Platform</FieldLabel>
+                  <Select value={field.value} onValueChange={field.onChange}>
+                    <SelectTrigger className="w-full">
+                      <SelectValue placeholder="Select platform" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {availablePlatforms.map((p) => (
+                        <SelectItem key={p.key} value={p.key}>
+                          {p.label}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                  <FieldError errors={[fieldState.error]} />
+                </Field>
+              )}
             />
-          </div>
-          <div className="space-y-2">
-            <Label>URL (optional)</Label>
-            <Input
-              placeholder="https://..."
-              value={url}
-              onChange={(e) => setUrl(e.target.value)}
+
+            <Controller
+              control={form.control}
+              name="handle"
+              render={({ field, fieldState }) => (
+                <Field data-invalid={fieldState.invalid}>
+                  <FieldLabel>Handle</FieldLabel>
+                  <Input placeholder="@username or handle" {...field} />
+                  <FieldError errors={[fieldState.error]} />
+                </Field>
+              )}
             />
-          </div>
+
+            <Controller
+              control={form.control}
+              name="url"
+              render={({ field, fieldState }) => (
+                <Field data-invalid={fieldState.invalid}>
+                  <FieldLabel>URL (optional)</FieldLabel>
+                  <Input
+                    placeholder="https://..."
+                    {...field}
+                    value={field.value ?? ""}
+                  />
+                  <FieldError errors={[fieldState.error]} />
+                </Field>
+              )}
+            />
+          </FieldGroup>
         </form>
         <SheetFooter>
-          <Button
-            onClick={onSubmit}
-            disabled={isPending || !platform || !handle}
-          >
+          <Button onClick={form.handleSubmit(onSubmit)} disabled={isPending}>
             {isPending ? "Adding…" : "Add Channel"}
           </Button>
         </SheetFooter>

@@ -27,9 +27,9 @@ import { Textarea } from "@/components/ui/textarea";
 import { adminUpdateCampaignAction } from "@/features/campaigns/actions/admin/campaigns";
 import { updateCampaignSchema } from "@/features/campaigns/schemas";
 
-// We need id and organizationId for the action
+// We need id and brandId for the action
 const schema = updateCampaignSchema.extend({
-  organizationId: z.string(),
+  brandId: z.string(),
   id: z.string(),
 });
 
@@ -51,7 +51,7 @@ export function EditCampaignForm({
     resolver: zodResolver(schema) as any,
     defaultValues: {
       id: initialData.id,
-      organizationId: initialData.brandId, // Assumes brandId is the organizationId
+      brandId: initialData.brandId,
       name: initialData.name,
       brief: initialData.brief || "",
       status: initialData.status,
@@ -76,11 +76,11 @@ export function EditCampaignForm({
   });
 
   function onSubmit(values: FormValues) {
-    const { id, organizationId, ...data } = values;
+    const { id, brandId, ...data } = values;
 
     execute({
       id,
-      organizationId,
+      organizationId: brandId,
       data: {
         ...data,
         creatorId: data.creatorId === "none" ? null : data.creatorId,
@@ -99,7 +99,7 @@ export function EditCampaignForm({
           <div className="grid grid-cols-2 gap-4">
             <Controller
               control={form.control}
-              name="organizationId"
+              name="brandId"
               render={({ field, fieldState }) => (
                 <Field data-invalid={fieldState.invalid}>
                   <FieldLabel>Brand</FieldLabel>

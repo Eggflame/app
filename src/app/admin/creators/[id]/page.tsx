@@ -12,7 +12,6 @@ import {
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { AddCampaignDialog } from "@/features/campaigns/components/admin/campaigns/add-campaign-dialog";
 import { CampaignsTable } from "@/features/campaigns/components/admin/campaigns/campaigns-table";
-import { getApiKeysByUserIds } from "@/features/developer/db";
 import { ChannelsCard } from "@/features/organizations/components/admin/organizations/channels-card";
 import { DeleteOrganizationCard } from "@/features/organizations/components/admin/organizations/delete-organization-card";
 import { EditOrganizationForm } from "@/features/organizations/components/admin/organizations/edit-organization-form";
@@ -34,16 +33,11 @@ export default async function CreatorDetailPage({
 
   const { id } = await params;
 
-  const organization = await getOrganizationWithRelationsForCreator(id);
+  const creator = await getOrganizationWithRelationsForCreator(id);
 
-  if (!organization) {
+  if (!creator) {
     notFound();
   }
-
-  const memberUserIds = organization.members.map((m) => m.user.id);
-  const orgApiKeys = memberUserIds.length
-    ? await getApiKeysByUserIds(memberUserIds)
-    : [];
 
   // Fetch available brands for the campaign dialog
   const brands = await getAllOrganizationsByType("brand");
@@ -52,10 +46,10 @@ export default async function CreatorDetailPage({
     <div className="container mx-auto space-y-6">
       <EntityHeader
         id={id}
-        name={organization.name}
-        slug={organization.slug}
-        type={organization.type}
-        createdAt={organization.createdAt}
+        name={creator.name}
+        slug={creator.slug}
+        type={creator.type}
+        createdAt={creator.createdAt}
       />
 
       <Tabs defaultValue="overview" className="w-full space-y-6">
@@ -71,15 +65,15 @@ export default async function CreatorDetailPage({
           <div className="grid gap-6">
             <EditOrganizationForm
               initialData={{
-                id: organization.id,
-                name: organization.name,
-                slug: organization.slug,
-                type: organization.type,
+                id: creator.id,
+                name: creator.name,
+                slug: creator.slug,
+                type: creator.type,
               }}
             />
             <ChannelsCard
-              organizationId={organization.id}
-              channels={organization.channels}
+              organizationId={creator.id}
+              channels={creator.channels}
             />
           </div>
         </TabsContent>
@@ -90,11 +84,11 @@ export default async function CreatorDetailPage({
               <div className="space-y-1.5">
                 <CardTitle>Members</CardTitle>
                 <CardDescription>
-                  {organization.members.length}{" "}
-                  {organization.members.length === 1 ? "member" : "members"}
+                  {creator.members.length}{" "}
+                  {creator.members.length === 1 ? "member" : "members"}
                 </CardDescription>
               </div>
-              <InviteMemberDialog organizationId={organization.id}>
+              <InviteMemberDialog organizationId={creator.id}>
                 <Button variant="outline" size="sm">
                   <Plus className="mr-1 h-3.5 w-3.5" />
                   Invite Member
@@ -103,8 +97,8 @@ export default async function CreatorDetailPage({
             </CardHeader>
             <CardContent>
               <MembersTable
-                members={organization.members}
-                organizationId={organization.id}
+                members={creator.members}
+                organizationId={creator.id}
               />
             </CardContent>
           </Card>
@@ -115,14 +109,14 @@ export default async function CreatorDetailPage({
             <CardHeader>
               <CardTitle>Invitations</CardTitle>
               <CardDescription>
-                {organization.invitations.length}{" "}
-                {organization.invitations.length === 1
+                {creator.invitations.length}{" "}
+                {creator.invitations.length === 1
                   ? "invitation"
                   : "invitations"}
               </CardDescription>
             </CardHeader>
             <CardContent>
-              <InvitationsTable invitations={organization.invitations} />
+              <InvitationsTable invitations={creator.invitations} />
             </CardContent>
           </Card>
         </TabsContent>
@@ -133,15 +127,15 @@ export default async function CreatorDetailPage({
               <div className="space-y-1.5">
                 <CardTitle>Campaigns</CardTitle>
                 <CardDescription>
-                  {organization.assignedCampaigns.length}{" "}
-                  {organization.assignedCampaigns.length === 1
+                  {creator.assignedCampaigns.length}{" "}
+                  {creator.assignedCampaigns.length === 1
                     ? "campaign"
                     : "campaigns"}
                 </CardDescription>
               </div>
               <AddCampaignDialog
-                organizationId={brands[0]?.id || ""}
-                creatorId={organization.id}
+                brandId={brands[0]?.id || ""}
+                creatorId={creator.id}
                 brands={brands}
               >
                 <Button variant="outline" size="sm">
@@ -152,7 +146,7 @@ export default async function CreatorDetailPage({
             </CardHeader>
             <CardContent>
               <CampaignsTable
-                campaigns={organization.assignedCampaigns}
+                campaigns={creator.assignedCampaigns}
                 relatedLabel="Brand"
               />
             </CardContent>
@@ -161,9 +155,9 @@ export default async function CreatorDetailPage({
 
         <TabsContent value="danger">
           <DeleteOrganizationCard
-            organizationId={organization.id}
-            organizationName={organization.name}
-            type={organization.type}
+            organizationId={creator.id}
+            organizationName={creator.name}
+            type={creator.type}
           />
         </TabsContent>
       </Tabs>
