@@ -20,11 +20,34 @@ test.describe("Admin campaigns", () => {
   test("can create a new campaign", async ({ adminPage }) => {
     await adminPage.goto("/admin/campaigns/new");
 
-    // Fill in campaign form
+    // Interact with all Select components first to avoid re-renders
+    // resetting text input values in react-hook-form Controllers
+
+    // Select brand
+    const brandCombobox = adminPage
+      .locator('[data-slot="field"]')
+      .filter({ hasText: "Brand" })
+      .getByRole("combobox")
+      .first();
+    await brandCombobox.click();
+    await adminPage
+      .getByRole("option", { name: /test brand/i })
+      .first()
+      .click();
+
+    // Set status to Draft
+    const statusCombobox = adminPage
+      .locator('[data-slot="field"]')
+      .filter({ hasText: "Status" })
+      .getByRole("combobox")
+      .first();
+    await statusCombobox.click();
+    await adminPage.getByRole("option", { name: "Draft" }).first().click();
+
+    // Now fill text inputs (after all Select interactions)
     const nameInput = adminPage.locator('input[name="name"]');
     await nameInput.fill("E2E Test Campaign");
 
-    // Fill brief/description if it exists
     const briefInput = adminPage.locator(
       'textarea[name="brief"], input[name="brief"]',
     );
@@ -32,30 +55,11 @@ test.describe("Admin campaigns", () => {
       await briefInput.fill("This is a test campaign created by E2E tests");
     }
 
-    // Select brand via shadcn combobox
-    const brandCombobox = adminPage
-      .locator('[data-slot="field"]')
-      .filter({ hasText: "Brand" })
-      .getByRole("combobox");
-    await brandCombobox.click();
-    await adminPage
-      .getByRole("option", { name: /test brand/i })
-      .first()
-      .click();
-
     // Fill budget
     const budgetField = adminPage
       .locator('[data-slot="field"]')
       .filter({ hasText: "Budget" });
     await budgetField.locator('input[type="number"]').fill("5000");
-
-    // Set status to Draft
-    const statusCombobox = adminPage
-      .locator('[data-slot="field"]')
-      .filter({ hasText: "Status" })
-      .getByRole("combobox");
-    await statusCombobox.click();
-    await adminPage.getByRole("option", { name: "Draft" }).first().click();
 
     // Fill start date
     const startDateField = adminPage
@@ -76,7 +80,8 @@ test.describe("Admin campaigns", () => {
     await expect(
       adminPage
         .locator('[data-sonner-toast][data-type="success"]')
-        .or(adminPage.locator("h1").getByText("Campaigns")),
+        .or(adminPage.locator("h1").getByText("Campaigns"))
+        .first(),
     ).toBeVisible();
   });
 

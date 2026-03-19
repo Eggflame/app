@@ -6,17 +6,18 @@ test.describe("Admin user management", () => {
 
     await expect(adminPage.locator("h1")).toContainText("Users");
 
-    // Check seeded users appear in the table
-    await expect(adminPage.getByText("admin@test.com")).toBeVisible();
-    await expect(adminPage.getByText("brand@test.com")).toBeVisible();
-    await expect(adminPage.getByText("creator@test.com")).toBeVisible();
+    // Check seeded users appear in the table (scope to main to avoid sidebar matches)
+    const main = adminPage.locator("main");
+    await expect(main.getByText("admin@test.com")).toBeVisible();
+    await expect(main.getByText("brand@test.com")).toBeVisible();
+    await expect(main.getByText("creator@test.com")).toBeVisible();
   });
 
   test("can navigate to user detail page", async ({ adminPage }) => {
     await adminPage.goto("/admin/users");
 
-    // Click on the admin user row link
-    await adminPage.getByText("admin@test.com").click();
+    // Click on the admin user row link (scope to main to avoid sidebar match)
+    await adminPage.locator("main").getByText("admin@test.com").click();
 
     // Should navigate to user detail page
     await expect(adminPage).toHaveURL(/\/admin\/users\/.+/);
@@ -55,7 +56,7 @@ test.describe("Admin user management", () => {
 
   test("can view user sessions tab", async ({ adminPage }) => {
     await adminPage.goto("/admin/users");
-    await adminPage.getByText("admin@test.com").click();
+    await adminPage.locator("main").getByText("admin@test.com").click();
 
     // Click on Sessions tab
     await adminPage.getByRole("tab", { name: /Sessions/ }).click();

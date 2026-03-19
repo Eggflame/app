@@ -24,7 +24,9 @@ test.describe("Admin dashboard", () => {
 
     await expect(adminPage.getByText("Recent Users")).toBeVisible();
     // Seeded users should appear
-    await expect(adminPage.getByText("admin@test.com")).toBeVisible();
+    await expect(
+      adminPage.locator("main").getByText("admin@test.com"),
+    ).toBeVisible();
   });
 
   test("displays recent campaigns widget", async ({ adminPage }) => {

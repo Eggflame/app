@@ -50,7 +50,7 @@ async function main() {
   const replSet = await MongoMemoryReplSet.create({
     replSet: { count: 1, storageEngine: "wiredTiger" },
   });
-  const uri = replSet.getUri();
+  const uri = replSet.getUri("test");
   console.log(`MongoMemoryReplSet started: ${uri}`);
 
   const stripeMockProc = await startStripeMock();
