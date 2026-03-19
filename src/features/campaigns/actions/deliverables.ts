@@ -4,11 +4,9 @@ import { z } from "zod";
 import {
   createDeliverable,
   deleteDeliverable,
-  updateDeliverable,
-} from "@/features/campaigns/db";
-import {
   getDeliverableById,
   getDeliverablesByOrganization,
+  updateDeliverable,
 } from "@/features/campaigns/db";
 import {
   createDeliverableSchema,
@@ -38,11 +36,9 @@ export const getDeliverableAction = authActionClient
   )
   .action(async ({ parsedInput, ctx }) => {
     const creatorId = ctx.organization.id;
-    const deliverable = await getDeliverableById(
-      parsedInput.id,
-      creatorId,
-      { expand: parsedInput.expand },
-    );
+    const deliverable = await getDeliverableById(parsedInput.id, creatorId, {
+      expand: parsedInput.expand,
+    });
 
     if (!deliverable) {
       throw new ActionError("Deliverable not found");
@@ -55,10 +51,7 @@ export const createDeliverableAction = authActionClient
   .inputSchema(createDeliverableSchema)
   .action(async ({ parsedInput, ctx }) => {
     const creatorId = ctx.organization.id;
-    const deliverable = await createDeliverable(
-      creatorId,
-      parsedInput,
-    );
+    const deliverable = await createDeliverable(creatorId, parsedInput);
 
     return deliverable;
   });
@@ -91,10 +84,7 @@ export const deleteDeliverableAction = authActionClient
   .inputSchema(z.object({ id: z.string() }))
   .action(async ({ parsedInput, ctx }) => {
     const creatorId = ctx.organization.id;
-    const deliverable = await deleteDeliverable(
-      parsedInput.id,
-      creatorId,
-    );
+    const deliverable = await deleteDeliverable(parsedInput.id, creatorId);
 
     if (!deliverable) {
       throw new ActionError(

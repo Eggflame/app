@@ -69,7 +69,9 @@ app.openapi(
       ...filter,
     });
 
-    return c.json(validateResponse(result.map(toApiResponse), campaignResponseSchema));
+    return c.json(
+      validateResponse(result.map(toApiResponse), campaignResponseSchema),
+    );
   },
 );
 

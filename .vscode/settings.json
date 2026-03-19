@@ -1,8 +1,8 @@
 {
-    "prisma.pinToPrisma6": true,
-    "editor.codeActionsOnSave": {
-        "source.biome": "explicit",
-        "source.fixAll.biome": "always",
-        "source.organizeImports.biome": "always"
-    }
+  "prisma.pinToPrisma6": true,
+  "editor.codeActionsOnSave": {
+    "source.biome": "explicit",
+    "source.fixAll.biome": "always",
+    "source.organizeImports.biome": "always"
+  }
 }

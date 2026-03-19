@@ -28,7 +28,10 @@ export const setAccountSecurityAction = authActionClient
       logger.info(`Password set for user ${ctx.user.email}`);
       return { success: true };
     } catch (error: unknown) {
-      logger.error({ err: error }, "Failed to set password during creator onboarding");
+      logger.error(
+        { err: error },
+        "Failed to set password during creator onboarding",
+      );
       throw new ActionError(
         error instanceof Error
           ? error.message

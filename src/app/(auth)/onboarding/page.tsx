@@ -34,7 +34,7 @@ async function OnboardingPage() {
 
   if (auth.organization.type === "creator") {
     const stripeAccountStatus = await getStripeAccountStatus(
-      auth.organization.stripeAccountId!,
+      auth.organization.stripeAccountId as string,
     );
 
     const { initialStep, initialData } = await getCreatorOnboardingState(

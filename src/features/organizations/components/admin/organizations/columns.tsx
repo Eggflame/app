@@ -171,7 +171,9 @@ function CellAction({ row }: { row: { original: Organization } }) {
               <Button
                 variant="outline"
                 size="icon-sm"
-                onClick={() => resendInvite({ email: row.original.ownerEmail! })}
+                onClick={() =>
+                  resendInvite({ email: row.original.ownerEmail as string })
+                }
                 disabled={disabled}
               >
                 <Mail />

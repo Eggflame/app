@@ -34,7 +34,6 @@ interface DeleteOrganizationCardProps {
 export function DeleteOrganizationCard({
   organizationId,
   organizationName,
-  type,
 }: DeleteOrganizationCardProps) {
   const router = useRouter();
 

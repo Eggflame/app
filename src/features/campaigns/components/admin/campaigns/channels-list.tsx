@@ -194,6 +194,7 @@ export function ChannelsCard({ channels, organizationId }: ChannelsCardProps) {
             render={({ field }) => (
               <InputGroup>
                 <InputGroupAddon>
+                  {/* biome-ignore lint/performance/noImgElement: decorative icon in form input */}
                   <img
                     src={platform.icon.src}
                     alt={platform.label}

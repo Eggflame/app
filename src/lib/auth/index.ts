@@ -85,7 +85,7 @@ export const auth = betterAuth({
               logger.info(
                 `Created empty account ${account.id} for creator ${updatedCreator.id}`,
               );
-            } catch (e) {}
+            } catch (_e) {}
           }
 
           if (organization.type === "brand") {
@@ -102,7 +102,7 @@ export const auth = betterAuth({
                 `Created stripe customer ${customer.id} for creator ${updateBrand.id}`,
               );
               // TODO: Brand tax ids.
-            } catch (e) {}
+            } catch (_e) {}
           }
         },
       },

@@ -39,9 +39,7 @@ export const withRequiredScope = (requiredScopes: Scope): MiddlewareHandler => {
         }
 
         // OR semantics: user needs any one of the listed actions
-        return actions.some((action) =>
-          userActions.includes(action as string),
-        );
+        return actions.some((action) => userActions.includes(action as string));
       },
     );
 

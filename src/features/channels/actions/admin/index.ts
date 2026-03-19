@@ -4,11 +4,9 @@ import { z } from "zod";
 import {
   createChannel,
   deleteChannel,
-  updateChannel,
-} from "@/features/channels/db";
-import {
   getChannelById,
   getChannelsByOrganization,
+  updateChannel,
 } from "@/features/channels/db";
 import {
   createChannelSchema,

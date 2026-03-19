@@ -103,7 +103,10 @@ export const brandSignupAction = actionClient
             });
           }
         } catch (e: unknown) {
-          logger.error({ err: e }, "Failed to sync billing to Stripe during signup");
+          logger.error(
+            { err: e },
+            "Failed to sync billing to Stripe during signup",
+          );
         }
       }
 

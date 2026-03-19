@@ -24,9 +24,9 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
-import type { Campaign } from "@/generated/prisma/client";
 import { adminUpdateCampaignAction } from "@/features/campaigns/actions/admin/campaigns";
 import { updateCampaignSchema } from "@/features/campaigns/schemas";
+import type { Campaign } from "@/generated/prisma/client";
 
 // We need id and brandId for the action
 const schema = updateCampaignSchema.extend({

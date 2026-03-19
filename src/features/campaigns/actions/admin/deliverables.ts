@@ -4,11 +4,9 @@ import { z } from "zod";
 import {
   createDeliverable,
   deleteDeliverable,
-  updateDeliverable,
-} from "@/features/campaigns/db";
-import {
   getDeliverableById,
   getDeliverablesByOrganization,
+  updateDeliverable,
 } from "@/features/campaigns/db";
 import {
   createDeliverableSchema,
@@ -26,10 +24,7 @@ export const adminGetDeliverablesAction = adminActionClient
   .action(async ({ parsedInput }) => {
     const { creatorId, ...filter } = parsedInput;
 
-    const deliverables = await getDeliverablesByOrganization(
-      creatorId,
-      filter,
-    );
+    const deliverables = await getDeliverablesByOrganization(creatorId, filter);
 
     return deliverables;
   });

@@ -34,7 +34,7 @@ describe("Schema Verification (Mocked)", () => {
       createdAt: new Date(),
       logo: null,
       metadata: null,
-    } as any);
+    } as unknown as Awaited<ReturnType<typeof db.organization.create>>);
 
     const brand = await db.organization.create({
       data: {
@@ -62,7 +62,7 @@ describe("Schema Verification (Mocked)", () => {
       createdAt: new Date(),
       logo: null,
       metadata: null,
-    } as any);
+    } as unknown as Awaited<ReturnType<typeof db.organization.create>>);
 
     const creator = await db.organization.create({
       data: {
@@ -85,7 +85,7 @@ describe("Schema Verification (Mocked)", () => {
       organizationId: creatorId,
       createdAt: new Date(),
       updatedAt: new Date(),
-    } as any);
+    } as unknown as Awaited<ReturnType<typeof db.organization.create>>);
 
     const channel = await db.channel.create({
       data: {
@@ -108,7 +108,7 @@ describe("Schema Verification (Mocked)", () => {
       creator: { id: creatorId },
       createdAt: new Date(),
       updatedAt: new Date(),
-    } as any);
+    } as unknown as Awaited<ReturnType<typeof db.organization.create>>);
 
     const campaign = await db.campaign.create({
       data: {
@@ -138,7 +138,7 @@ describe("Schema Verification (Mocked)", () => {
       channel: { id: channelId },
       createdAt: new Date(),
       updatedAt: new Date(),
-    } as any);
+    } as unknown as Awaited<ReturnType<typeof db.organization.create>>);
 
     const deliverable = await db.deliverable.create({
       data: {
@@ -162,7 +162,7 @@ describe("Schema Verification (Mocked)", () => {
     prismaMock.organization.findUnique.mockResolvedValue({
       id: brandId,
       campaigns: [{ id: campaignId }],
-    } as any);
+    } as unknown as Awaited<ReturnType<typeof db.organization.create>>);
 
     const brandWithCampaigns = await db.organization.findUnique({
       where: { id: brand.id },
@@ -175,7 +175,7 @@ describe("Schema Verification (Mocked)", () => {
     prismaMock.organization.findUnique.mockResolvedValue({
       id: creatorId,
       assignedCampaigns: [{ id: campaignId }],
-    } as any);
+    } as unknown as Awaited<ReturnType<typeof db.organization.create>>);
 
     const creatorWithCampaigns = await db.organization.findUnique({
       where: { id: creator.id },

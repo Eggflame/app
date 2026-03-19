@@ -43,6 +43,7 @@ export const test = base.extend<{
     await use(page);
     await context.close();
   },
+  // biome-ignore lint/correctness/noEmptyPattern: Playwright fixture API requires destructured first arg
   seedData: async ({}, use) => {
     await use(getSeedData());
   },

@@ -18,11 +18,11 @@ export function useOnboardingStepper({
   const saveStepData = useCallback(
     <K extends keyof CreatorOnboardingData>(
       key: K,
-      stepData: CreatorOnboardingData[K]
+      stepData: CreatorOnboardingData[K],
     ) => {
       setData((prev) => ({ ...prev, [key]: stepData }));
     },
-    []
+    [],
   );
 
   const next = useCallback(() => {

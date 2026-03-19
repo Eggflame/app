@@ -2,6 +2,7 @@
 
 import { headers } from "next/headers";
 import { z } from "zod";
+import { countryTaxIdMap } from "@/consts";
 import { deleteCampaignsByOrganizationId } from "@/features/campaigns/db";
 import {
   deleteOrganizationById,
@@ -9,7 +10,6 @@ import {
   getOrganizationBySlug,
   updateOrganization,
 } from "@/features/organizations/db";
-import { countryTaxIdMap } from "@/consts";
 import {
   createBrandSchema,
   createCreatorSchema,
@@ -226,57 +226,55 @@ export const adminCreateBrandAction = adminActionClient
 
 export const adminCreateCreatorAction = adminActionClient
   .inputSchema(createCreatorSchema)
-  .action(
-    async ({ parsedInput: { name, slug, ownerEmail, ownerName } }) => {
-      const existingOrganization = await getOrganizationBySlug(slug);
+  .action(async ({ parsedInput: { name, slug, ownerEmail, ownerName } }) => {
+    const existingOrganization = await getOrganizationBySlug(slug);
 
-      if (existingOrganization) {
-        throw new ActionError("Organization already exists");
-      }
+    if (existingOrganization) {
+      throw new ActionError("Organization already exists");
+    }
 
-      const result = await auth.api.createUser({
-        body: {
-          email: ownerEmail,
-          name: ownerName,
-          role: "user",
-        },
-        headers: await headers(),
-      });
+    const result = await auth.api.createUser({
+      body: {
+        email: ownerEmail,
+        name: ownerName,
+        role: "user",
+      },
+      headers: await headers(),
+    });
 
-      if (!result.user) {
-        throw new ActionError("Failed to create user");
-      }
+    if (!result.user) {
+      throw new ActionError("Failed to create user");
+    }
 
-      logger.info(`Creating creator ${name} with owner ${ownerEmail}`);
-      const organization = await auth.api.createOrganization({
-        body: {
-          name,
-          slug,
-          userId: result.user.id,
-          type: "creator",
-        },
-      });
+    logger.info(`Creating creator ${name} with owner ${ownerEmail}`);
+    const organization = await auth.api.createOrganization({
+      body: {
+        name,
+        slug,
+        userId: result.user.id,
+        type: "creator",
+      },
+    });
 
-      if (!organization) {
-        throw new ActionError("Failed to create organization");
-      }
+    if (!organization) {
+      throw new ActionError("Failed to create organization");
+    }
 
-      logger.info(`Creator created with ID ${organization.id}`);
+    logger.info(`Creator created with ID ${organization.id}`);
 
-      await auth.api.sendVerificationOTP({
-        body: {
-          email: ownerEmail,
-          type: "sign-in",
-        },
-        headers: await headers(),
-      });
+    await auth.api.sendVerificationOTP({
+      body: {
+        email: ownerEmail,
+        type: "sign-in",
+      },
+      headers: await headers(),
+    });
 
-      return {
-        success: true,
-        orgId: organization.id,
-      };
-    },
-  );
+    return {
+      success: true,
+      orgId: organization.id,
+    };
+  });
 
 const setApprovalStatusSchema = z.object({
   organizationId: z.string(),

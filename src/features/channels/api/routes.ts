@@ -1,21 +1,19 @@
 import { createRoute, OpenAPIHono, z } from "@hono/zod-openapi";
 import type { AppContext } from "@/api/app";
 import { withRequiredScope } from "@/api/middleware/scope";
+import { validateResponse } from "@/api/utils/validate-response";
 import {
   channelResponseSchema,
   createChannelBodySchema,
   singleChannelResponseSchema,
   updateChannelBodySchema,
 } from "@/features/channels/api/schemas";
-import { validateResponse } from "@/api/utils/validate-response";
 import {
   createChannel,
   deleteChannel,
-  updateChannel,
-} from "@/features/channels/db";
-import {
   getChannelById,
   getChannelsByOrganization,
+  updateChannel,
 } from "@/features/channels/db";
 import { getChannelsSchema } from "@/features/channels/schemas";
 

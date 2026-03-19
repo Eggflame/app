@@ -21,7 +21,9 @@ test.describe("Admin user management", () => {
 
     // Should navigate to user detail page
     await expect(adminPage).toHaveURL(/\/admin\/users\/.+/);
-    await expect(adminPage.getByRole("heading", { name: "Admin User" })).toBeVisible();
+    await expect(
+      adminPage.getByRole("heading", { name: "Admin User" }),
+    ).toBeVisible();
   });
 
   test("can edit user name", async ({ adminPage }) => {
@@ -61,6 +63,8 @@ test.describe("Admin user management", () => {
     // Click on Sessions tab
     await adminPage.getByRole("tab", { name: /Sessions/ }).click();
 
-    await expect(adminPage.getByText("Active Sessions", { exact: true })).toBeVisible();
+    await expect(
+      adminPage.getByText("Active Sessions", { exact: true }),
+    ).toBeVisible();
   });
 });

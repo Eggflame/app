@@ -12,7 +12,9 @@ export const brandSignupSchema = z
       .regex(/[0-9]/, "Must include a number")
       .regex(/[!@#$%^&*(),.?":{}|<>]/, "Must include a special character"),
     confirmPassword: z.string(),
-    companyName: z.string().min(2, "Company name must be at least 2 characters"),
+    companyName: z
+      .string()
+      .min(2, "Company name must be at least 2 characters"),
     slug: z.string().min(2, "Slug must be at least 2 characters"),
     billingAddress: addressSchema,
     taxId: z.string().min(1, "Tax ID is required"),

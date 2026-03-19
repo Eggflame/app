@@ -36,7 +36,7 @@ export default defineConfig({
     env: {
       PORT: "3001",
       BETTER_AUTH_URL: "http://localhost:3001",
-      DATABASE_URL: process.env.TEST_DATABASE_URL!,
+      DATABASE_URL: process.env.TEST_DATABASE_URL ?? "",
       DISABLE_RATE_LIMIT: "true",
     },
   },

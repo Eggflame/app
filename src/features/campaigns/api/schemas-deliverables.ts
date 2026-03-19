@@ -1,7 +1,7 @@
 import { z } from "@hono/zod-openapi";
 import { ObjectId } from "bson";
-import { organizationResponseSchema } from "@/features/organizations/api/schemas";
 import { channelObjectSchema } from "@/features/channels/api/schemas";
+import { organizationResponseSchema } from "@/features/organizations/api/schemas";
 
 // Inline campaign summary for expanded deliverable relations
 // (Prisma returns raw Campaign scalars without further expansion)
@@ -61,13 +61,10 @@ export const deliverableObjectSchema = z.object({
     description: "Creator ID or expanded object",
     example: new ObjectId(),
   }),
-  channel: z
-    .union([z.string(), channelObjectSchema])
-    .nullable()
-    .openapi({
-      description: "Channel ID or expanded object",
-      example: new ObjectId(),
-    }),
+  channel: z.union([z.string(), channelObjectSchema]).nullable().openapi({
+    description: "Channel ID or expanded object",
+    example: new ObjectId(),
+  }),
 });
 
 // Array response (list endpoint)

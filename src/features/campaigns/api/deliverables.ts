@@ -1,21 +1,19 @@
 import { createRoute, OpenAPIHono, z } from "@hono/zod-openapi";
 import type { AppContext } from "@/api/app";
 import { withRequiredScope } from "@/api/middleware/scope";
+import { validateResponse } from "@/api/utils/validate-response";
 import {
   createDeliverableBodySchema,
   deliverableResponseSchema,
   singleDeliverableResponseSchema,
   updateDeliverableBodySchema,
 } from "@/features/campaigns/api/schemas-deliverables";
-import { validateResponse } from "@/api/utils/validate-response";
 import {
   createDeliverable,
   deleteDeliverable,
-  updateDeliverable,
-} from "@/features/campaigns/db";
-import {
   getDeliverableById,
   getDeliverablesByOrganization,
+  updateDeliverable,
 } from "@/features/campaigns/db";
 import { getDeliverablesSchema } from "@/features/campaigns/schemas/deliverables";
 
@@ -74,7 +72,9 @@ app.openapi(
       ...filter,
     });
 
-    return c.json(validateResponse(result.map(toApiResponse), deliverableResponseSchema));
+    return c.json(
+      validateResponse(result.map(toApiResponse), deliverableResponseSchema),
+    );
   },
 );
 
@@ -133,7 +133,10 @@ app.openapi(
     }
 
     return c.json(
-      validateResponse(toApiResponse(deliverable), singleDeliverableResponseSchema),
+      validateResponse(
+        toApiResponse(deliverable),
+        singleDeliverableResponseSchema,
+      ),
       200,
     );
   },
@@ -179,7 +182,10 @@ app.openapi(
     });
 
     return c.json(
-      validateResponse(toApiResponse(deliverable), singleDeliverableResponseSchema),
+      validateResponse(
+        toApiResponse(deliverable),
+        singleDeliverableResponseSchema,
+      ),
       201,
     );
   },
@@ -251,7 +257,10 @@ app.openapi(
     }
 
     return c.json(
-      validateResponse(toApiResponse(deliverable), singleDeliverableResponseSchema),
+      validateResponse(
+        toApiResponse(deliverable),
+        singleDeliverableResponseSchema,
+      ),
       200,
     );
   },
