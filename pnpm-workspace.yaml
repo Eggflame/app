@@ -4,5 +4,6 @@ ignoredBuiltDependencies:
 
 onlyBuiltDependencies:
   - '@prisma/engines'
+  - mongodb-memory-server
   - msw
   - prisma
