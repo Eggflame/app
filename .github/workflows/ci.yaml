@@ -61,6 +61,7 @@ jobs:
             - name: Build Next.js
               run: pnpm build
               env:
+                  NODE_ENV: "development"
                   DATABASE_URL: "mongodb://placeholder:27017/test"
                   BETTER_AUTH_SECRET: "ci-test-secret-value-that-is-at-least-32-chars"
                   BETTER_AUTH_URL: "http://localhost:3001"
