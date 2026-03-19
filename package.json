@@ -16,8 +16,8 @@
     "auth:generate": "pnpm dlx @better-auth/cli@latest generate",
     "script:create-admin": "tsx src/scripts/create-admin-user.ts",
     "script:create-api-key": "tsx src/scripts/create-api-key.ts",
-    "test:e2e": "tsx e2e/ci-run.ts",
-    "test:e2e:ui": "tsx e2e/ci-run.ts --ui",
+    "test:e2e": "~/go/bin/stripe-mock -port 12111 & tsx e2e/ci-run.ts",
+    "test:e2e:ui": "~/go/bin/stripe-mock -port 12111 & tsx e2e/ci-run.ts --ui",
     "test:e2e:ci": "tsx e2e/ci-run.ts"
   },
   "dependencies": {

@@ -30,7 +30,7 @@ export default defineConfig({
     },
   ],
   webServer: {
-    command: isCI ? "pnpm start" : "pnpm dev",
+    command: isCI ? "node .next/standalone/server.js" : "pnpm dev",
     url: "http://localhost:3001",
     reuseExistingServer: !isCI,
     timeout: isCI ? 120_000 : 30_000,
