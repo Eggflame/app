@@ -5,10 +5,8 @@ const isCI = !!process.env.CI;
 
 export default defineConfig({
   testDir: "./e2e",
-  fullyParallel: true,
   forbidOnly: isCI,
-  retries: isCI ? 2 : 0,
-  workers: isCI ? 2 : 1,
+  workers: 1,
   reporter: [["html", { open: "never" }]],
   globalSetup: "./e2e/global-setup.ts",
   use: {

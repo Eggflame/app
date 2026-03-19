@@ -46,7 +46,17 @@ jobs:
                       ${{ runner.os }}-playwright-
 
             - name: Install Playwright Browsers & Deps
+              if: steps.playwright-cache.outputs.cache-hit != 'true'
               run: pnpm exec playwright install --with-deps chromium
+
+            - name: Cache Next.js build
+              uses: actions/cache@v5
+              with:
+                  path: .next/cache
+                  key: nextjs-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}-${{ hashFiles('src/**') }}
+                  restore-keys: |
+                      nextjs-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}-
+                      nextjs-${{ runner.os }}-
 
             - name: Build Next.js
               run: pnpm build
