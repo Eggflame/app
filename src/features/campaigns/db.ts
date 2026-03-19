@@ -116,7 +116,7 @@ export const createCampaign = async (
       endDate: data.endDate,
       status: data.status ?? "draft",
       brandId,
-      creatorId: data.creatorId,
+      creatorId: data.creatorId || undefined,
     },
     include: { brand: true, creator: true },
   });

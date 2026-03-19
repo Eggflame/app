@@ -60,6 +60,6 @@ test.describe("Admin user management", () => {
     // Click on Sessions tab
     await adminPage.getByRole("tab", { name: /Sessions/ }).click();
 
-    await expect(adminPage.getByText("Active Sessions")).toBeVisible();
+    await expect(adminPage.getByText("Active Sessions", { exact: true })).toBeVisible();
   });
 });
