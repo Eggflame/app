@@ -11,7 +11,7 @@ export const channelObjectSchema = z.object({
     description: "Platform name",
     example: "linkedin",
   }),
-  handle: z.string().openapi({
+  handle: z.string().nullable().openapi({
     description: "Channel handle",
     example: "johndoe",
   }),
@@ -22,6 +22,14 @@ export const channelObjectSchema = z.object({
   organizationId: z.string().openapi({
     description: "Organization ID",
     example: new ObjectId(),
+  }),
+  createdAt: z.coerce.date().openapi({
+    description: "Channel creation date",
+    example: new Date(),
+  }),
+  updatedAt: z.coerce.date().openapi({
+    description: "Channel last updated date",
+    example: new Date(),
   }),
 });
 

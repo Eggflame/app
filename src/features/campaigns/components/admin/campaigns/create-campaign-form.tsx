@@ -249,9 +249,8 @@ export function CreateCampaignForm({
           >
             {status === "executing" ? (
               <Loader2 className="mr-2 size-4 animate-spin" />
-            ) : (
-              "Create Campaign"
-            )}
+            ) : null}
+            Create Campaign
           </Button>
         </FieldGroup>
       </FieldSet>

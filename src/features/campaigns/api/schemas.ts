@@ -1,9 +1,6 @@
 import { z } from "@hono/zod-openapi";
 import { ObjectId } from "bson";
-import {
-  brandSchema,
-  creatorSchema,
-} from "@/features/organizations/schemas";
+import { organizationResponseSchema } from "@/features/organizations/api/schemas";
 
 // Reusable single campaign object schema
 export const campaignObjectSchema = z.object({
@@ -35,14 +32,25 @@ export const campaignObjectSchema = z.object({
     description: "Campaign status",
     example: "draft",
   }),
-  brand: z.union([z.string(), brandSchema]).openapi({
+  createdAt: z.coerce.date().openapi({
+    description: "Campaign creation date",
+    example: new Date(),
+  }),
+  updatedAt: z.coerce.date().openapi({
+    description: "Campaign last updated date",
+    example: new Date(),
+  }),
+  brand: z.union([z.string(), organizationResponseSchema]).openapi({
     description: "Brand ID or expanded object",
     example: new ObjectId(),
   }),
-  creator: z.union([z.string(), creatorSchema]).nullable().openapi({
-    description: "Creator ID or expanded object",
-    example: new ObjectId(),
-  }),
+  creator: z
+    .union([z.string(), organizationResponseSchema])
+    .nullable()
+    .openapi({
+      description: "Creator ID or expanded object",
+      example: new ObjectId(),
+    }),
   deliverables: z
     .array(z.string())
     .optional()

@@ -1,5 +1,23 @@
 import { z } from "@hono/zod-openapi";
 import { ObjectId } from "bson";
+import { organizationResponseSchema } from "@/features/organizations/api/schemas";
+import { channelObjectSchema } from "@/features/channels/api/schemas";
+
+// Inline campaign summary for expanded deliverable relations
+// (Prisma returns raw Campaign scalars without further expansion)
+const campaignSummarySchema = z.object({
+  id: z.string(),
+  name: z.string(),
+  brief: z.string().nullable(),
+  budget: z.number().nullable(),
+  startDate: z.coerce.date().nullable(),
+  endDate: z.coerce.date().nullable(),
+  status: z.string(),
+  createdAt: z.coerce.date(),
+  updatedAt: z.coerce.date(),
+  brandId: z.string(),
+  creatorId: z.string().nullable(),
+});
 
 // Reusable single deliverable object schema
 export const deliverableObjectSchema = z.object({
@@ -27,18 +45,29 @@ export const deliverableObjectSchema = z.object({
     description: "Deliverable payment amount",
     example: 500,
   }),
-  campaign: z.union([z.string(), z.any()]).openapi({
+  createdAt: z.coerce.date().openapi({
+    description: "Deliverable creation date",
+    example: new Date(),
+  }),
+  updatedAt: z.coerce.date().openapi({
+    description: "Deliverable last updated date",
+    example: new Date(),
+  }),
+  campaign: z.union([z.string(), campaignSummarySchema]).openapi({
     description: "Campaign ID or expanded object",
     example: new ObjectId(),
   }),
-  creator: z.union([z.string(), z.any()]).openapi({
+  creator: z.union([z.string(), organizationResponseSchema]).openapi({
     description: "Creator ID or expanded object",
     example: new ObjectId(),
   }),
-  channel: z.union([z.string(), z.any()]).nullable().openapi({
-    description: "Channel ID or expanded object",
-    example: new ObjectId(),
-  }),
+  channel: z
+    .union([z.string(), channelObjectSchema])
+    .nullable()
+    .openapi({
+      description: "Channel ID or expanded object",
+      example: new ObjectId(),
+    }),
 });
 
 // Array response (list endpoint)

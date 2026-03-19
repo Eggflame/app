@@ -21,6 +21,24 @@ import { getDeliverablesSchema } from "@/features/campaigns/schemas/deliverables
 
 const app = new OpenAPIHono<AppContext>();
 
+function toApiResponse(deliverable: {
+  campaignId: string;
+  creatorId: string;
+  channelId?: string | null;
+  campaign?: object;
+  creator?: object;
+  channel?: object | null;
+  [key: string]: unknown;
+}) {
+  const { campaignId, creatorId, channelId, ...rest } = deliverable;
+  return {
+    ...rest,
+    campaign: rest.campaign ?? campaignId,
+    creator: rest.creator ?? creatorId,
+    channel: rest.channel ?? channelId ?? null,
+  };
+}
+
 app.openapi(
   createRoute({
     method: "get",
@@ -56,7 +74,7 @@ app.openapi(
       ...filter,
     });
 
-    return c.json(validateResponse(result, deliverableResponseSchema));
+    return c.json(validateResponse(result.map(toApiResponse), deliverableResponseSchema));
   },
 );
 
@@ -115,7 +133,7 @@ app.openapi(
     }
 
     return c.json(
-      validateResponse(deliverable, singleDeliverableResponseSchema),
+      validateResponse(toApiResponse(deliverable), singleDeliverableResponseSchema),
       200,
     );
   },
@@ -161,7 +179,7 @@ app.openapi(
     });
 
     return c.json(
-      validateResponse(deliverable, singleDeliverableResponseSchema),
+      validateResponse(toApiResponse(deliverable), singleDeliverableResponseSchema),
       201,
     );
   },
@@ -233,7 +251,7 @@ app.openapi(
     }
 
     return c.json(
-      validateResponse(deliverable, singleDeliverableResponseSchema),
+      validateResponse(toApiResponse(deliverable), singleDeliverableResponseSchema),
       200,
     );
   },
