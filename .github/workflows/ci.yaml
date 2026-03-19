@@ -19,11 +19,6 @@ jobs:
                 image: stripe/stripe-mock:latest # Using the official image
                 ports:
                     - 12111:12111
-                options: >-
-                    --health-cmd "curl -s http://localhost:12111/v1/products || exit 1"
-                    --health-interval 5s
-                    --health-timeout 5s
-                    --health-retries 5
         steps:
             - uses: actions/checkout@v6
             - uses: pnpm/action-setup@v5
