@@ -59,7 +59,7 @@ jobs:
                       nextjs-${{ runner.os }}-
 
             - name: Build Next.js
-              run: pnpm build
+              run: pnpm build && cp -r public .next/standalone/ && cp -r .next/static .next/standalone/.next/
               env:
                   NODE_ENV: "test"
                   DATABASE_URL: "mongodb://placeholder:27017/test"
