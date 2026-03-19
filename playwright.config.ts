@@ -1,15 +1,16 @@
 import "dotenv/config";
 import { defineConfig } from "@playwright/test";
 
+const isCI = !!process.env.CI;
+
 export default defineConfig({
   testDir: "./e2e",
-  fullyParallel: false,
-  forbidOnly: !!process.env.CI,
-  retries: process.env.CI ? 2 : 0,
-  workers: 1,
+  fullyParallel: true,
+  forbidOnly: isCI,
+  retries: isCI ? 2 : 0,
+  workers: isCI ? 2 : 1,
   reporter: [["html", { open: "never" }]],
   globalSetup: "./e2e/global-setup.ts",
-  globalTeardown: "./e2e/global-teardown.ts",
   use: {
     baseURL: "http://localhost:3001",
     trace: "on-first-retry",
@@ -29,10 +30,10 @@ export default defineConfig({
     },
   ],
   webServer: {
-    command: "pnpm dev",
+    command: isCI ? "pnpm start" : "pnpm dev",
     url: "http://localhost:3001",
-    reuseExistingServer: !process.env.CI,
-    timeout: 30_000,
+    reuseExistingServer: !isCI,
+    timeout: isCI ? 120_000 : 30_000,
     env: {
       PORT: "3001",
       BETTER_AUTH_URL: "http://localhost:3001",

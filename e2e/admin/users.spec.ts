@@ -16,11 +16,13 @@ test.describe("Admin user management", () => {
   test("can navigate to user detail page", async ({ adminPage }) => {
     await adminPage.goto("/admin/users");
 
-    // Click on the admin user row link (scope to main to avoid sidebar match)
-    await adminPage.locator("main").getByText("admin@test.com").click();
+    // Wait for the table row to be visible before clicking
+    const emailCell = adminPage.locator("main").getByText("admin@test.com");
+    await emailCell.waitFor({ state: "visible" });
+    await emailCell.click();
 
-    // Should navigate to user detail page
-    await expect(adminPage).toHaveURL(/\/admin\/users\/.+/);
+    // Wait for client-side navigation with generous timeout for CI
+    await adminPage.waitForURL(/\/admin\/users\/.+/, { timeout: 15_000 });
     await expect(
       adminPage.getByRole("heading", { name: "Admin User" }),
     ).toBeVisible();
@@ -28,9 +30,9 @@ test.describe("Admin user management", () => {
 
   test("can edit user name", async ({ adminPage }) => {
     await adminPage.goto("/admin/users");
-    await adminPage.getByText("brand@test.com").click();
+    await adminPage.locator("main").getByText("brand@test.com").click();
 
-    await expect(adminPage).toHaveURL(/\/admin\/users\/.+/);
+    await adminPage.waitForURL(/\/admin\/users\/.+/, { timeout: 15_000 });
 
     // The profile tab should be active by default with the edit form
     const nameInput = adminPage.locator('input[name="name"]');
@@ -48,7 +50,7 @@ test.describe("Admin user management", () => {
 
   test("can view user organizations tab", async ({ adminPage }) => {
     await adminPage.goto("/admin/users");
-    await adminPage.getByText("brand@test.com").click();
+    await adminPage.locator("main").getByText("brand@test.com").click();
 
     // Click on Organizations tab
     await adminPage.getByRole("tab", { name: "Organizations" }).click();
