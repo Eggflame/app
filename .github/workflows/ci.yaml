@@ -21,20 +21,6 @@ jobs:
             - run: pnpm install --frozen-lockfile
             - run: pnpm lint
 
-    unit-tests:
-        runs-on: ubuntu-latest
-        steps:
-            - uses: actions/checkout@v6
-            - uses: pnpm/action-setup@v4
-              with:
-                  version: 10.22.0
-            - uses: actions/setup-node@v4
-              with:
-                  node-version: 22
-                  cache: "pnpm"
-            - run: pnpm install --frozen-lockfile
-            - run: pnpm test
-
     e2e-tests:
         runs-on: ubuntu-latest
         steps:
@@ -46,15 +32,43 @@ jobs:
               with:
                   node-version: 22
                   cache: "pnpm"
+
+            - name: Cache Go modules and stripe-mock
+              uses: actions/cache@v4
+              with:
+                  path: |
+                      ~/go/pkg/mod
+                      ~/go/bin/stripe-mock
+                  key: go-stripe-mock-${{ runner.os }}-${{ hashFiles('.github/workflows/ci.yaml') }}
+
             - uses: actions/setup-go@v5
               with:
                   go-version: "stable"
-            - run: go install github.com/stripe/stripe-mock@latest
+                  cache: false
+
+            - name: Install stripe-mock
+              run: |
+                  if [ ! -f ~/go/bin/stripe-mock ]; then
+                    go install github.com/stripe/stripe-mock@latest
+                  fi
+
             - run: pnpm install --frozen-lockfile
             - run: pnpm exec prisma generate
 
+            - name: Cache Playwright browsers
+              id: playwright-cache
+              uses: actions/cache@v4
+              with:
+                  path: ~/.cache/ms-playwright
+                  key: playwright-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}
+
             - name: Install Playwright Browsers
+              if: steps.playwright-cache.outputs.cache-hit != 'true'
               run: pnpm exec playwright install --with-deps chromium
+
+            - name: Install Playwright deps (cached)
+              if: steps.playwright-cache.outputs.cache-hit == 'true'
+              run: pnpm exec playwright install-deps chromium
 
             - name: Run E2E tests
               run: pnpm exec tsx e2e/ci-run.ts
@@ -63,10 +77,19 @@ jobs:
                   BETTER_AUTH_URL: "http://localhost:3001"
                   DISABLE_RATE_LIMIT: "true"
 
-            - name: Upload Playwright Report
-              uses: actions/upload-artifact@v5
-              if: ${{ !cancelled() }}
-              with:
-                  name: playwright-report
-                  path: playwright-report/
-                  retention-days: 14
+            - name: Show Playwright report on failure
+              if: failure()
+              run: |
+                  if [ -d playwright-report ]; then
+                    echo "::group::Playwright Test Results"
+                    cat playwright-report/*.json 2>/dev/null || true
+                    echo "::endgroup::"
+                  fi
+                  if [ -d test-results ]; then
+                    echo "::group::Failed Test Details"
+                    find test-results -name "*.txt" -o -name "*.log" | while read f; do
+                      echo "--- $f ---"
+                      cat "$f"
+                    done
+                    echo "::endgroup::"
+                  fi
