@@ -41,7 +41,7 @@ export function PayoutSetupStep() {
         <div className="bg-muted/50 mt-4 flex items-start gap-3 rounded-md p-4 text-left">
           <Info className="text-muted-foreground mt-0.5 size-4 shrink-0" />
           <p className="text-muted-foreground text-sm">
-            You will be redirected to Stripe to securely complete a 7-step
+            You will be redirected to Stripe to securely complete a 4-step
             identity and banking setup. This information is never stored on our
             servers.
           </p>

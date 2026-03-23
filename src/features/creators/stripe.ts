@@ -10,7 +10,7 @@ export const createStripeAccount = async ({
   organizationName: string;
 }) => {
   return stripe.accounts.create({
-    type: "standard",
+    type: "express",
     email,
     business_profile: {
       name: organizationName,

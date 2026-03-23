@@ -59,7 +59,9 @@ export function CompletedStep() {
         </Button>
       </Card>
 
-      <StepperBack />
+      <div>
+        <StepperBack />
+      </div>
     </div>
   );
 }
