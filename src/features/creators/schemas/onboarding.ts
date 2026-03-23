@@ -63,7 +63,7 @@ export type CreativeNiche = (typeof CREATIVE_NICHES)[number];
 export { CREATIVE_NICHES };
 
 export type CreatorOnboardingData = {
-  accountSecurity?: AccountSecurityData;
   creatorIdentity?: CreatorIdentityData;
   channelPortfolio?: ChannelPortfolioData;
+  userHasPassword?: boolean;
 };

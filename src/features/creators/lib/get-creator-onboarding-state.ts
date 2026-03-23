@@ -60,6 +60,6 @@ export async function getCreatorOnboardingState(
 
   return {
     initialStep,
-    initialData: { creatorIdentity, channelPortfolio },
+    initialData: { creatorIdentity, channelPortfolio, userHasPassword },
   };
 }

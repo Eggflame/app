@@ -6,9 +6,10 @@ import { useAction } from "next-safe-action/hooks";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { StepperBack } from "@/components/ui/stepper";
 import { completeOnboardingAction } from "@/features/creators/actions/onboarding";
 
-export function CompletedStep({ onBack }: { onBack?: () => void }) {
+export function CompletedStep() {
   const router = useRouter();
 
   const { executeAsync, isPending, hasSucceeded } = useAction(
@@ -51,20 +52,14 @@ export function CompletedStep({ onBack }: { onBack?: () => void }) {
           disabled={isPending || hasSucceeded}
         >
           {isPending ? (
-            <Loader2 className="mr-2 size-4 animate-spin" />
+            <Loader2 className="size-4 animate-spin" />
           ) : (
             "Go to Dashboard"
           )}
         </Button>
       </Card>
 
-      <div className="flex gap-3">
-        {onBack && !hasSucceeded && (
-          <Button type="button" variant="outline" onClick={onBack}>
-            Back
-          </Button>
-        )}
-      </div>
+      <StepperBack />
     </div>
   );
 }

@@ -214,7 +214,7 @@ export function CreateBrandForm() {
             size="lg"
           >
             {status === "executing" ? (
-              <Loader2 className="mr-2 size-4 animate-spin" />
+              <Loader2 className="size-4 animate-spin" />
             ) : (
               "Add Brand"
             )}

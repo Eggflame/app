@@ -6,9 +6,10 @@ import { useAction } from "next-safe-action/hooks";
 import StripeLogo from "@/components/icons/powered_by_stripe.svg";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { StepperBack } from "@/components/ui/stepper";
 import { startPayoutSetupAction } from "../../actions/onboarding";
 
-export function PayoutSetupStep({ onBack }: { onBack: () => void }) {
+export function PayoutSetupStep() {
   const router = useRouter();
   const { executeAsync, isPending } = useAction(startPayoutSetupAction, {
     onSettled: ({ result }) => {
@@ -40,7 +41,7 @@ export function PayoutSetupStep({ onBack }: { onBack: () => void }) {
         <div className="bg-muted/50 mt-4 flex items-start gap-3 rounded-md p-4 text-left">
           <Info className="text-muted-foreground mt-0.5 size-4 shrink-0" />
           <p className="text-muted-foreground text-sm">
-            You will be redirected to Stripe to securely complete your 4-step
+            You will be redirected to Stripe to securely complete a 7-step
             identity and banking setup. This information is never stored on our
             servers.
           </p>
@@ -50,10 +51,8 @@ export function PayoutSetupStep({ onBack }: { onBack: () => void }) {
         </div>
       </Card>
 
-      <div className="flex gap-3">
-        <Button type="button" variant="outline" onClick={onBack}>
-          Back
-        </Button>
+      <div>
+        <StepperBack />
       </div>
     </div>
   );

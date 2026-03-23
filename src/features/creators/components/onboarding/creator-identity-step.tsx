@@ -22,6 +22,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { StepperBack, useStepper } from "@/components/ui/stepper";
 import { Textarea } from "@/components/ui/textarea";
 import { updateCreatorIdentityAction } from "@/features/creators/actions/onboarding";
 import {
@@ -49,35 +50,31 @@ const NICHE_LABELS: Record<string, string> = {
 
 export function CreatorIdentityStep({
   defaultValues,
-  onNext,
 }: {
   defaultValues?: CreatorIdentityData;
-  onNext: (data: CreatorIdentityData) => void;
 }) {
-  const form = useForm<CreatorIdentityData>({
-    resolver: zodResolver(creatorIdentitySchema),
-    mode: "onSubmit",
-    defaultValues: defaultValues ?? {
-      niche: undefined,
-      bio: "",
-      websiteUrl: "",
-    },
-  });
-
-  const bioValue = form.watch("bio") ?? "";
+  const { next } = useStepper();
 
   const { executeAsync, isPending } = useAction(updateCreatorIdentityAction, {
     onSuccess: () => {
-      onNext(form.getValues());
+      next();
     },
     onError: () => {
       toast.error("Failed to update your identity.");
     },
   });
+  const form = useForm<CreatorIdentityData>({
+    resolver: zodResolver(creatorIdentitySchema),
+    mode: "onSubmit",
+    defaultValues,
+  });
+
+  const bioValue = form.watch("bio") ?? "";
 
   const onSubmit = async (data: CreatorIdentityData) => {
+    // If nothing is updated, just skip to the next step
     if (!form.formState.isDirty) {
-      onNext(data);
+      next();
       return;
     }
     await executeAsync(data);
@@ -85,6 +82,7 @@ export function CreatorIdentityStep({
 
   return (
     <form
+      id="creator-identity-step"
       onSubmit={form.handleSubmit(onSubmit)}
       className="flex flex-col gap-6"
     >
@@ -184,13 +182,11 @@ export function CreatorIdentityStep({
         </FieldGroup>
       </Card>
 
-      <div className="flex gap-3">
-        <Button type="submit" className="flex-1" disabled={isPending}>
-          {isPending ? (
-            <Loader2 className="mr-2 size-4 animate-spin" />
-          ) : (
-            "Continue"
-          )}
+      <div className="flex justify-between">
+        <StepperBack />
+        <Button type="submit" disabled={isPending} form="creator-identity-step">
+          {isPending ? <Loader2 className="size-4 animate-spin" /> : null}
+          Continue
         </Button>
       </div>
     </form>

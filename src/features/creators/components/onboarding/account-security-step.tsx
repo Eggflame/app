@@ -16,6 +16,7 @@ import {
   FieldLabel,
 } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
+import { useStepper } from "@/components/ui/stepper";
 import { setAccountSecurityAction } from "@/features/creators/actions/onboarding";
 import {
   type AccountSecurityData,
@@ -40,16 +41,18 @@ const PASSWORD_CHECKS = [
 ] as const;
 
 export function AccountSecurityStep({
-  onNext,
+  userHasPassword = false,
 }: {
-  onNext: (data: AccountSecurityData) => void;
+  userHasPassword?: boolean;
 }) {
+  const { next } = useStepper();
   const [showPassword, setShowPassword] = useState(false);
 
   const form = useForm<AccountSecurityData>({
     resolver: zodResolver(accountSecuritySchema),
     mode: "onSubmit",
     defaultValues: { password: "", confirmPassword: "" },
+    disabled: userHasPassword,
   });
 
   const passwordValue = form.watch("password");
@@ -57,7 +60,7 @@ export function AccountSecurityStep({
 
   const { executeAsync, isPending } = useAction(setAccountSecurityAction, {
     onSuccess: () => {
-      onNext(form.getValues());
+      next();
     },
     onError: () => {
       toast.error("Failed to secure your account.");
@@ -93,6 +96,7 @@ export function AccountSecurityStep({
           <Controller
             name="password"
             control={form.control}
+            disabled={userHasPassword}
             render={({ field, fieldState }) => (
               <Field data-invalid={fieldState.invalid}>
                 <FieldLabel htmlFor="password">New Password</FieldLabel>
@@ -129,6 +133,7 @@ export function AccountSecurityStep({
           <Controller
             name="confirmPassword"
             control={form.control}
+            disabled={userHasPassword}
             render={({ field, fieldState }) => (
               <Field data-invalid={fieldState.invalid}>
                 <FieldLabel htmlFor="confirmPassword">
@@ -184,8 +189,8 @@ export function AccountSecurityStep({
         </FieldGroup>
       </Card>
 
-      <div className="flex gap-3">
-        <Button type="submit" className="flex-1" disabled={isPending}>
+      <div className="flex gap-3 justify-end">
+        <Button type="submit" disabled={isPending}>
           {isPending ? "Securing Account..." : "Continue"}
         </Button>
       </div>

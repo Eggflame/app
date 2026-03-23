@@ -14,6 +14,7 @@ import {
   FieldGroup,
 } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
+import { StepperBack, useStepper } from "@/components/ui/stepper";
 import { saveChannelPortfolioAction } from "@/features/creators/actions/onboarding";
 import {
   type ChannelPortfolioData,
@@ -43,13 +44,10 @@ const PLATFORM_LABELS: Record<
 
 export function ChannelPortfolioStep({
   defaultValues,
-  onNext,
-  onBack,
 }: {
   defaultValues?: ChannelPortfolioData;
-  onNext: (data: ChannelPortfolioData) => void;
-  onBack: () => void;
 }) {
+  const { next } = useStepper();
   const form = useForm<ChannelPortfolioData>({
     resolver: zodResolver(channelPortfolioSchema),
     mode: "onSubmit",
@@ -63,7 +61,7 @@ export function ChannelPortfolioStep({
 
   const { executeAsync, isPending } = useAction(saveChannelPortfolioAction, {
     onSuccess: () => {
-      onNext(form.getValues());
+      next();
     },
     onError: () => {
       toast.error("Failed to save your portfolio.");
@@ -72,7 +70,7 @@ export function ChannelPortfolioStep({
 
   const onSubmit = async (data: ChannelPortfolioData) => {
     if (!form.formState.isDirty) {
-      onNext(data);
+      next();
       return;
     }
     await executeAsync(data);
@@ -159,21 +157,11 @@ export function ChannelPortfolioStep({
         </FieldGroup>
       </Card>
 
-      <div className="flex gap-3">
-        <Button
-          type="button"
-          variant="outline"
-          onClick={onBack}
-          disabled={isPending}
-        >
-          Back
-        </Button>
-        <Button type="submit" className="flex-1" disabled={isPending}>
-          {isPending ? (
-            <Loader2 className="mr-2 size-4 animate-spin" />
-          ) : (
-            "Continue"
-          )}
+      <div className="flex justify-between">
+        <StepperBack />
+        <Button type="submit" disabled={isPending}>
+          {isPending ? <Loader2 className="size-4 animate-spin" /> : null}
+          Continue
         </Button>
       </div>
     </form>

@@ -15,6 +15,7 @@ import {
   FieldLabel,
 } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
+import { StepperBack, useStepper } from "@/components/ui/stepper";
 import { saveBillingInfoAction } from "@/features/brands/actions/onboarding";
 import {
   type BillingInfoData,
@@ -23,13 +24,10 @@ import {
 
 export function BillingInfoStep({
   defaultValues,
-  onNext,
-  onBack,
 }: {
   defaultValues?: BillingInfoData;
-  onNext: (data: BillingInfoData) => void;
-  onBack?: () => void;
 }) {
+  const { next } = useStepper();
   const form = useForm<BillingInfoData>({
     resolver: zodResolver(billingInfoSchema),
     defaultValues: defaultValues ?? {
@@ -47,7 +45,7 @@ export function BillingInfoStep({
 
   const { executeAsync, isPending } = useAction(saveBillingInfoAction, {
     onSuccess: () => {
-      onNext(form.getValues());
+      next();
     },
     onError: () => {
       toast.error("Failed to save billing info.");
@@ -162,18 +160,10 @@ export function BillingInfoStep({
         </FieldGroup>
       </Card>
 
-      <div className="flex gap-3">
-        {onBack && (
-          <Button type="button" variant="outline" onClick={onBack}>
-            Back
-          </Button>
-        )}
-        <Button type="submit" className="flex-1" disabled={isPending}>
-          {isPending ? (
-            <Loader2 className="mr-2 size-4 animate-spin" />
-          ) : (
-            "Continue"
-          )}
+      <div className="flex justify-between">
+        <StepperBack />
+        <Button type="submit" disabled={isPending}>
+          {isPending ? <Loader2 className="size-4 animate-spin" /> : "Continue"}
         </Button>
       </div>
     </form>
