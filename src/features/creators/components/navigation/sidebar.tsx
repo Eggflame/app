@@ -12,6 +12,7 @@ import { usePathname } from "next/navigation";
 import type * as React from "react";
 import { Suspense, useMemo } from "react";
 import Brand from "@/components/navigation/brand";
+import { NavUser } from "@/components/navigation/nav-user";
 import {
   Sidebar,
   SidebarContent,
@@ -21,7 +22,6 @@ import {
 } from "@/components/ui/sidebar";
 import { useBreadcrumbOverrides } from "./breadcrumb-context";
 import { NavMain } from "./nav-main";
-import { NavUser } from "./nav-user";
 
 const baseNavMain = [
   {
