@@ -14,17 +14,14 @@ async function DashboardPage() {
     redirect("/onboarding");
   }
 
-  // Approval gating for brands
-  if (auth.organization.type === "brand") {
-    if (auth.organization.approvalStatus === "pending") {
-      return <PendingApprovalView />;
-    }
-    if (auth.organization.approvalStatus === "rejected") {
-      return <RejectedView />;
-    }
+  if (auth.organization.approvalStatus === "pending") {
+    return <PendingApprovalView />;
+  }
+  if (auth.organization.approvalStatus === "rejected") {
+    return <RejectedView />;
   }
 
-  return <div>{auth.organization.type} Page</div>;
+  return <>Brand Page</>;
 }
 
 export default DashboardPage;
