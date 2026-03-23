@@ -30,8 +30,9 @@ export function useOnboardingStepper({
   }, []);
 
   const back = useCallback(() => {
-    setCurrentStep((prev) => Math.max(prev - 1, initialStep));
-  }, [initialStep]);
+    // Clamp to step 1 (never go back to step 0 / account security)
+    setCurrentStep((prev) => Math.max(prev - 1, 1));
+  }, []);
 
   const goToStep = useCallback((step: number) => {
     const clamped = Math.max(0, Math.min(step, TOTAL_STEPS - 1));

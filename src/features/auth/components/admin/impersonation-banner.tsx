@@ -1,5 +1,6 @@
 "use client";
 
+import { UserX2 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -23,16 +24,16 @@ export function ImpersonationBanner() {
   };
 
   return (
-    <div className="fixed top-0 left-0 right-0 z-50 bg-yellow-500 text-yellow-950 px-4 py-2 text-center text-sm font-medium">
-      You are impersonating a user.{" "}
-      <Button
-        variant="outline"
-        size="sm"
-        className="ml-2 h-6 bg-yellow-600 border-yellow-700 text-yellow-50 hover:bg-yellow-700 hover:text-yellow-50"
-        onClick={handleStopImpersonating}
-      >
-        Stop Impersonating
-      </Button>
+    <div className="fixed top-14 left-0 right-0 z-50 bg-primary/10 border-b border-primary/20 text-primary py-2 backdrop-blur-sm">
+      <div className="flex justify-between container mx-auto items-center">
+        <p className="font-medium">
+          You are impersonating {session?.user.name} ({session?.user.email})
+        </p>
+        <Button variant="outline" size="sm" onClick={handleStopImpersonating}>
+          <UserX2 className="size-4 mr-1" />
+          Stop Impersonating
+        </Button>
+      </div>
     </div>
   );
 }

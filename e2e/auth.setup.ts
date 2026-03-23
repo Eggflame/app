@@ -20,6 +20,18 @@ const users = [
     storageState: path.join(__dirname, ".auth", "creator.json"),
     expectedPath: "/",
   },
+  {
+    email: "onboarding-brand@test.com",
+    password: "Test123!",
+    storageState: path.join(__dirname, ".auth", "onboarding-brand.json"),
+    expectedPath: "/onboarding",
+  },
+  {
+    email: "onboarding-creator@test.com",
+    password: "Test123!",
+    storageState: path.join(__dirname, ".auth", "onboarding-creator.json"),
+    expectedPath: "/onboarding",
+  },
 ];
 
 for (const user of users) {

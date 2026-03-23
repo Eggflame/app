@@ -1,7 +1,24 @@
 import { stripe } from "@/lib/stripe";
 
-export const createEmptyStripeAccount = async () => {
-  return stripe.accounts.create({ type: "standard" });
+export const createStripeAccount = async ({
+  email,
+  organizationId,
+  organizationName,
+}: {
+  email: string;
+  organizationId: string;
+  organizationName: string;
+}) => {
+  return stripe.accounts.create({
+    type: "standard",
+    email,
+    business_profile: {
+      name: organizationName,
+    },
+    metadata: {
+      organizationId: organizationId,
+    },
+  });
 };
 
 export async function getStripeAccountStatus(stripeAccountId: string) {

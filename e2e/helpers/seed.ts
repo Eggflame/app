@@ -16,6 +16,7 @@ export async function seed() {
   const db = getTestDb();
 
   // Clear all collections (children before parents to avoid FK violations)
+  await db.channel.deleteMany();
   await db.deliverable.deleteMany();
   await db.campaign.deleteMany();
   await Promise.all([
@@ -101,6 +102,50 @@ export async function seed() {
     where: { id: creatorOrg.id },
     data: { onboardingComplete: true, approvalStatus: "approved" },
   });
+
+  // Create onboarding brand user (incomplete onboarding)
+  const { user: onboardingBrandUser } = await auth.api.createUser({
+    body: {
+      name: "Onboarding Brand",
+      email: "onboarding-brand@test.com",
+      password: "Test123!",
+      role: "user",
+    },
+  });
+
+  const onboardingBrandOrg = await auth.api.createOrganization({
+    body: {
+      name: "Onboarding Brand Org",
+      slug: "onboarding-brand",
+      userId: onboardingBrandUser.id,
+      type: "brand",
+    },
+  });
+
+  if (!onboardingBrandOrg)
+    throw new Error("Failed to create onboarding brand organization");
+
+  // Create onboarding creator user (incomplete onboarding)
+  const { user: onboardingCreatorUser } = await auth.api.createUser({
+    body: {
+      name: "Onboarding Creator",
+      email: "onboarding-creator@test.com",
+      password: "Test123!",
+      role: "user",
+    },
+  });
+
+  const onboardingCreatorOrg = await auth.api.createOrganization({
+    body: {
+      name: "Onboarding Creator Org",
+      slug: "onboarding-creator",
+      userId: onboardingCreatorUser.id,
+      type: "creator",
+    },
+  });
+
+  if (!onboardingCreatorOrg)
+    throw new Error("Failed to create onboarding creator organization");
 
   // Create an API key for the brand user (for API tests)
   const apiKey = await auth.api.createApiKey({

@@ -1,12 +1,35 @@
 "use client";
 
-import { CheckCircle2 } from "lucide-react";
+import { CheckCircle2, Loader2 } from "lucide-react";
 import { useRouter } from "next/navigation";
+import { useAction } from "next-safe-action/hooks";
+import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { completeOnboardingAction } from "@/features/creators/actions/onboarding";
 
-export function CompletedStep({ onBack }: { onBack: () => void }) {
+export function CompletedStep({ onBack }: { onBack?: () => void }) {
   const router = useRouter();
+
+  const { executeAsync, isPending, hasSucceeded } = useAction(
+    completeOnboardingAction,
+    {
+      onSuccess: () => {
+        toast.success("Onboarding complete!");
+      },
+      onError: () => {
+        toast.error("Failed to complete onboarding.");
+      },
+    },
+  );
+
+  const handleComplete = async () => {
+    const result = await executeAsync();
+    if (result?.data?.success) {
+      router.push("/dashboard");
+    }
+  };
+
   return (
     <div className="flex flex-col gap-6">
       <Card className="flex flex-col items-center p-8 text-center pt-12">
@@ -24,20 +47,23 @@ export function CompletedStep({ onBack }: { onBack: () => void }) {
 
         <Button
           className="mt-8 w-full max-w-sm"
-          onClick={() => {
-            // Placeholder: redirect to dashboard
-            router.push("/dashboard");
-          }}
+          onClick={handleComplete}
+          disabled={isPending || hasSucceeded}
         >
-          Go to Dashboard
+          {isPending ? (
+            <Loader2 className="mr-2 size-4 animate-spin" />
+          ) : (
+            "Go to Dashboard"
+          )}
         </Button>
       </Card>
 
-      {/* For local dev testing we can allow going back to see data */}
       <div className="flex gap-3">
-        <Button type="button" variant="outline" onClick={onBack}>
-          Back
-        </Button>
+        {onBack && !hasSucceeded && (
+          <Button type="button" variant="outline" onClick={onBack}>
+            Back
+          </Button>
+        )}
       </div>
     </div>
   );

@@ -11,7 +11,7 @@ import { logger } from "@/lib/logger";
 import { db } from "@/lib/prisma";
 import { ActionError, authActionClient } from "@/lib/server-actions";
 import { stripe } from "@/lib/stripe";
-import { getStripeAccountStatus } from "../stripe";
+import { createStripeAccount, getStripeAccountStatus } from "../stripe";
 
 export const setAccountSecurityAction = authActionClient
   .inputSchema(accountSecuritySchema)
@@ -105,22 +105,41 @@ export const saveChannelPortfolioAction = authActionClient
 
 export const startPayoutSetupAction = authActionClient.action(
   async ({ ctx }) => {
-    if (!ctx.organization.stripeAccountId) {
-      throw new ActionError("No Stripe account found.");
+    let stripeAccountId = ctx.organization.stripeAccountId;
+    if (!stripeAccountId) {
+      const account = await createStripeAccount({
+        email: ctx.user.email,
+        organizationId: ctx.organization.id,
+        organizationName: ctx.organization.name,
+      });
+
+      stripeAccountId = account.id;
+
+      await auth.api.updateOrganization({
+        body: {
+          organizationId: ctx.organization.id,
+          data: {
+            stripeAccountId,
+          },
+        },
+        headers: await headers(),
+      });
     }
 
-    const stripeAccountStatus = await getStripeAccountStatus(
-      ctx.organization.stripeAccountId,
-    );
+    if (!stripeAccountId) {
+      throw new ActionError("Failed to create Stripe account.");
+    }
+
+    const stripeAccountStatus = await getStripeAccountStatus(stripeAccountId);
 
     if (stripeAccountStatus.isDetailsSubmitted) {
       throw new ActionError("Stripe account details already submitted.");
     }
 
     const accountLink = await stripe.accountLinks.create({
-      account: ctx.organization.stripeAccountId,
-      refresh_url: `${process.env.BETTER_AUTH_URL}/onboarding?step=4`,
-      return_url: `${process.env.BETTER_AUTH_URL}/onboarding?step=5`,
+      account: stripeAccountId,
+      refresh_url: `${process.env.BETTER_AUTH_URL}/onboarding`,
+      return_url: `${process.env.BETTER_AUTH_URL}/onboarding`,
       type: "account_onboarding",
     });
 
@@ -152,5 +171,7 @@ export const completeOnboardingAction = authActionClient.action(
       },
       headers: await headers(),
     });
+
+    return { success: true };
   },
 );

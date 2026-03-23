@@ -1,11 +1,8 @@
 import "dotenv/config";
 import { defineConfig } from "@playwright/test";
 
-const isCI = !!process.env.CI;
-
 export default defineConfig({
   testDir: "./e2e",
-  forbidOnly: isCI,
   workers: 1,
   reporter: [["html", { open: "never" }]],
   globalSetup: "./e2e/global-setup.ts",
@@ -28,10 +25,10 @@ export default defineConfig({
     },
   ],
   webServer: {
-    command: isCI ? "node .next/standalone/server.js" : "pnpm dev",
+    command: "pnpm dev",
     url: "http://localhost:3001",
-    reuseExistingServer: !isCI,
-    timeout: isCI ? 120_000 : 30_000,
+    reuseExistingServer: true,
+    timeout: 30_000,
     env: {
       PORT: "3001",
       BETTER_AUTH_URL: "http://localhost:3001",
