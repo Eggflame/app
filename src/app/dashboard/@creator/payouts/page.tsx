@@ -1,6 +1,9 @@
 import { redirect } from "next/navigation";
+import {
+  getStripeAccount,
+  getStripeAccountPayouts,
+} from "@/features/creators/stripe";
 import { requireAuth } from "@/lib/auth/helpers";
-import { stripe } from "@/lib/stripe";
 
 async function PayoutsPage() {
   const auth = await requireAuth();
@@ -13,13 +16,12 @@ async function PayoutsPage() {
     redirect("/onboarding");
   }
 
-  const account = await stripe.accounts.retrieve(
-    auth.organization.stripeAccountId!,
-  );
+  if (!auth.organization.stripeAccountId) {
+    redirect("/onboarding");
+  }
 
-  const payouts = await stripe.charges.list({
-    stripeAccount: account.id,
-  });
+  const account = await getStripeAccount(auth.organization.stripeAccountId);
+  const payouts = await getStripeAccountPayouts(account.id);
 
   return (
     <pre>

@@ -136,11 +136,16 @@ export const startPayoutSetupAction = authActionClient.action(
       throw new ActionError("Stripe account details already submitted.");
     }
 
-    const accountLink = await stripe.accountLinks.create({
+    const accountLink = await stripe.v2.core.accountLinks.create({
       account: stripeAccountId,
-      refresh_url: `${process.env.BETTER_AUTH_URL}/onboarding`,
-      return_url: `${process.env.BETTER_AUTH_URL}/onboarding`,
-      type: "account_onboarding",
+      use_case: {
+        type: "account_onboarding",
+        account_onboarding: {
+          configurations: ["recipient"],
+          refresh_url: `${process.env.BETTER_AUTH_URL}/onboarding`,
+          return_url: `${process.env.BETTER_AUTH_URL}/onboarding`,
+        },
+      },
     });
 
     return accountLink.url;
