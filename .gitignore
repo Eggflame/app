@@ -50,5 +50,6 @@ next-env.d.ts
 .opencode
 CLAUDE.md
 GEMINI.md
+.agents/*
 
 /generated/prisma
