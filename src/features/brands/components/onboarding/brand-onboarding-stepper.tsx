@@ -57,7 +57,6 @@ export function BrandOnboardingStepper({
       <StepperContent step={2}>
         <CompletedStep />
       </StepperContent>
-
     </Stepper>
   );
 }

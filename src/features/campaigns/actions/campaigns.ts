@@ -13,9 +13,9 @@ import {
   getCampaignsSchema,
   updateCampaignSchema,
 } from "@/features/campaigns/schemas";
-import { ActionError, authActionClient } from "@/lib/server-actions";
+import { ActionError, brandActionClient } from "@/lib/server-actions";
 
-export const getCampaignsAction = authActionClient
+export const getCampaignsAction = brandActionClient
   .inputSchema(getCampaignsSchema)
   .action(async ({ parsedInput, ctx }) => {
     const campaigns = await getCampaignsByOrganization(
@@ -26,7 +26,7 @@ export const getCampaignsAction = authActionClient
     return campaigns;
   });
 
-export const getCampaignAction = authActionClient
+export const getCampaignAction = brandActionClient
   .inputSchema(
     z.object({
       id: z.string(),
@@ -47,7 +47,7 @@ export const getCampaignAction = authActionClient
     return campaign;
   });
 
-export const createCampaignAction = authActionClient
+export const createCampaignAction = brandActionClient
   .inputSchema(createCampaignSchema)
   .action(async ({ parsedInput, ctx }) => {
     const brandId = ctx.organization.id;
@@ -56,7 +56,7 @@ export const createCampaignAction = authActionClient
     return campaign;
   });
 
-export const updateCampaignAction = authActionClient
+export const updateCampaignAction = brandActionClient
   .inputSchema(
     z.object({
       id: z.string(),
@@ -77,7 +77,7 @@ export const updateCampaignAction = authActionClient
     return campaign;
   });
 
-export const deleteCampaignAction = authActionClient
+export const deleteCampaignAction = brandActionClient
   .inputSchema(z.object({ id: z.string() }))
   .action(async ({ parsedInput, ctx }) => {
     const campaign = await deleteCampaign(parsedInput.id, ctx.organization.id);

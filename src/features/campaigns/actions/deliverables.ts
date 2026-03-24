@@ -13,9 +13,9 @@ import {
   getDeliverablesSchema,
   updateDeliverableSchema,
 } from "@/features/campaigns/schemas/deliverables";
-import { ActionError, authActionClient } from "@/lib/server-actions";
+import { ActionError, creatorActionClient } from "@/lib/server-actions";
 
-export const getDeliverablesAction = authActionClient
+export const getDeliverablesAction = creatorActionClient
   .inputSchema(getDeliverablesSchema)
   .action(async ({ parsedInput, ctx }) => {
     const creatorId = ctx.organization.id;
@@ -27,7 +27,7 @@ export const getDeliverablesAction = authActionClient
     return deliverables;
   });
 
-export const getDeliverableAction = authActionClient
+export const getDeliverableAction = creatorActionClient
   .inputSchema(
     z.object({
       id: z.string(),
@@ -47,7 +47,7 @@ export const getDeliverableAction = authActionClient
     return deliverable;
   });
 
-export const createDeliverableAction = authActionClient
+export const createDeliverableAction = creatorActionClient
   .inputSchema(createDeliverableSchema)
   .action(async ({ parsedInput, ctx }) => {
     const creatorId = ctx.organization.id;
@@ -56,7 +56,7 @@ export const createDeliverableAction = authActionClient
     return deliverable;
   });
 
-export const updateDeliverableAction = authActionClient
+export const updateDeliverableAction = creatorActionClient
   .inputSchema(
     z.object({
       id: z.string(),
@@ -80,7 +80,7 @@ export const updateDeliverableAction = authActionClient
     return deliverable;
   });
 
-export const deleteDeliverableAction = authActionClient
+export const deleteDeliverableAction = creatorActionClient
   .inputSchema(z.object({ id: z.string() }))
   .action(async ({ parsedInput, ctx }) => {
     const creatorId = ctx.organization.id;

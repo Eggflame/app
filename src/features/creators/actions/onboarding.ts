@@ -9,11 +9,11 @@ import {
 import { auth } from "@/lib/auth";
 import { logger } from "@/lib/logger";
 import { db } from "@/lib/prisma";
-import { ActionError, authActionClient } from "@/lib/server-actions";
+import { ActionError, creatorActionClient } from "@/lib/server-actions";
 import { stripe } from "@/lib/stripe";
 import { createStripeAccount, getStripeAccountStatus } from "../stripe";
 
-export const setAccountSecurityAction = authActionClient
+export const setAccountSecurityAction = creatorActionClient
   .inputSchema(accountSecuritySchema)
   .action(async ({ parsedInput, ctx }) => {
     const { password } = parsedInput;
@@ -40,7 +40,7 @@ export const setAccountSecurityAction = authActionClient
     }
   });
 
-export const updateCreatorIdentityAction = authActionClient
+export const updateCreatorIdentityAction = creatorActionClient
   .inputSchema(creatorIdentitySchema)
   .action(async ({ parsedInput, ctx }) => {
     const { niche, bio, websiteUrl } = parsedInput;
@@ -68,7 +68,7 @@ export const updateCreatorIdentityAction = authActionClient
     }
   });
 
-export const saveChannelPortfolioAction = authActionClient
+export const saveChannelPortfolioAction = creatorActionClient
   .inputSchema(channelPortfolioSchema)
   .action(async ({ parsedInput, ctx }) => {
     const { accounts } = parsedInput;
@@ -103,7 +103,7 @@ export const saveChannelPortfolioAction = authActionClient
     }
   });
 
-export const startPayoutSetupAction = authActionClient.action(
+export const startPayoutSetupAction = creatorActionClient.action(
   async ({ ctx }) => {
     let stripeAccountId = ctx.organization.stripeAccountId;
     if (!stripeAccountId) {
@@ -152,7 +152,7 @@ export const startPayoutSetupAction = authActionClient.action(
   },
 );
 
-export const completeOnboardingAction = authActionClient.action(
+export const completeOnboardingAction = creatorActionClient.action(
   async ({ ctx }) => {
     if (!ctx.organization.stripeAccountId) {
       throw new ActionError("No Stripe account found.");

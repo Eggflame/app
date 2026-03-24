@@ -1,6 +1,8 @@
 import { headers } from "next/headers";
 import { notFound, redirect } from "next/navigation";
 import { cache } from "react";
+import { getStripeAccount } from "@/features/creators/stripe";
+import { stripe } from "@/lib/stripe";
 import { auth } from ".";
 
 export const isAuthenticated = cache(async () => {
@@ -65,6 +67,36 @@ export async function requireAuth() {
     user: session.user,
     organization,
   };
+}
+
+/** Ensures the user belongs to a brand organization with a Stripe customer. Redirects to /onboarding if incomplete, 404 for non-brands. */
+export async function requireBrand() {
+  const authResult = await requireAuth();
+  if (!authResult.organization || authResult.organization.type !== "brand")
+    notFound();
+  if (!authResult.organization.onboardingComplete) redirect("/onboarding");
+  if (!authResult.organization.stripeCustomerId) notFound();
+
+  const stripeCustomer = await stripe.customers.retrieve(
+    authResult.organization.stripeCustomerId,
+  );
+
+  return { ...authResult, stripeCustomer };
+}
+
+/** Ensures the user belongs to a creator organization with a Stripe account. Redirects to /onboarding if incomplete, 404 for non-creators. */
+export async function requireCreator() {
+  const authResult = await requireAuth();
+  if (!authResult.organization || authResult.organization.type !== "creator")
+    notFound();
+  if (!authResult.organization.onboardingComplete) redirect("/onboarding");
+  if (!authResult.organization.stripeAccountId) notFound();
+
+  const stripeAccount = await getStripeAccount(
+    authResult.organization.stripeAccountId,
+  );
+
+  return { ...authResult, stripeAccount };
 }
 
 /** Ensures the user is an admin. Returns 404 for non-admins. */

@@ -1,18 +1,9 @@
-import { redirect } from "next/navigation";
 import { PendingApprovalView } from "@/features/brands/components/dashboard/pending-approval-view";
 import { RejectedView } from "@/features/brands/components/dashboard/rejected-view";
-import { requireAuth } from "@/lib/auth/helpers";
+import { requireBrand } from "@/lib/auth/helpers";
 
 async function DashboardPage() {
-  const auth = await requireAuth();
-
-  if (!auth.session || !auth.organization) {
-    redirect("/login");
-  }
-
-  if (!auth.organization.onboardingComplete) {
-    redirect("/onboarding");
-  }
+  const auth = await requireBrand();
 
   if (auth.organization.approvalStatus === "pending") {
     return <PendingApprovalView />;

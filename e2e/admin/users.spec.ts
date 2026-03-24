@@ -9,8 +9,12 @@ test.describe("Admin user management", () => {
     // Check seeded users appear in the table (scope to main to avoid sidebar matches)
     const main = adminPage.locator("main");
     await expect(main.getByText("admin@test.com")).toBeVisible();
-    await expect(main.getByText("brand@test.com", { exact: true })).toBeVisible();
-    await expect(main.getByText("creator@test.com", { exact: true })).toBeVisible();
+    await expect(
+      main.getByText("brand@test.com", { exact: true }),
+    ).toBeVisible();
+    await expect(
+      main.getByText("creator@test.com", { exact: true }),
+    ).toBeVisible();
   });
 
   test("can navigate to user detail page", async ({ adminPage }) => {
@@ -30,7 +34,10 @@ test.describe("Admin user management", () => {
 
   test("can edit user name", async ({ adminPage }) => {
     await adminPage.goto("/admin/users");
-    await adminPage.locator("main").getByText("brand@test.com", { exact: true }).click();
+    await adminPage
+      .locator("main")
+      .getByText("brand@test.com", { exact: true })
+      .click();
 
     await adminPage.waitForURL(/\/admin\/users\/.+/, { timeout: 15_000 });
 
@@ -50,7 +57,10 @@ test.describe("Admin user management", () => {
 
   test("can view user organizations tab", async ({ adminPage }) => {
     await adminPage.goto("/admin/users");
-    await adminPage.locator("main").getByText("brand@test.com", { exact: true }).click();
+    await adminPage
+      .locator("main")
+      .getByText("brand@test.com", { exact: true })
+      .click();
 
     // Click on Organizations tab
     await adminPage.getByRole("tab", { name: "Organizations" }).click();

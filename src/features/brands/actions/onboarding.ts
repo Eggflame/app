@@ -6,10 +6,10 @@ import { billingInfoSchema } from "@/features/brands/schemas/onboarding";
 import { updateOrganization } from "@/features/organizations/db";
 import { auth } from "@/lib/auth";
 import { logger } from "@/lib/logger";
-import { ActionError, authActionClient } from "@/lib/server-actions";
+import { ActionError, brandActionClient } from "@/lib/server-actions";
 import { stripe } from "@/lib/stripe";
 
-export const saveBillingInfoAction = authActionClient
+export const saveBillingInfoAction = brandActionClient
   .inputSchema(billingInfoSchema)
   .action(async ({ parsedInput, ctx }) => {
     const { billingAddress, taxId } = parsedInput;
@@ -58,7 +58,7 @@ export const saveBillingInfoAction = authActionClient
     }
   });
 
-export const completeBrandOnboardingAction = authActionClient.action(
+export const completeBrandOnboardingAction = brandActionClient.action(
   async ({ ctx }) => {
     try {
       await auth.api.updateOrganization({
