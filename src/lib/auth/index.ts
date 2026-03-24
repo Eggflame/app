@@ -89,7 +89,12 @@ export const auth = betterAuth({
               logger.info(
                 `Created empty account ${account.id} for creator ${updatedCreator.id}`,
               );
-            } catch (_e) {}
+            } catch (e) {
+              logger.error(
+                { error: e, organizationId: organization.id },
+                "Failed to create Stripe account for creator",
+              );
+            }
           }
 
           if (organization.type === "brand") {
@@ -103,10 +108,15 @@ export const auth = betterAuth({
                 stripeCustomerId: customer.id,
               });
               logger.info(
-                `Created stripe customer ${customer.id} for creator ${updateBrand.id}`,
+                `Created stripe customer ${customer.id} for brand ${updateBrand.id}`,
               );
               // TODO: Brand tax ids.
-            } catch (_e) {}
+            } catch (e) {
+              logger.error(
+                { error: e, organizationId: organization.id },
+                "Failed to create Stripe customer for brand",
+              );
+            }
           }
         },
       },

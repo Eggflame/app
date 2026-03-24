@@ -1,3 +1,4 @@
+import { logger } from "@/lib/logger";
 import { stripe } from "@/lib/stripe";
 
 export const createStripeAccount = async ({
@@ -17,6 +18,13 @@ export const createStripeAccount = async ({
     },
     metadata: {
       organizationId: organizationId,
+    },
+    settings: {
+      payouts: {
+        schedule: {
+          interval: "manual",
+        },
+      },
     },
   });
 };
@@ -38,7 +46,7 @@ export async function getStripeAccountStatus(stripeAccountId: string) {
       disabledReason: account.requirements?.disabled_reason,
     };
   } catch (error) {
-    console.error("Error fetching Stripe account:", error);
+    logger.error({ error, stripeAccountId }, "Failed to fetch Stripe account");
     throw new Error("Failed to fetch account status");
   }
 }
