@@ -27,7 +27,7 @@ import {
   TooltipProvider,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
-import { adminDeleteUserAction } from "@/features/auth/actions/admin/users";
+import { adminDeleteUserAction } from "@/features/auth/actions";
 import { authClient } from "@/lib/auth-client";
 
 export const schema = z.object({

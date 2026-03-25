@@ -29,7 +29,7 @@ import {
 import {
   adminCreateChannelAction,
   adminDeleteChannelAction,
-} from "@/features/channels/actions/admin";
+} from "@/features/channels/actions";
 
 /* eslint-disable @next/next/no-img-element */
 

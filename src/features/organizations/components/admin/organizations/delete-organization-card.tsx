@@ -23,7 +23,7 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import { adminDeleteOrganizationAction } from "@/features/organizations/actions/admin";
+import { adminDeleteOrganizationAction } from "@/features/organizations/actions";
 
 interface DeleteOrganizationCardProps {
   organizationId: string;

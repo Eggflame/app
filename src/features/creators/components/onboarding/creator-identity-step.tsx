@@ -24,7 +24,7 @@ import {
 } from "@/components/ui/select";
 import { StepperBack, useStepper } from "@/components/ui/stepper";
 import { Textarea } from "@/components/ui/textarea";
-import { updateCreatorIdentityAction } from "@/features/creators/actions/onboarding";
+import { updateCreatorIdentityAction } from "@/features/creators/actions";
 import {
   CREATIVE_NICHES,
   type CreatorIdentityData,

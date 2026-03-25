@@ -17,7 +17,7 @@ import {
 } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { useStepper } from "@/components/ui/stepper";
-import { setAccountSecurityAction } from "@/features/creators/actions/onboarding";
+import { setAccountSecurityAction } from "@/features/creators/actions";
 import {
   type AccountSecurityData,
   accountSecuritySchema,

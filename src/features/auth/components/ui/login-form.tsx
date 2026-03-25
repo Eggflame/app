@@ -23,7 +23,7 @@ import {
   FieldLabel,
 } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
-import { loginAction } from "@/features/auth/actions/auth";
+import { loginAction } from "@/features/auth/actions";
 import { cn } from "@/lib/utils";
 
 const formSchema = z.object({

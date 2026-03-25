@@ -24,7 +24,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { adminRevokeSessionAction } from "@/features/auth/actions/admin/sessions";
+import { adminRevokeSessionAction } from "@/features/auth/actions";
 
 interface Session {
   id: string;

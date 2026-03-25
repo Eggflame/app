@@ -12,7 +12,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Field, FieldGroup, FieldLabel, FieldSet } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
-import { setPasswordAction } from "@/features/auth/actions/user";
+import { setPasswordAction } from "@/features/auth/actions";
 
 const PASSWORD_CHECKS = [
   { label: "At least 8 characters", test: (v: string) => v.length >= 8 },

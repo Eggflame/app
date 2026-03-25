@@ -31,7 +31,7 @@ import {
   SheetTitle,
   SheetTrigger,
 } from "@/components/ui/sheet";
-import { adminInviteMemberAction } from "@/features/organizations/actions/admin/members";
+import { adminInviteMemberAction } from "@/features/organizations/actions";
 
 const inviteMemberSchema = z.object({
   name: z.string().min(1, "Name is required"),

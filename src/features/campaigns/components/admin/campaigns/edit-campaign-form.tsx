@@ -24,7 +24,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
-import { adminUpdateCampaignAction } from "@/features/campaigns/actions/admin/campaigns";
+import { adminUpdateCampaignAction } from "@/features/campaigns/actions";
 import { updateCampaignSchema } from "@/features/campaigns/schema";
 import type { Campaign } from "@/generated/prisma/client";
 

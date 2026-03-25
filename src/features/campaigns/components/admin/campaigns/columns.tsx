@@ -16,7 +16,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { adminDeleteCampaignAction } from "@/features/campaigns/actions/admin/campaigns";
+import { adminDeleteCampaignAction } from "@/features/campaigns/actions";
 import type { CampaignWithRelations } from "./data-table";
 
 export const columns: ColumnDef<CampaignWithRelations>[] = [

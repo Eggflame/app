@@ -31,8 +31,8 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
-import { resendInvitationAction } from "@/features/auth/actions/auth";
-import { adminRemoveMemberAction } from "@/features/organizations/actions/admin/members";
+import { resendInvitationAction } from "@/features/auth/actions";
+import { adminRemoveMemberAction } from "@/features/organizations/actions";
 
 interface Member {
   id: string;

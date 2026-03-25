@@ -31,7 +31,7 @@ import {
   SheetTitle,
   SheetTrigger,
 } from "@/components/ui/sheet";
-import { adminCreateCampaignAction } from "@/features/campaigns/actions/admin/campaigns";
+import { adminCreateCampaignAction } from "@/features/campaigns/actions";
 
 const formSchema = z.object({
   brandId: z.string(),

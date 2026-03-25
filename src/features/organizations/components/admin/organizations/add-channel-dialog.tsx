@@ -31,7 +31,7 @@ import {
   SheetTitle,
   SheetTrigger,
 } from "@/components/ui/sheet";
-import { adminCreateChannelAction } from "@/features/channels/actions/admin";
+import { adminCreateChannelAction } from "@/features/channels/actions";
 import { createChannelSchema } from "@/features/channels/schema";
 
 const platforms = [

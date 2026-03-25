@@ -25,7 +25,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { adminCancelInvitationAction } from "@/features/organizations/actions/admin/invitations";
+import { adminCancelInvitationAction } from "@/features/organizations/actions";
 
 interface Invitation {
   id: string;

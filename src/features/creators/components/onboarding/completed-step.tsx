@@ -7,7 +7,7 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { StepperBack } from "@/components/ui/stepper";
-import { completeOnboardingAction } from "@/features/creators/actions/onboarding";
+import { completeOnboardingAction } from "@/features/creators/actions";
 
 export function CompletedStep() {
   const router = useRouter();

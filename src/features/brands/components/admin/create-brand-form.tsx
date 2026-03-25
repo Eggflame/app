@@ -15,7 +15,7 @@ import {
   FieldSet,
 } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
-import { adminCreateBrandAction } from "@/features/organizations/actions/admin";
+import { adminCreateBrandAction } from "@/features/organizations/actions";
 import {
   type CreateBrandInput,
   createBrandSchema,

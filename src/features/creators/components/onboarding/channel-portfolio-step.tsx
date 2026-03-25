@@ -15,7 +15,7 @@ import {
 } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { StepperBack, useStepper } from "@/components/ui/stepper";
-import { saveChannelPortfolioAction } from "@/features/creators/actions/onboarding";
+import { saveChannelPortfolioAction } from "@/features/creators/actions";
 import {
   type ChannelPortfolioData,
   channelPortfolioSchema,

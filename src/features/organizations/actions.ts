@@ -14,11 +14,58 @@ import {
   createBrandSchema,
   createCreatorSchema,
   createOrganizationSchema,
+  updateOrganizationProfileSchema,
 } from "@/features/organizations/schema";
 import { auth } from "@/lib/auth";
 import { logger } from "@/lib/logger";
-import { ActionError, adminActionClient } from "@/lib/server-actions";
+import {
+  ActionError,
+  adminActionClient,
+  authActionClient,
+} from "@/lib/server-actions";
 import { stripe } from "@/lib/stripe";
+
+// --- organization actions (authenticated user) ---
+
+export const updateOrganizationProfileAction = authActionClient
+  .inputSchema(updateOrganizationProfileSchema)
+  .action(async ({ parsedInput, ctx }) => {
+    const { organizationId, name, slug, type, ...rest } = parsedInput;
+    const { organization } = ctx;
+
+    if (organization.id !== organizationId) {
+      throw new ActionError(
+        "You are not authorized to update this organization",
+      );
+    }
+
+    try {
+      await auth.api.updateOrganization({
+        body: {
+          organizationId,
+          data: {
+            name,
+            slug,
+            type,
+            onboardingComplete: true,
+            metadata: {
+              ...rest,
+            },
+          },
+        },
+        headers: await headers(),
+      });
+    } catch (error: unknown) {
+      throw new ActionError(
+        error instanceof Error
+          ? error.message
+          : "Something went wrong while updating organization profile",
+      );
+    }
+    logger.info("Organization profile updated successfully");
+  });
+
+// --- admin organization actions ---
 
 const updateOrganizationSchema = z.object({
   id: z.string(),
@@ -297,6 +344,97 @@ export const adminSetApprovalStatusAction = adminActionClient
     logger.info(
       `Approval status set to ${parsedInput.status} for org ${parsedInput.organizationId}`,
     );
+
+    return { success: true };
+  });
+
+// --- admin member/invitation actions ---
+
+const removeMemberSchema = z.object({
+  organizationId: z.string(),
+  memberId: z.string(),
+});
+
+export const adminRemoveMemberAction = adminActionClient
+  .inputSchema(removeMemberSchema)
+  .action(async ({ parsedInput }) => {
+    try {
+      await auth.api.removeMember({
+        body: {
+          organizationId: parsedInput.organizationId,
+          memberIdOrEmail: parsedInput.memberId,
+        },
+        headers: await headers(),
+      });
+    } catch (error: unknown) {
+      const message =
+        error instanceof Error ? error.message : "Failed to remove member";
+      throw new ActionError(message);
+    }
+
+    return { success: true };
+  });
+
+const inviteMemberSchema = z.object({
+  organizationId: z.string(),
+  email: z.string().email(),
+  name: z.string().min(1),
+  role: z.enum(["member", "owner"]),
+});
+
+export const adminInviteMemberAction = adminActionClient
+  .inputSchema(inviteMemberSchema)
+  .action(async ({ parsedInput }) => {
+    try {
+      const result = await auth.api.createUser({
+        body: {
+          email: parsedInput.email,
+          name: parsedInput.name,
+          role: "user",
+        },
+        headers: await headers(),
+      });
+
+      if (!result.user) {
+        throw new ActionError("Failed to create user");
+      }
+
+      const member = await auth.api.addMember({
+        body: {
+          userId: result.user.id,
+          organizationId: parsedInput.organizationId,
+          role: parsedInput.role,
+        },
+        headers: await headers(),
+      });
+
+      if (!member) {
+        throw new ActionError("Failed to add member");
+      }
+
+      await auth.api.sendVerificationOTP({
+        body: {
+          email: parsedInput.email,
+          type: "sign-in",
+        },
+        headers: await headers(),
+      });
+
+      return { success: true };
+    } catch (error: unknown) {
+      const message =
+        error instanceof Error ? error.message : "Failed to invite member";
+      throw new ActionError(message);
+    }
+  });
+
+export const adminCancelInvitationAction = adminActionClient
+  .inputSchema(z.object({ invitationId: z.string() }))
+  .action(async ({ parsedInput }) => {
+    await auth.api.cancelInvitation({
+      body: { invitationId: parsedInput.invitationId },
+      headers: {},
+    });
 
     return { success: true };
   });

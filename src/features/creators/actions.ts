@@ -6,12 +6,14 @@ import {
   channelPortfolioSchema,
   creatorIdentitySchema,
 } from "@/features/creators/schema";
+import { createStripeAccount, getStripeAccountStatus } from "@/features/creators/stripe";
 import { auth } from "@/lib/auth";
 import { logger } from "@/lib/logger";
 import { db } from "@/lib/prisma";
 import { ActionError, creatorActionClient } from "@/lib/server-actions";
 import { stripe } from "@/lib/stripe";
-import { createStripeAccount, getStripeAccountStatus } from "../stripe";
+
+// --- onboarding actions ---
 
 export const setAccountSecurityAction = creatorActionClient
   .inputSchema(accountSecuritySchema)

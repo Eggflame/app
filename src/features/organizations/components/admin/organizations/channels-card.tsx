@@ -30,7 +30,7 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import { adminDeleteChannelAction } from "@/features/channels/actions/admin";
+import { adminDeleteChannelAction } from "@/features/channels/actions";
 import { AddChannelDialog } from "@/features/organizations/components/admin/organizations/add-channel-dialog";
 
 const platformIcons: Record<

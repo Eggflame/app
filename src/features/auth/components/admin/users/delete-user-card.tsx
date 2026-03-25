@@ -23,7 +23,7 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import { adminDeleteUserAction } from "@/features/auth/actions/admin/users";
+import { adminDeleteUserAction } from "@/features/auth/actions";
 
 interface DeleteUserCardProps {
   userId: string;

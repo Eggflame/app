@@ -27,7 +27,7 @@ import {
 import {
   resendInvitationAction,
   verifyOtpAction,
-} from "@/features/auth/actions/auth";
+} from "@/features/auth/actions";
 import { cn } from "@/lib/utils";
 
 const formSchema = z.object({

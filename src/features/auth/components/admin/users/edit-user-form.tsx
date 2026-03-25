@@ -29,7 +29,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { adminUpdateUserAction } from "@/features/auth/actions/admin/users";
+import { adminUpdateUserAction } from "@/features/auth/actions";
 import { updateUserSchema } from "@/features/auth/schema";
 
 type FormValues = z.infer<typeof updateUserSchema>;

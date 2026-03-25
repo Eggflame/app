@@ -27,8 +27,8 @@ import {
   TooltipProvider,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
-import { resendInvitationAction } from "@/features/auth/actions/auth";
-import { adminDeleteOrganizationAction } from "@/features/organizations/actions/admin";
+import { resendInvitationAction } from "@/features/auth/actions";
+import { adminDeleteOrganizationAction } from "@/features/organizations/actions";
 
 // Define the schema based on the Prisma model
 export const schema = z.object({
