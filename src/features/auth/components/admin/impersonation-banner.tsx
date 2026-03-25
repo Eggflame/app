@@ -4,7 +4,7 @@ import { UserX2 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
-import { authClient } from "@/lib/auth/client";
+import { authClient } from "@/lib/auth-client";
 
 export function ImpersonationBanner() {
   const router = useRouter();

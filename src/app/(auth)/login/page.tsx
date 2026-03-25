@@ -1,6 +1,6 @@
 import { redirect } from "next/navigation";
 import { LoginForm } from "@/features/auth/components/ui/login-form";
-import { getActiveOrganization, isAuthenticated } from "@/lib/auth/helpers";
+import { getActiveOrganization, isAuthenticated } from "@/lib/auth-helpers";
 
 async function LoginPage() {
   const session = await isAuthenticated();

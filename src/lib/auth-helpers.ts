@@ -2,8 +2,8 @@ import { headers } from "next/headers";
 import { notFound, redirect } from "next/navigation";
 import { cache } from "react";
 import { getStripeAccount } from "@/features/creators/stripe";
+import { auth } from "@/lib/auth";
 import { stripe } from "@/lib/stripe";
-import { auth } from ".";
 
 export const isAuthenticated = cache(async () => {
   const session = await auth.api.getSession({

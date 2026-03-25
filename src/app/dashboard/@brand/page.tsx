@@ -1,6 +1,6 @@
 import { PendingApprovalView } from "@/features/brands/components/dashboard/pending-approval-view";
 import { RejectedView } from "@/features/brands/components/dashboard/rejected-view";
-import { requireBrand } from "@/lib/auth/helpers";
+import { requireBrand } from "@/lib/auth-helpers";
 
 async function DashboardPage() {
   const auth = await requireBrand();

@@ -1,7 +1,7 @@
 import { Heading } from "@/components/admin/navigation/heading";
 import { CreateCampaignForm } from "@/features/campaigns/components/admin/campaigns/create-campaign-form";
 import { getAllOrganizationsByType } from "@/features/organizations/db";
-import { requireAdmin } from "@/lib/auth/helpers";
+import { requireAdmin } from "@/lib/auth-helpers";
 
 export default async function CreateCampaignPage() {
   await requireAdmin();

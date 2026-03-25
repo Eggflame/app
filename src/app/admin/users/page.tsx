@@ -2,7 +2,7 @@ import { headers } from "next/headers";
 import { Heading } from "@/components/admin/navigation/heading";
 import { DataTable } from "@/features/auth/components/admin/users/data-table";
 import { auth } from "@/lib/auth";
-import { requireAdmin } from "@/lib/auth/helpers";
+import { requireAdmin } from "@/lib/auth-helpers";
 
 export default async function UsersPage() {
   await requireAdmin();

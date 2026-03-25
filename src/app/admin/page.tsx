@@ -27,7 +27,7 @@ import {
   getRecentCampaigns,
 } from "@/features/campaigns/db";
 import { countOrganizationsByType } from "@/features/organizations/db";
-import { requireAdmin } from "@/lib/auth/helpers";
+import { requireAdmin } from "@/lib/auth-helpers";
 
 async function AdminPage() {
   await requireAdmin();

@@ -7,10 +7,10 @@ import { ObjectId } from "bson";
 import { OtpEmail } from "@/emails/otp-email";
 import { createStripeAccount } from "@/features/creators/stripe";
 import { updateOrganization } from "@/features/organizations/db";
-import { email } from "../email";
-import { logger } from "../logger";
-import { db } from "../prisma";
-import { stripe } from "../stripe";
+import { email } from "@/lib/email";
+import { logger } from "@/lib/logger";
+import { db } from "@/lib/prisma";
+import { stripe } from "@/lib/stripe";
 
 export const auth = betterAuth({
   database: prismaAdapter(db, {

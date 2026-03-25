@@ -22,7 +22,7 @@ import {
   getAllOrganizationsByType,
   getOrganizationWithRelationsForCreator,
 } from "@/features/organizations/db";
-import { requireAdmin } from "@/lib/auth/helpers";
+import { requireAdmin } from "@/lib/auth-helpers";
 
 export default async function CreatorDetailPage({
   params,

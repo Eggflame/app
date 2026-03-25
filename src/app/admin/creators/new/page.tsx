@@ -1,6 +1,6 @@
 import { Heading } from "@/components/admin/navigation/heading";
 import { CreateCreatorForm } from "@/features/creators/components/admin/create-creator-form";
-import { requireAdmin } from "@/lib/auth/helpers";
+import { requireAdmin } from "@/lib/auth-helpers";
 
 export default async function CreateCreatorPage() {
   await requireAdmin();
