@@ -1,7 +1,7 @@
 import { format } from "date-fns";
 import { Megaphone } from "lucide-react";
 import Link from "next/link";
-import { EmptyState } from "@/components/admin/shared/empty-state";
+import { EmptyState } from "@/components/shared/admin/shared/empty-state";
 import { Badge } from "@/components/ui/badge";
 import {
   Table,

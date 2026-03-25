@@ -5,8 +5,8 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import type * as React from "react";
 import { Suspense, useMemo } from "react";
-import Brand from "@/components/navigation/brand";
-import { NavUser } from "@/components/navigation/nav-user";
+import Brand from "@/components/shared/navigation/brand";
+import { NavUser } from "@/components/shared/navigation/nav-user";
 import {
   Sidebar,
   SidebarContent,

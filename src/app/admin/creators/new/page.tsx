@@ -1,4 +1,4 @@
-import { Heading } from "@/components/admin/navigation/heading";
+import { Heading } from "@/components/shared/admin/navigation/heading";
 import { CreateCreatorForm } from "@/features/creators/components/admin/create-creator-form";
 import { requireAdmin } from "@/lib/auth-helpers";
 

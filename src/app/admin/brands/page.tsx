@@ -1,4 +1,4 @@
-import { Heading } from "@/components/admin/navigation/heading";
+import { Heading } from "@/components/shared/admin/navigation/heading";
 import { DataTable } from "@/features/organizations/components/admin/organizations/data-table";
 import { getOrganizationsWithMembers } from "@/features/organizations/db";
 import { requireAdmin } from "@/lib/auth-helpers";

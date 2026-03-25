@@ -1,9 +1,6 @@
 import { hasPassword } from "@/features/auth/db";
+import type { ChannelPortfolioData, CreatorIdentityData } from "@/features/creators/schema";
 import { db } from "@/lib/prisma";
-import type {
-  ChannelPortfolioData,
-  CreatorIdentityData,
-} from "../schemas/onboarding";
 
 export async function getCreatorOnboardingState(
   userId: string,

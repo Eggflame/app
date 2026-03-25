@@ -7,12 +7,12 @@ import { useAction } from "next-safe-action/hooks";
 import { Controller, useForm } from "react-hook-form";
 import { toast } from "sonner";
 import { z } from "zod";
-import FacebookIcon from "@/components/icons/facebook.svg";
-import InstagramIcon from "@/components/icons/instagram.svg";
-import SubstackIcon from "@/components/icons/substack.svg";
-import TiktokIcon from "@/components/icons/tiktok.svg";
-import XIcon from "@/components/icons/x.svg";
-import YoutubeIcon from "@/components/icons/youtube.svg";
+import FacebookIcon from "@/components/shared/icons/facebook.svg";
+import InstagramIcon from "@/components/shared/icons/instagram.svg";
+import SubstackIcon from "@/components/shared/icons/substack.svg";
+import TiktokIcon from "@/components/shared/icons/tiktok.svg";
+import XIcon from "@/components/shared/icons/x.svg";
+import YoutubeIcon from "@/components/shared/icons/youtube.svg";
 import { Button } from "@/components/ui/button";
 import {
   Card,

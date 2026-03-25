@@ -1,4 +1,4 @@
-import { ModeToggle } from "@/components/navigation/mode-toggle";
+import { ModeToggle } from "@/components/shared/navigation/mode-toggle";
 import { SidebarInset, SidebarProvider } from "@/components/ui/sidebar";
 import { BreadcrumbProvider } from "@/features/creators/components/navigation/breadcrumb-context";
 import { CreatorSidebar } from "@/features/creators/components/navigation/sidebar";

@@ -1,5 +1,5 @@
-import LogoDark from "@/components/brand/logo_dark.svg";
-import LogoLight from "@/components/brand/logo_light.svg";
+import LogoDark from "@/components/shared/brand/logo_dark.svg";
+import LogoLight from "@/components/shared/brand/logo_light.svg";
 import { cn } from "@/lib/utils";
 
 export default function Brand(props: { className?: string }) {

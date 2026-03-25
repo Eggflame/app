@@ -1,6 +1,6 @@
-import { BreadcrumbProvider } from "@/components/admin/navigation/breadcrumb-context";
-import { AppSidebar } from "@/components/admin/navigation/sidebar";
-import { ModeToggle } from "@/components/navigation/mode-toggle";
+import { BreadcrumbProvider } from "@/components/shared/admin/navigation/breadcrumb-context";
+import { AppSidebar } from "@/components/shared/admin/navigation/sidebar";
+import { ModeToggle } from "@/components/shared/navigation/mode-toggle";
 import { SidebarInset, SidebarProvider } from "@/components/ui/sidebar";
 
 type Props = {

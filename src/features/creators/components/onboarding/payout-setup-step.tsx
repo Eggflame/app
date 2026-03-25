@@ -1,13 +1,13 @@
 "use client";
 
-import { Info } from "lucide-react";
-import { useRouter } from "next/navigation";
-import { useAction } from "next-safe-action/hooks";
-import StripeLogo from "@/components/icons/powered_by_stripe.svg";
+import StripeLogo from "@/components/shared/icons/powered_by_stripe.svg";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { StepperBack } from "@/components/ui/stepper";
-import { startPayoutSetupAction } from "../../actions/onboarding";
+import { startPayoutSetupAction } from "@/features/creators/actions";
+import { Info } from "lucide-react";
+import { useAction } from "next-safe-action/hooks";
+import { useRouter } from "next/navigation";
 
 export function PayoutSetupStep() {
   const router = useRouter();

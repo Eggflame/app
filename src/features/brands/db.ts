@@ -1,9 +1,6 @@
 import { hasPassword } from "@/features/auth/db";
 import type { Address } from "@/generated/prisma/client";
-import type {
-  BillingInfoData,
-  BrandOnboardingData,
-} from "../schemas/onboarding";
+import type { BillingInfoData, BrandOnboardingData } from "@/features/brands/schema";
 
 export async function getBrandOnboardingState(
   userId: string,

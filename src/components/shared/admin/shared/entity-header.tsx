@@ -1,5 +1,5 @@
 import { format } from "date-fns";
-import { BreadcrumbOverride } from "@/components/admin/navigation/breadcrumb-context";
+import { BreadcrumbOverride } from "@/components/shared/admin/navigation/breadcrumb-context";
 import { Badge } from "@/components/ui/badge";
 
 interface EntityHeaderProps {

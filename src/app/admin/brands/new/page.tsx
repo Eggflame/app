@@ -1,4 +1,4 @@
-import { Heading } from "@/components/admin/navigation/heading";
+import { Heading } from "@/components/shared/admin/navigation/heading";
 import { CreateBrandForm } from "@/features/brands/components/admin/create-brand-form";
 import { requireAdmin } from "@/lib/auth-helpers";
 

@@ -1,5 +1,5 @@
 import { CreatorOnboardingStepper } from "@/features/creators/components/onboarding/creator-onboarding-stepper";
-import { getCreatorOnboardingState } from "@/features/creators/lib/get-creator-onboarding-state";
+import { getCreatorOnboardingState } from "@/features/creators/db";
 import { getStripeAccountStatus } from "@/features/creators/stripe";
 import { requireAuth } from "@/lib/auth-helpers";
 

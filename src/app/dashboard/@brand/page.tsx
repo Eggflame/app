@@ -5,10 +5,10 @@ import { requireBrand } from "@/lib/auth-helpers";
 async function DashboardPage() {
   const auth = await requireBrand();
 
-  if (auth.organization.approvalStatus === "pending") {
+  if (auth.organization?.approvalStatus === "pending") {
     return <PendingApprovalView />;
   }
-  if (auth.organization.approvalStatus === "rejected") {
+  if (auth.organization?.approvalStatus === "rejected") {
     return <RejectedView />;
   }
 

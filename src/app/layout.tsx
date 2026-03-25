@@ -4,7 +4,7 @@ import { NuqsAdapter } from "nuqs/adapters/next/app";
 import { Toaster } from "sonner";
 import { ImpersonationBanner } from "@/features/auth/components/admin/impersonation-banner";
 import "./globals.css";
-import { ThemeProvider } from "@/components/providers/theme";
+import { ThemeProvider } from "@/components/shared/providers/theme";
 
 const inter = Inter({
   variable: "--font-sans",

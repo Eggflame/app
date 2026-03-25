@@ -1,13 +1,10 @@
-import {
-  getStripeAccount,
-  getStripeAccountPayouts,
-} from "@/features/creators/stripe";
+import { getStripeAccountPayouts } from "@/features/creators/stripe";
 import { requireCreator } from "@/lib/auth-helpers";
 
 async function PayoutsPage() {
   const auth = await requireCreator();
 
-  const account = await getStripeAccount(auth.organization.stripeAccountId);
+  const account = auth.stripeAccount;
   const payouts = await getStripeAccountPayouts(account.id);
 
   return (

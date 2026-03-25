@@ -1,4 +1,4 @@
-import { Heading } from "@/components/admin/navigation/heading";
+import { Heading } from "@/components/shared/admin/navigation/heading";
 import { DataTable } from "@/features/campaigns/components/admin/campaigns/data-table";
 import { getAllCampaignsWithRelations } from "@/features/campaigns/db";
 import { getAllOrganizationsByType } from "@/features/organizations/db";

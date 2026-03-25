@@ -8,7 +8,7 @@ import {
   Zap,
 } from "lucide-react";
 import Link from "next/link";
-import { StatCard } from "@/components/admin/dashboard/stat-card";
+import { StatCard } from "@/components/shared/admin/dashboard/stat-card";
 import {
   Card,
   CardContent,

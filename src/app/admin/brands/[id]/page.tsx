@@ -1,6 +1,6 @@
 import { Plus } from "lucide-react";
 import { notFound } from "next/navigation";
-import { EntityHeader } from "@/components/admin/shared/entity-header";
+import { EntityHeader } from "@/components/shared/admin/shared/entity-header";
 import { Button } from "@/components/ui/button";
 import {
   Card,
