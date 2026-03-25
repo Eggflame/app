@@ -20,8 +20,8 @@ import {
   SidebarHeader,
   SidebarRail,
 } from "@/components/ui/sidebar";
-import { useBreadcrumbOverrides } from "./breadcrumb-context";
-import { NavMain } from "./nav-main";
+import { useBreadcrumbOverrides } from "@/components/shared/navigation/breadcrumb-context";
+import { NavMain } from "@/components/shared/navigation/nav-main";
 
 const baseNavMain = [
   {

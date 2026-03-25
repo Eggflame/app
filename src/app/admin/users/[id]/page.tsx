@@ -1,6 +1,6 @@
 import { format } from "date-fns";
 import { notFound } from "next/navigation";
-import { BreadcrumbOverride } from "@/components/shared/admin/navigation/breadcrumb-context";
+import { BreadcrumbOverride } from "@/components/shared/navigation/breadcrumb-context";
 import { Badge } from "@/components/ui/badge";
 import {
   Card,

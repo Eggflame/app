@@ -1,4 +1,4 @@
-import { Heading } from "@/components/shared/admin/navigation/heading";
+import { Heading } from "@/components/shared/navigation/heading";
 import { CreateCampaignForm } from "@/features/campaigns/components/admin/campaigns/create-campaign-form";
 import { getAllOrganizationsByType } from "@/features/organizations/db";
 import { requireAdmin } from "@/lib/auth-helpers";
