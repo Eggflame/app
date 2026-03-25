@@ -1,7 +1,7 @@
 import { z } from "@hono/zod-openapi";
 import { ObjectId } from "bson";
-import { channelObjectSchema } from "@/features/channels/api/schemas";
-import { organizationResponseSchema } from "@/features/organizations/api/schemas";
+import { channelObjectSchema } from "@/api/schemas/channels";
+import { organizationResponseSchema } from "@/api/schemas/organizations";
 
 // Inline campaign summary for expanded deliverable relations
 // (Prisma returns raw Campaign scalars without further expansion)

@@ -1,13 +1,13 @@
 import { createRoute, OpenAPIHono, z } from "@hono/zod-openapi";
 import type { AppContext } from "@/api/app";
 import { withRequiredScope } from "@/api/middleware/scope";
-import { validateResponse } from "@/api/utils/validate-response";
 import {
   channelResponseSchema,
   createChannelBodySchema,
   singleChannelResponseSchema,
   updateChannelBodySchema,
-} from "@/features/channels/api/schemas";
+} from "@/api/schemas/channels";
+import { validateResponse } from "@/api/utils/validate-response";
 import {
   createChannel,
   deleteChannel,

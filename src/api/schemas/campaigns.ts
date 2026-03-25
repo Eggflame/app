@@ -1,6 +1,6 @@
 import { z } from "@hono/zod-openapi";
 import { ObjectId } from "bson";
-import { organizationResponseSchema } from "@/features/organizations/api/schemas";
+import { organizationResponseSchema } from "@/api/schemas/organizations";
 
 // Reusable single campaign object schema
 export const campaignObjectSchema = z.object({

@@ -1,13 +1,13 @@
 import { createRoute, OpenAPIHono, z } from "@hono/zod-openapi";
 import type { AppContext } from "@/api/app";
 import { withRequiredScope } from "@/api/middleware/scope";
-import { validateResponse } from "@/api/utils/validate-response";
 import {
   createDeliverableBodySchema,
   deliverableResponseSchema,
   singleDeliverableResponseSchema,
   updateDeliverableBodySchema,
-} from "@/features/campaigns/api/schemas-deliverables";
+} from "@/api/schemas/deliverables";
+import { validateResponse } from "@/api/utils/validate-response";
 import {
   createDeliverable,
   deleteDeliverable,
