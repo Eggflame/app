@@ -1,0 +1,78 @@
+name: B2B Portal - Production Deployment
+
+on:
+    push:
+        branches: ["main"]
+
+env:
+    PROJECT_ID: eggflame
+    PROJECT_NUMBER: 431240483292
+    SERVICE_NAME: app
+    REGION: europe-west1
+    APP_ENV: production
+    IMAGE_TAG: ${{ github.sha }}
+    DOMAIN: eggflame.com
+
+jobs:
+    build:
+        runs-on: ubuntu-latest
+        permissions:
+            contents: "read"
+            id-token: "write"
+        steps:
+            - name: Checkout code
+              uses: actions/checkout@v6
+
+            - name: Authenticate with Google Cloud
+              id: auth
+              uses: google-github-actions/auth@v3
+              with:
+                  token_format: "access_token"
+                  workload_identity_provider: "${{ secrets.WIF_PROVIDER }}"
+                  service_account: "${{ secrets.WIF_SERVICE_ACCOUNT }}"
+
+            - name: Docker Auth
+              uses: "docker/login-action@v4"
+              with:
+                  username: "oauth2access_token"
+                  password: "${{ steps.auth.outputs.access_token }}"
+                  registry: "${{ env.REGION }}-docker.pkg.dev"
+
+            - name: Build and Push Container
+              run: |
+                  IMAGE_NAME="=${{env.REGION}}-docker.pkg.dev/${{ env.PROJECT_ID }}/${{ env.SERVICE_NAME }}/${{ env.APP_ENV }}"
+                  docker build -t "$IMAGE_NAME:latest" -t "$IMAGE_NAME:$IMAGE_TAG" .
+                  docker push "$IMAGE_NAME:latest"
+                  docker push "$IMAGE_NAME:$IMAGE_TAG"
+
+    deploy:
+        needs: build
+        runs-on: ubuntu-latest
+        permissions:
+            contents: "read"
+            id-token: "write"
+        steps:
+            - name: Authenticate with Google Cloud
+              id: auth
+              uses: google-github-actions/auth@v3
+              with:
+                  token_format: "access_token"
+                  workload_identity_provider: "${{ secrets.WIF_PROVIDER }}"
+                  service_account: "${{ secrets.WIF_SERVICE_ACCOUNT }}"
+
+            - name: Deploy to Cloud Run
+              id: deploy
+              uses: google-github-actions/deploy-cloudrun@v3
+              with:
+                  service: ${{ env.SERVICE_NAME }}
+                  region: ${{ env.REGION }}
+                  image: ${{ env.REGION }}-docker.pkg.dev/${{ env.PROJECT_ID }}/${{ env.SERVICE_NAME }}/${{env.APP_ENV}}:latest
+                  env_vars: |
+                      NODE_ENV=${{ env.APP_ENV }}
+                      BETTER_AUTH_URL=https://app.${{ env.DOMAIN }}
+                      NEXT_PUBLIC_APP_URL=https://app.${{ env.DOMAIN }}
+                      NEXT_PUBLIC_API_URL=https://api.${{ env.DOMAIN }}
+                  secrets: |
+                      DATABASE_URL=projects/${{ env.PROJECT_NUMBER }}/secrets/MONGODB_DATABASE_URI:latest
+                      BETTER_AUTH_SECRET=projects/${{ env.PROJECT_NUMBER }}/secrets/BETTER_AUTH_SECRET:latest
+                      STRIPE_API_KEY=projects/${{ env.PROJECT_NUMBER }}/secrets/SANDBOX_STRIPE_API_KEY:latest
