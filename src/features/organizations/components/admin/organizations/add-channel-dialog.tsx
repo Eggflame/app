@@ -32,7 +32,7 @@ import {
   SheetTrigger,
 } from "@/components/ui/sheet";
 import { adminCreateChannelAction } from "@/features/channels/actions/admin";
-import { createChannelSchema } from "@/features/channels/schemas";
+import { createChannelSchema } from "@/features/channels/schema";
 
 const platforms = [
   { key: "youtube", label: "YouTube" },

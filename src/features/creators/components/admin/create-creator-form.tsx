@@ -19,7 +19,7 @@ import { adminCreateCreatorAction } from "@/features/organizations/actions/admin
 import {
   type CreateCreatorInput,
   createCreatorSchema,
-} from "@/features/organizations/schemas/admin";
+} from "@/features/organizations/schema";
 
 export function CreateCreatorForm() {
   const router = useRouter();

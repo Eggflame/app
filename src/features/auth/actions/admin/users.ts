@@ -3,7 +3,7 @@
 import { headers } from "next/headers";
 import { z } from "zod";
 import { updateUser } from "@/features/auth/db";
-import { updateUserSchema } from "@/features/auth/schemas/admin";
+import { updateUserSchema } from "@/features/auth/schema";
 import { auth } from "@/lib/auth";
 import { adminActionClient } from "@/lib/server-actions";
 

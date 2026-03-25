@@ -20,7 +20,7 @@ import { saveBillingInfoAction } from "@/features/brands/actions/onboarding";
 import {
   type BillingInfoData,
   billingInfoSchema,
-} from "@/features/brands/schemas/onboarding";
+} from "@/features/brands/schema";
 
 export function BillingInfoStep({
   defaultValues,

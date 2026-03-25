@@ -1,6 +1,6 @@
+import { ObjectId } from "bson";
 import { mkdirSync, writeFileSync } from "node:fs";
 import path from "node:path";
-import { ObjectId } from "bson";
 import { disconnectTestDb, getTestDb } from "./db";
 
 export async function seed() {
@@ -12,7 +12,7 @@ export async function seed() {
   // adapter internally, and it reads DATABASE_URL at import time
   process.env.DATABASE_URL = process.env.TEST_DATABASE_URL;
 
-  const { auth } = await import("../../src/lib/auth/index");
+  const { auth } = await import("../../src/lib/auth");
   const db = getTestDb();
 
   // Clear all collections (children before parents to avoid FK violations)

@@ -1,5 +1,7 @@
 import { z } from "zod";
 
+// --- onboarding schemas ---
+
 export const accountSecuritySchema = z
   .object({
     password: z

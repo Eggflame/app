@@ -15,7 +15,7 @@ import {
   getCampaignsByOrganization,
   updateCampaign,
 } from "@/features/campaigns/db";
-import { getCampaignsSchema } from "@/features/campaigns/schemas";
+import { getCampaignsSchema } from "@/features/campaigns/schema";
 
 const app = new OpenAPIHono<AppContext>();
 

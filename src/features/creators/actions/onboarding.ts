@@ -5,7 +5,7 @@ import {
   accountSecuritySchema,
   channelPortfolioSchema,
   creatorIdentitySchema,
-} from "@/features/creators/schemas/onboarding";
+} from "@/features/creators/schema";
 import { auth } from "@/lib/auth";
 import { logger } from "@/lib/logger";
 import { db } from "@/lib/prisma";

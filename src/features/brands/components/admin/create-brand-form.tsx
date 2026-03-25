@@ -19,7 +19,7 @@ import { adminCreateBrandAction } from "@/features/organizations/actions/admin";
 import {
   type CreateBrandInput,
   createBrandSchema,
-} from "@/features/organizations/schemas/admin";
+} from "@/features/organizations/schema";
 
 export function CreateBrandForm() {
   const router = useRouter();

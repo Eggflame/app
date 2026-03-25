@@ -4,7 +4,7 @@ import {
   loginSchema,
   resendInvitationSchema,
   verifyOtpSchema,
-} from "@/features/auth/schemas/auth";
+} from "@/features/auth/schema";
 import { auth } from "@/lib/auth";
 import { logger } from "@/lib/logger";
 import { ActionError, actionClient } from "@/lib/server-actions";

@@ -2,12 +2,12 @@ import type {
   CampaignSchemaOptions,
   CreateCampaignInput,
   UpdateCampaignInput,
-} from "@/features/campaigns/schemas";
+} from "@/features/campaigns/schema";
 import type {
   CreateDeliverableInput,
   DeliverableSchemaOptions,
   UpdateDeliverableInput,
-} from "@/features/campaigns/schemas/deliverables";
+} from "@/features/campaigns/schema";
 import { db } from "@/lib/prisma";
 
 // ── Campaign queries ────────────────────────────────────────

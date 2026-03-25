@@ -15,7 +15,7 @@ import {
   getChannelsByOrganization,
   updateChannel,
 } from "@/features/channels/db";
-import { getChannelsSchema } from "@/features/channels/schemas";
+import { getChannelsSchema } from "@/features/channels/schema";
 
 const app = new OpenAPIHono<AppContext>();
 

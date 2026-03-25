@@ -21,7 +21,7 @@ import { setAccountSecurityAction } from "@/features/creators/actions/onboarding
 import {
   type AccountSecurityData,
   accountSecuritySchema,
-} from "@/features/creators/schemas/onboarding";
+} from "@/features/creators/schema";
 
 const PASSWORD_CHECKS = [
   { label: "At least 6 characters", test: (v: string) => v.length >= 6 },

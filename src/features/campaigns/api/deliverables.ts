@@ -15,7 +15,7 @@ import {
   getDeliverablesByOrganization,
   updateDeliverable,
 } from "@/features/campaigns/db";
-import { getDeliverablesSchema } from "@/features/campaigns/schemas/deliverables";
+import { getDeliverablesSchema } from "@/features/campaigns/schema";
 
 const app = new OpenAPIHono<AppContext>();
 

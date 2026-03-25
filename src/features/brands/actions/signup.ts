@@ -2,7 +2,7 @@
 
 import { headers } from "next/headers";
 import { countryTaxIdMap } from "@/consts";
-import { brandSignupSchema } from "@/features/brands/schemas/signup";
+import { brandSignupSchema } from "@/features/brands/schema";
 import {
   getOrganizationBySlug,
   updateOrganization,

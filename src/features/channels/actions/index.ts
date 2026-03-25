@@ -12,7 +12,7 @@ import {
   createChannelSchema,
   getChannelsSchema,
   updateChannelSchema,
-} from "@/features/channels/schemas";
+} from "@/features/channels/schema";
 import { ActionError, creatorActionClient } from "@/lib/server-actions";
 
 export const getChannelsAction = creatorActionClient

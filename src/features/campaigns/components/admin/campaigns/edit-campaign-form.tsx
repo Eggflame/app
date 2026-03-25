@@ -25,7 +25,7 @@ import {
 } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { adminUpdateCampaignAction } from "@/features/campaigns/actions/admin/campaigns";
-import { updateCampaignSchema } from "@/features/campaigns/schemas";
+import { updateCampaignSchema } from "@/features/campaigns/schema";
 import type { Campaign } from "@/generated/prisma/client";
 
 // We need id and brandId for the action

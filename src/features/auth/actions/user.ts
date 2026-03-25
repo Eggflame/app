@@ -1,6 +1,6 @@
 "use server";
 import { headers } from "next/headers";
-import { setPasswordSchema } from "@/features/auth/schemas/user";
+import { setPasswordSchema } from "@/features/auth/schema";
 import { auth } from "@/lib/auth";
 import { logger } from "@/lib/logger";
 import { ActionError, authActionClient } from "@/lib/server-actions";

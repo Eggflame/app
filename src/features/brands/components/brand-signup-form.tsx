@@ -20,7 +20,7 @@ import { brandSignupAction } from "@/features/brands/actions/signup";
 import {
   type BrandSignupData,
   brandSignupSchema,
-} from "@/features/brands/schemas/signup";
+} from "@/features/brands/schema";
 
 export function BrandSignupForm() {
   const router = useRouter();

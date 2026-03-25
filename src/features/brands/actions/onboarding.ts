@@ -2,7 +2,7 @@
 
 import { headers } from "next/headers";
 import { countryTaxIdMap } from "@/consts";
-import { billingInfoSchema } from "@/features/brands/schemas/onboarding";
+import { billingInfoSchema } from "@/features/brands/schema";
 import { updateOrganization } from "@/features/organizations/db";
 import { auth } from "@/lib/auth";
 import { logger } from "@/lib/logger";

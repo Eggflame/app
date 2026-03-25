@@ -12,7 +12,7 @@ import {
   createCampaignSchema,
   getCampaignsSchema,
   updateCampaignSchema,
-} from "@/features/campaigns/schemas";
+} from "@/features/campaigns/schema";
 import { ActionError, adminActionClient } from "@/lib/server-actions";
 
 export const adminGetCampaignsAction = adminActionClient

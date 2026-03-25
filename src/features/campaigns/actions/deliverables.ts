@@ -12,7 +12,7 @@ import {
   createDeliverableSchema,
   getDeliverablesSchema,
   updateDeliverableSchema,
-} from "@/features/campaigns/schemas/deliverables";
+} from "@/features/campaigns/schema";
 import { ActionError, creatorActionClient } from "@/lib/server-actions";
 
 export const getDeliverablesAction = creatorActionClient

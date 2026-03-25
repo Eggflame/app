@@ -21,7 +21,7 @@ import {
   brandSchema,
   creatorSchema,
   type Organization,
-} from "@/features/organizations/schemas";
+} from "@/features/organizations/schema";
 
 interface CreateOrgProfileFormProps {
   organization: Organization;

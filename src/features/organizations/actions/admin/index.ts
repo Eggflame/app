@@ -14,7 +14,7 @@ import {
   createBrandSchema,
   createCreatorSchema,
   createOrganizationSchema,
-} from "@/features/organizations/schemas/admin";
+} from "@/features/organizations/schema";
 import { auth } from "@/lib/auth";
 import { logger } from "@/lib/logger";
 import { ActionError, adminActionClient } from "@/lib/server-actions";
