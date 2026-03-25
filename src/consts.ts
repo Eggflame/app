@@ -67,3 +67,6 @@ export const countryTaxIdMap = new Map<
   ["US", ["us_ein"]],
   ["ZA", ["za_vat"]],
 ]);
+
+/** Platform fee percentage taken from each invoice before paying the creator */
+export const PLATFORM_FEE_PERCENT = 15;

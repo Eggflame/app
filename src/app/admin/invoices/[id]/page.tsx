@@ -1,0 +1,203 @@
+import { format } from "date-fns";
+import { ExternalLink } from "lucide-react";
+import { notFound } from "next/navigation";
+import { BreadcrumbOverride } from "@/components/shared/navigation/breadcrumb-context";
+import { Heading } from "@/components/shared/navigation/heading";
+import { Badge } from "@/components/ui/badge";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
+import { Separator } from "@/components/ui/separator";
+import { ReleasePayoutButton } from "@/features/invoices/components/admin/release-payout-button";
+import { enrichInvoice, getInvoiceById } from "@/features/invoices/db";
+import { requireAdmin } from "@/lib/auth-helpers";
+
+function formatCurrency(amountCents: number, currency: string) {
+  return new Intl.NumberFormat("en-US", {
+    style: "currency",
+    currency: currency.toUpperCase(),
+  }).format(amountCents / 100);
+}
+
+export default async function AdminInvoiceDetailPage({
+  params,
+}: {
+  params: Promise<{ id: string }>;
+}) {
+  await requireAdmin();
+
+  const { id } = await params;
+  const invoice = await getInvoiceById(id);
+
+  if (!invoice) {
+    notFound();
+  }
+
+  const enriched = await enrichInvoice(invoice);
+  const platformFeeCents = Math.round(
+    enriched.amountDue * (enriched.platformFeeRate / 100),
+  );
+  const creatorAmountCents = enriched.amountDue - platformFeeCents;
+
+  return (
+    <div className="container mx-auto space-y-6">
+      <BreadcrumbOverride segment={id} label={`Invoice`} />
+      <Heading
+        title="Invoice Details"
+        description={`Invoice for ${enriched.brand.name} → ${enriched.creator.name}`}
+      />
+
+      <div className="grid gap-6 md:grid-cols-2">
+        {/* Invoice Info */}
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center justify-between">
+              Invoice
+              <Badge
+                variant={
+                  enriched.status === "paid"
+                    ? "default"
+                    : enriched.status === "open"
+                      ? "secondary"
+                      : "destructive"
+                }
+                className="capitalize"
+              >
+                {enriched.status}
+              </Badge>
+            </CardTitle>
+            <CardDescription>
+              {enriched.description || "No description"}
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-3">
+            <div className="flex justify-between text-sm">
+              <span className="text-muted-foreground">Brand</span>
+              <span className="font-medium">{enriched.brand.name}</span>
+            </div>
+            <div className="flex justify-between text-sm">
+              <span className="text-muted-foreground">Creator</span>
+              <span className="font-medium">{enriched.creator.name}</span>
+            </div>
+            {enriched.campaign && (
+              <div className="flex justify-between text-sm">
+                <span className="text-muted-foreground">Campaign</span>
+                <span className="font-medium">{enriched.campaign.name}</span>
+              </div>
+            )}
+            <Separator />
+            <div className="flex justify-between text-sm">
+              <span className="text-muted-foreground">Total Amount</span>
+              <span className="font-medium">
+                {formatCurrency(enriched.amountDue, enriched.currency)}
+              </span>
+            </div>
+            <div className="flex justify-between text-sm">
+              <span className="text-muted-foreground">
+                Platform Fee ({enriched.platformFeeRate}%)
+              </span>
+              <span>
+                {formatCurrency(platformFeeCents, enriched.currency)}
+              </span>
+            </div>
+            <div className="flex justify-between text-sm font-medium">
+              <span>Creator Receives</span>
+              <span>
+                {formatCurrency(creatorAmountCents, enriched.currency)}
+              </span>
+            </div>
+            <Separator />
+            <div className="flex justify-between text-sm">
+              <span className="text-muted-foreground">Created</span>
+              <span>
+                {format(new Date(enriched.createdAt), "MMM d, yyyy")}
+              </span>
+            </div>
+            {enriched.dueDate && (
+              <div className="flex justify-between text-sm">
+                <span className="text-muted-foreground">Due Date</span>
+                <span>
+                  {format(new Date(enriched.dueDate), "MMM d, yyyy")}
+                </span>
+              </div>
+            )}
+            {enriched.paidAt && (
+              <div className="flex justify-between text-sm">
+                <span className="text-muted-foreground">Paid At</span>
+                <span>
+                  {format(new Date(enriched.paidAt), "MMM d, yyyy HH:mm")}
+                </span>
+              </div>
+            )}
+            {enriched.hostedInvoiceUrl && (
+              <a
+                href={enriched.hostedInvoiceUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1.5 text-sm text-primary hover:underline"
+              >
+                View on Stripe <ExternalLink className="h-3 w-3" />
+              </a>
+            )}
+          </CardContent>
+        </Card>
+
+        {/* Payout Card */}
+        <Card>
+          <CardHeader>
+            <CardTitle>Payout</CardTitle>
+            <CardDescription>
+              {enriched.transfer
+                ? "Payout has been released to the creator."
+                : enriched.status === "paid"
+                  ? "Invoice is paid. You can release the payout to the creator."
+                  : "Payout will become available after the invoice is paid."}
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            {enriched.transfer ? (
+              <div className="space-y-3">
+                <div className="flex justify-between text-sm">
+                  <span className="text-muted-foreground">Amount</span>
+                  <span className="font-medium">
+                    {formatCurrency(
+                      enriched.transfer.amount,
+                      enriched.transfer.currency,
+                    )}
+                  </span>
+                </div>
+                <div className="flex justify-between text-sm">
+                  <span className="text-muted-foreground">Released</span>
+                  <span>
+                    {format(
+                      new Date(enriched.transfer.created),
+                      "MMM d, yyyy HH:mm",
+                    )}
+                  </span>
+                </div>
+                <Badge variant="default">Released ✓</Badge>
+              </div>
+            ) : enriched.status === "paid" ? (
+              <ReleasePayoutButton
+                invoiceId={enriched.id}
+                creatorName={enriched.creator.name}
+                creatorAmountFormatted={formatCurrency(
+                  creatorAmountCents,
+                  enriched.currency,
+                )}
+              />
+            ) : (
+              <p className="text-sm text-muted-foreground">
+                Waiting for brand to pay the invoice…
+              </p>
+            )}
+          </CardContent>
+        </Card>
+      </div>
+    </div>
+  );
+}

@@ -1,24 +1,21 @@
-import { getStripeAccountPayouts } from "@/features/creators/stripe";
+import { Heading } from "@/components/shared/navigation/heading";
+import { PayoutTable } from "@/features/invoices/components/payout-table";
+import { enrichInvoices, getInvoicesByCreatorId } from "@/features/invoices/db";
 import { requireCreator } from "@/lib/auth-helpers";
 
-async function PayoutsPage() {
+export default async function PayoutsPage() {
   const auth = await requireCreator();
 
-  const account = auth.stripeAccount;
-  const payouts = await getStripeAccountPayouts(account.id);
+  const invoices = await getInvoicesByCreatorId(auth.organization?.id ?? "");
+  const enriched = await enrichInvoices(invoices);
 
   return (
-    <pre>
-      {JSON.stringify(
-        payouts.data.map((p) => {
-          return `ID: ${p.id} | Amount: ${p.amount / 100} | Status: ${p.status}`;
-        }),
-        null,
-        2,
-      )}
-      payouts
-    </pre>
+    <div className="container mx-auto space-y-4">
+      <Heading
+        title="Payouts"
+        description="Track payments for your campaign work."
+      />
+      <PayoutTable data={enriched} />
+    </div>
   );
 }
-
-export default PayoutsPage;
