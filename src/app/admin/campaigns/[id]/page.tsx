@@ -1,5 +1,4 @@
 import { notFound } from "next/navigation";
-import { BreadcrumbOverride } from "@/components/shared/navigation/breadcrumb-context";
 import { Heading } from "@/components/shared/navigation/heading";
 import { EditCampaignForm } from "@/features/campaigns/components/admin/campaigns/edit-campaign-form";
 import { getAdminCampaignById } from "@/features/campaigns/db";
@@ -30,7 +29,6 @@ export default async function EditCampaignPage({
 
   return (
     <div className="container mx-auto space-y-4">
-      <BreadcrumbOverride segment={id} label={campaign.name} />
       <Heading title={campaign.name} description={`Campaign details`} />
       <EditCampaignForm
         initialData={campaign}

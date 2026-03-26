@@ -6,6 +6,7 @@ import { useAction } from "next-safe-action/hooks";
 import { Controller, useForm } from "react-hook-form";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
+import { DatePickerInput } from "@/components/ui/date-picker";
 import {
   Field,
   FieldError,
@@ -45,10 +46,6 @@ export function CreateInvoiceForm({
     defaultValues: {
       brandId: "",
       creatorId: "",
-      amount: undefined,
-      campaignId: undefined,
-      description: undefined,
-      dueDate: undefined,
     },
   });
 
@@ -218,18 +215,13 @@ export function CreateInvoiceForm({
                   (optional, defaults to 30 days)
                 </span>
               </FieldLabel>
-              <Input
-                type="date"
+              <DatePickerInput
                 value={
-                  field.value
-                    ? new Date(field.value).toISOString().split("T")[0]
-                    : ""
+                  field.value instanceof Date
+                    ? field.value.toISOString().split("T")[0]
+                    : field.value || ""
                 }
-                onChange={(e) =>
-                  field.onChange(
-                    e.target.value ? new Date(e.target.value) : undefined,
-                  )
-                }
+                onChange={field.onChange}
               />
               <FieldError errors={[fieldState.error]} />
             </Field>

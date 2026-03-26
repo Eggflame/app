@@ -8,6 +8,7 @@ import { Controller, type Resolver, useForm } from "react-hook-form";
 import { toast } from "sonner";
 import { z } from "zod";
 import { Button } from "@/components/ui/button";
+import { DatePickerInput } from "@/components/ui/date-picker";
 import {
   Field,
   FieldError,
@@ -207,14 +208,13 @@ export function CreateCampaignForm({
               render={({ field, fieldState }) => (
                 <Field data-invalid={fieldState.invalid}>
                   <FieldLabel>Start Date</FieldLabel>
-                  <Input
-                    type="date"
+                  <DatePickerInput
                     value={
                       field.value instanceof Date
                         ? field.value.toISOString().split("T")[0]
                         : field.value || ""
                     }
-                    onChange={(e) => field.onChange(e.target.valueAsDate)}
+                    onChange={field.onChange}
                   />
                   <FieldError errors={[fieldState.error]} />
                 </Field>
@@ -226,14 +226,13 @@ export function CreateCampaignForm({
               render={({ field, fieldState }) => (
                 <Field data-invalid={fieldState.invalid}>
                   <FieldLabel>End Date</FieldLabel>
-                  <Input
-                    type="date"
+                  <DatePickerInput
                     value={
                       field.value instanceof Date
                         ? field.value.toISOString().split("T")[0]
                         : field.value || ""
                     }
-                    onChange={(e) => field.onChange(e.target.valueAsDate)}
+                    onChange={field.onChange}
                   />
                   <FieldError errors={[fieldState.error]} />
                 </Field>

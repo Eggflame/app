@@ -1,6 +1,5 @@
 import { format } from "date-fns";
 import { notFound } from "next/navigation";
-import { BreadcrumbOverride } from "@/components/shared/navigation/breadcrumb-context";
 import { Badge } from "@/components/ui/badge";
 import {
   Card,
@@ -35,8 +34,6 @@ export default async function UserDetailPage({
 
   return (
     <div className="container mx-auto space-y-6">
-      <BreadcrumbOverride segment={id} label={user.name || user.email} />
-
       <div className="flex items-center justify-between">
         <div>
           <div className="flex items-center gap-2.5">

@@ -1,0 +1,26 @@
+import type * as React from "react";
+
+export type EntityModalType = "brand" | "creator" | "campaign" | "invoice" | null;
+
+export type EntityModalContextValue = {
+  activeModal: EntityModalType;
+  openModal: (type: EntityModalType, defaults?: Record<string, unknown>) => void;
+  closeModal: () => void;
+  defaults: Record<string, unknown>;
+  entityOptions: {
+    brands: { id: string; name: string }[];
+    creators: { id: string; name: string }[];
+  };
+};
+
+export type EntityCreationModalProps = {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  breadcrumb: { parent: string; current: string };
+  submitLabel: string;
+  isPending: boolean;
+  onSubmit: () => void;
+  createMore?: boolean;
+  onCreateMoreChange?: (value: boolean) => void;
+  children: React.ReactNode;
+};

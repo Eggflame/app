@@ -1,7 +1,6 @@
 import { format } from "date-fns";
 import { ExternalLink } from "lucide-react";
 import { notFound } from "next/navigation";
-import { BreadcrumbOverride } from "@/components/shared/navigation/breadcrumb-context";
 import { Heading } from "@/components/shared/navigation/heading";
 import { Badge } from "@/components/ui/badge";
 import {
@@ -45,7 +44,6 @@ export default async function AdminInvoiceDetailPage({
 
   return (
     <div className="container mx-auto space-y-6">
-      <BreadcrumbOverride segment={id} label={`Invoice`} />
       <Heading
         title="Invoice Details"
         description={`Invoice for ${enriched.brand.name} → ${enriched.creator.name}`}
@@ -100,9 +98,7 @@ export default async function AdminInvoiceDetailPage({
               <span className="text-muted-foreground">
                 Platform Fee ({enriched.platformFeeRate}%)
               </span>
-              <span>
-                {formatCurrency(platformFeeCents, enriched.currency)}
-              </span>
+              <span>{formatCurrency(platformFeeCents, enriched.currency)}</span>
             </div>
             <div className="flex justify-between text-sm font-medium">
               <span>Creator Receives</span>
@@ -113,16 +109,12 @@ export default async function AdminInvoiceDetailPage({
             <Separator />
             <div className="flex justify-between text-sm">
               <span className="text-muted-foreground">Created</span>
-              <span>
-                {format(new Date(enriched.createdAt), "MMM d, yyyy")}
-              </span>
+              <span>{format(new Date(enriched.createdAt), "MMM d, yyyy")}</span>
             </div>
             {enriched.dueDate && (
               <div className="flex justify-between text-sm">
                 <span className="text-muted-foreground">Due Date</span>
-                <span>
-                  {format(new Date(enriched.dueDate), "MMM d, yyyy")}
-                </span>
+                <span>{format(new Date(enriched.dueDate), "MMM d, yyyy")}</span>
               </div>
             )}
             {enriched.paidAt && (

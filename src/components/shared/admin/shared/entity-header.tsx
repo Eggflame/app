@@ -1,5 +1,4 @@
 import { format } from "date-fns";
-import { BreadcrumbOverride } from "@/components/shared/navigation/breadcrumb-context";
 import { Badge } from "@/components/ui/badge";
 
 interface EntityHeaderProps {
@@ -11,24 +10,20 @@ interface EntityHeaderProps {
 }
 
 export function EntityHeader({
-  id,
   name,
   slug,
   type,
   createdAt,
 }: EntityHeaderProps) {
   return (
-    <>
-      <BreadcrumbOverride segment={id} label={name} />
-      <div>
-        <div className="flex items-center gap-2.5">
-          <h1 className="text-xl font-semibold tracking-tight">{name}</h1>
-          <Badge variant="outline">{type}</Badge>
-        </div>
-        <p className="text-muted-foreground text-sm mt-1">
-          /{slug} · {format(new Date(createdAt), "MMM d, yyyy")}
-        </p>
+    <div>
+      <div className="flex items-center gap-2.5">
+        <h1 className="text-xl font-semibold tracking-tight">{name}</h1>
+        <Badge variant="outline">{type}</Badge>
       </div>
-    </>
+      <p className="text-muted-foreground text-sm mt-1">
+        /{slug} · {format(new Date(createdAt), "MMM d, yyyy")}
+      </p>
+    </div>
   );
 }

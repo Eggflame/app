@@ -1,7 +1,6 @@
 "use client";
 
 import { ChevronDown, ListFilter, Plus, Search, X } from "lucide-react";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { parseAsArrayOf, parseAsString, useQueryState } from "nuqs";
 import * as React from "react";
@@ -15,6 +14,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Input } from "@/components/ui/input";
+import { useEntityModal } from "@/components/shared/entity-modal/entity-modal-provider";
 import { type CampaignWithRelations, columns } from "./columns";
 
 interface DataTableProps {
@@ -34,6 +34,7 @@ export function CampaignsDataTable({
   brands,
   creators,
 }: DataTableProps) {
+  const { openModal } = useEntityModal();
   const router = useRouter();
 
   // Filters — URL-synced, shallow (client-side only)
@@ -272,11 +273,9 @@ export function CampaignsDataTable({
           {/* Column toggle + Add Campaign — pushed right */}
           <div className="ml-auto flex items-center gap-2">
             <DataTable.ColumnToggle />
-            <Button size="sm" asChild>
-              <Link href="/admin/campaigns/new">
-                <Plus data-icon="inline-start" />
-                <span className="hidden sm:inline">Add Campaign</span>
-              </Link>
+            <Button size="sm" onClick={() => openModal("campaign")}>
+              <Plus data-icon="inline-start" />
+              <span className="hidden sm:inline">Add Campaign</span>
             </Button>
           </div>
         </div>
