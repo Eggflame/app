@@ -17,7 +17,12 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { adminDeleteCampaignAction } from "@/features/campaigns/actions";
-import type { CampaignWithRelations } from "./data-table";
+import type { Campaign, Organization } from "@/generated/prisma/client";
+
+export type CampaignWithRelations = Campaign & {
+  brand: Organization | null;
+  creator: Organization | null;
+};
 
 export const columns: ColumnDef<CampaignWithRelations>[] = [
   {

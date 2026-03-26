@@ -99,7 +99,7 @@ export const columns: ColumnDef<User>[] = [
       if (row.original.banned) {
         return <Badge variant="destructive">Banned</Badge>;
       }
-      return <Badge variant="outline">Active</Badge>;
+      return <Badge variant="success">Active</Badge>;
     },
   },
   {
