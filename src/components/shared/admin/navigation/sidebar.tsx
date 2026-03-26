@@ -1,11 +1,10 @@
 "use client";
 
 import {
+  BanknoteArrowDown,
   Building2,
-  FileText,
   Home,
   Users,
-  Wallpaper,
   Workflow,
 } from "lucide-react";
 import Link from "next/link";
@@ -28,37 +27,33 @@ const navMain = [
     title: "Home",
     url: "/admin",
     icon: Home,
-    items: [],
   },
   {
-    title: "Brands",
-    url: "/admin/brands",
+    title: "Organizations",
     icon: Building2,
-    items: [],
+    items: [
+      { title: "Brands", url: "/admin/brands" },
+      { title: "Creators", url: "/admin/creators" },
+    ],
   },
-  {
-    title: "Creators",
-    url: "/admin/creators",
-    icon: Wallpaper,
-    items: [],
-  },
+
   {
     title: "Users",
     url: "/admin/users",
     icon: Users,
-    items: [],
   },
   {
     title: "Campaigns",
     url: "/admin/campaigns",
     icon: Workflow,
-    items: [],
   },
   {
-    title: "Invoices",
-    url: "/admin/invoices",
-    icon: FileText,
-    items: [],
+    title: "Finances",
+    icon: BanknoteArrowDown,
+    items: [
+      { title: "Invoices", url: "/admin/invoices" },
+      { title: "Payouts", url: "/admin/payouts" },
+    ],
   },
 ];
 

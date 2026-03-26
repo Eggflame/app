@@ -1,8 +1,12 @@
 "use client";
 
-import type { LucideIcon } from "lucide-react";
-import Link from "next/link";
-import { usePathname, useSearchParams } from "next/navigation";
+import { ChevronRight, type LucideIcon } from "lucide-react";
+import { usePathname } from "next/navigation";
+import {
+  Collapsible,
+  CollapsibleContent,
+  CollapsibleTrigger,
+} from "@/components/ui/collapsible";
 import {
   SidebarGroup,
   SidebarMenu,
@@ -18,7 +22,7 @@ export function NavMain({
 }: {
   items: {
     title: string;
-    url: string;
+    url?: string;
     icon?: LucideIcon;
     items?: {
       title: string;
@@ -27,67 +31,63 @@ export function NavMain({
   }[];
 }) {
   const pathname = usePathname();
-  const searchParams = useSearchParams();
 
   function checkIsActive(url: string) {
-    const [path, queryString] = url.split("?");
-    const params = new URLSearchParams(queryString);
-
-    // If paths don't match, it's definitely not active
-    if (path !== pathname) {
-      return false;
-    }
-
-    // If the link has no query params, it's active ONLY if the current URL also has no query params
-    if (Array.from(params.keys()).length === 0) {
-      return Array.from(searchParams.keys()).length === 0;
-    }
-
-    // If the link has query params, they must match the current search params
-    for (const [key, value] of params.entries()) {
-      if (searchParams.get(key) !== value) {
-        return false;
-      }
-    }
-
-    return true;
+    if (url === "/admin") return pathname === "/admin";
+    return pathname.startsWith(url);
   }
 
   return (
     <SidebarGroup>
       <SidebarMenu>
         {items.map((item) => {
-          const hasSubItems = item.items && item.items.length > 0;
-
-          return (
-            <SidebarMenuItem key={item.title}>
-              <SidebarMenuButton
-                tooltip={item.title}
-                isActive={checkIsActive(item.url)}
-                asChild
-              >
-                <Link href={item.url}>
+          if (!item.items || item.items.length === 0) {
+            return (
+              <SidebarMenuItem key={item.title}>
+                <SidebarMenuButton
+                  tooltip={item.title}
+                  isActive={checkIsActive(item.url || "")}
+                >
                   {item.icon && <item.icon />}
                   <span>{item.title}</span>
-                </Link>
-              </SidebarMenuButton>
-              {hasSubItems && (
-                <SidebarMenuSub>
-                  {item.items?.map((subItem) => (
-                    <SidebarMenuSubItem key={subItem.title}>
-                      <SidebarMenuSubButton
-                        isActive={checkIsActive(subItem.url)}
-                        asChild
-                      >
-                        <Link href={subItem.url}>
-                          <span>{subItem.title}</span>
-                        </Link>
-                      </SidebarMenuSubButton>
-                    </SidebarMenuSubItem>
-                  ))}
-                </SidebarMenuSub>
-              )}
-            </SidebarMenuItem>
+                </SidebarMenuButton>
+              </SidebarMenuItem>
+            );
+          }
+
+          return (
+            <Collapsible
+              key={item.title}
+              asChild
+              defaultOpen={item.items.some((i) => checkIsActive(i.url))}
+              className="group/collapsible"
+            >
+              <SidebarMenuItem>
+                <CollapsibleTrigger asChild>
+                  <SidebarMenuButton tooltip={item.title}>
+                    {item.icon && <item.icon />}
+                    <span>{item.title}</span>
+                    <ChevronRight className="ml-auto transition-transform duration-200 group-data-[state=open]/collapsible:rotate-90" />
+                  </SidebarMenuButton>
+                </CollapsibleTrigger>
+                <CollapsibleContent>
+                  <SidebarMenuSub>
+                    {item.items?.map((subItem) => (
+                      <SidebarMenuSubItem key={subItem.title}>
+                        <SidebarMenuSubButton
+                          asChild
+                          isActive={checkIsActive(subItem.url)}
+                        >
+                          <a href={subItem.url}>
+                            <span>{subItem.title}</span>
+                          </a>
+                        </SidebarMenuSubButton>
+                      </SidebarMenuSubItem>
+                    ))}
+                  </SidebarMenuSub>
+                </CollapsibleContent>
+              </SidebarMenuItem>
+            </Collapsible>
           );
         })}
       </SidebarMenu>

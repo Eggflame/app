@@ -33,7 +33,7 @@ import { authClient } from "@/lib/auth-client";
 export const schema = z.object({
   id: z.string(),
   name: z.string(),
-  email: z.string().email(),
+  email: z.email(),
   role: z.string().nullable().optional(),
   banned: z.boolean().nullable().optional(),
   emailVerified: z.boolean(),
@@ -87,7 +87,7 @@ export const columns: ColumnDef<User>[] = [
     accessorKey: "role",
     header: "Role",
     cell: ({ row }) => (
-      <Badge variant="outline" className="capitalize px-1.5">
+      <Badge variant={"outline"} className="capitalize px-1.5">
         {row.original.role || "user"}
       </Badge>
     ),
@@ -97,16 +97,21 @@ export const columns: ColumnDef<User>[] = [
     header: "Status",
     cell: ({ row }) => {
       if (row.original.banned) {
-        return <Badge variant="destructive">Banned</Badge>;
+        return <Badge variant="destructive-outline">Banned</Badge>;
       }
-      return <Badge variant="success">Active</Badge>;
+      return <Badge variant="success-outline">Active</Badge>;
     },
   },
   {
     accessorKey: "emailVerified",
     header: "Verified",
     cell: ({ row }) => (
-      <Badge variant="outline" className="px-1.5">
+      <Badge
+        variant={
+          row.original.emailVerified ? "success-outline" : "info-outline"
+        }
+        className="capitalize px-1.5"
+      >
         {row.original.emailVerified ? "Yes" : "No"}
       </Badge>
     ),

@@ -3,7 +3,7 @@
 import { useRouter } from "next/navigation";
 import type { z } from "zod";
 import { DataTable } from "@/components/shared/data-table";
-import { columns, type schema } from "./columns";
+import { columns, type schema, type User } from "./columns";
 
 interface DataTableProps {
   data: z.infer<typeof schema>[];
@@ -24,7 +24,7 @@ export function UsersDataTable({ data, basePath }: DataTableProps) {
         </div>
       </DataTable.Toolbar>
 
-      <DataTable.Content
+      <DataTable.Content<User>
         onRowClick={(row) => router.push(`${basePath}/${row.id}`)}
       />
       <DataTable.Pagination />
