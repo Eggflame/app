@@ -1,18 +1,5 @@
 "use client";
 
-import { zodResolver } from "@hookform/resolvers/zod";
-import { ChevronDown, Mail, User } from "lucide-react";
-import { useRouter } from "next/navigation";
-import { useAction } from "next-safe-action/hooks";
-import {
-  forwardRef,
-  useEffect,
-  useImperativeHandle,
-  useRef,
-  useState,
-} from "react";
-import { useForm } from "react-hook-form";
-import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import {
   Collapsible,
@@ -32,6 +19,19 @@ import {
   createBrandSchema,
 } from "@/features/organizations/schema";
 import { cn } from "@/lib/utils";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { ChevronDown, Mail, User } from "lucide-react";
+import { useAction } from "next-safe-action/hooks";
+import { useRouter } from "next/navigation";
+import {
+  forwardRef,
+  useEffect,
+  useImperativeHandle,
+  useRef,
+  useState,
+} from "react";
+import { useForm } from "react-hook-form";
+import { toast } from "sonner";
 
 interface CreateBrandModalContentProps {
   onSuccess?: () => void;
@@ -75,7 +75,7 @@ export const CreateBrandModalContent = forwardRef(
         }
       },
       onError: (error) => {
-        toast.error(error.error.serverError || "Failed to create brand");
+        toast.error("Failed to create brand");
       },
     });
 

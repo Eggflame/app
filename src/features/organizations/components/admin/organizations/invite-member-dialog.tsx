@@ -1,12 +1,5 @@
 "use client";
 
-import { zodResolver } from "@hookform/resolvers/zod";
-import { useRouter } from "next/navigation";
-import { useAction } from "next-safe-action/hooks";
-import { useState } from "react";
-import { Controller, useForm } from "react-hook-form";
-import { toast } from "sonner";
-import { z } from "zod";
 import { Button } from "@/components/ui/button";
 import {
   Field,
@@ -32,6 +25,13 @@ import {
   SheetTrigger,
 } from "@/components/ui/sheet";
 import { adminInviteMemberAction } from "@/features/organizations/actions";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { useAction } from "next-safe-action/hooks";
+import { useRouter } from "next/navigation";
+import { useState } from "react";
+import { Controller, useForm } from "react-hook-form";
+import { toast } from "sonner";
+import { z } from "zod";
 
 const inviteMemberSchema = z.object({
   name: z.string().min(1, "Name is required"),
@@ -62,22 +62,23 @@ export function InviteMemberDialog({
     },
   });
 
-  const { executeAsync, isPending } = useAction(adminInviteMemberAction);
-
-  async function onSubmit(values: FormValues) {
-    const result = await executeAsync({
-      organizationId,
-      ...values,
-    });
-
-    if (result?.serverError) {
-      toast.error(result.serverError || "Failed to invite member");
-    } else {
+  const { executeAsync, isPending } = useAction(adminInviteMemberAction, {
+    onSuccess: () => {
       toast.success("Member invited — a sign-in OTP has been sent");
       form.reset();
       setOpen(false);
       router.refresh();
-    }
+    },
+    onError: () => {
+      toast.error("Failed to invite member");
+    },
+  });
+
+  async function onSubmit(values: FormValues) {
+    await executeAsync({
+      organizationId,
+      ...values,
+    });
   }
 
   return (

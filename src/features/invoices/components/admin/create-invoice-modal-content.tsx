@@ -1,12 +1,5 @@
 "use client";
 
-import { zodResolver } from "@hookform/resolvers/zod";
-import { Building2, Calendar, Euro, User } from "lucide-react";
-import { useRouter } from "next/navigation";
-import { useAction } from "next-safe-action/hooks";
-import { forwardRef, useEffect, useImperativeHandle, useRef } from "react";
-import { Controller, useForm } from "react-hook-form";
-import { toast } from "sonner";
 import { Field, FieldError } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import {
@@ -21,6 +14,13 @@ import {
   type CreateInvoiceInput,
   createInvoiceSchema,
 } from "@/features/invoices/schema";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { Building2, Calendar, Euro, User } from "lucide-react";
+import { useAction } from "next-safe-action/hooks";
+import { useRouter } from "next/navigation";
+import { forwardRef, useEffect, useImperativeHandle, useRef } from "react";
+import { Controller, useForm } from "react-hook-form";
+import { toast } from "sonner";
 
 interface CreateInvoiceModalContentProps {
   onSuccess?: () => void;
@@ -61,7 +61,7 @@ export const CreateInvoiceModalContent = forwardRef(
         }
       },
       onError: (error) => {
-        toast.error(error.error.serverError || "Failed to create invoice");
+        toast.error("Failed to create invoice");
       },
     });
 

@@ -1,10 +1,5 @@
 "use client";
 
-import { zodResolver } from "@hookform/resolvers/zod";
-import { useRouter } from "next/navigation";
-import { useAction } from "next-safe-action/hooks";
-import { Controller, useForm } from "react-hook-form";
-import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { DatePickerInput } from "@/components/ui/date-picker";
 import {
@@ -27,6 +22,11 @@ import {
   type CreateInvoiceInput,
   createInvoiceSchema,
 } from "@/features/invoices/schema";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { useAction } from "next-safe-action/hooks";
+import { useRouter } from "next/navigation";
+import { Controller, useForm } from "react-hook-form";
+import { toast } from "sonner";
 
 interface CreateInvoiceFormProps {
   brands: { id: string; name: string }[];
@@ -57,18 +57,19 @@ export function CreateInvoiceForm({
   const creatorAmount =
     watchAmount && watchAmount > 0 ? watchAmount - platformFee : 0;
 
-  const { executeAsync, isPending } = useAction(adminCreateInvoiceAction);
-
-  async function onSubmit(values: CreateInvoiceInput) {
-    const result = await executeAsync(values);
-
-    if (result?.serverError) {
-      toast.error(result.serverError || "Failed to create invoice");
-    } else {
+  const { executeAsync, isPending } = useAction(adminCreateInvoiceAction, {
+    onSuccess: () => {
       toast.success("Invoice created and sent to brand");
       router.push("/admin/invoices");
       router.refresh();
-    }
+    },
+    onError: () => {
+      toast.error("Failed to create invoice");
+    },
+  });
+
+  async function onSubmit(values: CreateInvoiceInput) {
+    await executeAsync(values);
   }
 
   return (

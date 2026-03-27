@@ -1,12 +1,5 @@
 "use client";
 
-import { zodResolver } from "@hookform/resolvers/zod";
-import { useRouter } from "next/navigation";
-import { useAction } from "next-safe-action/hooks";
-import { forwardRef, useEffect, useImperativeHandle, useRef } from "react";
-import { Controller, useForm } from "react-hook-form";
-import { toast } from "sonner";
-import { z } from "zod";
 import { DatePickerInput } from "@/components/ui/date-picker";
 import { Field, FieldError, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
@@ -20,6 +13,13 @@ import {
 import { Textarea } from "@/components/ui/textarea";
 import { adminCreateCampaignAction } from "@/features/campaigns/actions";
 import { createCampaignSchema } from "@/features/campaigns/schema";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { useAction } from "next-safe-action/hooks";
+import { useRouter } from "next/navigation";
+import { forwardRef, useEffect, useImperativeHandle, useRef } from "react";
+import { Controller, useForm } from "react-hook-form";
+import { toast } from "sonner";
+import { z } from "zod";
 
 // Admin action extends the base schema with brandId
 const adminCreateCampaignSchema = createCampaignSchema.extend({
@@ -68,7 +68,7 @@ export const CreateCampaignModalContent = forwardRef(
         }
       },
       onError: (error) => {
-        toast.error(error.error.serverError || "Failed to create campaign");
+        toast.error("Failed to create campaign");
       },
     });
 

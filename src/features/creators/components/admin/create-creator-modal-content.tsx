@@ -1,19 +1,19 @@
 "use client";
 
-import { useImperativeHandle, forwardRef, useRef, useEffect } from "react";
-import { useForm } from "react-hook-form";
-import { zodResolver } from "@hookform/resolvers/zod";
-import { useAction } from "next-safe-action/hooks";
-import { toast } from "sonner";
-import { useRouter } from "next/navigation";
-import { Mail, User } from "lucide-react";
+import { Field, FieldError } from "@/components/ui/field";
+import { Input } from "@/components/ui/input";
+import { adminCreateCreatorAction } from "@/features/organizations/actions";
 import {
   createCreatorSchema,
   type CreateCreatorInput,
 } from "@/features/organizations/schema";
-import { adminCreateCreatorAction } from "@/features/organizations/actions";
-import { Input } from "@/components/ui/input";
-import { Field, FieldError } from "@/components/ui/field";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { Mail, User } from "lucide-react";
+import { useAction } from "next-safe-action/hooks";
+import { useRouter } from "next/navigation";
+import { forwardRef, useEffect, useImperativeHandle, useRef } from "react";
+import { useForm } from "react-hook-form";
+import { toast } from "sonner";
 
 interface CreateCreatorModalContentProps {
   onSuccess?: () => void;
@@ -47,7 +47,7 @@ export const CreateCreatorModalContent = forwardRef(
         }
       },
       onError: (error) => {
-        toast.error(error.error.serverError || "Failed to create creator");
+        toast.error("Failed to create creator");
       },
     });
 
@@ -127,7 +127,7 @@ export const CreateCreatorModalContent = forwardRef(
         </Field>
       </div>
     );
-  }
+  },
 );
 
 CreateCreatorModalContent.displayName = "CreateCreatorModalContent";

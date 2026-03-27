@@ -1,12 +1,5 @@
 "use client";
 
-import { zodResolver } from "@hookform/resolvers/zod";
-import { useRouter } from "next/navigation";
-import { useAction } from "next-safe-action/hooks";
-import { useState } from "react";
-import { Controller, useForm } from "react-hook-form";
-import { toast } from "sonner";
-import type { z } from "zod";
 import { Button } from "@/components/ui/button";
 import {
   Field,
@@ -33,6 +26,13 @@ import {
 } from "@/components/ui/sheet";
 import { adminCreateChannelAction } from "@/features/channels/actions";
 import { createChannelSchema } from "@/features/channels/schema";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { useAction } from "next-safe-action/hooks";
+import { useRouter } from "next/navigation";
+import { useState } from "react";
+import { Controller, useForm } from "react-hook-form";
+import { toast } from "sonner";
+import type { z } from "zod";
 
 const platforms = [
   { key: "youtube", label: "YouTube" },
@@ -72,7 +72,17 @@ export function AddChannelDialog({
     },
   });
 
-  const { executeAsync, isPending } = useAction(adminCreateChannelAction);
+  const { executeAsync, isPending } = useAction(adminCreateChannelAction, {
+    onSuccess: () => {
+      toast.success("Channel added");
+      form.reset();
+      setOpen(false);
+      router.refresh();
+    },
+    onError: () => {
+      toast.error("Failed to add channel");
+    },
+  });
 
   async function onSubmit(values: FormValues) {
     const url = values.url?.trim()
@@ -81,21 +91,12 @@ export function AddChannelDialog({
         : `https://${values.url}`
       : undefined;
 
-    const result = await executeAsync({
+    await executeAsync({
       organizationId,
       platform: values.platform,
       handle: values.handle,
       url,
     });
-
-    if (result?.serverError) {
-      toast.error(result.serverError || "Failed to add channel");
-    } else {
-      toast.success("Channel added");
-      form.reset();
-      setOpen(false);
-      router.refresh();
-    }
   }
 
   return (

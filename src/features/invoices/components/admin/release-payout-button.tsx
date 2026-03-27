@@ -1,10 +1,10 @@
 "use client";
 
-import { useRouter } from "next/navigation";
-import { useAction } from "next-safe-action/hooks";
-import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { adminReleasePayoutAction } from "@/features/invoices/actions";
+import { useAction } from "next-safe-action/hooks";
+import { useRouter } from "next/navigation";
+import { toast } from "sonner";
 
 interface ReleasePayoutButtonProps {
   invoiceId: string;
@@ -21,20 +21,21 @@ export function ReleasePayoutButton({
 
   const { executeAsync, isPending } = useAction(adminReleasePayoutAction, {
     onSuccess: () => {
-      toast.success(`Payout of ${creatorAmountFormatted} released to ${creatorName}`);
+      toast.success(
+        `Payout of ${creatorAmountFormatted} released to ${creatorName}`,
+      );
       router.refresh();
     },
     onError: ({ error }) => {
-      toast.error(error.serverError || "Failed to release payout");
+      toast.error("Failed to release payout");
     },
   });
 
   return (
-    <Button
-      onClick={() => executeAsync({ invoiceId })}
-      disabled={isPending}
-    >
-      {isPending ? "Releasing…" : `Release ${creatorAmountFormatted} to ${creatorName}`}
+    <Button onClick={() => executeAsync({ invoiceId })} disabled={isPending}>
+      {isPending
+        ? "Releasing…"
+        : `Release ${creatorAmountFormatted} to ${creatorName}`}
     </Button>
   );
 }

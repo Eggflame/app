@@ -1,11 +1,5 @@
 "use client";
 
-import { zodResolver } from "@hookform/resolvers/zod";
-import { useRouter } from "next/navigation";
-import { useAction } from "next-safe-action/hooks";
-import { Controller, useForm } from "react-hook-form";
-import { toast } from "sonner";
-import { z } from "zod";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -24,6 +18,12 @@ import {
 } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { adminUpdateOrganizationAction } from "@/features/organizations/actions";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { useAction } from "next-safe-action/hooks";
+import { useRouter } from "next/navigation";
+import { Controller, useForm } from "react-hook-form";
+import { toast } from "sonner";
+import { z } from "zod";
 
 export interface Channel {
   id: string;
@@ -65,6 +65,16 @@ export function EditOrganizationForm({
 
   const { executeAsync: updateOrg, status: orgStatus } = useAction(
     adminUpdateOrganizationAction,
+    {
+      onSuccess: ({ data }) => {
+        form.reset(data);
+        toast.success("Changes saved successfully");
+        router.refresh();
+      },
+      onError: () => {
+        toast.error("Failed to update organization");
+      },
+    },
   );
 
   const isSubmitting = orgStatus === "executing";
@@ -73,16 +83,7 @@ export function EditOrganizationForm({
 
   async function onSubmit(values: FormValues) {
     if (!isDirty) return;
-
-    const result = await updateOrg(values);
-
-    if (result?.serverError || result?.validationErrors) {
-      toast.error(result.serverError || "Failed to update organization");
-    } else {
-      form.reset(values);
-      toast.success("Changes saved successfully");
-      router.refresh();
-    }
+    await updateOrg(values);
   }
 
   const typeName =
