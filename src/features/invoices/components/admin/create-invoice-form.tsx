@@ -1,5 +1,10 @@
 "use client";
 
+import { zodResolver } from "@hookform/resolvers/zod";
+import { useRouter } from "next/navigation";
+import { useAction } from "next-safe-action/hooks";
+import { Controller, type Resolver, useForm } from "react-hook-form";
+import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { DatePickerInput } from "@/components/ui/date-picker";
 import {
@@ -22,11 +27,6 @@ import {
   type CreateInvoiceInput,
   createInvoiceSchema,
 } from "@/features/invoices/schema";
-import { zodResolver } from "@hookform/resolvers/zod";
-import { useAction } from "next-safe-action/hooks";
-import { useRouter } from "next/navigation";
-import { Controller, useForm } from "react-hook-form";
-import { toast } from "sonner";
 
 interface CreateInvoiceFormProps {
   brands: { id: string; name: string }[];
@@ -42,7 +42,7 @@ export function CreateInvoiceForm({
   const router = useRouter();
 
   const form = useForm<CreateInvoiceInput>({
-    resolver: zodResolver(createInvoiceSchema),
+    resolver: zodResolver(createInvoiceSchema) as Resolver<CreateInvoiceInput>,
     defaultValues: {
       brandId: "",
       creatorId: "",

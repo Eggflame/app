@@ -79,7 +79,14 @@ export async function getInvoicesByBrandId(brandId: string) {
     where: { brandId },
     include: {
       brand: { select: { id: true, name: true, slug: true } },
-      creator: { select: { id: true, name: true, slug: true } },
+      creator: {
+        select: {
+          id: true,
+          name: true,
+          slug: true,
+          stripeAccountId: true,
+        },
+      },
       campaign: { select: { id: true, name: true } },
     },
     orderBy: { createdAt: "desc" },
@@ -91,7 +98,14 @@ export async function getInvoicesByCreatorId(creatorId: string) {
     where: { creatorId },
     include: {
       brand: { select: { id: true, name: true, slug: true } },
-      creator: { select: { id: true, name: true, slug: true } },
+      creator: {
+        select: {
+          id: true,
+          name: true,
+          slug: true,
+          stripeAccountId: true,
+        },
+      },
       campaign: { select: { id: true, name: true } },
     },
     orderBy: { createdAt: "desc" },

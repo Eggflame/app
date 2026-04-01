@@ -37,11 +37,7 @@ async function DashboardPage() {
       getBrandDashboardStats(orgId),
     ]);
 
-  // Cast needed: getInvoicesByBrandId omits creator.stripeAccountId which
-  // enrichInvoices' type expects but never reads.
-  const enrichedInvoices = await enrichInvoices(
-    rawInvoices as Parameters<typeof enrichInvoices>[0],
-  );
+  const enrichedInvoices = await enrichInvoices(rawInvoices);
 
   const totalSpend = enrichedInvoices.reduce(
     (sum, inv) => sum + inv.amountPaid,

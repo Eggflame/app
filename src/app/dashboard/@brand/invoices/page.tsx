@@ -6,7 +6,7 @@ import { requireBrand } from "@/lib/auth-helpers";
 export default async function BrandInvoicesPage() {
   const auth = await requireBrand();
 
-  const invoices = await getInvoicesByBrandId(auth.organization.id);
+  const invoices = await getInvoicesByBrandId(auth.organization?.id || "");
   const enriched = await enrichInvoices(invoices);
 
   return (

@@ -142,7 +142,7 @@ export function PayoutTable({ data }: PayoutTableProps) {
     columns,
     pageCount: Math.ceil(data.length / 10),
     initialState: {
-      sorting: [{ id: "date", desc: true }],
+      sorting: [{ id: "createdAt", desc: true }],
       pagination: { pageSize: 10, pageIndex: 0 },
     },
     getRowId: (row) => row.id,

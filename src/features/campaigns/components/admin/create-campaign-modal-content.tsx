@@ -18,7 +18,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { useAction } from "next-safe-action/hooks";
 import { useRouter } from "next/navigation";
 import { forwardRef, useEffect, useImperativeHandle, useRef } from "react";
-import { Controller, useForm } from "react-hook-form";
+import { Controller, type Resolver, useForm } from "react-hook-form";
 import { toast } from "sonner";
 import { z } from "zod";
 
@@ -48,7 +48,7 @@ export const CreateCampaignModalContent = forwardRef(
     const nameInputRef = useRef<HTMLInputElement>(null);
 
     const form = useForm<AdminCreateCampaignInput>({
-      resolver: zodResolver(adminCreateCampaignSchema),
+      resolver: zodResolver(adminCreateCampaignSchema) as Resolver<AdminCreateCampaignInput>,
       defaultValues: {
         name: "",
         brief: "",
