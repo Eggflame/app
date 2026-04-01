@@ -1,5 +1,16 @@
 import { z } from "zod";
 
+// --- campaign status ---
+
+export const CAMPAIGN_STATUSES = [
+  "draft",
+  "confirmed",
+  "active",
+  "completed",
+] as const;
+
+export const campaignStatusSchema = z.enum(CAMPAIGN_STATUSES);
+
 // --- campaign schemas ---
 
 export const getCampaignsSchema = z.object({
@@ -19,7 +30,7 @@ export const createCampaignSchema = z.object({
   budget: z.number().optional(),
   startDate: z.coerce.date().optional(),
   endDate: z.coerce.date().optional(),
-  status: z.enum(["draft", "active", "completed"]).optional(),
+  status: campaignStatusSchema.optional(),
   creatorId: z.string().optional(),
 });
 
@@ -31,11 +42,15 @@ export const updateCampaignSchema = z.object({
   budget: z.number().nullable().optional(),
   startDate: z.coerce.date().nullable().optional(),
   endDate: z.coerce.date().nullable().optional(),
-  status: z.enum(["draft", "active", "completed"]).optional(),
   creatorId: z.string().nullable().optional(),
 });
 
 export type UpdateCampaignInput = z.infer<typeof updateCampaignSchema>;
+
+export const transitionCampaignStatusSchema = z.object({
+  campaignId: z.string(),
+  newStatus: campaignStatusSchema,
+});
 
 // --- deliverable schemas ---
 

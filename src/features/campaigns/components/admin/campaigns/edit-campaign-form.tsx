@@ -7,6 +7,8 @@ import { useAction } from "next-safe-action/hooks";
 import { Controller, type Resolver, useForm } from "react-hook-form";
 import { toast } from "sonner";
 import { z } from "zod";
+import { ConfirmDialog } from "@/components/shared/confirm-dialog";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { DatePickerInput } from "@/components/ui/date-picker";
 import {
@@ -25,9 +27,13 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
-import { adminUpdateCampaignAction } from "@/features/campaigns/actions";
+import {
+  adminTransitionCampaignStatusAction,
+  adminUpdateCampaignAction,
+} from "@/features/campaigns/actions";
 import { updateCampaignSchema } from "@/features/campaigns/schema";
-import type { Campaign } from "@/generated/prisma/client";
+import { getNextStatuses } from "@/features/campaigns/status";
+import type { Campaign, CampaignStatus } from "@/generated/prisma/client";
 
 // We need id and brandId for the action
 const schema = updateCampaignSchema.extend({
@@ -56,7 +62,6 @@ export function EditCampaignForm({
       brandId: initialData.brandId,
       name: initialData.name,
       brief: initialData.brief || "",
-      status: initialData.status as FormValues["status"],
       creatorId: initialData.creatorId || "none",
       budget: initialData.budget || undefined,
       startDate: initialData.startDate
@@ -69,13 +74,28 @@ export function EditCampaignForm({
   const { execute, status } = useAction(adminUpdateCampaignAction, {
     onSuccess: () => {
       toast.success("Campaign updated successfully");
-      router.refresh(); // Refresh to show updated data
+      router.refresh();
       router.push("/admin/campaigns");
     },
     onError: () => {
       toast.error("Failed to update campaign");
     },
   });
+
+  const { execute: executeTransition, status: transitionStatus } = useAction(
+    adminTransitionCampaignStatusAction,
+    {
+      onSuccess: () => {
+        toast.success("Campaign status updated");
+        router.refresh();
+      },
+      onError: ({ error }) => {
+        toast.error(
+          error.serverError || "Failed to update campaign status",
+        );
+      },
+    },
+  );
 
   function onSubmit(values: FormValues) {
     const { id, brandId, ...data } = values;
@@ -93,6 +113,8 @@ export function EditCampaignForm({
   const isDirty = form.formState.isDirty;
   const isValid = form.formState.isValid;
   const isSubmitting = status === "executing";
+  const isTransitioning = transitionStatus === "executing";
+  const nextStatuses = getNextStatuses(initialData.status);
 
   return (
     <form onSubmit={form.handleSubmit(onSubmit)}>
@@ -108,7 +130,7 @@ export function EditCampaignForm({
                   <Select
                     onValueChange={field.onChange}
                     defaultValue={field.value}
-                    disabled // Cannot change organization/brand after creation usually
+                    disabled
                   >
                     <SelectTrigger>
                       <SelectValue placeholder="Select brand" />
@@ -174,7 +196,7 @@ export function EditCampaignForm({
                 <FieldLabel>Brief</FieldLabel>
                 <Textarea
                   {...field}
-                  value={field.value || ""} // Handle null
+                  value={field.value || ""}
                 />
                 <FieldError errors={[fieldState.error]} />
               </Field>
@@ -203,29 +225,39 @@ export function EditCampaignForm({
               )}
             />
 
-            <Controller
-              control={form.control}
-              name="status"
-              render={({ field, fieldState }) => (
-                <Field data-invalid={fieldState.invalid}>
-                  <FieldLabel>Status</FieldLabel>
-                  <Select
-                    onValueChange={field.onChange}
-                    defaultValue={field.value}
-                  >
-                    <SelectTrigger>
-                      <SelectValue placeholder="Select status" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="draft">Draft</SelectItem>
-                      <SelectItem value="active">Active</SelectItem>
-                      <SelectItem value="completed">Completed</SelectItem>
-                    </SelectContent>
-                  </Select>
-                  <FieldError errors={[fieldState.error]} />
-                </Field>
-              )}
-            />
+            <Field>
+              <FieldLabel>Status</FieldLabel>
+              <div className="flex items-center gap-2 pt-1">
+                <Badge variant="outline" className="capitalize">
+                  {initialData.status}
+                </Badge>
+                {nextStatuses.map((nextStatus) => (
+                  <ConfirmDialog
+                    key={nextStatus}
+                    title="Change campaign status"
+                    description={`Are you sure you want to transition this campaign from "${initialData.status}" to "${nextStatus}"? This action cannot be undone.`}
+                    confirmLabel={`Move to ${nextStatus}`}
+                    onConfirm={() =>
+                      executeTransition({
+                        campaignId: initialData.id,
+                        newStatus: nextStatus as CampaignStatus,
+                      })
+                    }
+                    isPending={isTransitioning}
+                    trigger={
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        className="capitalize"
+                      >
+                        Move to {nextStatus}
+                      </Button>
+                    }
+                  />
+                ))}
+              </div>
+            </Field>
           </div>
 
           <div className="grid grid-cols-2 gap-4">

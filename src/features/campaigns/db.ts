@@ -150,7 +150,6 @@ export const updateCampaign = async (
       ...(data.budget !== undefined && { budget: data.budget }),
       ...(data.startDate !== undefined && { startDate: data.startDate }),
       ...(data.endDate !== undefined && { endDate: data.endDate }),
-      ...(data.status !== undefined && { status: data.status }),
       ...(data.creatorId !== undefined && { creatorId: data.creatorId }),
     },
     include: { brand: true, creator: true },
@@ -280,4 +279,156 @@ export const deleteDeliverable = async (id: string, creatorId: string) => {
 
   await db.deliverable.delete({ where: { id } });
   return existing;
+};
+
+// ── Brand dashboard queries ─────────────────────────────────
+
+export const getCampaignsWithDeliverableStats = async (brandId: string) => {
+  const campaigns = await db.campaign.findMany({
+    where: {
+      brandId,
+      status: { in: ["active", "confirmed"] },
+    },
+    include: {
+      creator: { select: { id: true, name: true, slug: true } },
+      deliverables: {
+        select: { status: true },
+      },
+    },
+    orderBy: { createdAt: "desc" },
+  });
+
+  return campaigns.map((campaign) => {
+    const total = campaign.deliverables.length;
+    const approved = campaign.deliverables.filter(
+      (d) => d.status === "approved" || d.status === "paid",
+    ).length;
+    const pending = campaign.deliverables.filter(
+      (d) => d.status === "pending" || d.status === "submitted",
+    ).length;
+
+    const { deliverables: _, ...rest } = campaign;
+    return {
+      ...rest,
+      deliverableStats: { total, approved, pending },
+    };
+  });
+};
+
+export const getUpcomingDeliverablesByBrandId = async (
+  brandId: string,
+  days: number = 14,
+) => {
+  const now = new Date();
+  const future = new Date();
+  future.setDate(future.getDate() + days);
+
+  return await db.deliverable.findMany({
+    where: {
+      campaign: { brandId },
+      dueDate: {
+        gte: now,
+        lte: future,
+      },
+    },
+    include: {
+      campaign: { select: { id: true, name: true } },
+    },
+    orderBy: { dueDate: "asc" },
+  });
+};
+
+export const getBrandDashboardStats = async (brandId: string) => {
+  const [activeCampaigns, deliverablesCompleted, pendingDeliverables] =
+    await Promise.all([
+      db.campaign.count({
+        where: { brandId, status: "active" },
+      }),
+      db.deliverable.count({
+        where: {
+          campaign: { brandId },
+          status: { in: ["approved", "paid"] },
+        },
+      }),
+      db.deliverable.count({
+        where: {
+          campaign: { brandId },
+          status: { in: ["pending", "submitted"] },
+        },
+      }),
+    ]);
+
+  return { activeCampaigns, deliverablesCompleted, pendingDeliverables };
+};
+
+// ── Creator dashboard queries ───────────────────────────────
+
+export const getUpcomingDeliverablesByCreatorId = async (
+  creatorId: string,
+  days: number = 30,
+) => {
+  const now = new Date();
+  const future = new Date();
+  future.setDate(future.getDate() + days);
+
+  return await db.deliverable.findMany({
+    where: {
+      creatorId,
+      dueDate: {
+        gte: now,
+        lte: future,
+      },
+    },
+    include: {
+      campaign: true,
+    },
+    orderBy: { dueDate: "asc" },
+  });
+};
+
+export const getCreatorDashboardStats = async (creatorId: string) => {
+  const now = new Date();
+  const startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1);
+  const endOfMonth = new Date(
+    now.getFullYear(),
+    now.getMonth() + 1,
+    0,
+    23,
+    59,
+    59,
+    999,
+  );
+
+  const [
+    activeCampaigns,
+    deliverablesDueThisMonth,
+    totalDeliverables,
+    completedDeliverables,
+  ] = await Promise.all([
+    db.campaign.count({
+      where: { creatorId, status: "active" },
+    }),
+    db.deliverable.count({
+      where: {
+        creatorId,
+        dueDate: { gte: startOfMonth, lte: endOfMonth },
+      },
+    }),
+    db.deliverable.count({
+      where: { creatorId },
+    }),
+    db.deliverable.count({
+      where: {
+        creatorId,
+        status: { in: ["approved", "paid"] },
+      },
+    }),
+  ]);
+
+  return {
+    activeCampaigns,
+    deliverablesDueThisMonth,
+    totalDeliverables,
+    completedDeliverables,
+  };
 };

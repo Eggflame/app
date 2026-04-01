@@ -8,6 +8,7 @@ import { Controller, type Resolver, useForm } from "react-hook-form";
 import { toast } from "sonner";
 import { z } from "zod";
 import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
 import { DatePickerInput } from "@/components/ui/date-picker";
 import {
   Field,
@@ -28,9 +29,10 @@ import { Textarea } from "@/components/ui/textarea";
 import { adminCreateCampaignAction } from "@/features/campaigns/actions";
 import { createCampaignSchema } from "@/features/campaigns/schema";
 
-// Extend the schema to include brandId selection
+// Extend the schema to include brandId selection and autoFinalize
 const schema = createCampaignSchema.extend({
   brandId: z.string().min(1, "Brand is required"),
+  autoFinalize: z.boolean().optional(),
 });
 
 type FormValues = z.infer<typeof schema>;
@@ -53,12 +55,38 @@ export function CreateCampaignForm({
       status: "draft",
       brandId: "",
       creatorId: "",
+      autoFinalize: false,
     },
   });
 
+  const watchBrandId = form.watch("brandId");
+  const watchCreatorId = form.watch("creatorId");
+  const watchBudget = form.watch("budget");
+  const showAutoFinalize =
+    !!watchBrandId &&
+    !!watchCreatorId &&
+    watchCreatorId !== "none" &&
+    !!watchBudget &&
+    watchBudget > 0;
+
   const { execute, status } = useAction(adminCreateCampaignAction, {
-    onSuccess: () => {
-      toast.success("Campaign created successfully");
+    onSuccess: ({ data }) => {
+      if (data?.invoice && data?.campaign) {
+        const amount = (data.campaign.budget ?? 0).toFixed(2);
+        if (data.campaign.budget && form.getValues("autoFinalize")) {
+          toast.success(
+            `Campaign created. Invoice for \u20AC${amount} generated.`,
+          );
+        } else {
+          toast.success("Campaign created. Draft invoice ready for review.");
+        }
+      } else if (data?.invoiceReason) {
+        toast.success(
+          `Campaign created. No invoice generated: ${data.invoiceReason}`,
+        );
+      } else {
+        toast.success("Campaign created successfully");
+      }
       router.push("/admin/campaigns");
     },
     onError: () => {
@@ -191,6 +219,7 @@ export function CreateCampaignForm({
                     </SelectTrigger>
                     <SelectContent>
                       <SelectItem value="draft">Draft</SelectItem>
+                      <SelectItem value="confirmed">Confirmed</SelectItem>
                       <SelectItem value="active">Active</SelectItem>
                       <SelectItem value="completed">Completed</SelectItem>
                     </SelectContent>
@@ -239,6 +268,29 @@ export function CreateCampaignForm({
               )}
             />
           </div>
+
+          {showAutoFinalize && (
+            <Controller
+              control={form.control}
+              name="autoFinalize"
+              render={({ field }) => (
+                <Field>
+                  <div className="flex items-center gap-2">
+                    <Checkbox
+                      checked={field.value}
+                      onCheckedChange={field.onChange}
+                    />
+                    <FieldLabel className="mb-0">
+                      Auto-send invoice to brand
+                    </FieldLabel>
+                  </div>
+                  <p className="text-muted-foreground text-sm mt-1">
+                    When unchecked, invoice is created as a draft for your review
+                  </p>
+                </Field>
+              )}
+            />
+          )}
 
           <Button
             type="submit"

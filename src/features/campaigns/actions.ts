@@ -16,11 +16,15 @@ import {
 import {
   createCampaignSchema,
   createDeliverableSchema,
-  getDeliverablesSchema,
   getCampaignsSchema,
+  getDeliverablesSchema,
+  transitionCampaignStatusSchema,
   updateCampaignSchema,
   updateDeliverableSchema,
 } from "@/features/campaigns/schema";
+import { canTransition } from "@/features/campaigns/status";
+import { maybeCreateCampaignInvoice } from "@/features/invoices/campaign-invoice";
+import { db } from "@/lib/prisma";
 import {
   ActionError,
   adminActionClient,
@@ -228,14 +232,23 @@ export const adminCreateCampaignAction = adminActionClient
   .inputSchema(
     createCampaignSchema.extend({
       brandId: z.string(),
+      autoFinalize: z.boolean().optional(),
     }),
   )
   .action(async ({ parsedInput }) => {
-    const { brandId, ...data } = parsedInput;
+    const { brandId, autoFinalize, ...data } = parsedInput;
 
     const campaign = await createCampaign(brandId, data);
 
-    return campaign;
+    const result = await maybeCreateCampaignInvoice(campaign.id, {
+      autoFinalize,
+    });
+
+    return {
+      campaign,
+      invoice: result.invoice,
+      invoiceReason: result.reason,
+    };
   });
 
 export const adminUpdateCampaignAction = adminActionClient
@@ -278,6 +291,30 @@ export const adminDeleteCampaignAction = adminActionClient
     }
 
     return campaign;
+  });
+
+export const adminTransitionCampaignStatusAction = adminActionClient
+  .inputSchema(transitionCampaignStatusSchema)
+  .action(async ({ parsedInput }) => {
+    const existing = await db.campaign.findUnique({
+      where: { id: parsedInput.campaignId },
+    });
+
+    if (!existing) {
+      throw new ActionError("Campaign not found");
+    }
+
+    if (!canTransition(existing.status, parsedInput.newStatus)) {
+      throw new ActionError(
+        `Cannot transition campaign from "${existing.status}" to "${parsedInput.newStatus}"`,
+      );
+    }
+
+    return await db.campaign.update({
+      where: { id: parsedInput.campaignId },
+      data: { status: parsedInput.newStatus },
+      include: { brand: true, creator: true },
+    });
   });
 
 // --- admin deliverable actions ---
