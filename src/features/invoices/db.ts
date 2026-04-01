@@ -102,7 +102,14 @@ export async function getAllInvoices() {
   return await db.invoice.findMany({
     include: {
       brand: { select: { id: true, name: true, slug: true } },
-      creator: { select: { id: true, name: true, slug: true } },
+      creator: {
+        select: {
+          id: true,
+          name: true,
+          slug: true,
+          stripeAccountId: true,
+        },
+      },
       campaign: { select: { id: true, name: true } },
     },
     orderBy: { createdAt: "desc" },
@@ -178,4 +185,52 @@ export async function enrichInvoices(
   invoices: NonNullable<Awaited<ReturnType<typeof getInvoiceById>>>[],
 ): Promise<EnrichedInvoice[]> {
   return await Promise.all(invoices.map(enrichInvoice));
+}
+
+// ── Creator payout summary ──────────────────────────────────
+
+export type PayoutSummary = {
+  totalEarned: number;
+  pendingAmount: number;
+  recentPayouts: {
+    date: Date;
+    amount: number;
+    campaignName: string | null;
+  }[];
+};
+
+export async function getCreatorPayoutSummary(
+  creatorId: string,
+): Promise<PayoutSummary> {
+  const invoices = await getInvoicesByCreatorId(creatorId);
+  const enriched = await enrichInvoices(
+    invoices as NonNullable<Awaited<ReturnType<typeof getInvoiceById>>>[],
+  );
+
+  let totalEarned = 0;
+  let pendingAmount = 0;
+  const releasedPayouts: PayoutSummary["recentPayouts"] = [];
+
+  for (const inv of enriched) {
+    const creatorAmount = inv.transfer
+      ? inv.transfer.amount
+      : inv.amountPaid - (inv.amountPaid * inv.platformFeeRate) / 100;
+
+    if (inv.stripeTransferId) {
+      totalEarned += inv.transfer ? inv.transfer.amount : creatorAmount;
+      releasedPayouts.push({
+        date: inv.transfer?.created ?? inv.createdAt,
+        amount: inv.transfer ? inv.transfer.amount : creatorAmount,
+        campaignName: inv.campaign?.name ?? null,
+      });
+    } else if (inv.status === "paid") {
+      pendingAmount += creatorAmount;
+    }
+  }
+
+  // Sort by date descending, take last 5
+  releasedPayouts.sort((a, b) => b.date.getTime() - a.date.getTime());
+  const recentPayouts = releasedPayouts.slice(0, 5);
+
+  return { totalEarned, pendingAmount, recentPayouts };
 }

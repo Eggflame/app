@@ -93,6 +93,13 @@ enum ApprovalStatus {
   rejected
 }
 
+enum CampaignStatus {
+  draft
+  confirmed
+  active
+  completed
+}
+
 type Address {
   line1      String
   line2      String?
@@ -139,7 +146,7 @@ model Campaign {
   budget    Float?
   startDate DateTime?
   endDate   DateTime?
-  status    String    @default("draft") // e.g., draft, active, completed
+  status    CampaignStatus @default(draft)
   createdAt DateTime  @default(now())
   updatedAt DateTime  @updatedAt
 

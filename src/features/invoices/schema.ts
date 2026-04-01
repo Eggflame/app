@@ -19,3 +19,9 @@ export const releasePayoutSchema = z.object({
 });
 
 export type ReleasePayoutInput = z.infer<typeof releasePayoutSchema>;
+
+export const bulkReleasePayoutsSchema = z.object({
+  invoiceIds: z.array(z.string()).min(1),
+});
+
+export type BulkReleasePayoutsInput = z.infer<typeof bulkReleasePayoutsSchema>;

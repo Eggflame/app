@@ -8,11 +8,13 @@ export async function createStripeInvoice({
   amountCents,
   description,
   dueDate,
+  draftOnly,
 }: {
   stripeCustomerId: string;
   amountCents: number;
   description: string;
   dueDate?: Date;
+  draftOnly?: boolean;
 }) {
   const invoice = await stripe.invoices.create({
     customer: stripeCustomerId,
@@ -31,6 +33,10 @@ export async function createStripeInvoice({
     currency: "eur",
     description,
   });
+
+  if (draftOnly) {
+    return invoice;
+  }
 
   const finalized = await stripe.invoices.finalizeInvoice(invoice.id);
 
