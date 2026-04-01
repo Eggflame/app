@@ -23,10 +23,6 @@ jobs:
             - name: Checkout code
               uses: actions/checkout@v6
 
-            - name: Print Subject
-              run: |
-                  echo "The subject is: ${{ github.repository }}:ref:${{ github.ref }}"
-
             - name: Authenticate with Google Cloud
               uses: google-github-actions/auth@v3
               with:
