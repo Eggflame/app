@@ -1,28 +1,16 @@
 "use client";
 
 import type { ColumnDef } from "@tanstack/react-table";
-import {
-  flexRender,
-  getCoreRowModel,
-  getPaginationRowModel,
-  getSortedRowModel,
-  type SortingState,
-  useReactTable,
-} from "@tanstack/react-table";
 import { format } from "date-fns";
-import { ChevronLeft, ChevronRight, ExternalLink } from "lucide-react";
-import * as React from "react";
+import { ExternalLink } from "lucide-react";
+import { DataTable } from "@/components/data-table/data-table";
+import { DataTableColumnHeader } from "@/components/data-table/data-table-column-header";
+import { DataTableToolbar } from "@/components/data-table/data-table-toolbar";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
+import { Checkbox } from "@/components/ui/checkbox";
 import type { EnrichedInvoice } from "@/features/invoices/db";
+import { useDataTable } from "@/hooks/use-data-table";
 
 function formatCurrency(amountCents: number, currency: string) {
   return new Intl.NumberFormat("en-US", {
@@ -33,31 +21,77 @@ function formatCurrency(amountCents: number, currency: string) {
 
 const columns: ColumnDef<EnrichedInvoice>[] = [
   {
-    accessorKey: "description",
-    header: "Description",
-    cell: ({ row }) => (
-      <div className="font-medium">
-        {row.original.description || "Invoice"}
+    id: "select",
+    header: ({ table }) => (
+      <div>
+        <Checkbox
+          checked={
+            table.getIsAllPageRowsSelected() ||
+            (table.getIsSomePageRowsSelected() && "indeterminate")
+          }
+          onCheckedChange={(value) => table.toggleAllPageRowsSelected(!!value)}
+          aria-label="Select all"
+        />
       </div>
     ),
+    cell: ({ row }) => (
+      <div>
+        <Checkbox
+          checked={row.getIsSelected()}
+          onCheckedChange={(value) => row.toggleSelected(!!value)}
+          aria-label="Select row"
+        />
+      </div>
+    ),
+    enableSorting: false,
+    enableHiding: false,
+    size: 32,
   },
   {
-    accessorKey: "creator",
-    header: "Creator",
+    id: "description",
+    accessorKey: "description",
+    header: ({ column }) => (
+      <DataTableColumnHeader column={column} label="Description" />
+    ),
+    cell: ({ row }) => (
+      <div className="font-medium">{row.original.description || "Invoice"}</div>
+    ),
+    meta: {
+      label: "Description",
+    },
+  },
+  {
+    id: "creator",
+    accessorFn: (row) => row.creator.name,
+    header: ({ column }) => (
+      <DataTableColumnHeader column={column} label="Creator" />
+    ),
     cell: ({ row }) => <div>{row.original.creator.name}</div>,
+    meta: {
+      label: "Creator",
+    },
   },
   {
+    id: "amountDue",
     accessorKey: "amountDue",
-    header: "Amount",
+    header: ({ column }) => (
+      <DataTableColumnHeader column={column} label="Amount" />
+    ),
     cell: ({ row }) => (
       <div className="font-medium">
         {formatCurrency(row.original.amountDue, row.original.currency)}
       </div>
     ),
+    meta: {
+      label: "Amount",
+    },
   },
   {
+    id: "status",
     accessorKey: "status",
-    header: "Status",
+    header: ({ column }) => (
+      <DataTableColumnHeader column={column} label="Status" />
+    ),
     cell: ({ row }) => {
       const status = row.original.status;
       return (
@@ -75,10 +109,23 @@ const columns: ColumnDef<EnrichedInvoice>[] = [
         </Badge>
       );
     },
+    meta: {
+      label: "Status",
+      variant: "select",
+      options: [
+        { label: "Open", value: "open" },
+        { label: "Paid", value: "paid" },
+        { label: "Void", value: "void" },
+      ],
+    },
+    enableColumnFilter: true,
   },
   {
+    id: "dueDate",
     accessorKey: "dueDate",
-    header: "Due Date",
+    header: ({ column }) => (
+      <DataTableColumnHeader column={column} label="Due Date" />
+    ),
     cell: ({ row }) =>
       row.original.dueDate ? (
         <div className="text-muted-foreground">
@@ -87,6 +134,9 @@ const columns: ColumnDef<EnrichedInvoice>[] = [
       ) : (
         "-"
       ),
+    meta: {
+      label: "Due Date",
+    },
   },
   {
     id: "action",
@@ -121,6 +171,8 @@ const columns: ColumnDef<EnrichedInvoice>[] = [
       }
       return null;
     },
+    enableSorting: false,
+    enableHiding: false,
   },
 ];
 
@@ -129,99 +181,20 @@ interface BrandInvoiceTableProps {
 }
 
 export function BrandInvoiceTable({ data }: BrandInvoiceTableProps) {
-  const [sorting, setSorting] = React.useState<SortingState>([]);
-  const [pagination, setPagination] = React.useState({
-    pageIndex: 0,
-    pageSize: 10,
-  });
-
-  const table = useReactTable({
+  const { table } = useDataTable({
     data,
     columns,
-    state: { sorting, pagination },
+    pageCount: Math.ceil(data.length / 10),
+    initialState: {
+      sorting: [{ id: "dueDate", desc: true }],
+      pagination: { pageSize: 10, pageIndex: 0 },
+    },
     getRowId: (row) => row.id,
-    onSortingChange: setSorting,
-    onPaginationChange: setPagination,
-    getCoreRowModel: getCoreRowModel(),
-    getPaginationRowModel: getPaginationRowModel(),
-    getSortedRowModel: getSortedRowModel(),
   });
 
   return (
-    <div className="flex flex-col gap-4">
-      <div className="overflow-hidden rounded-lg border">
-        <Table>
-          <TableHeader className="bg-muted">
-            {table.getHeaderGroups().map((headerGroup) => (
-              <TableRow key={headerGroup.id}>
-                {headerGroup.headers.map((header) => (
-                  <TableHead key={header.id}>
-                    {header.isPlaceholder
-                      ? null
-                      : flexRender(
-                          header.column.columnDef.header,
-                          header.getContext(),
-                        )}
-                  </TableHead>
-                ))}
-              </TableRow>
-            ))}
-          </TableHeader>
-          <TableBody>
-            {table.getRowModel().rows?.length ? (
-              table.getRowModel().rows.map((row) => (
-                <TableRow key={row.id}>
-                  {row.getVisibleCells().map((cell) => (
-                    <TableCell key={cell.id}>
-                      {flexRender(
-                        cell.column.columnDef.cell,
-                        cell.getContext(),
-                      )}
-                    </TableCell>
-                  ))}
-                </TableRow>
-              ))
-            ) : (
-              <TableRow>
-                <TableCell
-                  colSpan={columns.length}
-                  className="h-24 text-center"
-                >
-                  No invoices yet.
-                </TableCell>
-              </TableRow>
-            )}
-          </TableBody>
-        </Table>
-      </div>
-
-      {/* Pagination */}
-      {table.getPageCount() > 1 && (
-        <div className="flex items-center justify-end gap-2">
-          <span className="text-sm text-muted-foreground">
-            Page {table.getState().pagination.pageIndex + 1} of{" "}
-            {table.getPageCount()}
-          </span>
-          <Button
-            variant="outline"
-            size="icon"
-            className="size-8"
-            onClick={() => table.previousPage()}
-            disabled={!table.getCanPreviousPage()}
-          >
-            <ChevronLeft className="h-4 w-4" />
-          </Button>
-          <Button
-            variant="outline"
-            size="icon"
-            className="size-8"
-            onClick={() => table.nextPage()}
-            disabled={!table.getCanNextPage()}
-          >
-            <ChevronRight className="h-4 w-4" />
-          </Button>
-        </div>
-      )}
-    </div>
+    <DataTable table={table}>
+      <DataTableToolbar table={table} />
+    </DataTable>
   );
 }

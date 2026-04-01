@@ -1,28 +1,13 @@
 "use client";
 
 import type { ColumnDef } from "@tanstack/react-table";
-import {
-  flexRender,
-  getCoreRowModel,
-  getPaginationRowModel,
-  getSortedRowModel,
-  type SortingState,
-  useReactTable,
-} from "@tanstack/react-table";
 import { format } from "date-fns";
-import { ChevronLeft, ChevronRight } from "lucide-react";
-import * as React from "react";
+import { DataTable } from "@/components/data-table/data-table";
+import { DataTableColumnHeader } from "@/components/data-table/data-table-column-header";
+import { DataTableToolbar } from "@/components/data-table/data-table-toolbar";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
 import type { EnrichedInvoice } from "@/features/invoices/db";
+import { useDataTable } from "@/hooks/use-data-table";
 
 function formatCurrency(amountCents: number, currency: string) {
   return new Intl.NumberFormat("en-US", {
@@ -33,29 +18,50 @@ function formatCurrency(amountCents: number, currency: string) {
 
 const columns: ColumnDef<EnrichedInvoice>[] = [
   {
+    id: "description",
     accessorKey: "description",
-    header: "Description",
+    header: ({ column }) => (
+      <DataTableColumnHeader column={column} label="Description" />
+    ),
     cell: ({ row }) => (
       <div className="font-medium">{row.original.description || "Payout"}</div>
     ),
+    meta: {
+      label: "Description",
+    },
   },
   {
-    accessorKey: "brand",
-    header: "From",
+    id: "brand",
+    accessorFn: (row) => row.brand.name,
+    header: ({ column }) => (
+      <DataTableColumnHeader column={column} label="From" />
+    ),
     cell: ({ row }) => <div>{row.original.brand.name}</div>,
+    meta: {
+      label: "From",
+    },
   },
   {
-    accessorKey: "campaign",
-    header: "Campaign",
+    id: "campaign",
+    accessorFn: (row) => row.campaign?.name,
+    header: ({ column }) => (
+      <DataTableColumnHeader column={column} label="Campaign" />
+    ),
     cell: ({ row }) => (
       <div className="text-muted-foreground">
         {row.original.campaign?.name || "-"}
       </div>
     ),
+    meta: {
+      label: "Campaign",
+    },
   },
   {
-    accessorKey: "creatorAmount",
-    header: "Amount",
+    id: "creatorAmount",
+    accessorKey: "amountDue",
+    header: ({ column }) => (
+      <DataTableColumnHeader column={column} label="Amount" />
+    ),
     cell: ({ row }) => {
       const invoice = row.original;
       if (invoice.transfer) {
@@ -65,7 +71,6 @@ const columns: ColumnDef<EnrichedInvoice>[] = [
           </div>
         );
       }
-      // Show expected amount based on fee calculation
       const expectedCents = Math.round(
         invoice.amountDue * (1 - invoice.platformFeeRate / 100),
       );
@@ -75,10 +80,16 @@ const columns: ColumnDef<EnrichedInvoice>[] = [
         </div>
       );
     },
+    meta: {
+      label: "Amount",
+    },
   },
   {
+    id: "status",
     accessorKey: "status",
-    header: "Status",
+    header: ({ column }) => (
+      <DataTableColumnHeader column={column} label="Status" />
+    ),
     cell: ({ row }) => {
       const invoice = row.original;
 
@@ -90,10 +101,16 @@ const columns: ColumnDef<EnrichedInvoice>[] = [
       }
       return <Badge variant="secondary">Awaiting payment</Badge>;
     },
+    meta: {
+      label: "Status",
+    },
   },
   {
-    accessorKey: "date",
-    header: "Date",
+    id: "date",
+    accessorKey: "createdAt",
+    header: ({ column }) => (
+      <DataTableColumnHeader column={column} label="Date" />
+    ),
     cell: ({ row }) => {
       const invoice = row.original;
       if (invoice.transfer) {
@@ -109,6 +126,9 @@ const columns: ColumnDef<EnrichedInvoice>[] = [
         </div>
       );
     },
+    meta: {
+      label: "Date",
+    },
   },
 ];
 
@@ -117,98 +137,20 @@ interface PayoutTableProps {
 }
 
 export function PayoutTable({ data }: PayoutTableProps) {
-  const [sorting, setSorting] = React.useState<SortingState>([]);
-  const [pagination, setPagination] = React.useState({
-    pageIndex: 0,
-    pageSize: 10,
-  });
-
-  const table = useReactTable({
+  const { table } = useDataTable({
     data,
     columns,
-    state: { sorting, pagination },
+    pageCount: Math.ceil(data.length / 10),
+    initialState: {
+      sorting: [{ id: "date", desc: true }],
+      pagination: { pageSize: 10, pageIndex: 0 },
+    },
     getRowId: (row) => row.id,
-    onSortingChange: setSorting,
-    onPaginationChange: setPagination,
-    getCoreRowModel: getCoreRowModel(),
-    getPaginationRowModel: getPaginationRowModel(),
-    getSortedRowModel: getSortedRowModel(),
   });
 
   return (
-    <div className="flex flex-col gap-4">
-      <div className="overflow-hidden rounded-lg border">
-        <Table>
-          <TableHeader className="bg-muted">
-            {table.getHeaderGroups().map((headerGroup) => (
-              <TableRow key={headerGroup.id}>
-                {headerGroup.headers.map((header) => (
-                  <TableHead key={header.id}>
-                    {header.isPlaceholder
-                      ? null
-                      : flexRender(
-                          header.column.columnDef.header,
-                          header.getContext(),
-                        )}
-                  </TableHead>
-                ))}
-              </TableRow>
-            ))}
-          </TableHeader>
-          <TableBody>
-            {table.getRowModel().rows?.length ? (
-              table.getRowModel().rows.map((row) => (
-                <TableRow key={row.id}>
-                  {row.getVisibleCells().map((cell) => (
-                    <TableCell key={cell.id}>
-                      {flexRender(
-                        cell.column.columnDef.cell,
-                        cell.getContext(),
-                      )}
-                    </TableCell>
-                  ))}
-                </TableRow>
-              ))
-            ) : (
-              <TableRow>
-                <TableCell
-                  colSpan={columns.length}
-                  className="h-24 text-center"
-                >
-                  No payouts yet.
-                </TableCell>
-              </TableRow>
-            )}
-          </TableBody>
-        </Table>
-      </div>
-
-      {table.getPageCount() > 1 && (
-        <div className="flex items-center justify-end gap-2">
-          <span className="text-sm text-muted-foreground">
-            Page {table.getState().pagination.pageIndex + 1} of{" "}
-            {table.getPageCount()}
-          </span>
-          <Button
-            variant="outline"
-            size="icon"
-            className="size-8"
-            onClick={() => table.previousPage()}
-            disabled={!table.getCanPreviousPage()}
-          >
-            <ChevronLeft className="h-4 w-4" />
-          </Button>
-          <Button
-            variant="outline"
-            size="icon"
-            className="size-8"
-            onClick={() => table.nextPage()}
-            disabled={!table.getCanNextPage()}
-          >
-            <ChevronRight className="h-4 w-4" />
-          </Button>
-        </div>
-      )}
-    </div>
+    <DataTable table={table}>
+      <DataTableToolbar table={table} />
+    </DataTable>
   );
 }

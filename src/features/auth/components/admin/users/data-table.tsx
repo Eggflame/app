@@ -2,8 +2,10 @@
 
 import { useRouter } from "next/navigation";
 import type { z } from "zod";
-import { DataTable } from "@/components/shared/data-table";
-import { columns, type schema, type User } from "./columns";
+import { DataTable } from "@/components/data-table/data-table";
+import { DataTableToolbar } from "@/components/data-table/data-table-toolbar";
+import { useDataTable } from "@/hooks/use-data-table";
+import { columns, type schema } from "./columns";
 
 interface DataTableProps {
   data: z.infer<typeof schema>[];
@@ -13,21 +15,20 @@ interface DataTableProps {
 export function UsersDataTable({ data, basePath }: DataTableProps) {
   const router = useRouter();
 
-  return (
-    <DataTable.Root data={data} columns={columns}>
-      <DataTable.Toolbar>
-        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-          <DataTable.Search placeholder="Filter users..." />
-          <div className="flex items-center gap-2">
-            <DataTable.ColumnToggle />
-          </div>
-        </div>
-      </DataTable.Toolbar>
+  const { table } = useDataTable({
+    data,
+    columns,
+    pageCount: Math.ceil(data.length / 10),
+    initialState: {
+      sorting: [{ id: "createdAt", desc: true }],
+      pagination: { pageSize: 10, pageIndex: 0 },
+    },
+    getRowId: (row) => row.id,
+  });
 
-      <DataTable.Content<User>
-        onRowClick={(row) => router.push(`${basePath}/${row.id}`)}
-      />
-      <DataTable.Pagination />
-    </DataTable.Root>
+  return (
+    <DataTable table={table}>
+      <DataTableToolbar table={table} />
+    </DataTable>
   );
 }

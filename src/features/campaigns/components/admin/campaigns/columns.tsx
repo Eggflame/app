@@ -2,10 +2,11 @@
 
 import type { ColumnDef } from "@tanstack/react-table";
 import { format } from "date-fns";
-import { MoreHorizontal } from "lucide-react";
+import { MoreHorizontal, Text } from "lucide-react";
 import Link from "next/link";
 import { useAction } from "next-safe-action/hooks";
 import { toast } from "sonner";
+import { DataTableColumnHeader } from "@/components/data-table/data-table-column-header";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -28,68 +29,122 @@ export const columns: ColumnDef<CampaignWithRelations>[] = [
   {
     id: "select",
     header: ({ table }) => (
-      <Checkbox
-        checked={
-          table.getIsAllPageRowsSelected() ||
-          (table.getIsSomePageRowsSelected() && "indeterminate")
-        }
-        onCheckedChange={(value) => table.toggleAllPageRowsSelected(!!value)}
-        aria-label="Select all"
-      />
+      <div>
+        <Checkbox
+          checked={
+            table.getIsAllPageRowsSelected() ||
+            (table.getIsSomePageRowsSelected() && "indeterminate")
+          }
+          onCheckedChange={(value) => table.toggleAllPageRowsSelected(!!value)}
+          aria-label="Select all"
+        />
+      </div>
     ),
     cell: ({ row }) => (
-      <Checkbox
-        checked={row.getIsSelected()}
-        onCheckedChange={(value) => row.toggleSelected(!!value)}
-        aria-label="Select row"
-      />
+      <div>
+        <Checkbox
+          checked={row.getIsSelected()}
+          onCheckedChange={(value) => row.toggleSelected(!!value)}
+          aria-label="Select row"
+        />
+      </div>
     ),
     enableSorting: false,
     enableHiding: false,
+    size: 32,
   },
   {
+    id: "name",
     accessorKey: "name",
-    header: "Name",
+    header: ({ column }) => (
+      <DataTableColumnHeader column={column} label="Name" />
+    ),
     cell: ({ row }) => <div className="font-medium">{row.original.name}</div>,
+    meta: {
+      label: "Name",
+      placeholder: "Search campaigns...",
+      variant: "text",
+      icon: Text,
+    },
+    enableColumnFilter: true,
   },
   {
+    id: "status",
     accessorKey: "status",
-    header: "Status",
+    header: ({ column }) => (
+      <DataTableColumnHeader column={column} label="Status" />
+    ),
     cell: ({ row }) => (
       <Badge variant="outline" className="capitalize">
         {row.original.status}
       </Badge>
     ),
+    meta: {
+      label: "Status",
+      variant: "select",
+      options: [
+        { label: "Draft", value: "draft" },
+        { label: "Active", value: "active" },
+        { label: "Completed", value: "completed" },
+      ],
+    },
+    enableColumnFilter: true,
   },
   {
-    accessorKey: "brand",
-    header: "Brand",
+    id: "brand",
+    accessorFn: (row) => row.brand?.name,
+    header: ({ column }) => (
+      <DataTableColumnHeader column={column} label="Brand" />
+    ),
     cell: ({ row }) => <div>{row.original.brand?.name}</div>,
+    meta: {
+      label: "Brand",
+    },
   },
   {
-    accessorKey: "creator",
-    header: "Creator",
+    id: "creator",
+    accessorFn: (row) => row.creator?.name,
+    header: ({ column }) => (
+      <DataTableColumnHeader column={column} label="Creator" />
+    ),
     cell: ({ row }) => <div>{row.original.creator?.name || "-"}</div>,
+    meta: {
+      label: "Creator",
+    },
   },
   {
+    id: "startDate",
     accessorKey: "startDate",
-    header: "Start Date",
+    header: ({ column }) => (
+      <DataTableColumnHeader column={column} label="Start Date" />
+    ),
     cell: ({ row }) => {
       if (!row.original.startDate) return "-";
       return <div>{format(new Date(row.original.startDate), "PPP")}</div>;
     },
+    meta: {
+      label: "Start Date",
+    },
   },
   {
+    id: "endDate",
     accessorKey: "endDate",
-    header: "End Date",
+    header: ({ column }) => (
+      <DataTableColumnHeader column={column} label="End Date" />
+    ),
     cell: ({ row }) => {
       if (!row.original.endDate) return "-";
       return <div>{format(new Date(row.original.endDate), "PPP")}</div>;
+    },
+    meta: {
+      label: "End Date",
     },
   },
   {
     id: "actions",
     cell: ({ row }) => <CellAction row={row} />,
+    enableSorting: false,
+    enableHiding: false,
   },
 ];
 

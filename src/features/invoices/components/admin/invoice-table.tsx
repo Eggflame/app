@@ -2,9 +2,11 @@
 
 import { Plus } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { DataTable } from "@/components/shared/data-table";
+import { DataTable } from "@/components/data-table/data-table";
+import { DataTableToolbar } from "@/components/data-table/data-table-toolbar";
 import { Button } from "@/components/ui/button";
 import { useEntityModal } from "@/components/shared/entity-modal/entity-modal-provider";
+import { useDataTable } from "@/hooks/use-data-table";
 import type { EnrichedInvoice } from "@/features/invoices/db";
 import { columns } from "./columns";
 
@@ -16,22 +18,25 @@ export function InvoiceTable({ data }: InvoiceTableProps) {
   const { openModal } = useEntityModal();
   const router = useRouter();
 
-  return (
-    <DataTable.Root data={data} columns={columns}>
-      <DataTable.Toolbar>
-        <div className="flex items-center justify-end">
-          <Button size="sm" onClick={() => openModal("invoice")}>
-            <Plus data-icon="inline-start" />
-            <span className="hidden sm:inline">Create Invoice</span>
-          </Button>
-        </div>
-      </DataTable.Toolbar>
+  const { table } = useDataTable({
+    data,
+    columns,
+    pageCount: Math.ceil(data.length / 10),
+    initialState: {
+      sorting: [{ id: "createdAt", desc: true }],
+      pagination: { pageSize: 10, pageIndex: 0 },
+    },
+    getRowId: (row) => row.id,
+  });
 
-      <DataTable.Content<EnrichedInvoice>
-        onRowClick={(row) => router.push(`/admin/invoices/${row.id}`)}
-        emptyMessage="No invoices found."
-      />
-      <DataTable.Pagination pageSizes={[10, 20, 30, 50]} />
-    </DataTable.Root>
+  return (
+    <DataTable table={table}>
+      <DataTableToolbar table={table}>
+        <Button size="sm" onClick={() => openModal("invoice")}>
+          <Plus data-icon="inline-start" />
+          <span className="hidden sm:inline">Create Invoice</span>
+        </Button>
+      </DataTableToolbar>
+    </DataTable>
   );
 }

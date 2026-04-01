@@ -3,9 +3,11 @@
 import { Plus } from "lucide-react";
 import { useRouter } from "next/navigation";
 import type { z } from "zod";
-import { DataTable } from "@/components/shared/data-table";
+import { DataTable } from "@/components/data-table/data-table";
+import { DataTableToolbar } from "@/components/data-table/data-table-toolbar";
 import { Button } from "@/components/ui/button";
 import { useEntityModal } from "@/components/shared/entity-modal";
+import { useDataTable } from "@/hooks/use-data-table";
 import { columns, type Organization, type schema } from "./columns";
 
 interface DataTableProps {
@@ -22,27 +24,25 @@ export function OrganizationsDataTable({
   const router = useRouter();
   const { openModal } = useEntityModal();
 
-  return (
-    <DataTable.Root<Organization> data={data} columns={columns}>
-      <DataTable.Toolbar>
-        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-          <DataTable.Search placeholder={`Filter ${organizationType}s...`} />
-          <div className="flex items-center gap-2">
-            <Button
-              size="sm"
-              onClick={() => openModal(organizationType)}
-            >
-              <Plus data-icon="inline-start" />
-              Add {organizationType}
-            </Button>
-          </div>
-        </div>
-      </DataTable.Toolbar>
+  const { table } = useDataTable({
+    data,
+    columns,
+    pageCount: Math.ceil(data.length / 10),
+    initialState: {
+      sorting: [{ id: "createdAt", desc: true }],
+      pagination: { pageSize: 10, pageIndex: 0 },
+    },
+    getRowId: (row) => row.id,
+  });
 
-      <DataTable.Content<Organization>
-        onRowClick={(row) => router.push(`${basePath}/${row.id}`)}
-      />
-      <DataTable.Pagination />
-    </DataTable.Root>
+  return (
+    <DataTable table={table}>
+      <DataTableToolbar table={table}>
+        <Button size="sm" onClick={() => openModal(organizationType)}>
+          <Plus data-icon="inline-start" />
+          Add {organizationType}
+        </Button>
+      </DataTableToolbar>
+    </DataTable>
   );
 }

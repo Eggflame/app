@@ -2,12 +2,13 @@
 
 import type { ColumnDef } from "@tanstack/react-table";
 import { format } from "date-fns";
-import { Mail, Trash2 } from "lucide-react";
+import { Mail, Text, Trash2 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useAction } from "next-safe-action/hooks";
 import { useState } from "react";
 import { toast } from "sonner";
 import { z } from "zod";
+import { DataTableColumnHeader } from "@/components/data-table/data-table-column-header";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -46,7 +47,7 @@ export const columns: ColumnDef<Organization>[] = [
   {
     id: "select",
     header: ({ table }) => (
-      <div className="flex items-center justify-center">
+      <div>
         <Checkbox
           checked={
             table.getIsAllPageRowsSelected() ||
@@ -58,7 +59,7 @@ export const columns: ColumnDef<Organization>[] = [
       </div>
     ),
     cell: ({ row }) => (
-      <div className="flex items-center justify-center">
+      <div>
         <Checkbox
           checked={row.getIsSelected()}
           onCheckedChange={(value) => row.toggleSelected(!!value)}
@@ -68,24 +69,44 @@ export const columns: ColumnDef<Organization>[] = [
     ),
     enableSorting: false,
     enableHiding: false,
+    size: 32,
   },
   {
+    id: "name",
     accessorKey: "name",
-    header: "Name",
+    header: ({ column }) => (
+      <DataTableColumnHeader column={column} label="Name" />
+    ),
     cell: ({ row }) => {
       return <div className="font-medium">{row.original.name}</div>;
     },
+    meta: {
+      label: "Name",
+      placeholder: "Search organizations...",
+      variant: "text",
+      icon: Text,
+    },
+    enableColumnFilter: true,
   },
   {
+    id: "slug",
     accessorKey: "slug",
-    header: "Slug",
+    header: ({ column }) => (
+      <DataTableColumnHeader column={column} label="Slug" />
+    ),
     cell: ({ row }) => {
       return <div className="text-muted-foreground">{row.original.slug}</div>;
     },
+    meta: {
+      label: "Slug",
+    },
   },
   {
+    id: "type",
     accessorKey: "type",
-    header: "Type",
+    header: ({ column }) => (
+      <DataTableColumnHeader column={column} label="Type" />
+    ),
     cell: ({ row }) => (
       <div className="w-32">
         <Badge variant="outline" className="capitalize px-1.5">
@@ -93,19 +114,28 @@ export const columns: ColumnDef<Organization>[] = [
         </Badge>
       </div>
     ),
+    enableColumnFilter: true,
   },
   {
+    id: "createdAt",
     accessorKey: "createdAt",
-    header: () => <div>Created At</div>,
+    header: ({ column }) => (
+      <DataTableColumnHeader column={column} label="Created At" />
+    ),
     cell: ({ row }) => {
       const date = new Date(row.original.createdAt);
       return <div className="font-medium">{format(date, "PPP")}</div>;
+    },
+    meta: {
+      label: "Created At",
     },
   },
   {
     id: "actions",
     header: () => <div className="text-right">Actions</div>,
     cell: ({ row }) => <CellAction row={row} />,
+    enableSorting: false,
+    enableHiding: false,
   },
 ];
 
