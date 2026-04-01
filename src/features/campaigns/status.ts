@@ -1,6 +1,12 @@
-import { CampaignStatus } from "@/generated/prisma/client";
+export const CampaignStatus = {
+  draft: "draft",
+  confirmed: "confirmed",
+  active: "active",
+  completed: "completed",
+} as const;
 
-export { CampaignStatus };
+export type CampaignStatus =
+  (typeof CampaignStatus)[keyof typeof CampaignStatus];
 
 export const VALID_TRANSITIONS: Record<CampaignStatus, CampaignStatus[]> = {
   [CampaignStatus.draft]: [CampaignStatus.confirmed],

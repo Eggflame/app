@@ -32,8 +32,8 @@ import {
   adminUpdateCampaignAction,
 } from "@/features/campaigns/actions";
 import { updateCampaignSchema } from "@/features/campaigns/schema";
-import { getNextStatuses } from "@/features/campaigns/status";
-import type { Campaign, CampaignStatus } from "@/generated/prisma/client";
+import { type CampaignStatus, getNextStatuses } from "@/features/campaigns/status";
+import type { Campaign } from "@/generated/prisma/client";
 
 // We need id and brandId for the action
 const schema = updateCampaignSchema.extend({
