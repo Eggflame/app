@@ -25,6 +25,7 @@
     "@hono/zod-openapi": "^1.2.2",
     "@hookform/resolvers": "^5.2.2",
     "@prisma/client": "~6.19.2",
+    "@radix-ui/react-slot": "^1.2.4",
     "@react-email/components": "^1.0.7",
     "@react-email/render": "^2.0.4",
     "@scalar/hono-api-reference": "^0.9.41",

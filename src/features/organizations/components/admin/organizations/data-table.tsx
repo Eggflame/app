@@ -5,10 +5,11 @@ import { useRouter } from "next/navigation";
 import type { z } from "zod";
 import { DataTable } from "@/components/data-table/data-table";
 import { DataTableToolbar } from "@/components/data-table/data-table-toolbar";
-import { Button } from "@/components/ui/button";
 import { useEntityModal } from "@/components/shared/entity-modal";
+import { Button } from "@/components/ui/button";
 import { useDataTable } from "@/hooks/use-data-table";
-import { columns, type Organization, type schema } from "./columns";
+import { columns, type schema } from "./columns";
+import { OrganizationsActionBar } from "./organizations-action-bar";
 
 interface DataTableProps {
   data: z.infer<typeof schema>[];
@@ -36,7 +37,11 @@ export function OrganizationsDataTable({
   });
 
   return (
-    <DataTable table={table}>
+    <DataTable
+      table={table}
+      onRowClick={(row) => router.push(`${basePath}/${row.original.id}`)}
+      actionBar={<OrganizationsActionBar table={table} />}
+    >
       <DataTableToolbar table={table}>
         <Button size="sm" onClick={() => openModal(organizationType)}>
           <Plus data-icon="inline-start" />
