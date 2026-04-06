@@ -105,29 +105,15 @@ app/
 │   │   └── invoices/page.tsx        # Global invoices table
 │   └── settings/page.tsx
 │
-├── dashboard/                       # Shared dashboard (parallel routes)
-│   ├── layout.tsx
-│   ├── @creator/page.tsx            # Creator dashboard slot
-│   ├── @brand/page.tsx              # Brand dashboard slot
-│   └── default.tsx                  # Fallback
-│
-├── creator/                         # Creator portal (prefix-based)
-│   ├── layout.tsx                   # Creator sidebar + top bar
-│   ├── my-campaigns/
-│   │   ├── page.tsx                 # Creator's campaigns
-│   │   └── [id]/page.tsx            # Campaign detail (read-only + deliverable workflow)
-│   ├── payouts/page.tsx             # Creator's payouts
-│   ├── notifications/page.tsx       # Full notification history
-│   └── settings/page.tsx
-│
-├── brand/                           # Brand portal (prefix-based)
-│   ├── layout.tsx                   # Brand sidebar + top bar
-│   ├── my-campaigns/
-│   │   ├── page.tsx                 # Brand's campaigns
-│   │   └── [id]/page.tsx            # Campaign detail (review deliverables)
-│   ├── invoices/page.tsx            # Brand's invoices
-│   ├── notifications/page.tsx       # Full notification history
-│   └── settings/page.tsx
+├── dashboard/                       # Shared dashboard (parallel routes for brand + creator)
+│   ├── layout.tsx                   # Auth check, org-type detection, sidebar
+│   ├── default.tsx                  # Fallback
+│   ├── @brand/                      # Brand portal slot
+│   │   ├── page.tsx                 # Brand dashboard (stats, campaigns, invoices)
+│   │   └── invoices/page.tsx        # Brand invoices
+│   └── @creator/                    # Creator portal slot
+│       ├── page.tsx                 # Creator dashboard (stats, campaigns, payouts)
+│       └── payouts/page.tsx         # Creator payouts
 │
 ├── api/
 │   └── [...route]/route.ts          # Hono catch-all (composes feature routes)
@@ -136,82 +122,62 @@ app/
 └── not-found.tsx
 
 src/
+├── api/                             # Hono REST API layer
+│   ├── app.ts                       # OpenAPIHono app setup
+│   ├── routers.ts                   # Composes feature routes
+│   ├── middleware/                   # API middleware (auth, scope)
+│   ├── routes/                      # Feature-specific route handlers
+│   └── utils/                       # Response validation helpers
+│
 ├── features/                        # Feature-based domain modules
+│   ├── auth/
+│   │   ├── db.ts                    # User/session queries
+│   │   ├── actions/                 # Login, OTP, password, admin user mgmt
+│   │   ├── schemas/
+│   │   └── components/
+│   ├── brands/
+│   │   ├── db.ts
+│   │   ├── actions/                 # Brand signup, billing, onboarding
+│   │   ├── schemas/
+│   │   └── components/
 │   ├── campaigns/
-│   │   ├── db.ts                    # Prisma queries for campaigns
-│   │   ├── api.ts                   # Hono route definitions
-│   │   ├── actions/                 # next-safe-action Server Actions
-│   │   │   ├── create-campaign.ts
-│   │   │   ├── update-campaign.ts
-│   │   │   └── transition-status.ts
-│   │   ├── schemas/                 # Zod schemas (shared by actions + API)
-│   │   │   └── campaign.ts
-│   │   └── components/              # Feature-specific UI
-│   │       ├── campaign-form.tsx
-│   │       ├── campaign-table.tsx
-│   │       └── campaign-detail.tsx
-│   ├── deliverables/
-│   │   ├── db.ts
-│   │   ├── api.ts
-│   │   ├── actions/
-│   │   │   ├── submit-draft.ts
-│   │   │   ├── transition-status.ts
-│   │   │   └── upload-file.ts       # Server Action → GCS
-│   │   ├── schemas/
-│   │   └── components/
-│   │       ├── deliverable-workflow.tsx
-│   │       └── submission-form.tsx
-│   ├── organizations/
-│   │   ├── db.ts
-│   │   ├── api.ts
-│   │   ├── actions/
-│   │   ├── schemas/
-│   │   └── components/
-│   ├── users/
-│   │   ├── db.ts
-│   │   ├── api.ts
-│   │   ├── actions/
-│   │   │   └── invite-user.ts
-│   │   ├── schemas/
+│   │   ├── db.ts                    # Campaign + deliverable queries
+│   │   ├── status.ts                # Status transition logic
+│   │   ├── actions/                 # Brand campaign, creator deliverable, admin actions
+│   │   ├── schemas/                 # Input + API response schemas (campaign + deliverable)
 │   │   └── components/
 │   ├── channels/
 │   │   ├── db.ts
-│   │   ├── api.ts
-│   │   ├── actions/
+│   │   ├── actions/                 # Creator + admin channel actions
+│   │   ├── schemas/                 # Input + API response schemas
+│   │   └── components/
+│   ├── creators/
+│   │   ├── db.ts
+│   │   ├── stripe.ts               # Stripe Connect account helpers
+│   │   ├── actions/                 # Onboarding steps, payout setup
+│   │   ├── schemas/
+│   │   └── components/
+│   ├── developer/
+│   │   ├── db.ts
+│   │   ├── actions/                 # API key management
+│   │   └── components/
+│   ├── organizations/
+│   │   ├── db.ts
+│   │   ├── actions/                 # Profile update, admin CRUD, members
+│   │   ├── schemas/                 # Input + API response schemas
+│   │   └── components/
+│   ├── invoices/
+│   │   ├── db.ts
+│   │   ├── stripe.ts               # Stripe invoice/transfer helpers
+│   │   ├── campaign-invoice.ts      # Auto-invoice on campaign creation
+│   │   ├── actions/                 # Admin invoice + payout actions
 │   │   ├── schemas/
 │   │   └── components/
 │   ├── payouts/
-│   │   ├── db.ts
-│   │   ├── api.ts
-│   │   ├── actions/
-│   │   │   ├── release-payout.ts
-│   │   │   └── retry-payout.ts
-│   │   ├── schemas/
-│   │   └── components/
-│   │       ├── payout-table.tsx
-│   │       └── payout-status.tsx
-│   ├── invoices/
-│   │   ├── db.ts
-│   │   ├── api.ts
-│   │   ├── actions/
-│   │   ├── schemas/
-│   │   └── components/
-│   ├── comments/
-│   │   ├── db.ts
-│   │   ├── actions/
-│   │   ├── schemas/
-│   │   └── components/
-│   │       ├── comment-thread.tsx
-│   │       └── comment-editor.tsx   # Tiptap editor
-│   ├── notifications/
-│   │   ├── db.ts
-│   │   ├── actions/
-│   │   │   ├── mark-read.ts
-│   │   │   └── update-preferences.ts
-│   │   ├── schemas/
-│   │   └── components/
-│   └── webhooks/
-│       └── stripe.ts                # Stripe webhook handler (shared across payout/invoice events)
+│   │   └── components/              # Admin + dashboard payout tables
+│   ├── comments/                    # (future — Month 4)
+│   ├── notifications/               # (future — Month 4)
+│   └── webhooks/                    # (future — Stripe webhook handler)
 │
 ├── components/                      # Shared UI components
 │   ├── ui/                          # shadcn/ui primitives
@@ -303,8 +269,9 @@ src/features/{feature}/actions/{action-name}.ts
 Feature-aligned Hono routes composed in catch-all:
 
 ```
-src/features/{feature}/api.ts → exports Hono sub-app
-app/api/[...route]/route.ts → composes all feature routes
+src/api/routes/{feature}.ts → Hono route definitions (imports schemas from features)
+src/api/routers.ts → composes all feature routes
+app/api/[[...route]]/route.ts → Next.js catch-all handler
 ```
 
 ### Data flow
