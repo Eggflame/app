@@ -1,5 +1,5 @@
 import { Heading } from "@/components/shared/navigation/heading";
-import { CampaignsDataTable as DataTable } from "@/features/campaigns/components/admin/campaigns/data-table";
+import { CampaignsDataTable as DataTable } from "@/features/campaigns/components/admin/data-table";
 import { getAllCampaignsWithRelations } from "@/features/campaigns/db";
 import { requireAdmin } from "@/lib/auth-helpers";
 

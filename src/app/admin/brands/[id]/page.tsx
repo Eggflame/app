@@ -10,13 +10,13 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { AddCampaignDialog } from "@/features/campaigns/components/admin/campaigns/add-campaign-dialog";
-import { CampaignsTable } from "@/features/campaigns/components/admin/campaigns/campaigns-table";
-import { DeleteOrganizationCard } from "@/features/organizations/components/admin/organizations/delete-organization-card";
-import { EditOrganizationForm } from "@/features/organizations/components/admin/organizations/edit-organization-form";
-import { InvitationsTable } from "@/features/organizations/components/admin/organizations/invitations-table";
-import { InviteMemberDialog } from "@/features/organizations/components/admin/organizations/invite-member-dialog";
-import { MembersTable } from "@/features/organizations/components/admin/organizations/members-table";
+import { AddCampaignDialog } from "@/features/campaigns/components/admin/add-campaign-dialog";
+import { CampaignsTable } from "@/features/campaigns/components/admin/campaigns-table";
+import { DeleteOrganizationCard } from "@/features/organizations/components/admin/delete-organization-card";
+import { EditOrganizationForm } from "@/features/organizations/components/admin/edit-organization-form";
+import { InvitationsTable } from "@/features/organizations/components/admin/invitations-table";
+import { InviteMemberDialog } from "@/features/organizations/components/admin/invite-member-dialog";
+import { MembersTable } from "@/features/organizations/components/admin/members-table";
 import { getOrganizationWithRelationsForBrand } from "@/features/organizations/db";
 import { requireAdmin } from "@/lib/auth-helpers";
 

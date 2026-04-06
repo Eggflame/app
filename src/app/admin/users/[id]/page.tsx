@@ -9,10 +9,10 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { DeleteUserCard } from "@/features/auth/components/admin/users/delete-user-card";
-import { EditUserForm } from "@/features/auth/components/admin/users/edit-user-form";
-import { UserOrgsTable } from "@/features/auth/components/admin/users/user-orgs-table";
-import { UserSessionsTable } from "@/features/auth/components/admin/users/user-sessions-table";
+import { DeleteUserCard } from "@/features/auth/components/admin/delete-user-card";
+import { EditUserForm } from "@/features/auth/components/admin/edit-user-form";
+import { UserOrgsTable } from "@/features/auth/components/admin/user-orgs-table";
+import { UserSessionsTable } from "@/features/auth/components/admin/user-sessions-table";
 import { getAdminUserWithRelations } from "@/features/auth/db";
 import { UserApiKeysTable } from "@/features/developer/components/user-apikeys-table";
 import { requireAdmin } from "@/lib/auth-helpers";

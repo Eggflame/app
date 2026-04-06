@@ -1,5 +1,5 @@
 import { Heading } from "@/components/shared/navigation/heading";
-import { InvoiceTable } from "@/features/invoices/components/admin/invoice-table";
+import { InvoiceTable } from "@/features/invoices/components/admin/data-table";
 import { enrichInvoices, getAllInvoices } from "@/features/invoices/db";
 import { requireAdmin } from "@/lib/auth-helpers";
 

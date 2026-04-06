@@ -1,5 +1,5 @@
 import { Heading } from "@/components/shared/navigation/heading";
-import { BrandInvoiceTable } from "@/features/invoices/components/brand-invoice-table";
+import { BrandInvoiceTable } from "@/features/invoices/components/dashboard/data-table";
 import { enrichInvoices, getInvoicesByBrandId } from "@/features/invoices/db";
 import { requireBrand } from "@/lib/auth-helpers";
 

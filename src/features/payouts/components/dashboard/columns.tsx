@@ -2,12 +2,9 @@
 
 import type { ColumnDef } from "@tanstack/react-table";
 import { format } from "date-fns";
-import { DataTable } from "@/components/data-table/data-table";
 import { DataTableColumnHeader } from "@/components/data-table/data-table-column-header";
-import { DataTableToolbar } from "@/components/data-table/data-table-toolbar";
 import { Badge } from "@/components/ui/badge";
 import type { EnrichedInvoice } from "@/features/invoices/db";
-import { useDataTable } from "@/hooks/use-data-table";
 
 function formatCurrency(amountCents: number, currency: string) {
   return new Intl.NumberFormat("en-US", {
@@ -16,7 +13,7 @@ function formatCurrency(amountCents: number, currency: string) {
   }).format(amountCents / 100);
 }
 
-const columns: ColumnDef<EnrichedInvoice>[] = [
+export const columns: ColumnDef<EnrichedInvoice>[] = [
   {
     id: "description",
     accessorKey: "description",
@@ -131,26 +128,3 @@ const columns: ColumnDef<EnrichedInvoice>[] = [
     },
   },
 ];
-
-interface PayoutTableProps {
-  data: EnrichedInvoice[];
-}
-
-export function PayoutTable({ data }: PayoutTableProps) {
-  const { table } = useDataTable({
-    data,
-    columns,
-    pageCount: Math.ceil(data.length / 10),
-    initialState: {
-      sorting: [{ id: "createdAt", desc: true }],
-      pagination: { pageSize: 10, pageIndex: 0 },
-    },
-    getRowId: (row) => row.id,
-  });
-
-  return (
-    <DataTable table={table}>
-      <DataTableToolbar table={table} />
-    </DataTable>
-  );
-}

@@ -1,6 +1,6 @@
 import { notFound } from "next/navigation";
 import { Heading } from "@/components/shared/navigation/heading";
-import { EditCampaignForm } from "@/features/campaigns/components/admin/campaigns/edit-campaign-form";
+import { EditCampaignForm } from "@/features/campaigns/components/admin/edit-campaign-form";
 import { getAdminCampaignById } from "@/features/campaigns/db";
 import { getAllOrganizationsByType } from "@/features/organizations/db";
 import { requireAdmin } from "@/lib/auth-helpers";

@@ -1,8 +1,8 @@
 import { Banknote, CheckCircle2, Clock, FileText } from "lucide-react";
 import { Heading } from "@/components/shared/navigation/heading";
 import { StatCard } from "@/components/shared/stat-card";
-import { ExportCsvButton } from "@/features/invoices/components/admin/payouts/export-csv-button";
-import { PayoutsTable } from "@/features/invoices/components/admin/payouts/payouts-table";
+import { ExportCsvButton } from "@/features/payouts/components/admin/export-csv-button";
+import { PayoutsTable } from "@/features/payouts/components/admin/payouts-table";
 import { enrichInvoices, getAllInvoices } from "@/features/invoices/db";
 import { requireAdmin } from "@/lib/auth-helpers";
 

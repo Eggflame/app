@@ -1,5 +1,5 @@
 import { Heading } from "@/components/shared/navigation/heading";
-import { PayoutTable } from "@/features/invoices/components/payout-table";
+import { PayoutTable } from "@/features/payouts/components/dashboard/data-table";
 import { enrichInvoices, getInvoicesByCreatorId } from "@/features/invoices/db";
 import { requireCreator } from "@/lib/auth-helpers";
 
