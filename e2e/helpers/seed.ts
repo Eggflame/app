@@ -156,6 +156,8 @@ export async function seed() {
         campaigns: ["all"],
         deliverables: ["all"],
         channels: ["all"],
+        organizations: ["all"],
+        users: ["all"],
       },
     },
   });

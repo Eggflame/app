@@ -2,6 +2,21 @@ import type { Organization } from "@/generated/prisma/client";
 import type { OrganizationType } from "@/generated/prisma/enums";
 import { db } from "@/lib/prisma";
 
+export const getOrganizationsPaginated = async (options: {
+  cursor?: string | null;
+  pageSize?: number;
+  order?: "asc" | "desc" | null;
+  type?: "brand" | "creator";
+}) => {
+  const take = options.pageSize ?? 20;
+  return await db.organization.findMany({
+    where: options.type ? { type: options.type } : undefined,
+    take: take + 1,
+    ...(options.cursor ? { skip: 1, cursor: { id: options.cursor } } : {}),
+    orderBy: { createdAt: options.order ?? "desc" },
+  });
+};
+
 export const getOrganizationBySlug = async (slug: string) => {
   return await db.organization.findUnique({
     where: { slug },

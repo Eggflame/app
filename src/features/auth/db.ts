@@ -1,6 +1,27 @@
 import type { Prisma } from "@/generated/prisma/client";
 import { db } from "@/lib/prisma";
 
+export const getUsersPaginated = async (options: {
+  cursor?: string | null;
+  pageSize?: number;
+  order?: "asc" | "desc" | null;
+}) => {
+  const take = options.pageSize ?? 20;
+  return await db.user.findMany({
+    take: take + 1,
+    ...(options.cursor ? { skip: 1, cursor: { id: options.cursor } } : {}),
+    orderBy: { createdAt: options.order ?? "desc" },
+  });
+};
+
+export const getUserById = async (id: string) => {
+  return await db.user.findUnique({ where: { id } });
+};
+
+export const deleteUser = async (id: string) => {
+  return await db.user.delete({ where: { id } });
+};
+
 export const countUsers = async () => {
   return await db.user.count();
 };

@@ -4,6 +4,8 @@ export const SCOPES = {
   campaigns: ["all", "read", "write", "delete"],
   deliverables: ["all", "read", "write", "delete"],
   channels: ["all", "read", "write", "delete"],
+  organizations: ["all", "read", "write", "delete"],
+  users: ["all", "read", "write", "delete"],
 } as const;
 
 export type Scope = {
