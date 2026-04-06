@@ -95,7 +95,6 @@ enum ApprovalStatus {
 
 enum CampaignStatus {
   draft
-  confirmed
   active
   completed
 }
@@ -168,7 +167,7 @@ model Deliverable {
   id          String    @id @default(auto()) @map("_id") @db.ObjectId
   title       String
   description String?
-  status      String    @default("pending") // e.g., pending, submitted, approved, paid
+  status      String    @default("pending") // e.g., pending, draft, submitted, revision, approved, published
   dueDate     DateTime?
   amount      Float?
   createdAt   DateTime  @default(now())

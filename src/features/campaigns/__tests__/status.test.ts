@@ -2,14 +2,8 @@ import { describe, expect, it } from "vitest";
 import { CampaignStatus, canTransition, getNextStatuses } from "../status";
 
 describe("canTransition", () => {
-  it("allows draft → confirmed", () => {
-    expect(canTransition(CampaignStatus.draft, CampaignStatus.confirmed)).toBe(
-      true,
-    );
-  });
-
-  it("allows confirmed → active", () => {
-    expect(canTransition(CampaignStatus.confirmed, CampaignStatus.active)).toBe(
+  it("allows draft → active", () => {
+    expect(canTransition(CampaignStatus.draft, CampaignStatus.active)).toBe(
       true,
     );
   });
@@ -17,12 +11,6 @@ describe("canTransition", () => {
   it("allows active → completed", () => {
     expect(canTransition(CampaignStatus.active, CampaignStatus.completed)).toBe(
       true,
-    );
-  });
-
-  it("rejects draft → active (skip not allowed)", () => {
-    expect(canTransition(CampaignStatus.draft, CampaignStatus.active)).toBe(
-      false,
     );
   });
 
@@ -38,8 +26,8 @@ describe("canTransition", () => {
     );
   });
 
-  it("rejects active → confirmed (no backwards)", () => {
-    expect(canTransition(CampaignStatus.active, CampaignStatus.confirmed)).toBe(
+  it("rejects completed → active (no backwards)", () => {
+    expect(canTransition(CampaignStatus.completed, CampaignStatus.active)).toBe(
       false,
     );
   });
@@ -52,14 +40,8 @@ describe("canTransition", () => {
 });
 
 describe("getNextStatuses", () => {
-  it("draft can go to confirmed", () => {
+  it("draft can go to active", () => {
     expect(getNextStatuses(CampaignStatus.draft)).toEqual([
-      CampaignStatus.confirmed,
-    ]);
-  });
-
-  it("confirmed can go to active", () => {
-    expect(getNextStatuses(CampaignStatus.confirmed)).toEqual([
       CampaignStatus.active,
     ]);
   });

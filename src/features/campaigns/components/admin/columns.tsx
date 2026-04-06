@@ -93,7 +93,6 @@ export const columns: ColumnDef<CampaignWithRelations>[] = [
       variant: "select",
       options: [
         { label: "Draft", value: "draft" },
-        { label: "Confirmed", value: "confirmed" },
         { label: "Active", value: "active" },
         { label: "Completed", value: "completed" },
       ],

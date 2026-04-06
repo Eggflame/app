@@ -285,7 +285,7 @@ export const getCampaignsWithDeliverableStats = async (brandId: string) => {
   const campaigns = await db.campaign.findMany({
     where: {
       brandId,
-      status: { in: ["active", "confirmed"] },
+      status: "active",
     },
     include: {
       creator: { select: { id: true, name: true, slug: true } },
@@ -299,10 +299,14 @@ export const getCampaignsWithDeliverableStats = async (brandId: string) => {
   return campaigns.map((campaign) => {
     const total = campaign.deliverables.length;
     const approved = campaign.deliverables.filter(
-      (d) => d.status === "approved" || d.status === "paid",
+      (d) => d.status === "approved" || d.status === "published",
     ).length;
     const pending = campaign.deliverables.filter(
-      (d) => d.status === "pending" || d.status === "submitted",
+      (d) =>
+        d.status === "pending" ||
+        d.status === "draft" ||
+        d.status === "submitted" ||
+        d.status === "revision",
     ).length;
 
     const { deliverables: _, ...rest } = campaign;
@@ -345,13 +349,13 @@ export const getBrandDashboardStats = async (brandId: string) => {
       db.deliverable.count({
         where: {
           campaign: { brandId },
-          status: { in: ["approved", "paid"] },
+          status: { in: ["approved", "published"] },
         },
       }),
       db.deliverable.count({
         where: {
           campaign: { brandId },
-          status: { in: ["pending", "submitted"] },
+          status: { in: ["pending", "draft", "submitted", "revision"] },
         },
       }),
     ]);
@@ -418,7 +422,7 @@ export const getCreatorDashboardStats = async (creatorId: string) => {
     db.deliverable.count({
       where: {
         creatorId,
-        status: { in: ["approved", "paid"] },
+        status: { in: ["approved", "published"] },
       },
     }),
   ]);

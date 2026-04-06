@@ -21,8 +21,6 @@ function statusBadgeVariant(status: string) {
   switch (status) {
     case "active":
       return "success" as const;
-    case "confirmed":
-      return "info" as const;
     default:
       return "secondary" as const;
   }

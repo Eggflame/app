@@ -4,7 +4,6 @@ import { z } from "zod";
 
 export const CAMPAIGN_STATUSES = [
   "draft",
-  "confirmed",
   "active",
   "completed",
 ] as const;
