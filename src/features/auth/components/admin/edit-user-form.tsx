@@ -30,7 +30,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { adminUpdateUserAction } from "@/features/auth/actions";
-import { updateUserSchema } from "@/features/auth/schema";
+import { updateUserSchema } from "@/features/auth/schemas";
 
 type FormValues = z.infer<typeof updateUserSchema>;
 

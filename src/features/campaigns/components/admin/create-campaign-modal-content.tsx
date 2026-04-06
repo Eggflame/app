@@ -20,7 +20,7 @@ import {
 } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { adminCreateCampaignAction } from "@/features/campaigns/actions";
-import { createCampaignSchema } from "@/features/campaigns/schema";
+import { createCampaignSchema } from "@/features/campaigns/schemas";
 
 // Admin action extends the base schema with brandId and autoFinalize
 const adminCreateCampaignSchema = createCampaignSchema.extend({

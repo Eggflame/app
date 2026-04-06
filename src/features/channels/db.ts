@@ -2,7 +2,7 @@ import type {
   ChannelSchemaOptions,
   CreateChannelInput,
   UpdateChannelInput,
-} from "@/features/channels/schema";
+} from "@/features/channels/schemas";
 import { db } from "@/lib/prisma";
 
 export const getChannelsByOrganization = async (

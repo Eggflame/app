@@ -6,7 +6,7 @@ import {
   createChannelBodySchema,
   singleChannelResponseSchema,
   updateChannelBodySchema,
-} from "@/api/schemas/channels";
+} from "@/features/channels/schemas";
 import { validateResponse } from "@/api/utils/validate-response";
 import {
   createChannel,
@@ -15,7 +15,7 @@ import {
   getChannelsByOrganization,
   updateChannel,
 } from "@/features/channels/db";
-import { getChannelsSchema } from "@/features/channels/schema";
+import { getChannelsSchema } from "@/features/channels/schemas";
 
 const app = new OpenAPIHono<AppContext>();
 

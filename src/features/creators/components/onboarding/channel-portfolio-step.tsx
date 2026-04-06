@@ -19,7 +19,7 @@ import { saveChannelPortfolioAction } from "@/features/creators/actions";
 import {
   type ChannelPortfolioData,
   channelPortfolioSchema,
-} from "@/features/creators/schema";
+} from "@/features/creators/schemas";
 
 const DEFAULT_PLATFORMS = [
   { platform: "Instagram", username: "", profileUrl: "" },

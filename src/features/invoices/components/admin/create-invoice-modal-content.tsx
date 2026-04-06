@@ -20,7 +20,7 @@ import { adminCreateInvoiceAction } from "@/features/invoices/actions";
 import {
   type CreateInvoiceInput,
   createInvoiceSchema,
-} from "@/features/invoices/schema";
+} from "@/features/invoices/schemas";
 
 interface CreateInvoiceModalContentProps {
   onSuccess?: () => void;

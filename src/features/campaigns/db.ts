@@ -5,7 +5,7 @@ import type {
   DeliverableSchemaOptions,
   UpdateCampaignInput,
   UpdateDeliverableInput,
-} from "@/features/campaigns/schema";
+} from "@/features/campaigns/schemas";
 import { db } from "@/lib/prisma";
 
 // ── Campaign queries ────────────────────────────────────────

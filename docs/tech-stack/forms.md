@@ -52,10 +52,10 @@ export const brandSignupSchema = z
 
 ## Server action (`src/features/<feature>/actions.ts`)
 
-Actions use the client chain from `src/lib/server-actions.ts`. Attach the schema with `.inputSchema()` — next-safe-action re-validates on the server automatically.
+Actions use the client chain from `src/lib/safe-action.ts`. Attach the schema with `.inputSchema()` — next-safe-action re-validates on the server automatically.
 
 ```ts
-import { brandActionClient } from "@/lib/server-actions";
+import { brandActionClient } from "@/lib/safe-action";
 import { billingInfoSchema } from "../schema";
 
 export const saveBillingInfoAction = brandActionClient
@@ -67,7 +67,7 @@ export const saveBillingInfoAction = brandActionClient
   });
 ```
 
-**Action client hierarchy** (see `src/lib/server-actions.ts`):
+**Action client hierarchy** (see `src/lib/safe-action.ts`):
 
 `actionClient` → `authActionClient` (session + org) → `brandActionClient` / `creatorActionClient` / `adminActionClient`
 

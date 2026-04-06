@@ -6,7 +6,7 @@ import {
   deliverableResponseSchema,
   singleDeliverableResponseSchema,
   updateDeliverableBodySchema,
-} from "@/api/schemas/deliverables";
+} from "@/features/campaigns/schemas";
 import { validateResponse } from "@/api/utils/validate-response";
 import {
   createDeliverable,
@@ -15,7 +15,7 @@ import {
   getDeliverablesByOrganization,
   updateDeliverable,
 } from "@/features/campaigns/db";
-import { getDeliverablesSchema } from "@/features/campaigns/schema";
+import { getDeliverablesSchema } from "@/features/campaigns/schemas";
 
 const app = new OpenAPIHono<AppContext>();
 

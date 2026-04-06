@@ -6,7 +6,7 @@ import {
   createCampaignBodySchema,
   singleCampaignResponseSchema,
   updateCampaignBodySchema,
-} from "@/api/schemas/campaigns";
+} from "@/features/campaigns/schemas";
 import { validateResponse } from "@/api/utils/validate-response";
 import {
   createCampaign,
@@ -15,7 +15,7 @@ import {
   getCampaignsByOrganization,
   updateCampaign,
 } from "@/features/campaigns/db";
-import { getCampaignsSchema } from "@/features/campaigns/schema";
+import { getCampaignsSchema } from "@/features/campaigns/schemas";
 
 const app = new OpenAPIHono<AppContext>();
 

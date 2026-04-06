@@ -13,7 +13,7 @@ import { adminCreateCreatorAction } from "@/features/organizations/actions";
 import {
   type CreateCreatorInput,
   createCreatorSchema,
-} from "@/features/organizations/schema";
+} from "@/features/organizations/schemas";
 
 interface CreateCreatorModalContentProps {
   onSuccess?: () => void;

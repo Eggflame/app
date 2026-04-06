@@ -30,7 +30,7 @@ import { adminCreateBrandAction } from "@/features/organizations/actions";
 import {
   type CreateBrandInput,
   createBrandSchema,
-} from "@/features/organizations/schema";
+} from "@/features/organizations/schemas";
 import { cn } from "@/lib/utils";
 
 interface CreateBrandModalContentProps {

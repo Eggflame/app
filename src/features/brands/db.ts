@@ -2,7 +2,7 @@ import { hasPassword } from "@/features/auth/db";
 import type {
   BillingInfoData,
   BrandOnboardingData,
-} from "@/features/brands/schema";
+} from "@/features/brands/schemas";
 import type { Address } from "@/generated/prisma/client";
 
 export async function getBrandOnboardingState(

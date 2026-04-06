@@ -31,7 +31,7 @@ import {
   adminTransitionCampaignStatusAction,
   adminUpdateCampaignAction,
 } from "@/features/campaigns/actions";
-import { updateCampaignSchema } from "@/features/campaigns/schema";
+import { updateCampaignSchema } from "@/features/campaigns/schemas";
 import {
   type CampaignStatus,
   getNextStatuses,

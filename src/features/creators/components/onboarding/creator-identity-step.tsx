@@ -29,7 +29,7 @@ import {
   CREATIVE_NICHES,
   type CreatorIdentityData,
   creatorIdentitySchema,
-} from "@/features/creators/schema";
+} from "@/features/creators/schemas";
 
 const NICHE_LABELS: Record<string, string> = {
   "artificial-intelligence": "Artificial Intelligence",
