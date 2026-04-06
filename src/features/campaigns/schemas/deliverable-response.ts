@@ -85,7 +85,7 @@ export const createDeliverableBodySchema = z
       example: "Write a LinkedIn post about the campaign",
     }),
     status: z
-      .enum(["pending", "submitted", "approved", "paid"])
+      .enum(["pending", "draft", "submitted", "revision", "approved", "published"])
       .optional()
       .openapi({
         description: "Deliverable status",
@@ -121,7 +121,7 @@ export const updateDeliverableBodySchema = z
       example: "Updated description",
     }),
     status: z
-      .enum(["pending", "submitted", "approved", "paid"])
+      .enum(["pending", "draft", "submitted", "revision", "approved", "published"])
       .optional()
       .openapi({
         description: "Deliverable status",

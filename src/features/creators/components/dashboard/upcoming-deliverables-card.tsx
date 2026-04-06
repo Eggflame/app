@@ -34,7 +34,7 @@ function formatAmount(amount: number) {
 function statusVariant(status: string) {
   switch (status) {
     case "approved":
-    case "paid":
+    case "published":
       return "default" as const;
     case "submitted":
       return "secondary" as const;

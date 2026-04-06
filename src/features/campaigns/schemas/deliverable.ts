@@ -15,7 +15,7 @@ export type DeliverableSchemaOptions = z.infer<typeof getDeliverablesSchema>;
 export const createDeliverableSchema = z.object({
   title: z.string().min(1, "Title is required"),
   description: z.string().optional(),
-  status: z.enum(["pending", "submitted", "approved", "paid"]).optional(),
+  status: z.enum(["pending", "draft", "submitted", "revision", "approved", "published"]).optional(),
   dueDate: z.coerce.date().optional(),
   amount: z.number().optional(),
   campaignId: z.string().min(1, "Campaign ID is required"),
@@ -27,7 +27,7 @@ export type CreateDeliverableInput = z.infer<typeof createDeliverableSchema>;
 export const updateDeliverableSchema = z.object({
   title: z.string().min(1).optional(),
   description: z.string().nullable().optional(),
-  status: z.enum(["pending", "submitted", "approved", "paid"]).optional(),
+  status: z.enum(["pending", "draft", "submitted", "revision", "approved", "published"]).optional(),
   dueDate: z.coerce.date().nullable().optional(),
   amount: z.number().nullable().optional(),
   campaignId: z.string().optional(),
