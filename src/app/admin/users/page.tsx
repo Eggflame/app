@@ -1,6 +1,7 @@
 import { headers } from "next/headers";
 import { Heading } from "@/components/shared/navigation/heading";
 import { UsersDataTable as DataTable } from "@/features/auth/components/admin/data-table";
+import { ExportUsersCsvButton } from "@/features/auth/components/admin/export-users-csv-button";
 import { auth } from "@/lib/auth";
 import { requireAdmin } from "@/lib/auth-helpers";
 
@@ -24,7 +25,11 @@ export default async function UsersPage() {
 
   return (
     <div className="container mx-auto space-y-4">
-      <Heading title="Users" description="Manage all platform users." />
+      <Heading
+        title="Users"
+        description="Manage all platform users."
+        action={<ExportUsersCsvButton />}
+      />
       <DataTable data={formattedUsers} basePath="/admin/users" />
     </div>
   );

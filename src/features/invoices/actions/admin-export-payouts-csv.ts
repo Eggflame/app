@@ -1,6 +1,7 @@
 "use server";
 
 import { enrichInvoices, getAllInvoices } from "@/features/invoices/db";
+import { buildCsv } from "@/lib/csv";
 import { adminActionClient } from "@/lib/safe-action";
 
 export const adminExportPayoutsCsvAction = adminActionClient.action(
@@ -46,13 +47,6 @@ export const adminExportPayoutsCsvAction = adminActionClient.action(
       ];
     });
 
-    const csvLines = [
-      headers.join(","),
-      ...rows.map((row) =>
-        row.map((cell) => `"${String(cell).replace(/"/g, '""')}"`).join(","),
-      ),
-    ];
-
-    return { csv: csvLines.join("\n") };
+    return { csv: buildCsv(headers, rows) };
   },
 );
