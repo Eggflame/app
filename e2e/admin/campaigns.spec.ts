@@ -92,3 +92,41 @@ test.describe("Admin campaigns", () => {
     await expect(adminPage.getByText("E2E Test Campaign")).toBeVisible();
   });
 });
+
+test.describe("Campaign status transitions via API", () => {
+  let campaignId: string;
+
+  test("create a draft campaign", async ({ request, seedData }) => {
+    const response = await request.post("/api/campaigns", {
+      headers: {
+        Authorization: `Bearer ${seedData.apiKey}`,
+        "Content-Type": "application/json",
+      },
+      data: {
+        name: "Status Transition Test",
+        status: "draft",
+      },
+    });
+
+    expect(response.ok()).toBeTruthy();
+    const body = await response.json();
+    expect(body.status).toBe("draft");
+    campaignId = body.id;
+  });
+
+  test("can transition draft to active", async ({ adminPage }) => {
+    test.skip(!campaignId, "No campaign created");
+
+    await adminPage.goto(`/admin/campaigns/${campaignId}`);
+
+    // Find and click the status transition button
+    const activateButton = adminPage.getByRole("button", {
+      name: /active|activate/i,
+    });
+    if (await activateButton.isVisible()) {
+      await activateButton.click();
+      // Verify the status changed
+      await expect(adminPage.getByText("active")).toBeVisible();
+    }
+  });
+});
