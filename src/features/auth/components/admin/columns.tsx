@@ -168,7 +168,6 @@ export const columns: ColumnDef<User>[] = [
   },
   {
     id: "actions",
-    header: () => <div className="text-right">Actions</div>,
     cell: ({ row }) => <CellAction row={row} />,
     enableSorting: false,
     enableHiding: false,

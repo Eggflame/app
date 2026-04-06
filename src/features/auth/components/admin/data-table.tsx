@@ -27,7 +27,10 @@ export function UsersDataTable({ data, basePath }: DataTableProps) {
   });
 
   return (
-    <DataTable table={table}>
+    <DataTable
+      table={table}
+      onRowClick={(row) => router.push(`${basePath}/${row.original.id}`)}
+    >
       <DataTableToolbar table={table} />
     </DataTable>
   );

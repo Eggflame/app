@@ -29,7 +29,10 @@ export function CampaignsDataTable({ data }: DataTableProps) {
   });
 
   return (
-    <DataTable table={table}>
+    <DataTable
+      table={table}
+      onRowClick={(row) => router.push(`/admin/campaigns/${row.original.id}`)}
+    >
       <DataTableToolbar table={table}>
         <Button size="sm" onClick={() => openModal("campaign")}>
           <Plus data-icon="inline-start" />

@@ -2,18 +2,11 @@
 
 import type { ColumnDef } from "@tanstack/react-table";
 import { format } from "date-fns";
-import { ExternalLink, MoreHorizontal, Text } from "lucide-react";
-import Link from "next/link";
+import { ExternalLink, Text } from "lucide-react";
 import { DataTableColumnHeader } from "@/components/data-table/data-table-column-header";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
 import type { EnrichedInvoice } from "@/features/invoices/db";
 
 function statusVariant(
@@ -260,31 +253,17 @@ export const columns: ColumnDef<EnrichedInvoice>[] = [
     id: "actions",
     cell: ({ row }) => {
       const invoice = row.original;
+      if (!invoice.hostedInvoiceUrl) return null;
       return (
-        <DropdownMenu>
-          <DropdownMenuTrigger asChild>
-            <Button variant="ghost" className="h-8 w-8 p-0">
-              <span className="sr-only">Open menu</span>
-              <MoreHorizontal className="h-4 w-4" />
-            </Button>
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="end">
-            <DropdownMenuItem asChild>
-              <Link href={`/admin/invoices/${invoice.id}`}>View details</Link>
-            </DropdownMenuItem>
-            {invoice.hostedInvoiceUrl && (
-              <DropdownMenuItem asChild>
-                <a
-                  href={invoice.hostedInvoiceUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                >
-                  Stripe invoice <ExternalLink className="ml-1.5 h-3 w-3" />
-                </a>
-              </DropdownMenuItem>
-            )}
-          </DropdownMenuContent>
-        </DropdownMenu>
+        <Button variant="ghost" size="sm" asChild>
+          <a
+            href={invoice.hostedInvoiceUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            Stripe <ExternalLink className="ml-1.5 h-3 w-3" />
+          </a>
+        </Button>
       );
     },
     enableSorting: false,
