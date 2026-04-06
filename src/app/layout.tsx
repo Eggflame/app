@@ -1,9 +1,9 @@
-import { ThemeProvider } from "@/components/shared/providers/theme";
-import { ImpersonationBanner } from "@/features/auth/components/admin/impersonation-banner";
 import type { Metadata } from "next";
 import { Inter } from "next/font/google";
 import { NuqsAdapter } from "nuqs/adapters/next/app";
 import { Toaster } from "sonner";
+import { ThemeProvider } from "@/components/shared/providers/theme";
+import { ImpersonationBanner } from "@/features/auth/components/admin/impersonation-banner";
 import "./globals.css";
 
 export const dynamic = "force-dynamic";

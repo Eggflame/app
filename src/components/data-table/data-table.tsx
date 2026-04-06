@@ -16,7 +16,8 @@ import {
 import { getColumnPinningStyle } from "@/lib/data-table";
 import { cn } from "@/lib/utils";
 
-const INTERACTIVE_SELECTORS = "a, button, input, select, textarea, [role='checkbox'], [role='menuitem']";
+const INTERACTIVE_SELECTORS =
+  "a, button, input, select, textarea, [role='checkbox'], [role='menuitem']";
 
 interface DataTableProps<TData> extends React.ComponentProps<"div"> {
   table: TanstackTable<TData>;

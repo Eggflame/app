@@ -285,7 +285,8 @@ export function CreateCampaignForm({
                     </FieldLabel>
                   </div>
                   <p className="text-muted-foreground text-sm mt-1">
-                    When unchecked, invoice is created as a draft for your review
+                    When unchecked, invoice is created as a draft for your
+                    review
                   </p>
                 </Field>
               )}

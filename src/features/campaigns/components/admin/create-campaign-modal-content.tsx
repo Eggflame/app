@@ -1,5 +1,12 @@
 "use client";
 
+import { zodResolver } from "@hookform/resolvers/zod";
+import { useRouter } from "next/navigation";
+import { useAction } from "next-safe-action/hooks";
+import { forwardRef, useEffect, useImperativeHandle, useRef } from "react";
+import { Controller, type Resolver, useForm } from "react-hook-form";
+import { toast } from "sonner";
+import { z } from "zod";
 import { Checkbox } from "@/components/ui/checkbox";
 import { DatePickerInput } from "@/components/ui/date-picker";
 import { Field, FieldError, FieldLabel } from "@/components/ui/field";
@@ -14,13 +21,6 @@ import {
 import { Textarea } from "@/components/ui/textarea";
 import { adminCreateCampaignAction } from "@/features/campaigns/actions";
 import { createCampaignSchema } from "@/features/campaigns/schema";
-import { zodResolver } from "@hookform/resolvers/zod";
-import { useAction } from "next-safe-action/hooks";
-import { useRouter } from "next/navigation";
-import { forwardRef, useEffect, useImperativeHandle, useRef } from "react";
-import { Controller, type Resolver, useForm } from "react-hook-form";
-import { toast } from "sonner";
-import { z } from "zod";
 
 // Admin action extends the base schema with brandId and autoFinalize
 const adminCreateCampaignSchema = createCampaignSchema.extend({
@@ -48,7 +48,9 @@ export const CreateCampaignModalContent = forwardRef(
     const nameInputRef = useRef<HTMLInputElement>(null);
 
     const form = useForm<AdminCreateCampaignInput>({
-      resolver: zodResolver(adminCreateCampaignSchema) as Resolver<AdminCreateCampaignInput>,
+      resolver: zodResolver(
+        adminCreateCampaignSchema,
+      ) as Resolver<AdminCreateCampaignInput>,
       defaultValues: {
         name: "",
         brief: "",
@@ -63,10 +65,7 @@ export const CreateCampaignModalContent = forwardRef(
     const watchCreatorId = form.watch("creatorId");
     const watchBudget = form.watch("budget");
     const showAutoFinalize =
-      !!watchBrandId &&
-      !!watchCreatorId &&
-      !!watchBudget &&
-      watchBudget > 0;
+      !!watchBrandId && !!watchCreatorId && !!watchBudget && watchBudget > 0;
 
     const { execute, status } = useAction(adminCreateCampaignAction, {
       onSuccess: ({ data }) => {

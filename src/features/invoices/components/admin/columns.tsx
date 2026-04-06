@@ -1,14 +1,14 @@
 "use client";
 
+import type { ColumnDef } from "@tanstack/react-table";
+import { format } from "date-fns";
+import { ExternalLink, Text } from "lucide-react";
+import Link from "next/link";
 import { DataTableColumnHeader } from "@/components/data-table/data-table-column-header";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import type { EnrichedInvoice } from "@/features/invoices/db";
-import type { ColumnDef } from "@tanstack/react-table";
-import { format } from "date-fns";
-import { ExternalLink, Text } from "lucide-react";
-import Link from "next/link";
 
 function statusVariant(
   status: string,

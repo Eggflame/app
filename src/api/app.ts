@@ -2,8 +2,8 @@ import { OpenAPIHono } from "@hono/zod-openapi";
 import { Scalar } from "@scalar/hono-api-reference";
 import type { Context } from "hono";
 import { cors } from "hono/cors";
-import { logger } from "@/lib/logger";
 import { routers } from "@/api/routers";
+import { logger } from "@/lib/logger";
 
 // Define the Context structure
 export type AppContext = {

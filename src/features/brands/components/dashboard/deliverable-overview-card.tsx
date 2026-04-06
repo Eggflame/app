@@ -3,12 +3,7 @@
 import { format } from "date-fns";
 import { CalendarClock } from "lucide-react";
 import { EmptyState } from "@/components/shared/empty-state";
-import {
-  Card,
-  CardContent,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 
 interface UpcomingDeliverable {
   id: string;

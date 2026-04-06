@@ -1,6 +1,10 @@
 /* eslint-disable @next/next/no-img-element */
 "use client";
 
+import { Plus, Trash2 } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { useAction } from "next-safe-action/hooks";
+import { toast } from "sonner";
 import FacebookIcon from "@/components/shared/icons/facebook.svg";
 import InstagramIcon from "@/components/shared/icons/instagram.svg";
 import SubstackIcon from "@/components/shared/icons/substack.svg";
@@ -28,10 +32,6 @@ import {
 } from "@/components/ui/card";
 import { adminDeleteChannelAction } from "@/features/channels/actions";
 import { AddChannelDialog } from "@/features/organizations/components/admin/add-channel-dialog";
-import { Plus, Trash2 } from "lucide-react";
-import { useAction } from "next-safe-action/hooks";
-import { useRouter } from "next/navigation";
-import { toast } from "sonner";
 
 const platformIcons: Record<
   string,

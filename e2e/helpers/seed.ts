@@ -1,6 +1,6 @@
-import { ObjectId } from "bson";
 import { mkdirSync, writeFileSync } from "node:fs";
 import path from "node:path";
+import { ObjectId } from "bson";
 import { disconnectTestDb, getTestDb } from "./db";
 
 export async function seed() {

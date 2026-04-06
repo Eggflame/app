@@ -6,7 +6,10 @@ import {
   channelPortfolioSchema,
   creatorIdentitySchema,
 } from "@/features/creators/schema";
-import { createStripeAccount, getStripeAccountStatus } from "@/features/creators/stripe";
+import {
+  createStripeAccount,
+  getStripeAccountStatus,
+} from "@/features/creators/stripe";
 import { auth } from "@/lib/auth";
 import { logger } from "@/lib/logger";
 import { db } from "@/lib/prisma";

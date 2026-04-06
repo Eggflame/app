@@ -1,11 +1,9 @@
 import type {
   CampaignSchemaOptions,
   CreateCampaignInput,
-  UpdateCampaignInput,
-} from "@/features/campaigns/schema";
-import type {
   CreateDeliverableInput,
   DeliverableSchemaOptions,
+  UpdateCampaignInput,
   UpdateDeliverableInput,
 } from "@/features/campaigns/schema";
 import { db } from "@/lib/prisma";

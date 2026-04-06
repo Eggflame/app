@@ -32,7 +32,10 @@ import {
   adminUpdateCampaignAction,
 } from "@/features/campaigns/actions";
 import { updateCampaignSchema } from "@/features/campaigns/schema";
-import { type CampaignStatus, getNextStatuses } from "@/features/campaigns/status";
+import {
+  type CampaignStatus,
+  getNextStatuses,
+} from "@/features/campaigns/status";
 import type { Campaign } from "@/generated/prisma/client";
 
 // We need id and brandId for the action
@@ -90,9 +93,7 @@ export function EditCampaignForm({
         router.refresh();
       },
       onError: ({ error }) => {
-        toast.error(
-          error.serverError || "Failed to update campaign status",
-        );
+        toast.error(error.serverError || "Failed to update campaign status");
       },
     },
   );
@@ -194,10 +195,7 @@ export function EditCampaignForm({
             render={({ field, fieldState }) => (
               <Field data-invalid={fieldState.invalid}>
                 <FieldLabel>Brief</FieldLabel>
-                <Textarea
-                  {...field}
-                  value={field.value || ""}
-                />
+                <Textarea {...field} value={field.value || ""} />
                 <FieldError errors={[fieldState.error]} />
               </Field>
             )}

@@ -10,7 +10,10 @@ import { PLATFORM_FEE_PERCENT } from "@/consts";
  * amountPaid is in cents (from Stripe), platformFeeRate is a percentage (15).
  */
 
-function calculateFee(amountPaidCents: number, feeRate: number = PLATFORM_FEE_PERCENT) {
+function calculateFee(
+  amountPaidCents: number,
+  feeRate: number = PLATFORM_FEE_PERCENT,
+) {
   const platformFeeCents = Math.round(amountPaidCents * (feeRate / 100));
   const creatorAmountCents = amountPaidCents - platformFeeCents;
   return { platformFeeCents, creatorAmountCents };

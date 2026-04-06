@@ -9,15 +9,15 @@ describe("canTransition", () => {
   });
 
   it("allows confirmed → active", () => {
-    expect(
-      canTransition(CampaignStatus.confirmed, CampaignStatus.active),
-    ).toBe(true);
+    expect(canTransition(CampaignStatus.confirmed, CampaignStatus.active)).toBe(
+      true,
+    );
   });
 
   it("allows active → completed", () => {
-    expect(
-      canTransition(CampaignStatus.active, CampaignStatus.completed),
-    ).toBe(true);
+    expect(canTransition(CampaignStatus.active, CampaignStatus.completed)).toBe(
+      true,
+    );
   });
 
   it("rejects draft → active (skip not allowed)", () => {
@@ -39,9 +39,9 @@ describe("canTransition", () => {
   });
 
   it("rejects active → confirmed (no backwards)", () => {
-    expect(
-      canTransition(CampaignStatus.active, CampaignStatus.confirmed),
-    ).toBe(false);
+    expect(canTransition(CampaignStatus.active, CampaignStatus.confirmed)).toBe(
+      false,
+    );
   });
 
   it("rejects self-transitions", () => {

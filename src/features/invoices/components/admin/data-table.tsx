@@ -1,13 +1,13 @@
 "use client";
 
+import { Plus } from "lucide-react";
+import { useRouter } from "next/navigation";
 import { DataTable } from "@/components/data-table/data-table";
 import { DataTableToolbar } from "@/components/data-table/data-table-toolbar";
 import { useEntityModal } from "@/components/shared/entity-modal/entity-modal-provider";
 import { Button } from "@/components/ui/button";
 import type { EnrichedInvoice } from "@/features/invoices/db";
 import { useDataTable } from "@/hooks/use-data-table";
-import { Plus } from "lucide-react";
-import { useRouter } from "next/navigation";
 import { columns } from "./columns";
 
 interface InvoiceTableProps {

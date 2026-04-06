@@ -2,13 +2,8 @@
 
 import { format } from "date-fns";
 import { Wallet } from "lucide-react";
-import {
-  Card,
-  CardContent,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
 import { EmptyState } from "@/components/shared/empty-state";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 
 interface PayoutSummaryCardProps {
   totalEarned: number;

@@ -3,12 +3,7 @@
 import { FileText } from "lucide-react";
 import { EmptyState } from "@/components/shared/empty-state";
 import { Badge } from "@/components/ui/badge";
-import {
-  Card,
-  CardContent,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import type { EnrichedInvoice } from "@/features/invoices/db";
 
 interface RecentInvoicesCardProps {

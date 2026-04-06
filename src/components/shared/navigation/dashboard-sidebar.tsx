@@ -1,5 +1,10 @@
 "use client";
 
+import type { LucideIcon } from "lucide-react";
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import type * as React from "react";
+import { Suspense, useMemo } from "react";
 import Brand from "@/components/shared/navigation/brand";
 import { useBreadcrumbOverrides } from "@/components/shared/navigation/breadcrumb-context";
 import { NavMain } from "@/components/shared/navigation/nav-main";
@@ -11,11 +16,6 @@ import {
   SidebarHeader,
   SidebarRail,
 } from "@/components/ui/sidebar";
-import type { LucideIcon } from "lucide-react";
-import Link from "next/link";
-import { usePathname } from "next/navigation";
-import type * as React from "react";
-import { Suspense, useMemo } from "react";
 
 type NavItem = {
   title: string;

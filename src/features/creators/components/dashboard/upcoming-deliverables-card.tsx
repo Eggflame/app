@@ -2,14 +2,9 @@
 
 import { format } from "date-fns";
 import { CalendarDays } from "lucide-react";
-import { Badge } from "@/components/ui/badge";
-import {
-  Card,
-  CardContent,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
 import { EmptyState } from "@/components/shared/empty-state";
+import { Badge } from "@/components/ui/badge";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 
 interface Deliverable {
   id: string;
@@ -58,10 +53,7 @@ export function UpcomingDeliverablesCard({
       </CardHeader>
       <CardContent>
         {deliverables.length === 0 ? (
-          <EmptyState
-            icon={CalendarDays}
-            message="No upcoming deliverables"
-          />
+          <EmptyState icon={CalendarDays} message="No upcoming deliverables" />
         ) : (
           <div className="space-y-4">
             {deliverables.map((d) => (
@@ -74,9 +66,7 @@ export function UpcomingDeliverablesCard({
                     <span className="text-sm font-medium truncate">
                       {d.title}
                     </span>
-                    <Badge variant={statusVariant(d.status)}>
-                      {d.status}
-                    </Badge>
+                    <Badge variant={statusVariant(d.status)}>{d.status}</Badge>
                   </div>
                   <span className="text-xs text-muted-foreground truncate">
                     {d.campaign.name}

@@ -35,5 +35,7 @@ const navItems = [
 export function BrandSidebar({
   ...props
 }: React.ComponentProps<typeof Sidebar>) {
-  return <DashboardSidebar navItems={navItems} homeUrl="/dashboard" {...props} />;
+  return (
+    <DashboardSidebar navItems={navItems} homeUrl="/dashboard" {...props} />
+  );
 }

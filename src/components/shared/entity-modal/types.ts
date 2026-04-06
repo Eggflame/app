@@ -1,10 +1,18 @@
 import type * as React from "react";
 
-export type EntityModalType = "brand" | "creator" | "campaign" | "invoice" | null;
+export type EntityModalType =
+  | "brand"
+  | "creator"
+  | "campaign"
+  | "invoice"
+  | null;
 
 export type EntityModalContextValue = {
   activeModal: EntityModalType;
-  openModal: (type: EntityModalType, defaults?: Record<string, unknown>) => void;
+  openModal: (
+    type: EntityModalType,
+    defaults?: Record<string, unknown>,
+  ) => void;
   closeModal: () => void;
   defaults: Record<string, unknown>;
   entityOptions: {

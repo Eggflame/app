@@ -1,19 +1,19 @@
 "use client";
 
+import { zodResolver } from "@hookform/resolvers/zod";
+import { Mail, User } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { useAction } from "next-safe-action/hooks";
+import { forwardRef, useEffect, useImperativeHandle, useRef } from "react";
+import { useForm } from "react-hook-form";
+import { toast } from "sonner";
 import { Field, FieldError } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { adminCreateCreatorAction } from "@/features/organizations/actions";
 import {
-  createCreatorSchema,
   type CreateCreatorInput,
+  createCreatorSchema,
 } from "@/features/organizations/schema";
-import { zodResolver } from "@hookform/resolvers/zod";
-import { Mail, User } from "lucide-react";
-import { useAction } from "next-safe-action/hooks";
-import { useRouter } from "next/navigation";
-import { forwardRef, useEffect, useImperativeHandle, useRef } from "react";
-import { useForm } from "react-hook-form";
-import { toast } from "sonner";
 
 interface CreateCreatorModalContentProps {
   onSuccess?: () => void;

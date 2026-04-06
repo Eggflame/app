@@ -1,13 +1,8 @@
 "use client";
 
 import { Megaphone } from "lucide-react";
-import {
-  Card,
-  CardContent,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
 import { EmptyState } from "@/components/shared/empty-state";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 
 interface Campaign {
   id: string;
@@ -24,9 +19,7 @@ interface ActiveCampaignsCardProps {
   campaigns: Campaign[];
 }
 
-export function ActiveCampaignsCard({
-  campaigns,
-}: ActiveCampaignsCardProps) {
+export function ActiveCampaignsCard({ campaigns }: ActiveCampaignsCardProps) {
   return (
     <Card>
       <CardHeader>

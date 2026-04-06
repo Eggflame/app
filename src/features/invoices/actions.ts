@@ -44,9 +44,7 @@ export const adminCreateInvoiceAction = adminActionClient
       throw new ActionError("Creator organization not found");
     }
     if (!creator.stripeAccountId) {
-      throw new ActionError(
-        "Creator does not have a Stripe account set up",
-      );
+      throw new ActionError("Creator does not have a Stripe account set up");
     }
 
     const amountCents = Math.round(amount * 100);
@@ -95,7 +93,9 @@ export const adminReleasePayoutAction = adminActionClient
     }
 
     if (invoice.stripeTransferId) {
-      throw new ActionError("Payout has already been released for this invoice");
+      throw new ActionError(
+        "Payout has already been released for this invoice",
+      );
     }
 
     // Verify invoice is paid on Stripe
@@ -160,9 +160,7 @@ export const adminBulkReleasePayoutsAction = adminActionClient
         const enriched = await enrichInvoice(invoice);
 
         if (enriched.status !== "paid") {
-          throw new Error(
-            `Invoice is not paid (status: ${enriched.status})`,
-          );
+          throw new Error(`Invoice is not paid (status: ${enriched.status})`);
         }
 
         if (invoice.stripeTransferId) {
@@ -210,9 +208,10 @@ export const adminBulkReleasePayoutsAction = adminActionClient
       } else if (result && result.status === "rejected") {
         failed.push({
           id: invoiceIds[i] ?? "unknown",
-          reason: result.reason instanceof Error
-            ? result.reason.message
-            : "Unknown error",
+          reason:
+            result.reason instanceof Error
+              ? result.reason.message
+              : "Unknown error",
         });
       }
     }

@@ -1,4 +1,4 @@
-import { describe, expect, it, vi, beforeEach } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
 // Mock dependencies before importing the module under test
 vi.mock("@/lib/prisma", () => ({
@@ -24,9 +24,9 @@ vi.mock("@/lib/logger", () => ({
   logger: { info: vi.fn(), error: vi.fn(), warn: vi.fn() },
 }));
 
-import { db } from "@/lib/prisma";
-import { createStripeInvoice } from "@/features/invoices/stripe";
 import { createInvoiceRecord } from "@/features/invoices/db";
+import { createStripeInvoice } from "@/features/invoices/stripe";
+import { db } from "@/lib/prisma";
 import { maybeCreateCampaignInvoice } from "../campaign-invoice";
 
 const mockFindUnique = vi.mocked(db.campaign.findUnique);

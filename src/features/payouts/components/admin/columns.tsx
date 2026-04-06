@@ -224,9 +224,7 @@ export const columns: ColumnDef<EnrichedInvoice>[] = [
     ),
     cell: ({ row }) => {
       const status = getPayoutStatus(row.original);
-      return (
-        <Badge variant={payoutStatusVariant(status)}>{status}</Badge>
-      );
+      return <Badge variant={payoutStatusVariant(status)}>{status}</Badge>;
     },
     meta: {
       label: "Payout Status",
@@ -246,7 +244,8 @@ export const columns: ColumnDef<EnrichedInvoice>[] = [
       <DataTableColumnHeader column={column} label="Paid Date" />
     ),
     cell: ({ row }) => {
-      if (!row.original.paidAt) return <span className="text-muted-foreground">-</span>;
+      if (!row.original.paidAt)
+        return <span className="text-muted-foreground">-</span>;
       return (
         <div className="text-muted-foreground">
           {format(new Date(row.original.paidAt), "MMM d, yyyy")}

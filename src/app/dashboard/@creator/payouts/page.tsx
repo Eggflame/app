@@ -1,6 +1,6 @@
 import { Heading } from "@/components/shared/navigation/heading";
-import { PayoutTable } from "@/features/payouts/components/dashboard/data-table";
 import { enrichInvoices, getInvoicesByCreatorId } from "@/features/invoices/db";
+import { PayoutTable } from "@/features/payouts/components/dashboard/data-table";
 import { requireCreator } from "@/lib/auth-helpers";
 
 export default async function PayoutsPage() {

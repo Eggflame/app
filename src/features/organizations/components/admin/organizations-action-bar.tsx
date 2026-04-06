@@ -91,15 +91,10 @@ export function OrganizationsActionBar({ table }: OrganizationsActionBarProps) {
           if (!open) table.toggleAllRowsSelected(false);
         }}
       >
-        <ActionBarSelection>
-          {rows.length} selected
-        </ActionBarSelection>
+        <ActionBarSelection>{rows.length} selected</ActionBarSelection>
         <ActionBarSeparator />
         <ActionBarGroup>
-          <ActionBarItem
-            onClick={handleBulkResendInvite}
-            disabled={isPending}
-          >
+          <ActionBarItem onClick={handleBulkResendInvite} disabled={isPending}>
             <Mail className="mr-1.5 size-3.5" />
             Resend invite
           </ActionBarItem>
@@ -128,10 +123,7 @@ export function OrganizationsActionBar({ table }: OrganizationsActionBarProps) {
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel>Cancel</AlertDialogCancel>
-            <AlertDialogAction
-              variant="destructive"
-              onClick={handleBulkDelete}
-            >
+            <AlertDialogAction variant="destructive" onClick={handleBulkDelete}>
               Delete
             </AlertDialogAction>
           </AlertDialogFooter>
