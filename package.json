@@ -16,9 +16,8 @@
     "auth:generate": "pnpm dlx @better-auth/cli@latest generate",
     "script:create-admin": "tsx src/scripts/create-admin-user.ts",
     "script:create-api-key": "tsx src/scripts/create-api-key.ts",
-    "test:e2e": "~/go/bin/stripe-mock -port 12111 & tsx e2e/ci-run.ts",
-    "test:e2e:ui": "~/go/bin/stripe-mock -port 12111 & tsx e2e/ci-run.ts --ui",
-    "test:e2e:ci": "tsx e2e/ci-run.ts"
+    "test:e2e": "playwright test",
+    "test:e2e:ui": "playwright test --ui"
   },
   "dependencies": {
     "@base-ui/react": "^1.1.0",
@@ -77,6 +76,7 @@
     "@vitest/ui": "4.0.18",
     "babel-plugin-react-compiler": "1.0.0",
     "mongodb-memory-server": "^11.0.1",
+    "msw": "^2.13.0",
     "prisma": "~6.19.2",
     "tailwindcss": "^4",
     "tsx": "^4.21.0",

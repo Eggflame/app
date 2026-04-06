@@ -1,6 +1,7 @@
 import { mkdirSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { ObjectId } from "bson";
+import { startStripeMock, stopStripeMock } from "../mocks/server";
 import { disconnectTestDb, getTestDb } from "./db";
 
 export async function seed() {
@@ -11,6 +12,9 @@ export async function seed() {
   // Set DATABASE_URL before importing auth — auth creates its own Prisma
   // adapter internally, and it reads DATABASE_URL at import time
   process.env.DATABASE_URL = process.env.TEST_DATABASE_URL;
+
+  // Start MSW so Stripe calls during seeding (e.g. auth hooks) are mocked
+  startStripeMock();
 
   const { auth } = await import("../../src/lib/auth");
   const db = getTestDb();
@@ -173,6 +177,7 @@ export async function seed() {
     },
   });
 
+  stopStripeMock();
   await disconnectTestDb();
 
   console.log("[seed] Test database seeded successfully");
