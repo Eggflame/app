@@ -30,7 +30,6 @@ import {
   SidebarFooter,
   SidebarGroup,
   SidebarHeader,
-  SidebarMenuButton,
   SidebarMenuItem,
   SidebarRail,
 } from "@/components/ui/sidebar";
@@ -95,14 +94,12 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
         <SidebarGroup>
           <SidebarMenuItem>
             <DropdownMenu>
-              <SidebarMenuButton asChild>
-                <DropdownMenuTrigger asChild>
-                  <Button>
-                    Quick Create
-                    <Plus className="size-4" />
-                  </Button>
+              <Button asChild className="w-full">
+                <DropdownMenuTrigger>
+                  Quick Create
+                  <Plus className="size-4" />
                 </DropdownMenuTrigger>
-              </SidebarMenuButton>
+              </Button>
               <DropdownMenuContent align="start" side="right" className="w-48">
                 <DropdownMenuItem onClick={() => openModal("brand")}>
                   New Brand

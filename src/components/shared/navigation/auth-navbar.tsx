@@ -8,10 +8,12 @@ export function AuthNavbar() {
   return (
     <header>
       <div className="mx-auto flex h-14 container items-center justify-between">
-        <Link href="/">
+        <Link href="/" className="md:hidden">
           <Brand />
         </Link>
-        <ModeToggle />
+        <div className="ml-auto">
+          <ModeToggle />
+        </div>
       </div>
     </header>
   );

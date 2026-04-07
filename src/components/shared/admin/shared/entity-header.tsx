@@ -16,14 +16,21 @@ export function EntityHeader({
   createdAt,
 }: EntityHeaderProps) {
   return (
-    <div>
-      <div className="flex items-center gap-2.5">
-        <h1 className="text-xl font-semibold tracking-tight">{name}</h1>
-        <Badge variant="outline">{type}</Badge>
+    <div className="flex items-center gap-3">
+      <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-primary/10 border border-primary/20">
+        <span className="text-sm font-semibold text-primary">
+          {name.slice(0, 2).toUpperCase()}
+        </span>
       </div>
-      <p className="text-muted-foreground text-sm mt-1">
-        /{slug} · {format(new Date(createdAt), "MMM d, yyyy")}
-      </p>
+      <div>
+        <div className="flex items-center gap-2.5">
+          <h1 className="text-xl font-semibold tracking-tight">{name}</h1>
+          <Badge variant="outline">{type}</Badge>
+        </div>
+        <p className="text-muted-foreground text-sm mt-0.5">
+          /{slug} · {format(new Date(createdAt), "MMM d, yyyy")}
+        </p>
+      </div>
     </div>
   );
 }
