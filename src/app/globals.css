@@ -200,6 +200,22 @@
     background: oklch(0.6 0 0 / 0.35);
   }
 
+  /* Active sidebar nav accent */
+  [data-slot="sidebar-menu-button"][data-active="true"] {
+    position: relative;
+    font-weight: 500;
+  }
+  [data-slot="sidebar-menu-button"][data-active="true"]::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    top: 25%;
+    height: 50%;
+    width: 2px;
+    border-radius: 1px;
+    background: var(--primary);
+  }
+
   @media (prefers-reduced-motion: reduce) {
     * {
       animation-duration: 0.01ms;

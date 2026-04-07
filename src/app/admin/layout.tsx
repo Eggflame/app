@@ -1,8 +1,14 @@
+import { CommandSearch } from "@/components/shared/admin/navigation/command-search";
 import { AppSidebar } from "@/components/shared/admin/navigation/sidebar";
 import { EntityModalProvider } from "@/components/shared/entity-modal";
+import { AdminBreadcrumb } from "@/components/shared/navigation/admin-breadcrumb";
 import { BreadcrumbProvider } from "@/components/shared/navigation/breadcrumb-context";
 import { ModeToggle } from "@/components/shared/navigation/mode-toggle";
-import { SidebarInset, SidebarProvider } from "@/components/ui/sidebar";
+import {
+  SidebarInset,
+  SidebarProvider,
+  SidebarTrigger,
+} from "@/components/ui/sidebar";
 import { getAllOrganizationsByType } from "@/features/organizations/db";
 
 type Props = {
@@ -21,10 +27,17 @@ async function Layout(props: Props) {
         <SidebarProvider>
           <AppSidebar />
           <SidebarInset>
-            <header className="sticky top-0 flex h-14 shrink-0 items-center gap-2 border-b bg-sidebar px-4 flex-row-reverse">
-              <ModeToggle />
+            <header className="sticky top-0 z-30 flex h-14 shrink-0 items-center gap-3 border-b bg-background/80 backdrop-blur-sm px-4">
+              <SidebarTrigger className="-ml-1" />
+              <AdminBreadcrumb />
+              <div className="ml-auto flex items-center gap-2">
+                <CommandSearch />
+                <ModeToggle />
+              </div>
             </header>
-            <div className="p-6">{props.children}</div>
+            <div className="p-6 max-w-[1400px] mx-auto w-full">
+              {props.children}
+            </div>
           </SidebarInset>
         </SidebarProvider>
       </EntityModalProvider>
