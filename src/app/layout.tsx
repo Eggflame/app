@@ -50,7 +50,11 @@ export default function RootLayout({
             <ImpersonationBanner />
             {children}
           </ThemeProvider>
-          <Toaster />
+          <Toaster
+            toastOptions={{
+              className: "border-border/60 shadow-lg",
+            }}
+          />
         </NuqsAdapter>
       </body>
     </html>

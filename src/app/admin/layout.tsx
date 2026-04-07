@@ -4,6 +4,7 @@ import { EntityModalProvider } from "@/components/shared/entity-modal";
 import { AdminBreadcrumb } from "@/components/shared/navigation/admin-breadcrumb";
 import { BreadcrumbProvider } from "@/components/shared/navigation/breadcrumb-context";
 import { ModeToggle } from "@/components/shared/navigation/mode-toggle";
+import { PageTransition } from "@/components/shared/page-transition";
 import {
   SidebarInset,
   SidebarProvider,
@@ -36,7 +37,7 @@ async function Layout(props: Props) {
               </div>
             </header>
             <div className="p-6 max-w-[1400px] mx-auto w-full">
-              {props.children}
+              <PageTransition>{props.children}</PageTransition>
             </div>
           </SidebarInset>
         </SidebarProvider>
