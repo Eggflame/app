@@ -67,5 +67,5 @@ export async function getStripeAccountStatus(stripeAccountId: string) {
 }
 
 export const getStripeAccountPayouts = async (stripeAccountId: string) => {
-  return stripe.payouts.list({ stripeAccount: stripeAccountId });
+  return stripe.payouts.list({}, { stripeAccount: stripeAccountId });
 };
