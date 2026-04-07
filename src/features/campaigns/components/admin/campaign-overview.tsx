@@ -7,7 +7,11 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import type { Campaign, Channel, Organization } from "@/generated/prisma/client";
+import type {
+  Campaign,
+  Channel,
+  Organization,
+} from "@/generated/prisma/client";
 
 interface Deliverable {
   id: string;

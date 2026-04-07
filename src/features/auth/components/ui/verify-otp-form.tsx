@@ -69,8 +69,8 @@ export function VerifyOtpForm({ className, email, otp, ...props }: Props) {
     resolver: zodResolver(formSchema),
     mode: "onSubmit",
     defaultValues: {
-      email,
-      otp,
+      email: email ?? "",
+      otp: otp ?? "",
     },
   });
 

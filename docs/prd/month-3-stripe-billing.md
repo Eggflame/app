@@ -2,11 +2,11 @@
 
 ## Problem Statement
 
-Eggflame's founder currently invoices brands manually (via email or bank transfer) for campaign work. There is no automated way to generate invoices from campaign data, track payment status, or link brand payments to creator payouts. Brands have no self-service visibility into their invoices. The founder cannot see Eggflame's margin per campaign at a glance.
+Eggflame's founder currently invoices brands manually (via Stripe) for campaign work. There is no automated way to generate invoices from campaign data, track payment status, or link brand payments to creator payouts. Brands have no self-service visibility into their invoices. The founder cannot see Eggflame's margin per campaign at a glance.
 
 ## Solution
 
-Integrate Stripe Invoicing for brand billing, link payments to creator payouts for margin tracking, and add invoice visibility to the brand and admin portals:
+Integrate automated Stripe Invoicing for brand billing, link payments to creator payouts for margin tracking, and add invoice visibility to the brand and admin portals:
 
 1. **Automatic invoice generation** from campaign data — single line item with campaign name and total budget
 2. **Full invoice management** for admins — generate, edit line items, void, resend, mark as paid manually

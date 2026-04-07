@@ -73,9 +73,21 @@ model Campaign {
 | [`features/campaigns/db.ts`](../../src/features/campaigns/db.ts) | DB queries including dashboard stat aggregations |
 | [`features/invoices/campaign-invoice.ts`](../../src/features/invoices/campaign-invoice.ts) | Auto-invoice orchestration |
 
+## Campaign Detail Page
+
+**Route:** `/admin/campaigns/[id]`
+
+The detail page uses a tabbed layout with three tabs:
+
+- **Overview** — Read-only summary showing brand, creator, dates, budget, status, brief, and deliverable stats (total/pending/approved counts). Rendered by `campaign-overview.tsx`.
+- **Deliverables** — Table of deliverables with columns: Title, Status, Creator, Channel, Due Date, Amount, and a delete action. Includes an "Add Deliverable" dialog for creating new deliverables on the campaign. Rendered by `deliverables-table.tsx` and `add-deliverable-dialog.tsx`.
+- **Edit** — The existing `EditCampaignForm` for updating campaign fields and transitioning status.
+
+The page fetches campaign data with deliverables via `getAdminCampaignWithDeliverables(id)` which includes brand, creator, and deliverables (with their creator and channel relations).
+
 ## Routes
 
 | Route | Role | Purpose |
 |-------|------|---------|
 | `/admin/campaigns` | Admin | List all campaigns |
-| `/admin/campaigns/[id]` | Admin | Edit campaign + transition status |
+| `/admin/campaigns/[id]` | Admin | Campaign detail with overview, deliverables, and edit tabs |

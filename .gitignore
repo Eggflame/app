@@ -53,3 +53,4 @@ GEMINI.md
 .agents/*
 
 /generated/prisma
+/dogfood-output

@@ -209,12 +209,7 @@ export function ForgotPasswordForm() {
               render={({ field, fieldState }) => (
                 <Field data-invalid={fieldState.invalid}>
                   <FieldLabel htmlFor="otp-reset">Verification code</FieldLabel>
-                  <InputOTP
-                    maxLength={6}
-                    id="otp-reset"
-                    required
-                    {...field}
-                  >
+                  <InputOTP maxLength={6} id="otp-reset" required {...field}>
                     <InputOTPGroup className="w-full">
                       <InputOTPSlot
                         index={0}

@@ -35,7 +35,10 @@ import {
 import { adminDeleteDeliverableAction } from "@/features/campaigns/actions";
 import type { Channel, Organization } from "@/generated/prisma/client";
 
-const STATUS_VARIANT: Record<string, "default" | "outline" | "secondary" | "info" | "success" | "warning"> = {
+const STATUS_VARIANT: Record<
+  string,
+  "default" | "outline" | "secondary" | "info" | "success" | "warning"
+> = {
   pending: "outline",
   draft: "secondary",
   submitted: "info",
@@ -88,9 +91,7 @@ export function DeliverablesTable({ deliverables }: DeliverablesTableProps) {
         <TableBody>
           {deliverables.map((deliverable) => (
             <TableRow key={deliverable.id}>
-              <TableCell className="font-medium">
-                {deliverable.title}
-              </TableCell>
+              <TableCell className="font-medium">{deliverable.title}</TableCell>
               <TableCell>
                 <Badge
                   variant={STATUS_VARIANT[deliverable.status] ?? "outline"}
