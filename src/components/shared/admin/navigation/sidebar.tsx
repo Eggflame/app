@@ -94,15 +94,12 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
         <SidebarGroup>
           <SidebarMenuItem>
             <DropdownMenu>
-              <Button
-                asChild
-                variant="outline"
-                size="sm"
-                className="w-full justify-start gap-2"
-              >
+              <Button asChild variant="outline" className="w-full">
                 <DropdownMenuTrigger>
+                  <span className="group-data-[collapsible=icon]:hidden">
+                    Quick Create
+                  </span>
                   <Plus className="size-3.5" />
-                  <span>Create new</span>
                 </DropdownMenuTrigger>
               </Button>
               <DropdownMenuContent align="start" side="right" className="w-48">
