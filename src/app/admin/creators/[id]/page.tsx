@@ -50,6 +50,19 @@ export default async function CreatorDetailPage({
         slug={creator.slug}
         type={creator.type}
         createdAt={creator.createdAt}
+        stats={[
+          { label: "members", value: creator.members.length },
+          {
+            label: "campaigns",
+            value: creator.assignedCampaigns.length,
+          },
+          { label: "channels", value: creator.channels.length },
+          {
+            label: "pending invitations",
+            value: creator.invitations.filter((i) => i.status === "pending")
+              .length,
+          },
+        ]}
       />
 
       <Tabs defaultValue="overview" className="w-full space-y-6">

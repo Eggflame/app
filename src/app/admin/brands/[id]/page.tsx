@@ -43,6 +43,19 @@ export default async function BrandDetailPage({
         slug={brand.slug}
         type={brand.type}
         createdAt={brand.createdAt}
+        stats={[
+          { label: "members", value: brand.members.length },
+          { label: "campaigns", value: brand.campaigns.length },
+          {
+            label: "total budget",
+            value: `€${brand.campaigns.reduce((sum, c) => sum + (c.budget ?? 0), 0).toLocaleString()}`,
+          },
+          {
+            label: "pending invitations",
+            value: brand.invitations.filter((i) => i.status === "pending")
+              .length,
+          },
+        ]}
       />
 
       <Tabs defaultValue="overview" className="w-full space-y-6">
