@@ -34,7 +34,12 @@ export default async function UserDetailPage({
 
   return (
     <div className="container mx-auto space-y-6">
-      <div className="flex items-center justify-between">
+      <div className="flex items-center gap-3">
+        <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-primary/10 border border-primary/20">
+          <span className="text-sm font-semibold text-primary">
+            {(user.name || user.email).slice(0, 2).toUpperCase()}
+          </span>
+        </div>
         <div>
           <div className="flex items-center gap-2.5">
             <h1 className="text-xl font-semibold tracking-tight">
@@ -43,7 +48,7 @@ export default async function UserDetailPage({
             <Badge variant="outline">{user.role || "user"}</Badge>
             {user.banned && <Badge variant="destructive">Banned</Badge>}
           </div>
-          <p className="text-muted-foreground text-sm mt-1">
+          <p className="text-muted-foreground text-sm mt-0.5">
             {user.email} · Joined{" "}
             {format(new Date(user.createdAt), "MMM d, yyyy")}
           </p>

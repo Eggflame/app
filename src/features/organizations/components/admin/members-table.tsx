@@ -34,6 +34,10 @@ import {
 import { resendInvitationAction } from "@/features/auth/actions";
 import { adminRemoveMemberAction } from "@/features/organizations/actions";
 
+const ROLE_VARIANT: Record<string, "warning" | "outline"> = {
+  owner: "warning",
+};
+
 interface Member {
   id: string;
   role: string;
@@ -97,7 +101,7 @@ export function MembersTable({ members, organizationId }: MembersTableProps) {
                 </div>
               </TableCell>
               <TableCell>
-                <Badge variant="outline">{member.role}</Badge>
+                <Badge variant={ROLE_VARIANT[member.role] ?? "outline"} className="capitalize">{member.role}</Badge>
               </TableCell>
               <TableCell className="text-muted-foreground text-sm">
                 {format(new Date(member.createdAt), "MMM d, yyyy")}

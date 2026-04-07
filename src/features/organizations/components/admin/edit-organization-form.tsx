@@ -1,6 +1,7 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
+import { Loader2 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useAction } from "next-safe-action/hooks";
 import { Controller, useForm } from "react-hook-form";
@@ -92,7 +93,7 @@ export function EditOrganizationForm({
   return (
     <Card>
       <form onSubmit={form.handleSubmit(onSubmit)}>
-        <CardHeader>
+        <CardHeader className="border-b">
           <CardTitle>Details</CardTitle>
           <CardDescription>
             Update {initialData.type} name and slug.
@@ -135,7 +136,8 @@ export function EditOrganizationForm({
             disabled={!isValid || isSubmitting || !isDirty}
             size="sm"
           >
-            {isSubmitting ? "Saving…" : "Save Changes"}
+            {isSubmitting && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
+            Save Changes
           </Button>
         </CardFooter>
       </form>

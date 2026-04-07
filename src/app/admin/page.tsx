@@ -110,12 +110,12 @@ async function AdminPage() {
             <CardDescription>Last 5 users created</CardDescription>
           </CardHeader>
           <CardContent>
-            <div className="space-y-3">
+            <div className="divide-y divide-border">
               {recentUsers.map((user) => (
                 <Link
                   key={user.id}
                   href={`/admin/users/${user.id}`}
-                  className="flex items-center justify-between rounded-md border p-3 transition-colors hover:bg-muted/50"
+                  className="flex items-center justify-between p-3 transition-colors hover:bg-muted/50"
                 >
                   <div>
                     <div className="font-medium">{user.name || "—"}</div>
@@ -143,12 +143,12 @@ async function AdminPage() {
             <CardDescription>Last 5 campaigns created</CardDescription>
           </CardHeader>
           <CardContent>
-            <div className="space-y-3">
+            <div className="divide-y divide-border">
               {recentCampaigns.map((campaign) => (
                 <Link
                   key={campaign.id}
                   href={`/admin/campaigns/${campaign.id}`}
-                  className="flex items-center justify-between rounded-md border p-3 transition-colors hover:bg-muted/50"
+                  className="flex items-center justify-between p-3 transition-colors hover:bg-muted/50"
                 >
                   <div>
                     <div className="font-medium">{campaign.name}</div>

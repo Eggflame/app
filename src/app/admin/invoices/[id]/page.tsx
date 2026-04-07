@@ -1,7 +1,6 @@
 import { format } from "date-fns";
-import { ExternalLink } from "lucide-react";
+import { ExternalLink, Receipt } from "lucide-react";
 import { notFound } from "next/navigation";
-import { Heading } from "@/components/shared/navigation/heading";
 import { Badge } from "@/components/ui/badge";
 import {
   Card,
@@ -44,10 +43,19 @@ export default async function AdminInvoiceDetailPage({
 
   return (
     <div className="container mx-auto space-y-6">
-      <Heading
-        title="Invoice Details"
-        description={`Invoice for ${enriched.brand.name} → ${enriched.creator.name}`}
-      />
+      <div className="flex items-center gap-3">
+        <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-primary/10 border border-primary/20">
+          <Receipt className="h-5 w-5 text-primary" />
+        </div>
+        <div>
+          <h1 className="text-xl font-semibold tracking-tight">
+            Invoice Details
+          </h1>
+          <p className="text-muted-foreground text-sm mt-0.5">
+            {enriched.brand.name} → {enriched.creator.name}
+          </p>
+        </div>
+      </div>
 
       <div className="grid gap-6 md:grid-cols-2">
         {/* Invoice Info */}

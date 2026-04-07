@@ -107,22 +107,24 @@ export function CampaignOverview({ campaign }: CampaignOverviewProps) {
       </Card>
 
       <div className="grid grid-cols-3 gap-4">
-        <Card size="sm">
+        <Card size="sm" className="border-t-2 border-t-primary/60">
           <CardContent className="pt-4 pb-4">
             <p className="text-sm text-muted-foreground">Total Deliverables</p>
-            <p className="text-2xl font-bold">{totalDeliverables}</p>
+            <p className="text-2xl font-bold tracking-tight">
+              {totalDeliverables}
+            </p>
           </CardContent>
         </Card>
-        <Card size="sm">
+        <Card size="sm" className="border-t-2 border-t-primary/60">
           <CardContent className="pt-4 pb-4">
             <p className="text-sm text-muted-foreground">Pending</p>
-            <p className="text-2xl font-bold">{pendingCount}</p>
+            <p className="text-2xl font-bold tracking-tight">{pendingCount}</p>
           </CardContent>
         </Card>
-        <Card size="sm">
+        <Card size="sm" className="border-t-2 border-t-primary/60">
           <CardContent className="pt-4 pb-4">
             <p className="text-sm text-muted-foreground">Approved</p>
-            <p className="text-2xl font-bold">{approvedCount}</p>
+            <p className="text-2xl font-bold tracking-tight">{approvedCount}</p>
           </CardContent>
         </Card>
       </div>

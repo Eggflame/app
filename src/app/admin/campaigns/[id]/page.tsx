@@ -41,28 +41,35 @@ export default async function CampaignDetailPage({
 
   return (
     <div className="container mx-auto space-y-6">
-      <div>
-        <div className="flex items-center gap-2.5">
-          <h1 className="text-xl font-semibold tracking-tight">
-            {campaign.name}
-          </h1>
-          <Badge
-            variant={
-              campaign.status === "active"
-                ? "success"
-                : campaign.status === "completed"
-                  ? "secondary"
-                  : "outline"
-            }
-            className="capitalize"
-          >
-            {campaign.status}
-          </Badge>
+      <div className="flex items-center gap-3">
+        <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-primary/10 border border-primary/20">
+          <span className="text-sm font-semibold text-primary">
+            {campaign.name.slice(0, 2).toUpperCase()}
+          </span>
         </div>
-        <p className="text-muted-foreground text-sm mt-1">
-          {campaign.brand?.name || "No brand"} ·{" "}
-          {format(new Date(campaign.createdAt), "MMM d, yyyy")}
-        </p>
+        <div>
+          <div className="flex items-center gap-2.5">
+            <h1 className="text-xl font-semibold tracking-tight">
+              {campaign.name}
+            </h1>
+            <Badge
+              variant={
+                campaign.status === "active"
+                  ? "success"
+                  : campaign.status === "completed"
+                    ? "secondary"
+                    : "outline"
+              }
+              className="capitalize"
+            >
+              {campaign.status}
+            </Badge>
+          </div>
+          <p className="text-muted-foreground text-sm mt-0.5">
+            {campaign.brand?.name || "No brand"} ·{" "}
+            {format(new Date(campaign.createdAt), "MMM d, yyyy")}
+          </p>
+        </div>
       </div>
 
       <Tabs defaultValue="overview" className="w-full space-y-6">
