@@ -1,12 +1,6 @@
 import { createRoute, OpenAPIHono, z } from "@hono/zod-openapi";
 import type { AppContext } from "@/api/app";
 import { withRequiredScope } from "@/api/middleware/scope";
-import {
-  createDeliverableBodySchema,
-  deliverableResponseSchema,
-  singleDeliverableResponseSchema,
-  updateDeliverableBodySchema,
-} from "@/features/campaigns/schemas";
 import { validateResponse } from "@/api/utils/validate-response";
 import {
   createDeliverable,
@@ -15,7 +9,13 @@ import {
   getDeliverablesByOrganization,
   updateDeliverable,
 } from "@/features/campaigns/db";
-import { getDeliverablesSchema } from "@/features/campaigns/schemas";
+import {
+  createDeliverableBodySchema,
+  deliverableResponseSchema,
+  getDeliverablesSchema,
+  singleDeliverableResponseSchema,
+  updateDeliverableBodySchema,
+} from "@/features/campaigns/schemas";
 
 const app = new OpenAPIHono<AppContext>();
 
