@@ -24,7 +24,7 @@ export const authMiddleware = createMiddleware<AppContext>(async (c, next) => {
 
     const members = await db.member.findMany({
       where: {
-        userId: result.key.userId,
+        userId: result.key.referenceId,
       },
       include: {
         organization: true,

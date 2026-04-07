@@ -1,9 +1,3 @@
-import { pretty, render } from "@react-email/render";
-import { betterAuth } from "better-auth";
-import { prismaAdapter } from "better-auth/adapters/prisma";
-import { nextCookies } from "better-auth/next-js";
-import { admin, apiKey, emailOTP, organization } from "better-auth/plugins";
-import { ObjectId } from "bson";
 import { OtpEmail } from "@/emails/otp-email";
 import { createStripeAccount } from "@/features/creators/stripe";
 import { updateOrganization } from "@/features/organizations/db";
@@ -11,6 +5,13 @@ import { email } from "@/lib/email";
 import { logger } from "@/lib/logger";
 import { db } from "@/lib/prisma";
 import { stripe } from "@/lib/stripe";
+import { apiKey } from "@better-auth/api-key";
+import { pretty, render } from "@react-email/render";
+import { betterAuth } from "better-auth";
+import { prismaAdapter } from "better-auth/adapters/prisma";
+import { nextCookies } from "better-auth/next-js";
+import { admin, emailOTP, organization, testUtils } from "better-auth/plugins";
+import { ObjectId } from "bson";
 
 const authSetup = () =>
   betterAuth({
@@ -141,6 +142,7 @@ const authSetup = () =>
             "sign-in": "You have been invited to Eggflame",
             "email-verification": "Verify your email",
             "forget-password": "Reset your password",
+            "change-email": "Change your email",
           };
 
           await email.send({
@@ -152,6 +154,7 @@ const authSetup = () =>
         disableSignUp: true,
       }),
       nextCookies(),
+      ...(process.env.STRIPE_MOCK === "true" ? [testUtils()] : []),
     ],
     session: {
       expiresIn: 60 * 60 * 24 * 7, // 7 days

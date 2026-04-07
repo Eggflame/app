@@ -1,6 +1,5 @@
 import { mkdirSync, writeFileSync } from "node:fs";
 import path from "node:path";
-import { ObjectId } from "bson";
 import { startStripeMock, stopStripeMock } from "../mocks/server";
 import { disconnectTestDb, getTestDb } from "./db";
 
@@ -151,11 +150,12 @@ export async function seed() {
   if (!onboardingCreatorOrg)
     throw new Error("Failed to create onboarding creator organization");
 
-  // Create an API key for the brand user (for API tests)
+  // Create API keys as server-side calls (no headers — passing headers
+  // makes the plugin treat it as a client request and reject permissions)
   const apiKey = await auth.api.createApiKey({
     body: {
       name: "Test API Key",
-      userId: new ObjectId(brandUser.id),
+      userId: brandUser.id,
       permissions: {
         campaigns: ["all"],
         deliverables: ["all"],
@@ -170,12 +170,38 @@ export async function seed() {
   const readOnlyApiKey = await auth.api.createApiKey({
     body: {
       name: "Read Only API Key",
-      userId: new ObjectId(brandUser.id),
+      userId: brandUser.id,
       permissions: {
         campaigns: ["read"],
       },
     },
   });
+
+  // Generate Playwright storage states using Better Auth test utilities
+  const testCtx = await auth.$context;
+  const test = testCtx.test;
+  const authDir = path.join(process.cwd(), "e2e", ".auth");
+  mkdirSync(authDir, { recursive: true });
+
+  const testUsers = [
+    { user: adminUser, name: "admin" },
+    { user: brandUser, name: "brand" },
+    { user: creatorUser, name: "creator" },
+    { user: onboardingBrandUser, name: "onboarding-brand" },
+    { user: onboardingCreatorUser, name: "onboarding-creator" },
+  ];
+
+  for (const { user, name } of testUsers) {
+    const cookies = await test.getCookies({
+      userId: user.id,
+      domain: "localhost",
+    });
+    writeFileSync(
+      path.join(authDir, `${name}.json`),
+      JSON.stringify({ cookies, origins: [] }),
+    );
+    console.log(`[seed] Storage state saved for ${name}`);
+  }
 
   stopStripeMock();
   await disconnectTestDb();
@@ -185,8 +211,6 @@ export async function seed() {
   console.log(`[seed] API Key (read-only): ${readOnlyApiKey.key}`);
 
   // Write seed data to a file so tests can read API keys
-  const authDir = path.join(__dirname, "..", ".auth");
-  mkdirSync(authDir, { recursive: true });
   writeFileSync(
     path.join(authDir, "seed-data.json"),
     JSON.stringify({

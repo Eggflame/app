@@ -1,7 +1,7 @@
+import { MongoMemoryReplSet } from "mongodb-memory-server";
 import { execSync } from "node:child_process";
 import { mkdirSync } from "node:fs";
 import path from "node:path";
-import { MongoMemoryReplSet } from "mongodb-memory-server";
 
 const TEST_MONGO_PORT = 27018;
 export const TEST_DATABASE_URL = `mongodb://127.0.0.1:${TEST_MONGO_PORT}/test?replicaSet=testset`;
@@ -35,6 +35,7 @@ export default async function globalSetup() {
       ...process.env,
       DATABASE_URL: TEST_DATABASE_URL,
       STRIPE_API_KEY: "sk_test_fake",
+      STRIPE_MOCK: "true",
       BETTER_AUTH_URL: "http://localhost:3001",
     },
   });

@@ -13,7 +13,7 @@ import {
 
 interface OtpEmailProps {
   otp: string;
-  type: "sign-in" | "email-verification" | "forget-password";
+  type: "sign-in" | "email-verification" | "forget-password" | "change-email";
   validationLink?: string;
 }
 
@@ -32,6 +32,11 @@ const typeConfig = {
     preview: "Reset your password",
     heading: "Reset your password",
     description: "Use the code below to reset your password.",
+  },
+  "change-email": {
+    preview: "Change your email",
+    heading: "Change your email",
+    description: "Use the code below to change your email address.",
   },
 };
 

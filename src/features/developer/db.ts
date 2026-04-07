@@ -3,10 +3,7 @@ import { db } from "@/lib/prisma";
 
 export const getApiKeysByUserIds = async (userIds: string[]) => {
   return await db.apikey.findMany({
-    where: { userId: { in: userIds } },
-    include: {
-      user: { select: { name: true, email: true } },
-    },
+    where: { referenceId: { in: userIds } },
     orderBy: { createdAt: "desc" },
   });
 };
