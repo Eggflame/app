@@ -1,10 +1,13 @@
 "use client";
 
+import type { ColumnDef } from "@tanstack/react-table";
 import { format } from "date-fns";
 import { Mail, Trash2 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useAction } from "next-safe-action/hooks";
 import { toast } from "sonner";
+import { DataTable } from "@/components/data-table/data-table";
+import { DataTableColumnHeader } from "@/components/data-table/data-table-column-header";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -19,20 +22,13 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
-import {
   Tooltip,
   TooltipContent,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
 import { resendInvitationAction } from "@/features/auth/actions";
 import { adminRemoveMemberAction } from "@/features/organizations/actions";
+import { useDataTable } from "@/hooks/use-data-table";
 
 const ROLE_VARIANT: Record<string, "warning" | "outline"> = {
   owner: "warning",
@@ -54,7 +50,13 @@ interface MembersTableProps {
   organizationId: string;
 }
 
-export function MembersTable({ members, organizationId }: MembersTableProps) {
+function CellActions({
+  member,
+  organizationId,
+}: {
+  member: Member;
+  organizationId: string;
+}) {
   const router = useRouter();
 
   const { execute: resendInvite, isPending: isResending } = useAction(
@@ -79,133 +81,164 @@ export function MembersTable({ members, organizationId }: MembersTableProps) {
   const disabled = isResending || isRemoving;
 
   return (
-    <div className="overflow-hidden rounded-lg border">
-      <Table>
-        <TableHeader className="bg-muted">
-          <TableRow>
-            <TableHead>Member</TableHead>
-            <TableHead>Role</TableHead>
-            <TableHead>Joined</TableHead>
-            <TableHead className="w-24 text-right">Actions</TableHead>
-          </TableRow>
-        </TableHeader>
-        <TableBody>
-          {members.map((member) => (
-            <TableRow key={member.id}>
-              <TableCell>
-                <div>
-                  <div className="font-medium">{member.user.name || "—"}</div>
-                  <div className="text-muted-foreground text-xs">
-                    {member.user.email}
-                  </div>
-                </div>
-              </TableCell>
-              <TableCell>
-                <Badge variant={ROLE_VARIANT[member.role] ?? "outline"} className="capitalize">{member.role}</Badge>
-              </TableCell>
-              <TableCell className="text-muted-foreground text-sm">
-                {format(new Date(member.createdAt), "MMM d, yyyy")}
-              </TableCell>
-              <TableCell className="text-right">
-                <div className="flex items-center justify-end gap-1">
-                  <AlertDialog>
-                    <Tooltip>
-                      <TooltipTrigger asChild>
-                        <AlertDialogTrigger asChild>
-                          <Button
-                            variant="outline"
-                            size="icon"
-                            className="h-7 w-7"
-                            disabled={disabled}
-                          >
-                            <Mail className="h-3.5 w-3.5" />
-                            <span className="sr-only">Resend invitation</span>
-                          </Button>
-                        </AlertDialogTrigger>
-                      </TooltipTrigger>
-                      <TooltipContent>Resend invitation</TooltipContent>
-                    </Tooltip>
-                    <AlertDialogContent size="sm">
-                      <AlertDialogHeader>
-                        <AlertDialogTitle>Resend invitation?</AlertDialogTitle>
-                        <AlertDialogDescription>
-                          A new sign-in OTP will be sent to{" "}
-                          <strong>{member.user.email}</strong>.
-                        </AlertDialogDescription>
-                      </AlertDialogHeader>
-                      <AlertDialogFooter>
-                        <AlertDialogCancel>Cancel</AlertDialogCancel>
-                        <AlertDialogAction
-                          onClick={() =>
-                            resendInvite({ email: member.user.email })
-                          }
-                        >
-                          Send
-                        </AlertDialogAction>
-                      </AlertDialogFooter>
-                    </AlertDialogContent>
-                  </AlertDialog>
-
-                  <AlertDialog>
-                    <Tooltip>
-                      <TooltipTrigger asChild>
-                        <AlertDialogTrigger asChild>
-                          <Button
-                            variant="outline"
-                            size="icon"
-                            className="text-destructive hover:text-destructive h-7 w-7"
-                            disabled={disabled}
-                          >
-                            <Trash2 className="h-3.5 w-3.5" />
-                            <span className="sr-only">Remove member</span>
-                          </Button>
-                        </AlertDialogTrigger>
-                      </TooltipTrigger>
-                      <TooltipContent>Remove member</TooltipContent>
-                    </Tooltip>
-                    <AlertDialogContent size="sm">
-                      <AlertDialogHeader>
-                        <AlertDialogTitle>Remove member?</AlertDialogTitle>
-                        <AlertDialogDescription>
-                          <strong>
-                            {member.user.name || member.user.email}
-                          </strong>{" "}
-                          will be removed from this organization. This action
-                          cannot be undone.
-                        </AlertDialogDescription>
-                      </AlertDialogHeader>
-                      <AlertDialogFooter>
-                        <AlertDialogCancel>Cancel</AlertDialogCancel>
-                        <AlertDialogAction
-                          variant="destructive"
-                          onClick={() =>
-                            removeMember({
-                              organizationId,
-                              memberId: member.id,
-                            })
-                          }
-                        >
-                          Remove
-                        </AlertDialogAction>
-                      </AlertDialogFooter>
-                    </AlertDialogContent>
-                  </AlertDialog>
-                </div>
-              </TableCell>
-            </TableRow>
-          ))}
-          {members.length === 0 && (
-            <TableRow>
-              <TableCell
-                colSpan={4}
-                className="text-muted-foreground h-24 text-center"
+    <div className="flex items-center justify-end gap-1">
+      <AlertDialog>
+        <Tooltip>
+          <TooltipTrigger asChild>
+            <AlertDialogTrigger asChild>
+              <Button
+                variant="outline"
+                size="icon"
+                className="h-7 w-7"
+                disabled={disabled}
               >
-                No members yet.
-              </TableCell>
-            </TableRow>
-          )}
-        </TableBody>
-      </Table>
+                <Mail className="h-3.5 w-3.5" />
+                <span className="sr-only">Resend invitation</span>
+              </Button>
+            </AlertDialogTrigger>
+          </TooltipTrigger>
+          <TooltipContent>Resend invitation</TooltipContent>
+        </Tooltip>
+        <AlertDialogContent size="sm">
+          <AlertDialogHeader>
+            <AlertDialogTitle>Resend invitation?</AlertDialogTitle>
+            <AlertDialogDescription>
+              A new sign-in OTP will be sent to{" "}
+              <strong>{member.user.email}</strong>.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={() => resendInvite({ email: member.user.email })}
+            >
+              Send
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+
+      <AlertDialog>
+        <Tooltip>
+          <TooltipTrigger asChild>
+            <AlertDialogTrigger asChild>
+              <Button
+                variant="outline"
+                size="icon"
+                className="text-destructive hover:text-destructive h-7 w-7"
+                disabled={disabled}
+              >
+                <Trash2 className="h-3.5 w-3.5" />
+                <span className="sr-only">Remove member</span>
+              </Button>
+            </AlertDialogTrigger>
+          </TooltipTrigger>
+          <TooltipContent>Remove member</TooltipContent>
+        </Tooltip>
+        <AlertDialogContent size="sm">
+          <AlertDialogHeader>
+            <AlertDialogTitle>Remove member?</AlertDialogTitle>
+            <AlertDialogDescription>
+              <strong>{member.user.name || member.user.email}</strong> will be
+              removed from this organization. This action cannot be undone.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogAction
+              variant="destructive"
+              onClick={() =>
+                removeMember({
+                  organizationId,
+                  memberId: member.id,
+                })
+              }
+            >
+              Remove
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
+}
+
+function createColumns(organizationId: string): ColumnDef<Member>[] {
+  return [
+    {
+      id: "member",
+      accessorFn: (row) => row.user.name || row.user.email,
+      header: ({ column }) => (
+        <DataTableColumnHeader column={column} label="Member" />
+      ),
+      cell: ({ row }) => {
+        const name = row.original.user.name;
+        const email = row.original.user.email;
+        const initials = (name || email).slice(0, 2).toUpperCase();
+
+        return (
+          <div className="flex items-center gap-3">
+            <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-muted text-xs font-medium text-muted-foreground">
+              {initials}
+            </div>
+            <div>
+              <div className="font-medium">{name || "—"}</div>
+              <div className="text-muted-foreground text-xs">{email}</div>
+            </div>
+          </div>
+        );
+      },
+    },
+    {
+      id: "role",
+      accessorKey: "role",
+      header: ({ column }) => (
+        <DataTableColumnHeader column={column} label="Role" />
+      ),
+      cell: ({ row }) => (
+        <Badge
+          variant={ROLE_VARIANT[row.original.role] ?? "outline"}
+          className="capitalize"
+        >
+          {row.original.role}
+        </Badge>
+      ),
+    },
+    {
+      id: "createdAt",
+      accessorKey: "createdAt",
+      header: ({ column }) => (
+        <DataTableColumnHeader column={column} label="Joined" />
+      ),
+      cell: ({ row }) => (
+        <span className="text-muted-foreground text-sm">
+          {format(new Date(row.original.createdAt), "MMM d, yyyy")}
+        </span>
+      ),
+    },
+    {
+      id: "actions",
+      header: () => <div className="text-right">Actions</div>,
+      cell: ({ row }) => (
+        <CellActions member={row.original} organizationId={organizationId} />
+      ),
+    },
+  ];
+}
+
+export function MembersTable({ members, organizationId }: MembersTableProps) {
+  const columns = createColumns(organizationId);
+
+  const { table } = useDataTable({
+    data: members,
+    columns,
+    pageCount: Math.ceil(members.length / 10),
+    initialState: {
+      sorting: [{ id: "createdAt", desc: true }],
+      pagination: { pageSize: 10, pageIndex: 0 },
+    },
+    getRowId: (row) => row.id,
+  });
+
+  return <DataTable table={table} />;
 }

@@ -1,6 +1,6 @@
 "use client";
 
-import { Loader2 } from "lucide-react";
+import { AlertTriangle, Loader2 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useAction } from "next-safe-action/hooks";
 import { toast } from "sonner";
@@ -46,9 +46,12 @@ export function DeleteOrganizationCard({
   });
 
   return (
-    <Card className="border-destructive">
+    <Card className="border-destructive/40">
       <CardHeader>
-        <CardTitle>Danger Zone</CardTitle>
+        <div className="flex items-center gap-2">
+          <AlertTriangle className="h-4 w-4 text-destructive" />
+          <CardTitle>Danger Zone</CardTitle>
+        </div>
         <CardDescription>
           Permanently delete this organization and all related data. This action
           cannot be undone.

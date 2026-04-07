@@ -24,9 +24,7 @@ export function EntityHeader({
         <div
           className={cn(
             "flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border border-border/60",
-            type === "brand"
-              ? "bg-orange-500/10 text-orange-600 dark:bg-orange-500/15 dark:text-orange-400"
-              : "bg-violet-500/10 text-violet-600 dark:bg-violet-500/15 dark:text-violet-400",
+            "bg-primary/10 text-primary dark:bg-primary/15 dark:text-primary",
           )}
         >
           <span className="text-base font-bold">
