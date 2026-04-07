@@ -10,6 +10,7 @@ const inviteMemberSchema = z.object({
   email: z.string().email(),
   name: z.string().min(1),
   role: z.enum(["member", "owner"]),
+  sendInvite: z.boolean().default(true),
 });
 
 export const adminInviteMemberAction = adminActionClient
@@ -42,13 +43,15 @@ export const adminInviteMemberAction = adminActionClient
         throw new ActionError("Failed to add member");
       }
 
-      await auth.api.sendVerificationOTP({
-        body: {
-          email: parsedInput.email,
-          type: "sign-in",
-        },
-        headers: await headers(),
-      });
+      if (parsedInput.sendInvite) {
+        await auth.api.sendVerificationOTP({
+          body: {
+            email: parsedInput.email,
+            type: "sign-in",
+          },
+          headers: await headers(),
+        });
+      }
 
       return { success: true };
     } catch (error: unknown) {

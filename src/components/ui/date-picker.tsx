@@ -43,8 +43,8 @@ export function DatePickerInput({
   onChange: (value: string) => void;
 }) {
   const [open, setOpen] = React.useState(false);
-  const [date, setDate] = React.useState<Date | undefined>(new Date());
-  const [month, setMonth] = React.useState<Date | undefined>(date);
+  const [date, setDate] = React.useState<Date | undefined>(undefined);
+  const [month, setMonth] = React.useState<Date | undefined>(new Date());
 
   return (
     <InputGroup>
@@ -93,7 +93,7 @@ export function DatePickerInput({
               onMonthChange={setMonth}
               onSelect={(date) => {
                 setDate(date);
-                onChange(formatDate(date));
+                onChange(date ? date.toISOString().split("T")[0] : "");
                 setOpen(false);
               }}
             />

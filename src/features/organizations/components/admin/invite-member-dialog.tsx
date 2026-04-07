@@ -9,6 +9,7 @@ import { Controller, useForm } from "react-hook-form";
 import { toast } from "sonner";
 import { z } from "zod";
 import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
 import {
   Dialog,
   DialogContent,
@@ -38,6 +39,7 @@ const inviteMemberSchema = z.object({
   name: z.string().min(1, "Name is required"),
   email: z.email("Valid email is required"),
   role: z.enum(["member", "owner"]),
+  sendInvite: z.boolean(),
 });
 
 type FormValues = z.infer<typeof inviteMemberSchema>;
@@ -60,12 +62,16 @@ export function InviteMemberDialog({
       name: "",
       email: "",
       role: "member",
+      sendInvite: true,
     },
   });
 
   const { executeAsync, isPending } = useAction(adminInviteMemberAction, {
     onSuccess: () => {
-      toast.success("Member invited — a sign-in OTP has been sent");
+      const sendInvite = form.getValues("sendInvite");
+      toast.success(
+        sendInvite ? "Member invited — sign-in email sent" : "Member invited",
+      );
       form.reset();
       setOpen(false);
       router.refresh();
@@ -141,6 +147,23 @@ export function InviteMemberDialog({
                     </SelectContent>
                   </Select>
                   <FieldError errors={[fieldState.error]} />
+                </Field>
+              )}
+            />
+
+            <Controller
+              control={form.control}
+              name="sendInvite"
+              render={({ field }) => (
+                <Field orientation="horizontal">
+                  <Checkbox
+                    id="sendInvite"
+                    checked={field.value}
+                    onCheckedChange={field.onChange}
+                  />
+                  <FieldLabel htmlFor="sendInvite">
+                    Send sign-in invitation email
+                  </FieldLabel>
                 </Field>
               )}
             />

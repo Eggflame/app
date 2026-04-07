@@ -223,7 +223,9 @@ export function CreateInvoiceForm({
                     ? field.value.toISOString().split("T")[0]
                     : field.value || ""
                 }
-                onChange={field.onChange}
+                onChange={(iso) => {
+                  field.onChange(iso ? new Date(`${iso}T00:00:00`) : undefined);
+                }}
               />
               <FieldError errors={[fieldState.error]} />
             </Field>
