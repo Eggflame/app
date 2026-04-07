@@ -101,6 +101,20 @@ export const getAdminCampaignById = async (id: string) => {
   return await db.campaign.findUnique({ where: { id } });
 };
 
+export const getAdminCampaignWithDeliverables = async (id: string) => {
+  return await db.campaign.findUnique({
+    where: { id },
+    include: {
+      brand: true,
+      creator: true,
+      deliverables: {
+        include: { creator: true, channel: true },
+        orderBy: { createdAt: "desc" },
+      },
+    },
+  });
+};
+
 export const createCampaign = async (
   brandId: string,
   data: CreateCampaignInput,

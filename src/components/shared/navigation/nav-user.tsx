@@ -33,9 +33,9 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { authClient } from "@/lib/auth-client";
 
 export function NavUser() {
-  const { data: session } = authClient.useSession();
+  const { data, isPending } = authClient.useSession();
 
-  const user = session?.user;
+  const user = data?.user;
 
   const { isMobile } = useSidebar();
   const [showLogoutDialog, setShowLogoutDialog] = useState(false);
@@ -51,7 +51,7 @@ export function NavUser() {
     });
   };
 
-  if (!user) {
+  if (isPending || !user) {
     return <NavUserSkeleton />;
   }
 

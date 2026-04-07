@@ -5,6 +5,7 @@ import {
   Building2,
   Home,
   Plus,
+  Settings,
   Users,
   Workflow,
 } from "lucide-react";
@@ -66,6 +67,11 @@ const navMain = [
       { title: "Invoices", url: "/admin/invoices" },
       { title: "Payouts", url: "/admin/payouts" },
     ],
+  },
+  {
+    title: "Settings",
+    url: "/admin/settings",
+    icon: Settings,
   },
 ];
 
