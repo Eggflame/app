@@ -7,7 +7,6 @@
     "build": "next build",
     "start": "next start",
     "lint": "biome check",
-    "test": "vitest",
     "format": "biome format --write",
     "db:generate": "prisma generate",
     "db:push": "prisma db push",
@@ -15,9 +14,7 @@
     "db:studio": "prisma studio",
     "auth:generate": "pnpm dlx @better-auth/cli@latest generate",
     "script:create-admin": "tsx src/scripts/create-admin-user.ts",
-    "script:create-api-key": "tsx src/scripts/create-api-key.ts",
-    "test:e2e": "playwright test",
-    "test:e2e:ui": "playwright test --ui"
+    "script:create-api-key": "tsx src/scripts/create-api-key.ts"
   },
   "dependencies": {
     "@base-ui/react": "^1.1.0",
