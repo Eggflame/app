@@ -91,9 +91,9 @@ export function EditOrganizationForm({
     initialData.type.charAt(0).toUpperCase() + initialData.type.slice(1);
 
   return (
-    <Card>
-      <form onSubmit={form.handleSubmit(onSubmit)}>
-        <CardHeader className="border-b">
+    <form onSubmit={form.handleSubmit(onSubmit)}>
+      <Card>
+        <CardHeader>
           <CardTitle>Details</CardTitle>
           <CardDescription>
             Update {initialData.type} name and slug.
@@ -140,7 +140,7 @@ export function EditOrganizationForm({
             Save Changes
           </Button>
         </CardFooter>
-      </form>
-    </Card>
+      </Card>
+    </form>
   );
 }
