@@ -1,4 +1,5 @@
 import type { LucideIcon } from "lucide-react";
+import { TrendingDown, TrendingUp } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 
 interface StatCardProps {
@@ -6,6 +7,10 @@ interface StatCardProps {
   value: number | string;
   icon: LucideIcon;
   description?: string;
+  trend?: {
+    value: number;
+    label: string;
+  };
 }
 
 export function StatCard({
@@ -13,21 +18,40 @@ export function StatCard({
   value,
   icon: Icon,
   description,
+  trend,
 }: StatCardProps) {
   return (
-    <Card className="relative overflow-hidden border-t-2 border-t-primary/60 transition-all duration-200 hover:shadow-lg hover:-translate-y-0.5">
+    <Card className="relative overflow-hidden transition-colors duration-150 hover:bg-card/80">
       <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-        <CardTitle className="text-sm font-medium">{title}</CardTitle>
-        <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-primary/10">
-          <Icon className="h-4 w-4 text-primary" />
+        <CardTitle className="text-sm font-medium text-muted-foreground">
+          {title}
+        </CardTitle>
+        <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-muted">
+          <Icon className="h-4 w-4 text-muted-foreground" />
         </div>
       </CardHeader>
       <CardContent>
-        <div className="text-2xl font-bold tracking-tight">
+        <div className="text-2xl font-semibold tracking-tight font-mono">
           {typeof value === "number" ? value.toLocaleString() : value}
         </div>
-        {description && (
-          <p className="text-xs text-muted-foreground mt-1">{description}</p>
+        {trend && (
+          <p
+            className={`text-xs mt-1.5 flex items-center gap-1 ${trend.value >= 0 ? "text-success" : "text-destructive"}`}
+          >
+            {trend.value >= 0 ? (
+              <TrendingUp className="h-3 w-3" />
+            ) : (
+              <TrendingDown className="h-3 w-3" />
+            )}
+            <span className="font-medium">
+              {trend.value >= 0 ? "+" : ""}
+              {trend.value}%
+            </span>
+            <span className="text-muted-foreground">{trend.label}</span>
+          </p>
+        )}
+        {!trend && description && (
+          <p className="text-xs text-muted-foreground mt-1.5">{description}</p>
         )}
       </CardContent>
     </Card>
