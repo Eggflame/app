@@ -1,7 +1,7 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Eye, EyeOff } from "lucide-react";
+import { Eye, EyeOff, Loader2 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useAction } from "next-safe-action/hooks";
 import { useState } from "react";
@@ -289,7 +289,10 @@ export function BrandSignupForm() {
           />
 
           <Button type="submit" className="mt-2 w-full" disabled={isPending}>
-            {isPending ? "Creating Account..." : "Create Brand Account"}
+            {isPending ? (
+              <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+            ) : null}
+            Create Brand Account
           </Button>
         </FieldGroup>
       </Card>

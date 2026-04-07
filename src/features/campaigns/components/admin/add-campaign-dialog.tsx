@@ -1,6 +1,7 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
+import { Loader2 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useAction } from "next-safe-action/hooks";
 import { useState } from "react";
@@ -23,14 +24,14 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import {
-  Sheet,
-  SheetContent,
-  SheetDescription,
-  SheetFooter,
-  SheetHeader,
-  SheetTitle,
-  SheetTrigger,
-} from "@/components/ui/sheet";
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "@/components/ui/dialog";
 import { adminCreateCampaignAction } from "@/features/campaigns/actions";
 
 const formSchema = z.object({
@@ -94,16 +95,16 @@ export function AddCampaignDialog({
   }
 
   return (
-    <Sheet open={open} onOpenChange={setOpen}>
-      <SheetTrigger asChild>{children}</SheetTrigger>
-      <SheetContent>
-        <SheetHeader>
-          <SheetTitle>New Campaign</SheetTitle>
-          <SheetDescription>Create a new campaign.</SheetDescription>
-        </SheetHeader>
+    <Dialog open={open} onOpenChange={setOpen}>
+      <DialogTrigger asChild>{children}</DialogTrigger>
+      <DialogContent className="sm:max-w-lg">
+        <DialogHeader>
+          <DialogTitle>New Campaign</DialogTitle>
+          <DialogDescription>Create a new campaign.</DialogDescription>
+        </DialogHeader>
         <form
           onSubmit={form.handleSubmit(onSubmit)}
-          className="flex flex-col gap-4 px-4 flex-1"
+          className="flex flex-col gap-4"
         >
           <FieldGroup>
             <Controller
@@ -187,12 +188,15 @@ export function AddCampaignDialog({
             />
           </FieldGroup>
         </form>
-        <SheetFooter>
+        <DialogFooter>
           <Button onClick={form.handleSubmit(onSubmit)} disabled={isPending}>
-            {isPending ? "Creating…" : "Create Campaign"}
+            {isPending ? (
+              <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+            ) : null}
+            Create Campaign
           </Button>
-        </SheetFooter>
-      </SheetContent>
-    </Sheet>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
   );
 }

@@ -1,6 +1,7 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
+import { Loader2 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useAction } from "next-safe-action/hooks";
 import { Controller, type Resolver, useForm } from "react-hook-form";
@@ -231,7 +232,10 @@ export function CreateInvoiceForm({
       </FieldGroup>
 
       <Button type="submit" disabled={isPending}>
-        {isPending ? "Creating…" : "Create & Send Invoice"}
+        {isPending ? (
+              <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+            ) : null}
+            Create & Send Invoice
       </Button>
     </form>
   );

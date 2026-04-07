@@ -2,7 +2,7 @@
 
 import { zodResolver } from "@hookform/resolvers/zod";
 import { logger } from "better-auth";
-import { Check, Eye, EyeOff } from "lucide-react";
+import { Check, Eye, EyeOff, Loader2 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useAction } from "next-safe-action/hooks";
 import { useState } from "react";
@@ -182,7 +182,10 @@ export function CreatePasswordForm() {
               </div>
 
               <Button type="submit" className="w-full" disabled={isPending}>
-                {isPending ? "Setting password..." : "Set Password"}
+                {isPending ? (
+                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                ) : null}
+                Set Password
               </Button>
             </FieldGroup>
           </FieldSet>

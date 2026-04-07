@@ -1,6 +1,7 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
+import { Loader2 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useAction } from "next-safe-action/hooks";
 import { useState } from "react";
@@ -42,7 +43,14 @@ const formSchema = z.object({
   dueDate: z.coerce.date().optional(),
   amount: z.number().optional(),
   status: z
-    .enum(["pending", "draft", "submitted", "revision", "approved", "published"])
+    .enum([
+      "pending",
+      "draft",
+      "submitted",
+      "revision",
+      "approved",
+      "published",
+    ])
     .optional(),
 });
 
@@ -235,7 +243,10 @@ export function AddDeliverableDialog({
         </form>
         <DialogFooter>
           <Button onClick={form.handleSubmit(onSubmit)} disabled={isPending}>
-            {isPending ? "Creating…" : "Create Deliverable"}
+            {isPending ? (
+              <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+            ) : null}
+            Create Deliverable
           </Button>
         </DialogFooter>
       </DialogContent>
