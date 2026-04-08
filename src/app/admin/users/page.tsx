@@ -4,6 +4,7 @@ import { UsersDataTable as DataTable } from "@/features/auth/components/admin/da
 import { ExportUsersCsvButton } from "@/features/auth/components/admin/export-users-csv-button";
 import { auth } from "@/lib/auth";
 import { requireAdmin } from "@/lib/auth-helpers";
+import { db } from "@/lib/prisma";
 
 export default async function UsersPage() {
   await requireAdmin();
@@ -13,6 +14,17 @@ export default async function UsersPage() {
     headers: await headers(),
   });
 
+  const members = await db.member.findMany({
+    select: {
+      userId: true,
+      organization: { select: { name: true } },
+    },
+  });
+
+  const orgMap = new Map(
+    members.map((m) => [m.userId, m.organization.name]),
+  );
+
   const formattedUsers = users.map((user) => ({
     id: user.id,
     name: user.name,
@@ -21,6 +33,7 @@ export default async function UsersPage() {
     banned: user.banned,
     emailVerified: user.emailVerified,
     createdAt: user.createdAt,
+    organization: orgMap.get(user.id) ?? null,
   }));
 
   return (

@@ -2,7 +2,7 @@
 
 import type { ColumnDef } from "@tanstack/react-table";
 import { format } from "date-fns";
-import { Text, Trash2, UserRound } from "lucide-react";
+import { Building2, Text, Trash2, UserRound } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useAction } from "next-safe-action/hooks";
 import { useState } from "react";
@@ -39,6 +39,7 @@ export const schema = z.object({
   banned: z.boolean().nullable().optional(),
   emailVerified: z.boolean(),
   createdAt: z.date().or(z.string()),
+  organization: z.string().nullable().optional(),
 });
 
 export type User = z.infer<typeof schema>;
@@ -117,20 +118,22 @@ export const columns: ColumnDef<User>[] = [
     enableColumnFilter: true,
   },
   {
-    id: "banned",
-    accessorKey: "banned",
+    id: "organization",
+    accessorKey: "organization",
     header: ({ column }) => (
-      <DataTableColumnHeader column={column} label="Status" />
+      <DataTableColumnHeader column={column} label="Organization" />
     ),
-    cell: ({ row }) => {
-      if (row.original.banned) {
-        return <Badge variant="destructive">Banned</Badge>;
-      }
-      return <Badge variant="success">Active</Badge>;
-    },
+    cell: ({ row }) => (
+      <Badge variant={"outline"} className="capitalize px-1.5">
+        {row.original.organization || "—"}
+      </Badge>
+    ),
     meta: {
-      label: "Status",
+      label: "Organization",
+      variant: "select",
+      icon: Building2,
     },
+    enableColumnFilter: true,
   },
   {
     id: "emailVerified",
@@ -140,9 +143,7 @@ export const columns: ColumnDef<User>[] = [
     ),
     cell: ({ row }) => (
       <Badge
-        variant={
-          row.original.emailVerified ? "success" : "info"
-        }
+        variant={row.original.emailVerified ? "success" : "info"}
         className="capitalize px-1.5"
       >
         {row.original.emailVerified ? "Yes" : "No"}
