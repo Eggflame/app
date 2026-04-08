@@ -4,27 +4,20 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { Loader2 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useAction } from "next-safe-action/hooks";
-import { useState } from "react";
+import { cloneElement, isValidElement, useEffect, useRef, useState } from "react";
 import { Controller, type Resolver, useForm } from "react-hook-form";
 import { toast } from "sonner";
 import { z } from "zod";
+import {
+  PanelDialog,
+  PanelDialogBody,
+  PanelDialogClose,
+  PanelDialogFooter,
+  PanelDialogHeader,
+} from "@/components/shared/panel-dialog";
 import { Button } from "@/components/ui/button";
 import { DatePickerInput } from "@/components/ui/date-picker";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-  DialogTrigger,
-} from "@/components/ui/dialog";
-import {
-  Field,
-  FieldError,
-  FieldGroup,
-  FieldLabel,
-} from "@/components/ui/field";
+import { Field, FieldError, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import {
   Select,
@@ -69,6 +62,7 @@ export function AddDeliverableDialog({
 }: AddDeliverableDialogProps) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
+  const titleInputRef = useRef<HTMLInputElement>(null);
 
   const form = useForm<FormValues>({
     resolver: zodResolver(formSchema) as Resolver<FormValues>,
@@ -94,6 +88,12 @@ export function AddDeliverableDialog({
     },
   });
 
+  useEffect(() => {
+    if (open) {
+      setTimeout(() => titleInputRef.current?.focus(), 100);
+    }
+  }, [open]);
+
   async function onSubmit(values: FormValues) {
     await executeAsync({
       creatorId: values.creatorId,
@@ -106,30 +106,35 @@ export function AddDeliverableDialog({
     });
   }
 
+  const trigger = isValidElement(children)
+    ? cloneElement(children as React.ReactElement<{ onClick?: () => void }>, {
+        onClick: () => setOpen(true),
+      })
+    : children;
+
   return (
-    <Dialog open={open} onOpenChange={setOpen}>
-      <DialogTrigger asChild>{children}</DialogTrigger>
-      <DialogContent className="sm:max-w-lg">
-        <DialogHeader>
-          <DialogTitle>New Deliverable</DialogTitle>
-          <DialogDescription>
-            Add a new deliverable to this campaign.
-          </DialogDescription>
-        </DialogHeader>
-        <form
-          onSubmit={form.handleSubmit(onSubmit)}
-          className="flex flex-col gap-4"
-        >
-          <FieldGroup>
+    <>
+      {trigger}
+      <PanelDialog open={open} onOpenChange={setOpen}>
+        <PanelDialogHeader title="New Deliverable" showFullscreen={false} />
+        <PanelDialogBody>
+          <div className="space-y-4">
             <Controller
               control={form.control}
               name="title"
               render={({ field, fieldState }) => (
-                <Field data-invalid={fieldState.invalid}>
-                  <FieldLabel>Title</FieldLabel>
-                  <Input placeholder="e.g. LinkedIn Post" {...field} />
+                <div className="pb-3 border-b">
+                  <input
+                    {...field}
+                    ref={(e) => {
+                      field.ref(e);
+                      titleInputRef.current = e;
+                    }}
+                    placeholder="e.g. LinkedIn Post"
+                    className="w-full bg-transparent text-xl font-semibold border-0 shadow-none focus-visible:ring-0 px-0 placeholder:text-muted-foreground/40 outline-none"
+                  />
                   <FieldError errors={[fieldState.error]} />
-                </Field>
+                </div>
               )}
             />
 
@@ -137,10 +142,13 @@ export function AddDeliverableDialog({
               control={form.control}
               name="description"
               render={({ field, fieldState }) => (
-                <Field data-invalid={fieldState.invalid}>
-                  <FieldLabel>Description</FieldLabel>
+                <Field data-invalid={fieldState.invalid} className="gap-1.5">
+                  <FieldLabel className="text-xs text-muted-foreground">
+                    Description
+                  </FieldLabel>
                   <Textarea
                     placeholder="Instructions or notes..."
+                    className="text-sm min-h-[60px]"
                     {...field}
                     value={field.value || ""}
                   />
@@ -149,36 +157,68 @@ export function AddDeliverableDialog({
               )}
             />
 
-            <Controller
-              control={form.control}
-              name="creatorId"
-              render={({ field, fieldState }) => (
-                <Field data-invalid={fieldState.invalid}>
-                  <FieldLabel>Creator</FieldLabel>
-                  <Select value={field.value} onValueChange={field.onChange}>
-                    <SelectTrigger className="w-full">
-                      <SelectValue placeholder="Select creator" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {creators.map((creator) => (
-                        <SelectItem key={creator.id} value={creator.id}>
-                          {creator.name}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                  <FieldError errors={[fieldState.error]} />
-                </Field>
-              )}
-            />
+            <div className="grid grid-cols-2 gap-3">
+              <Controller
+                control={form.control}
+                name="creatorId"
+                render={({ field, fieldState }) => (
+                  <Field data-invalid={fieldState.invalid} className="gap-1.5">
+                    <FieldLabel className="text-xs text-muted-foreground">
+                      Creator
+                    </FieldLabel>
+                    <Select value={field.value} onValueChange={field.onChange}>
+                      <SelectTrigger className="h-8 w-full text-sm">
+                        <SelectValue placeholder="Select creator" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {creators.map((creator) => (
+                          <SelectItem key={creator.id} value={creator.id}>
+                            {creator.name}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                    <FieldError errors={[fieldState.error]} />
+                  </Field>
+                )}
+              />
 
-            <div className="grid grid-cols-2 gap-4">
+              <Controller
+                control={form.control}
+                name="status"
+                render={({ field, fieldState }) => (
+                  <Field data-invalid={fieldState.invalid} className="gap-1.5">
+                    <FieldLabel className="text-xs text-muted-foreground">
+                      Status
+                    </FieldLabel>
+                    <Select value={field.value} onValueChange={field.onChange}>
+                      <SelectTrigger className="h-8 w-full text-sm">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="pending">Pending</SelectItem>
+                        <SelectItem value="draft">Draft</SelectItem>
+                        <SelectItem value="submitted">Submitted</SelectItem>
+                        <SelectItem value="revision">Revision</SelectItem>
+                        <SelectItem value="approved">Approved</SelectItem>
+                        <SelectItem value="published">Published</SelectItem>
+                      </SelectContent>
+                    </Select>
+                    <FieldError errors={[fieldState.error]} />
+                  </Field>
+                )}
+              />
+            </div>
+
+            <div className="grid grid-cols-2 gap-3">
               <Controller
                 control={form.control}
                 name="dueDate"
                 render={({ field, fieldState }) => (
-                  <Field data-invalid={fieldState.invalid}>
-                    <FieldLabel>Due Date</FieldLabel>
+                  <Field data-invalid={fieldState.invalid} className="gap-1.5">
+                    <FieldLabel className="text-xs text-muted-foreground">
+                      Due Date
+                    </FieldLabel>
                     <DatePickerInput
                       value={
                         field.value instanceof Date
@@ -200,11 +240,14 @@ export function AddDeliverableDialog({
                 control={form.control}
                 name="amount"
                 render={({ field, fieldState }) => (
-                  <Field data-invalid={fieldState.invalid}>
-                    <FieldLabel>Amount (€)</FieldLabel>
+                  <Field data-invalid={fieldState.invalid} className="gap-1.5">
+                    <FieldLabel className="text-xs text-muted-foreground">
+                      Amount (€)
+                    </FieldLabel>
                     <Input
                       type="number"
                       placeholder="0"
+                      className="h-8 text-sm"
                       value={field.value ?? ""}
                       onChange={(e) =>
                         field.onChange(
@@ -219,41 +262,20 @@ export function AddDeliverableDialog({
                 )}
               />
             </div>
-
-            <Controller
-              control={form.control}
-              name="status"
-              render={({ field, fieldState }) => (
-                <Field data-invalid={fieldState.invalid}>
-                  <FieldLabel>Status</FieldLabel>
-                  <Select value={field.value} onValueChange={field.onChange}>
-                    <SelectTrigger className="w-full">
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="pending">Pending</SelectItem>
-                      <SelectItem value="draft">Draft</SelectItem>
-                      <SelectItem value="submitted">Submitted</SelectItem>
-                      <SelectItem value="revision">Revision</SelectItem>
-                      <SelectItem value="approved">Approved</SelectItem>
-                      <SelectItem value="published">Published</SelectItem>
-                    </SelectContent>
-                  </Select>
-                  <FieldError errors={[fieldState.error]} />
-                </Field>
-              )}
-            />
-          </FieldGroup>
-        </form>
-        <DialogFooter>
-          <Button onClick={form.handleSubmit(onSubmit)} disabled={isPending}>
-            {isPending ? (
-              <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-            ) : null}
+          </div>
+        </PanelDialogBody>
+        <PanelDialogFooter>
+          <PanelDialogClose disabled={isPending} />
+          <Button
+            size="sm"
+            onClick={form.handleSubmit(onSubmit)}
+            disabled={isPending}
+          >
+            {isPending && <Loader2 className="size-4 animate-spin" />}
             Create Deliverable
           </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+        </PanelDialogFooter>
+      </PanelDialog>
+    </>
   );
 }

@@ -166,7 +166,6 @@ model Deliverable {
   description String?
   status      String    @default("pending") // e.g., pending, draft, submitted, revision, approved, published
   dueDate     DateTime?
-  amount      Float?
   createdAt   DateTime  @default(now())
   updatedAt   DateTime  @updatedAt
 

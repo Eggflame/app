@@ -12,7 +12,7 @@
     "db:push": "prisma db push",
     "db:migrate": "prisma migrate dev",
     "db:studio": "prisma studio",
-    "email": "email dev",
+    "email": "email dev --dir src/emails --port 3001",
     "auth:generate": "pnpm dlx @better-auth/cli@latest generate",
     "script:create-admin": "tsx src/scripts/create-admin-user.ts",
     "script:create-api-key": "tsx src/scripts/create-api-key.ts"
