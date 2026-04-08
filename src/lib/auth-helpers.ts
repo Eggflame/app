@@ -69,12 +69,11 @@ export async function requireAuth() {
   };
 }
 
-/** Ensures the user belongs to a brand organization with a Stripe customer. Redirects to /onboarding if incomplete, 404 for non-brands. */
+/** Ensures the user belongs to a brand organization with a Stripe customer. 404 for non-brands. */
 export async function requireBrand() {
   const authResult = await requireAuth();
   if (!authResult.organization || authResult.organization.type !== "brand")
     notFound();
-  if (!authResult.organization.onboardingComplete) redirect("/onboarding");
   if (!authResult.organization.stripeCustomerId) notFound();
 
   const stripeCustomer = await stripe.customers.retrieve(
@@ -84,12 +83,11 @@ export async function requireBrand() {
   return { ...authResult, stripeCustomer };
 }
 
-/** Ensures the user belongs to a creator organization with a Stripe account. Redirects to /onboarding if incomplete, 404 for non-creators. */
+/** Ensures the user belongs to a creator organization with a Stripe account. 404 for non-creators. */
 export async function requireCreator() {
   const authResult = await requireAuth();
   if (!authResult.organization || authResult.organization.type !== "creator")
     notFound();
-  if (!authResult.organization.onboardingComplete) redirect("/onboarding");
   if (!authResult.organization.stripeAccountId) notFound();
 
   const stripeAccount = await getStripeAccount(

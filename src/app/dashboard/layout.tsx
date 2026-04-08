@@ -14,10 +14,6 @@ async function DashboardLayout({
     redirect("/login");
   }
 
-  if (!auth.organization.onboardingComplete) {
-    redirect("/onboarding");
-  }
-
   const organizationType = auth.organization.type;
   return organizationType === "creator" ? creator : brand;
 }

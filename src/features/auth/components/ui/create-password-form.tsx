@@ -61,7 +61,7 @@ export function CreatePasswordForm() {
   const { executeAsync, isPending } = useAction(setPasswordAction, {
     onSuccess: () => {
       logger.info("Password set successfully");
-      router.push("/onboarding");
+      router.push("/dashboard");
     },
     onError: () => {
       logger.error("Something went wrong setting password");

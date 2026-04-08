@@ -11,10 +11,7 @@ async function SetPasswordPage() {
   }
 
   if (await hasPassword(session.user.id)) {
-    if (session.organization?.onboardingComplete) {
-      redirect("/dashboard");
-    }
-    redirect("/onboarding");
+    redirect("/dashboard");
   }
 
   return (
