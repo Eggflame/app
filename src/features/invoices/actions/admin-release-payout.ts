@@ -43,14 +43,15 @@ export const adminReleasePayoutAction = adminActionClient
     );
     const creatorAmountCents = totalAmountCents - platformFeeCents;
 
-    if (!invoice.creator.stripeAccountId) {
+    const creator = invoice.campaign.creator;
+    if (!creator?.stripeAccountId) {
       throw new ActionError("Creator does not have a Stripe account");
     }
 
     // Create the transfer
     const transfer = await createStripeTransfer({
       amountCents: creatorAmountCents,
-      stripeAccountId: invoice.creator.stripeAccountId,
+      stripeAccountId: creator.stripeAccountId,
       invoiceId: invoice.id,
     });
 

@@ -94,12 +94,10 @@ export default async function AdminInvoiceDetailPage({
               <span className="text-muted-foreground">Creator</span>
               <span className="font-medium">{enriched.creator.name}</span>
             </div>
-            {enriched.campaign && (
-              <div className="flex justify-between text-sm">
-                <span className="text-muted-foreground">Campaign</span>
-                <span className="font-medium">{enriched.campaign.name}</span>
-              </div>
-            )}
+            <div className="flex justify-between text-sm">
+              <span className="text-muted-foreground">Campaign</span>
+              <span className="font-medium">{enriched.campaign.name}</span>
+            </div>
             <Separator />
             <div className="flex justify-between text-sm">
               <span className="text-muted-foreground">Total Amount</span>

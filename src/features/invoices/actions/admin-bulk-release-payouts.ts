@@ -32,7 +32,8 @@ export const adminBulkReleasePayoutsAction = adminActionClient
           throw new Error("Payout already released");
         }
 
-        if (!invoice.creator.stripeAccountId) {
+        const creator = invoice.campaign.creator;
+        if (!creator?.stripeAccountId) {
           throw new Error("Creator does not have a Stripe account");
         }
 
@@ -43,7 +44,7 @@ export const adminBulkReleasePayoutsAction = adminActionClient
 
         const transfer = await createStripeTransfer({
           amountCents: creatorAmountCents,
-          stripeAccountId: invoice.creator.stripeAccountId,
+          stripeAccountId: creator.stripeAccountId,
           invoiceId: invoice.id,
         });
 

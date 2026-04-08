@@ -16,7 +16,7 @@ export type EnrichedInvoice = {
   createdAt: Date;
   brand: { id: string; name: string; slug: string };
   creator: { id: string; name: string; slug: string };
-  campaign: { id: string; name: string } | null;
+  campaign: { id: string; name: string };
   // Live Stripe data
   amountDue: number;
   amountPaid: number;
@@ -36,22 +36,40 @@ export type EnrichedInvoice = {
   } | null;
 };
 
+// ── Shared includes ─────────────────────────────────────────
+
+const invoiceInclude = {
+  brand: { select: { id: true, name: true, slug: true } },
+  campaign: {
+    select: {
+      id: true,
+      name: true,
+      creator: {
+        select: {
+          id: true,
+          name: true,
+          slug: true,
+          stripeAccountId: true,
+        },
+      },
+    },
+  },
+} as const;
+
 // ── DB queries ──────────────────────────────────────────────
 
 export async function createInvoiceRecord(data: {
   stripeInvoiceId: string;
   platformFeeRate: number;
   brandId: string;
-  creatorId: string;
-  campaignId?: string;
+  campaignId: string;
 }) {
   return await db.invoice.create({
     data: {
       stripeInvoiceId: data.stripeInvoiceId,
       platformFeeRate: data.platformFeeRate,
       brandId: data.brandId,
-      creatorId: data.creatorId,
-      campaignId: data.campaignId || undefined,
+      campaignId: data.campaignId,
     },
   });
 }
@@ -59,73 +77,29 @@ export async function createInvoiceRecord(data: {
 export async function getInvoiceById(id: string) {
   return await db.invoice.findUnique({
     where: { id },
-    include: {
-      brand: { select: { id: true, name: true, slug: true } },
-      creator: {
-        select: {
-          id: true,
-          name: true,
-          slug: true,
-          stripeAccountId: true,
-        },
-      },
-      campaign: { select: { id: true, name: true } },
-    },
+    include: invoiceInclude,
   });
 }
 
 export async function getInvoicesByBrandId(brandId: string) {
   return await db.invoice.findMany({
     where: { brandId },
-    include: {
-      brand: { select: { id: true, name: true, slug: true } },
-      creator: {
-        select: {
-          id: true,
-          name: true,
-          slug: true,
-          stripeAccountId: true,
-        },
-      },
-      campaign: { select: { id: true, name: true } },
-    },
+    include: invoiceInclude,
     orderBy: { createdAt: "desc" },
   });
 }
 
 export async function getInvoicesByCreatorId(creatorId: string) {
   return await db.invoice.findMany({
-    where: { creatorId },
-    include: {
-      brand: { select: { id: true, name: true, slug: true } },
-      creator: {
-        select: {
-          id: true,
-          name: true,
-          slug: true,
-          stripeAccountId: true,
-        },
-      },
-      campaign: { select: { id: true, name: true } },
-    },
+    where: { campaign: { creatorId } },
+    include: invoiceInclude,
     orderBy: { createdAt: "desc" },
   });
 }
 
 export async function getAllInvoices() {
   return await db.invoice.findMany({
-    include: {
-      brand: { select: { id: true, name: true, slug: true } },
-      creator: {
-        select: {
-          id: true,
-          name: true,
-          slug: true,
-          stripeAccountId: true,
-        },
-      },
-      campaign: { select: { id: true, name: true } },
-    },
+    include: invoiceInclude,
     orderBy: { createdAt: "desc" },
   });
 }
@@ -168,6 +142,13 @@ export async function enrichInvoice(
     };
   }
 
+  const creator = invoice.campaign.creator;
+  if (!creator) {
+    throw new Error(
+      `Invoice ${invoice.id} has a campaign with no creator assigned`,
+    );
+  }
+
   return {
     id: invoice.id,
     stripeInvoiceId: invoice.stripeInvoiceId,
@@ -175,8 +156,8 @@ export async function enrichInvoice(
     platformFeeRate: invoice.platformFeeRate,
     createdAt: invoice.createdAt,
     brand: invoice.brand,
-    creator: invoice.creator,
-    campaign: invoice.campaign,
+    creator: { id: creator.id, name: creator.name, slug: creator.slug },
+    campaign: { id: invoice.campaign.id, name: invoice.campaign.name },
     // Live Stripe data
     amountDue: stripeInvoice.amount_due,
     amountPaid: stripeInvoice.amount_paid,
@@ -235,7 +216,7 @@ export async function getCreatorPayoutSummary(
       releasedPayouts.push({
         date: inv.transfer?.created ?? inv.createdAt,
         amount: inv.transfer ? inv.transfer.amount : creatorAmount,
-        campaignName: inv.campaign?.name ?? null,
+        campaignName: inv.campaign.name,
       });
     } else if (inv.status === "paid") {
       pendingAmount += creatorAmount;

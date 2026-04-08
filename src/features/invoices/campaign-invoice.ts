@@ -58,7 +58,6 @@ export async function maybeCreateCampaignInvoice(
   const invoice = await createInvoiceRecord({
     stripeInvoiceId: stripeInvoice.id,
     brandId: campaign.brandId,
-    creatorId: campaign.creator.id,
     campaignId: campaign.id,
     platformFeeRate: PLATFORM_FEE_PERCENT,
   });
@@ -69,7 +68,6 @@ export async function maybeCreateCampaignInvoice(
       stripeInvoiceId: stripeInvoice.id,
       campaignId: campaign.id,
       brandId: campaign.brandId,
-      creatorId: campaign.creator.id,
       draftOnly: !opts?.autoFinalize,
     },
     "Campaign invoice created",

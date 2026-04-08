@@ -10,6 +10,7 @@ import {
   SidebarProvider,
   SidebarTrigger,
 } from "@/components/ui/sidebar";
+import { getCampaigns } from "@/features/campaigns/db";
 import { getAllOrganizationsByType } from "@/features/organizations/db";
 
 type Props = {
@@ -17,14 +18,15 @@ type Props = {
 };
 
 async function Layout(props: Props) {
-  const [brands, creators] = await Promise.all([
+  const [brands, creators, campaigns] = await Promise.all([
     getAllOrganizationsByType("brand"),
     getAllOrganizationsByType("creator"),
+    getCampaigns(),
   ]);
 
   return (
     <BreadcrumbProvider>
-      <EntityModalProvider entityOptions={{ brands, creators }}>
+      <EntityModalProvider entityOptions={{ brands, creators, campaigns }}>
         <SidebarProvider>
           <AppSidebar />
           <SidebarInset>

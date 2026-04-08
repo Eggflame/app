@@ -121,7 +121,6 @@ model Organization {
   channels          Channel[]
   deliverables      Deliverable[]
   invoicesAsBrand   Invoice[]        @relation("BrandInvoices")
-  invoicesAsCreator Invoice[]        @relation("CreatorInvoices")
 
   onboardingComplete Boolean?
   approvalStatus     ApprovalStatus?
@@ -275,13 +274,10 @@ model Invoice {
   brandId String       @db.ObjectId
   brand   Organization @relation("BrandInvoices", fields: [brandId], references: [id])
 
-  creatorId String       @db.ObjectId
-  creator   Organization @relation("CreatorInvoices", fields: [creatorId], references: [id])
-
-  campaignId String?   @db.ObjectId
-  campaign   Campaign? @relation(fields: [campaignId], references: [id])
+  campaignId String   @db.ObjectId
+  campaign   Campaign @relation(fields: [campaignId], references: [id])
 
   @@index([brandId])
-  @@index([creatorId])
+  @@index([campaignId])
   @@map("invoice")
 }

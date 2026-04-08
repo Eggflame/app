@@ -25,8 +25,7 @@ import {
 interface CreateInvoiceModalContentProps {
   onSuccess?: () => void;
   entityOptions: {
-    brands: { id: string; name: string }[];
-    creators: { id: string; name: string }[];
+    campaigns: { id: string; name: string }[];
   };
 }
 
@@ -40,8 +39,7 @@ export const CreateInvoiceModalContent = forwardRef(
         createInvoiceSchema,
       ) as Resolver<CreateInvoiceInput>,
       defaultValues: {
-        brandId: "",
-        creatorId: "",
+        campaignId: "",
         amount: 0,
         description: "",
       },
@@ -137,46 +135,21 @@ export const CreateInvoiceModalContent = forwardRef(
           />
 
           <Controller
-            name="brandId"
+            name="campaignId"
             control={form.control}
             render={({ field, fieldState }) => (
-              <Field data-invalid={fieldState.invalid} className="gap-1.5">
+              <Field data-invalid={fieldState.invalid} className="gap-1.5 col-span-2">
                 <FieldLabel className="text-xs text-muted-foreground">
-                  Brand
+                  Campaign
                 </FieldLabel>
                 <Select onValueChange={field.onChange} value={field.value}>
                   <SelectTrigger className="h-8 w-full transition-none">
-                    <SelectValue placeholder="Select brand" />
+                    <SelectValue placeholder="Select campaign" />
                   </SelectTrigger>
                   <SelectContent>
-                    {entityOptions.brands.map((brand) => (
-                      <SelectItem key={brand.id} value={brand.id}>
-                        {brand.name}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-                <FieldError errors={[fieldState.error]} />
-              </Field>
-            )}
-          />
-
-          <Controller
-            name="creatorId"
-            control={form.control}
-            render={({ field, fieldState }) => (
-              <Field data-invalid={fieldState.invalid} className="gap-1.5">
-                <FieldLabel className="text-xs text-muted-foreground">
-                  Creator
-                </FieldLabel>
-                <Select onValueChange={field.onChange} value={field.value}>
-                  <SelectTrigger className="h-8 w-full transition-none">
-                    <SelectValue placeholder="Select creator" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {entityOptions.creators.map((creator) => (
-                      <SelectItem key={creator.id} value={creator.id}>
-                        {creator.name}
+                    {entityOptions.campaigns.map((campaign) => (
+                      <SelectItem key={campaign.id} value={campaign.id}>
+                        {campaign.name}
                       </SelectItem>
                     ))}
                   </SelectContent>

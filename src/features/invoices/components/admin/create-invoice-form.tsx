@@ -30,23 +30,16 @@ import {
 } from "@/features/invoices/schemas";
 
 interface CreateInvoiceFormProps {
-  brands: { id: string; name: string }[];
-  creators: { id: string; name: string }[];
   campaigns: { id: string; name: string }[];
 }
 
-export function CreateInvoiceForm({
-  brands,
-  creators,
-  campaigns,
-}: CreateInvoiceFormProps) {
+export function CreateInvoiceForm({ campaigns }: CreateInvoiceFormProps) {
   const router = useRouter();
 
   const form = useForm<CreateInvoiceInput>({
     resolver: zodResolver(createInvoiceSchema) as Resolver<CreateInvoiceInput>,
     defaultValues: {
-      brandId: "",
-      creatorId: "",
+      campaignId: "",
     },
   });
 
@@ -78,39 +71,16 @@ export function CreateInvoiceForm({
       <FieldGroup>
         <Controller
           control={form.control}
-          name="brandId"
+          name="campaignId"
           render={({ field, fieldState }) => (
             <Field data-invalid={fieldState.invalid}>
-              <FieldLabel>Brand</FieldLabel>
+              <FieldLabel>Campaign</FieldLabel>
               <Select value={field.value} onValueChange={field.onChange}>
                 <SelectTrigger className="w-full">
-                  <SelectValue placeholder="Select brand" />
+                  <SelectValue placeholder="Select campaign" />
                 </SelectTrigger>
                 <SelectContent>
-                  {brands.map((b) => (
-                    <SelectItem key={b.id} value={b.id}>
-                      {b.name}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-              <FieldError errors={[fieldState.error]} />
-            </Field>
-          )}
-        />
-
-        <Controller
-          control={form.control}
-          name="creatorId"
-          render={({ field, fieldState }) => (
-            <Field data-invalid={fieldState.invalid}>
-              <FieldLabel>Creator</FieldLabel>
-              <Select value={field.value} onValueChange={field.onChange}>
-                <SelectTrigger className="w-full">
-                  <SelectValue placeholder="Select creator" />
-                </SelectTrigger>
-                <SelectContent>
-                  {creators.map((c) => (
+                  {campaigns.map((c) => (
                     <SelectItem key={c.id} value={c.id}>
                       {c.name}
                     </SelectItem>
@@ -154,35 +124,6 @@ export function CreateInvoiceForm({
                   </div>
                 </div>
               )}
-            </Field>
-          )}
-        />
-
-        <Controller
-          control={form.control}
-          name="campaignId"
-          render={({ field, fieldState }) => (
-            <Field data-invalid={fieldState.invalid}>
-              <FieldLabel>
-                Campaign{" "}
-                <span className="text-muted-foreground">(optional)</span>
-              </FieldLabel>
-              <Select
-                value={field.value ?? ""}
-                onValueChange={(v) => field.onChange(v || undefined)}
-              >
-                <SelectTrigger className="w-full">
-                  <SelectValue placeholder="No campaign" />
-                </SelectTrigger>
-                <SelectContent>
-                  {campaigns.map((c) => (
-                    <SelectItem key={c.id} value={c.id}>
-                      {c.name}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-              <FieldError errors={[fieldState.error]} />
             </Field>
           )}
         />

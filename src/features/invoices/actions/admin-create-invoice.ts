@@ -1,65 +1,61 @@
 "use server";
 
 import { PLATFORM_FEE_PERCENT } from "@/consts";
+import { getAdminCampaignWithDeliverables } from "@/features/campaigns/db";
 import { createInvoiceRecord } from "@/features/invoices/db";
 import { createInvoiceSchema } from "@/features/invoices/schemas";
 import { createStripeInvoice } from "@/features/invoices/stripe";
-import { getOrganizationById } from "@/features/organizations/db";
 import { logger } from "@/lib/logger";
 import { ActionError, adminActionClient } from "@/lib/safe-action";
 
 export const adminCreateInvoiceAction = adminActionClient
   .inputSchema(createInvoiceSchema)
   .action(async ({ parsedInput }) => {
-    const { brandId, creatorId, amount, campaignId, description, dueDate } =
-      parsedInput;
+    const { campaignId, amount, description, dueDate } = parsedInput;
 
-    // Validate brand
-    const brand = await getOrganizationById(brandId);
-    if (!brand || brand.type !== "brand") {
-      throw new ActionError("Brand organization not found");
+    const campaign = await getAdminCampaignWithDeliverables(campaignId);
+    if (!campaign) {
+      throw new ActionError("Campaign not found");
     }
-    if (!brand.stripeCustomerId) {
+
+    if (!campaign.brand) {
+      throw new ActionError("Campaign has no brand assigned");
+    }
+    if (!campaign.brand.stripeCustomerId) {
       throw new ActionError("Brand does not have a Stripe customer set up");
     }
 
-    // Validate creator
-    const creator = await getOrganizationById(creatorId);
-    if (!creator || creator.type !== "creator") {
-      throw new ActionError("Creator organization not found");
+    if (!campaign.creator) {
+      throw new ActionError("Campaign has no creator assigned");
     }
-    if (!creator.stripeAccountId) {
+    if (!campaign.creator.stripeAccountId) {
       throw new ActionError("Creator does not have a Stripe account set up");
     }
 
     const amountCents = Math.round(amount * 100);
-
     const invoiceDescription =
-      description || `Invoice for ${creator.name} — Campaign work`;
+      description || `Invoice for campaign: ${campaign.name}`;
 
-    // Create and finalize the Stripe invoice
     const stripeInvoice = await createStripeInvoice({
-      stripeCustomerId: brand.stripeCustomerId,
+      stripeCustomerId: campaign.brand.stripeCustomerId,
       amountCents,
       description: invoiceDescription,
       dueDate,
     });
 
-    // Store the thin mapping
     const invoice = await createInvoiceRecord({
       stripeInvoiceId: stripeInvoice.id,
       platformFeeRate: PLATFORM_FEE_PERCENT,
-      brandId,
-      creatorId,
-      campaignId: campaignId || undefined,
+      brandId: campaign.brand.id,
+      campaignId,
     });
 
     logger.info(
       {
         invoiceId: invoice.id,
         stripeInvoiceId: stripeInvoice.id,
-        brandId,
-        creatorId,
+        campaignId,
+        brandId: campaign.brand.id,
       },
       "Invoice created and sent to brand",
     );

@@ -1,6 +1,6 @@
 # Invoices & Payouts
 
-End-to-end billing flow: Admin creates a Stripe Invoice (EUR) → Brand pays via Stripe hosted page → Admin releases payout as a Stripe Transfer to creator's Connect account (auto-converted to their currency).
+End-to-end billing flow: Admin creates a Stripe Invoice (EUR) for a campaign → Brand pays via Stripe hosted page → Admin releases payout as a Stripe Transfer to creator's Connect account (auto-converted to their currency).
 
 ## Architecture
 
@@ -14,8 +14,9 @@ The database stores only a **thin mapping** in the `Invoice` model:
 | `stripeTransferId` | Links to the Stripe Transfer (payout)  |
 | `platformFeeRate`  | Snapshot of fee % at creation time     |
 | `brandId`          | Which brand the invoice is for         |
-| `creatorId`        | Which creator the payout goes to       |
-| `campaignId`       | Optional campaign link                 |
+| `campaignId`       | Which campaign the invoice is for      |
+
+The creator is **not stored on the invoice** — it is derived through the campaign relationship (`Invoice → Campaign → Creator`). This reflects the business model: the brand pays the platform per campaign, and the platform pays the creator.
 
 All financial data (amounts, status, dates, hosted URLs, PDFs) is fetched live from Stripe's API via `enrichInvoice()` / `enrichInvoices()` in `features/invoices/db.ts`.
 
@@ -37,8 +38,10 @@ creatorAmount = amountPaid - platformFeeCents
 
 Invoices can be created in two ways:
 
-1. **Manual** — Admin fills out the invoice creation form (`/admin/invoices/new`)
+1. **Manual** — Admin selects a campaign and fills out amount/description/due date
 2. **Automatic** — When a campaign is created with a budget, brand, and creator, `maybeCreateCampaignInvoice()` auto-generates an invoice. See [campaigns.md](./campaigns.md) for details.
+
+Every invoice requires a campaign. The brand and creator are derived from the campaign — the brand is stored on the invoice for efficient queries, while the creator is always accessed through `campaign.creator`.
 
 The `createStripeInvoice()` function accepts a `draftOnly` parameter. When true, the invoice is not finalized — it stays as a Stripe draft for admin review. Auto-generated invoices default to draft; manual invoices are finalized immediately.
 
@@ -46,7 +49,7 @@ The `createStripeInvoice()` function accepts a `draftOnly` parameter. When true,
 
 ### Single Release
 
-Admin views an invoice detail page → sees "Release payout" button (only for paid invoices without an existing transfer) → ConfirmDialog → `adminReleasePayoutAction` creates a Stripe Transfer.
+Admin views an invoice detail page → sees "Release payout" button (only for paid invoices without an existing transfer) → ConfirmDialog → `adminReleasePayoutAction` creates a Stripe Transfer to the campaign's creator.
 
 ### Bulk Release
 
@@ -54,7 +57,7 @@ The admin payouts page (`/admin/payouts`) supports selecting multiple paid invoi
 
 - `adminBulkReleasePayoutsAction` processes each with `Promise.allSettled`
 - Partial failures are reported: "Released X payouts. Y failed — check details."
-- Each invoice is validated individually (paid status, no existing transfer, creator has Stripe account)
+- Each invoice is validated individually (paid status, no existing transfer, campaign creator has Stripe account)
 
 ### CSV Export
 
@@ -101,7 +104,6 @@ sequenceDiagram
 | Route | Role | Purpose |
 |-------|------|---------|
 | `/admin/invoices` | Admin | List all invoices |
-| `/admin/invoices/new` | Admin | Create invoice form |
 | `/admin/invoices/[id]` | Admin | Invoice detail + release payout |
 | `/admin/payouts` | Admin | Payouts data table + bulk release + CSV export |
 | `/dashboard/invoices` | Brand | View & pay invoices |

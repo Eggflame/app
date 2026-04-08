@@ -37,7 +37,7 @@ export const adminExportPayoutsCsvAction = adminActionClient.action(
         inv.id,
         inv.brand.name,
         inv.creator.name,
-        inv.campaign?.name ?? "",
+        inv.campaign.name,
         (inv.amountPaid / 100).toFixed(2),
         (platformFee / 100).toFixed(2),
         (creatorAmount / 100).toFixed(2),
