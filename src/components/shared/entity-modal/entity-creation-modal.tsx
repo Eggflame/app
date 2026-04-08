@@ -1,10 +1,11 @@
 "use client";
-import { Maximize2, Minimize2, X } from "lucide-react";
+import { Loader2, Maximize2, Minimize2, X } from "lucide-react";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
   DialogContent,
+  DialogDescription,
   DialogOverlay,
   DialogPortal,
   DialogTitle,
@@ -35,12 +36,15 @@ export function EntityCreationModal({
             "flex flex-col gap-0 p-0 overflow-hidden transition-all duration-200",
             isFullscreen
               ? "fixed inset-0 m-0 h-screen w-screen sm:max-w-none rounded-none translate-x-0 translate-y-0 top-0 left-0 border-none shadow-none"
-              : "h-[min(85vh,720px)] rounded-xl border shadow-lg sm:max-w-2xl",
+              : "h-[min(45vh,720px)] rounded-xl border shadow-lg sm:max-w-2xl",
           )}
         >
           <DialogTitle className="sr-only">
             {breadcrumb.parent} - {breadcrumb.current}
           </DialogTitle>
+          <DialogDescription className="sr-only">
+            {submitLabel} form
+          </DialogDescription>
           {/* Header */}
           <div className="flex h-12 shrink-0 items-center justify-between border-b px-4 bg-muted/30">
             <div className="flex items-center gap-2 text-sm text-muted-foreground">
@@ -105,7 +109,8 @@ export function EntityCreationModal({
                 disabled={isPending}
                 className="min-w-20"
               >
-                {isPending ? "Pending..." : submitLabel}
+                {isPending ? <Loader2 className="size-4 animate-spin" /> : null}
+                {submitLabel}
               </Button>
             </div>
           </div>

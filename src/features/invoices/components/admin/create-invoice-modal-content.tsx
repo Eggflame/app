@@ -1,13 +1,13 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Building2, Calendar, Euro, User } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useAction } from "next-safe-action/hooks";
 import { forwardRef, useEffect, useImperativeHandle, useRef } from "react";
 import { Controller, type Resolver, useForm } from "react-hook-form";
 import { toast } from "sonner";
-import { Field, FieldError } from "@/components/ui/field";
+import { DatePickerInput } from "@/components/ui/date-picker";
+import { Field, FieldError, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import {
   Select,
@@ -24,7 +24,6 @@ import {
 
 interface CreateInvoiceModalContentProps {
   onSuccess?: () => void;
-  createMore?: boolean;
   entityOptions: {
     brands: { id: string; name: string }[];
     creators: { id: string; name: string }[];
@@ -32,10 +31,7 @@ interface CreateInvoiceModalContentProps {
 }
 
 export const CreateInvoiceModalContent = forwardRef(
-  (
-    { onSuccess, createMore, entityOptions }: CreateInvoiceModalContentProps,
-    ref,
-  ) => {
+  ({ onSuccess, entityOptions }: CreateInvoiceModalContentProps, ref) => {
     const router = useRouter();
     const descriptionInputRef = useRef<HTMLInputElement>(null);
 
@@ -54,15 +50,10 @@ export const CreateInvoiceModalContent = forwardRef(
     const { execute, status } = useAction(adminCreateInvoiceAction, {
       onSuccess: () => {
         toast.success("Invoice created successfully");
-        if (createMore) {
-          form.reset();
-          descriptionInputRef.current?.focus();
-        } else {
-          onSuccess?.();
-          router.refresh();
-        }
+        onSuccess?.();
+        router.refresh();
       },
-      onError: (error) => {
+      onError: () => {
         toast.error("Failed to create invoice");
       },
     });
@@ -77,46 +68,82 @@ export const CreateInvoiceModalContent = forwardRef(
     }));
 
     return (
-      <div className="space-y-6">
-        {/* Description Input (Primary for Invoices) */}
-        <div className="space-y-1">
-          <input
-            {...form.register("description")}
-            placeholder="Invoice description..."
-            ref={(e) => {
-              form.register("description").ref(e);
-              descriptionInputRef.current = e;
-            }}
-            className="w-full bg-transparent text-2xl font-semibold border-0 shadow-none focus-visible:ring-0 px-0 placeholder:text-muted-foreground/50 outline-none"
+      <div className="space-y-4">
+        <Controller
+          name="description"
+          control={form.control}
+          render={({ field, fieldState }) => (
+            <div className="pb-3 border-b">
+              <input
+                {...field}
+                ref={(e) => {
+                  field.ref(e);
+                  descriptionInputRef.current = e;
+                }}
+                placeholder="Invoice description..."
+                className="w-full bg-transparent text-xl font-semibold border-0 shadow-none focus-visible:ring-0 px-0 placeholder:text-muted-foreground/40 outline-none"
+              />
+              <FieldError errors={[fieldState.error]} />
+            </div>
+          )}
+        />
+
+        <div className="grid grid-cols-2 gap-3">
+          <Controller
+            name="amount"
+            control={form.control}
+            render={({ field, fieldState }) => (
+              <Field data-invalid={fieldState.invalid} className="gap-1.5">
+                <FieldLabel className="text-xs text-muted-foreground">
+                  Amount (EUR)
+                </FieldLabel>
+                <Input
+                  type="number"
+                  value={field.value ?? ""}
+                  onChange={(e) =>
+                    field.onChange(
+                      e.target.value === "" ? 0 : Number(e.target.value),
+                    )
+                  }
+                  onBlur={field.onBlur}
+                  ref={field.ref}
+                  placeholder="0.00"
+                  className="h-8 text-sm"
+                />
+                <FieldError errors={[fieldState.error]} />
+              </Field>
+            )}
           />
-          <FieldError errors={[form.formState.errors.description]} />
-        </div>
 
-        {/* Amount & Shared info */}
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-x-8 gap-y-6 pt-4 border-t">
-          <Field>
-            <div className="flex items-center gap-2 text-xs font-medium text-muted-foreground mb-1.5">
-              <Euro className="size-3" />
-              <span>AMOUNT (€)</span>
-            </div>
-            <Input
-              type="number"
-              {...form.register("amount", { valueAsNumber: true })}
-              placeholder="0.00"
-              className="h-8 text-sm"
-            />
-            <FieldError errors={[form.formState.errors.amount]} />
-          </Field>
+          <Controller
+            name="dueDate"
+            control={form.control}
+            render={({ field, fieldState }) => (
+              <Field data-invalid={fieldState.invalid} className="gap-1.5">
+                <FieldLabel className="text-xs text-muted-foreground">
+                  Due Date
+                </FieldLabel>
+                <DatePickerInput
+                  value={
+                    field.value instanceof Date
+                      ? field.value.toISOString().split("T")[0]
+                      : (field.value ?? "")
+                  }
+                  onChange={field.onChange}
+                />
+                <FieldError errors={[fieldState.error]} />
+              </Field>
+            )}
+          />
 
-          <Field>
-            <div className="flex items-center gap-2 text-xs font-medium text-muted-foreground mb-1.5">
-              <Building2 className="size-3" />
-              <span>BRAND</span>
-            </div>
-            <Controller
-              control={form.control}
-              name="brandId"
-              render={({ field }) => (
+          <Controller
+            name="brandId"
+            control={form.control}
+            render={({ field, fieldState }) => (
+              <Field data-invalid={fieldState.invalid} className="gap-1.5">
+                <FieldLabel className="text-xs text-muted-foreground">
+                  Brand
+                </FieldLabel>
                 <Select onValueChange={field.onChange} value={field.value}>
                   <SelectTrigger className="h-8 w-full transition-none">
                     <SelectValue placeholder="Select brand" />
@@ -129,20 +156,19 @@ export const CreateInvoiceModalContent = forwardRef(
                     ))}
                   </SelectContent>
                 </Select>
-              )}
-            />
-            <FieldError errors={[form.formState.errors.brandId]} />
-          </Field>
+                <FieldError errors={[fieldState.error]} />
+              </Field>
+            )}
+          />
 
-          <Field>
-            <div className="flex items-center gap-2 text-xs font-medium text-muted-foreground mb-1.5">
-              <User className="size-3" />
-              <span>CREATOR</span>
-            </div>
-            <Controller
-              control={form.control}
-              name="creatorId"
-              render={({ field }) => (
+          <Controller
+            name="creatorId"
+            control={form.control}
+            render={({ field, fieldState }) => (
+              <Field data-invalid={fieldState.invalid} className="gap-1.5">
+                <FieldLabel className="text-xs text-muted-foreground">
+                  Creator
+                </FieldLabel>
                 <Select onValueChange={field.onChange} value={field.value}>
                   <SelectTrigger className="h-8 w-full transition-none">
                     <SelectValue placeholder="Select creator" />
@@ -155,23 +181,10 @@ export const CreateInvoiceModalContent = forwardRef(
                     ))}
                   </SelectContent>
                 </Select>
-              )}
-            />
-            <FieldError errors={[form.formState.errors.creatorId]} />
-          </Field>
-
-          <Field>
-            <div className="flex items-center gap-2 text-xs font-medium text-muted-foreground mb-1.5">
-              <Calendar className="size-3" />
-              <span>DUE DATE (OPTIONAL)</span>
-            </div>
-            <Input
-              type="date"
-              {...form.register("dueDate")}
-              className="h-8 text-sm"
-            />
-            <FieldError errors={[form.formState.errors.dueDate]} />
-          </Field>
+                <FieldError errors={[fieldState.error]} />
+              </Field>
+            )}
+          />
         </div>
       </div>
     );

@@ -8,8 +8,13 @@ import { Controller, type Resolver, useForm } from "react-hook-form";
 import { toast } from "sonner";
 import { z } from "zod";
 import { Checkbox } from "@/components/ui/checkbox";
-import { DatePickerInput } from "@/components/ui/date-picker";
-import { Field, FieldError, FieldLabel } from "@/components/ui/field";
+import { DateRangePickerInput } from "@/components/ui/date-range-picker";
+import {
+  Field,
+  FieldDescription,
+  FieldError,
+  FieldLabel,
+} from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import {
   Select,
@@ -22,7 +27,6 @@ import { Textarea } from "@/components/ui/textarea";
 import { adminCreateCampaignAction } from "@/features/campaigns/actions";
 import { createCampaignSchema } from "@/features/campaigns/schemas";
 
-// Admin action extends the base schema with brandId and autoFinalize
 const adminCreateCampaignSchema = createCampaignSchema.extend({
   brandId: z.string().min(1, "Brand is required"),
   autoFinalize: z.boolean().optional(),
@@ -32,7 +36,6 @@ type AdminCreateCampaignInput = z.infer<typeof adminCreateCampaignSchema>;
 
 interface CreateCampaignModalContentProps {
   onSuccess?: () => void;
-  createMore?: boolean;
   entityOptions: {
     brands: { id: string; name: string }[];
     creators: { id: string; name: string }[];
@@ -40,10 +43,7 @@ interface CreateCampaignModalContentProps {
 }
 
 export const CreateCampaignModalContent = forwardRef(
-  (
-    { onSuccess, createMore, entityOptions }: CreateCampaignModalContentProps,
-    ref,
-  ) => {
+  ({ onSuccess, entityOptions }: CreateCampaignModalContentProps, ref) => {
     const router = useRouter();
     const nameInputRef = useRef<HTMLInputElement>(null);
 
@@ -85,13 +85,8 @@ export const CreateCampaignModalContent = forwardRef(
         } else {
           toast.success("Campaign created successfully");
         }
-        if (createMore) {
-          form.reset();
-          nameInputRef.current?.focus();
-        } else {
-          onSuccess?.();
-          router.refresh();
-        }
+        onSuccess?.();
+        router.refresh();
       },
       onError: () => {
         toast.error("Failed to create campaign");
@@ -108,39 +103,53 @@ export const CreateCampaignModalContent = forwardRef(
     }));
 
     return (
-      <div className="space-y-6">
-        {/* Name Input */}
-        <div className="space-y-1">
-          <input
-            {...form.register("name")}
-            placeholder="Campaign name"
-            ref={(e) => {
-              form.register("name").ref(e);
-              nameInputRef.current = e;
-            }}
-            className="w-full bg-transparent text-2xl font-semibold border-0 shadow-none focus-visible:ring-0 px-0 placeholder:text-muted-foreground/50 outline-none"
-          />
-          <FieldError errors={[form.formState.errors.name]} />
-        </div>
+      <div className="space-y-4">
+        <Controller
+          name="name"
+          control={form.control}
+          render={({ field, fieldState }) => (
+            <div className="pb-3 border-b">
+              <input
+                {...field}
+                ref={(e) => {
+                  field.ref(e);
+                  nameInputRef.current = e;
+                }}
+                placeholder="Campaign name"
+                className="w-full bg-transparent text-xl font-semibold border-0 shadow-none focus-visible:ring-0 px-0 placeholder:text-muted-foreground/40 outline-none"
+              />
+              <FieldError errors={[fieldState.error]} />
+            </div>
+          )}
+        />
 
-        {/* Brief / Description */}
-        <div className="space-y-1">
-          <Textarea
-            {...form.register("brief")}
-            placeholder="Campaign brief or description..."
-            className="min-h-25 border-none shadow-none focus-visible:ring-0 resize-none text-sm"
-          />
-          <FieldError errors={[form.formState.errors.brief]} />
-        </div>
+        <Controller
+          name="brief"
+          control={form.control}
+          render={({ field, fieldState }) => (
+            <Field data-invalid={fieldState.invalid} className="gap-1.5">
+              <FieldLabel className="text-xs text-muted-foreground">
+                Brief
+              </FieldLabel>
+              <Textarea
+                {...field}
+                placeholder="Describe the campaign goals, deliverables, and creative direction..."
+                className="min-h-20 text-sm resize-none"
+              />
+              <FieldError errors={[fieldState.error]} />
+            </Field>
+          )}
+        />
 
-        {/* Metadata Grid */}
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-x-8 gap-y-6 pt-4 border-t">
-          <Field>
-            <FieldLabel>Brand</FieldLabel>
-            <Controller
-              control={form.control}
-              name="brandId"
-              render={({ field }) => (
+        <div className="grid grid-cols-2 gap-3 pt-3 border-t">
+          <Controller
+            name="brandId"
+            control={form.control}
+            render={({ field, fieldState }) => (
+              <Field data-invalid={fieldState.invalid} className="gap-1.5">
+                <FieldLabel className="text-xs text-muted-foreground">
+                  Brand
+                </FieldLabel>
                 <Select onValueChange={field.onChange} value={field.value}>
                   <SelectTrigger className="h-8 w-full transition-none">
                     <SelectValue placeholder="Select brand" />
@@ -153,16 +162,19 @@ export const CreateCampaignModalContent = forwardRef(
                     ))}
                   </SelectContent>
                 </Select>
-              )}
-            />
-            <FieldError errors={[form.formState.errors.brandId]} />
-          </Field>
-          <Field>
-            <FieldLabel>Creator</FieldLabel>
-            <Controller
-              control={form.control}
-              name="creatorId"
-              render={({ field }) => (
+                <FieldError errors={[fieldState.error]} />
+              </Field>
+            )}
+          />
+
+          <Controller
+            name="creatorId"
+            control={form.control}
+            render={({ field, fieldState }) => (
+              <Field data-invalid={fieldState.invalid} className="gap-1.5">
+                <FieldLabel className="text-xs text-muted-foreground">
+                  Creator
+                </FieldLabel>
                 <Select onValueChange={field.onChange} value={field.value}>
                   <SelectTrigger className="h-8 w-full transition-none">
                     <SelectValue placeholder="Select creator" />
@@ -175,56 +187,68 @@ export const CreateCampaignModalContent = forwardRef(
                     ))}
                   </SelectContent>
                 </Select>
-              )}
+                <FieldError errors={[fieldState.error]} />
+              </Field>
+            )}
+          />
+
+          <Field className="gap-1.5 col-span-1">
+            <FieldLabel className="text-xs text-muted-foreground">
+              Schedule
+            </FieldLabel>
+            <DateRangePickerInput
+              value={{
+                from: form.watch("startDate")
+                  ? new Date(form.watch("startDate") as string | Date)
+                  : undefined,
+                to: form.watch("endDate")
+                  ? new Date(form.watch("endDate") as string | Date)
+                  : undefined,
+              }}
+              onChange={(range) => {
+                form.setValue(
+                  "startDate",
+                  range?.from
+                    ? new Date(range.from.toISOString().split("T")[0])
+                    : undefined,
+                  { shouldValidate: true },
+                );
+                form.setValue(
+                  "endDate",
+                  range?.to
+                    ? new Date(range.to.toISOString().split("T")[0])
+                    : undefined,
+                  { shouldValidate: true },
+                );
+              }}
             />
-            <FieldError errors={[form.formState.errors.creatorId]} />
           </Field>
+
           <Controller
+            name="budget"
             control={form.control}
-            name="startDate"
             render={({ field, fieldState }) => (
-              <Field data-invalid={fieldState.invalid}>
-                <FieldLabel>Start Date</FieldLabel>
-                <DatePickerInput
-                  value={
-                    field.value instanceof Date
-                      ? field.value.toISOString().split("T")[0]
-                      : field.value || ""
+              <Field data-invalid={fieldState.invalid} className="gap-1.5">
+                <FieldLabel className="text-xs text-muted-foreground">
+                  Budget (EUR)
+                </FieldLabel>
+                <Input
+                  type="number"
+                  value={field.value ?? ""}
+                  onChange={(e) =>
+                    field.onChange(
+                      e.target.value === "" ? 0 : Number(e.target.value),
+                    )
                   }
-                  onChange={field.onChange}
+                  onBlur={field.onBlur}
+                  ref={field.ref}
+                  placeholder="0.00"
+                  className="h-8 text-sm"
                 />
                 <FieldError errors={[fieldState.error]} />
               </Field>
             )}
           />
-          <Controller
-            control={form.control}
-            name="endDate"
-            render={({ field, fieldState }) => (
-              <Field data-invalid={fieldState.invalid}>
-                <FieldLabel>End Date</FieldLabel>
-                <DatePickerInput
-                  value={
-                    field.value instanceof Date
-                      ? field.value.toISOString().split("T")[0]
-                      : field.value || ""
-                  }
-                  onChange={field.onChange}
-                />
-                <FieldError errors={[fieldState.error]} />
-              </Field>
-            )}
-          />
-          <Field>
-            <FieldLabel>Budget</FieldLabel>
-            <Input
-              type="number"
-              {...form.register("budget", { valueAsNumber: true })}
-              placeholder="0.00"
-              className="h-8 text-sm"
-            />
-            <FieldError errors={[form.formState.errors.budget]} />
-          </Field>
         </div>
 
         {showAutoFinalize && (
@@ -232,19 +256,19 @@ export const CreateCampaignModalContent = forwardRef(
             control={form.control}
             name="autoFinalize"
             render={({ field }) => (
-              <Field>
-                <div className="flex items-center gap-2">
-                  <Checkbox
-                    checked={field.value}
-                    onCheckedChange={field.onChange}
-                  />
-                  <FieldLabel className="mb-0">
+              <Field orientation="horizontal" className="gap-2 pt-2">
+                <Checkbox
+                  checked={field.value}
+                  onCheckedChange={field.onChange}
+                />
+                <div>
+                  <FieldLabel className="text-sm">
                     Auto-send invoice to brand
                   </FieldLabel>
+                  <FieldDescription>
+                    When unchecked, invoice is created as a draft
+                  </FieldDescription>
                 </div>
-                <p className="text-muted-foreground text-sm mt-1">
-                  When unchecked, invoice is created as a draft for your review
-                </p>
               </Field>
             )}
           />

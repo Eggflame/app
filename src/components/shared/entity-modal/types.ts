@@ -28,7 +28,5 @@ export type EntityCreationModalProps = {
   submitLabel: string;
   isPending: boolean;
   onSubmit: () => void;
-  createMore?: boolean;
-  onCreateMoreChange?: (value: boolean) => void;
   children: React.ReactNode;
 };

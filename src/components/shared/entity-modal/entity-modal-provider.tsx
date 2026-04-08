@@ -100,7 +100,7 @@ function EntityModalRenderer() {
         <EntityCreationModal
           open={true}
           onOpenChange={(open: boolean) => !open && closeModal()}
-          breadcrumb={{ parent: "Admin", current: "New Brand" }}
+          breadcrumb={{ parent: "Brands", current: "New Brand" }}
           submitLabel="Create Brand"
           isPending={isPending}
           onSubmit={handleSubmit}
@@ -113,7 +113,7 @@ function EntityModalRenderer() {
         <EntityCreationModal
           open={true}
           onOpenChange={(open: boolean) => !open && closeModal()}
-          breadcrumb={{ parent: "Admin", current: "New Creator" }}
+          breadcrumb={{ parent: "Creators", current: "New Creator" }}
           submitLabel="Create Creator"
           isPending={isPending}
           onSubmit={handleSubmit}
@@ -125,7 +125,7 @@ function EntityModalRenderer() {
         <EntityCreationModal
           open={true}
           onOpenChange={(open: boolean) => !open && closeModal()}
-          breadcrumb={{ parent: "Admin", current: "New Campaign" }}
+          breadcrumb={{ parent: "Campaigns", current: "New Campaign" }}
           submitLabel="Create Campaign"
           isPending={isPending}
           onSubmit={handleSubmit}
@@ -141,7 +141,7 @@ function EntityModalRenderer() {
         <EntityCreationModal
           open={true}
           onOpenChange={(open: boolean) => !open && closeModal()}
-          breadcrumb={{ parent: "Admin", current: "New Invoice" }}
+          breadcrumb={{ parent: "Invoices", current: "New Invoice" }}
           submitLabel="Create Invoice"
           isPending={isPending}
           onSubmit={handleSubmit}
