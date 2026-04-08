@@ -12,7 +12,6 @@ import type {
 interface Deliverable {
   id: string;
   status: string;
-  amount: number | null;
   creator: Organization | null;
   channel: Channel | null;
 }
@@ -26,15 +25,6 @@ interface CampaignOverviewProps {
 }
 
 export function CampaignOverview({ campaign }: CampaignOverviewProps) {
-  const totalSpent = campaign.deliverables.reduce(
-    (sum, d) => sum + (d.amount ?? 0),
-    0,
-  );
-  const budgetPercentage =
-    campaign.budget && campaign.budget > 0
-      ? Math.min(100, Math.round((totalSpent / campaign.budget) * 100))
-      : 0;
-
   return (
     <div className="space-y-6">
       <Card>
@@ -97,19 +87,6 @@ export function CampaignOverview({ campaign }: CampaignOverviewProps) {
                     ? `€${campaign.budget.toLocaleString()}`
                     : "—"}
                 </span>
-                {campaign.budget != null && campaign.budget > 0 && (
-                  <div className="mt-2 space-y-1">
-                    <div className="h-1.5 w-full rounded-full bg-muted">
-                      <div
-                        className="h-full rounded-full bg-primary transition-all"
-                        style={{ width: `${budgetPercentage}%` }}
-                      />
-                    </div>
-                    <p className="text-xs text-muted-foreground">
-                      €{totalSpent.toLocaleString()} spent ({budgetPercentage}%)
-                    </p>
-                  </div>
-                )}
               </dd>
             </div>
           </dl>

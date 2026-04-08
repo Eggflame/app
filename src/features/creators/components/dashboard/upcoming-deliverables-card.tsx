@@ -11,7 +11,6 @@ interface Deliverable {
   title: string;
   status: string;
   dueDate: Date | string | null;
-  amount: number | null;
   campaign: {
     id: string;
     name: string;
@@ -20,27 +19,6 @@ interface Deliverable {
 
 interface UpcomingDeliverablesCardProps {
   deliverables: Deliverable[];
-}
-
-function formatAmount(amount: number) {
-  return new Intl.NumberFormat("en-IE", {
-    style: "currency",
-    currency: "EUR",
-    minimumFractionDigits: 0,
-    maximumFractionDigits: 0,
-  }).format(amount);
-}
-
-function statusVariant(status: string) {
-  switch (status) {
-    case "approved":
-    case "published":
-      return "default" as const;
-    case "submitted":
-      return "secondary" as const;
-    default:
-      return "outline" as const;
-  }
 }
 
 export function UpcomingDeliverablesCard({
@@ -76,11 +54,6 @@ export function UpcomingDeliverablesCard({
                   {d.dueDate && (
                     <span className="text-sm text-muted-foreground">
                       {format(new Date(d.dueDate), "MMM d")}
-                    </span>
-                  )}
-                  {d.amount != null && (
-                    <span className="text-xs text-muted-foreground">
-                      {formatAmount(d.amount)}
                     </span>
                   )}
                 </div>

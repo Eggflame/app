@@ -35,25 +35,12 @@ import {
 import { adminDeleteDeliverableAction } from "@/features/campaigns/actions";
 import type { Channel, Organization } from "@/generated/prisma/client";
 
-const STATUS_VARIANT: Record<
-  string,
-  "default" | "outline" | "secondary" | "info" | "success" | "warning"
-> = {
-  pending: "outline",
-  draft: "secondary",
-  submitted: "info",
-  revision: "warning",
-  approved: "success",
-  published: "success",
-};
-
 interface Deliverable {
   id: string;
   title: string;
   description: string | null;
   status: string;
   dueDate: Date | string | null;
-  amount: number | null;
   creatorId: string;
   creator: Organization | null;
   channel: Channel | null;
@@ -84,7 +71,6 @@ export function DeliverablesTable({ deliverables }: DeliverablesTableProps) {
             <TableHead>Creator</TableHead>
             <TableHead>Channel</TableHead>
             <TableHead>Due Date</TableHead>
-            <TableHead>Amount</TableHead>
             <TableHead className="text-right">Actions</TableHead>
           </TableRow>
         </TableHeader>
@@ -104,11 +90,6 @@ export function DeliverablesTable({ deliverables }: DeliverablesTableProps) {
               <TableCell className="text-muted-foreground">
                 {deliverable.dueDate
                   ? format(new Date(deliverable.dueDate), "MMM d, yyyy")
-                  : "—"}
-              </TableCell>
-              <TableCell className="text-muted-foreground">
-                {deliverable.amount != null
-                  ? `€${deliverable.amount.toLocaleString()}`
                   : "—"}
               </TableCell>
               <TableCell className="text-right">

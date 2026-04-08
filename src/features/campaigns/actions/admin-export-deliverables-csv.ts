@@ -34,7 +34,6 @@ export const adminExportDeliverablesCsvAction = adminActionClient.action(
       d.channel
         ? `${d.channel.platform}${d.channel.handle ? ` (${d.channel.handle})` : ""}`
         : "",
-      d.amount?.toString() ?? "",
       d.dueDate?.toISOString() ?? "",
       d.createdAt.toISOString(),
     ]);
