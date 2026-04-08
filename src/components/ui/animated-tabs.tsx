@@ -42,7 +42,7 @@ function AnimatedTabsPanels({ children }: { children: React.ReactNode }) {
   );
 
   return (
-    <AnimatePresence mode="wait">
+    <AnimatePresence mode="wait" initial={false}>
       <motion.div
         key={activeTab}
         initial={{ opacity: 0, y: 6 }}
