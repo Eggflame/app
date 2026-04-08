@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
 import { Blinker, Geist_Mono, Inter } from "next/font/google";
 import { NuqsAdapter } from "nuqs/adapters/next/app";
-import { Toaster } from "sonner";
 import { ThemeProvider } from "@/components/shared/providers/theme";
+import { Toaster } from "@/components/ui/sonner";
 import { ImpersonationBanner } from "@/features/auth/components/admin/impersonation-banner";
 import "./globals.css";
 
@@ -49,12 +49,8 @@ export default function RootLayout({
           >
             <ImpersonationBanner />
             {children}
+            <Toaster />
           </ThemeProvider>
-          <Toaster
-            toastOptions={{
-              className: "border-border/60 shadow-lg",
-            }}
-          />
         </NuqsAdapter>
       </body>
     </html>

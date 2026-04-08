@@ -6,7 +6,7 @@ const nextConfig: NextConfig = {
     typedEnv: true,
   },
   output: "standalone",
-  serverExternalPackages: ["pino", "msw", "@mswjs/interceptors"],
+  serverExternalPackages: ["pino"],
   turbopack: {
     rules: {
       "*.svg": {

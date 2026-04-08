@@ -29,12 +29,19 @@ const Toaster = ({ ...props }: ToasterProps) => {
           "--normal-bg": "var(--popover)",
           "--normal-text": "var(--popover-foreground)",
           "--normal-border": "var(--border)",
-          "--border-radius": "var(--radius)",
+          "--border-radius": "var(--radius-lg)",
         } as React.CSSProperties
       }
       toastOptions={{
         classNames: {
-          toast: "cn-toast",
+          toast: "shadow-lg border-border/60",
+          success:
+            "!bg-success !text-success-foreground !border-success/50",
+          error:
+            "!bg-destructive !text-destructive-foreground !border-destructive/50",
+          warning:
+            "!bg-warning !text-warning-foreground !border-warning/50",
+          info: "!bg-info !text-info-foreground !border-info/50",
         },
       }}
       {...props}
