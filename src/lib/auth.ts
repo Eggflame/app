@@ -3,7 +3,7 @@ import { pretty, render } from "@react-email/render";
 import { betterAuth } from "better-auth";
 import { prismaAdapter } from "better-auth/adapters/prisma";
 import { nextCookies } from "better-auth/next-js";
-import { admin, magicLink, organization, testUtils } from "better-auth/plugins";
+import { admin, magicLink, organization } from "better-auth/plugins";
 import { ObjectId } from "bson";
 import { InvitationEmail } from "@/emails/invitation-email";
 import { ResetPasswordEmail } from "@/emails/reset-password-email";
@@ -154,9 +154,9 @@ const authSetup = () =>
         },
         disableSignUp: true,
         expiresIn: 600, // 10 minutes
+        allowedAttempts: 5,
       }),
       nextCookies(),
-      ...(process.env.STRIPE_MOCK === "true" ? [testUtils()] : []),
     ],
     session: {
       expiresIn: 60 * 60 * 24 * 7, // 7 days

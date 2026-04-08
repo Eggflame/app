@@ -45,15 +45,6 @@ export const CreateBrandModalContent = forwardRef(
         slug: "",
         ownerEmail: "",
         ownerName: "",
-        billingAddress: {
-          line1: "",
-          line2: "",
-          city: "",
-          state: "",
-          postalCode: "",
-          country: "US",
-        },
-        taxId: "",
       },
     });
 
@@ -196,6 +187,7 @@ export const CreateBrandModalContent = forwardRef(
                   </FieldLabel>
                   <Input
                     {...field}
+                    value={field.value ?? ""}
                     placeholder="123 Main St"
                     className="h-8 text-sm"
                   />
@@ -215,6 +207,7 @@ export const CreateBrandModalContent = forwardRef(
                     </FieldLabel>
                     <Input
                       {...field}
+                      value={field.value ?? ""}
                       placeholder="New York"
                       className="h-8 text-sm"
                     />
@@ -232,6 +225,7 @@ export const CreateBrandModalContent = forwardRef(
                     </FieldLabel>
                     <Input
                       {...field}
+                      value={field.value ?? ""}
                       placeholder="10001"
                       className="h-8 text-sm"
                     />
@@ -252,6 +246,7 @@ export const CreateBrandModalContent = forwardRef(
                     </FieldLabel>
                     <Input
                       {...field}
+                      value={field.value ?? ""}
                       placeholder="US"
                       className="h-8 text-sm"
                     />
@@ -269,6 +264,7 @@ export const CreateBrandModalContent = forwardRef(
                     </FieldLabel>
                     <Input
                       {...field}
+                      value={field.value ?? ""}
                       placeholder="Tax ID"
                       className="h-8 text-sm"
                     />
