@@ -1,6 +1,7 @@
 import { headers } from "next/headers";
 import { notFound, redirect } from "next/navigation";
 import { cache } from "react";
+import { hasPassword } from "@/features/auth/db";
 import { getStripeAccount } from "@/features/creators/stripe";
 import { auth } from "@/lib/auth";
 import { stripe } from "@/lib/stripe";
@@ -57,10 +58,16 @@ export const setActiveOrganization = async () => {
   return data ?? null;
 };
 
-/** Ensures the user is logged in. Redirects to /login if not. */
+/** Ensures the user is logged in and has set a password. Redirects to /login or /set-password if not. */
 export async function requireAuth() {
   const session = await isAuthenticated();
   if (!session?.user) redirect("/login");
+
+  if (session.user.role !== "admin") {
+    const userHasPassword = await hasPassword(session.user.id);
+    if (!userHasPassword) redirect("/set-password");
+  }
+
   const organization = await getActiveOrganization();
   return {
     session: session.session,

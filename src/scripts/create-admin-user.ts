@@ -36,7 +36,7 @@ async function createAdminUser({
   try {
     await createAdminUser({
       name: "Admin User",
-      password: "123456",
+      password: "HelloWorld123!",
       email: "admin@eggflame.com",
     });
     logger.info("Admin user created successfully");

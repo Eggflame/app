@@ -2,7 +2,7 @@
 
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Loader2 } from "lucide-react";
-import { motion } from "motion/react";
+import * as motion from "motion/react-client";
 import { useRouter } from "next/navigation";
 import { useAction } from "next-safe-action/hooks";
 import { Controller, useForm } from "react-hook-form";
@@ -29,7 +29,7 @@ import { cn } from "@/lib/utils";
 
 const formSchema = z.object({
   email: z.email("Enter a valid email address"),
-  password: z.string().min(6, "Password must be at least 6 characters long"),
+  password: z.string().min(8, "Password must be at least 8 characters long"),
   rememberMe: z.boolean(),
 });
 

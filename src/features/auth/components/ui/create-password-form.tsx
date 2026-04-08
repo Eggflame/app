@@ -1,12 +1,12 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
-import { logger } from "@/lib/logger";
 import { Check, Eye, EyeOff, Loader2 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useAction } from "next-safe-action/hooks";
 import { useState } from "react";
 import { Controller, useForm } from "react-hook-form";
+import { toast } from "sonner";
 import { z } from "zod";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
@@ -60,11 +60,11 @@ export function CreatePasswordForm() {
 
   const { executeAsync, isPending } = useAction(setPasswordAction, {
     onSuccess: () => {
-      logger.info("Password set successfully");
+      toast.success("Password set successfully");
       router.push("/dashboard");
     },
     onError: () => {
-      logger.error("Something went wrong setting password");
+      toast.error("Something went wrong setting password");
     },
   });
 

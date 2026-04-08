@@ -1,10 +1,11 @@
 import { redirect } from "next/navigation";
 import { CreatePasswordForm } from "@/features/auth/components/ui/create-password-form";
 import { hasPassword } from "@/features/auth/db";
-import { requireAuth } from "@/lib/auth-helpers";
+import { isAuthenticated } from "@/lib/auth-helpers";
 
 async function SetPasswordPage() {
-  const session = await requireAuth();
+  const session = await isAuthenticated();
+  if (!session?.user) redirect("/login");
 
   if (session.user.role === "admin") {
     redirect("/admin");

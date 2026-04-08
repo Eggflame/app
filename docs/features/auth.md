@@ -62,7 +62,7 @@ Composable server-side guards that chain together. Each calls `redirect()` or `n
 
 | Guard              | Requirement                                          | On failure         |
 | ------------------ | ---------------------------------------------------- | ------------------ |
-| `requireAuth()`    | User is logged in                                    | Redirect `/login`  |
+| `requireAuth()`    | User is logged in + has set a password (skipped for admins) | Redirect `/login` or `/set-password` |
 | `requireBrand()`   | Above + org type is `brand` + `onboardingComplete`   | 404 or `/onboarding` |
 | `requireCreator()` | Above + org type is `creator` + `onboardingComplete` | 404 or `/onboarding` |
 | `requireAdmin()`   | `requireAuth()` + user role is `admin`               | 404 Not Found      |
