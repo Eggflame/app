@@ -124,9 +124,9 @@ export const columns: ColumnDef<User>[] = [
     ),
     cell: ({ row }) => {
       if (row.original.banned) {
-        return <Badge variant="destructive-outline">Banned</Badge>;
+        return <Badge variant="destructive">Banned</Badge>;
       }
-      return <Badge variant="success-outline">Active</Badge>;
+      return <Badge variant="success">Active</Badge>;
     },
     meta: {
       label: "Status",
@@ -141,7 +141,7 @@ export const columns: ColumnDef<User>[] = [
     cell: ({ row }) => (
       <Badge
         variant={
-          row.original.emailVerified ? "success-outline" : "info-outline"
+          row.original.emailVerified ? "success" : "info"
         }
         className="capitalize px-1.5"
       >

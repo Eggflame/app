@@ -25,6 +25,7 @@ import {
 import { Button } from "@/components/ui/button";
 import {
   Card,
+  CardAction,
   CardContent,
   CardDescription,
   CardHeader,
@@ -92,20 +93,20 @@ export function ChannelsCard({ organizationId, channels }: ChannelsCardProps) {
 
   return (
     <Card>
-      <CardHeader className="flex flex-row items-center justify-between space-y-0">
-        <div className="space-y-1.5">
-          <CardTitle>Channels</CardTitle>
-          <CardDescription>Social media and content channels.</CardDescription>
-        </div>
-        <AddChannelDialog
-          organizationId={organizationId}
-          existingPlatforms={channels.map((ch) => ch.platform.toLowerCase())}
-        >
-          <Button type="button" size="sm">
-            <Plus className="mr-1 h-3.5 w-3.5" />
-            Add Channel
-          </Button>
-        </AddChannelDialog>
+      <CardHeader>
+        <CardTitle>Channels</CardTitle>
+        <CardDescription>Social media and content channels.</CardDescription>
+        <CardAction>
+          <AddChannelDialog
+            organizationId={organizationId}
+            existingPlatforms={channels.map((ch) => ch.platform.toLowerCase())}
+          >
+            <Button type="button" size="sm">
+              <Plus className="mr-1 h-3.5 w-3.5" />
+              Add Channel
+            </Button>
+          </AddChannelDialog>
+        </CardAction>
       </CardHeader>
       <CardContent>
         {channels.length === 0 ? (

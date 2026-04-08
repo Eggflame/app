@@ -1,15 +1,23 @@
-import { Plus } from "lucide-react";
+import { DollarSign, Mail, Plus, Users, Workflow } from "lucide-react";
 import { notFound } from "next/navigation";
 import { EntityHeader } from "@/components/shared/admin/shared/entity-header";
+import { StatCard } from "@/components/shared/stat-card";
+import {
+  AnimatedTabs,
+  AnimatedTabsPanel,
+  AnimatedTabsPanels,
+} from "@/components/ui/animated-tabs";
 import { Button } from "@/components/ui/button";
 import {
   Card,
+  CardAction,
   CardContent,
   CardDescription,
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Separator } from "@/components/ui/separator";
+import { TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { AddCampaignDialog } from "@/features/campaigns/components/admin/add-campaign-dialog";
 import { CampaignsTable } from "@/features/campaigns/components/admin/campaigns-table";
 import { DeleteOrganizationCard } from "@/features/organizations/components/admin/delete-organization-card";
@@ -17,6 +25,7 @@ import { EditOrganizationForm } from "@/features/organizations/components/admin/
 import { InvitationsTable } from "@/features/organizations/components/admin/invitations-table";
 import { InviteMemberDialog } from "@/features/organizations/components/admin/invite-member-dialog";
 import { MembersTable } from "@/features/organizations/components/admin/members-table";
+import { StripeBillingCard } from "@/features/organizations/components/admin/stripe-billing-card";
 import { getOrganizationWithRelationsForBrand } from "@/features/organizations/db";
 import { requireAdmin } from "@/lib/auth-helpers";
 
@@ -35,6 +44,15 @@ export default async function BrandDetailPage({
     notFound();
   }
 
+  const pendingInvitations = brand.invitations.filter(
+    (i) => i.status === "pending",
+  ).length;
+
+  const totalBudget = brand.campaigns.reduce(
+    (sum, c) => sum + (c.budget ?? 0),
+    0,
+  );
+
   return (
     <div className="container mx-auto space-y-6">
       <EntityHeader
@@ -43,113 +61,154 @@ export default async function BrandDetailPage({
         slug={brand.slug}
         type={brand.type}
         createdAt={brand.createdAt}
-        stats={[
-          { label: "members", value: brand.members.length },
-          { label: "campaigns", value: brand.campaigns.length },
-          {
-            label: "total budget",
-            value: `€${brand.campaigns.reduce((sum, c) => sum + (c.budget ?? 0), 0).toLocaleString()}`,
-          },
-          {
-            label: "pending invitations",
-            value: brand.invitations.filter((i) => i.status === "pending")
-              .length,
-          },
-        ]}
       />
 
-      <Tabs defaultValue="overview" className="w-full space-y-6">
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <StatCard
+          title="Members"
+          value={brand.members.length}
+          icon={Users}
+          description="Team members"
+        />
+        <StatCard
+          title="Campaigns"
+          value={brand.campaigns.length}
+          icon={Workflow}
+          description="Total campaigns"
+        />
+        <StatCard
+          title="Total Budget"
+          value={`€${totalBudget.toLocaleString()}`}
+          icon={DollarSign}
+          description="Across all campaigns"
+        />
+        <StatCard
+          title="Pending Invitations"
+          value={pendingInvitations}
+          icon={Mail}
+          description="Awaiting response"
+        />
+      </div>
+
+      <Separator />
+
+      <AnimatedTabs defaultValue="overview" className="w-full space-y-4">
         <TabsList className="justify-start" variant="line">
           <TabsTrigger value="overview">Profile</TabsTrigger>
-          <TabsTrigger value="members">Members</TabsTrigger>
-          <TabsTrigger value="invitations">Invitations</TabsTrigger>
-          <TabsTrigger value="campaigns">Campaigns</TabsTrigger>
+          <TabsTrigger value="members">
+            Members ({brand.members.length})
+          </TabsTrigger>
+          <TabsTrigger value="invitations">
+            Invitations ({brand.invitations.length})
+          </TabsTrigger>
+          <TabsTrigger value="campaigns">
+            Campaigns ({brand.campaigns.length})
+          </TabsTrigger>
+          <TabsTrigger value="billing">Billing</TabsTrigger>
           <TabsTrigger value="danger">Danger Zone</TabsTrigger>
         </TabsList>
 
-        <TabsContent value="overview">
-          <EditOrganizationForm
-            initialData={{
-              id: brand.id,
-              name: brand.name,
-              slug: brand.slug,
-              type: brand.type,
-            }}
-          />
-        </TabsContent>
+        <AnimatedTabsPanels>
+          <AnimatedTabsPanel value="overview">
+            <div>
+              <EditOrganizationForm
+                initialData={{
+                  id: brand.id,
+                  name: brand.name,
+                  slug: brand.slug,
+                  type: brand.type,
+                }}
+              />
+            </div>
+          </AnimatedTabsPanel>
 
-        <TabsContent value="members">
-          <Card>
-            <CardHeader className="flex flex-row items-center justify-between space-y-0">
-              <div className="space-y-1.5">
+          <AnimatedTabsPanel value="members">
+            <Card>
+              <CardHeader>
                 <CardTitle>Members</CardTitle>
                 <CardDescription>
                   {brand.members.length}{" "}
                   {brand.members.length === 1 ? "member" : "members"}
                 </CardDescription>
-              </div>
-              <InviteMemberDialog organizationId={brand.id}>
-                <Button variant="outline" size="sm">
-                  <Plus className="mr-1 h-3.5 w-3.5" />
-                  Invite Member
-                </Button>
-              </InviteMemberDialog>
-            </CardHeader>
-            <CardContent>
-              <MembersTable members={brand.members} organizationId={brand.id} />
-            </CardContent>
-          </Card>
-        </TabsContent>
+                <CardAction>
+                  <InviteMemberDialog organizationId={brand.id}>
+                    <Button variant="outline" size="sm">
+                      <Plus className="mr-1 h-3.5 w-3.5" />
+                      Invite Member
+                    </Button>
+                  </InviteMemberDialog>
+                </CardAction>
+              </CardHeader>
+              <CardContent>
+                <MembersTable
+                  members={brand.members}
+                  organizationId={brand.id}
+                />
+              </CardContent>
+            </Card>
+          </AnimatedTabsPanel>
 
-        <TabsContent value="invitations">
-          <Card>
-            <CardHeader>
-              <CardTitle>Invitations</CardTitle>
-              <CardDescription>
-                {brand.invitations.length}{" "}
-                {brand.invitations.length === 1 ? "invitation" : "invitations"}
-              </CardDescription>
-            </CardHeader>
-            <CardContent>
-              <InvitationsTable invitations={brand.invitations} />
-            </CardContent>
-          </Card>
-        </TabsContent>
+          <AnimatedTabsPanel value="invitations">
+            <Card>
+              <CardHeader>
+                <CardTitle>Invitations</CardTitle>
+                <CardDescription>
+                  {brand.invitations.length}{" "}
+                  {brand.invitations.length === 1
+                    ? "invitation"
+                    : "invitations"}
+                </CardDescription>
+              </CardHeader>
+              <CardContent>
+                <InvitationsTable invitations={brand.invitations} />
+              </CardContent>
+            </Card>
+          </AnimatedTabsPanel>
 
-        <TabsContent value="campaigns">
-          <Card>
-            <CardHeader className="flex flex-row items-center justify-between space-y-0">
-              <div className="space-y-1.5">
+          <AnimatedTabsPanel value="campaigns">
+            <Card>
+              <CardHeader>
                 <CardTitle>Campaigns</CardTitle>
                 <CardDescription>
                   {brand.campaigns.length}{" "}
                   {brand.campaigns.length === 1 ? "campaign" : "campaigns"}
                 </CardDescription>
-              </div>
-              <AddCampaignDialog brandId={brand.id}>
-                <Button variant="outline" size="sm">
-                  <Plus className="mr-1 h-3.5 w-3.5" />
-                  New Campaign
-                </Button>
-              </AddCampaignDialog>
-            </CardHeader>
-            <CardContent>
-              <CampaignsTable
-                campaigns={brand.campaigns}
-                relatedLabel="Creator"
-              />
-            </CardContent>
-          </Card>
-        </TabsContent>
+                <CardAction>
+                  <AddCampaignDialog brandId={brand.id}>
+                    <Button variant="outline" size="sm">
+                      <Plus className="mr-1 h-3.5 w-3.5" />
+                      New Campaign
+                    </Button>
+                  </AddCampaignDialog>
+                </CardAction>
+              </CardHeader>
+              <CardContent>
+                <CampaignsTable
+                  campaigns={brand.campaigns}
+                  relatedLabel="Creator"
+                />
+              </CardContent>
+            </Card>
+          </AnimatedTabsPanel>
 
-        <TabsContent value="danger">
-          <DeleteOrganizationCard
-            organizationId={brand.id}
-            organizationName={brand.name}
-            type={brand.type}
-          />
-        </TabsContent>
-      </Tabs>
+          <AnimatedTabsPanel value="billing">
+            <StripeBillingCard
+              organizationId={brand.id}
+              stripeCustomerId={brand.stripeCustomerId}
+              billingAddress={brand.billingAddress}
+              taxId={brand.taxId}
+            />
+          </AnimatedTabsPanel>
+
+          <AnimatedTabsPanel value="danger">
+            <DeleteOrganizationCard
+              organizationId={brand.id}
+              organizationName={brand.name}
+              type={brand.type}
+            />
+          </AnimatedTabsPanel>
+        </AnimatedTabsPanels>
+      </AnimatedTabs>
     </div>
   );
 }

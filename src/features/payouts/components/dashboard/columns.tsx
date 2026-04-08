@@ -91,12 +91,12 @@ export const columns: ColumnDef<EnrichedInvoice>[] = [
       const invoice = row.original;
 
       if (invoice.transfer) {
-        return <Badge variant="default">Completed</Badge>;
+        return <Badge>Completed</Badge>;
       }
       if (invoice.status === "paid") {
-        return <Badge variant="outline">Processing</Badge>;
+        return <Badge variant="info">Processing</Badge>;
       }
-      return <Badge variant="secondary">Awaiting payment</Badge>;
+      return <Badge>Awaiting payment</Badge>;
     },
     meta: {
       label: "Status",

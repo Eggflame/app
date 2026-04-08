@@ -102,7 +102,7 @@ export function EditOrganizationForm({
         <CardContent>
           <FieldSet>
             <FieldGroup>
-              <div className="space-y-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <Controller
                   control={form.control}
                   name="name"
@@ -130,7 +130,7 @@ export function EditOrganizationForm({
             </FieldGroup>
           </FieldSet>
         </CardContent>
-        <CardFooter className="px-6 py-4">
+        <CardFooter className="border-t px-6 py-4">
           <Button
             type="submit"
             disabled={!isValid || isSubmitting || !isDirty}

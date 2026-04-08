@@ -81,9 +81,9 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
     <Sidebar collapsible="icon" {...props}>
       <SidebarHeader className="h-14 border-b border-sidebar-border px-4 py-2 flex flex-row items-center justify-between">
         <Link href="/admin" className="w-fit flex items-center gap-2">
-          <Brand className="p-2 group-data-[collapsible=icon]:hidden hover:brightness-110 transition-all duration-200" />
+          <Brand className="p-2 hover:brightness-110 transition-all duration-200" />
           <Badge
-            variant="warning-outline"
+            variant="warning"
             className="group-data-[collapsible=icon]:hidden"
           >
             Admin

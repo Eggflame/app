@@ -4,7 +4,12 @@ import { cn } from "@/lib/utils";
 
 export default function Brand(props: { className?: string }) {
   return (
-    <div className={cn("flex items-center gap-2 w-32 h-auto", props.className)}>
+    <div
+      className={cn(
+        "flex items-center gap-2 w-32 h-auto group-data-[collapsible=icon]:hidden",
+        props.className,
+      )}
+    >
       <LogoDark className="hidden dark:block" />
       <LogoLight className="block dark:hidden" />
     </div>

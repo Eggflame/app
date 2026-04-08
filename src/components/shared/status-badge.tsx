@@ -6,9 +6,9 @@ type BadgeVariant = ComponentProps<typeof Badge>["variant"];
 
 const STATUS_CONFIG: Record<string, { variant: BadgeVariant; dot: string }> = {
   // Campaign statuses
-  draft: { variant: "secondary", dot: "bg-muted-foreground" },
+  draft: { variant: "outline", dot: "bg-muted-foreground" },
   active: { variant: "success", dot: "bg-success" },
-  completed: { variant: "secondary", dot: "bg-foreground" },
+  completed: { variant: "outline", dot: "bg-foreground" },
   paused: { variant: "warning", dot: "bg-warning" },
 
   // Invoice / payout statuses
@@ -27,11 +27,11 @@ const STATUS_CONFIG: Record<string, { variant: BadgeVariant; dot: string }> = {
 
   // Invitation statuses
   accepted: { variant: "success", dot: "bg-success" },
-  expired: { variant: "secondary", dot: "bg-muted-foreground" },
+  expired: { variant: "outline", dot: "bg-muted-foreground" },
 
   // User statuses
   verified: { variant: "success", dot: "bg-success" },
-  unverified: { variant: "secondary", dot: "bg-muted-foreground" },
+  unverified: { variant: "outline", dot: "bg-muted-foreground" },
 };
 
 const DEFAULT_CONFIG: { variant: BadgeVariant; dot: string } = {

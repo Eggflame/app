@@ -66,10 +66,10 @@ export default async function AdminInvoiceDetailPage({
               <Badge
                 variant={
                   enriched.status === "paid"
-                    ? "default"
+                    ? "success"
                     : enriched.status === "open"
-                      ? "secondary"
-                      : "destructive"
+                      ? "info"
+                      : "warning"
                 }
                 className="capitalize"
               >
@@ -179,7 +179,7 @@ export default async function AdminInvoiceDetailPage({
                     )}
                   </span>
                 </div>
-                <Badge variant="default">Released ✓</Badge>
+                <Badge className="success">✓ Released</Badge>
               </div>
             ) : enriched.status === "paid" ? (
               <ReleasePayoutButton

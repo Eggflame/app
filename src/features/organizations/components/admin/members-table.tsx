@@ -30,8 +30,8 @@ import { resendInvitationAction } from "@/features/auth/actions";
 import { adminRemoveMemberAction } from "@/features/organizations/actions";
 import { useDataTable } from "@/hooks/use-data-table";
 
-const ROLE_VARIANT: Record<string, "warning" | "outline"> = {
-  owner: "warning",
+const ROLE_VARIANT: Record<string, "outline" | "info"> = {
+  owner: "info",
 };
 
 interface Member {

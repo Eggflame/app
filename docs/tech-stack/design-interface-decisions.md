@@ -6,7 +6,7 @@ type: project
 
 ## Overall Direction
 
-- **Aesthetic**: Clean & professional, Stripe Dashboard as north star
+- **Aesthetic**: Clean & professional, Linear Dashboard as north star
 - **Theme**: Light + dark mode with toggle
 - **Principle**: Clarity above all — every screen immediately understandable, no cognitive load
 - **Brand**: Existing logo + colors (see logo_dark.svg in components/shared/brand/)

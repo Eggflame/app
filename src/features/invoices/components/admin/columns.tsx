@@ -5,26 +5,11 @@ import { format } from "date-fns";
 import { ExternalLink, Text } from "lucide-react";
 import Link from "next/link";
 import { DataTableColumnHeader } from "@/components/data-table/data-table-column-header";
+import { StatusBadge } from "@/components/shared/status-badge";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import type { EnrichedInvoice } from "@/features/invoices/db";
-
-function statusVariant(
-  status: string,
-): "default" | "secondary" | "destructive" | "outline" {
-  switch (status) {
-    case "paid":
-      return "default";
-    case "open":
-      return "secondary";
-    case "void":
-    case "uncollectible":
-      return "destructive";
-    default:
-      return "outline";
-  }
-}
 
 function formatCurrency(amountCents: number, currency: string) {
   return new Intl.NumberFormat("en-US", {
@@ -125,14 +110,7 @@ export const columns: ColumnDef<EnrichedInvoice>[] = [
     header: ({ column }) => (
       <DataTableColumnHeader column={column} label="Status" />
     ),
-    cell: ({ row }) => (
-      <Badge
-        variant={statusVariant(row.original.status)}
-        className="capitalize"
-      >
-        {row.original.status}
-      </Badge>
-    ),
+    cell: ({ row }) => <StatusBadge status={row.original.status} />,
     meta: {
       label: "Status",
       variant: "select",
@@ -155,8 +133,8 @@ export const columns: ColumnDef<EnrichedInvoice>[] = [
     cell: ({ row }) => {
       if (row.original.transfer) {
         return (
-          <Badge variant="default" className="capitalize">
-            Released
+          <Badge variant="success" className="capitalize">
+            ✓ Released
           </Badge>
         );
       }
