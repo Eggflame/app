@@ -4,10 +4,9 @@ import type { Address } from "@/generated/prisma/client";
 import { requireAuth } from "@/lib/auth-helpers";
 
 async function BrandOnboardingPage() {
-  const { user, organization } = await requireAuth();
+  const { organization } = await requireAuth();
 
   const { initialStep, initialData } = await getBrandOnboardingState(
-    user.id,
     (organization?.billingAddress as Address | null) ?? null,
     (organization?.taxId as string) ?? null,
   );

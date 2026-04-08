@@ -1,4 +1,3 @@
-import { hasPassword } from "@/features/auth/db";
 import type {
   ChannelPortfolioData,
   CreatorIdentityData,
@@ -6,7 +5,6 @@ import type {
 import { db } from "@/lib/prisma";
 
 export async function getCreatorOnboardingState(
-  userId: string,
   organizationId: string,
   organizationMetadata: string | null,
   stripeAccountDetailsSubmitted: boolean,
@@ -42,24 +40,19 @@ export async function getCreatorOnboardingState(
     }
   }
 
-  const userHasPassword = await hasPassword(userId);
-
   let initialStep = 0;
-  if (userHasPassword) {
+  if (creatorIdentity) {
     initialStep = 1;
-    if (creatorIdentity) {
+    if (channelPortfolio) {
       initialStep = 2;
-      if (channelPortfolio) {
+      if (stripeAccountDetailsSubmitted) {
         initialStep = 3;
-        if (stripeAccountDetailsSubmitted) {
-          initialStep = 4;
-        }
       }
     }
   }
 
   return {
     initialStep,
-    initialData: { creatorIdentity, channelPortfolio, userHasPassword },
+    initialData: { creatorIdentity, channelPortfolio },
   };
 }

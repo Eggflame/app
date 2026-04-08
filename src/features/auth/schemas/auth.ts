@@ -10,13 +10,6 @@ export const loginSchema = z.object({
 
 export type LoginInput = z.infer<typeof loginSchema>;
 
-export const verifyOtpSchema = z.object({
-  email: z.email("Enter a valid email address"),
-  otp: z.string().length(6, "OTP must be 6 digits"),
-});
-
-export type VerifyOtpInput = z.infer<typeof verifyOtpSchema>;
-
 export const resendInvitationSchema = z.object({
   email: z.email("Invalid email address"),
 });

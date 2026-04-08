@@ -44,10 +44,10 @@ export const adminInviteMemberAction = adminActionClient
       }
 
       if (parsedInput.sendInvite) {
-        await auth.api.sendVerificationOTP({
+        await auth.api.signInMagicLink({
           body: {
             email: parsedInput.email,
-            type: "sign-in",
+            callbackURL: "/set-password",
           },
           headers: await headers(),
         });

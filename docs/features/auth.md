@@ -19,14 +19,22 @@ Authentication is the foundation of the Eggflame platform, supporting three user
 **Key Features:**
 
 - Prisma adapter with MongoDB provider
-- Email/password authentication
-- `admin()` plugin for user management
+- Email/password authentication with server-side password policy (8-128 chars)
+- `requireEmailVerification: true` — unverified users blocked from email/password sign-in
+- `revokeSessionsOnPasswordReset: true` — all sessions invalidated on password reset
+- `admin()` plugin for user management (impersonation, banning, session revocation)
 - `apiKey()` plugin — Bearer token auth for the Hono API (100 requests/day rate limit)
 - `organization()` plugin — brand/creator/admin org types, Stripe resources auto-created on org creation
-- `emailOTP()` plugin — invite-only sign-in via email OTP (sign-up disabled)
+- `magicLink()` plugin — invite-only sign-in via magic link (sign-up disabled, 10-minute expiry)
 - `nextCookies()` plugin — Next.js cookie handling
+- `sendResetPassword` — built-in token-based password reset flow (1-hour expiry)
+- `trustedOrigins` — CSRF whitelist from `NEXT_PUBLIC_APP_URL`
+- `useSecureCookies` — forced in production
+- Session `cookieCache` — 5-minute cache to reduce DB reads
 - Global rate limiting: 10 requests/minute (disabled when `DISABLE_RATE_LIMIT=true`)
-- 7-day session expiry
+- Per-endpoint rate limits: sign-in (5/min), magic-link (3/min), password reset (3/5min)
+- Audit logging via `databaseHooks` — session creation events
+- 7-day session expiry with 1-day refresh interval
 
 ### Client Configuration
 
@@ -37,7 +45,7 @@ React hooks for authentication, exported from `authClient`:
 - `signIn`, `signUp`, `signOut`, `useSession`, `getSession`
 - `adminClient()` — admin management
 - `organizationClient()` — org management with inferred additional fields
-- `emailOTPClient()` — OTP sign-in
+- `magicLinkClient()` — magic link sign-in
 - `apiKeyClient()` — API key management
 
 ### API Routes
@@ -65,8 +73,9 @@ Composable server-side guards that chain together. Each calls `redirect()` or `n
 
 ```
 Not logged in → /login
-Logged in, wrong org type → 404
+Logged in, no password set → /set-password
 Logged in, onboardingComplete: false → /onboarding
+Logged in, wrong org type → 404
 Everything complete → /dashboard
 ```
 
@@ -75,10 +84,46 @@ Everything complete → /dashboard
 | Page            | Guard used                      |
 | --------------- | ------------------------------- |
 | `/dashboard`    | `requireBrand()` / `requireCreator()` |
-| `/onboarding`   | `requireAuth()`                 |
+| `/onboarding`   | `requireAuth()` + password check |
 | `/admin/*`      | `requireAdmin()` (in layout)    |
 
-Client-side forms (`login-form`, `verify-otp-form`) redirect to `/` on success and let the server resolve the correct destination.
+## Authentication Flows
+
+### Creator Invitation (Magic Link)
+
+1. Admin invites creator → `auth.api.signInMagicLink()` sends email
+2. Creator clicks magic link in email → auto-authenticated via `GET /api/auth/magic-link/verify`
+3. Redirected to `/set-password` → sets password
+4. Redirected to `/onboarding` → completes onboarding steps
+5. Redirected to `/dashboard`
+
+### Brand Sign-up (Email/Password)
+
+1. Brand fills sign-up form at hidden URL → user + org created
+2. Redirected to `/set-password` (if no password) or `/onboarding`
+3. Onboarding: Billing → Completed
+4. Redirected to `/dashboard`
+
+### Password Reset (Token-based)
+
+1. User clicks "Forgot password" on `/forgot-password`
+2. Enters email → `authClient.requestPasswordReset()` sends reset link
+3. User clicks link → lands on `/reset-password?token=X`
+4. Enters new password → `authClient.resetPassword()` validates token and updates password
+5. All existing sessions revoked → redirected to `/login`
+
+### Email/Password Login
+
+1. User enters email + password on `/login`
+2. Server validates credentials via `auth.api.signInEmail()`
+3. Session created → redirected to `/dashboard`
+
+### API Key Authentication
+
+1. API middleware extracts `Authorization: Bearer <key>`
+2. Verifies key via `auth.api.verifyApiKey()`
+3. Resolves organization via Member lookup
+4. Sets `organizationId` and `scopes` in context
 
 ## User Roles
 
@@ -113,16 +158,20 @@ BETTER_AUTH_SECRET=your-secret-key
 BETTER_AUTH_URL=http://localhost:3000
 ```
 
-## What's Done
+## Email Templates
 
-- [x] BetterAuth setup with Prisma adapter
-- [x] Admin plugin configuration
-- [x] Organization plugin configuration
-- [x] API routes
-- [x] Client hooks
-- [x] Database schema
-- [x] UI components (login, signup forms)
-- [x] Invite system for creators
-- [x] Onboarding flows
-- [x] Email verification setup
-- [x] Composable route guards
+| Template | File | Purpose |
+| -------- | ---- | ------- |
+| Invitation | `src/emails/invitation-email.tsx` | Magic link sign-in for invited users |
+| Password Reset | `src/emails/reset-password-email.tsx` | Token-based password reset link |
+
+## Security Configuration
+
+- **Trusted origins**: CSRF whitelist from `NEXT_PUBLIC_APP_URL`
+- **Secure cookies**: Enforced in production
+- **Session caching**: 5-minute cookie cache (compact strategy)
+- **Rate limiting**: Global 10/min + per-endpoint overrides for sensitive routes
+- **Password policy**: 8-128 chars (server-enforced), client-side checks for uppercase/number/special char
+- **Session revocation on password reset**: All sessions invalidated
+- **Audit logging**: Session creation events logged via `databaseHooks`
+- **User self-service disabled**: `deleteUser` and `changeEmail` both disabled

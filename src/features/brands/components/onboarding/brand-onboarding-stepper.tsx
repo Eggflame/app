@@ -10,13 +10,11 @@ import {
   StepperProgress,
   StepperTitle,
 } from "@/components/ui/stepper";
-import { AccountSecurityStep } from "@/features/auth/components/ui/account-security-step";
 import type { BrandOnboardingData } from "@/features/brands/schemas";
 import { BillingInfoStep } from "./billing-info-step";
 import { CompletedStep } from "./completed-step";
 
-const STEP_LABELS = ["Security", "Billing", "Completed"] as const;
-const TOTAL_STEPS = 3;
+const STEP_LABELS = ["Billing", "Completed"] as const;
 
 export function BrandOnboardingStepper({
   initialStep = 0,
@@ -27,12 +25,9 @@ export function BrandOnboardingStepper({
 }) {
   const [currentStep, setCurrentStep] = useState(initialStep);
 
-  // Lock step 0 navigation once past it
-  const disabledSteps = currentStep > 0 ? [0] : [];
-
   return (
     <Stepper
-      totalSteps={TOTAL_STEPS}
+      totalSteps={STEP_LABELS.length}
       currentStep={currentStep}
       onStepChange={setCurrentStep}
     >
@@ -40,21 +35,14 @@ export function BrandOnboardingStepper({
         <StepperLabel />
         <StepperTitle>{STEP_LABELS[currentStep]}</StepperTitle>
         <StepperProgress />
-        <StepperNavigation
-          labels={[...STEP_LABELS]}
-          disabledSteps={disabledSteps}
-        />
+        <StepperNavigation labels={[...STEP_LABELS]} />
       </StepperHeader>
 
       <StepperContent step={0}>
-        <AccountSecurityStep />
-      </StepperContent>
-
-      <StepperContent step={1}>
         <BillingInfoStep defaultValues={initialData.billingInfo} />
       </StepperContent>
 
-      <StepperContent step={2}>
+      <StepperContent step={1}>
         <CompletedStep />
       </StepperContent>
     </Stepper>

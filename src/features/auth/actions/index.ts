@@ -1,5 +1,4 @@
 export { loginAction } from "./login";
-export { verifyOtpAction } from "./verify-otp";
 export { resendInvitationAction } from "./resend-invitation";
 export { setPasswordAction } from "./set-password";
 export { adminUpdateUserAction } from "./admin-update-user";

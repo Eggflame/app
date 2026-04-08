@@ -12,10 +12,10 @@ export const resendInvitationAction = actionClient
     const { email } = parsedInput;
 
     try {
-      await auth.api.sendVerificationOTP({
+      await auth.api.signInMagicLink({
         body: {
           email,
-          type: "sign-in",
+          callbackURL: "/set-password",
         },
         headers: await headers(),
       });

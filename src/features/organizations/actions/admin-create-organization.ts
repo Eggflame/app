@@ -50,10 +50,10 @@ export const adminCreateOrganizationAction = adminActionClient
         `User ${ownerEmail} added to organization ${organization.id}`,
       );
 
-      await auth.api.sendVerificationOTP({
+      await auth.api.signInMagicLink({
         body: {
           email: ownerEmail,
-          type: "sign-in",
+          callbackURL: "/set-password",
         },
         headers: await headers(),
       });

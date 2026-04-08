@@ -1,4 +1,5 @@
 import { redirect } from "next/navigation";
+import { hasPassword } from "@/features/auth/db";
 import { requireAuth } from "@/lib/auth-helpers";
 
 async function OnboardingLayout({
@@ -16,6 +17,11 @@ async function OnboardingLayout({
 
   if (auth.organization.onboardingComplete) {
     redirect("/dashboard");
+  }
+
+  const userHasPassword = await hasPassword(auth.user.id);
+  if (!userHasPassword) {
+    redirect("/set-password");
   }
 
   return auth.organization.type === "creator" ? creator : brand;

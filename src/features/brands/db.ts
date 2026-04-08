@@ -1,4 +1,3 @@
-import { hasPassword } from "@/features/auth/db";
 import type {
   BillingInfoData,
   BrandOnboardingData,
@@ -6,12 +5,9 @@ import type {
 import type { Address } from "@/generated/prisma/client";
 
 export async function getBrandOnboardingState(
-  userId: string,
   billingAddress: Address | null,
   taxId: string | null,
 ) {
-  const userHasPassword = await hasPassword(userId);
-
   let billingInfo: BillingInfoData | undefined;
   if (billingAddress && taxId) {
     billingInfo = {
@@ -28,11 +24,8 @@ export async function getBrandOnboardingState(
   }
 
   let initialStep = 0;
-  if (userHasPassword) {
+  if (billingInfo) {
     initialStep = 1;
-    if (billingInfo) {
-      initialStep = 2;
-    }
   }
 
   const initialData: BrandOnboardingData = { billingInfo };

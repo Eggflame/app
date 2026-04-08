@@ -98,10 +98,10 @@ export const adminCreateBrandAction = adminActionClient
 
       logger.info(`Brand created with ID ${organization.id}`);
 
-      await auth.api.sendVerificationOTP({
+      await auth.api.signInMagicLink({
         body: {
           email: ownerEmail,
-          type: "sign-in",
+          callbackURL: "/set-password",
         },
         headers: await headers(),
       });

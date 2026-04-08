@@ -1,7 +1,7 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
-import { logger } from "better-auth";
+import { logger } from "@/lib/logger";
 import { Check, Eye, EyeOff, Loader2 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useAction } from "next-safe-action/hooks";
@@ -61,7 +61,7 @@ export function CreatePasswordForm() {
   const { executeAsync, isPending } = useAction(setPasswordAction, {
     onSuccess: () => {
       logger.info("Password set successfully");
-      router.push("/onboarding/organization");
+      router.push("/onboarding");
     },
     onError: () => {
       logger.error("Something went wrong setting password");

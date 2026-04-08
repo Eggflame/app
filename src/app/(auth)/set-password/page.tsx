@@ -6,15 +6,15 @@ import { requireAuth } from "@/lib/auth-helpers";
 async function SetPasswordPage() {
   const session = await requireAuth();
 
-  if (
-    !session.organization?.onboardingComplete ||
-    session.user.role === "admin"
-  ) {
-    redirect("/onboarding");
+  if (session.user.role === "admin") {
+    redirect("/admin");
   }
 
   if (await hasPassword(session.user.id)) {
-    redirect("/dashboard");
+    if (session.organization?.onboardingComplete) {
+      redirect("/dashboard");
+    }
+    redirect("/onboarding");
   }
 
   return (
