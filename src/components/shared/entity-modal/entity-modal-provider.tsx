@@ -74,7 +74,6 @@ export function EntityModalProvider({
 
 function EntityModalRenderer() {
   const { activeModal, closeModal, entityOptions } = useEntityModal();
-  const [createMore, setCreateMore] = useState(false);
   const [isPending, setIsPending] = useState(false);
   const contentRef = React.useRef<{ submit: () => void; isPending: boolean }>(
     null,
@@ -105,14 +104,8 @@ function EntityModalRenderer() {
           submitLabel="Create Brand"
           isPending={isPending}
           onSubmit={handleSubmit}
-          createMore={createMore}
-          onCreateMoreChange={setCreateMore}
         >
-          <CreateBrandModalContent
-            ref={contentRef}
-            onSuccess={closeModal}
-            createMore={createMore}
-          />
+          <CreateBrandModalContent ref={contentRef} onSuccess={closeModal} />
         </EntityCreationModal>
       )}
       {/* Other modals will follow the same pattern */}
@@ -124,14 +117,8 @@ function EntityModalRenderer() {
           submitLabel="Create Creator"
           isPending={isPending}
           onSubmit={handleSubmit}
-          createMore={createMore}
-          onCreateMoreChange={setCreateMore}
         >
-          <CreateCreatorModalContent
-            ref={contentRef}
-            onSuccess={closeModal}
-            createMore={createMore}
-          />
+          <CreateCreatorModalContent ref={contentRef} onSuccess={closeModal} />
         </EntityCreationModal>
       )}
       {activeModal === "campaign" && (
@@ -142,13 +129,10 @@ function EntityModalRenderer() {
           submitLabel="Create Campaign"
           isPending={isPending}
           onSubmit={handleSubmit}
-          createMore={createMore}
-          onCreateMoreChange={setCreateMore}
         >
           <CreateCampaignModalContent
             ref={contentRef}
             onSuccess={closeModal}
-            createMore={createMore}
             entityOptions={entityOptions}
           />
         </EntityCreationModal>
@@ -161,13 +145,10 @@ function EntityModalRenderer() {
           submitLabel="Create Invoice"
           isPending={isPending}
           onSubmit={handleSubmit}
-          createMore={createMore}
-          onCreateMoreChange={setCreateMore}
         >
           <CreateInvoiceModalContent
             ref={contentRef}
             onSuccess={closeModal}
-            createMore={createMore}
             entityOptions={entityOptions}
           />
         </EntityCreationModal>

@@ -9,7 +9,6 @@ import {
   DialogPortal,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { Switch } from "@/components/ui/switch";
 import { cn } from "@/lib/utils";
 import type { EntityCreationModalProps } from "./types";
 
@@ -20,8 +19,6 @@ export function EntityCreationModal({
   submitLabel,
   isPending,
   onSubmit,
-  createMore,
-  onCreateMoreChange,
   children,
 }: EntityCreationModalProps) {
   const [isFullscreen, setIsFullscreen] = useState(false);
@@ -92,25 +89,7 @@ export function EntityCreationModal({
           </div>
 
           {/* Footer */}
-          <div className="flex h-14 shrink-0 items-center justify-between border-t px-4 bg-muted/10">
-            <div className="flex items-center gap-2">
-              {onCreateMoreChange && (
-                <div className="flex items-center gap-2 text-xs text-muted-foreground">
-                  <Switch
-                    id="create-more"
-                    size="sm"
-                    checked={createMore}
-                    onCheckedChange={onCreateMoreChange}
-                  />
-                  <label
-                    htmlFor="create-more"
-                    className="cursor-pointer select-none"
-                  >
-                    Create more
-                  </label>
-                </div>
-              )}
-            </div>
+          <div className="flex h-14 shrink-0 items-center justify-end border-t px-4 bg-muted/10">
             <div className="flex items-center gap-2">
               <Button
                 variant="ghost"
