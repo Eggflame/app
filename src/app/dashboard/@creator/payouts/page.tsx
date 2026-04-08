@@ -1,13 +1,13 @@
 import { Heading } from "@/components/shared/navigation/heading";
-import { enrichInvoices, getInvoicesByCreatorId } from "@/features/invoices/db";
+import { enrichPayouts, getPayoutsByCreatorId } from "@/features/payouts/db";
 import { PayoutTable } from "@/features/payouts/components/dashboard/data-table";
 import { requireCreator } from "@/lib/auth-helpers";
 
 export default async function PayoutsPage() {
   const auth = await requireCreator();
 
-  const invoices = await getInvoicesByCreatorId(auth.organization?.id ?? "");
-  const enriched = await enrichInvoices(invoices);
+  const payouts = await getPayoutsByCreatorId(auth.organization?.id ?? "");
+  const enriched = await enrichPayouts(payouts);
 
   return (
     <div className="container mx-auto space-y-4">

@@ -23,11 +23,11 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
-import { adminBulkReleasePayoutsAction } from "@/features/invoices/actions";
-import type { EnrichedInvoice } from "@/features/invoices/db";
+import { adminBulkReleasePayoutsAction } from "@/features/payouts/actions";
+import type { PayoutRow } from "./columns";
 
 interface PayoutsActionBarProps {
-  table: Table<EnrichedInvoice>;
+  table: Table<PayoutRow>;
 }
 
 export function PayoutsActionBar({ table }: PayoutsActionBarProps) {
@@ -37,7 +37,8 @@ export function PayoutsActionBar({ table }: PayoutsActionBarProps) {
   const rows = table.getFilteredSelectedRowModel().rows;
 
   const releasableRows = rows.filter(
-    (row) => row.original.status === "paid" && !row.original.stripeTransferId,
+    (row) =>
+      row.original.status === "paid" && !row.original.payout?.stripeTransferId,
   );
 
   const { execute, isPending } = useAction(adminBulkReleasePayoutsAction, {

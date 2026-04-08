@@ -54,36 +54,3 @@ export async function getStripeInvoice(stripeInvoiceId: string) {
     throw new Error("Failed to retrieve invoice from Stripe");
   }
 }
-
-// ── Stripe Transfer helpers ─────────────────────────────────
-
-export async function createStripeTransfer({
-  amountCents,
-  stripeAccountId,
-  invoiceId,
-}: {
-  amountCents: number;
-  stripeAccountId: string;
-  invoiceId: string;
-}) {
-  return await stripe.transfers.create({
-    amount: amountCents,
-    currency: "eur",
-    destination: stripeAccountId,
-    metadata: {
-      invoiceId,
-    },
-  });
-}
-
-export async function getStripeTransfer(stripeTransferId: string) {
-  try {
-    return await stripe.transfers.retrieve(stripeTransferId);
-  } catch (error) {
-    logger.error(
-      { error, stripeTransferId },
-      "Failed to retrieve Stripe transfer",
-    );
-    throw new Error("Failed to retrieve transfer from Stripe");
-  }
-}

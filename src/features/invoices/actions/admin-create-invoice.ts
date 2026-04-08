@@ -1,6 +1,5 @@
 "use server";
 
-import { PLATFORM_FEE_PERCENT } from "@/consts";
 import { getAdminCampaignWithDeliverables } from "@/features/campaigns/db";
 import { createInvoiceRecord } from "@/features/invoices/db";
 import { createInvoiceSchema } from "@/features/invoices/schemas";
@@ -45,7 +44,6 @@ export const adminCreateInvoiceAction = adminActionClient
 
     const invoice = await createInvoiceRecord({
       stripeInvoiceId: stripeInvoice.id,
-      platformFeeRate: PLATFORM_FEE_PERCENT,
       brandId: campaign.brand.id,
       campaignId,
     });

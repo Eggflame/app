@@ -65,12 +65,13 @@ export const adminCreateCampaignAction = adminActionClient
     }),
   )
   .action(async ({ parsedInput }) => {
-    const { brandId, autoFinalize, ...data } = parsedInput;
+    const { brandId, autoFinalize, platformFeeRate, ...data } = parsedInput;
 
     const campaign = await createCampaign(brandId, data);
 
     const result = await maybeCreateCampaignInvoice(campaign.id, {
       autoFinalize,
+      platformFeeRate,
     });
 
     return {

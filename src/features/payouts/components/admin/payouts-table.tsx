@@ -1,8 +1,8 @@
-import type { EnrichedInvoice } from "@/features/invoices/db";
+import type { PayoutRow } from "./columns";
 import { PayoutsDataTable } from "./data-table";
 
 interface PayoutsTableProps {
-  data: EnrichedInvoice[];
+  data: PayoutRow[];
 }
 
 export function PayoutsTable({ data }: PayoutsTableProps) {

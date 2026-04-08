@@ -4,7 +4,7 @@ import type { ColumnDef } from "@tanstack/react-table";
 import { format } from "date-fns";
 import { DataTableColumnHeader } from "@/components/data-table/data-table-column-header";
 import { Badge } from "@/components/ui/badge";
-import type { EnrichedInvoice } from "@/features/invoices/db";
+import type { EnrichedPayout } from "@/features/payouts/db";
 
 function formatCurrency(amountCents: number, currency: string) {
   return new Intl.NumberFormat("en-US", {
@@ -13,18 +13,18 @@ function formatCurrency(amountCents: number, currency: string) {
   }).format(amountCents / 100);
 }
 
-export const columns: ColumnDef<EnrichedInvoice>[] = [
+export const columns: ColumnDef<EnrichedPayout>[] = [
   {
-    id: "description",
-    accessorKey: "description",
+    id: "campaign",
+    accessorFn: (row) => row.campaign.name,
     header: ({ column }) => (
-      <DataTableColumnHeader column={column} label="Description" />
+      <DataTableColumnHeader column={column} label="Campaign" />
     ),
     cell: ({ row }) => (
-      <div className="font-medium">{row.original.description || "Payout"}</div>
+      <div className="font-medium">{row.original.campaign.name}</div>
     ),
     meta: {
-      label: "Description",
+      label: "Campaign",
     },
   },
   {
@@ -39,41 +39,22 @@ export const columns: ColumnDef<EnrichedInvoice>[] = [
     },
   },
   {
-    id: "campaign",
-    accessorFn: (row) => row.campaign?.name,
-    header: ({ column }) => (
-      <DataTableColumnHeader column={column} label="Campaign" />
-    ),
-    cell: ({ row }) => (
-      <div className="text-muted-foreground">
-        {row.original.campaign?.name || "-"}
-      </div>
-    ),
-    meta: {
-      label: "Campaign",
-    },
-  },
-  {
     id: "creatorAmount",
-    accessorKey: "amountDue",
     header: ({ column }) => (
       <DataTableColumnHeader column={column} label="Amount" />
     ),
     cell: ({ row }) => {
-      const invoice = row.original;
-      if (invoice.transfer) {
+      const payout = row.original;
+      if (payout.transfer) {
         return (
           <div className="font-medium">
-            {formatCurrency(invoice.transfer.amount, invoice.transfer.currency)}
+            {formatCurrency(payout.transfer.amount, payout.transfer.currency)}
           </div>
         );
       }
-      const expectedCents = Math.round(
-        invoice.amountDue * (1 - invoice.platformFeeRate / 100),
-      );
       return (
         <div className="font-medium text-muted-foreground">
-          ~{formatCurrency(expectedCents, invoice.currency)}
+          Pending
         </div>
       );
     },
@@ -83,20 +64,16 @@ export const columns: ColumnDef<EnrichedInvoice>[] = [
   },
   {
     id: "status",
-    accessorKey: "status",
     header: ({ column }) => (
       <DataTableColumnHeader column={column} label="Status" />
     ),
     cell: ({ row }) => {
-      const invoice = row.original;
+      const payout = row.original;
 
-      if (invoice.transfer) {
+      if (payout.transfer) {
         return <Badge>Completed</Badge>;
       }
-      if (invoice.status === "paid") {
-        return <Badge variant="info">Processing</Badge>;
-      }
-      return <Badge>Awaiting payment</Badge>;
+      return <Badge variant="info">Pending</Badge>;
     },
     meta: {
       label: "Status",
@@ -109,17 +86,17 @@ export const columns: ColumnDef<EnrichedInvoice>[] = [
       <DataTableColumnHeader column={column} label="Date" />
     ),
     cell: ({ row }) => {
-      const invoice = row.original;
-      if (invoice.transfer) {
+      const payout = row.original;
+      if (payout.transfer) {
         return (
           <div className="text-muted-foreground">
-            {format(new Date(invoice.transfer.created), "MMM d, yyyy")}
+            {format(new Date(payout.transfer.created), "MMM d, yyyy")}
           </div>
         );
       }
       return (
         <div className="text-muted-foreground">
-          {format(new Date(invoice.createdAt), "MMM d, yyyy")}
+          {format(new Date(payout.createdAt), "MMM d, yyyy")}
         </div>
       );
     },

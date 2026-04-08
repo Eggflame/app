@@ -1,14 +1,13 @@
 "use server";
 
+import { getInvoiceById } from "@/features/invoices/db";
+import { getStripeInvoice } from "@/features/invoices/stripe";
 import {
-  getInvoiceById,
-  updateInvoiceTransfer,
-} from "@/features/invoices/db";
-import { releasePayoutSchema } from "@/features/invoices/schemas";
-import {
-  createStripeTransfer,
-  getStripeInvoice,
-} from "@/features/invoices/stripe";
+  getPayoutByCampaignId,
+  updatePayoutTransfer,
+} from "@/features/payouts/db";
+import { releasePayoutSchema } from "@/features/payouts/schemas";
+import { createStripeTransfer } from "@/features/payouts/stripe";
 import { logger } from "@/lib/logger";
 import { ActionError, adminActionClient } from "@/lib/safe-action";
 
@@ -22,9 +21,15 @@ export const adminReleasePayoutAction = adminActionClient
       throw new ActionError("Invoice not found");
     }
 
-    if (invoice.stripeTransferId) {
+    // Get the payout for this campaign
+    const payout = await getPayoutByCampaignId(invoice.campaignId);
+    if (!payout) {
+      throw new ActionError("No payout found for this campaign");
+    }
+
+    if (payout.stripeTransferId) {
       throw new ActionError(
-        "Payout has already been released for this invoice",
+        "Payout has already been released for this campaign",
       );
     }
 
@@ -36,14 +41,14 @@ export const adminReleasePayoutAction = adminActionClient
       );
     }
 
-    // Calculate creator amount
+    // Calculate creator amount using payout's fee rate
     const totalAmountCents = stripeInvoice.amount_paid;
     const platformFeeCents = Math.round(
-      totalAmountCents * (invoice.platformFeeRate / 100),
+      totalAmountCents * (payout.platformFeeRate / 100),
     );
     const creatorAmountCents = totalAmountCents - platformFeeCents;
 
-    const creator = invoice.campaign.creator;
+    const creator = payout.campaign.creator;
     if (!creator?.stripeAccountId) {
       throw new ActionError("Creator does not have a Stripe account");
     }
@@ -52,16 +57,17 @@ export const adminReleasePayoutAction = adminActionClient
     const transfer = await createStripeTransfer({
       amountCents: creatorAmountCents,
       stripeAccountId: creator.stripeAccountId,
-      invoiceId: invoice.id,
+      campaignId: invoice.campaignId,
     });
 
-    // Update our mapping
-    await updateInvoiceTransfer(invoice.id, transfer.id);
+    // Update payout with transfer ID
+    await updatePayoutTransfer(payout.id, transfer.id);
 
     logger.info(
       {
-        invoiceId: invoice.id,
+        payoutId: payout.id,
         transferId: transfer.id,
+        campaignId: invoice.campaignId,
         totalAmountCents,
         platformFeeCents,
         creatorAmountCents,

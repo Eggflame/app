@@ -3,13 +3,12 @@
 import { useRouter } from "next/navigation";
 import { DataTable } from "@/components/data-table/data-table";
 import { DataTableToolbar } from "@/components/data-table/data-table-toolbar";
-import type { EnrichedInvoice } from "@/features/invoices/db";
 import { useDataTable } from "@/hooks/use-data-table";
-import { columns } from "./columns";
+import { type PayoutRow, columns } from "./columns";
 import { PayoutsActionBar } from "./payouts-action-bar";
 
 interface PayoutsDataTableProps {
-  data: EnrichedInvoice[];
+  data: PayoutRow[];
 }
 
 export function PayoutsDataTable({ data }: PayoutsDataTableProps) {

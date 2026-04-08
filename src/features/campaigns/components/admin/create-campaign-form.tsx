@@ -55,6 +55,7 @@ export function CreateCampaignForm({
       status: "draft",
       brandId: "",
       creatorId: "",
+      platformFeeRate: 15,
       autoFinalize: false,
     },
   });
@@ -204,6 +205,28 @@ export function CreateCampaignForm({
               )}
             />
 
+            <Controller
+              control={form.control}
+              name="platformFeeRate"
+              render={({ field, fieldState }) => (
+                <Field data-invalid={fieldState.invalid}>
+                  <FieldLabel>Platform Fee (%)</FieldLabel>
+                  <Input
+                    type="number"
+                    min="0"
+                    max="100"
+                    step="0.5"
+                    placeholder="15"
+                    value={field.value ?? 15}
+                    onChange={(e) => field.onChange(e.target.valueAsNumber)}
+                  />
+                  <FieldError errors={[fieldState.error]} />
+                </Field>
+              )}
+            />
+          </div>
+
+          <div className="grid grid-cols-2 gap-4">
             <Controller
               control={form.control}
               name="status"

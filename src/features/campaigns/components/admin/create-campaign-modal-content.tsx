@@ -57,6 +57,7 @@ export const CreateCampaignModalContent = forwardRef(
         brandId: "",
         creatorId: "",
         budget: 0,
+        platformFeeRate: 15,
         autoFinalize: false,
       },
     });
@@ -243,6 +244,35 @@ export const CreateCampaignModalContent = forwardRef(
                   onBlur={field.onBlur}
                   ref={field.ref}
                   placeholder="0.00"
+                  className="h-8 text-sm"
+                />
+                <FieldError errors={[fieldState.error]} />
+              </Field>
+            )}
+          />
+
+          <Controller
+            name="platformFeeRate"
+            control={form.control}
+            render={({ field, fieldState }) => (
+              <Field data-invalid={fieldState.invalid} className="gap-1.5 col-span-2">
+                <FieldLabel className="text-xs text-muted-foreground">
+                  Platform Fee (%)
+                </FieldLabel>
+                <Input
+                  type="number"
+                  value={field.value ?? 15}
+                  onChange={(e) =>
+                    field.onChange(
+                      e.target.value === "" ? 15 : Number(e.target.value),
+                    )
+                  }
+                  onBlur={field.onBlur}
+                  ref={field.ref}
+                  min={0}
+                  max={100}
+                  step={0.5}
+                  placeholder="15"
                   className="h-8 text-sm"
                 />
                 <FieldError errors={[fieldState.error]} />

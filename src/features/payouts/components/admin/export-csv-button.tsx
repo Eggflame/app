@@ -4,7 +4,7 @@ import { Download } from "lucide-react";
 import { useAction } from "next-safe-action/hooks";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
-import { adminExportPayoutsCsvAction } from "@/features/invoices/actions";
+import { adminExportPayoutsCsvAction } from "@/features/payouts/actions";
 
 export function ExportCsvButton() {
   const { execute, isPending } = useAction(adminExportPayoutsCsvAction, {

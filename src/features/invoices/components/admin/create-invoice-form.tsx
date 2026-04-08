@@ -22,7 +22,6 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { PLATFORM_FEE_PERCENT } from "@/consts";
 import { adminCreateInvoiceAction } from "@/features/invoices/actions";
 import {
   type CreateInvoiceInput,
@@ -42,14 +41,6 @@ export function CreateInvoiceForm({ campaigns }: CreateInvoiceFormProps) {
       campaignId: "",
     },
   });
-
-  const watchAmount = form.watch("amount");
-  const platformFee =
-    watchAmount && watchAmount > 0
-      ? (watchAmount * PLATFORM_FEE_PERCENT) / 100
-      : 0;
-  const creatorAmount =
-    watchAmount && watchAmount > 0 ? watchAmount - platformFee : 0;
 
   const { executeAsync, isPending } = useAction(adminCreateInvoiceAction, {
     onSuccess: () => {
@@ -113,17 +104,6 @@ export function CreateInvoiceForm({ campaigns }: CreateInvoiceFormProps) {
                 }
               />
               <FieldError errors={[fieldState.error]} />
-              {watchAmount && watchAmount > 0 && (
-                <div className="text-muted-foreground mt-1 text-xs space-y-0.5">
-                  <div>
-                    Platform fee ({PLATFORM_FEE_PERCENT}%): €
-                    {platformFee.toFixed(2)}
-                  </div>
-                  <div className="font-medium text-foreground">
-                    Creator receives: €{creatorAmount.toFixed(2)}
-                  </div>
-                </div>
-              )}
             </Field>
           )}
         />

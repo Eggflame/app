@@ -31,6 +31,7 @@ export const createCampaignSchema = z.object({
   endDate: z.coerce.date().optional(),
   status: campaignStatusSchema.optional(),
   creatorId: z.string().optional(),
+  platformFeeRate: z.number().min(0).max(100).optional(),
 });
 
 export type CreateCampaignInput = z.infer<typeof createCampaignSchema>;

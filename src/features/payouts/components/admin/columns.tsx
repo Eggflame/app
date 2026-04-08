@@ -9,6 +9,14 @@ import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import type { EnrichedInvoice } from "@/features/invoices/db";
 
+export type PayoutRow = EnrichedInvoice & {
+  payout: {
+    id: string;
+    stripeTransferId: string | null;
+    platformFeeRate: number;
+  } | null;
+};
+
 function statusVariant(
   status: string,
 ): "default" | "secondary" | "destructive" | "outline" {
@@ -32,9 +40,9 @@ function formatCurrency(amountCents: number, currency: string) {
   }).format(amountCents / 100);
 }
 
-function getPayoutStatus(invoice: EnrichedInvoice) {
-  if (invoice.stripeTransferId) return "Released";
-  if (invoice.status === "paid") return "Pending";
+function getPayoutStatus(row: PayoutRow) {
+  if (row.payout?.stripeTransferId) return "Released";
+  if (row.status === "paid") return "Pending";
   return "Waiting";
 }
 
@@ -51,7 +59,7 @@ function payoutStatusVariant(
   }
 }
 
-export const columns: ColumnDef<EnrichedInvoice>[] = [
+export const columns: ColumnDef<PayoutRow>[] = [
   {
     id: "select",
     header: ({ table }) => (
@@ -109,13 +117,13 @@ export const columns: ColumnDef<EnrichedInvoice>[] = [
   },
   {
     id: "campaign",
-    accessorFn: (row) => row.campaign?.name,
+    accessorFn: (row) => row.campaign.name,
     header: ({ column }) => (
       <DataTableColumnHeader column={column} label="Campaign" />
     ),
     cell: ({ row }) => (
       <div className="text-muted-foreground">
-        {row.original.campaign?.name || "-"}
+        {row.original.campaign.name}
       </div>
     ),
     meta: {
@@ -139,15 +147,16 @@ export const columns: ColumnDef<EnrichedInvoice>[] = [
   },
   {
     id: "platformFee",
-    accessorFn: (row) =>
-      Math.round(row.amountPaid * (row.platformFeeRate / 100)),
+    accessorFn: (row) => {
+      const rate = row.payout?.platformFeeRate ?? 0;
+      return Math.round(row.amountPaid * (rate / 100));
+    },
     header: ({ column }) => (
       <DataTableColumnHeader column={column} label="Platform Fee" />
     ),
     cell: ({ row }) => {
-      const fee = Math.round(
-        row.original.amountPaid * (row.original.platformFeeRate / 100),
-      );
+      const rate = row.original.payout?.platformFeeRate ?? 0;
+      const fee = Math.round(row.original.amountPaid * (rate / 100));
       return (
         <div className="text-muted-foreground">
           {formatCurrency(fee, row.original.currency)}
@@ -161,16 +170,16 @@ export const columns: ColumnDef<EnrichedInvoice>[] = [
   {
     id: "creatorAmount",
     accessorFn: (row) => {
-      const fee = Math.round(row.amountPaid * (row.platformFeeRate / 100));
+      const rate = row.payout?.platformFeeRate ?? 0;
+      const fee = Math.round(row.amountPaid * (rate / 100));
       return row.amountPaid - fee;
     },
     header: ({ column }) => (
       <DataTableColumnHeader column={column} label="Creator Amount" />
     ),
     cell: ({ row }) => {
-      const fee = Math.round(
-        row.original.amountPaid * (row.original.platformFeeRate / 100),
-      );
+      const rate = row.original.payout?.platformFeeRate ?? 0;
+      const fee = Math.round(row.original.amountPaid * (rate / 100));
       const creatorAmount = row.original.amountPaid - fee;
       return (
         <div className="font-medium">

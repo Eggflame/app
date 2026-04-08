@@ -6,7 +6,6 @@ import { ExternalLink, Text } from "lucide-react";
 import Link from "next/link";
 import { DataTableColumnHeader } from "@/components/data-table/data-table-column-header";
 import { StatusBadge } from "@/components/shared/status-badge";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import type { EnrichedInvoice } from "@/features/invoices/db";
@@ -114,26 +113,16 @@ export const columns: ColumnDef<EnrichedInvoice>[] = [
     enableColumnFilter: true,
   },
   {
-    id: "transfer",
-    accessorKey: "transfer",
+    id: "campaign",
+    accessorFn: (row) => row.campaign.name,
     header: ({ column }) => (
-      <DataTableColumnHeader column={column} label="Payout" />
+      <DataTableColumnHeader column={column} label="Campaign" />
     ),
-    cell: ({ row }) => {
-      if (row.original.transfer) {
-        return (
-          <Badge variant="success" className="capitalize">
-            ✓ Released
-          </Badge>
-        );
-      }
-      if (row.original.status === "paid") {
-        return <Badge variant="outline">Pending release</Badge>;
-      }
-      return <span className="text-muted-foreground">-</span>;
-    },
+    cell: ({ row }) => (
+      <div className="text-muted-foreground">{row.original.campaign.name}</div>
+    ),
     meta: {
-      label: "Payout",
+      label: "Campaign",
     },
   },
   {

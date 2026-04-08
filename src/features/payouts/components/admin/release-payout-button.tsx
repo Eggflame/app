@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 import { useAction } from "next-safe-action/hooks";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
-import { adminReleasePayoutAction } from "@/features/invoices/actions";
+import { adminReleasePayoutAction } from "@/features/payouts/actions";
 
 interface ReleasePayoutButtonProps {
   invoiceId: string;

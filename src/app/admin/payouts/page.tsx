@@ -2,25 +2,46 @@ import { Banknote, CheckCircle2, Clock, FileText } from "lucide-react";
 import { Heading } from "@/components/shared/navigation/heading";
 import { StatCard } from "@/components/shared/stat-card";
 import { enrichInvoices, getAllInvoices } from "@/features/invoices/db";
+import type { PayoutRow } from "@/features/payouts/components/admin/columns";
 import { ExportCsvButton } from "@/features/payouts/components/admin/export-csv-button";
 import { PayoutsTable } from "@/features/payouts/components/admin/payouts-table";
+import { getAllPayouts } from "@/features/payouts/db";
 import { requireAdmin } from "@/lib/auth-helpers";
 
 export default async function AdminPayoutsPage() {
   await requireAdmin();
 
-  const invoices = await getAllInvoices();
+  const [invoices, payouts] = await Promise.all([
+    getAllInvoices(),
+    getAllPayouts(),
+  ]);
   const enriched = await enrichInvoices(invoices);
 
-  const totalInvoices = enriched.length;
-  const awaitingPayment = enriched.filter(
-    (inv) => inv.status === "open",
+  // Build a map of campaignId -> payout for quick lookup
+  const payoutByCampaignId = new Map(payouts.map((p) => [p.campaignId, p]));
+
+  // Combine invoice + payout data into rows
+  const rows: PayoutRow[] = enriched.map((inv) => {
+    const payout = payoutByCampaignId.get(inv.campaign.id);
+    return {
+      ...inv,
+      payout: payout
+        ? {
+            id: payout.id,
+            stripeTransferId: payout.stripeTransferId,
+            platformFeeRate: payout.platformFeeRate,
+          }
+        : null,
+    };
+  });
+
+  const totalInvoices = rows.length;
+  const awaitingPayment = rows.filter((row) => row.status === "open").length;
+  const pendingRelease = rows.filter(
+    (row) => row.status === "paid" && !row.payout?.stripeTransferId,
   ).length;
-  const pendingRelease = enriched.filter(
-    (inv) => inv.status === "paid" && !inv.stripeTransferId,
-  ).length;
-  const released = enriched.filter(
-    (inv) => inv.stripeTransferId !== null,
+  const released = rows.filter(
+    (row) => row.payout?.stripeTransferId != null,
   ).length;
 
   return (
@@ -50,7 +71,7 @@ export default async function AdminPayoutsPage() {
         <StatCard title="Released" value={released} icon={CheckCircle2} />
       </div>
 
-      <PayoutsTable data={enriched} />
+      <PayoutsTable data={rows} />
     </div>
   );
 }

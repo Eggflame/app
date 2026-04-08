@@ -7,7 +7,7 @@ import { ActiveCampaignsCard } from "@/features/creators/components/dashboard/ac
 import { CreatorStatsRow } from "@/features/creators/components/dashboard/creator-stats-row";
 import { PayoutSummaryCard } from "@/features/creators/components/dashboard/payout-summary-card";
 import { UpcomingDeliverablesCard } from "@/features/creators/components/dashboard/upcoming-deliverables-card";
-import { getCreatorPayoutSummary } from "@/features/invoices/db";
+import { getCreatorPayoutSummary } from "@/features/payouts/db";
 import { requireCreator } from "@/lib/auth-helpers";
 import { logger } from "@/lib/logger";
 
