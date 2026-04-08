@@ -1,6 +1,7 @@
 import { DollarSign, Mail, Plus, Users, Workflow } from "lucide-react";
 import { notFound } from "next/navigation";
 import { EntityHeader } from "@/components/shared/admin/shared/entity-header";
+import { BreadcrumbOverride } from "@/components/shared/navigation/breadcrumb-context";
 import { StatCard } from "@/components/shared/stat-card";
 import {
   AnimatedTabs,
@@ -55,6 +56,7 @@ export default async function BrandDetailPage({
 
   return (
     <div className="container mx-auto space-y-6">
+      <BreadcrumbOverride segment={id} label={brand.name} />
       <EntityHeader
         id={id}
         name={brand.name}

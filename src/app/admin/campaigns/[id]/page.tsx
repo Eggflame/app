@@ -1,6 +1,7 @@
 import { format } from "date-fns";
 import { Plus } from "lucide-react";
 import { notFound } from "next/navigation";
+import { BreadcrumbOverride } from "@/components/shared/navigation/breadcrumb-context";
 import { StatusBadge } from "@/components/shared/status-badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -41,6 +42,7 @@ export default async function CampaignDetailPage({
 
   return (
     <div className="container mx-auto space-y-6">
+      <BreadcrumbOverride segment={id} label={campaign.name} />
       <div className="flex items-center gap-3">
         <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-muted border border-border/60">
           <span className="text-sm font-semibold text-muted-foreground">

@@ -11,6 +11,7 @@ import {
   BreadcrumbPage,
   BreadcrumbSeparator,
 } from "@/components/ui/breadcrumb";
+import { Skeleton } from "@/components/ui/skeleton";
 import { useBreadcrumbOverrides } from "./breadcrumb-context";
 
 const SEGMENT_LABELS: Record<string, string> = {
@@ -24,6 +25,10 @@ const SEGMENT_LABELS: Record<string, string> = {
   settings: "Settings",
 };
 
+function isIdSegment(segment: string) {
+  return !SEGMENT_LABELS[segment] && segment.length > 8;
+}
+
 export function AdminBreadcrumb() {
   const pathname = usePathname();
   const { overrides } = useBreadcrumbOverrides();
@@ -36,11 +41,11 @@ export function AdminBreadcrumb() {
   // Build crumbs: skip "admin" as root, start from the section
   const crumbs = segments.slice(1).map((segment, index) => {
     const path = `/${segments.slice(0, index + 2).join("/")}`;
-    const label =
-      overrides[segment] ||
-      SEGMENT_LABELS[segment] ||
-      segment.charAt(0).toUpperCase() + segment.slice(1);
-    return { label, path };
+    const label = overrides[segment] || SEGMENT_LABELS[segment];
+    const loading = !label && isIdSegment(segment);
+    const displayLabel =
+      label || segment.charAt(0).toUpperCase() + segment.slice(1);
+    return { displayLabel, loading, path };
   });
 
   return (
@@ -56,10 +61,22 @@ export function AdminBreadcrumb() {
             <BreadcrumbSeparator />
             <BreadcrumbItem>
               {index === crumbs.length - 1 ? (
-                <BreadcrumbPage>{crumb.label}</BreadcrumbPage>
+                <BreadcrumbPage>
+                  {crumb.loading ? (
+                    <Skeleton className="h-4 w-24" />
+                  ) : (
+                    crumb.displayLabel
+                  )}
+                </BreadcrumbPage>
               ) : (
                 <BreadcrumbLink asChild>
-                  <Link href={crumb.path}>{crumb.label}</Link>
+                  <Link href={crumb.path}>
+                    {crumb.loading ? (
+                      <Skeleton className="h-4 w-24" />
+                    ) : (
+                      crumb.displayLabel
+                    )}
+                  </Link>
                 </BreadcrumbLink>
               )}
             </BreadcrumbItem>
