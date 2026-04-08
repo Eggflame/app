@@ -4,7 +4,7 @@ import type { ColumnDef } from "@tanstack/react-table";
 import { format } from "date-fns";
 import { ExternalLink, Text } from "lucide-react";
 import { DataTableColumnHeader } from "@/components/data-table/data-table-column-header";
-import { Badge } from "@/components/ui/badge";
+import { StatusBadge } from "@/components/shared/status-badge";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import type { EnrichedInvoice } from "@/features/invoices/db";
@@ -188,14 +188,7 @@ export const columns: ColumnDef<EnrichedInvoice>[] = [
     header: ({ column }) => (
       <DataTableColumnHeader column={column} label="Invoice Status" />
     ),
-    cell: ({ row }) => (
-      <Badge
-        variant={statusVariant(row.original.status)}
-        className="capitalize"
-      >
-        {row.original.status}
-      </Badge>
-    ),
+    cell: ({ row }) => <StatusBadge status={row.original.status} />,
     meta: {
       label: "Invoice Status",
       variant: "select",
@@ -217,7 +210,7 @@ export const columns: ColumnDef<EnrichedInvoice>[] = [
     ),
     cell: ({ row }) => {
       const status = getPayoutStatus(row.original);
-      return <Badge variant={payoutStatusVariant(status)}>{status}</Badge>;
+      return <StatusBadge status={status} />;
     },
     meta: {
       label: "Payout Status",

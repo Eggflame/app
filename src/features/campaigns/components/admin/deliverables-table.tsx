@@ -6,6 +6,7 @@ import { useAction } from "next-safe-action/hooks";
 import { useState } from "react";
 import { toast } from "sonner";
 import { EmptyState } from "@/components/shared/admin/shared/empty-state";
+import { StatusBadge } from "@/components/shared/status-badge";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -16,7 +17,6 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
   Table,
@@ -93,12 +93,7 @@ export function DeliverablesTable({ deliverables }: DeliverablesTableProps) {
             <TableRow key={deliverable.id}>
               <TableCell className="font-medium">{deliverable.title}</TableCell>
               <TableCell>
-                <Badge
-                  variant={STATUS_VARIANT[deliverable.status] ?? "outline"}
-                  className="capitalize"
-                >
-                  {deliverable.status}
-                </Badge>
+                <StatusBadge status={deliverable.status} />
               </TableCell>
               <TableCell className="text-muted-foreground">
                 {deliverable.creator?.name || "—"}

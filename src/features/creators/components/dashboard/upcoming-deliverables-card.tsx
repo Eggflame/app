@@ -3,7 +3,7 @@
 import { format } from "date-fns";
 import { CalendarDays } from "lucide-react";
 import { EmptyState } from "@/components/shared/empty-state";
-import { Badge } from "@/components/ui/badge";
+import { StatusBadge } from "@/components/shared/status-badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 
 interface Deliverable {
@@ -66,7 +66,7 @@ export function UpcomingDeliverablesCard({
                     <span className="text-sm font-medium truncate">
                       {d.title}
                     </span>
-                    <Badge variant={statusVariant(d.status)}>{d.status}</Badge>
+                    <StatusBadge status={d.status} />
                   </div>
                   <span className="text-xs text-muted-foreground truncate">
                     {d.campaign.name}
