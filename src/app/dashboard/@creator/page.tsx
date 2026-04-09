@@ -23,6 +23,7 @@ async function DashboardPage() {
     }),
     getCampaignsByOrganization(orgId, {
       expand: ["brand"],
+      organizationType: "creator",
     }),
     getCreatorDashboardStats(orgId),
   ]);
