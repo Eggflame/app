@@ -131,6 +131,7 @@ model Organization {
   taxId            String?
 
   @@unique([slug])
+  @@index([type])
   @@map("organization")
 }
 

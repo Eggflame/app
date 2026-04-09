@@ -22,7 +22,7 @@ export const getCampaignsAction = brandActionClient
   .action(async ({ parsedInput, ctx }) => {
     const campaigns = await getCampaignsByOrganization(
       ctx.organization.id,
-      parsedInput,
+      { ...parsedInput, organizationType: "brand" },
     );
 
     return campaigns;
@@ -39,7 +39,7 @@ export const getCampaignAction = brandActionClient
     const campaign = await getCampaignById(
       parsedInput.id,
       ctx.organization.id,
-      { expand: parsedInput.expand },
+      { expand: parsedInput.expand, organizationType: "brand" },
     );
 
     if (!campaign) {
@@ -70,6 +70,7 @@ export const updateCampaignAction = brandActionClient
       parsedInput.id,
       ctx.organization.id,
       parsedInput.data,
+      "brand",
     );
 
     if (!campaign) {
@@ -82,7 +83,7 @@ export const updateCampaignAction = brandActionClient
 export const deleteCampaignAction = brandActionClient
   .inputSchema(z.object({ id: z.string() }))
   .action(async ({ parsedInput, ctx }) => {
-    const campaign = await deleteCampaign(parsedInput.id, ctx.organization.id);
+    const campaign = await deleteCampaign(parsedInput.id, ctx.organization.id, "brand");
 
     if (!campaign) {
       throw new ActionError("Campaign not found or you don't have permission");

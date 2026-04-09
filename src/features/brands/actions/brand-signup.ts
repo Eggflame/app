@@ -1,8 +1,8 @@
 "use server";
 
 import { headers } from "next/headers";
-import { countryTaxIdMap } from "@/consts";
 import { brandSignupSchema } from "@/features/brands/schemas";
+import { syncBillingToStripe } from "@/features/brands/stripe";
 import {
   getOrganizationBySlug,
   updateOrganization,
@@ -10,7 +10,6 @@ import {
 import { auth } from "@/lib/auth";
 import { logger } from "@/lib/logger";
 import { ActionError, actionClient } from "@/lib/safe-action";
-import { stripe } from "@/lib/stripe";
 
 export const brandSignupAction = actionClient
   .inputSchema(brandSignupSchema)
@@ -84,24 +83,11 @@ export const brandSignupAction = actionClient
 
       if (updatedOrg?.stripeCustomerId) {
         try {
-          await stripe.customers.update(updatedOrg.stripeCustomerId, {
-            address: {
-              line1: billingAddress.line1,
-              line2: billingAddress.line2 || undefined,
-              city: billingAddress.city,
-              state: billingAddress.state || undefined,
-              postal_code: billingAddress.postalCode,
-              country: billingAddress.country,
-            },
-          });
-
-          const taxIdTypes = countryTaxIdMap.get(billingAddress.country);
-          if (taxIdTypes?.[0] && taxId) {
-            await stripe.customers.createTaxId(updatedOrg.stripeCustomerId, {
-              type: taxIdTypes[0],
-              value: taxId,
-            });
-          }
+          await syncBillingToStripe(
+            updatedOrg.stripeCustomerId,
+            billingAddress,
+            taxId,
+          );
         } catch (e: unknown) {
           logger.error(
             { err: e },

@@ -1,13 +1,5 @@
 "use client";
 
-import { Maximize2, Minimize2, X } from "lucide-react";
-import {
-  createContext,
-  useCallback,
-  useContext,
-  useMemo,
-  useState,
-} from "react";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -18,6 +10,14 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { cn } from "@/lib/utils";
+import { Maximize2, Minimize2, X } from "lucide-react";
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useMemo,
+  useState,
+} from "react";
 
 /* -------------------------------------------------------------------------
  * Context – shares fullscreen state + onOpenChange across compound children
@@ -78,7 +78,7 @@ function PanelDialog({ open, onOpenChange, children }: PanelDialogProps) {
               "flex flex-col gap-0 p-0 overflow-hidden transition-all duration-200",
               isFullscreen
                 ? "fixed inset-0 m-0 h-screen w-screen sm:max-w-none rounded-none translate-x-0 translate-y-0 top-0 left-0 border-none shadow-none"
-                : "h-[min(45vh,720px)] rounded-xl border shadow-lg sm:max-w-2xl",
+                : "h-[min(75vh,720px)] rounded-xl border shadow-lg sm:max-w-2xl",
             )}
           >
             {children}
@@ -114,9 +114,7 @@ function PanelDialogHeader({
     <>
       <DialogTitle className="sr-only">{title}</DialogTitle>
       {description && (
-        <DialogDescription className="sr-only">
-          {description}
-        </DialogDescription>
+        <DialogDescription className="sr-only">{description}</DialogDescription>
       )}
       <div className="flex h-12 shrink-0 items-center justify-between border-b px-4 bg-muted/30">
         <div className="flex items-center gap-2 text-sm text-muted-foreground">
@@ -179,10 +177,7 @@ function PanelDialogBody({ children, className }: PanelDialogBodyProps) {
   return (
     <div className={cn("flex-1 overflow-y-auto p-4 sm:p-6 lg:p-8", className)}>
       <div
-        className={cn(
-          "mx-auto",
-          isFullscreen ? "max-w-4xl w-full" : "w-full",
-        )}
+        className={cn("mx-auto", isFullscreen ? "max-w-4xl w-full" : "w-full")}
       >
         {children}
       </div>
@@ -216,8 +211,7 @@ function PanelDialogFooter({ children, className }: PanelDialogFooterProps) {
  * Close – convenience wrapper for cancel / dismiss buttons
  * ---------------------------------------------------------------------- */
 
-interface PanelDialogCloseProps
-  extends React.ComponentProps<typeof Button> {
+interface PanelDialogCloseProps extends React.ComponentProps<typeof Button> {
   children?: React.ReactNode;
 }
 
@@ -243,8 +237,8 @@ function PanelDialogClose({
 
 export {
   PanelDialog,
-  PanelDialogHeader,
   PanelDialogBody,
-  PanelDialogFooter,
   PanelDialogClose,
+  PanelDialogFooter,
+  PanelDialogHeader,
 };

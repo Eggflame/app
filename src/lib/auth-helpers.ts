@@ -76,6 +76,14 @@ export async function requireAuth() {
   };
 }
 
+const getCachedStripeCustomer = cache(async (customerId: string) => {
+  return stripe.customers.retrieve(customerId);
+});
+
+const getCachedStripeAccount = cache(async (accountId: string) => {
+  return getStripeAccount(accountId);
+});
+
 /** Ensures the user belongs to a brand organization with a Stripe customer. 404 for non-brands. */
 export async function requireBrand() {
   const authResult = await requireAuth();
@@ -83,7 +91,7 @@ export async function requireBrand() {
     notFound();
   if (!authResult.organization.stripeCustomerId) notFound();
 
-  const stripeCustomer = await stripe.customers.retrieve(
+  const stripeCustomer = await getCachedStripeCustomer(
     authResult.organization.stripeCustomerId,
   );
 
@@ -97,7 +105,7 @@ export async function requireCreator() {
     notFound();
   if (!authResult.organization.stripeAccountId) notFound();
 
-  const stripeAccount = await getStripeAccount(
+  const stripeAccount = await getCachedStripeAccount(
     authResult.organization.stripeAccountId,
   );
 

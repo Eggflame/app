@@ -6,27 +6,36 @@ import type {
   UpdateCampaignInput,
   UpdateDeliverableInput,
 } from "@/features/campaigns/schemas";
+import type { OrganizationType } from "@/generated/prisma/enums";
 import { db } from "@/lib/prisma";
 
 // ── Campaign queries ────────────────────────────────────────
 
 export const getCampaigns = async () => {
-  return await db.campaign.findMany();
+  return await db.campaign.findMany({
+    select: { id: true, name: true, status: true },
+    orderBy: { createdAt: "desc" },
+    take: 100,
+  });
 };
 
 export const getCampaignsByOrganization = async (
   organizationId: string,
-  options: CampaignSchemaOptions,
+  options: CampaignSchemaOptions & { organizationType?: OrganizationType },
 ) => {
-  const organization = await db.organization.findUnique({
-    where: { id: organizationId },
-  });
-  if (!organization) throw new Error("Organization not found");
+  let orgType = options.organizationType;
+  if (!orgType) {
+    const organization = await db.organization.findUnique({
+      where: { id: organizationId },
+    });
+    if (!organization) throw new Error("Organization not found");
+    orgType = organization.type;
+  }
 
   return await db.campaign.findMany({
     where: {
-      brandId: organization.type === "brand" ? organizationId : undefined,
-      creatorId: organization.type === "creator" ? organizationId : undefined,
+      brandId: orgType === "brand" ? organizationId : undefined,
+      creatorId: orgType === "creator" ? organizationId : undefined,
     },
     include: {
       brand: options.expand?.includes("brand"),
@@ -44,17 +53,23 @@ export const getCampaignsByOrganization = async (
 export const getCampaignById = async (
   id: string,
   organizationId: string,
-  options?: Pick<CampaignSchemaOptions, "expand">,
+  options?: Pick<CampaignSchemaOptions, "expand"> & {
+    organizationType?: OrganizationType;
+  },
 ) => {
-  const organization = await db.organization.findUnique({
-    where: { id: organizationId },
-  });
-  if (!organization) throw new Error("Organization not found");
+  let orgType = options?.organizationType;
+  if (!orgType) {
+    const organization = await db.organization.findUnique({
+      where: { id: organizationId },
+    });
+    if (!organization) throw new Error("Organization not found");
+    orgType = organization.type;
+  }
 
   return await db.campaign.findFirst({
     where: {
       id,
-      ...(organization.type === "brand"
+      ...(orgType === "brand"
         ? { brandId: organizationId }
         : { creatorId: organizationId }),
     },
@@ -138,16 +153,21 @@ export const updateCampaign = async (
   id: string,
   organizationId: string,
   data: UpdateCampaignInput,
+  organizationType?: OrganizationType,
 ) => {
-  const organization = await db.organization.findUnique({
-    where: { id: organizationId },
-  });
-  if (!organization) throw new Error("Organization not found");
+  let orgType = organizationType;
+  if (!orgType) {
+    const organization = await db.organization.findUnique({
+      where: { id: organizationId },
+    });
+    if (!organization) throw new Error("Organization not found");
+    orgType = organization.type;
+  }
 
   const existing = await db.campaign.findFirst({
     where: {
       id,
-      ...(organization.type === "brand"
+      ...(orgType === "brand"
         ? { brandId: organizationId }
         : { creatorId: organizationId }),
     },
@@ -168,16 +188,24 @@ export const updateCampaign = async (
   });
 };
 
-export const deleteCampaign = async (id: string, organizationId: string) => {
-  const organization = await db.organization.findUnique({
-    where: { id: organizationId },
-  });
-  if (!organization) throw new Error("Organization not found");
+export const deleteCampaign = async (
+  id: string,
+  organizationId: string,
+  organizationType?: OrganizationType,
+) => {
+  let orgType = organizationType;
+  if (!orgType) {
+    const organization = await db.organization.findUnique({
+      where: { id: organizationId },
+    });
+    if (!organization) throw new Error("Organization not found");
+    orgType = organization.type;
+  }
 
   const existing = await db.campaign.findFirst({
     where: {
       id,
-      ...(organization.type === "brand"
+      ...(orgType === "brand"
         ? { brandId: organizationId }
         : { creatorId: organizationId }),
     },
@@ -249,7 +277,6 @@ export const createDeliverable = async (
       description: data.description,
       status: data.status ?? "pending",
       dueDate: data.dueDate,
-      amount: data.amount,
       campaignId: data.campaignId,
       creatorId,
       channelId: data.channelId,
@@ -275,7 +302,6 @@ export const updateDeliverable = async (
       ...(data.description !== undefined && { description: data.description }),
       ...(data.status !== undefined && { status: data.status }),
       ...(data.dueDate !== undefined && { dueDate: data.dueDate }),
-      ...(data.amount !== undefined && { amount: data.amount }),
       ...(data.campaignId !== undefined && { campaignId: data.campaignId }),
       ...(data.channelId !== undefined && { channelId: data.channelId }),
     },
