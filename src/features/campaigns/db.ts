@@ -11,7 +11,11 @@ import { db } from "@/lib/prisma";
 // ── Campaign queries ────────────────────────────────────────
 
 export const getCampaigns = async () => {
-  return await db.campaign.findMany();
+  return await db.campaign.findMany({
+    select: { id: true, name: true, status: true },
+    orderBy: { createdAt: "desc" },
+    take: 100,
+  });
 };
 
 export const getCampaignsByOrganization = async (
