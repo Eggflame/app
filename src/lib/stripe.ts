@@ -5,7 +5,7 @@ const globalForStripe = globalThis as unknown as {
 };
 
 globalForStripe.stripe ??= new Stripe(`${process.env.STRIPE_API_KEY}`, {
-  apiVersion: "2026-02-25.clover",
+  apiVersion: "2026-03-25.dahlia",
 });
 
 export const stripe = globalForStripe.stripe;
