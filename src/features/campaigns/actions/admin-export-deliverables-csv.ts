@@ -21,7 +21,6 @@ export const adminExportDeliverablesCsvAction = adminActionClient.action(
       "Campaign",
       "Creator",
       "Channel",
-      "Amount",
       "Due Date",
       "Created At",
     ];

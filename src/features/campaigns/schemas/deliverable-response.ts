@@ -41,10 +41,6 @@ export const deliverableObjectSchema = z.object({
     description: "Deliverable due date",
     example: new Date(),
   }),
-  amount: z.number().nullable().openapi({
-    description: "Deliverable payment amount",
-    example: 500,
-  }),
   createdAt: z.coerce.date().openapi({
     description: "Deliverable creation date",
     example: new Date(),
@@ -95,10 +91,6 @@ export const createDeliverableBodySchema = z
       description: "Deliverable due date (ISO 8601)",
       example: "2026-04-01T00:00:00.000Z",
     }),
-    amount: z.number().optional().openapi({
-      description: "Deliverable payment amount",
-      example: 500,
-    }),
     campaignId: z.string().min(1).openapi({
       description: "Campaign ID",
       example: new ObjectId(),
@@ -130,10 +122,6 @@ export const updateDeliverableBodySchema = z
     dueDate: z.coerce.date().nullable().optional().openapi({
       description: "Deliverable due date (ISO 8601)",
       example: "2026-04-01T00:00:00.000Z",
-    }),
-    amount: z.number().nullable().optional().openapi({
-      description: "Deliverable payment amount",
-      example: 750,
     }),
     campaignId: z.string().optional().openapi({
       description: "Campaign ID",

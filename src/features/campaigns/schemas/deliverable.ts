@@ -17,7 +17,6 @@ export const createDeliverableSchema = z.object({
   description: z.string().optional(),
   status: z.enum(["pending", "draft", "submitted", "revision", "approved", "published"]).optional(),
   dueDate: z.coerce.date().optional(),
-  amount: z.number().optional(),
   campaignId: z.string().min(1, "Campaign ID is required"),
   channelId: z.string().optional(),
 });
@@ -29,7 +28,6 @@ export const updateDeliverableSchema = z.object({
   description: z.string().nullable().optional(),
   status: z.enum(["pending", "draft", "submitted", "revision", "approved", "published"]).optional(),
   dueDate: z.coerce.date().nullable().optional(),
-  amount: z.number().nullable().optional(),
   campaignId: z.string().optional(),
   channelId: z.string().nullable().optional(),
 });
