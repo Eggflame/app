@@ -2,8 +2,8 @@
 
 import { ChevronsUpDown, LogOut, ShieldUser } from "lucide-react";
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
+import { useState } from "react";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -30,19 +30,11 @@ import {
   SidebarMenuItem,
   useSidebar,
 } from "@/components/ui/sidebar";
-import { Skeleton } from "@/components/ui/skeleton";
+import { useNavUser } from "@/components/shared/navigation/nav-user-provider";
 import { authClient } from "@/lib/auth-client";
 
 export function NavUser() {
-  const { data, isPending, refetch } = authClient.useSession();
-  const pathname = usePathname();
-
-  useEffect(() => {
-    refetch();
-  }, [pathname, refetch]);
-
-  const user = data?.user;
-
+  const user = useNavUser();
   const { isMobile } = useSidebar();
   const [showLogoutDialog, setShowLogoutDialog] = useState(false);
 
@@ -56,10 +48,6 @@ export function NavUser() {
       },
     });
   };
-
-  if (isPending || !user) {
-    return <NavUserSkeleton />;
-  }
 
   return (
     <SidebarMenu>
@@ -153,19 +141,3 @@ export function NavUser() {
   );
 }
 
-const NavUserSkeleton = () => {
-  return (
-    <SidebarMenu>
-      <SidebarMenuItem>
-        <SidebarMenuButton size="lg">
-          <Skeleton className="h-8 w-8 rounded-lg" />
-          <div className="grid flex-1 text-left text-sm leading-tight">
-            <Skeleton className="h-4 w-24" />
-            <Skeleton className="h-3 w-32" />
-          </div>
-          <ChevronsUpDown className="ml-auto size-4" />
-        </SidebarMenuButton>
-      </SidebarMenuItem>
-    </SidebarMenu>
-  );
-};
