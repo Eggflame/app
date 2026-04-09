@@ -1,4 +1,3 @@
-import { redirect } from "next/navigation";
 import { requireAuth } from "@/lib/auth-helpers";
 
 async function DashboardLayout({
@@ -9,13 +8,7 @@ async function DashboardLayout({
   brand: React.ReactNode;
 }) {
   const auth = await requireAuth();
-
-  if (!auth.session || !auth.organization) {
-    redirect("/login");
-  }
-
-  const organizationType = auth.organization.type;
-  return organizationType === "creator" ? creator : brand;
+  return auth.organization.type === "creator" ? creator : brand;
 }
 
 export default DashboardLayout;

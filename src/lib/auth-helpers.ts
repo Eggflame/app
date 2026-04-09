@@ -24,8 +24,7 @@ export const getActiveOrganization = cache(async () => {
   const organizationId = session.session.activeOrganizationId;
 
   if (!organizationId) {
-    const organization = await setActiveOrganization();
-    return organization;
+    return null;
   }
 
   const organization = await auth.api.getFullOrganization({
@@ -59,7 +58,7 @@ export const setActiveOrganization = async () => {
 };
 
 /** Ensures the user is logged in and has set a password. Redirects to /login or /set-password if not. */
-export async function requireAuth() {
+async function requireSession() {
   const session = await isAuthenticated();
   if (!session?.user) redirect("/login");
 
@@ -68,12 +67,20 @@ export async function requireAuth() {
     if (!userHasPassword) redirect("/set-password");
   }
 
-  const organization = await getActiveOrganization();
-  return {
-    session: session.session,
-    user: session.user,
-    organization,
-  };
+  return { session: session.session, user: session.user };
+}
+
+/** Ensures the user is logged in, has set a password, and has an active organization. */
+export async function requireAuth() {
+  const result = await requireSession();
+
+  let organization = await getActiveOrganization();
+  if (!organization) {
+    organization = await setActiveOrganization();
+  }
+  if (!organization) redirect("/login");
+
+  return { ...result, organization };
 }
 
 const getCachedStripeCustomer = cache(async (customerId: string) => {
@@ -87,8 +94,7 @@ const getCachedStripeAccount = cache(async (accountId: string) => {
 /** Ensures the user belongs to a brand organization with a Stripe customer. 404 for non-brands. */
 export async function requireBrand() {
   const authResult = await requireAuth();
-  if (!authResult.organization || authResult.organization.type !== "brand")
-    notFound();
+  if (authResult.organization.type !== "brand") notFound();
   if (!authResult.organization.stripeCustomerId) notFound();
 
   const stripeCustomer = await getCachedStripeCustomer(
@@ -101,8 +107,7 @@ export async function requireBrand() {
 /** Ensures the user belongs to a creator organization with a Stripe account. 404 for non-creators. */
 export async function requireCreator() {
   const authResult = await requireAuth();
-  if (!authResult.organization || authResult.organization.type !== "creator")
-    notFound();
+  if (authResult.organization.type !== "creator") notFound();
   if (!authResult.organization.stripeAccountId) notFound();
 
   const stripeAccount = await getCachedStripeAccount(
@@ -112,9 +117,9 @@ export async function requireCreator() {
   return { ...authResult, stripeAccount };
 }
 
-/** Ensures the user is an admin. Returns 404 for non-admins. */
+/** Ensures the user is an admin. Returns 404 for non-admins. Skips organization fetch. */
 export async function requireAdmin() {
-  const auth = await requireAuth();
-  if (auth.user.role !== "admin") notFound();
-  return auth;
+  const result = await requireSession();
+  if (result.user.role !== "admin") notFound();
+  return result;
 }

@@ -1,3 +1,4 @@
+import { redirect } from "next/navigation";
 import { NavUserProvider } from "@/components/shared/navigation/nav-user-provider";
 import { BreadcrumbProvider } from "@/components/shared/navigation/breadcrumb-context";
 import { ModeToggle } from "@/components/shared/navigation/mode-toggle";
@@ -11,9 +12,10 @@ type Props = {
 
 async function Layout(props: Props) {
   const session = await isAuthenticated();
+  if (!session?.user) redirect("/login");
 
   return (
-    <NavUserProvider user={session!.user}>
+    <NavUserProvider user={session.user}>
       <BreadcrumbProvider>
         <SidebarProvider>
           <CreatorSidebar />

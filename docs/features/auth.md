@@ -64,10 +64,12 @@ Composable server-side guards that chain together. Each calls `redirect()` or `n
 
 | Guard              | Requirement                                          | On failure         |
 | ------------------ | ---------------------------------------------------- | ------------------ |
-| `requireAuth()`    | User is logged in + has set a password (skipped for admins) | Redirect `/login` or `/set-password` |
+| `requireAuth()`    | User is logged in + has set a password + has an active organization (guaranteed non-null) | Redirect `/login` or `/set-password` |
 | `requireBrand()`   | Above + org type is `brand` + has `stripeCustomerId` | 404 Not Found        |
 | `requireCreator()` | Above + org type is `creator` + has `stripeAccountId` | 404 Not Found       |
-| `requireAdmin()`   | `requireAuth()` + user role is `admin`               | 404 Not Found      |
+| `requireAdmin()`   | User is logged in + has set a password + role is `admin` (skips organization fetch) | 404 Not Found      |
+
+Internally, `requireSession()` (private) handles authentication and password checks. `requireAuth()` builds on it by adding organization resolution. `requireAdmin()` uses `requireSession()` directly to avoid the unnecessary organization fetch.
 
 `requireBrand()` injects `ctx.stripeCustomer`; `requireCreator()` injects `ctx.stripeAccount`.
 
