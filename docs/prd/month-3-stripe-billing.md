@@ -1,6 +1,7 @@
 # PRD: Month 3 — Stripe Brand Billing
 
 > **Implementation notes (April 2026):**
+>
 > - Invoice auto-generation implemented via `maybeCreateCampaignInvoice()` in `features/invoices/campaign-invoice.ts` — validates 4 preconditions (budget > 0, creator assigned, brand has stripeCustomerId, creator has stripeAccountId)
 > - No Stripe webhooks yet — invoice status fetched live from Stripe API when pages load
 > - Invoices are always in EUR
@@ -101,8 +102,6 @@ Note: Moneybird integration (creating invoices in Moneybird, adding payments) is
 - No custom Eggflame emails needed for Month 3
 
 ## Testing Decisions
-
-All tests are Playwright e2e tests running on port 3001, single worker, with `DISABLE_RATE_LIMIT=true`. Use Stripe test mode.
 
 ### Modules to test:
 

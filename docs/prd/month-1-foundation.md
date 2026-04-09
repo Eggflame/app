@@ -1,9 +1,9 @@
 # PRD: Month 1 — Foundation & Core Data Models
 
 > **Implementation notes (April 2026):**
+>
 > - Server actions live in `src/features/*/actions/` (not `src/actions/`)
 > - Action client is at `src/lib/safe-action.ts` with 6 client variations
-> - No e2e tests directory exists yet
 > - Deployment is Docker → Google Cloud Run (not VPS/Coolify)
 > - Brand signup is via a hidden URL (`/brand-signup`), not invite-only
 > - Folder structure differs from original spec — see `docs/tech-stack.md` for current layout
@@ -92,11 +92,13 @@ Build the Eggflame platform foundation as a Next.js application with:
 6. User lands on their minimal dashboard (Month 1 = onboarding complete state, no portal dashboard yet)
 
 ### Brand Onboarding Steps
+
 1. Set password
 2. Company information (name, website, industry, contact details)
 3. Billing details (billing contact, address — preparing for Stripe in Month 3)
 
 ### Creator Onboarding Steps
+
 1. Set password
 2. Profile information (name, bio, expertise areas)
 3. Add channels (type, URL, metadata)
@@ -104,14 +106,14 @@ Build the Eggflame platform foundation as a Next.js application with:
 
 ## Testing Decisions
 
-All tests are Playwright e2e tests running on port 3001, single worker, with `DISABLE_RATE_LIMIT=true`.
-
 Tests should verify external behavior — what the user sees and can do — not implementation details. Good tests:
+
 - Navigate as a real user would
 - Assert on visible outcomes (text on screen, redirects, data in tables)
 - Don't test internal state or implementation
 
 ### Modules to test:
+
 1. **Auth + invite flow**: Login, magic link invite receipt and verification, password setup, role-based redirect (admin → admin panel, user → onboarding/dashboard)
 2. **REST API endpoints**: CRUD operations via HTTP requests, pagination, filtering, API key authentication, error responses for invalid keys
 3. **Campaign + deliverable logic**: Campaign creation, status transitions (Draft → Active → Completed), deliverable creation within campaigns, status assignments

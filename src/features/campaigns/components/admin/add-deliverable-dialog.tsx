@@ -18,7 +18,6 @@ import {
 import { Button } from "@/components/ui/button";
 import { DatePickerInput } from "@/components/ui/date-picker";
 import { Field, FieldError, FieldLabel } from "@/components/ui/field";
-import { Input } from "@/components/ui/input";
 import {
   Select,
   SelectContent,
@@ -34,7 +33,6 @@ const formSchema = z.object({
   description: z.string().optional(),
   creatorId: z.string().min(1, "Creator is required"),
   dueDate: z.coerce.date().optional(),
-  amount: z.number().optional(),
   status: z
     .enum([
       "pending",
@@ -71,7 +69,6 @@ export function AddDeliverableDialog({
       description: "",
       creatorId: "",
       dueDate: undefined,
-      amount: undefined,
       status: "pending",
     },
   });
@@ -101,7 +98,6 @@ export function AddDeliverableDialog({
       description: values.description,
       campaignId,
       dueDate: values.dueDate,
-      amount: values.amount,
       status: values.status,
     });
   }
@@ -210,58 +206,30 @@ export function AddDeliverableDialog({
               />
             </div>
 
-            <div className="grid grid-cols-2 gap-3">
-              <Controller
-                control={form.control}
-                name="dueDate"
-                render={({ field, fieldState }) => (
-                  <Field data-invalid={fieldState.invalid} className="gap-1.5">
-                    <FieldLabel className="text-xs text-muted-foreground">
-                      Due Date
-                    </FieldLabel>
-                    <DatePickerInput
-                      value={
-                        field.value instanceof Date
-                          ? field.value.toISOString().split("T")[0]
-                          : field.value || ""
-                      }
-                      onChange={(iso) => {
-                        field.onChange(
-                          iso ? new Date(`${iso}T00:00:00`) : undefined,
-                        );
-                      }}
-                    />
-                    <FieldError errors={[fieldState.error]} />
-                  </Field>
-                )}
-              />
-
-              <Controller
-                control={form.control}
-                name="amount"
-                render={({ field, fieldState }) => (
-                  <Field data-invalid={fieldState.invalid} className="gap-1.5">
-                    <FieldLabel className="text-xs text-muted-foreground">
-                      Amount (€)
-                    </FieldLabel>
-                    <Input
-                      type="number"
-                      placeholder="0"
-                      className="h-8 text-sm"
-                      value={field.value ?? ""}
-                      onChange={(e) =>
-                        field.onChange(
-                          e.target.value === ""
-                            ? undefined
-                            : e.target.valueAsNumber,
-                        )
-                      }
-                    />
-                    <FieldError errors={[fieldState.error]} />
-                  </Field>
-                )}
-              />
-            </div>
+            <Controller
+              control={form.control}
+              name="dueDate"
+              render={({ field, fieldState }) => (
+                <Field data-invalid={fieldState.invalid} className="gap-1.5">
+                  <FieldLabel className="text-xs text-muted-foreground">
+                    Due Date
+                  </FieldLabel>
+                  <DatePickerInput
+                    value={
+                      field.value instanceof Date
+                        ? field.value.toISOString().split("T")[0]
+                        : field.value || ""
+                    }
+                    onChange={(iso) => {
+                      field.onChange(
+                        iso ? new Date(`${iso}T00:00:00`) : undefined,
+                      );
+                    }}
+                  />
+                  <FieldError errors={[fieldState.error]} />
+                </Field>
+              )}
+            />
           </div>
         </PanelDialogBody>
         <PanelDialogFooter>
