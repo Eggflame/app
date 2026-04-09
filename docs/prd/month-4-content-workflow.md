@@ -1,6 +1,7 @@
 # PRD: Month 4 — Content Workflow & Notifications
 
 > **Implementation notes (April 2026):**
+>
 > - Not yet implemented. The `features/comments/`, `features/notifications/`, and `features/webhooks/` directories are planned but do not exist yet.
 > - GCS integration (`src/lib/gcs.ts`) is not yet built.
 > - Tiptap is listed in the tech stack for rich text comments but has not been integrated.
@@ -55,6 +56,7 @@ Build the full content workflow within the platform, threaded commenting on deli
 ### Deliverable Workflow
 
 Status flow with actors:
+
 - `Pending` → `Draft`: **Creator** starts working
 - `Draft` → `Submitted`: **Creator** submits for review (attaches link or file)
 - `Submitted` → `Revision`: **Brand** requests changes (with comment explaining why)
@@ -87,17 +89,21 @@ Status flow with actors:
 ### Notification System
 
 #### Email Notifications
+
 Triggered by:
+
 - **Status changes**: Draft submitted, revision requested, approved, published
 - **Deadline approaching**: Configurable per campaign (e.g., 7 days, 3 days, 1 day before)
 - **New comments**: When someone comments on a deliverable
 
 Recipients:
+
 - Creator: deadline reminders, revision requests, approvals, comments on their deliverables
 - Brand: draft submissions, publication confirmations, comments on their campaign deliverables
 - Admin: publication submissions (for confirmation), failed payouts (from Month 2)
 
 #### In-App Notifications
+
 - **Bell icon** in the top bar with unread count badge
 - **Dropdown** showing recent notifications with links to the relevant deliverable/campaign
 - **Persistent storage** in the database — full notification history viewable
@@ -105,18 +111,18 @@ Recipients:
 - **User preferences**: Per-user settings for which notification types they want to receive (both email and in-app independently configurable)
 
 ### Deadline Reminders
+
 - Admin configures reminder timing when creating or editing a campaign
 - Configurable: number of days before deadline to send reminders
 - Implemented via a scheduled job (cron) that checks for upcoming deadlines daily
 
 ### File Storage
+
 - Google Cloud Storage for draft file uploads
 - Signed URLs for secure file access (files are not publicly accessible)
 - Store file metadata (name, type, size, GCS path) in the database
 
 ## Testing Decisions
-
-All tests are Playwright e2e tests running on port 3001, single worker, with `DISABLE_RATE_LIMIT=true`.
 
 ### Modules to test:
 

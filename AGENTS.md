@@ -17,7 +17,6 @@ For full architecture and feature details, refer to:
 - Path aliases: `@/*` → `./src/*`, `@/generated/*` → `./generated/*`
 - Biome: 2-space indent, unused imports are errors, relaxed a11y for `src/components/ui/**`
 - Prisma config: `prisma.config.ts` (TypeScript-based). Use `db:push` (not migrations)
-- Playwright: port 3001, single worker, `DISABLE_RATE_LIMIT=true`
 - Email: Scaleway SDK in prod, logger mock in dev. Templates in `src/emails/`
 - Always use `logger` (from `src/lib/logger.ts`) instead of `console.log`
 - Features live in `src/features/`. Each feature has `db.ts`, `actions/`, `schemas/`, `components/` — follow this structure when adding or updating a feature

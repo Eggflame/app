@@ -1,6 +1,7 @@
 # PRD: Month 2 — Stripe Payout Handling & User Portals
 
 > **Implementation notes (April 2026):**
+>
 > - Payout model uses `platformFeeRate` (fee % snapshot) instead of storing amounts directly — creator amount is computed at release time as `amountPaid - (amountPaid × platformFeeRate / 100)`
 > - No webhook endpoint exists yet — invoice/payout status is fetched live from Stripe API via `enrichInvoice()`/`enrichPayout()`
 > - Payout is one-per-campaign (unique constraint on `campaignId`), not per-creator-per-campaign
@@ -103,8 +104,6 @@ Note: No actual payouts will be released until Month 3 when brand billing is liv
 - **Campaign-level payouts**: Within each campaign detail page, a section showing payouts to assigned creators with status and release button.
 
 ## Testing Decisions
-
-All tests are Playwright e2e tests running on port 3001, single worker, with `DISABLE_RATE_LIMIT=true`. Use Stripe test mode for payment-related flows.
 
 ### Modules to test:
 

@@ -3,11 +3,11 @@
 > Source PRD: `docs/prd/month-1-foundation.md`
 
 > **Implementation notes (April 2026):**
+>
 > - Auth uses magic links (not OTP) for invite-based signups — 7-day expiry
 > - Action client at `src/lib/safe-action.ts` with 6 variations (actionClient, sessionActionClient, authActionClient, brandActionClient, creatorActionClient, adminActionClient)
 > - Actions colocated in `src/features/*/actions/` not `src/actions/`
 > - Brand signup via hidden URL `/brand-signup`, not invite-only
-> - No e2e tests yet
 > - Deployment: Docker → Google Cloud Run
 
 ## Architectural decisions
@@ -22,7 +22,6 @@ Durable decisions that apply across all phases:
 - **Email**: Scaleway SDK in prod, logger mock in dev. Templates in `src/emails/`
 - **Navigation (admin)**: Dashboard, Campaigns, Brands, Creators, Finance (placeholder), Settings
 - **Deployment**: Docker → Google Cloud Run
-- **Testing**: Playwright e2e on port 3001, single worker, `DISABLE_RATE_LIMIT=true`
 
 ---
 
