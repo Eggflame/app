@@ -171,7 +171,7 @@ const authSetup = () =>
     rateLimit: {
       enabled: process.env.DISABLE_RATE_LIMIT !== "true",
       window: 60, // 1 minute
-      max: 10, // 10 requests per minute
+      max: 30, // 30 requests per minute
       customRules: {
         "/sign-in/email": { window: 60, max: 5 },
         "/sign-in/magic-link": { window: 60, max: 3 },
@@ -200,13 +200,8 @@ const globalForAuth = globalThis as unknown as {
   auth: ReturnType<typeof authSetup> | undefined;
 };
 
-if (process.env.NODE_ENV !== "production") {
-  globalForAuth.auth ??= authSetup();
-}
+globalForAuth.auth ??= authSetup();
 
-export const auth =
-  process.env.NODE_ENV === "production"
-    ? authSetup()
-    : (globalForAuth.auth as ReturnType<typeof authSetup>);
+export const auth = globalForAuth.auth;
 
 export type Auth = typeof auth;
