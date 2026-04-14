@@ -79,6 +79,19 @@ export const adminUpdateCampaignAction = adminActionClient
     }),
   )
   .action(async ({ parsedInput }) => {
+    // Enforce: referenceId can only be changed in draft status
+    if (parsedInput.data.referenceId !== undefined) {
+      const existing = await db.campaign.findUnique({
+        where: { id: parsedInput.id },
+        select: { status: true },
+      });
+      if (existing && existing.status !== "draft") {
+        throw new ActionError(
+          "Reference ID can only be modified while the campaign is in draft status",
+        );
+      }
+    }
+
     const campaign = await updateCampaign(
       parsedInput.id,
       parsedInput.organizationId,
