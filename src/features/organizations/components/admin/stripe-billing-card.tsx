@@ -35,6 +35,12 @@ const schema = z.object({
   postalCode: z.string().min(1, "Postal code is required"),
   country: z.string().min(1, "Country is required"),
   taxId: z.string().min(1, "Tax ID is required"),
+  paymentTerms: z.coerce
+    .number()
+    .int()
+    .min(1, "Must be at least 1 day")
+    .max(365, "Must be at most 365 days")
+    .default(30),
 });
 
 type FormValues = z.infer<typeof schema>;
@@ -51,6 +57,7 @@ interface StripeBillingCardProps {
     country: string;
   } | null;
   taxId: string | null;
+  paymentTerms: number | null;
 }
 
 export function StripeBillingCard({
@@ -58,6 +65,7 @@ export function StripeBillingCard({
   stripeCustomerId,
   billingAddress,
   taxId,
+  paymentTerms,
 }: StripeBillingCardProps) {
   const router = useRouter();
 
@@ -71,6 +79,7 @@ export function StripeBillingCard({
       postalCode: billingAddress?.postalCode ?? "",
       country: billingAddress?.country ?? "",
       taxId: taxId ?? "",
+      paymentTerms: paymentTerms ?? 30,
     },
   });
 
@@ -105,6 +114,7 @@ export function StripeBillingCard({
         country: values.country,
       },
       taxId: values.taxId,
+      paymentTerms: values.paymentTerms,
     });
   }
 
@@ -192,20 +202,37 @@ export function StripeBillingCard({
                     )}
                   />
                 </div>
-                <Controller
-                  control={form.control}
-                  name="taxId"
-                  render={({ field, fieldState }) => (
-                    <Field data-invalid={fieldState.invalid}>
-                      <FieldLabel>Tax ID</FieldLabel>
-                      <Input
-                        {...field}
-                        placeholder="Tax identification number"
-                      />
-                      <FieldError errors={[fieldState.error]} />
-                    </Field>
-                  )}
-                />
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <Controller
+                    control={form.control}
+                    name="taxId"
+                    render={({ field, fieldState }) => (
+                      <Field data-invalid={fieldState.invalid}>
+                        <FieldLabel>Tax ID</FieldLabel>
+                        <Input
+                          {...field}
+                          placeholder="Tax identification number"
+                        />
+                        <FieldError errors={[fieldState.error]} />
+                      </Field>
+                    )}
+                  />
+                  <Controller
+                    control={form.control}
+                    name="paymentTerms"
+                    render={({ field, fieldState }) => (
+                      <Field data-invalid={fieldState.invalid}>
+                        <FieldLabel>Payment Terms (days)</FieldLabel>
+                        <Input
+                          {...field}
+                          type="number"
+                          placeholder="30"
+                        />
+                        <FieldError errors={[fieldState.error]} />
+                      </Field>
+                    )}
+                  />
+                </div>
               </FieldGroup>
             </FieldSet>
           </CardContent>

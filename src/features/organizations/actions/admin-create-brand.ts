@@ -59,24 +59,24 @@ export const adminCreateBrandAction = adminActionClient
         throw new ActionError("Failed to create organization");
       }
 
-      // Save optional billing info and payment terms
-      if (billingAddress || paymentTerms) {
-        await updateOrganization(organization.id, {
-          ...(billingAddress && {
-            billingAddress: {
-              line1: billingAddress.line1,
-              line2: billingAddress.line2 ?? null,
-              city: billingAddress.city,
-              state: billingAddress.state ?? null,
-              postalCode: billingAddress.postalCode,
-              country: billingAddress.country,
-            },
-            taxId: taxId || null,
-          }),
-          ...(paymentTerms && { paymentTerms }),
-        });
+      // Save payment terms and optional billing info
+      await updateOrganization(organization.id, {
+        paymentTerms,
+        ...(billingAddress && {
+          billingAddress: {
+            line1: billingAddress.line1,
+            line2: billingAddress.line2 ?? null,
+            city: billingAddress.city,
+            state: billingAddress.state ?? null,
+            postalCode: billingAddress.postalCode,
+            country: billingAddress.country,
+          },
+          taxId: taxId || null,
+        }),
+      });
 
-        // Sync billing to Stripe customer
+      // Sync billing to Stripe customer
+      if (billingAddress) {
         const org = await getOrganizationById(organization.id);
         if (org?.stripeCustomerId) {
           try {

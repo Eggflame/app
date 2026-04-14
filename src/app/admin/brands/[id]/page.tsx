@@ -188,6 +188,7 @@ export default async function BrandDetailPage({
               stripeCustomerId={brand.stripeCustomerId}
               billingAddress={brand.billingAddress}
               taxId={brand.taxId}
+              paymentTerms={brand.paymentTerms}
             />
           </AnimatedTabsPanel>
 
