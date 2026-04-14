@@ -43,6 +43,17 @@ export const getAllOrganizationsByType = async (type: OrganizationType) => {
   });
 };
 
+export const getCreatorsWithStripeAccounts = async () => {
+  return await db.organization.findMany({
+    where: {
+      type: "creator",
+      stripeAccountId: { not: null },
+    },
+    select: { id: true, name: true, stripeAccountId: true },
+    orderBy: { name: "asc" },
+  });
+};
+
 export const getOrganizationsWithMembers = async (type: OrganizationType) => {
   return await db.organization.findMany({
     where: {
