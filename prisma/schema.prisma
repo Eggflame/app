@@ -116,9 +116,9 @@ model Organization {
   members           Member[]
   invitations       Invitation[]
   // Relations
-  campaigns         Campaign[]       @relation("BrandCampaigns")
-  assignedCampaigns Campaign[]       @relation("CreatorCampaigns")
-  invoicesAsBrand   Invoice[]        @relation("BrandInvoices")
+  campaigns         Campaign[]         @relation("BrandCampaigns")
+  lineItems         CampaignLineItem[] @relation("LineItemCreator")
+  invoicesAsBrand   Invoice[]          @relation("BrandInvoices")
 
   onboardingComplete Boolean?
   approvalStatus     ApprovalStatus?
@@ -127,6 +127,9 @@ model Organization {
   stripeAccountId  String?
   billingAddress   Address?
   taxId            String?
+  platformMetadata Json?
+  payoutMode       String  @default("manual")
+  paymentTerms     Int?
 
   @@unique([slug])
   @@index([type])
@@ -134,28 +137,43 @@ model Organization {
 }
 
 model Campaign {
-  id        String         @id @default(auto()) @map("_id") @db.ObjectId // Using cuid or similar ID strategy as others seem to use String @id
-  name      String
-  brief     String?
-  budget    Float?
-  startDate DateTime?
-  endDate   DateTime?
-  status    CampaignStatus @default(draft)
-  createdAt DateTime       @default(now())
-  updatedAt DateTime       @updatedAt
+  id          String         @id @default(auto()) @map("_id") @db.ObjectId
+  name        String
+  brief       String?
+  referenceId String?
+  status      CampaignStatus @default(draft)
+  createdAt   DateTime       @default(now())
+  updatedAt   DateTime       @updatedAt
 
   brandId String       @db.ObjectId
   brand   Organization @relation("BrandCampaigns", fields: [brandId], references: [id])
 
-  creatorId String?       @db.ObjectId
-  creator   Organization? @relation("CreatorCampaigns", fields: [creatorId], references: [id])
-
-  invoices     Invoice[]
-  payout       Payout?
+  lineItems CampaignLineItem[]
+  invoices  Invoice[]
+  payouts   Payout[]
 
   @@index([brandId])
-  @@index([creatorId])
   @@map("campaign")
+}
+
+model CampaignLineItem {
+  id          String   @id @default(auto()) @map("_id") @db.ObjectId
+  description String
+  amount      Int // cents EUR
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  campaignId String   @db.ObjectId
+  campaign   Campaign @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+
+  creatorId String?       @db.ObjectId
+  creator   Organization? @relation("LineItemCreator", fields: [creatorId], references: [id])
+
+  payouts Payout[]
+
+  @@index([campaignId])
+  @@index([creatorId])
+  @@map("campaign_line_item")
 }
 
 model Member {
@@ -209,12 +227,16 @@ model Invoice {
 model Payout {
   id               String   @id @default(auto()) @map("_id") @db.ObjectId
   stripeTransferId String?  @unique
-  platformFeeRate  Float
   createdAt        DateTime @default(now())
   updatedAt        DateTime @updatedAt
 
-  campaignId String   @db.ObjectId @unique
+  campaignId String   @db.ObjectId
   campaign   Campaign @relation(fields: [campaignId], references: [id])
 
+  lineItemId String?          @db.ObjectId
+  lineItem   CampaignLineItem? @relation(fields: [lineItemId], references: [id])
+
+  @@index([campaignId])
+  @@index([lineItemId])
   @@map("payout")
 }
