@@ -44,6 +44,7 @@ export function CreateCampaignForm({ brands }: CreateCampaignFormProps) {
     defaultValues: {
       name: "",
       brief: "",
+      referenceId: "",
       status: "draft",
       brandId: "",
     },

@@ -199,10 +199,7 @@ export const createLineItem = async (
   });
 };
 
-export const updateLineItem = async (
-  id: string,
-  data: UpdateLineItemInput,
-) => {
+export const updateLineItem = async (id: string, data: UpdateLineItemInput) => {
   return await db.campaignLineItem.update({
     where: { id },
     data: {

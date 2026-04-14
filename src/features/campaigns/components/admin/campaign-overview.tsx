@@ -22,8 +22,12 @@ interface CampaignOverviewProps {
   }>;
 }
 
-export function CampaignOverview({ campaign, lineItems }: CampaignOverviewProps) {
-  const totalAmount = lineItems?.reduce((sum, item) => sum + item.amount, 0) ?? 0;
+export function CampaignOverview({
+  campaign,
+  lineItems,
+}: CampaignOverviewProps) {
+  const totalAmount =
+    lineItems?.reduce((sum, item) => sum + item.amount, 0) ?? 0;
   const implicitFee =
     lineItems
       ?.filter((item) => !item.creatorId)
