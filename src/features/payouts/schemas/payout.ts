@@ -11,3 +11,11 @@ export const bulkReleasePayoutsSchema = z.object({
 });
 
 export type BulkReleasePayoutsInput = z.infer<typeof bulkReleasePayoutsSchema>;
+
+export const releaseSinglePayoutSchema = z.object({
+  payoutId: z.string().min(1, "Payout ID is required"),
+});
+
+export type ReleaseSinglePayoutInput = z.infer<
+  typeof releaseSinglePayoutSchema
+>;
