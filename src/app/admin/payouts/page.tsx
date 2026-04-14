@@ -22,10 +22,7 @@ export default async function AdminPayoutsPage() {
     string,
     { id: string; stripeTransferId: string | null }
   >();
-  const creatorByCampaignId = new Map<
-    string,
-    { id: string; name: string }
-  >();
+  const creatorByCampaignId = new Map<string, { id: string; name: string }>();
   for (const p of payouts) {
     if (!payoutByCampaignId.has(p.campaignId)) {
       payoutByCampaignId.set(p.campaignId, {

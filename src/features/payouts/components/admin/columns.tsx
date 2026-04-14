@@ -82,9 +82,7 @@ export const columns: ColumnDef<PayoutRow>[] = [
     header: ({ column }) => (
       <DataTableColumnHeader column={column} label="Creator" />
     ),
-    cell: ({ row }) => (
-      <div>{row.original.creator?.name ?? "-"}</div>
-    ),
+    cell: ({ row }) => <div>{row.original.creator?.name ?? "-"}</div>,
     meta: {
       label: "Creator",
     },

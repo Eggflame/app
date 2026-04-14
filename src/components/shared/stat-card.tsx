@@ -23,11 +23,7 @@ export function StatCard({
   href,
   trend,
 }: StatCardProps) {
-  const Wrapper = href ? Link : "div";
-  const wrapperProps = href ? { href } : {};
-
-  return (
-    <Wrapper {...(wrapperProps as any)}>
+  const content = (
     <Card className="relative overflow-hidden transition-colors duration-150 hover:bg-card/80">
       <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
         <CardTitle className="text-sm font-medium text-muted-foreground">
@@ -62,6 +58,11 @@ export function StatCard({
         )}
       </CardContent>
     </Card>
-    </Wrapper>
   );
+
+  if (href) {
+    return <Link href={href}>{content}</Link>;
+  }
+
+  return content;
 }
