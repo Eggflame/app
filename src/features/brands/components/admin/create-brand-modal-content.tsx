@@ -154,6 +154,26 @@ export const CreateBrandModalContent = forwardRef(
           )}
         />
 
+        <Controller
+          name="paymentTerms"
+          control={form.control}
+          render={({ field, fieldState }) => (
+            <Field data-invalid={fieldState.invalid} className="gap-1.5">
+              <FieldLabel className="text-xs text-muted-foreground">
+                Payment Terms (days)
+              </FieldLabel>
+              <Input
+                {...field}
+                type="number"
+                value={field.value ?? ""}
+                placeholder="e.g. 30"
+                className="h-8 text-sm"
+              />
+              <FieldError errors={[fieldState.error]} />
+            </Field>
+          )}
+        />
+
         <Collapsible
           open={isBillingOpen}
           onOpenChange={setIsBillingOpen}

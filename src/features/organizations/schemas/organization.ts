@@ -60,15 +60,36 @@ export const createBrandSchema = z.object({
   ownerName: z.string().min(2, "Owner name must be at least 2 characters"),
   billingAddress: addressSchema.optional(),
   taxId: z.string().min(1, "Tax ID is required").optional(),
+  paymentTerms: z.coerce
+    .number()
+    .int()
+    .min(1, "Must be at least 1 day")
+    .max(365, "Must be at most 365 days")
+    .optional(),
 });
 
 export type CreateBrandInput = z.infer<typeof createBrandSchema>;
+
+export const platformEntrySchema = z.object({
+  platform: z.enum([
+    "youtube",
+    "instagram",
+    "tiktok",
+    "twitter",
+    "linkedin",
+    "substack",
+    "other",
+  ]),
+  followerCount: z.coerce.number().int().min(0, "Must be 0 or more"),
+});
 
 export const createCreatorSchema = z.object({
   name: z.string().min(2, "Name must be at least 2 characters"),
   slug: z.string().min(2, "Slug must be at least 2 characters"),
   ownerEmail: z.email("Invalid email address"),
   ownerName: z.string().min(2, "Owner name must be at least 2 characters"),
+  platformMetadata: z.array(platformEntrySchema).optional(),
 });
 
 export type CreateCreatorInput = z.infer<typeof createCreatorSchema>;
+export type PlatformEntry = z.infer<typeof platformEntrySchema>;
