@@ -9,3 +9,4 @@ export { adminRemoveMemberAction } from "./admin-remove-member";
 export { adminInviteMemberAction } from "./admin-invite-member";
 export { adminCancelInvitationAction } from "./admin-cancel-invitation";
 export { adminSaveBillingInfoAction } from "./admin-save-billing-info";
+export { adminUpdateCreatorSettingsAction } from "./admin-update-creator-settings";

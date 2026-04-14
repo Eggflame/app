@@ -22,6 +22,7 @@ import { TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { AddCampaignDialog } from "@/features/campaigns/components/admin/add-campaign-dialog";
 import { CampaignsTable } from "@/features/campaigns/components/admin/campaigns-table";
 import { getStripeAccountStatus } from "@/features/creators/stripe";
+import { CreatorSettingsCard } from "@/features/organizations/components/admin/creator-settings-card";
 import { DeleteOrganizationCard } from "@/features/organizations/components/admin/delete-organization-card";
 import { EditOrganizationForm } from "@/features/organizations/components/admin/edit-organization-form";
 import { InvitationsTable } from "@/features/organizations/components/admin/invitations-table";
@@ -111,6 +112,7 @@ export default async function CreatorDetailPage({
           <TabsTrigger value="campaigns">
             Campaigns ({creator.campaigns.length})
           </TabsTrigger>
+          <TabsTrigger value="settings">Settings</TabsTrigger>
           <TabsTrigger value="stripe">Stripe</TabsTrigger>
           <TabsTrigger value="danger">Danger Zone</TabsTrigger>
         </TabsList>
@@ -197,6 +199,19 @@ export default async function CreatorDetailPage({
                 />
               </CardContent>
             </Card>
+          </AnimatedTabsPanel>
+
+          <AnimatedTabsPanel value="settings">
+            <CreatorSettingsCard
+              organizationId={creator.id}
+              platformMetadata={
+                creator.platformMetadata as Array<{
+                  platform: string;
+                  followerCount: number;
+                }> | null
+              }
+              payoutMode={creator.payoutMode}
+            />
           </AnimatedTabsPanel>
 
           <AnimatedTabsPanel value="stripe">
