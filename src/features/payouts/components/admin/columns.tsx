@@ -15,6 +15,7 @@ export type PayoutRow = EnrichedInvoice & {
     id: string;
     stripeTransferId: string | null;
   } | null;
+  creator: { id: string; name: string } | null;
 };
 
 function formatCurrency(amountCents: number, currency: string) {
@@ -74,6 +75,19 @@ export const columns: ColumnDef<PayoutRow>[] = [
       icon: Text,
     },
     enableColumnFilter: true,
+  },
+  {
+    id: "creator",
+    accessorFn: (row) => row.creator?.name,
+    header: ({ column }) => (
+      <DataTableColumnHeader column={column} label="Creator" />
+    ),
+    cell: ({ row }) => (
+      <div>{row.original.creator?.name ?? "-"}</div>
+    ),
+    meta: {
+      label: "Creator",
+    },
   },
   {
     id: "campaign",

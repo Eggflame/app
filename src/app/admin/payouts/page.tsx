@@ -17,10 +17,14 @@ export default async function AdminPayoutsPage() {
   ]);
   const enriched = await enrichInvoices(invoices);
 
-  // Build a map of campaignId -> first payout for quick lookup
+  // Build maps from payout records for quick lookup
   const payoutByCampaignId = new Map<
     string,
     { id: string; stripeTransferId: string | null }
+  >();
+  const creatorByCampaignId = new Map<
+    string,
+    { id: string; name: string }
   >();
   for (const p of payouts) {
     if (!payoutByCampaignId.has(p.campaignId)) {
@@ -29,13 +33,21 @@ export default async function AdminPayoutsPage() {
         stripeTransferId: p.stripeTransferId,
       });
     }
+    if (!creatorByCampaignId.has(p.campaignId) && p.lineItem?.creator) {
+      creatorByCampaignId.set(p.campaignId, {
+        id: p.lineItem.creator.id,
+        name: p.lineItem.creator.name,
+      });
+    }
   }
 
   const rows: PayoutRow[] = enriched.map((inv) => {
     const payout = payoutByCampaignId.get(inv.campaign.id);
+    const creator = creatorByCampaignId.get(inv.campaign.id);
     return {
       ...inv,
       payout: payout ?? null,
+      creator: creator ?? null,
     };
   });
 
