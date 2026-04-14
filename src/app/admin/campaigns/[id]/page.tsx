@@ -1,8 +1,6 @@
 import { format } from "date-fns";
-import { DollarSign } from "lucide-react";
 import { notFound } from "next/navigation";
 import { BreadcrumbOverride } from "@/components/shared/navigation/breadcrumb-context";
-import { StatCard } from "@/components/shared/stat-card";
 import { StatusBadge } from "@/components/shared/status-badge";
 import {
   AnimatedTabs,
@@ -32,10 +30,7 @@ export default async function CampaignDetailPage({
     notFound();
   }
 
-  const [brands, creators] = await Promise.all([
-    getAllOrganizationsByType("brand"),
-    getAllOrganizationsByType("creator"),
-  ]);
+  const brands = await getAllOrganizationsByType("brand");
 
   return (
     <div className="container mx-auto space-y-6">
@@ -61,19 +56,6 @@ export default async function CampaignDetailPage({
         </div>
       </div>
 
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <StatCard
-          title="Budget"
-          value={
-            campaign.budget != null
-              ? `€${campaign.budget.toLocaleString()}`
-              : "—"
-          }
-          icon={DollarSign}
-          description="Campaign budget"
-        />
-      </div>
-
       <Separator />
 
       <AnimatedTabs defaultValue="overview" className="w-full space-y-4">
@@ -88,11 +70,7 @@ export default async function CampaignDetailPage({
           </AnimatedTabsPanel>
 
           <AnimatedTabsPanel value="edit">
-            <EditCampaignForm
-              initialData={campaign}
-              brands={brands}
-              creators={creators}
-            />
+            <EditCampaignForm initialData={campaign} brands={brands} />
           </AnimatedTabsPanel>
         </AnimatedTabsPanels>
       </AnimatedTabs>

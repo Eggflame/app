@@ -14,7 +14,6 @@ interface Campaign {
   id: string;
   name: string;
   status: string;
-  budget: number | null;
   createdAt: Date | string;
 }
 
@@ -69,20 +68,6 @@ function createColumns(
         <DataTableColumnHeader column={column} label="Status" />
       ),
       cell: ({ row }) => <StatusBadge status={row.original.status} />,
-    },
-    {
-      id: "budget",
-      accessorKey: "budget",
-      header: ({ column }) => (
-        <DataTableColumnHeader column={column} label="Budget" />
-      ),
-      cell: ({ row }) => (
-        <span className="text-muted-foreground font-mono">
-          {row.original.budget
-            ? `€${row.original.budget.toLocaleString()}`
-            : "—"}
-        </span>
-      ),
     },
     {
       id: "createdAt",

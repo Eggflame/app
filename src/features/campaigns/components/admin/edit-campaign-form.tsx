@@ -18,7 +18,6 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import { DatePickerInput } from "@/components/ui/date-picker";
 import {
   Field,
   FieldError,
@@ -46,7 +45,6 @@ import {
 } from "@/features/campaigns/status";
 import type { Campaign } from "@/generated/prisma/client";
 
-// We need id and brandId for the action
 const schema = updateCampaignSchema.extend({
   brandId: z.string(),
   id: z.string(),
@@ -57,14 +55,9 @@ type FormValues = z.infer<typeof schema>;
 interface EditCampaignFormProps {
   initialData: Campaign;
   brands: { id: string; name: string }[];
-  creators: { id: string; name: string }[];
 }
 
-export function EditCampaignForm({
-  initialData,
-  brands,
-  creators,
-}: EditCampaignFormProps) {
+export function EditCampaignForm({ initialData, brands }: EditCampaignFormProps) {
   const router = useRouter();
   const form = useForm<FormValues>({
     resolver: zodResolver(schema) as Resolver<FormValues>,
@@ -73,12 +66,7 @@ export function EditCampaignForm({
       brandId: initialData.brandId,
       name: initialData.name,
       brief: initialData.brief || "",
-      creatorId: initialData.creatorId || "none",
-      budget: initialData.budget || undefined,
-      startDate: initialData.startDate
-        ? new Date(initialData.startDate)
-        : undefined,
-      endDate: initialData.endDate ? new Date(initialData.endDate) : undefined,
+      referenceId: initialData.referenceId || "",
     },
   });
 
@@ -112,10 +100,7 @@ export function EditCampaignForm({
     execute({
       id,
       organizationId: brandId,
-      data: {
-        ...data,
-        creatorId: data.creatorId === "none" ? null : data.creatorId,
-      },
+      data,
     });
   }
 
@@ -137,61 +122,32 @@ export function EditCampaignForm({
         <CardContent>
           <FieldSet>
             <FieldGroup>
-              <div className="grid grid-cols-2 gap-4">
-                <Controller
-                  control={form.control}
-                  name="brandId"
-                  render={({ field, fieldState }) => (
-                    <Field data-invalid={fieldState.invalid}>
-                      <FieldLabel>Brand</FieldLabel>
-                      <Select
-                        onValueChange={field.onChange}
-                        defaultValue={field.value}
-                        disabled
-                      >
-                        <SelectTrigger>
-                          <SelectValue placeholder="Select brand" />
-                        </SelectTrigger>
-                        <SelectContent>
-                          {brands.map((brand) => (
-                            <SelectItem key={brand.id} value={brand.id}>
-                              {brand.name}
-                            </SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
-                      <FieldError errors={[fieldState.error]} />
-                    </Field>
-                  )}
-                />
-
-                <Controller
-                  control={form.control}
-                  name="creatorId"
-                  render={({ field, fieldState }) => (
-                    <Field data-invalid={fieldState.invalid}>
-                      <FieldLabel>Creator (Optional)</FieldLabel>
-                      <Select
-                        onValueChange={field.onChange}
-                        value={field.value ?? "none"}
-                      >
-                        <SelectTrigger>
-                          <SelectValue placeholder="Select creator" />
-                        </SelectTrigger>
-                        <SelectContent>
-                          <SelectItem value="none">None</SelectItem>
-                          {creators.map((creator) => (
-                            <SelectItem key={creator.id} value={creator.id}>
-                              {creator.name}
-                            </SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
-                      <FieldError errors={[fieldState.error]} />
-                    </Field>
-                  )}
-                />
-              </div>
+              <Controller
+                control={form.control}
+                name="brandId"
+                render={({ field, fieldState }) => (
+                  <Field data-invalid={fieldState.invalid}>
+                    <FieldLabel>Brand</FieldLabel>
+                    <Select
+                      onValueChange={field.onChange}
+                      defaultValue={field.value}
+                      disabled
+                    >
+                      <SelectTrigger>
+                        <SelectValue placeholder="Select brand" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {brands.map((brand) => (
+                          <SelectItem key={brand.id} value={brand.id}>
+                            {brand.name}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                    <FieldError errors={[fieldState.error]} />
+                  </Field>
+                )}
+              />
 
               <Controller
                 control={form.control}
@@ -217,65 +173,21 @@ export function EditCampaignForm({
                 )}
               />
 
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                <Controller
-                  control={form.control}
-                  name="budget"
-                  render={({ field, fieldState }) => (
-                    <Field data-invalid={fieldState.invalid}>
-                      <FieldLabel>Budget</FieldLabel>
-                      <Input
-                        type="number"
-                        min="0"
-                        step="0.01"
-                        placeholder="5000"
-                        value={field.value || ""}
-                        onChange={(e) =>
-                          field.onChange(e.target.valueAsNumber || null)
-                        }
-                      />
-                      <FieldError errors={[fieldState.error]} />
-                    </Field>
-                  )}
-                />
-
-                <Controller
-                  control={form.control}
-                  name="startDate"
-                  render={({ field, fieldState }) => (
-                    <Field data-invalid={fieldState.invalid}>
-                      <FieldLabel>Start Date</FieldLabel>
-                      <DatePickerInput
-                        value={
-                          field.value instanceof Date
-                            ? field.value.toISOString().split("T")[0]
-                            : field.value || ""
-                        }
-                        onChange={field.onChange}
-                      />
-                      <FieldError errors={[fieldState.error]} />
-                    </Field>
-                  )}
-                />
-                <Controller
-                  control={form.control}
-                  name="endDate"
-                  render={({ field, fieldState }) => (
-                    <Field data-invalid={fieldState.invalid}>
-                      <FieldLabel>End Date</FieldLabel>
-                      <DatePickerInput
-                        value={
-                          field.value instanceof Date
-                            ? field.value.toISOString().split("T")[0]
-                            : field.value || ""
-                        }
-                        onChange={field.onChange}
-                      />
-                      <FieldError errors={[fieldState.error]} />
-                    </Field>
-                  )}
-                />
-              </div>
+              <Controller
+                control={form.control}
+                name="referenceId"
+                render={({ field, fieldState }) => (
+                  <Field data-invalid={fieldState.invalid}>
+                    <FieldLabel>Reference ID</FieldLabel>
+                    <Input
+                      {...field}
+                      value={field.value || ""}
+                      placeholder="e.g. PO-2024-001"
+                    />
+                    <FieldError errors={[fieldState.error]} />
+                  </Field>
+                )}
+              />
             </FieldGroup>
           </FieldSet>
         </CardContent>

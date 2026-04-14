@@ -22,7 +22,7 @@ export function CampaignsDataTable({ data }: DataTableProps) {
     columns,
     pageCount: Math.ceil(data.length / 10),
     initialState: {
-      sorting: [{ id: "startDate", desc: true }],
+      sorting: [{ id: "name", desc: false }],
       pagination: { pageSize: 10, pageIndex: 0 },
     },
     getRowId: (row) => row.id,

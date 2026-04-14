@@ -1,7 +1,6 @@
 "use client";
 
 import type { ColumnDef } from "@tanstack/react-table";
-import { format } from "date-fns";
 import { Text, Trash2 } from "lucide-react";
 import { useAction } from "next-safe-action/hooks";
 import { useState } from "react";
@@ -31,7 +30,6 @@ import type { Campaign, Organization } from "@/generated/prisma/client";
 
 export type CampaignWithRelations = Campaign & {
   brand: Organization | null;
-  creator: Organization | null;
 };
 
 export const columns: ColumnDef<CampaignWithRelations>[] = [
@@ -108,45 +106,6 @@ export const columns: ColumnDef<CampaignWithRelations>[] = [
     cell: ({ row }) => <div>{row.original.brand?.name}</div>,
     meta: {
       label: "Brand",
-    },
-  },
-  {
-    id: "creator",
-    accessorFn: (row) => row.creator?.name,
-    header: ({ column }) => (
-      <DataTableColumnHeader column={column} label="Creator" />
-    ),
-    cell: ({ row }) => <div>{row.original.creator?.name || "-"}</div>,
-    meta: {
-      label: "Creator",
-    },
-  },
-  {
-    id: "startDate",
-    accessorKey: "startDate",
-    header: ({ column }) => (
-      <DataTableColumnHeader column={column} label="Start Date" />
-    ),
-    cell: ({ row }) => {
-      if (!row.original.startDate) return "-";
-      return <div>{format(new Date(row.original.startDate), "PPP")}</div>;
-    },
-    meta: {
-      label: "Start Date",
-    },
-  },
-  {
-    id: "endDate",
-    accessorKey: "endDate",
-    header: ({ column }) => (
-      <DataTableColumnHeader column={column} label="End Date" />
-    ),
-    cell: ({ row }) => {
-      if (!row.original.endDate) return "-";
-      return <div>{format(new Date(row.original.endDate), "PPP")}</div>;
-    },
-    meta: {
-      label: "End Date",
     },
   },
   {

@@ -1,5 +1,4 @@
-import { format } from "date-fns";
-import { Calendar, FileText } from "lucide-react";
+import { FileText } from "lucide-react";
 import { EmptyState } from "@/components/shared/admin/shared/empty-state";
 import { StatusBadge } from "@/components/shared/status-badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -8,7 +7,6 @@ import type { Campaign, Organization } from "@/generated/prisma/client";
 interface CampaignOverviewProps {
   campaign: Campaign & {
     brand: Organization | null;
-    creator: Organization | null;
   };
 }
 
@@ -31,68 +29,25 @@ export function CampaignOverview({ campaign }: CampaignOverviewProps) {
             </div>
             <div>
               <dt className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
-                Creator
-              </dt>
-              <dd className="mt-1 text-sm font-medium">
-                {campaign.creator?.name || "—"}
-              </dd>
-            </div>
-            <div>
-              <dt className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
                 Status
               </dt>
               <dd className="mt-1">
                 <StatusBadge status={campaign.status} />
               </dd>
             </div>
-            <div>
-              <dt className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
-                Start Date
-              </dt>
-              <dd className="mt-1 text-sm font-medium">
-                {campaign.startDate
-                  ? format(new Date(campaign.startDate), "MMM d, yyyy")
-                  : "—"}
-              </dd>
-            </div>
-            <div>
-              <dt className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
-                End Date
-              </dt>
-              <dd className="mt-1 text-sm font-medium">
-                {campaign.endDate
-                  ? format(new Date(campaign.endDate), "MMM d, yyyy")
-                  : "—"}
-              </dd>
-            </div>
-            <div>
-              <dt className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
-                Budget
-              </dt>
-              <dd className="mt-1">
-                <span className="text-sm font-medium font-mono">
-                  {campaign.budget != null
-                    ? `€${campaign.budget.toLocaleString()}`
-                    : "—"}
-                </span>
-              </dd>
-            </div>
+            {campaign.referenceId && (
+              <div>
+                <dt className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
+                  Reference ID
+                </dt>
+                <dd className="mt-1 text-sm font-medium font-mono">
+                  {campaign.referenceId}
+                </dd>
+              </div>
+            )}
           </dl>
         </CardContent>
       </Card>
-
-      {campaign.startDate && campaign.endDate && (
-        <div className="flex items-center gap-3 px-1 text-sm text-muted-foreground">
-          <Calendar className="h-4 w-4 shrink-0" />
-          <span className="font-medium text-foreground">
-            {format(new Date(campaign.startDate), "MMM d, yyyy")}
-          </span>
-          <div className="h-px flex-1 bg-border" />
-          <span className="font-medium text-foreground">
-            {format(new Date(campaign.endDate), "MMM d, yyyy")}
-          </span>
-        </div>
-      )}
 
       <Card>
         <CardHeader>

@@ -12,7 +12,6 @@ interface Campaign {
     id: string;
     name: string;
   } | null;
-  deliverables?: { id: string }[];
 }
 
 interface ActiveCampaignsCardProps {
@@ -50,14 +49,6 @@ export function ActiveCampaignsCard({ campaigns }: ActiveCampaignsCardProps) {
                         {campaign.brief.length > 100
                           ? `${campaign.brief.slice(0, 100)}...`
                           : campaign.brief}
-                      </p>
-                    )}
-                    {campaign.deliverables && (
-                      <p className="text-xs text-muted-foreground">
-                        {campaign.deliverables.length}{" "}
-                        {campaign.deliverables.length === 1
-                          ? "deliverable"
-                          : "deliverables"}
                       </p>
                     )}
                   </div>

@@ -37,7 +37,6 @@ import { adminCreateCampaignAction } from "@/features/campaigns/actions";
 const formSchema = z.object({
   brandId: z.string(),
   name: z.string().min(1, "Name is required"),
-  budget: z.number().optional(),
   status: z.enum(["draft", "active", "completed"]).optional(),
 });
 
@@ -46,8 +45,6 @@ type FormValues = z.infer<typeof formSchema>;
 interface AddCampaignDialogProps {
   /** The brand ID that owns the campaign */
   brandId: string;
-  /** When adding from a creator page, pre-fill the creator */
-  creatorId?: string;
   /** Available brands to select from (only needed when adding from creator page) */
   brands?: { id: string; name: string }[];
   children: React.ReactNode;
@@ -55,7 +52,6 @@ interface AddCampaignDialogProps {
 
 export function AddCampaignDialog({
   brandId,
-  creatorId,
   brands,
   children,
 }: AddCampaignDialogProps) {
@@ -67,7 +63,6 @@ export function AddCampaignDialog({
     defaultValues: {
       brandId,
       name: "",
-      budget: undefined,
       status: "draft",
     },
   });
@@ -88,9 +83,7 @@ export function AddCampaignDialog({
     await executeAsync({
       brandId: brands ? values.brandId : brandId,
       name: values.name,
-      budget: values.budget,
       status: values.status,
-      creatorId,
     });
   }
 
@@ -143,28 +136,6 @@ export function AddCampaignDialog({
                 )}
               />
             )}
-
-            <Controller
-              control={form.control}
-              name="budget"
-              render={({ field, fieldState }) => (
-                <Field data-invalid={fieldState.invalid}>
-                  <FieldLabel>Budget (€)</FieldLabel>
-                  <Input
-                    type="number"
-                    placeholder="0"
-                    {...field}
-                    value={field.value ?? ""}
-                    onChange={(e) =>
-                      field.onChange(
-                        e.target.value === "" ? undefined : e.target.value,
-                      )
-                    }
-                  />
-                  <FieldError errors={[fieldState.error]} />
-                </Field>
-              )}
-            />
 
             <Controller
               control={form.control}
