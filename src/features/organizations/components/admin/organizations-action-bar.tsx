@@ -24,7 +24,7 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { resendInvitationAction } from "@/features/auth/actions";
-import { adminDeleteOrganizationAction } from "@/features/organizations/actions";
+import { adminBulkDeleteOrganizationsAction } from "@/features/organizations/actions";
 import type { Organization } from "./columns";
 
 interface OrganizationsActionBarProps {
@@ -37,14 +37,30 @@ export function OrganizationsActionBar({ table }: OrganizationsActionBarProps) {
 
   const rows = table.getFilteredSelectedRowModel().rows;
 
-  const { execute: deleteOrg, isPending: isDeleting } = useAction(
-    adminDeleteOrganizationAction,
+  const { execute: bulkDelete, isPending: isDeleting } = useAction(
+    adminBulkDeleteOrganizationsAction,
     {
-      onSuccess: () => {
-        toast.success("Organization deleted");
+      onSuccess: ({ data }) => {
+        if (!data) return;
+        if (data.deleted.length > 0) {
+          toast.success(
+            `Deleted ${data.deleted.length} organization${data.deleted.length !== 1 ? "s" : ""}`,
+          );
+        }
+        if (data.skipped.length > 0) {
+          const reasons = data.skipped
+            .map((s) => `${s.name}: ${s.reason}`)
+            .join("\n");
+          toast.warning(
+            `Skipped ${data.skipped.length} organization${data.skipped.length !== 1 ? "s" : ""}`,
+            { description: reasons },
+          );
+        }
+        table.toggleAllRowsSelected(false);
+        router.refresh();
       },
       onError: () => {
-        toast.error("Failed to delete organization");
+        toast.error("Failed to delete organizations");
       },
     },
   );
@@ -64,11 +80,9 @@ export function OrganizationsActionBar({ table }: OrganizationsActionBarProps) {
   const isPending = isDeleting || isResending;
 
   function handleBulkDelete() {
-    for (const row of rows) {
-      deleteOrg({ id: row.original.id });
-    }
-    table.toggleAllRowsSelected(false);
-    router.refresh();
+    const ids = rows.map((row) => row.original.id);
+    bulkDelete({ ids });
+    setDeleteOpen(false);
   }
 
   function handleBulkResendInvite() {
@@ -116,9 +130,9 @@ export function OrganizationsActionBar({ table }: OrganizationsActionBarProps) {
               Delete {rows.length} organization{rows.length !== 1 ? "s" : ""}?
             </AlertDialogTitle>
             <AlertDialogDescription>
-              This will permanently delete the selected organizations and all
-              associated data including campaigns, members, invitations, and
-              channels. This action cannot be undone.
+              This will permanently delete eligible organizations and all
+              associated data. Organizations with active campaigns, invoices, or
+              payouts will be skipped. This action cannot be undone.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
