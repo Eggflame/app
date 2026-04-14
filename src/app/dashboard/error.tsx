@@ -15,6 +15,7 @@ export default function DashboardError({
       <button
         onClick={() => reset()}
         className="text-sm underline underline-offset-4"
+        type="button"
       >
         Try again
       </button>
