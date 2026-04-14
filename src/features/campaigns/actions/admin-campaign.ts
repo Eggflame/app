@@ -15,6 +15,8 @@ import {
   updateCampaignSchema,
 } from "@/features/campaigns/schemas";
 import { canTransition } from "@/features/campaigns/status";
+import { maybeCreateCampaignInvoice } from "@/features/invoices/campaign-invoice";
+import { addDays } from "date-fns";
 import { db } from "@/lib/prisma";
 import { ActionError, adminActionClient } from "@/lib/safe-action";
 
@@ -64,8 +66,41 @@ export const adminCreateCampaignAction = adminActionClient
   )
   .action(async ({ parsedInput }) => {
     const { brandId, ...data } = parsedInput;
+    const shouldActivate = data.status === "active";
 
-    const campaign = await createCampaign(brandId, data);
+    // Always create as draft first, then activate if requested
+    const campaign = await createCampaign(brandId, {
+      ...data,
+      status: "draft",
+    });
+
+    if (shouldActivate) {
+      const brand = await db.organization.findUnique({
+        where: { id: brandId },
+        select: { paymentTerms: true },
+      });
+      const paymentTerms = brand?.paymentTerms ?? 30;
+      const dueDate = addDays(new Date(), paymentTerms);
+
+      const { invoice, reason } = await maybeCreateCampaignInvoice(
+        campaign.id,
+        { autoFinalize: true, dueDate },
+      );
+
+      if (!invoice) {
+        // Clean up the draft campaign since activation failed
+        await db.campaign.delete({ where: { id: campaign.id } });
+        throw new ActionError(reason ?? "Failed to activate campaign");
+      }
+
+      const activated = await db.campaign.update({
+        where: { id: campaign.id },
+        data: { status: "active" },
+        include: { brand: true, lineItems: true },
+      });
+
+      return { campaign: activated };
+    }
 
     return { campaign };
   });
@@ -130,6 +165,7 @@ export const adminTransitionCampaignStatusAction = adminActionClient
   .action(async ({ parsedInput }) => {
     const existing = await db.campaign.findUnique({
       where: { id: parsedInput.campaignId },
+      include: { brand: true },
     });
 
     if (!existing) {
@@ -140,6 +176,21 @@ export const adminTransitionCampaignStatusAction = adminActionClient
       throw new ActionError(
         `Cannot transition campaign from "${existing.status}" to "${parsedInput.newStatus}"`,
       );
+    }
+
+    // Activation flow: create invoice + payout records before transitioning
+    if (parsedInput.newStatus === "active") {
+      const paymentTerms = existing.brand.paymentTerms ?? 30;
+      const dueDate = addDays(new Date(), paymentTerms);
+
+      const { invoice, reason } = await maybeCreateCampaignInvoice(
+        parsedInput.campaignId,
+        { autoFinalize: true, dueDate },
+      );
+
+      if (!invoice) {
+        throw new ActionError(reason ?? "Failed to create campaign invoice");
+      }
     }
 
     return await db.campaign.update({
