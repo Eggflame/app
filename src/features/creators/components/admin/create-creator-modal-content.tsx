@@ -1,18 +1,49 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
+import { ChevronDown, Plus, Trash2 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useAction } from "next-safe-action/hooks";
-import { forwardRef, useEffect, useImperativeHandle, useRef } from "react";
-import { Controller, useForm } from "react-hook-form";
+import {
+  forwardRef,
+  useEffect,
+  useImperativeHandle,
+  useRef,
+  useState,
+} from "react";
+import { Controller, useFieldArray, useForm } from "react-hook-form";
 import { toast } from "sonner";
+import { Button } from "@/components/ui/button";
+import {
+  Collapsible,
+  CollapsibleContent,
+  CollapsibleTrigger,
+} from "@/components/ui/collapsible";
 import { Field, FieldError, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { adminCreateCreatorAction } from "@/features/organizations/actions";
 import {
   type CreateCreatorInput,
   createCreatorSchema,
 } from "@/features/organizations/schemas";
+import { cn } from "@/lib/utils";
+
+const PLATFORMS = [
+  { value: "youtube", label: "YouTube" },
+  { value: "instagram", label: "Instagram" },
+  { value: "tiktok", label: "TikTok" },
+  { value: "twitter", label: "Twitter/X" },
+  { value: "linkedin", label: "LinkedIn" },
+  { value: "substack", label: "Substack" },
+  { value: "other", label: "Other" },
+] as const;
 
 interface CreateCreatorModalContentProps {
   onSuccess?: () => void;
@@ -22,6 +53,7 @@ export const CreateCreatorModalContent = forwardRef(
   ({ onSuccess }: CreateCreatorModalContentProps, ref) => {
     const router = useRouter();
     const nameInputRef = useRef<HTMLInputElement>(null);
+    const [isPlatformsOpen, setIsPlatformsOpen] = useState(false);
 
     const form = useForm<CreateCreatorInput>({
       resolver: zodResolver(createCreatorSchema),
@@ -30,7 +62,13 @@ export const CreateCreatorModalContent = forwardRef(
         slug: "",
         ownerEmail: "",
         ownerName: "",
+        platformMetadata: [],
       },
+    });
+
+    const { fields, append, remove } = useFieldArray({
+      control: form.control,
+      name: "platformMetadata",
     });
 
     const { execute, status } = useAction(adminCreateCreatorAction, {
@@ -138,6 +176,108 @@ export const CreateCreatorModalContent = forwardRef(
             </Field>
           )}
         />
+
+        <Collapsible
+          open={isPlatformsOpen}
+          onOpenChange={setIsPlatformsOpen}
+          className="border rounded-lg overflow-hidden"
+        >
+          <CollapsibleTrigger asChild>
+            <Button
+              variant="ghost"
+              className="w-full justify-between h-9 px-3 text-xs font-medium text-muted-foreground hover:bg-muted/50 transition-none"
+            >
+              <span>
+                Platforms (optional)
+                {fields.length > 0 && ` — ${fields.length}`}
+              </span>
+              <ChevronDown
+                className={cn(
+                  "size-3.5 transition-transform duration-200",
+                  isPlatformsOpen && "rotate-180",
+                )}
+              />
+            </Button>
+          </CollapsibleTrigger>
+          <CollapsibleContent className="px-3 pb-3 border-t space-y-3">
+            {fields.map((field, index) => (
+              <div key={field.id} className="flex gap-2 items-end pt-3">
+                <Controller
+                  name={`platformMetadata.${index}.platform`}
+                  control={form.control}
+                  render={({ field: selectField }) => (
+                    <Field className="gap-1.5 flex-1">
+                      {index === 0 && (
+                        <FieldLabel className="text-xs text-muted-foreground">
+                          Platform
+                        </FieldLabel>
+                      )}
+                      <Select
+                        value={selectField.value}
+                        onValueChange={selectField.onChange}
+                      >
+                        <SelectTrigger className="h-8 text-sm">
+                          <SelectValue placeholder="Select..." />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {PLATFORMS.map((p) => (
+                            <SelectItem key={p.value} value={p.value}>
+                              {p.label}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    </Field>
+                  )}
+                />
+                <Controller
+                  name={`platformMetadata.${index}.followerCount`}
+                  control={form.control}
+                  render={({ field: numField, fieldState }) => (
+                    <Field
+                      data-invalid={fieldState.invalid}
+                      className="gap-1.5 flex-1"
+                    >
+                      {index === 0 && (
+                        <FieldLabel className="text-xs text-muted-foreground">
+                          Followers
+                        </FieldLabel>
+                      )}
+                      <Input
+                        {...numField}
+                        type="number"
+                        value={numField.value ?? ""}
+                        placeholder="0"
+                        className="h-8 text-sm"
+                      />
+                    </Field>
+                  )}
+                />
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon-sm"
+                  className="shrink-0"
+                  onClick={() => remove(index)}
+                >
+                  <Trash2 className="size-3.5" />
+                </Button>
+              </div>
+            ))}
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              className="w-full mt-2 h-7 text-xs"
+              onClick={() =>
+                append({ platform: "youtube", followerCount: 0 })
+              }
+            >
+              <Plus className="size-3 mr-1" />
+              Add Platform
+            </Button>
+          </CollapsibleContent>
+        </Collapsible>
       </div>
     );
   },
