@@ -61,6 +61,13 @@ export async function getInvoiceById(id: string) {
   });
 }
 
+export async function getInvoiceByStripeId(stripeInvoiceId: string) {
+  return await db.invoice.findUnique({
+    where: { stripeInvoiceId },
+    include: invoiceInclude,
+  });
+}
+
 export async function getInvoicesByBrandId(brandId: string) {
   return await db.invoice.findMany({
     where: { brandId },
