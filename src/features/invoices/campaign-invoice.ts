@@ -1,3 +1,4 @@
+import { getStripeAccountStatus } from "@/features/creators/stripe";
 import { createInvoiceRecord } from "@/features/invoices/db";
 import { createStripeInvoice } from "@/features/invoices/stripe";
 import { logger } from "@/lib/logger";
@@ -9,12 +10,12 @@ type Invoice = Awaited<ReturnType<typeof createInvoiceRecord>>;
  * Creates an invoice for a campaign based on the sum of its line items.
  * Also creates payout records for each creator-linked line item.
  *
- * This function will be fully implemented when the campaign activation flow
- * is built. For now it validates basic preconditions.
+ * Validates that all creator-linked line items reference Stripe-verified
+ * creators before proceeding.
  */
 export async function maybeCreateCampaignInvoice(
   campaignId: string,
-  opts?: { autoFinalize?: boolean },
+  opts?: { autoFinalize?: boolean; dueDate?: Date },
 ): Promise<{ invoice: Invoice | null; reason?: string }> {
   const campaign = await db.campaign.findUnique({
     where: { id: campaignId },
@@ -50,13 +51,40 @@ export async function maybeCreateCampaignInvoice(
     return { invoice: null, reason: "Total amount must be greater than 0" };
   }
 
+  // Validate all creator-linked line items reference verified Stripe accounts
+  const creatorLineItems = campaign.lineItems.filter((li) => li.creatorId);
+  for (const lineItem of creatorLineItems) {
+    if (!lineItem.creator?.stripeAccountId) {
+      return {
+        invoice: null,
+        reason: `Creator "${lineItem.creator?.name ?? lineItem.creatorId}" does not have a Stripe account`,
+      };
+    }
+
+    const status = await getStripeAccountStatus(
+      lineItem.creator.stripeAccountId,
+    );
+    if (!status.isDetailsSubmitted || !status.canReceivePayouts) {
+      return {
+        invoice: null,
+        reason: `Creator "${lineItem.creator.name}" is not fully verified on Stripe`,
+      };
+    }
+  }
+
   const description = `Invoice for campaign: ${campaign.name}`;
+  const metadata: Record<string, string> = {};
+  if (campaign.referenceId) {
+    metadata.referenceId = campaign.referenceId;
+  }
 
   const stripeInvoice = await createStripeInvoice({
     stripeCustomerId: campaign.brand.stripeCustomerId,
     amountCents: totalAmountCents,
     description,
+    dueDate: opts?.dueDate,
     draftOnly: !opts?.autoFinalize,
+    ...(Object.keys(metadata).length > 0 && { metadata }),
   });
 
   const invoice = await createInvoiceRecord({
@@ -66,8 +94,8 @@ export async function maybeCreateCampaignInvoice(
   });
 
   // Create payout records for each creator-linked line item
-  for (const lineItem of campaign.lineItems) {
-    if (lineItem.creatorId && lineItem.creator?.stripeAccountId) {
+  for (const lineItem of creatorLineItems) {
+    if (lineItem.creator?.stripeAccountId) {
       await db.payout.create({
         data: {
           campaignId: campaign.id,
@@ -85,7 +113,8 @@ export async function maybeCreateCampaignInvoice(
       brandId: campaign.brandId,
       totalAmountCents,
       lineItemCount: campaign.lineItems.length,
-      draftOnly: !opts?.autoFinalize,
+      creatorPayouts: creatorLineItems.length,
+      autoFinalize: opts?.autoFinalize ?? false,
     },
     "Campaign invoice and payout records created",
   );
