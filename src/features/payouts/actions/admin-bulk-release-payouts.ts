@@ -1,5 +1,6 @@
 "use server";
 
+import { getStripeAccountStatus } from "@/features/creators/stripe";
 import { enrichInvoice, getInvoiceById } from "@/features/invoices/db";
 import { updatePayoutTransfer } from "@/features/payouts/db";
 import { bulkReleasePayoutsSchema } from "@/features/payouts/schemas";
@@ -49,6 +50,21 @@ export const adminBulkReleasePayoutsAction = adminActionClient
 
           const creatorAmountCents = payout.lineItem?.amount ?? 0;
           if (creatorAmountCents <= 0) continue;
+
+          // Verify creator's Stripe account before transferring
+          const stripeStatus = await getStripeAccountStatus(
+            creator.stripeAccountId,
+          );
+          if (
+            !stripeStatus.isDetailsSubmitted ||
+            !stripeStatus.canReceivePayouts
+          ) {
+            logger.warn(
+              { payoutId: payout.id, creatorId: creator.id },
+              "Skipping bulk payout release: creator Stripe account not verified",
+            );
+            continue;
+          }
 
           const transfer = await createStripeTransfer({
             amountCents: creatorAmountCents,

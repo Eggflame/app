@@ -1,5 +1,6 @@
 "use server";
 
+import { getStripeAccountStatus } from "@/features/creators/stripe";
 import { getInvoiceById } from "@/features/invoices/db";
 import { getStripeInvoice } from "@/features/invoices/stripe";
 import { updatePayoutTransfer } from "@/features/payouts/db";
@@ -46,16 +47,48 @@ export const adminReleasePayoutAction = adminActionClient
       );
     }
 
-    const results = [];
+    const released = [];
+    const failed: { creatorName: string; reason: string }[] = [];
 
     for (const payout of payouts) {
       const creator = payout.lineItem?.creator;
       if (!creator?.stripeAccountId) {
+        failed.push({
+          creatorName: creator?.name ?? "Unknown",
+          reason: "No Stripe account connected",
+        });
         continue;
       }
 
       const creatorAmountCents = payout.lineItem?.amount ?? 0;
       if (creatorAmountCents <= 0) continue;
+
+      // Verify creator's Stripe account before transferring
+      try {
+        const stripeStatus = await getStripeAccountStatus(
+          creator.stripeAccountId,
+        );
+        if (
+          !stripeStatus.isDetailsSubmitted ||
+          !stripeStatus.canReceivePayouts
+        ) {
+          failed.push({
+            creatorName: creator.name,
+            reason: "Stripe account not verified",
+          });
+          logger.warn(
+            { payoutId: payout.id, creatorId: creator.id },
+            "Skipping payout release: creator Stripe account not verified",
+          );
+          continue;
+        }
+      } catch {
+        failed.push({
+          creatorName: creator.name,
+          reason: "Failed to verify Stripe account",
+        });
+        continue;
+      }
 
       const transfer = await createStripeTransfer({
         amountCents: creatorAmountCents,
@@ -75,12 +108,18 @@ export const adminReleasePayoutAction = adminActionClient
         "Payout released to creator",
       );
 
-      results.push({
+      released.push({
         payoutId: payout.id,
         transferId: transfer.id,
         creatorAmount: creatorAmountCents,
       });
     }
 
-    return { released: results };
+    if (released.length === 0 && failed.length > 0) {
+      throw new ActionError(
+        `All payouts failed: ${failed.map((f) => `${f.creatorName} (${f.reason})`).join(", ")}`,
+      );
+    }
+
+    return { released, failed };
   });
