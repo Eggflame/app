@@ -1,4 +1,3 @@
-import { apiKeyClient } from "@better-auth/api-key/client";
 import {
   adminClient,
   inferOrgAdditionalFields,
@@ -13,6 +12,5 @@ export const authClient = createAuthClient({
     adminClient(),
     organizationClient({ schema: inferOrgAdditionalFields() }),
     magicLinkClient(),
-    apiKeyClient(),
   ],
 });

@@ -1,12 +1,10 @@
 import {
   getCampaignsByOrganization,
   getCreatorDashboardStats,
-  getUpcomingDeliverablesByCreatorId,
 } from "@/features/campaigns/db";
 import { ActiveCampaignsCard } from "@/features/creators/components/dashboard/active-campaigns-card";
 import { CreatorStatsRow } from "@/features/creators/components/dashboard/creator-stats-row";
 import { PayoutSummaryCard } from "@/features/creators/components/dashboard/payout-summary-card";
-import { UpcomingDeliverablesCard } from "@/features/creators/components/dashboard/upcoming-deliverables-card";
 import { getCreatorPayoutSummary } from "@/features/payouts/db";
 import { requireCreator } from "@/lib/auth-helpers";
 import { logger } from "@/lib/logger";
@@ -15,8 +13,7 @@ async function DashboardPage() {
   const { organization } = await requireCreator();
   const orgId = organization!.id;
 
-  const [deliverables, payoutSummary, campaigns, stats] = await Promise.all([
-    getUpcomingDeliverablesByCreatorId(orgId),
+  const [payoutSummary, campaigns, stats] = await Promise.all([
     getCreatorPayoutSummary(orgId).catch((err) => {
       logger.error({ err }, "Failed to fetch payout summary");
       return { totalEarned: 0, pendingAmount: 0, recentPayouts: [] };
@@ -39,12 +36,10 @@ async function DashboardPage() {
           totalEarned: payoutSummary.totalEarned,
           pendingPayouts: payoutSummary.pendingAmount,
           activeCampaigns: stats.activeCampaigns,
-          deliverablesDueThisMonth: stats.deliverablesDueThisMonth,
         }}
       />
 
       <div className="grid gap-6 lg:grid-cols-2">
-        <UpcomingDeliverablesCard deliverables={deliverables} />
         <PayoutSummaryCard
           totalEarned={payoutSummary.totalEarned}
           pendingAmount={payoutSummary.pendingAmount}

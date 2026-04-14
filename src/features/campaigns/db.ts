@@ -1,10 +1,7 @@
 import type {
   CampaignSchemaOptions,
   CreateCampaignInput,
-  CreateDeliverableInput,
-  DeliverableSchemaOptions,
   UpdateCampaignInput,
-  UpdateDeliverableInput,
 } from "@/features/campaigns/schemas";
 import type { OrganizationType } from "@/generated/prisma/enums";
 import { db } from "@/lib/prisma";
@@ -116,16 +113,12 @@ export const getAdminCampaignById = async (id: string) => {
   return await db.campaign.findUnique({ where: { id } });
 };
 
-export const getAdminCampaignWithDeliverables = async (id: string) => {
+export const getAdminCampaignWithRelations = async (id: string) => {
   return await db.campaign.findUnique({
     where: { id },
     include: {
       brand: true,
       creator: true,
-      deliverables: {
-        include: { creator: true, channel: true },
-        orderBy: { createdAt: "desc" },
-      },
     },
   });
 };
@@ -226,251 +219,12 @@ export const deleteCampaignsByOrganizationId = async (
   });
 };
 
-// ── Deliverable queries ─────────────────────────────────────
-
-export const getDeliverablesByOrganization = async (
-  creatorId: string,
-  options: DeliverableSchemaOptions,
-) => {
-  return await db.deliverable.findMany({
-    where: { creatorId },
-    include: {
-      campaign: options.expand?.includes("campaign") ?? false,
-      creator: options.expand?.includes("creator") ?? false,
-      channel: options.expand?.includes("channel") ?? false,
-    },
-    take: options.pageSize,
-    cursor: options.cursor ? { id: options.cursor } : undefined,
-    ...(options.sort &&
-      options.order && {
-        orderBy: { [options.sort]: options.order },
-      }),
-  });
-};
-
-export const getDeliverableById = async (
-  id: string,
-  creatorId: string,
-  options?: Pick<DeliverableSchemaOptions, "expand">,
-) => {
-  return await db.deliverable.findFirst({
-    where: { id, creatorId },
-    include: {
-      campaign: options?.expand?.includes("campaign") ?? false,
-      creator: options?.expand?.includes("creator") ?? false,
-      channel: options?.expand?.includes("channel") ?? false,
-    },
-  });
-};
-
-export const countDeliverables = async () => {
-  return await db.deliverable.count();
-};
-
-export const createDeliverable = async (
-  creatorId: string,
-  data: CreateDeliverableInput,
-) => {
-  return await db.deliverable.create({
-    data: {
-      title: data.title,
-      description: data.description,
-      status: data.status ?? "pending",
-      dueDate: data.dueDate,
-      campaignId: data.campaignId,
-      creatorId,
-      channelId: data.channelId,
-    },
-    include: { campaign: true, creator: true, channel: true },
-  });
-};
-
-export const updateDeliverable = async (
-  id: string,
-  creatorId: string,
-  data: UpdateDeliverableInput,
-) => {
-  const existing = await db.deliverable.findFirst({
-    where: { id, creatorId },
-  });
-  if (!existing) return null;
-
-  return await db.deliverable.update({
-    where: { id },
-    data: {
-      ...(data.title !== undefined && { title: data.title }),
-      ...(data.description !== undefined && { description: data.description }),
-      ...(data.status !== undefined && { status: data.status }),
-      ...(data.dueDate !== undefined && { dueDate: data.dueDate }),
-      ...(data.campaignId !== undefined && { campaignId: data.campaignId }),
-      ...(data.channelId !== undefined && { channelId: data.channelId }),
-    },
-    include: { campaign: true, creator: true, channel: true },
-  });
-};
-
-export const deleteDeliverable = async (id: string, creatorId: string) => {
-  const existing = await db.deliverable.findFirst({
-    where: { id, creatorId },
-  });
-  if (!existing) return null;
-
-  await db.deliverable.delete({ where: { id } });
-  return existing;
-};
-
-// ── Brand dashboard queries ─────────────────────────────────
-
-export const getCampaignsWithDeliverableStats = async (brandId: string) => {
-  const campaigns = await db.campaign.findMany({
-    where: {
-      brandId,
-      status: "active",
-    },
-    include: {
-      creator: { select: { id: true, name: true, slug: true } },
-      deliverables: {
-        select: { status: true },
-      },
-    },
-    orderBy: { createdAt: "desc" },
-  });
-
-  return campaigns.map((campaign) => {
-    const total = campaign.deliverables.length;
-    const approved = campaign.deliverables.filter(
-      (d) => d.status === "approved" || d.status === "published",
-    ).length;
-    const pending = campaign.deliverables.filter(
-      (d) =>
-        d.status === "pending" ||
-        d.status === "draft" ||
-        d.status === "submitted" ||
-        d.status === "revision",
-    ).length;
-
-    const { deliverables: _, ...rest } = campaign;
-    return {
-      ...rest,
-      deliverableStats: { total, approved, pending },
-    };
-  });
-};
-
-export const getUpcomingDeliverablesByBrandId = async (
-  brandId: string,
-  days: number = 14,
-) => {
-  const now = new Date();
-  const future = new Date();
-  future.setDate(future.getDate() + days);
-
-  return await db.deliverable.findMany({
-    where: {
-      campaign: { brandId },
-      dueDate: {
-        gte: now,
-        lte: future,
-      },
-    },
-    include: {
-      campaign: { select: { id: true, name: true } },
-    },
-    orderBy: { dueDate: "asc" },
-  });
-};
-
-export const getBrandDashboardStats = async (brandId: string) => {
-  const [activeCampaigns, deliverablesCompleted, pendingDeliverables] =
-    await Promise.all([
-      db.campaign.count({
-        where: { brandId, status: "active" },
-      }),
-      db.deliverable.count({
-        where: {
-          campaign: { brandId },
-          status: { in: ["approved", "published"] },
-        },
-      }),
-      db.deliverable.count({
-        where: {
-          campaign: { brandId },
-          status: { in: ["pending", "draft", "submitted", "revision"] },
-        },
-      }),
-    ]);
-
-  return { activeCampaigns, deliverablesCompleted, pendingDeliverables };
-};
-
 // ── Creator dashboard queries ───────────────────────────────
 
-export const getUpcomingDeliverablesByCreatorId = async (
-  creatorId: string,
-  days: number = 30,
-) => {
-  const now = new Date();
-  const future = new Date();
-  future.setDate(future.getDate() + days);
-
-  return await db.deliverable.findMany({
-    where: {
-      creatorId,
-      dueDate: {
-        gte: now,
-        lte: future,
-      },
-    },
-    include: {
-      campaign: true,
-    },
-    orderBy: { dueDate: "asc" },
-  });
-};
-
 export const getCreatorDashboardStats = async (creatorId: string) => {
-  const now = new Date();
-  const startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1);
-  const endOfMonth = new Date(
-    now.getFullYear(),
-    now.getMonth() + 1,
-    0,
-    23,
-    59,
-    59,
-    999,
-  );
+  const activeCampaigns = await db.campaign.count({
+    where: { creatorId, status: "active" },
+  });
 
-  const [
-    activeCampaigns,
-    deliverablesDueThisMonth,
-    totalDeliverables,
-    completedDeliverables,
-  ] = await Promise.all([
-    db.campaign.count({
-      where: { creatorId, status: "active" },
-    }),
-    db.deliverable.count({
-      where: {
-        creatorId,
-        dueDate: { gte: startOfMonth, lte: endOfMonth },
-      },
-    }),
-    db.deliverable.count({
-      where: { creatorId },
-    }),
-    db.deliverable.count({
-      where: {
-        creatorId,
-        status: { in: ["approved", "published"] },
-      },
-    }),
-  ]);
-
-  return {
-    activeCampaigns,
-    deliverablesDueThisMonth,
-    totalDeliverables,
-    completedDeliverables,
-  };
+  return { activeCampaigns };
 };

@@ -35,30 +35,22 @@ export const getRecentUsers = async (take: number = 5) => {
 };
 
 export const getAdminUserWithRelations = async (id: string) => {
-  const [user, apikeys] = await Promise.all([
-    db.user.findUnique({
-      where: { id },
-      include: {
-        members: {
-          include: {
-            organization: {
-              select: { id: true, name: true, type: true },
-            },
+  return await db.user.findUnique({
+    where: { id },
+    include: {
+      members: {
+        include: {
+          organization: {
+            select: { id: true, name: true, type: true },
           },
         },
-        sessions: {
-          where: { expiresAt: { gt: new Date() } },
-          orderBy: { createdAt: "desc" },
-        },
       },
-    }),
-    db.apikey.findMany({
-      where: { referenceId: id },
-      orderBy: { createdAt: "desc" },
-    }),
-  ]);
-  if (!user) return null;
-  return { ...user, apikeys };
+      sessions: {
+        where: { expiresAt: { gt: new Date() } },
+        orderBy: { createdAt: "desc" },
+      },
+    },
+  });
 };
 
 export const countActiveSessions = async () => {

@@ -15,7 +15,6 @@ import { EditUserForm } from "@/features/auth/components/admin/edit-user-form";
 import { UserOrgsTable } from "@/features/auth/components/admin/user-orgs-table";
 import { UserSessionsTable } from "@/features/auth/components/admin/user-sessions-table";
 import { getAdminUserWithRelations } from "@/features/auth/db";
-import { UserApiKeysTable } from "@/features/developer/components/user-apikeys-table";
 import { requireAdmin } from "@/lib/auth-helpers";
 
 export default async function UserDetailPage({
@@ -64,9 +63,6 @@ export default async function UserDetailPage({
           <TabsTrigger value="sessions">
             Sessions ({user.sessions.length})
           </TabsTrigger>
-          <TabsTrigger value="apikeys">
-            API Keys ({user.apikeys.length})
-          </TabsTrigger>
           <TabsTrigger value="danger">Danger Zone</TabsTrigger>
         </TabsList>
 
@@ -107,21 +103,6 @@ export default async function UserDetailPage({
             </CardHeader>
             <CardContent>
               <UserSessionsTable sessions={user.sessions} />
-            </CardContent>
-          </Card>
-        </TabsContent>
-
-        <TabsContent value="apikeys">
-          <Card>
-            <CardHeader>
-              <CardTitle>API Keys</CardTitle>
-              <CardDescription>
-                {user.apikeys.length} API{" "}
-                {user.apikeys.length === 1 ? "key" : "keys"}
-              </CardDescription>
-            </CardHeader>
-            <CardContent>
-              <UserApiKeysTable apiKeys={user.apikeys} />
             </CardContent>
           </Card>
         </TabsContent>

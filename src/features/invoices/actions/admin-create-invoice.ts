@@ -1,6 +1,6 @@
 "use server";
 
-import { getAdminCampaignWithDeliverables } from "@/features/campaigns/db";
+import { getAdminCampaignWithRelations } from "@/features/campaigns/db";
 import { createInvoiceRecord } from "@/features/invoices/db";
 import { createInvoiceSchema } from "@/features/invoices/schemas";
 import { createStripeInvoice } from "@/features/invoices/stripe";
@@ -12,7 +12,7 @@ export const adminCreateInvoiceAction = adminActionClient
   .action(async ({ parsedInput }) => {
     const { campaignId, amount, description, dueDate } = parsedInput;
 
-    const campaign = await getAdminCampaignWithDeliverables(campaignId);
+    const campaign = await getAdminCampaignWithRelations(campaignId);
     if (!campaign) {
       throw new ActionError("Campaign not found");
     }

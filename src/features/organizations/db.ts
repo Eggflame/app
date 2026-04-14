@@ -87,9 +87,6 @@ export const getOrganizationWithRelationsForCreator = async (id: string) => {
         include: { user: { select: { id: true, name: true, email: true } } },
         orderBy: { createdAt: "desc" },
       },
-      channels: {
-        orderBy: { createdAt: "desc" },
-      },
       assignedCampaigns: {
         include: { brand: { select: { name: true } } },
         orderBy: { createdAt: "desc" },

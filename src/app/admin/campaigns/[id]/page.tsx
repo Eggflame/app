@@ -1,11 +1,5 @@
 import { format } from "date-fns";
-import {
-  CheckCircle2,
-  ClipboardList,
-  Clock,
-  DollarSign,
-  Plus,
-} from "lucide-react";
+import { DollarSign } from "lucide-react";
 import { notFound } from "next/navigation";
 import { BreadcrumbOverride } from "@/components/shared/navigation/breadcrumb-context";
 import { StatCard } from "@/components/shared/stat-card";
@@ -15,22 +9,11 @@ import {
   AnimatedTabsPanel,
   AnimatedTabsPanels,
 } from "@/components/ui/animated-tabs";
-import { Button } from "@/components/ui/button";
-import {
-  Card,
-  CardAction,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
 import { TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { AddDeliverableDialog } from "@/features/campaigns/components/admin/add-deliverable-dialog";
 import { CampaignOverview } from "@/features/campaigns/components/admin/campaign-overview";
-import { DeliverablesTable } from "@/features/campaigns/components/admin/deliverables-table";
 import { EditCampaignForm } from "@/features/campaigns/components/admin/edit-campaign-form";
-import { getAdminCampaignWithDeliverables } from "@/features/campaigns/db";
+import { getAdminCampaignWithRelations } from "@/features/campaigns/db";
 import { getAllOrganizationsByType } from "@/features/organizations/db";
 import { requireAdmin } from "@/lib/auth-helpers";
 
@@ -43,7 +26,7 @@ export default async function CampaignDetailPage({
 
   const { id } = await params;
 
-  const campaign = await getAdminCampaignWithDeliverables(id);
+  const campaign = await getAdminCampaignWithRelations(id);
 
   if (!campaign) {
     notFound();
@@ -53,18 +36,6 @@ export default async function CampaignDetailPage({
     getAllOrganizationsByType("brand"),
     getAllOrganizationsByType("creator"),
   ]);
-
-  const inProgressCount = campaign.deliverables.filter(
-    (d) =>
-      d.status === "pending" ||
-      d.status === "draft" ||
-      d.status === "submitted" ||
-      d.status === "revision",
-  ).length;
-
-  const completedCount = campaign.deliverables.filter(
-    (d) => d.status === "approved" || d.status === "published",
-  ).length;
 
   return (
     <div className="container mx-auto space-y-6">
@@ -92,12 +63,6 @@ export default async function CampaignDetailPage({
 
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <StatCard
-          title="Deliverables"
-          value={campaign.deliverables.length}
-          icon={ClipboardList}
-          description="Total deliverables"
-        />
-        <StatCard
           title="Budget"
           value={
             campaign.budget != null
@@ -107,18 +72,6 @@ export default async function CampaignDetailPage({
           icon={DollarSign}
           description="Campaign budget"
         />
-        <StatCard
-          title="In Progress"
-          value={inProgressCount}
-          icon={Clock}
-          description="Pending or in review"
-        />
-        <StatCard
-          title="Completed"
-          value={completedCount}
-          icon={CheckCircle2}
-          description="Approved or published"
-        />
       </div>
 
       <Separator />
@@ -126,43 +79,12 @@ export default async function CampaignDetailPage({
       <AnimatedTabs defaultValue="overview" className="w-full space-y-4">
         <TabsList className="justify-start" variant="line">
           <TabsTrigger value="overview">Overview</TabsTrigger>
-          <TabsTrigger value="deliverables">
-            Deliverables ({campaign.deliverables.length})
-          </TabsTrigger>
           <TabsTrigger value="edit">Edit</TabsTrigger>
         </TabsList>
 
         <AnimatedTabsPanels>
           <AnimatedTabsPanel value="overview">
             <CampaignOverview campaign={campaign} />
-          </AnimatedTabsPanel>
-
-          <AnimatedTabsPanel value="deliverables">
-            <Card>
-              <CardHeader>
-                <CardTitle>Deliverables</CardTitle>
-                <CardDescription>
-                  {campaign.deliverables.length}{" "}
-                  {campaign.deliverables.length === 1
-                    ? "deliverable"
-                    : "deliverables"}
-                </CardDescription>
-                <CardAction>
-                  <AddDeliverableDialog
-                    campaignId={campaign.id}
-                    creators={creators}
-                  >
-                    <Button variant="outline" size="sm">
-                      <Plus className="mr-1 h-3.5 w-3.5" />
-                      Add Deliverable
-                    </Button>
-                  </AddDeliverableDialog>
-                </CardAction>
-              </CardHeader>
-              <CardContent>
-                <DeliverablesTable deliverables={campaign.deliverables} />
-              </CardContent>
-            </Card>
           </AnimatedTabsPanel>
 
           <AnimatedTabsPanel value="edit">

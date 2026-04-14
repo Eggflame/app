@@ -1,6 +1,6 @@
 "use client";
 
-import { CalendarDays, Clock, Euro, Megaphone } from "lucide-react";
+import { Clock, Euro, Megaphone } from "lucide-react";
 import { StatCard } from "@/components/shared/stat-card";
 
 interface CreatorStatsRowProps {
@@ -8,7 +8,6 @@ interface CreatorStatsRowProps {
     totalEarned: number;
     pendingPayouts: number;
     activeCampaigns: number;
-    deliverablesDueThisMonth: number;
   };
 }
 
@@ -23,7 +22,7 @@ function formatEur(amountCents: number) {
 
 export function CreatorStatsRow({ stats }: CreatorStatsRowProps) {
   return (
-    <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+    <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
       <StatCard
         title="Total Earned"
         value={formatEur(stats.totalEarned)}
@@ -38,11 +37,6 @@ export function CreatorStatsRow({ stats }: CreatorStatsRowProps) {
         title="Active Campaigns"
         value={stats.activeCampaigns}
         icon={Megaphone}
-      />
-      <StatCard
-        title="Due This Month"
-        value={stats.deliverablesDueThisMonth}
-        icon={CalendarDays}
       />
     </div>
   );

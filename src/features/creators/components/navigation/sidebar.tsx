@@ -3,7 +3,6 @@
 import {
   BanknoteArrowDown,
   LayoutDashboard,
-  Milestone,
   Users,
   Workflow,
 } from "lucide-react";
@@ -22,12 +21,6 @@ const navItems = [
     title: "Campaigns",
     url: "/dashboard/campaigns",
     icon: Workflow,
-    items: [] as { title: string; url: string }[],
-  },
-  {
-    title: "Deliverables",
-    url: "/dashboard/deliverables",
-    icon: Milestone,
     items: [] as { title: string; url: string }[],
   },
   {

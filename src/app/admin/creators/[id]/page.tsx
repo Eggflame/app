@@ -1,4 +1,4 @@
-import { Mail, MonitorPlay, Plus, Users, Workflow } from "lucide-react";
+import { Mail, Plus, Users, Workflow } from "lucide-react";
 import { notFound } from "next/navigation";
 import { EntityHeader } from "@/components/shared/admin/shared/entity-header";
 import { BreadcrumbOverride } from "@/components/shared/navigation/breadcrumb-context";
@@ -22,7 +22,6 @@ import { TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { AddCampaignDialog } from "@/features/campaigns/components/admin/add-campaign-dialog";
 import { CampaignsTable } from "@/features/campaigns/components/admin/campaigns-table";
 import { getStripeAccountStatus } from "@/features/creators/stripe";
-import { ChannelsCard } from "@/features/organizations/components/admin/channels-card";
 import { DeleteOrganizationCard } from "@/features/organizations/components/admin/delete-organization-card";
 import { EditOrganizationForm } from "@/features/organizations/components/admin/edit-organization-form";
 import { InvitationsTable } from "@/features/organizations/components/admin/invitations-table";
@@ -91,12 +90,6 @@ export default async function CreatorDetailPage({
           description="Assigned campaigns"
         />
         <StatCard
-          title="Channels"
-          value={creator.channels.length}
-          icon={MonitorPlay}
-          description="Connected platforms"
-        />
-        <StatCard
           title="Pending Invitations"
           value={pendingInvitations}
           icon={Mail}
@@ -124,20 +117,14 @@ export default async function CreatorDetailPage({
 
         <AnimatedTabsPanels>
           <AnimatedTabsPanel value="overview">
-            <div className="grid grid-cols-1 lg:grid-cols-[3fr_2fr] gap-6">
-              <EditOrganizationForm
-                initialData={{
-                  id: creator.id,
-                  name: creator.name,
-                  slug: creator.slug,
-                  type: creator.type,
-                }}
-              />
-              <ChannelsCard
-                organizationId={creator.id}
-                channels={creator.channels}
-              />
-            </div>
+            <EditOrganizationForm
+              initialData={{
+                id: creator.id,
+                name: creator.name,
+                slug: creator.slug,
+                type: creator.type,
+              }}
+            />
           </AnimatedTabsPanel>
 
           <AnimatedTabsPanel value="members">
