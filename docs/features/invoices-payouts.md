@@ -78,7 +78,10 @@ The admin payouts page (`/admin/payouts`) supports selecting multiple paid invoi
 
 ### Payout Mode
 
-Each creator has a `payoutMode` field (default: `"manual"`). Admins can toggle between `manual` and `auto` on the creator detail page (Settings tab). Currently only manual release is supported.
+Each creator has a `payoutMode` field (default: `"manual"`). Admins can toggle between `manual` and `auto` on the creator detail page (Settings tab).
+
+- **Manual**: Payouts are only released via admin actions (per-payout, per-invoice, or bulk)
+- **Auto**: When the Stripe webhook receives `invoice.paid`, payouts are automatically released if the creator's Stripe account is verified. Unverified creators' payouts remain pending for admin review.
 
 ### CSV Export
 
@@ -100,11 +103,17 @@ sequenceDiagram
     App->>App: Store Invoice + Payout records in DB
 
     Brand->>Stripe: Pay via hosted invoice page
+    Stripe->>App: Webhook: invoice.paid
 
-    Admin->>App: View payouts page
-    Admin->>App: Release payout(s)
-    App->>Stripe: Create Transfer to creator Connect account
-    App->>App: Update Payout with stripeTransferId
+    alt Creator payoutMode = auto
+        App->>Stripe: Verify creator account status
+        App->>Stripe: Create Transfer to creator Connect account
+        App->>App: Update Payout with stripeTransferId
+    else Creator payoutMode = manual
+        Admin->>App: Release payout(s) manually
+        App->>Stripe: Create Transfer to creator Connect account
+        App->>App: Update Payout with stripeTransferId
+    end
 
     Creator->>App: View earnings on dashboard
     App->>Stripe: Fetch transfer details
@@ -120,6 +129,7 @@ sequenceDiagram
 | `features/payouts/stripe.ts`            | Stripe Transfer helpers                           |
 | `features/payouts/db.ts`                | Payout DB queries + enrichment + summary          |
 | `features/payouts/actions/`             | Server actions: release, bulk release, CSV export |
+| `app/api/stripe/webhook/route.ts`      | Stripe webhook: invoice.paid, transfer.*, account.updated |
 
 ## Routes
 
@@ -131,6 +141,18 @@ sequenceDiagram
 | `/dashboard/invoices`  | Brand   | View & pay invoices                            |
 | `/dashboard/payouts`   | Creator | View payouts                                   |
 
-## No Webhooks (V1)
+## Stripe Webhook
 
-Invoice status is fetched live from Stripe when pages load. No webhook endpoint is needed for the initial version.
+Endpoint: `POST /api/stripe/webhook` — verifies signatures via `STRIPE_WEBHOOK_SECRET`.
+
+### Handled Events
+
+| Event | Action |
+| --- | --- |
+| `invoice.paid` | Finds the matching Invoice record, then auto-releases payouts for creators with `payoutMode: "auto"` (checking Stripe verification first). Manual-mode creators' payouts are left for admin release. |
+| `transfer.created` / `transfer.updated` | Updates the payout record if the transfer is already linked, or links an unlinked payout via campaign metadata. |
+| `account.updated` | Updates the creator organization's `stripeVerified` field based on live Stripe account status. |
+
+### Stripe Verification Caching
+
+The `Organization.stripeVerified` field is kept in sync by the `account.updated` webhook. The automatic payout flow still checks live Stripe status before releasing (belt-and-suspenders).
