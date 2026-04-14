@@ -13,25 +13,8 @@ export type PayoutRow = EnrichedInvoice & {
   payout: {
     id: string;
     stripeTransferId: string | null;
-    platformFeeRate: number;
   } | null;
 };
-
-function statusVariant(
-  status: string,
-): "default" | "secondary" | "destructive" | "outline" {
-  switch (status) {
-    case "paid":
-      return "default";
-    case "open":
-      return "secondary";
-    case "void":
-    case "uncollectible":
-      return "destructive";
-    default:
-      return "outline";
-  }
-}
 
 function formatCurrency(amountCents: number, currency: string) {
   return new Intl.NumberFormat("en-US", {
@@ -44,19 +27,6 @@ function getPayoutStatus(row: PayoutRow) {
   if (row.payout?.stripeTransferId) return "Released";
   if (row.status === "paid") return "Pending";
   return "Waiting";
-}
-
-function payoutStatusVariant(
-  status: string,
-): "default" | "secondary" | "outline" {
-  switch (status) {
-    case "Released":
-      return "default";
-    case "Pending":
-      return "secondary";
-    default:
-      return "outline";
-  }
 }
 
 export const columns: ColumnDef<PayoutRow>[] = [
@@ -105,17 +75,6 @@ export const columns: ColumnDef<PayoutRow>[] = [
     enableColumnFilter: true,
   },
   {
-    id: "creator",
-    accessorFn: (row) => row.creator.name,
-    header: ({ column }) => (
-      <DataTableColumnHeader column={column} label="Creator" />
-    ),
-    cell: ({ row }) => <div>{row.original.creator.name}</div>,
-    meta: {
-      label: "Creator",
-    },
-  },
-  {
     id: "campaign",
     accessorFn: (row) => row.campaign.name,
     header: ({ column }) => (
@@ -143,52 +102,6 @@ export const columns: ColumnDef<PayoutRow>[] = [
     ),
     meta: {
       label: "Amount",
-    },
-  },
-  {
-    id: "platformFee",
-    accessorFn: (row) => {
-      const rate = row.payout?.platformFeeRate ?? 0;
-      return Math.round(row.amountPaid * (rate / 100));
-    },
-    header: ({ column }) => (
-      <DataTableColumnHeader column={column} label="Platform Fee" />
-    ),
-    cell: ({ row }) => {
-      const rate = row.original.payout?.platformFeeRate ?? 0;
-      const fee = Math.round(row.original.amountPaid * (rate / 100));
-      return (
-        <div className="text-muted-foreground">
-          {formatCurrency(fee, row.original.currency)}
-        </div>
-      );
-    },
-    meta: {
-      label: "Platform Fee",
-    },
-  },
-  {
-    id: "creatorAmount",
-    accessorFn: (row) => {
-      const rate = row.payout?.platformFeeRate ?? 0;
-      const fee = Math.round(row.amountPaid * (rate / 100));
-      return row.amountPaid - fee;
-    },
-    header: ({ column }) => (
-      <DataTableColumnHeader column={column} label="Creator Amount" />
-    ),
-    cell: ({ row }) => {
-      const rate = row.original.payout?.platformFeeRate ?? 0;
-      const fee = Math.round(row.original.amountPaid * (rate / 100));
-      const creatorAmount = row.original.amountPaid - fee;
-      return (
-        <div className="font-medium">
-          {formatCurrency(creatorAmount, row.original.currency)}
-        </div>
-      );
-    },
-    meta: {
-      label: "Creator Amount",
     },
   },
   {

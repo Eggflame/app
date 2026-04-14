@@ -2,13 +2,11 @@
 
 import { getInvoiceById } from "@/features/invoices/db";
 import { getStripeInvoice } from "@/features/invoices/stripe";
-import {
-  getPayoutByCampaignId,
-  updatePayoutTransfer,
-} from "@/features/payouts/db";
+import { updatePayoutTransfer } from "@/features/payouts/db";
 import { releasePayoutSchema } from "@/features/payouts/schemas";
 import { createStripeTransfer } from "@/features/payouts/stripe";
 import { logger } from "@/lib/logger";
+import { db } from "@/lib/prisma";
 import { ActionError, adminActionClient } from "@/lib/safe-action";
 
 export const adminReleasePayoutAction = adminActionClient
@@ -21,16 +19,23 @@ export const adminReleasePayoutAction = adminActionClient
       throw new ActionError("Invoice not found");
     }
 
-    // Get the payout for this campaign
-    const payout = await getPayoutByCampaignId(invoice.campaignId);
-    if (!payout) {
-      throw new ActionError("No payout found for this campaign");
-    }
+    // Get payouts for this campaign that haven't been released
+    const payouts = await db.payout.findMany({
+      where: {
+        campaignId: invoice.campaignId,
+        stripeTransferId: null,
+      },
+      include: {
+        lineItem: {
+          include: {
+            creator: true,
+          },
+        },
+      },
+    });
 
-    if (payout.stripeTransferId) {
-      throw new ActionError(
-        "Payout has already been released for this campaign",
-      );
+    if (payouts.length === 0) {
+      throw new ActionError("No pending payouts found for this campaign");
     }
 
     // Verify invoice is paid on Stripe
@@ -41,43 +46,41 @@ export const adminReleasePayoutAction = adminActionClient
       );
     }
 
-    // Calculate creator amount using payout's fee rate
-    const totalAmountCents = stripeInvoice.amount_paid;
-    const platformFeeCents = Math.round(
-      totalAmountCents * (payout.platformFeeRate / 100),
-    );
-    const creatorAmountCents = totalAmountCents - platformFeeCents;
+    const results = [];
 
-    const creator = payout.campaign.creator;
-    if (!creator?.stripeAccountId) {
-      throw new ActionError("Creator does not have a Stripe account");
-    }
+    for (const payout of payouts) {
+      const creator = payout.lineItem?.creator;
+      if (!creator?.stripeAccountId) {
+        continue;
+      }
 
-    // Create the transfer
-    const transfer = await createStripeTransfer({
-      amountCents: creatorAmountCents,
-      stripeAccountId: creator.stripeAccountId,
-      campaignId: invoice.campaignId,
-    });
+      const creatorAmountCents = payout.lineItem?.amount ?? 0;
+      if (creatorAmountCents <= 0) continue;
 
-    // Update payout with transfer ID
-    await updatePayoutTransfer(payout.id, transfer.id);
+      const transfer = await createStripeTransfer({
+        amountCents: creatorAmountCents,
+        stripeAccountId: creator.stripeAccountId,
+        campaignId: invoice.campaignId,
+      });
 
-    logger.info(
-      {
+      await updatePayoutTransfer(payout.id, transfer.id);
+
+      logger.info(
+        {
+          payoutId: payout.id,
+          transferId: transfer.id,
+          campaignId: invoice.campaignId,
+          creatorAmountCents,
+        },
+        "Payout released to creator",
+      );
+
+      results.push({
         payoutId: payout.id,
         transferId: transfer.id,
-        campaignId: invoice.campaignId,
-        totalAmountCents,
-        platformFeeCents,
-        creatorAmountCents,
-      },
-      "Payout released to creator",
-    );
+        creatorAmount: creatorAmountCents,
+      });
+    }
 
-    return {
-      transferId: transfer.id,
-      creatorAmount: creatorAmountCents,
-      platformFee: platformFeeCents,
-    };
+    return { released: results };
   });

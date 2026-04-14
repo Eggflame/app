@@ -24,13 +24,6 @@ export const adminCreateInvoiceAction = adminActionClient
       throw new ActionError("Brand does not have a Stripe customer set up");
     }
 
-    if (!campaign.creator) {
-      throw new ActionError("Campaign has no creator assigned");
-    }
-    if (!campaign.creator.stripeAccountId) {
-      throw new ActionError("Creator does not have a Stripe account set up");
-    }
-
     const amountCents = Math.round(amount * 100);
     const invoiceDescription =
       description || `Invoice for campaign: ${campaign.name}`;

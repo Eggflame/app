@@ -13,43 +13,41 @@ export const adminExportPayoutsCsvAction = adminActionClient.action(
     ]);
     const enriched = await enrichInvoices(invoices);
 
-    // Build a map of campaignId -> payout for quick lookup
-    const payoutByCampaignId = new Map(
-      payouts.map((p) => [p.campaignId, p]),
-    );
+    // Build a map of campaignId -> payouts for quick lookup
+    const payoutsByCampaignId = new Map<string, typeof payouts>();
+    for (const p of payouts) {
+      const existing = payoutsByCampaignId.get(p.campaignId) ?? [];
+      existing.push(p);
+      payoutsByCampaignId.set(p.campaignId, existing);
+    }
 
     const headers = [
       "Invoice ID",
       "Brand",
-      "Creator",
       "Campaign",
       "Amount",
-      "Platform Fee",
-      "Creator Amount",
       "Status",
       "Payout Status",
       "Paid Date",
     ];
 
     const rows = enriched.map((inv) => {
-      const payout = payoutByCampaignId.get(inv.campaign.id);
-      const feeRate = payout?.platformFeeRate ?? 0;
-      const platformFee = Math.round(inv.amountPaid * (feeRate / 100));
-      const creatorAmount = inv.amountPaid - platformFee;
-      const payoutStatus = payout?.stripeTransferId
-        ? "Released"
-        : inv.status === "paid"
-          ? "Pending"
-          : "Waiting";
+      const campaignPayouts = payoutsByCampaignId.get(inv.campaign.id) ?? [];
+      const allReleased =
+        campaignPayouts.length > 0 &&
+        campaignPayouts.every((p) => p.stripeTransferId);
+      const someReleased = campaignPayouts.some((p) => p.stripeTransferId);
+
+      let payoutStatus = "Waiting";
+      if (allReleased) payoutStatus = "Released";
+      else if (someReleased) payoutStatus = "Partial";
+      else if (inv.status === "paid") payoutStatus = "Pending";
 
       return [
         inv.id,
         inv.brand.name,
-        inv.creator.name,
         inv.campaign.name,
         (inv.amountPaid / 100).toFixed(2),
-        (platformFee / 100).toFixed(2),
-        (creatorAmount / 100).toFixed(2),
         inv.status,
         payoutStatus,
         inv.paidAt ? inv.paidAt.toISOString() : "",

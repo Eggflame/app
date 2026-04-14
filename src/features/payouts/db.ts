@@ -6,11 +6,11 @@ import { getStripeTransfer } from "./stripe";
 export type EnrichedPayout = {
   id: string;
   stripeTransferId: string | null;
-  platformFeeRate: number;
   createdAt: Date;
   campaign: { id: string; name: string };
   brand: { id: string; name: string; slug: string };
   creator: { id: string; name: string; slug: string };
+  lineItem: { id: string; description: string; amount: number } | null;
   transfer: {
     id: string;
     amount: number;
@@ -37,6 +37,13 @@ const payoutInclude = {
       id: true,
       name: true,
       brand: { select: { id: true, name: true, slug: true } },
+    },
+  },
+  lineItem: {
+    select: {
+      id: true,
+      description: true,
+      amount: true,
       creator: {
         select: {
           id: true,
@@ -53,26 +60,27 @@ const payoutInclude = {
 
 export async function createPayoutRecord(data: {
   campaignId: string;
-  platformFeeRate: number;
+  lineItemId: string;
 }) {
   return await db.payout.create({
     data: {
       campaignId: data.campaignId,
-      platformFeeRate: data.platformFeeRate,
+      lineItemId: data.lineItemId,
     },
   });
 }
 
-export async function getPayoutByCampaignId(campaignId: string) {
-  return await db.payout.findUnique({
+export async function getPayoutsByCampaignId(campaignId: string) {
+  return await db.payout.findMany({
     where: { campaignId },
     include: payoutInclude,
+    orderBy: { createdAt: "desc" },
   });
 }
 
 export async function getPayoutsByCreatorId(creatorId: string) {
   return await db.payout.findMany({
-    where: { campaign: { creatorId } },
+    where: { lineItem: { creatorId } },
     include: payoutInclude,
     orderBy: { createdAt: "desc" },
   });
@@ -98,7 +106,7 @@ export async function updatePayoutTransfer(
 // ── Stripe enrichment ───────────────────────────────────────
 
 export async function enrichPayout(
-  payout: NonNullable<Awaited<ReturnType<typeof getPayoutByCampaignId>>>,
+  payout: NonNullable<Awaited<ReturnType<typeof getPayoutsByCampaignId>>>[number],
 ): Promise<EnrichedPayout> {
   let transfer: EnrichedPayout["transfer"] = null;
   if (payout.stripeTransferId) {
@@ -111,27 +119,33 @@ export async function enrichPayout(
     };
   }
 
-  const creator = payout.campaign.creator;
+  const creator = payout.lineItem?.creator;
   if (!creator) {
     throw new Error(
-      `Payout ${payout.id} has a campaign with no creator assigned`,
+      `Payout ${payout.id} has no creator linked via line item`,
     );
   }
 
   return {
     id: payout.id,
     stripeTransferId: payout.stripeTransferId,
-    platformFeeRate: payout.platformFeeRate,
     createdAt: payout.createdAt,
     campaign: { id: payout.campaign.id, name: payout.campaign.name },
     brand: payout.campaign.brand,
     creator: { id: creator.id, name: creator.name, slug: creator.slug },
+    lineItem: payout.lineItem
+      ? {
+          id: payout.lineItem.id,
+          description: payout.lineItem.description,
+          amount: payout.lineItem.amount,
+        }
+      : null,
     transfer,
   };
 }
 
 export async function enrichPayouts(
-  payouts: NonNullable<Awaited<ReturnType<typeof getPayoutByCampaignId>>>[],
+  payouts: NonNullable<Awaited<ReturnType<typeof getPayoutsByCampaignId>>>,
 ): Promise<EnrichedPayout[]> {
   return await Promise.all(payouts.map(enrichPayout));
 }
@@ -142,9 +156,7 @@ export async function getCreatorPayoutSummary(
   creatorId: string,
 ): Promise<PayoutSummary> {
   const payouts = await getPayoutsByCreatorId(creatorId);
-  const enriched = await enrichPayouts(
-    payouts as NonNullable<Awaited<ReturnType<typeof getPayoutByCampaignId>>>[],
-  );
+  const enriched = await enrichPayouts(payouts);
 
   let totalEarned = 0;
   let pendingAmount = 0;

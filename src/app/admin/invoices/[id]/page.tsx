@@ -12,7 +12,7 @@ import {
 } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
 import { enrichInvoice, getInvoiceById } from "@/features/invoices/db";
-import { enrichPayout, getPayoutByCampaignId } from "@/features/payouts/db";
+import { getPayoutsByCampaignId, enrichPayouts } from "@/features/payouts/db";
 import { ReleasePayoutButton } from "@/features/payouts/components/admin/release-payout-button";
 import { requireAdmin } from "@/lib/auth-helpers";
 
@@ -39,19 +39,17 @@ export default async function AdminInvoiceDetailPage({
 
   const enriched = await enrichInvoice(invoice);
 
-  // Fetch payout for this campaign
-  const rawPayout = await getPayoutByCampaignId(invoice.campaignId);
-  const payout = rawPayout ? await enrichPayout(rawPayout) : null;
+  // Fetch payouts for this campaign
+  const rawPayouts = await getPayoutsByCampaignId(invoice.campaignId);
+  const payouts = rawPayouts.length > 0 ? await enrichPayouts(rawPayouts) : [];
 
-  const feeRate = payout?.platformFeeRate ?? 0;
-  const platformFeeCents = Math.round(enriched.amountDue * (feeRate / 100));
-  const creatorAmountCents = enriched.amountDue - platformFeeCents;
+  const hasUnreleasedPayouts = payouts.some((p) => !p.transfer);
 
   return (
     <div className="container mx-auto space-y-6">
       <BreadcrumbOverride
         segment={id}
-        label={`${enriched.brand.name} → ${enriched.creator.name}`}
+        label={enriched.brand.name}
       />
       <div className="flex items-center gap-3">
         <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-primary/10 border border-primary/20">
@@ -62,7 +60,7 @@ export default async function AdminInvoiceDetailPage({
             Invoice Details
           </h1>
           <p className="text-muted-foreground text-sm mt-0.5">
-            {enriched.brand.name} → {enriched.creator.name}
+            {enriched.brand.name} · {enriched.campaign.name}
           </p>
         </div>
       </div>
@@ -96,10 +94,6 @@ export default async function AdminInvoiceDetailPage({
               <span className="font-medium">{enriched.brand.name}</span>
             </div>
             <div className="flex justify-between text-sm">
-              <span className="text-muted-foreground">Creator</span>
-              <span className="font-medium">{enriched.creator.name}</span>
-            </div>
-            <div className="flex justify-between text-sm">
               <span className="text-muted-foreground">Campaign</span>
               <span className="font-medium">{enriched.campaign.name}</span>
             </div>
@@ -110,24 +104,6 @@ export default async function AdminInvoiceDetailPage({
                 {formatCurrency(enriched.amountDue, enriched.currency)}
               </span>
             </div>
-            {payout && (
-              <>
-                <div className="flex justify-between text-sm">
-                  <span className="text-muted-foreground">
-                    Platform Fee ({feeRate}%)
-                  </span>
-                  <span>
-                    {formatCurrency(platformFeeCents, enriched.currency)}
-                  </span>
-                </div>
-                <div className="flex justify-between text-sm font-medium">
-                  <span>Creator Receives</span>
-                  <span>
-                    {formatCurrency(creatorAmountCents, enriched.currency)}
-                  </span>
-                </div>
-              </>
-            )}
             <Separator />
             <div className="flex justify-between text-sm">
               <span className="text-muted-foreground">Created</span>
@@ -163,51 +139,52 @@ export default async function AdminInvoiceDetailPage({
         {/* Payout Card */}
         <Card>
           <CardHeader>
-            <CardTitle>Payout</CardTitle>
+            <CardTitle>Payouts</CardTitle>
             <CardDescription>
-              {payout?.transfer
-                ? "Payout has been released to the creator."
-                : enriched.status === "paid"
-                  ? "Invoice is paid. You can release the payout to the creator."
-                  : "Payout will become available after the invoice is paid."}
+              {payouts.length === 0
+                ? "No payout records for this campaign."
+                : payouts.every((p) => p.transfer)
+                  ? "All payouts have been released."
+                  : enriched.status === "paid"
+                    ? "Invoice is paid. You can release payouts to creators."
+                    : "Payouts will become available after the invoice is paid."}
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
-            {payout?.transfer ? (
+            {payouts.length === 0 ? (
+              <p className="text-sm text-muted-foreground">
+                No creator payouts linked to this campaign.
+              </p>
+            ) : (
               <div className="space-y-3">
-                <div className="flex justify-between text-sm">
-                  <span className="text-muted-foreground">Amount</span>
-                  <span className="font-medium">
-                    {formatCurrency(
-                      payout.transfer.amount,
-                      payout.transfer.currency,
+                {payouts.map((payout) => (
+                  <div
+                    key={payout.id}
+                    className="flex items-center justify-between text-sm border-b pb-2 last:border-0"
+                  >
+                    <div>
+                      <span className="font-medium">{payout.creator.name}</span>
+                      {payout.lineItem && (
+                        <span className="text-muted-foreground ml-2">
+                          {formatCurrency(payout.lineItem.amount, enriched.currency)}
+                        </span>
+                      )}
+                    </div>
+                    {payout.transfer ? (
+                      <Badge variant="success">Released</Badge>
+                    ) : (
+                      <Badge variant="outline">Pending</Badge>
                     )}
-                  </span>
-                </div>
-                <div className="flex justify-between text-sm">
-                  <span className="text-muted-foreground">Released</span>
-                  <span>
-                    {format(
-                      new Date(payout.transfer.created),
-                      "MMM d, yyyy HH:mm",
-                    )}
-                  </span>
-                </div>
-                <Badge className="success">Released</Badge>
+                  </div>
+                ))}
               </div>
-            ) : enriched.status === "paid" ? (
+            )}
+            {hasUnreleasedPayouts && enriched.status === "paid" && (
               <ReleasePayoutButton
                 invoiceId={enriched.id}
-                creatorName={enriched.creator.name}
-                creatorAmountFormatted={formatCurrency(
-                  creatorAmountCents,
-                  enriched.currency,
-                )}
+                creatorName="all creators"
+                creatorAmountFormatted=""
               />
-            ) : (
-              <p className="text-sm text-muted-foreground">
-                Waiting for brand to pay the invoice…
-              </p>
             )}
           </CardContent>
         </Card>

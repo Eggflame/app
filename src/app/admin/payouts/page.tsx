@@ -17,21 +17,25 @@ export default async function AdminPayoutsPage() {
   ]);
   const enriched = await enrichInvoices(invoices);
 
-  // Build a map of campaignId -> payout for quick lookup
-  const payoutByCampaignId = new Map(payouts.map((p) => [p.campaignId, p]));
+  // Build a map of campaignId -> first payout for quick lookup
+  const payoutByCampaignId = new Map<
+    string,
+    { id: string; stripeTransferId: string | null }
+  >();
+  for (const p of payouts) {
+    if (!payoutByCampaignId.has(p.campaignId)) {
+      payoutByCampaignId.set(p.campaignId, {
+        id: p.id,
+        stripeTransferId: p.stripeTransferId,
+      });
+    }
+  }
 
-  // Combine invoice + payout data into rows
   const rows: PayoutRow[] = enriched.map((inv) => {
     const payout = payoutByCampaignId.get(inv.campaign.id);
     return {
       ...inv,
-      payout: payout
-        ? {
-            id: payout.id,
-            stripeTransferId: payout.stripeTransferId,
-            platformFeeRate: payout.platformFeeRate,
-          }
-        : null,
+      payout: payout ?? null,
     };
   });
 

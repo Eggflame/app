@@ -1,13 +1,11 @@
 "use server";
 
 import { enrichInvoice, getInvoiceById } from "@/features/invoices/db";
-import {
-  getPayoutByCampaignId,
-  updatePayoutTransfer,
-} from "@/features/payouts/db";
+import { updatePayoutTransfer } from "@/features/payouts/db";
 import { bulkReleasePayoutsSchema } from "@/features/payouts/schemas";
 import { createStripeTransfer } from "@/features/payouts/stripe";
 import { logger } from "@/lib/logger";
+import { db } from "@/lib/prisma";
 import { adminActionClient } from "@/lib/safe-action";
 
 export const adminBulkReleasePayoutsAction = adminActionClient
@@ -28,42 +26,47 @@ export const adminBulkReleasePayoutsAction = adminActionClient
           throw new Error(`Invoice is not paid (status: ${enriched.status})`);
         }
 
-        const payout = await getPayoutByCampaignId(invoice.campaignId);
-        if (!payout) {
-          throw new Error("No payout found for this campaign");
-        }
-
-        if (payout.stripeTransferId) {
-          throw new Error("Payout already released");
-        }
-
-        const creator = payout.campaign.creator;
-        if (!creator?.stripeAccountId) {
-          throw new Error("Creator does not have a Stripe account");
-        }
-
-        const platformFeeCents = Math.round(
-          enriched.amountPaid * (payout.platformFeeRate / 100),
-        );
-        const creatorAmountCents = enriched.amountPaid - platformFeeCents;
-
-        const transfer = await createStripeTransfer({
-          amountCents: creatorAmountCents,
-          stripeAccountId: creator.stripeAccountId,
-          campaignId: invoice.campaignId,
+        // Get unreleased payouts for this campaign
+        const payouts = await db.payout.findMany({
+          where: {
+            campaignId: invoice.campaignId,
+            stripeTransferId: null,
+          },
+          include: {
+            lineItem: {
+              include: { creator: true },
+            },
+          },
         });
 
-        await updatePayoutTransfer(payout.id, transfer.id);
+        if (payouts.length === 0) {
+          throw new Error("No pending payouts for this campaign");
+        }
 
-        logger.info(
-          {
-            payoutId: payout.id,
-            transferId: transfer.id,
-            creatorAmountCents,
-            platformFeeCents,
-          },
-          "Bulk payout released to creator",
-        );
+        for (const payout of payouts) {
+          const creator = payout.lineItem?.creator;
+          if (!creator?.stripeAccountId) continue;
+
+          const creatorAmountCents = payout.lineItem?.amount ?? 0;
+          if (creatorAmountCents <= 0) continue;
+
+          const transfer = await createStripeTransfer({
+            amountCents: creatorAmountCents,
+            stripeAccountId: creator.stripeAccountId,
+            campaignId: invoice.campaignId,
+          });
+
+          await updatePayoutTransfer(payout.id, transfer.id);
+
+          logger.info(
+            {
+              payoutId: payout.id,
+              transferId: transfer.id,
+              creatorAmountCents,
+            },
+            "Bulk payout released to creator",
+          );
+        }
 
         return invoice.id;
       }),

@@ -13,7 +13,6 @@ export type EnrichedInvoice = {
   stripeInvoiceId: string;
   createdAt: Date;
   brand: { id: string; name: string; slug: string };
-  creator: { id: string; name: string; slug: string };
   campaign: { id: string; name: string };
   // Live Stripe data
   amountDue: number;
@@ -35,14 +34,6 @@ const invoiceInclude = {
     select: {
       id: true,
       name: true,
-      creator: {
-        select: {
-          id: true,
-          name: true,
-          slug: true,
-          stripeAccountId: true,
-        },
-      },
     },
   },
 } as const;
@@ -78,14 +69,6 @@ export async function getInvoicesByBrandId(brandId: string) {
   });
 }
 
-export async function getInvoicesByCreatorId(creatorId: string) {
-  return await db.invoice.findMany({
-    where: { campaign: { creatorId } },
-    include: invoiceInclude,
-    orderBy: { createdAt: "desc" },
-  });
-}
-
 export async function getAllInvoices() {
   return await db.invoice.findMany({
     include: invoiceInclude,
@@ -110,19 +93,11 @@ export async function enrichInvoice(
 ): Promise<EnrichedInvoice> {
   const stripeInvoice = await getStripeInvoice(invoice.stripeInvoiceId);
 
-  const creator = invoice.campaign.creator;
-  if (!creator) {
-    throw new Error(
-      `Invoice ${invoice.id} has a campaign with no creator assigned`,
-    );
-  }
-
   return {
     id: invoice.id,
     stripeInvoiceId: invoice.stripeInvoiceId,
     createdAt: invoice.createdAt,
     brand: invoice.brand,
-    creator: { id: creator.id, name: creator.name, slug: creator.slug },
     campaign: { id: invoice.campaign.id, name: invoice.campaign.name },
     // Live Stripe data
     amountDue: stripeInvoice.amount_due,
