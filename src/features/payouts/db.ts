@@ -93,6 +93,43 @@ export async function getAllPayouts() {
   });
 }
 
+export async function getPendingPayoutsByCampaignId(campaignId: string) {
+  return await db.payout.findMany({
+    where: {
+      campaignId,
+      stripeTransferId: null,
+    },
+    include: {
+      lineItem: {
+        include: {
+          creator: true,
+        },
+      },
+    },
+  });
+}
+
+export async function getPayoutByTransferId(stripeTransferId: string) {
+  return await db.payout.findFirst({
+    where: { stripeTransferId },
+  });
+}
+
+export async function getUnlinkedPayoutByDestination(
+  campaignId: string,
+  stripeAccountId: string,
+) {
+  return await db.payout.findFirst({
+    where: {
+      campaignId,
+      stripeTransferId: null,
+      lineItem: {
+        creator: { stripeAccountId },
+      },
+    },
+  });
+}
+
 export async function updatePayoutTransfer(
   payoutId: string,
   stripeTransferId: string,
