@@ -33,9 +33,7 @@ export const adminReleaseSinglePayoutAction = adminActionClient
 
     const creator = payout.lineItem?.creator;
     if (!creator?.stripeAccountId) {
-      throw new ActionError(
-        "Creator does not have a Stripe account connected",
-      );
+      throw new ActionError("Creator does not have a Stripe account connected");
     }
 
     // Verify creator's Stripe account is still verified

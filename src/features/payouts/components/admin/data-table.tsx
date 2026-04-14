@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 import { DataTable } from "@/components/data-table/data-table";
 import { DataTableToolbar } from "@/components/data-table/data-table-toolbar";
 import { useDataTable } from "@/hooks/use-data-table";
-import { type PayoutRow, columns } from "./columns";
+import { columns, type PayoutRow } from "./columns";
 import { PayoutsActionBar } from "./payouts-action-bar";
 
 interface PayoutsDataTableProps {

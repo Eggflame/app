@@ -20,10 +20,7 @@ import {
   getCreatorsWithStripeAccounts,
 } from "@/features/organizations/db";
 import { CampaignPayoutsCard } from "@/features/payouts/components/admin/campaign-payouts-card";
-import {
-  enrichPayouts,
-  getPayoutsByCampaignId,
-} from "@/features/payouts/db";
+import { enrichPayouts, getPayoutsByCampaignId } from "@/features/payouts/db";
 import { requireAdmin } from "@/lib/auth-helpers";
 import { logger } from "@/lib/logger";
 import { db } from "@/lib/prisma";
@@ -126,9 +123,7 @@ export default async function CampaignDetailPage({
         <TabsList className="justify-start" variant="line">
           <TabsTrigger value="overview">Overview</TabsTrigger>
           <TabsTrigger value="line-items">Line Items</TabsTrigger>
-          <TabsTrigger value="payouts">
-            Payouts ({payouts.length})
-          </TabsTrigger>
+          <TabsTrigger value="payouts">Payouts ({payouts.length})</TabsTrigger>
           <TabsTrigger value="edit">Edit</TabsTrigger>
         </TabsList>
 
@@ -150,10 +145,7 @@ export default async function CampaignDetailPage({
           </AnimatedTabsPanel>
 
           <AnimatedTabsPanel value="payouts">
-            <CampaignPayoutsCard
-              payouts={payouts}
-              invoicePaid={invoicePaid}
-            />
+            <CampaignPayoutsCard payouts={payouts} invoicePaid={invoicePaid} />
           </AnimatedTabsPanel>
 
           <AnimatedTabsPanel value="edit">

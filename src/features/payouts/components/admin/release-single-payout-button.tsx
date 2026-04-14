@@ -37,16 +37,12 @@ export function ReleaseSinglePayoutButton({
     adminReleaseSinglePayoutAction,
     {
       onSuccess: () => {
-        toast.success(
-          `Released ${amountFormatted} to ${creatorName}`,
-        );
+        toast.success(`Released ${amountFormatted} to ${creatorName}`);
         setOpen(false);
         router.refresh();
       },
       onError: ({ error }) => {
-        toast.error(
-          error.serverError ?? "Failed to release payout",
-        );
+        toast.error(error.serverError ?? "Failed to release payout");
       },
     },
   );

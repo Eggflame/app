@@ -157,7 +157,9 @@ export default async function AdminInvoiceDetailPage({
                 {payouts.map((payout) => {
                   const amount = payout.lineItem?.amount ?? 0;
                   const canRelease =
-                    enriched.status === "paid" && !payout.transfer && amount > 0;
+                    enriched.status === "paid" &&
+                    !payout.transfer &&
+                    amount > 0;
 
                   return (
                     <div
