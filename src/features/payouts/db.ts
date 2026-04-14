@@ -202,7 +202,7 @@ export async function getCreatorPayoutSummary(
   const enriched = await enrichPayouts(payouts);
 
   let totalEarned = 0;
-  const pendingAmount = 0;
+  let pendingAmount = 0;
   const releasedPayouts: PayoutSummary["recentPayouts"] = [];
 
   for (const p of enriched) {
@@ -213,6 +213,8 @@ export async function getCreatorPayoutSummary(
         amount: p.transfer.amount,
         campaignName: p.campaign.name,
       });
+    } else if (p.lineItem) {
+      pendingAmount += p.lineItem.amount;
     }
   }
 

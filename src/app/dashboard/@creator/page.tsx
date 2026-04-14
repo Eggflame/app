@@ -1,11 +1,18 @@
 import {
-  getCampaignsByOrganization,
+  getCreatorCampaignsWithPayouts,
   getCreatorDashboardStats,
 } from "@/features/campaigns/db";
-import { ActiveCampaignsCard } from "@/features/creators/components/dashboard/active-campaigns-card";
+import {
+  CampaignList,
+  type CampaignWithPayout,
+} from "@/features/creators/components/dashboard/campaign-list";
 import { CreatorStatsRow } from "@/features/creators/components/dashboard/creator-stats-row";
 import { PayoutSummaryCard } from "@/features/creators/components/dashboard/payout-summary-card";
-import { getCreatorPayoutSummary } from "@/features/payouts/db";
+import {
+  enrichPayouts,
+  getCreatorPayoutSummary,
+  getPayoutsByCreatorId,
+} from "@/features/payouts/db";
 import { requireCreator } from "@/lib/auth-helpers";
 import { logger } from "@/lib/logger";
 
@@ -13,19 +20,46 @@ async function DashboardPage() {
   const { organization } = await requireCreator();
   const orgId = organization!.id;
 
-  const [payoutSummary, campaigns, stats] = await Promise.all([
+  const [payoutSummary, campaignsRaw, payoutsRaw, stats] = await Promise.all([
     getCreatorPayoutSummary(orgId).catch((err) => {
       logger.error({ err }, "Failed to fetch payout summary");
       return { totalEarned: 0, pendingAmount: 0, recentPayouts: [] };
     }),
-    getCampaignsByOrganization(orgId, {
-      expand: ["brand"],
-      organizationType: "creator",
-    }),
+    getCreatorCampaignsWithPayouts(orgId),
+    getPayoutsByCreatorId(orgId),
     getCreatorDashboardStats(orgId),
   ]);
 
-  const activeCampaigns = campaigns.filter((c) => c.status === "active");
+  const enrichedPayouts = await enrichPayouts(payoutsRaw).catch((err) => {
+    logger.error({ err }, "Failed to enrich payouts");
+    return [];
+  });
+
+  // Map payouts to campaigns
+  const payoutByCampaignId = new Map(
+    enrichedPayouts.map((p) => [p.campaign.id, p]),
+  );
+
+  const campaigns: CampaignWithPayout[] = campaignsRaw.map((c) => {
+    const payout = payoutByCampaignId.get(c.id);
+    const lineItemAmount = c.lineItems.reduce((sum, li) => sum + li.amount, 0);
+
+    return {
+      id: c.id,
+      name: c.name,
+      status: c.status,
+      createdAt: c.createdAt,
+      brand: c.brand,
+      payout: payout
+        ? {
+            amountEur: lineItemAmount,
+            status: payout.transfer ? "completed" : "pending",
+            settledAmount: payout.transfer?.amount ?? null,
+            settledCurrency: payout.transfer?.currency ?? null,
+          }
+        : null,
+    };
+  });
 
   return (
     <div className="space-y-6">
@@ -47,7 +81,7 @@ async function DashboardPage() {
         />
       </div>
 
-      <ActiveCampaignsCard campaigns={activeCampaigns} />
+      <CampaignList campaigns={campaigns} />
     </div>
   );
 }

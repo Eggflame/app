@@ -237,6 +237,24 @@ export const deleteLineItem = async (id: string) => {
   return await db.campaignLineItem.delete({ where: { id } });
 };
 
+// ── Creator campaign list with payouts ─────────────────────
+
+export const getCreatorCampaignsWithPayouts = async (creatorId: string) => {
+  return await db.campaign.findMany({
+    where: {
+      lineItems: { some: { creatorId } },
+    },
+    include: {
+      brand: { select: { name: true } },
+      lineItems: {
+        where: { creatorId },
+        select: { id: true, amount: true },
+      },
+    },
+    orderBy: { createdAt: "desc" },
+  });
+};
+
 // ── Creator dashboard queries ───────────────────────────────
 
 export const getCreatorDashboardStats = async (creatorId: string) => {
