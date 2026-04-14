@@ -133,7 +133,7 @@ export const createCampaign = async (
           lineItems: {
             create: lineItems.map((item) => ({
               description: item.description,
-              amount: item.amount,
+              amount: Math.round(item.amount * 100),
               creatorId: item.creatorId ?? null,
             })),
           },
@@ -204,7 +204,7 @@ export const createLineItem = async (
     data: {
       campaignId,
       description: data.description,
-      amount: data.amount,
+      amount: Math.round(data.amount * 100),
       creatorId: data.creatorId ?? null,
     },
     include: { creator: { select: { id: true, name: true } } },
@@ -216,7 +216,9 @@ export const updateLineItem = async (id: string, data: UpdateLineItemInput) => {
     where: { id },
     data: {
       ...(data.description !== undefined && { description: data.description }),
-      ...(data.amount !== undefined && { amount: data.amount }),
+      ...(data.amount !== undefined && {
+        amount: Math.round(data.amount * 100),
+      }),
       ...(data.creatorId !== undefined && {
         creatorId: data.creatorId ?? null,
       }),

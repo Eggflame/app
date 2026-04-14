@@ -10,7 +10,7 @@ export const campaignStatusSchema = z.enum(CAMPAIGN_STATUSES);
 
 export const createLineItemSchema = z.object({
   description: z.string().min(1, "Description is required"),
-  amount: z.number().int().min(1, "Amount must be at least 1 cent"),
+  amount: z.number().min(0.01, "Amount must be at least €0.01"),
   creatorId: z.string().nullable().optional(),
 });
 
@@ -18,7 +18,7 @@ export type CreateLineItemInput = z.infer<typeof createLineItemSchema>;
 
 export const updateLineItemSchema = z.object({
   description: z.string().min(1, "Description is required").optional(),
-  amount: z.number().int().min(1, "Amount must be at least 1 cent").optional(),
+  amount: z.number().min(0.01, "Amount must be at least €0.01").optional(),
   creatorId: z.string().nullable().optional(),
 });
 

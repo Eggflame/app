@@ -81,7 +81,7 @@ function LineItemForm({
     resolver: zodResolver(createLineItemSchema),
     defaultValues: {
       description: initialData?.description ?? "",
-      amount: initialData?.amount ?? 0,
+      amount: initialData ? initialData.amount / 100 : 0,
       creatorId: initialData?.creatorId ?? null,
     },
   });
@@ -159,15 +159,16 @@ function LineItemForm({
           render={({ field, fieldState }) => (
             <Field data-invalid={fieldState.invalid} className="gap-1.5">
               <FieldLabel className="text-xs text-muted-foreground">
-                Amount (cents EUR)
+                Amount (EUR)
               </FieldLabel>
               <Input
                 type="number"
+                step="0.01"
                 value={field.value}
                 onChange={(e) =>
                   field.onChange(e.target.value ? Number(e.target.value) : 0)
                 }
-                placeholder="0"
+                placeholder="0.00"
                 className="h-8 text-sm"
               />
               <FieldError errors={[fieldState.error]} />

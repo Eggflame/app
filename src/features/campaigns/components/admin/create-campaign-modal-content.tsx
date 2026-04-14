@@ -242,18 +242,19 @@ export const CreateCampaignModalContent = forwardRef(
                     >
                       {index === 0 && (
                         <FieldLabel className="text-xs text-muted-foreground">
-                          Amount (cents)
+                          Amount (EUR)
                         </FieldLabel>
                       )}
                       <Input
                         type="number"
+                        step="0.01"
                         value={amountField.value}
                         onChange={(e) =>
                           amountField.onChange(
                             e.target.value ? Number(e.target.value) : 0,
                           )
                         }
-                        placeholder="0"
+                        placeholder="0.00"
                         className="h-8 text-sm"
                       />
                     </Field>
