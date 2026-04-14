@@ -125,6 +125,7 @@ model Organization {
 
   stripeCustomerId String?
   stripeAccountId  String?
+  stripeVerified   Boolean  @default(false)
   billingAddress   Address?
   taxId            String?
   platformMetadata Json?
