@@ -226,7 +226,7 @@ model Invoice {
 
 model Payout {
   id               String   @id @default(auto()) @map("_id") @db.ObjectId
-  stripeTransferId String?  @unique
+  stripeTransferId String?
   createdAt        DateTime @default(now())
   updatedAt        DateTime @updatedAt
 
