@@ -1,12 +1,30 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
+import { ChevronDown, Plus, Trash2 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useAction } from "next-safe-action/hooks";
-import { forwardRef, useEffect, useImperativeHandle, useRef } from "react";
-import { Controller, type Resolver, useForm } from "react-hook-form";
+import {
+  forwardRef,
+  useEffect,
+  useImperativeHandle,
+  useRef,
+  useState,
+} from "react";
+import {
+  Controller,
+  type Resolver,
+  useFieldArray,
+  useForm,
+} from "react-hook-form";
 import { toast } from "sonner";
 import { z } from "zod";
+import { Button } from "@/components/ui/button";
+import {
+  Collapsible,
+  CollapsibleContent,
+  CollapsibleTrigger,
+} from "@/components/ui/collapsible";
 import { Field, FieldError, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import {
@@ -19,6 +37,9 @@ import {
 import { Textarea } from "@/components/ui/textarea";
 import { adminCreateCampaignAction } from "@/features/campaigns/actions";
 import { createCampaignSchema } from "@/features/campaigns/schemas";
+import { cn } from "@/lib/utils";
+
+const NO_CREATOR = "__none__";
 
 const adminCreateCampaignSchema = createCampaignSchema.extend({
   brandId: z.string().min(1, "Brand is required"),
@@ -31,6 +52,8 @@ interface CreateCampaignModalContentProps {
   entityOptions: {
     brands: { id: string; name: string }[];
     creators: { id: string; name: string }[];
+    verifiedCreators: { id: string; name: string }[];
+    campaigns: { id: string; name: string }[];
   };
 }
 
@@ -38,6 +61,7 @@ export const CreateCampaignModalContent = forwardRef(
   ({ onSuccess, entityOptions }: CreateCampaignModalContentProps, ref) => {
     const router = useRouter();
     const nameInputRef = useRef<HTMLInputElement>(null);
+    const [isLineItemsOpen, setIsLineItemsOpen] = useState(false);
 
     const form = useForm<AdminCreateCampaignInput>({
       resolver: zodResolver(
@@ -48,7 +72,13 @@ export const CreateCampaignModalContent = forwardRef(
         brief: "",
         referenceId: "",
         brandId: "",
+        lineItems: [],
       },
+    });
+
+    const { fields, append, remove } = useFieldArray({
+      control: form.control,
+      name: "lineItems",
     });
 
     const { execute, status } = useAction(adminCreateCampaignAction, {
@@ -155,6 +185,136 @@ export const CreateCampaignModalContent = forwardRef(
             )}
           />
         </div>
+
+        <Collapsible
+          open={isLineItemsOpen}
+          onOpenChange={setIsLineItemsOpen}
+          className="border rounded-lg overflow-hidden"
+        >
+          <CollapsibleTrigger asChild>
+            <Button
+              variant="ghost"
+              className="w-full justify-between h-9 px-3 text-xs font-medium text-muted-foreground hover:bg-muted/50 transition-none"
+            >
+              <span>
+                Line Items (optional)
+                {fields.length > 0 && ` — ${fields.length}`}
+              </span>
+              <ChevronDown
+                className={cn(
+                  "size-3.5 transition-transform duration-200",
+                  isLineItemsOpen && "rotate-180",
+                )}
+              />
+            </Button>
+          </CollapsibleTrigger>
+          <CollapsibleContent className="px-3 pb-3 border-t space-y-3">
+            {fields.map((field, index) => (
+              <div key={field.id} className="flex gap-2 items-end pt-3">
+                <Controller
+                  name={`lineItems.${index}.description`}
+                  control={form.control}
+                  render={({ field: descField, fieldState }) => (
+                    <Field
+                      data-invalid={fieldState.invalid}
+                      className="gap-1.5 flex-[2]"
+                    >
+                      {index === 0 && (
+                        <FieldLabel className="text-xs text-muted-foreground">
+                          Description
+                        </FieldLabel>
+                      )}
+                      <Input
+                        {...descField}
+                        placeholder="e.g. Video production"
+                        className="h-8 text-sm"
+                      />
+                    </Field>
+                  )}
+                />
+                <Controller
+                  name={`lineItems.${index}.amount`}
+                  control={form.control}
+                  render={({ field: amountField, fieldState }) => (
+                    <Field
+                      data-invalid={fieldState.invalid}
+                      className="gap-1.5 flex-1"
+                    >
+                      {index === 0 && (
+                        <FieldLabel className="text-xs text-muted-foreground">
+                          Amount (cents)
+                        </FieldLabel>
+                      )}
+                      <Input
+                        type="number"
+                        value={amountField.value}
+                        onChange={(e) =>
+                          amountField.onChange(
+                            e.target.value ? Number(e.target.value) : 0,
+                          )
+                        }
+                        placeholder="0"
+                        className="h-8 text-sm"
+                      />
+                    </Field>
+                  )}
+                />
+                <Controller
+                  name={`lineItems.${index}.creatorId`}
+                  control={form.control}
+                  render={({ field: creatorField }) => (
+                    <Field className="gap-1.5 flex-1">
+                      {index === 0 && (
+                        <FieldLabel className="text-xs text-muted-foreground">
+                          Creator
+                        </FieldLabel>
+                      )}
+                      <Select
+                        value={creatorField.value ?? NO_CREATOR}
+                        onValueChange={(v) =>
+                          creatorField.onChange(v === NO_CREATOR ? null : v)
+                        }
+                      >
+                        <SelectTrigger className="h-8 text-sm">
+                          <SelectValue placeholder="None" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value={NO_CREATOR}>None (fee)</SelectItem>
+                          {entityOptions.verifiedCreators.map((c) => (
+                            <SelectItem key={c.id} value={c.id}>
+                              {c.name}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    </Field>
+                  )}
+                />
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon-sm"
+                  className="shrink-0"
+                  onClick={() => remove(index)}
+                >
+                  <Trash2 className="size-3.5" />
+                </Button>
+              </div>
+            ))}
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              className="w-full mt-2 h-7 text-xs"
+              onClick={() =>
+                append({ description: "", amount: 0, creatorId: null })
+              }
+            >
+              <Plus className="size-3 mr-1" />
+              Add Line Item
+            </Button>
+          </CollapsibleContent>
+        </Collapsible>
       </div>
     );
   },

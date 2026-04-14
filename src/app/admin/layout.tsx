@@ -12,25 +12,52 @@ import {
   SidebarTrigger,
 } from "@/components/ui/sidebar";
 import { getCampaigns } from "@/features/campaigns/db";
-import { getAllOrganizationsByType } from "@/features/organizations/db";
+import { getStripeAccountStatus } from "@/features/creators/stripe";
+import {
+  getAllOrganizationsByType,
+  getCreatorsWithStripeAccounts,
+} from "@/features/organizations/db";
 import { requireAdmin } from "@/lib/auth-helpers";
+import { logger } from "@/lib/logger";
 
 type Props = {
   children: React.ReactNode;
 };
 
 async function Layout(props: Props) {
-  const [{ user }, brands, creators, campaigns] = await Promise.all([
-    requireAdmin(),
-    getAllOrganizationsByType("brand"),
-    getAllOrganizationsByType("creator"),
-    getCampaigns(),
-  ]);
+  const [{ user }, brands, creators, campaigns, creatorsWithStripe] =
+    await Promise.all([
+      requireAdmin(),
+      getAllOrganizationsByType("brand"),
+      getAllOrganizationsByType("creator"),
+      getCampaigns(),
+      getCreatorsWithStripeAccounts(),
+    ]);
+
+  const verifiedCreators: { id: string; name: string }[] = [];
+  await Promise.allSettled(
+    creatorsWithStripe.map(async (creator) => {
+      if (!creator.stripeAccountId) return;
+      try {
+        const status = await getStripeAccountStatus(creator.stripeAccountId);
+        if (status.isDetailsSubmitted && status.canReceivePayouts) {
+          verifiedCreators.push({ id: creator.id, name: creator.name });
+        }
+      } catch (e) {
+        logger.error(
+          { err: e, creatorId: creator.id },
+          "Failed to check Stripe status for creator",
+        );
+      }
+    }),
+  );
 
   return (
     <NavUserProvider user={user}>
       <BreadcrumbProvider>
-        <EntityModalProvider entityOptions={{ brands, creators, campaigns }}>
+        <EntityModalProvider
+          entityOptions={{ brands, creators, verifiedCreators, campaigns }}
+        >
           <SidebarProvider>
             <AppSidebar />
             <SidebarInset>

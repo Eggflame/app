@@ -1,7 +1,6 @@
 "use client";
 
 import { Loader2 } from "lucide-react";
-import { Button } from "@/components/ui/button";
 import {
   PanelDialog,
   PanelDialogBody,
@@ -9,6 +8,7 @@ import {
   PanelDialogFooter,
   PanelDialogHeader,
 } from "@/components/shared/panel-dialog";
+import { Button } from "@/components/ui/button";
 import type { EntityCreationModalProps } from "./types";
 
 export function EntityCreationModal({

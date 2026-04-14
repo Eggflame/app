@@ -119,15 +119,27 @@ export const createCampaign = async (
   brandId: string,
   data: CreateCampaignInput,
 ) => {
+  const { lineItems, ...campaignData } = data;
+
   return await db.campaign.create({
     data: {
-      name: data.name,
-      brief: data.brief,
-      referenceId: data.referenceId,
-      status: data.status ?? "draft",
+      name: campaignData.name,
+      brief: campaignData.brief,
+      referenceId: campaignData.referenceId,
+      status: campaignData.status ?? "draft",
       brandId,
+      ...(lineItems &&
+        lineItems.length > 0 && {
+          lineItems: {
+            create: lineItems.map((item) => ({
+              description: item.description,
+              amount: item.amount,
+              creatorId: item.creatorId ?? null,
+            })),
+          },
+        }),
     },
-    include: { brand: true },
+    include: { brand: true, lineItems: true },
   });
 };
 
