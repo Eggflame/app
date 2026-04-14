@@ -27,6 +27,7 @@ import {
 } from "@/components/ui/collapsible";
 import { Field, FieldError, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import {
   Select,
   SelectContent,
@@ -34,6 +35,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 import { adminCreateCampaignAction } from "@/features/campaigns/actions";
 import { createCampaignSchema } from "@/features/campaigns/schemas";
@@ -72,6 +74,7 @@ export const CreateCampaignModalContent = forwardRef(
         brief: "",
         referenceId: "",
         brandId: "",
+        status: "draft",
         lineItems: [],
       },
     });
@@ -185,6 +188,30 @@ export const CreateCampaignModalContent = forwardRef(
             )}
           />
         </div>
+
+        <Controller
+          name="status"
+          control={form.control}
+          render={({ field }) => (
+            <div className="flex items-center justify-between pt-3 border-t">
+              <div className="space-y-0.5">
+                <Label htmlFor="auto-activate" className="text-sm font-medium">
+                  Auto-activate
+                </Label>
+                <p className="text-xs text-muted-foreground">
+                  Skip draft and activate the campaign immediately
+                </p>
+              </div>
+              <Switch
+                id="auto-activate"
+                checked={field.value === "active"}
+                onCheckedChange={(checked) =>
+                  field.onChange(checked ? "active" : "draft")
+                }
+              />
+            </div>
+          )}
+        />
 
         <Collapsible
           open={isLineItemsOpen}
