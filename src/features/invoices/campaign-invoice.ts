@@ -1,4 +1,3 @@
-import { PLATFORM_FEE_PERCENT } from "@/consts";
 import { createInvoiceRecord } from "@/features/invoices/db";
 import { createStripeInvoice } from "@/features/invoices/stripe";
 import { createPayoutRecord } from "@/features/payouts/db";
@@ -63,7 +62,7 @@ export async function maybeCreateCampaignInvoice(
   });
 
   // Create payout record (pending — no stripeTransferId yet)
-  const feeRate = opts?.platformFeeRate ?? PLATFORM_FEE_PERCENT;
+  const feeRate = opts?.platformFeeRate ?? 15;
   await createPayoutRecord({
     campaignId: campaign.id,
     platformFeeRate: feeRate,

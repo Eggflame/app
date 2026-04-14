@@ -1,4 +1,3 @@
-import { apiKey } from "@better-auth/api-key";
 import { pretty, render } from "@react-email/render";
 import { betterAuth } from "better-auth";
 import { prismaAdapter } from "better-auth/adapters/prisma";
@@ -47,13 +46,6 @@ const authSetup = () =>
     },
     plugins: [
       admin(),
-      apiKey({
-        rateLimit: {
-          enabled: true,
-          timeWindow: 1000 * 60 * 60 * 24, // 1 day
-          maxRequests: 100, // 100 requests per day
-        },
-      }),
       organization({
         allowUserToCreateOrganization: false,
         schema: {
