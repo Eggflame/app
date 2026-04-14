@@ -4,13 +4,31 @@ import { StatusBadge } from "@/components/shared/status-badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import type { Campaign, Organization } from "@/generated/prisma/client";
 
+function formatCurrency(amountCents: number) {
+  return new Intl.NumberFormat("en-US", {
+    style: "currency",
+    currency: "EUR",
+  }).format(amountCents / 100);
+}
+
 interface CampaignOverviewProps {
   campaign: Campaign & {
     brand: Organization | null;
   };
+  lineItems?: Array<{
+    id: string;
+    amount: number;
+    creatorId: string | null;
+  }>;
 }
 
-export function CampaignOverview({ campaign }: CampaignOverviewProps) {
+export function CampaignOverview({ campaign, lineItems }: CampaignOverviewProps) {
+  const totalAmount = lineItems?.reduce((sum, item) => sum + item.amount, 0) ?? 0;
+  const implicitFee =
+    lineItems
+      ?.filter((item) => !item.creatorId)
+      .reduce((sum, item) => sum + item.amount, 0) ?? 0;
+
   return (
     <div className="space-y-6">
       <Card>
@@ -42,6 +60,24 @@ export function CampaignOverview({ campaign }: CampaignOverviewProps) {
                 </dt>
                 <dd className="mt-1 text-sm font-medium font-mono">
                   {campaign.referenceId}
+                </dd>
+              </div>
+            )}
+            <div>
+              <dt className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
+                Quote Total
+              </dt>
+              <dd className="mt-1 text-sm font-semibold font-mono">
+                {totalAmount > 0 ? formatCurrency(totalAmount) : "—"}
+              </dd>
+            </div>
+            {implicitFee > 0 && (
+              <div>
+                <dt className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
+                  Platform Fee
+                </dt>
+                <dd className="mt-1 text-sm font-medium font-mono text-muted-foreground">
+                  {formatCurrency(implicitFee)}
                 </dd>
               </div>
             )}

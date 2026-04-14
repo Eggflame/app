@@ -11,9 +11,15 @@ import { Separator } from "@/components/ui/separator";
 import { TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { CampaignOverview } from "@/features/campaigns/components/admin/campaign-overview";
 import { EditCampaignForm } from "@/features/campaigns/components/admin/edit-campaign-form";
+import { LineItemsCard } from "@/features/campaigns/components/admin/line-items-card";
 import { getAdminCampaignWithRelations } from "@/features/campaigns/db";
-import { getAllOrganizationsByType } from "@/features/organizations/db";
+import { getStripeAccountStatus } from "@/features/creators/stripe";
+import {
+  getAllOrganizationsByType,
+  getCreatorsWithStripeAccounts,
+} from "@/features/organizations/db";
 import { requireAdmin } from "@/lib/auth-helpers";
+import { logger } from "@/lib/logger";
 
 export default async function CampaignDetailPage({
   params,
@@ -30,7 +36,31 @@ export default async function CampaignDetailPage({
     notFound();
   }
 
-  const brands = await getAllOrganizationsByType("brand");
+  const [brands, creatorsWithStripe] = await Promise.all([
+    getAllOrganizationsByType("brand"),
+    getCreatorsWithStripeAccounts(),
+  ]);
+
+  // Filter to only Stripe-verified creators
+  const verifiedCreators: { id: string; name: string }[] = [];
+  await Promise.allSettled(
+    creatorsWithStripe.map(async (creator) => {
+      if (!creator.stripeAccountId) return;
+      try {
+        const status = await getStripeAccountStatus(creator.stripeAccountId);
+        if (status.isDetailsSubmitted && status.canReceivePayouts) {
+          verifiedCreators.push({ id: creator.id, name: creator.name });
+        }
+      } catch (e) {
+        logger.error(
+          { err: e, creatorId: creator.id },
+          "Failed to check Stripe status for creator",
+        );
+      }
+    }),
+  );
+
+  const isDraft = campaign.status === "draft";
 
   return (
     <div className="container mx-auto space-y-6">
@@ -61,12 +91,25 @@ export default async function CampaignDetailPage({
       <AnimatedTabs defaultValue="overview" className="w-full space-y-4">
         <TabsList className="justify-start" variant="line">
           <TabsTrigger value="overview">Overview</TabsTrigger>
+          <TabsTrigger value="line-items">Line Items</TabsTrigger>
           <TabsTrigger value="edit">Edit</TabsTrigger>
         </TabsList>
 
         <AnimatedTabsPanels>
           <AnimatedTabsPanel value="overview">
-            <CampaignOverview campaign={campaign} />
+            <CampaignOverview
+              campaign={campaign}
+              lineItems={campaign.lineItems}
+            />
+          </AnimatedTabsPanel>
+
+          <AnimatedTabsPanel value="line-items">
+            <LineItemsCard
+              campaignId={campaign.id}
+              lineItems={campaign.lineItems}
+              verifiedCreators={verifiedCreators}
+              isDraft={isDraft}
+            />
           </AnimatedTabsPanel>
 
           <AnimatedTabsPanel value="edit">

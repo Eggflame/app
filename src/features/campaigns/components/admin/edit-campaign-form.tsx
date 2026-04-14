@@ -112,6 +112,7 @@ export function EditCampaignForm({
   const isSubmitting = status === "executing";
   const isTransitioning = transitionStatus === "executing";
   const nextStatuses = getNextStatuses(initialData.status);
+  const isDraft = initialData.status === "draft";
 
   return (
     <form onSubmit={form.handleSubmit(onSubmit)}>
@@ -186,7 +187,13 @@ export function EditCampaignForm({
                       {...field}
                       value={field.value || ""}
                       placeholder="e.g. PO-2024-001"
+                      disabled={!isDraft}
                     />
+                    {!isDraft && (
+                      <p className="text-xs text-muted-foreground">
+                        Reference ID is locked after the campaign leaves draft.
+                      </p>
+                    )}
                     <FieldError errors={[fieldState.error]} />
                   </Field>
                 )}
