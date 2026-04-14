@@ -34,9 +34,28 @@ The `CampaignStatus` type is defined locally (not imported from Prisma) to avoid
 
 ### Status Transitions in the UI
 
-The edit campaign form (`features/campaigns/components/admin/edit-campaign-form.tsx`) shows the current status as a badge with "Move to {next}" buttons for each valid transition. Each transition requires confirmation via `ConfirmDialog`.
+The edit campaign form shows the current status as a badge with transition buttons. Non-activation transitions (e.g. active -> completed) use a generic `ConfirmDialog`. The draft -> active transition uses a dedicated `ActivateDialog` that shows a full campaign summary (brand, payment terms, line items, creators, totals) before confirming.
 
 Status is not part of the general update form -- it can only be changed through the dedicated `adminTransitionCampaignStatusAction`.
+
+### Activation Flow
+
+When a campaign transitions from draft to active (either via the Activate button or the auto-activate toggle on creation), the system:
+
+1. Validates all creator-linked line items reference Stripe-verified creators
+2. Creates a Stripe invoice for the brand (single line item = total quote price)
+3. Sets `days_until_due` from the brand's `paymentTerms` (default 30 days)
+4. Includes the campaign `referenceId` in Stripe invoice metadata
+5. Finalizes and sends the invoice via Stripe
+6. Creates an `Invoice` record in the database
+7. Creates pending `Payout` records for each creator-linked line item
+8. Transitions the campaign to active status
+
+If any step fails, the activation is aborted and no partial state persists. The `ActivateDialog` also prevents activation if there are no line items.
+
+### Auto-Activate on Creation
+
+The campaign create modal includes an "Auto-activate" toggle (disabled when no line items are added). When enabled, the campaign is created as draft, then immediately activated through the same flow above. If activation fails, the draft campaign is cleaned up.
 
 ## Editing Rules
 
@@ -75,12 +94,15 @@ When a campaign is activated, the system creates a Stripe invoice for the brand 
 
 ### `maybeCreateCampaignInvoice(campaignId, opts?)`
 
+Options: `{ autoFinalize?: boolean; dueDate?: Date }`
+
 Validates preconditions:
 
 1. Campaign has line items with total > 0
 2. Brand has a `stripeCustomerId`
+3. All creator-linked line items reference Stripe-verified creators (`isDetailsSubmitted && canReceivePayouts`)
 
-Creates a Stripe invoice and payout records for each creator-linked line item. The `autoFinalize` option controls whether the invoice is sent immediately or kept as a Stripe draft.
+Creates a Stripe invoice (with `referenceId` metadata if present) and payout records for each creator-linked line item. The `autoFinalize` option controls whether the invoice is finalized and sent or kept as a Stripe draft. The `dueDate` option sets the invoice due date (defaults to 30 days if omitted).
 
 ## Key Files
 

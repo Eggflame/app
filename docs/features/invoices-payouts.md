@@ -8,19 +8,19 @@ End-to-end billing flow: Admin creates a campaign (with platform fee rate) → a
 
 **Invoice** — how the brand pays the platform. Thin mapping to a Stripe Invoice.
 
-| Field             | Purpose                           |
-|-------------------|-----------------------------------|
-| `stripeInvoiceId` | Links to the Stripe Invoice       |
-| `brandId`         | Which brand the invoice is for    |
-| `campaignId`      | Which campaign (required)         |
+| Field             | Purpose                        |
+| ----------------- | ------------------------------ |
+| `stripeInvoiceId` | Links to the Stripe Invoice    |
+| `brandId`         | Which brand the invoice is for |
+| `campaignId`      | Which campaign (required)      |
 
 **Payout** — how the platform pays the creator. Thin mapping to a Stripe Transfer.
 
-| Field              | Purpose                                    |
-|--------------------|--------------------------------------------|
+| Field              | Purpose                                            |
+| ------------------ | -------------------------------------------------- |
 | `stripeTransferId` | Links to the Stripe Transfer (null until released) |
-| `platformFeeRate`  | Fee % snapshot at campaign creation time    |
-| `campaignId`       | Which campaign (unique — one payout per campaign) |
+| `platformFeeRate`  | Fee % snapshot at campaign creation time           |
+| `campaignId`       | Which campaign (unique — one payout per campaign)  |
 
 The creator is derived through `Campaign → Creator`. The `platformFeeRate` lives on the Payout, not the Campaign, to support future multi-creator campaigns.
 
@@ -42,17 +42,19 @@ platformFeeCents = Math.round(amountPaid × platformFeeRate / 100)
 creatorAmount = amountPaid - platformFeeCents
 ```
 
-## Campaign Creation Flow
+## Campaign Activation Flow
 
-When a campaign is created with a budget, brand, and creator:
-1. `maybeCreateCampaignInvoice()` creates a Stripe Invoice for the brand
-2. A Payout record is created with the campaign's `platformFeeRate` (pending — no transfer yet)
+When a campaign is activated (draft -> active), the system orchestrates invoice and payout creation:
 
-The admin can set `platformFeeRate` per campaign (defaults to `PLATFORM_FEE_PERCENT = 15`).
+1. `maybeCreateCampaignInvoice()` validates all creator-linked line items reference Stripe-verified creators
+2. Creates a Stripe Invoice for the brand (single line item = total of all campaign line items, EUR)
+3. Due date is computed from `brand.paymentTerms` (default 30 days)
+4. Campaign `referenceId` is stored in Stripe invoice metadata
+5. Invoice is finalized and sent to the brand
+6. `Invoice` record is created in the database (thin mapping to Stripe)
+7. Pending `Payout` records are created for each creator-linked line item (no transfer yet)
 
-## Invoice Creation (Manual)
-
-Admin selects a campaign and fills out amount/description/due date. No payout is auto-created for manual invoices — the payout should already exist from campaign creation.
+Activation can happen via the "Activate Campaign" button on the campaign detail page, or via the "Auto-activate" toggle during campaign creation.
 
 ## Payout Release
 
@@ -78,11 +80,11 @@ sequenceDiagram
     participant App as Eggflame
     participant Stripe
 
-    Admin->>App: Create campaign (budget + creator + fee rate)
-    App->>Stripe: Auto-create Invoice (EUR, draft)
-    App->>App: Store Invoice + Payout in DB
+    Admin->>App: Create campaign + line items
+    Admin->>App: Activate campaign
+    App->>Stripe: Create + finalize + send Invoice (EUR)
+    App->>App: Store Invoice + Payout records in DB
 
-    Admin->>App: Review draft → finalize
     Brand->>Stripe: Pay via hosted invoice page
 
     Admin->>App: View payouts page
@@ -96,24 +98,24 @@ sequenceDiagram
 
 ## Key Files
 
-| File | Purpose |
-|------|---------|
-| `features/invoices/stripe.ts` | Stripe Invoice helpers |
-| `features/invoices/db.ts` | Invoice DB queries + enrichment |
-| `features/invoices/campaign-invoice.ts` | Auto-invoice + payout orchestration |
-| `features/payouts/stripe.ts` | Stripe Transfer helpers |
-| `features/payouts/db.ts` | Payout DB queries + enrichment + summary |
-| `features/payouts/actions/` | Server actions: release, bulk release, CSV export |
+| File                                    | Purpose                                           |
+| --------------------------------------- | ------------------------------------------------- |
+| `features/invoices/stripe.ts`           | Stripe Invoice helpers                            |
+| `features/invoices/db.ts`               | Invoice DB queries + enrichment                   |
+| `features/invoices/campaign-invoice.ts` | Auto-invoice + payout orchestration               |
+| `features/payouts/stripe.ts`            | Stripe Transfer helpers                           |
+| `features/payouts/db.ts`                | Payout DB queries + enrichment + summary          |
+| `features/payouts/actions/`             | Server actions: release, bulk release, CSV export |
 
 ## Routes
 
-| Route | Role | Purpose |
-|-------|------|---------|
-| `/admin/invoices` | Admin | List all invoices |
-| `/admin/invoices/[id]` | Admin | Invoice detail + release payout |
-| `/admin/payouts` | Admin | Payouts data table + bulk release + CSV export |
-| `/dashboard/invoices` | Brand | View & pay invoices |
-| `/dashboard/payouts` | Creator | View payouts |
+| Route                  | Role    | Purpose                                        |
+| ---------------------- | ------- | ---------------------------------------------- |
+| `/admin/invoices`      | Admin   | List all invoices                              |
+| `/admin/invoices/[id]` | Admin   | Invoice detail + release payout                |
+| `/admin/payouts`       | Admin   | Payouts data table + bulk release + CSV export |
+| `/dashboard/invoices`  | Brand   | View & pay invoices                            |
+| `/dashboard/payouts`   | Creator | View payouts                                   |
 
 ## No Webhooks (V1)
 
