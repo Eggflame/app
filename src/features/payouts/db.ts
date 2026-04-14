@@ -93,6 +93,12 @@ export async function getAllPayouts() {
   });
 }
 
+export async function countPendingPayouts() {
+  return await db.payout.count({
+    where: { stripeTransferId: null },
+  });
+}
+
 export async function getPendingPayoutsByCampaignId(campaignId: string) {
   return await db.payout.findMany({
     where: {

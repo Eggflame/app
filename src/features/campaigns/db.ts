@@ -70,6 +70,12 @@ export const countCampaigns = async () => {
   return await db.campaign.count();
 };
 
+export const countActiveCampaigns = async () => {
+  return await db.campaign.count({
+    where: { status: "active" },
+  });
+};
+
 export const getRecentCampaigns = async (take: number = 5) => {
   return await db.campaign.findMany({
     orderBy: { createdAt: "desc" },
