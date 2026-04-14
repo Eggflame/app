@@ -56,10 +56,6 @@ const authSetup = () =>
                 required: true,
                 defaultValue: "creator",
               },
-              onboardingComplete: {
-                type: "boolean",
-                required: false,
-              },
               // For brands
               stripeCustomerId: {
                 type: "string",

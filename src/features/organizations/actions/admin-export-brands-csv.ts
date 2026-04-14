@@ -11,7 +11,6 @@ export const adminExportBrandsCsvAction = adminActionClient.action(async () => {
     "Name",
     "Slug",
     "Approval Status",
-    "Onboarding Complete",
     "Created At",
   ];
 
@@ -19,7 +18,6 @@ export const adminExportBrandsCsvAction = adminActionClient.action(async () => {
     org.name,
     org.slug,
     org.approvalStatus ?? "",
-    org.onboardingComplete ? "Yes" : "No",
     org.createdAt.toISOString(),
   ]);
 

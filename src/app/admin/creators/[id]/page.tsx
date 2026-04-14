@@ -217,7 +217,6 @@ export default async function CreatorDetailPage({
           <AnimatedTabsPanel value="stripe">
             <StripeAccountCard
               stripeAccountId={creator.stripeAccountId}
-              onboardingComplete={creator.onboardingComplete}
               stripeStatus={stripeStatus}
             />
           </AnimatedTabsPanel>

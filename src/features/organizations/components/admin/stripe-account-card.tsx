@@ -10,7 +10,6 @@ import {
 
 interface StripeAccountCardProps {
   stripeAccountId: string | null;
-  onboardingComplete: boolean | null;
   stripeStatus: {
     isDetailsSubmitted: boolean;
     canReceivePayouts: boolean;
@@ -20,7 +19,6 @@ interface StripeAccountCardProps {
 
 export function StripeAccountCard({
   stripeAccountId,
-  onboardingComplete,
   stripeStatus,
 }: StripeAccountCardProps) {
   return (
@@ -64,7 +62,7 @@ export function StripeAccountCard({
           <div className="flex items-center justify-between">
             <dt className="text-muted-foreground">Onboarding</dt>
             <dd>
-              {onboardingComplete ? (
+              {stripeStatus?.isDetailsSubmitted ? (
                 <Badge variant="success">Complete</Badge>
               ) : (
                 <Badge variant="warning">Incomplete</Badge>

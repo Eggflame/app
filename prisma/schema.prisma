@@ -120,8 +120,7 @@ model Organization {
   lineItems         CampaignLineItem[] @relation("LineItemCreator")
   invoicesAsBrand   Invoice[]          @relation("BrandInvoices")
 
-  onboardingComplete Boolean?
-  approvalStatus     ApprovalStatus?
+  approvalStatus ApprovalStatus?
 
   stripeCustomerId String?
   stripeAccountId  String?

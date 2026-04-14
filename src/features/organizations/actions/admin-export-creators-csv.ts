@@ -12,7 +12,6 @@ export const adminExportCreatorsCsvAction = adminActionClient.action(
       "Name",
       "Slug",
       "Approval Status",
-      "Onboarding Complete",
       "Created At",
     ];
 
@@ -20,7 +19,6 @@ export const adminExportCreatorsCsvAction = adminActionClient.action(
       org.name,
       org.slug,
       org.approvalStatus ?? "",
-      org.onboardingComplete ? "Yes" : "No",
       org.createdAt.toISOString(),
     ]);
 

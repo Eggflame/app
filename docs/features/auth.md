@@ -145,7 +145,6 @@ Organization additional fields:
 | Field               | Type                              | Notes                  |
 | ------------------- | --------------------------------- | ---------------------- |
 | `type`              | `"brand" \| "creator"` (Prisma enum `OrganizationType`) | Required, defaults to `"creator"` |
-| `onboardingComplete`| boolean                           | Optional               |
 | `stripeCustomerId`  | string                            | Optional, brands only  |
 | `stripeAccountId`   | string                            | Optional, creators only |
 | `billingAddress`    | JSON                              | Optional               |
