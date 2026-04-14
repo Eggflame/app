@@ -2,18 +2,11 @@ import { Heading } from "@/components/shared/navigation/heading";
 import { AccountSettingsCard } from "@/features/auth/components/settings/account-settings-card";
 import { ChangePasswordCard } from "@/features/auth/components/settings/change-password-card";
 import { StripeSettingsCard } from "@/features/creators/components/settings/stripe-settings-card";
-import { getStripeAccountStatus } from "@/features/creators/stripe";
 import { requireCreator } from "@/lib/auth-helpers";
 
 async function SettingsPage() {
   const { user, organization } = await requireCreator();
-
-  const stripeAccountId = organization?.stripeAccountId;
-  let isStripeVerified = false;
-  if (stripeAccountId) {
-    const status = await getStripeAccountStatus(stripeAccountId);
-    isStripeVerified = status.isDetailsSubmitted;
-  }
+  const isStripeVerified = organization?.stripeVerified ?? false;
 
   return (
     <div className="space-y-6">

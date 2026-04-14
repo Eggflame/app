@@ -78,6 +78,11 @@ const authSetup = () =>
                 type: ["pending", "approved", "rejected"],
                 required: false,
               },
+              stripeVerified: {
+                type: "boolean",
+                required: false,
+                defaultValue: false,
+              },
             },
           },
         },

@@ -5,7 +5,6 @@ import { NavUserProvider } from "@/components/shared/navigation/nav-user-provide
 import { SidebarInset, SidebarProvider } from "@/components/ui/sidebar";
 import { StripeVerificationBanner } from "@/features/creators/components/dashboard/stripe-verification-banner";
 import { CreatorSidebar } from "@/features/creators/components/navigation/sidebar";
-import { getStripeAccountStatus } from "@/features/creators/stripe";
 import { getActiveOrganization, isAuthenticated } from "@/lib/auth-helpers";
 
 type Props = {
@@ -17,13 +16,7 @@ async function Layout(props: Props) {
   if (!session?.user) redirect("/login");
 
   const organization = await getActiveOrganization();
-  const stripeAccountId = organization?.stripeAccountId;
-
-  let isStripeVerified = true;
-  if (stripeAccountId) {
-    const status = await getStripeAccountStatus(stripeAccountId);
-    isStripeVerified = status.isDetailsSubmitted;
-  }
+  const isStripeVerified = organization?.stripeVerified ?? false;
 
   return (
     <NavUserProvider user={session.user}>

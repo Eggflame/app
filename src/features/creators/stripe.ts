@@ -16,17 +16,8 @@ export const createStripeAccount = async ({
     dashboard: "express",
     defaults: {
       responsibilities: {
-        fees_collector: "stripe",
-        losses_collector: "stripe",
-      },
-    },
-    configuration: {
-      recipient: {
-        capabilities: {
-          stripe_balance: {
-            stripe_transfers: { requested: true },
-          },
-        },
+        fees_collector: "application",
+        losses_collector: "application",
       },
     },
     metadata: {
@@ -39,6 +30,11 @@ export const getStripeAccount = async (stripeAccountId: string) => {
   return stripe.v2.core.accounts.retrieve(stripeAccountId);
 };
 
+/**
+ * Checks the live Stripe account status. Used by the account.updated webhook
+ * to determine verification state. For UI checks, use the `stripeVerified`
+ * field on the organization instead.
+ */
 export async function getStripeAccountStatus(stripeAccountId: string) {
   try {
     const account = await getStripeAccount(stripeAccountId);
@@ -53,11 +49,8 @@ export async function getStripeAccountStatus(stripeAccountId: string) {
       account.applied_configurations?.includes("recipient") ?? false;
 
     return {
-      // Has the user completed the onboarding form?
       isDetailsSubmitted: hasNoUserRequirements && isRecipientActive,
-      // Can they receive payouts via transfers?
       canReceivePayouts: isRecipientActive,
-      // Are there specific requirements still missing?
       currentlyDue,
     };
   } catch (error) {
