@@ -1,4 +1,4 @@
-import { DollarSign, Mail, Plus, Users, Workflow } from "lucide-react";
+import { Mail, Plus, Users, Workflow } from "lucide-react";
 import { notFound } from "next/navigation";
 import { EntityHeader } from "@/components/shared/admin/shared/entity-header";
 import { BreadcrumbOverride } from "@/components/shared/navigation/breadcrumb-context";
@@ -49,11 +49,6 @@ export default async function BrandDetailPage({
     (i) => i.status === "pending",
   ).length;
 
-  const totalBudget = brand.campaigns.reduce(
-    (sum, c) => sum + (c.budget ?? 0),
-    0,
-  );
-
   return (
     <div className="container mx-auto space-y-6">
       <BreadcrumbOverride segment={id} label={brand.name} />
@@ -77,12 +72,6 @@ export default async function BrandDetailPage({
           value={brand.campaigns.length}
           icon={Workflow}
           description="Total campaigns"
-        />
-        <StatCard
-          title="Total Budget"
-          value={`€${totalBudget.toLocaleString()}`}
-          icon={DollarSign}
-          description="Across all campaigns"
         />
         <StatCard
           title="Pending Invitations"

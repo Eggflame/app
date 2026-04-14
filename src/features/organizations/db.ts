@@ -69,7 +69,6 @@ export const getOrganizationWithRelationsForBrand = async (id: string) => {
         orderBy: { createdAt: "desc" },
       },
       campaigns: {
-        include: { creator: { select: { name: true } } },
         orderBy: { createdAt: "desc" },
       },
     },
@@ -77,7 +76,7 @@ export const getOrganizationWithRelationsForBrand = async (id: string) => {
 };
 
 export const getOrganizationWithRelationsForCreator = async (id: string) => {
-  return await db.organization.findFirst({
+  const org = await db.organization.findFirst({
     where: { id, type: "creator" },
     include: {
       members: {
@@ -87,12 +86,21 @@ export const getOrganizationWithRelationsForCreator = async (id: string) => {
         include: { user: { select: { id: true, name: true, email: true } } },
         orderBy: { createdAt: "desc" },
       },
-      assignedCampaigns: {
-        include: { brand: { select: { name: true } } },
-        orderBy: { createdAt: "desc" },
-      },
     },
   });
+
+  if (!org) return null;
+
+  // Fetch campaigns linked through line items
+  const campaigns = await db.campaign.findMany({
+    where: {
+      lineItems: { some: { creatorId: id } },
+    },
+    include: { brand: { select: { name: true } } },
+    orderBy: { createdAt: "desc" },
+  });
+
+  return { ...org, campaigns };
 };
 
 export const createOrganization = async ({

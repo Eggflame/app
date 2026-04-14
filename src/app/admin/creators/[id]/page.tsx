@@ -85,7 +85,7 @@ export default async function CreatorDetailPage({
         />
         <StatCard
           title="Campaigns"
-          value={creator.assignedCampaigns.length}
+          value={creator.campaigns.length}
           icon={Workflow}
           description="Assigned campaigns"
         />
@@ -109,7 +109,7 @@ export default async function CreatorDetailPage({
             Invitations ({creator.invitations.length})
           </TabsTrigger>
           <TabsTrigger value="campaigns">
-            Campaigns ({creator.assignedCampaigns.length})
+            Campaigns ({creator.campaigns.length})
           </TabsTrigger>
           <TabsTrigger value="stripe">Stripe</TabsTrigger>
           <TabsTrigger value="danger">Danger Zone</TabsTrigger>
@@ -175,15 +175,14 @@ export default async function CreatorDetailPage({
               <CardHeader>
                 <CardTitle>Campaigns</CardTitle>
                 <CardDescription>
-                  {creator.assignedCampaigns.length}{" "}
-                  {creator.assignedCampaigns.length === 1
+                  {creator.campaigns.length}{" "}
+                  {creator.campaigns.length === 1
                     ? "campaign"
                     : "campaigns"}
                 </CardDescription>
                 <CardAction>
                   <AddCampaignDialog
                     brandId={brands[0]?.id || ""}
-                    creatorId={creator.id}
                     brands={brands}
                   >
                     <Button variant="outline" size="sm">
@@ -195,7 +194,7 @@ export default async function CreatorDetailPage({
               </CardHeader>
               <CardContent>
                 <CampaignsTable
-                  campaigns={creator.assignedCampaigns}
+                  campaigns={creator.campaigns}
                   relatedLabel="Brand"
                 />
               </CardContent>
