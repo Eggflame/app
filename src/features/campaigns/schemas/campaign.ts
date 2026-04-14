@@ -18,7 +18,7 @@ export const getCampaignsSchema = z.object({
   sort: z.literal("createdAt").or(z.literal("updatedAt")).nullable().optional(),
   pageSize: z.coerce.number().min(1).max(100).optional(),
   q: z.string().nullable().optional(),
-  expand: z.array(z.enum(["brand", "creator", "deliverables"])).optional(),
+  expand: z.array(z.enum(["brand"])).optional(),
 });
 
 export type CampaignSchemaOptions = z.infer<typeof getCampaignsSchema>;
@@ -26,12 +26,8 @@ export type CampaignSchemaOptions = z.infer<typeof getCampaignsSchema>;
 export const createCampaignSchema = z.object({
   name: z.string().min(1, "Name is required"),
   brief: z.string().optional(),
-  budget: z.number().optional(),
-  startDate: z.coerce.date().optional(),
-  endDate: z.coerce.date().optional(),
+  referenceId: z.string().optional(),
   status: campaignStatusSchema.optional(),
-  creatorId: z.string().optional(),
-  platformFeeRate: z.number().min(0).max(100).optional(),
 });
 
 export type CreateCampaignInput = z.infer<typeof createCampaignSchema>;
@@ -39,10 +35,7 @@ export type CreateCampaignInput = z.infer<typeof createCampaignSchema>;
 export const updateCampaignSchema = z.object({
   name: z.string().min(1).optional(),
   brief: z.string().nullable().optional(),
-  budget: z.number().nullable().optional(),
-  startDate: z.coerce.date().nullable().optional(),
-  endDate: z.coerce.date().nullable().optional(),
-  creatorId: z.string().nullable().optional(),
+  referenceId: z.string().nullable().optional(),
 });
 
 export type UpdateCampaignInput = z.infer<typeof updateCampaignSchema>;

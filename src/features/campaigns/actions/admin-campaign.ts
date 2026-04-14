@@ -15,7 +15,6 @@ import {
   updateCampaignSchema,
 } from "@/features/campaigns/schemas";
 import { canTransition } from "@/features/campaigns/status";
-import { maybeCreateCampaignInvoice } from "@/features/invoices/campaign-invoice";
 import { db } from "@/lib/prisma";
 import { ActionError, adminActionClient } from "@/lib/safe-action";
 
@@ -40,7 +39,7 @@ export const adminGetCampaignAction = adminActionClient
     z.object({
       id: z.string(),
       organizationId: z.string(),
-      expand: z.array(z.enum(["brand", "creator", "deliverables"])).optional(),
+      expand: z.array(z.enum(["brand"])).optional(),
     }),
   )
   .action(async ({ parsedInput }) => {
@@ -61,24 +60,14 @@ export const adminCreateCampaignAction = adminActionClient
   .inputSchema(
     createCampaignSchema.extend({
       brandId: z.string(),
-      autoFinalize: z.boolean().optional(),
     }),
   )
   .action(async ({ parsedInput }) => {
-    const { brandId, autoFinalize, platformFeeRate, ...data } = parsedInput;
+    const { brandId, ...data } = parsedInput;
 
     const campaign = await createCampaign(brandId, data);
 
-    const result = await maybeCreateCampaignInvoice(campaign.id, {
-      autoFinalize,
-      platformFeeRate,
-    });
-
-    return {
-      campaign,
-      invoice: result.invoice,
-      invoiceReason: result.reason,
-    };
+    return { campaign };
   });
 
 export const adminUpdateCampaignAction = adminActionClient
@@ -143,6 +132,6 @@ export const adminTransitionCampaignStatusAction = adminActionClient
     return await db.campaign.update({
       where: { id: parsedInput.campaignId },
       data: { status: parsedInput.newStatus },
-      include: { brand: true, creator: true },
+      include: { brand: true },
     });
   });
