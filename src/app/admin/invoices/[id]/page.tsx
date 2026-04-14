@@ -12,7 +12,7 @@ import {
 } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
 import { enrichInvoice, getInvoiceById } from "@/features/invoices/db";
-import { ReleasePayoutButton } from "@/features/payouts/components/admin/release-payout-button";
+import { ReleaseSinglePayoutButton } from "@/features/payouts/components/admin/release-single-payout-button";
 import { enrichPayouts, getPayoutsByCampaignId } from "@/features/payouts/db";
 import { requireAdmin } from "@/lib/auth-helpers";
 
@@ -154,37 +154,47 @@ export default async function AdminInvoiceDetailPage({
               </p>
             ) : (
               <div className="space-y-3">
-                {payouts.map((payout) => (
-                  <div
-                    key={payout.id}
-                    className="flex items-center justify-between text-sm border-b pb-2 last:border-0"
-                  >
-                    <div>
-                      <span className="font-medium">{payout.creator.name}</span>
-                      {payout.lineItem && (
-                        <span className="text-muted-foreground ml-2">
-                          {formatCurrency(
-                            payout.lineItem.amount,
-                            enriched.currency,
-                          )}
+                {payouts.map((payout) => {
+                  const amount = payout.lineItem?.amount ?? 0;
+                  const canRelease =
+                    enriched.status === "paid" && !payout.transfer && amount > 0;
+
+                  return (
+                    <div
+                      key={payout.id}
+                      className="flex items-center justify-between text-sm border-b pb-3 last:border-0 last:pb-0"
+                    >
+                      <div>
+                        <span className="font-medium">
+                          {payout.creator.name}
                         </span>
-                      )}
+                        {payout.lineItem && (
+                          <span className="text-muted-foreground ml-2">
+                            {formatCurrency(amount, enriched.currency)}
+                          </span>
+                        )}
+                      </div>
+                      <div className="flex items-center gap-2">
+                        {payout.transfer ? (
+                          <Badge variant="success">Released</Badge>
+                        ) : (
+                          <Badge variant="outline">Pending</Badge>
+                        )}
+                        {canRelease && (
+                          <ReleaseSinglePayoutButton
+                            payoutId={payout.id}
+                            creatorName={payout.creator.name}
+                            amountFormatted={formatCurrency(
+                              amount,
+                              enriched.currency,
+                            )}
+                          />
+                        )}
+                      </div>
                     </div>
-                    {payout.transfer ? (
-                      <Badge variant="success">Released</Badge>
-                    ) : (
-                      <Badge variant="outline">Pending</Badge>
-                    )}
-                  </div>
-                ))}
+                  );
+                })}
               </div>
-            )}
-            {hasUnreleasedPayouts && enriched.status === "paid" && (
-              <ReleasePayoutButton
-                invoiceId={enriched.id}
-                creatorName="all creators"
-                creatorAmountFormatted=""
-              />
             )}
           </CardContent>
         </Card>
