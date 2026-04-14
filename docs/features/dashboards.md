@@ -16,7 +16,7 @@ Auth checks happen via `requireCreator()` from `src/lib/auth-helpers.ts`.
 
 1. **Stats Row** -- Total Earned (EUR), Pending Payouts, Active Campaigns
 2. **Payout Summary** -- Total earned, pending amount, recent payout history
-3. **Active Campaigns** -- Campaign cards with brand name and brief excerpt
+3. **Campaign List** -- Table with campaign name, brand, payout amount (EUR), payout status, and settled amount in local currency for completed payouts
 
 ### Data Sources
 
@@ -24,7 +24,8 @@ Auth checks happen via `requireCreator()` from `src/lib/auth-helpers.ts`.
 |-------|------|---------|
 | `getCreatorDashboardStats(creatorId)` | `features/campaigns/db.ts` | Active campaign count (via line items) |
 | `getCreatorPayoutSummary(creatorId)` | `features/payouts/db.ts` | Payout totals from enriched Stripe data |
-| `getCampaignsByOrganization(creatorId)` | `features/campaigns/db.ts` | Campaigns linked through line items |
+| `getCreatorCampaignsWithPayouts(creatorId)` | `features/campaigns/db.ts` | Campaigns with line items for payout mapping |
+| `getPayoutsByCreatorId(creatorId)` | `features/payouts/db.ts` | Raw payouts enriched with Stripe transfer data |
 
 ### Components
 
@@ -32,7 +33,30 @@ Located in `features/creators/components/dashboard/`:
 
 - `creator-stats-row.tsx` -- 3 StatCards
 - `payout-summary-card.tsx` -- Earnings overview + recent history
-- `active-campaigns-card.tsx` -- Campaign cards
+- `campaign-list.tsx` -- Campaign table with payout data and local currency amounts
+- `stripe-verification-banner.tsx` -- Persistent banner when Stripe account is not verified
+
+### Stripe Verification Banner
+
+Shown in the creator layout (`app/dashboard/@creator/layout.tsx`) when the creator's Stripe account is not fully verified. The banner triggers `createOnboardingLinkAction` which generates a Stripe Account Link and redirects the creator to complete onboarding.
+
+## Creator Onboarding Flow
+
+1. Creator receives magic link invitation email
+2. Clicks link → lands on `/set-password` (mandatory before dashboard access)
+3. Sets password → redirected to `/dashboard`
+4. If Stripe account is not verified, a persistent banner prompts them to complete Stripe Connect onboarding
+5. Clicking the banner generates a Stripe Account Link and redirects to Stripe's onboarding flow
+6. After completing onboarding, the `account.updated` webhook updates verification status
+
+## Creator Settings
+
+**Page:** [`app/dashboard/@creator/settings/page.tsx`](../../src/app/dashboard/@creator/settings/page.tsx)
+
+Two sections:
+
+1. **Account** -- Change name, email, and password. Uses shared auth components (`features/auth/components/settings/`) and server actions (`updateAccountAction`, `changePasswordAction`) that work for any authenticated user.
+2. **Stripe** -- Shows account verification status and a button to open the Stripe Express dashboard via `createDashboardLinkAction`.
 
 ## Admin Dashboard
 
@@ -62,6 +86,8 @@ The `StatCard` component supports an optional `href` prop to make the card a lin
 |-----------|------|-------|
 | `StatCard` | `components/shared/stat-card.tsx` | Stats row in dashboards |
 | `EmptyState` | `components/shared/empty-state.tsx` | Empty sections |
+| `AccountSettingsCard` | `features/auth/components/settings/account-settings-card.tsx` | Name/email settings (any user) |
+| `ChangePasswordCard` | `features/auth/components/settings/change-password-card.tsx` | Password change (any user) |
 
 ## Loading States
 
