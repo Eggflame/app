@@ -1,6 +1,8 @@
+export { changePasswordAction } from "./change-password";
 export { loginAction } from "./login";
 export { resendInvitationAction } from "./resend-invitation";
 export { setPasswordAction } from "./set-password";
+export { updateAccountAction } from "./update-account";
 export { adminUpdateUserAction } from "./admin-update-user";
 export { adminDeleteUserAction } from "./admin-delete-user";
 export { adminRevokeSessionAction } from "./admin-revoke-session";

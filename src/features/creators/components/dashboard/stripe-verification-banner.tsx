@@ -34,7 +34,7 @@ export function StripeVerificationBanner() {
       <Button
         size="sm"
         variant="outline"
-        onClick={() => executeAsync({})}
+        onClick={() => executeAsync()}
         disabled={isPending}
       >
         {isPending ? (

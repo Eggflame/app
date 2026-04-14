@@ -1,12 +1,12 @@
 import { redirect } from "next/navigation";
-import { NavUserProvider } from "@/components/shared/navigation/nav-user-provider";
 import { BreadcrumbProvider } from "@/components/shared/navigation/breadcrumb-context";
 import { ModeToggle } from "@/components/shared/navigation/mode-toggle";
+import { NavUserProvider } from "@/components/shared/navigation/nav-user-provider";
 import { SidebarInset, SidebarProvider } from "@/components/ui/sidebar";
 import { StripeVerificationBanner } from "@/features/creators/components/dashboard/stripe-verification-banner";
-import { getStripeAccountStatus } from "@/features/creators/stripe";
 import { CreatorSidebar } from "@/features/creators/components/navigation/sidebar";
-import { isAuthenticated, getActiveOrganization } from "@/lib/auth-helpers";
+import { getStripeAccountStatus } from "@/features/creators/stripe";
+import { getActiveOrganization, isAuthenticated } from "@/lib/auth-helpers";
 
 type Props = {
   children: React.ReactNode;

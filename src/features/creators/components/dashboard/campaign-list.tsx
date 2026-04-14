@@ -1,6 +1,5 @@
 "use client";
 
-import { format } from "date-fns";
 import { Megaphone } from "lucide-react";
 import { EmptyState } from "@/components/shared/empty-state";
 import { Badge } from "@/components/ui/badge";
@@ -42,13 +41,20 @@ function formatCurrency(amountCents: number, currency: string) {
   }).format(amountCents / 100);
 }
 
-const statusConfig: Record<string, { label: string; variant: "default" | "info" | "success" | "warning" }> = {
+const statusConfig: Record<
+  string,
+  { label: string; variant: "info" | "success" | "warning" | "outline" }
+> = {
   draft: { label: "Draft", variant: "warning" },
   active: { label: "Active", variant: "info" },
   completed: { label: "Completed", variant: "success" },
 };
 
-export function CampaignList({ campaigns }: { campaigns: CampaignWithPayout[] }) {
+export function CampaignList({
+  campaigns,
+}: {
+  campaigns: CampaignWithPayout[];
+}) {
   return (
     <Card>
       <CardHeader>
@@ -75,7 +81,7 @@ export function CampaignList({ campaigns }: { campaigns: CampaignWithPayout[] })
               {campaigns.map((campaign) => {
                 const status = statusConfig[campaign.status] ?? {
                   label: campaign.status,
-                  variant: "default" as const,
+                  variant: "outline" as const,
                 };
 
                 return (

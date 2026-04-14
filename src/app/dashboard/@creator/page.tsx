@@ -18,7 +18,7 @@ import { logger } from "@/lib/logger";
 
 async function DashboardPage() {
   const { organization } = await requireCreator();
-  const orgId = organization!.id;
+  const orgId = organization.id;
 
   const [payoutSummary, campaignsRaw, payoutsRaw, stats] = await Promise.all([
     getCreatorPayoutSummary(orgId).catch((err) => {
