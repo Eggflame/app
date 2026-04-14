@@ -8,6 +8,7 @@ import { Controller, type Resolver, useForm } from "react-hook-form";
 import { toast } from "sonner";
 import { z } from "zod";
 import { Field, FieldError, FieldLabel } from "@/components/ui/field";
+import { Input } from "@/components/ui/input";
 import {
   Select,
   SelectContent,
@@ -45,6 +46,7 @@ export const CreateCampaignModalContent = forwardRef(
       defaultValues: {
         name: "",
         brief: "",
+        referenceId: "",
         brandId: "",
       },
     });
@@ -129,6 +131,25 @@ export const CreateCampaignModalContent = forwardRef(
                     ))}
                   </SelectContent>
                 </Select>
+                <FieldError errors={[fieldState.error]} />
+              </Field>
+            )}
+          />
+
+          <Controller
+            name="referenceId"
+            control={form.control}
+            render={({ field, fieldState }) => (
+              <Field data-invalid={fieldState.invalid} className="gap-1.5">
+                <FieldLabel className="text-xs text-muted-foreground">
+                  Reference ID (optional)
+                </FieldLabel>
+                <Input
+                  {...field}
+                  value={field.value || ""}
+                  placeholder="e.g. PO-2024-001"
+                  className="h-8 text-sm font-mono"
+                />
                 <FieldError errors={[fieldState.error]} />
               </Field>
             )}
