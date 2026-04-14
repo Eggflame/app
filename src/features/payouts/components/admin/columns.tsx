@@ -8,6 +8,7 @@ import { StatusBadge } from "@/components/shared/status-badge";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import type { EnrichedInvoice } from "@/features/invoices/db";
+import { ReleasePayoutCell } from "./release-payout-cell";
 
 export type PayoutRow = EnrichedInvoice & {
   payout: {
@@ -166,17 +167,25 @@ export const columns: ColumnDef<PayoutRow>[] = [
     id: "actions",
     cell: ({ row }) => {
       const invoice = row.original;
-      if (!invoice.hostedInvoiceUrl) return null;
+      const canRelease =
+        invoice.status === "paid" && !invoice.payout?.stripeTransferId;
+
       return (
-        <Button variant="ghost" size="sm" asChild>
-          <a
-            href={invoice.hostedInvoiceUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Stripe <ExternalLink className="ml-1.5 h-3 w-3" />
-          </a>
-        </Button>
+        <div className="flex items-center gap-1.5">
+          {canRelease && <ReleasePayoutCell invoiceId={invoice.id} />}
+          {invoice.hostedInvoiceUrl && (
+            <Button variant="ghost" size="sm" asChild>
+              <a
+                href={invoice.hostedInvoiceUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                onClick={(e) => e.stopPropagation()}
+              >
+                Stripe <ExternalLink className="ml-1.5 h-3 w-3" />
+              </a>
+            </Button>
+          )}
+        </div>
       );
     },
     enableSorting: false,
