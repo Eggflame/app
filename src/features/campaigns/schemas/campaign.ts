@@ -40,3 +40,21 @@ export const transitionCampaignStatusSchema = z.object({
   campaignId: z.string(),
   newStatus: campaignStatusSchema,
 });
+
+// --- line item schemas ---
+
+export const createLineItemSchema = z.object({
+  description: z.string().min(1, "Description is required"),
+  amount: z.number().int().min(1, "Amount must be at least 1 cent"),
+  creatorId: z.string().nullable().optional(),
+});
+
+export type CreateLineItemInput = z.infer<typeof createLineItemSchema>;
+
+export const updateLineItemSchema = z.object({
+  description: z.string().min(1, "Description is required").optional(),
+  amount: z.number().int().min(1, "Amount must be at least 1 cent").optional(),
+  creatorId: z.string().nullable().optional(),
+});
+
+export type UpdateLineItemInput = z.infer<typeof updateLineItemSchema>;

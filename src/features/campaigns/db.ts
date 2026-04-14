@@ -1,7 +1,9 @@
 import type {
   CampaignSchemaOptions,
   CreateCampaignInput,
+  CreateLineItemInput,
   UpdateCampaignInput,
+  UpdateLineItemInput,
 } from "@/features/campaigns/schemas";
 import { db } from "@/lib/prisma";
 
@@ -166,6 +168,56 @@ export const deleteCampaignsByOrganizationId = async (
   return await db.campaign.deleteMany({
     where: { brandId: organizationId },
   });
+};
+
+// ── Line item queries ──────────────────────────────────────
+
+export const getLineItemsByCampaignId = async (campaignId: string) => {
+  return await db.campaignLineItem.findMany({
+    where: { campaignId },
+    include: { creator: { select: { id: true, name: true } } },
+    orderBy: { createdAt: "asc" },
+  });
+};
+
+export const getLineItemById = async (id: string) => {
+  return await db.campaignLineItem.findUnique({ where: { id } });
+};
+
+export const createLineItem = async (
+  campaignId: string,
+  data: CreateLineItemInput,
+) => {
+  return await db.campaignLineItem.create({
+    data: {
+      campaignId,
+      description: data.description,
+      amount: data.amount,
+      creatorId: data.creatorId ?? null,
+    },
+    include: { creator: { select: { id: true, name: true } } },
+  });
+};
+
+export const updateLineItem = async (
+  id: string,
+  data: UpdateLineItemInput,
+) => {
+  return await db.campaignLineItem.update({
+    where: { id },
+    data: {
+      ...(data.description !== undefined && { description: data.description }),
+      ...(data.amount !== undefined && { amount: data.amount }),
+      ...(data.creatorId !== undefined && {
+        creatorId: data.creatorId ?? null,
+      }),
+    },
+    include: { creator: { select: { id: true, name: true } } },
+  });
+};
+
+export const deleteLineItem = async (id: string) => {
+  return await db.campaignLineItem.delete({ where: { id } });
 };
 
 // ── Creator dashboard queries ───────────────────────────────
