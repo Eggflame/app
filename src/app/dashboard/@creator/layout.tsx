@@ -3,8 +3,10 @@ import { NavUserProvider } from "@/components/shared/navigation/nav-user-provide
 import { BreadcrumbProvider } from "@/components/shared/navigation/breadcrumb-context";
 import { ModeToggle } from "@/components/shared/navigation/mode-toggle";
 import { SidebarInset, SidebarProvider } from "@/components/ui/sidebar";
+import { StripeVerificationBanner } from "@/features/creators/components/dashboard/stripe-verification-banner";
+import { getStripeAccountStatus } from "@/features/creators/stripe";
 import { CreatorSidebar } from "@/features/creators/components/navigation/sidebar";
-import { isAuthenticated } from "@/lib/auth-helpers";
+import { isAuthenticated, getActiveOrganization } from "@/lib/auth-helpers";
 
 type Props = {
   children: React.ReactNode;
@@ -13,6 +15,15 @@ type Props = {
 async function Layout(props: Props) {
   const session = await isAuthenticated();
   if (!session?.user) redirect("/login");
+
+  const organization = await getActiveOrganization();
+  const stripeAccountId = organization?.stripeAccountId;
+
+  let isStripeVerified = true;
+  if (stripeAccountId) {
+    const status = await getStripeAccountStatus(stripeAccountId);
+    isStripeVerified = status.isDetailsSubmitted;
+  }
 
   return (
     <NavUserProvider user={session.user}>
@@ -23,7 +34,10 @@ async function Layout(props: Props) {
             <header className="sticky top-0 flex h-14 shrink-0 items-center gap-2 border-b bg-sidebar px-4 flex-row-reverse">
               <ModeToggle />
             </header>
-            <div className="p-6">{props.children}</div>
+            <div className="space-y-6 p-6">
+              {!isStripeVerified && <StripeVerificationBanner />}
+              {props.children}
+            </div>
           </SidebarInset>
         </SidebarProvider>
       </BreadcrumbProvider>
