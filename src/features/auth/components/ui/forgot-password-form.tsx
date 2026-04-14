@@ -53,8 +53,8 @@ export function ForgotPasswordForm() {
         <CardHeader>
           <CardTitle>Check your email</CardTitle>
           <CardDescription>
-            If an account exists with that email address, we sent a link to reset
-            your password.
+            If an account exists with that email address, we sent a link to
+            reset your password.
           </CardDescription>
         </CardHeader>
         <CardContent>

@@ -21,9 +21,7 @@ export default async function UsersPage() {
     },
   });
 
-  const orgMap = new Map(
-    members.map((m) => [m.userId, m.organization.name]),
-  );
+  const orgMap = new Map(members.map((m) => [m.userId, m.organization.name]));
 
   const formattedUsers = users.map((user) => ({
     id: user.id,

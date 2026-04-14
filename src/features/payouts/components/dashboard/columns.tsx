@@ -52,11 +52,7 @@ export const columns: ColumnDef<EnrichedPayout>[] = [
           </div>
         );
       }
-      return (
-        <div className="font-medium text-muted-foreground">
-          Pending
-        </div>
-      );
+      return <div className="font-medium text-muted-foreground">Pending</div>;
     },
     meta: {
       label: "Amount",

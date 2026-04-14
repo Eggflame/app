@@ -176,9 +176,7 @@ export default async function CreatorDetailPage({
                 <CardTitle>Campaigns</CardTitle>
                 <CardDescription>
                   {creator.campaigns.length}{" "}
-                  {creator.campaigns.length === 1
-                    ? "campaign"
-                    : "campaigns"}
+                  {creator.campaigns.length === 1 ? "campaign" : "campaigns"}
                 </CardDescription>
                 <CardAction>
                   <AddCampaignDialog

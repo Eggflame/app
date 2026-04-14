@@ -1,9 +1,4 @@
-import {
-  Button,
-  Heading,
-  Link,
-  Text,
-} from "@react-email/components";
+import { Button, Heading, Link, Text } from "@react-email/components";
 import { EmailLayout } from "./components/email-layout";
 
 interface ResetPasswordEmailProps {

@@ -106,7 +106,9 @@ export async function updatePayoutTransfer(
 // ── Stripe enrichment ───────────────────────────────────────
 
 export async function enrichPayout(
-  payout: NonNullable<Awaited<ReturnType<typeof getPayoutsByCampaignId>>>[number],
+  payout: NonNullable<
+    Awaited<ReturnType<typeof getPayoutsByCampaignId>>
+  >[number],
 ): Promise<EnrichedPayout> {
   let transfer: EnrichedPayout["transfer"] = null;
   if (payout.stripeTransferId) {
@@ -121,9 +123,7 @@ export async function enrichPayout(
 
   const creator = payout.lineItem?.creator;
   if (!creator) {
-    throw new Error(
-      `Payout ${payout.id} has no creator linked via line item`,
-    );
+    throw new Error(`Payout ${payout.id} has no creator linked via line item`);
   }
 
   return {

@@ -47,10 +47,7 @@ export default async function AdminInvoiceDetailPage({
 
   return (
     <div className="container mx-auto space-y-6">
-      <BreadcrumbOverride
-        segment={id}
-        label={enriched.brand.name}
-      />
+      <BreadcrumbOverride segment={id} label={enriched.brand.name} />
       <div className="flex items-center gap-3">
         <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-primary/10 border border-primary/20">
           <Receipt className="h-5 w-5 text-primary" />
@@ -166,7 +163,10 @@ export default async function AdminInvoiceDetailPage({
                       <span className="font-medium">{payout.creator.name}</span>
                       {payout.lineItem && (
                         <span className="text-muted-foreground ml-2">
-                          {formatCurrency(payout.lineItem.amount, enriched.currency)}
+                          {formatCurrency(
+                            payout.lineItem.amount,
+                            enriched.currency,
+                          )}
                         </span>
                       )}
                     </div>

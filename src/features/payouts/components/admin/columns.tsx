@@ -81,9 +81,7 @@ export const columns: ColumnDef<PayoutRow>[] = [
       <DataTableColumnHeader column={column} label="Campaign" />
     ),
     cell: ({ row }) => (
-      <div className="text-muted-foreground">
-        {row.original.campaign.name}
-      </div>
+      <div className="text-muted-foreground">{row.original.campaign.name}</div>
     ),
     meta: {
       label: "Campaign",

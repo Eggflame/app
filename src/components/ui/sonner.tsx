@@ -35,12 +35,10 @@ const Toaster = ({ ...props }: ToasterProps) => {
       toastOptions={{
         classNames: {
           toast: "shadow-lg border-border/60",
-          success:
-            "!bg-success !text-success-foreground !border-success/50",
+          success: "!bg-success !text-success-foreground !border-success/50",
           error:
             "!bg-destructive !text-destructive-foreground !border-destructive/50",
-          warning:
-            "!bg-warning !text-warning-foreground !border-warning/50",
+          warning: "!bg-warning !text-warning-foreground !border-warning/50",
           info: "!bg-info !text-info-foreground !border-info/50",
         },
       }}

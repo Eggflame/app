@@ -58,17 +58,6 @@ export const columns: ColumnDef<EnrichedInvoice>[] = [
     },
   },
   {
-    id: "creator",
-    accessorFn: (row) => row.creator.name,
-    header: ({ column }) => (
-      <DataTableColumnHeader column={column} label="Creator" />
-    ),
-    cell: ({ row }) => <div>{row.original.creator.name}</div>,
-    meta: {
-      label: "Creator",
-    },
-  },
-  {
     id: "amountDue",
     accessorKey: "amountDue",
     header: ({ column }) => (

@@ -20,10 +20,10 @@ import { ActionError, brandActionClient } from "@/lib/safe-action";
 export const getCampaignsAction = brandActionClient
   .inputSchema(getCampaignsSchema)
   .action(async ({ parsedInput, ctx }) => {
-    const campaigns = await getCampaignsByOrganization(
-      ctx.organization.id,
-      { ...parsedInput, organizationType: "brand" },
-    );
+    const campaigns = await getCampaignsByOrganization(ctx.organization.id, {
+      ...parsedInput,
+      organizationType: "brand",
+    });
 
     return campaigns;
   });
@@ -32,7 +32,7 @@ export const getCampaignAction = brandActionClient
   .inputSchema(
     z.object({
       id: z.string(),
-      expand: z.array(z.enum(["brand", "creator", "deliverables"])).optional(),
+      expand: z.array(z.enum(["brand"])).optional(),
     }),
   )
   .action(async ({ parsedInput, ctx }) => {
@@ -70,7 +70,6 @@ export const updateCampaignAction = brandActionClient
       parsedInput.id,
       ctx.organization.id,
       parsedInput.data,
-      "brand",
     );
 
     if (!campaign) {
@@ -83,7 +82,7 @@ export const updateCampaignAction = brandActionClient
 export const deleteCampaignAction = brandActionClient
   .inputSchema(z.object({ id: z.string() }))
   .action(async ({ parsedInput, ctx }) => {
-    const campaign = await deleteCampaign(parsedInput.id, ctx.organization.id, "brand");
+    const campaign = await deleteCampaign(parsedInput.id, ctx.organization.id);
 
     if (!campaign) {
       throw new ActionError("Campaign not found or you don't have permission");

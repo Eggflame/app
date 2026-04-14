@@ -18,9 +18,7 @@ export function UsersDataTable({ data, basePath }: DataTableProps) {
 
   const columnsWithOrgOptions = useMemo(() => {
     const orgNames = [
-      ...new Set(
-        data.map((u) => u.organization).filter(Boolean) as string[],
-      ),
+      ...new Set(data.map((u) => u.organization).filter(Boolean) as string[]),
     ].sort();
 
     return columns.map((col) =>

@@ -135,8 +135,8 @@ function CellAction({ row }: { row: { original: CampaignWithRelations } }) {
           <AlertDialogHeader>
             <AlertDialogTitle>Delete campaign?</AlertDialogTitle>
             <AlertDialogDescription>
-              This will permanently delete{" "}
-              <strong>{row.original.name}</strong>. This action cannot be undone.
+              This will permanently delete <strong>{row.original.name}</strong>.
+              This action cannot be undone.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>

@@ -57,7 +57,10 @@ interface EditCampaignFormProps {
   brands: { id: string; name: string }[];
 }
 
-export function EditCampaignForm({ initialData, brands }: EditCampaignFormProps) {
+export function EditCampaignForm({
+  initialData,
+  brands,
+}: EditCampaignFormProps) {
   const router = useRouter();
   const form = useForm<FormValues>({
     resolver: zodResolver(schema) as Resolver<FormValues>,
@@ -228,9 +231,7 @@ export function EditCampaignForm({ initialData, brands }: EditCampaignFormProps)
               disabled={!isDirty || !isValid || isSubmitting}
               size="sm"
             >
-              {isSubmitting && (
-                <Loader2 className="h-3.5 w-3.5 animate-spin" />
-              )}
+              {isSubmitting && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
               Save Changes
             </Button>
           </div>

@@ -138,7 +138,10 @@ export const CreateInvoiceModalContent = forwardRef(
             name="campaignId"
             control={form.control}
             render={({ field, fieldState }) => (
-              <Field data-invalid={fieldState.invalid} className="gap-1.5 col-span-2">
+              <Field
+                data-invalid={fieldState.invalid}
+                className="gap-1.5 col-span-2"
+              >
                 <FieldLabel className="text-xs text-muted-foreground">
                   Campaign
                 </FieldLabel>

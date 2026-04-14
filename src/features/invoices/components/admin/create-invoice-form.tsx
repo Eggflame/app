@@ -155,10 +155,8 @@ export function CreateInvoiceForm({ campaigns }: CreateInvoiceFormProps) {
       </FieldGroup>
 
       <Button type="submit" disabled={isPending}>
-        {isPending ? (
-              <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-            ) : null}
-            Create & Send Invoice
+        {isPending ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
+        Create & Send Invoice
       </Button>
     </form>
   );
