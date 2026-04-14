@@ -84,6 +84,15 @@ export const CreateCampaignModalContent = forwardRef(
       name: "lineItems",
     });
 
+    const hasLineItems = fields.length > 0;
+
+    function handleRemoveLineItem(index: number) {
+      remove(index);
+      if (fields.length <= 1) {
+        form.setValue("status", "draft");
+      }
+    }
+
     const { execute, status } = useAction(adminCreateCampaignAction, {
       onSuccess: () => {
         toast.success("Campaign created successfully");
@@ -205,6 +214,7 @@ export const CreateCampaignModalContent = forwardRef(
               <Switch
                 id="auto-activate"
                 checked={field.value === "active"}
+                disabled={!hasLineItems}
                 onCheckedChange={(checked) =>
                   field.onChange(checked ? "active" : "draft")
                 }
@@ -323,7 +333,7 @@ export const CreateCampaignModalContent = forwardRef(
                   variant="ghost"
                   size="icon-sm"
                   className="shrink-0"
-                  onClick={() => remove(index)}
+                  onClick={() => handleRemoveLineItem(index)}
                 >
                   <Trash2 className="size-3.5" />
                 </Button>
