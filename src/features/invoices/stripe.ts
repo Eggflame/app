@@ -9,12 +9,14 @@ export async function createStripeInvoice({
   description,
   dueDate,
   draftOnly,
+  metadata,
 }: {
   stripeCustomerId: string;
   amountCents: number;
   description: string;
   dueDate?: Date;
   draftOnly?: boolean;
+  metadata?: Record<string, string>;
 }) {
   const invoice = await stripe.invoices.create({
     customer: stripeCustomerId,
@@ -24,6 +26,7 @@ export async function createStripeInvoice({
       ? Math.floor(dueDate.getTime() / 1000)
       : Math.floor(Date.now() / 1000) + 30 * 24 * 60 * 60, // 30 days default
     auto_advance: true,
+    ...(metadata && { metadata }),
   });
 
   await stripe.invoiceItems.create({
@@ -39,6 +42,7 @@ export async function createStripeInvoice({
   }
 
   const finalized = await stripe.invoices.finalizeInvoice(invoice.id);
+  await stripe.invoices.sendInvoice(finalized.id);
 
   return finalized;
 }
