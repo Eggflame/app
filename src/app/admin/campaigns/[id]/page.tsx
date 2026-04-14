@@ -14,12 +14,19 @@ import { EditCampaignForm } from "@/features/campaigns/components/admin/edit-cam
 import { LineItemsCard } from "@/features/campaigns/components/admin/line-items-card";
 import { getAdminCampaignWithRelations } from "@/features/campaigns/db";
 import { getStripeAccountStatus } from "@/features/creators/stripe";
+import { enrichInvoice } from "@/features/invoices/db";
 import {
   getAllOrganizationsByType,
   getCreatorsWithStripeAccounts,
 } from "@/features/organizations/db";
+import { CampaignPayoutsCard } from "@/features/payouts/components/admin/campaign-payouts-card";
+import {
+  enrichPayouts,
+  getPayoutsByCampaignId,
+} from "@/features/payouts/db";
 import { requireAdmin } from "@/lib/auth-helpers";
 import { logger } from "@/lib/logger";
+import { db } from "@/lib/prisma";
 
 export default async function CampaignDetailPage({
   params,
@@ -62,6 +69,33 @@ export default async function CampaignDetailPage({
 
   const isDraft = campaign.status === "draft";
 
+  // Fetch payouts and invoice status for the Payouts tab
+  const rawPayouts = await getPayoutsByCampaignId(id);
+  const payouts = rawPayouts.length > 0 ? await enrichPayouts(rawPayouts) : [];
+
+  let invoicePaid = false;
+  if (payouts.length > 0) {
+    const invoice = await db.invoice.findFirst({
+      where: { campaignId: id },
+    });
+    if (invoice) {
+      try {
+        const enriched = await enrichInvoice(
+          (await db.invoice.findUnique({
+            where: { id: invoice.id },
+            include: {
+              brand: { select: { id: true, name: true, slug: true } },
+              campaign: { select: { id: true, name: true } },
+            },
+          }))!,
+        );
+        invoicePaid = enriched.status === "paid";
+      } catch {
+        // If enrichment fails, leave invoicePaid as false
+      }
+    }
+  }
+
   return (
     <div className="container mx-auto space-y-6">
       <BreadcrumbOverride segment={id} label={campaign.name} />
@@ -92,6 +126,9 @@ export default async function CampaignDetailPage({
         <TabsList className="justify-start" variant="line">
           <TabsTrigger value="overview">Overview</TabsTrigger>
           <TabsTrigger value="line-items">Line Items</TabsTrigger>
+          <TabsTrigger value="payouts">
+            Payouts ({payouts.length})
+          </TabsTrigger>
           <TabsTrigger value="edit">Edit</TabsTrigger>
         </TabsList>
 
@@ -109,6 +146,13 @@ export default async function CampaignDetailPage({
               lineItems={campaign.lineItems}
               verifiedCreators={verifiedCreators}
               isDraft={isDraft}
+            />
+          </AnimatedTabsPanel>
+
+          <AnimatedTabsPanel value="payouts">
+            <CampaignPayoutsCard
+              payouts={payouts}
+              invoicePaid={invoicePaid}
             />
           </AnimatedTabsPanel>
 
