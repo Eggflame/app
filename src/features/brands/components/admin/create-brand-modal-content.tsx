@@ -45,6 +45,7 @@ export const CreateBrandModalContent = forwardRef(
         slug: "",
         ownerEmail: "",
         ownerName: "",
+        paymentTerms: 30,
       },
     });
 
@@ -163,9 +164,13 @@ export const CreateBrandModalContent = forwardRef(
                 Payment Terms (days)
               </FieldLabel>
               <Input
-                {...field}
                 type="number"
                 value={field.value ?? ""}
+                onChange={(e) =>
+                  field.onChange(
+                    e.target.value ? Number(e.target.value) : undefined,
+                  )
+                }
                 placeholder="e.g. 30"
                 className="h-8 text-sm"
               />

@@ -12,8 +12,8 @@ import {
 } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
 import { enrichInvoice, getInvoiceById } from "@/features/invoices/db";
-import { getPayoutsByCampaignId, enrichPayouts } from "@/features/payouts/db";
 import { ReleasePayoutButton } from "@/features/payouts/components/admin/release-payout-button";
+import { enrichPayouts, getPayoutsByCampaignId } from "@/features/payouts/db";
 import { requireAdmin } from "@/lib/auth-helpers";
 
 function formatCurrency(amountCents: number, currency: string) {

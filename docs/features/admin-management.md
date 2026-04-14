@@ -1,0 +1,58 @@
+# Admin Brand & Creator Management
+
+Admin panel for creating and managing brands and creators at `/admin/brands` and `/admin/creators`.
+
+## Brand Management
+
+### Creation Flow
+1. Admin fills form: name, email, owner, slug, payment terms (default 30 days), optional billing info (address + tax ID)
+2. Server action creates User, then Organization (type: brand) via Better Auth
+3. Better Auth `afterCreateOrganization` hook auto-creates Stripe Customer
+4. Billing info + payment terms saved to Organization, billing synced to Stripe
+5. Magic link email sent to owner
+
+### Brand Detail Page (`/admin/brands/[id]`)
+Tabs: Profile (name/slug), Members, Invitations, Campaigns, Billing, Danger Zone
+
+**Billing tab** includes: address, tax ID, payment terms (days), and Stripe Customer status card. Saved via `adminSaveBillingInfoAction` which syncs to Stripe.
+
+## Creator Management
+
+### Creation Flow
+1. Admin fills form: name, email, owner, slug, optional platform metadata (platform dropdown + follower count entries)
+2. Server action creates User, then Organization (type: creator) via Better Auth
+3. Better Auth hook auto-creates Stripe Connect Account (Express dashboard, recipient config)
+4. Platform metadata saved as JSON to Organization
+5. Magic link email sent to creator
+
+### Creator Detail Page (`/admin/creators/[id]`)
+Tabs: Profile (name/slug), Members, Invitations, Campaigns, Settings, Stripe, Danger Zone
+
+**Settings tab**: payout mode (auto/manual) and platform metadata (dynamic list of platform + follower count entries). Saved via `adminUpdateCreatorSettingsAction`.
+
+**Stripe tab**: read-only Stripe Connect account status, onboarding progress, pending requirements.
+
+### Creator List
+The creator list table includes a **Stripe verification status** column showing: Verified (details submitted + can receive payouts), Incomplete (details submitted but can't receive), or Pending. Statuses fetched in parallel from Stripe API at page render.
+
+## Key Files
+
+| Area | Path |
+|------|------|
+| Schemas | `features/organizations/schemas/organization.ts` |
+| Brand create action | `features/organizations/actions/admin-create-brand.ts` |
+| Creator create action | `features/organizations/actions/admin-create-creator.ts` |
+| Billing save action | `features/organizations/actions/admin-save-billing-info.ts` |
+| Creator settings action | `features/organizations/actions/admin-update-creator-settings.ts` |
+| Brand create modal | `features/brands/components/admin/create-brand-modal-content.tsx` |
+| Creator create modal | `features/creators/components/admin/create-creator-modal-content.tsx` |
+| Creator settings card | `features/organizations/components/admin/creator-settings-card.tsx` |
+| Billing card | `features/organizations/components/admin/stripe-billing-card.tsx` |
+| List columns | `features/organizations/components/admin/columns.tsx` |
+
+## Data Model Notes
+
+- `Organization.paymentTerms`: `Int?` -- default payment terms in days for brand invoicing
+- `Organization.platformMetadata`: `Json?` -- array of `{platform, followerCount}` entries
+- `Organization.payoutMode`: `String` (default "manual") -- "auto" or "manual" payout release
+- Platform enum values: youtube, instagram, tiktok, twitter, linkedin, substack, other

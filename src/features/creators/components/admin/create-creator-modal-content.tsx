@@ -244,9 +244,13 @@ export const CreateCreatorModalContent = forwardRef(
                         </FieldLabel>
                       )}
                       <Input
-                        {...numField}
                         type="number"
                         value={numField.value ?? ""}
+                        onChange={(e) =>
+                          numField.onChange(
+                            e.target.value ? Number(e.target.value) : 0,
+                          )
+                        }
                         placeholder="0"
                         className="h-8 text-sm"
                       />
@@ -269,9 +273,7 @@ export const CreateCreatorModalContent = forwardRef(
               variant="outline"
               size="sm"
               className="w-full mt-2 h-7 text-xs"
-              onClick={() =>
-                append({ platform: "youtube", followerCount: 0 })
-              }
+              onClick={() => append({ platform: "youtube", followerCount: 0 })}
             >
               <Plus className="size-3 mr-1" />
               Add Platform

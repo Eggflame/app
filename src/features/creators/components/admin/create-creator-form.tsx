@@ -30,6 +30,7 @@ export function CreateCreatorForm() {
       slug: "",
       ownerEmail: "",
       ownerName: "",
+      platformMetadata: [],
     },
   });
 

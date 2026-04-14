@@ -14,12 +14,11 @@ const adminBillingInfoSchema = z.object({
   organizationId: z.string(),
   billingAddress: addressSchema,
   taxId: z.string().min(1, "Tax ID is required"),
-  paymentTerms: z.coerce
+  paymentTerms: z
     .number()
     .int()
     .min(1, "Must be at least 1 day")
-    .max(365, "Must be at most 365 days")
-    .default(30),
+    .max(365, "Must be at most 365 days"),
 });
 
 export const adminSaveBillingInfoAction = adminActionClient

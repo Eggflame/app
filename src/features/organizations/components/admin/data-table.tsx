@@ -2,6 +2,7 @@
 
 import { Plus } from "lucide-react";
 import { useRouter } from "next/navigation";
+import { useMemo } from "react";
 import type { z } from "zod";
 import { DataTable } from "@/components/data-table/data-table";
 import { DataTableToolbar } from "@/components/data-table/data-table-toolbar";
@@ -25,9 +26,17 @@ export function OrganizationsDataTable({
   const router = useRouter();
   const { openModal } = useEntityModal();
 
+  const filteredColumns = useMemo(
+    () =>
+      organizationType === "brand"
+        ? columns.filter((col) => col.id !== "stripeStatus")
+        : columns,
+    [organizationType],
+  );
+
   const { table } = useDataTable({
     data,
-    columns,
+    columns: filteredColumns,
     pageCount: Math.ceil(data.length / 10),
     initialState: {
       sorting: [{ id: "createdAt", desc: true }],

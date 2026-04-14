@@ -67,7 +67,8 @@ export function CreatorSettingsCard({
   const form = useForm<FormValues>({
     resolver: zodResolver(schema),
     defaultValues: {
-      platformMetadata: (platformMetadata as FormValues["platformMetadata"]) ?? [],
+      platformMetadata:
+        (platformMetadata as FormValues["platformMetadata"]) ?? [],
       payoutMode: (payoutMode as "auto" | "manual") ?? "manual",
     },
   });
@@ -77,19 +78,16 @@ export function CreatorSettingsCard({
     name: "platformMetadata",
   });
 
-  const { executeAsync, status } = useAction(
-    adminUpdateCreatorSettingsAction,
-    {
-      onSuccess: () => {
-        form.reset(form.getValues());
-        toast.success("Creator settings saved");
-        router.refresh();
-      },
-      onError: () => {
-        toast.error("Failed to save creator settings");
-      },
+  const { executeAsync, status } = useAction(adminUpdateCreatorSettingsAction, {
+    onSuccess: () => {
+      form.reset(form.getValues());
+      toast.success("Creator settings saved");
+      router.refresh();
     },
-  );
+    onError: () => {
+      toast.error("Failed to save creator settings");
+    },
+  });
 
   const isSubmitting = status === "executing";
   const isDirty = form.formState.isDirty;
@@ -181,8 +179,13 @@ export function CreatorSettingsCard({
                               </FieldLabel>
                             )}
                             <Input
-                              {...numField}
                               type="number"
+                              value={numField.value}
+                              onChange={(e) =>
+                                numField.onChange(
+                                  e.target.value ? Number(e.target.value) : 0,
+                                )
+                              }
                               placeholder="0"
                             />
                             <FieldError errors={[fieldState.error]} />

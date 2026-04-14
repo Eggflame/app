@@ -1,5 +1,11 @@
 "use client";
 
+import type { ColumnDef } from "@tanstack/react-table";
+import { format } from "date-fns";
+import { Mail, Trash2 } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { useAction } from "next-safe-action/hooks";
+import { toast } from "sonner";
 import { DataTable } from "@/components/data-table/data-table";
 import { DataTableColumnHeader } from "@/components/data-table/data-table-column-header";
 import {
@@ -23,12 +29,6 @@ import {
 import { resendInvitationAction } from "@/features/auth/actions";
 import { adminRemoveMemberAction } from "@/features/organizations/actions";
 import { useDataTable } from "@/hooks/use-data-table";
-import type { ColumnDef } from "@tanstack/react-table";
-import { format } from "date-fns";
-import { Mail, Trash2 } from "lucide-react";
-import { useAction } from "next-safe-action/hooks";
-import { useRouter } from "next/navigation";
-import { toast } from "sonner";
 
 const ROLE_VARIANT: Record<string, "outline" | "info"> = {
   owner: "info",

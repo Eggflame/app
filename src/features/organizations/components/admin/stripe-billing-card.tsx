@@ -35,12 +35,11 @@ const schema = z.object({
   postalCode: z.string().min(1, "Postal code is required"),
   country: z.string().min(1, "Country is required"),
   taxId: z.string().min(1, "Tax ID is required"),
-  paymentTerms: z.coerce
+  paymentTerms: z
     .number()
     .int()
     .min(1, "Must be at least 1 day")
-    .max(365, "Must be at most 365 days")
-    .default(30),
+    .max(365, "Must be at most 365 days"),
 });
 
 type FormValues = z.infer<typeof schema>;
@@ -224,8 +223,13 @@ export function StripeBillingCard({
                       <Field data-invalid={fieldState.invalid}>
                         <FieldLabel>Payment Terms (days)</FieldLabel>
                         <Input
-                          {...field}
                           type="number"
+                          value={field.value}
+                          onChange={(e) =>
+                            field.onChange(
+                              e.target.value ? Number(e.target.value) : 30,
+                            )
+                          }
                           placeholder="30"
                         />
                         <FieldError errors={[fieldState.error]} />

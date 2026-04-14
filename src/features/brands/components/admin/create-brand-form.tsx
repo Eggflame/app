@@ -32,6 +32,7 @@ export function CreateBrandForm() {
       ownerName: "",
       billingAddress: undefined,
       taxId: "",
+      paymentTerms: 30,
     },
   });
 
@@ -195,17 +196,40 @@ export function CreateBrandForm() {
             />
           </div>
 
-          <Controller
-            control={form.control}
-            name="taxId"
-            render={({ field, fieldState }) => (
-              <Field data-invalid={fieldState.invalid}>
-                <FieldLabel>Tax ID</FieldLabel>
-                <Input {...field} placeholder="Tax ID" />
-                <FieldError errors={[fieldState.error]} />
-              </Field>
-            )}
-          />
+          <div className="grid grid-cols-2 gap-4">
+            <Controller
+              control={form.control}
+              name="taxId"
+              render={({ field, fieldState }) => (
+                <Field data-invalid={fieldState.invalid}>
+                  <FieldLabel>Tax ID</FieldLabel>
+                  <Input {...field} placeholder="Tax ID" />
+                  <FieldError errors={[fieldState.error]} />
+                </Field>
+              )}
+            />
+
+            <Controller
+              control={form.control}
+              name="paymentTerms"
+              render={({ field, fieldState }) => (
+                <Field data-invalid={fieldState.invalid}>
+                  <FieldLabel>Payment Terms (days)</FieldLabel>
+                  <Input
+                    type="number"
+                    value={field.value}
+                    onChange={(e) =>
+                      field.onChange(
+                        e.target.value ? Number(e.target.value) : 30,
+                      )
+                    }
+                    placeholder="30"
+                  />
+                  <FieldError errors={[fieldState.error]} />
+                </Field>
+              )}
+            />
+          </div>
 
           <Button
             type="submit"

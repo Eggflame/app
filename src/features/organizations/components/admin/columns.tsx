@@ -39,6 +39,13 @@ export const schema = z.object({
   type: z.enum(["brand", "creator"]),
   createdAt: z.date().or(z.string()),
   ownerEmail: z.string().email().optional(),
+  stripeStatus: z
+    .object({
+      isDetailsSubmitted: z.boolean(),
+      canReceivePayouts: z.boolean(),
+    })
+    .nullable()
+    .optional(),
 });
 
 export type Organization = z.infer<typeof schema>;
@@ -128,6 +135,29 @@ export const columns: ColumnDef<Organization>[] = [
     },
     meta: {
       label: "Created At",
+    },
+  },
+  {
+    id: "stripeStatus",
+    header: ({ column }) => (
+      <DataTableColumnHeader column={column} label="Stripe" />
+    ),
+    cell: ({ row }) => {
+      const status = row.original.stripeStatus;
+      if (status === undefined) return null;
+      if (!status) {
+        return <Badge variant="secondary">Pending</Badge>;
+      }
+      if (status.isDetailsSubmitted && status.canReceivePayouts) {
+        return <Badge variant="success">Verified</Badge>;
+      }
+      if (status.isDetailsSubmitted) {
+        return <Badge variant="warning">Incomplete</Badge>;
+      }
+      return <Badge variant="secondary">Pending</Badge>;
+    },
+    meta: {
+      label: "Stripe",
     },
   },
   {
