@@ -118,8 +118,6 @@ model Organization {
   // Relations
   campaigns         Campaign[]       @relation("BrandCampaigns")
   assignedCampaigns Campaign[]       @relation("CreatorCampaigns")
-  channels          Channel[]
-  deliverables      Deliverable[]
   invoicesAsBrand   Invoice[]        @relation("BrandInvoices")
 
   onboardingComplete Boolean?
@@ -152,54 +150,12 @@ model Campaign {
   creatorId String?       @db.ObjectId
   creator   Organization? @relation("CreatorCampaigns", fields: [creatorId], references: [id])
 
-  deliverables Deliverable[]
   invoices     Invoice[]
   payout       Payout?
 
   @@index([brandId])
   @@index([creatorId])
   @@map("campaign")
-}
-
-model Deliverable {
-  id          String    @id @default(auto()) @map("_id") @db.ObjectId
-  title       String
-  description String?
-  status      String    @default("pending") // e.g., pending, draft, submitted, revision, approved, published
-  dueDate     DateTime?
-  createdAt   DateTime  @default(now())
-  updatedAt   DateTime  @updatedAt
-
-  campaignId String   @db.ObjectId
-  campaign   Campaign @relation(fields: [campaignId], references: [id], onDelete: Cascade)
-
-  creatorId String       @db.ObjectId
-  creator   Organization @relation(fields: [creatorId], references: [id])
-
-  channelId String?  @db.ObjectId
-  channel   Channel? @relation(fields: [channelId], references: [id])
-
-  @@index([campaignId])
-  @@index([creatorId])
-  @@index([channelId])
-  @@map("deliverable")
-}
-
-model Channel {
-  id        String   @id @default(auto()) @map("_id") @db.ObjectId
-  platform  String // e.g., linkedin, youtube, substack
-  handle    String?
-  url       String?
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
-
-  organizationId String       @db.ObjectId
-  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
-
-  deliverables Deliverable[]
-
-  @@index([organizationId])
-  @@map("channel")
 }
 
 model Member {
@@ -231,37 +187,6 @@ model Invitation {
   @@index([organizationId])
   @@index([email])
   @@map("invitation")
-}
-
-model Apikey {
-  id                  String    @id @map("_id")
-  name                String?
-  start               String?
-  prefix              String?
-  key                 String
-  refillInterval      Int?
-  refillAmount        Int?
-  lastRefillAt        DateTime?
-  enabled             Boolean?  @default(true)
-  rateLimitEnabled    Boolean?  @default(true)
-  rateLimitTimeWindow Int?      @default(86400000)
-  rateLimitMax        Int?      @default(10)
-  requestCount        Int?      @default(0)
-  remaining           Int?
-  lastRequest         DateTime?
-  expiresAt           DateTime?
-  createdAt           DateTime
-  updatedAt           DateTime
-  permissions         String?
-  metadata            String?
-
-  configId    String @default("default")
-  referenceId String
-
-  @@index([key])
-  @@index([configId])
-  @@index([referenceId])
-  @@map("apikey")
 }
 
 model Invoice {
