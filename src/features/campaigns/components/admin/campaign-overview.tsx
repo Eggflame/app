@@ -3,24 +3,12 @@ import { Calendar, FileText } from "lucide-react";
 import { EmptyState } from "@/components/shared/admin/shared/empty-state";
 import { StatusBadge } from "@/components/shared/status-badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import type {
-  Campaign,
-  Channel,
-  Organization,
-} from "@/generated/prisma/client";
-
-interface Deliverable {
-  id: string;
-  status: string;
-  creator: Organization | null;
-  channel: Channel | null;
-}
+import type { Campaign, Organization } from "@/generated/prisma/client";
 
 interface CampaignOverviewProps {
   campaign: Campaign & {
     brand: Organization | null;
     creator: Organization | null;
-    deliverables: Deliverable[];
   };
 }
 
