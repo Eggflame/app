@@ -8,6 +8,16 @@ import { Controller, type Resolver, useForm } from "react-hook-form";
 import { toast } from "sonner";
 import { z } from "zod";
 import { ConfirmDialog } from "@/components/shared/confirm-dialog";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/components/ui/alert-dialog";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -33,6 +43,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { Separator } from "@/components/ui/separator";
 import { Textarea } from "@/components/ui/textarea";
 import {
   adminTransitionCampaignStatusAction,
@@ -43,7 +54,7 @@ import {
   type CampaignStatus,
   getNextStatuses,
 } from "@/features/campaigns/status";
-import type { Campaign } from "@/generated/prisma/client";
+import type { Campaign, Organization } from "@/generated/prisma/client";
 
 const schema = updateCampaignSchema.extend({
   brandId: z.string(),
@@ -52,14 +63,31 @@ const schema = updateCampaignSchema.extend({
 
 type FormValues = z.infer<typeof schema>;
 
+interface LineItemSummary {
+  id: string;
+  description: string;
+  amount: number;
+  creatorId: string | null;
+  creator: { id: string; name: string } | null;
+}
+
 interface EditCampaignFormProps {
-  initialData: Campaign;
+  initialData: Campaign & { brand: Organization | null };
   brands: { id: string; name: string }[];
+  lineItems?: LineItemSummary[];
+}
+
+function formatCurrency(amountCents: number) {
+  return new Intl.NumberFormat("en-US", {
+    style: "currency",
+    currency: "EUR",
+  }).format(amountCents / 100);
 }
 
 export function EditCampaignForm({
   initialData,
   brands,
+  lineItems = [],
 }: EditCampaignFormProps) {
   const router = useRouter();
   const form = useForm<FormValues>({
@@ -207,31 +235,46 @@ export function EditCampaignForm({
               <Badge variant="outline" className="capitalize">
                 {initialData.status}
               </Badge>
-              {nextStatuses.map((nextStatus) => (
-                <ConfirmDialog
-                  key={nextStatus}
-                  title="Change campaign status"
-                  description={`Are you sure you want to transition this campaign from "${initialData.status}" to "${nextStatus}"? This action cannot be undone.`}
-                  confirmLabel={`Move to ${nextStatus}`}
-                  onConfirm={() =>
-                    executeTransition({
-                      campaignId: initialData.id,
-                      newStatus: nextStatus as CampaignStatus,
-                    })
-                  }
-                  isPending={isTransitioning}
-                  trigger={
-                    <Button
-                      type="button"
-                      variant="outline"
-                      size="sm"
-                      className="capitalize"
-                    >
-                      Move to {nextStatus}
-                    </Button>
-                  }
-                />
-              ))}
+              {nextStatuses.map((nextStatus) =>
+                nextStatus === "active" ? (
+                  <ActivateDialog
+                    key={nextStatus}
+                    campaign={initialData}
+                    lineItems={lineItems}
+                    onConfirm={() =>
+                      executeTransition({
+                        campaignId: initialData.id,
+                        newStatus: "active",
+                      })
+                    }
+                    isPending={isTransitioning}
+                  />
+                ) : (
+                  <ConfirmDialog
+                    key={nextStatus}
+                    title="Change campaign status"
+                    description={`Are you sure you want to transition this campaign from "${initialData.status}" to "${nextStatus}"? This action cannot be undone.`}
+                    confirmLabel={`Move to ${nextStatus}`}
+                    onConfirm={() =>
+                      executeTransition({
+                        campaignId: initialData.id,
+                        newStatus: nextStatus as CampaignStatus,
+                      })
+                    }
+                    isPending={isTransitioning}
+                    trigger={
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        className="capitalize"
+                      >
+                        Move to {nextStatus}
+                      </Button>
+                    }
+                  />
+                ),
+              )}
             </div>
             <Button
               type="submit"
@@ -245,5 +288,140 @@ export function EditCampaignForm({
         </CardFooter>
       </Card>
     </form>
+  );
+}
+
+function ActivateDialog({
+  campaign,
+  lineItems,
+  onConfirm,
+  isPending,
+}: {
+  campaign: Campaign & { brand: Organization | null };
+  lineItems: LineItemSummary[];
+  onConfirm: () => void;
+  isPending: boolean;
+}) {
+  const totalAmount = lineItems.reduce((sum, li) => sum + li.amount, 0);
+  const creatorItems = lineItems.filter((li) => li.creatorId);
+  const feeItems = lineItems.filter((li) => !li.creatorId);
+  const hasLineItems = lineItems.length > 0;
+
+  return (
+    <AlertDialog>
+      <AlertDialogTrigger asChild>
+        <Button type="button" variant="outline" size="sm">
+          Activate Campaign
+        </Button>
+      </AlertDialogTrigger>
+      <AlertDialogContent className="sm:max-w-lg">
+        <AlertDialogHeader>
+          <AlertDialogTitle>Activate Campaign</AlertDialogTitle>
+        </AlertDialogHeader>
+
+        <div className="space-y-4 text-sm">
+          <p className="text-muted-foreground">
+            This will create a Stripe invoice for the brand and set up pending
+            payouts for each creator. This action cannot be undone.
+          </p>
+
+          <Separator />
+
+          <dl className="grid grid-cols-2 gap-x-6 gap-y-2">
+            <div>
+              <dt className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
+                Brand
+              </dt>
+              <dd className="mt-0.5 font-medium">
+                {campaign.brand?.name ?? "—"}
+              </dd>
+            </div>
+            <div>
+              <dt className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
+                Payment Terms
+              </dt>
+              <dd className="mt-0.5 font-medium">
+                {campaign.brand?.paymentTerms ?? 30} days
+              </dd>
+            </div>
+            {campaign.referenceId && (
+              <div>
+                <dt className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
+                  Reference ID
+                </dt>
+                <dd className="mt-0.5 font-medium font-mono">
+                  {campaign.referenceId}
+                </dd>
+              </div>
+            )}
+            <div>
+              <dt className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
+                Invoice Total
+              </dt>
+              <dd className="mt-0.5 font-semibold font-mono">
+                {hasLineItems ? formatCurrency(totalAmount) : "—"}
+              </dd>
+            </div>
+          </dl>
+
+          {hasLineItems && (
+            <>
+              <Separator />
+              <div className="space-y-1.5">
+                <p className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
+                  Line Items
+                </p>
+                <ul className="space-y-1">
+                  {creatorItems.map((li) => (
+                    <li
+                      key={li.id}
+                      className="flex items-center justify-between"
+                    >
+                      <span>
+                        {li.description}{" "}
+                        <span className="text-muted-foreground">
+                          — {li.creator?.name}
+                        </span>
+                      </span>
+                      <span className="font-mono text-xs">
+                        {formatCurrency(li.amount)}
+                      </span>
+                    </li>
+                  ))}
+                  {feeItems.map((li) => (
+                    <li
+                      key={li.id}
+                      className="flex items-center justify-between text-muted-foreground"
+                    >
+                      <span>{li.description} (platform fee)</span>
+                      <span className="font-mono text-xs">
+                        {formatCurrency(li.amount)}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            </>
+          )}
+
+          {!hasLineItems && (
+            <p className="text-destructive text-xs font-medium">
+              This campaign has no line items and cannot be activated.
+            </p>
+          )}
+        </div>
+
+        <AlertDialogFooter>
+          <AlertDialogCancel disabled={isPending}>Cancel</AlertDialogCancel>
+          <AlertDialogAction
+            onClick={onConfirm}
+            disabled={isPending || !hasLineItems}
+          >
+            {isPending ? <Loader2 className="size-4 animate-spin" /> : null}
+            Activate & Send Invoice
+          </AlertDialogAction>
+        </AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
   );
 }

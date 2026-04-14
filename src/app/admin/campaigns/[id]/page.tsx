@@ -113,7 +113,11 @@ export default async function CampaignDetailPage({
           </AnimatedTabsPanel>
 
           <AnimatedTabsPanel value="edit">
-            <EditCampaignForm initialData={campaign} brands={brands} />
+            <EditCampaignForm
+              initialData={campaign}
+              brands={brands}
+              lineItems={campaign.lineItems}
+            />
           </AnimatedTabsPanel>
         </AnimatedTabsPanels>
       </AnimatedTabs>
