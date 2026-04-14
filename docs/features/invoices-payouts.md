@@ -58,13 +58,27 @@ Activation can happen via the "Activate Campaign" button on the campaign detail 
 
 ## Payout Release
 
-### Single Release
+All release flows verify the creator's Stripe account status via `getStripeAccountStatus()` before creating a transfer. If the creator is unverified, the release fails with a clear error message.
 
-Admin views invoice detail → sees "Release payout" button (only for paid invoices where the campaign's payout has no transfer) → `adminReleasePayoutAction` creates a Stripe Transfer → updates Payout with `stripeTransferId`.
+### Per-Payout Release
+
+Individual payouts can be released from:
+- **Invoice detail page** (`/admin/invoices/[id]`) — each payout row has its own "Release" button
+- **Campaign detail page** (`/admin/campaigns/[id]`, Payouts tab) — per-creator release buttons
+
+Uses `adminReleaseSinglePayoutAction` which takes a `payoutId`, verifies the creator's Stripe status, creates a transfer, and updates the payout record.
+
+### Per-Invoice Release
+
+The admin payouts list page (`/admin/payouts`) has a "Release" button per row for invoices that are paid with pending payouts. This releases all pending payouts for that campaign via `adminReleasePayoutAction`.
 
 ### Bulk Release
 
 The admin payouts page (`/admin/payouts`) supports selecting multiple paid invoices and releasing them at once via `adminBulkReleasePayoutsAction`.
+
+### Payout Mode
+
+Each creator has a `payoutMode` field (default: `"manual"`). Admins can toggle between `manual` and `auto` on the creator detail page (Settings tab). Currently only manual release is supported.
 
 ### CSV Export
 
