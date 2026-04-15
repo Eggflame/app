@@ -82,6 +82,18 @@ export const updateCampaignAction = brandActionClient
 export const deleteCampaignAction = brandActionClient
   .inputSchema(z.object({ id: z.string() }))
   .action(async ({ parsedInput, ctx }) => {
+    const existing = await getCampaignById(parsedInput.id, ctx.organization.id);
+
+    if (!existing) {
+      throw new ActionError("Campaign not found or you don't have permission");
+    }
+
+    if (existing.status !== "draft") {
+      throw new ActionError(
+        "Only draft campaigns can be deleted. Active or completed campaigns cannot be removed.",
+      );
+    }
+
     const campaign = await deleteCampaign(parsedInput.id, ctx.organization.id);
 
     if (!campaign) {

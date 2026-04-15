@@ -148,6 +148,21 @@ export const adminDeleteCampaignAction = adminActionClient
     }),
   )
   .action(async ({ parsedInput }) => {
+    const existing = await getCampaignById(
+      parsedInput.id,
+      parsedInput.organizationId,
+    );
+
+    if (!existing) {
+      throw new ActionError("Campaign not found");
+    }
+
+    if (existing.status !== "draft") {
+      throw new ActionError(
+        "Only draft campaigns can be deleted. Active or completed campaigns cannot be removed.",
+      );
+    }
+
     const campaign = await deleteCampaign(
       parsedInput.id,
       parsedInput.organizationId,
