@@ -69,19 +69,22 @@ export function ResetPasswordForm({ token }: { token: string }) {
 
   async function onSubmit(data: ResetPasswordValues) {
     setIsPending(true);
-    const { error } = await authClient.resetPassword({
-      newPassword: data.password,
-      token,
-    });
-    setIsPending(false);
+    try {
+      const { error } = await authClient.resetPassword({
+        newPassword: data.password,
+        token,
+      });
 
-    if (error) {
-      toast.error(error.message || "Failed to reset password");
-      return;
+      if (error) {
+        toast.error(error.message || "Failed to reset password");
+        return;
+      }
+
+      toast.success("Password reset successfully");
+      router.push("/login");
+    } finally {
+      setIsPending(false);
     }
-
-    toast.success("Password reset successfully");
-    router.push("/login");
   }
 
   return (

@@ -3,8 +3,10 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { ArrowLeft, Check, Loader2 } from "lucide-react";
 import Link from "next/link";
+import { useAction } from "next-safe-action/hooks";
 import { useState } from "react";
 import { Controller, useForm } from "react-hook-form";
+import { toast } from "sonner";
 import { z } from "zod";
 import { Button } from "@/components/ui/button";
 import {
@@ -21,15 +23,23 @@ import {
   FieldLabel,
 } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
-import { authClient } from "@/lib/auth-client";
+import { requestPasswordResetAction } from "@/features/auth/actions";
 
 const requestSchema = z.object({
   email: z.email("Enter a valid email address"),
 });
 
 export function ForgotPasswordForm() {
-  const [isPending, setIsPending] = useState(false);
   const [submitted, setSubmitted] = useState(false);
+
+  const { execute, isPending } = useAction(requestPasswordResetAction, {
+    onSuccess: () => {
+      setSubmitted(true);
+    },
+    onError: ({ error }) => {
+      toast.error(error.serverError ?? "Failed to send reset link");
+    },
+  });
 
   const requestForm = useForm<z.infer<typeof requestSchema>>({
     resolver: zodResolver(requestSchema),
@@ -37,14 +47,8 @@ export function ForgotPasswordForm() {
     defaultValues: { email: "" },
   });
 
-  async function onSubmit(data: z.infer<typeof requestSchema>) {
-    setIsPending(true);
-    await authClient.requestPasswordReset({
-      email: data.email,
-      redirectTo: "/reset-password",
-    });
-    setIsPending(false);
-    setSubmitted(true);
+  function onSubmit(data: z.infer<typeof requestSchema>) {
+    execute({ email: data.email });
   }
 
   if (submitted) {

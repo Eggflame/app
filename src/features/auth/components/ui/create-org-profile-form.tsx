@@ -1,11 +1,11 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
-import { logger } from "better-auth";
 import { Loader2 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useAction } from "next-safe-action/hooks";
 import { Controller, useForm } from "react-hook-form";
+import { toast } from "sonner";
 import type { z } from "zod";
 import { Button } from "@/components/ui/button";
 import {
@@ -37,11 +37,10 @@ export function CreateOrgProfileForm({
     updateOrganizationProfileAction,
     {
       onSuccess: () => {
-        logger.info("Profile updated successfully");
         router.push("/dashboard");
       },
       onError: () => {
-        logger.error("Failed to update profile");
+        toast.error("Failed to update profile");
       },
     },
   );
