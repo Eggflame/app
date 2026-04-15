@@ -14,15 +14,18 @@ End-to-end billing flow: Admin creates a campaign (with platform fee rate) → c
 | `brandId`         | Which brand the invoice is for |
 | `campaignId`      | Which campaign (required)      |
 
-**Payout** — how the platform pays the creator. Thin mapping to a Stripe Transfer.
+**Payout** — how the platform pays the creator. Links to a Stripe Transfer with denormalized fields.
 
-| Field              | Purpose                                            |
-| ------------------ | -------------------------------------------------- |
-| `stripeTransferId` | Links to the Stripe Transfer (null until released) |
-| `platformFeeRate`  | Fee % snapshot at campaign creation time           |
-| `campaignId`       | Which campaign (unique — one payout per campaign)  |
+| Field                    | Purpose                                            |
+| ------------------------ | -------------------------------------------------- |
+| `stripeTransferId`       | Links to the Stripe Transfer (null until released) |
+| `stripeTransferAmount`   | Cached transfer amount in cents                    |
+| `stripeTransferCurrency` | Cached transfer currency                           |
+| `stripeTransferCreatedAt`| Cached transfer creation timestamp                 |
+| `platformFeeRate`        | Fee % snapshot at campaign creation time           |
+| `campaignId`             | Which campaign (unique — one payout per campaign)  |
 
-The creator is derived through `Campaign → Creator`. The `platformFeeRate` lives on the Payout, not the Campaign, to support future multi-creator campaigns.
+The creator is derived through `Campaign → Creator`. The `platformFeeRate` lives on the Payout, not the Campaign, to support future multi-creator campaigns. Transfer fields are populated when a payout is released and updated via webhooks. A backfill script (`src/scripts/backfill-payout-stripe-fields.ts`) can populate existing records.
 
 ### Denormalized Stripe Fields
 
