@@ -15,7 +15,8 @@
     "email": "email dev --dir src/emails --port 3001",
     "auth:generate": "pnpm dlx @better-auth/cli@latest generate",
     "script:create-admin": "tsx src/scripts/create-admin-user.ts",
-    "script:create-creator-from-stripe": "tsx src/scripts/create-creator-from-stripe.ts"
+    "script:create-creator-from-stripe": "tsx src/scripts/create-creator-from-stripe.ts",
+    "script:backfill-invoices": "tsx src/scripts/backfill-invoice-stripe-fields.ts"
   },
   "dependencies": {
     "@base-ui/react": "^1.3.0",

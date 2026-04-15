@@ -6,13 +6,13 @@
  * Usage: pnpm tsx src/scripts/backfill-invoice-stripe-fields.ts
  */
 
+import { logger } from "@/lib/logger";
 import { db } from "@/lib/prisma";
 import { stripe } from "@/lib/stripe";
-import { logger } from "@/lib/logger";
 
 async function backfillInvoiceStripeFields() {
   const invoices = await db.invoice.findMany({
-    where: { stripeInvoiceStatus: null },
+    where: { stripeInvoiceStatus: undefined },
     select: { id: true, stripeInvoiceId: true },
   });
 
@@ -57,7 +57,11 @@ async function backfillInvoiceStripeFields() {
     } catch (error) {
       failed++;
       logger.error(
-        { error, invoiceId: invoice.id, stripeInvoiceId: invoice.stripeInvoiceId },
+        {
+          error,
+          invoiceId: invoice.id,
+          stripeInvoiceId: invoice.stripeInvoiceId,
+        },
         "Failed to backfill invoice",
       );
     }
