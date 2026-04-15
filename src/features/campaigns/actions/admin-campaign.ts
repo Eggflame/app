@@ -93,9 +93,20 @@ export const adminCreateCampaignAction = adminActionClient
         throw new ActionError(reason ?? "Failed to activate campaign");
       }
 
-      const activated = await db.campaign.update({
-        where: { id: campaign.id },
+      // Atomic update: only activate if still in draft (prevents concurrent duplication)
+      const result = await db.campaign.updateMany({
+        where: { id: campaign.id, status: "draft" },
         data: { status: "active" },
+      });
+
+      if (result.count === 0) {
+        throw new ActionError(
+          "Campaign was already activated by another request.",
+        );
+      }
+
+      const activated = await db.campaign.findUnique({
+        where: { id: campaign.id },
         include: { brand: true, lineItems: true },
       });
 
@@ -208,9 +219,21 @@ export const adminTransitionCampaignStatusAction = adminActionClient
       }
     }
 
-    return await db.campaign.update({
-      where: { id: parsedInput.campaignId },
+    // Atomic update: include current status in where clause to prevent
+    // concurrent requests from both succeeding
+    const updated = await db.campaign.updateMany({
+      where: { id: parsedInput.campaignId, status: existing.status },
       data: { status: parsedInput.newStatus },
+    });
+
+    if (updated.count === 0) {
+      throw new ActionError(
+        "Campaign status was changed by another request. Please refresh and try again.",
+      );
+    }
+
+    return await db.campaign.findUnique({
+      where: { id: parsedInput.campaignId },
       include: { brand: true },
     });
   });
