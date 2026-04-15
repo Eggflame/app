@@ -1,6 +1,6 @@
 "use server";
 
-import { enrichInvoices, getAllInvoices } from "@/features/invoices/db";
+import { getAllInvoices, toEnrichedInvoices } from "@/features/invoices/db";
 import { getAllPayouts } from "@/features/payouts/db";
 import { buildCsv } from "@/lib/csv";
 import { adminActionClient } from "@/lib/safe-action";
@@ -11,7 +11,7 @@ export const adminExportPayoutsCsvAction = adminActionClient.action(
       getAllInvoices(),
       getAllPayouts(),
     ]);
-    const enriched = await enrichInvoices(invoices);
+    const enriched = toEnrichedInvoices(invoices);
 
     // Build a map of campaignId -> payouts for quick lookup
     const payoutsByCampaignId = new Map<string, typeof payouts>();

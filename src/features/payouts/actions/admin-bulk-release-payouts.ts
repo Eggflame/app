@@ -1,7 +1,7 @@
 "use server";
 
 import { getStripeAccountStatus } from "@/features/creators/stripe";
-import { enrichInvoice, getInvoiceById } from "@/features/invoices/db";
+import { getInvoiceById, toEnrichedInvoice } from "@/features/invoices/db";
 import { updatePayoutTransfer } from "@/features/payouts/db";
 import { sendPayoutReleasedEmail } from "@/features/payouts/email";
 import { bulkReleasePayoutsSchema } from "@/features/payouts/schemas";
@@ -22,7 +22,7 @@ export const adminBulkReleasePayoutsAction = adminActionClient
           throw new Error("Invoice not found");
         }
 
-        const enriched = await enrichInvoice(invoice);
+        const enriched = toEnrichedInvoice(invoice);
 
         if (enriched.status !== "paid") {
           throw new Error(`Invoice is not paid (status: ${enriched.status})`);
