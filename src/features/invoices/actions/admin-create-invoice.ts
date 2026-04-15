@@ -33,13 +33,23 @@ export const adminCreateInvoiceAction = adminActionClient
       amountCents,
       description: invoiceDescription,
       dueDate,
+      idempotencyKey: `invoice-campaign-${campaignId}`,
     });
 
-    const invoice = await createInvoiceRecord({
-      stripeInvoiceId: stripeInvoice.id,
-      brandId: campaign.brand.id,
-      campaignId,
-    });
+    let invoice: Awaited<ReturnType<typeof createInvoiceRecord>>;
+    try {
+      invoice = await createInvoiceRecord({
+        stripeInvoiceId: stripeInvoice.id,
+        brandId: campaign.brand.id,
+        campaignId,
+      });
+    } catch (error) {
+      logger.error(
+        { error, stripeInvoiceId: stripeInvoice.id, campaignId },
+        "Stripe invoice created but DB record creation failed — manual reconciliation needed",
+      );
+      throw error;
+    }
 
     logger.info(
       {

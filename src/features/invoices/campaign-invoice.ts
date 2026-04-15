@@ -85,13 +85,23 @@ export async function maybeCreateCampaignInvoice(
     dueDate: opts?.dueDate,
     draftOnly: !opts?.autoFinalize,
     ...(Object.keys(metadata).length > 0 && { metadata }),
+    idempotencyKey: `campaign-${campaignId}-activation-invoice`,
   });
 
-  const invoice = await createInvoiceRecord({
-    stripeInvoiceId: stripeInvoice.id,
-    brandId: campaign.brandId,
-    campaignId: campaign.id,
-  });
+  let invoice: Invoice;
+  try {
+    invoice = await createInvoiceRecord({
+      stripeInvoiceId: stripeInvoice.id,
+      brandId: campaign.brandId,
+      campaignId: campaign.id,
+    });
+  } catch (error) {
+    logger.error(
+      { error, stripeInvoiceId: stripeInvoice.id, campaignId: campaign.id },
+      "Stripe invoice created but DB record creation failed — manual reconciliation needed",
+    );
+    throw error;
+  }
 
   // Create payout records for each creator-linked line item
   for (const lineItem of creatorLineItems) {
