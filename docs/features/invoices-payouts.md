@@ -24,9 +24,9 @@ End-to-end billing flow: Admin creates a campaign (with platform fee rate) → c
 
 The creator is derived through `Campaign → Creator`. The `platformFeeRate` lives on the Payout, not the Campaign, to support future multi-creator campaigns.
 
-### Stripe as Source of Truth
+### Denormalized Stripe Fields
 
-All financial data (amounts, status, dates, hosted URLs, PDFs) is fetched live from Stripe's API via `enrichInvoice()` and `enrichPayout()`. The database stores only thin mappings.
+Invoice financial data (amounts, status, dates, hosted URLs, PDFs) is cached locally on the Invoice model as `stripeInvoice*` fields. These are populated at creation time from the Stripe response and updated via webhooks (e.g., `invoice.paid`). List views read from local data — no per-record Stripe API calls. A backfill script (`src/scripts/backfill-invoice-stripe-fields.ts`) can populate existing records.
 
 ### Multi-Currency
 
