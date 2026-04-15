@@ -1,10 +1,19 @@
 import { z } from "zod";
 
+// --- shared password schema ---
+
+export const strongPasswordSchema = z
+  .string()
+  .min(8, "Password must be at least 8 characters")
+  .regex(/[A-Z]/, "Must include an uppercase letter")
+  .regex(/[0-9]/, "Must include a number")
+  .regex(/[!@#$%^&*(),.?":{}|<>-]/, "Must include a special character");
+
 // --- auth schemas ---
 
 export const loginSchema = z.object({
   email: z.email(),
-  password: z.string().min(6),
+  password: strongPasswordSchema,
   rememberMe: z.boolean().default(false),
 });
 
@@ -20,7 +29,7 @@ export type ResendInvitationInput = z.infer<typeof resendInvitationSchema>;
 
 export const setPasswordSchema = z
   .object({
-    password: z.string().min(8, "Password must be at least 8 characters"),
+    password: strongPasswordSchema,
     confirmPassword: z.string(),
   })
   .refine((data) => data.password === data.confirmPassword, {
@@ -60,12 +69,7 @@ export type UpdateAccountInput = z.infer<typeof updateAccountSchema>;
 export const changePasswordSchema = z
   .object({
     currentPassword: z.string().min(1, "Current password is required"),
-    newPassword: z
-      .string()
-      .min(8, "Password must be at least 8 characters")
-      .regex(/[A-Z]/, "Must include an uppercase letter")
-      .regex(/[0-9]/, "Must include a number")
-      .regex(/[!@#$%^&*(),.?":{}|<>]/, "Must include a special character"),
+    newPassword: strongPasswordSchema,
     confirmPassword: z.string(),
   })
   .refine((data) => data.newPassword === data.confirmPassword, {
