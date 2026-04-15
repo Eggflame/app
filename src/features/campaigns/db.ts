@@ -36,11 +36,11 @@ export const getCampaignsByOrganization = async (
       brand: options.expand?.includes("brand") ?? false,
     },
     take: options.pageSize,
-    cursor: options.cursor ? { id: options.cursor } : undefined,
-    ...(options.sort &&
-      options.order && {
-        orderBy: { [options.sort]: options.order },
-      }),
+    ...(options.cursor && { skip: 1, cursor: { id: options.cursor } }),
+    orderBy:
+      options.sort && options.order
+        ? { [options.sort]: options.order }
+        : { createdAt: "desc" },
   });
 };
 
