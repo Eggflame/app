@@ -2,7 +2,7 @@ import { format } from "date-fns";
 import { Banknote, FileText, Workflow } from "lucide-react";
 import { StatCard } from "@/components/shared/stat-card";
 import { countActiveCampaigns } from "@/features/campaigns/db";
-import { enrichInvoices, getAllInvoices } from "@/features/invoices/db";
+import { getAllInvoices, toEnrichedInvoices } from "@/features/invoices/db";
 import { countPendingPayouts } from "@/features/payouts/db";
 import { requireAdmin } from "@/lib/auth-helpers";
 
@@ -11,7 +11,7 @@ async function AdminPage() {
 
   const [activeCampaigns, invoices, pendingPayouts] = await Promise.all([
     countActiveCampaigns(),
-    getAllInvoices().then(enrichInvoices),
+    getAllInvoices().then(toEnrichedInvoices),
     countPendingPayouts(),
   ]);
 

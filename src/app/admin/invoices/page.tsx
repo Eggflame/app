@@ -2,14 +2,14 @@ import { Banknote, CheckCircle2, Clock } from "lucide-react";
 import { Heading } from "@/components/shared/navigation/heading";
 import { StatCard } from "@/components/shared/stat-card";
 import { InvoiceTable } from "@/features/invoices/components/admin/data-table";
-import { enrichInvoices, getAllInvoices } from "@/features/invoices/db";
+import { getAllInvoices, toEnrichedInvoices } from "@/features/invoices/db";
 import { requireAdmin } from "@/lib/auth-helpers";
 
 export default async function AdminInvoicesPage() {
   await requireAdmin();
 
   const invoices = await getAllInvoices();
-  const enriched = await enrichInvoices(invoices);
+  const enriched = toEnrichedInvoices(invoices);
 
   const totalInvoiced =
     enriched.reduce((sum, inv) => sum + (inv.amountDue ?? 0), 0) / 100;

@@ -1,7 +1,7 @@
 import { Banknote, CheckCircle2, Clock, FileText } from "lucide-react";
 import { Heading } from "@/components/shared/navigation/heading";
 import { StatCard } from "@/components/shared/stat-card";
-import { enrichInvoices, getAllInvoices } from "@/features/invoices/db";
+import { getAllInvoices, toEnrichedInvoices } from "@/features/invoices/db";
 import type { PayoutRow } from "@/features/payouts/components/admin/columns";
 import { ExportCsvButton } from "@/features/payouts/components/admin/export-csv-button";
 import { PayoutsTable } from "@/features/payouts/components/admin/payouts-table";
@@ -15,7 +15,7 @@ export default async function AdminPayoutsPage() {
     getAllInvoices(),
     getAllPayouts(),
   ]);
-  const enriched = await enrichInvoices(invoices);
+  const enriched = toEnrichedInvoices(invoices);
 
   // Build maps from payout records for quick lookup
   const payoutByCampaignId = new Map<

@@ -14,7 +14,7 @@ import { EditCampaignForm } from "@/features/campaigns/components/admin/edit-cam
 import { LineItemsCard } from "@/features/campaigns/components/admin/line-items-card";
 import { getAdminCampaignWithRelations } from "@/features/campaigns/db";
 import { getStripeAccountStatus } from "@/features/creators/stripe";
-import { enrichInvoice } from "@/features/invoices/db";
+import { toEnrichedInvoice } from "@/features/invoices/db";
 import {
   getAllOrganizationsByType,
   getCreatorsWithStripeAccounts,
@@ -74,22 +74,10 @@ export default async function CampaignDetailPage({
   if (payouts.length > 0) {
     const invoice = await db.invoice.findFirst({
       where: { campaignId: id },
+      select: { stripeInvoiceStatus: true },
     });
     if (invoice) {
-      try {
-        const enriched = await enrichInvoice(
-          (await db.invoice.findUnique({
-            where: { id: invoice.id },
-            include: {
-              brand: { select: { id: true, name: true, slug: true } },
-              campaign: { select: { id: true, name: true } },
-            },
-          }))!,
-        );
-        invoicePaid = enriched.status === "paid";
-      } catch {
-        // If enrichment fails, leave invoicePaid as false
-      }
+      invoicePaid = invoice.stripeInvoiceStatus === "paid";
     }
   }
 

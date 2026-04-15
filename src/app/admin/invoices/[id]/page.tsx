@@ -11,7 +11,7 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
-import { enrichInvoice, getInvoiceById } from "@/features/invoices/db";
+import { getInvoiceById, toEnrichedInvoice } from "@/features/invoices/db";
 import { ReleaseSinglePayoutButton } from "@/features/payouts/components/admin/release-single-payout-button";
 import { enrichPayouts, getPayoutsByCampaignId } from "@/features/payouts/db";
 import { requireAdmin } from "@/lib/auth-helpers";
@@ -37,7 +37,7 @@ export default async function AdminInvoiceDetailPage({
     notFound();
   }
 
-  const enriched = await enrichInvoice(invoice);
+  const enriched = toEnrichedInvoice(invoice);
 
   // Fetch payouts for this campaign
   const rawPayouts = await getPayoutsByCampaignId(invoice.campaignId);
