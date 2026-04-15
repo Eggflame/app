@@ -8,7 +8,8 @@ import { sendPayoutReleasedEmail } from "@/features/payouts/email";
 import { createStripeTransfer } from "@/features/payouts/stripe";
 import { logger } from "@/lib/logger";
 import { db } from "@/lib/prisma";
-import { getInvoiceByStripeId } from "./db";
+import { getInvoiceByStripeId, updateInvoiceStripeFields } from "./db";
+import { extractStripeInvoiceFields } from "./stripe";
 
 export async function handleInvoicePaid(stripeInvoice: Stripe.Invoice) {
   const invoice = await getInvoiceByStripeId(stripeInvoice.id);
@@ -19,6 +20,12 @@ export async function handleInvoicePaid(stripeInvoice: Stripe.Invoice) {
     );
     return;
   }
+
+  // Update denormalized Stripe fields
+  await updateInvoiceStripeFields(
+    invoice.id,
+    extractStripeInvoiceFields(stripeInvoice),
+  );
 
   logger.info(
     { invoiceId: invoice.id, campaignId: invoice.campaignId },
