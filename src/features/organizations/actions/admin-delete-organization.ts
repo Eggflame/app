@@ -1,11 +1,11 @@
 "use server";
 
 import { z } from "zod";
-import { deleteCampaignsByOrganizationId } from "@/features/campaigns/db";
 import {
-  deleteOrganizationById,
+  canDeleteOrganization,
   getOrganizationById,
 } from "@/features/organizations/db";
+import { db } from "@/lib/prisma";
 import { ActionError, adminActionClient } from "@/lib/safe-action";
 
 export const adminDeleteOrganizationAction = adminActionClient
@@ -17,8 +17,15 @@ export const adminDeleteOrganizationAction = adminActionClient
       throw new ActionError("Organization not found");
     }
 
-    await deleteCampaignsByOrganizationId(parsedInput.id);
-    await deleteOrganizationById(parsedInput.id);
+    const { success, message } = await canDeleteOrganization(parsedInput.id);
+    if (!success) {
+      throw new ActionError(`Cannot delete organization: ${message}`);
+    }
+
+    await db.$transaction(async (tx) => {
+      await tx.campaign.deleteMany({ where: { brandId: parsedInput.id } });
+      await tx.organization.delete({ where: { id: parsedInput.id } });
+    });
 
     return { type: org.type };
   });

@@ -1,6 +1,7 @@
 "use server";
 
 import { z } from "zod";
+import { canDeleteOrganization } from "@/features/organizations/db";
 import { db } from "@/lib/prisma";
 import { adminActionClient } from "@/lib/safe-action";
 
@@ -14,81 +15,27 @@ export const adminBulkDeleteOrganizationsAction = adminActionClient
     const deleted: string[] = [];
     const skipped: { id: string; name: string; reason: string }[] = [];
 
-    for (const id of parsedInput.ids) {
-      const org = await db.organization.findUnique({
-        where: { id },
-        select: { id: true, name: true, type: true },
-      });
+    const orgs = await db.organization.findMany({
+      where: { id: { in: parsedInput.ids } },
+      select: { id: true, name: true, type: true },
+    });
 
+    const orgMap = new Map(orgs.map((o) => [o.id, o]));
+
+    for (const id of parsedInput.ids) {
+      const org = orgMap.get(id);
       if (!org) continue;
 
-      // Check for active campaigns (as brand)
-      const activeCampaigns = await db.campaign.count({
-        where: {
-          brandId: id,
-          status: { in: ["active", "completed"] },
-        },
-      });
-
-      if (activeCampaigns > 0) {
-        skipped.push({
-          id,
-          name: org.name,
-          reason: `Has ${activeCampaigns} active/completed campaign${activeCampaigns !== 1 ? "s" : ""}`,
-        });
+      const { success, message } = await canDeleteOrganization(id);
+      if (!success) {
+        skipped.push({ id, name: org.name, reason: message });
         continue;
       }
 
-      // Check for active campaigns (as creator via line items)
-      const creatorActiveCampaigns = await db.campaign.count({
-        where: {
-          lineItems: { some: { creatorId: id } },
-          status: { in: ["active", "completed"] },
-        },
+      await db.$transaction(async (tx) => {
+        await tx.campaign.deleteMany({ where: { brandId: id } });
+        await tx.organization.delete({ where: { id } });
       });
-
-      if (creatorActiveCampaigns > 0) {
-        skipped.push({
-          id,
-          name: org.name,
-          reason: `Has ${creatorActiveCampaigns} active/completed campaign${creatorActiveCampaigns !== 1 ? "s" : ""}`,
-        });
-        continue;
-      }
-
-      // Check for invoices
-      const invoiceCount = await db.invoice.count({
-        where: { brandId: id },
-      });
-
-      if (invoiceCount > 0) {
-        skipped.push({
-          id,
-          name: org.name,
-          reason: `Has ${invoiceCount} invoice${invoiceCount !== 1 ? "s" : ""}`,
-        });
-        continue;
-      }
-
-      // Check for payouts (via line items)
-      const payoutCount = await db.payout.count({
-        where: {
-          lineItem: { creatorId: id },
-        },
-      });
-
-      if (payoutCount > 0) {
-        skipped.push({
-          id,
-          name: org.name,
-          reason: `Has ${payoutCount} payout${payoutCount !== 1 ? "s" : ""}`,
-        });
-        continue;
-      }
-
-      // Safe to delete — remove draft campaigns first, then the org
-      await db.campaign.deleteMany({ where: { brandId: id } });
-      await db.organization.delete({ where: { id } });
       deleted.push(id);
     }
 
