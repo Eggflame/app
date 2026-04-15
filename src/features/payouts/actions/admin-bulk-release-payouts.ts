@@ -5,7 +5,10 @@ import { getInvoiceById, toEnrichedInvoice } from "@/features/invoices/db";
 import { updatePayoutTransfer } from "@/features/payouts/db";
 import { sendPayoutReleasedEmail } from "@/features/payouts/email";
 import { bulkReleasePayoutsSchema } from "@/features/payouts/schemas";
-import { createStripeTransfer } from "@/features/payouts/stripe";
+import {
+  createStripeTransfer,
+  extractStripeTransferFields,
+} from "@/features/payouts/stripe";
 import { logger } from "@/lib/logger";
 import { db } from "@/lib/prisma";
 import { adminActionClient } from "@/lib/safe-action";
@@ -46,25 +49,45 @@ export const adminBulkReleasePayoutsAction = adminActionClient
           throw new Error("No pending payouts for this campaign");
         }
 
+        const skipped: { creatorName: string; reason: string }[] = [];
+
         for (const payout of payouts) {
           const creator = payout.lineItem?.creator;
-          if (!creator?.stripeAccountId) continue;
+          if (!creator?.stripeAccountId) {
+            skipped.push({
+              creatorName: creator?.name ?? "Unknown",
+              reason: "No Stripe account connected",
+            });
+            continue;
+          }
 
           const creatorAmountCents = payout.lineItem?.amount ?? 0;
           if (creatorAmountCents <= 0) continue;
 
           // Verify creator's Stripe account before transferring
-          const stripeStatus = await getStripeAccountStatus(
-            creator.stripeAccountId,
-          );
-          if (
-            !stripeStatus.isDetailsSubmitted ||
-            !stripeStatus.canReceivePayouts
-          ) {
-            logger.warn(
-              { payoutId: payout.id, creatorId: creator.id },
-              "Skipping bulk payout release: creator Stripe account not verified",
+          try {
+            const stripeStatus = await getStripeAccountStatus(
+              creator.stripeAccountId,
             );
+            if (
+              !stripeStatus.isDetailsSubmitted ||
+              !stripeStatus.canReceivePayouts
+            ) {
+              skipped.push({
+                creatorName: creator.name,
+                reason: "Stripe account not verified",
+              });
+              logger.warn(
+                { payoutId: payout.id, creatorId: creator.id },
+                "Skipping bulk payout release: creator Stripe account not verified",
+              );
+              continue;
+            }
+          } catch {
+            skipped.push({
+              creatorName: creator.name,
+              reason: "Failed to verify Stripe account",
+            });
             continue;
           }
 
@@ -75,7 +98,11 @@ export const adminBulkReleasePayoutsAction = adminActionClient
             idempotencyKey: `payout-${payout.id}`,
           });
 
-          await updatePayoutTransfer(payout.id, transfer.id);
+          await updatePayoutTransfer(
+            payout.id,
+            transfer.id,
+            extractStripeTransferFields(transfer),
+          );
 
           await sendPayoutReleasedEmail({
             creatorId: creator.id,
@@ -93,17 +120,24 @@ export const adminBulkReleasePayoutsAction = adminActionClient
           );
         }
 
-        return invoice.id;
+        return { invoiceId: invoice.id, skipped };
       }),
     );
 
     const succeeded: string[] = [];
     const failed: { id: string; reason: string }[] = [];
+    const skipped: { id: string; creators: { creatorName: string; reason: string }[] }[] = [];
 
     for (let i = 0; i < results.length; i++) {
       const result = results[i];
       if (result && result.status === "fulfilled") {
-        succeeded.push(result.value);
+        succeeded.push(result.value.invoiceId);
+        if (result.value.skipped.length > 0) {
+          skipped.push({
+            id: result.value.invoiceId,
+            creators: result.value.skipped,
+          });
+        }
       } else if (result && result.status === "rejected") {
         failed.push({
           id: invoiceIds[i] ?? "unknown",
@@ -115,5 +149,5 @@ export const adminBulkReleasePayoutsAction = adminActionClient
       }
     }
 
-    return { succeeded, failed };
+    return { succeeded, failed, skipped };
   });

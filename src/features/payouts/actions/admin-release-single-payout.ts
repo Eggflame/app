@@ -4,7 +4,10 @@ import { getStripeAccountStatus } from "@/features/creators/stripe";
 import { updatePayoutTransfer } from "@/features/payouts/db";
 import { sendPayoutReleasedEmail } from "@/features/payouts/email";
 import { releaseSinglePayoutSchema } from "@/features/payouts/schemas";
-import { createStripeTransfer } from "@/features/payouts/stripe";
+import {
+  createStripeTransfer,
+  extractStripeTransferFields,
+} from "@/features/payouts/stripe";
 import { logger } from "@/lib/logger";
 import { db } from "@/lib/prisma";
 import { ActionError, adminActionClient } from "@/lib/safe-action";
@@ -57,7 +60,11 @@ export const adminReleaseSinglePayoutAction = adminActionClient
       idempotencyKey: `payout-${payout.id}`,
     });
 
-    await updatePayoutTransfer(payout.id, transfer.id);
+    await updatePayoutTransfer(
+      payout.id,
+      transfer.id,
+      extractStripeTransferFields(transfer),
+    );
 
     logger.info(
       {

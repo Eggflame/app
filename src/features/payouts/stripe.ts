@@ -1,3 +1,4 @@
+import type Stripe from "stripe";
 import { logger } from "@/lib/logger";
 import { stripe } from "@/lib/stripe";
 
@@ -35,4 +36,13 @@ export async function getStripeTransfer(stripeTransferId: string) {
     );
     throw new Error("Failed to retrieve transfer from Stripe");
   }
+}
+
+/** Extract denormalized fields from a Stripe transfer object */
+export function extractStripeTransferFields(transfer: Stripe.Transfer) {
+  return {
+    stripeTransferAmount: transfer.amount,
+    stripeTransferCurrency: transfer.currency,
+    stripeTransferCreatedAt: new Date(transfer.created * 1000),
+  };
 }

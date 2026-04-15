@@ -3,8 +3,10 @@ import { logger } from "@/lib/logger";
 import {
   getPayoutByTransferId,
   getUnlinkedPayoutByDestination,
+  updatePayoutStripeFields,
   updatePayoutTransfer,
 } from "./db";
+import { extractStripeTransferFields } from "./stripe";
 
 export async function handleTransferUpdate(transfer: Stripe.Transfer) {
   const payout = await getPayoutByTransferId(transfer.id);
@@ -25,7 +27,11 @@ export async function handleTransferUpdate(transfer: Stripe.Transfer) {
         );
 
         if (unlinkedPayout) {
-          await updatePayoutTransfer(unlinkedPayout.id, transfer.id);
+          await updatePayoutTransfer(
+            unlinkedPayout.id,
+            transfer.id,
+            extractStripeTransferFields(transfer),
+          );
           logger.info(
             { payoutId: unlinkedPayout.id, transferId: transfer.id },
             "Linked transfer to payout via metadata",
@@ -41,6 +47,12 @@ export async function handleTransferUpdate(transfer: Stripe.Transfer) {
     );
     return;
   }
+
+  // Update denormalized Stripe transfer fields
+  await updatePayoutStripeFields(
+    payout.id,
+    extractStripeTransferFields(transfer),
+  );
 
   logger.info(
     {

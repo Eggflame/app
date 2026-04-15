@@ -5,7 +5,10 @@ import {
   updatePayoutTransfer,
 } from "@/features/payouts/db";
 import { sendPayoutReleasedEmail } from "@/features/payouts/email";
-import { createStripeTransfer } from "@/features/payouts/stripe";
+import {
+  createStripeTransfer,
+  extractStripeTransferFields,
+} from "@/features/payouts/stripe";
 import { logger } from "@/lib/logger";
 import { db } from "@/lib/prisma";
 import { getInvoiceByStripeId, updateInvoiceStripeFields } from "./db";
@@ -107,7 +110,11 @@ export async function handleInvoicePaid(stripeInvoice: Stripe.Invoice) {
       idempotencyKey: `payout-${payout.id}`,
     });
 
-    await updatePayoutTransfer(payout.id, transfer.id);
+    await updatePayoutTransfer(
+      payout.id,
+      transfer.id,
+      extractStripeTransferFields(transfer),
+    );
 
     await sendPayoutReleasedEmail({
       creatorId: creator.id,
