@@ -143,3 +143,55 @@ export const deleteOrganizationById = async (id: string) => {
     where: { id },
   });
 };
+
+export const canDeleteOrganization = async (
+  id: string,
+): Promise<{ success: boolean; message: string }> => {
+  const activeCampaigns = await db.campaign.count({
+    where: {
+      brandId: id,
+      status: { in: ["active", "completed"] },
+    },
+  });
+  if (activeCampaigns > 0) {
+    return {
+      success: false,
+      message: `Has ${activeCampaigns} active/completed campaign${activeCampaigns !== 1 ? "s" : ""}`,
+    };
+  }
+
+  const creatorActiveCampaigns = await db.campaign.count({
+    where: {
+      lineItems: { some: { creatorId: id } },
+      status: { in: ["active", "completed"] },
+    },
+  });
+  if (creatorActiveCampaigns > 0) {
+    return {
+      success: false,
+      message: `Has ${creatorActiveCampaigns} active/completed campaign${creatorActiveCampaigns !== 1 ? "s" : ""} as creator`,
+    };
+  }
+
+  const invoiceCount = await db.invoice.count({
+    where: { brandId: id },
+  });
+  if (invoiceCount > 0) {
+    return {
+      success: false,
+      message: `Has ${invoiceCount} invoice${invoiceCount !== 1 ? "s" : ""}`,
+    };
+  }
+
+  const payoutCount = await db.payout.count({
+    where: { lineItem: { creatorId: id } },
+  });
+  if (payoutCount > 0) {
+    return {
+      success: false,
+      message: `Has ${payoutCount} payout${payoutCount !== 1 ? "s" : ""}`,
+    };
+  }
+
+  return { success: true, message: "Safe to delete" };
+};
