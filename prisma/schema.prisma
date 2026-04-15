@@ -220,6 +220,17 @@ model Invoice {
   campaignId String   @db.ObjectId
   campaign   Campaign @relation(fields: [campaignId], references: [id])
 
+  // Denormalized Stripe fields (populated at write time, updated via webhooks)
+  stripeInvoiceStatus     String?
+  stripeInvoiceAmountDue  Int?
+  stripeInvoiceAmountPaid Int?
+  stripeInvoiceCurrency   String?
+  stripeInvoicePaidAt     DateTime?
+  stripeInvoiceDueDate    DateTime?
+  stripeInvoiceHostedUrl  String?
+  stripeInvoicePdf        String?
+  stripeInvoiceDescription String?
+
   @@index([brandId])
   @@index([campaignId])
   @@map("invoice")
