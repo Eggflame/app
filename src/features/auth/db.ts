@@ -48,6 +48,13 @@ export const getAdminUserWithRelations = async (id: string) => {
       sessions: {
         where: { expiresAt: { gt: new Date() } },
         orderBy: { createdAt: "desc" },
+        select: {
+          id: true,
+          ipAddress: true,
+          userAgent: true,
+          createdAt: true,
+          expiresAt: true,
+        },
       },
     },
   });
@@ -66,9 +73,9 @@ export const updateUser = async (id: string, data: Prisma.UserUpdateInput) => {
   });
 };
 
-export const deleteSessionByToken = async (token: string) => {
+export const deleteSessionById = async (id: string) => {
   return await db.session.delete({
-    where: { token },
+    where: { id },
   });
 };
 

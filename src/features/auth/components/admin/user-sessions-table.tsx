@@ -28,7 +28,6 @@ import { adminRevokeSessionAction } from "@/features/auth/actions";
 
 interface Session {
   id: string;
-  token: string;
   ipAddress: string | null;
   userAgent: string | null;
   createdAt: Date | string;
@@ -100,7 +99,7 @@ export function UserSessionsTable({ sessions }: UserSessionsTableProps) {
                       <AlertDialogCancel>Cancel</AlertDialogCancel>
                       <AlertDialogAction
                         variant="destructive"
-                        onClick={() => execute({ sessionToken: session.token })}
+                        onClick={() => execute({ sessionId: session.id })}
                       >
                         Revoke
                       </AlertDialogAction>
