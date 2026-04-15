@@ -1,6 +1,6 @@
 # Invoices & Payouts
 
-End-to-end billing flow: Admin creates a campaign (with platform fee rate) → auto-creates Invoice (brand's bill) + Payout (creator's pending payout) → Brand pays via Stripe → Admin releases payout as Stripe Transfer to creator's Connect account.
+End-to-end billing flow: Admin creates a campaign (with platform fee rate) → creates Invoice (as draft or auto-finalized, based on brand setting) + Payout (creator's pending payout) → Brand pays via Stripe → Admin releases payout as Stripe Transfer to creator's Connect account.
 
 ## Architecture
 
@@ -50,11 +50,18 @@ When a campaign is activated (draft -> active), the system orchestrates invoice 
 2. Creates a Stripe Invoice for the brand (single line item = total of all campaign line items, EUR)
 3. Due date is computed from `brand.paymentTerms` (default 30 days)
 4. Campaign `referenceId` is stored in Stripe invoice metadata
-5. Invoice is finalized and sent to the brand
+5. If the brand has `autoFinalizeInvoices` enabled, the invoice is finalized and sent immediately. Otherwise, it remains a draft for admin review in Stripe.
 6. `Invoice` record is created in the database (thin mapping to Stripe)
 7. Pending `Payout` records are created for each creator-linked line item (no transfer yet)
 
 Activation can happen via the "Activate Campaign" button on the campaign detail page, or via the "Auto-activate" toggle during campaign creation.
+
+### Invoice Finalization Toggle
+
+Each brand has an `autoFinalizeInvoices` flag (default: `false`). Admins can toggle this on the brand's Billing tab.
+
+- **Off (default)**: Invoices are created as Stripe drafts when campaigns activate. Admins review and manually finalize them in Stripe.
+- **On**: Invoices are automatically finalized and sent to the brand upon campaign activation.
 
 ## Payout Release
 
@@ -103,7 +110,11 @@ sequenceDiagram
 
     Admin->>App: Create campaign + line items
     Admin->>App: Activate campaign
-    App->>Stripe: Create + finalize + send Invoice (EUR)
+    alt Brand autoFinalizeInvoices = true
+        App->>Stripe: Create + finalize + send Invoice (EUR)
+    else Brand autoFinalizeInvoices = false
+        App->>Stripe: Create draft Invoice (EUR)
+    end
     App->>App: Store Invoice + Payout records in DB
 
     Brand->>Stripe: Pay via hosted invoice page
