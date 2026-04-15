@@ -248,6 +248,11 @@ model Payout {
   lineItemId String?          @db.ObjectId
   lineItem   CampaignLineItem? @relation(fields: [lineItemId], references: [id])
 
+  // Denormalized Stripe transfer fields (populated at link time, updated via webhooks)
+  stripeTransferAmount    Int?
+  stripeTransferCurrency  String?
+  stripeTransferCreatedAt DateTime?
+
   @@index([campaignId])
   @@index([lineItemId])
   @@map("payout")
