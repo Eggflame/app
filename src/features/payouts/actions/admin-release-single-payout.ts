@@ -2,6 +2,7 @@
 
 import { getStripeAccountStatus } from "@/features/creators/stripe";
 import { updatePayoutTransfer } from "@/features/payouts/db";
+import { sendPayoutReleasedEmail } from "@/features/payouts/email";
 import { releaseSinglePayoutSchema } from "@/features/payouts/schemas";
 import { createStripeTransfer } from "@/features/payouts/stripe";
 import { logger } from "@/lib/logger";
@@ -67,6 +68,12 @@ export const adminReleaseSinglePayoutAction = adminActionClient
       },
       "Single payout released to creator",
     );
+
+    await sendPayoutReleasedEmail({
+      creatorId: creator.id,
+      campaignName: payout.campaign.name,
+      amountCents,
+    });
 
     return {
       payoutId: payout.id,

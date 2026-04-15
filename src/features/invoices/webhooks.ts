@@ -4,8 +4,10 @@ import {
   getPendingPayoutsByCampaignId,
   updatePayoutTransfer,
 } from "@/features/payouts/db";
+import { sendPayoutReleasedEmail } from "@/features/payouts/email";
 import { createStripeTransfer } from "@/features/payouts/stripe";
 import { logger } from "@/lib/logger";
+import { db } from "@/lib/prisma";
 import { getInvoiceByStripeId } from "./db";
 
 export async function handleInvoicePaid(stripeInvoice: Stripe.Invoice) {
@@ -32,6 +34,11 @@ export async function handleInvoicePaid(stripeInvoice: Stripe.Invoice) {
     );
     return;
   }
+
+  const campaign = await db.campaign.findUnique({
+    where: { id: invoice.campaignId },
+    select: { name: true },
+  });
 
   for (const payout of payouts) {
     const creator = payout.lineItem?.creator;
@@ -80,6 +87,12 @@ export async function handleInvoicePaid(stripeInvoice: Stripe.Invoice) {
     });
 
     await updatePayoutTransfer(payout.id, transfer.id);
+
+    await sendPayoutReleasedEmail({
+      creatorId: creator.id,
+      campaignName: campaign?.name ?? "Unknown campaign",
+      amountCents: creatorAmountCents,
+    });
 
     logger.info(
       {

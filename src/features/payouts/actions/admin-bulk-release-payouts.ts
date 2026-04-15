@@ -3,6 +3,7 @@
 import { getStripeAccountStatus } from "@/features/creators/stripe";
 import { enrichInvoice, getInvoiceById } from "@/features/invoices/db";
 import { updatePayoutTransfer } from "@/features/payouts/db";
+import { sendPayoutReleasedEmail } from "@/features/payouts/email";
 import { bulkReleasePayoutsSchema } from "@/features/payouts/schemas";
 import { createStripeTransfer } from "@/features/payouts/stripe";
 import { logger } from "@/lib/logger";
@@ -34,6 +35,7 @@ export const adminBulkReleasePayoutsAction = adminActionClient
             stripeTransferId: null,
           },
           include: {
+            campaign: { select: { name: true } },
             lineItem: {
               include: { creator: true },
             },
@@ -73,6 +75,12 @@ export const adminBulkReleasePayoutsAction = adminActionClient
           });
 
           await updatePayoutTransfer(payout.id, transfer.id);
+
+          await sendPayoutReleasedEmail({
+            creatorId: creator.id,
+            campaignName: payout.campaign.name,
+            amountCents: creatorAmountCents,
+          });
 
           logger.info(
             {

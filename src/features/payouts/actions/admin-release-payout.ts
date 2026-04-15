@@ -4,6 +4,7 @@ import { getStripeAccountStatus } from "@/features/creators/stripe";
 import { getInvoiceById } from "@/features/invoices/db";
 import { getStripeInvoice } from "@/features/invoices/stripe";
 import { updatePayoutTransfer } from "@/features/payouts/db";
+import { sendPayoutReleasedEmail } from "@/features/payouts/email";
 import { releasePayoutSchema } from "@/features/payouts/schemas";
 import { createStripeTransfer } from "@/features/payouts/stripe";
 import { logger } from "@/lib/logger";
@@ -27,6 +28,7 @@ export const adminReleasePayoutAction = adminActionClient
         stripeTransferId: null,
       },
       include: {
+        campaign: { select: { name: true } },
         lineItem: {
           include: {
             creator: true,
@@ -107,6 +109,12 @@ export const adminReleasePayoutAction = adminActionClient
         },
         "Payout released to creator",
       );
+
+      await sendPayoutReleasedEmail({
+        creatorId: creator.id,
+        campaignName: payout.campaign.name,
+        amountCents: creatorAmountCents,
+      });
 
       released.push({
         payoutId: payout.id,

@@ -76,6 +76,10 @@ The admin payouts list page (`/admin/payouts`) has a "Release" button per row fo
 
 The admin payouts page (`/admin/payouts`) supports selecting multiple paid invoices and releasing them at once via `adminBulkReleasePayoutsAction`.
 
+### Email Notification
+
+When a payout is successfully released (manual or automatic), the creator receives an email with the campaign name, payout amount (EUR), and a link to their dashboard. The email is sent via `sendPayoutReleasedEmail()` in `features/payouts/email.ts`. A failure to send the email is logged but does not block the payout release.
+
 ### Payout Mode
 
 Each creator has a `payoutMode` field (default: `"manual"`). Admins can toggle between `manual` and `auto` on the creator detail page (Settings tab).
@@ -128,6 +132,7 @@ sequenceDiagram
 | `features/invoices/campaign-invoice.ts` | Auto-invoice + payout orchestration               |
 | `features/payouts/stripe.ts`            | Stripe Transfer helpers                           |
 | `features/payouts/db.ts`                | Payout DB queries + enrichment + summary          |
+| `features/payouts/email.ts`             | Payout released email notification                |
 | `features/payouts/actions/`             | Server actions: release, bulk release, CSV export |
 | `app/api/stripe/webhook/route.ts`      | Stripe webhook: invoice.paid, transfer.*, account.updated |
 
