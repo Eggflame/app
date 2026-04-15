@@ -61,7 +61,7 @@ export const CreateInvoiceModalContent = forwardRef(
     }, []);
 
     useImperativeHandle(ref, () => ({
-      submit: () => form.handleSubmit((values) => execute(values as any))(),
+      submit: () => form.handleSubmit((values) => execute(values))(),
       isPending: status === "executing",
     }));
 

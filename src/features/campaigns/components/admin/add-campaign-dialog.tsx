@@ -37,7 +37,7 @@ import { adminCreateCampaignAction } from "@/features/campaigns/actions";
 const formSchema = z.object({
   brandId: z.string(),
   name: z.string().min(1, "Name is required"),
-  status: z.enum(["draft", "active", "completed"]).optional(),
+  status: z.enum(["draft", "active"]).optional(),
 });
 
 type FormValues = z.infer<typeof formSchema>;
@@ -150,7 +150,6 @@ export function AddCampaignDialog({
                     <SelectContent>
                       <SelectItem value="draft">Draft</SelectItem>
                       <SelectItem value="active">Active</SelectItem>
-                      <SelectItem value="completed">Completed</SelectItem>
                     </SelectContent>
                   </Select>
                   <FieldError errors={[fieldState.error]} />

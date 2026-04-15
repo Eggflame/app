@@ -3,13 +3,22 @@ import { addressSchema } from "@/features/brands/schemas";
 
 // --- organization schemas ---
 
+export const organizationMetadataSchema = z
+  .object({
+    website: z.string().optional(),
+    linkedin: z.string().optional(),
+    youtube: z.string().optional(),
+    substack: z.string().optional(),
+  })
+  .passthrough();
+
 export const organizationSchema = z.object({
   id: z.string(),
   name: z.string(),
   slug: z.string(),
   type: z.enum(["brand", "creator"]),
   createdAt: z.date(),
-  metadata: z.any().optional(),
+  metadata: organizationMetadataSchema.optional(),
 });
 
 export type Organization = z.infer<typeof organizationSchema>;

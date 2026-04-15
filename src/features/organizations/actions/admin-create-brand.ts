@@ -1,9 +1,7 @@
 "use server";
 
 import { headers } from "next/headers";
-import { syncBillingToStripe } from "@/features/brands/stripe";
 import {
-  getOrganizationById,
   getOrganizationBySlug,
   updateOrganization,
 } from "@/features/organizations/db";
@@ -74,22 +72,6 @@ export const adminCreateBrandAction = adminActionClient
           taxId: taxId || null,
         }),
       });
-
-      // Sync billing to Stripe customer
-      if (billingAddress) {
-        const org = await getOrganizationById(organization.id);
-        if (org?.stripeCustomerId) {
-          try {
-            await syncBillingToStripe(
-              org.stripeCustomerId,
-              billingAddress,
-              taxId,
-            );
-          } catch (e: unknown) {
-            logger.error({ err: e }, "Failed to sync billing to Stripe");
-          }
-        }
-      }
 
       logger.info(`Brand created with ID ${organization.id}`);
 

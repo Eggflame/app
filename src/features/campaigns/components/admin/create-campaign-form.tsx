@@ -137,7 +137,6 @@ export function CreateCampaignForm({ brands }: CreateCampaignFormProps) {
                   <SelectContent>
                     <SelectItem value="draft">Draft</SelectItem>
                     <SelectItem value="active">Active</SelectItem>
-                    <SelectItem value="completed">Completed</SelectItem>
                   </SelectContent>
                 </Select>
                 <FieldError errors={[fieldState.error]} />

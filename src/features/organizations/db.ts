@@ -130,7 +130,7 @@ export const createOrganization = async ({
 
 export const updateOrganization = async (
   id: string,
-  data: Partial<Organization>,
+  data: Partial<Omit<Organization, "id" | "createdAt">>,
 ) => {
   return await db.organization.update({
     where: { id },
