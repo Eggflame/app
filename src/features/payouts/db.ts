@@ -124,12 +124,14 @@ export async function getPayoutByTransferId(stripeTransferId: string) {
 export async function getUnlinkedPayoutByDestination(
   campaignId: string,
   stripeAccountId: string,
+  amount?: number,
 ) {
   return await db.payout.findFirst({
     where: {
       campaignId,
       stripeTransferId: null,
       lineItem: {
+        ...(amount !== undefined && { amount }),
         creator: { stripeAccountId },
       },
     },

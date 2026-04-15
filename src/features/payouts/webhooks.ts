@@ -21,6 +21,7 @@ export async function handleTransferUpdate(transfer: Stripe.Transfer) {
         const unlinkedPayout = await getUnlinkedPayoutByDestination(
           campaignId,
           destination,
+          transfer.amount,
         );
 
         if (unlinkedPayout) {
