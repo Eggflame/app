@@ -13,7 +13,7 @@ import {
 import { Separator } from "@/components/ui/separator";
 import { getInvoiceById, toEnrichedInvoice } from "@/features/invoices/db";
 import { ReleaseSinglePayoutButton } from "@/features/payouts/components/admin/release-single-payout-button";
-import { enrichPayouts, getPayoutsByCampaignId } from "@/features/payouts/db";
+import { getPayoutsByCampaignId, toEnrichedPayouts } from "@/features/payouts/db";
 import { requireAdmin } from "@/lib/auth-helpers";
 
 function formatCurrency(amountCents: number, currency: string) {
@@ -41,7 +41,7 @@ export default async function AdminInvoiceDetailPage({
 
   // Fetch payouts for this campaign
   const rawPayouts = await getPayoutsByCampaignId(invoice.campaignId);
-  const payouts = rawPayouts.length > 0 ? await enrichPayouts(rawPayouts) : [];
+  const payouts = rawPayouts.length > 0 ? toEnrichedPayouts(rawPayouts) : [];
 
   const hasUnreleasedPayouts = payouts.some((p) => !p.transfer);
 

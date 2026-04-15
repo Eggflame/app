@@ -9,9 +9,9 @@ import {
 import { CreatorStatsRow } from "@/features/creators/components/dashboard/creator-stats-row";
 import { PayoutSummaryCard } from "@/features/creators/components/dashboard/payout-summary-card";
 import {
-  enrichPayouts,
   getCreatorPayoutSummary,
   getPayoutsByCreatorId,
+  toEnrichedPayouts,
 } from "@/features/payouts/db";
 import { requireCreator } from "@/lib/auth-helpers";
 import { logger } from "@/lib/logger";
@@ -30,10 +30,12 @@ async function DashboardPage() {
     getCreatorDashboardStats(orgId),
   ]);
 
-  const enrichedPayouts = await enrichPayouts(payoutsRaw).catch((err) => {
+  let enrichedPayouts: ReturnType<typeof toEnrichedPayouts> = [];
+  try {
+    enrichedPayouts = toEnrichedPayouts(payoutsRaw);
+  } catch (err) {
     logger.error({ err }, "Failed to enrich payouts");
-    return [];
-  });
+  }
 
   // Map payouts to campaigns
   const payoutByCampaignId = new Map(

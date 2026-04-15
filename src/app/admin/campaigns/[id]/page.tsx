@@ -20,7 +20,7 @@ import {
   getCreatorsWithStripeAccounts,
 } from "@/features/organizations/db";
 import { CampaignPayoutsCard } from "@/features/payouts/components/admin/campaign-payouts-card";
-import { enrichPayouts, getPayoutsByCampaignId } from "@/features/payouts/db";
+import { getPayoutsByCampaignId, toEnrichedPayouts } from "@/features/payouts/db";
 import { requireAdmin } from "@/lib/auth-helpers";
 import { logger } from "@/lib/logger";
 import { db } from "@/lib/prisma";
@@ -68,7 +68,7 @@ export default async function CampaignDetailPage({
 
   // Fetch payouts and invoice status for the Payouts tab
   const rawPayouts = await getPayoutsByCampaignId(id);
-  const payouts = rawPayouts.length > 0 ? await enrichPayouts(rawPayouts) : [];
+  const payouts = rawPayouts.length > 0 ? toEnrichedPayouts(rawPayouts) : [];
 
   let invoicePaid = false;
   if (payouts.length > 0) {

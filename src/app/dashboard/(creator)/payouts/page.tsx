@@ -1,5 +1,5 @@
 import { Heading } from "@/components/shared/navigation/heading";
-import { enrichPayouts, getPayoutsByCreatorId } from "@/features/payouts/db";
+import { getPayoutsByCreatorId, toEnrichedPayouts } from "@/features/payouts/db";
 import { PayoutTable } from "@/features/payouts/components/dashboard/data-table";
 import { requireCreator } from "@/lib/auth-helpers";
 
@@ -7,7 +7,7 @@ export default async function PayoutsPage() {
   const auth = await requireCreator();
 
   const payouts = await getPayoutsByCreatorId(auth.organization?.id ?? "");
-  const enriched = await enrichPayouts(payouts);
+  const enriched = toEnrichedPayouts(payouts);
 
   return (
     <div className="container mx-auto space-y-4">
