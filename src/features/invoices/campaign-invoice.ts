@@ -1,6 +1,9 @@
 import { getStripeAccountStatus } from "@/features/creators/stripe";
 import { createInvoiceRecord } from "@/features/invoices/db";
-import { createStripeInvoice } from "@/features/invoices/stripe";
+import {
+  createStripeInvoice,
+  extractStripeInvoiceFields,
+} from "@/features/invoices/stripe";
 import { logger } from "@/lib/logger";
 import { db } from "@/lib/prisma";
 
@@ -94,6 +97,7 @@ export async function maybeCreateCampaignInvoice(
       stripeInvoiceId: stripeInvoice.id,
       brandId: campaign.brandId,
       campaignId: campaign.id,
+      ...extractStripeInvoiceFields(stripeInvoice),
     });
   } catch (error) {
     logger.error(

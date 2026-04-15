@@ -3,7 +3,10 @@
 import { getAdminCampaignWithRelations } from "@/features/campaigns/db";
 import { createInvoiceRecord } from "@/features/invoices/db";
 import { createInvoiceSchema } from "@/features/invoices/schemas";
-import { createStripeInvoice } from "@/features/invoices/stripe";
+import {
+  createStripeInvoice,
+  extractStripeInvoiceFields,
+} from "@/features/invoices/stripe";
 import { logger } from "@/lib/logger";
 import { ActionError, adminActionClient } from "@/lib/safe-action";
 
@@ -42,6 +45,7 @@ export const adminCreateInvoiceAction = adminActionClient
         stripeInvoiceId: stripeInvoice.id,
         brandId: campaign.brand.id,
         campaignId,
+        ...extractStripeInvoiceFields(stripeInvoice),
       });
     } catch (error) {
       logger.error(
