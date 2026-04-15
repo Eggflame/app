@@ -88,9 +88,9 @@ export const deleteSessionsByUserId = async (userId: string) => {
 export const hasPassword = async (userId: string) => {
   const account = await db.account.findFirst({
     where: { userId, providerId: "credential" },
-    select: { password: true },
+    select: { id: true },
   });
-  return !!account?.password;
+  return !!account;
 };
 
 export const checkEmailVerified = async (email: string) => {
