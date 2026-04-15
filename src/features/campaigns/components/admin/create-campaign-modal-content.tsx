@@ -99,8 +99,8 @@ export const CreateCampaignModalContent = forwardRef(
         onSuccess?.();
         router.refresh();
       },
-      onError: () => {
-        toast.error("Failed to create campaign");
+      onError: ({ error }) => {
+        toast.error(error.serverError ?? "Failed to create campaign");
       },
     });
 

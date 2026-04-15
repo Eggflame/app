@@ -39,8 +39,8 @@ export function CreateOrgProfileForm({
       onSuccess: () => {
         router.push("/dashboard");
       },
-      onError: () => {
-        toast.error("Failed to update profile");
+      onError: ({ error }) => {
+        toast.error(error.serverError ?? "Failed to update profile");
       },
     },
   );

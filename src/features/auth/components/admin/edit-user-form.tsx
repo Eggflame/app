@@ -60,7 +60,7 @@ export function EditUserForm({ user }: EditUserFormProps) {
       toast.success("User updated");
       router.refresh();
     },
-    onError: () => toast.error("Failed to update user"),
+    onError: ({ error }) => toast.error(error.serverError ?? "Failed to update user"),
   });
 
   function onSubmit(values: FormValues) {

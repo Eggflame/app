@@ -63,8 +63,8 @@ export function CreatePasswordForm() {
       toast.success("Password set successfully");
       router.push("/dashboard");
     },
-    onError: () => {
-      toast.error("Something went wrong setting password");
+    onError: ({ error }) => {
+      toast.error(error.serverError ?? "Something went wrong setting password");
     },
   });
 

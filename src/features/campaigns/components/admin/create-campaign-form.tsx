@@ -55,8 +55,8 @@ export function CreateCampaignForm({ brands }: CreateCampaignFormProps) {
       toast.success("Campaign created successfully");
       router.push("/admin/campaigns");
     },
-    onError: () => {
-      toast.error("Failed to create campaign");
+    onError: ({ error }) => {
+      toast.error(error.serverError ?? "Failed to create campaign");
     },
   });
 

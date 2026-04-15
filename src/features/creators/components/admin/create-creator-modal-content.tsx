@@ -77,8 +77,8 @@ export const CreateCreatorModalContent = forwardRef(
         onSuccess?.();
         router.refresh();
       },
-      onError: () => {
-        toast.error("Failed to create creator");
+      onError: ({ error }) => {
+        toast.error(error.serverError ?? "Failed to create creator");
       },
     });
 

@@ -100,8 +100,8 @@ export function StripeBillingCard({
         toast.success("Billing information saved");
         router.refresh();
       },
-      onError: () => {
-        toast.error("Failed to save billing information");
+      onError: ({ error }) => {
+        toast.error(error.serverError ?? "Failed to save billing information");
       },
     },
   );

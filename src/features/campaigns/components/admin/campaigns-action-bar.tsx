@@ -54,8 +54,8 @@ export function CampaignsActionBar({ table }: CampaignsActionBarProps) {
       table.toggleAllRowsSelected(false);
       router.refresh();
     },
-    onError: () => {
-      toast.error("Failed to delete campaigns");
+    onError: ({ error }) => {
+      toast.error(error.serverError ?? "Failed to delete campaigns");
     },
   });
 

@@ -57,8 +57,8 @@ export function PayoutsActionBar({ table }: PayoutsActionBarProps) {
       table.toggleAllRowsSelected(false);
       router.refresh();
     },
-    onError: () => {
-      toast.error("Failed to release payouts");
+    onError: ({ error }) => {
+      toast.error(error.serverError ?? "Failed to release payouts");
     },
   });
 

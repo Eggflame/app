@@ -48,8 +48,8 @@ export function CreateInvoiceForm({ campaigns }: CreateInvoiceFormProps) {
       router.push("/admin/invoices");
       router.refresh();
     },
-    onError: () => {
-      toast.error("Failed to create invoice");
+    onError: ({ error }) => {
+      toast.error(error.serverError ?? "Failed to create invoice");
     },
   });
 

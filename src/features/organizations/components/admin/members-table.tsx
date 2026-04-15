@@ -63,7 +63,7 @@ function CellActions({
     resendInvitationAction,
     {
       onSuccess: () => toast.success("Invitation resent"),
-      onError: () => toast.error("Failed to resend invitation"),
+      onError: ({ error }) => toast.error(error.serverError ?? "Failed to resend invitation"),
     },
   );
 
@@ -74,7 +74,7 @@ function CellActions({
         toast.success("Member removed");
         router.refresh();
       },
-      onError: () => toast.error("Failed to remove member"),
+      onError: ({ error }) => toast.error(error.serverError ?? "Failed to remove member"),
     },
   );
 

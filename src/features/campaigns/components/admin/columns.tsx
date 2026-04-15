@@ -123,8 +123,8 @@ function CellAction({ row }: { row: { original: CampaignWithRelations } }) {
     onSuccess: () => {
       toast.success("Campaign deleted successfully");
     },
-    onError: () => {
-      toast.error("Failed to delete campaign");
+    onError: ({ error }) => {
+      toast.error(error.serverError ?? "Failed to delete campaign");
     },
   });
 

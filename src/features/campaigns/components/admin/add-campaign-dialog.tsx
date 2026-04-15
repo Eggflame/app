@@ -74,8 +74,8 @@ export function AddCampaignDialog({
       setOpen(false);
       router.refresh();
     },
-    onError: () => {
-      toast.error("Failed to create campaign");
+    onError: ({ error }) => {
+      toast.error(error.serverError ?? "Failed to create campaign");
     },
   });
 

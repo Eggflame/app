@@ -52,7 +52,7 @@ function CellAction({ invitation }: { invitation: Invitation }) {
       toast.success("Invitation canceled");
       router.refresh();
     },
-    onError: () => toast.error("Failed to cancel invitation"),
+    onError: ({ error }) => toast.error(error.serverError ?? "Failed to cancel invitation"),
   });
 
   if (invitation.status !== "pending") return null;

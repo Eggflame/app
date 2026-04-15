@@ -186,7 +186,7 @@ function CellAction({ row }: { row: { original: User } }) {
         toast.success("User deleted");
         router.refresh();
       },
-      onError: () => toast.error("Failed to delete user"),
+      onError: ({ error }) => toast.error(error.serverError ?? "Failed to delete user"),
     },
   );
 

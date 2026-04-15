@@ -13,8 +13,8 @@ export function StripeVerificationBanner() {
         window.location.href = data.url;
       }
     },
-    onError: () => {
-      toast.error("Failed to create onboarding link. Please try again.");
+    onError: ({ error }) => {
+      toast.error(error.serverError ?? "Failed to create onboarding link. Please try again.");
     },
   });
 

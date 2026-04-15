@@ -84,8 +84,8 @@ export function CreatorSettingsCard({
       toast.success("Creator settings saved");
       router.refresh();
     },
-    onError: () => {
-      toast.error("Failed to save creator settings");
+    onError: ({ error }) => {
+      toast.error(error.serverError ?? "Failed to save creator settings");
     },
   });
 

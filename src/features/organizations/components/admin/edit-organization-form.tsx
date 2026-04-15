@@ -72,8 +72,8 @@ export function EditOrganizationForm({
         toast.success("Changes saved successfully");
         router.refresh();
       },
-      onError: () => {
-        toast.error("Failed to update organization");
+      onError: ({ error }) => {
+        toast.error(error.serverError ?? "Failed to update organization");
       },
     },
   );

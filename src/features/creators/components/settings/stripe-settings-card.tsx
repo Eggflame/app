@@ -25,8 +25,8 @@ export function StripeSettingsCard({ isVerified }: StripeSettingsCardProps) {
         window.open(data.url, "_blank");
       }
     },
-    onError: () => {
-      toast.error("Failed to open Stripe dashboard");
+    onError: ({ error }) => {
+      toast.error(error.serverError ?? "Failed to open Stripe dashboard");
     },
   });
 

@@ -42,7 +42,7 @@ export function DeleteOrganizationCard({
       toast.success("Organization deleted");
       router.push(data?.type === "brand" ? "/admin/brands" : "/admin/creators");
     },
-    onError: () => toast.error("Failed to delete organization"),
+    onError: ({ error }) => toast.error(error.serverError ?? "Failed to delete organization"),
   });
 
   return (

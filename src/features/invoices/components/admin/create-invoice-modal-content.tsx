@@ -51,8 +51,8 @@ export const CreateInvoiceModalContent = forwardRef(
         onSuccess?.();
         router.refresh();
       },
-      onError: () => {
-        toast.error("Failed to create invoice");
+      onError: ({ error }) => {
+        toast.error(error.serverError ?? "Failed to create invoice");
       },
     });
 

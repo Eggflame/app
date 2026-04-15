@@ -21,8 +21,8 @@ export function ExportCsvButton() {
       URL.revokeObjectURL(url);
       toast.success("CSV exported successfully");
     },
-    onError: () => {
-      toast.error("Failed to export CSV");
+    onError: ({ error }) => {
+      toast.error(error.serverError ?? "Failed to export CSV");
     },
   });
 

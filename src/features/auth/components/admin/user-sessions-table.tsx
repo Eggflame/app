@@ -46,7 +46,7 @@ export function UserSessionsTable({ sessions }: UserSessionsTableProps) {
       toast.success("Session revoked");
       router.refresh();
     },
-    onError: () => toast.error("Failed to revoke session"),
+    onError: ({ error }) => toast.error(error.serverError ?? "Failed to revoke session"),
   });
 
   return (

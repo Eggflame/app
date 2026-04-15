@@ -76,8 +76,8 @@ export function InviteMemberDialog({
       setOpen(false);
       router.refresh();
     },
-    onError: () => {
-      toast.error("Failed to invite member");
+    onError: ({ error }) => {
+      toast.error(error.serverError ?? "Failed to invite member");
     },
   });
 

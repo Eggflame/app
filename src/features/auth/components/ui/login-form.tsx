@@ -54,8 +54,8 @@ export function LoginForm({
       toast.success("Logged in successfully");
       router.push("/");
     },
-    onError: () => {
-      toast.error("Something went wrong while logging in");
+    onError: ({ error }) => {
+      toast.error(error.serverError ?? "Something went wrong while logging in");
     },
   });
 

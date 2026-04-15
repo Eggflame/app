@@ -41,8 +41,8 @@ export function CreateBrandForm() {
       toast.success("Brand created successfully");
       router.push("/admin/brands");
     },
-    onError: () => {
-      toast.error("Failed to create brand");
+    onError: ({ error }) => {
+      toast.error(error.serverError ?? "Failed to create brand");
     },
   });
 

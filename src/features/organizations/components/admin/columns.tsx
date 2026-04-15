@@ -178,8 +178,8 @@ function CellAction({ row }: { row: { original: Organization } }) {
       onSuccess: () => {
         toast.success("Invitation resent successfully");
       },
-      onError: () => {
-        toast.error("Failed to resend invitation");
+      onError: ({ error }) => {
+        toast.error(error.serverError ?? "Failed to resend invitation");
       },
     },
   );
@@ -191,8 +191,8 @@ function CellAction({ row }: { row: { original: Organization } }) {
         toast.success("Organization deleted");
         router.refresh();
       },
-      onError: () => {
-        toast.error("Failed to delete organization");
+      onError: ({ error }) => {
+        toast.error(error.serverError ?? "Failed to delete organization");
       },
     },
   );
