@@ -1,6 +1,8 @@
+import Stripe from "stripe";
 import type { z } from "zod";
 import { countryTaxIdMap } from "@/consts";
 import type { addressSchema } from "@/features/brands/schemas";
+import { logger } from "@/lib/logger";
 import { stripe } from "@/lib/stripe";
 
 type BillingAddress = z.infer<typeof addressSchema>;
@@ -27,12 +29,32 @@ export async function createStripeTaxId(
   country: string,
 ) {
   const taxIdTypes = countryTaxIdMap.get(country);
-  if (!taxIdTypes?.[0]) return null;
+  if (!taxIdTypes?.[0]) {
+    if (taxId) {
+      logger.warn(`Tax ID provided for unsupported country: ${country}`);
+    }
+    return null;
+  }
 
-  return stripe.customers.createTaxId(stripeCustomerId, {
-    type: taxIdTypes[0],
-    value: taxId,
-  });
+  try {
+    return await stripe.taxIds.create({
+      type: taxIdTypes[0],
+      value: taxId,
+      owner: { type: "customer", customer: stripeCustomerId },
+    });
+  } catch (error) {
+    if (
+      error instanceof Stripe.errors.StripeError &&
+      (error.code === "tax_id_already_exists" ||
+        error.message?.includes("already exists"))
+    ) {
+      logger.info(
+        `Tax ID already exists for customer ${stripeCustomerId}, skipping`,
+      );
+      return null;
+    }
+    throw error;
+  }
 }
 
 /**
