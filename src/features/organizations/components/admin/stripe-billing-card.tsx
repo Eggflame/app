@@ -1,7 +1,7 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
-import { ExternalLink, Loader2 } from "lucide-react";
+import { ExternalLink, Info, Loader2 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useAction } from "next-safe-action/hooks";
 import { Controller, useForm } from "react-hook-form";
@@ -25,6 +25,12 @@ import {
   FieldSet,
 } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
+import { Switch } from "@/components/ui/switch";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from "@/components/ui/tooltip";
 import { adminSaveBillingInfoAction } from "@/features/organizations/actions";
 
 const schema = z.object({
@@ -40,6 +46,7 @@ const schema = z.object({
     .int()
     .min(1, "Must be at least 1 day")
     .max(365, "Must be at most 365 days"),
+  autoFinalizeInvoices: z.boolean(),
 });
 
 type FormValues = z.infer<typeof schema>;
@@ -57,6 +64,7 @@ interface StripeBillingCardProps {
   } | null;
   taxId: string | null;
   paymentTerms: number | null;
+  autoFinalizeInvoices: boolean;
 }
 
 export function StripeBillingCard({
@@ -65,6 +73,7 @@ export function StripeBillingCard({
   billingAddress,
   taxId,
   paymentTerms,
+  autoFinalizeInvoices,
 }: StripeBillingCardProps) {
   const router = useRouter();
 
@@ -79,6 +88,7 @@ export function StripeBillingCard({
       country: billingAddress?.country ?? "",
       taxId: taxId ?? "",
       paymentTerms: paymentTerms ?? 30,
+      autoFinalizeInvoices,
     },
   });
 
@@ -114,6 +124,7 @@ export function StripeBillingCard({
       },
       taxId: values.taxId,
       paymentTerms: values.paymentTerms,
+      autoFinalizeInvoices: values.autoFinalizeInvoices,
     });
   }
 
@@ -237,6 +248,40 @@ export function StripeBillingCard({
                     )}
                   />
                 </div>
+                <Controller
+                  control={form.control}
+                  name="autoFinalizeInvoices"
+                  render={({ field }) => (
+                    <div className="flex items-center justify-between rounded-lg border p-4">
+                      <div className="space-y-0.5">
+                        <div className="flex items-center gap-1.5">
+                          <span className="text-sm font-medium">
+                            Auto-finalize invoices
+                          </span>
+                          <Tooltip>
+                            <TooltipTrigger asChild>
+                              <Info className="h-3.5 w-3.5 text-muted-foreground" />
+                            </TooltipTrigger>
+                            <TooltipContent side="right" className="max-w-64">
+                              When enabled, invoices are automatically finalized
+                              and sent to the brand upon campaign activation.
+                              When disabled, invoices are created as drafts for
+                              admin review.
+                            </TooltipContent>
+                          </Tooltip>
+                        </div>
+                        <p className="text-sm text-muted-foreground">
+                          Automatically finalize and send invoices when
+                          campaigns are activated
+                        </p>
+                      </div>
+                      <Switch
+                        checked={field.value}
+                        onCheckedChange={field.onChange}
+                      />
+                    </div>
+                  )}
+                />
               </FieldGroup>
             </FieldSet>
           </CardContent>

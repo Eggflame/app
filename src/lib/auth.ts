@@ -83,6 +83,11 @@ const authSetup = () =>
                 required: false,
                 defaultValue: false,
               },
+              autoFinalizeInvoices: {
+                type: "boolean",
+                required: false,
+                defaultValue: false,
+              },
             },
           },
         },

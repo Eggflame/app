@@ -19,12 +19,19 @@ const adminBillingInfoSchema = z.object({
     .int()
     .min(1, "Must be at least 1 day")
     .max(365, "Must be at most 365 days"),
+  autoFinalizeInvoices: z.boolean(),
 });
 
 export const adminSaveBillingInfoAction = adminActionClient
   .inputSchema(adminBillingInfoSchema)
   .action(async ({ parsedInput }) => {
-    const { organizationId, billingAddress, taxId, paymentTerms } = parsedInput;
+    const {
+      organizationId,
+      billingAddress,
+      taxId,
+      paymentTerms,
+      autoFinalizeInvoices,
+    } = parsedInput;
 
     const organization = await getOrganizationById(organizationId);
     if (!organization) {
@@ -43,6 +50,7 @@ export const adminSaveBillingInfoAction = adminActionClient
         },
         taxId: taxId || null,
         paymentTerms,
+        autoFinalizeInvoices,
       });
 
       if (organization.stripeCustomerId) {

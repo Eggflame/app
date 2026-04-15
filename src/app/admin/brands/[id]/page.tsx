@@ -189,6 +189,7 @@ export default async function BrandDetailPage({
               billingAddress={brand.billingAddress}
               taxId={brand.taxId}
               paymentTerms={brand.paymentTerms}
+              autoFinalizeInvoices={brand.autoFinalizeInvoices}
             />
           </AnimatedTabsPanel>
 

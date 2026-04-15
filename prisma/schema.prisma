@@ -128,8 +128,9 @@ model Organization {
   billingAddress   Address?
   taxId            String?
   platformMetadata Json?
-  payoutMode       String  @default("manual")
-  paymentTerms     Int?
+  payoutMode              String  @default("manual")
+  paymentTerms            Int?
+  autoFinalizeInvoices    Boolean @default(false)
 
   @@unique([slug])
   @@index([type])

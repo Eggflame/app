@@ -77,14 +77,14 @@ export const adminCreateCampaignAction = adminActionClient
     if (shouldActivate) {
       const brand = await db.organization.findUnique({
         where: { id: brandId },
-        select: { paymentTerms: true },
+        select: { paymentTerms: true, autoFinalizeInvoices: true },
       });
       const paymentTerms = brand?.paymentTerms ?? 30;
       const dueDate = addDays(new Date(), paymentTerms);
 
       const { invoice, reason } = await maybeCreateCampaignInvoice(
         campaign.id,
-        { autoFinalize: true, dueDate },
+        { autoFinalize: brand?.autoFinalizeInvoices ?? false, dueDate },
       );
 
       if (!invoice) {
@@ -185,7 +185,7 @@ export const adminTransitionCampaignStatusAction = adminActionClient
 
       const { invoice, reason } = await maybeCreateCampaignInvoice(
         parsedInput.campaignId,
-        { autoFinalize: true, dueDate },
+        { autoFinalize: existing.brand.autoFinalizeInvoices, dueDate },
       );
 
       if (!invoice) {
