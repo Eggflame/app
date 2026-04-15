@@ -1,5 +1,4 @@
 import { db } from "@/lib/prisma";
-import { getStripeTransfer } from "./stripe";
 
 // ── Types ───────────────────────────────────────────────────
 
@@ -141,31 +140,44 @@ export async function getUnlinkedPayoutByDestination(
 export async function updatePayoutTransfer(
   payoutId: string,
   stripeTransferId: string,
+  transferFields?: {
+    stripeTransferAmount: number;
+    stripeTransferCurrency: string;
+    stripeTransferCreatedAt: Date;
+  },
 ) {
   return await db.payout.update({
     where: { id: payoutId },
-    data: { stripeTransferId },
+    data: {
+      stripeTransferId,
+      ...(transferFields && {
+        stripeTransferAmount: transferFields.stripeTransferAmount,
+        stripeTransferCurrency: transferFields.stripeTransferCurrency,
+        stripeTransferCreatedAt: transferFields.stripeTransferCreatedAt,
+      }),
+    },
   });
 }
 
-// ── Stripe enrichment ───────────────────────────────────────
+export async function updatePayoutStripeFields(
+  id: string,
+  data: {
+    stripeTransferAmount?: number | null;
+    stripeTransferCurrency?: string | null;
+    stripeTransferCreatedAt?: Date | null;
+  },
+) {
+  return await db.payout.update({
+    where: { id },
+    data,
+  });
+}
 
-export async function enrichPayout(
-  payout: NonNullable<
-    Awaited<ReturnType<typeof getPayoutsByCampaignId>>
-  >[number],
-): Promise<EnrichedPayout> {
-  let transfer: EnrichedPayout["transfer"] = null;
-  if (payout.stripeTransferId) {
-    const stripeTransfer = await getStripeTransfer(payout.stripeTransferId);
-    transfer = {
-      id: stripeTransfer.id,
-      amount: stripeTransfer.amount,
-      currency: stripeTransfer.currency,
-      created: new Date(stripeTransfer.created * 1000),
-    };
-  }
+// ── Local enrichment (reads from denormalized fields) ──────
 
+export function toEnrichedPayout(
+  payout: NonNullable<Awaited<ReturnType<typeof getPayoutsByCampaignId>>>[number],
+): EnrichedPayout {
   const creator = payout.lineItem?.creator;
   if (!creator) {
     throw new Error(`Payout ${payout.id} has no creator linked via line item`);
@@ -185,14 +197,22 @@ export async function enrichPayout(
           amount: payout.lineItem.amount,
         }
       : null,
-    transfer,
+    transfer:
+      payout.stripeTransferId && payout.stripeTransferAmount != null
+        ? {
+            id: payout.stripeTransferId,
+            amount: payout.stripeTransferAmount,
+            currency: payout.stripeTransferCurrency ?? "eur",
+            created: payout.stripeTransferCreatedAt ?? payout.createdAt,
+          }
+        : null,
   };
 }
 
-export async function enrichPayouts(
+export function toEnrichedPayouts(
   payouts: NonNullable<Awaited<ReturnType<typeof getPayoutsByCampaignId>>>,
-): Promise<EnrichedPayout[]> {
-  return await Promise.all(payouts.map(enrichPayout));
+): EnrichedPayout[] {
+  return payouts.map(toEnrichedPayout);
 }
 
 // ── Creator payout summary ──────────────────────────────────
@@ -201,7 +221,7 @@ export async function getCreatorPayoutSummary(
   creatorId: string,
 ): Promise<PayoutSummary> {
   const payouts = await getPayoutsByCreatorId(creatorId);
-  const enriched = await enrichPayouts(payouts);
+  const enriched = toEnrichedPayouts(payouts);
 
   let totalEarned = 0;
   let pendingAmount = 0;
