@@ -1,6 +1,4 @@
-import type Stripe from "stripe";
 import { db } from "@/lib/prisma";
-import { getStripeInvoice } from "./stripe";
 
 // ── Types ───────────────────────────────────────────────────
 
@@ -14,7 +12,6 @@ export type EnrichedInvoice = {
   createdAt: Date;
   brand: { id: string; name: string; slug: string };
   campaign: { id: string; name: string };
-  // Live Stripe data
   amountDue: number;
   amountPaid: number;
   currency: string;
@@ -44,13 +41,51 @@ export async function createInvoiceRecord(data: {
   stripeInvoiceId: string;
   brandId: string;
   campaignId: string;
+  stripeInvoiceStatus?: string | null;
+  stripeInvoiceAmountDue?: number | null;
+  stripeInvoiceAmountPaid?: number | null;
+  stripeInvoiceCurrency?: string | null;
+  stripeInvoicePaidAt?: Date | null;
+  stripeInvoiceDueDate?: Date | null;
+  stripeInvoiceHostedUrl?: string | null;
+  stripeInvoicePdf?: string | null;
+  stripeInvoiceDescription?: string | null;
 }) {
   return await db.invoice.create({
     data: {
       stripeInvoiceId: data.stripeInvoiceId,
       brandId: data.brandId,
       campaignId: data.campaignId,
+      stripeInvoiceStatus: data.stripeInvoiceStatus ?? null,
+      stripeInvoiceAmountDue: data.stripeInvoiceAmountDue ?? null,
+      stripeInvoiceAmountPaid: data.stripeInvoiceAmountPaid ?? null,
+      stripeInvoiceCurrency: data.stripeInvoiceCurrency ?? null,
+      stripeInvoicePaidAt: data.stripeInvoicePaidAt ?? null,
+      stripeInvoiceDueDate: data.stripeInvoiceDueDate ?? null,
+      stripeInvoiceHostedUrl: data.stripeInvoiceHostedUrl ?? null,
+      stripeInvoicePdf: data.stripeInvoicePdf ?? null,
+      stripeInvoiceDescription: data.stripeInvoiceDescription ?? null,
     },
+  });
+}
+
+export async function updateInvoiceStripeFields(
+  id: string,
+  data: {
+    stripeInvoiceStatus?: string | null;
+    stripeInvoiceAmountDue?: number | null;
+    stripeInvoiceAmountPaid?: number | null;
+    stripeInvoiceCurrency?: string | null;
+    stripeInvoicePaidAt?: Date | null;
+    stripeInvoiceDueDate?: Date | null;
+    stripeInvoiceHostedUrl?: string | null;
+    stripeInvoicePdf?: string | null;
+    stripeInvoiceDescription?: string | null;
+  },
+) {
+  return await db.invoice.update({
+    where: { id },
+    data,
   });
 }
 
@@ -83,48 +118,31 @@ export async function getAllInvoices() {
   });
 }
 
-// ── Stripe enrichment ───────────────────────────────────────
+// ── Local enrichment (reads from denormalized fields) ──────
 
-function extractLineItemDescription(
-  stripeInvoice: Stripe.Invoice,
-): string | null {
-  const lines = stripeInvoice.lines?.data;
-  if (lines && lines.length > 0) {
-    return lines[0].description ?? null;
-  }
-  return null;
-}
-
-export async function enrichInvoice(
+export function toEnrichedInvoice(
   invoice: NonNullable<Awaited<ReturnType<typeof getInvoiceById>>>,
-): Promise<EnrichedInvoice> {
-  const stripeInvoice = await getStripeInvoice(invoice.stripeInvoiceId);
-
+): EnrichedInvoice {
   return {
     id: invoice.id,
     stripeInvoiceId: invoice.stripeInvoiceId,
     createdAt: invoice.createdAt,
     brand: invoice.brand,
     campaign: { id: invoice.campaign.id, name: invoice.campaign.name },
-    // Live Stripe data
-    amountDue: stripeInvoice.amount_due,
-    amountPaid: stripeInvoice.amount_paid,
-    currency: stripeInvoice.currency,
-    status: stripeInvoice.status ?? "unknown",
-    hostedInvoiceUrl: stripeInvoice.hosted_invoice_url ?? null,
-    invoicePdf: stripeInvoice.invoice_pdf ?? null,
-    paidAt: stripeInvoice.status_transitions?.paid_at
-      ? new Date(stripeInvoice.status_transitions.paid_at * 1000)
-      : null,
-    dueDate: stripeInvoice.due_date
-      ? new Date(stripeInvoice.due_date * 1000)
-      : null,
-    description: extractLineItemDescription(stripeInvoice),
+    amountDue: invoice.stripeInvoiceAmountDue ?? 0,
+    amountPaid: invoice.stripeInvoiceAmountPaid ?? 0,
+    currency: invoice.stripeInvoiceCurrency ?? "eur",
+    status: invoice.stripeInvoiceStatus ?? "unknown",
+    hostedInvoiceUrl: invoice.stripeInvoiceHostedUrl ?? null,
+    invoicePdf: invoice.stripeInvoicePdf ?? null,
+    paidAt: invoice.stripeInvoicePaidAt ?? null,
+    dueDate: invoice.stripeInvoiceDueDate ?? null,
+    description: invoice.stripeInvoiceDescription ?? null,
   };
 }
 
-export async function enrichInvoices(
+export function toEnrichedInvoices(
   invoices: NonNullable<Awaited<ReturnType<typeof getInvoiceById>>>[],
-): Promise<EnrichedInvoice[]> {
-  return await Promise.all(invoices.map(enrichInvoice));
+): EnrichedInvoice[] {
+  return invoices.map(toEnrichedInvoice);
 }
