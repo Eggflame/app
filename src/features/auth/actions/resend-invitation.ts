@@ -4,9 +4,9 @@ import { headers } from "next/headers";
 import { resendInvitationSchema } from "@/features/auth/schemas";
 import { auth } from "@/lib/auth";
 import { logger } from "@/lib/logger";
-import { ActionError, actionClient } from "@/lib/safe-action";
+import { ActionError, adminActionClient } from "@/lib/safe-action";
 
-export const resendInvitationAction = actionClient
+export const resendInvitationAction = adminActionClient
   .inputSchema(resendInvitationSchema)
   .action(async ({ parsedInput }) => {
     const { email } = parsedInput;
