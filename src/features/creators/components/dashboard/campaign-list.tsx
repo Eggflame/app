@@ -1,5 +1,3 @@
-"use client";
-
 import { Megaphone } from "lucide-react";
 import { EmptyState } from "@/components/shared/empty-state";
 import { Badge } from "@/components/ui/badge";

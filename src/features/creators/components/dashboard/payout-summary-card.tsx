@@ -1,5 +1,3 @@
-"use client";
-
 import { format } from "date-fns";
 import { Wallet } from "lucide-react";
 import { EmptyState } from "@/components/shared/empty-state";

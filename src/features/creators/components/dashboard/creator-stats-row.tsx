@@ -1,5 +1,3 @@
-"use client";
-
 import { Clock, Euro, Megaphone } from "lucide-react";
 import { StatCard } from "@/components/shared/stat-card";
 
