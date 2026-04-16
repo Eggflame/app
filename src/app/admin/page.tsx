@@ -10,7 +10,7 @@ import {
 import Link from "next/link";
 import { StatCard } from "@/components/shared/stat-card";
 import { StatusBadge } from "@/components/shared/status-badge";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import {
   countActiveCampaigns,
   getRecentCampaigns,
@@ -68,28 +68,24 @@ async function AdminPage() {
           title="Active Campaigns"
           value={activeCampaigns}
           icon={Workflow}
-          description="Currently running"
           href="/admin/campaigns"
         />
         <StatCard
           title="Unpaid Invoices"
           value={unpaidInvoices.length}
           icon={FileText}
-          description="Awaiting payment"
           href="/admin/invoices"
         />
         <StatCard
           title="Pending Payouts"
           value={pendingPayouts}
           icon={Banknote}
-          description="Awaiting release"
           href="/admin/payouts"
         />
         <StatCard
           title="Total Invoiced"
           value={formatCurrency(totalInvoiced, currency)}
           icon={CircleDollarSign}
-          description="All time"
           href="/admin/invoices"
         />
       </div>
@@ -97,10 +93,10 @@ async function AdminPage() {
       <div className="grid gap-4 lg:grid-cols-5">
         <Card className="lg:col-span-3">
           <CardHeader className="flex flex-row items-center justify-between">
-            <CardTitle>Recent Campaigns</CardTitle>
+            <h3 className="text-base font-medium">Recent Campaigns</h3>
             <Link
               href="/admin/campaigns"
-              className="text-sm text-muted-foreground hover:text-foreground transition-colors flex items-center gap-1"
+              className="text-sm text-muted-foreground hover:text-foreground transition-colors flex items-center gap-1.5"
             >
               View all
               <ArrowRight className="h-3.5 w-3.5" />
@@ -108,23 +104,23 @@ async function AdminPage() {
           </CardHeader>
           <CardContent>
             {recentCampaigns.length === 0 ? (
-              <p className="text-sm text-muted-foreground py-6 text-center">
+              <p className="text-sm text-muted-foreground py-8 text-center">
                 No campaigns yet. Create your first campaign to get started.
               </p>
             ) : (
-              <div className="space-y-1">
+              <div className="-mx-3">
                 {recentCampaigns.map((campaign) => (
                   <Link
                     key={campaign.id}
                     href={`/admin/campaigns/${campaign.id}`}
-                    className="flex items-center justify-between rounded-lg px-3 py-2.5 transition-colors hover:bg-muted/50 group"
+                    className="flex items-center justify-between rounded-lg px-3 py-3 transition-all hover:bg-muted/60 group"
                   >
                     <div className="flex items-center gap-3 min-w-0">
-                      <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-muted text-xs font-medium text-muted-foreground">
+                      <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-muted text-xs font-medium text-muted-foreground group-hover:bg-foreground/10 transition-colors">
                         {campaign.name.slice(0, 2).toUpperCase()}
                       </div>
                       <div className="min-w-0">
-                        <p className="text-sm font-medium truncate">
+                        <p className="text-sm font-medium truncate group-hover:text-foreground transition-colors">
                           {campaign.name}
                         </p>
                         <p className="text-xs text-muted-foreground truncate">
@@ -134,12 +130,12 @@ async function AdminPage() {
                     </div>
                     <div className="flex items-center gap-3 shrink-0">
                       <StatusBadge status={campaign.status} />
-                      <span className="text-xs text-muted-foreground hidden sm:block">
+                      <span className="text-xs text-muted-foreground hidden sm:block w-16 text-right">
                         {formatDistanceToNow(campaign.createdAt, {
                           addSuffix: true,
                         })}
                       </span>
-                      <ArrowRight className="h-3.5 w-3.5 text-muted-foreground opacity-0 group-hover:opacity-100 transition-opacity" />
+                      <ArrowRight className="h-3.5 w-3.5 text-muted-foreground opacity-0 -translate-x-1 group-hover:opacity-100 group-hover:translate-x-0 transition-all duration-150" />
                     </div>
                   </Link>
                 ))}
@@ -150,39 +146,41 @@ async function AdminPage() {
 
         <Card className="lg:col-span-2">
           <CardHeader>
-            <CardTitle>Needs Attention</CardTitle>
+            <h3 className="text-base font-medium">Needs Attention</h3>
           </CardHeader>
           <CardContent>
             {actionItems.length === 0 ? (
-              <div className="flex flex-col items-center justify-center py-6 text-center">
+              <div className="flex flex-col items-center justify-center py-8 text-center">
                 <div className="flex h-10 w-10 items-center justify-center rounded-full bg-success/10 mb-3">
                   <Check className="h-5 w-5 text-success" />
                 </div>
                 <p className="text-sm font-medium">All caught up</p>
-                <p className="text-xs text-muted-foreground mt-0.5">
+                <p className="text-xs text-muted-foreground mt-1">
                   Nothing requires your attention right now.
                 </p>
               </div>
             ) : (
-              <div className="space-y-1">
+              <div className="-mx-3">
                 {actionItems.map((item) => (
                   <Link
                     key={item.href}
                     href={item.href}
-                    className="flex items-center gap-3 rounded-lg px-3 py-2.5 transition-colors hover:bg-muted/50 group"
+                    className="flex items-center gap-3 rounded-lg px-3 py-3 transition-all hover:bg-muted/60 group"
                   >
                     <div
-                      className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg ${item.bgColor}`}
+                      className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg transition-all ${item.bgColor} group-hover:scale-105`}
                     >
                       <item.icon className={`h-4 w-4 ${item.iconColor}`} />
                     </div>
                     <div className="min-w-0 flex-1">
-                      <p className="text-sm font-medium">{item.title}</p>
+                      <p className="text-sm font-medium group-hover:text-foreground transition-colors">
+                        {item.title}
+                      </p>
                       <p className="text-xs text-muted-foreground">
                         {item.description}
                       </p>
                     </div>
-                    <ArrowRight className="h-3.5 w-3.5 text-muted-foreground opacity-0 group-hover:opacity-100 transition-opacity shrink-0" />
+                    <ArrowRight className="h-3.5 w-3.5 text-muted-foreground opacity-0 -translate-x-1 group-hover:opacity-100 group-hover:translate-x-0 transition-all duration-150 shrink-0" />
                   </Link>
                 ))}
               </div>

@@ -22,14 +22,12 @@ const badgeVariants = cva(
           "border-destructive text-destructive [a]:hover:bg-destructive [a]:hover:text-destructive-foreground",
         "destructive-filled":
           "bg-destructive/10 [a]:hover:bg-destructive/20 focus-visible:ring-destructive/20 dark:focus-visible:ring-destructive/40 text-destructive dark:bg-destructive/20",
-        info: "border-info text-info [a]:hover:bg-info [a]:hover:text-info-foreground",
+        info: "bg-info/15 text-info [a]:hover:bg-info/25",
         "info-filled": "bg-info text-info-foreground [a]:hover:bg-info/80",
-        success:
-          "border-success text-success [a]:hover:bg-success [a]:hover:text-success-foreground",
+        success: "bg-success/15 text-success [a]:hover:bg-success/25",
         "success-filled":
           "bg-success text-success-foreground [a]:hover:bg-success/80",
-        warning:
-          "border-warning text-warning [a]:hover:bg-warning [a]:hover:text-warning-foreground",
+        warning: "bg-warning/15 text-warning [a]:hover:bg-warning/25",
         "warning-filled":
           "bg-warning text-warning-foreground [a]:hover:bg-warning/80",
       },
