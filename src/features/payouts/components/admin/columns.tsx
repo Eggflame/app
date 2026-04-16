@@ -122,9 +122,10 @@ export const columns: ColumnDef<PayoutRow>[] = [
       <DataTableColumnHeader column={column} label="Invoice Status" />
     ),
     cell: ({ row }) => <StatusBadge status={row.original.status} />,
+    filterFn: (row, id, value: string[]) => value.includes(row.getValue(id)),
     meta: {
       label: "Invoice Status",
-      variant: "select",
+      variant: "multiSelect",
       options: [
         { label: "Draft", value: "draft" },
         { label: "Open", value: "open" },
@@ -145,9 +146,10 @@ export const columns: ColumnDef<PayoutRow>[] = [
       const status = getPayoutStatus(row.original);
       return <StatusBadge status={status} />;
     },
+    filterFn: (row, id, value: string[]) => value.includes(row.getValue(id)),
     meta: {
       label: "Payout Status",
-      variant: "select",
+      variant: "multiSelect",
       options: [
         { label: "Released", value: "released" },
         { label: "Pending", value: "pending" },
