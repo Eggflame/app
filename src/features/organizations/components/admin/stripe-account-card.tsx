@@ -90,9 +90,11 @@ export function StripeAccountCard({
                   </dt>
                   <dd>
                     <ul className="list-disc list-inside space-y-0.5 text-muted-foreground">
-                      {stripeStatus.currentlyDue.map((req) => (
-                        <li key={req}>{req}</li>
-                      ))}
+                      {stripeStatus.currentlyDue
+                        .filter((req): req is string => req != null)
+                        .map((req) => (
+                          <li key={req}>{req}</li>
+                        ))}
                     </ul>
                   </dd>
                 </div>
