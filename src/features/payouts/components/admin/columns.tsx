@@ -26,9 +26,9 @@ function formatCurrency(amountCents: number, currency: string) {
 }
 
 function getPayoutStatus(row: PayoutRow) {
-  if (row.payout?.stripeTransferId) return "Released";
-  if (row.status === "paid") return "Pending";
-  return "Waiting";
+  if (row.payout?.stripeTransferId) return "released";
+  if (row.status === "paid") return "pending";
+  return "awaiting_payment";
 }
 
 export const columns: ColumnDef<PayoutRow>[] = [
@@ -149,9 +149,9 @@ export const columns: ColumnDef<PayoutRow>[] = [
       label: "Payout Status",
       variant: "select",
       options: [
-        { label: "Released", value: "Released" },
-        { label: "Pending", value: "Pending" },
-        { label: "Waiting", value: "Waiting" },
+        { label: "Released", value: "released" },
+        { label: "Pending", value: "pending" },
+        { label: "Awaiting Payment", value: "awaiting_payment" },
       ],
     },
     enableColumnFilter: true,

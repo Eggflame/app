@@ -62,11 +62,14 @@ Two sections:
 
 **Page:** [`app/admin/page.tsx`](../../src/app/admin/page.tsx)
 
-Actionable overview with three linked stat cards:
+Actionable overview with four stat cards that link to pre-filtered list views:
 
-- **Active Campaigns** -- Count of campaigns with `status: "active"`, links to `/admin/campaigns`
-- **Unpaid Invoices** -- Count of invoices with Stripe status not `paid`/`void`, links to `/admin/invoices`
-- **Pending Payouts** -- Count of payouts with no `stripeTransferId`, links to `/admin/payouts`
+- **Active Campaigns** -- Count of campaigns with `status: "active"`, links to `/admin/campaigns?status=active`
+- **Unpaid Invoices** -- Count of invoices with Stripe status not `paid`/`void`, links to `/admin/invoices?status=draft,open`
+- **Pending Payouts** -- Count of payouts with no `stripeTransferId`, links to `/admin/payouts?payoutStatus=pending`
+- **Total Invoiced** -- Sum of all invoice amounts, links to `/admin/invoices` (unfiltered)
+
+The "Needs Attention" card also links to pre-filtered views for unpaid invoices and pending payouts.
 
 Unpaid invoices require Stripe enrichment (status lives in Stripe, not the local DB). Active campaigns and pending payouts are counted directly from the database.
 

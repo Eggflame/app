@@ -101,6 +101,16 @@ Each creator has a `payoutMode` field (default: `"manual"`). Admins can toggle b
 
 `adminExportPayoutsCsvAction` generates a CSV with columns: Invoice ID, Brand, Creator, Campaign, Amount, Platform Fee, Creator Amount, Status, Payout Status, Paid Date.
 
+## Payout Status (Derived)
+
+Payout status is computed at render time from database fields — not stored. The logic is the same in columns, campaign payouts card, and CSV export:
+
+| Status             | Condition                                      | Meaning                                  |
+| ------------------ | ---------------------------------------------- | ---------------------------------------- |
+| `released`         | `stripeTransferId` exists                      | Transfer sent to creator                 |
+| `pending`          | Invoice is paid, no transfer yet               | Ready for admin to release               |
+| `awaiting_payment` | Invoice not yet paid, no transfer              | Blocked on brand paying the invoice      |
+
 ## Flow
 
 ```mermaid

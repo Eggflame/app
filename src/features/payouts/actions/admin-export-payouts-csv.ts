@@ -38,10 +38,10 @@ export const adminExportPayoutsCsvAction = adminActionClient.action(
         campaignPayouts.every((p) => p.stripeTransferId);
       const someReleased = campaignPayouts.some((p) => p.stripeTransferId);
 
-      let payoutStatus = "Waiting";
-      if (allReleased) payoutStatus = "Released";
-      else if (someReleased) payoutStatus = "Partial";
-      else if (inv.status === "paid") payoutStatus = "Pending";
+      let payoutStatus = "awaiting_payment";
+      if (allReleased) payoutStatus = "released";
+      else if (someReleased) payoutStatus = "partial";
+      else if (inv.status === "paid") payoutStatus = "pending";
 
       return [
         inv.id,

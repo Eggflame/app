@@ -19,7 +19,7 @@ const STATUS_CONFIG: Record<string, { variant: BadgeVariant; dot: string }> = {
   cancelled: { variant: "destructive", dot: "bg-destructive" },
   void: { variant: "secondary", dot: "bg-muted-foreground" },
   released: { variant: "success", dot: "bg-success" },
-  waiting: { variant: "secondary", dot: "bg-muted-foreground" },
+  awaiting_payment: { variant: "secondary", dot: "bg-muted-foreground" },
 
   // Deliverable statuses
   submitted: { variant: "info", dot: "bg-info" },
@@ -56,7 +56,7 @@ export function StatusBadge({ status, className }: StatusBadgeProps) {
       className={cn("capitalize gap-1.5", className)}
     >
       <span className={cn("h-1.5 w-1.5 rounded-full", config.dot)} />
-      {status}
+      {status.replace(/_/g, " ")}
     </Badge>
   );
 }

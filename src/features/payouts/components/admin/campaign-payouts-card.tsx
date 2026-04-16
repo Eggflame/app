@@ -19,9 +19,9 @@ function formatCurrency(amountCents: number) {
 }
 
 function getPayoutStatus(payout: EnrichedPayout, invoicePaid: boolean) {
-  if (payout.transfer) return "Released";
-  if (invoicePaid) return "Pending";
-  return "Waiting";
+  if (payout.transfer) return "released";
+  if (invoicePaid) return "pending";
+  return "awaiting_payment";
 }
 
 interface CampaignPayoutsCardProps {

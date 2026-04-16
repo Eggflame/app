@@ -62,19 +62,19 @@ async function AdminPage() {
           title="Active Campaigns"
           value={activeCampaigns}
           icon={Workflow}
-          href="/admin/campaigns"
+          href="/admin/campaigns?status=active"
         />
         <StatCard
           title="Unpaid Invoices"
           value={unpaidInvoices.length}
           icon={FileText}
-          href="/admin/invoices"
+          href="/admin/invoices?status=draft,open"
         />
         <StatCard
           title="Pending Payouts"
           value={pendingPayouts}
           icon={Banknote}
-          href="/admin/payouts"
+          href="/admin/payouts?payoutStatus=pending"
         />
         <StatCard
           title="Total Invoiced"
@@ -108,7 +108,7 @@ function buildActionItems(
     items.push({
       title: `${unpaidInvoices.length} unpaid invoice${unpaidInvoices.length === 1 ? "" : "s"}`,
       description: `${formatCurrency(total, currency)} outstanding`,
-      href: "/admin/invoices",
+      href: "/admin/invoices?status=draft,open",
       icon: FileText,
       bgColor: "bg-warning/10",
       iconColor: "text-warning",
@@ -119,7 +119,7 @@ function buildActionItems(
     items.push({
       title: `${pendingPayouts} pending payout${pendingPayouts === 1 ? "" : "s"}`,
       description: "Ready to release to creators",
-      href: "/admin/payouts",
+      href: "/admin/payouts?payoutStatus=pending",
       icon: Banknote,
       bgColor: "bg-info/10",
       iconColor: "text-info",
