@@ -168,15 +168,15 @@ export function InviteMemberDialog({
               )}
             />
           </FieldGroup>
+          <DialogFooter>
+            <Button type="submit" disabled={isPending}>
+              {isPending ? (
+                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+              ) : null}
+              Invite Member
+            </Button>
+          </DialogFooter>
         </form>
-        <DialogFooter>
-          <Button onClick={form.handleSubmit(onSubmit)} disabled={isPending}>
-            {isPending ? (
-              <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-            ) : null}
-            Invite Member
-          </Button>
-        </DialogFooter>
       </DialogContent>
     </Dialog>
   );

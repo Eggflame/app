@@ -1,5 +1,6 @@
 "use client";
 
+import { Loader2 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useAction } from "next-safe-action/hooks";
 import { toast } from "sonner";
@@ -40,6 +41,9 @@ export function ApprovalActions({
             onClick={() => execute({ organizationId, status: "approved" })}
             disabled={isPending}
           >
+            {isPending ? (
+              <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+            ) : null}
             Approve
           </Button>
           <Button
@@ -48,6 +52,9 @@ export function ApprovalActions({
             onClick={() => execute({ organizationId, status: "rejected" })}
             disabled={isPending}
           >
+            {isPending ? (
+              <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+            ) : null}
             Reject
           </Button>
         </>
@@ -58,6 +65,9 @@ export function ApprovalActions({
           onClick={() => execute({ organizationId, status: "approved" })}
           disabled={isPending}
         >
+          {isPending ? (
+            <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+          ) : null}
           Approve
         </Button>
       )}
