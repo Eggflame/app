@@ -58,9 +58,9 @@ export function PayoutSummaryCard({
                 <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide">
                   Recent payouts
                 </p>
-                {recentPayouts.map((payout, i) => (
+                {recentPayouts.map((payout) => (
                   <div
-                    key={i}
+                    key={`${payout.campaignName}-${payout.amount}-${new Date(payout.date).getTime()}`}
                     className="flex items-center justify-between text-sm"
                   >
                     <div className="flex flex-col gap-0.5">

@@ -32,8 +32,10 @@ interface CreateBrandModalContentProps {
   onSuccess?: () => void;
 }
 
-export const CreateBrandModalContent = forwardRef(
-  ({ onSuccess }: CreateBrandModalContentProps, ref) => {
+export const CreateBrandModalContent = forwardRef<
+  { submit: () => void; isPending: boolean },
+  CreateBrandModalContentProps
+>(({ onSuccess }, ref) => {
     const router = useRouter();
     const [isBillingOpen, setIsBillingOpen] = useState(false);
     const nameInputRef = useRef<HTMLInputElement>(null);
@@ -302,7 +304,6 @@ export const CreateBrandModalContent = forwardRef(
         </Collapsible>
       </div>
     );
-  },
-);
+  });
 
 CreateBrandModalContent.displayName = "CreateBrandModalContent";
