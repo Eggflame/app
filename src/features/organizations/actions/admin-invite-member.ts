@@ -55,6 +55,7 @@ export const adminInviteMemberAction = adminActionClient
 
       return { success: true };
     } catch (error: unknown) {
+      if (error instanceof ActionError) throw error;
       const message =
         error instanceof Error ? error.message : "Failed to invite member";
       throw new ActionError(message);
