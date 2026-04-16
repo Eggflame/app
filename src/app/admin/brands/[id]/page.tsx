@@ -1,4 +1,4 @@
-import { Mail, Plus, Users, Workflow } from "lucide-react";
+import { Mail, Users, Workflow } from "lucide-react";
 import { notFound } from "next/navigation";
 import { EntityHeader } from "@/components/shared/admin/shared/entity-header";
 import { BreadcrumbOverride } from "@/components/shared/navigation/breadcrumb-context";
@@ -8,18 +8,8 @@ import {
   AnimatedTabsPanel,
   AnimatedTabsPanels,
 } from "@/components/ui/animated-tabs";
-import { Button } from "@/components/ui/button";
-import {
-  Card,
-  CardAction,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
 import { TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { AddCampaignDialog } from "@/features/campaigns/components/admin/add-campaign-dialog";
-import { CampaignsTable } from "@/features/campaigns/components/admin/campaigns-table";
+import { CampaignsSubDataTable } from "@/features/campaigns/components/admin/campaigns-sub-data-table";
 import { DeleteOrganizationCard } from "@/features/organizations/components/admin/delete-organization-card";
 import { EditOrganizationForm } from "@/features/organizations/components/admin/edit-organization-form";
 import { InvitationsDataTable } from "@/features/organizations/components/admin/invitations-data-table";
@@ -124,29 +114,11 @@ export default async function BrandDetailPage({
           </AnimatedTabsPanel>
 
           <AnimatedTabsPanel value="campaigns">
-            <Card>
-              <CardHeader>
-                <CardTitle>Campaigns</CardTitle>
-                <CardDescription>
-                  {brand.campaigns.length}{" "}
-                  {brand.campaigns.length === 1 ? "campaign" : "campaigns"}
-                </CardDescription>
-                <CardAction>
-                  <AddCampaignDialog brandId={brand.id}>
-                    <Button variant="outline" size="sm">
-                      <Plus className="mr-1 h-3.5 w-3.5" />
-                      New Campaign
-                    </Button>
-                  </AddCampaignDialog>
-                </CardAction>
-              </CardHeader>
-              <CardContent>
-                <CampaignsTable
-                  campaigns={brand.campaigns}
-                  relatedLabel="Creator"
-                />
-              </CardContent>
-            </Card>
+            <CampaignsSubDataTable
+              campaigns={brand.campaigns}
+              relatedLabel="Creator"
+              brandId={brand.id}
+            />
           </AnimatedTabsPanel>
 
           <AnimatedTabsPanel value="billing">

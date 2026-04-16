@@ -2,13 +2,11 @@
 
 import type { ColumnDef } from "@tanstack/react-table";
 import { format } from "date-fns";
-import { Megaphone } from "lucide-react";
+import { Text } from "lucide-react";
 import Link from "next/link";
-import { DataTable } from "@/components/data-table/data-table";
 import { DataTableColumnHeader } from "@/components/data-table/data-table-column-header";
-import { EmptyState } from "@/components/shared/admin/shared/empty-state";
 import { StatusBadge } from "@/components/shared/status-badge";
-import { useDataTable } from "@/hooks/use-data-table";
+import { Checkbox } from "@/components/ui/checkbox";
 
 interface Campaign {
   id: string;
@@ -17,20 +15,44 @@ interface Campaign {
   createdAt: Date | string;
 }
 
-type CampaignRow = Campaign & {
+export type CampaignRow = Campaign & {
   brand?: { name: string } | null;
   creator?: { name: string } | null;
 };
 
-interface CampaignsTableProps {
-  campaigns: CampaignRow[];
-  relatedLabel: "Brand" | "Creator";
-}
-
-function createColumns(
+export function createColumns(
   relatedLabel: "Brand" | "Creator",
 ): ColumnDef<CampaignRow>[] {
   return [
+    {
+      id: "select",
+      header: ({ table }) => (
+        <div>
+          <Checkbox
+            checked={
+              table.getIsAllPageRowsSelected() ||
+              (table.getIsSomePageRowsSelected() && "indeterminate")
+            }
+            onCheckedChange={(value) =>
+              table.toggleAllPageRowsSelected(!!value)
+            }
+            aria-label="Select all"
+          />
+        </div>
+      ),
+      cell: ({ row }) => (
+        <div>
+          <Checkbox
+            checked={row.getIsSelected()}
+            onCheckedChange={(value) => row.toggleSelected(!!value)}
+            aria-label="Select row"
+          />
+        </div>
+      ),
+      enableSorting: false,
+      enableHiding: false,
+      size: 32,
+    },
     {
       id: "name",
       accessorKey: "name",
@@ -45,6 +67,13 @@ function createColumns(
           {row.original.name}
         </Link>
       ),
+      meta: {
+        label: "Name",
+        placeholder: "Search campaigns...",
+        variant: "text",
+        icon: Text,
+      },
+      enableColumnFilter: true,
     },
     {
       id: "related",
@@ -68,6 +97,16 @@ function createColumns(
         <DataTableColumnHeader column={column} label="Status" />
       ),
       cell: ({ row }) => <StatusBadge status={row.original.status} />,
+      meta: {
+        label: "Status",
+        variant: "select",
+        options: [
+          { label: "Draft", value: "draft" },
+          { label: "Active", value: "active" },
+          { label: "Completed", value: "completed" },
+        ],
+      },
+      enableColumnFilter: true,
     },
     {
       id: "createdAt",
@@ -86,28 +125,4 @@ function createColumns(
       ),
     },
   ];
-}
-
-export function CampaignsTable({
-  campaigns,
-  relatedLabel,
-}: CampaignsTableProps) {
-  const columns = createColumns(relatedLabel);
-
-  const { table } = useDataTable({
-    data: campaigns,
-    columns,
-    pageCount: Math.ceil(campaigns.length / 10),
-    initialState: {
-      sorting: [{ id: "createdAt", desc: true }],
-      pagination: { pageSize: 10, pageIndex: 0 },
-    },
-    getRowId: (row) => row.id,
-  });
-
-  if (campaigns.length === 0) {
-    return <EmptyState icon={Megaphone} message="No campaigns yet." />;
-  }
-
-  return <DataTable table={table} />;
 }
