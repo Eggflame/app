@@ -1,12 +1,12 @@
 "use client";
 
-import { AnimatePresence, motion } from "motion/react";
+import { motion } from "motion/react";
 import type * as React from "react";
 import { createContext, use, useState } from "react";
-import { Tabs } from "@/components/ui/tabs";
+import { Tabs, TabsContent } from "@/components/ui/tabs";
 import { cn } from "@/lib/utils";
 
-const ActiveTabContext = createContext<string>("");
+const HasInteractedContext = createContext(false);
 
 function AnimatedTabs({
   defaultValue,
@@ -15,62 +15,52 @@ function AnimatedTabs({
   ...props
 }: React.ComponentProps<typeof Tabs> & { defaultValue: string }) {
   const [activeTab, setActiveTab] = useState(defaultValue);
+  const [hasInteracted, setHasInteracted] = useState(false);
+
+  const handleChange = (value: string) => {
+    setHasInteracted(true);
+    setActiveTab(value);
+  };
 
   return (
-    <ActiveTabContext value={activeTab}>
+    <HasInteractedContext value={hasInteracted}>
       <Tabs
         value={activeTab}
-        onValueChange={setActiveTab}
+        onValueChange={handleChange}
         className={className}
         {...props}
       >
         {children}
       </Tabs>
-    </ActiveTabContext>
+    </HasInteractedContext>
   );
 }
 
-function AnimatedTabsPanels({ children }: { children: React.ReactNode }) {
-  const activeTab = use(ActiveTabContext);
-  const panels = Array.isArray(children) ? children : [children];
-  const activePanel = panels.find(
-    (child) =>
-      child != null &&
-      typeof child === "object" &&
-      "props" in child &&
-      child.props.value === activeTab,
-  );
-
-  return (
-    <AnimatePresence mode="wait" initial={false}>
-      <motion.div
-        key={activeTab}
-        initial={{ opacity: 0, y: 6 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.3, ease: "easeOut" }}
-      >
-        {activePanel}
-      </motion.div>
-    </AnimatePresence>
-  );
-}
-
-function AnimatedTabsPanel({
+function AnimatedTabsContent({
+  value,
   children,
   className,
 }: {
-  children: React.ReactNode;
   value: string;
+  children: React.ReactNode;
   className?: string;
 }) {
+  const hasInteracted = use(HasInteractedContext);
+
   return (
-    <div
-      role="tabpanel"
+    <TabsContent
+      value={value}
       className={cn("text-sm flex-1 outline-none", className)}
     >
-      {children}
-    </div>
+      <motion.div
+        initial={hasInteracted ? { opacity: 0, y: 6 } : false}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.3, ease: "easeOut" }}
+      >
+        {children}
+      </motion.div>
+    </TabsContent>
   );
 }
 
-export { AnimatedTabs, AnimatedTabsPanel, AnimatedTabsPanels };
+export { AnimatedTabs, AnimatedTabsContent };

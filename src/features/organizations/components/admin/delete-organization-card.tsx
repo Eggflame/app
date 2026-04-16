@@ -42,7 +42,8 @@ export function DeleteOrganizationCard({
       toast.success("Organization deleted");
       router.push(data?.type === "brand" ? "/admin/brands" : "/admin/creators");
     },
-    onError: ({ error }) => toast.error(error.serverError ?? "Failed to delete organization"),
+    onError: ({ error }) =>
+      toast.error(error.serverError ?? "Failed to delete organization"),
   });
 
   return (
@@ -63,10 +64,13 @@ export function DeleteOrganizationCard({
             This will permanently remove:
           </p>
           <ul className="mt-2 text-sm text-muted-foreground list-disc list-inside space-y-0.5">
-            <li>All campaigns and deliverables</li>
+            <li>All draft campaigns</li>
             <li>Member access and invitations</li>
             <li>Connected channels and content</li>
           </ul>
+          <p className="mt-2 text-sm text-muted-foreground">
+            You cannot delete an organization with active campaigns.
+          </p>
         </div>
         <AlertDialog>
           <AlertDialogTrigger asChild>

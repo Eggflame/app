@@ -5,8 +5,7 @@ import { BreadcrumbOverride } from "@/components/shared/navigation/breadcrumb-co
 import { StatCard } from "@/components/shared/stat-card";
 import {
   AnimatedTabs,
-  AnimatedTabsPanel,
-  AnimatedTabsPanels,
+  AnimatedTabsContent,
 } from "@/components/ui/animated-tabs";
 import { TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { CampaignsSubDataTable } from "@/features/campaigns/components/admin/campaigns-sub-data-table";
@@ -90,56 +89,54 @@ export default async function BrandDetailPage({
           </TabsList>
         </div>
 
-        <AnimatedTabsPanels>
-          <AnimatedTabsPanel value="overview">
-            <EditOrganizationForm
-              initialData={{
-                id: brand.id,
-                name: brand.name,
-                slug: brand.slug,
-                type: brand.type,
-              }}
-            />
-          </AnimatedTabsPanel>
+        <AnimatedTabsContent value="overview">
+          <EditOrganizationForm
+            initialData={{
+              id: brand.id,
+              name: brand.name,
+              slug: brand.slug,
+              type: brand.type,
+            }}
+          />
+        </AnimatedTabsContent>
 
-          <AnimatedTabsPanel value="members">
-            <MembersDataTable
-              members={brand.members}
-              organizationId={brand.id}
-            />
-          </AnimatedTabsPanel>
+        <AnimatedTabsContent value="members">
+          <MembersDataTable
+            members={brand.members}
+            organizationId={brand.id}
+          />
+        </AnimatedTabsContent>
 
-          <AnimatedTabsPanel value="invitations">
-            <InvitationsDataTable invitations={brand.invitations} />
-          </AnimatedTabsPanel>
+        <AnimatedTabsContent value="invitations">
+          <InvitationsDataTable invitations={brand.invitations} />
+        </AnimatedTabsContent>
 
-          <AnimatedTabsPanel value="campaigns">
-            <CampaignsSubDataTable
-              campaigns={brand.campaigns}
-              relatedLabel="Creator"
-              brandId={brand.id}
-            />
-          </AnimatedTabsPanel>
+        <AnimatedTabsContent value="campaigns">
+          <CampaignsSubDataTable
+            campaigns={brand.campaigns}
+            relatedLabel="Creator"
+            brandId={brand.id}
+          />
+        </AnimatedTabsContent>
 
-          <AnimatedTabsPanel value="billing">
-            <StripeBillingCard
-              organizationId={brand.id}
-              stripeCustomerId={brand.stripeCustomerId}
-              billingAddress={brand.billingAddress}
-              taxId={brand.taxId}
-              paymentTerms={brand.paymentTerms}
-              autoFinalizeInvoices={brand.autoFinalizeInvoices}
-            />
-          </AnimatedTabsPanel>
+        <AnimatedTabsContent value="billing">
+          <StripeBillingCard
+            organizationId={brand.id}
+            stripeCustomerId={brand.stripeCustomerId}
+            billingAddress={brand.billingAddress}
+            taxId={brand.taxId}
+            paymentTerms={brand.paymentTerms}
+            autoFinalizeInvoices={brand.autoFinalizeInvoices}
+          />
+        </AnimatedTabsContent>
 
-          <AnimatedTabsPanel value="danger">
-            <DeleteOrganizationCard
-              organizationId={brand.id}
-              organizationName={brand.name}
-              type={brand.type}
-            />
-          </AnimatedTabsPanel>
-        </AnimatedTabsPanels>
+        <AnimatedTabsContent value="danger">
+          <DeleteOrganizationCard
+            organizationId={brand.id}
+            organizationName={brand.name}
+            type={brand.type}
+          />
+        </AnimatedTabsContent>
       </AnimatedTabs>
     </div>
   );

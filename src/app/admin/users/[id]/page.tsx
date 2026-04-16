@@ -9,7 +9,11 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import {
+  AnimatedTabs,
+  AnimatedTabsContent,
+} from "@/components/ui/animated-tabs";
+import { TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { DeleteUserCard } from "@/features/auth/components/admin/delete-user-card";
 import { EditUserForm } from "@/features/auth/components/admin/edit-user-form";
 import { UserOrgsTable } from "@/features/auth/components/admin/user-orgs-table";
@@ -56,7 +60,7 @@ export default async function UserDetailPage({
         </div>
       </div>
 
-      <Tabs defaultValue="profile" className="w-full space-y-6">
+      <AnimatedTabs defaultValue="profile" className="w-full space-y-6">
         <TabsList className="justify-start" variant="line">
           <TabsTrigger value="profile">Profile</TabsTrigger>
           <TabsTrigger value="organizations">Organizations</TabsTrigger>
@@ -66,7 +70,7 @@ export default async function UserDetailPage({
           <TabsTrigger value="danger">Danger Zone</TabsTrigger>
         </TabsList>
 
-        <TabsContent value="profile">
+        <AnimatedTabsContent value="profile">
           <EditUserForm
             user={{
               id: user.id,
@@ -75,9 +79,9 @@ export default async function UserDetailPage({
               role: user.role,
             }}
           />
-        </TabsContent>
+        </AnimatedTabsContent>
 
-        <TabsContent value="organizations">
+        <AnimatedTabsContent value="organizations">
           <Card>
             <CardHeader>
               <CardTitle>Organizations</CardTitle>
@@ -90,9 +94,9 @@ export default async function UserDetailPage({
               <UserOrgsTable memberships={user.members} />
             </CardContent>
           </Card>
-        </TabsContent>
+        </AnimatedTabsContent>
 
-        <TabsContent value="sessions">
+        <AnimatedTabsContent value="sessions">
           <Card>
             <CardHeader>
               <CardTitle>Active Sessions</CardTitle>
@@ -105,12 +109,12 @@ export default async function UserDetailPage({
               <UserSessionsTable sessions={user.sessions} />
             </CardContent>
           </Card>
-        </TabsContent>
+        </AnimatedTabsContent>
 
-        <TabsContent value="danger">
+        <AnimatedTabsContent value="danger">
           <DeleteUserCard userId={user.id} userName={user.name || user.email} />
-        </TabsContent>
-      </Tabs>
+        </AnimatedTabsContent>
+      </AnimatedTabs>
     </div>
   );
 }

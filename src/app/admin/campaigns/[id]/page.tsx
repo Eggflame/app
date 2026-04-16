@@ -4,8 +4,7 @@ import { BreadcrumbOverride } from "@/components/shared/navigation/breadcrumb-co
 import { StatusBadge } from "@/components/shared/status-badge";
 import {
   AnimatedTabs,
-  AnimatedTabsPanel,
-  AnimatedTabsPanels,
+  AnimatedTabsContent,
 } from "@/components/ui/animated-tabs";
 import { Separator } from "@/components/ui/separator";
 import { TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -115,35 +114,33 @@ export default async function CampaignDetailPage({
           <TabsTrigger value="edit">Edit</TabsTrigger>
         </TabsList>
 
-        <AnimatedTabsPanels>
-          <AnimatedTabsPanel value="overview">
-            <CampaignOverview
-              campaign={campaign}
-              lineItems={campaign.lineItems}
-            />
-          </AnimatedTabsPanel>
+        <AnimatedTabsContent value="overview">
+          <CampaignOverview
+            campaign={campaign}
+            lineItems={campaign.lineItems}
+          />
+        </AnimatedTabsContent>
 
-          <AnimatedTabsPanel value="line-items">
-            <LineItemsCard
-              campaignId={campaign.id}
-              lineItems={campaign.lineItems}
-              verifiedCreators={verifiedCreators}
-              isDraft={isDraft}
-            />
-          </AnimatedTabsPanel>
+        <AnimatedTabsContent value="line-items">
+          <LineItemsCard
+            campaignId={campaign.id}
+            lineItems={campaign.lineItems}
+            verifiedCreators={verifiedCreators}
+            isDraft={isDraft}
+          />
+        </AnimatedTabsContent>
 
-          <AnimatedTabsPanel value="payouts">
-            <CampaignPayoutsCard payouts={payouts} invoicePaid={invoicePaid} />
-          </AnimatedTabsPanel>
+        <AnimatedTabsContent value="payouts">
+          <CampaignPayoutsCard payouts={payouts} invoicePaid={invoicePaid} />
+        </AnimatedTabsContent>
 
-          <AnimatedTabsPanel value="edit">
-            <EditCampaignForm
-              initialData={campaign}
-              brands={brands}
-              lineItems={campaign.lineItems}
-            />
-          </AnimatedTabsPanel>
-        </AnimatedTabsPanels>
+        <AnimatedTabsContent value="edit">
+          <EditCampaignForm
+            initialData={campaign}
+            brands={brands}
+            lineItems={campaign.lineItems}
+          />
+        </AnimatedTabsContent>
       </AnimatedTabs>
     </div>
   );

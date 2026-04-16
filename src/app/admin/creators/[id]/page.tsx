@@ -5,8 +5,7 @@ import { BreadcrumbOverride } from "@/components/shared/navigation/breadcrumb-co
 import { StatCard } from "@/components/shared/stat-card";
 import {
   AnimatedTabs,
-  AnimatedTabsPanel,
-  AnimatedTabsPanels,
+  AnimatedTabsContent,
 } from "@/components/ui/animated-tabs";
 import { Separator } from "@/components/ui/separator";
 import { TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -106,68 +105,66 @@ export default async function CreatorDetailPage({
           <TabsTrigger value="danger">Danger Zone</TabsTrigger>
         </TabsList>
 
-        <AnimatedTabsPanels>
-          <AnimatedTabsPanel value="overview">
-            <EditOrganizationForm
-              initialData={{
-                id: creator.id,
-                name: creator.name,
-                slug: creator.slug,
-                type: creator.type,
-              }}
-            />
-          </AnimatedTabsPanel>
+        <AnimatedTabsContent value="overview">
+          <EditOrganizationForm
+            initialData={{
+              id: creator.id,
+              name: creator.name,
+              slug: creator.slug,
+              type: creator.type,
+            }}
+          />
+        </AnimatedTabsContent>
 
-          <AnimatedTabsPanel value="members">
-            <MembersDataTable
-              members={creator.members}
+        <AnimatedTabsContent value="members">
+          <MembersDataTable
+            members={creator.members}
+            organizationId={creator.id}
+          />
+        </AnimatedTabsContent>
+
+        <AnimatedTabsContent value="invitations">
+          <InvitationsDataTable invitations={creator.invitations} />
+        </AnimatedTabsContent>
+
+        <AnimatedTabsContent value="campaigns">
+          <CampaignsSubDataTable
+            campaigns={creator.campaigns}
+            relatedLabel="Brand"
+            brandId={brands[0]?.id || ""}
+            brands={brands}
+          />
+        </AnimatedTabsContent>
+
+        <AnimatedTabsContent value="settings">
+          <CreatorSettingsCard
+            organizationId={creator.id}
+            platformMetadata={
+              creator.platformMetadata as Array<{
+                platform: string;
+                followerCount: number;
+              }> | null
+            }
+            payoutMode={creator.payoutMode}
+          />
+        </AnimatedTabsContent>
+
+        <AnimatedTabsContent value="stripe">
+          <StripeAccountCard
+            stripeAccountId={creator.stripeAccountId}
+            stripeStatus={stripeStatus}
+          />
+        </AnimatedTabsContent>
+
+        <AnimatedTabsContent value="danger">
+          <div className="max-w-2xl">
+            <DeleteOrganizationCard
               organizationId={creator.id}
+              organizationName={creator.name}
+              type={creator.type}
             />
-          </AnimatedTabsPanel>
-
-          <AnimatedTabsPanel value="invitations">
-            <InvitationsDataTable invitations={creator.invitations} />
-          </AnimatedTabsPanel>
-
-          <AnimatedTabsPanel value="campaigns">
-            <CampaignsSubDataTable
-              campaigns={creator.campaigns}
-              relatedLabel="Brand"
-              brandId={brands[0]?.id || ""}
-              brands={brands}
-            />
-          </AnimatedTabsPanel>
-
-          <AnimatedTabsPanel value="settings">
-            <CreatorSettingsCard
-              organizationId={creator.id}
-              platformMetadata={
-                creator.platformMetadata as Array<{
-                  platform: string;
-                  followerCount: number;
-                }> | null
-              }
-              payoutMode={creator.payoutMode}
-            />
-          </AnimatedTabsPanel>
-
-          <AnimatedTabsPanel value="stripe">
-            <StripeAccountCard
-              stripeAccountId={creator.stripeAccountId}
-              stripeStatus={stripeStatus}
-            />
-          </AnimatedTabsPanel>
-
-          <AnimatedTabsPanel value="danger">
-            <div className="max-w-2xl">
-              <DeleteOrganizationCard
-                organizationId={creator.id}
-                organizationName={creator.name}
-                type={creator.type}
-              />
-            </div>
-          </AnimatedTabsPanel>
-        </AnimatedTabsPanels>
+          </div>
+        </AnimatedTabsContent>
       </AnimatedTabs>
     </div>
   );
