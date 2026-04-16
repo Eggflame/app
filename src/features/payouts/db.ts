@@ -89,6 +89,7 @@ export async function getAllPayouts() {
   return await db.payout.findMany({
     include: payoutInclude,
     orderBy: { createdAt: "desc" },
+    take: 1000,
   });
 }
 

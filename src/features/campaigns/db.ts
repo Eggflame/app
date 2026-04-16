@@ -101,6 +101,7 @@ export const getAllCampaignsWithRelations = async (searchQuery?: string) => {
       : {}),
     include: { brand: true },
     orderBy: { createdAt: "desc" },
+    take: 1000,
   });
 };
 
