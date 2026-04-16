@@ -101,7 +101,7 @@ export default async function CreatorDetailPage({
             Campaigns ({creator.campaigns.length})
           </TabsTrigger>
           <TabsTrigger value="settings">Settings</TabsTrigger>
-          <TabsTrigger value="stripe">Stripe</TabsTrigger>
+          <TabsTrigger value="stripe">Stripe Account</TabsTrigger>
           <TabsTrigger value="danger">Danger Zone</TabsTrigger>
         </TabsList>
 

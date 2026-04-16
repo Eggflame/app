@@ -139,7 +139,7 @@ export const columns: ColumnDef<Organization>[] = [
   {
     id: "stripeStatus",
     header: ({ column }) => (
-      <DataTableColumnHeader column={column} label="Stripe" />
+      <DataTableColumnHeader column={column} label="Stripe Account" />
     ),
     cell: ({ row }) => {
       const status = row.original.stripeStatus;
@@ -156,7 +156,7 @@ export const columns: ColumnDef<Organization>[] = [
       return <Badge variant="secondary">Pending</Badge>;
     },
     meta: {
-      label: "Stripe",
+      label: "Stripe Account",
     },
   },
   {
