@@ -23,14 +23,26 @@ export const adminCreateCreatorAction = adminActionClient
         throw new ActionError("Organization already exists");
       }
 
-      const result = await auth.api.createUser({
-        body: {
-          email: ownerEmail,
-          name: ownerName,
-          role: "user",
-        },
-        headers: await headers(),
-      });
+      let result: Awaited<ReturnType<typeof auth.api.createUser>>;
+      try {
+        result = await auth.api.createUser({
+          body: {
+            email: ownerEmail,
+            name: ownerName,
+            role: "user",
+          },
+          headers: await headers(),
+        });
+      } catch (error: unknown) {
+        const msg =
+          error instanceof Error ? error.message : "Failed to create user";
+        if (msg.includes("already exists") || msg.includes("duplicate")) {
+          throw new ActionError(
+            `A user with email "${ownerEmail}" already exists`,
+          );
+        }
+        throw new ActionError(msg);
+      }
 
       if (!result.user) {
         throw new ActionError("Failed to create user");
