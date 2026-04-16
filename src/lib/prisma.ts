@@ -10,7 +10,7 @@ let prismaInstance: PrismaClient | undefined;
 function getPrismaClient() {
   const logOptions =
     process.env.NODE_ENV === "development"
-      ? { log: ["query" as const, "warn" as const, "error" as const] }
+      ? { log: ["warn" as const, "error" as const] }
       : { log: ["warn" as const, "error" as const] };
 
   if (process.env.NODE_ENV === "production") {

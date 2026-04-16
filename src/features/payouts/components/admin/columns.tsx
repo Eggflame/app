@@ -1,7 +1,7 @@
 "use client";
 
 import type { ColumnDef } from "@tanstack/react-table";
-import { format } from "date-fns";
+import { formatCurrency, formatDate } from "@/lib/format";
 import { ExternalLink, Text } from "lucide-react";
 import { DataTableColumnHeader } from "@/components/data-table/data-table-column-header";
 import { StatusBadge } from "@/components/shared/status-badge";
@@ -18,12 +18,6 @@ export type PayoutRow = EnrichedInvoice & {
   creator: { id: string; name: string } | null;
 };
 
-function formatCurrency(amountCents: number, currency: string) {
-  return new Intl.NumberFormat("en-US", {
-    style: "currency",
-    currency: currency.toUpperCase(),
-  }).format(amountCents / 100);
-}
 
 function getPayoutStatus(row: PayoutRow) {
   if (row.payout?.stripeTransferId) return "released";
@@ -169,7 +163,7 @@ export const columns: ColumnDef<PayoutRow>[] = [
         return <span className="text-muted-foreground">-</span>;
       return (
         <div className="text-muted-foreground">
-          {format(new Date(row.original.paidAt), "MMM d, yyyy")}
+          {formatDate(row.original.paidAt)}
         </div>
       );
     },

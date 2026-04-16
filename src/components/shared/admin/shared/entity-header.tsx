@@ -1,6 +1,6 @@
 import { Calendar, Hash } from "lucide-react";
-import { format } from "date-fns";
 import { Badge } from "@/components/ui/badge";
+import { formatDate } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
 interface EntityHeaderProps {
@@ -49,7 +49,7 @@ export function EntityHeader({
           <span className="text-border">·</span>
           <span className="inline-flex items-center gap-1">
             <Calendar className="h-3 w-3" />
-            {format(new Date(createdAt), "MMM d, yyyy")}
+            {formatDate(createdAt)}
           </span>
         </div>
       </div>

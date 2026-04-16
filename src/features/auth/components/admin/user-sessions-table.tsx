@@ -1,6 +1,6 @@
 "use client";
 
-import { format } from "date-fns";
+import { formatDateTime } from "@/lib/format";
 import { useRouter } from "next/navigation";
 import { useAction } from "next-safe-action/hooks";
 import { toast } from "sonner";
@@ -71,10 +71,10 @@ export function UserSessionsTable({ sessions }: UserSessionsTableProps) {
                 {session.userAgent || "—"}
               </TableCell>
               <TableCell className="text-muted-foreground text-sm">
-                {format(new Date(session.createdAt), "MMM d, yyyy HH:mm")}
+                {formatDateTime(session.createdAt)}
               </TableCell>
               <TableCell className="text-muted-foreground text-sm">
-                {format(new Date(session.expiresAt), "MMM d, yyyy HH:mm")}
+                {formatDateTime(session.expiresAt)}
               </TableCell>
               <TableCell className="text-right">
                 <AlertDialog>

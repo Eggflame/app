@@ -1,4 +1,3 @@
-import { format } from "date-fns";
 import { notFound } from "next/navigation";
 import { BreadcrumbOverride } from "@/components/shared/navigation/breadcrumb-context";
 import { StatusBadge } from "@/components/shared/status-badge";
@@ -21,6 +20,8 @@ import {
 import { CampaignPayoutsCard } from "@/features/payouts/components/admin/campaign-payouts-card";
 import { getPayoutsByCampaignId, toEnrichedPayouts } from "@/features/payouts/db";
 import { requireAdmin } from "@/lib/auth-helpers";
+import { formatDate } from "@/lib/format";
+import { getLocale } from "@/lib/locale";
 import { logger } from "@/lib/logger";
 import { db } from "@/lib/prisma";
 
@@ -33,7 +34,10 @@ export default async function CampaignDetailPage({
 
   const { id } = await params;
 
-  const campaign = await getAdminCampaignWithRelations(id);
+  const [campaign, locale] = await Promise.all([
+    getAdminCampaignWithRelations(id),
+    getLocale(),
+  ]);
 
   if (!campaign) {
     notFound();
@@ -99,7 +103,7 @@ export default async function CampaignDetailPage({
           </div>
           <p className="text-muted-foreground text-sm mt-0.5">
             {campaign.brand?.name || "No brand"} ·{" "}
-            {format(new Date(campaign.createdAt), "MMM d, yyyy")}
+            {formatDate(campaign.createdAt, { locale })}
           </p>
         </div>
       </div>

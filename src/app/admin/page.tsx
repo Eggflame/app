@@ -16,13 +16,7 @@ import {
 } from "@/features/invoices/db";
 import { countPendingPayouts } from "@/features/payouts/db";
 import { requireAdmin } from "@/lib/auth-helpers";
-
-function formatCurrency(amountCents: number, currency: string) {
-  return new Intl.NumberFormat("en-US", {
-    style: "currency",
-    currency: currency.toUpperCase(),
-  }).format(amountCents / 100);
-}
+import { formatCurrency } from "@/lib/format";
 
 async function AdminPage() {
   const auth = await requireAdmin();

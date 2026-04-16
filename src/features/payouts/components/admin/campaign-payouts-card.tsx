@@ -9,14 +9,8 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import type { EnrichedPayout } from "@/features/payouts/db";
+import { formatCurrency } from "@/lib/format";
 import { ReleaseSinglePayoutButton } from "./release-single-payout-button";
-
-function formatCurrency(amountCents: number) {
-  return new Intl.NumberFormat("en-US", {
-    style: "currency",
-    currency: "EUR",
-  }).format(amountCents / 100);
-}
 
 function getPayoutStatus(payout: EnrichedPayout, invoicePaid: boolean) {
   if (payout.transfer) return "released";

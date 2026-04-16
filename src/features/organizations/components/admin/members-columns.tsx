@@ -1,7 +1,7 @@
 "use client";
 
 import type { ColumnDef } from "@tanstack/react-table";
-import { format } from "date-fns";
+import { formatDate } from "@/lib/format";
 import { Mail, Text, Trash2 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useAction } from "next-safe-action/hooks";
@@ -244,7 +244,7 @@ export function createColumns(organizationId: string): ColumnDef<Member>[] {
       ),
       cell: ({ row }) => (
         <span className="text-muted-foreground text-sm">
-          {format(new Date(row.original.createdAt), "MMM d, yyyy")}
+          {formatDate(row.original.createdAt)}
         </span>
       ),
     },

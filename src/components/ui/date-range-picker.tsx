@@ -15,7 +15,7 @@ import { cn } from "@/lib/utils";
 
 function formatDate(date: Date | undefined) {
   if (!date) return "";
-  return date.toLocaleDateString("en-US", {
+  return date.toLocaleDateString(undefined, {
     day: "numeric",
     month: "short",
     year: "numeric",

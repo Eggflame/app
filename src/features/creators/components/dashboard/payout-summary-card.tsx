@@ -1,7 +1,7 @@
-import { format } from "date-fns";
 import { Wallet } from "lucide-react";
 import { EmptyState } from "@/components/shared/empty-state";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { formatCurrency, formatDate } from "@/lib/format";
 
 interface PayoutSummaryCardProps {
   totalEarned: number;
@@ -13,14 +13,6 @@ interface PayoutSummaryCardProps {
   }[];
 }
 
-function formatEur(amountCents: number) {
-  return new Intl.NumberFormat("en-IE", {
-    style: "currency",
-    currency: "EUR",
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  }).format(amountCents / 100);
-}
 
 export function PayoutSummaryCard({
   totalEarned,
@@ -40,13 +32,13 @@ export function PayoutSummaryCard({
         ) : (
           <div className="space-y-4">
             <div className="space-y-1">
-              <p className="text-2xl font-bold">{formatEur(totalEarned)}</p>
+              <p className="text-2xl font-bold">{formatCurrency(totalEarned)}</p>
               <p className="text-xs text-muted-foreground">Total earned</p>
             </div>
             {pendingAmount > 0 && (
               <div className="rounded-md bg-muted px-3 py-2">
                 <p className="text-sm font-medium">
-                  {formatEur(pendingAmount)}{" "}
+                  {formatCurrency(pendingAmount)}{" "}
                   <span className="text-muted-foreground font-normal">
                     pending
                   </span>
@@ -65,7 +57,7 @@ export function PayoutSummaryCard({
                   >
                     <div className="flex flex-col gap-0.5">
                       <span>
-                        {format(new Date(payout.date), "MMM d, yyyy")}
+                        {formatDate(payout.date)}
                       </span>
                       {payout.campaignName && (
                         <span className="text-xs text-muted-foreground">
@@ -74,7 +66,7 @@ export function PayoutSummaryCard({
                       )}
                     </div>
                     <span className="font-medium">
-                      {formatEur(payout.amount)}
+                      {formatCurrency(payout.amount)}
                     </span>
                   </div>
                 ))}

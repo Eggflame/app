@@ -1,14 +1,11 @@
 import { pretty, render } from "@react-email/render";
 import { PayoutReleasedEmail } from "@/emails/payout-released-email";
 import { email } from "@/lib/email";
+import { formatCurrency } from "@/lib/format";
 import { logger } from "@/lib/logger";
 import { db } from "@/lib/prisma";
 
 const dashboardUrl = `${process.env.NEXT_PUBLIC_APP_URL}/dashboard`;
-
-function formatEur(cents: number): string {
-  return `€${(cents / 100).toFixed(2)}`;
-}
 
 async function getCreatorEmail(creatorOrgId: string): Promise<string | null> {
   const member = await db.member.findFirst({
@@ -41,7 +38,7 @@ export async function sendPayoutReleasedEmail({
       await render(
         PayoutReleasedEmail({
           campaignName,
-          amount: formatEur(amountCents),
+          amount: formatCurrency(amountCents),
           dashboardUrl,
         }),
       ),
@@ -49,7 +46,7 @@ export async function sendPayoutReleasedEmail({
 
     await email.send({
       to: creatorEmail,
-      subject: `Your payout of ${formatEur(amountCents)} has been released`,
+      subject: `Your payout of ${formatCurrency(amountCents)} has been released`,
       html,
     });
 

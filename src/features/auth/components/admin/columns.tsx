@@ -1,7 +1,7 @@
 "use client";
 
 import type { ColumnDef } from "@tanstack/react-table";
-import { format } from "date-fns";
+import { formatDate } from "@/lib/format";
 import { Building2, Text, Trash2, UserRound } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useAction } from "next-safe-action/hooks";
@@ -160,8 +160,7 @@ export const columns: ColumnDef<User>[] = [
       <DataTableColumnHeader column={column} label="Created At" />
     ),
     cell: ({ row }) => {
-      const date = new Date(row.original.createdAt);
-      return <div className="font-medium">{format(date, "PPP")}</div>;
+      return <div className="font-medium">{formatDate(row.original.createdAt)}</div>;
     },
     meta: {
       label: "Created At",

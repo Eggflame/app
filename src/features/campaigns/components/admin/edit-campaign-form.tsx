@@ -50,6 +50,7 @@ import {
   adminUpdateCampaignAction,
 } from "@/features/campaigns/actions";
 import { updateCampaignSchema } from "@/features/campaigns/schemas";
+import { formatCurrency } from "@/lib/format";
 import {
   type CampaignStatus,
   getNextStatuses,
@@ -77,12 +78,6 @@ interface EditCampaignFormProps {
   lineItems?: LineItemSummary[];
 }
 
-function formatCurrency(amountCents: number) {
-  return new Intl.NumberFormat("en-US", {
-    style: "currency",
-    currency: "EUR",
-  }).format(amountCents / 100);
-}
 
 export function EditCampaignForm({
   initialData,

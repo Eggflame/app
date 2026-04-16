@@ -1,6 +1,6 @@
 "use client";
 
-import { format } from "date-fns";
+import { formatDate } from "@/lib/format";
 import Link from "next/link";
 import { Badge } from "@/components/ui/badge";
 import {
@@ -66,7 +66,7 @@ export function UserOrgsTable({ memberships }: UserOrgsTableProps) {
                   </Badge>
                 </TableCell>
                 <TableCell className="text-muted-foreground text-sm">
-                  {format(new Date(membership.createdAt), "MMM d, yyyy")}
+                  {formatDate(membership.createdAt)}
                 </TableCell>
               </TableRow>
             );

@@ -1,7 +1,7 @@
 "use client";
 
 import type { ColumnDef } from "@tanstack/react-table";
-import { format } from "date-fns";
+import { formatCurrency, formatDate } from "@/lib/format";
 import { ExternalLink } from "lucide-react";
 import { DataTableColumnHeader } from "@/components/data-table/data-table-column-header";
 import { StatusBadge } from "@/components/shared/status-badge";
@@ -9,12 +9,6 @@ import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import type { EnrichedInvoice } from "@/features/invoices/db";
 
-function formatCurrency(amountCents: number, currency: string) {
-  return new Intl.NumberFormat("en-US", {
-    style: "currency",
-    currency: currency.toUpperCase(),
-  }).format(amountCents / 100);
-}
 
 export const columns: ColumnDef<EnrichedInvoice>[] = [
   {
@@ -102,7 +96,7 @@ export const columns: ColumnDef<EnrichedInvoice>[] = [
     cell: ({ row }) =>
       row.original.dueDate ? (
         <div className="text-muted-foreground">
-          {format(new Date(row.original.dueDate), "MMM d, yyyy")}
+          {formatDate(row.original.dueDate)}
         </div>
       ) : (
         "-"

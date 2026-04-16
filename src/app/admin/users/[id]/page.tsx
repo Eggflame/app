@@ -1,4 +1,3 @@
-import { format } from "date-fns";
 import { notFound } from "next/navigation";
 import { BreadcrumbOverride } from "@/components/shared/navigation/breadcrumb-context";
 import { Badge } from "@/components/ui/badge";
@@ -20,6 +19,8 @@ import { UserOrgsTable } from "@/features/auth/components/admin/user-orgs-table"
 import { UserSessionsTable } from "@/features/auth/components/admin/user-sessions-table";
 import { getAdminUserWithRelations } from "@/features/auth/db";
 import { requireAdmin } from "@/lib/auth-helpers";
+import { formatDate } from "@/lib/format";
+import { getLocale } from "@/lib/locale";
 
 export default async function UserDetailPage({
   params,
@@ -30,7 +31,10 @@ export default async function UserDetailPage({
 
   const { id } = await params;
 
-  const user = await getAdminUserWithRelations(id);
+  const [user, locale] = await Promise.all([
+    getAdminUserWithRelations(id),
+    getLocale(),
+  ]);
 
   if (!user) {
     notFound();
@@ -55,7 +59,7 @@ export default async function UserDetailPage({
           </div>
           <p className="text-muted-foreground text-sm mt-0.5">
             {user.email} · Joined{" "}
-            {format(new Date(user.createdAt), "MMM d, yyyy")}
+            {formatDate(user.createdAt, { locale })}
           </p>
         </div>
       </div>

@@ -3,13 +3,7 @@ import { EmptyState } from "@/components/shared/admin/shared/empty-state";
 import { StatusBadge } from "@/components/shared/status-badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import type { Campaign, Organization } from "@/generated/prisma/client";
-
-function formatCurrency(amountCents: number) {
-  return new Intl.NumberFormat("en-US", {
-    style: "currency",
-    currency: "EUR",
-  }).format(amountCents / 100);
-}
+import { formatCurrency } from "@/lib/format";
 
 interface CampaignOverviewProps {
   campaign: Campaign & {

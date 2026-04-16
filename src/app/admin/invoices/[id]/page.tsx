@@ -1,4 +1,3 @@
-import { format } from "date-fns";
 import { ExternalLink, Receipt } from "lucide-react";
 import { notFound } from "next/navigation";
 import { BreadcrumbOverride } from "@/components/shared/navigation/breadcrumb-context";
@@ -15,13 +14,9 @@ import { getInvoiceById, toEnrichedInvoice } from "@/features/invoices/db";
 import { ReleaseSinglePayoutButton } from "@/features/payouts/components/admin/release-single-payout-button";
 import { getPayoutsByCampaignId, toEnrichedPayouts } from "@/features/payouts/db";
 import { requireAdmin } from "@/lib/auth-helpers";
+import { formatCurrency, formatDate, formatDateTime } from "@/lib/format";
+import { getLocale } from "@/lib/locale";
 
-function formatCurrency(amountCents: number, currency: string) {
-  return new Intl.NumberFormat("en-US", {
-    style: "currency",
-    currency: currency.toUpperCase(),
-  }).format(amountCents / 100);
-}
 
 export default async function AdminInvoiceDetailPage({
   params,
@@ -31,7 +26,10 @@ export default async function AdminInvoiceDetailPage({
   await requireAdmin();
 
   const { id } = await params;
-  const invoice = await getInvoiceById(id);
+  const [invoice, locale] = await Promise.all([
+    getInvoiceById(id),
+    getLocale(),
+  ]);
 
   if (!invoice) {
     notFound();
@@ -104,19 +102,19 @@ export default async function AdminInvoiceDetailPage({
             <Separator />
             <div className="flex justify-between text-sm">
               <span className="text-muted-foreground">Created</span>
-              <span>{format(new Date(enriched.createdAt), "MMM d, yyyy")}</span>
+              <span>{formatDate(enriched.createdAt, { locale })}</span>
             </div>
             {enriched.dueDate && (
               <div className="flex justify-between text-sm">
                 <span className="text-muted-foreground">Due Date</span>
-                <span>{format(new Date(enriched.dueDate), "MMM d, yyyy")}</span>
+                <span>{formatDate(enriched.dueDate, { locale })}</span>
               </div>
             )}
             {enriched.paidAt && (
               <div className="flex justify-between text-sm">
                 <span className="text-muted-foreground">Paid At</span>
                 <span>
-                  {format(new Date(enriched.paidAt), "MMM d, yyyy HH:mm")}
+                  {formatDateTime(enriched.paidAt, { locale })}
                 </span>
               </div>
             )}

@@ -31,13 +31,7 @@ import {
   adminUpdateLineItemAction,
 } from "@/features/campaigns/actions";
 import { createLineItemSchema } from "@/features/campaigns/schemas";
-
-function formatCurrency(amountCents: number) {
-  return new Intl.NumberFormat("en-US", {
-    style: "currency",
-    currency: "EUR",
-  }).format(amountCents / 100);
-}
+import { formatCurrency } from "@/lib/format";
 
 interface LineItem {
   id: string;

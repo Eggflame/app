@@ -1,17 +1,11 @@
 "use client";
 
 import type { ColumnDef } from "@tanstack/react-table";
-import { format } from "date-fns";
+import { formatCurrency, formatDate } from "@/lib/format";
 import { DataTableColumnHeader } from "@/components/data-table/data-table-column-header";
 import { Badge } from "@/components/ui/badge";
 import type { EnrichedPayout } from "@/features/payouts/db";
 
-function formatCurrency(amountCents: number, currency: string) {
-  return new Intl.NumberFormat("en-US", {
-    style: "currency",
-    currency: currency.toUpperCase(),
-  }).format(amountCents / 100);
-}
 
 export const columns: ColumnDef<EnrichedPayout>[] = [
   {
@@ -86,13 +80,13 @@ export const columns: ColumnDef<EnrichedPayout>[] = [
       if (payout.transfer) {
         return (
           <div className="text-muted-foreground">
-            {format(new Date(payout.transfer.created), "MMM d, yyyy")}
+            {formatDate(payout.transfer.created)}
           </div>
         );
       }
       return (
         <div className="text-muted-foreground">
-          {format(new Date(payout.createdAt), "MMM d, yyyy")}
+          {formatDate(payout.createdAt)}
         </div>
       );
     },

@@ -25,19 +25,7 @@ export interface CampaignWithPayout {
   } | null;
 }
 
-function formatEur(amountCents: number) {
-  return new Intl.NumberFormat("en-IE", {
-    style: "currency",
-    currency: "EUR",
-  }).format(amountCents / 100);
-}
-
-function formatCurrency(amountCents: number, currency: string) {
-  return new Intl.NumberFormat("en-US", {
-    style: "currency",
-    currency: currency.toUpperCase(),
-  }).format(amountCents / 100);
-}
+import { formatCurrency } from "@/lib/format";
 
 const statusConfig: Record<
   string,
@@ -90,7 +78,7 @@ export function CampaignList({
                     <TableCell>{campaign.brand?.name ?? "—"}</TableCell>
                     <TableCell>
                       {campaign.payout
-                        ? formatEur(campaign.payout.amountEur)
+                        ? formatCurrency(campaign.payout.amountEur)
                         : "—"}
                     </TableCell>
                     <TableCell>

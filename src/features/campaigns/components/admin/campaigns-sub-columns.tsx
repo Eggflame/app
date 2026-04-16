@@ -1,7 +1,7 @@
 "use client";
 
 import type { ColumnDef } from "@tanstack/react-table";
-import { format } from "date-fns";
+import { formatDate } from "@/lib/format";
 import { Text } from "lucide-react";
 import Link from "next/link";
 import { DataTableColumnHeader } from "@/components/data-table/data-table-column-header";
@@ -146,7 +146,7 @@ export function createColumns(
       ),
       cell: ({ row }) => (
         <span className="text-muted-foreground text-right block">
-          {format(new Date(row.original.createdAt), "MMM d, yyyy")}
+          {formatDate(row.original.createdAt)}
         </span>
       ),
     },

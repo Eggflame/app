@@ -7,6 +7,7 @@ import { type NextRequest, NextResponse } from "next/server";
  */
 
 const AUTH_COOKIE_NAME = "egflm.session_token";
+const LOCALE_COOKIE = "locale";
 
 export function proxy(request: NextRequest) {
   const hasSession =
@@ -17,7 +18,21 @@ export function proxy(request: NextRequest) {
     return NextResponse.redirect(new URL("/login", request.url));
   }
 
-  return NextResponse.next();
+  const response = NextResponse.next();
+
+  if (!request.cookies.has(LOCALE_COOKIE)) {
+    const acceptLanguage = request.headers.get("Accept-Language");
+    const locale =
+      acceptLanguage?.split(",")[0]?.split(";")[0]?.trim() || "en-US";
+
+    response.cookies.set(LOCALE_COOKIE, locale, {
+      path: "/",
+      maxAge: 60 * 60 * 24 * 365,
+      sameSite: "lax",
+    });
+  }
+
+  return response;
 }
 
 export const config = {
