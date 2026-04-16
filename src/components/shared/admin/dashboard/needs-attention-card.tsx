@@ -18,13 +18,13 @@ interface NeedsAttentionCardProps {
 
 export function NeedsAttentionCard({ items }: NeedsAttentionCardProps) {
   return (
-    <Card>
+    <Card className="h-full">
       <CardHeader>
         <h3 className="text-base font-medium">Needs Attention</h3>
       </CardHeader>
-      <CardContent>
+      <CardContent className="flex-1">
         {items.length === 0 ? (
-          <div className="flex flex-col items-center justify-center py-8 text-center">
+          <div className="flex flex-col items-center justify-center h-full text-center">
             <div className="flex h-10 w-10 items-center justify-center rounded-full bg-success/10 mb-3">
               <Check className="h-5 w-5 text-success" />
             </div>
@@ -34,7 +34,7 @@ export function NeedsAttentionCard({ items }: NeedsAttentionCardProps) {
             </p>
           </div>
         ) : (
-          <div className="-mx-3">
+          <div className="-mx-3 max-h-[240px] overflow-y-auto">
             {items.map((item) => (
               <Link
                 key={item.href}

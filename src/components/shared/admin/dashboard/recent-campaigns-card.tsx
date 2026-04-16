@@ -18,7 +18,7 @@ interface RecentCampaignsCardProps {
 
 export function RecentCampaignsCard({ campaigns }: RecentCampaignsCardProps) {
   return (
-    <Card>
+    <Card className="h-full">
       <CardHeader className="flex flex-row items-center justify-between">
         <h3 className="text-base font-medium">Recent Campaigns</h3>
         <Link
@@ -35,7 +35,7 @@ export function RecentCampaignsCard({ campaigns }: RecentCampaignsCardProps) {
             No campaigns yet. Create your first campaign to get started.
           </p>
         ) : (
-          <div className="-mx-3">
+          <div className="-mx-3 max-h-[240px] overflow-y-auto">
             {campaigns.map((campaign) => (
               <Link
                 key={campaign.id}
