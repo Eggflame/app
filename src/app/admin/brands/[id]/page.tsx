@@ -22,9 +22,8 @@ import { AddCampaignDialog } from "@/features/campaigns/components/admin/add-cam
 import { CampaignsTable } from "@/features/campaigns/components/admin/campaigns-table";
 import { DeleteOrganizationCard } from "@/features/organizations/components/admin/delete-organization-card";
 import { EditOrganizationForm } from "@/features/organizations/components/admin/edit-organization-form";
-import { InvitationsTable } from "@/features/organizations/components/admin/invitations-table";
-import { InviteMemberDialog } from "@/features/organizations/components/admin/invite-member-dialog";
-import { MembersTable } from "@/features/organizations/components/admin/members-table";
+import { InvitationsDataTable } from "@/features/organizations/components/admin/invitations-data-table";
+import { MembersDataTable } from "@/features/organizations/components/admin/members-data-table";
 import { StripeBillingCard } from "@/features/organizations/components/admin/stripe-billing-card";
 import { getOrganizationWithRelationsForBrand } from "@/features/organizations/db";
 import { requireAdmin } from "@/lib/auth-helpers";
@@ -114,46 +113,14 @@ export default async function BrandDetailPage({
           </AnimatedTabsPanel>
 
           <AnimatedTabsPanel value="members">
-            <Card>
-              <CardHeader>
-                <CardTitle>Members</CardTitle>
-                <CardDescription>
-                  {brand.members.length}{" "}
-                  {brand.members.length === 1 ? "member" : "members"}
-                </CardDescription>
-                <CardAction>
-                  <InviteMemberDialog organizationId={brand.id}>
-                    <Button variant="outline" size="sm">
-                      <Plus className="mr-1 h-3.5 w-3.5" />
-                      Invite Member
-                    </Button>
-                  </InviteMemberDialog>
-                </CardAction>
-              </CardHeader>
-              <CardContent>
-                <MembersTable
-                  members={brand.members}
-                  organizationId={brand.id}
-                />
-              </CardContent>
-            </Card>
+            <MembersDataTable
+              members={brand.members}
+              organizationId={brand.id}
+            />
           </AnimatedTabsPanel>
 
           <AnimatedTabsPanel value="invitations">
-            <Card>
-              <CardHeader>
-                <CardTitle>Invitations</CardTitle>
-                <CardDescription>
-                  {brand.invitations.length}{" "}
-                  {brand.invitations.length === 1
-                    ? "invitation"
-                    : "invitations"}
-                </CardDescription>
-              </CardHeader>
-              <CardContent>
-                <InvitationsTable invitations={brand.invitations} />
-              </CardContent>
-            </Card>
+            <InvitationsDataTable invitations={brand.invitations} />
           </AnimatedTabsPanel>
 
           <AnimatedTabsPanel value="campaigns">
