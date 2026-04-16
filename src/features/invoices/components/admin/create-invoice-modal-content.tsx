@@ -40,7 +40,7 @@ export const CreateInvoiceModalContent = forwardRef(
       ) as Resolver<CreateInvoiceInput>,
       defaultValues: {
         campaignId: "",
-        amount: 0,
+        amount: undefined,
         description: "",
       },
     });
