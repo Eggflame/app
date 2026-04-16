@@ -2,12 +2,11 @@
 
 import type { ColumnDef } from "@tanstack/react-table";
 import { format } from "date-fns";
+import { Mail } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useAction } from "next-safe-action/hooks";
 import { toast } from "sonner";
-import { DataTable } from "@/components/data-table/data-table";
 import { DataTableColumnHeader } from "@/components/data-table/data-table-column-header";
-import { DataTableToolbar } from "@/components/data-table/data-table-toolbar";
 import { StatusBadge } from "@/components/shared/status-badge";
 import {
   AlertDialog,
@@ -24,9 +23,8 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { adminCancelInvitationAction } from "@/features/organizations/actions";
-import { useDataTable } from "@/hooks/use-data-table";
 
-interface Invitation {
+export interface Invitation {
   id: string;
   email: string;
   role: string | null;
@@ -40,10 +38,6 @@ interface Invitation {
   };
 }
 
-interface InvitationsTableProps {
-  invitations: Invitation[];
-}
-
 function CellAction({ invitation }: { invitation: Invitation }) {
   const router = useRouter();
 
@@ -52,7 +46,8 @@ function CellAction({ invitation }: { invitation: Invitation }) {
       toast.success("Invitation canceled");
       router.refresh();
     },
-    onError: ({ error }) => toast.error(error.serverError ?? "Failed to cancel invitation"),
+    onError: ({ error }) =>
+      toast.error(error.serverError ?? "Failed to cancel invitation"),
   });
 
   if (invitation.status !== "pending") return null;
@@ -91,7 +86,7 @@ function CellAction({ invitation }: { invitation: Invitation }) {
   );
 }
 
-const columns: ColumnDef<Invitation>[] = [
+export const columns: ColumnDef<Invitation>[] = [
   {
     id: "select",
     header: ({ table }) => (
@@ -128,6 +123,13 @@ const columns: ColumnDef<Invitation>[] = [
     cell: ({ row }) => (
       <span className="font-medium">{row.original.email}</span>
     ),
+    meta: {
+      label: "Email",
+      placeholder: "Search by email...",
+      variant: "text",
+      icon: Mail,
+    },
+    enableColumnFilter: true,
   },
   {
     id: "role",
@@ -146,6 +148,17 @@ const columns: ColumnDef<Invitation>[] = [
       <DataTableColumnHeader column={column} label="Status" />
     ),
     cell: ({ row }) => <StatusBadge status={row.original.status} />,
+    meta: {
+      label: "Status",
+      variant: "select",
+      options: [
+        { label: "Pending", value: "pending" },
+        { label: "Accepted", value: "accepted" },
+        { label: "Rejected", value: "rejected" },
+        { label: "Canceled", value: "canceled" },
+      ],
+    },
+    enableColumnFilter: true,
   },
   {
     id: "invitedBy",
@@ -193,22 +206,3 @@ const columns: ColumnDef<Invitation>[] = [
     ),
   },
 ];
-
-export function InvitationsTable({ invitations }: InvitationsTableProps) {
-  const { table } = useDataTable({
-    data: invitations,
-    columns,
-    pageCount: Math.ceil(invitations.length / 10),
-    initialState: {
-      sorting: [{ id: "createdAt", desc: true }],
-      pagination: { pageSize: 10, pageIndex: 0 },
-    },
-    getRowId: (row) => row.id,
-  });
-
-  return (
-    <DataTable table={table}>
-      <DataTableToolbar table={table} />
-    </DataTable>
-  );
-}
