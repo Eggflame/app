@@ -2,11 +2,10 @@
 
 import type { ColumnDef } from "@tanstack/react-table";
 import { format } from "date-fns";
-import { Mail, Trash2 } from "lucide-react";
+import { Mail, Text, Trash2 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useAction } from "next-safe-action/hooks";
 import { toast } from "sonner";
-import { DataTable } from "@/components/data-table/data-table";
 import { DataTableColumnHeader } from "@/components/data-table/data-table-column-header";
 import {
   AlertDialog,
@@ -21,6 +20,7 @@ import {
 } from "@/components/ui/alert-dialog";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
 import {
   Tooltip,
   TooltipContent,
@@ -28,13 +28,12 @@ import {
 } from "@/components/ui/tooltip";
 import { resendInvitationAction } from "@/features/auth/actions";
 import { adminRemoveMemberAction } from "@/features/organizations/actions";
-import { useDataTable } from "@/hooks/use-data-table";
 
 const ROLE_VARIANT: Record<string, "outline" | "info"> = {
   owner: "info",
 };
 
-interface Member {
+export interface Member {
   id: string;
   role: string;
   createdAt: Date | string;
@@ -43,11 +42,6 @@ interface Member {
     name: string | null;
     email: string;
   };
-}
-
-interface MembersTableProps {
-  members: Member[];
-  organizationId: string;
 }
 
 function CellActions({
@@ -63,7 +57,8 @@ function CellActions({
     resendInvitationAction,
     {
       onSuccess: () => toast.success("Invitation resent"),
-      onError: ({ error }) => toast.error(error.serverError ?? "Failed to resend invitation"),
+      onError: ({ error }) =>
+        toast.error(error.serverError ?? "Failed to resend invitation"),
     },
   );
 
@@ -74,7 +69,8 @@ function CellActions({
         toast.success("Member removed");
         router.refresh();
       },
-      onError: ({ error }) => toast.error(error.serverError ?? "Failed to remove member"),
+      onError: ({ error }) =>
+        toast.error(error.serverError ?? "Failed to remove member"),
     },
   );
 
@@ -163,8 +159,37 @@ function CellActions({
   );
 }
 
-function createColumns(organizationId: string): ColumnDef<Member>[] {
+export function createColumns(organizationId: string): ColumnDef<Member>[] {
   return [
+    {
+      id: "select",
+      header: ({ table }) => (
+        <div>
+          <Checkbox
+            checked={
+              table.getIsAllPageRowsSelected() ||
+              (table.getIsSomePageRowsSelected() && "indeterminate")
+            }
+            onCheckedChange={(value) =>
+              table.toggleAllPageRowsSelected(!!value)
+            }
+            aria-label="Select all"
+          />
+        </div>
+      ),
+      cell: ({ row }) => (
+        <div>
+          <Checkbox
+            checked={row.getIsSelected()}
+            onCheckedChange={(value) => row.toggleSelected(!!value)}
+            aria-label="Select row"
+          />
+        </div>
+      ),
+      enableSorting: false,
+      enableHiding: false,
+      size: 32,
+    },
     {
       id: "member",
       accessorFn: (row) => row.user.name || row.user.email,
@@ -188,6 +213,13 @@ function createColumns(organizationId: string): ColumnDef<Member>[] {
           </div>
         );
       },
+      meta: {
+        label: "Member",
+        placeholder: "Search members...",
+        variant: "text",
+        icon: Text,
+      },
+      enableColumnFilter: true,
     },
     {
       id: "role",
@@ -222,23 +254,8 @@ function createColumns(organizationId: string): ColumnDef<Member>[] {
       cell: ({ row }) => (
         <CellActions member={row.original} organizationId={organizationId} />
       ),
+      enableSorting: false,
+      enableHiding: false,
     },
   ];
-}
-
-export function MembersTable({ members, organizationId }: MembersTableProps) {
-  const columns = createColumns(organizationId);
-
-  const { table } = useDataTable({
-    data: members,
-    columns,
-    pageCount: Math.ceil(members.length / 10),
-    initialState: {
-      sorting: [{ id: "createdAt", desc: true }],
-      pagination: { pageSize: 10, pageIndex: 0 },
-    },
-    getRowId: (row) => row.id,
-  });
-
-  return <DataTable table={table} />;
 }
