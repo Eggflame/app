@@ -17,7 +17,7 @@ interface Campaign {
 
 export type CampaignRow = Campaign & {
   brand?: { name: string } | null;
-  creator?: { name: string } | null;
+  lineItems?: { creator: { name: string } | null }[];
 };
 
 export function createColumns(
@@ -77,17 +77,43 @@ export function createColumns(
     },
     {
       id: "related",
-      accessorFn: (row) =>
-        relatedLabel === "Creator" ? row.creator?.name : row.brand?.name,
+      accessorFn: (row) => {
+        if (relatedLabel === "Brand") return row.brand?.name;
+        const names = [
+          ...new Set(
+            row.lineItems
+              ?.map((li) => li.creator?.name)
+              .filter(Boolean) as string[],
+          ),
+        ];
+        return names.join(", ");
+      },
       header: ({ column }) => (
-        <DataTableColumnHeader column={column} label={relatedLabel} />
+        <DataTableColumnHeader
+          column={column}
+          label={relatedLabel === "Creator" ? "Creators" : relatedLabel}
+        />
       ),
       cell: ({ row }) => {
-        const related =
-          relatedLabel === "Creator"
-            ? row.original.creator?.name
-            : row.original.brand?.name;
-        return <span className="text-muted-foreground">{related || "—"}</span>;
+        if (relatedLabel === "Brand") {
+          return (
+            <span className="text-muted-foreground">
+              {row.original.brand?.name || "—"}
+            </span>
+          );
+        }
+        const names = [
+          ...new Set(
+            row.original.lineItems
+              ?.map((li) => li.creator?.name)
+              .filter(Boolean) as string[],
+          ),
+        ];
+        if (names.length === 0)
+          return <span className="text-muted-foreground">—</span>;
+        return (
+          <span className="text-muted-foreground">{names.join(", ")}</span>
+        );
       },
     },
     {

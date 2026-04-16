@@ -80,6 +80,12 @@ export const getOrganizationWithRelationsForBrand = async (id: string) => {
         orderBy: { createdAt: "desc" },
       },
       campaigns: {
+        include: {
+          lineItems: {
+            where: { creatorId: { not: null } },
+            select: { creator: { select: { name: true } } },
+          },
+        },
         orderBy: { createdAt: "desc" },
       },
     },
