@@ -250,7 +250,7 @@ export function createColumns(organizationId: string): ColumnDef<Member>[] {
     },
     {
       id: "actions",
-      header: () => <div className="text-right">Actions</div>,
+      header: () => null,
       cell: ({ row }) => (
         <CellActions member={row.original} organizationId={organizationId} />
       ),

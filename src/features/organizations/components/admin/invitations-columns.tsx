@@ -198,7 +198,7 @@ export const columns: ColumnDef<Invitation>[] = [
   },
   {
     id: "actions",
-    header: () => <div className="text-right">Actions</div>,
+    header: () => null,
     cell: ({ row }) => (
       <div className="text-right">
         <CellAction invitation={row.original} />

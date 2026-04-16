@@ -58,7 +58,7 @@ export function UserSessionsTable({ sessions }: UserSessionsTableProps) {
             <TableHead>User Agent</TableHead>
             <TableHead>Created</TableHead>
             <TableHead>Expires</TableHead>
-            <TableHead className="w-24 text-right">Actions</TableHead>
+            <TableHead className="w-24" />
           </TableRow>
         </TableHeader>
         <TableBody>
