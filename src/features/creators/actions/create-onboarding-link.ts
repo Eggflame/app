@@ -6,7 +6,7 @@ import { stripe } from "@/lib/stripe";
 
 export const createOnboardingLinkAction = creatorActionClient.action(
   async ({ ctx }) => {
-    const stripeAccountId = ctx.organization.stripeAccountId;
+    const stripeAccountId = ctx.creator.stripeAccountId;
 
     if (!stripeAccountId) {
       throw new ActionError("No Stripe account found");

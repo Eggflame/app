@@ -7,6 +7,7 @@ import { getStripeAccount } from "@/features/creators/stripe";
 import { getOrganizationById } from "@/features/organizations/db";
 import { auth } from "@/lib/auth";
 import { logger } from "@/lib/logger";
+import { db } from "@/lib/prisma";
 import { stripe } from "@/lib/stripe";
 
 export class ActionError extends Error {}
@@ -54,36 +55,40 @@ export const authActionClient = actionClient.use(async ({ next }) => {
 });
 
 export const brandActionClient = authActionClient.use(async ({ next, ctx }) => {
-  if (ctx.organization.type !== "brand") {
+  const brand = await db.brand.findUnique({
+    where: { organizationId: ctx.organization.id },
+  });
+  if (!brand) {
     throw new ActionError("This action requires a brand organization");
   }
 
-  if (!ctx.organization.stripeCustomerId) {
+  if (!brand.stripeCustomerId) {
     throw new ActionError("Brand organization is missing a Stripe customer");
   }
 
   const stripeCustomer = await stripe.customers.retrieve(
-    ctx.organization.stripeCustomerId,
+    brand.stripeCustomerId,
   );
 
-  return next({ ctx: { ...ctx, stripeCustomer } });
+  return next({ ctx: { ...ctx, brand, stripeCustomer } });
 });
 
 export const creatorActionClient = authActionClient.use(
   async ({ next, ctx }) => {
-    if (ctx.organization.type !== "creator") {
+    const creator = await db.creator.findUnique({
+      where: { organizationId: ctx.organization.id },
+    });
+    if (!creator) {
       throw new ActionError("This action requires a creator organization");
     }
 
-    if (!ctx.organization.stripeAccountId) {
+    if (!creator.stripeAccountId) {
       throw new ActionError("Creator organization is missing a Stripe account");
     }
 
-    const stripeAccount = await getStripeAccount(
-      ctx.organization.stripeAccountId,
-    );
+    const stripeAccount = await getStripeAccount(creator.stripeAccountId);
 
-    return next({ ctx: { ...ctx, stripeAccount } });
+    return next({ ctx: { ...ctx, creator, stripeAccount } });
   },
 );
 

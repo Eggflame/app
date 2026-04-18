@@ -3,11 +3,8 @@
 import { z } from "zod";
 import { addressSchema } from "@/features/brands/schemas";
 import { syncBillingToStripe } from "@/features/brands/stripe";
-import {
-  getOrganizationById,
-  updateOrganization,
-} from "@/features/organizations/db";
 import { logger } from "@/lib/logger";
+import { db } from "@/lib/prisma";
 import { ActionError, adminActionClient } from "@/lib/safe-action";
 
 const adminBillingInfoSchema = z.object({
@@ -33,29 +30,34 @@ export const adminSaveBillingInfoAction = adminActionClient
       autoFinalizeInvoices,
     } = parsedInput;
 
-    const organization = await getOrganizationById(organizationId);
-    if (!organization) {
-      throw new ActionError("Organization not found");
+    const brand = await db.brand.findUnique({
+      where: { organizationId },
+    });
+    if (!brand) {
+      throw new ActionError("Brand not found");
     }
 
     try {
-      await updateOrganization(organizationId, {
-        billingAddress: {
-          line1: billingAddress.line1,
-          line2: billingAddress.line2 ?? null,
-          city: billingAddress.city,
-          state: billingAddress.state ?? null,
-          postalCode: billingAddress.postalCode,
-          country: billingAddress.country,
+      await db.brand.update({
+        where: { id: brand.id },
+        data: {
+          billingAddress: {
+            line1: billingAddress.line1,
+            line2: billingAddress.line2 ?? null,
+            city: billingAddress.city,
+            state: billingAddress.state ?? null,
+            postalCode: billingAddress.postalCode,
+            country: billingAddress.country,
+          },
+          taxId: taxId || null,
+          paymentTerms,
+          autoFinalizeInvoices,
         },
-        taxId: taxId || null,
-        paymentTerms,
-        autoFinalizeInvoices,
       });
 
-      if (organization.stripeCustomerId) {
+      if (brand.stripeCustomerId) {
         await syncBillingToStripe(
-          organization.stripeCustomerId,
+          brand.stripeCustomerId,
           billingAddress,
           taxId,
         );

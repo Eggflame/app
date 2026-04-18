@@ -1,6 +1,6 @@
-import { updateOrganization } from "@/features/organizations/db";
 import { auth } from "@/lib/auth";
 import { logger } from "@/lib/logger";
+import { db } from "@/lib/prisma";
 import { stripe } from "@/lib/stripe";
 
 async function createCreatorFromStripe(
@@ -52,7 +52,6 @@ async function createCreatorFromStripe(
     return { dryRun: true };
   }
 
-  // Create user
   const { user } = await auth.api.createUser({
     body: {
       email: contactEmail,
@@ -63,14 +62,11 @@ async function createCreatorFromStripe(
 
   logger.info(`Created user ${user.id} (${contactEmail})`);
 
-  // Create organization — the afterCreateOrganization hook will try to create
-  // a new Stripe account, but we'll overwrite it with the existing one
   const organization = await auth.api.createOrganization({
     body: {
       name: displayName,
       slug,
       userId: user.id,
-      type: "creator",
     },
   });
 
@@ -78,9 +74,11 @@ async function createCreatorFromStripe(
     throw new Error("Failed to create organization");
   }
 
-  // Overwrite with the existing Stripe account ID
-  await updateOrganization(organization.id, {
-    stripeAccountId: stripeAccountId,
+  await db.creator.create({
+    data: {
+      organizationId: organization.id,
+      stripeAccountId,
+    },
   });
 
   logger.info(

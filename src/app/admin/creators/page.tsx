@@ -2,14 +2,25 @@ import { Heading } from "@/components/shared/navigation/heading";
 import { getStripeAccountStatus } from "@/features/creators/stripe";
 import { OrganizationsDataTable as DataTable } from "@/features/organizations/components/admin/data-table";
 import { ExportCreatorsCsvButton } from "@/features/organizations/components/admin/export-creators-csv-button";
-import { getOrganizationsWithMembers } from "@/features/organizations/db";
 import { requireAdmin } from "@/lib/auth-helpers";
 import { logger } from "@/lib/logger";
+import { db } from "@/lib/prisma";
 
 export default async function OrganizationsPage() {
   await requireAdmin();
 
-  const organizations = await getOrganizationsWithMembers("creator");
+  const creators = await db.creator.findMany({
+    include: {
+      organization: {
+        include: {
+          members: {
+            where: { role: "owner" },
+            include: { user: true },
+          },
+        },
+      },
+    },
+  });
 
   const stripeStatuses = new Map<
     string,
@@ -17,23 +28,28 @@ export default async function OrganizationsPage() {
   >();
 
   await Promise.allSettled(
-    organizations.map(async (org) => {
-      if (!org.stripeAccountId) return;
+    creators.map(async (creator) => {
+      if (!creator.stripeAccountId) return;
       try {
-        const status = await getStripeAccountStatus(org.stripeAccountId);
-        stripeStatuses.set(org.id, status);
+        const status = await getStripeAccountStatus(creator.stripeAccountId);
+        stripeStatuses.set(creator.organization.id, status);
       } catch (e) {
         logger.error(
-          { err: e, orgId: org.id },
+          { err: e, creatorId: creator.id },
           "Failed to fetch Stripe status for creator",
         );
       }
     }),
   );
 
-  const data = organizations.map((org) => ({
-    ...org,
-    stripeStatus: stripeStatuses.get(org.id) ?? null,
+  const rows = creators.map((creator) => ({
+    id: creator.organization.id,
+    name: creator.organization.name,
+    slug: creator.organization.slug,
+    type: "creator" as const,
+    createdAt: creator.organization.createdAt,
+    ownerEmail: creator.organization.members[0]?.user.email,
+    stripeStatus: stripeStatuses.get(creator.organization.id) ?? null,
   }));
 
   return (
@@ -44,7 +60,7 @@ export default async function OrganizationsPage() {
         action={<ExportCreatorsCsvButton />}
       />
       <DataTable
-        data={data}
+        data={rows}
         basePath="/admin/creators"
         organizationType="creator"
       />

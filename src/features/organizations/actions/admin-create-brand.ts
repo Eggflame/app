@@ -1,14 +1,13 @@
 "use server";
 
 import { headers } from "next/headers";
-import {
-  getOrganizationBySlug,
-  updateOrganization,
-} from "@/features/organizations/db";
+import { getOrganizationBySlug } from "@/features/organizations/db";
 import { createBrandSchema } from "@/features/organizations/schemas";
 import { auth } from "@/lib/auth";
 import { logger } from "@/lib/logger";
+import { db } from "@/lib/prisma";
 import { ActionError, adminActionClient } from "@/lib/safe-action";
+import { stripe } from "@/lib/stripe";
 
 export const adminCreateBrandAction = adminActionClient
   .inputSchema(createBrandSchema)
@@ -61,7 +60,6 @@ export const adminCreateBrandAction = adminActionClient
           name,
           slug,
           userId: result.user.id,
-          type: "brand",
         },
       });
 
@@ -69,20 +67,40 @@ export const adminCreateBrandAction = adminActionClient
         throw new ActionError("Failed to create organization");
       }
 
-      // Save payment terms and optional billing info
-      await updateOrganization(organization.id, {
-        paymentTerms,
-        ...(billingAddress && {
-          billingAddress: {
-            line1: billingAddress.line1,
-            line2: billingAddress.line2 ?? null,
-            city: billingAddress.city,
-            state: billingAddress.state ?? null,
-            postalCode: billingAddress.postalCode,
-            country: billingAddress.country,
-          },
-          taxId: taxId || null,
-        }),
+      let stripeCustomerId: string | null = null;
+      try {
+        const customer = await stripe.customers.create({
+          email: ownerEmail,
+          name,
+        });
+        stripeCustomerId = customer.id;
+        logger.info(
+          `Created stripe customer ${customer.id} for brand ${organization.id}`,
+        );
+      } catch (e) {
+        logger.error(
+          { error: e, organizationId: organization.id },
+          "Failed to create Stripe customer for brand",
+        );
+      }
+
+      await db.brand.create({
+        data: {
+          organizationId: organization.id,
+          stripeCustomerId,
+          paymentTerms,
+          taxId: taxId ?? null,
+          billingAddress: billingAddress
+            ? {
+                line1: billingAddress.line1,
+                line2: billingAddress.line2 ?? null,
+                city: billingAddress.city,
+                state: billingAddress.state ?? null,
+                postalCode: billingAddress.postalCode,
+                country: billingAddress.country,
+              }
+            : undefined,
+        },
       });
 
       logger.info(`Brand created with ID ${organization.id}`);

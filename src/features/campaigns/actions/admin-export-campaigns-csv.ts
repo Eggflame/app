@@ -13,7 +13,7 @@ export const adminExportCampaignsCsvAction = adminActionClient.action(
     const rows = campaigns.map((c) => [
       c.name,
       c.status,
-      c.brand?.name ?? "",
+      c.brand?.organization.name ?? "",
       c.createdAt.toISOString(),
     ]);
 

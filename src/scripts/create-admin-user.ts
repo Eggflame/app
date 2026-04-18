@@ -26,7 +26,6 @@ async function createAdminUser({
       name: "Admin Organization",
       slug: "admin-organization",
       userId: user.id,
-      type: "brand",
     },
   });
 }

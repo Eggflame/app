@@ -10,7 +10,9 @@ import { ActionError, adminActionClient } from "@/lib/safe-action";
 export const adminCreateOrganizationAction = adminActionClient
   .inputSchema(createOrganizationSchema)
   .action(
-    async ({ parsedInput: { name, slug, type, ownerEmail, ownerName } }) => {
+    async ({
+      parsedInput: { name, slug, type: _type, ownerEmail, ownerName },
+    }) => {
       const existingOrganization = await getOrganizationBySlug(slug);
 
       if (existingOrganization) {
@@ -36,7 +38,6 @@ export const adminCreateOrganizationAction = adminActionClient
           name,
           slug,
           userId: result.user.id,
-          type,
         },
       });
 

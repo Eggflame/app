@@ -55,7 +55,12 @@ import {
   type CampaignStatus,
   getNextStatuses,
 } from "@/features/campaigns/status";
-import type { Campaign, Organization } from "@/generated/prisma/client";
+import type { Campaign } from "@/generated/prisma/client";
+
+type BrandWithOrg = {
+  paymentTerms: number | null;
+  organization: { name: string };
+};
 
 const schema = updateCampaignSchema.extend({
   brandId: z.string(),
@@ -69,11 +74,11 @@ interface LineItemSummary {
   description: string;
   amount: number;
   creatorId: string | null;
-  creator: { id: string; name: string } | null;
+  creator: { id: string; organization: { name: string } } | null;
 }
 
 interface EditCampaignFormProps {
-  initialData: Campaign & { brand: Organization | null };
+  initialData: Campaign & { brand: BrandWithOrg | null };
   brands: { id: string; name: string }[];
   lineItems?: LineItemSummary[];
 }
@@ -134,7 +139,7 @@ export function EditCampaignForm({
   const isValid = form.formState.isValid;
   const isSubmitting = status === "executing";
   const isTransitioning = transitionStatus === "executing";
-  const nextStatuses = getNextStatuses(initialData.status);
+  const nextStatuses = getNextStatuses(initialData.status as CampaignStatus);
   const isDraft = initialData.status === "draft";
 
   return (
@@ -292,7 +297,7 @@ function ActivateDialog({
   onConfirm,
   isPending,
 }: {
-  campaign: Campaign & { brand: Organization | null };
+  campaign: Campaign & { brand: BrandWithOrg | null };
   lineItems: LineItemSummary[];
   onConfirm: () => void;
   isPending: boolean;
@@ -328,7 +333,7 @@ function ActivateDialog({
                 Brand
               </dt>
               <dd className="mt-0.5 font-medium">
-                {campaign.brand?.name ?? "—"}
+                {campaign.brand?.organization.name ?? "—"}
               </dd>
             </div>
             <div>
@@ -375,7 +380,7 @@ function ActivateDialog({
                       <span>
                         {li.description}{" "}
                         <span className="text-muted-foreground">
-                          — {li.creator?.name}
+                          — {li.creator?.organization.name}
                         </span>
                       </span>
                       <span className="font-mono text-xs">

@@ -26,33 +26,34 @@ export default async function BrandDetailPage({
 
   const { id } = await params;
 
-  const brand = await getOrganizationWithRelationsForBrand(id);
+  const org = await getOrganizationWithRelationsForBrand(id);
 
-  if (!brand) {
+  if (!org || !org.brand) {
     notFound();
   }
 
-  const pendingInvitations = brand.invitations.filter(
+  const brand = org.brand;
+  const pendingInvitations = org.invitations.filter(
     (i) => i.status === "pending",
   ).length;
 
   return (
     <div className="container mx-auto space-y-8">
-      <BreadcrumbOverride segment={id} label={brand.name} />
+      <BreadcrumbOverride segment={id} label={org.name} />
 
       <div className="space-y-5">
         <EntityHeader
           id={id}
-          name={brand.name}
-          slug={brand.slug}
-          type={brand.type}
-          createdAt={brand.createdAt}
+          name={org.name}
+          slug={org.slug}
+          type="brand"
+          createdAt={org.createdAt}
         />
 
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           <StatCard
             title="Members"
-            value={brand.members.length}
+            value={org.members.length}
             icon={Users}
             description="Team members"
           />
@@ -76,10 +77,10 @@ export default async function BrandDetailPage({
           <TabsList className="justify-start -mb-px" variant="line">
             <TabsTrigger value="overview">Profile</TabsTrigger>
             <TabsTrigger value="members">
-              Members ({brand.members.length})
+              Members ({org.members.length})
             </TabsTrigger>
             <TabsTrigger value="invitations">
-              Invitations ({brand.invitations.length})
+              Invitations ({org.invitations.length})
             </TabsTrigger>
             <TabsTrigger value="campaigns">
               Campaigns ({brand.campaigns.length})
@@ -92,28 +93,32 @@ export default async function BrandDetailPage({
         <AnimatedTabsContent value="overview">
           <EditOrganizationForm
             initialData={{
-              id: brand.id,
-              name: brand.name,
-              slug: brand.slug,
-              type: brand.type,
+              id: org.id,
+              name: org.name,
+              slug: org.slug,
+              type: "brand",
             }}
           />
         </AnimatedTabsContent>
 
         <AnimatedTabsContent value="members">
-          <MembersDataTable
-            members={brand.members}
-            organizationId={brand.id}
-          />
+          <MembersDataTable members={org.members} organizationId={org.id} />
         </AnimatedTabsContent>
 
         <AnimatedTabsContent value="invitations">
-          <InvitationsDataTable invitations={brand.invitations} />
+          <InvitationsDataTable invitations={org.invitations} />
         </AnimatedTabsContent>
 
         <AnimatedTabsContent value="campaigns">
           <CampaignsSubDataTable
-            campaigns={brand.campaigns}
+            campaigns={brand.campaigns.map((c) => ({
+              ...c,
+              lineItems: c.lineItems.map((li) => ({
+                creator: li.creator
+                  ? { name: li.creator.organization.name }
+                  : null,
+              })),
+            }))}
             relatedLabel="Creator"
             brandId={brand.id}
           />
@@ -121,7 +126,7 @@ export default async function BrandDetailPage({
 
         <AnimatedTabsContent value="billing">
           <StripeBillingCard
-            organizationId={brand.id}
+            organizationId={org.id}
             stripeCustomerId={brand.stripeCustomerId}
             billingAddress={brand.billingAddress}
             taxId={brand.taxId}
@@ -132,9 +137,9 @@ export default async function BrandDetailPage({
 
         <AnimatedTabsContent value="danger">
           <DeleteOrganizationCard
-            organizationId={brand.id}
-            organizationName={brand.name}
-            type={brand.type}
+            organizationId={org.id}
+            organizationName={org.name}
+            type="brand"
           />
         </AnimatedTabsContent>
       </AnimatedTabs>

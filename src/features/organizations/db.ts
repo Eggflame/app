@@ -1,16 +1,24 @@
 import type { Organization } from "@/generated/prisma/client";
-import type { OrganizationType } from "@/generated/prisma/enums";
 import { db } from "@/lib/prisma";
+
+export type OrganizationType = "brand" | "creator";
 
 export const getOrganizationsPaginated = async (options: {
   cursor?: string | null;
   pageSize?: number;
   order?: "asc" | "desc" | null;
-  type?: "brand" | "creator";
+  type?: OrganizationType;
 }) => {
   const take = options.pageSize ?? 20;
+  const where =
+    options.type === "brand"
+      ? { brand: { isNot: null } }
+      : options.type === "creator"
+        ? { creator: { isNot: null } }
+        : undefined;
+
   return await db.organization.findMany({
-    where: options.type ? { type: options.type } : undefined,
+    where,
     take: take + 1,
     ...(options.cursor ? { skip: 1, cursor: { id: options.cursor } } : {}),
     orderBy: { createdAt: options.order ?? "desc" },
@@ -30,35 +38,50 @@ export const getOrganizationById = async (id: string) => {
 };
 
 export const countOrganizationsByType = async (type?: OrganizationType) => {
-  return await db.organization.count({
-    where: type ? { type } : undefined,
-  });
+  if (type === "brand") return await db.brand.count();
+  if (type === "creator") return await db.creator.count();
+  return await db.organization.count();
 };
 
 export const getAllOrganizationsByType = async (type: OrganizationType) => {
-  return await db.organization.findMany({
-    where: { type },
-    select: { id: true, name: true },
-    orderBy: { name: "asc" },
-  });
+  const rows =
+    type === "brand"
+      ? await db.brand.findMany({
+          select: { id: true, organization: { select: { name: true } } },
+          orderBy: { organization: { name: "asc" } },
+        })
+      : await db.creator.findMany({
+          select: { id: true, organization: { select: { name: true } } },
+          orderBy: { organization: { name: "asc" } },
+        });
+
+  return rows.map((r) => ({ id: r.id, name: r.organization.name }));
 };
 
 export const getCreatorsWithStripeAccounts = async () => {
-  return await db.organization.findMany({
-    where: {
-      type: "creator",
-      stripeAccountId: { not: null },
+  const creators = await db.creator.findMany({
+    where: { stripeAccountId: { not: null } },
+    select: {
+      id: true,
+      stripeAccountId: true,
+      organization: { select: { name: true } },
     },
-    select: { id: true, name: true, stripeAccountId: true },
-    orderBy: { name: "asc" },
+    orderBy: { organization: { name: "asc" } },
   });
+
+  return creators.map((c) => ({
+    id: c.id,
+    name: c.organization.name,
+    stripeAccountId: c.stripeAccountId,
+  }));
 };
 
 export const getOrganizationsWithMembers = async (type: OrganizationType) => {
   return await db.organization.findMany({
-    where: {
-      type: { equals: type },
-    },
+    where:
+      type === "brand"
+        ? { brand: { isNot: null } }
+        : { creator: { isNot: null } },
     include: {
       members: {
         where: { role: "owner" },
@@ -70,22 +93,30 @@ export const getOrganizationsWithMembers = async (type: OrganizationType) => {
 
 export const getOrganizationWithRelationsForBrand = async (id: string) => {
   return await db.organization.findFirst({
-    where: { id, type: "brand" },
+    where: { id, brand: { isNot: null } },
     include: {
+      brand: {
+        include: {
+          campaigns: {
+            include: {
+              lineItems: {
+                where: { creatorId: { not: null } },
+                select: {
+                  creator: {
+                    select: { organization: { select: { name: true } } },
+                  },
+                },
+              },
+            },
+            orderBy: { createdAt: "desc" },
+          },
+        },
+      },
       members: {
         include: { user: { select: { id: true, name: true, email: true } } },
       },
       invitations: {
         include: { user: { select: { id: true, name: true, email: true } } },
-        orderBy: { createdAt: "desc" },
-      },
-      campaigns: {
-        include: {
-          lineItems: {
-            where: { creatorId: { not: null } },
-            select: { creator: { select: { name: true } } },
-          },
-        },
         orderBy: { createdAt: "desc" },
       },
     },
@@ -94,8 +125,9 @@ export const getOrganizationWithRelationsForBrand = async (id: string) => {
 
 export const getOrganizationWithRelationsForCreator = async (id: string) => {
   const org = await db.organization.findFirst({
-    where: { id, type: "creator" },
+    where: { id, creator: { isNot: null } },
     include: {
+      creator: true,
       members: {
         include: { user: { select: { id: true, name: true, email: true } } },
       },
@@ -106,14 +138,15 @@ export const getOrganizationWithRelationsForCreator = async (id: string) => {
     },
   });
 
-  if (!org) return null;
+  if (!org || !org.creator) return null;
 
-  // Fetch campaigns linked through line items
   const campaigns = await db.campaign.findMany({
     where: {
-      lineItems: { some: { creatorId: id } },
+      lineItems: { some: { creatorId: org.creator.id } },
     },
-    include: { brand: { select: { name: true } } },
+    include: {
+      brand: { select: { organization: { select: { name: true } } } },
+    },
     orderBy: { createdAt: "desc" },
   });
 
@@ -123,14 +156,12 @@ export const getOrganizationWithRelationsForCreator = async (id: string) => {
 export const createOrganization = async ({
   name,
   slug,
-  type,
 }: {
   name: string;
   slug: string;
-  type: OrganizationType;
 }) => {
   return await db.organization.create({
-    data: { name, slug, type, createdAt: new Date() },
+    data: { name, slug, createdAt: new Date() },
   });
 };
 
@@ -153,50 +184,59 @@ export const deleteOrganizationById = async (id: string) => {
 export const canDeleteOrganization = async (
   id: string,
 ): Promise<{ success: boolean; message: string }> => {
-  const activeCampaigns = await db.campaign.count({
-    where: {
-      brandId: id,
-      status: { in: ["active", "completed"] },
-    },
+  const brand = await db.brand.findUnique({ where: { organizationId: id } });
+  const creator = await db.creator.findUnique({
+    where: { organizationId: id },
   });
-  if (activeCampaigns > 0) {
-    return {
-      success: false,
-      message: `Has ${activeCampaigns} active/completed campaign${activeCampaigns !== 1 ? "s" : ""}`,
-    };
+
+  if (brand) {
+    const activeCampaigns = await db.campaign.count({
+      where: {
+        brandId: brand.id,
+        status: { in: ["active", "completed"] },
+      },
+    });
+    if (activeCampaigns > 0) {
+      return {
+        success: false,
+        message: `Has ${activeCampaigns} active/completed campaign${activeCampaigns !== 1 ? "s" : ""}`,
+      };
+    }
+
+    const invoiceCount = await db.invoice.count({
+      where: { brandId: brand.id },
+    });
+    if (invoiceCount > 0) {
+      return {
+        success: false,
+        message: `Has ${invoiceCount} invoice${invoiceCount !== 1 ? "s" : ""}`,
+      };
+    }
   }
 
-  const creatorActiveCampaigns = await db.campaign.count({
-    where: {
-      lineItems: { some: { creatorId: id } },
-      status: { in: ["active", "completed"] },
-    },
-  });
-  if (creatorActiveCampaigns > 0) {
-    return {
-      success: false,
-      message: `Has ${creatorActiveCampaigns} active/completed campaign${creatorActiveCampaigns !== 1 ? "s" : ""} as creator`,
-    };
-  }
+  if (creator) {
+    const creatorActiveCampaigns = await db.campaign.count({
+      where: {
+        lineItems: { some: { creatorId: creator.id } },
+        status: { in: ["active", "completed"] },
+      },
+    });
+    if (creatorActiveCampaigns > 0) {
+      return {
+        success: false,
+        message: `Has ${creatorActiveCampaigns} active/completed campaign${creatorActiveCampaigns !== 1 ? "s" : ""} as creator`,
+      };
+    }
 
-  const invoiceCount = await db.invoice.count({
-    where: { brandId: id },
-  });
-  if (invoiceCount > 0) {
-    return {
-      success: false,
-      message: `Has ${invoiceCount} invoice${invoiceCount !== 1 ? "s" : ""}`,
-    };
-  }
-
-  const payoutCount = await db.payout.count({
-    where: { lineItem: { creatorId: id } },
-  });
-  if (payoutCount > 0) {
-    return {
-      success: false,
-      message: `Has ${payoutCount} payout${payoutCount !== 1 ? "s" : ""}`,
-    };
+    const payoutCount = await db.payout.count({
+      where: { lineItem: { creatorId: creator.id } },
+    });
+    if (payoutCount > 0) {
+      return {
+        success: false,
+        message: `Has ${payoutCount} payout${payoutCount !== 1 ? "s" : ""}`,
+      };
+    }
   }
 
   return { success: true, message: "Safe to delete" };

@@ -32,11 +32,13 @@ export default async function CreatorDetailPage({
 
   const { id } = await params;
 
-  const creator = await getOrganizationWithRelationsForCreator(id);
+  const org = await getOrganizationWithRelationsForCreator(id);
 
-  if (!creator) {
+  if (!org || !org.creator) {
     notFound();
   }
+
+  const creator = org.creator;
 
   // Fetch available brands for the campaign dialog
   const brands = await getAllOrganizationsByType("brand");
@@ -50,31 +52,31 @@ export default async function CreatorDetailPage({
     }
   }
 
-  const pendingInvitations = creator.invitations.filter(
+  const pendingInvitations = org.invitations.filter(
     (i) => i.status === "pending",
   ).length;
 
   return (
     <div className="container mx-auto space-y-6">
-      <BreadcrumbOverride segment={id} label={creator.name} />
+      <BreadcrumbOverride segment={id} label={org.name} />
       <EntityHeader
         id={id}
-        name={creator.name}
-        slug={creator.slug}
-        type={creator.type}
-        createdAt={creator.createdAt}
+        name={org.name}
+        slug={org.slug}
+        type="creator"
+        createdAt={org.createdAt}
       />
 
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <StatCard
           title="Members"
-          value={creator.members.length}
+          value={org.members.length}
           icon={Users}
           description="Team members"
         />
         <StatCard
           title="Campaigns"
-          value={creator.campaigns.length}
+          value={org.campaigns.length}
           icon={Workflow}
           description="Assigned campaigns"
         />
@@ -92,13 +94,13 @@ export default async function CreatorDetailPage({
         <TabsList className="justify-start" variant="line">
           <TabsTrigger value="overview">Profile</TabsTrigger>
           <TabsTrigger value="members">
-            Members ({creator.members.length})
+            Members ({org.members.length})
           </TabsTrigger>
           <TabsTrigger value="invitations">
-            Invitations ({creator.invitations.length})
+            Invitations ({org.invitations.length})
           </TabsTrigger>
           <TabsTrigger value="campaigns">
-            Campaigns ({creator.campaigns.length})
+            Campaigns ({org.campaigns.length})
           </TabsTrigger>
           <TabsTrigger value="settings">Settings</TabsTrigger>
           <TabsTrigger value="stripe">Stripe Account</TabsTrigger>
@@ -108,28 +110,28 @@ export default async function CreatorDetailPage({
         <AnimatedTabsContent value="overview">
           <EditOrganizationForm
             initialData={{
-              id: creator.id,
-              name: creator.name,
-              slug: creator.slug,
-              type: creator.type,
+              id: org.id,
+              name: org.name,
+              slug: org.slug,
+              type: "creator",
             }}
           />
         </AnimatedTabsContent>
 
         <AnimatedTabsContent value="members">
-          <MembersDataTable
-            members={creator.members}
-            organizationId={creator.id}
-          />
+          <MembersDataTable members={org.members} organizationId={org.id} />
         </AnimatedTabsContent>
 
         <AnimatedTabsContent value="invitations">
-          <InvitationsDataTable invitations={creator.invitations} />
+          <InvitationsDataTable invitations={org.invitations} />
         </AnimatedTabsContent>
 
         <AnimatedTabsContent value="campaigns">
           <CampaignsSubDataTable
-            campaigns={creator.campaigns}
+            campaigns={org.campaigns.map((c) => ({
+              ...c,
+              brand: { name: c.brand.organization.name },
+            }))}
             relatedLabel="Brand"
             brandId={brands[0]?.id || ""}
             brands={brands}
@@ -138,7 +140,7 @@ export default async function CreatorDetailPage({
 
         <AnimatedTabsContent value="settings">
           <CreatorSettingsCard
-            organizationId={creator.id}
+            organizationId={org.id}
             platformMetadata={
               creator.platformMetadata as Array<{
                 platform: string;
@@ -159,9 +161,9 @@ export default async function CreatorDetailPage({
         <AnimatedTabsContent value="danger">
           <div className="max-w-2xl">
             <DeleteOrganizationCard
-              organizationId={creator.id}
-              organizationName={creator.name}
-              type={creator.type}
+              organizationId={org.id}
+              organizationName={org.name}
+              type="creator"
             />
           </div>
         </AnimatedTabsContent>

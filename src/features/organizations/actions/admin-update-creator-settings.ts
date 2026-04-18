@@ -1,11 +1,8 @@
 "use server";
 
 import { z } from "zod";
-import {
-  getOrganizationById,
-  updateOrganization,
-} from "@/features/organizations/db";
 import { platformEntrySchema } from "@/features/organizations/schemas";
+import { db } from "@/lib/prisma";
 import { ActionError, adminActionClient } from "@/lib/safe-action";
 
 const updateCreatorSettingsSchema = z.object({
@@ -19,18 +16,19 @@ export const adminUpdateCreatorSettingsAction = adminActionClient
   .action(async ({ parsedInput }) => {
     const { organizationId, platformMetadata, payoutMode } = parsedInput;
 
-    const organization = await getOrganizationById(organizationId);
-    if (!organization) {
-      throw new ActionError("Organization not found");
+    const creator = await db.creator.findUnique({
+      where: { organizationId },
+    });
+    if (!creator) {
+      throw new ActionError("Creator not found");
     }
 
-    if (organization.type !== "creator") {
-      throw new ActionError("Organization is not a creator");
-    }
-
-    await updateOrganization(organizationId, {
-      platformMetadata,
-      payoutMode,
+    await db.creator.update({
+      where: { id: creator.id },
+      data: {
+        platformMetadata,
+        payoutMode,
+      },
     });
 
     return { success: true };

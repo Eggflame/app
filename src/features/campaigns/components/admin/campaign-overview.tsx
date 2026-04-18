@@ -2,12 +2,12 @@ import { FileText } from "lucide-react";
 import { EmptyState } from "@/components/shared/admin/shared/empty-state";
 import { StatusBadge } from "@/components/shared/status-badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import type { Campaign, Organization } from "@/generated/prisma/client";
+import type { Campaign } from "@/generated/prisma/client";
 import { formatCurrency } from "@/lib/format";
 
 interface CampaignOverviewProps {
   campaign: Campaign & {
-    brand: Organization | null;
+    brand: { organization: { name: string } } | null;
   };
   lineItems?: Array<{
     id: string;
@@ -40,7 +40,7 @@ export function CampaignOverview({
                 Brand
               </dt>
               <dd className="mt-1 text-sm font-medium">
-                {campaign.brand?.name || "—"}
+                {campaign.brand?.organization.name || "—"}
               </dd>
             </div>
             <div>

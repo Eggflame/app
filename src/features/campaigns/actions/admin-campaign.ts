@@ -15,7 +15,7 @@ import {
   transitionCampaignStatusSchema,
   updateCampaignSchema,
 } from "@/features/campaigns/schemas";
-import { canTransition } from "@/features/campaigns/status";
+import { canTransition, type CampaignStatus } from "@/features/campaigns/status";
 import { maybeCreateCampaignInvoice } from "@/features/invoices/campaign-invoice";
 import { db } from "@/lib/prisma";
 import { ActionError, adminActionClient } from "@/lib/safe-action";
@@ -75,7 +75,7 @@ export const adminCreateCampaignAction = adminActionClient
     });
 
     if (shouldActivate) {
-      const brand = await db.organization.findUnique({
+      const brand = await db.brand.findUnique({
         where: { id: brandId },
         select: { paymentTerms: true, autoFinalizeInvoices: true },
       });
@@ -107,7 +107,10 @@ export const adminCreateCampaignAction = adminActionClient
 
       const activated = await db.campaign.findUnique({
         where: { id: campaign.id },
-        include: { brand: true, lineItems: true },
+        include: {
+          brand: { include: { organization: true } },
+          lineItems: true,
+        },
       });
 
       return { campaign: activated };
@@ -198,7 +201,12 @@ export const adminTransitionCampaignStatusAction = adminActionClient
       throw new ActionError("Campaign not found");
     }
 
-    if (!canTransition(existing.status, parsedInput.newStatus)) {
+    if (
+      !canTransition(
+        existing.status as CampaignStatus,
+        parsedInput.newStatus as CampaignStatus,
+      )
+    ) {
       throw new ActionError(
         `Cannot transition campaign from "${existing.status}" to "${parsedInput.newStatus}"`,
       );

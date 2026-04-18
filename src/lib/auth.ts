@@ -6,12 +6,9 @@ import { admin, magicLink, organization } from "better-auth/plugins";
 import { ObjectId } from "bson";
 import { InvitationEmail } from "@/emails/invitation-email";
 import { ResetPasswordEmail } from "@/emails/reset-password-email";
-import { createStripeAccount } from "@/features/creators/stripe";
-import { updateOrganization } from "@/features/organizations/db";
 import { email } from "@/lib/email";
 import { logger } from "@/lib/logger";
 import { db } from "@/lib/prisma";
-import { stripe } from "@/lib/stripe";
 
 const authSetup = () =>
   betterAuth({
@@ -51,93 +48,11 @@ const authSetup = () =>
         schema: {
           organization: {
             additionalFields: {
-              type: {
-                type: ["brand", "creator", "admin"],
-                required: true,
-                defaultValue: "creator",
-              },
-              // For brands
-              stripeCustomerId: {
-                type: "string",
-                required: false,
-              },
-              // For creators
-              stripeAccountId: {
-                type: "string",
-                required: false,
-              },
-              billingAddress: {
-                type: "json",
-                required: false,
-              },
-              taxId: {
-                type: "string",
-                required: false,
-              },
               approvalStatus: {
                 type: ["pending", "approved", "rejected"],
                 required: false,
               },
-              stripeVerified: {
-                type: "boolean",
-                required: false,
-                defaultValue: false,
-              },
-              autoFinalizeInvoices: {
-                type: "boolean",
-                required: false,
-                defaultValue: false,
-              },
             },
-          },
-        },
-        organizationHooks: {
-          afterCreateOrganization: async ({ organization, user }) => {
-            if (organization.type === "creator") {
-              try {
-                const account = await createStripeAccount({
-                  email: user.email,
-                  organizationId: organization.id,
-                  organizationName: organization.name,
-                });
-                const updatedCreator = await updateOrganization(
-                  organization.id,
-                  {
-                    stripeAccountId: account.id,
-                  },
-                );
-                logger.info(
-                  `Created empty account ${account.id} for creator ${updatedCreator.id}`,
-                );
-              } catch (e) {
-                logger.error(
-                  { error: e, organizationId: organization.id },
-                  "Failed to create Stripe account for creator",
-                );
-              }
-            }
-
-            if (organization.type === "brand") {
-              try {
-                const customer = await stripe.customers.create({
-                  email: user.email,
-                  name: organization.name,
-                  address: organization.address,
-                });
-                const updateBrand = await updateOrganization(organization.id, {
-                  stripeCustomerId: customer.id,
-                });
-                logger.info(
-                  `Created stripe customer ${customer.id} for brand ${updateBrand.id}`,
-                );
-                // TODO: Brand tax ids.
-              } catch (e) {
-                logger.error(
-                  { error: e, organizationId: organization.id },
-                  "Failed to create Stripe customer for brand",
-                );
-              }
-            }
           },
         },
       }),

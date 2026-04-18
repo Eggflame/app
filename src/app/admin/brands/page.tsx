@@ -9,6 +9,15 @@ export default async function OrganizationsPage() {
 
   const organizations = await getOrganizationsWithMembers("brand");
 
+  const rows = organizations.map((org) => ({
+    id: org.id,
+    name: org.name,
+    slug: org.slug,
+    type: "brand" as const,
+    createdAt: org.createdAt,
+    ownerEmail: org.members[0]?.user.email,
+  }));
+
   return (
     <div className="space-y-4">
       <Heading
@@ -17,7 +26,7 @@ export default async function OrganizationsPage() {
         action={<ExportBrandsCsvButton />}
       />
       <DataTable
-        data={organizations || []}
+        data={rows}
         basePath="/admin/brands"
         organizationType="brand"
       />

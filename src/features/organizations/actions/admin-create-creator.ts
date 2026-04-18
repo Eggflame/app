@@ -2,13 +2,11 @@
 
 import { headers } from "next/headers";
 import { createStripeAccount } from "@/features/creators/stripe";
-import {
-  getOrganizationBySlug,
-  updateOrganization,
-} from "@/features/organizations/db";
+import { getOrganizationBySlug } from "@/features/organizations/db";
 import { createCreatorSchema } from "@/features/organizations/schemas";
 import { auth } from "@/lib/auth";
 import { logger } from "@/lib/logger";
+import { db } from "@/lib/prisma";
 import { ActionError, adminActionClient } from "@/lib/safe-action";
 
 export const adminCreateCreatorAction = adminActionClient
@@ -54,7 +52,6 @@ export const adminCreateCreatorAction = adminActionClient
           name,
           slug,
           userId: result.user.id,
-          type: "creator",
         },
       });
 
@@ -62,36 +59,34 @@ export const adminCreateCreatorAction = adminActionClient
         throw new ActionError("Failed to create organization");
       }
 
-      // Ensure Stripe account exists (hook may fail if called without session context)
-      if (!organization.stripeAccountId) {
-        try {
-          const account = await createStripeAccount({
-            email: ownerEmail,
-            organizationId: organization.id,
-            organizationName: name,
-          });
-          await updateOrganization(organization.id, {
-            stripeAccountId: account.id,
-          });
-          logger.info(
-            `Created Stripe account ${account.id} for creator ${organization.id}`,
-          );
-        } catch (e) {
-          logger.error(
-            { error: e, organizationId: organization.id },
-            "Failed to create Stripe account for creator",
-          );
-          throw new ActionError(
-            "Creator was created but Stripe account setup failed. Please try again or contact support.",
-          );
-        }
+      let stripeAccountId: string | null = null;
+      try {
+        const account = await createStripeAccount({
+          email: ownerEmail,
+          organizationId: organization.id,
+          organizationName: name,
+        });
+        stripeAccountId = account.id;
+        logger.info(
+          `Created Stripe account ${account.id} for creator ${organization.id}`,
+        );
+      } catch (e) {
+        logger.error(
+          { error: e, organizationId: organization.id },
+          "Failed to create Stripe account for creator",
+        );
+        throw new ActionError(
+          "Creator was created but Stripe account setup failed. Please try again or contact support.",
+        );
       }
 
-      if (platformMetadata && platformMetadata.length > 0) {
-        await updateOrganization(organization.id, {
-          platformMetadata: platformMetadata,
-        });
-      }
+      await db.creator.create({
+        data: {
+          organizationId: organization.id,
+          stripeAccountId,
+          platformMetadata: platformMetadata ?? undefined,
+        },
+      });
 
       logger.info(`Creator created with ID ${organization.id}`);
 

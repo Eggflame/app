@@ -9,7 +9,7 @@ import { ActionError, authActionClient } from "@/lib/safe-action";
 export const updateOrganizationProfileAction = authActionClient
   .inputSchema(updateOrganizationProfileSchema)
   .action(async ({ parsedInput, ctx }) => {
-    const { organizationId, name, slug, type, ...rest } = parsedInput;
+    const { organizationId, name, slug, type: _type, ...rest } = parsedInput;
     const { organization } = ctx;
 
     if (organization.id !== organizationId) {
@@ -25,7 +25,6 @@ export const updateOrganizationProfileAction = authActionClient
           data: {
             name,
             slug,
-            type,
             metadata: {
               ...rest,
             },

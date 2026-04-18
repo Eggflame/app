@@ -9,7 +9,7 @@ type Campaign = {
   name: string;
   status: string;
   createdAt: Date;
-  brand: { name: string };
+  brand: { organization: { name: string } };
 };
 
 interface RecentCampaignsCardProps {
@@ -51,7 +51,7 @@ export function RecentCampaignsCard({ campaigns }: RecentCampaignsCardProps) {
                       {campaign.name}
                     </p>
                     <p className="text-xs text-muted-foreground truncate">
-                      {campaign.brand.name}
+                      {campaign.brand.organization.name}
                     </p>
                   </div>
                 </div>

@@ -22,10 +22,23 @@ export const adminDeleteOrganizationAction = adminActionClient
       throw new ActionError(`Cannot delete organization: ${message}`);
     }
 
+    const brand = await db.brand.findUnique({
+      where: { organizationId: parsedInput.id },
+    });
+    const creator = await db.creator.findUnique({
+      where: { organizationId: parsedInput.id },
+    });
+
     await db.$transaction(async (tx) => {
-      await tx.campaign.deleteMany({ where: { brandId: parsedInput.id } });
+      if (brand) {
+        await tx.campaign.deleteMany({ where: { brandId: brand.id } });
+        await tx.brand.delete({ where: { id: brand.id } });
+      }
+      if (creator) {
+        await tx.creator.delete({ where: { id: creator.id } });
+      }
       await tx.organization.delete({ where: { id: parsedInput.id } });
     });
 
-    return { type: org.type };
+    return { type: brand ? "brand" : creator ? "creator" : null };
   });

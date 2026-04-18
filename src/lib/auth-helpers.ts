@@ -4,6 +4,7 @@ import { cache } from "react";
 import { hasPassword } from "@/features/auth/db";
 import { getStripeAccount } from "@/features/creators/stripe";
 import { auth } from "@/lib/auth";
+import { db } from "@/lib/prisma";
 import { stripe } from "@/lib/stripe";
 
 export const isAuthenticated = cache(async () => {
@@ -94,27 +95,29 @@ const getCachedStripeAccount = cache(async (accountId: string) => {
 /** Ensures the user belongs to a brand organization with a Stripe customer. 404 for non-brands. */
 export async function requireBrand() {
   const authResult = await requireAuth();
-  if (authResult.organization.type !== "brand") notFound();
-  if (!authResult.organization.stripeCustomerId) notFound();
+  const brand = await db.brand.findUnique({
+    where: { organizationId: authResult.organization.id },
+  });
+  if (!brand) notFound();
+  if (!brand.stripeCustomerId) notFound();
 
-  const stripeCustomer = await getCachedStripeCustomer(
-    authResult.organization.stripeCustomerId,
-  );
+  const stripeCustomer = await getCachedStripeCustomer(brand.stripeCustomerId);
 
-  return { ...authResult, stripeCustomer };
+  return { ...authResult, brand, stripeCustomer };
 }
 
 /** Ensures the user belongs to a creator organization with a Stripe account. 404 for non-creators. */
 export async function requireCreator() {
   const authResult = await requireAuth();
-  if (authResult.organization.type !== "creator") notFound();
-  if (!authResult.organization.stripeAccountId) notFound();
+  const creator = await db.creator.findUnique({
+    where: { organizationId: authResult.organization.id },
+  });
+  if (!creator) notFound();
+  if (!creator.stripeAccountId) notFound();
 
-  const stripeAccount = await getCachedStripeAccount(
-    authResult.organization.stripeAccountId,
-  );
+  const stripeAccount = await getCachedStripeAccount(creator.stripeAccountId);
 
-  return { ...authResult, stripeAccount };
+  return { ...authResult, creator, stripeAccount };
 }
 
 /** Ensures the user is an admin. Returns 404 for non-admins. Skips organization fetch. */

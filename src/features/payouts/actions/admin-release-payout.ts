@@ -34,7 +34,7 @@ export const adminReleasePayoutAction = adminActionClient
         campaign: { select: { name: true } },
         lineItem: {
           include: {
-            creator: true,
+            creator: { include: { organization: true } },
           },
         },
       },
@@ -59,7 +59,7 @@ export const adminReleasePayoutAction = adminActionClient
       const creator = payout.lineItem?.creator;
       if (!creator?.stripeAccountId) {
         failed.push({
-          creatorName: creator?.name ?? "Unknown",
+          creatorName: creator?.organization.name ?? "Unknown",
           reason: "No Stripe account connected",
         });
         continue;
@@ -78,7 +78,7 @@ export const adminReleasePayoutAction = adminActionClient
           !stripeStatus.canReceivePayouts
         ) {
           failed.push({
-            creatorName: creator.name,
+            creatorName: creator.organization.name,
             reason: "Stripe account not verified",
           });
           logger.warn(
@@ -89,7 +89,7 @@ export const adminReleasePayoutAction = adminActionClient
         }
       } catch {
         failed.push({
-          creatorName: creator.name,
+          creatorName: creator.organization.name,
           reason: "Failed to verify Stripe account",
         });
         continue;

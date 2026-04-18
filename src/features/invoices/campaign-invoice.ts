@@ -23,9 +23,9 @@ export async function maybeCreateCampaignInvoice(
   const campaign = await db.campaign.findUnique({
     where: { id: campaignId },
     include: {
-      brand: true,
+      brand: { include: { organization: true } },
       lineItems: {
-        include: { creator: true },
+        include: { creator: { include: { organization: true } } },
       },
     },
   });
@@ -60,7 +60,7 @@ export async function maybeCreateCampaignInvoice(
     if (!lineItem.creator?.stripeAccountId) {
       return {
         invoice: null,
-        reason: `Creator "${lineItem.creator?.name ?? lineItem.creatorId}" does not have a Stripe account`,
+        reason: `Creator "${lineItem.creator?.organization.name ?? lineItem.creatorId}" does not have a Stripe account`,
       };
     }
 
@@ -70,7 +70,7 @@ export async function maybeCreateCampaignInvoice(
     if (!status.isDetailsSubmitted || !status.canReceivePayouts) {
       return {
         invoice: null,
-        reason: `Creator "${lineItem.creator.name}" is not fully verified on Stripe`,
+        reason: `Creator "${lineItem.creator.organization.name}" is not fully verified on Stripe`,
       };
     }
   }

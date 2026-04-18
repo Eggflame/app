@@ -27,10 +27,10 @@ import {
   TooltipTrigger,
 } from "@/components/ui/tooltip";
 import { adminDeleteCampaignAction } from "@/features/campaigns/actions";
-import type { Campaign, Organization } from "@/generated/prisma/client";
+import type { Campaign } from "@/generated/prisma/client";
 
 export type CampaignWithRelations = Campaign & {
-  brand: Organization | null;
+  brand: { organization: { name: string } } | null;
 };
 
 export const columns: ColumnDef<CampaignWithRelations>[] = [
@@ -100,11 +100,13 @@ export const columns: ColumnDef<CampaignWithRelations>[] = [
   },
   {
     id: "brand",
-    accessorFn: (row) => row.brand?.name,
+    accessorFn: (row) => row.brand?.organization.name,
     header: ({ column }) => (
       <DataTableColumnHeader column={column} label="Brand" />
     ),
-    cell: ({ row }) => <div>{row.original.brand?.name}</div>,
+    cell: ({ row }) => (
+      <div>{row.original.brand?.organization.name}</div>
+    ),
     meta: {
       label: "Brand",
     },

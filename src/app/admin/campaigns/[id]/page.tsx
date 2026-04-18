@@ -102,7 +102,7 @@ export default async function CampaignDetailPage({
             <StatusBadge status={campaign.status} />
           </div>
           <p className="text-muted-foreground text-sm mt-0.5">
-            {campaign.brand?.name || "No brand"} ·{" "}
+            {campaign.brand?.organization.name || "No brand"} ·{" "}
             {formatDate(campaign.createdAt, { locale })}
           </p>
         </div>
@@ -128,7 +128,15 @@ export default async function CampaignDetailPage({
         <AnimatedTabsContent value="line-items">
           <LineItemsCard
             campaignId={campaign.id}
-            lineItems={campaign.lineItems}
+            lineItems={campaign.lineItems.map((li) => ({
+              id: li.id,
+              description: li.description,
+              amount: li.amount,
+              creatorId: li.creatorId,
+              creator: li.creator
+                ? { id: li.creator.id, name: li.creator.organization.name }
+                : null,
+            }))}
             verifiedCreators={verifiedCreators}
             isDraft={isDraft}
           />
@@ -142,7 +150,18 @@ export default async function CampaignDetailPage({
           <EditCampaignForm
             initialData={campaign}
             brands={brands}
-            lineItems={campaign.lineItems}
+            lineItems={campaign.lineItems.map((li) => ({
+              id: li.id,
+              description: li.description,
+              amount: li.amount,
+              creatorId: li.creatorId,
+              creator: li.creator
+                ? {
+                    id: li.creator.id,
+                    organization: { name: li.creator.organization.name },
+                  }
+                : null,
+            }))}
           />
         </AnimatedTabsContent>
       </AnimatedTabs>

@@ -25,15 +25,17 @@ export const getCampaignsByOrganization = async (
 
   const where =
     orgType === "brand"
-      ? { brandId: organizationId }
+      ? { brand: { organizationId } }
       : {
-          lineItems: { some: { creatorId: organizationId } },
+          lineItems: { some: { creator: { organizationId } } },
         };
 
   return await db.campaign.findMany({
     where,
     include: {
-      brand: options.expand?.includes("brand") ?? false,
+      brand: options.expand?.includes("brand")
+        ? { include: { organization: { select: { name: true } } } }
+        : false,
     },
     take: options.pageSize,
     ...(options.cursor && { skip: 1, cursor: { id: options.cursor } }),
@@ -55,13 +57,15 @@ export const getCampaignById = async (
 
   const where =
     orgType === "brand"
-      ? { id, brandId: organizationId }
-      : { id, lineItems: { some: { creatorId: organizationId } } };
+      ? { id, brand: { organizationId } }
+      : { id, lineItems: { some: { creator: { organizationId } } } };
 
   return await db.campaign.findFirst({
     where,
     include: {
-      brand: options?.expand?.includes("brand") ?? false,
+      brand: options?.expand?.includes("brand")
+        ? { include: { organization: { select: { name: true } } } }
+        : false,
     },
   });
 };
@@ -85,7 +89,7 @@ export const getRecentCampaigns = async (take: number = 5) => {
       name: true,
       status: true,
       createdAt: true,
-      brand: { select: { name: true } },
+      brand: { select: { organization: { select: { name: true } } } },
     },
   });
 };
@@ -99,7 +103,7 @@ export const getAllCampaignsWithRelations = async (searchQuery?: string) => {
           },
         }
       : {}),
-    include: { brand: true },
+    include: { brand: { include: { organization: true } } },
     orderBy: { createdAt: "desc" },
     take: 1000,
   });
@@ -113,9 +117,9 @@ export const getAdminCampaignWithRelations = async (id: string) => {
   return await db.campaign.findUnique({
     where: { id },
     include: {
-      brand: true,
+      brand: { include: { organization: true } },
       lineItems: {
-        include: { creator: true },
+        include: { creator: { include: { organization: true } } },
         orderBy: { createdAt: "asc" },
       },
     },
@@ -146,7 +150,10 @@ export const createCampaign = async (
           },
         }),
     },
-    include: { brand: true, lineItems: true },
+    include: {
+      brand: { include: { organization: true } },
+      lineItems: true,
+    },
   });
 };
 
@@ -156,7 +163,7 @@ export const updateCampaign = async (
   data: UpdateCampaignInput,
 ) => {
   const existing = await db.campaign.findFirst({
-    where: { id, brandId: organizationId },
+    where: { id, brand: { organizationId } },
   });
   if (!existing) return null;
 
@@ -167,13 +174,13 @@ export const updateCampaign = async (
       ...(data.brief !== undefined && { brief: data.brief }),
       ...(data.referenceId !== undefined && { referenceId: data.referenceId }),
     },
-    include: { brand: true },
+    include: { brand: { include: { organization: true } } },
   });
 };
 
 export const deleteCampaign = async (id: string, organizationId: string) => {
   const existing = await db.campaign.findFirst({
-    where: { id, brandId: organizationId },
+    where: { id, brand: { organizationId } },
   });
   if (!existing) return null;
 
@@ -185,7 +192,7 @@ export const deleteCampaignsByOrganizationId = async (
   organizationId: string,
 ) => {
   return await db.campaign.deleteMany({
-    where: { brandId: organizationId },
+    where: { brand: { organizationId } },
   });
 };
 
@@ -194,7 +201,14 @@ export const deleteCampaignsByOrganizationId = async (
 export const getLineItemsByCampaignId = async (campaignId: string) => {
   return await db.campaignLineItem.findMany({
     where: { campaignId },
-    include: { creator: { select: { id: true, name: true } } },
+    include: {
+      creator: {
+        select: {
+          id: true,
+          organization: { select: { name: true } },
+        },
+      },
+    },
     orderBy: { createdAt: "asc" },
   });
 };
@@ -214,7 +228,14 @@ export const createLineItem = async (
       amount: Math.round(data.amount * 100),
       creatorId: data.creatorId ?? null,
     },
-    include: { creator: { select: { id: true, name: true } } },
+    include: {
+      creator: {
+        select: {
+          id: true,
+          organization: { select: { name: true } },
+        },
+      },
+    },
   });
 };
 
@@ -230,7 +251,14 @@ export const updateLineItem = async (id: string, data: UpdateLineItemInput) => {
         creatorId: data.creatorId ?? null,
       }),
     },
-    include: { creator: { select: { id: true, name: true } } },
+    include: {
+      creator: {
+        select: {
+          id: true,
+          organization: { select: { name: true } },
+        },
+      },
+    },
   });
 };
 
@@ -246,7 +274,7 @@ export const getCreatorCampaignsWithPayouts = async (creatorId: string) => {
       lineItems: { some: { creatorId } },
     },
     include: {
-      brand: { select: { name: true } },
+      brand: { select: { organization: { select: { name: true } } } },
       lineItems: {
         where: { creatorId },
         select: { id: true, amount: true },
