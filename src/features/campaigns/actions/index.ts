@@ -1,4 +1,3 @@
-export { adminBulkDeleteCampaignsAction } from "./admin-bulk-delete-campaigns";
 export {
   adminCreateCampaignAction,
   adminDeleteCampaignAction,

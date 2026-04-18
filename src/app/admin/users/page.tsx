@@ -3,7 +3,6 @@ import { headers } from "next/headers";
 import { Heading } from "@/components/shared/navigation/heading";
 import { StatCard } from "@/components/shared/stat-card";
 import { UsersDataTable as DataTable } from "@/features/auth/components/admin/data-table";
-import { ExportUsersCsvButton } from "@/features/auth/components/admin/export-users-csv-button";
 import { auth } from "@/lib/auth";
 import { requireAdmin } from "@/lib/auth-helpers";
 import { db } from "@/lib/prisma";
@@ -45,7 +44,6 @@ export default async function UsersPage() {
       <Heading
         title="Users"
         description="Manage all platform users."
-        action={<ExportUsersCsvButton />}
       />
 
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">

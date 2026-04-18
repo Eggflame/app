@@ -8,7 +8,6 @@ import { StatusBadge } from "@/components/shared/status-badge";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import type { EnrichedInvoice } from "@/features/invoices/db";
-import { ReleasePayoutCell } from "./release-payout-cell";
 
 export type PayoutRow = EnrichedInvoice & {
   payout: {
@@ -175,12 +174,9 @@ export const columns: ColumnDef<PayoutRow>[] = [
     id: "actions",
     cell: ({ row }) => {
       const invoice = row.original;
-      const canRelease =
-        invoice.status === "paid" && !invoice.payout?.stripeTransferId;
 
       return (
         <div className="flex items-center gap-1.5">
-          {canRelease && <ReleasePayoutCell invoiceId={invoice.id} />}
           {invoice.hostedInvoiceUrl && (
             <Button variant="ghost" size="sm" asChild>
               <a

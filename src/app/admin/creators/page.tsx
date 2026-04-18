@@ -1,7 +1,6 @@
 import { Heading } from "@/components/shared/navigation/heading";
 import { getStripeAccountStatus } from "@/features/creators/stripe";
 import { OrganizationsDataTable as DataTable } from "@/features/organizations/components/admin/data-table";
-import { ExportCreatorsCsvButton } from "@/features/organizations/components/admin/export-creators-csv-button";
 import { requireAdmin } from "@/lib/auth-helpers";
 import { logger } from "@/lib/logger";
 import { db } from "@/lib/prisma";
@@ -57,7 +56,6 @@ export default async function OrganizationsPage() {
       <Heading
         title="Creators"
         description="Manage your creators and users."
-        action={<ExportCreatorsCsvButton />}
       />
       <DataTable
         data={rows}

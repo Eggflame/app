@@ -3,7 +3,6 @@ import { Heading } from "@/components/shared/navigation/heading";
 import { StatCard } from "@/components/shared/stat-card";
 import { getAllInvoices, toEnrichedInvoices } from "@/features/invoices/db";
 import type { PayoutRow } from "@/features/payouts/components/admin/columns";
-import { ExportCsvButton } from "@/features/payouts/components/admin/export-csv-button";
 import { PayoutsTable } from "@/features/payouts/components/admin/payouts-table";
 import { getAllPayouts } from "@/features/payouts/db";
 import { requireAdmin } from "@/lib/auth-helpers";
@@ -62,7 +61,6 @@ export default async function AdminPayoutsPage() {
       <Heading
         title="Payouts"
         description="Manage creator payouts and release transfers."
-        action={<ExportCsvButton />}
       />
 
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
