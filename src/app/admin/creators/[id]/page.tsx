@@ -1,5 +1,3 @@
-import { Mail, Users, Workflow } from "lucide-react";
-import { notFound } from "next/navigation";
 import { EntityHeader } from "@/components/shared/admin/shared/entity-header";
 import { BreadcrumbOverride } from "@/components/shared/navigation/breadcrumb-context";
 import { StatCard } from "@/components/shared/stat-card";
@@ -10,18 +8,20 @@ import {
 import { Separator } from "@/components/ui/separator";
 import { TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { CampaignsSubDataTable } from "@/features/campaigns/components/admin/campaigns-sub-data-table";
+import { StripeAccountCard } from "@/features/creators/components/admin/stripe-account-card";
 import { getStripeAccountStatus } from "@/features/creators/stripe";
 import { CreatorSettingsCard } from "@/features/organizations/components/admin/creator-settings-card";
 import { DeleteOrganizationCard } from "@/features/organizations/components/admin/delete-organization-card";
 import { EditOrganizationForm } from "@/features/organizations/components/admin/edit-organization-form";
 import { InvitationsDataTable } from "@/features/organizations/components/admin/invitations-data-table";
 import { MembersDataTable } from "@/features/organizations/components/admin/members-data-table";
-import { StripeAccountCard } from "@/features/organizations/components/admin/stripe-account-card";
 import {
   getAllOrganizationsByType,
   getOrganizationWithRelationsForCreator,
 } from "@/features/organizations/db";
 import { requireAdmin } from "@/lib/auth-helpers";
+import { Mail, Users, Workflow } from "lucide-react";
+import { notFound } from "next/navigation";
 
 export default async function CreatorDetailPage({
   params,
