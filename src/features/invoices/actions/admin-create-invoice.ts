@@ -2,7 +2,7 @@
 
 import { getAdminCampaignWithRelations } from "@/features/campaigns/db";
 import { createInvoiceRecord } from "@/features/invoices/db";
-import { createInvoiceSchema } from "@/features/invoices/schemas";
+import { createInvoiceSchema } from "@/features/invoices/schema";
 import {
   createStripeInvoice,
   extractStripeInvoiceFields,

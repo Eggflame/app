@@ -14,7 +14,7 @@ import {
   getCampaignsSchema,
   transitionCampaignStatusSchema,
   updateCampaignSchema,
-} from "@/features/campaigns/schemas";
+} from "@/features/campaigns/schema";
 import { canTransition, type CampaignStatus } from "@/features/campaigns/status";
 import { maybeCreateCampaignInvoice } from "@/features/invoices/campaign-invoice";
 import { db } from "@/lib/prisma";

@@ -38,7 +38,7 @@ import {
 import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 import { adminCreateCampaignAction } from "@/features/campaigns/actions";
-import { createCampaignSchema } from "@/features/campaigns/schemas";
+import { createCampaignSchema } from "@/features/campaigns/schema";
 import { cn } from "@/lib/utils";
 
 const NO_CREATOR = "__none__";

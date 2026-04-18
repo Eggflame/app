@@ -1,7 +1,7 @@
 "use server";
 
 import { z } from "zod";
-import { addressSchema } from "@/features/brands/schemas";
+import { addressSchema } from "@/features/brands/schema";
 import { syncBillingToStripe } from "@/features/brands/stripe";
 import { logger } from "@/lib/logger";
 import { db } from "@/lib/prisma";

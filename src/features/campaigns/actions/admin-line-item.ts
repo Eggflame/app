@@ -10,7 +10,7 @@ import {
 import {
   createLineItemSchema,
   updateLineItemSchema,
-} from "@/features/campaigns/schemas";
+} from "@/features/campaigns/schema";
 import { db } from "@/lib/prisma";
 import { ActionError, adminActionClient } from "@/lib/safe-action";
 

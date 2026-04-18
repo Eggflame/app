@@ -24,7 +24,7 @@ import { changePasswordAction } from "@/features/auth/actions";
 import {
   type ChangePasswordInput,
   changePasswordSchema,
-} from "@/features/auth/schemas";
+} from "@/features/auth/schema";
 
 export function ChangePasswordCard() {
   const { executeAsync, isPending } = useAction(changePasswordAction, {

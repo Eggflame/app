@@ -1,0 +1,35 @@
+import { z } from "zod";
+
+export const addressSchema = z.object({
+  line1: z.string().min(1, "Address line 1 is required"),
+  line2: z.string().optional(),
+  city: z.string().min(1, "City is required"),
+  state: z.string().optional(),
+  postalCode: z.string().min(1, "Postal code is required"),
+  country: z.string().min(1, "Country is required"),
+});
+
+export const createBrandSchema = z.object({
+  name: z.string().min(2, "Name must be at least 2 characters"),
+  slug: z.string().min(2, "Slug must be at least 2 characters"),
+  ownerEmail: z.email("Invalid email address"),
+  ownerName: z.string().min(2, "Owner name must be at least 2 characters"),
+  billingAddress: addressSchema.optional(),
+  taxId: z.string().min(1, "Tax ID is required").optional(),
+  paymentTerms: z
+    .number()
+    .int()
+    .min(1, "Must be at least 1 day")
+    .max(365, "Must be at most 365 days"),
+});
+
+export type CreateBrandInput = z.infer<typeof createBrandSchema>;
+
+export const brandProfileSchema = z.object({
+  organizationId: z.string(),
+  name: z.string().min(2, "Name must be at least 2 characters"),
+  slug: z.string().min(2, "Slug must be at least 2 characters"),
+  website: z.url("Invalid URL").optional().or(z.literal("")),
+});
+
+export type BrandProfileInput = z.infer<typeof brandProfileSchema>;

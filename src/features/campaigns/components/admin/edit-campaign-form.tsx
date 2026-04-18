@@ -49,7 +49,7 @@ import {
   adminTransitionCampaignStatusAction,
   adminUpdateCampaignAction,
 } from "@/features/campaigns/actions";
-import { updateCampaignSchema } from "@/features/campaigns/schemas";
+import { updateCampaignSchema } from "@/features/campaigns/schema";
 import { formatCurrency } from "@/lib/format";
 import {
   type CampaignStatus,

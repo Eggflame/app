@@ -25,7 +25,7 @@ import {
 } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { adminCreateCampaignAction } from "@/features/campaigns/actions";
-import { createCampaignSchema } from "@/features/campaigns/schemas";
+import { createCampaignSchema } from "@/features/campaigns/schema";
 
 const schema = createCampaignSchema.extend({
   brandId: z.string().min(1, "Brand is required"),

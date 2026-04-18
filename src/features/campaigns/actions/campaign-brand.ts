@@ -12,7 +12,7 @@ import {
   createCampaignSchema,
   getCampaignsSchema,
   updateCampaignSchema,
-} from "@/features/campaigns/schemas";
+} from "@/features/campaigns/schema";
 import { ActionError, brandActionClient } from "@/lib/safe-action";
 
 // --- campaign actions (brand) ---

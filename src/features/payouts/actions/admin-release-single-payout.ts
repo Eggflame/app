@@ -3,7 +3,7 @@
 import { getStripeAccountStatus } from "@/features/creators/stripe";
 import { updatePayoutTransfer } from "@/features/payouts/db";
 import { sendPayoutReleasedEmail } from "@/features/payouts/email";
-import { releaseSinglePayoutSchema } from "@/features/payouts/schemas";
+import { releaseSinglePayoutSchema } from "@/features/payouts/schema";
 import {
   createStripeTransfer,
   extractStripeTransferFields,

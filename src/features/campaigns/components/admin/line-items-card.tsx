@@ -30,7 +30,7 @@ import {
   adminDeleteLineItemAction,
   adminUpdateLineItemAction,
 } from "@/features/campaigns/actions";
-import { createLineItemSchema } from "@/features/campaigns/schemas";
+import { createLineItemSchema } from "@/features/campaigns/schema";
 import { formatCurrency } from "@/lib/format";
 
 interface LineItem {

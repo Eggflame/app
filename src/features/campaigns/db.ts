@@ -4,7 +4,7 @@ import type {
   CreateLineItemInput,
   UpdateCampaignInput,
   UpdateLineItemInput,
-} from "@/features/campaigns/schemas";
+} from "@/features/campaigns/schema";
 import { db } from "@/lib/prisma";
 
 // ── Campaign queries ────────────────────────────────────────

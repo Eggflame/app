@@ -2,7 +2,7 @@
 
 import { headers } from "next/headers";
 import { updateUser } from "@/features/auth/db";
-import { updateUserSchema } from "@/features/auth/schemas";
+import { updateUserSchema } from "@/features/auth/schema";
 import { auth } from "@/lib/auth";
 import { adminActionClient } from "@/lib/safe-action";
 

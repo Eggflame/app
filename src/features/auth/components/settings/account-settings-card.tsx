@@ -24,7 +24,7 @@ import { updateAccountAction } from "@/features/auth/actions";
 import {
   type UpdateAccountInput,
   updateAccountSchema,
-} from "@/features/auth/schemas";
+} from "@/features/auth/schema";
 
 interface AccountSettingsCardProps {
   user: { name: string; email: string };

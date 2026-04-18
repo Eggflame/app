@@ -26,7 +26,7 @@ import { adminCreateInvoiceAction } from "@/features/invoices/actions";
 import {
   type CreateInvoiceInput,
   createInvoiceSchema,
-} from "@/features/invoices/schemas";
+} from "@/features/invoices/schema";
 
 interface CreateInvoiceFormProps {
   campaigns: { id: string; name: string }[];

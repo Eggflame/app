@@ -1,7 +1,7 @@
 "use server";
 
 import { headers } from "next/headers";
-import { resendInvitationSchema } from "@/features/auth/schemas";
+import { resendInvitationSchema } from "@/features/auth/schema";
 import { auth } from "@/lib/auth";
 import { logger } from "@/lib/logger";
 import { ActionError, adminActionClient } from "@/lib/safe-action";
