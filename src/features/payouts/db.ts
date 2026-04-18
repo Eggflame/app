@@ -35,7 +35,12 @@ const payoutInclude = {
     select: {
       id: true,
       name: true,
-      brand: { select: { id: true, name: true, slug: true } },
+      brand: {
+        select: {
+          id: true,
+          organization: { select: { name: true, slug: true } },
+        },
+      },
     },
   },
   lineItem: {
@@ -46,9 +51,8 @@ const payoutInclude = {
       creator: {
         select: {
           id: true,
-          name: true,
-          slug: true,
           stripeAccountId: true,
+          organization: { select: { name: true, slug: true } },
         },
       },
     },
@@ -177,7 +181,9 @@ export async function updatePayoutStripeFields(
 // ── Local enrichment (reads from denormalized fields) ──────
 
 export function toEnrichedPayout(
-  payout: NonNullable<Awaited<ReturnType<typeof getPayoutsByCampaignId>>>[number],
+  payout: NonNullable<
+    Awaited<ReturnType<typeof getPayoutsByCampaignId>>
+  >[number],
 ): EnrichedPayout {
   const creator = payout.lineItem?.creator;
   if (!creator) {
@@ -189,8 +195,18 @@ export function toEnrichedPayout(
     stripeTransferId: payout.stripeTransferId,
     createdAt: payout.createdAt,
     campaign: { id: payout.campaign.id, name: payout.campaign.name },
-    brand: payout.campaign.brand,
-    creator: { id: creator.id, name: creator.name, slug: creator.slug },
+    brand: payout.campaign.brand
+      ? {
+          id: payout.campaign.brand.id,
+          name: payout.campaign.brand.organization.name,
+          slug: payout.campaign.brand.organization.slug,
+        }
+      : { id: "", name: "", slug: "" },
+    creator: {
+      id: creator.id,
+      name: creator.organization.name,
+      slug: creator.organization.slug,
+    },
     lineItem: payout.lineItem
       ? {
           id: payout.lineItem.id,

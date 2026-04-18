@@ -32,7 +32,7 @@ export default async function AdminPayoutsPage() {
     if (!creatorByCampaignId.has(p.campaignId) && p.lineItem?.creator) {
       creatorByCampaignId.set(p.campaignId, {
         id: p.lineItem.creator.id,
-        name: p.lineItem.creator.name,
+        name: p.lineItem.creator.organization.name,
       });
     }
   }

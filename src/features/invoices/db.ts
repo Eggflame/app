@@ -26,7 +26,12 @@ export type EnrichedInvoice = {
 // ── Shared includes ─────────────────────────────────────────
 
 const invoiceInclude = {
-  brand: { select: { id: true, name: true, slug: true } },
+  brand: {
+    select: {
+      id: true,
+      organization: { select: { name: true, slug: true } },
+    },
+  },
   campaign: {
     select: {
       id: true,
@@ -127,7 +132,11 @@ export function toEnrichedInvoice(
     id: invoice.id,
     stripeInvoiceId: invoice.stripeInvoiceId,
     createdAt: invoice.createdAt,
-    brand: invoice.brand,
+    brand: {
+      id: invoice.brand.id,
+      name: invoice.brand.organization.name,
+      slug: invoice.brand.organization.slug,
+    },
     campaign: { id: invoice.campaign.id, name: invoice.campaign.name },
     amountDue: invoice.stripeInvoiceAmountDue ?? 0,
     amountPaid: invoice.stripeInvoiceAmountPaid ?? 0,
