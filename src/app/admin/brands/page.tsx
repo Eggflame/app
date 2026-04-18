@@ -1,5 +1,5 @@
 import { Heading } from "@/components/shared/navigation/heading";
-import { OrganizationsDataTable as DataTable } from "@/features/admins/components/admin/data-table";
+import { OrganizationsDataTable as DataTable } from "@/features/admins/components/data-table";
 import { getBrandsWithMembers } from "@/features/brands/db";
 import { requireAdmin } from "@/lib/auth-helpers";
 
@@ -19,10 +19,7 @@ export default async function OrganizationsPage() {
 
   return (
     <div className="space-y-4">
-      <Heading
-        title="Brands"
-        description="Manage your brands and users."
-      />
+      <Heading title="Brands" description="Manage your brands and users." />
       <DataTable
         data={rows}
         basePath="/admin/brands"

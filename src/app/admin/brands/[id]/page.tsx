@@ -1,5 +1,3 @@
-import { Mail, Users, Workflow } from "lucide-react";
-import { notFound } from "next/navigation";
 import { EntityHeader } from "@/components/shared/admin/shared/entity-header";
 import { BreadcrumbOverride } from "@/components/shared/navigation/breadcrumb-context";
 import { StatCard } from "@/components/shared/stat-card";
@@ -8,14 +6,16 @@ import {
   AnimatedTabsContent,
 } from "@/components/ui/animated-tabs";
 import { TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { CampaignsSubDataTable } from "@/features/campaigns/components/admin/campaigns-sub-data-table";
-import { DeleteOrganizationCard } from "@/features/admins/components/admin/delete-organization-card";
-import { EditOrganizationForm } from "@/features/admins/components/admin/edit-organization-form";
-import { InvitationsDataTable } from "@/features/admins/components/admin/invitations-data-table";
-import { MembersDataTable } from "@/features/admins/components/admin/members-data-table";
+import { DeleteOrganizationCard } from "@/features/admins/components/delete-organization-card";
+import { EditOrganizationForm } from "@/features/admins/components/edit-organization-form";
+import { InvitationsDataTable } from "@/features/admins/components/invitations-data-table";
+import { MembersDataTable } from "@/features/admins/components/members-data-table";
 import { StripeBillingCard } from "@/features/brands/components/admin/stripe-billing-card";
 import { getBrandDetail } from "@/features/brands/db";
+import { CampaignsSubDataTable } from "@/features/campaigns/components/admin/campaigns-sub-data-table";
 import { requireAdmin } from "@/lib/auth-helpers";
+import { Mail, Users, Workflow } from "lucide-react";
+import { notFound } from "next/navigation";
 
 export default async function BrandDetailPage({
   params,
