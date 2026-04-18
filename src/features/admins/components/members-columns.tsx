@@ -27,7 +27,7 @@ import {
   TooltipTrigger,
 } from "@/components/ui/tooltip";
 import { resendInvitationAction } from "@/features/auth/actions";
-import { adminRemoveMemberAction } from "@/features/organizations/actions";
+import { adminRemoveMemberAction } from "@/features/admins/actions";
 
 const ROLE_VARIANT: Record<string, "outline" | "info"> = {
   owner: "info",

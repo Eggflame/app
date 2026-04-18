@@ -28,11 +28,11 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { adminCreateCreatorAction } from "@/features/organizations/actions";
+import { adminCreateCreatorAction } from "@/features/creators/actions";
 import {
   type CreateCreatorInput,
   createCreatorSchema,
-} from "@/features/organizations/schemas";
+} from "@/features/creators/schema";
 import { cn } from "@/lib/utils";
 
 const PLATFORMS = [

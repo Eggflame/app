@@ -10,15 +10,13 @@ import { TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { CampaignsSubDataTable } from "@/features/campaigns/components/admin/campaigns-sub-data-table";
 import { StripeAccountCard } from "@/features/creators/components/admin/stripe-account-card";
 import { getStripeAccountStatus } from "@/features/creators/stripe";
-import { CreatorSettingsCard } from "@/features/organizations/components/admin/creator-settings-card";
-import { DeleteOrganizationCard } from "@/features/organizations/components/admin/delete-organization-card";
-import { EditOrganizationForm } from "@/features/organizations/components/admin/edit-organization-form";
-import { InvitationsDataTable } from "@/features/organizations/components/admin/invitations-data-table";
-import { MembersDataTable } from "@/features/organizations/components/admin/members-data-table";
-import {
-  getAllOrganizationsByType,
-  getOrganizationWithRelationsForCreator,
-} from "@/features/organizations/db";
+import { CreatorSettingsCard } from "@/features/creators/components/admin/creator-settings-card";
+import { DeleteOrganizationCard } from "@/features/admins/components/admin/delete-organization-card";
+import { EditOrganizationForm } from "@/features/admins/components/admin/edit-organization-form";
+import { InvitationsDataTable } from "@/features/admins/components/admin/invitations-data-table";
+import { MembersDataTable } from "@/features/admins/components/admin/members-data-table";
+import { getAllBrands } from "@/features/brands/db";
+import { getCreatorDetail } from "@/features/creators/db";
 import { requireAdmin } from "@/lib/auth-helpers";
 import { Mail, Users, Workflow } from "lucide-react";
 import { notFound } from "next/navigation";
@@ -32,7 +30,7 @@ export default async function CreatorDetailPage({
 
   const { id } = await params;
 
-  const org = await getOrganizationWithRelationsForCreator(id);
+  const org = await getCreatorDetail(id);
 
   if (!org || !org.creator) {
     notFound();
@@ -41,7 +39,7 @@ export default async function CreatorDetailPage({
   const creator = org.creator;
 
   // Fetch available brands for the campaign dialog
-  const brands = await getAllOrganizationsByType("brand");
+  const brands = await getAllBrands();
 
   let stripeStatus = null;
   if (creator.stripeAccountId) {

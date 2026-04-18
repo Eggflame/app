@@ -13,10 +13,8 @@ import { LineItemsCard } from "@/features/campaigns/components/admin/line-items-
 import { getAdminCampaignWithRelations } from "@/features/campaigns/db";
 import { getStripeAccountStatus } from "@/features/creators/stripe";
 import { toEnrichedInvoice } from "@/features/invoices/db";
-import {
-  getAllOrganizationsByType,
-  getCreatorsWithStripeAccounts,
-} from "@/features/organizations/db";
+import { getAllBrands } from "@/features/brands/db";
+import { getCreatorsWithStripeAccounts } from "@/features/creators/db";
 import { CampaignPayoutsCard } from "@/features/payouts/components/admin/campaign-payouts-card";
 import { getPayoutsByCampaignId, toEnrichedPayouts } from "@/features/payouts/db";
 import { requireAdmin } from "@/lib/auth-helpers";
@@ -44,7 +42,7 @@ export default async function CampaignDetailPage({
   }
 
   const [brands, creatorsWithStripe] = await Promise.all([
-    getAllOrganizationsByType("brand"),
+    getAllBrands(),
     getCreatorsWithStripeAccounts(),
   ]);
 

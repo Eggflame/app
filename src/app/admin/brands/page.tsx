@@ -1,12 +1,12 @@
 import { Heading } from "@/components/shared/navigation/heading";
-import { OrganizationsDataTable as DataTable } from "@/features/organizations/components/admin/data-table";
-import { getOrganizationsWithMembers } from "@/features/organizations/db";
+import { OrganizationsDataTable as DataTable } from "@/features/admins/components/admin/data-table";
+import { getBrandsWithMembers } from "@/features/brands/db";
 import { requireAdmin } from "@/lib/auth-helpers";
 
 export default async function OrganizationsPage() {
   await requireAdmin();
 
-  const organizations = await getOrganizationsWithMembers("brand");
+  const organizations = await getBrandsWithMembers();
 
   const rows = organizations.map((org) => ({
     id: org.id,

@@ -5,7 +5,7 @@ import {
   getOrganizationById,
   getOrganizationBySlug,
   updateOrganization,
-} from "@/features/organizations/db";
+} from "@/features/admins/db";
 import { ActionError, adminActionClient } from "@/lib/safe-action";
 
 const updateOrganizationSchema = z.object({

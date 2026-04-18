@@ -15,11 +15,11 @@ import {
   FieldSet,
 } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
-import { adminCreateBrandAction } from "@/features/organizations/actions";
+import { adminCreateBrandAction } from "@/features/brands/actions";
 import {
   type CreateBrandInput,
   createBrandSchema,
-} from "@/features/organizations/schemas";
+} from "@/features/brands/schema";
 
 export function CreateBrandForm() {
   const router = useRouter();

@@ -4,7 +4,7 @@ import { z } from "zod";
 import {
   canDeleteOrganization,
   getOrganizationById,
-} from "@/features/organizations/db";
+} from "@/features/admins/db";
 import { db } from "@/lib/prisma";
 import { ActionError, adminActionClient } from "@/lib/safe-action";
 

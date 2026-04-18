@@ -21,11 +21,11 @@ import {
 } from "@/components/ui/collapsible";
 import { Field, FieldError, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
-import { adminCreateBrandAction } from "@/features/organizations/actions";
+import { adminCreateBrandAction } from "@/features/brands/actions";
 import {
   type CreateBrandInput,
   createBrandSchema,
-} from "@/features/organizations/schemas";
+} from "@/features/brands/schema";
 import { cn } from "@/lib/utils";
 
 interface CreateBrandModalContentProps {

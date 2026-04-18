@@ -1,7 +1,7 @@
 "use server";
 
 import { headers } from "next/headers";
-import { updateOrganizationProfileSchema } from "@/features/organizations/schemas";
+import { updateOrganizationProfileSchema } from "@/features/admins/schema";
 import { auth } from "@/lib/auth";
 import { logger } from "@/lib/logger";
 import { ActionError, authActionClient } from "@/lib/safe-action";

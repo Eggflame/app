@@ -1,7 +1,7 @@
 "use server";
 
 import { z } from "zod";
-import { platformEntrySchema } from "@/features/organizations/schemas";
+import { platformEntrySchema } from "@/features/creators/schema";
 import { db } from "@/lib/prisma";
 import { ActionError, adminActionClient } from "@/lib/safe-action";
 

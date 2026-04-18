@@ -1,6 +1,6 @@
 import { Heading } from "@/components/shared/navigation/heading";
 import { getStripeAccountStatus } from "@/features/creators/stripe";
-import { OrganizationsDataTable as DataTable } from "@/features/organizations/components/admin/data-table";
+import { OrganizationsDataTable as DataTable } from "@/features/admins/components/admin/data-table";
 import { requireAdmin } from "@/lib/auth-helpers";
 import { logger } from "@/lib/logger";
 import { db } from "@/lib/prisma";

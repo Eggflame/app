@@ -24,7 +24,7 @@ import {
   FieldSet,
 } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
-import { adminUpdateOrganizationAction } from "@/features/organizations/actions";
+import { adminUpdateOrganizationAction } from "@/features/admins/actions";
 
 export interface Channel {
   id: string;

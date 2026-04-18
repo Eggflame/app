@@ -11,12 +11,13 @@ import {
   SidebarProvider,
   SidebarTrigger,
 } from "@/components/ui/sidebar";
+import { getAllBrands } from "@/features/brands/db";
 import { getCampaigns } from "@/features/campaigns/db";
-import { getStripeAccountStatus } from "@/features/creators/stripe";
 import {
-  getAllOrganizationsByType,
+  getAllCreators,
   getCreatorsWithStripeAccounts,
-} from "@/features/organizations/db";
+} from "@/features/creators/db";
+import { getStripeAccountStatus } from "@/features/creators/stripe";
 import { requireAdmin } from "@/lib/auth-helpers";
 import { logger } from "@/lib/logger";
 
@@ -28,8 +29,8 @@ async function Layout(props: Props) {
   const [{ user }, brands, creators, campaigns, creatorsWithStripe] =
     await Promise.all([
       requireAdmin(),
-      getAllOrganizationsByType("brand"),
-      getAllOrganizationsByType("creator"),
+      getAllBrands(),
+      getAllCreators(),
       getCampaigns(),
       getCreatorsWithStripeAccounts(),
     ]);

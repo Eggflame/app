@@ -16,12 +16,12 @@ import {
   FieldSet,
 } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
-import { updateOrganizationProfileAction } from "@/features/organizations/actions";
+import { updateOrganizationProfileAction } from "@/features/admins/actions";
 import {
-  brandSchema,
-  creatorSchema,
+  brandProfileUnionSchema as brandSchema,
+  creatorProfileUnionSchema as creatorSchema,
   type Organization,
-} from "@/features/organizations/schemas";
+} from "@/features/admins/schema";
 
 interface CreateOrgProfileFormProps {
   organization: Organization;

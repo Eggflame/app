@@ -2,8 +2,8 @@
 
 import { headers } from "next/headers";
 import { createStripeAccount } from "@/features/creators/stripe";
-import { getOrganizationBySlug } from "@/features/organizations/db";
-import { createCreatorSchema } from "@/features/organizations/schemas";
+import { getOrganizationBySlug } from "@/features/admins/db";
+import { createCreatorSchema } from "@/features/creators/schema";
 import { auth } from "@/lib/auth";
 import { logger } from "@/lib/logger";
 import { db } from "@/lib/prisma";

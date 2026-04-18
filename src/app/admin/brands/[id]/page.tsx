@@ -9,12 +9,12 @@ import {
 } from "@/components/ui/animated-tabs";
 import { TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { CampaignsSubDataTable } from "@/features/campaigns/components/admin/campaigns-sub-data-table";
-import { DeleteOrganizationCard } from "@/features/organizations/components/admin/delete-organization-card";
-import { EditOrganizationForm } from "@/features/organizations/components/admin/edit-organization-form";
-import { InvitationsDataTable } from "@/features/organizations/components/admin/invitations-data-table";
-import { MembersDataTable } from "@/features/organizations/components/admin/members-data-table";
-import { StripeBillingCard } from "@/features/organizations/components/admin/stripe-billing-card";
-import { getOrganizationWithRelationsForBrand } from "@/features/organizations/db";
+import { DeleteOrganizationCard } from "@/features/admins/components/admin/delete-organization-card";
+import { EditOrganizationForm } from "@/features/admins/components/admin/edit-organization-form";
+import { InvitationsDataTable } from "@/features/admins/components/admin/invitations-data-table";
+import { MembersDataTable } from "@/features/admins/components/admin/members-data-table";
+import { StripeBillingCard } from "@/features/brands/components/admin/stripe-billing-card";
+import { getBrandDetail } from "@/features/brands/db";
 import { requireAdmin } from "@/lib/auth-helpers";
 
 export default async function BrandDetailPage({
@@ -26,7 +26,7 @@ export default async function BrandDetailPage({
 
   const { id } = await params;
 
-  const org = await getOrganizationWithRelationsForBrand(id);
+  const org = await getBrandDetail(id);
 
   if (!org || !org.brand) {
     notFound();

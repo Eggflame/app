@@ -4,7 +4,7 @@ import { z } from "zod";
 import {
   getOrganizationById,
   updateOrganization,
-} from "@/features/organizations/db";
+} from "@/features/admins/db";
 import { logger } from "@/lib/logger";
 import { ActionError, adminActionClient } from "@/lib/safe-action";
 

@@ -31,7 +31,7 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
-import { adminSaveBillingInfoAction } from "@/features/organizations/actions";
+import { adminSaveBillingInfoAction } from "@/features/brands/actions";
 
 const schema = z.object({
   line1: z.string().min(1, "Address line 1 is required"),

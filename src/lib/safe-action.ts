@@ -4,7 +4,7 @@ import {
   DEFAULT_SERVER_ERROR_MESSAGE,
 } from "next-safe-action";
 import { getStripeAccount } from "@/features/creators/stripe";
-import { getOrganizationById } from "@/features/organizations/db";
+import { getOrganizationById } from "@/features/admins/db";
 import { auth } from "@/lib/auth";
 import { logger } from "@/lib/logger";
 import { db } from "@/lib/prisma";

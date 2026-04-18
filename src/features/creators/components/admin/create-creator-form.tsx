@@ -15,11 +15,11 @@ import {
   FieldSet,
 } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
-import { adminCreateCreatorAction } from "@/features/organizations/actions";
+import { adminCreateCreatorAction } from "@/features/creators/actions";
 import {
   type CreateCreatorInput,
   createCreatorSchema,
-} from "@/features/organizations/schemas";
+} from "@/features/creators/schema";
 
 export function CreateCreatorForm() {
   const router = useRouter();

@@ -1,8 +1,8 @@
 "use server";
 
 import { headers } from "next/headers";
-import { getOrganizationBySlug } from "@/features/organizations/db";
-import { createOrganizationSchema } from "@/features/organizations/schemas";
+import { getOrganizationBySlug } from "@/features/admins/db";
+import { createOrganizationSchema } from "@/features/admins/schema";
 import { auth } from "@/lib/auth";
 import { logger } from "@/lib/logger";
 import { ActionError, adminActionClient } from "@/lib/safe-action";

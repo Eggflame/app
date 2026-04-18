@@ -33,7 +33,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { adminInviteMemberAction } from "@/features/organizations/actions";
+import { adminInviteMemberAction } from "@/features/admins/actions";
 
 const inviteMemberSchema = z.object({
   name: z.string().min(1, "Name is required"),

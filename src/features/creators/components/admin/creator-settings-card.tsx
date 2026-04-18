@@ -31,8 +31,8 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { adminUpdateCreatorSettingsAction } from "@/features/organizations/actions";
-import { platformEntrySchema } from "@/features/organizations/schemas";
+import { adminUpdateCreatorSettingsAction } from "@/features/creators/actions";
+import { platformEntrySchema } from "@/features/creators/schema";
 
 const PLATFORMS = [
   { value: "youtube", label: "YouTube" },

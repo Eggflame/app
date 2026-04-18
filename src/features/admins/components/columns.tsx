@@ -29,7 +29,7 @@ import {
   TooltipTrigger,
 } from "@/components/ui/tooltip";
 import { resendInvitationAction } from "@/features/auth/actions";
-import { adminDeleteOrganizationAction } from "@/features/organizations/actions";
+import { adminDeleteOrganizationAction } from "@/features/admins/actions";
 
 // Define the schema based on the Prisma model
 export const schema = z.object({

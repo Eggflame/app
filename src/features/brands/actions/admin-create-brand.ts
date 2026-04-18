@@ -1,8 +1,8 @@
 "use server";
 
 import { headers } from "next/headers";
-import { getOrganizationBySlug } from "@/features/organizations/db";
-import { createBrandSchema } from "@/features/organizations/schemas";
+import { getOrganizationBySlug } from "@/features/admins/db";
+import { createBrandSchema } from "@/features/brands/schema";
 import { auth } from "@/lib/auth";
 import { logger } from "@/lib/logger";
 import { db } from "@/lib/prisma";
