@@ -2,7 +2,12 @@ import { z } from "zod";
 
 // --- campaign status ---
 
-export const CAMPAIGN_STATUSES = ["draft", "active", "completed"] as const;
+export const CAMPAIGN_STATUSES = [
+  "draft",
+  "active",
+  "completed",
+  "cancelled",
+] as const;
 
 export const campaignStatusSchema = z.enum(CAMPAIGN_STATUSES);
 
