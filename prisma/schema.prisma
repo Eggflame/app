@@ -21,6 +21,16 @@ enum CampaignStatus {
   cancelled
 }
 
+enum ChannelPlatform {
+  linkedin
+  youtube
+  substack
+  instagram
+  tiktok
+  twitter
+  other
+}
+
 type Address {
   line1      String
   line2      String?
@@ -153,8 +163,25 @@ model Creator {
   createdAt         DateTime           @default(now())
   updatedAt         DateTime           @updatedAt
   campaignLineItems CampaignLineItem[]
+  channels          Channel[]
 
   @@map("creator")
+}
+
+model Channel {
+  id            String          @id @default(auto()) @map("_id") @db.ObjectId
+  platform      ChannelPlatform
+  handle        String
+  url           String?
+  followerCount Int?
+  createdAt     DateTime        @default(now())
+  updatedAt     DateTime        @updatedAt
+
+  creatorId String  @db.ObjectId
+  creator   Creator @relation(fields: [creatorId], references: [id], onDelete: Cascade)
+
+  @@index([creatorId])
+  @@map("channel")
 }
 
 model Campaign {
