@@ -1,6 +1,4 @@
-import { Banknote, CheckCircle2, Clock, FileText } from "lucide-react";
 import { Heading } from "@/components/shared/navigation/heading";
-import { StatCard } from "@/components/shared/stat-card";
 import { getAllInvoices, toEnrichedInvoices } from "@/features/invoices/db";
 import type { PayoutRow } from "@/features/payouts/components/admin/columns";
 import { PayoutsTable } from "@/features/payouts/components/admin/payouts-table";
@@ -47,40 +45,12 @@ export default async function AdminPayoutsPage() {
     };
   });
 
-  const totalInvoices = rows.length;
-  const awaitingPayment = rows.filter((row) => row.status === "open").length;
-  const pendingRelease = rows.filter(
-    (row) => row.status === "paid" && !row.payout?.stripeTransferId,
-  ).length;
-  const released = rows.filter(
-    (row) => row.payout?.stripeTransferId != null,
-  ).length;
-
   return (
-    <div className="container mx-auto space-y-4">
+    <div className="container mx-auto space-y-6">
       <Heading
         title="Payouts"
         description="Manage creator payouts and release transfers."
       />
-
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <StatCard
-          title="Total Invoices"
-          value={totalInvoices}
-          icon={FileText}
-        />
-        <StatCard
-          title="Awaiting Payment"
-          value={awaitingPayment}
-          icon={Clock}
-        />
-        <StatCard
-          title="Pending Release"
-          value={pendingRelease}
-          icon={Banknote}
-        />
-        <StatCard title="Released" value={released} icon={CheckCircle2} />
-      </div>
 
       <PayoutsTable data={rows} />
     </div>

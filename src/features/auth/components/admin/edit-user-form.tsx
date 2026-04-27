@@ -7,19 +7,14 @@ import { useAction } from "next-safe-action/hooks";
 import { Controller, useForm } from "react-hook-form";
 import { toast } from "sonner";
 import type { z } from "zod";
+import { SectionShell } from "@/components/shared/admin/shared/section-shell";
 import { Button } from "@/components/ui/button";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
 import {
   Field,
   FieldError,
   FieldGroup,
   FieldLabel,
+  FieldSet,
 } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import {
@@ -57,41 +52,64 @@ export function EditUserForm({ user }: EditUserFormProps) {
 
   const { execute, isPending } = useAction(adminUpdateUserAction, {
     onSuccess: () => {
+      form.reset(form.getValues());
       toast.success("User updated");
       router.refresh();
     },
-    onError: ({ error }) => toast.error(error.serverError ?? "Failed to update user"),
+    onError: ({ error }) =>
+      toast.error(error.serverError ?? "Failed to update user"),
   });
 
+  const isDirty = form.formState.isDirty;
+
   function onSubmit(values: FormValues) {
+    if (!isDirty) return;
     execute(values);
   }
 
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle>Profile</CardTitle>
-        <CardDescription>Update user name and role</CardDescription>
-      </CardHeader>
-      <CardContent>
-        <form onSubmit={form.handleSubmit(onSubmit)}>
+    <form onSubmit={form.handleSubmit(onSubmit)}>
+      <SectionShell
+        title="Details"
+        description="Update name and role for this user."
+        action={
+          <Button
+            type="submit"
+            disabled={isPending || !isDirty}
+            className="px-4"
+          >
+            {isPending && <Loader2 className="size-4 animate-spin" />}
+            Save changes
+          </Button>
+        }
+      >
+        <FieldSet>
           <FieldGroup>
-            <Controller
-              control={form.control}
-              name="name"
-              render={({ field, fieldState }) => (
-                <Field data-invalid={fieldState.invalid}>
-                  <FieldLabel>Name</FieldLabel>
-                  <Input {...field} />
-                  <FieldError errors={[fieldState.error]} />
-                </Field>
-              )}
-            />
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <Controller
+                control={form.control}
+                name="name"
+                render={({ field, fieldState }) => (
+                  <Field data-invalid={fieldState.invalid}>
+                    <FieldLabel>Name</FieldLabel>
+                    <Input {...field} placeholder="Full name" />
+                    <FieldError errors={[fieldState.error]} />
+                  </Field>
+                )}
+              />
 
-            <Field>
-              <FieldLabel>Email</FieldLabel>
-              <Input value={user.email} readOnly />
-            </Field>
+              <Field>
+                <FieldLabel>Email</FieldLabel>
+                <Input
+                  value={user.email}
+                  readOnly
+                  className="font-mono text-sm"
+                />
+                <p className="text-xs text-muted-foreground">
+                  Managed by the auth provider — cannot be changed here.
+                </p>
+              </Field>
+            </div>
 
             <Controller
               control={form.control}
@@ -100,7 +118,7 @@ export function EditUserForm({ user }: EditUserFormProps) {
                 <Field data-invalid={fieldState.invalid}>
                   <FieldLabel>Role</FieldLabel>
                   <Select value={field.value} onValueChange={field.onChange}>
-                    <SelectTrigger>
+                    <SelectTrigger className="max-w-sm">
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
@@ -108,21 +126,16 @@ export function EditUserForm({ user }: EditUserFormProps) {
                       <SelectItem value="admin">Admin</SelectItem>
                     </SelectContent>
                   </Select>
+                  <p className="text-xs text-muted-foreground">
+                    Admins can access the admin panel and impersonate users.
+                  </p>
                   <FieldError errors={[fieldState.error]} />
                 </Field>
               )}
             />
-
-            <Button type="submit" disabled={isPending}>
-              {isPending ? (
-                <Loader2 className="size-4 animate-spin" />
-              ) : (
-                "Save Changes"
-              )}
-            </Button>
           </FieldGroup>
-        </form>
-      </CardContent>
-    </Card>
+        </FieldSet>
+      </SectionShell>
+    </form>
   );
 }

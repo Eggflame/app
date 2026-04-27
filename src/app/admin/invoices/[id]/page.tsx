@@ -1,22 +1,15 @@
-import { ExternalLink, Receipt } from "lucide-react";
+import { ExternalLink } from "lucide-react";
 import { notFound } from "next/navigation";
+import { SectionShell } from "@/components/shared/admin/shared/section-shell";
 import { BreadcrumbOverride } from "@/components/shared/navigation/breadcrumb-context";
+import { StatusBadge } from "@/components/shared/status-badge";
 import { Badge } from "@/components/ui/badge";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
-import { Separator } from "@/components/ui/separator";
 import { getInvoiceById, toEnrichedInvoice } from "@/features/invoices/db";
 import { ReleaseSinglePayoutButton } from "@/features/payouts/components/admin/release-single-payout-button";
 import { getPayoutsByCampaignId, toEnrichedPayouts } from "@/features/payouts/db";
 import { requireAdmin } from "@/lib/auth-helpers";
 import { formatCurrency, formatDate, formatDateTime } from "@/lib/format";
 import { getLocale } from "@/lib/locale";
-
 
 export default async function AdminInvoiceDetailPage({
   params,
@@ -37,88 +30,40 @@ export default async function AdminInvoiceDetailPage({
 
   const enriched = toEnrichedInvoice(invoice);
 
-  // Fetch payouts for this campaign
   const rawPayouts = await getPayoutsByCampaignId(invoice.campaignId);
   const payouts = rawPayouts.length > 0 ? toEnrichedPayouts(rawPayouts) : [];
-
-  const hasUnreleasedPayouts = payouts.some((p) => !p.transfer);
 
   return (
     <div className="container mx-auto space-y-6">
       <BreadcrumbOverride segment={id} label={enriched.brand.name} />
-      <div className="flex items-center gap-3">
-        <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-primary/10 border border-primary/20">
-          <Receipt className="h-5 w-5 text-primary" />
+
+      <div className="flex items-center gap-4">
+        <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-primary/10 ring-1 ring-primary/15 dark:bg-primary/15 dark:ring-primary/20">
+          <span className="text-[15px] font-semibold tracking-tight text-primary">
+            {enriched.brand.name.slice(0, 2).toUpperCase()}
+          </span>
         </div>
-        <div>
-          <h1 className="text-xl font-semibold tracking-tight">
-            Invoice Details
-          </h1>
-          <p className="text-muted-foreground text-sm mt-0.5">
-            {enriched.brand.name} · {enriched.campaign.name}
-          </p>
+        <div className="min-w-0 flex-1">
+          <div className="flex items-center gap-2">
+            <h1 className="text-[18px] font-semibold tracking-tight truncate leading-tight">
+              {enriched.brand.name}
+            </h1>
+            <StatusBadge status={enriched.status} />
+          </div>
+          <div className="mt-1 flex items-center gap-2 text-[13px] text-muted-foreground">
+            <span>{enriched.campaign.name}</span>
+            <span className="text-border">·</span>
+            <span>Created {formatDate(enriched.createdAt, { locale })}</span>
+          </div>
         </div>
       </div>
 
-      <div className="grid gap-6 md:grid-cols-2">
-        {/* Invoice Info */}
-        <Card>
-          <CardHeader>
-            <CardTitle className="flex items-center justify-between">
-              Invoice
-              <Badge
-                variant={
-                  enriched.status === "paid"
-                    ? "success"
-                    : enriched.status === "open"
-                      ? "info"
-                      : "warning"
-                }
-                className="capitalize"
-              >
-                {enriched.status}
-              </Badge>
-            </CardTitle>
-            <CardDescription>
-              {enriched.description || "No description"}
-            </CardDescription>
-          </CardHeader>
-          <CardContent className="space-y-3">
-            <div className="flex justify-between text-sm">
-              <span className="text-muted-foreground">Brand</span>
-              <span className="font-medium">{enriched.brand.name}</span>
-            </div>
-            <div className="flex justify-between text-sm">
-              <span className="text-muted-foreground">Campaign</span>
-              <span className="font-medium">{enriched.campaign.name}</span>
-            </div>
-            <Separator />
-            <div className="flex justify-between text-sm">
-              <span className="text-muted-foreground">Total Amount</span>
-              <span className="font-medium">
-                {formatCurrency(enriched.amountDue, enriched.currency)}
-              </span>
-            </div>
-            <Separator />
-            <div className="flex justify-between text-sm">
-              <span className="text-muted-foreground">Created</span>
-              <span>{formatDate(enriched.createdAt, { locale })}</span>
-            </div>
-            {enriched.dueDate && (
-              <div className="flex justify-between text-sm">
-                <span className="text-muted-foreground">Due Date</span>
-                <span>{formatDate(enriched.dueDate, { locale })}</span>
-              </div>
-            )}
-            {enriched.paidAt && (
-              <div className="flex justify-between text-sm">
-                <span className="text-muted-foreground">Paid At</span>
-                <span>
-                  {formatDateTime(enriched.paidAt, { locale })}
-                </span>
-              </div>
-            )}
-            {enriched.hostedInvoiceUrl && (
+      <div className="space-y-8">
+        <SectionShell
+          title="Invoice"
+          description={enriched.description || "Issued to the brand for this campaign."}
+          action={
+            enriched.hostedInvoiceUrl && (
               <a
                 href={enriched.hostedInvoiceUrl}
                 target="_blank"
@@ -127,78 +72,108 @@ export default async function AdminInvoiceDetailPage({
               >
                 View on Stripe <ExternalLink className="h-3 w-3" />
               </a>
+            )
+          }
+        >
+          <dl className="divide-y divide-border/60 rounded-lg border bg-card/50 text-sm">
+            <Row label="Amount">
+              <span className="font-mono tabular-nums font-medium">
+                {formatCurrency(enriched.amountDue, enriched.currency)}
+              </span>
+            </Row>
+            <Row label="Created">
+              <span>{formatDate(enriched.createdAt, { locale })}</span>
+            </Row>
+            {enriched.dueDate && (
+              <Row label="Due">
+                <span>{formatDate(enriched.dueDate, { locale })}</span>
+              </Row>
             )}
-          </CardContent>
-        </Card>
+            {enriched.paidAt && (
+              <Row label="Paid">
+                <span>{formatDateTime(enriched.paidAt, { locale })}</span>
+              </Row>
+            )}
+          </dl>
+        </SectionShell>
 
-        {/* Payout Card */}
-        <Card>
-          <CardHeader>
-            <CardTitle>Payouts</CardTitle>
-            <CardDescription>
-              {payouts.length === 0
-                ? "No payout records for this campaign."
-                : payouts.every((p) => p.transfer)
-                  ? "All payouts have been released."
-                  : enriched.status === "paid"
-                    ? "Invoice is paid. You can release payouts to creators."
-                    : "Payouts will become available after the invoice is paid."}
-            </CardDescription>
-          </CardHeader>
-          <CardContent className="space-y-4">
-            {payouts.length === 0 ? (
-              <p className="text-sm text-muted-foreground">
-                No creator payouts linked to this campaign.
-              </p>
-            ) : (
-              <div className="space-y-3">
-                {payouts.map((payout) => {
-                  const amount = payout.lineItem?.amount ?? 0;
-                  const canRelease =
-                    enriched.status === "paid" &&
-                    !payout.transfer &&
-                    amount > 0;
+        <SectionShell
+          title="Creator payouts"
+          description={
+            payouts.length === 0
+              ? "No payouts are linked to this campaign."
+              : payouts.every((p) => p.transfer)
+                ? "All payouts have been released."
+                : enriched.status === "paid"
+                  ? "Invoice is paid. Release transfers to creators."
+                  : "Payouts unlock once the invoice is paid."
+          }
+        >
+          {payouts.length === 0 ? (
+            <p className="text-sm text-muted-foreground">
+              No creator payouts linked to this campaign.
+            </p>
+          ) : (
+            <ul className="divide-y divide-border/60 rounded-lg border bg-card/50">
+              {payouts.map((payout) => {
+                const amount = payout.lineItem?.amount ?? 0;
+                const canRelease =
+                  enriched.status === "paid" &&
+                  !payout.transfer &&
+                  amount > 0;
 
-                  return (
-                    <div
-                      key={payout.id}
-                      className="flex items-center justify-between text-sm border-b pb-3 last:border-0 last:pb-0"
-                    >
-                      <div>
-                        <span className="font-medium">
-                          {payout.creator.name}
-                        </span>
-                        {payout.lineItem && (
-                          <span className="text-muted-foreground ml-2">
-                            {formatCurrency(amount, enriched.currency)}
-                          </span>
-                        )}
-                      </div>
-                      <div className="flex items-center gap-2">
-                        {payout.transfer ? (
-                          <Badge variant="success">Released</Badge>
-                        ) : (
-                          <Badge variant="outline">Pending</Badge>
-                        )}
-                        {canRelease && (
-                          <ReleaseSinglePayoutButton
-                            payoutId={payout.id}
-                            creatorName={payout.creator.name}
-                            amountFormatted={formatCurrency(
-                              amount,
-                              enriched.currency,
-                            )}
-                          />
-                        )}
-                      </div>
+                return (
+                  <li
+                    key={payout.id}
+                    className="flex items-center justify-between gap-4 px-4 py-3 text-sm"
+                  >
+                    <div className="flex items-center gap-3 min-w-0">
+                      <span className="font-medium truncate">
+                        {payout.creator.name}
+                      </span>
+                      <span className="font-mono tabular-nums text-muted-foreground">
+                        {formatCurrency(amount, enriched.currency)}
+                      </span>
                     </div>
-                  );
-                })}
-              </div>
-            )}
-          </CardContent>
-        </Card>
+                    <div className="flex items-center gap-2">
+                      {payout.transfer ? (
+                        <Badge variant="success">Released</Badge>
+                      ) : (
+                        <Badge variant="outline">Pending</Badge>
+                      )}
+                      {canRelease && (
+                        <ReleaseSinglePayoutButton
+                          payoutId={payout.id}
+                          creatorName={payout.creator.name}
+                          amountFormatted={formatCurrency(
+                            amount,
+                            enriched.currency,
+                          )}
+                        />
+                      )}
+                    </div>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+        </SectionShell>
       </div>
+    </div>
+  );
+}
+
+function Row({
+  label,
+  children,
+}: {
+  label: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <div className="grid grid-cols-[minmax(140px,_1fr)_2fr] items-center gap-4 px-4 py-3">
+      <dt className="text-muted-foreground">{label}</dt>
+      <dd className="text-right">{children}</dd>
     </div>
   );
 }

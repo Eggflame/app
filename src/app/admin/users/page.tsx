@@ -1,7 +1,5 @@
-import { CheckCircle2, Shield, Users } from "lucide-react";
 import { headers } from "next/headers";
 import { Heading } from "@/components/shared/navigation/heading";
-import { StatCard } from "@/components/shared/stat-card";
 import { UsersDataTable as DataTable } from "@/features/auth/components/admin/data-table";
 import { auth } from "@/lib/auth";
 import { requireAdmin } from "@/lib/auth-helpers";
@@ -35,22 +33,12 @@ export default async function UsersPage() {
     organization: orgMap.get(user.id) ?? null,
   }));
 
-  const totalUsers = formattedUsers.length;
-  const admins = formattedUsers.filter((u) => u.role === "admin").length;
-  const verified = formattedUsers.filter((u) => u.emailVerified).length;
-
   return (
-    <div className="container mx-auto space-y-4">
+    <div className="container mx-auto space-y-6">
       <Heading
         title="Users"
         description="Manage all platform users."
       />
-
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        <StatCard title="Total Users" value={totalUsers} icon={Users} />
-        <StatCard title="Admins" value={admins} icon={Shield} />
-        <StatCard title="Verified" value={verified} icon={CheckCircle2} />
-      </div>
 
       <DataTable data={formattedUsers} basePath="/admin/users" />
     </div>
