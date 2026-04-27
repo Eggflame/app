@@ -2,7 +2,7 @@
 
 import type { ColumnDef } from "@tanstack/react-table";
 import { formatDate } from "@/lib/format";
-import { Building2, Text, Trash2, UserRound } from "lucide-react";
+import { AlertTriangle, Building2, Text, Trash2, UserRound } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useAction } from "next-safe-action/hooks";
 import { useState } from "react";
@@ -17,6 +17,7 @@ import {
   AlertDialogDescription,
   AlertDialogFooter,
   AlertDialogHeader,
+  AlertDialogMedia,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { Badge } from "@/components/ui/badge";
@@ -206,9 +207,12 @@ function CellAction({ row }: { row: { original: User } }) {
   return (
     <div className="flex gap-2 justify-end">
       <AlertDialog open={deleteOpen} onOpenChange={setDeleteOpen}>
-        <AlertDialogContent size="sm">
+        <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Delete user?</AlertDialogTitle>
+            <AlertDialogMedia className="bg-destructive/10 text-destructive">
+              <AlertTriangle />
+            </AlertDialogMedia>
+            <AlertDialogTitle>Delete this user?</AlertDialogTitle>
             <AlertDialogDescription>
               This will permanently delete{" "}
               <strong>{row.original.name || row.original.email}</strong> and all
@@ -221,7 +225,7 @@ function CellAction({ row }: { row: { original: User } }) {
               variant="destructive"
               onClick={() => deleteUser({ userId: row.original.id })}
             >
-              Delete
+              Delete user
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

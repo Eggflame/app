@@ -1,6 +1,6 @@
 "use client";
 
-import { Loader2 } from "lucide-react";
+import { AlertTriangle, Loader2 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useAction } from "next-safe-action/hooks";
 import { toast } from "sonner";
@@ -13,6 +13,7 @@ import {
   AlertDialogDescription,
   AlertDialogFooter,
   AlertDialogHeader,
+  AlertDialogMedia,
   AlertDialogTitle,
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
@@ -62,12 +63,14 @@ export function DeleteOrganizationSection({
           </AlertDialogTrigger>
           <AlertDialogContent>
             <AlertDialogHeader>
-              <AlertDialogTitle>Delete organization?</AlertDialogTitle>
+              <AlertDialogMedia className="bg-destructive/10 text-destructive">
+                <AlertTriangle />
+              </AlertDialogMedia>
+              <AlertDialogTitle>Delete this organization?</AlertDialogTitle>
               <AlertDialogDescription>
                 This will permanently delete <strong>{organizationName}</strong>{" "}
-                and all associated data including campaigns, members,
-                invitations, channels, and deliverables. This action cannot be
-                undone.
+                and all associated data — campaigns, members, invitations,
+                channels, and deliverables. This action cannot be undone.
               </AlertDialogDescription>
             </AlertDialogHeader>
             <AlertDialogFooter>
@@ -76,7 +79,7 @@ export function DeleteOrganizationSection({
                 variant="destructive"
                 onClick={() => execute({ id: organizationId })}
               >
-                Delete
+                Delete organization
               </AlertDialogAction>
             </AlertDialogFooter>
           </AlertDialogContent>

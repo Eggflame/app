@@ -1,7 +1,7 @@
 "use client";
 
 import type { ColumnDef } from "@tanstack/react-table";
-import { Text, Trash2 } from "lucide-react";
+import { AlertTriangle, Text, Trash2 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useAction } from "next-safe-action/hooks";
 import { useState } from "react";
@@ -15,6 +15,7 @@ import {
   AlertDialogDescription,
   AlertDialogFooter,
   AlertDialogHeader,
+  AlertDialogMedia,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { Badge } from "@/components/ui/badge";
@@ -136,9 +137,12 @@ function CellAction({ row }: { row: { original: CampaignWithRelations } }) {
   return (
     <div className="flex justify-end">
       <AlertDialog open={deleteOpen} onOpenChange={setDeleteOpen}>
-        <AlertDialogContent size="sm">
+        <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Delete campaign?</AlertDialogTitle>
+            <AlertDialogMedia className="bg-destructive/10 text-destructive">
+              <AlertTriangle />
+            </AlertDialogMedia>
+            <AlertDialogTitle>Delete this campaign?</AlertDialogTitle>
             <AlertDialogDescription>
               This will permanently delete <strong>{row.original.name}</strong>.
               This action cannot be undone.
@@ -155,7 +159,7 @@ function CellAction({ row }: { row: { original: CampaignWithRelations } }) {
                 })
               }
             >
-              Delete
+              Delete campaign
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

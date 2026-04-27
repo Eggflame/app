@@ -15,6 +15,7 @@ import {
   AlertDialogDescription,
   AlertDialogFooter,
   AlertDialogHeader,
+  AlertDialogMedia,
   AlertDialogTitle,
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
@@ -108,8 +109,11 @@ function MemberActions({
           </TooltipTrigger>
           <TooltipContent>Resend invitation</TooltipContent>
         </Tooltip>
-        <AlertDialogContent size="sm">
+        <AlertDialogContent>
           <AlertDialogHeader>
+            <AlertDialogMedia className="bg-primary/10 text-primary">
+              <Mail />
+            </AlertDialogMedia>
             <AlertDialogTitle>Resend invitation?</AlertDialogTitle>
             <AlertDialogDescription>
               A new sign-in link will be sent to <strong>{person.email}</strong>
@@ -121,7 +125,7 @@ function MemberActions({
             <AlertDialogAction
               onClick={() => resendInvite({ email: person.email })}
             >
-              Send
+              Send invitation
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
@@ -144,8 +148,11 @@ function MemberActions({
           </TooltipTrigger>
           <TooltipContent>Remove member</TooltipContent>
         </Tooltip>
-        <AlertDialogContent size="sm">
+        <AlertDialogContent>
           <AlertDialogHeader>
+            <AlertDialogMedia className="bg-destructive/10 text-destructive">
+              <Trash2 />
+            </AlertDialogMedia>
             <AlertDialogTitle>Remove member?</AlertDialogTitle>
             <AlertDialogDescription>
               <strong>{person.name || person.email}</strong> will be removed
@@ -160,7 +167,7 @@ function MemberActions({
                 removeMember({ organizationId, memberId: person.id })
               }
             >
-              Remove
+              Remove member
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
@@ -236,8 +243,11 @@ function InvitationActions({
             </TooltipTrigger>
             <TooltipContent>Cancel invitation</TooltipContent>
           </Tooltip>
-          <AlertDialogContent size="sm">
+          <AlertDialogContent>
             <AlertDialogHeader>
+              <AlertDialogMedia className="bg-destructive/10 text-destructive">
+                <Trash2 />
+              </AlertDialogMedia>
               <AlertDialogTitle>Cancel invitation?</AlertDialogTitle>
               <AlertDialogDescription>
                 The invitation to <strong>{person.email}</strong> will be
@@ -245,12 +255,12 @@ function InvitationActions({
               </AlertDialogDescription>
             </AlertDialogHeader>
             <AlertDialogFooter>
-              <AlertDialogCancel>Keep</AlertDialogCancel>
+              <AlertDialogCancel>Keep invitation</AlertDialogCancel>
               <AlertDialogAction
                 variant="destructive"
                 onClick={() => cancelInvite({ invitationId: person.id })}
               >
-                Cancel Invitation
+                Cancel invitation
               </AlertDialogAction>
             </AlertDialogFooter>
           </AlertDialogContent>

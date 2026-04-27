@@ -1,6 +1,6 @@
 "use client";
 
-import { Loader2 } from "lucide-react";
+import { AlertTriangle, Loader2 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useAction } from "next-safe-action/hooks";
 import { toast } from "sonner";
@@ -12,6 +12,7 @@ import {
   AlertDialogDescription,
   AlertDialogFooter,
   AlertDialogHeader,
+  AlertDialogMedia,
   AlertDialogTitle,
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
@@ -53,21 +54,24 @@ export function DeleteUserCard({ userId, userName }: DeleteUserCardProps) {
       <CardContent>
         <AlertDialog>
           <AlertDialogTrigger asChild>
-            <Button variant="destructive" disabled={isPending}>
+            <Button variant="destructive" className="px-4" disabled={isPending}>
               {isPending ? (
                 <Loader2 className="size-4 animate-spin" />
               ) : (
-                "Delete User"
+                "Delete user"
               )}
             </Button>
           </AlertDialogTrigger>
-          <AlertDialogContent size="sm">
+          <AlertDialogContent>
             <AlertDialogHeader>
-              <AlertDialogTitle>Delete user?</AlertDialogTitle>
+              <AlertDialogMedia className="bg-destructive/10 text-destructive">
+                <AlertTriangle />
+              </AlertDialogMedia>
+              <AlertDialogTitle>Delete this user?</AlertDialogTitle>
               <AlertDialogDescription>
                 This will permanently delete <strong>{userName}</strong> and all
-                associated data including sessions, memberships, and API keys.
-                This action cannot be undone.
+                associated data — sessions, memberships, and API keys. This
+                action cannot be undone.
               </AlertDialogDescription>
             </AlertDialogHeader>
             <AlertDialogFooter>
@@ -76,7 +80,7 @@ export function DeleteUserCard({ userId, userName }: DeleteUserCardProps) {
                 variant="destructive"
                 onClick={() => execute({ userId })}
               >
-                Delete
+                Delete user
               </AlertDialogAction>
             </AlertDialogFooter>
           </AlertDialogContent>

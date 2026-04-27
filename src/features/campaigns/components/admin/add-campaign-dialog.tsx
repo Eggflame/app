@@ -92,8 +92,10 @@ export function AddCampaignDialog({
       <DialogTrigger asChild>{children}</DialogTrigger>
       <DialogContent className="sm:max-w-lg">
         <DialogHeader>
-          <DialogTitle>New Campaign</DialogTitle>
-          <DialogDescription>Create a new campaign.</DialogDescription>
+          <DialogTitle>New campaign</DialogTitle>
+          <DialogDescription>
+            Create a new campaign for this brand.
+          </DialogDescription>
         </DialogHeader>
         <form
           onSubmit={form.handleSubmit(onSubmit)}

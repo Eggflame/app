@@ -1,6 +1,6 @@
 "use client";
 
-import { formatDateTime } from "@/lib/format";
+import { LogOut } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useAction } from "next-safe-action/hooks";
 import { toast } from "sonner";
@@ -12,9 +12,11 @@ import {
   AlertDialogDescription,
   AlertDialogFooter,
   AlertDialogHeader,
+  AlertDialogMedia,
   AlertDialogTitle,
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
+import { formatDateTime } from "@/lib/format";
 import { Button } from "@/components/ui/button";
 import {
   Table,
@@ -88,11 +90,15 @@ export function UserSessionsTable({ sessions }: UserSessionsTableProps) {
                       Revoke
                     </Button>
                   </AlertDialogTrigger>
-                  <AlertDialogContent size="sm">
+                  <AlertDialogContent>
                     <AlertDialogHeader>
-                      <AlertDialogTitle>Revoke session?</AlertDialogTitle>
+                      <AlertDialogMedia className="bg-destructive/10 text-destructive">
+                        <LogOut />
+                      </AlertDialogMedia>
+                      <AlertDialogTitle>Revoke this session?</AlertDialogTitle>
                       <AlertDialogDescription>
-                        This will force the user to log in again on this device.
+                        The user will be signed out on this device and will
+                        need to log in again.
                       </AlertDialogDescription>
                     </AlertDialogHeader>
                     <AlertDialogFooter>
@@ -101,7 +107,7 @@ export function UserSessionsTable({ sessions }: UserSessionsTableProps) {
                         variant="destructive"
                         onClick={() => execute({ sessionId: session.id })}
                       >
-                        Revoke
+                        Revoke session
                       </AlertDialogAction>
                     </AlertDialogFooter>
                   </AlertDialogContent>

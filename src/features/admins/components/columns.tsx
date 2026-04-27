@@ -2,7 +2,7 @@
 
 import type { ColumnDef } from "@tanstack/react-table";
 import { formatDate } from "@/lib/format";
-import { Mail, Text, Trash2 } from "lucide-react";
+import { AlertTriangle, Mail, Text, Trash2 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useAction } from "next-safe-action/hooks";
 import { useState } from "react";
@@ -17,6 +17,7 @@ import {
   AlertDialogDescription,
   AlertDialogFooter,
   AlertDialogHeader,
+  AlertDialogMedia,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { Badge } from "@/components/ui/badge";
@@ -203,11 +204,14 @@ function CellAction({ row }: { row: { original: Organization } }) {
       <AlertDialog open={deleteOpen} onOpenChange={setDeleteOpen}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Delete organization?</AlertDialogTitle>
+            <AlertDialogMedia className="bg-destructive/10 text-destructive">
+              <AlertTriangle />
+            </AlertDialogMedia>
+            <AlertDialogTitle>Delete this organization?</AlertDialogTitle>
             <AlertDialogDescription>
               This will permanently delete <strong>{row.original.name}</strong>{" "}
-              and all associated data including campaigns, members, invitations,
-              and channels. This action cannot be undone.
+              and all associated data — campaigns, members, invitations, and
+              channels. This action cannot be undone.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
@@ -216,7 +220,7 @@ function CellAction({ row }: { row: { original: Organization } }) {
               variant="destructive"
               onClick={() => deleteOrg({ id: row.original.id })}
             >
-              Delete
+              Delete organization
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

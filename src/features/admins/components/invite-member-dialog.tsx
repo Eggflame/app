@@ -12,6 +12,7 @@ import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import {
   Dialog,
+  DialogClose,
   DialogContent,
   DialogDescription,
   DialogFooter,
@@ -93,14 +94,15 @@ export function InviteMemberDialog({
       <DialogTrigger asChild>{children}</DialogTrigger>
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
-          <DialogTitle>Invite Member</DialogTitle>
+          <DialogTitle>Invite a member</DialogTitle>
           <DialogDescription>
-            Add a new member and send them a sign-in invitation.
+            Add someone to this organization. They&rsquo;ll receive a sign-in
+            link by email.
           </DialogDescription>
         </DialogHeader>
         <form
           onSubmit={form.handleSubmit(onSubmit)}
-          className="flex flex-col gap-4"
+          className="flex flex-col gap-5"
         >
           <FieldGroup>
             <Controller
@@ -155,25 +157,38 @@ export function InviteMemberDialog({
               control={form.control}
               name="sendInvite"
               render={({ field }) => (
-                <Field orientation="horizontal">
+                <label
+                  htmlFor="sendInvite"
+                  className="flex items-start gap-2.5 rounded-lg border bg-card/40 p-3 cursor-pointer hover:bg-card/60 transition-colors"
+                >
                   <Checkbox
                     id="sendInvite"
                     checked={field.value}
                     onCheckedChange={field.onChange}
+                    className="mt-0.5"
                   />
-                  <FieldLabel htmlFor="sendInvite">
-                    Send sign-in invitation email
-                  </FieldLabel>
-                </Field>
+                  <div className="space-y-0.5">
+                    <div className="text-sm font-medium leading-none">
+                      Send sign-in invitation email
+                    </div>
+                    <p className="text-xs text-muted-foreground">
+                      They&rsquo;ll get a magic link to access this
+                      organization.
+                    </p>
+                  </div>
+                </label>
               )}
             />
           </FieldGroup>
           <DialogFooter>
-            <Button type="submit" disabled={isPending}>
-              {isPending ? (
-                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-              ) : null}
-              Invite Member
+            <DialogClose asChild>
+              <Button type="button" variant="outline">
+                Cancel
+              </Button>
+            </DialogClose>
+            <Button type="submit" disabled={isPending} className="px-4">
+              {isPending && <Loader2 className="size-4 animate-spin" />}
+              Send invitation
             </Button>
           </DialogFooter>
         </form>
