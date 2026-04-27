@@ -69,7 +69,7 @@ export function DataTable<TData>({
                 <TableRow
                   key={row.id}
                   data-state={row.getIsSelected() && "selected"}
-                  className={cn(onRowClick && "cursor-pointer")}
+                  className={cn("group/row", onRowClick && "cursor-pointer")}
                   onClick={(event) => {
                     if (!onRowClick) return;
                     const target = event.target as HTMLElement;

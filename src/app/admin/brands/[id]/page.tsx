@@ -1,20 +1,19 @@
 import { EntityHeader } from "@/components/shared/admin/shared/entity-header";
+import { TabCount } from "@/components/shared/admin/shared/tab-count";
 import { BreadcrumbOverride } from "@/components/shared/navigation/breadcrumb-context";
-import { StatCard } from "@/components/shared/stat-card";
 import {
   AnimatedTabs,
   AnimatedTabsContent,
 } from "@/components/ui/animated-tabs";
+import { Separator } from "@/components/ui/separator";
 import { TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { DeleteOrganizationCard } from "@/features/admins/components/delete-organization-card";
+import { DeleteOrganizationSection } from "@/features/admins/components/delete-organization-section";
 import { EditOrganizationForm } from "@/features/admins/components/edit-organization-form";
-import { InvitationsDataTable } from "@/features/admins/components/invitations-data-table";
-import { MembersDataTable } from "@/features/admins/components/members-data-table";
+import { PeopleDataTable } from "@/features/admins/components/people-data-table";
 import { StripeBillingCard } from "@/features/brands/components/admin/stripe-billing-card";
 import { getBrandDetail } from "@/features/brands/db";
 import { CampaignsSubDataTable } from "@/features/campaigns/components/admin/campaigns-sub-data-table";
 import { requireAdmin } from "@/lib/auth-helpers";
-import { Mail, Users, Workflow } from "lucide-react";
 import { notFound } from "next/navigation";
 
 export default async function BrandDetailPage({
@@ -36,77 +35,61 @@ export default async function BrandDetailPage({
   const pendingInvitations = org.invitations.filter(
     (i) => i.status === "pending",
   ).length;
+  const peopleCount = org.members.length + pendingInvitations;
 
   return (
-    <div className="container mx-auto space-y-8">
+    <div className="container mx-auto space-y-6">
       <BreadcrumbOverride segment={id} label={org.name} />
 
-      <div className="space-y-5">
-        <EntityHeader
-          id={id}
-          name={org.name}
-          slug={org.slug}
-          type="brand"
-          createdAt={org.createdAt}
-        />
-
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          <StatCard
-            title="Members"
-            value={org.members.length}
-            icon={Users}
-            description="Team members"
-          />
-          <StatCard
-            title="Campaigns"
-            value={brand.campaigns.length}
-            icon={Workflow}
-            description="Total campaigns"
-          />
-          <StatCard
-            title="Pending Invitations"
-            value={pendingInvitations}
-            icon={Mail}
-            description="Awaiting response"
-          />
-        </div>
-      </div>
+      <EntityHeader
+        id={id}
+        name={org.name}
+        slug={org.slug}
+        type="brand"
+        createdAt={org.createdAt}
+      />
 
       <AnimatedTabs defaultValue="overview" className="w-full space-y-6">
         <div className="border-b border-border/60">
           <TabsList className="justify-start -mb-px" variant="line">
-            <TabsTrigger value="overview">Profile</TabsTrigger>
-            <TabsTrigger value="members">
-              Members ({org.members.length})
-            </TabsTrigger>
-            <TabsTrigger value="invitations">
-              Invitations ({org.invitations.length})
+            <TabsTrigger value="overview">Overview</TabsTrigger>
+            <TabsTrigger value="people">
+              People
+              <TabCount>{peopleCount}</TabCount>
             </TabsTrigger>
             <TabsTrigger value="campaigns">
-              Campaigns ({brand.campaigns.length})
+              Campaigns
+              <TabCount>{brand.campaigns.length}</TabCount>
             </TabsTrigger>
             <TabsTrigger value="billing">Billing</TabsTrigger>
-            <TabsTrigger value="danger">Danger Zone</TabsTrigger>
           </TabsList>
         </div>
 
         <AnimatedTabsContent value="overview">
-          <EditOrganizationForm
-            initialData={{
-              id: org.id,
-              name: org.name,
-              slug: org.slug,
-              type: "brand",
-            }}
+          <div className="space-y-8">
+            <EditOrganizationForm
+              initialData={{
+                id: org.id,
+                name: org.name,
+                slug: org.slug,
+                type: "brand",
+              }}
+            />
+            <Separator />
+            <DeleteOrganizationSection
+              organizationId={org.id}
+              organizationName={org.name}
+              type="brand"
+            />
+          </div>
+        </AnimatedTabsContent>
+
+        <AnimatedTabsContent value="people">
+          <PeopleDataTable
+            members={org.members}
+            invitations={org.invitations}
+            organizationId={org.id}
           />
-        </AnimatedTabsContent>
-
-        <AnimatedTabsContent value="members">
-          <MembersDataTable members={org.members} organizationId={org.id} />
-        </AnimatedTabsContent>
-
-        <AnimatedTabsContent value="invitations">
-          <InvitationsDataTable invitations={org.invitations} />
         </AnimatedTabsContent>
 
         <AnimatedTabsContent value="campaigns">
@@ -132,14 +115,6 @@ export default async function BrandDetailPage({
             taxId={brand.taxId}
             paymentTerms={brand.paymentTerms}
             autoFinalizeInvoices={brand.autoFinalizeInvoices}
-          />
-        </AnimatedTabsContent>
-
-        <AnimatedTabsContent value="danger">
-          <DeleteOrganizationCard
-            organizationId={org.id}
-            organizationName={org.name}
-            type="brand"
           />
         </AnimatedTabsContent>
       </AnimatedTabs>

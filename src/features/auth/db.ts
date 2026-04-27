@@ -41,7 +41,7 @@ export const getAdminUserWithRelations = async (id: string) => {
       members: {
         include: {
           organization: {
-            select: { id: true, name: true, type: true },
+            select: { id: true, name: true },
           },
         },
       },

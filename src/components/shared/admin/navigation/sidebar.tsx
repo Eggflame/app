@@ -4,8 +4,6 @@ import {
   BanknoteArrowDown,
   Building2,
   Home,
-  Plus,
-  Settings,
   Users,
   Workflow,
 } from "lucide-react";
@@ -17,20 +15,11 @@ import Brand from "@/components/shared/navigation/brand";
 import { NavMain } from "@/components/shared/navigation/nav-main";
 import { NavUser } from "@/components/shared/navigation/nav-user";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
 import {
   Sidebar,
   SidebarContent,
   SidebarFooter,
-  SidebarGroup,
   SidebarHeader,
-  SidebarMenuItem,
   SidebarRail,
 } from "@/components/ui/sidebar";
 
@@ -39,6 +28,11 @@ const navMain = [
     title: "Home",
     url: "/admin",
     icon: Home,
+  },
+  {
+    title: "Campaigns",
+    url: "/admin/campaigns",
+    icon: Workflow,
   },
   {
     title: "Organizations",
@@ -54,11 +48,7 @@ const navMain = [
     url: "/admin/users",
     icon: Users,
   },
-  {
-    title: "Campaigns",
-    url: "/admin/campaigns",
-    icon: Workflow,
-  },
+
   {
     title: "Finances",
     icon: BanknoteArrowDown,
@@ -66,11 +56,6 @@ const navMain = [
       { title: "Invoices", url: "/admin/invoices" },
       { title: "Payouts", url: "/admin/payouts" },
     ],
-  },
-  {
-    title: "Settings",
-    url: "/admin/settings",
-    icon: Settings,
   },
 ];
 
@@ -91,34 +76,6 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
         </Link>
       </SidebarHeader>
       <SidebarContent>
-        <SidebarGroup>
-          <SidebarMenuItem>
-            <DropdownMenu>
-              <Button asChild variant="outline" className="w-full">
-                <DropdownMenuTrigger>
-                  <span className="group-data-[collapsible=icon]:hidden">
-                    Quick Create
-                  </span>
-                  <Plus className="size-3.5" />
-                </DropdownMenuTrigger>
-              </Button>
-              <DropdownMenuContent align="start" side="right" className="w-48">
-                <DropdownMenuItem onClick={() => openModal("brand")}>
-                  New Brand
-                </DropdownMenuItem>
-                <DropdownMenuItem onClick={() => openModal("creator")}>
-                  New Creator
-                </DropdownMenuItem>
-                <DropdownMenuItem onClick={() => openModal("campaign")}>
-                  New Campaign
-                </DropdownMenuItem>
-                <DropdownMenuItem onClick={() => openModal("invoice")}>
-                  New Invoice
-                </DropdownMenuItem>
-              </DropdownMenuContent>
-            </DropdownMenu>
-          </SidebarMenuItem>
-        </SidebarGroup>
         <Suspense fallback={null}>
           <NavMain items={navMain} />
         </Suspense>

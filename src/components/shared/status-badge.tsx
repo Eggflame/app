@@ -31,6 +31,8 @@ const STATUS_CONFIG: Record<string, { variant: BadgeVariant; dot: string }> = {
   // Invitation statuses
   accepted: { variant: "success", dot: "bg-success" },
   expired: { variant: "secondary", dot: "bg-muted-foreground" },
+  invited: { variant: "info", dot: "bg-info" },
+  canceled: { variant: "secondary", dot: "bg-muted-foreground" },
 
   // User statuses
   verified: { variant: "success", dot: "bg-success" },

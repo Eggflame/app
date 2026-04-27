@@ -7,15 +7,8 @@ import { useAction } from "next-safe-action/hooks";
 import { Controller, useForm } from "react-hook-form";
 import { toast } from "sonner";
 import { z } from "zod";
+import { SectionShell } from "@/components/shared/admin/shared/section-shell";
 import { Button } from "@/components/ui/button";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardFooter,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
 import {
   Field,
   FieldError,
@@ -25,13 +18,6 @@ import {
 } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { adminUpdateOrganizationAction } from "@/features/admins/actions";
-
-export interface Channel {
-  id: string;
-  platform: string;
-  handle: string | null;
-  url: string | null;
-}
 
 const schema = z.object({
   id: z.string(),
@@ -92,59 +78,61 @@ export function EditOrganizationForm({
 
   return (
     <form onSubmit={form.handleSubmit(onSubmit)}>
-      <Card>
-        <CardHeader>
-          <CardTitle>Details</CardTitle>
-          <CardDescription>
-            Update {initialData.type} name and slug.
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
-          <FieldSet>
-            <FieldGroup>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <Controller
-                  control={form.control}
-                  name="name"
-                  render={({ field, fieldState }) => (
-                    <Field data-invalid={fieldState.invalid}>
-                      <FieldLabel>Name</FieldLabel>
-                      <Input {...field} placeholder={`${typeName} name`} />
-                      <FieldError errors={[fieldState.error]} />
-                    </Field>
-                  )}
-                />
-
-                <Controller
-                  control={form.control}
-                  name="slug"
-                  render={({ field, fieldState }) => (
-                    <Field data-invalid={fieldState.invalid}>
-                      <FieldLabel>Slug</FieldLabel>
-                      <Input
-                        {...field}
-                        placeholder="organization-slug"
-                        className="font-mono text-sm"
-                      />
-                      <FieldError errors={[fieldState.error]} />
-                    </Field>
-                  )}
-                />
-              </div>
-            </FieldGroup>
-          </FieldSet>
-        </CardContent>
-        <CardFooter className="border-t px-6 py-4">
+      <SectionShell
+        title="Details"
+        description={`Update ${initialData.type} name and slug.`}
+        action={
           <Button
             type="submit"
             disabled={!isValid || isSubmitting || !isDirty}
-            size="sm"
+            className="px-4"
           >
-            {isSubmitting && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
-            Save Changes
+            {isSubmitting && <Loader2 className="size-4 animate-spin" />}
+            Save changes
           </Button>
-        </CardFooter>
-      </Card>
+        }
+      >
+        <FieldSet>
+          <FieldGroup>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <Controller
+                control={form.control}
+                name="name"
+                render={({ field, fieldState }) => (
+                  <Field data-invalid={fieldState.invalid}>
+                    <FieldLabel>Name</FieldLabel>
+                    <Input {...field} placeholder={`${typeName} name`} />
+                    <p className="text-xs text-muted-foreground">
+                      Visible to members and on shared documents.
+                    </p>
+                    <FieldError errors={[fieldState.error]} />
+                  </Field>
+                )}
+              />
+
+              <Controller
+                control={form.control}
+                name="slug"
+                render={({ field, fieldState }) => (
+                  <Field data-invalid={fieldState.invalid}>
+                    <FieldLabel>Slug</FieldLabel>
+                    <Input
+                      {...field}
+                      placeholder="organization-slug"
+                      className="font-mono text-sm"
+                    />
+                    <p className="text-xs text-muted-foreground">
+                      Used in URLs. Lowercase, hyphens only.
+                    </p>
+                    <FieldError errors={[fieldState.error]} />
+                  </Field>
+                )}
+              />
+            </div>
+          </FieldGroup>
+        </FieldSet>
+      </SectionShell>
     </form>
   );
 }
+

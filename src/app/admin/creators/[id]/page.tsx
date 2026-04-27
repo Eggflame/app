@@ -1,24 +1,22 @@
 import { EntityHeader } from "@/components/shared/admin/shared/entity-header";
+import { TabCount } from "@/components/shared/admin/shared/tab-count";
 import { BreadcrumbOverride } from "@/components/shared/navigation/breadcrumb-context";
-import { StatCard } from "@/components/shared/stat-card";
 import {
   AnimatedTabs,
   AnimatedTabsContent,
 } from "@/components/ui/animated-tabs";
 import { Separator } from "@/components/ui/separator";
 import { TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { DeleteOrganizationCard } from "@/features/admins/components/delete-organization-card";
+import { DeleteOrganizationSection } from "@/features/admins/components/delete-organization-section";
 import { EditOrganizationForm } from "@/features/admins/components/edit-organization-form";
-import { InvitationsDataTable } from "@/features/admins/components/invitations-data-table";
-import { MembersDataTable } from "@/features/admins/components/members-data-table";
+import { PeopleDataTable } from "@/features/admins/components/people-data-table";
 import { getAllBrands } from "@/features/brands/db";
 import { CampaignsSubDataTable } from "@/features/campaigns/components/admin/campaigns-sub-data-table";
-import { CreatorSettingsCard } from "@/features/creators/components/admin/creator-settings-card";
-import { StripeAccountCard } from "@/features/creators/components/admin/stripe-account-card";
+import { CreatorSettingsSection } from "@/features/creators/components/admin/creator-settings-section";
+import { PayoutsSection } from "@/features/creators/components/admin/payouts-section";
 import { getCreatorDetail } from "@/features/creators/db";
 import { getStripeAccountStatus } from "@/features/creators/stripe";
 import { requireAdmin } from "@/lib/auth-helpers";
-import { Mail, Users, Workflow } from "lucide-react";
 import { notFound } from "next/navigation";
 
 export default async function CreatorDetailPage({
@@ -37,8 +35,6 @@ export default async function CreatorDetailPage({
   }
 
   const creator = org.creator;
-
-  // Fetch available brands for the campaign dialog
   const brands = await getAllBrands();
 
   let stripeStatus = null;
@@ -46,17 +42,19 @@ export default async function CreatorDetailPage({
     try {
       stripeStatus = await getStripeAccountStatus(creator.stripeAccountId);
     } catch {
-      // stripeStatus remains null; card will show degraded state
+      // stripeStatus remains null; section will show degraded state
     }
   }
 
   const pendingInvitations = org.invitations.filter(
     (i) => i.status === "pending",
   ).length;
+  const peopleCount = org.members.length + pendingInvitations;
 
   return (
     <div className="container mx-auto space-y-6">
       <BreadcrumbOverride segment={id} label={org.name} />
+
       <EntityHeader
         id={id}
         name={org.name}
@@ -65,63 +63,58 @@ export default async function CreatorDetailPage({
         createdAt={org.createdAt}
       />
 
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <StatCard
-          title="Members"
-          value={org.members.length}
-          icon={Users}
-          description="Team members"
-        />
-        <StatCard
-          title="Campaigns"
-          value={org.campaigns.length}
-          icon={Workflow}
-          description="Assigned campaigns"
-        />
-        <StatCard
-          title="Pending Invitations"
-          value={pendingInvitations}
-          icon={Mail}
-          description="Awaiting response"
-        />
-      </div>
-
-      <Separator />
-
-      <AnimatedTabs defaultValue="overview" className="w-full space-y-4">
-        <TabsList className="justify-start" variant="line">
-          <TabsTrigger value="overview">Profile</TabsTrigger>
-          <TabsTrigger value="members">
-            Members ({org.members.length})
-          </TabsTrigger>
-          <TabsTrigger value="invitations">
-            Invitations ({org.invitations.length})
-          </TabsTrigger>
-          <TabsTrigger value="campaigns">
-            Campaigns ({org.campaigns.length})
-          </TabsTrigger>
-          <TabsTrigger value="settings">Settings</TabsTrigger>
-          <TabsTrigger value="stripe">Stripe Account</TabsTrigger>
-          <TabsTrigger value="danger">Danger Zone</TabsTrigger>
-        </TabsList>
+      <AnimatedTabs defaultValue="overview" className="w-full space-y-6">
+        <div className="border-b border-border/60">
+          <TabsList className="justify-start -mb-px" variant="line">
+            <TabsTrigger value="overview">Overview</TabsTrigger>
+            <TabsTrigger value="people">
+              People
+              <TabCount>{peopleCount}</TabCount>
+            </TabsTrigger>
+            <TabsTrigger value="campaigns">
+              Campaigns
+              <TabCount>{org.campaigns.length}</TabCount>
+            </TabsTrigger>
+            <TabsTrigger value="payouts">Payouts</TabsTrigger>
+          </TabsList>
+        </div>
 
         <AnimatedTabsContent value="overview">
-          <EditOrganizationForm
-            initialData={{
-              id: org.id,
-              name: org.name,
-              slug: org.slug,
-              type: "creator",
-            }}
+          <div className="space-y-8">
+            <EditOrganizationForm
+              initialData={{
+                id: org.id,
+                name: org.name,
+                slug: org.slug,
+                type: "creator",
+              }}
+            />
+            <Separator />
+            <CreatorSettingsSection
+              organizationId={org.id}
+              platformMetadata={
+                creator.platformMetadata as Array<{
+                  platform: string;
+                  followerCount: number;
+                }> | null
+              }
+              payoutMode={creator.payoutMode}
+            />
+            <Separator />
+            <DeleteOrganizationSection
+              organizationId={org.id}
+              organizationName={org.name}
+              type="creator"
+            />
+          </div>
+        </AnimatedTabsContent>
+
+        <AnimatedTabsContent value="people">
+          <PeopleDataTable
+            members={org.members}
+            invitations={org.invitations}
+            organizationId={org.id}
           />
-        </AnimatedTabsContent>
-
-        <AnimatedTabsContent value="members">
-          <MembersDataTable members={org.members} organizationId={org.id} />
-        </AnimatedTabsContent>
-
-        <AnimatedTabsContent value="invitations">
-          <InvitationsDataTable invitations={org.invitations} />
         </AnimatedTabsContent>
 
         <AnimatedTabsContent value="campaigns">
@@ -136,34 +129,18 @@ export default async function CreatorDetailPage({
           />
         </AnimatedTabsContent>
 
-        <AnimatedTabsContent value="settings">
-          <CreatorSettingsCard
+        <AnimatedTabsContent value="payouts">
+          <PayoutsSection
             organizationId={org.id}
-            platformMetadata={
-              creator.platformMetadata as Array<{
-                platform: string;
-                followerCount: number;
-              }> | null
-            }
             payoutMode={creator.payoutMode}
-          />
-        </AnimatedTabsContent>
-
-        <AnimatedTabsContent value="stripe">
-          <StripeAccountCard
+            platformMetadata={
+              creator.platformMetadata as React.ComponentProps<
+                typeof PayoutsSection
+              >["platformMetadata"]
+            }
             stripeAccountId={creator.stripeAccountId}
             stripeStatus={stripeStatus}
           />
-        </AnimatedTabsContent>
-
-        <AnimatedTabsContent value="danger">
-          <div className="max-w-2xl">
-            <DeleteOrganizationCard
-              organizationId={org.id}
-              organizationName={org.name}
-              type="creator"
-            />
-          </div>
         </AnimatedTabsContent>
       </AnimatedTabs>
     </div>

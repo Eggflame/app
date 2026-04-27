@@ -7,16 +7,8 @@ import { useAction } from "next-safe-action/hooks";
 import { Controller, useForm } from "react-hook-form";
 import { toast } from "sonner";
 import { z } from "zod";
-import { Badge } from "@/components/ui/badge";
+import { SectionShell } from "@/components/shared/admin/shared/section-shell";
 import { Button } from "@/components/ui/button";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardFooter,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
 import {
   Field,
   FieldError,
@@ -32,6 +24,7 @@ import {
   TooltipTrigger,
 } from "@/components/ui/tooltip";
 import { adminSaveBillingInfoAction } from "@/features/brands/actions";
+import { cn } from "@/lib/utils";
 
 const schema = z.object({
   line1: z.string().min(1, "Address line 1 is required"),
@@ -129,16 +122,42 @@ export function StripeBillingCard({
   }
 
   return (
-    <div className="grid grid-cols-1 lg:grid-cols-[1fr_280px] gap-6 items-start">
-      <form onSubmit={form.handleSubmit(onSubmit)}>
-        <Card>
-          <CardHeader>
-            <CardTitle>Billing Information</CardTitle>
-            <CardDescription>
-              Billing address and tax ID synced to Stripe.
-            </CardDescription>
-          </CardHeader>
-        <CardContent>
+    <div className="space-y-8">
+      <SectionShell
+        title="Stripe customer"
+        description="A Stripe customer record exists for this brand and is used to issue invoices."
+      >
+        <div className="flex items-center justify-between gap-4 rounded-lg border bg-card/50 px-4 py-3">
+          <div className="flex items-center gap-2.5 text-sm">
+            <span
+              className={cn(
+                "size-2 rounded-full",
+                stripeCustomerId ? "bg-success" : "bg-muted-foreground/40",
+              )}
+            />
+            <span className="font-medium">
+              {stripeCustomerId ? "Connected" : "Not connected"}
+            </span>
+          </div>
+          {stripeCustomerId ? (
+            <a
+              href={`https://dashboard.stripe.com/customers/${stripeCustomerId}`}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-1.5 font-mono text-xs text-muted-foreground hover:text-foreground transition-colors"
+            >
+              {stripeCustomerId}
+              <ExternalLink className="h-3 w-3" />
+            </a>
+          ) : null}
+        </div>
+      </SectionShell>
+
+      <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-8">
+        <SectionShell
+          title="Billing address"
+          description="Where invoices will be addressed. Synced to Stripe."
+        >
           <FieldSet>
             <FieldGroup>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -147,7 +166,7 @@ export function StripeBillingCard({
                   name="line1"
                   render={({ field, fieldState }) => (
                     <Field data-invalid={fieldState.invalid}>
-                      <FieldLabel>Address Line 1</FieldLabel>
+                      <FieldLabel>Address line 1</FieldLabel>
                       <Input {...field} placeholder="Street address" />
                       <FieldError errors={[fieldState.error]} />
                     </Field>
@@ -158,7 +177,7 @@ export function StripeBillingCard({
                   name="line2"
                   render={({ field, fieldState }) => (
                     <Field data-invalid={fieldState.invalid}>
-                      <FieldLabel>Address Line 2</FieldLabel>
+                      <FieldLabel>Address line 2</FieldLabel>
                       <Input {...field} placeholder="Apt, suite, etc." />
                       <FieldError errors={[fieldState.error]} />
                     </Field>
@@ -191,7 +210,7 @@ export function StripeBillingCard({
                   name="postalCode"
                   render={({ field, fieldState }) => (
                     <Field data-invalid={fieldState.invalid}>
-                      <FieldLabel>Postal Code</FieldLabel>
+                      <FieldLabel>Postal code</FieldLabel>
                       <Input {...field} placeholder="Postal code" />
                       <FieldError errors={[fieldState.error]} />
                     </Field>
@@ -203,15 +222,32 @@ export function StripeBillingCard({
                   render={({ field, fieldState }) => (
                     <Field data-invalid={fieldState.invalid}>
                       <FieldLabel>Country</FieldLabel>
-                      <Input
-                        {...field}
-                        placeholder="Country code (e.g. US)"
-                      />
+                      <Input {...field} placeholder="Country code (e.g. US)" />
                       <FieldError errors={[fieldState.error]} />
                     </Field>
                   )}
                 />
               </div>
+            </FieldGroup>
+          </FieldSet>
+        </SectionShell>
+
+        <SectionShell
+          title="Tax & invoicing"
+          description="Tax identification and how invoices are issued."
+          action={
+            <Button
+              type="submit"
+              disabled={!isValid || isSubmitting || !isDirty}
+              className="px-4"
+            >
+              {isSubmitting && <Loader2 className="size-4 animate-spin" />}
+              Save changes
+            </Button>
+          }
+        >
+          <FieldSet>
+            <FieldGroup>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <Controller
                   control={form.control}
@@ -232,7 +268,7 @@ export function StripeBillingCard({
                   name="paymentTerms"
                   render={({ field, fieldState }) => (
                     <Field data-invalid={fieldState.invalid}>
-                      <FieldLabel>Payment Terms (days)</FieldLabel>
+                      <FieldLabel>Payment terms (days)</FieldLabel>
                       <Input
                         type="number"
                         value={field.value}
@@ -252,7 +288,7 @@ export function StripeBillingCard({
                 control={form.control}
                 name="autoFinalizeInvoices"
                 render={({ field }) => (
-                  <div className="flex items-center justify-between rounded-lg border border-border/60 bg-muted/30 p-4">
+                  <div className="flex items-center justify-between rounded-lg border bg-card p-4">
                     <div className="space-y-0.5">
                       <div className="flex items-center gap-1.5">
                         <span className="text-sm font-medium">
@@ -264,15 +300,14 @@ export function StripeBillingCard({
                           </TooltipTrigger>
                           <TooltipContent side="right" className="max-w-64">
                             When enabled, invoices are automatically finalized
-                            and sent to the brand upon campaign activation.
-                            When disabled, invoices are created as drafts for
-                            admin review.
+                            and sent to the brand upon campaign activation. When
+                            disabled, invoices are created as drafts for admin
+                            review.
                           </TooltipContent>
                         </Tooltip>
                       </div>
                       <p className="text-sm text-muted-foreground">
-                        Automatically finalize and send invoices when
-                        campaigns are activated
+                        Send invoices automatically when campaigns activate.
                       </p>
                     </div>
                     <Switch
@@ -284,57 +319,8 @@ export function StripeBillingCard({
               />
             </FieldGroup>
           </FieldSet>
-        </CardContent>
-        <CardFooter className="border-t px-6 py-4">
-          <Button
-            type="submit"
-            disabled={!isValid || isSubmitting || !isDirty}
-            size="sm"
-          >
-            {isSubmitting && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
-            Save Changes
-          </Button>
-        </CardFooter>
-      </Card>
-    </form>
-
-      <Card className="lg:sticky lg:top-6">
-        <CardHeader>
-          <CardTitle className="text-sm">Stripe Customer</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <dl className="space-y-4 text-sm">
-            <div>
-              <dt className="text-muted-foreground mb-1">Status</dt>
-              <dd>
-                {stripeCustomerId ? (
-                  <Badge variant="success">Connected</Badge>
-                ) : (
-                  <Badge variant="secondary">Not connected</Badge>
-                )}
-              </dd>
-            </div>
-            <div>
-              <dt className="text-muted-foreground mb-1">Customer ID</dt>
-              <dd>
-                {stripeCustomerId ? (
-                  <a
-                    href={`https://dashboard.stripe.com/customers/${stripeCustomerId}`}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1.5 font-mono text-xs text-primary hover:text-primary/80 transition-colors"
-                  >
-                    {stripeCustomerId}
-                    <ExternalLink className="h-3 w-3" />
-                  </a>
-                ) : (
-                  <span className="text-muted-foreground">--</span>
-                )}
-              </dd>
-            </div>
-          </dl>
-        </CardContent>
-      </Card>
+        </SectionShell>
+      </form>
     </div>
   );
 }
