@@ -85,7 +85,7 @@ The Eggflame platform fee is stored on the campaign itself as `feeAmount` (cents
 - **Platform fee**: `Campaign.feeAmount`
 - **Total**: line items + platform fee — what the brand will be invoiced
 
-Each creator line item also shows an **estimated payout** in the creator's currency. The estimate uses ECB mid-market rates fetched from frankfurter.app (cached for 24h, see [`src/lib/fx.ts`](../../src/lib/fx.ts)). Stripe applies its own FX (typically mid-market + ~2%) at transfer time, so the actual payout may differ.
+Each creator line item also shows an **estimated payout** in the creator's currency. The estimate uses ECB mid-market rates from frankfurter.app, persisted in the `FxRate` collection. Refresh is lazy: on the first FX lookup of the day for a given base currency, the rate map is re-fetched and upserted; subsequent lookups read from the DB row. If frankfurter is unreachable and there is no stored row, `convertCents` returns `null` and the UI hides the estimate (the brand still gets the EUR invoice). See [`src/lib/fx.ts`](../../src/lib/fx.ts). Stripe applies its own FX (typically mid-market + ~2%) at transfer time, so the actual payout may differ.
 
 ### Server Actions
 

@@ -35,7 +35,7 @@ Invoice financial data (amounts, status, dates, hosted URLs, PDFs) is cached loc
 
 - **Invoices**: Always in EUR (`currency: "eur"`)
 - **Payouts**: Stripe auto-converts EUR to the creator's settlement currency
-- **Estimated payout display**: The admin campaign UI shows an estimated payout per line item in the creator's currency (`Creator.currency`, populated from `account.defaults.currency` on Stripe Connect verification). Conversion uses ECB mid-market rates via frankfurter.app, cached 24h in [`src/lib/fx.ts`](../../src/lib/fx.ts). Stripe applies its own FX at transfer time, so this is an approximation only.
+- **Estimated payout display**: The admin campaign UI shows an estimated payout per line item in the creator's currency (`Creator.currency`, populated from `account.defaults.currency` on Stripe Connect verification). Conversion uses ECB mid-market rates from frankfurter.app, persisted in the `FxRate` collection and lazily refreshed on first access of the day. If the rate cannot be obtained, the estimate is hidden — the EUR invoice is still authoritative. See [`src/lib/fx.ts`](../../src/lib/fx.ts). Stripe applies its own FX at transfer time, so this is an approximation only.
 
 ### Platform Fee
 
