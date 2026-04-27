@@ -18,16 +18,9 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
-import { Badge } from "@/components/ui/badge";
+import { SectionShell } from "@/components/shared/admin/shared/section-shell";
+import { StatusBadge } from "@/components/shared/status-badge";
 import { Button } from "@/components/ui/button";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardFooter,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
 import {
   Field,
   FieldError,
@@ -143,150 +136,148 @@ export function EditCampaignForm({
   const isDraft = initialData.status === "draft";
 
   return (
-    <form onSubmit={form.handleSubmit(onSubmit)}>
-      <Card>
-        <CardHeader>
-          <CardTitle>Edit Campaign</CardTitle>
-          <CardDescription>
-            Update campaign details and settings.
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
-          <FieldSet>
-            <FieldGroup>
-              <Controller
-                control={form.control}
-                name="brandId"
-                render={({ field, fieldState }) => (
-                  <Field data-invalid={fieldState.invalid}>
-                    <FieldLabel>Brand</FieldLabel>
-                    <Select
-                      onValueChange={field.onChange}
-                      defaultValue={field.value}
-                      disabled
-                    >
-                      <SelectTrigger>
-                        <SelectValue placeholder="Select brand" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {brands.map((brand) => (
-                          <SelectItem key={brand.id} value={brand.id}>
-                            {brand.name}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                    <FieldError errors={[fieldState.error]} />
-                  </Field>
-                )}
-              />
-
-              <Controller
-                control={form.control}
-                name="name"
-                render={({ field, fieldState }) => (
-                  <Field data-invalid={fieldState.invalid}>
-                    <FieldLabel>Campaign Name</FieldLabel>
-                    <Input {...field} />
-                    <FieldError errors={[fieldState.error]} />
-                  </Field>
-                )}
-              />
-
-              <Controller
-                control={form.control}
-                name="brief"
-                render={({ field, fieldState }) => (
-                  <Field data-invalid={fieldState.invalid}>
-                    <FieldLabel>Brief</FieldLabel>
-                    <Textarea {...field} value={field.value || ""} />
-                    <FieldError errors={[fieldState.error]} />
-                  </Field>
-                )}
-              />
-
-              <Controller
-                control={form.control}
-                name="referenceId"
-                render={({ field, fieldState }) => (
-                  <Field data-invalid={fieldState.invalid}>
-                    <FieldLabel>Reference ID</FieldLabel>
-                    <Input
-                      {...field}
-                      value={field.value || ""}
-                      placeholder="e.g. PO-2024-001"
-                      disabled={!isDraft}
-                    />
-                    {!isDraft && (
-                      <p className="text-xs text-muted-foreground">
-                        Reference ID is locked after the campaign leaves draft.
-                      </p>
-                    )}
-                    <FieldError errors={[fieldState.error]} />
-                  </Field>
-                )}
-              />
-            </FieldGroup>
-          </FieldSet>
-        </CardContent>
-        <CardFooter className="border-t px-6 py-4">
-          <div className="flex items-center justify-between w-full">
-            <div className="flex items-center gap-2">
-              <Badge variant="outline" className="capitalize">
-                {initialData.status}
-              </Badge>
-              {nextStatuses.map((nextStatus) =>
-                nextStatus === "active" ? (
-                  <ActivateDialog
-                    key={nextStatus}
-                    campaign={initialData}
-                    lineItems={lineItems}
-                    onConfirm={() =>
-                      executeTransition({
-                        campaignId: initialData.id,
-                        newStatus: "active",
-                      })
-                    }
-                    isPending={isTransitioning}
-                  />
-                ) : (
-                  <ConfirmDialog
-                    key={nextStatus}
-                    title="Change campaign status"
-                    description={`Are you sure you want to transition this campaign from "${initialData.status}" to "${nextStatus}"? This action cannot be undone.`}
-                    confirmLabel={`Move to ${nextStatus}`}
-                    onConfirm={() =>
-                      executeTransition({
-                        campaignId: initialData.id,
-                        newStatus: nextStatus as CampaignStatus,
-                      })
-                    }
-                    isPending={isTransitioning}
-                    trigger={
-                      <Button
-                        type="button"
-                        variant="outline"
-                        size="sm"
-                        className="capitalize"
-                      >
-                        Move to {nextStatus}
-                      </Button>
-                    }
-                  />
-                ),
+    <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
+      <SectionShell
+        title="Details"
+        description="Update campaign details and settings."
+        action={
+          <Button
+            type="submit"
+            disabled={!isDirty || !isValid || isSubmitting}
+            className="px-4"
+          >
+            {isSubmitting && <Loader2 className="size-4 animate-spin" />}
+            Save changes
+          </Button>
+        }
+      >
+        <FieldSet>
+          <FieldGroup>
+            <Controller
+              control={form.control}
+              name="brandId"
+              render={({ field, fieldState }) => (
+                <Field data-invalid={fieldState.invalid}>
+                  <FieldLabel>Brand</FieldLabel>
+                  <Select
+                    onValueChange={field.onChange}
+                    defaultValue={field.value}
+                    disabled
+                  >
+                    <SelectTrigger>
+                      <SelectValue placeholder="Select brand" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {brands.map((brand) => (
+                        <SelectItem key={brand.id} value={brand.id}>
+                          {brand.name}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                  <FieldError errors={[fieldState.error]} />
+                </Field>
               )}
-            </div>
-            <Button
-              type="submit"
-              disabled={!isDirty || !isValid || isSubmitting}
-              size="sm"
-            >
-              {isSubmitting && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
-              Save Changes
-            </Button>
-          </div>
-        </CardFooter>
-      </Card>
+            />
+
+            <Controller
+              control={form.control}
+              name="name"
+              render={({ field, fieldState }) => (
+                <Field data-invalid={fieldState.invalid}>
+                  <FieldLabel>Campaign name</FieldLabel>
+                  <Input {...field} />
+                  <FieldError errors={[fieldState.error]} />
+                </Field>
+              )}
+            />
+
+            <Controller
+              control={form.control}
+              name="brief"
+              render={({ field, fieldState }) => (
+                <Field data-invalid={fieldState.invalid}>
+                  <FieldLabel>Brief</FieldLabel>
+                  <Textarea {...field} value={field.value || ""} />
+                  <FieldError errors={[fieldState.error]} />
+                </Field>
+              )}
+            />
+
+            <Controller
+              control={form.control}
+              name="referenceId"
+              render={({ field, fieldState }) => (
+                <Field data-invalid={fieldState.invalid}>
+                  <FieldLabel>Reference ID</FieldLabel>
+                  <Input
+                    {...field}
+                    value={field.value || ""}
+                    placeholder="e.g. PO-2024-001"
+                    disabled={!isDraft}
+                  />
+                  {!isDraft && (
+                    <p className="text-xs text-muted-foreground">
+                      Reference ID is locked after the campaign leaves draft.
+                    </p>
+                  )}
+                  <FieldError errors={[fieldState.error]} />
+                </Field>
+              )}
+            />
+          </FieldGroup>
+        </FieldSet>
+      </SectionShell>
+
+      <Separator />
+
+      <SectionShell
+        title="Status"
+        description="Move this campaign through its lifecycle."
+      >
+        <div className="flex flex-wrap items-center gap-2">
+          <StatusBadge status={initialData.status} />
+          {nextStatuses.map((nextStatus) =>
+            nextStatus === "active" ? (
+              <ActivateDialog
+                key={nextStatus}
+                campaign={initialData}
+                lineItems={lineItems}
+                onConfirm={() =>
+                  executeTransition({
+                    campaignId: initialData.id,
+                    newStatus: "active",
+                  })
+                }
+                isPending={isTransitioning}
+              />
+            ) : (
+              <ConfirmDialog
+                key={nextStatus}
+                title={`Move campaign to ${nextStatus}?`}
+                description={`This will transition the campaign from "${initialData.status}" to "${nextStatus}". This action cannot be undone.`}
+                confirmLabel={`Move to ${nextStatus}`}
+                onConfirm={() =>
+                  executeTransition({
+                    campaignId: initialData.id,
+                    newStatus: nextStatus as CampaignStatus,
+                  })
+                }
+                isPending={isTransitioning}
+                trigger={
+                  <Button
+                    type="button"
+                    variant="outline"
+                    className="capitalize"
+                  >
+                    Move to {nextStatus}
+                  </Button>
+                }
+              />
+            ),
+          )}
+        </div>
+      </SectionShell>
     </form>
   );
 }
@@ -310,8 +301,8 @@ function ActivateDialog({
   return (
     <AlertDialog>
       <AlertDialogTrigger asChild>
-        <Button type="button" variant="outline" size="sm">
-          Activate Campaign
+        <Button type="button" variant="outline">
+          Activate campaign
         </Button>
       </AlertDialogTrigger>
       <AlertDialogContent className="sm:max-w-lg">

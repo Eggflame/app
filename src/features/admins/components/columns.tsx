@@ -20,6 +20,7 @@ import {
   AlertDialogMedia,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
+import { StatusBadge } from "@/components/shared/status-badge";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -145,16 +146,13 @@ export const columns: ColumnDef<Organization>[] = [
     cell: ({ row }) => {
       const status = row.original.stripeStatus;
       if (status === undefined) return null;
-      if (!status) {
-        return <Badge variant="secondary">Pending</Badge>;
+      if (status?.isDetailsSubmitted && status.canReceivePayouts) {
+        return <StatusBadge status="verified" />;
       }
-      if (status.isDetailsSubmitted && status.canReceivePayouts) {
-        return <Badge variant="success">Verified</Badge>;
+      if (status?.isDetailsSubmitted) {
+        return <StatusBadge status="incomplete" />;
       }
-      if (status.isDetailsSubmitted) {
-        return <Badge variant="warning">Incomplete</Badge>;
-      }
-      return <Badge variant="secondary">Pending</Badge>;
+      return <StatusBadge status="pending" />;
     },
     meta: {
       label: "Stripe Account",

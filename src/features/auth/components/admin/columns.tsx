@@ -20,6 +20,7 @@ import {
   AlertDialogMedia,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
+import { StatusBadge } from "@/components/shared/status-badge";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -143,12 +144,7 @@ export const columns: ColumnDef<User>[] = [
       <DataTableColumnHeader column={column} label="Verified" />
     ),
     cell: ({ row }) => (
-      <Badge
-        variant={row.original.emailVerified ? "success" : "info"}
-        className="capitalize px-1.5"
-      >
-        {row.original.emailVerified ? "Yes" : "No"}
-      </Badge>
+      <StatusBadge status={row.original.emailVerified ? "verified" : "unverified"} />
     ),
     meta: {
       label: "Verified",

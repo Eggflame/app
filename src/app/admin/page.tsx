@@ -1,14 +1,10 @@
-import { Banknote, CircleDollarSign, FileText, Workflow } from "lucide-react";
+import { Banknote, FileText } from "lucide-react";
 import {
   type AttentionItem,
   NeedsAttentionCard,
 } from "@/components/shared/admin/dashboard/needs-attention-card";
 import { RecentCampaignsCard } from "@/components/shared/admin/dashboard/recent-campaigns-card";
-import { StatCard } from "@/components/shared/stat-card";
-import {
-  countActiveCampaigns,
-  getRecentCampaigns,
-} from "@/features/campaigns/db";
+import { getRecentCampaigns } from "@/features/campaigns/db";
 import {
   type EnrichedInvoice,
   getAllInvoices,
@@ -21,20 +17,15 @@ import { formatCurrency } from "@/lib/format";
 async function AdminPage() {
   const auth = await requireAdmin();
 
-  const [activeCampaigns, invoices, pendingPayouts, recentCampaigns] =
-    await Promise.all([
-      countActiveCampaigns(),
-      getAllInvoices().then(toEnrichedInvoices),
-      countPendingPayouts(),
-      getRecentCampaigns(5),
-    ]);
+  const [invoices, pendingPayouts, recentCampaigns] = await Promise.all([
+    getAllInvoices().then(toEnrichedInvoices),
+    countPendingPayouts(),
+    getRecentCampaigns(5),
+  ]);
 
   const unpaidInvoices = invoices.filter(
     (inv) => inv.status !== "paid" && inv.status !== "void",
   );
-
-  const totalInvoiced = invoices.reduce((sum, inv) => sum + inv.amountDue, 0);
-  const currency = invoices[0]?.currency ?? "eur";
 
   const firstName = auth.user.name?.split(" ")[0] || "there";
 
@@ -47,43 +38,16 @@ async function AdminPage() {
           Welcome back, {firstName}
         </h1>
         <p className="text-muted-foreground text-sm mt-0.5">
-          Here&apos;s what&apos;s happening across your platform.
+          Here&apos;s what needs your attention today.
         </p>
       </div>
 
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <StatCard
-          title="Active Campaigns"
-          value={activeCampaigns}
-          icon={Workflow}
-          href="/admin/campaigns?status=active"
-        />
-        <StatCard
-          title="Unpaid Invoices"
-          value={unpaidInvoices.length}
-          icon={FileText}
-          href="/admin/invoices?status=draft,open"
-        />
-        <StatCard
-          title="Pending Payouts"
-          value={pendingPayouts}
-          icon={Banknote}
-          href="/admin/payouts?payoutStatus=pending"
-        />
-        <StatCard
-          title="Total Invoiced"
-          value={formatCurrency(totalInvoiced, currency)}
-          icon={CircleDollarSign}
-          href="/admin/invoices"
-        />
-      </div>
-
       <div className="grid gap-4 lg:grid-cols-5">
-        <div className="lg:col-span-3">
-          <RecentCampaignsCard campaigns={recentCampaigns} />
-        </div>
         <div className="lg:col-span-2">
           <NeedsAttentionCard items={actionItems} />
+        </div>
+        <div className="lg:col-span-3">
+          <RecentCampaignsCard campaigns={recentCampaigns} />
         </div>
       </div>
     </div>
