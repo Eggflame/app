@@ -59,7 +59,6 @@ export default async function CreatorDetailPage({
         id={id}
         name={org.name}
         slug={org.slug}
-        type="creator"
         createdAt={org.createdAt}
       />
 

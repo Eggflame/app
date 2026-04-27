@@ -6,7 +6,7 @@ interface EntityHeaderProps {
   id: string;
   name: string;
   slug: string;
-  type: string;
+  type?: string;
   createdAt: Date | string;
 }
 
@@ -34,12 +34,14 @@ export function EntityHeader({
           <h1 className="text-[18px] font-semibold tracking-tight truncate leading-tight">
             {name}
           </h1>
-          <Badge
-            variant="secondary"
-            className="shrink-0 text-[10px] uppercase tracking-[0.08em] font-medium px-1.5 py-0 h-[18px]"
-          >
-            {type}
-          </Badge>
+          {type && (
+            <Badge
+              variant="secondary"
+              className="shrink-0 text-[10px] uppercase tracking-[0.08em] font-medium px-1.5 py-0 h-[18px]"
+            >
+              {type}
+            </Badge>
+          )}
         </div>
         <div className="mt-1 flex items-center gap-2 text-[13px] text-muted-foreground">
           <span className="font-mono text-foreground/70">{slug}</span>

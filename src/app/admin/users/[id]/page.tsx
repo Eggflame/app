@@ -1,5 +1,4 @@
 import { notFound } from "next/navigation";
-import { EntityHeader } from "@/components/shared/admin/shared/entity-header";
 import { TabCount } from "@/components/shared/admin/shared/tab-count";
 import { BreadcrumbOverride } from "@/components/shared/navigation/breadcrumb-context";
 import {

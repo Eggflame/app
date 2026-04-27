@@ -45,7 +45,6 @@ export default async function BrandDetailPage({
         id={id}
         name={org.name}
         slug={org.slug}
-        type="brand"
         createdAt={org.createdAt}
       />
 
