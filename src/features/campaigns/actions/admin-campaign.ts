@@ -15,7 +15,10 @@ import {
   transitionCampaignStatusSchema,
   updateCampaignSchema,
 } from "@/features/campaigns/schema";
-import { canTransition, type CampaignStatus } from "@/features/campaigns/status";
+import {
+  type CampaignStatus,
+  canTransition,
+} from "@/features/campaigns/status";
 import { maybeCreateCampaignInvoice } from "@/features/invoices/campaign-invoice";
 import { db } from "@/lib/prisma";
 import { ActionError, adminActionClient } from "@/lib/safe-action";

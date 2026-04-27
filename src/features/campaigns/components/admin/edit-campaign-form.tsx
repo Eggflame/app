@@ -7,6 +7,7 @@ import { useAction } from "next-safe-action/hooks";
 import { Controller, type Resolver, useForm } from "react-hook-form";
 import { toast } from "sonner";
 import { z } from "zod";
+import { SectionShell } from "@/components/shared/admin/shared/section-shell";
 import { ConfirmDialog } from "@/components/shared/confirm-dialog";
 import {
   AlertDialog,
@@ -18,7 +19,6 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
-import { SectionShell } from "@/components/shared/admin/shared/section-shell";
 import { Button } from "@/components/ui/button";
 import {
   Field,
@@ -37,18 +37,18 @@ import {
 } from "@/components/ui/select";
 import { Separator } from "@/components/ui/separator";
 import { Textarea } from "@/components/ui/textarea";
-import { cn } from "@/lib/utils";
 import {
   adminTransitionCampaignStatusAction,
   adminUpdateCampaignAction,
 } from "@/features/campaigns/actions";
 import { updateCampaignSchema } from "@/features/campaigns/schema";
-import { formatCurrency } from "@/lib/format";
 import {
   type CampaignStatus,
   getNextStatuses,
 } from "@/features/campaigns/status";
 import type { Campaign } from "@/generated/prisma/client";
+import { formatCurrency } from "@/lib/format";
+import { cn } from "@/lib/utils";
 
 type BrandWithOrg = {
   paymentTerms: number | null;
@@ -66,21 +66,22 @@ interface LineItemSummary {
   id: string;
   description: string;
   amount: number;
-  creatorId: string | null;
-  creator: { id: string; organization: { name: string } } | null;
+  creatorId: string;
+  creator: { id: string; organization: { name: string } };
 }
 
 interface EditCampaignFormProps {
   initialData: Campaign & { brand: BrandWithOrg | null };
   brands: { id: string; name: string }[];
   lineItems?: LineItemSummary[];
+  feeAmount?: number;
 }
-
 
 export function EditCampaignForm({
   initialData,
   brands,
   lineItems = [],
+  feeAmount = 0,
 }: EditCampaignFormProps) {
   const router = useRouter();
   const form = useForm<FormValues>({
@@ -232,6 +233,7 @@ export function EditCampaignForm({
       <CampaignStatusStepper
         campaign={initialData}
         lineItems={lineItems}
+        feeAmount={feeAmount}
         nextStatuses={nextStatuses}
         executeTransition={executeTransition}
         isTransitioning={isTransitioning}
@@ -257,12 +259,14 @@ const STEPS: { id: CampaignStatus; label: string; description: string }[] = [
 function CampaignStatusStepper({
   campaign,
   lineItems,
+  feeAmount,
   nextStatuses,
   executeTransition,
   isTransitioning,
 }: {
   campaign: Campaign & { brand: BrandWithOrg | null };
   lineItems: LineItemSummary[];
+  feeAmount: number;
   nextStatuses: CampaignStatus[];
   executeTransition: (input: {
     campaignId: string;
@@ -331,9 +335,7 @@ function CampaignStatusStepper({
                   isPast && "bg-success/15 text-success ring-success/40",
                   isCurrent &&
                     "bg-primary/15 text-primary ring-2 ring-primary/50",
-                  !isPast &&
-                    !isCurrent &&
-                    "text-muted-foreground ring-border",
+                  !isPast && !isCurrent && "text-muted-foreground ring-border",
                 )}
               >
                 {isPast ? (
@@ -389,6 +391,7 @@ function CampaignStatusStepper({
               <ActivateDialog
                 campaign={campaign}
                 lineItems={lineItems}
+                feeAmount={feeAmount}
                 onConfirm={() =>
                   executeTransition({
                     campaignId: campaign.id,
@@ -455,17 +458,18 @@ const WORKFLOW_COPY: Partial<
 function ActivateDialog({
   campaign,
   lineItems,
+  feeAmount,
   onConfirm,
   isPending,
 }: {
   campaign: Campaign & { brand: BrandWithOrg | null };
   lineItems: LineItemSummary[];
+  feeAmount: number;
   onConfirm: () => void;
   isPending: boolean;
 }) {
-  const totalAmount = lineItems.reduce((sum, li) => sum + li.amount, 0);
-  const creatorItems = lineItems.filter((li) => li.creatorId);
-  const feeItems = lineItems.filter((li) => !li.creatorId);
+  const lineItemsTotal = lineItems.reduce((sum, li) => sum + li.amount, 0);
+  const totalAmount = lineItemsTotal + feeAmount;
   const hasLineItems = lineItems.length > 0;
 
   return (
@@ -533,7 +537,7 @@ function ActivateDialog({
                   Line Items
                 </p>
                 <ul className="space-y-1">
-                  {creatorItems.map((li) => (
+                  {lineItems.map((li) => (
                     <li
                       key={li.id}
                       className="flex items-center justify-between"
@@ -541,7 +545,7 @@ function ActivateDialog({
                       <span>
                         {li.description}{" "}
                         <span className="text-muted-foreground">
-                          — {li.creator?.organization.name}
+                          — {li.creator.organization.name}
                         </span>
                       </span>
                       <span className="font-mono text-xs">
@@ -549,17 +553,14 @@ function ActivateDialog({
                       </span>
                     </li>
                   ))}
-                  {feeItems.map((li) => (
-                    <li
-                      key={li.id}
-                      className="flex items-center justify-between text-muted-foreground"
-                    >
-                      <span>{li.description} (platform fee)</span>
+                  {feeAmount > 0 && (
+                    <li className="flex items-center justify-between text-muted-foreground">
+                      <span>Platform fee</span>
                       <span className="font-mono text-xs">
-                        {formatCurrency(li.amount)}
+                        {formatCurrency(feeAmount)}
                       </span>
                     </li>
-                  ))}
+                  )}
                 </ul>
               </div>
             </>
@@ -567,7 +568,8 @@ function ActivateDialog({
 
           {!hasLineItems && (
             <p className="text-destructive text-xs font-medium">
-              This campaign has no line items and cannot be activated.
+              This campaign needs at least one creator line item before it can
+              be activated.
             </p>
           )}
         </div>

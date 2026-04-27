@@ -4,12 +4,13 @@ Campaign lifecycle management with formal status transitions and line-item-based
 
 ## Data Model
 
-Campaigns have a brand, a status, and a set of line items. Each line item has a description, an amount in EUR, and an optional creator link. Line items without a creator represent internal revenue/fee. The total quote price is derived from the sum of all line items.
+Campaigns have a brand, a status, a single platform fee amount, and a set of creator line items. Each line item has a description, an amount in EUR, and a required creator link. The platform fee is stored as a single `feeAmount` field on the campaign (not as a separate line item). The total invoiced amount is `sum(lineItems.amount) + feeAmount`.
 
 ### Key Fields
 
-- **Campaign**: `name`, `brief`, `referenceId` (optional, for brand PO matching), `status`, `brandId`
-- **CampaignLineItem**: `description`, `amount` (stored as cents in DB, entered/displayed as EUR), `campaignId`, `creatorId` (optional)
+- **Campaign**: `name`, `brief`, `referenceId` (optional, for brand PO matching), `status`, `brandId`, `feeAmount` (cents EUR — Eggflame platform fee, default 0)
+- **CampaignLineItem**: `description`, `amount` (stored as cents in DB, entered/displayed as EUR), `campaignId`, `creatorId` (required)
+- **Creator**: `currency` (ISO 4217, default `"EUR"`, populated from `account.defaults.currency` on Stripe Connect verification)
 - **Payout**: `campaignId`, `lineItemId`, `stripeTransferId` (null until released)
 
 ## Status Lifecycle
@@ -42,16 +43,17 @@ Status is not part of the general update form -- it can only be changed through 
 
 When a campaign transitions from draft to active (either via the Activate button or the auto-activate toggle on creation), the system:
 
-1. Validates all creator-linked line items reference Stripe-verified creators
-2. Creates a Stripe invoice for the brand (single line item = total quote price)
-3. Sets `days_until_due` from the brand's `paymentTerms` (default 30 days)
-4. Includes the campaign `referenceId` in Stripe invoice metadata
-5. Finalizes and sends the invoice via Stripe
-6. Creates an `Invoice` record in the database
-7. Creates pending `Payout` records for each creator-linked line item
-8. Transitions the campaign to active status
+1. Requires at least one creator line item — activation fails otherwise
+2. Validates all creator line items reference Stripe-verified creators
+3. Creates a Stripe invoice for the brand for `sum(lineItems.amount) + feeAmount`
+4. Sets `days_until_due` from the brand's `paymentTerms` (default 30 days)
+5. Includes the campaign `referenceId` in Stripe invoice metadata
+6. Finalizes and sends the invoice via Stripe
+7. Creates an `Invoice` record in the database
+8. Creates pending `Payout` records for each creator line item
+9. Transitions the campaign to active status
 
-If any step fails, the activation is aborted and no partial state persists. The `ActivateDialog` also prevents activation if there are no line items.
+If any step fails, the activation is aborted and no partial state persists. The `ActivateDialog` also prevents activation when no creator line items exist.
 
 ### Auto-Activate on Creation
 
@@ -69,20 +71,25 @@ Line items can optionally be added during campaign creation via a collapsible se
 
 - **Description**: What the line item is for
 - **Amount**: In EUR (converted to cents at the DB layer)
-- **Creator** (optional): Dropdown filtered to only Stripe-verified creators (details submitted + can receive payouts)
+- **Creator** (required): Dropdown filtered to only Stripe-verified creators (details submitted + can receive payouts)
 
-The creator dropdown fetches all creators with Stripe accounts, then filters in parallel by checking each account's verification status via `getStripeAccountStatus()`.
+The creator dropdown fetches all creators with Stripe accounts, then filters in parallel by checking each account's verification status via `getStripeAccountStatus()`. Add/edit happens in a Dialog (not inline) for a less cramped UX.
 
-### Totals
+### Platform Fee
 
-- **Quote Total**: Sum of all line item amounts
-- **Platform Fee**: Sum of line items without a creator assignment (implicit fee)
+The Eggflame platform fee is stored on the campaign itself as `feeAmount` (cents EUR). It always exists (default 0) and cannot be deleted — it is rendered as a dedicated editable row beneath the line items table, not as a line item. Editing uses `adminUpdateCampaignFeeAction`, which is also draft-gated.
 
-Both are displayed in the Overview tab and at the bottom of the Line Items card.
+### Totals & Estimated Payouts
+
+- **Line items total**: Sum of all line item amounts
+- **Platform fee**: `Campaign.feeAmount`
+- **Total**: line items + platform fee — what the brand will be invoiced
+
+Each creator line item also shows an **estimated payout** in the creator's currency. The estimate uses ECB mid-market rates fetched from frankfurter.app (cached for 24h, see [`src/lib/fx.ts`](../../src/lib/fx.ts)). Stripe applies its own FX (typically mid-market + ~2%) at transfer time, so the actual payout may differ.
 
 ### Server Actions
 
-Line item CRUD actions (`adminAddLineItemAction`, `adminUpdateLineItemAction`, `adminDeleteLineItemAction`) all call `requireDraftCampaign()` to enforce draft-only editing.
+Line item CRUD actions (`adminAddLineItemAction`, `adminUpdateLineItemAction`, `adminDeleteLineItemAction`) and `adminUpdateCampaignFeeAction` all call `requireDraftCampaign()` to enforce draft-only editing.
 
 **File:** [`features/campaigns/actions/admin-line-item.ts`](../../src/features/campaigns/actions/admin-line-item.ts)
 

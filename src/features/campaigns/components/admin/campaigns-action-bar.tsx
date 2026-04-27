@@ -1,10 +1,7 @@
 "use client";
 
 import type { Table } from "@tanstack/react-table";
-import {
-  ActionBar,
-  ActionBarSelection,
-} from "@/components/ui/action-bar";
+import { ActionBar, ActionBarSelection } from "@/components/ui/action-bar";
 import type { CampaignWithRelations } from "./columns";
 
 interface CampaignsActionBarProps {

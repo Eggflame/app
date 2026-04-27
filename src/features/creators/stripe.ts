@@ -58,4 +58,3 @@ export async function getStripeAccountStatus(stripeAccountId: string) {
     throw new Error("Failed to fetch account status");
   }
 }
-

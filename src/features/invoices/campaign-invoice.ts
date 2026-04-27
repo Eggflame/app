@@ -35,7 +35,10 @@ export async function maybeCreateCampaignInvoice(
   }
 
   if (campaign.lineItems.length === 0) {
-    return { invoice: null, reason: "Campaign has no line items" };
+    return {
+      invoice: null,
+      reason: "Campaign needs at least one creator line item before activation",
+    };
   }
 
   if (!campaign.brand.stripeCustomerId) {
@@ -45,17 +48,18 @@ export async function maybeCreateCampaignInvoice(
     };
   }
 
-  const totalAmountCents = campaign.lineItems.reduce(
+  const lineItemsTotal = campaign.lineItems.reduce(
     (sum, item) => sum + item.amount,
     0,
   );
+  const totalAmountCents = lineItemsTotal + campaign.feeAmount;
 
   if (totalAmountCents <= 0) {
     return { invoice: null, reason: "Total amount must be greater than 0" };
   }
 
-  // Validate all creator-linked line items reference verified Stripe accounts
-  const creatorLineItems = campaign.lineItems.filter((li) => li.creatorId);
+  // All line items now require a creator (schema-enforced).
+  const creatorLineItems = campaign.lineItems;
   for (const lineItem of creatorLineItems) {
     if (!lineItem.creator?.stripeAccountId) {
       return {
@@ -109,14 +113,12 @@ export async function maybeCreateCampaignInvoice(
 
   // Create payout records for each creator-linked line item
   for (const lineItem of creatorLineItems) {
-    if (lineItem.creator?.stripeAccountId) {
-      await db.payout.create({
-        data: {
-          campaignId: campaign.id,
-          lineItemId: lineItem.id,
-        },
-      });
-    }
+    await db.payout.create({
+      data: {
+        campaignId: campaign.id,
+        lineItemId: lineItem.id,
+      },
+    });
   }
 
   logger.info(

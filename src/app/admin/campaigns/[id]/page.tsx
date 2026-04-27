@@ -7,16 +7,20 @@ import {
   AnimatedTabsContent,
 } from "@/components/ui/animated-tabs";
 import { TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { getAllBrands } from "@/features/brands/db";
 import { EditCampaignForm } from "@/features/campaigns/components/admin/edit-campaign-form";
 import { LineItemsCard } from "@/features/campaigns/components/admin/line-items-card";
 import { getAdminCampaignWithRelations } from "@/features/campaigns/db";
-import { getStripeAccountStatus } from "@/features/creators/stripe";
-import { getAllBrands } from "@/features/brands/db";
 import { getCreatorsWithStripeAccounts } from "@/features/creators/db";
+import { getStripeAccountStatus } from "@/features/creators/stripe";
 import { CampaignPayoutsCard } from "@/features/payouts/components/admin/campaign-payouts-card";
-import { getPayoutsByCampaignId, toEnrichedPayouts } from "@/features/payouts/db";
+import {
+  getPayoutsByCampaignId,
+  toEnrichedPayouts,
+} from "@/features/payouts/db";
 import { requireAdmin } from "@/lib/auth-helpers";
 import { formatDate } from "@/lib/format";
+import { convertCents } from "@/lib/fx";
 import { getLocale } from "@/lib/locale";
 import { logger } from "@/lib/logger";
 import { db } from "@/lib/prisma";
@@ -124,17 +128,16 @@ export default async function CampaignDetailPage({
           <EditCampaignForm
             initialData={campaign}
             brands={brands}
+            feeAmount={campaign.feeAmount}
             lineItems={campaign.lineItems.map((li) => ({
               id: li.id,
               description: li.description,
               amount: li.amount,
               creatorId: li.creatorId,
-              creator: li.creator
-                ? {
-                    id: li.creator.id,
-                    organization: { name: li.creator.organization.name },
-                  }
-                : null,
+              creator: {
+                id: li.creator.id,
+                organization: { name: li.creator.organization.name },
+              },
             }))}
           />
         </AnimatedTabsContent>
@@ -142,15 +145,32 @@ export default async function CampaignDetailPage({
         <AnimatedTabsContent value="line-items">
           <LineItemsCard
             campaignId={campaign.id}
-            lineItems={campaign.lineItems.map((li) => ({
-              id: li.id,
-              description: li.description,
-              amount: li.amount,
-              creatorId: li.creatorId,
-              creator: li.creator
-                ? { id: li.creator.id, name: li.creator.organization.name }
-                : null,
-            }))}
+            feeAmount={campaign.feeAmount}
+            lineItems={
+              await Promise.all(
+                campaign.lineItems.map(async (li) => {
+                  const targetCurrency = li.creator?.currency ?? "EUR";
+                  const estimatedAmount =
+                    targetCurrency === "EUR"
+                      ? null
+                      : await convertCents(li.amount, "EUR", targetCurrency);
+                  return {
+                    id: li.id,
+                    description: li.description,
+                    amount: li.amount,
+                    creatorId: li.creatorId,
+                    creator: li.creator
+                      ? {
+                          id: li.creator.id,
+                          name: li.creator.organization.name,
+                          currency: targetCurrency,
+                        }
+                      : null,
+                    estimatedAmount,
+                  };
+                }),
+              )
+            }
             verifiedCreators={verifiedCreators}
             isDraft={isDraft}
           />

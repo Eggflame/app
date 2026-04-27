@@ -1,7 +1,7 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Loader2, Pencil, Plus, Trash2 } from "lucide-react";
+import { Check, Loader2, Pencil, Plus, Trash2 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useAction } from "next-safe-action/hooks";
 import { useState } from "react";
@@ -10,6 +10,14 @@ import { toast } from "sonner";
 import type { z } from "zod";
 import { SectionShell } from "@/components/shared/admin/shared/section-shell";
 import { Button } from "@/components/ui/button";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { Field, FieldError, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import {
@@ -22,6 +30,7 @@ import {
 import {
   adminAddLineItemAction,
   adminDeleteLineItemAction,
+  adminUpdateCampaignFeeAction,
   adminUpdateLineItemAction,
 } from "@/features/campaigns/actions";
 import { createLineItemSchema } from "@/features/campaigns/schema";
@@ -32,7 +41,8 @@ interface LineItem {
   description: string;
   amount: number;
   creatorId: string | null;
-  creator: { id: string; name: string } | null;
+  creator: { id: string; name: string; currency: string } | null;
+  estimatedAmount: number | null;
 }
 
 interface VerifiedCreator {
@@ -42,25 +52,26 @@ interface VerifiedCreator {
 
 interface LineItemsCardProps {
   campaignId: string;
+  feeAmount: number;
   lineItems: LineItem[];
   verifiedCreators: VerifiedCreator[];
   isDraft: boolean;
 }
 
-const NO_CREATOR = "__none__";
-
 type LineItemFormValues = z.infer<typeof createLineItemSchema>;
 
-function LineItemForm({
+function LineItemDialog({
+  open,
+  onOpenChange,
   campaignId,
   verifiedCreators,
   initialData,
-  onCancel,
 }: {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
   campaignId: string;
   verifiedCreators: VerifiedCreator[];
   initialData?: LineItem;
-  onCancel: () => void;
 }) {
   const router = useRouter();
   const isEditing = !!initialData;
@@ -70,16 +81,21 @@ function LineItemForm({
     defaultValues: {
       description: initialData?.description ?? "",
       amount: initialData ? initialData.amount / 100 : 0,
-      creatorId: initialData?.creatorId ?? null,
+      creatorId: initialData?.creatorId ?? "",
     },
   });
+
+  const close = () => {
+    form.reset();
+    onOpenChange(false);
+  };
 
   const { executeAsync: executeAdd, status: addStatus } = useAction(
     adminAddLineItemAction,
     {
       onSuccess: () => {
         toast.success("Line item added");
-        onCancel();
+        close();
         router.refresh();
       },
       onError: ({ error }) => {
@@ -93,7 +109,7 @@ function LineItemForm({
     {
       onSuccess: () => {
         toast.success("Line item updated");
-        onCancel();
+        close();
         router.refresh();
       },
       onError: ({ error }) => {
@@ -118,111 +134,214 @@ function LineItemForm({
   }
 
   return (
-    <form
-      onSubmit={form.handleSubmit(onSubmit)}
-      className="border rounded-lg p-4 space-y-3 bg-muted/30"
-    >
-      <Controller
-        name="description"
-        control={form.control}
-        render={({ field, fieldState }) => (
-          <Field data-invalid={fieldState.invalid} className="gap-1.5">
-            <FieldLabel className="text-xs text-muted-foreground">
-              Description
-            </FieldLabel>
-            <Input
-              {...field}
-              placeholder="e.g. Video production"
-              className="h-8 text-sm"
-            />
-            <FieldError errors={[fieldState.error]} />
-          </Field>
-        )}
-      />
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className="sm:max-w-md">
+        <DialogHeader>
+          <DialogTitle>
+            {isEditing ? "Edit line item" : "Add line item"}
+          </DialogTitle>
+          <DialogDescription>
+            Line items are paid out to creators when the invoice clears.
+          </DialogDescription>
+        </DialogHeader>
 
-      <div className="grid grid-cols-2 gap-3">
-        <Controller
-          name="amount"
-          control={form.control}
-          render={({ field, fieldState }) => (
-            <Field data-invalid={fieldState.invalid} className="gap-1.5">
-              <FieldLabel className="text-xs text-muted-foreground">
-                Amount (EUR)
-              </FieldLabel>
-              <Input
-                type="number"
-                step="0.01"
-                value={field.value}
-                onChange={(e) =>
-                  field.onChange(e.target.value ? Number(e.target.value) : 0)
-                }
-                placeholder="0.00"
-                className="h-8 text-sm"
-              />
-              <FieldError errors={[fieldState.error]} />
-            </Field>
-          )}
-        />
-
-        <Controller
-          name="creatorId"
-          control={form.control}
-          render={({ field }) => (
-            <Field className="gap-1.5">
-              <FieldLabel className="text-xs text-muted-foreground">
-                Creator (optional)
-              </FieldLabel>
-              <Select
-                value={field.value ?? NO_CREATOR}
-                onValueChange={(v) =>
-                  field.onChange(v === NO_CREATOR ? null : v)
-                }
-              >
-                <SelectTrigger className="h-8 text-sm">
-                  <SelectValue placeholder="No creator" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value={NO_CREATOR}>No creator (fee)</SelectItem>
-                  {verifiedCreators.map((c) => (
-                    <SelectItem key={c.id} value={c.id}>
-                      {c.name}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </Field>
-          )}
-        />
-      </div>
-
-      <div className="flex gap-2 justify-end">
-        <Button
-          type="button"
-          variant="ghost"
-          size="sm"
-          onClick={onCancel}
-          disabled={isSubmitting}
+        <form
+          id="line-item-form"
+          onSubmit={form.handleSubmit(onSubmit)}
+          className="space-y-4"
         >
-          Cancel
-        </Button>
-        <Button type="submit" size="sm" disabled={isSubmitting}>
-          {isSubmitting && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
-          {isEditing ? "Save" : "Add"}
-        </Button>
+          <Controller
+            name="description"
+            control={form.control}
+            render={({ field, fieldState }) => (
+              <Field data-invalid={fieldState.invalid} className="gap-1.5">
+                <FieldLabel>Description</FieldLabel>
+                <Input
+                  {...field}
+                  placeholder="e.g. Video production"
+                  autoFocus
+                />
+                <FieldError errors={[fieldState.error]} />
+              </Field>
+            )}
+          />
+
+          <Controller
+            name="creatorId"
+            control={form.control}
+            render={({ field, fieldState }) => (
+              <Field data-invalid={fieldState.invalid} className="gap-1.5">
+                <FieldLabel>Creator</FieldLabel>
+                <Select
+                  value={field.value ?? ""}
+                  onValueChange={field.onChange}
+                >
+                  <SelectTrigger>
+                    <SelectValue placeholder="Select creator" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {verifiedCreators.map((c) => (
+                      <SelectItem key={c.id} value={c.id}>
+                        {c.name}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+                <FieldError errors={[fieldState.error]} />
+              </Field>
+            )}
+          />
+
+          <Controller
+            name="amount"
+            control={form.control}
+            render={({ field, fieldState }) => (
+              <Field data-invalid={fieldState.invalid} className="gap-1.5">
+                <FieldLabel>Amount (EUR)</FieldLabel>
+                <Input
+                  type="number"
+                  step="0.01"
+                  value={field.value}
+                  onChange={(e) =>
+                    field.onChange(e.target.value ? Number(e.target.value) : 0)
+                  }
+                  placeholder="0.00"
+                />
+                <FieldError errors={[fieldState.error]} />
+              </Field>
+            )}
+          />
+        </form>
+
+        <DialogFooter>
+          <Button
+            type="button"
+            variant="ghost"
+            onClick={close}
+            disabled={isSubmitting}
+          >
+            Cancel
+          </Button>
+          <Button type="submit" form="line-item-form" disabled={isSubmitting}>
+            {isSubmitting && <Loader2 className="size-3.5 animate-spin" />}
+            {isEditing ? "Save changes" : "Add line item"}
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+function PlatformFeeRow({
+  campaignId,
+  feeAmount,
+  isDraft,
+}: {
+  campaignId: string;
+  feeAmount: number;
+  isDraft: boolean;
+}) {
+  const router = useRouter();
+  const [value, setValue] = useState((feeAmount / 100).toFixed(2));
+  const [editing, setEditing] = useState(false);
+
+  const { executeAsync, status } = useAction(adminUpdateCampaignFeeAction, {
+    onSuccess: () => {
+      toast.success("Platform fee updated");
+      setEditing(false);
+      router.refresh();
+    },
+    onError: ({ error }) => {
+      toast.error(error.serverError || "Failed to update fee");
+    },
+  });
+
+  const isSubmitting = status === "executing";
+
+  async function save() {
+    const numeric = Number(value);
+    if (Number.isNaN(numeric) || numeric < 0) {
+      toast.error("Fee must be a non-negative number");
+      return;
+    }
+    await executeAsync({ campaignId, feeAmount: numeric });
+  }
+
+  return (
+    <div className="flex items-center justify-between rounded-lg border border-dashed bg-muted/30 px-4 py-3">
+      <div className="flex flex-col">
+        <span className="text-sm font-medium">Platform fee</span>
+        <span className="text-xs text-muted-foreground">
+          Eggflame service fee — invoiced alongside line items
+        </span>
       </div>
-    </form>
+      {isDraft && editing ? (
+        <div className="flex items-center gap-2">
+          <Input
+            type="number"
+            step="0.01"
+            value={value}
+            onChange={(e) => setValue(e.target.value)}
+            className="h-8 w-32 text-right font-mono tabular-nums"
+            autoFocus
+          />
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            onClick={() => {
+              setValue((feeAmount / 100).toFixed(2));
+              setEditing(false);
+            }}
+            disabled={isSubmitting}
+          >
+            Cancel
+          </Button>
+          <Button
+            type="button"
+            size="sm"
+            onClick={save}
+            disabled={isSubmitting}
+          >
+            {isSubmitting ? (
+              <Loader2 className="size-3.5 animate-spin" />
+            ) : (
+              <Check className="size-3.5" />
+            )}
+            Save
+          </Button>
+        </div>
+      ) : (
+        <div className="flex items-center gap-3">
+          <span className="font-mono font-medium tabular-nums">
+            {formatCurrency(feeAmount)}
+          </span>
+          {isDraft && (
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon-sm"
+              onClick={() => setEditing(true)}
+            >
+              <Pencil className="size-3.5" />
+            </Button>
+          )}
+        </div>
+      )}
+    </div>
   );
 }
 
 export function LineItemsCard({
   campaignId,
+  feeAmount,
   lineItems,
   verifiedCreators,
   isDraft,
 }: LineItemsCardProps) {
   const router = useRouter();
-  const [showForm, setShowForm] = useState(false);
-  const [editingId, setEditingId] = useState<string | null>(null);
+  const [dialogOpen, setDialogOpen] = useState(false);
+  const [editingItem, setEditingItem] = useState<LineItem | undefined>();
 
   const { executeAsync: executeDelete, status: deleteStatus } = useAction(
     adminDeleteLineItemAction,
@@ -239,37 +358,36 @@ export function LineItemsCard({
 
   const isDeleting = deleteStatus === "executing";
 
-  const totalAmount = lineItems.reduce((sum, item) => sum + item.amount, 0);
-  const implicitFee = lineItems
-    .filter((item) => !item.creatorId)
-    .reduce((sum, item) => sum + item.amount, 0);
+  const lineItemsTotal = lineItems.reduce((sum, item) => sum + item.amount, 0);
+  const total = lineItemsTotal + feeAmount;
+
+  const openAdd = () => {
+    setEditingItem(undefined);
+    setDialogOpen(true);
+  };
+  const openEdit = (item: LineItem) => {
+    setEditingItem(item);
+    setDialogOpen(true);
+  };
 
   return (
     <SectionShell
       title="Line items"
       description={
         isDraft
-          ? "Add, edit, and remove line items for this campaign."
+          ? "Add, edit, and remove creator line items. Platform fee is editable below."
           : "Line items are locked because the campaign is no longer in draft."
       }
       action={
-        isDraft && !showForm ? (
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            onClick={() => {
-              setEditingId(null);
-              setShowForm(true);
-            }}
-          >
+        isDraft ? (
+          <Button type="button" variant="outline" size="sm" onClick={openAdd}>
             <Plus className="size-3.5" />
             Add line item
           </Button>
         ) : undefined
       }
     >
-      {lineItems.length > 0 && (
+      {lineItems.length > 0 ? (
         <div className="overflow-hidden rounded-lg border">
           <table className="w-full text-sm">
             <thead>
@@ -281,7 +399,10 @@ export function LineItemsCard({
                   Creator
                 </th>
                 <th className="text-right px-4 py-2 text-xs font-medium text-muted-foreground">
-                  Amount
+                  Amount (EUR)
+                </th>
+                <th className="text-right px-4 py-2 text-xs font-medium text-muted-foreground">
+                  Estimated payout
                 </th>
                 {isDraft && <th className="w-20 px-4 py-2" />}
               </tr>
@@ -292,97 +413,89 @@ export function LineItemsCard({
                   key={item.id}
                   className="border-b last:border-b-0 group/row"
                 >
-                  {editingId === item.id ? (
-                    <td colSpan={isDraft ? 4 : 3} className="p-3">
-                      <LineItemForm
-                        campaignId={campaignId}
-                        verifiedCreators={verifiedCreators}
-                        initialData={item}
-                        onCancel={() => setEditingId(null)}
-                      />
+                  <td className="px-4 py-3">{item.description}</td>
+                  <td className="px-4 py-3 text-muted-foreground">
+                    {item.creator?.name ?? "—"}
+                  </td>
+                  <td className="px-4 py-3 text-right font-mono tabular-nums">
+                    {formatCurrency(item.amount)}
+                  </td>
+                  <td className="px-4 py-3 text-right font-mono tabular-nums text-muted-foreground">
+                    {item.estimatedAmount != null && item.creator
+                      ? `≈ ${formatCurrency(item.estimatedAmount, item.creator.currency)}`
+                      : "—"}
+                  </td>
+                  {isDraft && (
+                    <td className="px-4 py-3">
+                      <div className="flex gap-1 justify-end opacity-0 group-hover/row:opacity-100 transition-opacity">
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="icon-sm"
+                          onClick={() => openEdit(item)}
+                        >
+                          <Pencil className="size-3.5" />
+                        </Button>
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="icon-sm"
+                          disabled={isDeleting}
+                          onClick={() =>
+                            executeDelete({
+                              lineItemId: item.id,
+                              campaignId,
+                            })
+                          }
+                        >
+                          <Trash2 className="size-3.5" />
+                        </Button>
+                      </div>
                     </td>
-                  ) : (
-                    <>
-                      <td className="px-4 py-3">{item.description}</td>
-                      <td className="px-4 py-3 text-muted-foreground">
-                        {item.creator?.name || "—"}
-                      </td>
-                      <td className="px-4 py-3 text-right font-mono tabular-nums">
-                        {formatCurrency(item.amount)}
-                      </td>
-                      {isDraft && (
-                        <td className="px-4 py-3">
-                          <div className="flex gap-1 justify-end opacity-0 group-hover/row:opacity-100 transition-opacity">
-                            <Button
-                              type="button"
-                              variant="ghost"
-                              size="icon-sm"
-                              onClick={() => {
-                                setShowForm(false);
-                                setEditingId(item.id);
-                              }}
-                            >
-                              <Pencil className="size-3.5" />
-                            </Button>
-                            <Button
-                              type="button"
-                              variant="ghost"
-                              size="icon-sm"
-                              disabled={isDeleting}
-                              onClick={() =>
-                                executeDelete({
-                                  lineItemId: item.id,
-                                  campaignId,
-                                })
-                              }
-                            >
-                              <Trash2 className="size-3.5" />
-                            </Button>
-                          </div>
-                        </td>
-                      )}
-                    </>
                   )}
                 </tr>
               ))}
             </tbody>
           </table>
         </div>
-      )}
-
-      {lineItems.length === 0 && !showForm && (
+      ) : (
         <div className="rounded-lg border border-dashed py-10 text-center text-sm text-muted-foreground">
-          No line items yet.
+          No creator line items yet.
           {isDraft && " Click “Add line item” to get started."}
         </div>
       )}
 
-      {showForm && (
-        <LineItemForm
-          campaignId={campaignId}
-          verifiedCreators={verifiedCreators}
-          onCancel={() => setShowForm(false)}
-        />
-      )}
+      <PlatformFeeRow
+        campaignId={campaignId}
+        feeAmount={feeAmount}
+        isDraft={isDraft}
+      />
 
-      {lineItems.length > 0 && (
-        <div className="flex justify-end gap-6 text-sm">
-          {implicitFee > 0 && (
-            <div className="text-muted-foreground">
-              Platform fee:{" "}
-              <span className="font-mono font-medium tabular-nums">
-                {formatCurrency(implicitFee)}
-              </span>
-            </div>
-          )}
-          <div>
-            Total:{" "}
-            <span className="font-mono font-semibold tabular-nums">
-              {formatCurrency(totalAmount)}
-            </span>
-          </div>
+      <div className="flex justify-end gap-6 text-sm">
+        <div>
+          Total:{" "}
+          <span className="font-mono font-semibold tabular-nums">
+            {formatCurrency(total)}
+          </span>
         </div>
-      )}
+      </div>
+
+      {lineItems.length > 0 &&
+        lineItems.some((li) => li.estimatedAmount != null) && (
+          <p className="text-xs text-muted-foreground italic">
+            Estimated payouts use ECB mid-market rates. Stripe applies its own
+            FX when the transfer runs, so the final amount may differ.
+          </p>
+        )}
+
+      <LineItemDialog
+        key={editingItem?.id ?? "new"}
+        open={dialogOpen}
+        onOpenChange={setDialogOpen}
+        campaignId={campaignId}
+        verifiedCreators={verifiedCreators}
+        initialData={editingItem}
+      />
     </SectionShell>
   );
 }

@@ -16,7 +16,7 @@ export const campaignStatusSchema = z.enum(CAMPAIGN_STATUSES);
 export const createLineItemSchema = z.object({
   description: z.string().min(1, "Description is required"),
   amount: z.number().min(0.01, "Amount must be at least €0.01"),
-  creatorId: z.string().nullable().optional(),
+  creatorId: z.string().min(1, "Creator is required"),
 });
 
 export type CreateLineItemInput = z.infer<typeof createLineItemSchema>;
@@ -24,10 +24,17 @@ export type CreateLineItemInput = z.infer<typeof createLineItemSchema>;
 export const updateLineItemSchema = z.object({
   description: z.string().min(1, "Description is required").optional(),
   amount: z.number().min(0.01, "Amount must be at least €0.01").optional(),
-  creatorId: z.string().nullable().optional(),
+  creatorId: z.string().min(1).optional(),
 });
 
 export type UpdateLineItemInput = z.infer<typeof updateLineItemSchema>;
+
+export const updateCampaignFeeSchema = z.object({
+  campaignId: z.string(),
+  feeAmount: z.number().min(0, "Fee must be non-negative"),
+});
+
+export type UpdateCampaignFeeInput = z.infer<typeof updateCampaignFeeSchema>;
 
 // --- campaign schemas ---
 

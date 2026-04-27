@@ -70,6 +70,16 @@ enum NotificationType {
   generic
 }
 
+model FxRate {
+  id        String   @id @default(auto()) @map("_id") @db.ObjectId
+  base      String   @unique // ISO 4217, uppercase
+  rates     Json // { USD: 1.0823, GBP: 0.8451, ... }
+  fetchedAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@map("fx_rate")
+}
+
 model Notification {
   id        String           @id @default(auto()) @map("_id") @db.ObjectId
   userId    String           @db.ObjectId
@@ -182,6 +192,7 @@ model Creator {
 
   stripeAccountId  String?
   stripeVerified   Boolean @default(false)
+  currency         String  @default("EUR")
   taxId            String?
   payoutMode       String  @default("manual")
   platformMetadata Json?
@@ -216,6 +227,7 @@ model Campaign {
   brief       String?
   referenceId String?
   status      CampaignStatus @default(draft)
+  feeAmount   Int            @default(0) // cents EUR — Eggflame platform fee
   createdAt   DateTime       @default(now())
   updatedAt   DateTime       @updatedAt
 
@@ -240,8 +252,8 @@ model CampaignLineItem {
   campaignId String   @db.ObjectId
   campaign   Campaign @relation(fields: [campaignId], references: [id], onDelete: Cascade)
 
-  creatorId String?  @db.ObjectId
-  creator   Creator? @relation(fields: [creatorId], references: [id])
+  creatorId String  @db.ObjectId
+  creator   Creator @relation(fields: [creatorId], references: [id])
 
   payouts Payout[]
 

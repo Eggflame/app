@@ -41,8 +41,6 @@ import { adminCreateCampaignAction } from "@/features/campaigns/actions";
 import { createCampaignSchema } from "@/features/campaigns/schema";
 import { cn } from "@/lib/utils";
 
-const NO_CREATOR = "__none__";
-
 const adminCreateCampaignSchema = createCampaignSchema.extend({
   brandId: z.string().min(1, "Brand is required"),
 });
@@ -300,24 +298,24 @@ export const CreateCampaignModalContent = forwardRef(
                 <Controller
                   name={`lineItems.${index}.creatorId`}
                   control={form.control}
-                  render={({ field: creatorField }) => (
-                    <Field className="gap-1.5 flex-1">
+                  render={({ field: creatorField, fieldState }) => (
+                    <Field
+                      data-invalid={fieldState.invalid}
+                      className="gap-1.5 flex-1"
+                    >
                       {index === 0 && (
                         <FieldLabel className="text-xs text-muted-foreground">
                           Creator
                         </FieldLabel>
                       )}
                       <Select
-                        value={creatorField.value ?? NO_CREATOR}
-                        onValueChange={(v) =>
-                          creatorField.onChange(v === NO_CREATOR ? null : v)
-                        }
+                        value={creatorField.value ?? ""}
+                        onValueChange={(v) => creatorField.onChange(v)}
                       >
                         <SelectTrigger className="h-8 text-sm">
-                          <SelectValue placeholder="None" />
+                          <SelectValue placeholder="Select creator" />
                         </SelectTrigger>
                         <SelectContent>
-                          <SelectItem value={NO_CREATOR}>None (fee)</SelectItem>
                           {entityOptions.verifiedCreators.map((c) => (
                             <SelectItem key={c.id} value={c.id}>
                               {c.name}
@@ -345,7 +343,7 @@ export const CreateCampaignModalContent = forwardRef(
               size="sm"
               className="w-full mt-2 h-7 text-xs"
               onClick={() =>
-                append({ description: "", amount: 0, creatorId: null })
+                append({ description: "", amount: 0, creatorId: "" })
               }
             >
               <Plus className="size-3 mr-1" />

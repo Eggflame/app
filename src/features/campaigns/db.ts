@@ -145,7 +145,7 @@ export const createCampaign = async (
             create: lineItems.map((item) => ({
               description: item.description,
               amount: Math.round(item.amount * 100),
-              creatorId: item.creatorId ?? null,
+              creatorId: item.creatorId,
             })),
           },
         }),
@@ -175,6 +175,13 @@ export const updateCampaign = async (
       ...(data.referenceId !== undefined && { referenceId: data.referenceId }),
     },
     include: { brand: { include: { organization: true } } },
+  });
+};
+
+export const updateCampaignFee = async (id: string, feeAmountCents: number) => {
+  return await db.campaign.update({
+    where: { id },
+    data: { feeAmount: feeAmountCents },
   });
 };
 
@@ -226,7 +233,7 @@ export const createLineItem = async (
       campaignId,
       description: data.description,
       amount: Math.round(data.amount * 100),
-      creatorId: data.creatorId ?? null,
+      creatorId: data.creatorId,
     },
     include: {
       creator: {
@@ -248,7 +255,7 @@ export const updateLineItem = async (id: string, data: UpdateLineItemInput) => {
         amount: Math.round(data.amount * 100),
       }),
       ...(data.creatorId !== undefined && {
-        creatorId: data.creatorId ?? null,
+        creatorId: data.creatorId,
       }),
     },
     include: {

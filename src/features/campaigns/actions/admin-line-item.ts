@@ -5,10 +5,12 @@ import {
   createLineItem,
   deleteLineItem,
   getLineItemById,
+  updateCampaignFee,
   updateLineItem,
 } from "@/features/campaigns/db";
 import {
   createLineItemSchema,
+  updateCampaignFeeSchema,
   updateLineItemSchema,
 } from "@/features/campaigns/schema";
 import { db } from "@/lib/prisma";
@@ -88,4 +90,18 @@ export const adminDeleteLineItemAction = adminActionClient
 
     await deleteLineItem(lineItemId);
     return { success: true };
+  });
+
+export const adminUpdateCampaignFeeAction = adminActionClient
+  .inputSchema(updateCampaignFeeSchema)
+  .action(async ({ parsedInput }) => {
+    const { campaignId, feeAmount } = parsedInput;
+
+    await requireDraftCampaign(campaignId);
+
+    const campaign = await updateCampaignFee(
+      campaignId,
+      Math.round(feeAmount * 100),
+    );
+    return { campaign };
   });

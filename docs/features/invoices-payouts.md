@@ -35,6 +35,7 @@ Invoice financial data (amounts, status, dates, hosted URLs, PDFs) is cached loc
 
 - **Invoices**: Always in EUR (`currency: "eur"`)
 - **Payouts**: Stripe auto-converts EUR to the creator's settlement currency
+- **Estimated payout display**: The admin campaign UI shows an estimated payout per line item in the creator's currency (`Creator.currency`, populated from `account.defaults.currency` on Stripe Connect verification). Conversion uses ECB mid-market rates via frankfurter.app, cached 24h in [`src/lib/fx.ts`](../../src/lib/fx.ts). Stripe applies its own FX at transfer time, so this is an approximation only.
 
 ### Platform Fee
 
@@ -180,7 +181,7 @@ Endpoint: `POST /api/stripe/webhook` — verifies signatures via `STRIPE_WEBHOOK
 | --- | --- |
 | `invoice.paid` | Finds the matching Invoice record, then auto-releases payouts for creators with `payoutMode: "auto"` (checking Stripe verification first). Manual-mode creators' payouts are left for admin release. |
 | `transfer.created` / `transfer.updated` | Updates the payout record if the transfer is already linked, or links an unlinked payout via campaign metadata. |
-| `account.updated` | Updates the creator organization's `stripeVerified` field based on live Stripe account status. |
+| `account.updated` | Updates the creator's `stripeVerified` and `currency` fields based on live Stripe account status (`account.defaults.currency`). |
 
 ### Stripe Verification Caching
 

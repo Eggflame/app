@@ -1,9 +1,9 @@
 "use server";
 
 import { headers } from "next/headers";
-import { createStripeAccount } from "@/features/creators/stripe";
 import { getOrganizationBySlug } from "@/features/admins/db";
 import { createCreatorSchema } from "@/features/creators/schema";
+import { createStripeAccount } from "@/features/creators/stripe";
 import { auth } from "@/lib/auth";
 import { logger } from "@/lib/logger";
 import { db } from "@/lib/prisma";

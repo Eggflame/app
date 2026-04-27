@@ -23,7 +23,11 @@ export async function createStripeInvoice({
 }) {
   const reqOpts = (suffix?: string) =>
     idempotencyKey
-      ? { idempotencyKey: suffix ? `${idempotencyKey}-${suffix}` : idempotencyKey }
+      ? {
+          idempotencyKey: suffix
+            ? `${idempotencyKey}-${suffix}`
+            : idempotencyKey,
+        }
       : undefined;
 
   const invoice = await stripe.invoices.create(
@@ -80,7 +84,8 @@ export async function getStripeInvoice(stripeInvoiceId: string) {
 /** Extract denormalized fields from a Stripe invoice object */
 export function extractStripeInvoiceFields(inv: Stripe.Invoice) {
   const lines = inv.lines?.data;
-  const description = lines && lines.length > 0 ? (lines[0].description ?? null) : null;
+  const description =
+    lines && lines.length > 0 ? (lines[0].description ?? null) : null;
 
   return {
     stripeInvoiceStatus: inv.status ?? null,
@@ -90,9 +95,7 @@ export function extractStripeInvoiceFields(inv: Stripe.Invoice) {
     stripeInvoicePaidAt: inv.status_transitions?.paid_at
       ? new Date(inv.status_transitions.paid_at * 1000)
       : null,
-    stripeInvoiceDueDate: inv.due_date
-      ? new Date(inv.due_date * 1000)
-      : null,
+    stripeInvoiceDueDate: inv.due_date ? new Date(inv.due_date * 1000) : null,
     stripeInvoiceHostedUrl: inv.hosted_invoice_url ?? null,
     stripeInvoicePdf: inv.invoice_pdf ?? null,
     stripeInvoiceDescription: description,

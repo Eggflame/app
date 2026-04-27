@@ -7,16 +7,6 @@ export async function getCreatorByStripeAccountId(stripeAccountId: string) {
   });
 }
 
-export async function updateCreatorStripeVerified(
-  id: string,
-  stripeVerified: boolean,
-) {
-  return await db.creator.update({
-    where: { id },
-    data: { stripeVerified },
-  });
-}
-
 export const getAllCreators = async () => {
   const rows = await db.creator.findMany({
     select: { id: true, organization: { select: { name: true } } },
@@ -67,7 +57,7 @@ export const getCreatorDetail = async (organizationId: string) => {
     },
   });
 
-  if (!org || !org.creator) return null;
+  if (!org?.creator) return null;
 
   const campaigns = await db.campaign.findMany({
     where: {

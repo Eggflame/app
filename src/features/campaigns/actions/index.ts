@@ -9,6 +9,7 @@ export {
 export {
   adminAddLineItemAction,
   adminDeleteLineItemAction,
+  adminUpdateCampaignFeeAction,
   adminUpdateLineItemAction,
 } from "./admin-line-item";
 export {

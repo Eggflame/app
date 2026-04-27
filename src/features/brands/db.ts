@@ -26,7 +26,6 @@ export const getBrandDetail = async (organizationId: string) => {
           campaigns: {
             include: {
               lineItems: {
-                where: { creatorId: { not: null } },
                 select: {
                   creator: {
                     select: { organization: { select: { name: true } } },
