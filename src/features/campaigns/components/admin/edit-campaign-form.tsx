@@ -1,7 +1,7 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Loader2 } from "lucide-react";
+import { Check, Loader2, X } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useAction } from "next-safe-action/hooks";
 import { Controller, type Resolver, useForm } from "react-hook-form";
@@ -19,7 +19,6 @@ import {
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
 import { SectionShell } from "@/components/shared/admin/shared/section-shell";
-import { StatusBadge } from "@/components/shared/status-badge";
 import { Button } from "@/components/ui/button";
 import {
   Field,
@@ -38,6 +37,7 @@ import {
 } from "@/components/ui/select";
 import { Separator } from "@/components/ui/separator";
 import { Textarea } from "@/components/ui/textarea";
+import { cn } from "@/lib/utils";
 import {
   adminTransitionCampaignStatusAction,
   adminUpdateCampaignAction,
@@ -229,22 +229,169 @@ export function EditCampaignForm({
       </SectionShell>
 
       <Separator />
+      <CampaignStatusStepper
+        campaign={initialData}
+        lineItems={lineItems}
+        nextStatuses={nextStatuses}
+        executeTransition={executeTransition}
+        isTransitioning={isTransitioning}
+      />
+    </form>
+  );
+}
 
+const STEPS: { id: CampaignStatus; label: string; description: string }[] = [
+  { id: "draft", label: "Draft", description: "Set up details and line items" },
+  {
+    id: "active",
+    label: "Active",
+    description: "Invoice sent, payouts pending",
+  },
+  {
+    id: "completed",
+    label: "Completed",
+    description: "All deliverables wrapped",
+  },
+];
+
+function CampaignStatusStepper({
+  campaign,
+  lineItems,
+  nextStatuses,
+  executeTransition,
+  isTransitioning,
+}: {
+  campaign: Campaign & { brand: BrandWithOrg | null };
+  lineItems: LineItemSummary[];
+  nextStatuses: CampaignStatus[];
+  executeTransition: (input: {
+    campaignId: string;
+    newStatus: CampaignStatus;
+  }) => void;
+  isTransitioning: boolean;
+}) {
+  const status = campaign.status as CampaignStatus;
+
+  if (status === "cancelled") {
+    return (
       <SectionShell
         title="Status"
-        description="Move this campaign through its lifecycle."
+        description="This campaign has been cancelled."
       >
-        <div className="flex flex-wrap items-center gap-2">
-          <StatusBadge status={initialData.status} />
-          {nextStatuses.map((nextStatus) =>
-            nextStatus === "active" ? (
+        <div className="flex items-center gap-2.5 text-sm">
+          <span className="flex size-5 shrink-0 items-center justify-center rounded-full bg-destructive/15 text-destructive ring-1 ring-destructive/30">
+            <X className="size-3" />
+          </span>
+          <span className="text-muted-foreground">
+            No further actions are available.
+          </span>
+        </div>
+      </SectionShell>
+    );
+  }
+
+  const currentIdx = STEPS.findIndex((s) => s.id === status);
+  const forwardStatus = nextStatuses.find((s) => s !== "cancelled");
+  const canCancel = nextStatuses.includes("cancelled");
+  const copy = forwardStatus ? WORKFLOW_COPY[status] : null;
+
+  return (
+    <SectionShell
+      title="Status"
+      description="Track this campaign through its lifecycle."
+    >
+      <ol className="flex items-start">
+        {STEPS.map((step, idx) => {
+          const isPast = idx < currentIdx;
+          const isCurrent = idx === currentIdx;
+          return (
+            <li
+              key={step.id}
+              className="relative flex flex-1 flex-col items-center text-center"
+            >
+              {idx > 0 && (
+                <span
+                  className={cn(
+                    "absolute top-[11px] left-0 right-1/2 h-px",
+                    idx <= currentIdx ? "bg-success" : "bg-border",
+                  )}
+                />
+              )}
+              {idx < STEPS.length - 1 && (
+                <span
+                  className={cn(
+                    "absolute top-[11px] left-1/2 right-0 h-px",
+                    idx < currentIdx ? "bg-success" : "bg-border",
+                  )}
+                />
+              )}
+              <div
+                className={cn(
+                  "relative z-10 flex size-6 items-center justify-center rounded-full ring-1 bg-background",
+                  isPast && "bg-success/15 text-success ring-success/40",
+                  isCurrent &&
+                    "bg-primary/15 text-primary ring-2 ring-primary/50",
+                  !isPast &&
+                    !isCurrent &&
+                    "text-muted-foreground ring-border",
+                )}
+              >
+                {isPast ? (
+                  <Check className="size-3" />
+                ) : (
+                  <span className="text-[10px] font-semibold">{idx + 1}</span>
+                )}
+              </div>
+              <p
+                className={cn(
+                  "mt-2 text-xs font-medium",
+                  isCurrent ? "text-foreground" : "text-muted-foreground",
+                )}
+              >
+                {step.label}
+              </p>
+            </li>
+          );
+        })}
+      </ol>
+
+      {forwardStatus && copy && (
+        <div className="flex flex-wrap items-center justify-between gap-3 pt-2">
+          <p className="max-w-sm text-xs text-muted-foreground">
+            {copy.description}
+          </p>
+          <div className="flex items-center gap-2">
+            {canCancel && (
+              <ConfirmDialog
+                title="Cancel this campaign?"
+                description="The campaign will be marked as cancelled. This action cannot be undone."
+                confirmLabel="Cancel campaign"
+                onConfirm={() =>
+                  executeTransition({
+                    campaignId: campaign.id,
+                    newStatus: "cancelled",
+                  })
+                }
+                isPending={isTransitioning}
+                trigger={
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    className="text-muted-foreground hover:text-destructive"
+                  >
+                    Cancel campaign
+                  </Button>
+                }
+              />
+            )}
+            {forwardStatus === "active" ? (
               <ActivateDialog
-                key={nextStatus}
-                campaign={initialData}
+                campaign={campaign}
                 lineItems={lineItems}
                 onConfirm={() =>
                   executeTransition({
-                    campaignId: initialData.id,
+                    campaignId: campaign.id,
                     newStatus: "active",
                   })
                 }
@@ -252,34 +399,58 @@ export function EditCampaignForm({
               />
             ) : (
               <ConfirmDialog
-                key={nextStatus}
-                title={`Move campaign to ${nextStatus}?`}
-                description={`This will transition the campaign from "${initialData.status}" to "${nextStatus}". This action cannot be undone.`}
-                confirmLabel={`Move to ${nextStatus}`}
+                title={copy.confirmTitle}
+                description={copy.confirmDescription}
+                confirmLabel={copy.primaryLabel}
                 onConfirm={() =>
                   executeTransition({
-                    campaignId: initialData.id,
-                    newStatus: nextStatus as CampaignStatus,
+                    campaignId: campaign.id,
+                    newStatus: forwardStatus,
                   })
                 }
                 isPending={isTransitioning}
                 trigger={
-                  <Button
-                    type="button"
-                    variant="outline"
-                    className="capitalize"
-                  >
-                    Move to {nextStatus}
+                  <Button type="button" className="px-4">
+                    {copy.primaryLabel}
                   </Button>
                 }
               />
-            ),
-          )}
+            )}
+          </div>
         </div>
-      </SectionShell>
-    </form>
+      )}
+    </SectionShell>
   );
 }
+
+const WORKFLOW_COPY: Partial<
+  Record<
+    CampaignStatus,
+    {
+      description: string;
+      primaryLabel: string;
+      confirmTitle: string;
+      confirmDescription: string;
+    }
+  >
+> = {
+  draft: {
+    description:
+      "Activating sends an invoice to the brand and sets up pending payouts for each creator.",
+    primaryLabel: "Activate campaign",
+    confirmTitle: "Activate this campaign?",
+    confirmDescription:
+      "This will create a Stripe invoice and set up payouts. This action cannot be undone.",
+  },
+  active: {
+    description:
+      "Mark the campaign as completed once all deliverables are finalized.",
+    primaryLabel: "Mark as completed",
+    confirmTitle: "Mark this campaign as completed?",
+    confirmDescription:
+      "Completed campaigns can no longer be modified. This action cannot be undone.",
+  },
+};
 
 function ActivateDialog({
   campaign,

@@ -8,14 +8,8 @@ import { useState } from "react";
 import { Controller, useForm } from "react-hook-form";
 import { toast } from "sonner";
 import type { z } from "zod";
+import { SectionShell } from "@/components/shared/admin/shared/section-shell";
 import { Button } from "@/components/ui/button";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
 import { Field, FieldError, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import {
@@ -251,146 +245,144 @@ export function LineItemsCard({
     .reduce((sum, item) => sum + item.amount, 0);
 
   return (
-    <Card>
-      <CardHeader>
-        <div className="flex items-center justify-between">
-          <div>
-            <CardTitle>Line Items</CardTitle>
-            <CardDescription>
-              {isDraft
-                ? "Add, edit, and remove line items for this campaign."
-                : "Line items are locked because the campaign is no longer in draft."}
-            </CardDescription>
-          </div>
-          {isDraft && !showForm && (
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              onClick={() => {
-                setEditingId(null);
-                setShowForm(true);
-              }}
-            >
-              <Plus className="size-3.5 mr-1" />
-              Add Line Item
-            </Button>
-          )}
-        </div>
-      </CardHeader>
-      <CardContent className="space-y-4">
-        {lineItems.length > 0 && (
-          <div className="border rounded-lg overflow-hidden">
-            <table className="w-full text-sm">
-              <thead>
-                <tr className="border-b bg-muted/50">
-                  <th className="text-left px-4 py-2 font-medium text-muted-foreground">
-                    Description
-                  </th>
-                  <th className="text-left px-4 py-2 font-medium text-muted-foreground">
-                    Creator
-                  </th>
-                  <th className="text-right px-4 py-2 font-medium text-muted-foreground">
-                    Amount
-                  </th>
-                  {isDraft && <th className="w-20 px-4 py-2" />}
-                </tr>
-              </thead>
-              <tbody>
-                {lineItems.map((item) => (
-                  <tr key={item.id} className="border-b last:border-b-0">
-                    {editingId === item.id ? (
-                      <td colSpan={isDraft ? 4 : 3} className="p-3">
-                        <LineItemForm
-                          campaignId={campaignId}
-                          verifiedCreators={verifiedCreators}
-                          initialData={item}
-                          onCancel={() => setEditingId(null)}
-                        />
+    <SectionShell
+      title="Line items"
+      description={
+        isDraft
+          ? "Add, edit, and remove line items for this campaign."
+          : "Line items are locked because the campaign is no longer in draft."
+      }
+      action={
+        isDraft && !showForm ? (
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={() => {
+              setEditingId(null);
+              setShowForm(true);
+            }}
+          >
+            <Plus className="size-3.5" />
+            Add line item
+          </Button>
+        ) : undefined
+      }
+    >
+      {lineItems.length > 0 && (
+        <div className="overflow-hidden rounded-lg border">
+          <table className="w-full text-sm">
+            <thead>
+              <tr className="border-b bg-muted/30">
+                <th className="text-left px-4 py-2 text-xs font-medium text-muted-foreground">
+                  Description
+                </th>
+                <th className="text-left px-4 py-2 text-xs font-medium text-muted-foreground">
+                  Creator
+                </th>
+                <th className="text-right px-4 py-2 text-xs font-medium text-muted-foreground">
+                  Amount
+                </th>
+                {isDraft && <th className="w-20 px-4 py-2" />}
+              </tr>
+            </thead>
+            <tbody>
+              {lineItems.map((item) => (
+                <tr
+                  key={item.id}
+                  className="border-b last:border-b-0 group/row"
+                >
+                  {editingId === item.id ? (
+                    <td colSpan={isDraft ? 4 : 3} className="p-3">
+                      <LineItemForm
+                        campaignId={campaignId}
+                        verifiedCreators={verifiedCreators}
+                        initialData={item}
+                        onCancel={() => setEditingId(null)}
+                      />
+                    </td>
+                  ) : (
+                    <>
+                      <td className="px-4 py-3">{item.description}</td>
+                      <td className="px-4 py-3 text-muted-foreground">
+                        {item.creator?.name || "—"}
                       </td>
-                    ) : (
-                      <>
-                        <td className="px-4 py-3">{item.description}</td>
-                        <td className="px-4 py-3 text-muted-foreground">
-                          {item.creator?.name || "—"}
+                      <td className="px-4 py-3 text-right font-mono tabular-nums">
+                        {formatCurrency(item.amount)}
+                      </td>
+                      {isDraft && (
+                        <td className="px-4 py-3">
+                          <div className="flex gap-1 justify-end opacity-0 group-hover/row:opacity-100 transition-opacity">
+                            <Button
+                              type="button"
+                              variant="ghost"
+                              size="icon-sm"
+                              onClick={() => {
+                                setShowForm(false);
+                                setEditingId(item.id);
+                              }}
+                            >
+                              <Pencil className="size-3.5" />
+                            </Button>
+                            <Button
+                              type="button"
+                              variant="ghost"
+                              size="icon-sm"
+                              disabled={isDeleting}
+                              onClick={() =>
+                                executeDelete({
+                                  lineItemId: item.id,
+                                  campaignId,
+                                })
+                              }
+                            >
+                              <Trash2 className="size-3.5" />
+                            </Button>
+                          </div>
                         </td>
-                        <td className="px-4 py-3 text-right font-mono">
-                          {formatCurrency(item.amount)}
-                        </td>
-                        {isDraft && (
-                          <td className="px-4 py-3">
-                            <div className="flex gap-1 justify-end">
-                              <Button
-                                type="button"
-                                variant="ghost"
-                                size="icon-sm"
-                                onClick={() => {
-                                  setShowForm(false);
-                                  setEditingId(item.id);
-                                }}
-                              >
-                                <Pencil className="size-3.5" />
-                              </Button>
-                              <Button
-                                type="button"
-                                variant="ghost"
-                                size="icon-sm"
-                                disabled={isDeleting}
-                                onClick={() =>
-                                  executeDelete({
-                                    lineItemId: item.id,
-                                    campaignId,
-                                  })
-                                }
-                              >
-                                <Trash2 className="size-3.5" />
-                              </Button>
-                            </div>
-                          </td>
-                        )}
-                      </>
-                    )}
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
+                      )}
+                    </>
+                  )}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
 
-        {lineItems.length === 0 && !showForm && (
-          <div className="text-center py-8 text-muted-foreground text-sm">
-            No line items yet.
-            {isDraft && 'Click "Add Line Item" to get started.'}
-          </div>
-        )}
+      {lineItems.length === 0 && !showForm && (
+        <div className="rounded-lg border border-dashed py-10 text-center text-sm text-muted-foreground">
+          No line items yet.
+          {isDraft && " Click “Add line item” to get started."}
+        </div>
+      )}
 
-        {showForm && (
-          <LineItemForm
-            campaignId={campaignId}
-            verifiedCreators={verifiedCreators}
-            onCancel={() => setShowForm(false)}
-          />
-        )}
+      {showForm && (
+        <LineItemForm
+          campaignId={campaignId}
+          verifiedCreators={verifiedCreators}
+          onCancel={() => setShowForm(false)}
+        />
+      )}
 
-        {lineItems.length > 0 && (
-          <div className="flex justify-end gap-6 pt-2 border-t text-sm">
-            {implicitFee > 0 && (
-              <div className="text-muted-foreground">
-                Platform fee:{" "}
-                <span className="font-mono font-medium">
-                  {formatCurrency(implicitFee)}
-                </span>
-              </div>
-            )}
-            <div>
-              Total:{" "}
-              <span className="font-mono font-semibold">
-                {formatCurrency(totalAmount)}
+      {lineItems.length > 0 && (
+        <div className="flex justify-end gap-6 text-sm">
+          {implicitFee > 0 && (
+            <div className="text-muted-foreground">
+              Platform fee:{" "}
+              <span className="font-mono font-medium tabular-nums">
+                {formatCurrency(implicitFee)}
               </span>
             </div>
+          )}
+          <div>
+            Total:{" "}
+            <span className="font-mono font-semibold tabular-nums">
+              {formatCurrency(totalAmount)}
+            </span>
           </div>
-        )}
-      </CardContent>
-    </Card>
+        </div>
+      )}
+    </SectionShell>
   );
 }
