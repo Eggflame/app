@@ -7,7 +7,6 @@ import {
   AnimatedTabsContent,
 } from "@/components/ui/animated-tabs";
 import { TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { CampaignOverview } from "@/features/campaigns/components/admin/campaign-overview";
 import { EditCampaignForm } from "@/features/campaigns/components/admin/edit-campaign-form";
 import { LineItemsCard } from "@/features/campaigns/components/admin/line-items-card";
 import { getAdminCampaignWithRelations } from "@/features/campaigns/db";
@@ -118,14 +117,25 @@ export default async function CampaignDetailPage({
               Payouts
               <TabCount>{payouts.length}</TabCount>
             </TabsTrigger>
-            <TabsTrigger value="edit">Edit</TabsTrigger>
           </TabsList>
         </div>
 
         <AnimatedTabsContent value="overview">
-          <CampaignOverview
-            campaign={campaign}
-            lineItems={campaign.lineItems}
+          <EditCampaignForm
+            initialData={campaign}
+            brands={brands}
+            lineItems={campaign.lineItems.map((li) => ({
+              id: li.id,
+              description: li.description,
+              amount: li.amount,
+              creatorId: li.creatorId,
+              creator: li.creator
+                ? {
+                    id: li.creator.id,
+                    organization: { name: li.creator.organization.name },
+                  }
+                : null,
+            }))}
           />
         </AnimatedTabsContent>
 
@@ -148,25 +158,6 @@ export default async function CampaignDetailPage({
 
         <AnimatedTabsContent value="payouts">
           <CampaignPayoutsCard payouts={payouts} invoicePaid={invoicePaid} />
-        </AnimatedTabsContent>
-
-        <AnimatedTabsContent value="edit">
-          <EditCampaignForm
-            initialData={campaign}
-            brands={brands}
-            lineItems={campaign.lineItems.map((li) => ({
-              id: li.id,
-              description: li.description,
-              amount: li.amount,
-              creatorId: li.creatorId,
-              creator: li.creator
-                ? {
-                    id: li.creator.id,
-                    organization: { name: li.creator.organization.name },
-                  }
-                : null,
-            }))}
-          />
         </AnimatedTabsContent>
       </AnimatedTabs>
     </div>

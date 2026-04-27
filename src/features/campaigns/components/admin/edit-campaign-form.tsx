@@ -98,7 +98,6 @@ export function EditCampaignForm({
     onSuccess: () => {
       toast.success("Campaign updated successfully");
       router.refresh();
-      router.push("/admin/campaigns");
     },
     onError: ({ error }) => {
       toast.error(error.serverError ?? "Failed to update campaign");
