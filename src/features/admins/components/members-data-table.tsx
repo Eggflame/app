@@ -6,7 +6,6 @@ import { DataTableToolbar } from "@/components/data-table/data-table-toolbar";
 import { Button } from "@/components/ui/button";
 import { useDataTable } from "@/hooks/use-data-table";
 import { InviteMemberDialog } from "./invite-member-dialog";
-import { MembersActionBar } from "./members-action-bar";
 import { createColumns, type Member } from "./members-columns";
 
 interface MembersDataTableProps {
@@ -32,12 +31,7 @@ export function MembersDataTable({
   });
 
   return (
-    <DataTable
-      table={table}
-      actionBar={
-        <MembersActionBar table={table} organizationId={organizationId} />
-      }
-    >
+    <DataTable table={table}>
       <DataTableToolbar table={table}>
         <InviteMemberDialog organizationId={organizationId}>
           <Button size="sm">

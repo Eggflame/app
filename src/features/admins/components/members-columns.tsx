@@ -1,7 +1,6 @@
 "use client";
 
 import type { ColumnDef } from "@tanstack/react-table";
-import { formatDate } from "@/lib/format";
 import { Mail, Text, Trash2 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useAction } from "next-safe-action/hooks";
@@ -20,14 +19,14 @@ import {
 } from "@/components/ui/alert-dialog";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Checkbox } from "@/components/ui/checkbox";
 import {
   Tooltip,
   TooltipContent,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
-import { resendInvitationAction } from "@/features/auth/actions";
 import { adminRemoveMemberAction } from "@/features/admins/actions";
+import { resendInvitationAction } from "@/features/auth/actions";
+import { formatDate } from "@/lib/format";
 
 const ROLE_VARIANT: Record<string, "outline" | "info"> = {
   owner: "info",
@@ -161,35 +160,6 @@ function CellActions({
 
 export function createColumns(organizationId: string): ColumnDef<Member>[] {
   return [
-    {
-      id: "select",
-      header: ({ table }) => (
-        <div>
-          <Checkbox
-            checked={
-              table.getIsAllPageRowsSelected() ||
-              (table.getIsSomePageRowsSelected() && "indeterminate")
-            }
-            onCheckedChange={(value) =>
-              table.toggleAllPageRowsSelected(!!value)
-            }
-            aria-label="Select all"
-          />
-        </div>
-      ),
-      cell: ({ row }) => (
-        <div>
-          <Checkbox
-            checked={row.getIsSelected()}
-            onCheckedChange={(value) => row.toggleSelected(!!value)}
-            aria-label="Select row"
-          />
-        </div>
-      ),
-      enableSorting: false,
-      enableHiding: false,
-      size: 32,
-    },
     {
       id: "member",
       accessorFn: (row) => row.user.name || row.user.email,

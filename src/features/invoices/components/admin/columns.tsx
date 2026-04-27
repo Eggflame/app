@@ -6,38 +6,10 @@ import Link from "next/link";
 import { DataTableColumnHeader } from "@/components/data-table/data-table-column-header";
 import { StatusBadge } from "@/components/shared/status-badge";
 import { Button } from "@/components/ui/button";
-import { Checkbox } from "@/components/ui/checkbox";
 import type { EnrichedInvoice } from "@/features/invoices/db";
 import { formatCurrency, formatDate } from "@/lib/format";
 
 export const columns: ColumnDef<EnrichedInvoice>[] = [
-  {
-    id: "select",
-    header: ({ table }) => (
-      <div>
-        <Checkbox
-          checked={
-            table.getIsAllPageRowsSelected() ||
-            (table.getIsSomePageRowsSelected() && "indeterminate")
-          }
-          onCheckedChange={(value) => table.toggleAllPageRowsSelected(!!value)}
-          aria-label="Select all"
-        />
-      </div>
-    ),
-    cell: ({ row }) => (
-      <div>
-        <Checkbox
-          checked={row.getIsSelected()}
-          onCheckedChange={(value) => row.toggleSelected(!!value)}
-          aria-label="Select row"
-        />
-      </div>
-    ),
-    enableSorting: false,
-    enableHiding: false,
-    size: 32,
-  },
   {
     id: "brand",
     accessorFn: (row) => row.brand.name,
@@ -77,7 +49,7 @@ export const columns: ColumnDef<EnrichedInvoice>[] = [
       <DataTableColumnHeader column={column} label="Amount" />
     ),
     cell: ({ row }) => (
-      <div className="font-medium">
+      <div className="font-mono tabular-nums">
         {formatCurrency(row.original.amountDue, row.original.currency)}
       </div>
     ),

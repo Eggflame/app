@@ -1,7 +1,6 @@
 "use client";
 
 import type { ColumnDef } from "@tanstack/react-table";
-import { formatDate } from "@/lib/format";
 import { AlertTriangle, Mail, Text, Trash2 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useAction } from "next-safe-action/hooks";
@@ -9,6 +8,7 @@ import { useState } from "react";
 import { toast } from "sonner";
 import { z } from "zod";
 import { DataTableColumnHeader } from "@/components/data-table/data-table-column-header";
+import { StatusBadge } from "@/components/shared/status-badge";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -20,18 +20,17 @@ import {
   AlertDialogMedia,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
-import { StatusBadge } from "@/components/shared/status-badge";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Checkbox } from "@/components/ui/checkbox";
 import {
   Tooltip,
   TooltipContent,
   TooltipProvider,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
-import { resendInvitationAction } from "@/features/auth/actions";
 import { adminDeleteOrganizationAction } from "@/features/admins/actions";
+import { resendInvitationAction } from "@/features/auth/actions";
+import { formatDate } from "@/lib/format";
 
 // Define the schema based on the Prisma model
 export const schema = z.object({
@@ -53,33 +52,6 @@ export const schema = z.object({
 export type Organization = z.infer<typeof schema>;
 
 export const columns: ColumnDef<Organization>[] = [
-  {
-    id: "select",
-    header: ({ table }) => (
-      <div>
-        <Checkbox
-          checked={
-            table.getIsAllPageRowsSelected() ||
-            (table.getIsSomePageRowsSelected() && "indeterminate")
-          }
-          onCheckedChange={(value) => table.toggleAllPageRowsSelected(!!value)}
-          aria-label="Select all"
-        />
-      </div>
-    ),
-    cell: ({ row }) => (
-      <div>
-        <Checkbox
-          checked={row.getIsSelected()}
-          onCheckedChange={(value) => row.toggleSelected(!!value)}
-          aria-label="Select row"
-        />
-      </div>
-    ),
-    enableSorting: false,
-    enableHiding: false,
-    size: 32,
-  },
   {
     id: "name",
     accessorKey: "name",
@@ -117,11 +89,9 @@ export const columns: ColumnDef<Organization>[] = [
       <DataTableColumnHeader column={column} label="Type" />
     ),
     cell: ({ row }) => (
-      <div className="w-32">
-        <Badge variant="outline" className="capitalize px-1.5">
-          {row.original.type}
-        </Badge>
-      </div>
+      <Badge variant="outline" className="capitalize">
+        {row.original.type}
+      </Badge>
     ),
     enableColumnFilter: true,
   },
@@ -132,7 +102,11 @@ export const columns: ColumnDef<Organization>[] = [
       <DataTableColumnHeader column={column} label="Created At" />
     ),
     cell: ({ row }) => {
-      return <div className="font-medium">{formatDate(row.original.createdAt)}</div>;
+      return (
+        <div className="text-muted-foreground">
+          {formatDate(row.original.createdAt)}
+        </div>
+      );
     },
     meta: {
       label: "Created At",

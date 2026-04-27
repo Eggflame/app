@@ -7,8 +7,7 @@ import { DataTableToolbar } from "@/components/data-table/data-table-toolbar";
 import { Button } from "@/components/ui/button";
 import { useDataTable } from "@/hooks/use-data-table";
 import { AddCampaignDialog } from "./add-campaign-dialog";
-import { CampaignsSubActionBar } from "./campaigns-sub-action-bar";
-import { createColumns, type CampaignRow } from "./campaigns-sub-columns";
+import { type CampaignRow, createColumns } from "./campaigns-sub-columns";
 
 interface CampaignsSubDataTableProps {
   campaigns: CampaignRow[];
@@ -41,7 +40,6 @@ export function CampaignsSubDataTable({
     <DataTable
       table={table}
       onRowClick={(row) => router.push(`/admin/campaigns/${row.original.id}`)}
-      actionBar={<CampaignsSubActionBar table={table} />}
     >
       <DataTableToolbar table={table}>
         <AddCampaignDialog brandId={brandId} brands={brands}>

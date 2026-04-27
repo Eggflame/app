@@ -1,12 +1,11 @@
 "use client";
 
 import type { ColumnDef } from "@tanstack/react-table";
-import { formatDate } from "@/lib/format";
 import { Text } from "lucide-react";
 import Link from "next/link";
 import { DataTableColumnHeader } from "@/components/data-table/data-table-column-header";
 import { StatusBadge } from "@/components/shared/status-badge";
-import { Checkbox } from "@/components/ui/checkbox";
+import { formatDate } from "@/lib/format";
 
 interface Campaign {
   id: string;
@@ -24,35 +23,6 @@ export function createColumns(
   relatedLabel: "Brand" | "Creator",
 ): ColumnDef<CampaignRow>[] {
   return [
-    {
-      id: "select",
-      header: ({ table }) => (
-        <div>
-          <Checkbox
-            checked={
-              table.getIsAllPageRowsSelected() ||
-              (table.getIsSomePageRowsSelected() && "indeterminate")
-            }
-            onCheckedChange={(value) =>
-              table.toggleAllPageRowsSelected(!!value)
-            }
-            aria-label="Select all"
-          />
-        </div>
-      ),
-      cell: ({ row }) => (
-        <div>
-          <Checkbox
-            checked={row.getIsSelected()}
-            onCheckedChange={(value) => row.toggleSelected(!!value)}
-            aria-label="Select row"
-          />
-        </div>
-      ),
-      enableSorting: false,
-      enableHiding: false,
-      size: 32,
-    },
     {
       id: "name",
       accessorKey: "name",

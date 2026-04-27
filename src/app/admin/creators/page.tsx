@@ -52,7 +52,7 @@ export default async function OrganizationsPage() {
   }));
 
   return (
-    <div className="container mx-auto space-y-4">
+    <div className="container mx-auto space-y-6">
       <Heading title="Creators" description="Manage your creators and users." />
       <DataTable
         data={rows}

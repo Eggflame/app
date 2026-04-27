@@ -7,7 +7,6 @@ import { DataTableToolbar } from "@/components/data-table/data-table-toolbar";
 import { useEntityModal } from "@/components/shared/entity-modal/entity-modal-provider";
 import { Button } from "@/components/ui/button";
 import { useDataTable } from "@/hooks/use-data-table";
-import { CampaignsActionBar } from "./campaigns-action-bar";
 import { type CampaignWithRelations, columns } from "./columns";
 
 interface DataTableProps {
@@ -33,7 +32,6 @@ export function CampaignsDataTable({ data }: DataTableProps) {
     <DataTable
       table={table}
       onRowClick={(row) => router.push(`/admin/campaigns/${row.original.id}`)}
-      actionBar={<CampaignsActionBar table={table} />}
     >
       <DataTableToolbar table={table}>
         <Button size="sm" onClick={() => openModal("campaign")}>

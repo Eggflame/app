@@ -18,7 +18,7 @@ export default async function OrganizationsPage() {
   }));
 
   return (
-    <div className="space-y-4">
+    <div className="container mx-auto space-y-6">
       <Heading title="Brands" description="Manage your brands and users." />
       <DataTable
         data={rows}

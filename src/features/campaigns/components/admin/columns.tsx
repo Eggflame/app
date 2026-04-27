@@ -7,6 +7,7 @@ import { useAction } from "next-safe-action/hooks";
 import { useState } from "react";
 import { toast } from "sonner";
 import { DataTableColumnHeader } from "@/components/data-table/data-table-column-header";
+import { StatusBadge } from "@/components/shared/status-badge";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -18,9 +19,7 @@ import {
   AlertDialogMedia,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Checkbox } from "@/components/ui/checkbox";
 import {
   Tooltip,
   TooltipContent,
@@ -35,33 +34,6 @@ export type CampaignWithRelations = Campaign & {
 };
 
 export const columns: ColumnDef<CampaignWithRelations>[] = [
-  {
-    id: "select",
-    header: ({ table }) => (
-      <div>
-        <Checkbox
-          checked={
-            table.getIsAllPageRowsSelected() ||
-            (table.getIsSomePageRowsSelected() && "indeterminate")
-          }
-          onCheckedChange={(value) => table.toggleAllPageRowsSelected(!!value)}
-          aria-label="Select all"
-        />
-      </div>
-    ),
-    cell: ({ row }) => (
-      <div>
-        <Checkbox
-          checked={row.getIsSelected()}
-          onCheckedChange={(value) => row.toggleSelected(!!value)}
-          aria-label="Select row"
-        />
-      </div>
-    ),
-    enableSorting: false,
-    enableHiding: false,
-    size: 32,
-  },
   {
     id: "name",
     accessorKey: "name",
@@ -83,11 +55,7 @@ export const columns: ColumnDef<CampaignWithRelations>[] = [
     header: ({ column }) => (
       <DataTableColumnHeader column={column} label="Status" />
     ),
-    cell: ({ row }) => (
-      <Badge variant="outline" className="capitalize">
-        {row.original.status}
-      </Badge>
-    ),
+    cell: ({ row }) => <StatusBadge status={row.original.status} />,
     meta: {
       label: "Status",
       variant: "select",
@@ -106,7 +74,9 @@ export const columns: ColumnDef<CampaignWithRelations>[] = [
       <DataTableColumnHeader column={column} label="Brand" />
     ),
     cell: ({ row }) => (
-      <div>{row.original.brand?.organization.name}</div>
+      <div className="text-muted-foreground">
+        {row.original.brand?.organization.name}
+      </div>
     ),
     meta: {
       label: "Brand",

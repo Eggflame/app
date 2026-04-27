@@ -1,13 +1,12 @@
 "use client";
 
 import type { ColumnDef } from "@tanstack/react-table";
-import { formatCurrency, formatDate } from "@/lib/format";
 import { ExternalLink, Text } from "lucide-react";
 import { DataTableColumnHeader } from "@/components/data-table/data-table-column-header";
 import { StatusBadge } from "@/components/shared/status-badge";
 import { Button } from "@/components/ui/button";
-import { Checkbox } from "@/components/ui/checkbox";
 import type { EnrichedInvoice } from "@/features/invoices/db";
+import { formatCurrency, formatDate } from "@/lib/format";
 
 export type PayoutRow = EnrichedInvoice & {
   payout: {
@@ -17,7 +16,6 @@ export type PayoutRow = EnrichedInvoice & {
   creator: { id: string; name: string } | null;
 };
 
-
 function getPayoutStatus(row: PayoutRow) {
   if (row.payout?.stripeTransferId) return "released";
   if (row.status === "paid") return "pending";
@@ -25,33 +23,6 @@ function getPayoutStatus(row: PayoutRow) {
 }
 
 export const columns: ColumnDef<PayoutRow>[] = [
-  {
-    id: "select",
-    header: ({ table }) => (
-      <div>
-        <Checkbox
-          checked={
-            table.getIsAllPageRowsSelected() ||
-            (table.getIsSomePageRowsSelected() && "indeterminate")
-          }
-          onCheckedChange={(value) => table.toggleAllPageRowsSelected(!!value)}
-          aria-label="Select all"
-        />
-      </div>
-    ),
-    cell: ({ row }) => (
-      <div>
-        <Checkbox
-          checked={row.getIsSelected()}
-          onCheckedChange={(value) => row.toggleSelected(!!value)}
-          aria-label="Select row"
-        />
-      </div>
-    ),
-    enableSorting: false,
-    enableHiding: false,
-    size: 32,
-  },
   {
     id: "brand",
     accessorFn: (row) => row.brand.name,
@@ -75,7 +46,11 @@ export const columns: ColumnDef<PayoutRow>[] = [
     header: ({ column }) => (
       <DataTableColumnHeader column={column} label="Creator" />
     ),
-    cell: ({ row }) => <div>{row.original.creator?.name ?? "-"}</div>,
+    cell: ({ row }) => (
+      <div className="text-muted-foreground">
+        {row.original.creator?.name ?? "—"}
+      </div>
+    ),
     meta: {
       label: "Creator",
     },
@@ -100,7 +75,7 @@ export const columns: ColumnDef<PayoutRow>[] = [
       <DataTableColumnHeader column={column} label="Amount" />
     ),
     cell: ({ row }) => (
-      <div className="font-medium">
+      <div className="font-mono tabular-nums">
         {formatCurrency(row.original.amountPaid, row.original.currency)}
       </div>
     ),

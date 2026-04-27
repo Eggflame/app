@@ -32,24 +32,20 @@ async function AdminPage() {
   const actionItems = buildActionItems(unpaidInvoices, pendingPayouts);
 
   return (
-    <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-semibold tracking-tight">
-          Welcome back, {firstName}
-        </h1>
-        <p className="text-muted-foreground text-sm mt-0.5">
-          Here&apos;s what needs your attention today.
-        </p>
+    <div className="container mx-auto space-y-10">
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between pb-2">
+        <div className="space-y-1">
+          <h1 className="text-2xl font-bold tracking-tight">
+            Welcome back, {firstName}
+          </h1>
+          <p className="text-muted-foreground text-sm">
+            Here&apos;s what needs your attention today.
+          </p>
+        </div>
       </div>
 
-      <div className="grid gap-4 lg:grid-cols-5">
-        <div className="lg:col-span-2">
-          <NeedsAttentionCard items={actionItems} />
-        </div>
-        <div className="lg:col-span-3">
-          <RecentCampaignsCard campaigns={recentCampaigns} />
-        </div>
-      </div>
+      <NeedsAttentionCard items={actionItems} />
+      <RecentCampaignsCard campaigns={recentCampaigns} />
     </div>
   );
 }

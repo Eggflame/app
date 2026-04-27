@@ -10,7 +10,6 @@ import { useEntityModal } from "@/components/shared/entity-modal";
 import { Button } from "@/components/ui/button";
 import { useDataTable } from "@/hooks/use-data-table";
 import { columns, type schema } from "./columns";
-import { OrganizationsActionBar } from "./organizations-action-bar";
 
 interface DataTableProps {
   data: z.infer<typeof schema>[];
@@ -28,9 +27,12 @@ export function OrganizationsDataTable({
 
   const filteredColumns = useMemo(
     () =>
-      organizationType === "brand"
-        ? columns.filter((col) => col.id !== "stripeStatus")
-        : columns,
+      columns.filter((col) => {
+        if (col.id === "type") return false;
+        if (organizationType === "brand" && col.id === "stripeStatus")
+          return false;
+        return true;
+      }),
     [organizationType],
   );
 
@@ -49,7 +51,6 @@ export function OrganizationsDataTable({
     <DataTable
       table={table}
       onRowClick={(row) => router.push(`${basePath}/${row.original.id}`)}
-      actionBar={<OrganizationsActionBar table={table} />}
     >
       <DataTableToolbar table={table}>
         <Button size="sm" onClick={() => openModal(organizationType)}>

@@ -5,7 +5,6 @@ import { DataTable } from "@/components/data-table/data-table";
 import { DataTableToolbar } from "@/components/data-table/data-table-toolbar";
 import { useDataTable } from "@/hooks/use-data-table";
 import { columns, type PayoutRow } from "./columns";
-import { PayoutsActionBar } from "./payouts-action-bar";
 
 interface PayoutsDataTableProps {
   data: PayoutRow[];
@@ -27,7 +26,6 @@ export function PayoutsDataTable({ data }: PayoutsDataTableProps) {
   return (
     <DataTable
       table={table}
-      actionBar={<PayoutsActionBar table={table} />}
       onRowClick={(row) => router.push(`/admin/invoices/${row.original.id}`)}
     >
       <DataTableToolbar table={table} />

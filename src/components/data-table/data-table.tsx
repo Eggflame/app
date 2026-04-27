@@ -21,13 +21,11 @@ const INTERACTIVE_SELECTORS =
 
 interface DataTableProps<TData> extends React.ComponentProps<"div"> {
   table: TanstackTable<TData>;
-  actionBar?: React.ReactNode;
   onRowClick?: (row: Row<TData>) => void;
 }
 
 export function DataTable<TData>({
   table,
-  actionBar,
   onRowClick,
   children,
   className,
@@ -107,9 +105,6 @@ export function DataTable<TData>({
       </div>
       <div className="flex flex-col gap-2.5">
         <DataTablePagination table={table} />
-        {actionBar &&
-          table.getFilteredSelectedRowModel().rows.length > 0 &&
-          actionBar}
       </div>
     </div>
   );
