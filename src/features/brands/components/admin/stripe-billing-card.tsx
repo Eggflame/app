@@ -1,7 +1,7 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
-import { ExternalLink, Info, Loader2 } from "lucide-react";
+import { ExternalLink, Info, Loader2, Lock } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useAction } from "next-safe-action/hooks";
 import { Controller, useForm } from "react-hook-form";
@@ -34,6 +34,9 @@ const schema = z.object({
   postalCode: z.string().min(1, "Postal code is required"),
   country: z.string().min(1, "Country is required"),
   taxId: z.string().min(1, "Tax ID is required"),
+  currency: z
+    .string()
+    .regex(/^[A-Z]{3}$/, "Currency must be a 3-letter ISO 4217 code"),
   paymentTerms: z
     .number()
     .int()
@@ -56,6 +59,8 @@ interface StripeBillingCardProps {
     country: string;
   } | null;
   taxId: string | null;
+  currency: string;
+  currencyLocked: boolean;
   paymentTerms: number | null;
   autoFinalizeInvoices: boolean;
 }
@@ -65,6 +70,8 @@ export function StripeBillingCard({
   stripeCustomerId,
   billingAddress,
   taxId,
+  currency,
+  currencyLocked,
   paymentTerms,
   autoFinalizeInvoices,
 }: StripeBillingCardProps) {
@@ -80,6 +87,7 @@ export function StripeBillingCard({
       postalCode: billingAddress?.postalCode ?? "",
       country: billingAddress?.country ?? "",
       taxId: taxId ?? "",
+      currency,
       paymentTerms: paymentTerms ?? 30,
       autoFinalizeInvoices,
     },
@@ -116,6 +124,7 @@ export function StripeBillingCard({
         country: values.country,
       },
       taxId: values.taxId,
+      currency: values.currency,
       paymentTerms: values.paymentTerms,
       autoFinalizeInvoices: values.autoFinalizeInvoices,
     });
@@ -248,6 +257,25 @@ export function StripeBillingCard({
         >
           <FieldSet>
             <FieldGroup>
+              <div
+                className={cn(
+                  "flex items-start gap-2 rounded-lg border px-3 py-2.5 text-sm",
+                  currencyLocked
+                    ? "border-muted-foreground/20 bg-muted/40 text-muted-foreground"
+                    : "border-amber-500/30 bg-amber-500/5 text-amber-700 dark:text-amber-400",
+                )}
+              >
+                {currencyLocked ? (
+                  <Lock className="mt-0.5 size-3.5 shrink-0" />
+                ) : (
+                  <Info className="mt-0.5 size-3.5 shrink-0" />
+                )}
+                <span>
+                  {currencyLocked
+                    ? "Locked by the first finalized invoice."
+                    : "Currency locks once the first invoice is finalized. Stripe enforces this on the Customer."}
+                </span>
+              </div>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <Controller
                   control={form.control}
@@ -258,6 +286,26 @@ export function StripeBillingCard({
                       <Input
                         {...field}
                         placeholder="Tax identification number"
+                      />
+                      <FieldError errors={[fieldState.error]} />
+                    </Field>
+                  )}
+                />
+                <Controller
+                  control={form.control}
+                  name="currency"
+                  render={({ field, fieldState }) => (
+                    <Field data-invalid={fieldState.invalid}>
+                      <FieldLabel>Currency</FieldLabel>
+                      <Input
+                        {...field}
+                        readOnly={currencyLocked}
+                        disabled={currencyLocked}
+                        onChange={(e) =>
+                          field.onChange(e.target.value.toUpperCase())
+                        }
+                        placeholder="EUR"
+                        maxLength={3}
                       />
                       <FieldError errors={[fieldState.error]} />
                     </Field>

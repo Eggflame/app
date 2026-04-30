@@ -11,7 +11,7 @@ import { DeleteOrganizationSection } from "@/features/admins/components/delete-o
 import { EditOrganizationForm } from "@/features/admins/components/edit-organization-form";
 import { PeopleDataTable } from "@/features/admins/components/people-data-table";
 import { StripeBillingCard } from "@/features/brands/components/admin/stripe-billing-card";
-import { getBrandDetail } from "@/features/brands/db";
+import { getBrandDetail, isBrandCurrencyLocked } from "@/features/brands/db";
 import { CampaignsSubDataTable } from "@/features/campaigns/components/admin/campaigns-sub-data-table";
 import { requireAdmin } from "@/lib/auth-helpers";
 import { notFound } from "next/navigation";
@@ -32,6 +32,7 @@ export default async function BrandDetailPage({
   }
 
   const brand = org.brand;
+  const currencyLocked = await isBrandCurrencyLocked(brand.id);
   const pendingInvitations = org.invitations.filter(
     (i) => i.status === "pending",
   ).length;
@@ -112,6 +113,8 @@ export default async function BrandDetailPage({
             stripeCustomerId={brand.stripeCustomerId}
             billingAddress={brand.billingAddress}
             taxId={brand.taxId}
+            currency={brand.currency}
+            currencyLocked={currencyLocked}
             paymentTerms={brand.paymentTerms}
             autoFinalizeInvoices={brand.autoFinalizeInvoices}
           />

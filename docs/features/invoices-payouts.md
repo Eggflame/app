@@ -33,7 +33,10 @@ Invoice financial data (amounts, status, dates, hosted URLs, PDFs) is cached loc
 
 ### Multi-Currency
 
-- **Invoices**: Always in EUR (`currency: "eur"`)
+- **Brand currency**: `Brand.currency` (default `"EUR"`, ISO 4217). The DB is the source of truth for negotiation; Stripe's `Customer.currency` is a downstream constraint that locks on the first finalized invoice.
+  - Sync is one-way: Stripe's `Customer.currency` is read-only and is set automatically by Stripe when the first invoice is finalized in a given currency. We record the negotiated currency on the Stripe Customer's `metadata.eggflame_currency` at creation time so it round-trips to the dashboard. There is no reverse webhook sync — `customer.updated` does not carry meaningful currency changes for this flow.
+  - Locking: editable until any of the brand's invoices is finalized (i.e. `stripeInvoiceStatus` is anything other than `null` or `"draft"`). After that, the admin form renders the field read-only with "Locked by the first finalized invoice." `adminSaveBillingInfoAction` enforces this server-side too — `isBrandCurrencyLocked()` lives in `features/brands/db.ts`.
+- **Invoices**: Currently always created in EUR (`currency: "eur"`). The brand-currency-aware finalization comes in a later slice.
 - **Payouts**: Stripe auto-converts EUR to the creator's settlement currency
 - **Estimated payout display**: The admin campaign UI shows an estimated payout per line item in the creator's currency (`Creator.currency`, populated from `account.defaults.currency` on Stripe Connect verification). Conversion uses ECB mid-market rates from frankfurter.app, persisted in the `FxRate` collection and lazily refreshed on first access of the day. If the rate cannot be obtained, the estimate is hidden — the EUR invoice is still authoritative. See [`src/lib/fx.ts`](../../src/lib/fx.ts). Stripe applies its own FX at transfer time, so this is an approximation only.
 

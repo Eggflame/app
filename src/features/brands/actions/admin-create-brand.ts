@@ -67,11 +67,19 @@ export const adminCreateBrandAction = adminActionClient
         throw new ActionError("Failed to create organization");
       }
 
+      const brandCurrency = "EUR";
+
       let stripeCustomerId: string | null = null;
       try {
+        // Stripe's Customer.currency is a read-only field that locks when the
+        // first invoice is finalized. We can't set it directly on customer.create,
+        // but we record the negotiated currency in metadata so it round-trips and
+        // is visible in the Stripe dashboard. The actual lock happens in Stripe
+        // when an invoice in this currency is finalized.
         const customer = await stripe.customers.create({
           email: ownerEmail,
           name,
+          metadata: { eggflame_currency: brandCurrency },
         });
         stripeCustomerId = customer.id;
         logger.info(
@@ -88,6 +96,7 @@ export const adminCreateBrandAction = adminActionClient
         data: {
           organizationId: organization.id,
           stripeCustomerId,
+          currency: brandCurrency,
           paymentTerms,
           taxId: taxId ?? null,
           billingAddress: billingAddress

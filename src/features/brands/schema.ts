@@ -1,5 +1,12 @@
 import { z } from "zod";
 
+/**
+ * ISO 4217 currency code: three uppercase letters (e.g. "EUR", "USD").
+ */
+export const currencySchema = z
+  .string()
+  .regex(/^[A-Z]{3}$/, "Currency must be a 3-letter ISO 4217 code");
+
 export const addressSchema = z.object({
   line1: z.string().min(1, "Address line 1 is required"),
   line2: z.string().optional(),

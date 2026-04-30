@@ -1,7 +1,8 @@
 "use server";
 
 import { z } from "zod";
-import { addressSchema } from "@/features/brands/schema";
+import { isBrandCurrencyLocked } from "@/features/brands/db";
+import { addressSchema, currencySchema } from "@/features/brands/schema";
 import { syncBillingToStripe } from "@/features/brands/stripe";
 import { logger } from "@/lib/logger";
 import { db } from "@/lib/prisma";
@@ -11,6 +12,7 @@ const adminBillingInfoSchema = z.object({
   organizationId: z.string(),
   billingAddress: addressSchema,
   taxId: z.string().min(1, "Tax ID is required"),
+  currency: currencySchema,
   paymentTerms: z
     .number()
     .int()
@@ -26,6 +28,7 @@ export const adminSaveBillingInfoAction = adminActionClient
       organizationId,
       billingAddress,
       taxId,
+      currency,
       paymentTerms,
       autoFinalizeInvoices,
     } = parsedInput;
@@ -35,6 +38,15 @@ export const adminSaveBillingInfoAction = adminActionClient
     });
     if (!brand) {
       throw new ActionError("Brand not found");
+    }
+
+    // Defence in depth: even if the UI sends a different currency, reject
+    // the change once any of the brand's invoices has been finalized.
+    const currencyChanged = currency !== brand.currency;
+    if (currencyChanged && (await isBrandCurrencyLocked(brand.id))) {
+      throw new ActionError(
+        "Currency is locked by the first finalized invoice and cannot be changed.",
+      );
     }
 
     try {
@@ -50,6 +62,7 @@ export const adminSaveBillingInfoAction = adminActionClient
             country: billingAddress.country,
           },
           taxId: taxId || null,
+          currency,
           paymentTerms,
           autoFinalizeInvoices,
         },
