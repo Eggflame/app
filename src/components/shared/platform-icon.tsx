@@ -1,24 +1,26 @@
 import { Globe } from "lucide-react";
-import Image from "next/image";
-import facebookIcon from "@/components/shared/icons/facebook.svg";
-import instagramIcon from "@/components/shared/icons/instagram.svg";
-import linkedinIcon from "@/components/shared/icons/linkedin.svg";
-import substackIcon from "@/components/shared/icons/substack.svg";
-import tiktokIcon from "@/components/shared/icons/tiktok.svg";
-import xIcon from "@/components/shared/icons/x.svg";
-import youtubeIcon from "@/components/shared/icons/youtube.svg";
+import type * as React from "react";
+import FacebookIcon from "@/components/shared/icons/facebook.svg";
+import InstagramIcon from "@/components/shared/icons/instagram.svg";
+import LinkedInIcon from "@/components/shared/icons/linkedin.svg";
+import SubstackIcon from "@/components/shared/icons/substack.svg";
+import TikTokIcon from "@/components/shared/icons/tiktok.svg";
+import XIcon from "@/components/shared/icons/x.svg";
+import YouTubeIcon from "@/components/shared/icons/youtube.svg";
 import type { ChannelPlatform } from "@/generated/prisma/enums";
 import { cn } from "@/lib/utils";
 
-const PLATFORM_ICONS: Partial<
-  Record<ChannelPlatform, { src: typeof xIcon; alt: string }>
-> = {
-  youtube: { src: youtubeIcon, alt: "YouTube" },
-  instagram: { src: instagramIcon, alt: "Instagram" },
-  tiktok: { src: tiktokIcon, alt: "TikTok" },
-  twitter: { src: xIcon, alt: "X" },
-  substack: { src: substackIcon, alt: "Substack" },
-  linkedin: { src: linkedinIcon, alt: "LinkedIn" },
+// SVGs in this project are loaded via @svgr/webpack, so each import resolves
+// to a React component (not a StaticImageData URL).
+type SvgComponent = React.ComponentType<React.SVGProps<SVGSVGElement>>;
+
+const PLATFORM_ICONS: Partial<Record<ChannelPlatform, SvgComponent>> = {
+  youtube: YouTubeIcon,
+  instagram: InstagramIcon,
+  tiktok: TikTokIcon,
+  twitter: XIcon,
+  substack: SubstackIcon,
+  linkedin: LinkedInIcon,
 };
 
 // Schema enum value `twitter` is rendered as `X` in UI; everything else maps 1:1.
@@ -42,9 +44,9 @@ export const PLATFORM_OPTIONS: ChannelPlatform[] = [
   "other",
 ];
 
-// Icons present in src/components/shared/icons/ but not in the schema enum,
-// kept here so callers can reference them without re-importing.
-export const facebookPlatformIcon = facebookIcon;
+// Re-export Facebook even though it's not in the schema enum — keeps callers
+// from re-importing the raw SVG.
+export const FacebookPlatformIcon = FacebookIcon;
 
 interface PlatformIconProps {
   platform: ChannelPlatform;
@@ -57,22 +59,22 @@ export function PlatformIcon({
   className,
   size = 16,
 }: PlatformIconProps) {
-  const icon = PLATFORM_ICONS[platform];
-  if (!icon) {
+  const Icon = PLATFORM_ICONS[platform];
+  if (!Icon) {
     return (
       <Globe
         className={cn("text-muted-foreground", className)}
         style={{ width: size, height: size }}
+        aria-hidden
       />
     );
   }
   return (
-    <Image
-      src={icon.src}
-      alt={icon.alt}
+    <Icon
       width={size}
       height={size}
-      className={cn("inline-block", className)}
+      className={cn("inline-block shrink-0", className)}
+      aria-hidden
     />
   );
 }
