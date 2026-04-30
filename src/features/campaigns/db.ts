@@ -148,6 +148,9 @@ export const createCampaign = async (
       status: campaignData.status ?? "draft",
       currency: brand.currency,
       brandId,
+      ...(typeof campaignData.platformFeeAmount === "number" && {
+        platformFeeAmount: Math.round(campaignData.platformFeeAmount * 100),
+      }),
       ...(lineItems &&
         lineItems.length > 0 && {
           lineItems: {

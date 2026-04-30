@@ -8,7 +8,6 @@ import {
   useMemo,
   useState,
 } from "react";
-import { CreateCampaignModalContent } from "@/features/campaigns/components/admin/create-campaign-modal-content";
 import { CreateInvoiceModalContent } from "@/features/invoices/components/admin/create-invoice-modal-content";
 import { EntityCreationModal } from "./entity-creation-modal";
 import type { EntityModalContextValue, EntityModalType } from "./types";
@@ -96,23 +95,7 @@ function EntityModalRenderer() {
 
   return (
     <>
-      {/* Brand and Creator creation have moved to dedicated /new routes. */}
-      {activeModal === "campaign" && (
-        <EntityCreationModal
-          open={true}
-          onOpenChange={(open: boolean) => !open && closeModal()}
-          breadcrumb={{ parent: "Campaigns", current: "New Campaign" }}
-          submitLabel="Create Campaign"
-          isPending={isPending}
-          onSubmit={handleSubmit}
-        >
-          <CreateCampaignModalContent
-            ref={contentRef}
-            onSuccess={closeModal}
-            entityOptions={entityOptions}
-          />
-        </EntityCreationModal>
-      )}
+      {/* Brand, Creator, and Campaign creation have moved to /new routes. */}
       {activeModal === "invoice" && (
         <EntityCreationModal
           open={true}

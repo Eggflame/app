@@ -1,26 +1,22 @@
 "use client";
 
 import { Plus } from "lucide-react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { DataTable } from "@/components/data-table/data-table";
 import { DataTableToolbar } from "@/components/data-table/data-table-toolbar";
 import { Button } from "@/components/ui/button";
 import { useDataTable } from "@/hooks/use-data-table";
-import { AddCampaignDialog } from "./add-campaign-dialog";
 import { type CampaignRow, createColumns } from "./campaigns-sub-columns";
 
 interface CampaignsSubDataTableProps {
   campaigns: CampaignRow[];
   relatedLabel: "Brand" | "Creator";
-  brandId: string;
-  brands?: { id: string; name: string }[];
 }
 
 export function CampaignsSubDataTable({
   campaigns,
   relatedLabel,
-  brandId,
-  brands,
 }: CampaignsSubDataTableProps) {
   const router = useRouter();
   const columns = createColumns(relatedLabel);
@@ -42,12 +38,12 @@ export function CampaignsSubDataTable({
       onRowClick={(row) => router.push(`/admin/campaigns/${row.original.id}`)}
     >
       <DataTableToolbar table={table}>
-        <AddCampaignDialog brandId={brandId} brands={brands}>
-          <Button size="sm">
+        <Button size="sm" asChild>
+          <Link href="/admin/campaigns/new">
             <Plus data-icon="inline-start" />
             <span className="hidden sm:inline">New Campaign</span>
-          </Button>
-        </AddCampaignDialog>
+          </Link>
+        </Button>
       </DataTableToolbar>
     </DataTable>
   );

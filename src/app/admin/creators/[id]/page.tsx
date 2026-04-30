@@ -123,8 +123,6 @@ export default async function CreatorDetailPage({
               brand: { name: c.brand.organization.name },
             }))}
             relatedLabel="Brand"
-            brandId={brands[0]?.id || ""}
-            brands={brands}
           />
         </AnimatedTabsContent>
 

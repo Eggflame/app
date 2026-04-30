@@ -24,6 +24,34 @@ export const getAllBrands = async () => {
   return rows.map((r) => ({ id: r.id, name: r.organization.name }));
 };
 
+/**
+ * Brands shaped for the campaign-create page's BRAND card. Returns the
+ * billing address and Stripe context the admin needs to confirm the
+ * right entity is being invoiced.
+ */
+export const getBrandsForCampaignCreate = async () => {
+  const rows = await db.brand.findMany({
+    select: {
+      id: true,
+      currency: true,
+      stripeCustomerId: true,
+      taxId: true,
+      billingAddress: true,
+      organization: { select: { name: true, slug: true } },
+    },
+    orderBy: { organization: { name: "asc" } },
+  });
+  return rows.map((r) => ({
+    id: r.id,
+    name: r.organization.name,
+    slug: r.organization.slug,
+    currency: r.currency,
+    stripeCustomerId: r.stripeCustomerId,
+    taxId: r.taxId,
+    billingAddress: r.billingAddress,
+  }));
+};
+
 export const getBrandsWithMembers = async () => {
   return await db.organization.findMany({
     where: { brand: { isNot: null } },

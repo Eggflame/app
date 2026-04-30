@@ -61,7 +61,7 @@ export function CommandSearch() {
   );
 
   const create = useCallback(
-    (type: "campaign" | "invoice") => {
+    (type: "invoice") => {
       setOpen(false);
       openModal(type);
     },
@@ -104,7 +104,7 @@ export function CommandSearch() {
               <Plus className="mr-2 h-4 w-4 text-muted-foreground" />
               New Creator
             </CommandItem>
-            <CommandItem onSelect={() => create("campaign")}>
+            <CommandItem onSelect={() => navigate("/admin/campaigns/new")}>
               <Plus className="mr-2 h-4 w-4 text-muted-foreground" />
               New Campaign
             </CommandItem>

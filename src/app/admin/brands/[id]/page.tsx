@@ -103,7 +103,6 @@ export default async function BrandDetailPage({
               })),
             }))}
             relatedLabel="Creator"
-            brandId={brand.id}
           />
         </AnimatedTabsContent>
 

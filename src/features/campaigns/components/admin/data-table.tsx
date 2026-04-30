@@ -1,10 +1,10 @@
 "use client";
 
 import { Plus } from "lucide-react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { DataTable } from "@/components/data-table/data-table";
 import { DataTableToolbar } from "@/components/data-table/data-table-toolbar";
-import { useEntityModal } from "@/components/shared/entity-modal/entity-modal-provider";
 import { Button } from "@/components/ui/button";
 import { useDataTable } from "@/hooks/use-data-table";
 import { type CampaignWithRelations, columns } from "./columns";
@@ -14,7 +14,6 @@ interface DataTableProps {
 }
 
 export function CampaignsDataTable({ data }: DataTableProps) {
-  const { openModal } = useEntityModal();
   const router = useRouter();
 
   const { table } = useDataTable({
@@ -34,9 +33,11 @@ export function CampaignsDataTable({ data }: DataTableProps) {
       onRowClick={(row) => router.push(`/admin/campaigns/${row.original.id}`)}
     >
       <DataTableToolbar table={table}>
-        <Button size="sm" onClick={() => openModal("campaign")}>
-          <Plus data-icon="inline-start" />
-          <span className="hidden sm:inline">Add Campaign</span>
+        <Button size="sm" asChild>
+          <Link href="/admin/campaigns/new">
+            <Plus data-icon="inline-start" />
+            <span className="hidden sm:inline">Add Campaign</span>
+          </Link>
         </Button>
       </DataTableToolbar>
     </DataTable>

@@ -33,6 +33,36 @@ export const getCreatorsWithStripeAccounts = async () => {
   }));
 };
 
+/**
+ * Verified creators shaped for the campaign-create page's line items
+ * picker. Includes the first channel so we can show platform + handle +
+ * follower count alongside the creator name without an extra round trip
+ * once the admin picks them.
+ */
+export const getVerifiedCreatorsForCampaignCreate = async () => {
+  const rows = await db.creator.findMany({
+    where: { stripeVerified: true },
+    select: {
+      id: true,
+      organization: { select: { name: true } },
+      channels: {
+        select: {
+          platform: true,
+          handle: true,
+          followerCount: true,
+        },
+        take: 1,
+      },
+    },
+    orderBy: { organization: { name: "asc" } },
+  });
+  return rows.map((c) => ({
+    id: c.id,
+    name: c.organization.name,
+    primaryChannel: c.channels[0] ?? null,
+  }));
+};
+
 export const getCreatorsWithMembers = async () => {
   return await db.organization.findMany({
     where: { creator: { isNot: null } },
