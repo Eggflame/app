@@ -8,7 +8,7 @@ import { Controller, type Resolver, useForm } from "react-hook-form";
 import { toast } from "sonner";
 import { DatePickerInput } from "@/components/ui/date-picker";
 import { Field, FieldError, FieldLabel } from "@/components/ui/field";
-import { Input } from "@/components/ui/input";
+import { MoneyInput } from "@/components/ui/money-input";
 import {
   Select,
   SelectContent,
@@ -25,7 +25,7 @@ import {
 interface CreateInvoiceModalContentProps {
   onSuccess?: () => void;
   entityOptions: {
-    campaigns: { id: string; name: string }[];
+    campaigns: { id: string; name: string; currency: string }[];
   };
 }
 
@@ -60,6 +60,11 @@ export const CreateInvoiceModalContent = forwardRef(
       descriptionInputRef.current?.focus();
     }, []);
 
+    const selectedCampaignId = form.watch("campaignId");
+    const selectedCurrency =
+      entityOptions.campaigns.find((c) => c.id === selectedCampaignId)
+        ?.currency ?? "EUR";
+
     useImperativeHandle(ref, () => ({
       submit: () => form.handleSubmit((values) => execute(values))(),
       isPending: status === "executing",
@@ -93,10 +98,10 @@ export const CreateInvoiceModalContent = forwardRef(
             render={({ field, fieldState }) => (
               <Field data-invalid={fieldState.invalid} className="gap-1.5">
                 <FieldLabel className="text-xs text-muted-foreground">
-                  Amount (EUR)
+                  Amount
                 </FieldLabel>
-                <Input
-                  type="number"
+                <MoneyInput
+                  currency={selectedCurrency}
                   value={field.value ?? ""}
                   onChange={(e) =>
                     field.onChange(
@@ -105,7 +110,6 @@ export const CreateInvoiceModalContent = forwardRef(
                   }
                   onBlur={field.onBlur}
                   ref={field.ref}
-                  placeholder="0.00"
                   className="h-8 text-sm"
                 />
                 <FieldError errors={[fieldState.error]} />

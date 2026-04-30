@@ -30,7 +30,7 @@ import {
 } from "@/features/invoices/schema";
 
 interface CreateInvoiceFormProps {
-  campaigns: { id: string; name: string }[];
+  campaigns: { id: string; name: string; currency: string }[];
 }
 
 export function CreateInvoiceForm({ campaigns }: CreateInvoiceFormProps) {
@@ -42,6 +42,10 @@ export function CreateInvoiceForm({ campaigns }: CreateInvoiceFormProps) {
       campaignId: "",
     },
   });
+
+  const selectedCampaignId = form.watch("campaignId");
+  const selectedCurrency =
+    campaigns.find((c) => c.id === selectedCampaignId)?.currency ?? "EUR";
 
   const { executeAsync, isPending } = useAction(adminCreateInvoiceAction, {
     onSuccess: () => {
@@ -91,7 +95,7 @@ export function CreateInvoiceForm({ campaigns }: CreateInvoiceFormProps) {
             <Field data-invalid={fieldState.invalid}>
               <FieldLabel>Amount</FieldLabel>
               <MoneyInput
-                currency="EUR"
+                currency={selectedCurrency}
                 min="1"
                 value={field.value ?? ""}
                 onChange={(e) =>

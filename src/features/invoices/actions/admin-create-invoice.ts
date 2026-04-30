@@ -34,6 +34,7 @@ export const adminCreateInvoiceAction = adminActionClient
     const stripeInvoice = await createStripeInvoice({
       stripeCustomerId: campaign.brand.stripeCustomerId,
       amountCents,
+      currency: campaign.currency,
       description: invoiceDescription,
       dueDate,
       idempotencyKey: `invoice-campaign-${campaignId}`,
@@ -45,6 +46,7 @@ export const adminCreateInvoiceAction = adminActionClient
         stripeInvoiceId: stripeInvoice.id,
         brandId: campaign.brand.id,
         campaignId,
+        currency: campaign.currency,
         ...extractStripeInvoiceFields(stripeInvoice),
       });
     } catch (error) {

@@ -88,6 +88,7 @@ export async function maybeCreateCampaignInvoice(
   const stripeInvoice = await createStripeInvoice({
     stripeCustomerId: campaign.brand.stripeCustomerId,
     amountCents: totalAmountCents,
+    currency: campaign.currency,
     description,
     dueDate: opts?.dueDate,
     draftOnly: !opts?.autoFinalize,
@@ -101,6 +102,7 @@ export async function maybeCreateCampaignInvoice(
       stripeInvoiceId: stripeInvoice.id,
       brandId: campaign.brandId,
       campaignId: campaign.id,
+      currency: campaign.currency,
       ...extractStripeInvoiceFields(stripeInvoice),
     });
   } catch (error) {

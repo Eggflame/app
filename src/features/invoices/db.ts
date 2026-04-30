@@ -46,6 +46,7 @@ export async function createInvoiceRecord(data: {
   stripeInvoiceId: string;
   brandId: string;
   campaignId: string;
+  currency: string;
   stripeInvoiceStatus?: string | null;
   stripeInvoiceAmountDue?: number | null;
   stripeInvoiceAmountPaid?: number | null;
@@ -61,6 +62,7 @@ export async function createInvoiceRecord(data: {
       stripeInvoiceId: data.stripeInvoiceId,
       brandId: data.brandId,
       campaignId: data.campaignId,
+      currency: data.currency,
       stripeInvoiceStatus: data.stripeInvoiceStatus ?? null,
       stripeInvoiceAmountDue: data.stripeInvoiceAmountDue ?? null,
       stripeInvoiceAmountPaid: data.stripeInvoiceAmountPaid ?? null,
@@ -140,7 +142,7 @@ export function toEnrichedInvoice(
     campaign: { id: invoice.campaign.id, name: invoice.campaign.name },
     amountDue: invoice.stripeInvoiceAmountDue ?? 0,
     amountPaid: invoice.stripeInvoiceAmountPaid ?? 0,
-    currency: invoice.stripeInvoiceCurrency ?? "eur",
+    currency: invoice.currency,
     status: invoice.stripeInvoiceStatus ?? "unknown",
     hostedInvoiceUrl: invoice.stripeInvoiceHostedUrl ?? null,
     invoicePdf: invoice.stripeInvoicePdf ?? null,

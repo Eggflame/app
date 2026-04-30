@@ -19,7 +19,7 @@ export type EntityModalContextValue = {
     brands: { id: string; name: string }[];
     creators: { id: string; name: string }[];
     verifiedCreators: { id: string; name: string }[];
-    campaigns: { id: string; name: string }[];
+    campaigns: { id: string; name: string; currency: string }[];
   };
 };
 

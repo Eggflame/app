@@ -7,6 +7,7 @@ import { stripe } from "@/lib/stripe";
 export async function createStripeInvoice({
   stripeCustomerId,
   amountCents,
+  currency,
   description,
   dueDate,
   draftOnly,
@@ -15,12 +16,15 @@ export async function createStripeInvoice({
 }: {
   stripeCustomerId: string;
   amountCents: number;
+  /** ISO 4217 currency code (case-insensitive); lowercased before sending to Stripe */
+  currency: string;
   description: string;
   dueDate?: Date;
   draftOnly?: boolean;
   metadata?: Record<string, string>;
   idempotencyKey?: string;
 }) {
+  const stripeCurrency = currency.toLowerCase();
   const reqOpts = (suffix?: string) =>
     idempotencyKey
       ? {
@@ -33,7 +37,7 @@ export async function createStripeInvoice({
   const invoice = await stripe.invoices.create(
     {
       customer: stripeCustomerId,
-      currency: "eur",
+      currency: stripeCurrency,
       collection_method: "send_invoice",
       due_date: dueDate
         ? Math.floor(dueDate.getTime() / 1000)
@@ -49,7 +53,7 @@ export async function createStripeInvoice({
       customer: stripeCustomerId,
       invoice: invoice.id,
       amount: amountCents,
-      currency: "eur",
+      currency: stripeCurrency,
       description,
     },
     reqOpts("item"),

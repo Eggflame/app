@@ -11,7 +11,7 @@ import { db } from "@/lib/prisma";
 
 export const getCampaigns = async () => {
   return await db.campaign.findMany({
-    select: { id: true, name: true, status: true },
+    select: { id: true, name: true, status: true, currency: true },
     orderBy: { createdAt: "desc" },
     take: 100,
   });
