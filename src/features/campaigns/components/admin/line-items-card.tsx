@@ -20,6 +20,7 @@ import {
 } from "@/components/ui/dialog";
 import { Field, FieldError, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
+import { MoneyInput } from "@/components/ui/money-input";
 import {
   Select,
   SelectContent,
@@ -200,15 +201,13 @@ function LineItemDialog({
             control={form.control}
             render={({ field, fieldState }) => (
               <Field data-invalid={fieldState.invalid} className="gap-1.5">
-                <FieldLabel>Amount ({campaignCurrency})</FieldLabel>
-                <Input
-                  type="number"
-                  step="0.01"
+                <FieldLabel>Amount</FieldLabel>
+                <MoneyInput
+                  currency={campaignCurrency}
                   value={field.value}
                   onChange={(e) =>
                     field.onChange(e.target.value ? Number(e.target.value) : 0)
                   }
-                  placeholder="0.00"
                 />
                 <FieldError errors={[fieldState.error]} />
               </Field>
@@ -282,12 +281,11 @@ function PlatformFeeRow({
       </div>
       {isDraft && editing ? (
         <div className="flex items-center gap-2">
-          <Input
-            type="number"
-            step="0.01"
+          <MoneyInput
+            currency={campaignCurrency}
             value={value}
             onChange={(e) => setValue(e.target.value)}
-            className="h-8 w-32 text-right font-mono tabular-nums"
+            className="h-8 w-36"
             autoFocus
           />
           <Button
