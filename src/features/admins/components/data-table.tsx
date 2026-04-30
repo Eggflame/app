@@ -1,6 +1,7 @@
 "use client";
 
 import { Plus } from "lucide-react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useMemo } from "react";
 import type { z } from "zod";
@@ -53,10 +54,19 @@ export function OrganizationsDataTable({
       onRowClick={(row) => router.push(`${basePath}/${row.original.id}`)}
     >
       <DataTableToolbar table={table}>
-        <Button size="sm" onClick={() => openModal(organizationType)}>
-          <Plus data-icon="inline-start" />
-          Add {organizationType}
-        </Button>
+        {organizationType === "brand" ? (
+          <Button size="sm" asChild>
+            <Link href="/admin/brands/new">
+              <Plus data-icon="inline-start" />
+              Add brand
+            </Link>
+          </Button>
+        ) : (
+          <Button size="sm" onClick={() => openModal(organizationType)}>
+            <Plus data-icon="inline-start" />
+            Add {organizationType}
+          </Button>
+        )}
       </DataTableToolbar>
     </DataTable>
   );

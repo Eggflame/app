@@ -16,14 +16,17 @@ export const addressSchema = z.object({
   country: z.string().min(1, "Country is required"),
 });
 
+// Slug is generated server-side from `name` with a collision suffix; admins
+// don't pick it. Currency, billingEmail, and billingAddress are required so
+// the brand is invoice-ready from creation (no half-stub records).
 export const createBrandSchema = z.object({
   name: z.string().min(2, "Name must be at least 2 characters"),
-  slug: z.string().min(2, "Slug must be at least 2 characters"),
   ownerEmail: z.email("Invalid email address"),
   ownerName: z.string().min(2, "Owner name must be at least 2 characters"),
-  billingEmail: z.email("Invalid email address").optional(),
-  billingAddress: addressSchema.optional(),
-  taxId: z.string().min(1, "Tax ID is required").optional(),
+  billingEmail: z.email("Invalid email address"),
+  currency: currencySchema,
+  billingAddress: addressSchema,
+  taxId: z.string().optional(),
   paymentTerms: z
     .number()
     .int()

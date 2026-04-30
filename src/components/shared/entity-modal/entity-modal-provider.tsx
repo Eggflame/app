@@ -8,7 +8,6 @@ import {
   useMemo,
   useState,
 } from "react";
-import { CreateBrandModalContent } from "@/features/brands/components/admin/create-brand-modal-content";
 import { CreateCampaignModalContent } from "@/features/campaigns/components/admin/create-campaign-modal-content";
 import { CreateCreatorModalContent } from "@/features/creators/components/admin/create-creator-modal-content";
 import { CreateInvoiceModalContent } from "@/features/invoices/components/admin/create-invoice-modal-content";
@@ -98,19 +97,7 @@ function EntityModalRenderer() {
 
   return (
     <>
-      {activeModal === "brand" && (
-        <EntityCreationModal
-          open={true}
-          onOpenChange={(open: boolean) => !open && closeModal()}
-          breadcrumb={{ parent: "Brands", current: "New Brand" }}
-          submitLabel="Create Brand"
-          isPending={isPending}
-          onSubmit={handleSubmit}
-        >
-          <CreateBrandModalContent ref={contentRef} onSuccess={closeModal} />
-        </EntityCreationModal>
-      )}
-      {/* Other modals will follow the same pattern */}
+      {/* Brand creation has moved to /admin/brands/new. */}
       {activeModal === "creator" && (
         <EntityCreationModal
           open={true}

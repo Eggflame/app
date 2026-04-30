@@ -7,6 +7,7 @@ import { auth } from "@/lib/auth";
 import { logger } from "@/lib/logger";
 import { db } from "@/lib/prisma";
 import { ActionError, adminActionClient } from "@/lib/safe-action";
+import { resolveUniqueSlug } from "@/lib/slug";
 import { stripe } from "@/lib/stripe";
 
 export const adminCreateBrandAction = adminActionClient
@@ -15,20 +16,19 @@ export const adminCreateBrandAction = adminActionClient
     async ({
       parsedInput: {
         name,
-        slug,
         ownerEmail,
         ownerName,
         billingEmail,
+        currency,
         billingAddress,
         taxId,
         paymentTerms,
       },
     }) => {
-      const existingOrganization = await getOrganizationBySlug(slug);
-
-      if (existingOrganization) {
-        throw new ActionError("Organization already exists");
-      }
+      const slug = await resolveUniqueSlug(
+        name,
+        async (candidate) => (await getOrganizationBySlug(candidate)) !== null,
+      );
 
       let result: Awaited<ReturnType<typeof auth.api.createUser>>;
       try {
@@ -68,8 +68,6 @@ export const adminCreateBrandAction = adminActionClient
         throw new ActionError("Failed to create organization");
       }
 
-      const brandCurrency = "EUR";
-
       let stripeCustomerId: string | null = null;
       try {
         // Stripe's Customer.currency is a read-only field that locks when the
@@ -78,9 +76,17 @@ export const adminCreateBrandAction = adminActionClient
         // is visible in the Stripe dashboard. The actual lock happens in Stripe
         // when an invoice in this currency is finalized.
         const customer = await stripe.customers.create({
-          email: billingEmail ?? ownerEmail,
+          email: billingEmail,
           name,
-          metadata: { eggflame_currency: brandCurrency },
+          address: {
+            line1: billingAddress.line1,
+            line2: billingAddress.line2 ?? undefined,
+            city: billingAddress.city,
+            state: billingAddress.state ?? undefined,
+            postal_code: billingAddress.postalCode,
+            country: billingAddress.country,
+          },
+          metadata: { eggflame_currency: currency },
         });
         stripeCustomerId = customer.id;
         logger.info(
@@ -97,20 +103,18 @@ export const adminCreateBrandAction = adminActionClient
         data: {
           organizationId: organization.id,
           stripeCustomerId,
-          currency: brandCurrency,
+          currency,
           paymentTerms,
-          billingEmail: billingEmail ?? null,
+          billingEmail,
           taxId: taxId ?? null,
-          billingAddress: billingAddress
-            ? {
-                line1: billingAddress.line1,
-                line2: billingAddress.line2 ?? null,
-                city: billingAddress.city,
-                state: billingAddress.state ?? null,
-                postalCode: billingAddress.postalCode,
-                country: billingAddress.country,
-              }
-            : undefined,
+          billingAddress: {
+            line1: billingAddress.line1,
+            line2: billingAddress.line2 ?? null,
+            city: billingAddress.city,
+            state: billingAddress.state ?? null,
+            postalCode: billingAddress.postalCode,
+            country: billingAddress.country,
+          },
         },
       });
 
