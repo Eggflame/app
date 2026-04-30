@@ -30,7 +30,7 @@ Tabs: Profile (name/slug), Members, Invitations, Campaigns, Settings, Stripe, Da
 
 **Settings tab**: payout mode (auto/manual) and platform metadata (dynamic list of platform + follower count entries). Saved via `adminUpdateCreatorSettingsAction`.
 
-**Stripe tab**: read-only Stripe Connect account status, onboarding progress, pending requirements.
+**Stripe tab**: read-only Stripe Connect account status, onboarding progress, pending requirements. Includes a "Generate onboarding link" button (in the Payouts tab's Stripe Connect section) that calls `adminCreateOnboardingLinkAction` to create a fresh `account_onboarding` link via Stripe and copies the URL to the admin's clipboard for sharing with the creator.
 
 ### Creator List
 The creator list table includes a **Stripe verification status** column showing: Verified (details submitted + can receive payouts), Incomplete (details submitted but can't receive), or Pending. Statuses fetched in parallel from Stripe API at page render.

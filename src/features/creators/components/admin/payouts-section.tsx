@@ -17,7 +17,10 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { adminUpdateCreatorSettingsAction } from "@/features/creators/actions";
+import {
+  adminCreateOnboardingLinkAction,
+  adminUpdateCreatorSettingsAction,
+} from "@/features/creators/actions";
 import { cn } from "@/lib/utils";
 
 const payoutModeSchema = z.object({
@@ -40,6 +43,7 @@ type PlatformEntry = {
 
 interface PayoutsSectionProps {
   organizationId: string;
+  creatorId: string;
   payoutMode: string;
   platformMetadata: PlatformEntry[] | null;
   stripeAccountId: string | null;
@@ -52,6 +56,7 @@ interface PayoutsSectionProps {
 
 export function PayoutsSection({
   organizationId,
+  creatorId,
   payoutMode,
   platformMetadata,
   stripeAccountId,
@@ -65,6 +70,7 @@ export function PayoutsSection({
         platformMetadata={platformMetadata}
       />
       <StripeConnectSection
+        creatorId={creatorId}
         stripeAccountId={stripeAccountId}
         stripeStatus={stripeStatus}
       />
@@ -161,9 +167,11 @@ function PayoutModeSection({
 }
 
 function StripeConnectSection({
+  creatorId,
   stripeAccountId,
   stripeStatus,
 }: {
+  creatorId: string;
   stripeAccountId: string | null;
   stripeStatus: {
     isDetailsSubmitted: boolean;
@@ -171,6 +179,26 @@ function StripeConnectSection({
     currentlyDue: (string | null | undefined)[];
   } | null;
 }) {
+  const { execute: generateOnboardingLink, status: onboardingLinkStatus } =
+    useAction(adminCreateOnboardingLinkAction, {
+      onSuccess: async ({ data }) => {
+        if (!data?.url) {
+          toast.error("Failed to create onboarding link");
+          return;
+        }
+        try {
+          await navigator.clipboard.writeText(data.url);
+          toast.success("Onboarding link copied to clipboard");
+        } catch {
+          toast.error("Failed to copy link to clipboard");
+        }
+      },
+      onError: ({ error }) => {
+        toast.error(error.serverError ?? "Failed to create onboarding link");
+      },
+    });
+  const isGeneratingOnboardingLink = onboardingLinkStatus === "executing";
+
   const isConnected = !!stripeAccountId;
   const isOnboarded = !!stripeStatus?.isDetailsSubmitted;
   const canPayout = !!stripeStatus?.canReceivePayouts;
@@ -190,6 +218,19 @@ function StripeConnectSection({
     <SectionShell
       title="Stripe Connect"
       description="Account used to send payouts to this creator."
+      action={
+        <Button
+          type="button"
+          variant="outline"
+          disabled={!isConnected || isGeneratingOnboardingLink}
+          onClick={() => generateOnboardingLink({ creatorId })}
+        >
+          {isGeneratingOnboardingLink && (
+            <Loader2 className="size-4 animate-spin" />
+          )}
+          Generate onboarding link
+        </Button>
+      }
     >
       <div className="rounded-lg border bg-card/50">
         <div className="flex items-center justify-between gap-4 border-b border-border/60 px-4 py-3">
