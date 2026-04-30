@@ -207,6 +207,7 @@ model Creator {
   updatedAt         DateTime           @updatedAt
   campaignLineItems CampaignLineItem[]
   channels          Channel[]
+  creatorInvoices   CreatorInvoice[]
 
   @@map("creator")
 }
@@ -257,9 +258,10 @@ model Campaign {
   brandId String @db.ObjectId
   brand   Brand  @relation(fields: [brandId], references: [id])
 
-  lineItems CampaignLineItem[]
-  invoices  Invoice[]
-  payouts   Payout[]
+  lineItems       CampaignLineItem[]
+  invoices        Invoice[]
+  payouts         Payout[]
+  creatorInvoices CreatorInvoice[]
 
   @@index([brandId])
   @@map("campaign")
@@ -328,6 +330,9 @@ model Invoice {
   campaignId String   @db.ObjectId
   campaign   Campaign @relation(fields: [campaignId], references: [id])
 
+  // ISO 4217, snapshotted from Campaign.currency at creation time
+  currency String @default("EUR")
+
   // Denormalized Stripe fields (populated at write time, updated via webhooks)
   stripeInvoiceStatus      String?
   stripeInvoiceAmountDue   Int?
@@ -342,6 +347,12 @@ model Invoice {
   @@index([brandId])
   @@index([campaignId])
   @@map("invoice")
+}
+
+enum SelfBillingStatus {
+  pending
+  issued
+  failed
 }
 
 model Payout {
@@ -361,7 +372,40 @@ model Payout {
   stripeTransferCurrency  String?
   stripeTransferCreatedAt DateTime?
 
+  selfBillingStatus SelfBillingStatus @default(pending)
+  creatorInvoice    CreatorInvoice?
+
   @@index([campaignId])
   @@index([lineItemId])
   @@map("payout")
+}
+
+model CreatorInvoice {
+  id              String   @id @default(auto()) @map("_id") @db.ObjectId
+  stripeInvoiceId String   @unique
+  stripeAccountId String
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  payoutId String @unique @db.ObjectId
+  payout   Payout @relation(fields: [payoutId], references: [id], onDelete: Cascade)
+
+  campaignId String   @db.ObjectId
+  campaign   Campaign @relation(fields: [campaignId], references: [id])
+
+  creatorId String  @db.ObjectId
+  creator   Creator @relation(fields: [creatorId], references: [id])
+
+  // Denormalized Stripe invoice fields (populated at write time, updated via webhooks)
+  stripeInvoiceNumber    String?
+  stripeInvoiceStatus    String?
+  stripeInvoiceAmount    Int?
+  stripeInvoiceCurrency  String?
+  stripeInvoiceHostedUrl String?
+  stripeInvoicePdf       String?
+  stripeInvoicePaidAt    DateTime?
+
+  @@index([campaignId])
+  @@index([creatorId])
+  @@map("creator_invoice")
 }
