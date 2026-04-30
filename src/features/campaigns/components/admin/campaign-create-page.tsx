@@ -51,6 +51,7 @@ import {
   PLATFORM_LABELS,
   PlatformIcon,
 } from "@/components/shared/platform-icon";
+import { StatusBadge } from "@/components/shared/status-badge";
 import { adminCreateCampaignAction } from "@/features/campaigns/actions";
 import { createCampaignSchema } from "@/features/campaigns/schema";
 import { useDirtyGuard } from "@/hooks/use-dirty-guard";
@@ -160,7 +161,6 @@ export function CampaignCreatePage({
 }: CampaignCreatePageProps) {
   const router = useRouter();
   const [discardOpen, setDiscardOpen] = React.useState(false);
-  const [showBrief, setShowBrief] = React.useState(false);
   const [editingRef, setEditingRef] = React.useState(false);
   const [pendingBrandSwap, setPendingBrandSwap] = React.useState<{
     brandId: string;
@@ -189,7 +189,6 @@ export function CampaignCreatePage({
     const restored = draft.restore();
     if (restored) {
       form.reset(restored.value, { keepDirty: true });
-      if (restored.value.brief) setShowBrief(true);
       toast.success("Restored your unsaved campaign", {
         description: `From ${formatTimeAgo(restored.savedAt)} — saved locally on this device.`,
         action: {
@@ -197,7 +196,6 @@ export function CampaignCreatePage({
           onClick: () => {
             draft.clear();
             form.reset(emptyDefaults());
-            setShowBrief(false);
           },
         },
       });
@@ -373,10 +371,7 @@ export function CampaignCreatePage({
             )}
           />
           <div className="flex items-center gap-3 text-xs text-muted-foreground">
-            <Badge variant="secondary" className="gap-1.5">
-              <span className="size-1.5 rounded-full bg-orange-500" />
-              draft
-            </Badge>
+            <StatusBadge status="draft" />
             <span>
               created{" "}
               {new Date().toLocaleDateString(undefined, {
@@ -392,29 +387,17 @@ export function CampaignCreatePage({
               control={form.control}
             />
           </div>
-          {/* Brief */}
+          {/* Brief — always rendered as a borderless textarea so opening it
+              doesn't push the rest of the form down. */}
           <Controller
             control={form.control}
             name="brief"
             render={({ field }) => (
-              <div className="pt-2">
-                {showBrief || field.value ? (
-                  <Textarea
-                    {...field}
-                    placeholder="Add a brief…"
-                    className="min-h-[60px] resize-none border-0 px-0 shadow-none focus-visible:ring-0 dark:bg-transparent text-sm"
-                    autoFocus={showBrief && !field.value}
-                  />
-                ) : (
-                  <button
-                    type="button"
-                    onClick={() => setShowBrief(true)}
-                    className="text-sm text-muted-foreground hover:text-foreground"
-                  >
-                    + Add a brief…
-                  </button>
-                )}
-              </div>
+              <Textarea
+                {...field}
+                placeholder="+ Add a brief…"
+                className="mt-2 min-h-[60px] resize-none border-0 px-0 shadow-none focus-visible:ring-0 dark:bg-transparent text-sm placeholder:text-muted-foreground"
+              />
             )}
           />
         </div>
@@ -588,6 +571,7 @@ export function CampaignCreatePage({
               <Button
                 type="button"
                 size="sm"
+                variant="outline"
                 className="mt-4"
                 onClick={() =>
                   append({ description: "", amount: 0, creatorId: "" })
@@ -761,7 +745,7 @@ export function CampaignCreatePage({
                   control={form.control}
                   name="platformFeeAmount"
                   render={({ field }) => (
-                    <div className="relative w-48">
+                    <div className="relative w-36">
                       <span className="absolute left-2.5 top-1/2 -translate-y-1/2 text-xs text-muted-foreground pointer-events-none">
                         {currencySymbol}
                       </span>
@@ -903,25 +887,28 @@ function ReferenceIdField({
     <Controller
       control={control}
       name="referenceId"
-      render={({ field }) =>
-        editing ? (
-          <input
-            {...field}
-            placeholder="PO-123"
-            autoFocus
-            onBlur={() => setEditing(false)}
-            className="w-32 bg-transparent border-0 outline-none text-xs font-mono text-foreground placeholder:text-muted-foreground/40"
-          />
-        ) : (
-          <button
-            type="button"
-            onClick={() => setEditing(true)}
-            className="text-xs font-mono hover:text-foreground"
-          >
-            Ref: {field.value ? field.value : "—"}
-          </button>
-        )
-      }
+      render={({ field }) => (
+        <span className="inline-flex items-center text-xs font-mono">
+          <span className="text-muted-foreground">Ref:&nbsp;</span>
+          {editing ? (
+            <input
+              {...field}
+              placeholder="PO-123"
+              autoFocus
+              onBlur={() => setEditing(false)}
+              className="w-28 bg-transparent border-0 outline-none text-foreground placeholder:text-muted-foreground/40"
+            />
+          ) : (
+            <button
+              type="button"
+              onClick={() => setEditing(true)}
+              className="hover:text-foreground"
+            >
+              {field.value ? field.value : "—"}
+            </button>
+          )}
+        </span>
+      )}
     />
   );
 }
