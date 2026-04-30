@@ -7,9 +7,10 @@ import { stripe } from "@/lib/stripe";
 
 type BillingAddress = z.infer<typeof addressSchema>;
 
-export async function updateStripeBillingAddress(
+export async function updateStripeBillingDetails(
   stripeCustomerId: string,
   billingAddress: BillingAddress,
+  email?: string | null,
 ) {
   return stripe.customers.update(stripeCustomerId, {
     address: {
@@ -20,6 +21,7 @@ export async function updateStripeBillingAddress(
       postal_code: billingAddress.postalCode,
       country: billingAddress.country,
     },
+    ...(email ? { email } : {}),
   });
 }
 
@@ -64,9 +66,10 @@ export async function syncBillingToStripe(
   stripeCustomerId: string,
   billingAddress: BillingAddress,
   taxId?: string | null,
+  email?: string | null,
 ) {
   await Promise.all([
-    updateStripeBillingAddress(stripeCustomerId, billingAddress),
+    updateStripeBillingDetails(stripeCustomerId, billingAddress, email),
     taxId
       ? createStripeTaxId(stripeCustomerId, taxId, billingAddress.country)
       : null,

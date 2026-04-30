@@ -21,6 +21,7 @@ export const createBrandSchema = z.object({
   slug: z.string().min(2, "Slug must be at least 2 characters"),
   ownerEmail: z.email("Invalid email address"),
   ownerName: z.string().min(2, "Owner name must be at least 2 characters"),
+  billingEmail: z.email("Invalid email address").optional(),
   billingAddress: addressSchema.optional(),
   taxId: z.string().min(1, "Tax ID is required").optional(),
   paymentTerms: z

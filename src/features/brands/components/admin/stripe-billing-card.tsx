@@ -27,6 +27,7 @@ import { adminSaveBillingInfoAction } from "@/features/brands/actions";
 import { cn } from "@/lib/utils";
 
 const schema = z.object({
+  billingEmail: z.email("Invalid email address"),
   line1: z.string().min(1, "Address line 1 is required"),
   line2: z.string().optional(),
   city: z.string().min(1, "City is required"),
@@ -50,6 +51,7 @@ type FormValues = z.infer<typeof schema>;
 interface StripeBillingCardProps {
   organizationId: string;
   stripeCustomerId: string | null;
+  billingEmail: string | null;
   billingAddress: {
     line1: string;
     line2?: string | null;
@@ -68,6 +70,7 @@ interface StripeBillingCardProps {
 export function StripeBillingCard({
   organizationId,
   stripeCustomerId,
+  billingEmail,
   billingAddress,
   taxId,
   currency,
@@ -80,6 +83,7 @@ export function StripeBillingCard({
   const form = useForm<FormValues>({
     resolver: zodResolver(schema),
     defaultValues: {
+      billingEmail: billingEmail ?? "",
       line1: billingAddress?.line1 ?? "",
       line2: billingAddress?.line2 ?? "",
       city: billingAddress?.city ?? "",
@@ -115,6 +119,7 @@ export function StripeBillingCard({
     if (!isDirty) return;
     await saveBilling({
       organizationId,
+      billingEmail: values.billingEmail,
       billingAddress: {
         line1: values.line1,
         line2: values.line2,
@@ -169,6 +174,21 @@ export function StripeBillingCard({
         >
           <FieldSet>
             <FieldGroup>
+              <Controller
+                control={form.control}
+                name="billingEmail"
+                render={({ field, fieldState }) => (
+                  <Field data-invalid={fieldState.invalid}>
+                    <FieldLabel>Billing email</FieldLabel>
+                    <Input
+                      {...field}
+                      type="email"
+                      placeholder="ap@brand.com"
+                    />
+                    <FieldError errors={[fieldState.error]} />
+                  </Field>
+                )}
+              />
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <Controller
                   control={form.control}

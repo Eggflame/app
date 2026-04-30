@@ -18,6 +18,7 @@ export const adminCreateBrandAction = adminActionClient
         slug,
         ownerEmail,
         ownerName,
+        billingEmail,
         billingAddress,
         taxId,
         paymentTerms,
@@ -77,7 +78,7 @@ export const adminCreateBrandAction = adminActionClient
         // is visible in the Stripe dashboard. The actual lock happens in Stripe
         // when an invoice in this currency is finalized.
         const customer = await stripe.customers.create({
-          email: ownerEmail,
+          email: billingEmail ?? ownerEmail,
           name,
           metadata: { eggflame_currency: brandCurrency },
         });
@@ -98,6 +99,7 @@ export const adminCreateBrandAction = adminActionClient
           stripeCustomerId,
           currency: brandCurrency,
           paymentTerms,
+          billingEmail: billingEmail ?? null,
           taxId: taxId ?? null,
           billingAddress: billingAddress
             ? {

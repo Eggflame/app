@@ -10,6 +10,7 @@ import { ActionError, adminActionClient } from "@/lib/safe-action";
 
 const adminBillingInfoSchema = z.object({
   organizationId: z.string(),
+  billingEmail: z.email("Invalid email address"),
   billingAddress: addressSchema,
   taxId: z.string().min(1, "Tax ID is required"),
   currency: currencySchema,
@@ -26,6 +27,7 @@ export const adminSaveBillingInfoAction = adminActionClient
   .action(async ({ parsedInput }) => {
     const {
       organizationId,
+      billingEmail,
       billingAddress,
       taxId,
       currency,
@@ -53,6 +55,7 @@ export const adminSaveBillingInfoAction = adminActionClient
       await db.brand.update({
         where: { id: brand.id },
         data: {
+          billingEmail,
           billingAddress: {
             line1: billingAddress.line1,
             line2: billingAddress.line2 ?? null,
@@ -73,6 +76,7 @@ export const adminSaveBillingInfoAction = adminActionClient
           brand.stripeCustomerId,
           billingAddress,
           taxId,
+          billingEmail,
         );
       }
 

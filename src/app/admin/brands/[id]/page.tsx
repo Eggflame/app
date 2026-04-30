@@ -111,6 +111,7 @@ export default async function BrandDetailPage({
           <StripeBillingCard
             organizationId={org.id}
             stripeCustomerId={brand.stripeCustomerId}
+            billingEmail={brand.billingEmail}
             billingAddress={brand.billingAddress}
             taxId={brand.taxId}
             currency={brand.currency}
