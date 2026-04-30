@@ -132,12 +132,21 @@ export const createCampaign = async (
 ) => {
   const { lineItems, ...campaignData } = data;
 
+  // Snapshot the brand's current currency onto the campaign at creation
+  // time so historical campaigns remain readable if the brand's currency
+  // preference later changes.
+  const brand = await db.brand.findUniqueOrThrow({
+    where: { id: brandId },
+    select: { currency: true },
+  });
+
   return await db.campaign.create({
     data: {
       name: campaignData.name,
       brief: campaignData.brief,
       referenceId: campaignData.referenceId,
       status: campaignData.status ?? "draft",
+      currency: brand.currency,
       brandId,
       ...(lineItems &&
         lineItems.length > 0 && {
@@ -178,10 +187,13 @@ export const updateCampaign = async (
   });
 };
 
-export const updateCampaignFee = async (id: string, feeAmountCents: number) => {
+export const updateCampaignFee = async (
+  id: string,
+  platformFeeAmountCents: number,
+) => {
   return await db.campaign.update({
     where: { id },
-    data: { feeAmount: feeAmountCents },
+    data: { platformFeeAmount: platformFeeAmountCents },
   });
 };
 

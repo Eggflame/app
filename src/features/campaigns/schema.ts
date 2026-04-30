@@ -31,7 +31,7 @@ export type UpdateLineItemInput = z.infer<typeof updateLineItemSchema>;
 
 export const updateCampaignFeeSchema = z.object({
   campaignId: z.string(),
-  feeAmount: z.number().min(0, "Fee must be non-negative"),
+  platformFeeAmount: z.number().min(0, "Fee must be non-negative"),
 });
 
 export type UpdateCampaignFeeInput = z.infer<typeof updateCampaignFeeSchema>;

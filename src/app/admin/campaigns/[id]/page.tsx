@@ -128,7 +128,7 @@ export default async function CampaignDetailPage({
           <EditCampaignForm
             initialData={campaign}
             brands={brands}
-            feeAmount={campaign.feeAmount}
+            platformFeeAmount={campaign.platformFeeAmount}
             lineItems={campaign.lineItems.map((li) => ({
               id: li.id,
               description: li.description,
@@ -145,15 +145,20 @@ export default async function CampaignDetailPage({
         <AnimatedTabsContent value="line-items">
           <LineItemsCard
             campaignId={campaign.id}
-            feeAmount={campaign.feeAmount}
+            campaignCurrency={campaign.currency}
+            platformFeeAmount={campaign.platformFeeAmount}
             lineItems={
               await Promise.all(
                 campaign.lineItems.map(async (li) => {
                   const targetCurrency = li.creator.currency;
                   const estimatedAmount =
-                    targetCurrency === "EUR"
+                    targetCurrency === campaign.currency
                       ? null
-                      : await convertCents(li.amount, "EUR", targetCurrency);
+                      : await convertCents(
+                          li.amount,
+                          campaign.currency,
+                          targetCurrency,
+                        );
                   return {
                     id: li.id,
                     description: li.description,

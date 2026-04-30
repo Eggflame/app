@@ -249,7 +249,8 @@ model Campaign {
   brief       String?
   referenceId String?
   status      CampaignStatus @default(draft)
-  feeAmount   Int            @default(0) // cents EUR — Eggflame platform fee
+  currency    String         @default("EUR") // snapshotted from Brand.currency at creation; never mutated
+  platformFeeAmount Int      @default(0) // cents in campaign currency — Eggflame platform fee
   createdAt   DateTime       @default(now())
   updatedAt   DateTime       @updatedAt
 
@@ -267,7 +268,7 @@ model Campaign {
 model CampaignLineItem {
   id          String   @id @default(auto()) @map("_id") @db.ObjectId
   description String
-  amount      Int // cents EUR
+  amount      Int // cents in campaign currency
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
 

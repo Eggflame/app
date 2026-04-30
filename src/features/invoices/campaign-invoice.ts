@@ -52,7 +52,7 @@ export async function maybeCreateCampaignInvoice(
     (sum, item) => sum + item.amount,
     0,
   );
-  const totalAmountCents = lineItemsTotal + campaign.feeAmount;
+  const totalAmountCents = lineItemsTotal + campaign.platformFeeAmount;
 
   if (totalAmountCents <= 0) {
     return { invoice: null, reason: "Total amount must be greater than 0" };

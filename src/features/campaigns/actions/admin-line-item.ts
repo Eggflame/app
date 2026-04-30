@@ -95,13 +95,13 @@ export const adminDeleteLineItemAction = adminActionClient
 export const adminUpdateCampaignFeeAction = adminActionClient
   .inputSchema(updateCampaignFeeSchema)
   .action(async ({ parsedInput }) => {
-    const { campaignId, feeAmount } = parsedInput;
+    const { campaignId, platformFeeAmount } = parsedInput;
 
     await requireDraftCampaign(campaignId);
 
     const campaign = await updateCampaignFee(
       campaignId,
-      Math.round(feeAmount * 100),
+      Math.round(platformFeeAmount * 100),
     );
     return { campaign };
   });

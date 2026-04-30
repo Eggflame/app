@@ -52,7 +52,8 @@ interface VerifiedCreator {
 
 interface LineItemsCardProps {
   campaignId: string;
-  feeAmount: number;
+  campaignCurrency: string;
+  platformFeeAmount: number;
   lineItems: LineItem[];
   verifiedCreators: VerifiedCreator[];
   isDraft: boolean;
@@ -64,12 +65,14 @@ function LineItemDialog({
   open,
   onOpenChange,
   campaignId,
+  campaignCurrency,
   verifiedCreators,
   initialData,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   campaignId: string;
+  campaignCurrency: string;
   verifiedCreators: VerifiedCreator[];
   initialData?: LineItem;
 }) {
@@ -197,7 +200,7 @@ function LineItemDialog({
             control={form.control}
             render={({ field, fieldState }) => (
               <Field data-invalid={fieldState.invalid} className="gap-1.5">
-                <FieldLabel>Amount (EUR)</FieldLabel>
+                <FieldLabel>Amount ({campaignCurrency})</FieldLabel>
                 <Input
                   type="number"
                   step="0.01"
@@ -234,15 +237,17 @@ function LineItemDialog({
 
 function PlatformFeeRow({
   campaignId,
-  feeAmount,
+  campaignCurrency,
+  platformFeeAmount,
   isDraft,
 }: {
   campaignId: string;
-  feeAmount: number;
+  campaignCurrency: string;
+  platformFeeAmount: number;
   isDraft: boolean;
 }) {
   const router = useRouter();
-  const [value, setValue] = useState((feeAmount / 100).toFixed(2));
+  const [value, setValue] = useState((platformFeeAmount / 100).toFixed(2));
   const [editing, setEditing] = useState(false);
 
   const { executeAsync, status } = useAction(adminUpdateCampaignFeeAction, {
@@ -264,7 +269,7 @@ function PlatformFeeRow({
       toast.error("Fee must be a non-negative number");
       return;
     }
-    await executeAsync({ campaignId, feeAmount: numeric });
+    await executeAsync({ campaignId, platformFeeAmount: numeric });
   }
 
   return (
@@ -290,7 +295,7 @@ function PlatformFeeRow({
             variant="ghost"
             size="sm"
             onClick={() => {
-              setValue((feeAmount / 100).toFixed(2));
+              setValue((platformFeeAmount / 100).toFixed(2));
               setEditing(false);
             }}
             disabled={isSubmitting}
@@ -314,7 +319,7 @@ function PlatformFeeRow({
       ) : (
         <div className="flex items-center gap-3">
           <span className="font-mono font-medium tabular-nums">
-            {formatCurrency(feeAmount)}
+            {formatCurrency(platformFeeAmount, campaignCurrency)}
           </span>
           {isDraft && (
             <Button
@@ -334,7 +339,8 @@ function PlatformFeeRow({
 
 export function LineItemsCard({
   campaignId,
-  feeAmount,
+  campaignCurrency,
+  platformFeeAmount,
   lineItems,
   verifiedCreators,
   isDraft,
@@ -359,7 +365,7 @@ export function LineItemsCard({
   const isDeleting = deleteStatus === "executing";
 
   const lineItemsTotal = lineItems.reduce((sum, item) => sum + item.amount, 0);
-  const total = lineItemsTotal + feeAmount;
+  const total = lineItemsTotal + platformFeeAmount;
 
   const openAdd = () => {
     setEditingItem(undefined);
@@ -399,7 +405,7 @@ export function LineItemsCard({
                   Creator
                 </th>
                 <th className="text-right px-4 py-2 text-xs font-medium text-muted-foreground">
-                  Amount (EUR)
+                  Amount ({campaignCurrency})
                 </th>
                 <th className="text-right px-4 py-2 text-xs font-medium text-muted-foreground">
                   Estimated payout
@@ -418,7 +424,7 @@ export function LineItemsCard({
                     {item.creator.name}
                   </td>
                   <td className="px-4 py-3 text-right font-mono tabular-nums">
-                    {formatCurrency(item.amount)}
+                    {formatCurrency(item.amount, campaignCurrency)}
                   </td>
                   <td className="px-4 py-3 text-right font-mono tabular-nums text-muted-foreground">
                     {item.estimatedAmount != null
@@ -467,7 +473,8 @@ export function LineItemsCard({
 
       <PlatformFeeRow
         campaignId={campaignId}
-        feeAmount={feeAmount}
+        campaignCurrency={campaignCurrency}
+        platformFeeAmount={platformFeeAmount}
         isDraft={isDraft}
       />
 
@@ -475,7 +482,7 @@ export function LineItemsCard({
         <div>
           Total:{" "}
           <span className="font-mono font-semibold tabular-nums">
-            {formatCurrency(total)}
+            {formatCurrency(total, campaignCurrency)}
           </span>
         </div>
       </div>
@@ -493,6 +500,7 @@ export function LineItemsCard({
         open={dialogOpen}
         onOpenChange={setDialogOpen}
         campaignId={campaignId}
+        campaignCurrency={campaignCurrency}
         verifiedCreators={verifiedCreators}
         initialData={editingItem}
       />

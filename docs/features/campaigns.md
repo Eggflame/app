@@ -4,12 +4,14 @@ Campaign lifecycle management with formal status transitions and line-item-based
 
 ## Data Model
 
-Campaigns have a brand, a status, a single platform fee amount, and a set of creator line items. Each line item has a description, an amount in EUR, and a required creator link. The platform fee is stored as a single `feeAmount` field on the campaign (not as a separate line item). The total invoiced amount is `sum(lineItems.amount) + feeAmount`.
+Campaigns have a brand, a status, a currency, a single platform fee amount, and a set of creator line items. Each line item has a description, an amount in the campaign's currency, and a required creator link. The platform fee is stored as a single `platformFeeAmount` field on the campaign (not as a separate line item). The total invoiced amount is `sum(lineItems.amount) + platformFeeAmount`.
+
+The campaign's `currency` is **snapshotted from `Brand.currency` at creation time** and never mutated thereafter. This guarantees historical campaigns remain readable even if the brand later changes its currency preference. Line items do not carry their own currency — they inherit from the campaign.
 
 ### Key Fields
 
-- **Campaign**: `name`, `brief`, `referenceId` (optional, for brand PO matching), `status`, `brandId`, `feeAmount` (cents EUR — Eggflame platform fee, default 0)
-- **CampaignLineItem**: `description`, `amount` (stored as cents in DB, entered/displayed as EUR), `campaignId`, `creatorId` (required)
+- **Campaign**: `name`, `brief`, `referenceId` (optional, for brand PO matching), `status`, `brandId`, `currency` (ISO 4217, snapshot of `Brand.currency` at creation, default `"EUR"`), `platformFeeAmount` (cents in campaign currency — Eggflame platform fee, default 0)
+- **CampaignLineItem**: `description`, `amount` (stored as cents in DB in the campaign's currency), `campaignId`, `creatorId` (required) — no `currency` field; inherits from `Campaign.currency`
 - **Creator**: `currency` (ISO 4217, default `"EUR"`, populated from `account.defaults.currency` on Stripe Connect verification)
 - **Payout**: `campaignId`, `lineItemId`, `stripeTransferId` (null until released)
 
@@ -45,7 +47,7 @@ When a campaign transitions from draft to active (either via the Activate button
 
 1. Requires at least one creator line item — activation fails otherwise
 2. Validates all creator line items reference Stripe-verified creators
-3. Creates a Stripe invoice for the brand for `sum(lineItems.amount) + feeAmount`
+3. Creates a Stripe invoice for the brand for `sum(lineItems.amount) + platformFeeAmount`
 4. Sets `days_until_due` from the brand's `paymentTerms` (default 30 days)
 5. Includes the campaign `referenceId` in Stripe invoice metadata
 6. Finalizes and sends the invoice via Stripe
@@ -70,22 +72,22 @@ Non-financial fields (name, brief) remain editable at all times. Financial field
 Line items can optionally be added during campaign creation via a collapsible section in the create modal, or managed afterwards on the campaign detail page under the "Line Items" tab. Each line item has:
 
 - **Description**: What the line item is for
-- **Amount**: In EUR (converted to cents at the DB layer)
+- **Amount**: In the campaign's currency (converted to cents at the DB layer)
 - **Creator** (required): Dropdown filtered to only Stripe-verified creators (details submitted + can receive payouts)
 
 The creator dropdown fetches all creators with Stripe accounts, then filters in parallel by checking each account's verification status via `getStripeAccountStatus()`. Add/edit happens in a Dialog (not inline) for a less cramped UX.
 
 ### Platform Fee
 
-The Eggflame platform fee is stored on the campaign itself as `feeAmount` (cents EUR). It always exists (default 0) and cannot be deleted — it is rendered as a dedicated editable row beneath the line items table, not as a line item. Editing uses `adminUpdateCampaignFeeAction`, which is also draft-gated.
+The Eggflame platform fee is stored on the campaign itself as `platformFeeAmount` (cents, in the campaign's currency). It always exists (default 0) and cannot be deleted — it is rendered as a dedicated editable row beneath the line items table, not as a line item. Editing uses `adminUpdateCampaignFeeAction`, which is also draft-gated.
 
 ### Totals & Estimated Payouts
 
 - **Line items total**: Sum of all line item amounts
-- **Platform fee**: `Campaign.feeAmount`
+- **Platform fee**: `Campaign.platformFeeAmount` (in campaign currency)
 - **Total**: line items + platform fee — what the brand will be invoiced
 
-Each creator line item also shows an **estimated payout** in the creator's currency. The estimate uses ECB mid-market rates from frankfurter.app, persisted in the `FxRate` collection. Refresh is lazy: on the first FX lookup of the day for a given base currency, the rate map is re-fetched and upserted; subsequent lookups read from the DB row. If frankfurter is unreachable and there is no stored row, `convertCents` returns `null` and the UI hides the estimate (the brand still gets the EUR invoice). See [`src/lib/fx.ts`](../../src/lib/fx.ts). Stripe applies its own FX (typically mid-market + ~2%) at transfer time, so the actual payout may differ.
+Each creator line item also shows an **estimated payout** in the creator's currency. The estimate converts the line item amount from the campaign's currency to the creator's currency using ECB mid-market rates from frankfurter.app, persisted in the `FxRate` collection. Refresh is lazy: on the first FX lookup of the day for a given base currency, the rate map is re-fetched and upserted; subsequent lookups read from the DB row. If frankfurter is unreachable and there is no stored row, `convertCents` returns `null` and the UI hides the estimate (the brand is still invoiced in the campaign's currency). See [`src/lib/fx.ts`](../../src/lib/fx.ts). Frankfurter is dashboard-only — it never touches money paths. Stripe applies its own FX (typically mid-market + ~2%) at transfer time, so the actual payout may differ.
 
 ### Server Actions
 

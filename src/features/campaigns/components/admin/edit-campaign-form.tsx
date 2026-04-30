@@ -74,14 +74,14 @@ interface EditCampaignFormProps {
   initialData: Campaign & { brand: BrandWithOrg | null };
   brands: { id: string; name: string }[];
   lineItems?: LineItemSummary[];
-  feeAmount?: number;
+  platformFeeAmount?: number;
 }
 
 export function EditCampaignForm({
   initialData,
   brands,
   lineItems = [],
-  feeAmount = 0,
+  platformFeeAmount = 0,
 }: EditCampaignFormProps) {
   const router = useRouter();
   const form = useForm<FormValues>({
@@ -233,7 +233,7 @@ export function EditCampaignForm({
       <CampaignStatusStepper
         campaign={initialData}
         lineItems={lineItems}
-        feeAmount={feeAmount}
+        platformFeeAmount={platformFeeAmount}
         nextStatuses={nextStatuses}
         executeTransition={executeTransition}
         isTransitioning={isTransitioning}
@@ -259,14 +259,14 @@ const STEPS: { id: CampaignStatus; label: string; description: string }[] = [
 function CampaignStatusStepper({
   campaign,
   lineItems,
-  feeAmount,
+  platformFeeAmount,
   nextStatuses,
   executeTransition,
   isTransitioning,
 }: {
   campaign: Campaign & { brand: BrandWithOrg | null };
   lineItems: LineItemSummary[];
-  feeAmount: number;
+  platformFeeAmount: number;
   nextStatuses: CampaignStatus[];
   executeTransition: (input: {
     campaignId: string;
@@ -391,7 +391,7 @@ function CampaignStatusStepper({
               <ActivateDialog
                 campaign={campaign}
                 lineItems={lineItems}
-                feeAmount={feeAmount}
+                platformFeeAmount={platformFeeAmount}
                 onConfirm={() =>
                   executeTransition({
                     campaignId: campaign.id,
@@ -458,18 +458,18 @@ const WORKFLOW_COPY: Partial<
 function ActivateDialog({
   campaign,
   lineItems,
-  feeAmount,
+  platformFeeAmount,
   onConfirm,
   isPending,
 }: {
   campaign: Campaign & { brand: BrandWithOrg | null };
   lineItems: LineItemSummary[];
-  feeAmount: number;
+  platformFeeAmount: number;
   onConfirm: () => void;
   isPending: boolean;
 }) {
   const lineItemsTotal = lineItems.reduce((sum, li) => sum + li.amount, 0);
-  const totalAmount = lineItemsTotal + feeAmount;
+  const totalAmount = lineItemsTotal + platformFeeAmount;
   const hasLineItems = lineItems.length > 0;
 
   return (
@@ -524,7 +524,9 @@ function ActivateDialog({
                 Invoice Total
               </dt>
               <dd className="mt-0.5 font-semibold font-mono">
-                {hasLineItems ? formatCurrency(totalAmount) : "—"}
+                {hasLineItems
+                  ? formatCurrency(totalAmount, campaign.currency)
+                  : "—"}
               </dd>
             </div>
           </dl>
@@ -549,15 +551,15 @@ function ActivateDialog({
                         </span>
                       </span>
                       <span className="font-mono text-xs">
-                        {formatCurrency(li.amount)}
+                        {formatCurrency(li.amount, campaign.currency)}
                       </span>
                     </li>
                   ))}
-                  {feeAmount > 0 && (
+                  {platformFeeAmount > 0 && (
                     <li className="flex items-center justify-between text-muted-foreground">
                       <span>Platform fee</span>
                       <span className="font-mono text-xs">
-                        {formatCurrency(feeAmount)}
+                        {formatCurrency(platformFeeAmount, campaign.currency)}
                       </span>
                     </li>
                   )}
