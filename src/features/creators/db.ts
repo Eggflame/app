@@ -38,17 +38,10 @@ export const getCreatorsWithStripeAccounts = async () => {
  * picker. Includes the first channel so we can show platform + handle +
  * follower count alongside the creator name without an extra round trip
  * once the admin picks them.
- *
- * "Verified" matches the rest of the admin app: the creator has a Stripe
- * Connect account that has been onboarded (stripeAccountId set). The
- * stricter live `canReceivePayouts` check is done in the admin layout —
- * mirroring it here would require a Stripe API call per creator on every
- * page load. The action layer revalidates payout-readiness when a payout
- * actually fires.
  */
 export const getVerifiedCreatorsForCampaignCreate = async () => {
   const rows = await db.creator.findMany({
-    where: { stripeAccountId: { not: null } },
+    where: { stripeVerified: true },
     select: {
       id: true,
       organization: { select: { name: true } },
