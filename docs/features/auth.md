@@ -151,6 +151,14 @@ Organization additional fields:
 | `taxId`             | string                            | Optional               |
 | `approvalStatus`    | `"pending" \| "approved" \| "rejected"` | Optional        |
 
+### Creator onboarding gate
+
+A creator-org cannot transition to `approvalStatus = "approved"` until its Stripe Connect account is verified (`Creator.stripeVerified === true`). The check lives in [`adminSetApprovalStatusAction`](../../src/features/admins/actions/admin-set-approval-status.ts); when an admin tries to approve an unverified creator, the action throws `ActionError` naming the missing prerequisite. Brand and Platform org approvals are not affected.
+
+Tax fields (`Creator.taxId`, `taxIdType`, `taxCountry`) are denormalized from the Stripe Account on the `account.updated` webhook ([`handleAccountUpdated`](../../src/features/creators/webhooks.ts)) but are NOT required for approval — individuals are accepted. Stripe never returns the raw `tax_id` value through the API, so `taxId` may remain null even after verification; only `taxIdType` and `taxCountry` are reliably populated.
+
+`Creator.selfBillingAgreedAt` and `Creator.stripeBuyerCustomerId` are reserved for future slices (T&C acceptance and lazy buyer-customer caching, respectively).
+
 See [`prisma/schema.prisma`](../../prisma/schema.prisma) for full schema.
 
 ## Environment Variables

@@ -21,11 +21,25 @@ export async function handleAccountUpdated(account: Stripe.Account) {
   const fullAccount = await getStripeAccount(account.id);
   const stripeCurrency = fullAccount.defaults?.currency?.toUpperCase();
 
+  // Denormalize tax info from the Stripe Account when present.
+  // Stripe never returns the raw tax_id value through the API (only
+  // existence/type), so we read taxIdType and taxCountry only. Individuals
+  // without a tax ID leave these fields null.
+  const identity = fullAccount.identity;
+  const taxCountry = identity?.country?.toUpperCase() ?? null;
+  const businessIdNumberType =
+    identity?.business_details?.id_numbers?.[0]?.type ?? null;
+  const individualIdNumberType =
+    identity?.individual?.id_numbers?.[0]?.type ?? null;
+  const taxIdType = businessIdNumberType ?? individualIdNumberType ?? null;
+
   await db.creator.update({
     where: { id: creator.id },
     data: {
       stripeVerified: isVerified,
       ...(stripeCurrency ? { currency: stripeCurrency } : {}),
+      taxIdType,
+      taxCountry,
     },
   });
 
@@ -36,6 +50,8 @@ export async function handleAccountUpdated(account: Stripe.Account) {
       stripeAccountId: account.id,
       stripeVerified: isVerified,
       currency: stripeCurrency,
+      taxIdType,
+      taxCountry,
     },
     "Updated creator from Stripe account.updated",
   );

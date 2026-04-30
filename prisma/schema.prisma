@@ -192,12 +192,16 @@ model Creator {
   organizationId String       @unique @db.ObjectId
   organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
 
-  stripeAccountId  String?
-  stripeVerified   Boolean @default(false)
-  currency         String  @default("EUR")
-  taxId            String?
-  payoutMode       String  @default("manual")
-  platformMetadata Json?
+  stripeAccountId       String?
+  stripeVerified        Boolean   @default(false)
+  currency              String    @default("EUR")
+  taxId                 String?
+  taxIdType             String?
+  taxCountry            String?
+  selfBillingAgreedAt   DateTime?
+  stripeBuyerCustomerId String?
+  payoutMode            String    @default("manual")
+  platformMetadata      Json?
 
   createdAt         DateTime           @default(now())
   updatedAt         DateTime           @updatedAt
