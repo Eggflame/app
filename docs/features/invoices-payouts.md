@@ -87,7 +87,9 @@ Uses `adminReleaseSinglePayoutAction` which takes a `payoutId`, gates on `Campai
 3. **Stripe Transfer** — created via `createStripeTransfer` (`features/payouts/stripe.ts`) with `currency: "eur"`, the connected account as destination, and `source_transaction` **only** for card-paid brand invoices (ACH/SEPA settle later via webhook). The idempotency key is `payout-{payoutId}`.
 4. **Self-billed invoice** — issued via the primitive in `features/creator-invoices/issue-self-billed-invoice.ts` (#96). On success, `Payout.selfBillingStatus` flips to `issued`. If the Transfer succeeded but invoice issuance failed, the status flips to `failed` (retryable — re-running the action is safe at every step thanks to `payoutId`-derived idempotency keys at every Stripe call).
 
-Pure transfer-math helpers live in `features/payouts/transfer-math.ts` (EUR pass-through, rounding, multi-line-item summation, realised-margin formula) with unit tests under `transfer-math.test.ts`. Auto-mode multi-currency wiring is tracked in #100.
+Pure transfer-math helpers live in `features/payouts/transfer-math.ts` (EUR pass-through, rounding, multi-line-item summation, realised-margin formula) with unit tests under `transfer-math.test.ts`.
+
+The release flow itself lives in `features/payouts/release-payout.ts` as `releasePayoutCore({ payoutId })`. Both manual and auto callers go through this single function — same eligibility gates, same FX/Transfer/self-billed-invoice sequence, same idempotency keys, same admin-notification surface on Transfer-success / issuance-failure. The manual server action is a thin wrapper that maps the structured outcome (`released` / `already_released` / `deferred` / `ineligible` / `issuance_failed`) to either a return value or an `ActionError`.
 
 ### Per-Invoice Release
 
@@ -106,7 +108,11 @@ When a payout is successfully released (manual or automatic), the creator receiv
 Each creator has a `payoutMode` field (default: `"manual"`). Admins can toggle between `manual` and `auto` on the creator detail page (Settings tab).
 
 - **Manual**: Payouts are only released via admin actions (per-payout, per-invoice, or bulk)
-- **Auto**: When the Stripe webhook receives `invoice.paid`, payouts are automatically released if the creator's Stripe account is verified. Unverified creators' payouts remain pending for admin review.
+- **Auto**: Auto-mode payouts share the same `releasePayoutCore` as manual mode — same gates, same FX/Transfer/self-billed-invoice sequence, same idempotency, same failure surface. There are two triggers:
+  1. `invoice.paid` webhook (`features/invoices/webhooks.ts`) calls `releaseAutoPayoutsForCampaign`. Payouts whose campaign is not yet `completed` are logged as **deferred** (not errors) and retried by the next trigger.
+  2. The campaign-status transition to `completed` (`adminTransitionCampaignStatusAction`) calls the same sweep when the brand-side invoice is already paid. Without this, an `invoice.paid` event arriving before the campaign is completed would leave auto payouts deferred forever.
+
+  Ineligible payouts (creator not Stripe-verified, no self-billing agreement, no tax country, etc.) are skipped per-payout — the rest of the loop continues.
 
 ### CSV Export
 
@@ -166,6 +172,7 @@ sequenceDiagram
 | `features/invoices/db.ts`               | Invoice DB queries + enrichment                   |
 | `features/invoices/campaign-invoice.ts` | Auto-invoice + payout orchestration               |
 | `features/payouts/stripe.ts`            | Stripe Transfer helpers                           |
+| `features/payouts/release-payout.ts`    | Shared release core (manual + auto) + auto-sweep  |
 | `features/payouts/db.ts`                | Payout DB queries + enrichment + summary          |
 | `features/payouts/email.ts`             | Payout released email notification                |
 | `features/payouts/actions/`             | Server actions: release, bulk release, CSV export |

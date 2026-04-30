@@ -20,6 +20,8 @@ import {
   canTransition,
 } from "@/features/campaigns/status";
 import { maybeCreateCampaignInvoice } from "@/features/invoices/campaign-invoice";
+import { releaseAutoPayoutsForCampaign } from "@/features/payouts/release-payout";
+import { logger } from "@/lib/logger";
 import { db } from "@/lib/prisma";
 import { ActionError, adminActionClient } from "@/lib/safe-action";
 
@@ -241,6 +243,32 @@ export const adminTransitionCampaignStatusAction = adminActionClient
       throw new ActionError(
         "Campaign status was changed by another request. Please refresh and try again.",
       );
+    }
+
+    // Auto-mode payout sweep: when a campaign transitions to `completed`,
+    // any pending payouts whose creator is on `payoutMode: "auto"` and
+    // whose brand-side invoice is already paid should fire through the
+    // shared release core. Without this, an `invoice.paid` event that
+    // arrived before the campaign was completed would leave the auto
+    // payout deferred forever (#100).
+    if (parsedInput.newStatus === "completed") {
+      const paidInvoice = await db.invoice.findFirst({
+        where: {
+          campaignId: parsedInput.campaignId,
+          stripeInvoiceStatus: "paid",
+        },
+        select: { id: true },
+      });
+      if (paidInvoice) {
+        try {
+          await releaseAutoPayoutsForCampaign(parsedInput.campaignId);
+        } catch (error) {
+          logger.error(
+            { error, campaignId: parsedInput.campaignId },
+            "Auto-release sweep on campaign completion threw; admin can release manually",
+          );
+        }
+      }
     }
 
     return await db.campaign.findUnique({
