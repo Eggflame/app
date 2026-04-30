@@ -158,6 +158,7 @@ model Organization {
   invitations Invitation[]
   brand       Brand?
   creator     Creator?
+  platform    Platform?
 
   approvalStatus ApprovalStatus?
 
@@ -203,6 +204,22 @@ model Creator {
   channels          Channel[]
 
   @@map("creator")
+}
+
+model Platform {
+  id             String       @id @default(auto()) @map("_id") @db.ObjectId
+  organizationId String       @unique @db.ObjectId
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  legalName String
+  address   Address?
+  taxId     String?
+  taxIdType String?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@map("platform")
 }
 
 model Channel {

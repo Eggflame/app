@@ -1,7 +1,7 @@
 import type { Organization } from "@/generated/prisma/client";
 import { db } from "@/lib/prisma";
 
-export type OrganizationType = "brand" | "creator";
+export type OrganizationType = "brand" | "creator" | "platform";
 
 export const getOrganizationsPaginated = async (options: {
   cursor?: string | null;
@@ -15,7 +15,9 @@ export const getOrganizationsPaginated = async (options: {
       ? { brand: { isNot: null } }
       : options.type === "creator"
         ? { creator: { isNot: null } }
-        : undefined;
+        : options.type === "platform"
+          ? { platform: { isNot: null } }
+          : undefined;
 
   return await db.organization.findMany({
     where,

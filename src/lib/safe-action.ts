@@ -3,8 +3,8 @@ import {
   createSafeActionClient,
   DEFAULT_SERVER_ERROR_MESSAGE,
 } from "next-safe-action";
-import { getStripeAccount } from "@/features/creators/stripe";
 import { getOrganizationById } from "@/features/admins/db";
+import { getStripeAccount } from "@/features/creators/stripe";
 import { auth } from "@/lib/auth";
 import { logger } from "@/lib/logger";
 import { db } from "@/lib/prisma";
@@ -103,5 +103,12 @@ export const adminActionClient = actionClient.use(async ({ next }) => {
   if (session.user?.role !== "admin") {
     throw new ActionError("Unauthorized");
   }
-  return next({ ctx: { user: session.user } });
+
+  const platform = session.session.activeOrganizationId
+    ? await db.platform.findUnique({
+        where: { organizationId: session.session.activeOrganizationId },
+      })
+    : null;
+
+  return next({ ctx: { user: session.user, platform } });
 });

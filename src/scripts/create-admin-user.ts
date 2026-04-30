@@ -2,6 +2,11 @@
 
 import { auth } from "@/lib/auth";
 import { logger } from "@/lib/logger";
+import { db } from "@/lib/prisma";
+
+const PLATFORM_ORG_NAME = "Eggflame";
+const PLATFORM_ORG_SLUG = "eggflame";
+const PLATFORM_LEGAL_NAME = "Eggflame";
 
 async function createAdminUser({
   name,
@@ -21,11 +26,22 @@ async function createAdminUser({
     },
   });
 
-  await auth.api.createOrganization({
+  const organization = await auth.api.createOrganization({
     body: {
-      name: "Admin Organization",
-      slug: "admin-organization",
+      name: PLATFORM_ORG_NAME,
+      slug: PLATFORM_ORG_SLUG,
       userId: user.id,
+    },
+  });
+
+  if (!organization) {
+    throw new Error("Failed to create platform organization");
+  }
+
+  await db.platform.create({
+    data: {
+      organizationId: organization.id,
+      legalName: PLATFORM_LEGAL_NAME,
     },
   });
 }
