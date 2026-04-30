@@ -462,8 +462,8 @@ export function CampaignCreatePage({
             />
           ) : (
             <div className="rounded-lg border bg-muted/20 p-4">
-              <div className="grid grid-cols-1 gap-6 sm:grid-cols-3">
-                <div className="space-y-1.5">
+              <div className="flex flex-col gap-6 sm:flex-row sm:items-start">
+                <div className="flex-1 space-y-1.5 min-w-0">
                   <p className="text-[11px] font-semibold tracking-[0.18em] text-muted-foreground">
                     BRAND
                   </p>
@@ -482,7 +482,7 @@ export function CampaignCreatePage({
                     Change brand
                   </button>
                 </div>
-                <div className="space-y-1.5">
+                <div className="flex-1 space-y-1.5 min-w-0">
                   <p className="text-[11px] font-semibold tracking-[0.18em] text-muted-foreground">
                     BILLING ADDRESS
                   </p>
@@ -502,12 +502,12 @@ export function CampaignCreatePage({
                       <p>{selectedBrand.billingAddress.country}</p>
                     </div>
                   ) : (
-                    <p className="text-sm text-destructive/80">
+                    <p className="text-sm text-destructive">
                       No billing address
                     </p>
                   )}
                 </div>
-                <div className="space-y-1.5">
+                <div className="flex-1 space-y-1.5 min-w-0">
                   <p className="text-[11px] font-semibold tracking-[0.18em] text-muted-foreground">
                     TAX · STRIPE CUSTOMER
                   </p>
@@ -521,10 +521,7 @@ export function CampaignCreatePage({
                       {selectedBrand.stripeCustomerId}
                     </p>
                   ) : null}
-                  <Badge
-                    variant="secondary"
-                    className="bg-emerald-500/10 text-emerald-500 hover:bg-emerald-500/10"
-                  >
+                  <Badge variant="success">
                     CURRENCY LOCKED TO {selectedBrand.currency}
                   </Badge>
                 </div>
@@ -583,11 +580,17 @@ export function CampaignCreatePage({
             </div>
           ) : (
             <div className="rounded-lg border">
-              <div className="grid grid-cols-[1.4fr_1.4fr_120px_180px_40px] gap-3 border-b px-3 py-2 text-[11px] font-semibold tracking-[0.18em] text-muted-foreground font-[family-name:var(--font-sans)]">
+              <div
+                className="grid gap-3 border-b px-3 py-2 text-[11px] font-semibold tracking-[0.18em] text-muted-foreground font-[family-name:var(--font-sans)]"
+                style={{
+                  gridTemplateColumns:
+                    "minmax(0,1.4fr) minmax(0,1.4fr) 120px 160px 40px",
+                }}
+              >
                 <span>CREATOR</span>
                 <span>PRIMARY CHANNEL</span>
                 <span className="text-right">FOLLOWERS</span>
-                <span className="text-right">PAYOUT ({currency})</span>
+                <span className="text-right">PAYOUT</span>
                 <span />
               </div>
 
@@ -597,7 +600,11 @@ export function CampaignCreatePage({
                 return (
                   <div
                     key={row.id}
-                    className="grid grid-cols-[1.4fr_1.4fr_120px_180px_40px] items-center gap-3 px-3 py-2 border-b last:border-b-0"
+                    className="grid items-center gap-3 px-3 py-2 border-b last:border-b-0"
+                    style={{
+                      gridTemplateColumns:
+                        "minmax(0,1.4fr) minmax(0,1.4fr) 120px 160px 40px",
+                    }}
                   >
                     <Controller
                       control={form.control}
@@ -684,11 +691,8 @@ export function CampaignCreatePage({
                             name={field.name}
                             ref={field.ref}
                             placeholder="0.00"
-                            className="h-9 pl-7 pr-12 text-sm text-right"
+                            className="h-9 pl-7 text-sm text-right"
                           />
-                          <span className="absolute right-2.5 top-1/2 -translate-y-1/2 text-xs text-muted-foreground pointer-events-none">
-                            {currency}
-                          </span>
                         </div>
                       )}
                     />
@@ -745,7 +749,7 @@ export function CampaignCreatePage({
                   control={form.control}
                   name="platformFeeAmount"
                   render={({ field }) => (
-                    <div className="relative w-36">
+                    <div className="relative w-32">
                       <span className="absolute left-2.5 top-1/2 -translate-y-1/2 text-xs text-muted-foreground pointer-events-none">
                         {currencySymbol}
                       </span>
@@ -761,11 +765,8 @@ export function CampaignCreatePage({
                         name={field.name}
                         ref={field.ref}
                         placeholder="0.00"
-                        className="h-9 pl-7 pr-12 text-sm text-right"
+                        className="h-9 pl-7 text-sm text-right"
                       />
-                      <span className="absolute right-2.5 top-1/2 -translate-y-1/2 text-xs text-muted-foreground pointer-events-none">
-                        {currency}
-                      </span>
                     </div>
                   )}
                 />
@@ -775,7 +776,7 @@ export function CampaignCreatePage({
                   Total — billed to {selectedBrand.name}
                 </p>
                 <p className="text-sm font-semibold">
-                  {formatMoney(total, currency)} {currency}
+                  {formatMoney(total, currency)}
                 </p>
               </div>
             </div>
