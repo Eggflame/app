@@ -1,8 +1,9 @@
 import type * as React from "react";
 
-// Brand has migrated to a dedicated /admin/brands/new route. The remaining
-// entries still use the modal pattern until their dedicated routes land.
-export type EntityModalType = "creator" | "campaign" | "invoice" | null;
+// Brand and Creator have migrated to dedicated /admin/{entity}/new routes.
+// The remaining entries still use the modal pattern until their dedicated
+// routes land.
+export type EntityModalType = "campaign" | "invoice" | null;
 
 export type EntityModalContextValue = {
   activeModal: EntityModalType;

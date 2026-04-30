@@ -9,7 +9,6 @@ import {
   useState,
 } from "react";
 import { CreateCampaignModalContent } from "@/features/campaigns/components/admin/create-campaign-modal-content";
-import { CreateCreatorModalContent } from "@/features/creators/components/admin/create-creator-modal-content";
 import { CreateInvoiceModalContent } from "@/features/invoices/components/admin/create-invoice-modal-content";
 import { EntityCreationModal } from "./entity-creation-modal";
 import type { EntityModalContextValue, EntityModalType } from "./types";
@@ -97,19 +96,7 @@ function EntityModalRenderer() {
 
   return (
     <>
-      {/* Brand creation has moved to /admin/brands/new. */}
-      {activeModal === "creator" && (
-        <EntityCreationModal
-          open={true}
-          onOpenChange={(open: boolean) => !open && closeModal()}
-          breadcrumb={{ parent: "Creators", current: "New Creator" }}
-          submitLabel="Create Creator"
-          isPending={isPending}
-          onSubmit={handleSubmit}
-        >
-          <CreateCreatorModalContent ref={contentRef} onSuccess={closeModal} />
-        </EntityCreationModal>
-      )}
+      {/* Brand and Creator creation have moved to dedicated /new routes. */}
       {activeModal === "campaign" && (
         <EntityCreationModal
           open={true}

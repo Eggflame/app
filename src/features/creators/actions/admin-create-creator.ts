@@ -8,18 +8,18 @@ import { auth } from "@/lib/auth";
 import { logger } from "@/lib/logger";
 import { db } from "@/lib/prisma";
 import { ActionError, adminActionClient } from "@/lib/safe-action";
+import { resolveUniqueSlug } from "@/lib/slug";
 
 export const adminCreateCreatorAction = adminActionClient
   .inputSchema(createCreatorSchema)
   .action(
     async ({
-      parsedInput: { name, slug, ownerEmail, ownerName, platformMetadata },
+      parsedInput: { name, ownerEmail, ownerName, channels },
     }) => {
-      const existingOrganization = await getOrganizationBySlug(slug);
-
-      if (existingOrganization) {
-        throw new ActionError("Organization already exists");
-      }
+      const slug = await resolveUniqueSlug(
+        name,
+        async (candidate) => (await getOrganizationBySlug(candidate)) !== null,
+      );
 
       let result: Awaited<ReturnType<typeof auth.api.createUser>>;
       try {
@@ -80,11 +80,21 @@ export const adminCreateCreatorAction = adminActionClient
         );
       }
 
+      // Channels are created atomically with the creator: a Creator row
+      // without channels is invalid by spec, so we use a nested create.
       await db.creator.create({
         data: {
           organizationId: organization.id,
           stripeAccountId,
-          platformMetadata: platformMetadata ?? undefined,
+          channels: {
+            create: channels.map((c) => ({
+              platform: c.platform,
+              handle: c.handle,
+              url: c.url ? c.url : null,
+              followerCount:
+                typeof c.followerCount === "number" ? c.followerCount : null,
+            })),
+          },
         },
       });
 

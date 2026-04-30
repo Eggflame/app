@@ -7,7 +7,6 @@ import { useMemo } from "react";
 import type { z } from "zod";
 import { DataTable } from "@/components/data-table/data-table";
 import { DataTableToolbar } from "@/components/data-table/data-table-toolbar";
-import { useEntityModal } from "@/components/shared/entity-modal";
 import { Button } from "@/components/ui/button";
 import { useDataTable } from "@/hooks/use-data-table";
 import { columns, type schema } from "./columns";
@@ -24,7 +23,6 @@ export function OrganizationsDataTable({
   organizationType,
 }: DataTableProps) {
   const router = useRouter();
-  const { openModal } = useEntityModal();
 
   const filteredColumns = useMemo(
     () =>
@@ -54,19 +52,12 @@ export function OrganizationsDataTable({
       onRowClick={(row) => router.push(`${basePath}/${row.original.id}`)}
     >
       <DataTableToolbar table={table}>
-        {organizationType === "brand" ? (
-          <Button size="sm" asChild>
-            <Link href="/admin/brands/new">
-              <Plus data-icon="inline-start" />
-              Add brand
-            </Link>
-          </Button>
-        ) : (
-          <Button size="sm" onClick={() => openModal(organizationType)}>
+        <Button size="sm" asChild>
+          <Link href={`/admin/${organizationType}s/new`}>
             <Plus data-icon="inline-start" />
             Add {organizationType}
-          </Button>
-        )}
+          </Link>
+        </Button>
       </DataTableToolbar>
     </DataTable>
   );
