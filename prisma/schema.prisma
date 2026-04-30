@@ -361,6 +361,11 @@ model Payout {
   createdAt        DateTime @default(now())
   updatedAt        DateTime @updatedAt
 
+  // ISO 4217, snapshotted from Campaign.currency at payout creation time.
+  // Never mutated after creation — the immutable record of what the creator
+  // earns in campaign currency. Transfer math converts this to EUR via FX.
+  currency String @default("EUR")
+
   campaignId String   @db.ObjectId
   campaign   Campaign @relation(fields: [campaignId], references: [id])
 
@@ -371,6 +376,17 @@ model Payout {
   stripeTransferAmount    Int?
   stripeTransferCurrency  String?
   stripeTransferCreatedAt DateTime?
+
+  // FX traceability for the brand-currency → EUR conversion at Transfer time
+  // and for the EUR → creator-currency landing rate locked via a second FX
+  // Quote. Stored verbatim from the Stripe FX Quote response so the realised
+  // margin per campaign is reproducible from data we control.
+  brandToEurFxQuoteId    String?
+  brandToEurFxRate       Float?
+  eurToCreatorFxQuoteId  String?
+  eurToCreatorFxRate     Float?
+  creatorCurrencyAmount  Int?
+  creatorCurrency        String?
 
   selfBillingStatus SelfBillingStatus @default(pending)
   creatorInvoice    CreatorInvoice?

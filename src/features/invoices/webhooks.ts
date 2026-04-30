@@ -103,10 +103,14 @@ export async function handleInvoicePaid(stripeInvoice: Stripe.Invoice) {
       continue;
     }
 
+    // Auto-mode multi-currency wiring lives in #100. For now this webhook
+    // path only handles the legacy EUR case: we pass the line-item cents
+    // through as EUR so behaviour is unchanged for EUR campaigns.
     const transfer = await createStripeTransfer({
-      amountCents: creatorAmountCents,
+      eurAmountCents: creatorAmountCents,
       stripeAccountId: creator.stripeAccountId,
       campaignId: invoice.campaignId,
+      payoutId: payout.id,
       idempotencyKey: `payout-${payout.id}`,
     });
 

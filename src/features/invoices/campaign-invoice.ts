@@ -1,5 +1,6 @@
 import { getStripeAccountStatus } from "@/features/creators/stripe";
 import { createInvoiceRecord } from "@/features/invoices/db";
+import { snapshotPayoutCurrency } from "@/features/payouts/currency-snapshot";
 import {
   createStripeInvoice,
   extractStripeInvoiceFields,
@@ -113,12 +114,16 @@ export async function maybeCreateCampaignInvoice(
     throw error;
   }
 
-  // Create payout records for each creator-linked line item
+  // Create payout records for each creator-linked line item.
+  // `currency` is snapshotted from the campaign so the payout record
+  // carries the brand-currency amount independently from any later
+  // Campaign edits (Campaign.currency itself is also immutable post-create).
   for (const lineItem of creatorLineItems) {
     await db.payout.create({
       data: {
         campaignId: campaign.id,
         lineItemId: lineItem.id,
+        currency: snapshotPayoutCurrency(campaign),
       },
     });
   }

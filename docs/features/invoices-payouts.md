@@ -80,7 +80,14 @@ Individual payouts can be released from:
 - **Invoice detail page** (`/admin/invoices/[id]`) — each payout row has its own "Release" button
 - **Campaign detail page** (`/admin/campaigns/[id]`, Payouts tab) — per-creator release buttons
 
-Uses `adminReleaseSinglePayoutAction` which takes a `payoutId`, verifies the creator's Stripe status, creates a transfer, and updates the payout record.
+Uses `adminReleaseSinglePayoutAction` which takes a `payoutId`, gates on `Campaign.status === "completed"` and the creator's Stripe verification, then runs the multi-currency money path:
+
+1. **FX Quote A** — `Brand.currency → EUR` via Stripe FX Quotes API (`features/payouts/fx-quotes.ts`). The EUR Transfer amount is computed per line item with `Math.round`; cumulative rounding contributes to the realised-margin / FX-correction line at campaign settlement (PRD #87 user story #22).
+2. **FX Quote B** — `EUR → Creator.currency` locked at Transfer time and passed as `fx_quote` so the creator's landing amount is predictable.
+3. **Stripe Transfer** — created via `createStripeTransfer` (`features/payouts/stripe.ts`) with `currency: "eur"`, the connected account as destination, and `source_transaction` **only** for card-paid brand invoices (ACH/SEPA settle later via webhook). The idempotency key is `payout-{payoutId}`.
+4. **Self-billed invoice** — issued via the primitive in `features/creator-invoices/issue-self-billed-invoice.ts` (#96). On success, `Payout.selfBillingStatus` flips to `issued`. If the Transfer succeeded but invoice issuance failed, the status flips to `failed` (retryable — re-running the action is safe at every step thanks to `payoutId`-derived idempotency keys at every Stripe call).
+
+Pure transfer-math helpers live in `features/payouts/transfer-math.ts` (EUR pass-through, rounding, multi-line-item summation, realised-margin formula) with unit tests under `transfer-math.test.ts`. Auto-mode multi-currency wiring is tracked in #100.
 
 ### Per-Invoice Release
 
