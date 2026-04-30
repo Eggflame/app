@@ -75,15 +75,7 @@ export function PlatformSettingsForm({ platform }: PlatformSettingsFormProps) {
 
   async function onSubmit(values: PlatformSettingsInput) {
     if (!isDirty) return;
-    const addr = values.address;
-    const hasAddress =
-      addr && (addr.line1 || addr.city || addr.postalCode || addr.country);
-    await executeAsync({
-      legalName: values.legalName,
-      address: hasAddress ? addr : undefined,
-      taxId: values.taxId,
-      taxIdType: values.taxIdType,
-    });
+    await executeAsync(values);
   }
 
   return (

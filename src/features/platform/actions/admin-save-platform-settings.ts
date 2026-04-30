@@ -1,5 +1,6 @@
 "use server";
 
+import { addressSchema } from "@/features/brands/schema";
 import { platformSettingsSchema } from "@/features/platform/schema";
 import { logger } from "@/lib/logger";
 import { db } from "@/lib/prisma";
@@ -9,6 +10,22 @@ export const adminSavePlatformSettingsAction = adminActionClient
   .inputSchema(platformSettingsSchema)
   .action(async ({ parsedInput }) => {
     const { legalName, address, taxId, taxIdType } = parsedInput;
+
+    const anyAddressFieldFilled =
+      address &&
+      Object.values(address).some(
+        (v) => typeof v === "string" && v.trim() !== "",
+      );
+    let normalizedAddress: ReturnType<typeof addressSchema.parse> | null = null;
+    if (anyAddressFieldFilled) {
+      const parsed = addressSchema.safeParse(address);
+      if (!parsed.success) {
+        throw new ActionError(
+          "Address is incomplete. Fill all required address fields or leave them all blank.",
+        );
+      }
+      normalizedAddress = parsed.data;
+    }
 
     const platform = await db.platform.findFirst();
     if (!platform) {
@@ -22,14 +39,14 @@ export const adminSavePlatformSettingsAction = adminActionClient
         where: { id: platform.id },
         data: {
           legalName,
-          address: address
+          address: normalizedAddress
             ? {
-                line1: address.line1,
-                line2: address.line2 ?? null,
-                city: address.city,
-                state: address.state ?? null,
-                postalCode: address.postalCode,
-                country: address.country,
+                line1: normalizedAddress.line1,
+                line2: normalizedAddress.line2 ?? null,
+                city: normalizedAddress.city,
+                state: normalizedAddress.state ?? null,
+                postalCode: normalizedAddress.postalCode,
+                country: normalizedAddress.country,
               }
             : null,
           taxId: taxId || null,
