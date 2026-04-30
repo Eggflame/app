@@ -511,7 +511,7 @@ async function emitSelfBillingFailed({
   reason: string;
 }) {
   await emitAdminEvent({
-    type: "transfer_failed",
+    type: "self_billing_failed",
     title: `Self-billed invoice issuance failed for ${campaignName}`,
     body: `${reason}. The Transfer succeeded; the payout is marked retryable.`,
     entity: "payout",

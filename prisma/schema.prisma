@@ -66,6 +66,7 @@ enum NotificationType {
   invoice_paid
   invoice_past_due
   transfer_failed
+  self_billing_failed
   creator_verified
   generic
 }

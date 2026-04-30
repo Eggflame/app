@@ -22,3 +22,7 @@ This indirection means callers never need to know which organisation backs the a
 ## Notification types
 
 See `notificationTypeSchema` for the current enum. New event types are added there before being emitted from a flow.
+
+### `self_billing_failed`
+
+Emitted via `emitAdminEvent` from the manual payout-release flow (`adminReleaseSinglePayoutAction`) when the Stripe Transfer succeeds but the self-billed invoice issuance step fails. The notification carries `entity = "payout"` and `entityId = <payout.id>`. Admins resolve it from the campaign's payouts list using the "Retry self-billed invoice" button (which calls `adminRetrySelfBilledInvoiceAction`). See `docs/features/self-billed-invoices.md` for the retry flow.

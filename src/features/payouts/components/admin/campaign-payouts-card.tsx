@@ -5,6 +5,7 @@ import { StatusBadge } from "@/components/shared/status-badge";
 import type { EnrichedPayout } from "@/features/payouts/db";
 import { formatCurrency } from "@/lib/format";
 import { ReleaseSinglePayoutButton } from "./release-single-payout-button";
+import { RetrySelfBilledInvoiceButton } from "./retry-self-billed-invoice-button";
 
 function getPayoutStatus(payout: EnrichedPayout, invoicePaid: boolean) {
   if (payout.transfer) return "released";
@@ -74,6 +75,9 @@ export function CampaignPayoutsCard({
                     creatorName={payout.creator.name}
                     amountFormatted={formatCurrency(amount)}
                   />
+                )}
+                {payout.selfBillingStatus === "failed" && (
+                  <RetrySelfBilledInvoiceButton payoutId={payout.id} />
                 )}
               </div>
             </li>

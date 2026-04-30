@@ -24,6 +24,14 @@ This decouples the brand-side `Invoice` model (how the brand pays the platform) 
 
 `Payout.selfBillingStatus` (`pending` / `issued` / `failed`) tracks whether the self-billed invoice has been generated for that payout.
 
+## Failure recovery
+
+When the Stripe Transfer succeeds but the self-billed invoice step fails, the release action flips `Payout.selfBillingStatus` to `failed` and emits a `self_billing_failed` admin notification (via `emitAdminEvent`). On the campaign page's payouts list, a "Retry self-billed invoice" button appears next to any payout in that state. The button calls `adminRetrySelfBilledInvoiceAction` (`src/features/payouts/actions/admin-retry-self-billed-invoice.ts`), which:
+
+1. Asserts `selfBillingStatus === "failed"` and `stripeTransferId` is set — never re-runs the Transfer.
+2. Calls `issueSelfBilledInvoice` directly. Idempotency keys derive from `payoutId`, so double-clicks are safe — the second call short-circuits to the existing `CreatorInvoice` row.
+3. On success, flips `selfBillingStatus` to `issued`. On failure, leaves it at `failed` so the row is still retryable.
+
 ## Issuance primitive
 
 `issueSelfBilledInvoice(input)` in `src/features/creator-invoices/issue-self-billed-invoice.ts` takes a payout (with the campaign, creator, line item, and platform context) and:

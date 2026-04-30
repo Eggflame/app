@@ -5,6 +5,7 @@ import { db } from "@/lib/prisma";
 export type EnrichedPayout = {
   id: string;
   stripeTransferId: string | null;
+  selfBillingStatus: "pending" | "issued" | "failed";
   createdAt: Date;
   campaign: { id: string; name: string };
   brand: { id: string; name: string; slug: string };
@@ -215,6 +216,7 @@ export function toEnrichedPayout(
   return {
     id: payout.id,
     stripeTransferId: payout.stripeTransferId,
+    selfBillingStatus: payout.selfBillingStatus,
     createdAt: payout.createdAt,
     campaign: { id: payout.campaign.id, name: payout.campaign.name },
     brand: payout.campaign.brand

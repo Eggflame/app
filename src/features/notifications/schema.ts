@@ -5,6 +5,7 @@ export const notificationTypeSchema = z.enum([
   "invoice_past_due",
   "transfer_failed",
   "creator_verified",
+  "self_billing_failed",
   "generic",
 ]);
 

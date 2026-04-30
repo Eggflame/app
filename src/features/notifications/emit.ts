@@ -2,6 +2,7 @@ import {
   type EmitNotificationInput,
   emitNotificationSchema,
 } from "@/features/notifications/schema";
+import type { NotificationType as PrismaNotificationType } from "@/generated/prisma/enums";
 import { logger } from "@/lib/logger";
 import { db } from "@/lib/prisma";
 
@@ -19,7 +20,10 @@ export async function emitNotification(input: EmitNotificationInput) {
     return await db.notification.create({
       data: {
         userId: parsed.data.userId,
-        type: parsed.data.type,
+        // Cast: the Zod enum is the source of truth for valid notification
+        // types. Prisma's generated NotificationType union may briefly lag
+        // behind a `pnpm db:generate` after a schema enum addition.
+        type: parsed.data.type as PrismaNotificationType,
         title: parsed.data.title,
         body: parsed.data.body ?? null,
         entity: parsed.data.entity ?? null,

@@ -19,3 +19,11 @@ export const releaseSinglePayoutSchema = z.object({
 export type ReleaseSinglePayoutInput = z.infer<
   typeof releaseSinglePayoutSchema
 >;
+
+export const retrySelfBilledInvoiceSchema = z.object({
+  payoutId: z.string().min(1, "Payout ID is required"),
+});
+
+export type RetrySelfBilledInvoiceInput = z.infer<
+  typeof retrySelfBilledInvoiceSchema
+>;
