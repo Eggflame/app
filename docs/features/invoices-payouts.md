@@ -159,7 +159,8 @@ sequenceDiagram
 | `features/payouts/db.ts`                | Payout DB queries + enrichment + summary          |
 | `features/payouts/email.ts`             | Payout released email notification                |
 | `features/payouts/actions/`             | Server actions: release, bulk release, CSV export |
-| `app/api/stripe/webhook/route.ts`      | Stripe webhook: invoice.paid, transfer.*, account.updated |
+| `app/api/stripe/webhook/route.ts`         | Stripe platform webhook: invoice.paid, transfer.*       |
+| `app/api/stripe/webhook/connect/route.ts` | Stripe Connect webhook: account.updated (+ capability.updated, person.updated) |
 
 ## Routes
 
@@ -171,17 +172,36 @@ sequenceDiagram
 | `/dashboard/invoices`  | Brand   | View & pay invoices                            |
 | `/dashboard/payouts`   | Creator | View payouts                                   |
 
-## Stripe Webhook
+## Stripe Webhooks
 
-Endpoint: `POST /api/stripe/webhook` — verifies signatures via `STRIPE_WEBHOOK_SECRET`.
+Two separate endpoints, each with its own signing secret. Both verify the
+`stripe-signature` header against their respective secret and reject any event
+type outside their allowlist with HTTP 400.
 
-### Handled Events
+### Platform-account endpoint
+
+`POST /api/stripe/webhook` — verifies signatures via `STRIPE_WEBHOOK_SECRET_PLATFORM`.
+
+In the Stripe dashboard, configure this as a normal (account) endpoint
+subscribed to: `invoice.*`, `transfer.*`, `charge.*`, `payment_intent.*`.
 
 | Event | Action |
 | --- | --- |
 | `invoice.paid` | Finds the matching Invoice record, then auto-releases payouts for creators with `payoutMode: "auto"` (checking Stripe verification first). Manual-mode creators' payouts are left for admin release. |
 | `transfer.created` / `transfer.updated` | Updates the payout record if the transfer is already linked, or links an unlinked payout via campaign metadata. |
+
+### Connect endpoint
+
+`POST /api/stripe/webhook/connect` — verifies signatures via `STRIPE_WEBHOOK_SECRET_CONNECT`.
+
+In the Stripe dashboard, configure this as a **Connect** endpoint subscribed to:
+`account.updated`, `capability.updated`, `person.updated`. Connected-account
+`invoice.*` events will land here in a later slice.
+
+| Event | Action |
+| --- | --- |
 | `account.updated` | Updates the creator's `stripeVerified` and `currency` fields based on live Stripe account status (`account.defaults.currency`). |
+| `capability.updated` / `person.updated` | Acknowledged for visibility; verification state is re-derived from the `account.updated` event Stripe fires alongside. |
 
 ### Stripe Verification Caching
 
