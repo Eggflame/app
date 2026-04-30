@@ -205,8 +205,8 @@ export function BrandCreatePage() {
 
         {/* OWNER section */}
         <section className="space-y-4 border-t pt-6">
-          <div className="flex items-baseline gap-3">
-            <p className="text-xs font-semibold tracking-[0.12em] text-foreground font-[family-name:var(--font-sans)]">
+          <div className="flex items-baseline gap-2">
+            <p className="text-[11px] font-semibold tracking-[0.18em] text-foreground font-[family-name:var(--font-sans)]">
               OWNER
             </p>
             <p className="text-xs text-muted-foreground">
@@ -242,8 +242,8 @@ export function BrandCreatePage() {
 
         {/* BILLING section */}
         <section className="space-y-4 border-t pt-6">
-          <div className="flex items-baseline gap-3">
-            <p className="text-xs font-semibold tracking-[0.12em] text-foreground font-[family-name:var(--font-sans)]">
+          <div className="flex items-baseline gap-2">
+            <p className="text-[11px] font-semibold tracking-[0.18em] text-foreground font-[family-name:var(--font-sans)]">
               BILLING
             </p>
             <p className="text-xs text-muted-foreground">

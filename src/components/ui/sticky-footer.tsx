@@ -16,7 +16,7 @@ export function StickyFooter({ children, className }: StickyFooterProps) {
   return (
     <div
       className={cn(
-        "sticky bottom-0 left-0 right-0 z-10 mt-6 flex items-center justify-between gap-4 border-t bg-background/95 px-1 py-3 backdrop-blur supports-[backdrop-filter]:bg-background/80",
+        "sticky bottom-0 left-0 right-0 z-20 flex items-center justify-between gap-4 border-t bg-background py-3",
         className,
       )}
     >
