@@ -683,7 +683,7 @@ export function CampaignCreatePage({
                       name={`lineItems.${index}.amount`}
                       render={({ field }) => (
                         <div className="relative">
-                          <span className="absolute left-2.5 top-1/2 -translate-y-1/2 text-xs text-muted-foreground">
+                          <span className="absolute left-2.5 top-1/2 -translate-y-1/2 text-xs text-muted-foreground pointer-events-none">
                             {currencySymbol}
                           </span>
                           <Input
@@ -700,9 +700,9 @@ export function CampaignCreatePage({
                             name={field.name}
                             ref={field.ref}
                             placeholder="0.00"
-                            className="h-9 pl-7 text-sm text-right"
+                            className="h-9 pl-7 pr-12 text-sm text-right"
                           />
-                          <span className="absolute right-2.5 top-1/2 -translate-y-1/2 text-xs text-muted-foreground">
+                          <span className="absolute right-2.5 top-1/2 -translate-y-1/2 text-xs text-muted-foreground pointer-events-none">
                             {currency}
                           </span>
                         </div>
@@ -761,8 +761,8 @@ export function CampaignCreatePage({
                   control={form.control}
                   name="platformFeeAmount"
                   render={({ field }) => (
-                    <div className="relative w-44">
-                      <span className="absolute left-2.5 top-1/2 -translate-y-1/2 text-xs text-muted-foreground">
+                    <div className="relative w-48">
+                      <span className="absolute left-2.5 top-1/2 -translate-y-1/2 text-xs text-muted-foreground pointer-events-none">
                         {currencySymbol}
                       </span>
                       <Input
@@ -777,9 +777,9 @@ export function CampaignCreatePage({
                         name={field.name}
                         ref={field.ref}
                         placeholder="0.00"
-                        className="h-9 pl-7 text-sm text-right"
+                        className="h-9 pl-7 pr-12 text-sm text-right"
                       />
-                      <span className="absolute right-2.5 top-1/2 -translate-y-1/2 text-xs text-muted-foreground">
+                      <span className="absolute right-2.5 top-1/2 -translate-y-1/2 text-xs text-muted-foreground pointer-events-none">
                         {currency}
                       </span>
                     </div>
