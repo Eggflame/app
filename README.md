@@ -60,6 +60,10 @@ Eggflame connects brands with content creators (influencers) to run structured m
 - **Docker** - Containerization
 - **GitHub Actions** - CI/CD pipeline
 
+### Testing
+
+- **Vitest** - Unit-test runner for pure modules. Run with `pnpm test` (or `pnpm test:watch` while iterating). Tests live alongside source as `*.test.ts`/`*.test.tsx` and can import via the `@/*` and `@/generated/*` path aliases.
+
 ---
 
 ## Development Roadmap
