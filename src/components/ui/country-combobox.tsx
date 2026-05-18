@@ -9,7 +9,7 @@ import {
   ComboboxItem,
   ComboboxList,
 } from "@/components/ui/combobox";
-import { COUNTRIES, getCountry } from "@/lib/countries";
+import { COUNTRIES, type CountryOption, getCountry } from "@/lib/countries";
 import { cn } from "@/lib/utils";
 
 interface CountryComboboxProps {
@@ -19,6 +19,7 @@ interface CountryComboboxProps {
   disabled?: boolean;
   invalid?: boolean;
   className?: string;
+  items?: CountryOption[];
 }
 
 export function CountryCombobox({
@@ -28,15 +29,16 @@ export function CountryCombobox({
   disabled,
   invalid,
   className,
+  items = COUNTRIES,
 }: CountryComboboxProps) {
   const [query, setQuery] = React.useState("");
   const selected = value ? getCountry(value) : undefined;
 
   return (
     <Combobox
-      items={COUNTRIES}
-      itemToStringValue={(c: (typeof COUNTRIES)[number]) => c.code}
-      itemToStringLabel={(c: (typeof COUNTRIES)[number]) => c.name}
+      items={items}
+      itemToStringValue={(c: CountryOption) => c.code}
+      itemToStringLabel={(c: CountryOption) => `${c.flag} ${c.name} (${c.code})`}
       value={selected ?? null}
       onValueChange={(v) => onChange?.(v ? v.code : "")}
       inputValue={query}
@@ -54,6 +56,9 @@ export function CountryCombobox({
             <ComboboxItem key={country.code} value={country}>
               <span className="mr-2 text-base">{country.flag}</span>
               <span>{country.name}</span>
+              <span className="ml-1.5 text-muted-foreground text-xs">
+                ({country.code})
+              </span>
             </ComboboxItem>
           )}
         </ComboboxList>
@@ -62,5 +67,3 @@ export function CountryCombobox({
     </Combobox>
   );
 }
-
-type CountryOption = (typeof COUNTRIES)[number];

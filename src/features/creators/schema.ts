@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { STRIPE_CONNECT_COUNTRY_CODES } from "./stripe-supported-countries";
 
 export const channelPlatformSchema = z.enum([
   "youtube",
@@ -49,6 +50,9 @@ export const createCreatorSchema = z.object({
   name: z.string().min(2, "Name must be at least 2 characters"),
   ownerEmail: z.email("Invalid email address"),
   ownerName: z.string().min(2, "Owner name must be at least 2 characters"),
+  country: z.enum(STRIPE_CONNECT_COUNTRY_CODES, {
+    error: "Select a supported country",
+  }),
   channels: z
     .array(createChannelSchema)
     .min(1, "At least one channel is required"),

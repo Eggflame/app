@@ -13,7 +13,9 @@ import { resolveUniqueSlug } from "@/lib/slug";
 export const adminCreateCreatorAction = adminActionClient
   .inputSchema(createCreatorSchema)
   .action(
-    async ({ parsedInput: { name, ownerEmail, ownerName, channels } }) => {
+    async ({
+      parsedInput: { name, ownerEmail, ownerName, country, channels },
+    }) => {
       const slug = await resolveUniqueSlug(
         name,
         async (candidate) => (await getOrganizationBySlug(candidate)) !== null,
@@ -60,6 +62,7 @@ export const adminCreateCreatorAction = adminActionClient
       let stripeAccountId: string | null = null;
       try {
         const account = await createStripeAccount({
+          country,
           email: ownerEmail,
           organizationId: organization.id,
           organizationName: name,
@@ -84,6 +87,7 @@ export const adminCreateCreatorAction = adminActionClient
         data: {
           organizationId: organization.id,
           stripeAccountId,
+          taxCountry: country,
           channels: {
             create: channels.map((c) => ({
               platform: c.platform,

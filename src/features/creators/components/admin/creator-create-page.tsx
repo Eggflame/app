@@ -24,6 +24,8 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
+import { CountryCombobox } from "@/components/ui/country-combobox";
+import { FloatingField } from "@/components/ui/floating-field";
 import { FloatingInput } from "@/components/ui/floating-input";
 import { Input } from "@/components/ui/input";
 import {
@@ -42,6 +44,7 @@ import {
   type CreateCreatorInput,
   createCreatorSchema,
 } from "@/features/creators/schema";
+import { STRIPE_CONNECT_COUNTRY_OPTIONS } from "@/features/creators/stripe-supported-countries";
 import { useDirtyGuard } from "@/hooks/use-dirty-guard";
 
 type FormValues = CreateCreatorInput;
@@ -51,6 +54,9 @@ function emptyDefaults(): FormValues {
     name: "",
     ownerName: "",
     ownerEmail: "",
+    // Country is required by Stripe at create time; the empty default
+    // is intentional so the form starts invalid and the admin must pick.
+    country: "" as FormValues["country"],
     channels: [
       { platform: "youtube", handle: "", url: "", followerCount: undefined },
     ],
@@ -188,6 +194,45 @@ export function CreatorCreatePage() {
                   label="Owner email"
                   errorText={fieldState.error?.message}
                 />
+              )}
+            />
+          </div>
+        </section>
+
+        {/* STRIPE ACCOUNT */}
+        <section className="space-y-4 border-t pt-6">
+          <div className="flex items-baseline gap-2">
+            <p className="text-[11px] font-semibold tracking-[0.18em] text-foreground font-[family-name:var(--font-sans)]">
+              STRIPE ACCOUNT
+            </p>
+            <p className="text-xs text-muted-foreground">
+              Used to send payouts and issue self-billed invoices
+            </p>
+          </div>
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <Controller
+              control={form.control}
+              name="country"
+              render={({ field, fieldState }) => (
+                <div className="space-y-1.5">
+                  <FloatingField
+                    label="Country"
+                    invalid={fieldState.invalid}
+                    errorText={fieldState.error?.message}
+                  >
+                    <CountryCombobox
+                      value={field.value}
+                      onChange={field.onChange}
+                      placeholder=""
+                      invalid={fieldState.invalid}
+                      items={STRIPE_CONNECT_COUNTRY_OPTIONS}
+                      className="h-auto pt-6 pb-1.5"
+                    />
+                  </FloatingField>
+                  <p className="text-xs text-muted-foreground">
+                    Can&apos;t be changed after the Stripe account is created.
+                  </p>
+                </div>
               )}
             />
           </div>
@@ -377,6 +422,7 @@ function countMissingRequired(values: FormValues): number {
   if (!values.name || values.name.length < 2) n += 1;
   if (!values.ownerName || values.ownerName.length < 2) n += 1;
   if (!values.ownerEmail) n += 1;
+  if (!values.country) n += 1;
   for (const c of values.channels ?? []) {
     if (!c.handle) n += 1;
   }

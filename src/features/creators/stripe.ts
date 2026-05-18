@@ -1,29 +1,26 @@
 import { logger } from "@/lib/logger";
 import { stripe } from "@/lib/stripe";
+import { buildCreatorAccountCreateParams } from "./stripe-account-params";
 
 export const createStripeAccount = async ({
+  country,
   email,
   organizationId,
   organizationName,
 }: {
+  country: string;
   email: string;
   organizationId: string;
   organizationName: string;
 }) => {
-  return stripe.v2.core.accounts.create({
-    contact_email: email,
-    display_name: organizationName,
-    dashboard: "express",
-    defaults: {
-      responsibilities: {
-        fees_collector: "application",
-        losses_collector: "application",
-      },
-    },
-    metadata: {
-      organizationId: organizationId,
-    },
-  });
+  return stripe.v2.core.accounts.create(
+    buildCreatorAccountCreateParams({
+      country,
+      email,
+      organizationId,
+      organizationName,
+    }),
+  );
 };
 
 export const getStripeAccount = async (stripeAccountId: string) => {
