@@ -76,6 +76,42 @@ export function sumLineItemsToEurCents(
 }
 
 /**
+ * Distributes a campaign's `platformFeeAmount` across its payouts in
+ * proportion to each payout's line-item amount. Used by the admin
+ * Payouts list to render per-row "Platform fee" and "Creator amount"
+ * columns without re-deriving the rule in the UI layer.
+ *
+ * Rounding: per-payout rounds to whole cents; the last payout absorbs
+ * the rounding residual so `sum(shares) === campaignPlatformFeeAmount`
+ * exactly. This matches the property the brand-side invoice already
+ * guarantees and keeps the per-payout breakdown reconcilable against
+ * the single platform-fee line on the brand invoice.
+ */
+export function distributePlatformFeeAcrossPayouts({
+  payoutLineItemAmounts,
+  campaignPlatformFeeAmount,
+}: {
+  payoutLineItemAmounts: number[];
+  campaignPlatformFeeAmount: number;
+}): number[] {
+  if (campaignPlatformFeeAmount <= 0 || payoutLineItemAmounts.length === 0) {
+    return payoutLineItemAmounts.map(() => 0);
+  }
+  const total = payoutLineItemAmounts.reduce((s, n) => s + n, 0);
+  if (total <= 0) {
+    return payoutLineItemAmounts.map(() => 0);
+  }
+  const shares = payoutLineItemAmounts.map((amount) =>
+    Math.round((amount / total) * campaignPlatformFeeAmount),
+  );
+  const drift = campaignPlatformFeeAmount - shares.reduce((s, n) => s + n, 0);
+  if (drift !== 0 && shares.length > 0) {
+    shares[shares.length - 1] += drift;
+  }
+  return shares;
+}
+
+/**
  * Realised EUR margin for a campaign — see PRD user story #22.
  *
  *   margin = inboundEurFromBrand − sum(creatorTransfersEur)

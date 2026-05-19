@@ -1,47 +1,82 @@
 import { Heading } from "@/components/shared/navigation/heading";
-import { getAllInvoices, toEnrichedInvoices } from "@/features/invoices/db";
-import type { PayoutRow } from "@/features/payouts/components/admin/columns";
+import type { AdminPayoutRow } from "@/features/payouts/components/admin/columns";
 import { PayoutsTable } from "@/features/payouts/components/admin/payouts-table";
-import { getAllPayouts } from "@/features/payouts/db";
+import { getAllPayoutsForAdminList } from "@/features/payouts/db";
+import { distributePlatformFeeAcrossPayouts } from "@/features/payouts/transfer-math";
 import { requireAdmin } from "@/lib/auth-helpers";
 
 export default async function AdminPayoutsPage() {
   await requireAdmin();
 
-  const [invoices, payouts] = await Promise.all([
-    getAllInvoices(),
-    getAllPayouts(),
-  ]);
-  const enriched = toEnrichedInvoices(invoices);
+  const payouts = await getAllPayoutsForAdminList();
 
-  // Build maps from payout records for quick lookup
-  const payoutByCampaignId = new Map<
-    string,
-    { id: string; stripeTransferId: string | null }
-  >();
-  const creatorByCampaignId = new Map<string, { id: string; name: string }>();
+  // Group payouts by campaign so we can compute each payout's
+  // proportional share of the campaign's single platformFeeAmount.
+  // Distribution lives in `distributePlatformFeeAcrossPayouts` (pure) —
+  // the page only orchestrates the inputs.
+  const feeSharesByPayoutId = new Map<string, number>();
+  const byCampaign = new Map<string, typeof payouts>();
   for (const p of payouts) {
-    if (!payoutByCampaignId.has(p.campaignId)) {
-      payoutByCampaignId.set(p.campaignId, {
-        id: p.id,
-        stripeTransferId: p.stripeTransferId,
-      });
-    }
-    if (!creatorByCampaignId.has(p.campaignId) && p.lineItem?.creator) {
-      creatorByCampaignId.set(p.campaignId, {
-        id: p.lineItem.creator.id,
-        name: p.lineItem.creator.organization.name,
-      });
-    }
+    const bucket = byCampaign.get(p.campaignId) ?? [];
+    bucket.push(p);
+    byCampaign.set(p.campaignId, bucket);
+  }
+  for (const bucket of byCampaign.values()) {
+    const amounts = bucket.map((p) => p.lineItem?.amount ?? 0);
+    const fee = bucket[0]?.campaign.platformFeeAmount ?? 0;
+    const shares = distributePlatformFeeAcrossPayouts({
+      payoutLineItemAmounts: amounts,
+      campaignPlatformFeeAmount: fee,
+    });
+    bucket.forEach((p, i) => {
+      feeSharesByPayoutId.set(p.id, shares[i] ?? 0);
+    });
   }
 
-  const rows: PayoutRow[] = enriched.map((inv) => {
-    const payout = payoutByCampaignId.get(inv.campaign.id);
-    const creator = creatorByCampaignId.get(inv.campaign.id);
+  const rows: AdminPayoutRow[] = payouts.map((p) => {
+    const lineItemAmount = p.lineItem?.amount ?? 0;
+    const feeShare = feeSharesByPayoutId.get(p.id) ?? 0;
+    const invoice = p.campaign.invoices[0] ?? null;
     return {
-      ...inv,
-      payout: payout ?? null,
-      creator: creator ?? null,
+      id: p.id,
+      brand: {
+        id: p.campaign.brand.id,
+        name: p.campaign.brand.organization.name,
+        slug: p.campaign.brand.organization.slug,
+      },
+      creator: p.lineItem?.creator
+        ? {
+            id: p.lineItem.creator.id,
+            name: p.lineItem.creator.organization.name,
+            slug: p.lineItem.creator.organization.slug,
+          }
+        : null,
+      campaign: {
+        id: p.campaign.id,
+        name: p.campaign.name,
+        status: p.campaign.status,
+        currency: p.campaign.currency,
+        totalCents:
+          p.campaign.lineItems.reduce((s, li) => s + li.amount, 0) +
+          p.campaign.platformFeeAmount,
+      },
+      lineItemAmountCents: lineItemAmount,
+      feeShareCents: feeShare,
+      amountCents: lineItemAmount + feeShare,
+      creatorAmountCents: lineItemAmount,
+      currency: p.currency || p.campaign.currency || "EUR",
+      invoice: invoice
+        ? {
+            statusKey: invoice.stripeInvoiceStatus ?? "draft",
+            amountDueCents: invoice.stripeInvoiceAmountDue ?? 0,
+            amountPaidCents: invoice.stripeInvoiceAmountPaid ?? 0,
+            paidAt: invoice.stripeInvoicePaidAt,
+          }
+        : null,
+      payout: {
+        stripeTransferId: p.stripeTransferId,
+        transferCreatedAt: p.stripeTransferCreatedAt,
+      },
     };
   });
 

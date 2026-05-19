@@ -101,6 +101,61 @@ export async function getAllPayouts() {
   });
 }
 
+/**
+ * Shape for the per-payout admin list. Includes everything needed to
+ * compute the row's platform-fee share, render invoice/payout status,
+ * and gate the inline Release button — without N+1 follow-up queries.
+ */
+export async function getAllPayoutsForAdminList() {
+  return await db.payout.findMany({
+    include: {
+      campaign: {
+        select: {
+          id: true,
+          name: true,
+          status: true,
+          currency: true,
+          platformFeeAmount: true,
+          brand: {
+            select: {
+              id: true,
+              organization: { select: { name: true, slug: true } },
+            },
+          },
+          lineItems: { select: { id: true, amount: true } },
+          invoices: {
+            select: {
+              id: true,
+              stripeInvoiceStatus: true,
+              stripeInvoicePaidAt: true,
+              stripeInvoiceAmountDue: true,
+              stripeInvoiceAmountPaid: true,
+              currency: true,
+            },
+            orderBy: { createdAt: "desc" },
+            take: 1,
+          },
+        },
+      },
+      lineItem: {
+        select: {
+          id: true,
+          description: true,
+          amount: true,
+          creator: {
+            select: {
+              id: true,
+              organization: { select: { name: true, slug: true } },
+            },
+          },
+        },
+      },
+    },
+    orderBy: { createdAt: "desc" },
+    take: 1000,
+  });
+}
+
 export async function countPendingPayouts() {
   return await db.payout.count({
     where: { stripeTransferId: null },

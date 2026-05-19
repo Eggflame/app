@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect } from "react";
 import { SectionShell } from "@/components/shared/admin/shared/section-shell";
 import { StatusBadge } from "@/components/shared/status-badge";
 import {
@@ -32,6 +33,25 @@ export function CampaignPayoutsCard({
   invoiceStatus,
   campaignStatus,
 }: CampaignPayoutsCardProps) {
+  // Honors deep-links from /admin/payouts: when the URL is
+  // `…#payout-<id>`, scroll that row into view and pulse it briefly.
+  // Full tab auto-select from `?tab=payouts` is handled separately by
+  // the URL-tab hook (#119) — until that lands the admin still has to
+  // click the Payouts tab once for the row to be visible.
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const hash = window.location.hash.replace(/^#/, "");
+    if (!hash.startsWith("payout-")) return;
+    const el = document.getElementById(hash);
+    if (!el) return;
+    el.scrollIntoView({ behavior: "smooth", block: "center" });
+    el.classList.add("ring-2", "ring-primary/60", "transition");
+    const t = window.setTimeout(() => {
+      el.classList.remove("ring-2", "ring-primary/60");
+    }, 1500);
+    return () => window.clearTimeout(t);
+  }, []);
+
   if (payouts.length === 0) {
     return (
       <SectionShell
@@ -75,7 +95,8 @@ export function CampaignPayoutsCard({
           return (
             <li
               key={payout.id}
-              className="flex items-center justify-between gap-4 px-4 py-3 text-sm"
+              id={`payout-${payout.id}`}
+              className="flex items-center justify-between gap-4 px-4 py-3 text-sm scroll-mt-24"
             >
               <div className="min-w-0">
                 <p className="font-medium truncate">{payout.creator.name}</p>

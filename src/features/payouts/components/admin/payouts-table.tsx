@@ -1,8 +1,8 @@
-import type { PayoutRow } from "./columns";
+import type { AdminPayoutRow } from "./columns";
 import { PayoutsDataTable } from "./data-table";
 
 interface PayoutsTableProps {
-  data: PayoutRow[];
+  data: AdminPayoutRow[];
 }
 
 export function PayoutsTable({ data }: PayoutsTableProps) {

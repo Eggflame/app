@@ -1,28 +1,62 @@
 "use client";
 
 import type { ColumnDef } from "@tanstack/react-table";
-import { ExternalLink, Text } from "lucide-react";
+import { Text } from "lucide-react";
 import { DataTableColumnHeader } from "@/components/data-table/data-table-column-header";
 import { StatusBadge } from "@/components/shared/status-badge";
-import { Button } from "@/components/ui/button";
-import type { EnrichedInvoice } from "@/features/invoices/db";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from "@/components/ui/tooltip";
+import { releasablePayoutGate } from "@/features/eligibility/eligibility";
+import { projectInvoiceForDisplay } from "@/features/invoices/display";
 import { formatCurrency, formatDate } from "@/lib/format";
+import { ReleaseSinglePayoutButton } from "./release-single-payout-button";
 
-export type PayoutRow = EnrichedInvoice & {
-  payout: {
+/**
+ * One row per `Payout`. Build from `getAllPayoutsForAdminList` so
+ * `feeShareCents` / `amountCents` / `invoice` are precomputed at
+ * server time — the cells stay pure and the column accessors line up
+ * with the data shape for sorting.
+ */
+export type AdminPayoutRow = {
+  id: string;
+  brand: { id: string; name: string; slug: string };
+  creator: { id: string; name: string; slug: string } | null;
+  campaign: {
     id: string;
-    stripeTransferId: string | null;
+    name: string;
+    status: string;
+    currency: string;
+    totalCents: number;
+  };
+  lineItemAmountCents: number;
+  feeShareCents: number;
+  /** What the brand paid for this payout: line-item + fee share. */
+  amountCents: number;
+  /** What the creator receives: line-item amount (== amountCents - feeShareCents). */
+  creatorAmountCents: number;
+  currency: string;
+  invoice: {
+    statusKey: string;
+    amountDueCents: number;
+    amountPaidCents: number;
+    paidAt: Date | null;
   } | null;
-  creator: { id: string; name: string } | null;
+  payout: {
+    stripeTransferId: string | null;
+    transferCreatedAt: Date | null;
+  };
 };
 
-function getPayoutStatus(row: PayoutRow) {
-  if (row.payout?.stripeTransferId) return "released";
-  if (row.status === "paid") return "pending";
+function payoutStatusFromRow(row: AdminPayoutRow): string {
+  if (row.payout.stripeTransferId) return "released";
+  if (row.invoice?.statusKey === "paid") return "pending";
   return "awaiting_payment";
 }
 
-export const columns: ColumnDef<PayoutRow>[] = [
+export const columns: ColumnDef<AdminPayoutRow>[] = [
   {
     id: "brand",
     accessorFn: (row) => row.brand.name,
@@ -42,7 +76,7 @@ export const columns: ColumnDef<PayoutRow>[] = [
   },
   {
     id: "creator",
-    accessorFn: (row) => row.creator?.name,
+    accessorFn: (row) => row.creator?.name ?? "",
     header: ({ column }) => (
       <DataTableColumnHeader column={column} label="Creator" />
     ),
@@ -51,9 +85,7 @@ export const columns: ColumnDef<PayoutRow>[] = [
         {row.original.creator?.name ?? "—"}
       </div>
     ),
-    meta: {
-      label: "Creator",
-    },
+    meta: { label: "Creator" },
   },
   {
     id: "campaign",
@@ -64,32 +96,64 @@ export const columns: ColumnDef<PayoutRow>[] = [
     cell: ({ row }) => (
       <div className="text-muted-foreground">{row.original.campaign.name}</div>
     ),
-    meta: {
-      label: "Campaign",
-    },
+    meta: { label: "Campaign" },
   },
   {
     id: "amount",
-    accessorKey: "amountPaid",
+    accessorFn: (row) => row.amountCents,
     header: ({ column }) => (
       <DataTableColumnHeader column={column} label="Amount" />
     ),
     cell: ({ row }) => (
       <div className="font-mono tabular-nums">
-        {formatCurrency(row.original.amountPaid, row.original.currency)}
+        {formatCurrency(row.original.amountCents, row.original.currency)}
       </div>
     ),
-    meta: {
-      label: "Amount",
-    },
+    meta: { label: "Amount" },
   },
   {
-    id: "status",
-    accessorKey: "status",
+    id: "feeShare",
+    accessorFn: (row) => row.feeShareCents,
+    header: ({ column }) => (
+      <DataTableColumnHeader column={column} label="Platform fee" />
+    ),
+    cell: ({ row }) => (
+      <div className="font-mono tabular-nums text-muted-foreground">
+        {formatCurrency(row.original.feeShareCents, row.original.currency)}
+      </div>
+    ),
+    meta: { label: "Platform fee" },
+  },
+  {
+    id: "creatorAmount",
+    accessorFn: (row) => row.creatorAmountCents,
+    header: ({ column }) => (
+      <DataTableColumnHeader column={column} label="Creator amount" />
+    ),
+    cell: ({ row }) => (
+      <div className="font-mono tabular-nums">
+        {formatCurrency(row.original.creatorAmountCents, row.original.currency)}
+      </div>
+    ),
+    meta: { label: "Creator amount" },
+  },
+  {
+    id: "invoiceStatus",
+    accessorFn: (row) => row.invoice?.statusKey ?? "draft",
     header: ({ column }) => (
       <DataTableColumnHeader column={column} label="Invoice Status" />
     ),
-    cell: ({ row }) => <StatusBadge status={row.original.status} />,
+    cell: ({ row }) => {
+      const display = projectInvoiceForDisplay({
+        status: row.original.invoice?.statusKey ?? null,
+        amountDueCents: row.original.invoice?.amountDueCents ?? 0,
+        amountPaidCents: row.original.invoice?.amountPaidCents ?? 0,
+        currency: row.original.currency,
+        paidAt: row.original.invoice?.paidAt ?? null,
+        campaignTotalCents: row.original.campaign.totalCents,
+      });
+      return <StatusBadge status={display.statusKey} />;
+    },
     filterFn: (row, id, value: string[]) => value.includes(row.getValue(id)),
     meta: {
       label: "Invoice Status",
@@ -106,14 +170,13 @@ export const columns: ColumnDef<PayoutRow>[] = [
   },
   {
     id: "payoutStatus",
-    accessorFn: (row) => getPayoutStatus(row),
+    accessorFn: (row) => payoutStatusFromRow(row),
     header: ({ column }) => (
       <DataTableColumnHeader column={column} label="Payout Status" />
     ),
-    cell: ({ row }) => {
-      const status = getPayoutStatus(row.original);
-      return <StatusBadge status={status} />;
-    },
+    cell: ({ row }) => (
+      <StatusBadge status={payoutStatusFromRow(row.original)} />
+    ),
     filterFn: (row, id, value: string[]) => value.includes(row.getValue(id)),
     meta: {
       label: "Payout Status",
@@ -127,47 +190,56 @@ export const columns: ColumnDef<PayoutRow>[] = [
     enableColumnFilter: true,
   },
   {
-    id: "paidAt",
-    accessorKey: "paidAt",
+    id: "releasedAt",
+    accessorFn: (row) => row.payout.transferCreatedAt ?? new Date(0),
     header: ({ column }) => (
-      <DataTableColumnHeader column={column} label="Paid Date" />
+      <DataTableColumnHeader column={column} label="Released at" />
     ),
     cell: ({ row }) => {
-      if (!row.original.paidAt)
-        return <span className="text-muted-foreground">-</span>;
-      return (
-        <div className="text-muted-foreground">
-          {formatDate(row.original.paidAt)}
-        </div>
-      );
+      const at = row.original.payout.transferCreatedAt;
+      if (!at) return <span className="text-muted-foreground">—</span>;
+      return <div className="text-muted-foreground">{formatDate(at)}</div>;
     },
-    meta: {
-      label: "Paid Date",
-    },
+    meta: { label: "Released at" },
   },
   {
     id: "actions",
     cell: ({ row }) => {
-      const invoice = row.original;
-
+      const r = row.original;
+      const gate = releasablePayoutGate({
+        payout: { stripeTransferId: r.payout.stripeTransferId },
+        invoice: r.invoice
+          ? { stripeInvoiceStatus: r.invoice.statusKey }
+          : null,
+        campaign: { status: r.campaign.status },
+        lineItem: { amount: r.lineItemAmountCents },
+      });
+      if (r.payout.stripeTransferId) return null;
+      // The data-table's row-click handler ignores clicks landing on a
+      // `<button>`, so no extra stopPropagation wrapper is needed.
+      const button = (
+        <ReleaseSinglePayoutButton
+          payoutId={r.id}
+          creatorName={r.creator?.name ?? "creator"}
+          amountFormatted={formatCurrency(r.creatorAmountCents, r.currency)}
+          disabled={!gate.allowed}
+        />
+      );
+      if (gate.allowed) return button;
       return (
-        <div className="flex items-center gap-1.5">
-          {invoice.hostedInvoiceUrl && (
-            <Button variant="ghost" size="sm" asChild>
-              <a
-                href={invoice.hostedInvoiceUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                onClick={(e) => e.stopPropagation()}
-              >
-                Stripe <ExternalLink className="ml-1.5 h-3 w-3" />
-              </a>
-            </Button>
-          )}
-        </div>
+        <Tooltip>
+          <TooltipTrigger asChild>
+            <span>{button}</span>
+          </TooltipTrigger>
+          <TooltipContent>{gate.reason}</TooltipContent>
+        </Tooltip>
       );
     },
     enableSorting: false,
     enableHiding: false,
   },
 ];
+
+// Kept for backwards compatibility with the legacy data-table import path.
+// Will be removed when no consumer references it.
+export type PayoutRow = AdminPayoutRow;

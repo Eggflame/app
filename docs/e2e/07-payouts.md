@@ -18,10 +18,12 @@ Verify the creator-side disbursement path: payout list/table, per-payout release
 ## A. Payouts list page
 
 1. **Do:** Navigate to `/admin/payouts`.
-   **Expect:** A data table with one row per payout. Both `Spring Launch` payouts visible.
-2. **Expect (columns):** Brand, Creator, Campaign, Amount (in EUR), Platform fee, Creator amount (amount minus fee), Payout status. The status column should show **pending** for both rows. Selecting a row toggles a checkbox; selecting at least one shows a bottom action bar "N selected".
-3. **Do:** Click a payout row.
-   **Expect:** No deep-link to a per-payout detail page in the current build — release happens inline from this table, or from the campaign detail page's Payouts tab.
+   **Expect:** A data table with one row per `Payout` (read directly from the `Payout` table, not grouped per invoice). Both `Spring Launch` payouts visible as two separate rows.
+2. **Expect (columns):** Brand, Creator, Campaign, **Amount** (what the brand paid for this payout = line-item + proportional platform-fee share), **Platform fee** (this payout's share, distributed proportionally from `Campaign.platformFeeAmount` via `distributePlatformFeeAcrossPayouts`), **Creator amount** (Amount minus Platform fee — what the creator actually receives), Invoice status, Payout status, Released at, Actions.
+3. **Expect (Actions column):** A per-row `Release` button. It uses `releasablePayoutGate`: enabled when invoice is paid + campaign is completed + payout not yet transferred + amount > 0; otherwise rendered disabled with a tooltip carrying the gate's `reason` (e.g. "Invoice must be paid first"). Released payouts show no button.
+4. **Do:** Click a payout row.
+   **Expect:** Navigates to `/admin/campaigns/<id>?tab=payouts#payout-<payoutId>`. The Payouts card scrolls the targeted row into view and pulses a primary ring briefly. (Until #119 ships, the admin still has to click the Payouts tab once before the row is visible — the anchor scroll runs on tab-content mount.)
+5. *Bulk selection (checkboxes + bottom action bar) is out of this slice; see #4b.*
 
 ---
 

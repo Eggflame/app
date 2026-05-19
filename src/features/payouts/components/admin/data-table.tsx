@@ -4,10 +4,10 @@ import { useRouter } from "next/navigation";
 import { DataTable } from "@/components/data-table/data-table";
 import { DataTableToolbar } from "@/components/data-table/data-table-toolbar";
 import { useDataTable } from "@/hooks/use-data-table";
-import { columns, type PayoutRow } from "./columns";
+import { type AdminPayoutRow, columns } from "./columns";
 
 interface PayoutsDataTableProps {
-  data: PayoutRow[];
+  data: AdminPayoutRow[];
 }
 
 export function PayoutsDataTable({ data }: PayoutsDataTableProps) {
@@ -17,7 +17,7 @@ export function PayoutsDataTable({ data }: PayoutsDataTableProps) {
     columns,
     pageCount: Math.ceil(data.length / 10),
     initialState: {
-      sorting: [{ id: "paidAt", desc: true }],
+      sorting: [],
       pagination: { pageSize: 10, pageIndex: 0 },
     },
     getRowId: (row) => row.id,
@@ -26,7 +26,11 @@ export function PayoutsDataTable({ data }: PayoutsDataTableProps) {
   return (
     <DataTable
       table={table}
-      onRowClick={(row) => router.push(`/admin/invoices/${row.original.id}`)}
+      onRowClick={(row) =>
+        router.push(
+          `/admin/campaigns/${row.original.campaign.id}?tab=payouts#payout-${row.original.id}`,
+        )
+      }
     >
       <DataTableToolbar table={table} />
     </DataTable>
