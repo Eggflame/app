@@ -92,7 +92,12 @@ export default async function CampaignDetailPage({
         </div>
       </div>
 
-      <AnimatedTabs defaultValue="overview" className="w-full space-y-6">
+      <AnimatedTabs
+        defaultValue="overview"
+        urlParam="tab"
+        tabs={["overview", "line-items", "payouts"]}
+        className="w-full space-y-6"
+      >
         <div className="border-b border-border/60">
           <TabsList className="justify-start -mb-px" variant="line">
             <TabsTrigger value="overview">Overview</TabsTrigger>

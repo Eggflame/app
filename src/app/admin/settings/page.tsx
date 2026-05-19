@@ -27,7 +27,12 @@ async function SettingsPage() {
         description="Eggflame's legal entity and team members."
       />
       {platform ? (
-        <AnimatedTabs defaultValue="legal" className="w-full space-y-6">
+        <AnimatedTabs
+          defaultValue="legal"
+          urlParam="tab"
+          tabs={["legal", "members"]}
+          className="w-full space-y-6"
+        >
           <div className="border-b border-border/60">
             <TabsList className="justify-start -mb-px" variant="line">
               <TabsTrigger value="legal">Legal entity</TabsTrigger>
