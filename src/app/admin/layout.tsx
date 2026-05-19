@@ -21,6 +21,7 @@ import {
   invoiceableCampaigns,
   verifiedCreatorsOnly,
 } from "@/features/eligibility/eligibility";
+import { AdminNotificationBellLoader } from "@/features/notifications/components/admin-notification-bell-loader";
 import { requireAdmin } from "@/lib/auth-helpers";
 
 type Props = {
@@ -60,6 +61,7 @@ async function Layout(props: Props) {
                 <AdminBreadcrumb />
                 <div className="ml-auto flex items-center gap-2">
                   <CommandSearch />
+                  <AdminNotificationBellLoader userId={user.id} />
                   <ModeToggle />
                 </div>
               </header>

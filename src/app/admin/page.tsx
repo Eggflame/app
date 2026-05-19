@@ -11,6 +11,8 @@ import type { ReactNode } from "react";
 import { StatusBadge } from "@/components/shared/status-badge";
 import { getRecentCampaigns } from "@/features/campaigns/db";
 import { getAllInvoices, toEnrichedInvoices } from "@/features/invoices/db";
+import { NotificationsList } from "@/features/notifications/components/notifications-list";
+import { getAdminNotificationsForUser } from "@/features/notifications/db";
 import { countPendingPayouts } from "@/features/payouts/db";
 import { requireAdmin } from "@/lib/auth-helpers";
 import { formatCurrency } from "@/lib/format";
@@ -28,11 +30,14 @@ type QueueRow = {
 async function AdminPage() {
   const [auth, locale] = await Promise.all([requireAdmin(), getLocale()]);
 
-  const [invoices, pendingPayouts, recentCampaigns] = await Promise.all([
-    getAllInvoices().then(toEnrichedInvoices),
-    countPendingPayouts(),
-    getRecentCampaigns(10),
-  ]);
+  const [invoices, pendingPayouts, recentCampaigns, notifications] =
+    await Promise.all([
+      getAllInvoices().then(toEnrichedInvoices),
+      countPendingPayouts(),
+      getRecentCampaigns(10),
+      getAdminNotificationsForUser(auth.user.id),
+    ]);
+  const recentNotifications = notifications.items.slice(0, 5);
 
   const unpaidInvoices = invoices.filter(
     (inv) => inv.status !== "paid" && inv.status !== "void",
@@ -111,6 +116,24 @@ async function AdminPage() {
             </li>
           ))}
         </ul>
+      </Section>
+
+      <Section
+        title="Notifications"
+        action={
+          <Link
+            href="/admin/notifications"
+            className="inline-flex items-center gap-1 text-[13px] text-muted-foreground transition-colors hover:text-foreground"
+          >
+            View all
+            <ArrowRight className="size-3.5" />
+          </Link>
+        }
+      >
+        <NotificationsList
+          items={recentNotifications}
+          emptyLabel="No notifications yet."
+        />
       </Section>
 
       <Section

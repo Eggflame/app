@@ -1,0 +1,152 @@
+"use client";
+
+import { Loader2 } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { useAction } from "next-safe-action/hooks";
+import { useState } from "react";
+import { toast } from "sonner";
+import { DataTable } from "@/components/data-table/data-table";
+import { DataTableToolbar } from "@/components/data-table/data-table-toolbar";
+import {
+  ActionBar,
+  ActionBarGroup,
+  ActionBarItem,
+  ActionBarSelection,
+} from "@/components/ui/action-bar";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
+import {
+  adminBulkDeleteNotificationsAction,
+  adminBulkMarkNotificationsReadAction,
+  adminMarkNotificationReadAction,
+} from "@/features/notifications/actions";
+import type { AdminNotificationItem } from "@/features/notifications/db";
+import { notificationHref } from "@/features/notifications/routing";
+import { useDataTable } from "@/hooks/use-data-table";
+import { columns } from "./columns";
+
+interface Props {
+  data: AdminNotificationItem[];
+}
+
+export function NotificationsDataTable({ data }: Props) {
+  const router = useRouter();
+  const { table } = useDataTable({
+    data,
+    columns,
+    pageCount: Math.ceil(data.length / 20),
+    initialState: {
+      sorting: [{ id: "createdAt", desc: true }],
+      pagination: { pageSize: 20, pageIndex: 0 },
+    },
+    getRowId: (row) => row.id,
+  });
+
+  const selectedRows = table.getSelectedRowModel().rows;
+  const selectionCount = selectedRows.length;
+  const selectedIds = selectedRows.map((r) => r.original.id);
+
+  const [deleteOpen, setDeleteOpen] = useState(false);
+
+  const markOne = useAction(adminMarkNotificationReadAction);
+  const markRead = useAction(adminBulkMarkNotificationsReadAction, {
+    onSuccess: ({ data: result }) => {
+      if (!result) return;
+      toast.success(`Marked ${result.count} as read.`);
+      table.resetRowSelection();
+      router.refresh();
+    },
+    onError: ({ error }) =>
+      toast.error(error.serverError ?? "Failed to mark as read"),
+  });
+
+  const del = useAction(adminBulkDeleteNotificationsAction, {
+    onSuccess: ({ data: result }) => {
+      if (!result) return;
+      toast.success(
+        `Deleted ${result.count} notification${result.count === 1 ? "" : "s"}.`,
+      );
+      table.resetRowSelection();
+      setDeleteOpen(false);
+      router.refresh();
+    },
+    onError: ({ error }) => {
+      toast.error(error.serverError ?? "Failed to delete");
+      setDeleteOpen(false);
+    },
+  });
+
+  const handleRowClick = async (row: { original: AdminNotificationItem }) => {
+    const n = row.original;
+    const href = notificationHref(n);
+    if (!n.readAt) {
+      await markOne.executeAsync({ id: n.id });
+      router.refresh();
+    }
+    if (href) router.push(href);
+  };
+
+  return (
+    <>
+      <DataTable table={table} onRowClick={handleRowClick}>
+        <DataTableToolbar table={table} />
+      </DataTable>
+
+      <ActionBar open={selectionCount > 0}>
+        <ActionBarSelection>{selectionCount} selected</ActionBarSelection>
+        <ActionBarGroup>
+          <ActionBarItem
+            disabled={markRead.isExecuting}
+            onClick={() => markRead.execute({ ids: selectedIds })}
+          >
+            Mark as read
+          </ActionBarItem>
+          <ActionBarItem
+            disabled={del.isExecuting}
+            onClick={() => setDeleteOpen(true)}
+          >
+            Delete
+          </ActionBarItem>
+        </ActionBarGroup>
+      </ActionBar>
+
+      <AlertDialog open={deleteOpen} onOpenChange={setDeleteOpen}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>
+              Delete {selectionCount} notification
+              {selectionCount === 1 ? "" : "s"}?
+            </AlertDialogTitle>
+            <AlertDialogDescription>
+              This cannot be undone. The underlying events (failed transfers,
+              paid invoices) are not affected — only the notification rows are
+              removed.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={del.isExecuting}>
+              Cancel
+            </AlertDialogCancel>
+            <AlertDialogAction
+              disabled={del.isExecuting}
+              onClick={() => del.execute({ ids: selectedIds })}
+            >
+              {del.isExecuting && (
+                <Loader2 className="h-3.5 w-3.5 animate-spin" />
+              )}
+              Delete {selectionCount}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+    </>
+  );
+}

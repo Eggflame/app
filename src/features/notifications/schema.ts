@@ -29,3 +29,11 @@ export const markNotificationReadSchema = z.object({
 export type MarkNotificationReadInput = z.infer<
   typeof markNotificationReadSchema
 >;
+
+export const bulkNotificationIdsSchema = z.object({
+  ids: z.array(z.string().min(1)).min(1).max(500),
+});
+
+export type BulkNotificationIdsInput = z.infer<
+  typeof bulkNotificationIdsSchema
+>;
