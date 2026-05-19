@@ -10,6 +10,7 @@ const inviteMemberSchema = z.object({
   email: z.string().email(),
   name: z.string().min(1),
   role: z.enum(["member", "owner"]),
+  userRole: z.enum(["user", "admin"]).default("user"),
   sendInvite: z.boolean().default(true),
 });
 
@@ -21,7 +22,7 @@ export const adminInviteMemberAction = adminActionClient
         body: {
           email: parsedInput.email,
           name: parsedInput.name,
-          role: "user",
+          role: parsedInput.userRole,
         },
         headers: await headers(),
       });

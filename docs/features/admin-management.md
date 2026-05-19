@@ -68,7 +68,7 @@ The creator list table includes a **Stripe verification status** column showing 
 The `/admin/settings` page is split into two tabs:
 
 - **Legal entity** — form bound to the single `Platform` row, saved via `adminSavePlatformSettingsAction` (next-safe-action under `adminActionClient`, Zod-validated).
-- **Members** — TanStack datatable listing every `Member` of the Platform's `organizationId` (resolved via `getPlatformMembers()`), with columns Name, Email, Status (Active vs Pending — keyed off `User.emailVerified`), Joined. Default sort is Joined desc. Brand/creator members are excluded by the organisation filter. The toolbar exposes **Invite member** (reuses `InviteMemberDialog` / `adminInviteMemberAction`). Pending rows show a **Resend invite** row action that calls `resendInvitationAction` (re-sends a magic link to `/set-password`); active rows hide the action since the user has already signed in.
+- **Members** — TanStack datatable listing every `Member` of the Platform's `organizationId` (resolved via `getPlatformMembers()`), with columns Name, Email, Status (Active vs Pending — keyed off `User.emailVerified`), Joined. Default sort is Joined desc. Brand/creator members are excluded by the organisation filter. The toolbar exposes **Invite member** (reuses `InviteMemberDialog` / `adminInviteMemberAction` with `userRole="admin"`, so the invitee gets the `admin` Better Auth role and can actually reach `/admin/*`). Brand/creator detail pages mount the same dialog with the default `userRole="user"`. Pending rows show a **Resend invite** row action that calls `resendInvitationAction` (re-sends a magic link to `/set-password`); active rows hide the action since the user has already signed in.
 
 Bootstrap:
 

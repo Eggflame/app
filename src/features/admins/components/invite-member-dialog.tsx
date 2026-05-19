@@ -47,11 +47,17 @@ type FormValues = z.infer<typeof inviteMemberSchema>;
 
 interface InviteMemberDialogProps {
   organizationId: string;
+  /**
+   * Better Auth admin-plugin user role to create. Use "admin" for Platform
+   * (Eggflame internal) invites; "user" for brand/creator org invites.
+   */
+  userRole?: "user" | "admin";
   children: React.ReactNode;
 }
 
 export function InviteMemberDialog({
   organizationId,
+  userRole = "user",
   children,
 }: InviteMemberDialogProps) {
   const router = useRouter();
@@ -85,6 +91,7 @@ export function InviteMemberDialog({
   async function onSubmit(values: FormValues) {
     await executeAsync({
       organizationId,
+      userRole,
       ...values,
     });
   }

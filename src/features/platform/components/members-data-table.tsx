@@ -29,7 +29,7 @@ export function MembersDataTable({ data, organizationId }: Props) {
   return (
     <DataTable table={table}>
       <DataTableToolbar table={table}>
-        <InviteMemberDialog organizationId={organizationId}>
+        <InviteMemberDialog organizationId={organizationId} userRole="admin">
           <Button size="sm">
             <Plus data-icon="inline-start" />
             Invite member
