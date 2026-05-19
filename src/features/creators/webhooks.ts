@@ -3,6 +3,7 @@ import { logger } from "@/lib/logger";
 import { db } from "@/lib/prisma";
 import { getCreatorByStripeAccountId } from "./db";
 import { getStripeAccount, getStripeAccountStatus } from "./stripe";
+import { deriveStripeVerified } from "./stripe-verified";
 
 export async function handleAccountUpdated(account: Stripe.Account) {
   const creator = await getCreatorByStripeAccountId(account.id);
@@ -16,7 +17,7 @@ export async function handleAccountUpdated(account: Stripe.Account) {
   }
 
   const status = await getStripeAccountStatus(account.id);
-  const isVerified = status.isDetailsSubmitted && status.canReceivePayouts;
+  const isVerified = deriveStripeVerified(status);
 
   const fullAccount = await getStripeAccount(account.id);
   const stripeCurrency = fullAccount.defaults?.currency?.toUpperCase();

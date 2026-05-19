@@ -9,7 +9,7 @@ import { ActionError, adminActionClient } from "@/lib/safe-action";
 export const adminSavePlatformSettingsAction = adminActionClient
   .inputSchema(platformSettingsSchema)
   .action(async ({ parsedInput }) => {
-    const { legalName, address, taxId, taxIdType } = parsedInput;
+    const { legalName, contactEmail, address, taxId, taxIdType } = parsedInput;
 
     const anyAddressFieldFilled =
       address &&
@@ -39,6 +39,7 @@ export const adminSavePlatformSettingsAction = adminActionClient
         where: { id: platform.id },
         data: {
           legalName,
+          contactEmail: contactEmail || null,
           address: normalizedAddress
             ? {
                 line1: normalizedAddress.line1,

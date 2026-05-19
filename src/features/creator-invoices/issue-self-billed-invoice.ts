@@ -13,8 +13,8 @@ import { formatSelfBilledLineDescription } from "./line-description";
  *  1. Lazy-create a Customer on the connected account that represents
  *     Eggflame (legal entity from the Platform row). Cache the resulting
  *     Customer id on `Creator.stripeBuyerCustomerId`.
- *  2. Create a Stripe Invoice on the connected account with `on_behalf_of`,
- *     `invoice_settings.issuer`, and `paid_out_of_band: true`. Line item
+ *  2. Create a Stripe Invoice on the connected account with
+ *     `issuer: { type: "self" }` and `paid_out_of_band: true`. Line item
  *     description is `[<campaign-reference>] <description>`.
  *  3. Add a footer note for VAT correctness (reverse-charge for EU
  *     VAT-registered businesses; "Outside scope of EU VAT" for everyone
@@ -22,7 +22,10 @@ import { formatSelfBilledLineDescription } from "./line-description";
  *  4. Finalize and mark the invoice paid out-of-band.
  *  5. Persist a `CreatorInvoice` row with the denormalized Stripe fields.
  *
- * Idempotency keys derive from `payoutId` so retries are safe end-to-end.
+ * Idempotency keys derive from `payoutId` AND `selfBillingAttempt` —
+ * a counter the retry action bumps before each attempt. This escapes
+ * Stripe's 24h cache of a prior failed response while keeping keys
+ * stable across crashes within a single attempt.
  *
  * NOTE: This slice ships the primitive only. Wiring into the payout-release
  * action is tracked in #97.
@@ -59,6 +62,7 @@ export function selfBilledInvoiceFooter({
 
 type Platform = {
   legalName: string;
+  contactEmail: string | null;
   taxId: string | null;
   taxIdType: string | null;
   address: {
@@ -93,6 +97,14 @@ type LineItem = {
 
 type Payout = {
   id: string;
+  /**
+   * Monotonic counter bumped each time the platform deliberately
+   * starts a fresh issuance attempt for this payout (typically a
+   * retry after a previous failure). Used as a suffix on every
+   * Stripe idempotency key so we escape Stripe's 24h cache of a
+   * prior failed response. Starts at 0 for the first attempt.
+   */
+  selfBillingAttempt: number;
 };
 
 export type IssueSelfBilledInvoiceInput = {
@@ -103,8 +115,8 @@ export type IssueSelfBilledInvoiceInput = {
   platform: Platform;
 };
 
-const idempotency = (payoutId: string, suffix: string) =>
-  `payout_${payoutId}_${suffix}`;
+const idempotency = (payout: Payout, suffix: string) =>
+  `payout_${payout.id}_a${payout.selfBillingAttempt}_${suffix}`;
 
 /**
  * Lazy-create the Customer on the connected account that represents
@@ -113,24 +125,39 @@ const idempotency = (payoutId: string, suffix: string) =>
 async function ensureBuyerCustomer({
   creator,
   platform,
-  payoutId,
+  payout,
 }: {
   creator: Creator;
   platform: Platform;
-  payoutId: string;
+  payout: Payout;
 }): Promise<string> {
   if (!creator.stripeAccountId) {
     throw new Error(
       `Cannot issue self-billed invoice: creator ${creator.id} has no stripeAccountId`,
     );
   }
+  if (!platform.contactEmail) {
+    throw new Error(
+      "Cannot issue self-billed invoice: Platform.contactEmail is not set. Configure it in Admin → Settings — Stripe requires the buyer customer to have an email before invoices can be issued.",
+    );
+  }
+
   if (creator.stripeBuyerCustomerId) {
+    // The cached customer may pre-date the contactEmail requirement;
+    // ensure the email is set every time so retries against pre-existing
+    // customers don't get rejected with "Missing email".
+    await stripe.customers.update(
+      creator.stripeBuyerCustomerId,
+      { email: platform.contactEmail },
+      { stripeAccount: creator.stripeAccountId },
+    );
     return creator.stripeBuyerCustomerId;
   }
 
   const customer = await stripe.customers.create(
     {
       name: platform.legalName,
+      email: platform.contactEmail,
       ...(platform.address
         ? {
             address: {
@@ -157,7 +184,7 @@ async function ensureBuyerCustomer({
     },
     {
       stripeAccount: creator.stripeAccountId,
-      idempotencyKey: idempotency(payoutId, "buyer_customer"),
+      idempotencyKey: idempotency(payout, "buyer_customer"),
     },
   );
 
@@ -197,7 +224,7 @@ export async function issueSelfBilledInvoice(
   const buyerCustomerId = await ensureBuyerCustomer({
     creator,
     platform,
-    payoutId: payout.id,
+    payout,
   });
 
   const currency = campaign.currency.toLowerCase();
@@ -218,31 +245,40 @@ export async function issueSelfBilledInvoice(
     },
     {
       stripeAccount: stripeAccountId,
-      idempotencyKey: idempotency(payout.id, "invoice_item"),
+      idempotencyKey: idempotency(payout, "invoice_item"),
     },
   );
 
   // Step 2: create the invoice itself on the connected account.
+  // `on_behalf_of` is intentionally omitted: the call is made WITH the
+  // Stripe-Account header set to the connected account, which already
+  // identifies that account as the issuer (re-confirmed by
+  // `issuer: { type: "self" }`). Setting `on_behalf_of` to the same
+  // account makes Stripe reject the request with
+  // "The 'on_behalf_of' param cannot be set to your own account."
   const invoice = await stripe.invoices.create(
     {
       customer: buyerCustomerId,
       currency,
       collection_method: "send_invoice",
       days_until_due: 30,
-      on_behalf_of: stripeAccountId,
       auto_advance: false,
+      // In recent API versions the default is `exclude` for standalone
+      // (non-subscription) invoices — without this flag, our pre-created
+      // invoice items are never pulled in and the invoice finalizes at
+      // €0 (then auto-marks `paid` because of the zero amount).
+      pending_invoice_items_behavior: "include",
       footer,
       issuer: { type: "self" },
       metadata: {
         eggflame_payout_id: payout.id,
         eggflame_campaign_id: campaign.id,
         eggflame_creator_id: creator.id,
-        eggflame_self_billed: "true",
       },
     },
     {
       stripeAccount: stripeAccountId,
-      idempotencyKey: idempotency(payout.id, "invoice"),
+      idempotencyKey: idempotency(payout, "invoice"),
     },
   );
 
@@ -257,19 +293,26 @@ export async function issueSelfBilledInvoice(
     {},
     {
       stripeAccount: stripeAccountId,
-      idempotencyKey: idempotency(payout.id, "invoice_finalize"),
+      idempotencyKey: idempotency(payout, "invoice_finalize"),
     },
   );
 
   // Step 4: mark paid out-of-band — funds moved via the Stripe Transfer.
-  const paid = await stripe.invoices.pay(
-    invoiceId,
-    { paid_out_of_band: true },
-    {
-      stripeAccount: stripeAccountId,
-      idempotencyKey: idempotency(payout.id, "invoice_pay"),
-    },
-  );
+  // Zero-amount invoices are auto-marked `paid` by Stripe on finalize;
+  // calling `invoices.pay` on them throws "Invoice is already paid".
+  // Skip the pay step in that case and treat `finalized` as the final
+  // state.
+  const paid =
+    finalized.status === "paid"
+      ? finalized
+      : await stripe.invoices.pay(
+          invoiceId,
+          { paid_out_of_band: true },
+          {
+            stripeAccount: stripeAccountId,
+            idempotencyKey: idempotency(payout, "invoice_pay"),
+          },
+        );
 
   // Step 5: persist denormalized Stripe state.
   const created = await db.creatorInvoice.create({

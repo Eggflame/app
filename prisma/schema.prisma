@@ -200,7 +200,7 @@ model Creator {
   taxId                 String?
   taxIdType             String?
   taxCountry            String?
-  selfBillingAgreedAt   DateTime?
+  selfBillingAgreedAt   DateTime? @default(now())
   stripeBuyerCustomerId String?
   payoutMode            String    @default("manual")
   platformMetadata      Json?
@@ -219,10 +219,11 @@ model Platform {
   organizationId String       @unique @db.ObjectId
   organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
 
-  legalName String
-  address   Address?
-  taxId     String?
-  taxIdType String?
+  legalName    String
+  contactEmail String?
+  address      Address?
+  taxId        String?
+  taxIdType    String?
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -390,8 +391,9 @@ model Payout {
   creatorCurrencyAmount  Int?
   creatorCurrency        String?
 
-  selfBillingStatus SelfBillingStatus @default(pending)
-  creatorInvoice    CreatorInvoice?
+  selfBillingStatus      SelfBillingStatus @default(pending)
+  selfBillingAttempt     Int               @default(0)
+  creatorInvoice         CreatorInvoice?
 
   @@index([campaignId])
   @@index([lineItemId])

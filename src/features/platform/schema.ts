@@ -11,6 +11,11 @@ const platformAddressSchema = z.object({
 
 export const platformSettingsSchema = z.object({
   legalName: z.string().min(1, "Legal name is required"),
+  contactEmail: z
+    .string()
+    .email("Enter a valid email")
+    .optional()
+    .or(z.literal("")),
   address: platformAddressSchema.optional(),
   taxId: z.string().optional(),
   taxIdType: z.string().optional(),

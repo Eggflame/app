@@ -30,9 +30,20 @@ export const adminCreateOnboardingLinkAction = adminActionClient
     }
 
     try {
-      const accountLink = await stripe.accountLinks.create({
+      const baseUrl = process.env.NEXT_PUBLIC_APP_URL;
+      if (!baseUrl) {
+        throw new Error("NEXT_PUBLIC_APP_URL is not configured");
+      }
+      const accountLink = await stripe.v2.core.accountLinks.create({
         account: stripeAccountId,
-        type: "account_onboarding",
+        use_case: {
+          type: "account_onboarding",
+          account_onboarding: {
+            configurations: ["merchant", "recipient"],
+            return_url: `${baseUrl}/stripe/return`,
+            refresh_url: `${baseUrl}/stripe/refresh`,
+          },
+        },
       });
 
       return { url: accountLink.url };

@@ -1,6 +1,7 @@
 import { isCreatorEligibleForSelfBilling } from "@/features/creator-invoices/eligibility";
 import { issueSelfBilledInvoice } from "@/features/creator-invoices/issue-self-billed-invoice";
 import { getStripeAccountStatus } from "@/features/creators/stripe";
+import { deriveStripeVerified } from "@/features/creators/stripe-verified";
 import { emitAdminEvent } from "@/features/notifications/admin";
 import {
   setPayoutSelfBillingStatus,
@@ -176,7 +177,7 @@ export async function releasePayoutCore({
       reason: `Could not verify creator "${creator.organization.name}" on Stripe`,
     };
   }
-  if (!stripeStatus.isDetailsSubmitted || !stripeStatus.canReceivePayouts) {
+  if (!deriveStripeVerified(stripeStatus)) {
     return {
       kind: "ineligible",
       payoutId,
@@ -312,7 +313,10 @@ export async function releasePayoutCore({
     }
     try {
       await issueSelfBilledInvoice({
-        payout: { id: payout.id },
+        payout: {
+          id: payout.id,
+          selfBillingAttempt: payout.selfBillingAttempt,
+        },
         campaign: {
           id: payout.campaign.id,
           referenceId: payout.campaign.referenceId,
@@ -332,6 +336,7 @@ export async function releasePayoutCore({
         },
         platform: {
           legalName: platform.legalName,
+          contactEmail: platform.contactEmail,
           taxId: platform.taxId,
           taxIdType: platform.taxIdType,
           address: platform.address ?? null,
