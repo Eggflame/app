@@ -25,6 +25,7 @@ import {
 interface PlatformSettingsFormProps {
   platform: {
     legalName: string;
+    contactEmail: string | null;
     address: {
       line1: string;
       line2?: string | null;
@@ -45,6 +46,7 @@ export function PlatformSettingsForm({ platform }: PlatformSettingsFormProps) {
     resolver: zodResolver(platformSettingsSchema),
     defaultValues: {
       legalName: platform.legalName,
+      contactEmail: platform.contactEmail ?? "",
       address: {
         line1: platform.address?.line1 ?? "",
         line2: platform.address?.line2 ?? "",
@@ -93,6 +95,27 @@ export function PlatformSettingsForm({ platform }: PlatformSettingsFormProps) {
                 <Field data-invalid={fieldState.invalid}>
                   <FieldLabel>Legal name</FieldLabel>
                   <Input {...field} placeholder="Eggflame B.V." />
+                  <FieldError errors={[fieldState.error]} />
+                </Field>
+              )}
+            />
+            <Controller
+              control={form.control}
+              name="contactEmail"
+              render={({ field, fieldState }) => (
+                <Field data-invalid={fieldState.invalid}>
+                  <FieldLabel>Billing contact email</FieldLabel>
+                  <Input
+                    {...field}
+                    value={field.value ?? ""}
+                    type="email"
+                    placeholder="billing@eggflame.com"
+                  />
+                  <p className="text-xs text-muted-foreground">
+                    Stamped on the buyer customer record Stripe uses for
+                    self-billed invoices. Required by Stripe before invoices can
+                    be issued.
+                  </p>
                   <FieldError errors={[fieldState.error]} />
                 </Field>
               )}

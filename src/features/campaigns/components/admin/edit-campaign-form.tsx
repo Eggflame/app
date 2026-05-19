@@ -308,6 +308,10 @@ function CampaignStatusStepper({
         {STEPS.map((step, idx) => {
           const isPast = idx < currentIdx;
           const isCurrent = idx === currentIdx;
+          // Once the campaign reaches the terminal step, render it as
+          // done (check icon, success ring) rather than showing the
+          // step's index number on the "current" step.
+          const isDone = isPast || (isCurrent && status === "completed");
           return (
             <li
               key={step.id}
@@ -332,13 +336,14 @@ function CampaignStatusStepper({
               <div
                 className={cn(
                   "relative z-10 flex size-6 items-center justify-center rounded-full ring-1 bg-background",
-                  isPast && "bg-success/15 text-success ring-success/40",
+                  isDone && "bg-success/15 text-success ring-success/40",
                   isCurrent &&
+                    !isDone &&
                     "bg-primary/15 text-primary ring-2 ring-primary/50",
-                  !isPast && !isCurrent && "text-muted-foreground ring-border",
+                  !isDone && !isCurrent && "text-muted-foreground ring-border",
                 )}
               >
-                {isPast ? (
+                {isDone ? (
                   <Check className="size-3" />
                 ) : (
                   <span className="text-[10px] font-semibold">{idx + 1}</span>

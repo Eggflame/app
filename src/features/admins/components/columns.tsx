@@ -30,6 +30,7 @@ import {
 } from "@/components/ui/tooltip";
 import { adminDeleteOrganizationAction } from "@/features/admins/actions";
 import { resendInvitationAction } from "@/features/auth/actions";
+import { deriveStripeVerified } from "@/features/creators/stripe-verified";
 import { formatDate } from "@/lib/format";
 
 // Define the schema based on the Prisma model
@@ -43,7 +44,9 @@ export const schema = z.object({
   stripeStatus: z
     .object({
       isDetailsSubmitted: z.boolean(),
-      canReceivePayouts: z.boolean(),
+      isRecipientActive: z.boolean(),
+      isMerchantActive: z.boolean(),
+      currentlyDue: z.array(z.string().or(z.null()).or(z.undefined())),
     })
     .nullable()
     .optional(),
@@ -120,7 +123,7 @@ export const columns: ColumnDef<Organization>[] = [
     cell: ({ row }) => {
       const status = row.original.stripeStatus;
       if (status === undefined) return null;
-      if (status?.isDetailsSubmitted && status.canReceivePayouts) {
+      if (status && deriveStripeVerified(status)) {
         return <StatusBadge status="verified" />;
       }
       if (status?.isDetailsSubmitted) {

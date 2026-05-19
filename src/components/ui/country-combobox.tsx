@@ -38,7 +38,9 @@ export function CountryCombobox({
     <Combobox
       items={items}
       itemToStringValue={(c: CountryOption) => c.code}
-      itemToStringLabel={(c: CountryOption) => `${c.flag} ${c.name} (${c.code})`}
+      itemToStringLabel={(c: CountryOption) =>
+        `${c.flag} ${c.name} (${c.code})`
+      }
       value={selected ?? null}
       onValueChange={(v) => onChange?.(v ? v.code : "")}
       inputValue={query}

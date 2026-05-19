@@ -21,6 +21,8 @@ import {
   adminCreateOnboardingLinkAction,
   adminUpdateCreatorSettingsAction,
 } from "@/features/creators/actions";
+import type { StripeAccountStatus } from "@/features/creators/stripe";
+import { deriveStripeVerified } from "@/features/creators/stripe-verified";
 import { cn } from "@/lib/utils";
 
 const payoutModeSchema = z.object({
@@ -34,11 +36,7 @@ interface PayoutsSectionProps {
   creatorId: string;
   payoutMode: string;
   stripeAccountId: string | null;
-  stripeStatus: {
-    isDetailsSubmitted: boolean;
-    canReceivePayouts: boolean;
-    currentlyDue: (string | null | undefined)[];
-  } | null;
+  stripeStatus: StripeAccountStatus | null;
 }
 
 export function PayoutsSection({
@@ -155,11 +153,7 @@ function StripeConnectSection({
 }: {
   creatorId: string;
   stripeAccountId: string | null;
-  stripeStatus: {
-    isDetailsSubmitted: boolean;
-    canReceivePayouts: boolean;
-    currentlyDue: (string | null | undefined)[];
-  } | null;
+  stripeStatus: StripeAccountStatus | null;
 }) {
   const { execute: generateOnboardingLink, status: onboardingLinkStatus } =
     useAction(adminCreateOnboardingLinkAction, {
@@ -183,35 +177,39 @@ function StripeConnectSection({
 
   const isConnected = !!stripeAccountId;
   const isOnboarded = !!stripeStatus?.isDetailsSubmitted;
-  const canPayout = !!stripeStatus?.canReceivePayouts;
+  const isRecipientActive = !!stripeStatus?.isRecipientActive;
+  const isMerchantActive = !!stripeStatus?.isMerchantActive;
+  const isVerified = stripeStatus ? deriveStripeVerified(stripeStatus) : false;
 
   const overall = !isConnected
     ? { label: "Not connected", tone: "muted" as const }
-    : !isOnboarded
-      ? { label: "Onboarding incomplete", tone: "warning" as const }
-      : !canPayout
-        ? { label: "Onboarding incomplete", tone: "warning" as const }
-        : { label: "Active", tone: "success" as const };
+    : isVerified
+      ? { label: "Active", tone: "success" as const }
+      : { label: "Onboarding incomplete", tone: "warning" as const };
 
   const requirements =
     stripeStatus?.currentlyDue.filter((r): r is string => r != null) ?? [];
+
+  const showOnboardingButton = isConnected && !isVerified;
 
   return (
     <SectionShell
       title="Stripe Connect"
       description="Account used to send payouts to this creator."
       action={
-        <Button
-          type="button"
-          variant="outline"
-          disabled={!isConnected || isGeneratingOnboardingLink}
-          onClick={() => generateOnboardingLink({ creatorId })}
-        >
-          {isGeneratingOnboardingLink && (
-            <Loader2 className="size-4 animate-spin" />
-          )}
-          Generate onboarding link
-        </Button>
+        showOnboardingButton ? (
+          <Button
+            type="button"
+            variant="outline"
+            disabled={isGeneratingOnboardingLink}
+            onClick={() => generateOnboardingLink({ creatorId })}
+          >
+            {isGeneratingOnboardingLink && (
+              <Loader2 className="size-4 animate-spin" />
+            )}
+            Generate onboarding link
+          </Button>
+        ) : null
       }
     >
       <div className="rounded-lg border bg-card/50">
@@ -241,7 +239,12 @@ function StripeConnectSection({
           />
           <Stage
             label="Payouts enabled"
-            complete={canPayout}
+            complete={isRecipientActive}
+            disabled={!isConnected}
+          />
+          <Stage
+            label="Invoicing enabled"
+            complete={isMerchantActive}
             disabled={!isConnected}
           />
         </ul>
