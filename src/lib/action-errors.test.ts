@@ -37,6 +37,20 @@ describe("stripeRequestRef", () => {
       /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/,
     );
   });
+
+  it("recognises a duck-typed Stripe error from a different module instance", () => {
+    // Simulates the Next.js/Turbopack case where `instanceof` fails
+    // because the SDK was bundled twice. We rely on the SDK's stable
+    // own-property shape (`type`, `code`, `requestId`) instead.
+    const ducktyped = {
+      type: "StripeInvalidRequestError",
+      code: "tax_id_invalid",
+      requestId: "req_duck",
+      message: "Invalid value for eu_vat.",
+    };
+    expect(stripeRequestRef(ducktyped)).toBe("req_duck");
+    expect(describeStripeFailure(ducktyped)).toMatch(/tax id/i);
+  });
 });
 
 describe("describeStripeFailure", () => {

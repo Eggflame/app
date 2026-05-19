@@ -1,6 +1,32 @@
-import Stripe from "stripe";
 import { logger } from "@/lib/logger";
 import { ActionError } from "@/lib/safe-action";
+
+/**
+ * Duck-types a Stripe SDK error. We deliberately avoid
+ * `instanceof Stripe.errors.StripeError` because Next.js can load the
+ * `stripe` module twice across server boundaries — the constructor
+ * reference in this file ends up different from the one the throwing
+ * code was bundled against, and `instanceof` returns false even for a
+ * genuine Stripe error.
+ *
+ * The SDK sets `type` to the constructor name (e.g.
+ * "StripeInvalidRequestError") and exposes `code` and `requestId` as
+ * own properties, so structural checks are stable across bundles.
+ */
+function isStripeError(e: unknown): e is {
+  type: string;
+  code?: string;
+  requestId?: string;
+  message?: string;
+} {
+  return (
+    typeof e === "object" &&
+    e !== null &&
+    "type" in e &&
+    typeof (e as { type: unknown }).type === "string" &&
+    (e as { type: string }).type.startsWith("Stripe")
+  );
+}
 
 /**
  * Returns the Stripe `requestId` when the error is a Stripe SDK error,
@@ -8,7 +34,7 @@ import { ActionError } from "@/lib/safe-action";
  * so they can quote it to support.
  */
 export function stripeRequestRef(e: unknown): string {
-  if (e instanceof Stripe.errors.StripeError && e.requestId) {
+  if (isStripeError(e) && e.requestId) {
     return e.requestId;
   }
   return crypto.randomUUID();
@@ -23,7 +49,7 @@ export function stripeRequestRef(e: unknown): string {
  * Add new mappings as we hit them in production, not speculatively.
  */
 export function describeStripeFailure(e: unknown): string | null {
-  if (e instanceof Stripe.errors.StripeInvalidRequestError) {
+  if (isStripeError(e) && e.type === "StripeInvalidRequestError") {
     switch (e.code) {
       case "country_unsupported":
         return "Stripe does not support the selected country for connected accounts.";
