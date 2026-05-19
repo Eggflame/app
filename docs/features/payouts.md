@@ -6,15 +6,15 @@ For the high-level flow (campaign → invoice → payment → payout), see [`bil
 
 ## Model
 
-| Field                    | Purpose                                                  |
-| ------------------------ | -------------------------------------------------------- |
-| `stripeTransferId`       | Links to the Stripe Transfer (null until released)       |
-| `stripeTransferAmount`   | Cached transfer amount in cents                          |
-| `stripeTransferCurrency` | Cached transfer currency                                 |
-| `stripeTransferCreatedAt`| Cached transfer creation timestamp                       |
-| `selfBillingStatus`      | `pending` / `issued` / `failed` self-billed invoice state |
-| `campaignId`             | Which campaign                                           |
-| `lineItemId`             | Which campaign line item                                 |
+| Field                     | Purpose                                                   |
+| ------------------------- | --------------------------------------------------------- |
+| `stripeTransferId`        | Links to the Stripe Transfer (null until released)        |
+| `stripeTransferAmount`    | Cached transfer amount in cents                           |
+| `stripeTransferCurrency`  | Cached transfer currency                                  |
+| `stripeTransferCreatedAt` | Cached transfer creation timestamp                        |
+| `selfBillingStatus`       | `pending` / `issued` / `failed` self-billed invoice state |
+| `campaignId`              | Which campaign                                            |
+| `lineItemId`              | Which campaign line item                                  |
 
 The creator is derived through `Campaign → Creator`. Transfer fields are populated when a payout is released and updated via webhooks. A backfill script (`src/scripts/backfill-payout-stripe-fields.ts`) can populate existing records.
 
@@ -92,17 +92,17 @@ Each creator has a `payoutMode` field (default: `"manual"`). Admins toggle it on
 
 Payout status is computed at render time from database fields — not stored. The logic is the same in columns, the campaign payouts card, and CSV export:
 
-| Status             | Condition                          | Meaning                              |
-| ------------------ | ---------------------------------- | ------------------------------------ |
-| `released`         | `stripeTransferId` exists          | Transfer sent to creator             |
-| `pending`          | Invoice is paid, no transfer yet   | Ready for admin to release           |
-| `awaiting_payment` | Invoice not yet paid, no transfer  | Blocked on brand paying the invoice  |
+| Status             | Condition                         | Meaning                             |
+| ------------------ | --------------------------------- | ----------------------------------- |
+| `released`         | `stripeTransferId` exists         | Transfer sent to creator            |
+| `pending`          | Invoice is paid, no transfer yet  | Ready for admin to release          |
+| `awaiting_payment` | Invoice not yet paid, no transfer | Blocked on brand paying the invoice |
 
 ## Routes
 
-| Route              | Role  | Purpose                                            |
-| ------------------ | ----- | -------------------------------------------------- |
-| `/admin/payouts`   | Admin | Payouts data table + bulk release + CSV export     |
+| Route            | Role  | Purpose                                        |
+| ---------------- | ----- | ---------------------------------------------- |
+| `/admin/payouts` | Admin | Payouts data table + bulk release + CSV export |
 
 Creators have no in-app view — they receive an email when a payout is released and can see the transfer in their Stripe Express dashboard.
 
@@ -112,25 +112,25 @@ Two separate endpoints, each with its own signing secret. Both verify the `strip
 
 ### Platform-account endpoint
 
-`POST /api/stripe/webhook` — signatures verified via `STRIPE_WEBHOOK_SECRET_PLATFORM`.
+`POST /api/stripe/webhook` — signatures verified via `STRIPE_PLATFORM_WEBHOOK_SECRET`.
 
 Configure in the Stripe dashboard as a normal (account) endpoint subscribed to: `invoice.*`, `transfer.*`, `charge.*`, `payment_intent.*`.
 
-| Event | Action |
-| --- | --- |
-| `invoice.paid` | Updates the matching `Invoice` row, then auto-releases payouts for creators with `payoutMode: "auto"` (Stripe verification re-checked first). Manual-mode creators' payouts are left for admin release. |
-| `transfer.created` / `transfer.updated` | Updates the payout record if the transfer is already linked, or links an unlinked payout via campaign metadata. |
+| Event                                   | Action                                                                                                                                                                                                  |
+| --------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `invoice.paid`                          | Updates the matching `Invoice` row, then auto-releases payouts for creators with `payoutMode: "auto"` (Stripe verification re-checked first). Manual-mode creators' payouts are left for admin release. |
+| `transfer.created` / `transfer.updated` | Updates the payout record if the transfer is already linked, or links an unlinked payout via campaign metadata.                                                                                         |
 
 ### Connect endpoint
 
-`POST /api/stripe/webhook/connect` — signatures verified via `STRIPE_WEBHOOK_SECRET_CONNECT`.
+`POST /api/stripe/webhook/connect` — signatures verified via `STRIPE_CONNECT_WEBHOOK_SECRET`.
 
 Configure in the Stripe dashboard as a **Connect** endpoint subscribed to: `account.updated`, `capability.updated`, `person.updated`. Connected-account `invoice.*` events will land here in a later slice.
 
-| Event | Action |
-| --- | --- |
-| `account.updated` | Updates the creator's `stripeVerified` and `currency` fields based on live Stripe account status (`account.defaults.currency`). |
-| `capability.updated` / `person.updated` | Acknowledged for visibility; verification state is re-derived from the `account.updated` event Stripe fires alongside. |
+| Event                                   | Action                                                                                                                          |
+| --------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| `account.updated`                       | Updates the creator's `stripeVerified` and `currency` fields based on live Stripe account status (`account.defaults.currency`). |
+| `capability.updated` / `person.updated` | Acknowledged for visibility; verification state is re-derived from the `account.updated` event Stripe fires alongside.          |
 
 ### Stripe verification caching
 
@@ -138,14 +138,14 @@ Configure in the Stripe dashboard as a **Connect** endpoint subscribed to: `acco
 
 ## Key files
 
-| File                                    | Purpose                                           |
-| --------------------------------------- | ------------------------------------------------- |
-| `features/payouts/stripe.ts`            | Stripe Transfer helpers                           |
-| `features/payouts/release-payout.ts`    | Shared release core (manual + auto) + auto-sweep  |
-| `features/payouts/db.ts`                | Payout DB queries + enrichment + summary          |
-| `features/payouts/email.ts`             | Payout-released email notification                |
-| `features/payouts/transfer-math.ts`     | Pure transfer/fx-math helpers (unit-tested)       |
-| `features/payouts/fx-quotes.ts`         | Stripe FX Quotes helpers                          |
-| `features/payouts/actions/`             | Server actions: release, bulk release, CSV export, retry self-billed invoice |
-| `app/api/stripe/webhook/route.ts`         | Platform webhook: invoice.paid, transfer.*       |
-| `app/api/stripe/webhook/connect/route.ts` | Connect webhook: account.updated (+ capability.updated, person.updated) |
+| File                                      | Purpose                                                                      |
+| ----------------------------------------- | ---------------------------------------------------------------------------- |
+| `features/payouts/stripe.ts`              | Stripe Transfer helpers                                                      |
+| `features/payouts/release-payout.ts`      | Shared release core (manual + auto) + auto-sweep                             |
+| `features/payouts/db.ts`                  | Payout DB queries + enrichment + summary                                     |
+| `features/payouts/email.ts`               | Payout-released email notification                                           |
+| `features/payouts/transfer-math.ts`       | Pure transfer/fx-math helpers (unit-tested)                                  |
+| `features/payouts/fx-quotes.ts`           | Stripe FX Quotes helpers                                                     |
+| `features/payouts/actions/`               | Server actions: release, bulk release, CSV export, retry self-billed invoice |
+| `app/api/stripe/webhook/route.ts`         | Platform webhook: invoice.paid, transfer.\*                                  |
+| `app/api/stripe/webhook/connect/route.ts` | Connect webhook: account.updated (+ capability.updated, person.updated)      |
