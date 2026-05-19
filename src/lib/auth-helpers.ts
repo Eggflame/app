@@ -2,10 +2,7 @@ import { headers } from "next/headers";
 import { notFound, redirect } from "next/navigation";
 import { cache } from "react";
 import { hasPassword } from "@/features/auth/db";
-import { getStripeAccount } from "@/features/creators/stripe";
 import { auth } from "@/lib/auth";
-import { db } from "@/lib/prisma";
-import { stripe } from "@/lib/stripe";
 
 export const isAuthenticated = cache(async () => {
   const session = await auth.api.getSession({
@@ -82,42 +79,6 @@ export async function requireAuth() {
   if (!organization) redirect("/login");
 
   return { ...result, organization };
-}
-
-const getCachedStripeCustomer = cache(async (customerId: string) => {
-  return stripe.customers.retrieve(customerId);
-});
-
-const getCachedStripeAccount = cache(async (accountId: string) => {
-  return getStripeAccount(accountId);
-});
-
-/** Ensures the user belongs to a brand organization with a Stripe customer. 404 for non-brands. */
-export async function requireBrand() {
-  const authResult = await requireAuth();
-  const brand = await db.brand.findUnique({
-    where: { organizationId: authResult.organization.id },
-  });
-  if (!brand) notFound();
-  if (!brand.stripeCustomerId) notFound();
-
-  const stripeCustomer = await getCachedStripeCustomer(brand.stripeCustomerId);
-
-  return { ...authResult, brand, stripeCustomer };
-}
-
-/** Ensures the user belongs to a creator organization with a Stripe account. 404 for non-creators. */
-export async function requireCreator() {
-  const authResult = await requireAuth();
-  const creator = await db.creator.findUnique({
-    where: { organizationId: authResult.organization.id },
-  });
-  if (!creator) notFound();
-  if (!creator.stripeAccountId) notFound();
-
-  const stripeAccount = await getCachedStripeAccount(creator.stripeAccountId);
-
-  return { ...authResult, creator, stripeAccount };
 }
 
 /** Ensures the user is an admin. Returns 404 for non-admins. Skips organization fetch. */

@@ -1,11 +1,9 @@
-import { notFound, redirect } from "next/navigation";
-import { isAuthenticated } from "@/lib/auth-helpers";
+import { redirect } from "next/navigation";
+import { requireAuth } from "@/lib/auth-helpers";
 
 async function Homepage() {
-  const session = await isAuthenticated();
-  if (!session?.user || session.user.role !== "admin") {
-    notFound();
-  }
+  const result = await requireAuth();
+  if (result.user.role !== "admin") redirect("/login");
   redirect("/admin");
 }
 
