@@ -3,38 +3,13 @@
 import { headers } from "next/headers";
 import { getOrganizationBySlug } from "@/features/admins/db";
 import { createCreatorSchema } from "@/features/creators/schema";
-import {
-  createStripeAccount,
-  describeStripeFailure,
-  stripeRequestRef,
-} from "@/features/creators/stripe";
+import { createStripeAccount } from "@/features/creators/stripe";
+import { failStep, stripeRequestRef } from "@/lib/action-errors";
 import { auth } from "@/lib/auth";
 import { logger } from "@/lib/logger";
 import { db } from "@/lib/prisma";
 import { ActionError, adminActionClient } from "@/lib/safe-action";
 import { resolveUniqueSlug } from "@/lib/slug";
-
-/**
- * Wraps a step in an admin-actionable error. Logs the full detail
- * under `ref` so support can correlate. The admin sees either a
- * mapped, fixable message or "<step> failed. Contact support with
- * reference <ref>." — never raw SDK prose.
- */
-function failStep(
-  step: string,
-  e: unknown,
-  context: Record<string, unknown>,
-  mapped?: string | null,
-): never {
-  const ref = stripeRequestRef(e);
-  logger.error({ error: e, ref, step, ...context }, `${step} failed`);
-  if (mapped) {
-    throw new ActionError(`${step} failed: ${mapped}`);
-  }
-  throw new ActionError(
-    `${step} failed. Contact support with reference ${ref}.`,
-  );
-}
 
 export const adminCreateCreatorAction = adminActionClient
   .inputSchema(createCreatorSchema)
@@ -107,12 +82,10 @@ export const adminCreateCreatorAction = adminActionClient
           `Created Stripe account ${account.id} for creator ${organization.id}`,
         );
       } catch (error) {
-        failStep(
-          "Stripe account setup",
-          error,
-          { organizationId: organization.id, country },
-          describeStripeFailure(error),
-        );
+        failStep("Stripe account setup", error, {
+          organizationId: organization.id,
+          country,
+        });
       }
 
       // Step 4: create the Creator row. Channels are nested-created

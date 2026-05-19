@@ -1,41 +1,6 @@
-import Stripe from "stripe";
 import { logger } from "@/lib/logger";
 import { stripe } from "@/lib/stripe";
 import { buildCreatorAccountCreateParams } from "./stripe-account-params";
-
-/**
- * Maps known Stripe error codes to admin-actionable copy. Returns
- * `null` for anything we have not explicitly modelled — caller falls
- * back to a generic "contact support with reference <requestId>"
- * message so the admin never sees raw SDK prose.
- *
- * Add new mappings as we hit them in production, not speculatively.
- */
-export function describeStripeFailure(e: unknown): string | null {
-  if (e instanceof Stripe.errors.StripeInvalidRequestError) {
-    switch (e.code) {
-      case "country_unsupported":
-        return "Stripe does not support the selected country for connected accounts.";
-      case "email_invalid":
-        return "Stripe rejected the owner email address.";
-      case "parameter_missing":
-        return "Required information for the Stripe account is missing. Check the country and owner email.";
-    }
-  }
-  return null;
-}
-
-/**
- * Pulls a quotable reference id out of a Stripe error so the admin
- * can hand it to support. Falls back to a fresh UUID when the error
- * is not from Stripe.
- */
-export function stripeRequestRef(e: unknown): string {
-  if (e instanceof Stripe.errors.StripeError && e.requestId) {
-    return e.requestId;
-  }
-  return crypto.randomUUID();
-}
 
 export const createStripeAccount = async ({
   country,
