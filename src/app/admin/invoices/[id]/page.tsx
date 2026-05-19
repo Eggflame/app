@@ -5,6 +5,7 @@ import { BreadcrumbOverride } from "@/components/shared/navigation/breadcrumb-co
 import { StatusBadge } from "@/components/shared/status-badge";
 import { Badge } from "@/components/ui/badge";
 import { getInvoiceById, toEnrichedInvoice } from "@/features/invoices/db";
+import { projectInvoiceForDisplay } from "@/features/invoices/display";
 import { ReleaseSinglePayoutButton } from "@/features/payouts/components/admin/release-single-payout-button";
 import {
   getPayoutsByCampaignId,
@@ -32,6 +33,14 @@ export default async function AdminInvoiceDetailPage({
   }
 
   const enriched = toEnrichedInvoice(invoice);
+  const display = projectInvoiceForDisplay({
+    status: enriched.status,
+    amountDueCents: enriched.amountDue,
+    amountPaidCents: enriched.amountPaid,
+    currency: enriched.currency,
+    paidAt: enriched.paidAt,
+    campaignTotalCents: enriched.campaign.totalCents,
+  });
 
   const rawPayouts = await getPayoutsByCampaignId(invoice.campaignId);
   const payouts = rawPayouts.length > 0 ? toEnrichedPayouts(rawPayouts) : [];
@@ -82,9 +91,22 @@ export default async function AdminInvoiceDetailPage({
         >
           <dl className="divide-y divide-border/60 rounded-lg border bg-card/50 text-sm">
             <Row label="Amount">
-              <span className="font-mono tabular-nums font-medium">
-                {formatCurrency(enriched.amountDue, enriched.currency)}
-              </span>
+              <div className="flex flex-col items-end leading-tight">
+                <span
+                  className={
+                    display.isMoneyPrimary
+                      ? "font-mono tabular-nums font-medium"
+                      : "font-medium"
+                  }
+                >
+                  {display.primary}
+                </span>
+                {display.secondary && (
+                  <span className="text-xs text-muted-foreground">
+                    {display.secondary}
+                  </span>
+                )}
+              </div>
             </Row>
             <Row label="Created">
               <span>{formatDate(enriched.createdAt, { locale })}</span>

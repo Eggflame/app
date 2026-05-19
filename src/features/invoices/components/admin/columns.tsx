@@ -7,7 +7,8 @@ import { DataTableColumnHeader } from "@/components/data-table/data-table-column
 import { StatusBadge } from "@/components/shared/status-badge";
 import { Button } from "@/components/ui/button";
 import type { EnrichedInvoice } from "@/features/invoices/db";
-import { formatCurrency, formatDate } from "@/lib/format";
+import { projectInvoiceForDisplay } from "@/features/invoices/display";
+import { formatDate } from "@/lib/format";
 
 export const columns: ColumnDef<EnrichedInvoice>[] = [
   {
@@ -48,11 +49,32 @@ export const columns: ColumnDef<EnrichedInvoice>[] = [
     header: ({ column }) => (
       <DataTableColumnHeader column={column} label="Amount" />
     ),
-    cell: ({ row }) => (
-      <div className="font-mono tabular-nums">
-        {formatCurrency(row.original.amountDue, row.original.currency)}
-      </div>
-    ),
+    cell: ({ row }) => {
+      const display = projectInvoiceForDisplay({
+        status: row.original.status,
+        amountDueCents: row.original.amountDue,
+        amountPaidCents: row.original.amountPaid,
+        currency: row.original.currency,
+        paidAt: row.original.paidAt,
+        campaignTotalCents: row.original.campaign.totalCents,
+      });
+      return (
+        <div className="flex flex-col leading-tight">
+          <span
+            className={
+              display.isMoneyPrimary ? "font-mono tabular-nums" : "font-medium"
+            }
+          >
+            {display.primary}
+          </span>
+          {display.secondary && (
+            <span className="text-xs text-muted-foreground">
+              {display.secondary}
+            </span>
+          )}
+        </div>
+      );
+    },
     meta: {
       label: "Amount",
     },

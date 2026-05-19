@@ -11,7 +11,7 @@ export type EnrichedInvoice = {
   stripeInvoiceId: string;
   createdAt: Date;
   brand: { id: string; name: string; slug: string };
-  campaign: { id: string; name: string };
+  campaign: { id: string; name: string; totalCents: number };
   amountDue: number;
   amountPaid: number;
   currency: string;
@@ -36,6 +36,8 @@ const invoiceInclude = {
     select: {
       id: true,
       name: true,
+      platformFeeAmount: true,
+      lineItems: { select: { amount: true } },
     },
   },
 } as const;
@@ -139,7 +141,13 @@ export function toEnrichedInvoice(
       name: invoice.brand.organization.name,
       slug: invoice.brand.organization.slug,
     },
-    campaign: { id: invoice.campaign.id, name: invoice.campaign.name },
+    campaign: {
+      id: invoice.campaign.id,
+      name: invoice.campaign.name,
+      totalCents:
+        invoice.campaign.lineItems.reduce((sum, li) => sum + li.amount, 0) +
+        invoice.campaign.platformFeeAmount,
+    },
     amountDue: invoice.stripeInvoiceAmountDue ?? 0,
     amountPaid: invoice.stripeInvoiceAmountPaid ?? 0,
     currency: invoice.currency,
