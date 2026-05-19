@@ -187,9 +187,6 @@ function StripeConnectSection({
       ? { label: "Active", tone: "success" as const }
       : { label: "Onboarding incomplete", tone: "warning" as const };
 
-  const requirements =
-    stripeStatus?.currentlyDue.filter((r): r is string => r != null) ?? [];
-
   const showOnboardingButton = isConnected && !isVerified;
 
   return (
@@ -248,16 +245,6 @@ function StripeConnectSection({
             disabled={!isConnected}
           />
         </ul>
-        {requirements.length > 0 && (
-          <div className="border-t border-border/60 px-4 py-3 text-sm">
-            <p className="mb-1.5 font-medium">Pending requirements</p>
-            <ul className="list-disc list-inside space-y-0.5 text-muted-foreground">
-              {requirements.map((req) => (
-                <li key={req}>{req}</li>
-              ))}
-            </ul>
-          </div>
-        )}
       </div>
     </SectionShell>
   );
