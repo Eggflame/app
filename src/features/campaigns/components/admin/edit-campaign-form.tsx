@@ -320,7 +320,7 @@ function CampaignStatusStepper({
               {idx > 0 && (
                 <span
                   className={cn(
-                    "absolute top-[11px] left-0 right-1/2 h-px",
+                    "absolute top-[11px] left-0 right-[calc(50%+16px)] h-px",
                     idx <= currentIdx ? "bg-success" : "bg-border",
                   )}
                 />
@@ -328,7 +328,7 @@ function CampaignStatusStepper({
               {idx < STEPS.length - 1 && (
                 <span
                   className={cn(
-                    "absolute top-[11px] left-1/2 right-0 h-px",
+                    "absolute top-[11px] left-[calc(50%+16px)] right-0 h-px",
                     idx < currentIdx ? "bg-success" : "bg-border",
                   )}
                 />
