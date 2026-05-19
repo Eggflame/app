@@ -4,6 +4,8 @@ Each released creator payout produces a self-billed invoice issued via the Strip
 
 This decouples the brand-side `Invoice` model (how the brand pays the platform) from the creator-side `CreatorInvoice` model (proof-of-expense for each payout). Their lifecycles, recipients, and field sets stay independent — see PRD #87 § Schema delta, story 24.
 
+For the shape of the connected account itself (configurations, capabilities, what `stripeVerified` means), see [`creator-stripe-setup.md`](./creator-stripe-setup.md).
+
 ## Model
 
 `CreatorInvoice` (`src/features/creator-invoices/`):
