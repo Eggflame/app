@@ -7,6 +7,7 @@ import { useAction } from "next-safe-action/hooks";
 import { useState } from "react";
 import { toast } from "sonner";
 import { z } from "zod";
+import { RowLink } from "@/components/data-table/data-table";
 import { DataTableColumnHeader } from "@/components/data-table/data-table-column-header";
 import { StatusBadge } from "@/components/shared/status-badge";
 import {
@@ -51,9 +52,9 @@ export const columns: ColumnDef<Organization>[] = [
     header: ({ column }) => (
       <DataTableColumnHeader column={column} label="Name" />
     ),
-    cell: ({ row }) => {
-      return <div className="font-medium">{row.original.name}</div>;
-    },
+    cell: ({ row }) => (
+      <RowLink className="font-medium">{row.original.name}</RowLink>
+    ),
     meta: {
       label: "Name",
       placeholder: "Search organizations...",

@@ -2,7 +2,6 @@
 
 import { Plus } from "lucide-react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { DataTable } from "@/components/data-table/data-table";
 import { DataTableToolbar } from "@/components/data-table/data-table-toolbar";
 import { Button } from "@/components/ui/button";
@@ -14,8 +13,6 @@ interface DataTableProps {
 }
 
 export function CampaignsDataTable({ data }: DataTableProps) {
-  const router = useRouter();
-
   const { table } = useDataTable({
     data,
     columns,
@@ -30,7 +27,7 @@ export function CampaignsDataTable({ data }: DataTableProps) {
   return (
     <DataTable
       table={table}
-      onRowClick={(row) => router.push(`/admin/campaigns/${row.original.id}`)}
+      getRowHref={(row) => `/admin/campaigns/${row.original.id}`}
     >
       <DataTableToolbar table={table}>
         <Button size="sm" asChild>
