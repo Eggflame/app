@@ -20,6 +20,7 @@ async function SettingsPage() {
         <PlatformSettingsForm
           platform={{
             legalName: platform.legalName,
+            contactEmail: platform.contactEmail,
             address: platform.address
               ? {
                   line1: platform.address.line1,

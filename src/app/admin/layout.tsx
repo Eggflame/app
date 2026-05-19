@@ -18,6 +18,7 @@ import {
   getCreatorsWithStripeAccounts,
 } from "@/features/creators/db";
 import { getStripeAccountStatus } from "@/features/creators/stripe";
+import { deriveStripeVerified } from "@/features/creators/stripe-verified";
 import { requireAdmin } from "@/lib/auth-helpers";
 import { logger } from "@/lib/logger";
 
@@ -41,7 +42,7 @@ async function Layout(props: Props) {
       if (!creator.stripeAccountId) return;
       try {
         const status = await getStripeAccountStatus(creator.stripeAccountId);
-        if (status.isDetailsSubmitted && status.canReceivePayouts) {
+        if (deriveStripeVerified(status)) {
           verifiedCreators.push({ id: creator.id, name: creator.name });
         }
       } catch (e) {

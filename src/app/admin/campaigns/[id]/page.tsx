@@ -13,6 +13,7 @@ import { LineItemsCard } from "@/features/campaigns/components/admin/line-items-
 import { getAdminCampaignWithRelations } from "@/features/campaigns/db";
 import { getCreatorsWithStripeAccounts } from "@/features/creators/db";
 import { getStripeAccountStatus } from "@/features/creators/stripe";
+import { deriveStripeVerified } from "@/features/creators/stripe-verified";
 import { CampaignPayoutsCard } from "@/features/payouts/components/admin/campaign-payouts-card";
 import {
   getPayoutsByCampaignId,
@@ -55,7 +56,7 @@ export default async function CampaignDetailPage({
       if (!creator.stripeAccountId) return;
       try {
         const status = await getStripeAccountStatus(creator.stripeAccountId);
-        if (status.isDetailsSubmitted && status.canReceivePayouts) {
+        if (deriveStripeVerified(status)) {
           verifiedCreators.push({ id: creator.id, name: creator.name });
         }
       } catch (e) {

@@ -1,6 +1,9 @@
 import { Heading } from "@/components/shared/navigation/heading";
 import { OrganizationsDataTable as DataTable } from "@/features/admins/components/data-table";
-import { getStripeAccountStatus } from "@/features/creators/stripe";
+import {
+  getStripeAccountStatus,
+  type StripeAccountStatus,
+} from "@/features/creators/stripe";
 import { requireAdmin } from "@/lib/auth-helpers";
 import { logger } from "@/lib/logger";
 import { db } from "@/lib/prisma";
@@ -21,10 +24,7 @@ export default async function OrganizationsPage() {
     },
   });
 
-  const stripeStatuses = new Map<
-    string,
-    { isDetailsSubmitted: boolean; canReceivePayouts: boolean }
-  >();
+  const stripeStatuses = new Map<string, StripeAccountStatus>();
 
   await Promise.allSettled(
     creators.map(async (creator) => {
