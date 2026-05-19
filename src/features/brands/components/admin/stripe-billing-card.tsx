@@ -377,6 +377,7 @@ export function StripeBillingCard({
                     <Switch
                       checked={field.value}
                       onCheckedChange={field.onChange}
+                      aria-label="Auto-finalize invoices"
                     />
                   </div>
                 )}

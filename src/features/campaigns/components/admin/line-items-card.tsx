@@ -325,6 +325,7 @@ function PlatformFeeRow({
               variant="ghost"
               size="icon-sm"
               onClick={() => setEditing(true)}
+              aria-label="Edit platform fee"
             >
               <Pencil className="size-3.5" />
             </Button>
@@ -437,6 +438,7 @@ export function LineItemsCard({
                           variant="ghost"
                           size="icon-sm"
                           onClick={() => openEdit(item)}
+                          aria-label={`Edit line item for ${item.creator.name}`}
                         >
                           <Pencil className="size-3.5" />
                         </Button>
@@ -451,6 +453,7 @@ export function LineItemsCard({
                               campaignId,
                             })
                           }
+                          aria-label={`Delete line item for ${item.creator.name}`}
                         >
                           <Trash2 className="size-3.5" />
                         </Button>

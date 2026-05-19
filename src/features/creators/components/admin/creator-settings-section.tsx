@@ -213,6 +213,12 @@ export function CreatorSettingsSection({
                     />
                     {(() => {
                       const gate = canDeleteChannel(fields.length);
+                      const platformValue = form.watch(
+                        `channels.${index}.platform`,
+                      );
+                      const platformLabel =
+                        PLATFORMS.find((p) => p.value === platformValue)
+                          ?.label ?? "channel";
                       const trashButton = (
                         <Button
                           type="button"
@@ -221,6 +227,7 @@ export function CreatorSettingsSection({
                           onClick={() => remove(index)}
                           disabled={!gate.allowed}
                           className="mt-0.5 text-muted-foreground hover:text-destructive"
+                          aria-label={`Remove ${platformLabel} channel`}
                         >
                           <Trash2 className="size-3.5" />
                         </Button>
