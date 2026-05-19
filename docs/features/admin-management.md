@@ -37,7 +37,7 @@ Tabs: Profile (name/slug), Members, Invitations, Campaigns, Settings, Stripe, Da
 
 ### Creator List
 
-The creator list table includes a **Stripe verification status** column showing Verified (details submitted + can receive payouts), Incomplete (details submitted but can't receive), or Pending. Statuses fetched in parallel from the Stripe API at page render.
+The creator list table includes a **Stripe verification status** column showing Verified or Unverified, read from the denormalized `Creator.stripeVerified` column (kept current by the Connect `account.updated` webhook). The granular Incomplete vs Pending distinction is preserved on the creator detail page's Stripe tab.
 
 ## Key Files
 

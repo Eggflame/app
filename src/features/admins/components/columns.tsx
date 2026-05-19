@@ -30,7 +30,6 @@ import {
 } from "@/components/ui/tooltip";
 import { adminDeleteOrganizationAction } from "@/features/admins/actions";
 import { resendInvitationAction } from "@/features/auth/actions";
-import { deriveStripeVerified } from "@/features/creators/stripe-verified";
 import { formatDate } from "@/lib/format";
 
 // Define the schema based on the Prisma model
@@ -41,15 +40,7 @@ export const schema = z.object({
   type: z.enum(["brand", "creator"]),
   createdAt: z.date().or(z.string()),
   ownerEmail: z.string().email().optional(),
-  stripeStatus: z
-    .object({
-      isDetailsSubmitted: z.boolean(),
-      isRecipientActive: z.boolean(),
-      isMerchantActive: z.boolean(),
-      currentlyDue: z.array(z.string().or(z.null()).or(z.undefined())),
-    })
-    .nullable()
-    .optional(),
+  stripeVerified: z.boolean().optional(),
 });
 
 export type Organization = z.infer<typeof schema>;
@@ -116,20 +107,18 @@ export const columns: ColumnDef<Organization>[] = [
     },
   },
   {
-    id: "stripeStatus",
+    id: "stripeVerified",
     header: ({ column }) => (
       <DataTableColumnHeader column={column} label="Stripe Account" />
     ),
+    // Reads the denormalized `Creator.stripeVerified` column (kept current
+    // by the `account.updated` Connect webhook) so the list renders without
+    // an N+1 live Stripe round-trip. The Stripe tab on the creator detail
+    // page still shows granular onboarding state (incomplete vs pending).
     cell: ({ row }) => {
-      const status = row.original.stripeStatus;
-      if (status === undefined) return null;
-      if (status && deriveStripeVerified(status)) {
-        return <StatusBadge status="verified" />;
-      }
-      if (status?.isDetailsSubmitted) {
-        return <StatusBadge status="incomplete" />;
-      }
-      return <StatusBadge status="pending" />;
+      const verified = row.original.stripeVerified;
+      if (verified === undefined) return null;
+      return <StatusBadge status={verified ? "verified" : "unverified"} />;
     },
     meta: {
       label: "Stripe Account",
