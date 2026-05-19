@@ -87,8 +87,15 @@ The admin payouts list page exposes shortcut releases.
    **Expect:** All pending payouts for that invoice's campaign release in one action via `adminReleasePayoutAction`.
 
 ### E.2 Bulk release
-1. **Do:** Select multiple rows whose invoices are paid (checkboxes). An action bar appears at the bottom: "N selected".
-   **Expect:** A bulk **Release** action. (The action bar may currently only show the selection count without a release button — file a bug if expected functionality is missing.)
+
+1. **Do:** On `/admin/payouts`, tick the checkbox on multiple rows. Note: checkboxes on ineligible rows (already released, invoice unpaid, campaign not completed) are disabled with a tooltip carrying the gate `reason`.
+   **Expect:** A bottom action bar appears: "N selected" + a **Release N payouts** button.
+2. **Do:** Click the header checkbox.
+   **Expect:** Only *eligible* visible rows get selected; ineligible rows stay unticked. Clicking again clears the selection.
+3. **Do:** Click **Release N payouts** → confirm the AlertDialog.
+   **Expect:** Each selected payout runs through the same `releasePayoutCore` path as the single-row Release. Idempotency keys derive from the payout id, so re-running with overlapping inputs never double-transfers.
+4. **Expect (all succeeded):** Green toast `"Released N of N."`. Selection clears. Rows refresh to `released`.
+5. **Expect (partial failure):** Warning toast `"Released N of M. K failed."` plus a longer-lived (15s) toast listing each failed row by `<creator>: <reason>`. The reason comes from `releasePayoutCore`'s outcome (`deferred` / `ineligible` / `issuance_failed`) or, for Stripe-side errors, from `describeStripeFailure`.
 
 ---
 

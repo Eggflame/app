@@ -1,8 +1,29 @@
 "use client";
 
+import { Loader2 } from "lucide-react";
 import { useRouter } from "next/navigation";
+import { useAction } from "next-safe-action/hooks";
+import { useState } from "react";
+import { toast } from "sonner";
 import { DataTable } from "@/components/data-table/data-table";
 import { DataTableToolbar } from "@/components/data-table/data-table-toolbar";
+import {
+  ActionBar,
+  ActionBarGroup,
+  ActionBarItem,
+  ActionBarSelection,
+} from "@/components/ui/action-bar";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
+import { adminBulkReleasePayoutsAction } from "@/features/payouts/actions";
 import { useDataTable } from "@/hooks/use-data-table";
 import { type AdminPayoutRow, columns } from "./columns";
 
@@ -23,16 +44,101 @@ export function PayoutsDataTable({ data }: PayoutsDataTableProps) {
     getRowId: (row) => row.id,
   });
 
-  return (
-    <DataTable
-      table={table}
-      onRowClick={(row) =>
-        router.push(
-          `/admin/campaigns/${row.original.campaign.id}?tab=payouts#payout-${row.original.id}`,
-        )
+  const selectedRows = table.getSelectedRowModel().rows;
+  const selectionCount = selectedRows.length;
+
+  const [confirmOpen, setConfirmOpen] = useState(false);
+
+  const { execute, isExecuting } = useAction(adminBulkReleasePayoutsAction, {
+    onSuccess: ({ data: result }) => {
+      if (!result) return;
+      table.resetRowSelection();
+      setConfirmOpen(false);
+      if (result.failed.length === 0) {
+        toast.success(`Released ${result.succeeded} of ${result.attempted}.`);
+      } else {
+        // Per-row failure list goes into a second toast so the admin can
+        // act on each one — same UX pattern the campaign Payouts tab
+        // uses for retry-self-billed-invoice errors.
+        toast.warning(
+          `Released ${result.succeeded} of ${result.attempted}. ${result.failed.length} failed.`,
+          {
+            description: (
+              <ul className="mt-2 space-y-1 text-xs">
+                {result.failed.map((f) => (
+                  <li key={f.payoutId}>
+                    <span className="font-medium">{f.creatorName}:</span>{" "}
+                    {f.reason}
+                  </li>
+                ))}
+              </ul>
+            ),
+            duration: 15000,
+          },
+        );
       }
-    >
-      <DataTableToolbar table={table} />
-    </DataTable>
+      router.refresh();
+    },
+    onError: ({ error }) => {
+      toast.error(error.serverError ?? "Bulk release failed");
+    },
+  });
+
+  return (
+    <>
+      <DataTable
+        table={table}
+        onRowClick={(row) =>
+          router.push(
+            `/admin/campaigns/${row.original.campaign.id}?tab=payouts#payout-${row.original.id}`,
+          )
+        }
+      >
+        <DataTableToolbar table={table} />
+      </DataTable>
+
+      <ActionBar open={selectionCount > 0}>
+        <ActionBarSelection>{selectionCount} selected</ActionBarSelection>
+        <ActionBarGroup>
+          <ActionBarItem
+            disabled={isExecuting}
+            onClick={() => setConfirmOpen(true)}
+          >
+            Release {selectionCount}{" "}
+            {selectionCount === 1 ? "payout" : "payouts"}
+          </ActionBarItem>
+        </ActionBarGroup>
+      </ActionBar>
+
+      <AlertDialog open={confirmOpen} onOpenChange={setConfirmOpen}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>
+              Release {selectionCount}{" "}
+              {selectionCount === 1 ? "payout" : "payouts"}?
+            </AlertDialogTitle>
+            <AlertDialogDescription>
+              Each selected payout will transfer its creator amount via Stripe.
+              Per-payout outcomes are aggregated — a single failure won't abort
+              the rest.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={isExecuting}>Cancel</AlertDialogCancel>
+            <AlertDialogAction
+              disabled={isExecuting}
+              onClick={() =>
+                execute({
+                  payoutIds: selectedRows.map((r) => r.original.id),
+                })
+              }
+            >
+              {isExecuting && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
+              Release {selectionCount}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+    </>
   );
 }

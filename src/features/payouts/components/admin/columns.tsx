@@ -4,12 +4,16 @@ import type { ColumnDef } from "@tanstack/react-table";
 import { Text } from "lucide-react";
 import { DataTableColumnHeader } from "@/components/data-table/data-table-column-header";
 import { StatusBadge } from "@/components/shared/status-badge";
+import { Checkbox } from "@/components/ui/checkbox";
 import {
   Tooltip,
   TooltipContent,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
-import { releasablePayoutGate } from "@/features/eligibility/eligibility";
+import {
+  type EligibilityVerdict,
+  releasablePayoutGate,
+} from "@/features/eligibility/eligibility";
 import { projectInvoiceForDisplay } from "@/features/invoices/display";
 import { formatCurrency, formatDate } from "@/lib/format";
 import { ReleaseSinglePayoutButton } from "./release-single-payout-button";
@@ -56,7 +60,74 @@ function payoutStatusFromRow(row: AdminPayoutRow): string {
   return "awaiting_payment";
 }
 
+/**
+ * Same gate the per-row Release button uses, exported so the data-table
+ * (select-all header, bulk-release confirmation) can answer "is this
+ * row releasable right now?" without re-deriving the rule.
+ */
+export function rowReleasableGate(row: AdminPayoutRow): EligibilityVerdict {
+  return releasablePayoutGate({
+    payout: { stripeTransferId: row.payout.stripeTransferId },
+    invoice: row.invoice
+      ? { stripeInvoiceStatus: row.invoice.statusKey }
+      : null,
+    campaign: { status: row.campaign.status },
+    lineItem: { amount: row.lineItemAmountCents },
+  });
+}
+
 export const columns: ColumnDef<AdminPayoutRow>[] = [
+  {
+    id: "select",
+    // The header checkbox selects only *eligible* visible rows (the ones
+    // that would pass `releasablePayoutGate`). Mixed state shows when
+    // some — but not all — eligible rows are already selected.
+    header: ({ table }) => {
+      const visible = table.getRowModel().rows;
+      const eligible = visible.filter(
+        (r) => rowReleasableGate(r.original).allowed,
+      );
+      if (eligible.length === 0) {
+        return <Checkbox disabled aria-label="No releasable rows" />;
+      }
+      const selectedEligible = eligible.filter((r) => r.getIsSelected());
+      const allSelected = selectedEligible.length === eligible.length;
+      const someSelected = selectedEligible.length > 0 && !allSelected;
+      return (
+        <Checkbox
+          checked={allSelected ? true : someSelected ? "indeterminate" : false}
+          onCheckedChange={(value) => {
+            const shouldSelect = value === true;
+            for (const r of eligible) r.toggleSelected(shouldSelect);
+          }}
+          aria-label="Select all releasable rows"
+        />
+      );
+    },
+    cell: ({ row }) => {
+      const gate = rowReleasableGate(row.original);
+      const checkbox = (
+        <Checkbox
+          checked={row.getIsSelected()}
+          disabled={!gate.allowed}
+          onCheckedChange={(value) => row.toggleSelected(!!value)}
+          aria-label="Select payout"
+        />
+      );
+      if (gate.allowed) return checkbox;
+      return (
+        <Tooltip>
+          <TooltipTrigger asChild>
+            <span>{checkbox}</span>
+          </TooltipTrigger>
+          <TooltipContent>{gate.reason}</TooltipContent>
+        </Tooltip>
+      );
+    },
+    enableSorting: false,
+    enableHiding: false,
+    size: 32,
+  },
   {
     id: "brand",
     accessorFn: (row) => row.brand.name,
