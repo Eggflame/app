@@ -2,6 +2,12 @@
 
 import { SectionShell } from "@/components/shared/admin/shared/section-shell";
 import { StatusBadge } from "@/components/shared/status-badge";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from "@/components/ui/tooltip";
+import { releasablePayoutGate } from "@/features/eligibility/eligibility";
 import type { EnrichedPayout } from "@/features/payouts/db";
 import { formatCurrency } from "@/lib/format";
 import { ReleaseSinglePayoutButton } from "./release-single-payout-button";
@@ -16,11 +22,15 @@ function getPayoutStatus(payout: EnrichedPayout, invoicePaid: boolean) {
 interface CampaignPayoutsCardProps {
   payouts: EnrichedPayout[];
   invoicePaid: boolean;
+  invoiceStatus: string | null;
+  campaignStatus: string;
 }
 
 export function CampaignPayoutsCard({
   payouts,
   invoicePaid,
+  invoiceStatus,
+  campaignStatus,
 }: CampaignPayoutsCardProps) {
   if (payouts.length === 0) {
     return (
@@ -52,7 +62,15 @@ export function CampaignPayoutsCard({
         {payouts.map((payout) => {
           const status = getPayoutStatus(payout, invoicePaid);
           const amount = payout.lineItem?.amount ?? 0;
-          const canRelease = invoicePaid && !payout.transfer && amount > 0;
+          const gate = releasablePayoutGate({
+            payout: { stripeTransferId: payout.stripeTransferId },
+            invoice: { stripeInvoiceStatus: invoiceStatus },
+            campaign: { status: campaignStatus },
+            lineItem: payout.lineItem ? { amount } : null,
+          });
+          // Already-released payouts get a "released" status badge instead
+          // of a disabled button — no need to surface the gate at all.
+          const showRelease = !payout.transfer;
 
           return (
             <li
@@ -69,13 +87,28 @@ export function CampaignPayoutsCard({
               </div>
               <div className="flex items-center gap-2 shrink-0">
                 <StatusBadge status={status} />
-                {canRelease && (
-                  <ReleaseSinglePayoutButton
-                    payoutId={payout.id}
-                    creatorName={payout.creator.name}
-                    amountFormatted={formatCurrency(amount)}
-                  />
-                )}
+                {showRelease &&
+                  (gate.allowed ? (
+                    <ReleaseSinglePayoutButton
+                      payoutId={payout.id}
+                      creatorName={payout.creator.name}
+                      amountFormatted={formatCurrency(amount)}
+                    />
+                  ) : (
+                    <Tooltip>
+                      <TooltipTrigger asChild>
+                        <span>
+                          <ReleaseSinglePayoutButton
+                            payoutId={payout.id}
+                            creatorName={payout.creator.name}
+                            amountFormatted={formatCurrency(amount)}
+                            disabled
+                          />
+                        </span>
+                      </TooltipTrigger>
+                      <TooltipContent>{gate.reason}</TooltipContent>
+                    </Tooltip>
+                  ))}
                 {payout.selfBillingStatus === "failed" && (
                   <RetrySelfBilledInvoiceButton payoutId={payout.id} />
                 )}

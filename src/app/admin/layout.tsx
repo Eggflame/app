@@ -17,10 +17,11 @@ import {
   getAllCreators,
   getCreatorsWithStripeAccounts,
 } from "@/features/creators/db";
-import { getStripeAccountStatus } from "@/features/creators/stripe";
-import { deriveStripeVerified } from "@/features/creators/stripe-verified";
+import {
+  invoiceableCampaigns,
+  verifiedCreatorsOnly,
+} from "@/features/eligibility/eligibility";
 import { requireAdmin } from "@/lib/auth-helpers";
-import { logger } from "@/lib/logger";
 
 type Props = {
   children: React.ReactNode;
@@ -36,29 +37,20 @@ async function Layout(props: Props) {
       getCreatorsWithStripeAccounts(),
     ]);
 
-  const verifiedCreators: { id: string; name: string }[] = [];
-  await Promise.allSettled(
-    creatorsWithStripe.map(async (creator) => {
-      if (!creator.stripeAccountId) return;
-      try {
-        const status = await getStripeAccountStatus(creator.stripeAccountId);
-        if (deriveStripeVerified(status)) {
-          verifiedCreators.push({ id: creator.id, name: creator.name });
-        }
-      } catch (e) {
-        logger.error(
-          { err: e, creatorId: creator.id },
-          "Failed to check Stripe status for creator",
-        );
-      }
-    }),
+  const verifiedCreators = verifiedCreatorsOnly(creatorsWithStripe).map(
+    ({ id, name }) => ({ id, name }),
   );
 
   return (
     <NavUserProvider user={user}>
       <BreadcrumbProvider>
         <EntityModalProvider
-          entityOptions={{ brands, creators, verifiedCreators, campaigns }}
+          entityOptions={{
+            brands,
+            creators,
+            verifiedCreators,
+            campaigns: invoiceableCampaigns(campaigns),
+          }}
         >
           <SidebarProvider>
             <AppSidebar />

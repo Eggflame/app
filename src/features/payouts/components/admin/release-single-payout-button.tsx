@@ -23,12 +23,14 @@ interface ReleaseSinglePayoutButtonProps {
   payoutId: string;
   creatorName: string;
   amountFormatted: string;
+  disabled?: boolean;
 }
 
 export function ReleaseSinglePayoutButton({
   payoutId,
   creatorName,
   amountFormatted,
+  disabled,
 }: ReleaseSinglePayoutButtonProps) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
@@ -50,7 +52,7 @@ export function ReleaseSinglePayoutButton({
   return (
     <AlertDialog open={open} onOpenChange={setOpen}>
       <AlertDialogTrigger asChild>
-        <Button variant="outline" size="sm">
+        <Button variant="outline" size="sm" disabled={disabled}>
           Release
         </Button>
       </AlertDialogTrigger>

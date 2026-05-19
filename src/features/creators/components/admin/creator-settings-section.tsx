@@ -24,8 +24,14 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from "@/components/ui/tooltip";
 import { adminUpdateCreatorChannelsAction } from "@/features/creators/actions";
 import { channelEntrySchema } from "@/features/creators/schema";
+import { canDeleteChannel } from "@/features/eligibility/eligibility";
 import type { ChannelPlatform } from "@/generated/prisma/enums";
 
 const PLATFORMS = [
@@ -205,15 +211,30 @@ export function CreatorSettingsSection({
                         </Field>
                       )}
                     />
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="icon-sm"
-                      onClick={() => remove(index)}
-                      className="mt-0.5 text-muted-foreground hover:text-destructive"
-                    >
-                      <Trash2 className="size-3.5" />
-                    </Button>
+                    {(() => {
+                      const gate = canDeleteChannel(fields.length);
+                      const trashButton = (
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="icon-sm"
+                          onClick={() => remove(index)}
+                          disabled={!gate.allowed}
+                          className="mt-0.5 text-muted-foreground hover:text-destructive"
+                        >
+                          <Trash2 className="size-3.5" />
+                        </Button>
+                      );
+                      if (gate.allowed) return trashButton;
+                      return (
+                        <Tooltip>
+                          <TooltipTrigger asChild>
+                            <span>{trashButton}</span>
+                          </TooltipTrigger>
+                          <TooltipContent>{gate.reason}</TooltipContent>
+                        </Tooltip>
+                      );
+                    })()}
                   </div>
                 ))}
                 {fields.length === 0 && (

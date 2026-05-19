@@ -21,6 +21,7 @@ export const getCreatorsWithStripeAccounts = async () => {
     select: {
       id: true,
       stripeAccountId: true,
+      stripeVerified: true,
       organization: { select: { name: true } },
     },
     orderBy: { organization: { name: "asc" } },
@@ -30,20 +31,25 @@ export const getCreatorsWithStripeAccounts = async () => {
     id: c.id,
     name: c.organization.name,
     stripeAccountId: c.stripeAccountId,
+    stripeVerified: c.stripeVerified,
   }));
 };
 
 /**
- * Verified creators shaped for the campaign-create page's line items
- * picker. Includes the first channel so we can show platform + handle +
+ * Creators shaped for the campaign-create page's line items picker.
+ * Includes the first channel so we can show platform + handle +
  * follower count alongside the creator name without an extra round trip
  * once the admin picks them.
+ *
+ * The caller is expected to apply `verifiedCreatorsOnly` from
+ * `@/features/eligibility/eligibility` — filtering lives in that pure
+ * module so every picker shares one rule.
  */
-export const getVerifiedCreatorsForCampaignCreate = async () => {
+export const getCreatorsForCampaignCreate = async () => {
   const rows = await db.creator.findMany({
-    where: { stripeVerified: true },
     select: {
       id: true,
+      stripeVerified: true,
       organization: { select: { name: true } },
       channels: {
         select: {
@@ -60,6 +66,7 @@ export const getVerifiedCreatorsForCampaignCreate = async () => {
   return rows.map((c) => ({
     id: c.id,
     name: c.organization.name,
+    stripeVerified: c.stripeVerified,
     primaryChannel: c.channels[0] ?? null,
   }));
 };

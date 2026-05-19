@@ -12,8 +12,7 @@ import { EditCampaignForm } from "@/features/campaigns/components/admin/edit-cam
 import { LineItemsCard } from "@/features/campaigns/components/admin/line-items-card";
 import { getAdminCampaignWithRelations } from "@/features/campaigns/db";
 import { getCreatorsWithStripeAccounts } from "@/features/creators/db";
-import { getStripeAccountStatus } from "@/features/creators/stripe";
-import { deriveStripeVerified } from "@/features/creators/stripe-verified";
+import { verifiedCreatorsOnly } from "@/features/eligibility/eligibility";
 import { CampaignPayoutsCard } from "@/features/payouts/components/admin/campaign-payouts-card";
 import {
   getPayoutsByCampaignId,
@@ -23,7 +22,6 @@ import { requireAdmin } from "@/lib/auth-helpers";
 import { formatDate } from "@/lib/format";
 import { convertCents } from "@/lib/fx";
 import { getLocale } from "@/lib/locale";
-import { logger } from "@/lib/logger";
 import { db } from "@/lib/prisma";
 
 export default async function CampaignDetailPage({
@@ -49,23 +47,8 @@ export default async function CampaignDetailPage({
     getCreatorsWithStripeAccounts(),
   ]);
 
-  // Filter to only Stripe-verified creators
-  const verifiedCreators: { id: string; name: string }[] = [];
-  await Promise.allSettled(
-    creatorsWithStripe.map(async (creator) => {
-      if (!creator.stripeAccountId) return;
-      try {
-        const status = await getStripeAccountStatus(creator.stripeAccountId);
-        if (deriveStripeVerified(status)) {
-          verifiedCreators.push({ id: creator.id, name: creator.name });
-        }
-      } catch (e) {
-        logger.error(
-          { err: e, creatorId: creator.id },
-          "Failed to check Stripe status for creator",
-        );
-      }
-    }),
+  const verifiedCreators = verifiedCreatorsOnly(creatorsWithStripe).map(
+    ({ id, name }) => ({ id, name }),
   );
 
   const isDraft = campaign.status === "draft";
@@ -74,16 +57,15 @@ export default async function CampaignDetailPage({
   const rawPayouts = await getPayoutsByCampaignId(id);
   const payouts = rawPayouts.length > 0 ? toEnrichedPayouts(rawPayouts) : [];
 
-  let invoicePaid = false;
+  let invoiceStatus: string | null = null;
   if (payouts.length > 0) {
     const invoice = await db.invoice.findFirst({
       where: { campaignId: id },
       select: { stripeInvoiceStatus: true },
     });
-    if (invoice) {
-      invoicePaid = invoice.stripeInvoiceStatus === "paid";
-    }
+    invoiceStatus = invoice?.stripeInvoiceStatus ?? null;
   }
+  const invoicePaid = invoiceStatus === "paid";
 
   return (
     <div className="container mx-auto space-y-6">
@@ -181,7 +163,12 @@ export default async function CampaignDetailPage({
         </AnimatedTabsContent>
 
         <AnimatedTabsContent value="payouts">
-          <CampaignPayoutsCard payouts={payouts} invoicePaid={invoicePaid} />
+          <CampaignPayoutsCard
+            payouts={payouts}
+            invoicePaid={invoicePaid}
+            invoiceStatus={invoiceStatus}
+            campaignStatus={campaign.status}
+          />
         </AnimatedTabsContent>
       </AnimatedTabs>
     </div>

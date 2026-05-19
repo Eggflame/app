@@ -135,7 +135,7 @@ The detail page uses a tabbed layout with three tabs:
 - **Line Items** -- Add, edit, and remove line items (draft only). Shows total and platform fee. Rendered by `line-items-card.tsx`.
 - **Edit** -- The `EditCampaignForm` for updating campaign fields (name, brief, reference ID) and transitioning status. Reference ID is disabled when campaign is not in draft.
 
-The page fetches verified creators by checking Stripe account status for all creators with Stripe accounts, filtering to only those with `isDetailsSubmitted && canReceivePayouts`.
+Verified-creator filtering for every picker (campaign create page, detail-page Add Line Item dialog, entity-modal provider) goes through `verifiedCreatorsOnly` in `features/eligibility/eligibility.ts`, which reads the denormalized `Creator.stripeVerified` column. That column is the cached projection of `deriveStripeVerified(getStripeAccountStatus(...))` and is kept current by the Connect `account.updated` webhook — so pickers no longer pay an N+1 live Stripe round-trip per render. The release flow still re-checks live Stripe status as belt-and-suspenders before any transfer (see `releasePayoutCore`).
 
 ## Routes
 
