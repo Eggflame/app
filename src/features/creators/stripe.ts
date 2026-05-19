@@ -64,6 +64,15 @@ export async function getStripeAccountStatus(
   try {
     const account = await getStripeAccount(stripeAccountId);
 
+    // Canonical signal — see Stripe Connect marketplace quickstart.
+    // `null` = no pending deadline at all. `eventually_due` = nothing
+    // is actively blocking, only future-deadline items remain. Anything
+    // else (`currently_due`, `past_due`) means the user still has to act.
+    const deadlineStatus =
+      account.requirements?.summary?.minimum_deadline?.status ?? null;
+    const isDetailsSubmitted =
+      deadlineStatus === null || deadlineStatus === "eventually_due";
+
     const currentlyDue =
       account.requirements?.entries
         ?.filter((e) => e.awaiting_action_from === "user")
@@ -76,7 +85,7 @@ export async function getStripeAccountStatus(
         ?.stripe_transfers?.status;
 
     return {
-      isDetailsSubmitted: currentlyDue.length === 0,
+      isDetailsSubmitted,
       isRecipientActive: stripeTransfersStatus === "active",
       isMerchantActive: cardPaymentsStatus === "active",
       currentlyDue,
