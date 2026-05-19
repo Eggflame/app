@@ -65,7 +65,10 @@ The creator list table includes a **Stripe verification status** column showing 
 
 `Platform` is its own Prisma model (sibling to `Brand` and `Creator`), backing the admin organisation. There is exactly one `Platform` row in production: it carries Eggflame's legal name, registered address, tax ID, and tax ID type. Those values are consumed by [self-billed creator invoices](./self-billed-invoices.md).
 
-The `/admin/settings` page renders a form bound to the single `Platform` row and saves via `adminSavePlatformSettingsAction` (next-safe-action under `adminActionClient`, Zod-validated).
+The `/admin/settings` page is split into two tabs:
+
+- **Legal entity** — form bound to the single `Platform` row, saved via `adminSavePlatformSettingsAction` (next-safe-action under `adminActionClient`, Zod-validated).
+- **Members** — TanStack datatable listing every `Member` of the Platform's `organizationId` (resolved via `getPlatformMembers()`), with columns Name, Email, Status (Active vs Pending — keyed off `User.emailVerified`), Joined. Default sort is Joined desc. Brand/creator members are excluded by the organisation filter. The toolbar exposes **Invite member** (reuses `InviteMemberDialog` / `adminInviteMemberAction`). Pending rows show a **Resend invite** row action that calls `resendInvitationAction` (re-sends a magic link to `/set-password`); active rows hide the action since the user has already signed in.
 
 Bootstrap:
 
