@@ -49,7 +49,7 @@ function emptyDefaults(): FormValues {
     ownerEmail: "",
     ownerName: "",
     billingEmail: "",
-    currency: "USD",
+    currency: "EUR",
     paymentTerms: 30,
     taxId: "",
     billingAddress: {

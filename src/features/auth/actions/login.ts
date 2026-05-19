@@ -1,5 +1,6 @@
 "use server";
 
+import { isAPIError } from "better-auth/api";
 import { headers } from "next/headers";
 import { loginSchema } from "@/features/auth/schema";
 import { auth } from "@/lib/auth";
@@ -28,10 +29,15 @@ export const loginAction = actionClient
         },
       });
     } catch (error: unknown) {
+      // Better Auth throws APIError("UNAUTHORIZED", ...) on bad credentials.
+      // Treat 4xx as a creds problem; surface anything else (5xx, network,
+      // unknown) as a service-level error so the user knows it's not them.
+      if (isAPIError(error) && error.statusCode < 500) {
+        throw new ActionError("Invalid email or password");
+      }
+      logger.error({ err: error }, "Login failed unexpectedly");
       throw new ActionError(
-        error instanceof Error
-          ? error.message
-          : "Something went wrong while logging in",
+        "Login is temporarily unavailable. Please try again in a moment.",
       );
     }
 

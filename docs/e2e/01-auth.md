@@ -99,8 +99,12 @@ The full invited-user flow (admin invites a user → user follows link → sets 
 1. **Do:** From `/admin`, find the user menu (avatar or initials, usually top right of the sidebar or top bar). Click it.
    **Expect:** A dropdown appears with a "Sign out" item.
 2. **Do:** Click **Sign out**.
+   **Expect:** A confirmation dialog appears ("Are you sure you want to log out?") with Cancel and Sign out buttons. This is intentional friction — sign-out is one click in most tools, but admins managing finance flows benefit from the extra tap.
+3. **Do:** Click **Cancel**.
+   **Expect:** Dialog closes; you remain signed in.
+4. **Do:** Re-open the user menu and click **Sign out**, then confirm in the dialog.
    **Expect:** Redirected to `/login`.
-3. **Do:** Type `/admin` in the URL bar and hit enter.
+5. **Do:** Type `/admin` in the URL bar and hit enter.
    **Expect:** Redirected back to `/login` — the session is gone.
 
 ---
