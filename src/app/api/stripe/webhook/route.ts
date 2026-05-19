@@ -31,9 +31,9 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "Missing signature" }, { status: 400 });
   }
 
-  const secret = process.env.STRIPE_WEBHOOK_SECRET_PLATFORM;
+  const secret = process.env.STRIPE_PLATFORM_WEBHOOK_SECRET;
   if (!secret) {
-    logger.error("STRIPE_WEBHOOK_SECRET_PLATFORM is not set");
+    logger.error("STRIPE_PLATFORM_WEBHOOK_SECRET is not set");
     return NextResponse.json(
       { error: "Server misconfigured" },
       { status: 500 },

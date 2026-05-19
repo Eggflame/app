@@ -14,7 +14,7 @@ import { stripe } from "@/lib/stripe";
  *
  * Connected-account `invoice.*` events will land here in a later slice.
  *
- * Uses its own signing secret (`STRIPE_WEBHOOK_SECRET_CONNECT`), distinct from
+ * Uses its own signing secret (`STRIPE_CONNECT_WEBHOOK_SECRET`), distinct from
  * the platform-account webhook at /api/stripe/webhook.
  */
 const CONNECT_EVENT_ALLOWLIST = new Set<string>([
@@ -31,9 +31,9 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "Missing signature" }, { status: 400 });
   }
 
-  const secret = process.env.STRIPE_WEBHOOK_SECRET_CONNECT;
+  const secret = process.env.STRIPE_CONNECT_WEBHOOK_SECRET;
   if (!secret) {
-    logger.error("STRIPE_WEBHOOK_SECRET_CONNECT is not set");
+    logger.error("STRIPE_CONNECT_WEBHOOK_SECRET is not set");
     return NextResponse.json(
       { error: "Server misconfigured" },
       { status: 500 },

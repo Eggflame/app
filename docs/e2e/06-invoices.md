@@ -38,7 +38,7 @@ The Eggflame admin UI does **not** include a finalize button (auto-finalize is a
 1. **Do (Window B):** Open the invoice in Stripe. Click **Pay invoice** (or copy the hosted invoice URL and open it in an incognito tab).
 2. **Do:** On the hosted invoice page, click **Pay**. Use Stripe's test card `4242 4242 4242 4242`, any future expiry, any CVC, any ZIP. Submit.
    **Expect:** Stripe confirms payment. The hosted page shows "Paid".
-3. **Expect (Stripe CLI terminal):** An `invoice.paid` event is delivered to `localhost:3000/api/stripe/webhook` and returns 2xx. (If it returns 4xx, check `STRIPE_WEBHOOK_SECRET_PLATFORM` matches the CLI's signing secret.)
+3. **Expect (Stripe CLI terminal):** An `invoice.paid` event is delivered to `localhost:3000/api/stripe/webhook` and returns 2xx. (If it returns 4xx, check `STRIPE_PLATFORM_WEBHOOK_SECRET` matches the CLI's signing secret.)
 4. **Expect (Eggflame UI, within ~10s):** On the invoice detail page, status flips to **paid**, paid date is populated.
 5. **Expect (Eggflame):** On the campaign detail page (`/admin/campaigns/<spring-launch-id>` → Payouts tab), both payout rows flip from `awaiting_payment` to `pending` — they are now ready for release in [07-payouts.md](./07-payouts.md).
 
@@ -77,22 +77,27 @@ There's no campaign-less invoice path today, but the UI allows creating an extra
 ## Failure modes
 
 ### F1. Invalid signature
+
 1. **Do (terminal):** Stop the Stripe CLI forwarder. Manually `curl -X POST localhost:3000/api/stripe/webhook -d '{}'` with no signature header.
    **Expect:** HTTP 400. The endpoint rejects unsigned requests.
 2. **Do:** Restart the forwarder before continuing.
 
 ### F2. Unknown event type
+
 1. The platform endpoint allowlist is `invoice.*`, `transfer.*`, `charge.*`, `payment_intent.*`. Any other event (e.g. `customer.updated`) is rejected with HTTP 400. The CLI shows this in its delivery log when it forwards an out-of-allowlist event.
 
 ### F3. Manual invoice with amount 0
+
 1. **Do:** In the Create Invoice dialog, set Amount to `0` and submit.
    **Expect:** Validation error (minimum 1).
 
 ### F4. Manual invoice without a campaign
+
 1. **Do:** Submit without selecting a campaign.
    **Expect:** Field error "Campaign is required".
 
 ### F5. Pay an unfinalized (draft) invoice
+
 1. **Do:** The Stripe hosted invoice URL doesn't exist for draft invoices. You can't pay a draft. There's nothing to test in the UI — Stripe blocks it.
 
 ---
