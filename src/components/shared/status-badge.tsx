@@ -4,40 +4,57 @@ import { cn } from "@/lib/utils";
 
 type BadgeVariant = ComponentProps<typeof Badge>["variant"];
 
+// Status palette is grouped by *meaning*, not by feature module, so the
+// same color carries the same signal everywhere:
+//   secondary   — pre-state, nothing to do yet
+//   info        — in flight on the normal happy path
+//   success     — terminal positive
+//   warning     — needs admin attention
+//   destructive — terminal negative
+const SECONDARY = { variant: "secondary", dot: "bg-muted-foreground" } as const;
+const INFO = { variant: "info", dot: "bg-info" } as const;
+const SUCCESS = { variant: "success", dot: "bg-success" } as const;
+const WARNING = { variant: "warning", dot: "bg-warning" } as const;
+const DESTRUCTIVE = {
+  variant: "destructive",
+  dot: "bg-destructive",
+} as const;
+
 const STATUS_CONFIG: Record<string, { variant: BadgeVariant; dot: string }> = {
-  // Campaign statuses
-  draft: { variant: "secondary", dot: "bg-muted-foreground" },
-  active: { variant: "success", dot: "bg-success" },
-  completed: { variant: "secondary", dot: "bg-foreground" },
-  paused: { variant: "warning", dot: "bg-warning" },
+  // Pre-state / nothing to do yet
+  draft: SECONDARY,
+  awaiting_payment: SECONDARY,
+  unverified: SECONDARY,
+  void: SECONDARY,
+  canceled: SECONDARY,
 
-  // Invoice / payout statuses
-  pending: { variant: "warning", dot: "bg-warning" },
-  paid: { variant: "success", dot: "bg-success" },
-  open: { variant: "warning", dot: "bg-warning" },
-  overdue: { variant: "destructive", dot: "bg-destructive" },
-  cancelled: { variant: "destructive", dot: "bg-destructive" },
-  void: { variant: "secondary", dot: "bg-muted-foreground" },
-  released: { variant: "success", dot: "bg-success" },
-  awaiting_payment: { variant: "secondary", dot: "bg-muted-foreground" },
+  // In flight on the normal happy path
+  active: INFO,
+  open: INFO,
+  pending: INFO,
+  submitted: INFO,
+  invited: INFO,
+  incomplete: INFO,
 
-  // Deliverable statuses
-  submitted: { variant: "info", dot: "bg-info" },
-  approved: { variant: "success", dot: "bg-success" },
-  published: { variant: "success", dot: "bg-success" },
-  revision: { variant: "warning", dot: "bg-warning" },
-  rejected: { variant: "destructive", dot: "bg-destructive" },
+  // Terminal positive
+  completed: SUCCESS,
+  paid: SUCCESS,
+  released: SUCCESS,
+  approved: SUCCESS,
+  published: SUCCESS,
+  accepted: SUCCESS,
+  verified: SUCCESS,
 
-  // Invitation statuses
-  accepted: { variant: "success", dot: "bg-success" },
-  expired: { variant: "secondary", dot: "bg-muted-foreground" },
-  invited: { variant: "info", dot: "bg-info" },
-  canceled: { variant: "secondary", dot: "bg-muted-foreground" },
+  // Needs admin attention
+  paused: WARNING,
+  revision: WARNING,
+  overdue: WARNING,
 
-  // User / connect statuses
-  verified: { variant: "success", dot: "bg-success" },
-  unverified: { variant: "secondary", dot: "bg-muted-foreground" },
-  incomplete: { variant: "warning", dot: "bg-warning" },
+  // Terminal negative
+  cancelled: DESTRUCTIVE,
+  rejected: DESTRUCTIVE,
+  expired: DESTRUCTIVE,
+  uncollectible: DESTRUCTIVE,
 };
 
 const DEFAULT_CONFIG: { variant: BadgeVariant; dot: string } = {
