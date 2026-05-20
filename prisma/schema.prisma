@@ -381,14 +381,13 @@ model Payout {
   stripeTransferCurrency  String?
   stripeTransferCreatedAt DateTime?
 
-  // FX traceability for the brand-currency → EUR conversion at Transfer time
-  // and for the EUR → creator-currency landing rate locked via a second FX
-  // Quote. Stored verbatim from the Stripe FX Quote response so the realised
-  // margin per campaign is reproducible from data we control.
-  brandToEurFxQuoteId    String?
+  // FX traceability. `brandToEurFxRate` is the brand-currency → EUR rate
+  // realised when we created the Transfer (read back from the platform-side
+  // BalanceTransaction). `creatorCurrencyAmount` / `creatorCurrency` are the
+  // amount actually credited to the connected account, read back from the
+  // Transfer's `destination_payment` expansion. Together they make the
+  // realised margin per campaign reproducible from data we control.
   brandToEurFxRate       Float?
-  eurToCreatorFxQuoteId  String?
-  eurToCreatorFxRate     Float?
   creatorCurrencyAmount  Int?
   creatorCurrency        String?
 
