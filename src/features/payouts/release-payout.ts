@@ -212,8 +212,8 @@ export async function releasePayoutCore({
   let transferId = payout.stripeTransferId;
   let eurAmountCents: number | null = null;
   let brandToEurFxRate: number | null = null;
-  let creatorAmountCents: number | null = null;
-  let creatorCurrency: string | null = null;
+  let creatorAmountCents: number | null = payout.creatorCurrencyAmount;
+  let creatorCurrency: string | null = payout.creatorCurrency;
 
   if (!transferId) {
     // Find the brand-side invoice and its charge. We need both the EUR
@@ -344,6 +344,26 @@ export async function releasePayoutCore({
 
   // ── Step 2: self-billed invoice (idempotent end-to-end) ───────
   if (!payout.creatorInvoice) {
+    // The self-billed invoice is denominated in the creator's settlement
+    // currency. Both fields are populated by the Transfer step above; for a
+    // mid-retry where the Transfer landed previously but issuance failed,
+    // they're loaded from the Payout row at the top of this function.
+    if (creatorAmountCents == null || !creatorCurrency) {
+      await setPayoutSelfBillingStatus(payout.id, "failed");
+      await emitSelfBillingFailed({
+        payoutId: payout.id,
+        campaignName: payout.campaign.name,
+        reason: "Creator-side settlement amount/currency unknown",
+      });
+      return {
+        kind: "issuance_failed",
+        payoutId: payout.id,
+        transferId,
+        reason:
+          "Creator-side settlement amount/currency unknown — cannot denominate the self-billed invoice",
+      };
+    }
+
     const platform = await getPlatform();
     if (!platform) {
       await setPayoutSelfBillingStatus(payout.id, "failed");
@@ -369,7 +389,6 @@ export async function releasePayoutCore({
           id: payout.campaign.id,
           referenceId: payout.campaign.referenceId,
           name: payout.campaign.name,
-          currency: payout.campaign.currency,
         },
         creator: {
           id: creator.id,
@@ -380,7 +399,8 @@ export async function releasePayoutCore({
         },
         lineItem: {
           description: lineItem.description,
-          amount: lineItem.amount,
+          amountCents: creatorAmountCents,
+          currency: creatorCurrency,
         },
         platform: {
           legalName: platform.legalName,

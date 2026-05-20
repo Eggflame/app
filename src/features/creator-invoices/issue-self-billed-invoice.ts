@@ -14,8 +14,10 @@ import { formatSelfBilledLineDescription } from "./line-description";
  *     Eggflame (legal entity from the Platform row). Cache the resulting
  *     Customer id on `Creator.stripeBuyerCustomerId`.
  *  2. Create a Stripe Invoice on the connected account with
- *     `issuer: { type: "self" }` and `paid_out_of_band: true`. Line item
- *     description is `[<campaign-reference>] <description>`.
+ *     `issuer: { type: "self" }` and `paid_out_of_band: true`. The invoice
+ *     is denominated in the creator's settlement currency (what Stripe
+ *     credited via the Transfer's `destination_payment`), NOT the campaign
+ *     currency. Line item description is `[<campaign-reference>] <description>`.
  *  3. Add a footer note for VAT correctness (reverse-charge for EU
  *     VAT-registered businesses; "Outside scope of EU VAT" for everyone
  *     else).
@@ -87,12 +89,14 @@ type Campaign = {
   id: string;
   referenceId: string | null;
   name: string;
-  currency: string;
 };
 
 type LineItem = {
   description: string;
-  amount: number; // cents in campaign currency
+  /** Cents in the creator's settlement currency (what Stripe credited via the Transfer). */
+  amountCents: number;
+  /** ISO 4217, lowercase or uppercase — Stripe expects lowercase. */
+  currency: string;
 };
 
 type Payout = {
@@ -227,7 +231,7 @@ export async function issueSelfBilledInvoice(
     payout,
   });
 
-  const currency = campaign.currency.toLowerCase();
+  const currency = lineItem.currency.toLowerCase();
   const description = formatSelfBilledLineDescription(campaign, lineItem);
   const footer = selfBilledInvoiceFooter({
     taxId: creator.taxId,
@@ -240,7 +244,7 @@ export async function issueSelfBilledInvoice(
     {
       customer: buyerCustomerId,
       currency,
-      amount: lineItem.amount,
+      amount: lineItem.amountCents,
       description,
     },
     {

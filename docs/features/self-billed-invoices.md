@@ -18,8 +18,8 @@ For the shape of the connected account itself (configurations, capabilities, wha
 | `campaignId` / `creatorId` | Denormalized for indexed queries.                    |
 | `stripeInvoiceNumber`    | Stripe-assigned sequential number (per connected account). |
 | `stripeInvoiceStatus`    | Stripe invoice status (`paid`, `open`, …).             |
-| `stripeInvoiceAmount`    | Cents in the campaign currency.                        |
-| `stripeInvoiceCurrency`  | ISO 4217 lowercase, mirrors campaign currency.         |
+| `stripeInvoiceAmount`    | Cents in the **creator's settlement currency** (what Stripe credited via the Transfer). |
+| `stripeInvoiceCurrency`  | ISO 4217 lowercase, the creator's settlement currency. |
 | `stripeInvoiceHostedUrl` | Stripe-hosted invoice page.                            |
 | `stripeInvoicePdf`       | Stripe-hosted PDF.                                     |
 | `stripeInvoicePaidAt`    | When Stripe marked the invoice paid.                   |
@@ -39,7 +39,7 @@ When the Stripe Transfer succeeds but the self-billed invoice step fails, the re
 `issueSelfBilledInvoice(input)` in `src/features/creator-invoices/issue-self-billed-invoice.ts` takes a payout (with the campaign, creator, line item, and platform context) and:
 
 1. Lazy-creates a Stripe `Customer` on the connected account representing Eggflame (legal name + address + tax id from the `Platform` row). Caches the id on `Creator.stripeBuyerCustomerId`.
-2. Creates an invoice item and an invoice on the connected account in the campaign currency, with:
+2. Creates an invoice item and an invoice on the connected account in the **creator's settlement currency** (the currency and cents amount that landed on the connected account per the Transfer's expanded `destination_payment` — `Payout.creatorCurrency` / `Payout.creatorCurrencyAmount`), with:
    - `issuer: { type: "self" }` (self-billing posture).
    - `paid_out_of_band: true` at the pay step (funds moved via the Stripe Transfer).
    - **No `on_behalf_of`** — the call is made WITH the Stripe-Account header set to the connected account, which already identifies that account as the issuer. Setting `on_behalf_of` to the same account makes Stripe reject the request with `The 'on_behalf_of' param cannot be set to your own account.`

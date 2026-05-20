@@ -59,6 +59,11 @@ export const adminRetrySelfBilledInvoiceAction = adminActionClient
     if (!lineItem) {
       throw new ActionError("Payout has no associated line item");
     }
+    if (payout.creatorCurrencyAmount == null || !payout.creatorCurrency) {
+      throw new ActionError(
+        "Creator-side settlement amount/currency is missing on this payout — cannot denominate the self-billed invoice. Backfill from the Stripe Transfer's destination_payment and retry.",
+      );
+    }
 
     // Persistence-layer idempotency: if a CreatorInvoice already exists,
     // reconcile status and exit. (Possible if the previous attempt persisted
@@ -99,7 +104,6 @@ export const adminRetrySelfBilledInvoiceAction = adminActionClient
           id: payout.campaign.id,
           referenceId: payout.campaign.referenceId,
           name: payout.campaign.name,
-          currency: payout.campaign.currency,
         },
         creator: {
           id: creator.id,
@@ -110,7 +114,8 @@ export const adminRetrySelfBilledInvoiceAction = adminActionClient
         },
         lineItem: {
           description: lineItem.description,
-          amount: lineItem.amount,
+          amountCents: payout.creatorCurrencyAmount,
+          currency: payout.creatorCurrency,
         },
         platform: {
           legalName: platform.legalName,
