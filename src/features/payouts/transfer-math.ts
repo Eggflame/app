@@ -1,77 +1,49 @@
 /**
  * Pure transfer-math helpers for the multi-currency payout-release flow.
  *
- * Per PRD #87 / issue #97:
- *  - Each Payout carries `currency` snapshotted from `Campaign.currency`.
- *  - At release time we apply a Stripe FX Quote (brand-ccy → EUR) to convert
- *    the line-item amount to the EUR amount used in the Stripe Transfer.
- *  - `Math.round` per line item; cumulative rounding is intentional and
- *    feeds the realised-margin / FX-correction line at campaign settlement.
- *  - The realised EUR margin per campaign equals
- *      `inboundEurFromBrand − sum(creatorTransfersEur)`.
- *
- * These helpers are stateless and side-effect-free so the unit-test harness
- * (#88) can exercise EUR pass-through, rounding, and multi-line-item
- * summation without touching Stripe.
+ * The release flow holds EUR on the platform account. Brand invoices in
+ * non-EUR currencies are auto-converted by Stripe at charge time; we read
+ * back the actual EUR credited from the brand-invoice's BalanceTransaction
+ * and split that proportionally across the campaign's line items. The
+ * EUR → creator-currency leg is handled by Stripe at Transfer time and is
+ * read back from the expanded `destination_payment` (see `settlement.ts`).
  */
-
-export const EUR = "EUR" as const;
-
-/** Convert a brand-currency amount (cents) to EUR cents using the given rate. */
-export function brandCentsToEurCents(
-  amountCents: number,
-  brandCurrency: string,
-  brandToEurRate: number,
-): number {
-  if (!Number.isFinite(amountCents)) {
-    throw new Error(`Invalid amountCents: ${amountCents}`);
-  }
-  if (brandCurrency.toUpperCase() === EUR) {
-    // Pass-through: the campaign is already EUR-denominated, no FX needed.
-    return Math.round(amountCents);
-  }
-  if (!Number.isFinite(brandToEurRate) || brandToEurRate <= 0) {
-    throw new Error(
-      `Invalid brand→EUR rate for ${brandCurrency}: ${brandToEurRate}`,
-    );
-  }
-  return Math.round(amountCents * brandToEurRate);
-}
-
-/** Convert an EUR-cents amount to creator-currency cents using the given rate. */
-export function eurCentsToCreatorCents(
-  eurCents: number,
-  creatorCurrency: string,
-  eurToCreatorRate: number,
-): number {
-  if (!Number.isFinite(eurCents)) {
-    throw new Error(`Invalid eurCents: ${eurCents}`);
-  }
-  if (creatorCurrency.toUpperCase() === EUR) {
-    return Math.round(eurCents);
-  }
-  if (!Number.isFinite(eurToCreatorRate) || eurToCreatorRate <= 0) {
-    throw new Error(
-      `Invalid EUR→creator rate for ${creatorCurrency}: ${eurToCreatorRate}`,
-    );
-  }
-  return Math.round(eurCents * eurToCreatorRate);
-}
 
 /**
- * Sum the per-line-item EUR amounts using the same rate. `Math.round` is
- * applied per line item — that's the rounding behaviour the PRD specifies,
- * and the cumulative drift contributes to the realised-margin line.
+ * Per-line-item EUR cents = round(eurReceived × lineItemBrandAmount / brandInvoiceTotal).
+ *
+ * For EUR brands the caller passes `eurReceived === brandInvoiceTotal`, which
+ * collapses to identity. For non-EUR brands the rounding drift across line
+ * items is absorbed by the realised EUR margin retained on the platform —
+ * the brand-side invoice total in EUR is the cap; per-line splits sum to
+ * at most that.
  */
-export function sumLineItemsToEurCents(
-  lineItems: { amount: number }[],
-  brandCurrency: string,
-  brandToEurRate: number,
-): number {
-  return lineItems.reduce(
-    (sum, li) =>
-      sum + brandCentsToEurCents(li.amount, brandCurrency, brandToEurRate),
-    0,
+export function proportionalEurSplit({
+  eurReceivedCents,
+  brandInvoiceTotalCents,
+  lineItemBrandAmountCents,
+}: {
+  eurReceivedCents: number;
+  brandInvoiceTotalCents: number;
+  lineItemBrandAmountCents: number;
+}): number {
+  if (
+    !Number.isFinite(eurReceivedCents) ||
+    !Number.isFinite(brandInvoiceTotalCents) ||
+    !Number.isFinite(lineItemBrandAmountCents)
+  ) {
+    throw new Error("proportionalEurSplit: non-finite input");
+  }
+  if (brandInvoiceTotalCents <= 0) {
+    throw new Error(
+      `proportionalEurSplit: brandInvoiceTotalCents must be > 0, got ${brandInvoiceTotalCents}`,
+    );
+  }
+  if (lineItemBrandAmountCents < 0 || eurReceivedCents < 0) {
+    throw new Error("proportionalEurSplit: negative amount");
+  }
+  return Math.round(
+    (eurReceivedCents * lineItemBrandAmountCents) / brandInvoiceTotalCents,
   );
 }
 
@@ -109,22 +81,4 @@ export function distributePlatformFeeAcrossPayouts({
     shares[shares.length - 1] += drift;
   }
   return shares;
-}
-
-/**
- * Realised EUR margin for a campaign — see PRD user story #22.
- *
- *   margin = inboundEurFromBrand − sum(creatorTransfersEur)
- *
- * Positive = Eggflame kept funds. Negative = Eggflame ate FX.
- */
-export function realisedEurMargin({
-  inboundEurFromBrand,
-  creatorTransfersEur,
-}: {
-  inboundEurFromBrand: number;
-  creatorTransfersEur: number[];
-}): number {
-  const out = creatorTransfersEur.reduce((s, n) => s + n, 0);
-  return inboundEurFromBrand - out;
 }

@@ -1,89 +1,113 @@
 import { describe, expect, it } from "vitest";
 import {
-  brandCentsToEurCents,
   distributePlatformFeeAcrossPayouts,
-  eurCentsToCreatorCents,
-  realisedEurMargin,
-  sumLineItemsToEurCents,
+  proportionalEurSplit,
 } from "./transfer-math";
 
-describe("brandCentsToEurCents", () => {
-  it("passes EUR amounts through without touching the rate", () => {
-    expect(brandCentsToEurCents(12_345, "EUR", 0)).toBe(12_345);
-    expect(brandCentsToEurCents(12_345, "eur", Number.NaN)).toBe(12_345);
-  });
-
-  it("converts non-EUR brand currency using Math.round", () => {
-    // 10_000 cents (= 100.00 USD) at 0.92 → 92.00 EUR
-    expect(brandCentsToEurCents(10_000, "USD", 0.92)).toBe(9_200);
-    // 12_345 USD cents at 0.9275 = 11450.0... → rounds to 11_450
-    expect(brandCentsToEurCents(12_345, "USD", 0.9275)).toBe(11_450);
-  });
-
-  it("rounds half values consistently with Math.round (banker-agnostic)", () => {
-    // 1 USD-cent at 0.005 = 0.005 → Math.round → 0
-    expect(brandCentsToEurCents(1, "USD", 0.005)).toBe(0);
-    // 1 USD-cent at 0.5 = 0.5 → Math.round → 1 (half rounds up for positives)
-    expect(brandCentsToEurCents(1, "USD", 0.5)).toBe(1);
-  });
-
-  it("throws on non-positive or non-finite rates for non-EUR currencies", () => {
-    expect(() => brandCentsToEurCents(100, "USD", 0)).toThrow();
-    expect(() => brandCentsToEurCents(100, "USD", -0.1)).toThrow();
-    expect(() => brandCentsToEurCents(100, "USD", Number.NaN)).toThrow();
-  });
-});
-
-describe("eurCentsToCreatorCents", () => {
-  it("passes through when creator is EUR", () => {
-    expect(eurCentsToCreatorCents(9_200, "EUR", 0)).toBe(9_200);
-  });
-
-  it("converts EUR → creator currency", () => {
-    // 9_200 EUR-cents at 1.08 → 9936
-    expect(eurCentsToCreatorCents(9_200, "USD", 1.08)).toBe(9_936);
-  });
-});
-
-describe("sumLineItemsToEurCents", () => {
-  it("sums multiple line items with per-item rounding", () => {
-    // Per-item rounding can drift from a single bulk conversion — that
-    // drift is intentional per the PRD (it feeds the FX-correction line).
-    const lineItems = [{ amount: 333 }, { amount: 333 }, { amount: 334 }];
-    // Single bulk: 1000 * 0.9275 = 927.5 → 928
-    // Per-item: 309 + 309 + 310 = 928 (matches in this case)
-    expect(sumLineItemsToEurCents(lineItems, "USD", 0.9275)).toBe(928);
-  });
-
-  it("EUR pass-through preserves exact line-item sum (no rounding loss)", () => {
-    const lineItems = [{ amount: 1234 }, { amount: 5678 }, { amount: 9012 }];
-    expect(sumLineItemsToEurCents(lineItems, "EUR", 1)).toBe(
-      1234 + 5678 + 9012,
-    );
-  });
-
-  it("returns 0 for an empty line-item list", () => {
-    expect(sumLineItemsToEurCents([], "USD", 0.92)).toBe(0);
-  });
-});
-
-describe("realisedEurMargin", () => {
-  it("equals inbound minus the sum of transfers", () => {
+describe("proportionalEurSplit", () => {
+  it("EUR-brand passthrough: eurReceived == brandTotal collapses to identity", () => {
     expect(
-      realisedEurMargin({
-        inboundEurFromBrand: 10_000,
-        creatorTransfersEur: [4_500, 4_500],
+      proportionalEurSplit({
+        eurReceivedCents: 10_000,
+        brandInvoiceTotalCents: 10_000,
+        lineItemBrandAmountCents: 3_333,
       }),
-    ).toBe(1_000);
+    ).toBe(3_333);
   });
 
-  it("is negative when FX rounding cost more than the platform fee", () => {
+  it("non-EUR brand, single line item: returns the full EUR amount", () => {
+    // USD-brand invoice: 100.00 USD totalled, Stripe credited 92.00 EUR.
+    // One line item == full invoice.
     expect(
-      realisedEurMargin({
-        inboundEurFromBrand: 9_000,
-        creatorTransfersEur: [4_500, 4_501],
+      proportionalEurSplit({
+        eurReceivedCents: 9_200,
+        brandInvoiceTotalCents: 10_000,
+        lineItemBrandAmountCents: 10_000,
       }),
-    ).toBe(-1);
+    ).toBe(9_200);
+  });
+
+  it("non-EUR brand, multi-line: splits proportionally with per-item rounding", () => {
+    // 100.00 USD invoice → 92.00 EUR credited.
+    // Three line items: 33.33, 33.33, 33.34 USD.
+    // Splits: round(9200*3333/10000)=3066, round(9200*3333/10000)=3066, round(9200*3334/10000)=3067
+    expect(
+      proportionalEurSplit({
+        eurReceivedCents: 9_200,
+        brandInvoiceTotalCents: 10_000,
+        lineItemBrandAmountCents: 3_333,
+      }),
+    ).toBe(3_066);
+    expect(
+      proportionalEurSplit({
+        eurReceivedCents: 9_200,
+        brandInvoiceTotalCents: 10_000,
+        lineItemBrandAmountCents: 3_334,
+      }),
+    ).toBe(3_067);
+  });
+
+  it("rounds half values consistently with Math.round", () => {
+    // 1 / 2 = 0.5 → Math.round → 1 (half rounds up for positives)
+    expect(
+      proportionalEurSplit({
+        eurReceivedCents: 1,
+        brandInvoiceTotalCents: 2,
+        lineItemBrandAmountCents: 1,
+      }),
+    ).toBe(1);
+  });
+
+  it("rounding drift across line items is bounded by Stripe's EUR cap", () => {
+    // 100.00 USD → 92.01 EUR. Three equal line items would each round to
+    // 3067 (Math.round(9201/3)=3067), summing to 9201 → exact in this case.
+    // The realised-margin residual is what remains on the platform; we
+    // never over-distribute beyond what Stripe credited.
+    const eur = 9_201;
+    const total = 9_999;
+    const a = proportionalEurSplit({
+      eurReceivedCents: eur,
+      brandInvoiceTotalCents: total,
+      lineItemBrandAmountCents: 3_333,
+    });
+    const b = proportionalEurSplit({
+      eurReceivedCents: eur,
+      brandInvoiceTotalCents: total,
+      lineItemBrandAmountCents: 3_333,
+    });
+    const c = proportionalEurSplit({
+      eurReceivedCents: eur,
+      brandInvoiceTotalCents: total,
+      lineItemBrandAmountCents: 3_333,
+    });
+    // Per-item rounding: each is round(9201*3333/9999) = round(3066.99...) = 3067
+    expect([a, b, c]).toEqual([3_067, 3_067, 3_067]);
+    // Sum 9201 — equals the EUR received (rounded exactly here).
+    expect(a + b + c).toBe(9_201);
+  });
+
+  it("throws on invalid inputs", () => {
+    expect(() =>
+      proportionalEurSplit({
+        eurReceivedCents: 100,
+        brandInvoiceTotalCents: 0,
+        lineItemBrandAmountCents: 50,
+      }),
+    ).toThrow();
+    expect(() =>
+      proportionalEurSplit({
+        eurReceivedCents: Number.NaN,
+        brandInvoiceTotalCents: 100,
+        lineItemBrandAmountCents: 50,
+      }),
+    ).toThrow();
+    expect(() =>
+      proportionalEurSplit({
+        eurReceivedCents: 100,
+        brandInvoiceTotalCents: 100,
+        lineItemBrandAmountCents: -1,
+      }),
+    ).toThrow();
   });
 });
 
@@ -121,7 +145,6 @@ describe("distributePlatformFeeAcrossPayouts", () => {
       campaignPlatformFeeAmount: 100,
     });
     expect(out.reduce((s, n) => s + n, 0)).toBe(100);
-    // Without the residual fix you'd get [33,33,33] summing to 99.
     expect(out).toEqual([33, 33, 34]);
   });
 

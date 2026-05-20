@@ -210,10 +210,7 @@ export async function updatePayoutTransfer(
     stripeTransferCreatedAt: Date;
   },
   fxFields?: {
-    brandToEurFxQuoteId?: string | null;
     brandToEurFxRate?: number | null;
-    eurToCreatorFxQuoteId?: string | null;
-    eurToCreatorFxRate?: number | null;
     creatorCurrency?: string | null;
     creatorCurrencyAmount?: number | null;
   },

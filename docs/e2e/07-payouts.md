@@ -151,6 +151,6 @@ This only meaningfully runs if the creator's currency is not EUR (e.g. USD for a
 
 ## Notes
 
-- **EUR is the settlement currency on every Transfer.** Stripe's FX is applied at deposit time on the creator's connected account. We lock the rate via Stripe FX Quotes so the landed amount is predictable.
+- **EUR is the settlement currency on every Transfer.** Stripe applies FX implicitly on both sides: brand currency → EUR at brand-invoice payment time, EUR → creator currency at deposit time on the connected account. We read the landed amount back from the expanded `destination_payment` after the Transfer settles. There is no rate lock — the creator-currency estimate at quote time is display-only.
 - The `releasePayoutCore` function is shared by manual and auto paths. Same gates, same idempotency, same notifications. If you find behavioural divergence between the two, that's a bug.
 - The platform fee math is `Math.round(amount × feeRate / 100)`. Rounding accumulates across line items and is reconciled by the realised-margin formula at campaign settlement (PRD #87 user story #22 — not currently exposed in the UI).
