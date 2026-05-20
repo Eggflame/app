@@ -452,7 +452,11 @@ export async function releasePayoutCore({
   await sendPayoutReleasedEmail({
     creatorId: creator.id,
     campaignName: payout.campaign.name,
-    amountCents,
+    payoutId: payout.id,
+    creatorAmountCents,
+    creatorCurrency,
+    fallbackEurAmountCents:
+      eurAmountCents ?? payout.stripeTransferAmount ?? amountCents,
   });
 
   return {

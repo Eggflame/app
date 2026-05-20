@@ -13,14 +13,29 @@ async function getCreatorEmail(creatorOrgId: string): Promise<string | null> {
   return member?.user.email ?? null;
 }
 
+/**
+ * Sends the "payout released" email in the creator's settlement currency
+ * (what Stripe actually credited via the Transfer's `destination_payment`).
+ *
+ * If the creator-currency fields are missing — which happens for legacy
+ * payouts released before slice #135 wired the post-Transfer settlement
+ * reader — falls back to the EUR transfer amount with a warn-level log so
+ * we can spot legacy rows during the transition.
+ */
 export async function sendPayoutReleasedEmail({
   creatorId,
   campaignName,
-  amountCents,
+  payoutId,
+  creatorAmountCents,
+  creatorCurrency,
+  fallbackEurAmountCents,
 }: {
   creatorId: string;
   campaignName: string;
-  amountCents: number;
+  payoutId: string;
+  creatorAmountCents: number | null;
+  creatorCurrency: string | null;
+  fallbackEurAmountCents: number;
 }) {
   try {
     const creatorEmail = await getCreatorEmail(creatorId);
@@ -32,23 +47,34 @@ export async function sendPayoutReleasedEmail({
       return;
     }
 
+    let displayCents: number;
+    let displayCurrency: string;
+    if (creatorAmountCents != null && creatorCurrency) {
+      displayCents = creatorAmountCents;
+      displayCurrency = creatorCurrency;
+    } else {
+      logger.warn(
+        { payoutId, creatorId, campaignName },
+        "Payout missing creator-currency fields; falling back to EUR transfer amount in email",
+      );
+      displayCents = fallbackEurAmountCents;
+      displayCurrency = "EUR";
+    }
+
+    const amount = formatCurrency(displayCents, displayCurrency);
+
     const html = await pretty(
-      await render(
-        PayoutReleasedEmail({
-          campaignName,
-          amount: formatCurrency(amountCents),
-        }),
-      ),
+      await render(PayoutReleasedEmail({ campaignName, amount })),
     );
 
     await email.send({
       to: creatorEmail,
-      subject: `Your payout of ${formatCurrency(amountCents)} has been released`,
+      subject: `Your payout of ${amount} has been released`,
       html,
     });
 
     logger.info(
-      { creatorEmail, campaignName, amountCents },
+      { creatorEmail, campaignName, displayCents, displayCurrency },
       "Payout released email sent",
     );
   } catch (error) {

@@ -72,11 +72,20 @@ const ScalewayProvider: EmailProvider = {
   },
 };
 
+// Scaleway is used whenever its credentials are present, regardless of
+// NODE_ENV. Some hosts set NODE_ENV=development on deployed preview
+// environments, so basing the switch on NODE_ENV would silently fall back
+// to logging in environments that should be sending real mail. The logger
+// provider only kicks in locally (no SCW keys configured).
+const hasScalewayCreds = Boolean(
+  process.env.SCW_ACCESS_KEY &&
+    process.env.SCW_SECRET_KEY &&
+    process.env.SCW_DEFAULT_PROJECT_ID,
+);
+
 export const email = {
   send: async (options: SendEmailOptions) => {
-    // In the future, we can switch providers based on env vars
-    const provider =
-      process.env.NODE_ENV === "production" ? ScalewayProvider : LoggerProvider;
+    const provider = hasScalewayCreds ? ScalewayProvider : LoggerProvider;
     await provider.send(options);
   },
 
