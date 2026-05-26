@@ -56,7 +56,7 @@ export async function activateCampaign(
   if (verification.kind === "failed") return verification;
 
   const stripeInvoice = await createStripeInvoice({
-    stripeCustomerId: campaign.brand.stripeCustomerId!,
+    stripeCustomerId: preconditions.stripeCustomerId,
     amountCents: preconditions.totalAmountCents,
     currency: campaign.currency,
     description: campaign.name,
@@ -150,7 +150,7 @@ type CampaignWithRelations = NonNullable<
 function checkPreconditions(
   campaign: CampaignWithRelations,
 ):
-  | { kind: "continue"; totalAmountCents: number }
+  | { kind: "continue"; totalAmountCents: number; stripeCustomerId: string }
   | { kind: "failed"; reason: string } {
   if (campaign.lineItems.length === 0) {
     return {
@@ -158,7 +158,8 @@ function checkPreconditions(
       reason: "Campaign needs at least one creator line item before activation",
     };
   }
-  if (!campaign.brand.stripeCustomerId) {
+  const stripeCustomerId = campaign.brand.stripeCustomerId;
+  if (!stripeCustomerId) {
     return {
       kind: "failed",
       reason: "Brand does not have a Stripe customer set up",
@@ -172,7 +173,7 @@ function checkPreconditions(
   if (totalAmountCents <= 0) {
     return { kind: "failed", reason: "Total amount must be greater than 0" };
   }
-  return { kind: "continue", totalAmountCents };
+  return { kind: "continue", totalAmountCents, stripeCustomerId };
 }
 
 type LineItemWithCreator = {
