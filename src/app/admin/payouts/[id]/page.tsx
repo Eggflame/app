@@ -101,13 +101,6 @@ export default async function AdminPayoutDetailPage({
                 {formatCurrency(lineItemAmount, currency)}
               </span>
             </Row>
-            {payout.brandToEurFxRate != null && (
-              <Row label="Brand → EUR FX">
-                <span className="font-mono tabular-nums text-muted-foreground">
-                  {payout.brandToEurFxRate.toFixed(6)}
-                </span>
-              </Row>
-            )}
             {payout.creatorCurrencyAmount != null && payout.creatorCurrency && (
               <Row label="Credited to creator">
                 <span className="font-mono tabular-nums">

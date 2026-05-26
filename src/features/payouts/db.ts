@@ -314,7 +314,6 @@ export async function updatePayoutTransfer(
     stripeTransferCreatedAt: Date;
   },
   fxFields?: {
-    brandToEurFxRate?: number | null;
     creatorCurrency?: string | null;
     creatorCurrencyAmount?: number | null;
   },
