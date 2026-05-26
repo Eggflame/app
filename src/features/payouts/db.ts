@@ -396,7 +396,7 @@ export function toEnrichedPayout(
         ? {
             id: payout.stripeTransferId,
             amount: payout.stripeTransferAmount,
-            currency: payout.stripeTransferCurrency ?? "eur",
+            currency: payout.stripeTransferCurrency ?? payout.currency,
             created: payout.stripeTransferCreatedAt ?? payout.createdAt,
           }
         : null,
