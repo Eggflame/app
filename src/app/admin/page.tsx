@@ -266,7 +266,9 @@ function getGreeting(date: Date): string {
 }
 
 const USD_CONVERT_THRESHOLD_EUR_CENTS = 200_000;
-const STRIPE_BALANCE_DASHBOARD_URL = stripeDashboardUrl("/balance");
+const STRIPE_BALANCE_DASHBOARD_URL = stripeDashboardUrl(
+  "/balance/overview?currency=usd&action=currency-conversion",
+);
 
 async function getUsdResidualCents(): Promise<number> {
   try {
