@@ -5,12 +5,24 @@ import { db } from "@/lib/prisma";
 import { stripe } from "@/lib/stripe";
 
 /**
+ * Currencies the platform Stripe balance holds. When the brand invoice is in
+ * one of these, the funds settle on the platform balance without FX conversion,
+ * so the Transfer can be created in the same currency — no platform-side hop.
+ */
+const STRIPE_HELD_SETTLEMENT_CURRENCIES = new Set(["EUR", "USD"]);
+
+/**
  * Brand-side settlement: everything we need to know *before* creating the
- * Stripe Transfer. Resolves the per-payout EUR amount, the brand→EUR FX rate,
+ * Stripe Transfer. Resolves the per-payout amount in the settlement currency
  * and whether we can pin the Transfer to a card charge via `source_transaction`.
  *
- * For EUR-brand invoices: no BalanceTransaction lookup; eurReceived == brand total.
- * For non-EUR brand invoices: reads the brand-side BalanceTransaction.
+ * Matched-currency path (brand currency ∈ {EUR, USD}): no BalanceTransaction
+ * lookup; `received == brandInvoiceTotal`, the proportional split degenerates
+ * to `lineItemBrandAmount`, and the Transfer is created in the brand currency.
+ *
+ * Unmatched path (e.g. GBP brand): Stripe converts to EUR on the platform
+ * balance; read the BalanceTransaction to learn what was actually received and
+ * create the Transfer in EUR.
  *
  * Returns a tagged union so the orchestrator can map deferred/ineligible
  * states to its own `ReleasePayoutResult` shape without re-implementing the
@@ -19,8 +31,9 @@ import { stripe } from "@/lib/stripe";
 export type BrandSideSettlement =
   | {
       kind: "resolved";
-      eurAmountCents: number;
-      brandToEurFxRate: number;
+      amountCents: number;
+      /** Currency the Transfer should be created in (the settlement currency). */
+      currency: string;
       sourceTransactionId: string | null;
     }
   | { kind: "deferred"; reason: string }
@@ -51,7 +64,7 @@ export async function resolveBrandSideSettlement({
   // Must match the brand-side Stripe invoice composition in
   // `src/features/campaigns/activate.ts` (lineItems + platformFeeAmount).
   // Using only the line-item sum as the denominator would attribute the
-  // platform-fee portion of the EUR received to creators.
+  // platform-fee portion of the received amount to creators.
   const [lineItemTotalAgg, campaign] = await Promise.all([
     db.campaignLineItem.aggregate({
       where: { campaignId },
@@ -73,21 +86,22 @@ export async function resolveBrandSideSettlement({
     };
   }
 
-  let eurReceivedCents: number;
-  let brandToEurFxRate: number;
-  if (brandCurrency.toUpperCase() === "EUR") {
-    eurReceivedCents = brandInvoiceTotal;
-    brandToEurFxRate = 1;
+  const brandCurrencyUpper = brandCurrency.toUpperCase();
+  let receivedCents: number;
+  let settlementCurrency: string;
+  if (STRIPE_HELD_SETTLEMENT_CURRENCIES.has(brandCurrencyUpper)) {
+    receivedCents = brandInvoiceTotal;
+    settlementCurrency = brandCurrencyUpper;
   } else {
-    let settlement: Awaited<ReturnType<typeof readBrandInvoiceEurSettlement>>;
+    let settlement: Awaited<ReturnType<typeof readBrandInvoiceSettlement>>;
     try {
-      settlement = await readBrandInvoiceEurSettlement(
+      settlement = await readBrandInvoiceSettlement(
         brandInvoice.stripeInvoiceId,
       );
     } catch (error) {
       logger.error(
         { error, payoutId, stripeInvoiceId: brandInvoice.stripeInvoiceId },
-        "Failed to read brand-invoice EUR settlement",
+        "Failed to read brand-invoice settlement",
       );
       return {
         kind: "deferred",
@@ -101,12 +115,12 @@ export async function resolveBrandSideSettlement({
           "Brand-invoice charge has not settled yet. Retry once the BalanceTransaction is available",
       };
     }
-    eurReceivedCents = settlement.eurReceivedCents;
-    brandToEurFxRate = settlement.exchangeRate;
+    receivedCents = settlement.receivedCents;
+    settlementCurrency = settlement.currency;
   }
 
-  const eurAmountCents = proportionalEurSplit({
-    eurReceivedCents,
+  const amountCents = proportionalSplit({
+    receivedCents,
     brandInvoiceTotalCents: brandInvoiceTotal,
     lineItemBrandAmountCents,
   });
@@ -128,8 +142,8 @@ export async function resolveBrandSideSettlement({
 
   return {
     kind: "resolved",
-    eurAmountCents,
-    brandToEurFxRate,
+    amountCents,
+    currency: settlementCurrency,
     sourceTransactionId,
   };
 }
@@ -159,7 +173,7 @@ export async function readCreatorSettlement({
   const creatorCurrency = dest.currency;
   const creatorAmountCents = dest.amount;
 
-  // `exchange_rate` is null when no conversion happened (EUR-account creators).
+  // `exchange_rate` is null when no conversion happened (same-currency creators).
   const btRef = (
     dest as unknown as {
       balance_transaction?: Stripe.BalanceTransaction | string | null;
@@ -183,36 +197,38 @@ export async function readCreatorSettlement({
 }
 
 /**
- * Per-line-item EUR cents = round(eurReceived * lineItemBrandAmount / brandInvoiceTotal).
- * Rounding drift across lines is absorbed by the realised EUR margin retained on the platform;
- * per-line splits sum to at most brandInvoiceTotal.
+ * Per-line-item amount = round(received * lineItemBrandAmount / brandInvoiceTotal).
+ * For matched-currency settlement (`received == brandInvoiceTotal`) this collapses
+ * to `lineItemBrandAmount`. Rounding drift across lines is absorbed by the
+ * realised margin retained on the platform; per-line splits sum to at most
+ * `brandInvoiceTotal`.
  */
-export function proportionalEurSplit({
-  eurReceivedCents,
+export function proportionalSplit({
+  receivedCents,
   brandInvoiceTotalCents,
   lineItemBrandAmountCents,
 }: {
-  eurReceivedCents: number;
+  receivedCents: number;
   brandInvoiceTotalCents: number;
   lineItemBrandAmountCents: number;
 }): number {
   if (
-    !Number.isFinite(eurReceivedCents) ||
+    !Number.isFinite(receivedCents) ||
     !Number.isFinite(brandInvoiceTotalCents) ||
     !Number.isFinite(lineItemBrandAmountCents)
   ) {
-    throw new Error("proportionalEurSplit: non-finite input");
+    throw new Error("proportionalSplit: non-finite input");
   }
   if (brandInvoiceTotalCents <= 0) {
     throw new Error(
-      `proportionalEurSplit: brandInvoiceTotalCents must be > 0, got ${brandInvoiceTotalCents}`,
+      `proportionalSplit: brandInvoiceTotalCents must be > 0, got ${brandInvoiceTotalCents}`,
     );
   }
-  if (lineItemBrandAmountCents < 0 || eurReceivedCents < 0) {
-    throw new Error("proportionalEurSplit: negative amount");
+  if (lineItemBrandAmountCents < 0 || receivedCents < 0) {
+    throw new Error("proportionalSplit: negative amount");
   }
   return Math.round(
-    (eurReceivedCents * lineItemBrandAmountCents) / brandInvoiceTotalCents,
+    (receivedCents * lineItemBrandAmountCents) / brandInvoiceTotalCents,
   );
 }
 
@@ -258,9 +274,15 @@ function extractLatestChargeId(
   return typeof latest === "string" ? latest : latest.id;
 }
 
-async function readBrandInvoiceEurSettlement(
+/**
+ * Reads the platform-side BalanceTransaction for an unmatched-currency brand
+ * invoice. Stripe converts the brand currency to one of the platform's held
+ * settlement currencies; this returns what was credited and in which currency,
+ * so the Transfer can be created in the same currency.
+ */
+async function readBrandInvoiceSettlement(
   stripeInvoiceId: string,
-): Promise<{ eurReceivedCents: number; exchangeRate: number } | null> {
+): Promise<{ receivedCents: number; currency: string } | null> {
   const charge = await readInvoiceCharge(stripeInvoiceId);
   if (!charge) return null;
   const bt = (
@@ -275,13 +297,8 @@ async function readBrandInvoiceEurSettlement(
     balanceTransaction = bt;
   }
   if (!balanceTransaction) return null;
-  if (balanceTransaction.currency !== "eur") {
-    throw new Error(
-      `Brand invoice BalanceTransaction settled in ${balanceTransaction.currency}, expected EUR`,
-    );
-  }
   return {
-    eurReceivedCents: balanceTransaction.amount,
-    exchangeRate: balanceTransaction.exchange_rate ?? 1,
+    receivedCents: balanceTransaction.amount,
+    currency: balanceTransaction.currency.toUpperCase(),
   };
 }
