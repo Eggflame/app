@@ -74,21 +74,24 @@ type Eligible = { kind: "continue"; payout: NonNullable<LoadedPayout> };
 type Prepared = {
   kind: "continue";
   payout: NonNullable<LoadedPayout>;
-  eurAmountCents: number;
-  brandToEurFxRate: number;
+  amountCents: number;
+  /** Currency the Transfer should be created in. */
+  currency: string;
   sourceTransactionId: string | null;
 };
 type Transferred = {
   payout: NonNullable<LoadedPayout>;
   transferId: string;
-  eurAmountCents: number | null;
+  amountCents: number | null;
   creatorAmountCents: number | null;
   creatorCurrency: string | null;
 };
 
 /**
  * Shared payout-release flow used by manual and auto-mode paths.
- * Per-line EUR is computed as `round(eurReceived * lineItemBrandAmount / brandInvoiceTotal)`.
+ * The Transfer is created in the same currency Stripe holds the brand-invoice
+ * funds in (brand currency for held settlement currencies, EUR fallback for the
+ * unmatched path). Per-line amount is `round(received * lineItemBrandAmount / brandInvoiceTotal)`.
  * `source_transaction` is only set for card-paid brand invoices; ACH/SEPA defer until settlement.
  * Idempotency: every Stripe call uses a `payoutId`-derived key.
  */
@@ -111,7 +114,7 @@ export async function releasePayout({
     transferred = {
       payout: eligible.payout,
       transferId: eligible.payout.stripeTransferId,
-      eurAmountCents: null,
+      amountCents: null,
       creatorAmountCents: eligible.payout.creatorCurrencyAmount,
       creatorCurrency: eligible.payout.creatorCurrency,
     };
@@ -253,8 +256,8 @@ async function prepareTransfer(
   return {
     kind: "continue",
     payout,
-    eurAmountCents: settlement.eurAmountCents,
-    brandToEurFxRate: settlement.brandToEurFxRate,
+    amountCents: settlement.amountCents,
+    currency: settlement.currency,
     sourceTransactionId: settlement.sourceTransactionId,
   };
 }
@@ -264,15 +267,15 @@ async function executeTransfer(
 ): Promise<
   Transferred | Extract<ReleasePayoutResult, { kind: "transfer_failed" }>
 > {
-  const { payout, eurAmountCents, brandToEurFxRate, sourceTransactionId } =
-    prepared;
+  const { payout, amountCents, currency, sourceTransactionId } = prepared;
   const creator = payout.lineItem!.creator!;
   const stripeAccountId = creator.stripeAccountId!;
 
   let transfer: Awaited<ReturnType<typeof createStripeTransfer>>;
   try {
     transfer = await createStripeTransfer({
-      eurAmountCents,
+      amountCents,
+      currency,
       stripeAccountId,
       campaignId: payout.campaignId,
       payoutId: payout.id,
@@ -284,7 +287,14 @@ async function executeTransfer(
     const ref = stripeRequestRef(error);
     const mapped = describeStripeFailure(error);
     logger.error(
-      { error, ref, payoutId: payout.id, eurAmountCents, stripeAccountId },
+      {
+        error,
+        ref,
+        payoutId: payout.id,
+        amountCents,
+        currency,
+        stripeAccountId,
+      },
       "Stripe Transfer creation failed",
     );
     return {
@@ -318,7 +328,6 @@ async function executeTransfer(
     transfer.id,
     extractStripeTransferFields(transfer),
     {
-      brandToEurFxRate,
       creatorCurrency,
       creatorCurrencyAmount: creatorAmountCents,
     },
@@ -327,7 +336,7 @@ async function executeTransfer(
   return {
     payout,
     transferId: transfer.id,
-    eurAmountCents,
+    amountCents,
     creatorAmountCents,
     creatorCurrency,
   };
