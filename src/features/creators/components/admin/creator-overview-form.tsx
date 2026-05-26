@@ -53,8 +53,8 @@ import {
 } from "@/components/ui/tooltip";
 import { adminUpdateOrganizationAction } from "@/features/admins/actions";
 import { adminUpdateCreatorChannelsAction } from "@/features/creators/actions";
-import { channelEntrySchema } from "@/features/creators/schema";
 import { canDeleteChannel } from "@/features/creators/channel-rules";
+import { channelEntrySchema } from "@/features/creators/schema";
 import type { ChannelPlatform } from "@/generated/prisma/enums";
 import { useDirtyGuard } from "@/hooks/use-dirty-guard";
 

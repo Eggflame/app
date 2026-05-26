@@ -1,5 +1,5 @@
-import type { CreatorStripeAccount } from "@/features/creators/stripe-account";
 import { describe, expect, it } from "vitest";
+import type { CreatorStripeAccount } from "@/features/creators/stripe-account";
 import {
   creatorPayoutEligibility,
   type ReleasablePayoutGateInput,

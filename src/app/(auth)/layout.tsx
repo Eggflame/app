@@ -1,6 +1,6 @@
+import type { PropsWithChildren } from "react";
 import { AuthNavbar } from "@/components/shared/navigation/auth-navbar";
 import Brand from "@/components/shared/navigation/brand";
-import type { PropsWithChildren } from "react";
 
 function Layout({ children }: PropsWithChildren) {
   return (

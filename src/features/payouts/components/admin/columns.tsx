@@ -1,5 +1,7 @@
 "use client";
 
+import type { ColumnDef } from "@tanstack/react-table";
+import { FileText, Text } from "lucide-react";
 import { DataTableColumnHeader } from "@/components/data-table/data-table-column-header";
 import { StatusBadge } from "@/components/shared/status-badge";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -13,8 +15,6 @@ import {
   releasablePayoutGate,
 } from "@/features/payouts/eligibility";
 import { formatCurrency, formatDate } from "@/lib/format";
-import type { ColumnDef } from "@tanstack/react-table";
-import { FileText, Text } from "lucide-react";
 
 // One row per `Payout`. Build from `getAllPayoutsForAdminList` so derived
 // fields (feeShareCents/amountCents/invoice) are precomputed at server time.

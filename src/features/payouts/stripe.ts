@@ -1,6 +1,6 @@
+import type Stripe from "stripe";
 import { logger } from "@/lib/logger";
 import { stripe } from "@/lib/stripe";
-import type Stripe from "stripe";
 
 export async function createStripeTransfer({
   amountCents,

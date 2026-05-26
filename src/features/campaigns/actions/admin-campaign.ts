@@ -2,6 +2,7 @@
 
 import { addDays } from "date-fns";
 import { z } from "zod";
+import { activateCampaign } from "@/features/campaigns/activate";
 import {
   createCampaign,
   deleteCampaign,
@@ -19,7 +20,6 @@ import {
   type CampaignStatus,
   canTransition,
 } from "@/features/campaigns/status";
-import { activateCampaign } from "@/features/campaigns/activate";
 import { releaseAutoPayoutsForCampaign } from "@/features/payouts/release-payout";
 import { logger } from "@/lib/logger";
 import { db } from "@/lib/prisma";

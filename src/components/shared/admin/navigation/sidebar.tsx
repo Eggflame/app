@@ -1,15 +1,5 @@
 "use client";
 
-import Brand from "@/components/shared/navigation/brand";
-import { NavMain } from "@/components/shared/navigation/nav-main";
-import { NavUser } from "@/components/shared/navigation/nav-user";
-import {
-  Sidebar,
-  SidebarContent,
-  SidebarFooter,
-  SidebarHeader,
-  SidebarRail,
-} from "@/components/ui/sidebar";
 import {
   BanknoteArrowDown,
   Building2,
@@ -20,6 +10,16 @@ import {
 import Link from "next/link";
 import type * as React from "react";
 import { Suspense } from "react";
+import Brand from "@/components/shared/navigation/brand";
+import { NavMain } from "@/components/shared/navigation/nav-main";
+import { NavUser } from "@/components/shared/navigation/nav-user";
+import {
+  Sidebar,
+  SidebarContent,
+  SidebarFooter,
+  SidebarHeader,
+  SidebarRail,
+} from "@/components/ui/sidebar";
 
 const navMain = [
   {

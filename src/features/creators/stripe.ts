@@ -1,5 +1,5 @@
-import { stripe } from "@/lib/stripe";
 import type Stripe from "stripe";
+import { stripe } from "@/lib/stripe";
 import { buildCreatorAccountCreateParams } from "./stripe-account-params";
 
 export type BuyerCustomerProfile = {

@@ -8,10 +8,10 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
-import { releasablePayoutGate } from "@/features/payouts/eligibility";
 import type { EnrichedPayout } from "@/features/payouts/db";
-import { formatCurrency } from "@/lib/format";
+import { releasablePayoutGate } from "@/features/payouts/eligibility";
 import { RetrySelfBilledInvoiceButton } from "@/features/self-billed-invoices/components/admin/retry-button";
+import { formatCurrency } from "@/lib/format";
 import { ReleaseSinglePayoutButton } from "./release-single-payout-button";
 
 function getPayoutStatus(payout: EnrichedPayout, invoicePaid: boolean) {

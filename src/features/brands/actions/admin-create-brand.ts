@@ -1,5 +1,6 @@
 "use server";
 
+import { headers } from "next/headers";
 import { getOrganizationBySlug } from "@/features/admins/db";
 import { createBrandSchema } from "@/features/brands/schema";
 import { auth } from "@/lib/auth";
@@ -8,7 +9,6 @@ import { db } from "@/lib/prisma";
 import { ActionError, adminActionClient } from "@/lib/safe-action";
 import { resolveUniqueSlug } from "@/lib/slug";
 import { stripe } from "@/lib/stripe";
-import { headers } from "next/headers";
 
 export const adminCreateBrandAction = adminActionClient
   .inputSchema(createBrandSchema)

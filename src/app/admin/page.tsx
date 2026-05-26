@@ -1,3 +1,7 @@
+import { formatDistanceToNowStrict } from "date-fns";
+import { ArrowRight, Banknote, FileText, type LucideIcon } from "lucide-react";
+import Link from "next/link";
+import type { ReactNode } from "react";
 import { Heading } from "@/components/shared/navigation/heading";
 import { StatusBadge } from "@/components/shared/status-badge";
 import { getRecentCampaigns } from "@/features/campaigns/db";
@@ -9,10 +13,6 @@ import { requireAdmin } from "@/lib/auth-helpers";
 import { formatCurrency } from "@/lib/format";
 import { getLocale } from "@/lib/locale";
 import { cn } from "@/lib/utils";
-import { formatDistanceToNowStrict } from "date-fns";
-import { ArrowRight, Banknote, FileText, type LucideIcon } from "lucide-react";
-import Link from "next/link";
-import type { ReactNode } from "react";
 
 type QueueRow = {
   key: string;
