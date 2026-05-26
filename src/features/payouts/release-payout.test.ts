@@ -115,8 +115,8 @@ function happyPathSetup() {
   });
   vi.mocked(resolveBrandSideSettlement).mockResolvedValue({
     kind: "resolved",
-    eurAmountCents: 50_000,
-    brandToEurFxRate: 1,
+    amountCents: 50_000,
+    currency: "EUR",
     sourceTransactionId: null,
   });
   vi.mocked(createStripeTransfer).mockResolvedValue({

@@ -20,7 +20,7 @@ vi.mock("@/lib/stripe", () => ({
 import { db } from "@/lib/prisma";
 import { stripe } from "@/lib/stripe";
 import {
-  proportionalEurSplit,
+  proportionalSplit,
   readCreatorSettlement,
   resolveBrandSideSettlement,
 } from "./settlement";
@@ -126,38 +126,38 @@ describe("readCreatorSettlement", () => {
   });
 });
 
-describe("proportionalEurSplit", () => {
-  it("EUR-brand passthrough: eurReceived == brandTotal collapses to identity", () => {
+describe("proportionalSplit", () => {
+  it("matched-currency passthrough: received == brandTotal collapses to identity", () => {
     expect(
-      proportionalEurSplit({
-        eurReceivedCents: 10_000,
+      proportionalSplit({
+        receivedCents: 10_000,
         brandInvoiceTotalCents: 10_000,
         lineItemBrandAmountCents: 3_333,
       }),
     ).toBe(3_333);
   });
 
-  it("non-EUR brand, single line item: returns the full EUR amount", () => {
+  it("unmatched-currency, single line item: returns the full received amount", () => {
     expect(
-      proportionalEurSplit({
-        eurReceivedCents: 9_200,
+      proportionalSplit({
+        receivedCents: 9_200,
         brandInvoiceTotalCents: 10_000,
         lineItemBrandAmountCents: 10_000,
       }),
     ).toBe(9_200);
   });
 
-  it("non-EUR brand, multi-line: splits proportionally with per-item rounding", () => {
+  it("unmatched-currency, multi-line: splits proportionally with per-item rounding", () => {
     expect(
-      proportionalEurSplit({
-        eurReceivedCents: 9_200,
+      proportionalSplit({
+        receivedCents: 9_200,
         brandInvoiceTotalCents: 10_000,
         lineItemBrandAmountCents: 3_333,
       }),
     ).toBe(3_066);
     expect(
-      proportionalEurSplit({
-        eurReceivedCents: 9_200,
+      proportionalSplit({
+        receivedCents: 9_200,
         brandInvoiceTotalCents: 10_000,
         lineItemBrandAmountCents: 3_334,
       }),
@@ -166,29 +166,29 @@ describe("proportionalEurSplit", () => {
 
   it("rounds half values consistently with Math.round", () => {
     expect(
-      proportionalEurSplit({
-        eurReceivedCents: 1,
+      proportionalSplit({
+        receivedCents: 1,
         brandInvoiceTotalCents: 2,
         lineItemBrandAmountCents: 1,
       }),
     ).toBe(1);
   });
 
-  it("rounding drift across line items is bounded by Stripe's EUR cap", () => {
-    const eur = 9_201;
+  it("rounding drift across line items is bounded by the received cap", () => {
+    const received = 9_201;
     const total = 9_999;
-    const a = proportionalEurSplit({
-      eurReceivedCents: eur,
+    const a = proportionalSplit({
+      receivedCents: received,
       brandInvoiceTotalCents: total,
       lineItemBrandAmountCents: 3_333,
     });
-    const b = proportionalEurSplit({
-      eurReceivedCents: eur,
+    const b = proportionalSplit({
+      receivedCents: received,
       brandInvoiceTotalCents: total,
       lineItemBrandAmountCents: 3_333,
     });
-    const c = proportionalEurSplit({
-      eurReceivedCents: eur,
+    const c = proportionalSplit({
+      receivedCents: received,
       brandInvoiceTotalCents: total,
       lineItemBrandAmountCents: 3_333,
     });
@@ -198,22 +198,22 @@ describe("proportionalEurSplit", () => {
 
   it("throws on invalid inputs", () => {
     expect(() =>
-      proportionalEurSplit({
-        eurReceivedCents: 100,
+      proportionalSplit({
+        receivedCents: 100,
         brandInvoiceTotalCents: 0,
         lineItemBrandAmountCents: 50,
       }),
     ).toThrow();
     expect(() =>
-      proportionalEurSplit({
-        eurReceivedCents: Number.NaN,
+      proportionalSplit({
+        receivedCents: Number.NaN,
         brandInvoiceTotalCents: 100,
         lineItemBrandAmountCents: 50,
       }),
     ).toThrow();
     expect(() =>
-      proportionalEurSplit({
-        eurReceivedCents: 100,
+      proportionalSplit({
+        receivedCents: 100,
         brandInvoiceTotalCents: 100,
         lineItemBrandAmountCents: -1,
       }),
@@ -262,12 +262,45 @@ describe("resolveBrandSideSettlement", () => {
     vi.mocked(stripe.charges.retrieve).mockResolvedValue(charge as never);
   }
 
-  it("includes platformFeeAmount in the brand-invoice denominator (regression: creators were receiving the platform fee EUR portion)", async () => {
-    // Brand pays $5,682 (USD) = $4,448 line items + $1,234 platform fee.
-    // Stripe converts to EUR at 0.860657 → BalanceTransaction.amount = €4,890.25.
-    // This single creator's line item is $3,214.
-    // Correct: round(489_025 * 321_400 / 568_200) = 276_615 — the EUR equivalent of $3,214.
-    // Buggy (denominator = line-items only, 444_800): would yield ~353_336, paying out the platform fee too.
+  it("EUR brand: skips BalanceTransaction read, transfer in EUR, line-item exactly", async () => {
+    mockBrandInvoice(444_800, 123_400, null);
+
+    const result = await resolveBrandSideSettlement({
+      payoutId: "po_eur",
+      campaignId: "camp_eur",
+      brandCurrency: "EUR",
+      lineItemBrandAmountCents: 321_400,
+    });
+
+    expect(result.kind).toBe("resolved");
+    if (result.kind !== "resolved") return;
+    expect(result.amountCents).toBe(321_400);
+    expect(result.currency).toBe("EUR");
+    expect(stripe.balanceTransactions.retrieve).not.toHaveBeenCalled();
+  });
+
+  it("USD brand: skips BalanceTransaction read, transfer in USD, line-item exactly", async () => {
+    mockBrandInvoice(444_800, 123_400, null);
+
+    const result = await resolveBrandSideSettlement({
+      payoutId: "po_usd",
+      campaignId: "camp_usd",
+      brandCurrency: "USD",
+      lineItemBrandAmountCents: 321_400,
+    });
+
+    expect(result.kind).toBe("resolved");
+    if (result.kind !== "resolved") return;
+    expect(result.amountCents).toBe(321_400);
+    expect(result.currency).toBe("USD");
+    expect(stripe.balanceTransactions.retrieve).not.toHaveBeenCalled();
+  });
+
+  it("GBP brand (unmatched): reads BalanceTransaction and creates Transfer in EUR", async () => {
+    // Brand pays £5,682 = £4,448 line items + £1,234 platform fee.
+    // Stripe converts GBP → EUR on the platform balance: BT.amount = €4,890.25.
+    // This single creator's line item is £3,214.
+    // round(489_025 * 321_400 / 568_200) = 276_615 EUR cents.
     mockBrandInvoice(444_800, 123_400, {
       amount: 489_025,
       currency: "eur",
@@ -275,34 +308,16 @@ describe("resolveBrandSideSettlement", () => {
     });
 
     const result = await resolveBrandSideSettlement({
-      payoutId: "po_1",
-      campaignId: "camp_1",
-      brandCurrency: "USD",
+      payoutId: "po_gbp",
+      campaignId: "camp_gbp",
+      brandCurrency: "GBP",
       lineItemBrandAmountCents: 321_400,
     });
 
     expect(result.kind).toBe("resolved");
     if (result.kind !== "resolved") return;
-    expect(result.eurAmountCents).toBe(276_615);
-    expect(result.brandToEurFxRate).toBe(0.860657);
-  });
-
-  it("EUR-brand passthrough: creator gets exactly the line-item amount (no platform-fee leak)", async () => {
-    // Brand pays €5,682 (€4,448 line items + €1,234 platform fee).
-    // EUR branch: eurReceived = brandInvoiceTotal, so split → lineItem exactly.
-    mockBrandInvoice(444_800, 123_400, null);
-
-    const result = await resolveBrandSideSettlement({
-      payoutId: "po_2",
-      campaignId: "camp_2",
-      brandCurrency: "EUR",
-      lineItemBrandAmountCents: 321_400,
-    });
-
-    expect(result.kind).toBe("resolved");
-    if (result.kind !== "resolved") return;
-    expect(result.eurAmountCents).toBe(321_400);
-    expect(result.brandToEurFxRate).toBe(1);
+    expect(result.amountCents).toBe(276_615);
+    expect(result.currency).toBe("EUR");
   });
 
   it("ineligible when neither line items nor platform fee are positive", async () => {
