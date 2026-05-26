@@ -35,6 +35,7 @@ import {
   StickyFooterStatus,
 } from "@/components/ui/sticky-footer";
 import { TaxIdTypeCombobox } from "@/components/ui/tax-id-type-combobox";
+import { DEFAULT_CURRENCY, DEFAULT_PAYMENT_TERMS_DAYS } from "@/config/money";
 import { adminCreateBrandAction } from "@/features/brands/actions";
 import {
   type CreateBrandInput,
@@ -50,8 +51,8 @@ function emptyDefaults(): FormValues {
     ownerEmail: "",
     ownerName: "",
     billingEmail: "",
-    currency: "EUR",
-    paymentTerms: 30,
+    currency: DEFAULT_CURRENCY,
+    paymentTerms: DEFAULT_PAYMENT_TERMS_DAYS,
     taxId: "",
     taxIdType: "",
     billingAddress: {
@@ -63,6 +64,11 @@ function emptyDefaults(): FormValues {
       country: "",
     },
   };
+}
+
+function withBillingEmailDefault(values: FormValues): FormValues {
+  if (values.billingEmail) return values;
+  return { ...values, billingEmail: values.ownerEmail };
 }
 
 function OptionalLabel({ children }: { children: React.ReactNode }) {
@@ -81,22 +87,17 @@ export function BrandCreatePage() {
   const [discardOpen, setDiscardOpen] = React.useState(false);
 
   const form = useForm<FormValues>({
-    resolver: zodResolver(createBrandSchema),
+    resolver: (values, ctx, options) =>
+      zodResolver(createBrandSchema)(
+        withBillingEmailDefault(values as FormValues),
+        ctx,
+        options,
+      ),
     defaultValues: emptyDefaults(),
     mode: "onBlur",
   });
 
   const hasSubmittedRef = React.useRef(false);
-
-  // Default billing email to owner email when admin tabs out of owner email
-  // and billing email is still empty.
-  const ownerEmail = form.watch("ownerEmail");
-  React.useEffect(() => {
-    if (!ownerEmail) return;
-    if (!form.getValues("billingEmail")) {
-      form.setValue("billingEmail", ownerEmail, { shouldDirty: false });
-    }
-  }, [ownerEmail, form]);
 
   useDirtyGuard(form.formState.isDirty && !hasSubmittedRef.current);
 
@@ -117,7 +118,7 @@ export function BrandCreatePage() {
 
   const isPending = status === "executing";
   const values = form.watch();
-  const parsed = createBrandSchema.safeParse(values);
+  const parsed = createBrandSchema.safeParse(withBillingEmailDefault(values));
   const isValid = parsed.success;
   const missingCount = parsed.success ? 0 : parsed.error.issues.length;
   const readinessMessage = isValid
@@ -125,7 +126,7 @@ export function BrandCreatePage() {
     : `Fill in ${missingCount} required field${missingCount === 1 ? "" : "s"} to create`;
 
   function onSubmit(values: FormValues) {
-    execute(values);
+    execute(withBillingEmailDefault(values));
   }
 
   function handleDiscard() {
@@ -170,11 +171,7 @@ export function BrandCreatePage() {
                   />
                   {fieldState.error?.message ? (
                     <FieldError>{fieldState.error.message}</FieldError>
-                  ) : (
-                    <FieldDescription>
-                      Visible to members and on shared documents.
-                    </FieldDescription>
-                  )}
+                  ) : null}
                 </Field>
               )}
             />
@@ -220,7 +217,7 @@ export function BrandCreatePage() {
 
         <SectionShell
           title="Billing"
-          description="Invoiced from day one. Currency is snapshotted onto every campaign and cannot change later."
+          description="Invoiced from day one. Currency cannot change once first invoice is finalized."
         >
           <FieldGroup>
             <div className="grid gap-4 sm:grid-cols-2">
@@ -236,14 +233,14 @@ export function BrandCreatePage() {
                       id="billingEmail"
                       type="email"
                       {...field}
+                      placeholder={values.ownerEmail || undefined}
                       aria-invalid={fieldState.invalid || undefined}
                     />
                     {fieldState.error?.message ? (
                       <FieldError>{fieldState.error.message}</FieldError>
                     ) : (
                       <FieldDescription>
-                        Defaults to contact email if left blank. Invoices will
-                        be sent here.
+                        Defaults to contact email if left blank.
                       </FieldDescription>
                     )}
                   </Field>
@@ -262,12 +259,7 @@ export function BrandCreatePage() {
                     />
                     {fieldState.error?.message ? (
                       <FieldError>{fieldState.error.message}</FieldError>
-                    ) : (
-                      <FieldDescription>
-                        Snapshotted on every campaign, cannot change once first
-                        invoice is finalized.
-                      </FieldDescription>
-                    )}
+                    ) : null}
                   </Field>
                 )}
               />
@@ -388,9 +380,6 @@ export function BrandCreatePage() {
                   <Field>
                     <OptionalLabel>Tax ID</OptionalLabel>
                     <Input {...field} value={field.value ?? ""} />
-                    <FieldDescription>
-                      VAT, EIN, or local tax registration number.
-                    </FieldDescription>
                   </Field>
                 )}
               />
@@ -442,11 +431,7 @@ export function BrandCreatePage() {
                   />
                   {fieldState.error?.message ? (
                     <FieldError>{fieldState.error.message}</FieldError>
-                  ) : (
-                    <FieldDescription>
-                      When invoices are due after issue.
-                    </FieldDescription>
-                  )}
+                  ) : null}
                 </Field>
               )}
             />

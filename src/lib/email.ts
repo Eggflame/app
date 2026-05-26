@@ -2,6 +2,7 @@ import { render } from "@react-email/render";
 import { Tem } from "@scaleway/sdk";
 import { createClient } from "@scaleway/sdk-client";
 import type { ReactElement } from "react";
+import { APP_NAME } from "@/config/app";
 import { logger } from "./logger";
 
 interface SendEmailOptions {
@@ -53,7 +54,7 @@ const ScalewayProvider: EmailProvider = {
       await client.createEmail({
         from: {
           email: "noreply@eggflame.com",
-          name: "Eggflame",
+          name: APP_NAME,
         },
         to: [{ email: to }],
         subject: subject,

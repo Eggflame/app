@@ -17,7 +17,7 @@ Verify the brand-side billing path end-to-end: invoice list, manual invoice crea
 
 1. **Do:** Navigate to `/admin/invoices`.
    **Expect:** Heading "Invoices" with description "Manage invoices sent to brands and payouts to creators." A data table below. The table includes at least the invoice auto-created for `Spring Launch` and the one for the cancelled campaign from 05.
-2. **Expect (columns):** Brand, Campaign, Amount, Status (denormalized `stripeInvoiceStatus` — should read **draft** for both), Created date. A "Create Invoice" button at the top-right of the toolbar.
+2. **Expect (columns):** Brand, Campaign, Amount, Status (denormalized `stripeInvoiceStatus` — should read **draft** for both), Created date.
 3. **Do:** Click the `Spring Launch` row.
    **Expect:** Lands on `/admin/invoices/<id>`. Detail page shows the invoice's brand, campaign, amount, status, and a "View on Stripe" link (only after finalization — for a draft, the link may be hidden or labeled differently). Per-payout release buttons appear in a section below.
 
@@ -54,19 +54,6 @@ This proves the lock behaviour referenced in 02-brands section E.
 
 ---
 
-## E. Manual invoice creation (one-off, against an existing campaign)
-
-There's no campaign-less invoice path today, but the UI allows creating an extra invoice tied to an existing campaign for ad-hoc charges.
-
-1. **Do:** `/admin/invoices` → click **Create Invoice**.
-   **Expect:** A Dialog (NOT a sheet) opens with a form: Campaign (select), Amount (money input — currency matches the selected campaign), Description (optional), Due date (optional, defaults to 30 days).
-2. **Do:** Select `Spring Launch`. Amount `50.00`. Description `Extra deliverable charge`. Leave due date blank.
-3. **Do:** Click **Create & Send Invoice**.
-   **Expect:** Spinner, toast "Invoice created and sent to brand", dialog closes, redirected to `/admin/invoices`. A new row appears with status **open** (Stripe finalizes ad-hoc invoices immediately).
-4. **Expect (Stripe):** New invoice in the Stripe dashboard for €50.00, status `open`.
-
----
-
 ## F. Webhook resilience — replay an event
 
 1. **Do (Stripe CLI):** From the CLI terminal, copy a recent `invoice.paid` event id and replay it: `stripe events resend <evt_id>`.
@@ -85,11 +72,6 @@ There's no campaign-less invoice path today, but the UI allows creating an extra
 ### F2. Unknown event type
 
 1. The platform endpoint allowlist is `invoice.*`, `transfer.*`, `customer.updated`, `customer.tax_id.*`, `charge.*`, `payment_intent.*`. Any other event is rejected with HTTP 400. The CLI shows this in its delivery log when it forwards an out-of-allowlist event.
-
-### F3. Manual invoice with amount 0
-
-1. **Do:** In the Create Invoice dialog, set Amount to `0` and submit.
-   **Expect:** Validation error (minimum 1).
 
 ### F4. Manual invoice without a campaign
 

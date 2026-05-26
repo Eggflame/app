@@ -2,6 +2,7 @@
 
 import { addDays } from "date-fns";
 import { z } from "zod";
+import { DEFAULT_PAYMENT_TERMS_DAYS } from "@/config/money";
 import { activateCampaign } from "@/features/campaigns/activate";
 import {
   createCampaign,
@@ -82,7 +83,7 @@ export const adminCreateCampaignAction = adminActionClient
         where: { id: brandId },
         select: { paymentTerms: true, autoFinalizeInvoices: true },
       });
-      const paymentTerms = brand?.paymentTerms ?? 30;
+      const paymentTerms = brand?.paymentTerms ?? DEFAULT_PAYMENT_TERMS_DAYS;
       const dueDate = addDays(new Date(), paymentTerms);
 
       const result = await activateCampaign(campaign.id, {

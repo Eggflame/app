@@ -42,6 +42,8 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
+import { DEFAULT_PAYMENT_TERMS_DAYS } from "@/config/money";
+import { stripeDashboardUrl } from "@/config/stripe";
 import { adminSaveBillingInfoAction } from "@/features/brands/actions";
 import { isEuTaxCountry } from "@/features/brands/eu-tax";
 import { useDirtyGuard } from "@/hooks/use-dirty-guard";
@@ -128,7 +130,7 @@ export function StripeBillingCard({
     taxId: taxId ?? "",
     taxIdType: taxIdType ?? "",
     currency,
-    paymentTerms: paymentTerms ?? 30,
+    paymentTerms: paymentTerms ?? DEFAULT_PAYMENT_TERMS_DAYS,
     autoFinalizeInvoices,
   };
 
@@ -206,7 +208,7 @@ export function StripeBillingCard({
           </div>
           {stripeCustomerId ? (
             <a
-              href={`https://dashboard.stripe.com/customers/${stripeCustomerId}`}
+              href={stripeDashboardUrl(`/customers/${stripeCustomerId}`)}
               target="_blank"
               rel="noopener noreferrer"
               className="inline-flex items-center gap-1.5 font-mono text-xs text-muted-foreground transition-colors hover:text-foreground"

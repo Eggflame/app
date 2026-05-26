@@ -157,11 +157,7 @@ export function CreatorCreatePage() {
                   />
                   {fieldState.error?.message ? (
                     <FieldError>{fieldState.error.message}</FieldError>
-                  ) : (
-                    <FieldDescription>
-                      Visible to members and on shared documents.
-                    </FieldDescription>
-                  )}
+                  ) : null}
                 </Field>
               )}
             />

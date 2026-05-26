@@ -23,9 +23,9 @@ You'll need:
 - **Stripe test mode** keys in `.env.local` (`STRIPE_SECRET_KEY=sk_test_…`, `STRIPE_WEBHOOK_SECRET=whsec_…`).
 - The **Stripe CLI** for the invoice/payout scenarios: `brew install stripe/stripe-cli/stripe`, then in a separate terminal:
 
-   ```bash
-   stripe listen --forward-to localhost:3000/api/stripe/webhook
-   ```
+  ```bash
+  stripe listen --forward-to localhost:3000/api/stripe/webhook
+  ```
 
 Keep the `pnpm dev` terminal visible — in dev, transactional emails (password resets, magic links) are logged there instead of being sent. You'll need to copy URLs out of it for some scenarios.
 
@@ -44,14 +44,13 @@ Pick simple, memorable names for each test entity (the scenarios suggest values 
 
 Many actions in the admin trigger Stripe:
 
-| Action in app | What to look for in Stripe dashboard |
-|---|---|
-| Create brand | New Customer (Customers tab) |
-| Save brand billing info | Customer's billing details populated |
-| Create invoice | New Invoice (Invoices tab), status `open` or `draft` |
-| Pay invoice via test card | Invoice flips to `paid`, PaymentIntent succeeded |
-| Generate creator onboarding link | Link starts with `connect.stripe.com/setup/…` |
-| Release payout | New Transfer (Transfers tab) to creator's connected account |
+| Action in app                    | What to look for in Stripe dashboard                        |
+| -------------------------------- | ----------------------------------------------------------- |
+| Create brand                     | New Customer (Customers tab)                                |
+| Save brand billing info          | Customer's billing details populated                        |
+| Pay invoice via test card        | Invoice flips to `paid`, PaymentIntent succeeded            |
+| Generate creator onboarding link | Link starts with `connect.stripe.com/setup/…`               |
+| Release payout                   | New Transfer (Transfers tab) to creator's connected account |
 
 Always match on the **metadata** field in Stripe — Eggflame writes the internal entity id there. Names can collide; metadata won't.
 
@@ -75,16 +74,16 @@ After a Stripe action, allow up to 10 seconds before the app's UI reflects the n
 
 ## Scenario index
 
-| # | File | What it covers | Depends on |
-|---|---|---|---|
-| 1 | [01-auth.md](01-auth.md) | Login, logout, forgot/reset/set password, non-admin guard | — |
-| 2 | [02-brands.md](02-brands.md) | Brand CRUD, billing info, Stripe customer creation | 1 |
-| 3 | [03-creators.md](03-creators.md) | Creator CRUD, channels, Stripe Connect onboarding | 1 |
-| 4 | [04-campaigns-structure.md](04-campaigns-structure.md) | Campaign + line item CRUD, platform fee | 2, 3 |
-| 5 | [05-campaigns-lifecycle.md](05-campaigns-lifecycle.md) | Status transitions, invalid-transition guards | 4 |
-| 6 | [06-invoices.md](06-invoices.md) | Create + pay invoice end-to-end with Stripe webhooks | 4 |
-| 7 | [07-payouts.md](07-payouts.md) | Release payout, FX, self-billed invoice retry | 6 |
-| 8 | [08-admins-settings.md](08-admins-settings.md) | Admin user management, invite flow, settings page | 1 |
+| #   | File                                                   | What it covers                                            | Depends on |
+| --- | ------------------------------------------------------ | --------------------------------------------------------- | ---------- |
+| 1   | [01-auth.md](01-auth.md)                               | Login, logout, forgot/reset/set password, non-admin guard | —          |
+| 2   | [02-brands.md](02-brands.md)                           | Brand CRUD, billing info, Stripe customer creation        | 1          |
+| 3   | [03-creators.md](03-creators.md)                       | Creator CRUD, channels, Stripe Connect onboarding         | 1          |
+| 4   | [04-campaigns-structure.md](04-campaigns-structure.md) | Campaign + line item CRUD, platform fee                   | 2, 3       |
+| 5   | [05-campaigns-lifecycle.md](05-campaigns-lifecycle.md) | Status transitions, invalid-transition guards             | 4          |
+| 6   | [06-invoices.md](06-invoices.md)                       | Create + pay invoice end-to-end with Stripe webhooks      | 4          |
+| 7   | [07-payouts.md](07-payouts.md)                         | Release payout, FX, self-billed invoice retry             | 6          |
+| 8   | [08-admins-settings.md](08-admins-settings.md)         | Admin user management, invite flow, settings page         | 1          |
 
 If you want to run a scenario standalone, scan its **Preconditions** section — it tells you which entities need to exist. You can either create them quickly by hand or run the earlier scenario first.
 

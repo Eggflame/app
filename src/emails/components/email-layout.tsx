@@ -11,14 +11,14 @@ import {
   Tailwind,
   Text,
 } from "@react-email/components";
+import { APP_NAME, appUrl } from "@/config/app";
 
 interface EmailLayoutProps {
   previewText: string;
   children: React.ReactNode;
 }
 
-const baseURL =
-  process.env.NODE_ENV === "production" ? "https://app.eggflame.com" : "";
+const baseURL = appUrl;
 
 export const EmailLayout = ({ previewText, children }: EmailLayoutProps) => {
   return (
@@ -56,7 +56,7 @@ export const EmailLayout = ({ previewText, children }: EmailLayoutProps) => {
             <Section className="px-6 py-5">
               <Img
                 src={`${baseURL}/static/logo.png`}
-                alt="Eggflame"
+                alt={APP_NAME}
                 width="150"
                 height="36"
               />
@@ -66,7 +66,8 @@ export const EmailLayout = ({ previewText, children }: EmailLayoutProps) => {
             </Section>
             <Section className="px-6 pt-6">
               <Text className="text-[13px] leading-5 text-muted m-0">
-                &copy; {new Date().getFullYear()} Eggflame. All rights reserved.
+                &copy; {new Date().getFullYear()} {APP_NAME}. All rights
+                reserved.
               </Text>
             </Section>
           </Container>

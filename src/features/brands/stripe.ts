@@ -1,6 +1,6 @@
 import Stripe from "stripe";
 import type { z } from "zod";
-import { countryTaxIdMap } from "@/consts";
+import { countryTaxIdMap } from "@/config/tax-id-types";
 import type { addressSchema } from "@/features/brands/schema";
 import { logger } from "@/lib/logger";
 import { stripe } from "@/lib/stripe";

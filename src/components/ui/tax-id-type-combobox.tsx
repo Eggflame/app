@@ -12,7 +12,7 @@ import {
   getTaxIdType,
   TAX_ID_TYPES,
   type TaxIdTypeOption,
-} from "@/lib/tax-id-types";
+} from "@/config/tax-id-types";
 import { cn } from "@/lib/utils";
 
 interface TaxIdTypeComboboxProps {

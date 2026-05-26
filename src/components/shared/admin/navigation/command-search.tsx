@@ -12,7 +12,6 @@ import {
 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
-import { useEntityModal } from "@/components/shared/entity-modal/entity-modal-provider";
 import { Button } from "@/components/ui/button";
 import {
   CommandDialog,
@@ -37,7 +36,6 @@ const NAV_ITEMS = [
 export function CommandSearch() {
   const [open, setOpen] = useState(false);
   const router = useRouter();
-  const { openModal } = useEntityModal();
 
   useEffect(() => {
     function onKeyDown(e: KeyboardEvent) {
@@ -56,14 +54,6 @@ export function CommandSearch() {
       router.push(href);
     },
     [router],
-  );
-
-  const create = useCallback(
-    (type: "invoice") => {
-      setOpen(false);
-      openModal(type);
-    },
-    [openModal],
   );
 
   return (
@@ -105,10 +95,6 @@ export function CommandSearch() {
             <CommandItem onSelect={() => navigate("/admin/campaigns/new")}>
               <Plus className="mr-2 h-4 w-4 text-muted-foreground" />
               New Campaign
-            </CommandItem>
-            <CommandItem onSelect={() => create("invoice")}>
-              <Plus className="mr-2 h-4 w-4 text-muted-foreground" />
-              New Invoice
             </CommandItem>
           </CommandGroup>
         </CommandList>

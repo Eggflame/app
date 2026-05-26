@@ -60,11 +60,11 @@ import {
 } from "@/components/ui/sticky-footer";
 import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
+import { getCurrencySymbol } from "@/config/currencies";
 import { adminCreateCampaignAction } from "@/features/campaigns/actions";
 import { createCampaignSchema } from "@/features/campaigns/schema";
 import type { ChannelPlatform } from "@/generated/prisma/enums";
 import { useDirtyGuard } from "@/hooks/use-dirty-guard";
-import { getCurrencySymbol } from "@/lib/currencies";
 import { cn } from "@/lib/utils";
 
 type Address = {

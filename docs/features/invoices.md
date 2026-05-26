@@ -82,4 +82,3 @@ The endpoint is described in full in [`payouts.md`](./payouts.md#stripe-webhooks
 | `features/invoices/db.ts`               | Invoice DB queries + enrichment                   |
 | `features/invoices/campaign-invoice.ts` | Auto-invoice + payout orchestration on activation |
 | `features/invoices/webhooks.ts`         | `invoice.paid` handler                            |
-| `features/invoices/actions/`            | Server actions: admin create invoice              |

@@ -1,9 +1,16 @@
 import { formatDistanceToNowStrict } from "date-fns";
-import { ArrowRight, Banknote, FileText, type LucideIcon } from "lucide-react";
+import {
+  ArrowRight,
+  Banknote,
+  FileText,
+  type LucideIcon,
+  Wallet,
+} from "lucide-react";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { Heading } from "@/components/shared/navigation/heading";
 import { StatusBadge } from "@/components/shared/status-badge";
+import { stripeDashboardUrl } from "@/config/stripe";
 import { getRecentCampaigns } from "@/features/campaigns/db";
 import { getAllInvoices, toEnrichedInvoices } from "@/features/invoices/db";
 import { NotificationsList } from "@/features/notifications/components/notifications-list";
@@ -12,6 +19,8 @@ import { getPendingPayoutsSummary } from "@/features/payouts/db";
 import { requireAdmin } from "@/lib/auth-helpers";
 import { formatCurrency } from "@/lib/format";
 import { getLocale } from "@/lib/locale";
+import { logger } from "@/lib/logger";
+import { stripe } from "@/lib/stripe";
 import { cn } from "@/lib/utils";
 
 type QueueRow = {
@@ -26,12 +35,13 @@ type QueueRow = {
 async function AdminPage() {
   const [auth, locale] = await Promise.all([requireAdmin(), getLocale()]);
 
-  const [invoices, pendingSummary, recentCampaigns, notifications] =
+  const [invoices, pendingSummary, recentCampaigns, notifications, usdBalance] =
     await Promise.all([
       getAllInvoices().then(toEnrichedInvoices),
       getPendingPayoutsSummary(),
       getRecentCampaigns(5, ["draft", "active"]),
       getAdminNotificationsForUser(auth.user.id),
+      getUsdResidualCents(),
     ]);
   const recentNotifications = notifications.items.slice(0, 5);
 
@@ -52,6 +62,7 @@ async function AdminPage() {
     pendingPayoutTotal: pendingSummary.total,
     payoutCurrency: pendingSummary.currency,
     payoutOtherCurrencies: pendingSummary.otherCurrencies,
+    usdResidualCents: usdBalance,
   });
 
   const firstName = auth.user.name?.split(" ")[0] || "there";
@@ -98,10 +109,21 @@ async function AdminPage() {
                 ) : null}
               </div>
             );
+            const isExternal = row.href?.startsWith("http") ?? false;
             return (
               <li key={row.key}>
                 {isInteractive && row.href ? (
-                  <Link href={row.href}>{inner}</Link>
+                  isExternal ? (
+                    <a
+                      href={row.href}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                    >
+                      {inner}
+                    </a>
+                  ) : (
+                    <Link href={row.href}>{inner}</Link>
+                  )
                 ) : (
                   inner
                 )}
@@ -239,6 +261,22 @@ function getGreeting(date: Date): string {
   return "Good evening";
 }
 
+const USD_CONVERT_THRESHOLD_USD_CENTS = 200_000;
+const STRIPE_BALANCE_DASHBOARD_URL = stripeDashboardUrl(
+  "/balance/overview?currency=usd&action=currency-conversion",
+);
+
+async function getUsdResidualCents(): Promise<number> {
+  try {
+    const balance = await stripe.balance.retrieve();
+    const usd = balance.available.find((b) => b.currency === "usd");
+    return usd?.amount ?? 0;
+  } catch (error) {
+    logger.warn({ error }, "Failed to read Stripe balance for USD residual");
+    return 0;
+  }
+}
+
 function buildQueue({
   unpaidCount,
   unpaidTotal,
@@ -247,6 +285,7 @@ function buildQueue({
   pendingPayoutTotal,
   payoutCurrency,
   payoutOtherCurrencies,
+  usdResidualCents,
 }: {
   unpaidCount: number;
   unpaidTotal: number;
@@ -255,6 +294,7 @@ function buildQueue({
   pendingPayoutTotal: number;
   payoutCurrency: string;
   payoutOtherCurrencies: number;
+  usdResidualCents: number;
 }): QueueRow[] {
   return [
     unpaidCount === 0
@@ -294,7 +334,33 @@ function buildQueue({
           icon: Banknote,
           tone: "info" as const,
         },
+    buildUsdResidualRow(usdResidualCents),
   ];
+}
+
+function buildUsdResidualRow(usdCents: number): QueueRow {
+  if (usdCents === 0) {
+    return {
+      key: "usd-residual",
+      title: "USD balance is empty",
+      meta: "No residual to convert.",
+      href: null,
+      icon: Wallet,
+      tone: "muted",
+    };
+  }
+  const amountLabel = formatCurrency(usdCents, "USD");
+  const aboveThreshold = usdCents >= USD_CONVERT_THRESHOLD_USD_CENTS;
+  return {
+    key: "usd-residual",
+    title: `USD balance: ${amountLabel}`,
+    meta: aboveThreshold
+      ? "Above the convert threshold."
+      : "Below the convert threshold.",
+    href: STRIPE_BALANCE_DASHBOARD_URL,
+    icon: Wallet,
+    tone: aboveThreshold ? "info" : "muted",
+  };
 }
 
 export default AdminPage;

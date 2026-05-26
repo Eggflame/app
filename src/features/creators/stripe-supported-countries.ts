@@ -1,4 +1,4 @@
-import { COUNTRIES, type CountryOption } from "@/lib/countries";
+import { COUNTRIES, type CountryOption } from "@/config/countries";
 
 // ISO-3166 alpha-2 codes (uppercase to match `world-countries` cca2) for
 // countries where Stripe Connect supports the Accounts v2 API. Extend as

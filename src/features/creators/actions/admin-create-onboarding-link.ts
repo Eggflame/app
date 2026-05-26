@@ -1,6 +1,7 @@
 "use server";
 
 import { z } from "zod";
+import { requireAppUrl } from "@/config/app";
 import { logger } from "@/lib/logger";
 import { db } from "@/lib/prisma";
 import { ActionError, adminActionClient } from "@/lib/safe-action";
@@ -30,10 +31,7 @@ export const adminCreateOnboardingLinkAction = adminActionClient
     }
 
     try {
-      const baseUrl = process.env.NEXT_PUBLIC_APP_URL;
-      if (!baseUrl) {
-        throw new Error("NEXT_PUBLIC_APP_URL is not configured");
-      }
+      const baseUrl = requireAppUrl();
       const accountLink = await stripe.v2.core.accountLinks.create({
         account: stripeAccountId,
         use_case: {

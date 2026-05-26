@@ -8,7 +8,7 @@ import {
   ComboboxItem,
   ComboboxList,
 } from "@/components/ui/combobox";
-import { COUNTRIES, type CountryOption, getCountry } from "@/lib/countries";
+import { COUNTRIES, type CountryOption, getCountry } from "@/config/countries";
 import { cn } from "@/lib/utils";
 
 interface CountryComboboxProps {

@@ -17,6 +17,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { stripeDashboardUrl } from "@/config/stripe";
 import {
   adminCreateOnboardingLinkAction,
   adminUpdateCreatorSettingsAction,
@@ -216,7 +217,7 @@ function StripeConnectSection({
           </div>
           {stripeAccountId ? (
             <a
-              href={`https://dashboard.stripe.com/connect/accounts/${stripeAccountId}`}
+              href={stripeDashboardUrl(`/connect/accounts/${stripeAccountId}`)}
               target="_blank"
               rel="noopener noreferrer"
               className="inline-flex items-center gap-1.5 font-mono text-xs text-muted-foreground hover:text-foreground transition-colors"

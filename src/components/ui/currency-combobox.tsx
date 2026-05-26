@@ -8,7 +8,11 @@ import {
   ComboboxItem,
   ComboboxList,
 } from "@/components/ui/combobox";
-import { CURRENCIES, type CurrencyOption, getCurrency } from "@/lib/currencies";
+import {
+  CURRENCIES,
+  type CurrencyOption,
+  getCurrency,
+} from "@/config/currencies";
 import { cn } from "@/lib/utils";
 
 interface CurrencyComboboxProps {

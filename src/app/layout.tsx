@@ -3,6 +3,7 @@ import { Blinker, Geist_Mono, Inter } from "next/font/google";
 import { NuqsAdapter } from "nuqs/adapters/next/app";
 import { ThemeProvider } from "@/components/shared/providers/theme";
 import { Toaster } from "@/components/ui/sonner";
+import { APP_NAME } from "@/config/app";
 import "./globals.css";
 
 export const dynamic = "force-dynamic";
@@ -24,7 +25,7 @@ const blinker = Blinker({
 });
 
 export const metadata: Metadata = {
-  title: { default: "Eggflame", template: "%s | Eggflame" },
+  title: { default: APP_NAME, template: `%s | ${APP_NAME}` },
   description:
     "Eggflame is a marketing agency that organizes influencer marketing campaigns for brands.",
 };
