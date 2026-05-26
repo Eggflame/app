@@ -9,6 +9,7 @@ import { Controller, useForm } from "react-hook-form";
 import { toast } from "sonner";
 import { z } from "zod";
 import { SectionShell } from "@/components/shared/admin/shared/section-shell";
+import { stripeDashboardUrl } from "@/config/stripe";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -206,7 +207,7 @@ export function StripeBillingCard({
           </div>
           {stripeCustomerId ? (
             <a
-              href={`https://dashboard.stripe.com/customers/${stripeCustomerId}`}
+              href={stripeDashboardUrl(`/customers/${stripeCustomerId}`)}
               target="_blank"
               rel="noopener noreferrer"
               className="inline-flex items-center gap-1.5 font-mono text-xs text-muted-foreground transition-colors hover:text-foreground"

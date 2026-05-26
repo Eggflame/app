@@ -20,6 +20,7 @@ import { formatCurrency } from "@/lib/format";
 import { convertCents } from "@/lib/fx";
 import { getLocale } from "@/lib/locale";
 import { logger } from "@/lib/logger";
+import { stripeDashboardUrl } from "@/config/stripe";
 import { stripe } from "@/lib/stripe";
 import { cn } from "@/lib/utils";
 
@@ -265,7 +266,7 @@ function getGreeting(date: Date): string {
 }
 
 const USD_CONVERT_THRESHOLD_EUR_CENTS = 200_000;
-const STRIPE_BALANCE_DASHBOARD_URL = "https://dashboard.stripe.com/balance";
+const STRIPE_BALANCE_DASHBOARD_URL = stripeDashboardUrl("/balance");
 
 async function getUsdResidualCents(): Promise<number> {
   try {
