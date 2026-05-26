@@ -3,14 +3,17 @@ import { stripe } from "@/lib/stripe";
 import type Stripe from "stripe";
 
 export async function createStripeTransfer({
-  eurAmountCents,
+  amountCents,
+  currency,
   stripeAccountId,
   campaignId,
   payoutId,
   sourceTransactionId,
   idempotencyKey,
 }: {
-  eurAmountCents: number;
+  amountCents: number;
+  /** ISO 4217. Must match a currency Stripe holds on the platform balance. */
+  currency: string;
   stripeAccountId: string;
   campaignId: string;
   payoutId: string;
@@ -19,8 +22,8 @@ export async function createStripeTransfer({
   idempotencyKey: string;
 }): Promise<Stripe.Transfer> {
   const params: Stripe.TransferCreateParams = {
-    amount: eurAmountCents,
-    currency: "eur",
+    amount: amountCents,
+    currency: currency.toLowerCase(),
     destination: stripeAccountId,
     expand: ["destination_payment"],
     metadata: {

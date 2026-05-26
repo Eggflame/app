@@ -27,8 +27,8 @@ describe("stripeIdempotencyKey", () => {
   });
 
   it("is deterministic for the same inputs", () => {
-    expect(
+    expect(stripeIdempotencyKey("payout", "po_abc", { step: "invoice" })).toBe(
       stripeIdempotencyKey("payout", "po_abc", { step: "invoice" }),
-    ).toBe(stripeIdempotencyKey("payout", "po_abc", { step: "invoice" }));
+    );
   });
 });

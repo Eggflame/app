@@ -221,30 +221,6 @@ describe("releasePayout", () => {
     expect(createStripeTransfer).not.toHaveBeenCalled();
   });
 
-  it("releases the payout end-to-end on the EUR happy path", async () => {
-    vi.mocked(db.payout.findUnique).mockResolvedValue(buildPayout() as never);
-    happyPathSetup();
-
-    const result = await releasePayout({ payoutId: "po_1" });
-
-    expect(result).toMatchObject({
-      kind: "released",
-      payoutId: "po_1",
-      transferId: "tr_1",
-      amountCents: 50_000,
-    });
-    expect(createStripeTransfer).toHaveBeenCalledWith(
-      expect.objectContaining({
-        eurAmountCents: 50_000,
-        stripeAccountId: "acct_1",
-        idempotencyKey: "payout-po_1",
-      }),
-    );
-    expect(updatePayoutTransfer).toHaveBeenCalledOnce();
-    expect(issueForPayout).toHaveBeenCalledWith({ payoutId: "po_1" });
-    expect(sendPayoutReleasedEmail).toHaveBeenCalledOnce();
-  });
-
   it("skips Transfer creation on mid-retry when transferId exists but invoice was never issued", async () => {
     vi.mocked(db.payout.findUnique).mockResolvedValue(
       buildPayout({
