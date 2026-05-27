@@ -1,6 +1,10 @@
 "use client";
 
-import { SectionShell } from "@/components/shared/admin/shared/section-shell";
+import { ArrowUpRight, Check, Loader2, X } from "lucide-react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useAction } from "next-safe-action/hooks";
+import { toast } from "sonner";
 import { ConfirmDialog } from "@/components/shared/confirm-dialog";
 import {
   AlertDialog,
@@ -14,28 +18,15 @@ import {
 } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipTrigger,
-} from "@/components/ui/tooltip";
 import { adminTransitionCampaignStatusAction } from "@/features/campaigns/actions";
 import {
   type CampaignStatus,
   getNextStatuses,
 } from "@/features/campaigns/status";
-import { ReleaseSinglePayoutButton } from "@/features/payouts/components/admin/release-single-payout-button";
 import type { EnrichedPayout } from "@/features/payouts/db";
-import { releasablePayoutGate } from "@/features/payouts/eligibility";
-import { RetrySelfBilledInvoiceButton } from "@/features/self-billed-invoices/components/admin/retry-button";
 import type { Campaign } from "@/generated/prisma/client";
 import { formatCurrency, formatDate } from "@/lib/format";
 import { cn } from "@/lib/utils";
-import { ArrowUpRight, Check, Loader2, X } from "lucide-react";
-import { useAction } from "next-safe-action/hooks";
-import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { toast } from "sonner";
 
 type BrandRel = {
   paymentTerms: number | null;
@@ -90,14 +81,7 @@ export function CampaignLifecycle({
   const status = campaign.status as CampaignStatus;
 
   if (status === "cancelled") {
-    return (
-      <SectionShell
-        title="Lifecycle"
-        description="This campaign has been cancelled."
-      >
-        <CancelledPanel campaign={campaign} />
-      </SectionShell>
-    );
+    return <CancelledPanel campaign={campaign} />;
   }
 
   const steps = buildSteps({
@@ -108,14 +92,7 @@ export function CampaignLifecycle({
     platformFeeAmount,
   });
 
-  return (
-    <SectionShell
-      title="Lifecycle"
-      description="Track this campaign from draft through creator payouts."
-    >
-      <Timeline steps={steps} />
-    </SectionShell>
-  );
+  return <Timeline steps={steps} />;
 }
 
 function buildSteps({
@@ -277,16 +254,6 @@ function buildSteps({
         ) : (
           <span>No payouts yet</span>
         ),
-      children:
-        totalPayouts > 0 ? (
-          <PayoutsRows
-            payouts={payouts}
-            invoice={invoice}
-            campaignStatus={status}
-            campaignCurrency={campaign.currency}
-            isCompleted={isCompleted}
-          />
-        ) : null,
     },
     {
       id: "self-billed",
@@ -312,7 +279,6 @@ function buildSteps({
             )}
           </span>
         ) : null,
-      children: totalPayouts > 0 ? <SelfBilledRows payouts={payouts} /> : null,
     },
   ];
 }
@@ -425,13 +391,6 @@ function StateChip({
   state: StepState;
   hasAction?: boolean;
 }) {
-  if (state === "current" && !hasAction) {
-    return (
-      <span className="self-start rounded-full bg-primary/10 px-2 py-0.5 text-[10px] font-medium uppercase tracking-wider text-primary">
-        Now
-      </span>
-    );
-  }
   if (state === "blocked") {
     return (
       <span className="self-start rounded-full bg-warning/10 px-2 py-0.5 text-[10px] font-medium uppercase tracking-wider text-warning">
@@ -515,7 +474,7 @@ function ApproveButton({
   );
 }
 
-function ActivateDialog({
+export function ActivateDialog({
   campaign,
   platformFeeAmount,
 }: {
@@ -593,143 +552,6 @@ function ActivateDialog({
         </AlertDialogFooter>
       </AlertDialogContent>
     </AlertDialog>
-  );
-}
-
-function PayoutsRows({
-  payouts,
-  invoice,
-  campaignStatus,
-  campaignCurrency,
-  isCompleted,
-}: {
-  payouts: EnrichedPayout[];
-  invoice: InvoiceSummary;
-  campaignStatus: string;
-  campaignCurrency: string;
-  isCompleted: boolean;
-}) {
-  return (
-    <ul className="ml-0.5 space-y-2 border-l border-border/40 pl-4">
-      {payouts.map((payout) => {
-        const amount = payout.lineItem?.amount ?? 0;
-        const amountFormatted = formatCurrency(amount, campaignCurrency);
-        const gate = releasablePayoutGate({
-          payout: { stripeTransferId: payout.stripeTransferId },
-          invoice: invoice
-            ? { stripeInvoiceStatus: invoice.stripeInvoiceStatus }
-            : null,
-          campaign: { status: campaignStatus },
-          lineItem: payout.lineItem ? { amount } : null,
-        });
-
-        const rowBody = (
-          <>
-            <span className="font-medium text-foreground">
-              {payout.creator.name}
-            </span>
-            {payout.lineItem && (
-              <span className="font-mono tabular-nums text-muted-foreground">
-                {amountFormatted}
-              </span>
-            )}
-          </>
-        );
-
-        if (payout.transfer) {
-          return (
-            <li key={payout.id} id={`payout-${payout.id}`}>
-              <Link
-                href={`https://dashboard.stripe.com/transfers/${payout.transfer.id}`}
-                target="_blank"
-                rel="noreferrer"
-                className="group/row -mx-2 inline-flex flex-wrap items-center gap-x-3 gap-y-1 rounded-md px-2 py-1 text-xs transition-colors hover:bg-muted/50"
-              >
-                {rowBody}
-                <ArrowUpRight className="size-3 opacity-0 transition-opacity group-hover/row:opacity-100" />
-              </Link>
-            </li>
-          );
-        }
-
-        return (
-          <li key={payout.id} id={`payout-${payout.id}`} className="space-y-2">
-            <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">
-              {rowBody}
-            </div>
-            {isCompleted &&
-              (gate.eligible ? (
-                <ReleaseSinglePayoutButton
-                  payoutId={payout.id}
-                  creatorName={payout.creator.name}
-                  amountFormatted={amountFormatted}
-                  variant="plain"
-                />
-              ) : (
-                <Tooltip>
-                  <TooltipTrigger asChild>
-                    <span className="inline-block">
-                      <ReleaseSinglePayoutButton
-                        payoutId={payout.id}
-                        creatorName={payout.creator.name}
-                        amountFormatted={amountFormatted}
-                        variant="plain"
-                        disabled
-                      />
-                    </span>
-                  </TooltipTrigger>
-                  <TooltipContent>{gate.reason}</TooltipContent>
-                </Tooltip>
-              ))}
-          </li>
-        );
-      })}
-    </ul>
-  );
-}
-
-function SelfBilledRows({ payouts }: { payouts: EnrichedPayout[] }) {
-  return (
-    <ul className="ml-0.5 space-y-2 border-l border-border/40 pl-4">
-      {payouts.map((payout) => {
-        const name = (
-          <span className="font-medium text-foreground">
-            {payout.creator.name}
-          </span>
-        );
-
-        if (
-          payout.selfBillingStatus === "issued" &&
-          payout.selfBilledInvoice?.hostedUrl
-        ) {
-          return (
-            <li key={payout.id}>
-              <Link
-                href={payout.selfBilledInvoice.hostedUrl}
-                target="_blank"
-                rel="noreferrer"
-                className="group/row -mx-2 inline-flex flex-wrap items-center gap-x-3 gap-y-1 rounded-md px-2 py-1 text-xs transition-colors hover:bg-muted/50"
-              >
-                {name}
-                <ArrowUpRight className="size-3 opacity-0 transition-opacity group-hover/row:opacity-100" />
-              </Link>
-            </li>
-          );
-        }
-
-        return (
-          <li
-            key={payout.id}
-            className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs"
-          >
-            {name}
-            {payout.selfBillingStatus === "failed" && (
-              <RetrySelfBilledInvoiceButton payoutId={payout.id} />
-            )}
-          </li>
-        );
-      })}
-    </ul>
   );
 }
 

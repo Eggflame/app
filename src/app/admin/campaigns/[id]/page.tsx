@@ -1,16 +1,14 @@
+import { notFound } from "next/navigation";
 import { BreadcrumbOverride } from "@/components/shared/navigation/breadcrumb-context";
 import { StatusBadge } from "@/components/shared/status-badge";
-import {
-  AnimatedTabs,
-  AnimatedTabsContent,
-} from "@/components/ui/animated-tabs";
-import { TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { getAllBrands } from "@/features/brands/db";
 import {
+  ActivateDialog,
   CampaignLifecycle,
   CancelCampaignButton,
 } from "@/features/campaigns/components/admin/campaign-lifecycle";
 import type { LineItemPreviewRow } from "@/features/campaigns/components/admin/campaign-line-items-table";
+import { CampaignReadOnlyDetails } from "@/features/campaigns/components/admin/campaign-read-only-details";
 import { EditCampaignForm } from "@/features/campaigns/components/admin/edit-campaign-form";
 import { getAdminCampaignWithRelations } from "@/features/campaigns/db";
 import {
@@ -26,7 +24,6 @@ import { formatDate } from "@/lib/format";
 import { convertCents, getRatesForBase } from "@/lib/fx";
 import { getLocale } from "@/lib/locale";
 import { db } from "@/lib/prisma";
-import { notFound } from "next/navigation";
 
 export default async function CampaignDetailPage({
   params,
@@ -46,6 +43,8 @@ export default async function CampaignDetailPage({
     notFound();
   }
 
+  const isDraft = campaign.status === "draft";
+
   const [brands, allCreators] = await Promise.all([
     getAllBrands(),
     getCreatorsForCampaignCreate(),
@@ -55,33 +54,38 @@ export default async function CampaignDetailPage({
 
   // FX rate map for the editable table's estimate column. Loaded server-side
   // so the table can show rough payouts on first render; non-authoritative.
-  const fxRates = await getRatesForBase(campaign.currency.toUpperCase());
+  const fxRates = isDraft
+    ? await getRatesForBase(campaign.currency.toUpperCase())
+    : null;
 
-  // Preview rows are only rendered when the campaign is past draft, but
-  // building them is cheap enough to do unconditionally — keeps the page
-  // server component simple.
-  const previewRows: LineItemPreviewRow[] = await Promise.all(
-    campaign.lineItems.map(async (li) => {
-      const targetCurrency = li.creator.currency;
-      const estimatedAmountCents =
-        targetCurrency === campaign.currency
-          ? null
-          : await convertCents(li.amount, campaign.currency, targetCurrency);
-      return {
-        id: li.id,
-        description: li.description,
-        amountCents: li.amount,
-        creator: {
-          name: li.creator.organization.name,
-          currency: targetCurrency,
-          primaryChannel: null,
-        },
-        estimatedAmountCents,
-      };
-    }),
-  );
+  const previewRows: LineItemPreviewRow[] = isDraft
+    ? []
+    : await Promise.all(
+        campaign.lineItems.map(async (li) => {
+          const targetCurrency = li.creator.currency;
+          const estimatedAmountCents =
+            targetCurrency === campaign.currency
+              ? null
+              : await convertCents(
+                  li.amount,
+                  campaign.currency,
+                  targetCurrency,
+                );
+          return {
+            id: li.id,
+            description: li.description,
+            amountCents: li.amount,
+            creator: {
+              name: li.creator.organization.name,
+              currency: targetCurrency,
+              primaryChannel: null,
+            },
+            estimatedAmountCents,
+          };
+        }),
+      );
 
-  const rawPayouts = await getPayoutsByCampaignId(id);
+  const rawPayouts = isDraft ? [] : await getPayoutsByCampaignId(id);
   const payouts = rawPayouts.length > 0 ? toEnrichedPayouts(rawPayouts) : [];
 
   const invoice = await db.invoice.findFirst({
@@ -121,48 +125,51 @@ export default async function CampaignDetailPage({
             <span>Created {formatDate(campaign.createdAt, { locale })}</span>
           </div>
         </div>
-        <CancelCampaignButton campaign={campaign} />
+        <div className="flex items-center gap-2">
+          <CancelCampaignButton campaign={campaign} />
+          {isDraft && (
+            <ActivateDialog
+              campaign={campaign}
+              platformFeeAmount={campaign.platformFeeAmount}
+            />
+          )}
+        </div>
       </div>
 
-      <AnimatedTabs
-        defaultValue="overview"
-        urlParam="tab"
-        tabs={["overview", "details"]}
-        className="w-full space-y-6"
-      >
-        <div className="border-b border-border/60">
-          <TabsList className="justify-start -mb-px" variant="line">
-            <TabsTrigger value="overview">Overview</TabsTrigger>
-            <TabsTrigger value="details">Details</TabsTrigger>
-          </TabsList>
+      {isDraft ? (
+        <EditCampaignForm
+          initialData={campaign}
+          brands={brands}
+          creators={creators}
+          lineItems={campaign.lineItems.map((li) => ({
+            id: li.id,
+            description: li.description,
+            amount: li.amount,
+            creatorId: li.creatorId,
+          }))}
+          fxRates={fxRates}
+        />
+      ) : (
+        <div className="grid gap-x-12 gap-y-8 lg:grid-cols-3">
+          <div className="lg:col-span-2">
+            <CampaignReadOnlyDetails
+              campaign={campaign}
+              previewRows={previewRows}
+              payouts={payouts}
+              invoiceStatus={invoice?.stripeInvoiceStatus ?? null}
+            />
+          </div>
+          <div>
+            <CampaignLifecycle
+              campaign={campaign}
+              invoice={invoice}
+              payouts={payouts}
+              invoicePaid={invoicePaid}
+              platformFeeAmount={campaign.platformFeeAmount}
+            />
+          </div>
         </div>
-
-        <AnimatedTabsContent value="overview">
-          <CampaignLifecycle
-            campaign={campaign}
-            invoice={invoice}
-            payouts={payouts}
-            invoicePaid={invoicePaid}
-            platformFeeAmount={campaign.platformFeeAmount}
-          />
-        </AnimatedTabsContent>
-
-        <AnimatedTabsContent value="details">
-          <EditCampaignForm
-            initialData={campaign}
-            brands={brands}
-            creators={creators}
-            lineItems={campaign.lineItems.map((li) => ({
-              id: li.id,
-              description: li.description,
-              amount: li.amount,
-              creatorId: li.creatorId,
-            }))}
-            previewRows={previewRows}
-            fxRates={fxRates}
-          />
-        </AnimatedTabsContent>
-      </AnimatedTabs>
+      )}
     </div>
   );
 }

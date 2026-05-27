@@ -1,3 +1,6 @@
+import { ArrowRight } from "lucide-react";
+import Link from "next/link";
+import { notFound } from "next/navigation";
 import { SectionShell } from "@/components/shared/admin/shared/section-shell";
 import { BreadcrumbOverride } from "@/components/shared/navigation/breadcrumb-context";
 import { StatusBadge } from "@/components/shared/status-badge";
@@ -12,9 +15,6 @@ import { getPayoutsByCampaignId } from "@/features/payouts/db";
 import { requireAdmin } from "@/lib/auth-helpers";
 import { formatCurrency, formatDate, formatDateTime } from "@/lib/format";
 import { getLocale } from "@/lib/locale";
-import { ArrowRight } from "lucide-react";
-import Link from "next/link";
-import { notFound } from "next/navigation";
 
 export default async function AdminInvoiceDetailPage({
   params,
