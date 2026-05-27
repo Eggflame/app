@@ -82,6 +82,7 @@ interface Step {
   label: string;
   state: StepState;
   meta?: React.ReactNode;
+  linkHref?: string;
   action?: React.ReactNode;
   children?: React.ReactNode;
 }
@@ -199,12 +200,10 @@ function buildSteps({
       ) : (
         <span>Created with the campaign as a Stripe draft</span>
       ),
-      action:
-        invoice?.stripeInvoiceHostedUrl && !invoicePaid ? (
-          <StepLink href={invoice.stripeInvoiceHostedUrl} external>
-            View in Stripe
-          </StepLink>
-        ) : null,
+      linkHref:
+        invoice?.stripeInvoiceHostedUrl && !invoicePaid
+          ? invoice.stripeInvoiceHostedUrl
+          : undefined,
     },
     {
       id: "activated",
@@ -250,12 +249,10 @@ function buildSteps({
           Status: {invoice.stripeInvoiceStatus?.replace(/_/g, " ") ?? "unknown"}
         </span>
       ) : null,
-      action:
-        invoice?.stripeInvoiceHostedUrl && invoicePaid ? (
-          <StepLink href={invoice.stripeInvoiceHostedUrl} external>
-            View receipt
-          </StepLink>
-        ) : null,
+      linkHref:
+        invoice?.stripeInvoiceHostedUrl && invoicePaid
+          ? invoice.stripeInvoiceHostedUrl
+          : undefined,
     },
     {
       id: "approved",
@@ -356,32 +353,58 @@ function Timeline({ steps }: { steps: Step[] }) {
             )}
             <StepMarker state={step.state} index={idx + 1} />
             <div className="min-w-0 flex-1 pt-0.5">
-              <p
-                className={cn(
-                  "text-sm font-medium leading-tight",
-                  step.state === "current" && "text-foreground",
-                  step.state === "done" && "text-foreground",
-                  step.state === "pending" && "text-muted-foreground",
-                  step.state === "blocked" && "text-foreground",
-                )}
-              >
-                {step.label}
-              </p>
-              {step.meta && (
-                <div className="mt-1 text-xs text-muted-foreground">
-                  {step.meta}
-                </div>
-              )}
+              <StepHeader step={step} />
+              {step.action && <div className="mt-2">{step.action}</div>}
               {step.children && <div className="mt-3">{step.children}</div>}
             </div>
             <div className="flex shrink-0 items-center gap-2 pt-0.5">
-              {step.action}
-              <StateChip state={step.state} hasAction={!!step.action} />
+              <StateChip
+                state={step.state}
+                hasAction={!!step.action || !!step.linkHref}
+              />
             </div>
           </li>
         );
       })}
     </ol>
+  );
+}
+
+function StepHeader({ step }: { step: Step }) {
+  const labelClass = cn(
+    "text-sm font-medium leading-tight",
+    step.state === "current" && "text-foreground",
+    step.state === "done" && "text-foreground",
+    step.state === "pending" && "text-muted-foreground",
+    step.state === "blocked" && "text-foreground",
+  );
+
+  if (step.linkHref) {
+    return (
+      <Link
+        href={step.linkHref}
+        target="_blank"
+        rel="noreferrer"
+        className="group/step -mx-2 -my-1 inline-block rounded-md px-2 py-1 transition-colors hover:bg-muted/50"
+      >
+        <div className="flex items-center gap-2">
+          <p className={labelClass}>{step.label}</p>
+          <ArrowUpRight className="size-3 text-muted-foreground opacity-0 transition-opacity group-hover/step:opacity-100" />
+        </div>
+        {step.meta && (
+          <div className="mt-1 text-xs text-muted-foreground">{step.meta}</div>
+        )}
+      </Link>
+    );
+  }
+
+  return (
+    <>
+      <p className={labelClass}>{step.label}</p>
+      {step.meta && (
+        <div className="mt-1 text-xs text-muted-foreground">{step.meta}</div>
+      )}
+    </>
   );
 }
 
@@ -584,28 +607,6 @@ function ActivateDialog({
   );
 }
 
-function StepLink({
-  href,
-  external = false,
-  children,
-}: {
-  href: string;
-  external?: boolean;
-  children: React.ReactNode;
-}) {
-  return (
-    <Link
-      href={href}
-      target={external ? "_blank" : undefined}
-      rel={external ? "noreferrer" : undefined}
-      className="inline-flex items-center gap-1 text-xs font-medium text-muted-foreground hover:text-foreground transition-colors"
-    >
-      {children}
-      <ArrowUpRight className="size-3" />
-    </Link>
-  );
-}
-
 function PayoutsRows({
   payouts,
   invoice,
@@ -620,7 +621,7 @@ function PayoutsRows({
   campaignCurrency: string;
 }) {
   return (
-    <ul className="divide-y rounded-lg border">
+    <ul className="ml-0.5 space-y-2 border-l border-border/40 pl-4">
       {payouts.map((payout) => {
         const status = getPayoutStatus(payout, invoicePaid);
         const amount = payout.lineItem?.amount ?? 0;
@@ -634,51 +635,64 @@ function PayoutsRows({
           lineItem: payout.lineItem ? { amount } : null,
         });
 
+        const rowBody = (
+          <>
+            <span className="font-medium text-foreground">
+              {payout.creator.name}
+            </span>
+            {payout.lineItem && (
+              <span className="font-mono tabular-nums text-muted-foreground">
+                {amountFormatted}
+              </span>
+            )}
+            {status !== "released" && <StatusBadge status={status} />}
+          </>
+        );
+
+        if (payout.transfer) {
+          return (
+            <li key={payout.id} id={`payout-${payout.id}`}>
+              <Link
+                href={`https://dashboard.stripe.com/transfers/${payout.transfer.id}`}
+                target="_blank"
+                rel="noreferrer"
+                className="group/row -mx-2 inline-flex flex-wrap items-center gap-x-3 gap-y-1 rounded-md px-2 py-1 text-xs transition-colors hover:bg-muted/50"
+              >
+                {rowBody}
+                <ArrowUpRight className="size-3 text-muted-foreground opacity-0 transition-opacity group-hover/row:opacity-100" />
+              </Link>
+            </li>
+          );
+        }
+
         return (
-          <li
-            key={payout.id}
-            id={`payout-${payout.id}`}
-            className="flex items-center justify-between gap-4 px-3 py-2 text-sm"
-          >
-            <div className="min-w-0">
-              <p className="font-medium truncate">{payout.creator.name}</p>
-              {payout.lineItem && (
-                <p className="text-xs font-mono tabular-nums text-muted-foreground">
-                  {amountFormatted}
-                </p>
-              )}
+          <li key={payout.id} id={`payout-${payout.id}`} className="space-y-2">
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">
+              {rowBody}
             </div>
-            <div className="flex items-center gap-2 shrink-0">
-              <StatusBadge status={status} />
-              {payout.transfer ? (
-                <StepLink
-                  href={`https://dashboard.stripe.com/transfers/${payout.transfer.id}`}
-                  external
-                >
-                  View transfer
-                </StepLink>
-              ) : gate.eligible ? (
-                <ReleaseSinglePayoutButton
-                  payoutId={payout.id}
-                  creatorName={payout.creator.name}
-                  amountFormatted={amountFormatted}
-                />
-              ) : (
-                <Tooltip>
-                  <TooltipTrigger asChild>
-                    <span>
-                      <ReleaseSinglePayoutButton
-                        payoutId={payout.id}
-                        creatorName={payout.creator.name}
-                        amountFormatted={amountFormatted}
-                        disabled
-                      />
-                    </span>
-                  </TooltipTrigger>
-                  <TooltipContent>{gate.reason}</TooltipContent>
-                </Tooltip>
-              )}
-            </div>
+            {gate.eligible ? (
+              <ReleaseSinglePayoutButton
+                payoutId={payout.id}
+                creatorName={payout.creator.name}
+                amountFormatted={amountFormatted}
+                variant="labeled"
+              />
+            ) : (
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <span className="inline-block">
+                    <ReleaseSinglePayoutButton
+                      payoutId={payout.id}
+                      creatorName={payout.creator.name}
+                      amountFormatted={amountFormatted}
+                      variant="labeled"
+                      disabled
+                    />
+                  </span>
+                </TooltipTrigger>
+                <TooltipContent>{gate.reason}</TooltipContent>
+              </Tooltip>
+            )}
           </li>
         );
       })}
@@ -688,27 +702,48 @@ function PayoutsRows({
 
 function SelfBilledRows({ payouts }: { payouts: EnrichedPayout[] }) {
   return (
-    <ul className="divide-y rounded-lg border">
-      {payouts.map((payout) => (
-        <li
-          key={payout.id}
-          className="flex items-center justify-between gap-4 px-3 py-2 text-sm"
-        >
-          <p className="font-medium truncate">{payout.creator.name}</p>
-          <div className="flex items-center gap-2 shrink-0">
-            <StatusBadge status={payout.selfBillingStatus} />
-            {payout.selfBillingStatus === "issued" &&
-              payout.selfBilledInvoice?.hostedUrl && (
-                <StepLink href={payout.selfBilledInvoice.hostedUrl} external>
-                  View invoice
-                </StepLink>
-              )}
+    <ul className="ml-0.5 space-y-2 border-l border-border/40 pl-4">
+      {payouts.map((payout) => {
+        const name = (
+          <span className="font-medium text-foreground">
+            {payout.creator.name}
+          </span>
+        );
+
+        if (
+          payout.selfBillingStatus === "issued" &&
+          payout.selfBilledInvoice?.hostedUrl
+        ) {
+          return (
+            <li key={payout.id}>
+              <Link
+                href={payout.selfBilledInvoice.hostedUrl}
+                target="_blank"
+                rel="noreferrer"
+                className="group/row -mx-2 inline-flex flex-wrap items-center gap-x-3 gap-y-1 rounded-md px-2 py-1 text-xs transition-colors hover:bg-muted/50"
+              >
+                {name}
+                <ArrowUpRight className="size-3 text-muted-foreground opacity-0 transition-opacity group-hover/row:opacity-100" />
+              </Link>
+            </li>
+          );
+        }
+
+        return (
+          <li
+            key={payout.id}
+            className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs"
+          >
+            {name}
+            {payout.selfBillingStatus !== "issued" && (
+              <StatusBadge status={payout.selfBillingStatus} />
+            )}
             {payout.selfBillingStatus === "failed" && (
               <RetrySelfBilledInvoiceButton payoutId={payout.id} />
             )}
-          </div>
-        </li>
-      ))}
+          </li>
+        );
+      })}
     </ul>
   );
 }
