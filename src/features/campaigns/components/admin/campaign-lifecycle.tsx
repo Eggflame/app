@@ -381,11 +381,18 @@ function StepHeader({ step }: { step: Step }) {
         href={step.linkHref}
         target="_blank"
         rel="noreferrer"
-        className="group/step -mx-2 -my-1 inline-block rounded-md px-2 py-1 transition-colors hover:bg-muted/50"
+        className="group/step block"
       >
-        <div className="flex items-center gap-2">
-          <p className={labelClass}>{step.label}</p>
-          <ArrowUpRight className="size-3 text-muted-foreground opacity-0 transition-opacity group-hover/step:opacity-100" />
+        <div className="flex items-center gap-1.5">
+          <p
+            className={cn(
+              labelClass,
+              "underline-offset-4 group-hover/step:underline",
+            )}
+          >
+            {step.label}
+          </p>
+          <ArrowUpRight className="size-3 text-muted-foreground/60 transition-colors group-hover/step:text-foreground" />
         </div>
         {step.meta && (
           <div className="mt-1 text-xs text-muted-foreground">{step.meta}</div>
@@ -655,7 +662,7 @@ function PayoutsRows({
                 className="group/row -mx-2 inline-flex flex-wrap items-center gap-x-3 gap-y-1 rounded-md px-2 py-1 text-xs transition-colors hover:bg-muted/50"
               >
                 {rowBody}
-                <ArrowUpRight className="size-3 text-muted-foreground opacity-0 transition-opacity group-hover/row:opacity-100" />
+                <ArrowUpRight className="size-3 text-muted-foreground/60" />
               </Link>
             </li>
           );
@@ -719,7 +726,7 @@ function SelfBilledRows({ payouts }: { payouts: EnrichedPayout[] }) {
                 className="group/row -mx-2 inline-flex flex-wrap items-center gap-x-3 gap-y-1 rounded-md px-2 py-1 text-xs transition-colors hover:bg-muted/50"
               >
                 {name}
-                <ArrowUpRight className="size-3 text-muted-foreground opacity-0 transition-opacity group-hover/row:opacity-100" />
+                <ArrowUpRight className="size-3 text-muted-foreground/60" />
               </Link>
             </li>
           );
