@@ -10,29 +10,12 @@ export const CAMPAIGN_STATUSES = [
 export const campaignStatusSchema = z.enum(CAMPAIGN_STATUSES);
 
 export const createLineItemSchema = z.object({
-  // The new campaign UI treats a line item as a creator engagement, so the
-  // free-text description is optional; legacy dialogs still allow setting it.
   description: z.string().optional(),
-  amount: z.number().min(0.01, "Amount must be at least €0.01"),
+  amount: z.number().min(0.01, "Amount must be at least 0.01"),
   creatorId: z.string().min(1, "Creator is required"),
 });
 
 export type CreateLineItemInput = z.infer<typeof createLineItemSchema>;
-
-export const updateLineItemSchema = z.object({
-  description: z.string().optional(),
-  amount: z.number().min(0.01, "Amount must be at least €0.01").optional(),
-  creatorId: z.string().min(1).optional(),
-});
-
-export type UpdateLineItemInput = z.infer<typeof updateLineItemSchema>;
-
-export const updateCampaignFeeSchema = z.object({
-  campaignId: z.string(),
-  platformFeeAmount: z.number().min(0, "Fee must be non-negative"),
-});
-
-export type UpdateCampaignFeeInput = z.infer<typeof updateCampaignFeeSchema>;
 
 export const getCampaignsSchema = z.object({
   cursor: z.string().nullable().optional(),
@@ -58,10 +41,26 @@ export const createCampaignSchema = z.object({
 
 export type CreateCampaignInput = z.infer<typeof createCampaignSchema>;
 
+export const updateLineItemSnapshotSchema = z.object({
+  // Present when updating an existing row; absent when inserting a new one.
+  id: z.string().optional(),
+  description: z.string().optional(),
+  amount: z.number().min(0.01, "Amount must be at least 0.01"),
+  creatorId: z.string().min(1, "Creator is required"),
+});
+
+export type UpdateLineItemSnapshotInput = z.infer<
+  typeof updateLineItemSnapshotSchema
+>;
+
 export const updateCampaignSchema = z.object({
   name: z.string().min(1).optional(),
   brief: z.string().nullable().optional(),
   referenceId: z.string().nullable().optional(),
+  // When provided, the line items array replaces the campaign's current set
+  // (insert by missing id, update by id, delete rows whose ids dropped out).
+  lineItems: z.array(updateLineItemSnapshotSchema).optional(),
+  platformFeeAmount: z.number().min(0, "Fee must be non-negative").optional(),
 });
 
 export type UpdateCampaignInput = z.infer<typeof updateCampaignSchema>;

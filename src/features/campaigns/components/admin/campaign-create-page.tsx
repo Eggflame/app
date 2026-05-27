@@ -1,27 +1,23 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
-import {
-  ArrowLeft,
-  ArrowUpRight,
-  Loader2,
-  Plus,
-  Trash2,
-  Users,
-} from "lucide-react";
+import { ArrowLeft, ArrowUpRight, Loader2 } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useAction } from "next-safe-action/hooks";
 import { parseAsString, useQueryState } from "nuqs";
 import * as React from "react";
-import { Controller, useFieldArray, useForm, useWatch } from "react-hook-form";
+import {
+  type Control,
+  Controller,
+  type FieldValues,
+  useFieldArray,
+  useForm,
+  useWatch,
+} from "react-hook-form";
 import { toast } from "sonner";
 import { z } from "zod";
 import { SectionShell } from "@/components/shared/admin/shared/section-shell";
-import {
-  PLATFORM_LABELS,
-  PlatformIcon,
-} from "@/components/shared/platform-icon";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -50,18 +46,20 @@ import {
 } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import {
-  InputGroup,
-  InputGroupAddon,
-  InputGroupInput,
-} from "@/components/ui/input-group";
-import {
   StickyFooter,
   StickyFooterStatus,
 } from "@/components/ui/sticky-footer";
 import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 import { getCurrencySymbol } from "@/config/currencies";
-import { adminCreateCampaignAction } from "@/features/campaigns/actions";
+import {
+  adminCreateCampaignAction,
+  getCampaignFxRatesAction,
+} from "@/features/campaigns/actions";
+import {
+  CampaignLineItemsTableEditable,
+  type CampaignTableCreator,
+} from "@/features/campaigns/components/admin/campaign-line-items-table";
 import { createCampaignSchema } from "@/features/campaigns/schema";
 import type { ChannelPlatform } from "@/generated/prisma/enums";
 import { useDirtyGuard } from "@/hooks/use-dirty-guard";
@@ -90,6 +88,7 @@ export interface CampaignCreateBrand {
 export interface CampaignCreateCreator {
   id: string;
   name: string;
+  currency: string;
   primaryChannel: {
     platform: ChannelPlatform;
     handle: string;
@@ -202,7 +201,29 @@ export function CampaignCreatePage({
     [brands, brandId],
   );
   const currency = selectedBrand?.currency ?? "USD";
-  const currencySymbol = getCurrencySymbol(currency);
+
+  // FX rates for the currently selected brand currency. Refetches when the
+  // brand (and therefore currency) changes. Rate map is null until rates have
+  // arrived, which is fine — the table renders "—" in that case.
+  const [fxRates, setFxRates] = React.useState<Record<string, number> | null>(
+    null,
+  );
+  const { execute: executeFxFetch } = useAction(getCampaignFxRatesAction, {
+    onSuccess: ({ data, input }) => {
+      // Stale-response guard: if the brand changed after the request fired,
+      // ignore the result.
+      if (input.base.toUpperCase() !== currency.toUpperCase()) return;
+      setFxRates(data?.rates ?? null);
+    },
+  });
+  React.useEffect(() => {
+    if (!selectedBrand) {
+      setFxRates(null);
+      return;
+    }
+    setFxRates(null);
+    executeFxFetch({ base: currency });
+  }, [selectedBrand, currency, executeFxFetch]);
 
   const subtotal = React.useMemo(
     () => lineItemsValue.reduce((sum, li) => sum + (Number(li.amount) || 0), 0),
@@ -553,266 +574,16 @@ export function CampaignCreatePage({
                 Pick a brand above. Line items unlock once a brand is selected.
               </p>
             </div>
-          ) : fields.length === 0 ? (
-            <div className="rounded-lg border py-12 text-center">
-              <Users className="mx-auto size-5 text-muted-foreground" />
-              <p className="mt-3 text-sm font-medium">
-                No creators on this campaign yet
-              </p>
-              <p className="mt-1 text-xs text-muted-foreground">
-                Add a creator to set their channel and payout.
-              </p>
-              <Button
-                type="button"
-                size="sm"
-                variant="outline"
-                className="mt-4"
-                onClick={() =>
-                  append({ description: "", amount: 0, creatorId: "" })
-                }
-              >
-                <Plus className="size-3.5" />
-                Add first creator
-              </Button>
-            </div>
           ) : (
-            <div className="overflow-hidden rounded-lg border">
-              <table className="w-full table-fixed border-collapse text-sm">
-                <colgroup>
-                  <col className="w-[24%]" />
-                  <col className="w-[36%]" />
-                  <col className="w-[26%]" />
-                  <col className="w-[140px]" />
-                  <col className="w-10" />
-                </colgroup>
-                <thead className="border-b font-[family-name:var(--font-sans)] text-[11px] font-semibold tracking-[0.18em] text-muted-foreground">
-                  <tr>
-                    <th className="px-3 py-2 text-left font-semibold">
-                      CREATOR
-                    </th>
-                    <th className="px-3 py-2 text-left font-semibold">
-                      DESCRIPTION
-                    </th>
-                    <th className="px-3 py-2 text-left font-semibold">
-                      PRIMARY CHANNEL
-                    </th>
-                    <th className="px-3 py-2 text-right font-semibold">
-                      PAYOUT
-                    </th>
-                    <th />
-                  </tr>
-                </thead>
-                <tbody>
-                  {fields.map((row, index) => {
-                    const liCreatorId = lineItemsValue[index]?.creatorId;
-                    const liCreator = creators.find(
-                      (c) => c.id === liCreatorId,
-                    );
-                    return (
-                      <tr key={row.id} className="border-b last:border-b-0">
-                        <td className="px-3 py-2 align-middle">
-                          <Controller
-                            control={form.control}
-                            name={`lineItems.${index}.creatorId`}
-                            render={({ field }) => (
-                              <Combobox
-                                items={creators}
-                                itemToStringValue={(c: CampaignCreateCreator) =>
-                                  c.id
-                                }
-                                itemToStringLabel={(c: CampaignCreateCreator) =>
-                                  c.name
-                                }
-                                value={
-                                  creators.find((c) => c.id === field.value) ??
-                                  null
-                                }
-                                onValueChange={(v) =>
-                                  field.onChange(
-                                    v ? (v as CampaignCreateCreator).id : "",
-                                  )
-                                }
-                              >
-                                <ComboboxInput placeholder="Select creator" />
-                                <ComboboxContent>
-                                  <ComboboxList>
-                                    {(c: CampaignCreateCreator) => (
-                                      <ComboboxItem key={c.id} value={c}>
-                                        {c.name}
-                                      </ComboboxItem>
-                                    )}
-                                  </ComboboxList>
-                                  <ComboboxEmpty>
-                                    No creators match.
-                                  </ComboboxEmpty>
-                                </ComboboxContent>
-                              </Combobox>
-                            )}
-                          />
-                        </td>
-                        <td className="px-3 py-2 align-middle">
-                          <Controller
-                            control={form.control}
-                            name={`lineItems.${index}.description`}
-                            render={({ field }) => (
-                              <Input
-                                {...field}
-                                placeholder="e.g. reel + 2 stories"
-                                className="h-9 text-sm"
-                              />
-                            )}
-                          />
-                        </td>
-                        <td className="px-3 py-2 align-middle">
-                          <div className="flex min-w-0 items-center gap-2 text-muted-foreground">
-                            {liCreator?.primaryChannel ? (
-                              <>
-                                <PlatformIcon
-                                  platform={liCreator.primaryChannel.platform}
-                                  size={14}
-                                />
-                                <span
-                                  className="truncate text-foreground"
-                                  title={`${liCreator.primaryChannel.handle} · ${PLATFORM_LABELS[liCreator.primaryChannel.platform]}`}
-                                >
-                                  {liCreator.primaryChannel.handle}
-                                </span>
-                              </>
-                            ) : (
-                              "—"
-                            )}
-                          </div>
-                        </td>
-                        <td className="py-2 pr-3 align-middle">
-                          <div className="flex justify-end">
-                            <Controller
-                              control={form.control}
-                              name={`lineItems.${index}.amount`}
-                              render={({ field }) => (
-                                <InputGroup className="w-auto">
-                                  <InputGroupAddon>
-                                    {currencySymbol}
-                                  </InputGroupAddon>
-                                  <InputGroupInput
-                                    type="number"
-                                    value={field.value || ""}
-                                    onChange={(e) =>
-                                      field.onChange(
-                                        e.target.value === ""
-                                          ? 0
-                                          : Number(e.target.value),
-                                      )
-                                    }
-                                    onBlur={field.onBlur}
-                                    name={field.name}
-                                    ref={field.ref}
-                                    placeholder="0.00"
-                                    className="min-w-12 text-right text-sm [field-sizing:content]"
-                                  />
-                                </InputGroup>
-                              )}
-                            />
-                          </div>
-                        </td>
-                        <td className="pr-2 align-middle">
-                          <Button
-                            type="button"
-                            variant="ghost"
-                            size="icon-sm"
-                            onClick={() => remove(index)}
-                            aria-label="Remove line item"
-                          >
-                            <Trash2 className="size-3.5" />
-                          </Button>
-                        </td>
-                      </tr>
-                    );
-                  })}
-                  <tr>
-                    <td colSpan={5} className="border-t">
-                      <Button
-                        type="button"
-                        variant="ghost"
-                        size="sm"
-                        className="w-full justify-center rounded-none text-xs text-muted-foreground hover:bg-muted/50"
-                        onClick={() =>
-                          append({
-                            description: "",
-                            amount: 0,
-                            creatorId: "",
-                          })
-                        }
-                      >
-                        <Plus className="size-3.5" />
-                        Add line item
-                      </Button>
-                    </td>
-                  </tr>
-                </tbody>
-                {selectedBrand ? (
-                  <tfoot className="border-t">
-                    <tr className="border-b">
-                      <td
-                        colSpan={3}
-                        className="px-3 py-2.5 text-muted-foreground"
-                      >
-                        Subtotal
-                      </td>
-                      <td className="py-2.5 pr-3 text-right font-medium tabular-nums">
-                        {formatMoney(subtotal, currency)}
-                      </td>
-                      <td />
-                    </tr>
-                    <tr className="border-b">
-                      <td colSpan={3} className="px-3 py-2.5">
-                        Platform fee
-                      </td>
-                      <td className="py-2 pr-3 align-middle">
-                        <div className="flex justify-end">
-                          <Controller
-                            control={form.control}
-                            name="platformFeeAmount"
-                            render={({ field }) => (
-                              <InputGroup className="w-auto">
-                                <InputGroupAddon>
-                                  {currencySymbol}
-                                </InputGroupAddon>
-                                <InputGroupInput
-                                  type="number"
-                                  value={field.value || ""}
-                                  onChange={(e) =>
-                                    field.onChange(
-                                      e.target.value === ""
-                                        ? 0
-                                        : Number(e.target.value),
-                                    )
-                                  }
-                                  onBlur={field.onBlur}
-                                  name={field.name}
-                                  ref={field.ref}
-                                  placeholder="0.00"
-                                  className="min-w-12 text-right text-sm [field-sizing:content]"
-                                />
-                              </InputGroup>
-                            )}
-                          />
-                        </div>
-                      </td>
-                      <td />
-                    </tr>
-                    <tr>
-                      <td colSpan={3} className="px-3 py-2.5 font-medium">
-                        Total
-                      </td>
-                      <td className="py-2.5 pr-3 text-right font-semibold tabular-nums">
-                        {formatMoney(total, currency)}
-                      </td>
-                      <td />
-                    </tr>
-                  </tfoot>
-                ) : null}
-              </table>
-            </div>
+            <CampaignLineItemsTableEditable
+              control={form.control as unknown as Control<FieldValues>}
+              fields={fields}
+              append={append}
+              remove={remove}
+              creators={creators satisfies CampaignTableCreator[]}
+              campaignCurrency={currency}
+              fxRates={fxRates}
+            />
           )}
         </SectionShell>
 

@@ -111,15 +111,24 @@ export const adminUpdateCampaignAction = adminActionClient
     }),
   )
   .action(async ({ parsedInput }) => {
-    // Enforce: referenceId can only be changed in draft status
-    if (parsedInput.data.referenceId !== undefined) {
+    const { data } = parsedInput;
+
+    // Non-draft campaigns are locked: brand has already been invoiced, so any
+    // mutation that affects the invoice (line items, platform fee, reference
+    // ID) must be blocked.
+    const touchesLockedFields =
+      data.referenceId !== undefined ||
+      data.lineItems !== undefined ||
+      data.platformFeeAmount !== undefined;
+
+    if (touchesLockedFields) {
       const existing = await db.campaign.findUnique({
         where: { id: parsedInput.id },
         select: { status: true },
       });
       if (existing && existing.status !== "draft") {
         throw new ActionError(
-          "Reference ID can only be modified while the campaign is in draft status",
+          "Campaign is locked. Void the invoice to edit line items, fees, or reference ID.",
         );
       }
     }
@@ -127,7 +136,7 @@ export const adminUpdateCampaignAction = adminActionClient
     const campaign = await updateCampaign(
       parsedInput.id,
       parsedInput.organizationId,
-      parsedInput.data,
+      data,
     );
 
     if (!campaign) {

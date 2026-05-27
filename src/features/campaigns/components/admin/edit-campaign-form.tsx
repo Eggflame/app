@@ -5,7 +5,14 @@ import { Loader2 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useAction } from "next-safe-action/hooks";
 import * as React from "react";
-import { Controller, type Resolver, useForm } from "react-hook-form";
+import {
+  type Control,
+  Controller,
+  type FieldValues,
+  type Resolver,
+  useFieldArray,
+  useForm,
+} from "react-hook-form";
 import { toast } from "sonner";
 import { z } from "zod";
 import { SectionShell } from "@/components/shared/admin/shared/section-shell";
@@ -22,7 +29,6 @@ import {
 import { Button } from "@/components/ui/button";
 import {
   Field,
-  FieldDescription,
   FieldError,
   FieldGroup,
   FieldLabel,
@@ -42,6 +48,12 @@ import {
 } from "@/components/ui/sticky-footer";
 import { Textarea } from "@/components/ui/textarea";
 import { adminUpdateCampaignAction } from "@/features/campaigns/actions";
+import {
+  CampaignLineItemsTableEditable,
+  CampaignLineItemsTablePreview,
+  type CampaignTableCreator,
+  type LineItemPreviewRow,
+} from "@/features/campaigns/components/admin/campaign-line-items-table";
 import { updateCampaignSchema } from "@/features/campaigns/schema";
 import type { Campaign } from "@/generated/prisma/client";
 import { useDirtyGuard } from "@/hooks/use-dirty-guard";
@@ -61,7 +73,15 @@ type FormValues = z.infer<typeof schema>;
 interface EditCampaignFormProps {
   initialData: Campaign & { brand: BrandWithOrg | null };
   brands: { id: string; name: string }[];
-  children?: React.ReactNode;
+  creators: CampaignTableCreator[];
+  lineItems: {
+    id: string;
+    description: string;
+    amount: number;
+    creatorId: string;
+  }[];
+  previewRows: LineItemPreviewRow[];
+  fxRates: Record<string, number> | null;
 }
 
 const FORM_ID = "edit-campaign-form";
@@ -69,23 +89,42 @@ const FORM_ID = "edit-campaign-form";
 export function EditCampaignForm({
   initialData,
   brands,
-  children,
+  creators,
+  lineItems,
+  previewRows,
+  fxRates,
 }: EditCampaignFormProps) {
   const router = useRouter();
   const [discardOpen, setDiscardOpen] = React.useState(false);
+  const isDraft = initialData.status === "draft";
 
-  const defaultValues: FormValues = {
-    id: initialData.id,
-    brandId: initialData.brandId,
-    name: initialData.name,
-    brief: initialData.brief || "",
-    referenceId: initialData.referenceId || "",
-  };
+  const defaultValues: FormValues = React.useMemo(
+    () => ({
+      id: initialData.id,
+      brandId: initialData.brandId,
+      name: initialData.name,
+      brief: initialData.brief || "",
+      referenceId: initialData.referenceId || "",
+      platformFeeAmount: initialData.platformFeeAmount / 100,
+      lineItems: lineItems.map((li) => ({
+        id: li.id,
+        description: li.description,
+        amount: li.amount / 100,
+        creatorId: li.creatorId,
+      })),
+    }),
+    [initialData, lineItems],
+  );
 
   const form = useForm<FormValues>({
     resolver: zodResolver(schema) as Resolver<FormValues>,
     defaultValues,
     mode: "onBlur",
+  });
+
+  const { fields, append, remove } = useFieldArray({
+    control: form.control,
+    name: "lineItems",
   });
 
   const { execute, status } = useAction(adminUpdateCampaignAction, {
@@ -101,7 +140,6 @@ export function EditCampaignForm({
 
   function onSubmit(values: FormValues) {
     const { id, brandId, ...data } = values;
-
     execute({
       id,
       organizationId: brandId,
@@ -112,13 +150,38 @@ export function EditCampaignForm({
   const isDirty = form.formState.isDirty;
   const isValid = form.formState.isValid;
   const isSubmitting = status === "executing";
-  const isDraft = initialData.status === "draft";
 
-  useDirtyGuard(isDirty);
+  useDirtyGuard(isDirty && isDraft);
 
   function handleDiscard() {
     form.reset(defaultValues);
     setDiscardOpen(false);
+  }
+
+  // Preview mode: campaign is no longer a draft, so render a read-only view.
+  // No form, no sticky footer, no inputs — the invoice is already out, the
+  // numbers are locked.
+  if (!isDraft) {
+    return (
+      <div className="space-y-6 pb-12">
+        <SectionShell title="Details" description="Campaign details.">
+          <DetailGrid
+            brandName={initialData.brand?.organization.name ?? "—"}
+            name={initialData.name}
+            brief={initialData.brief}
+            referenceId={initialData.referenceId}
+          />
+        </SectionShell>
+
+        <SectionShell title="Line items" description="Creator engagements.">
+          <CampaignLineItemsTablePreview
+            rows={previewRows}
+            campaignCurrency={initialData.currency}
+            platformFeeAmountCents={initialData.platformFeeAmount}
+          />
+        </SectionShell>
+      </div>
+    );
   }
 
   return (
@@ -194,14 +257,8 @@ export function EditCampaignForm({
                     <Input
                       {...field}
                       value={field.value || ""}
-                      placeholder="e.g. pO-2024-001"
-                      disabled={!isDraft}
+                      placeholder="e.g. PO-2024-001"
                     />
-                    {!isDraft && (
-                      <FieldDescription>
-                        Reference ID is locked after the campaign leaves draft.
-                      </FieldDescription>
-                    )}
                     <FieldError errors={[fieldState.error]} />
                   </Field>
                 )}
@@ -209,9 +266,22 @@ export function EditCampaignForm({
             </FieldGroup>
           </FieldSet>
         </SectionShell>
-      </form>
 
-      {children}
+        <SectionShell
+          title="Line items"
+          description="One row per creator engagement. Platform fee is editable below."
+        >
+          <CampaignLineItemsTableEditable
+            control={form.control as unknown as Control<FieldValues>}
+            fields={fields}
+            append={append}
+            remove={remove}
+            creators={creators}
+            campaignCurrency={initialData.currency}
+            fxRates={fxRates}
+          />
+        </SectionShell>
+      </form>
 
       <StickyFooter>
         <StickyFooterStatus
@@ -254,6 +324,54 @@ export function EditCampaignForm({
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
+    </div>
+  );
+}
+
+function DetailGrid({
+  brandName,
+  name,
+  brief,
+  referenceId,
+}: {
+  brandName: string;
+  name: string;
+  brief: string | null;
+  referenceId: string | null;
+}) {
+  return (
+    <dl className="grid gap-x-8 gap-y-4 sm:grid-cols-2">
+      <PreviewField label="Brand" value={brandName} />
+      <PreviewField label="Campaign name" value={name} />
+      <PreviewField
+        label="Reference ID"
+        value={referenceId || "—"}
+        className="font-mono"
+      />
+      <PreviewField
+        label="Brief"
+        value={brief || "—"}
+        className="sm:col-span-2 whitespace-pre-wrap"
+      />
+    </dl>
+  );
+}
+
+function PreviewField({
+  label,
+  value,
+  className,
+}: {
+  label: string;
+  value: string;
+  className?: string;
+}) {
+  return (
+    <div>
+      <dt className="text-[11px] font-semibold uppercase tracking-[0.18em] text-muted-foreground">
+        {label}
+      </dt>
+      <dd className={`mt-1 text-sm ${className ?? ""}`}>{value}</dd>
     </div>
   );
 }
