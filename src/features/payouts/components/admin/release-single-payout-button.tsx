@@ -29,8 +29,8 @@ interface ReleaseSinglePayoutButtonProps {
   creatorName: string;
   amountFormatted: string;
   disabled?: boolean;
-  /** "icon" (default) shows a compact send icon for table rows; "labeled" shows a full primary button. */
-  variant?: "icon" | "labeled";
+  /** "icon" (default) shows a compact send icon for table rows; "labeled" shows a full primary button with amount; "plain" shows a small primary button labeled just "Release". */
+  variant?: "icon" | "labeled" | "plain";
 }
 
 export function ReleaseSinglePayoutButton({
@@ -68,6 +68,16 @@ export function ReleaseSinglePayoutButton({
           >
             <Send />
             Release {amountFormatted}
+          </Button>
+        </AlertDialogTrigger>
+      ) : variant === "plain" ? (
+        <AlertDialogTrigger asChild>
+          <Button
+            size="sm"
+            disabled={disabled}
+            aria-label={`Release payout to ${creatorName}`}
+          >
+            Release
           </Button>
         </AlertDialogTrigger>
       ) : (

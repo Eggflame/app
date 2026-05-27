@@ -2,7 +2,6 @@
 
 import { SectionShell } from "@/components/shared/admin/shared/section-shell";
 import { ConfirmDialog } from "@/components/shared/confirm-dialog";
-import { StatusBadge } from "@/components/shared/status-badge";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -37,12 +36,6 @@ import { useAction } from "next-safe-action/hooks";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
-
-function getPayoutStatus(payout: EnrichedPayout, invoicePaid: boolean) {
-  if (payout.transfer) return "released";
-  if (invoicePaid) return "pending";
-  return "awaiting_payment";
-}
 
 type BrandRel = {
   paymentTerms: number | null;
@@ -289,9 +282,9 @@ function buildSteps({
           <PayoutsRows
             payouts={payouts}
             invoice={invoice}
-            invoicePaid={invoicePaid}
             campaignStatus={status}
             campaignCurrency={campaign.currency}
+            isCompleted={isCompleted}
           />
         ) : null,
     },
@@ -381,18 +374,11 @@ function StepHeader({ step }: { step: Step }) {
         href={step.linkHref}
         target="_blank"
         rel="noreferrer"
-        className="group/step block"
+        className="group/step -mx-2 block rounded-md px-2 py-1 transition-colors hover:bg-muted/50"
       >
         <div className="flex items-center gap-1.5">
-          <p
-            className={cn(
-              labelClass,
-              "underline-offset-4 group-hover/step:underline",
-            )}
-          >
-            {step.label}
-          </p>
-          <ArrowUpRight className="size-3 text-muted-foreground/60 transition-colors group-hover/step:text-foreground" />
+          <p className={labelClass}>{step.label}</p>
+          <ArrowUpRight className="size-3 opacity-0 transition-opacity group-hover/step:opacity-100" />
         </div>
         {step.meta && (
           <div className="mt-1 text-xs text-muted-foreground">{step.meta}</div>
@@ -613,20 +599,19 @@ function ActivateDialog({
 function PayoutsRows({
   payouts,
   invoice,
-  invoicePaid,
   campaignStatus,
   campaignCurrency,
+  isCompleted,
 }: {
   payouts: EnrichedPayout[];
   invoice: InvoiceSummary;
-  invoicePaid: boolean;
   campaignStatus: string;
   campaignCurrency: string;
+  isCompleted: boolean;
 }) {
   return (
     <ul className="ml-0.5 space-y-2 border-l border-border/40 pl-4">
       {payouts.map((payout) => {
-        const status = getPayoutStatus(payout, invoicePaid);
         const amount = payout.lineItem?.amount ?? 0;
         const amountFormatted = formatCurrency(amount, campaignCurrency);
         const gate = releasablePayoutGate({
@@ -648,7 +633,6 @@ function PayoutsRows({
                 {amountFormatted}
               </span>
             )}
-            {status !== "released" && <StatusBadge status={status} />}
           </>
         );
 
@@ -662,7 +646,7 @@ function PayoutsRows({
                 className="group/row -mx-2 inline-flex flex-wrap items-center gap-x-3 gap-y-1 rounded-md px-2 py-1 text-xs transition-colors hover:bg-muted/50"
               >
                 {rowBody}
-                <ArrowUpRight className="size-3 text-muted-foreground/60" />
+                <ArrowUpRight className="size-3 opacity-0 transition-opacity group-hover/row:opacity-100" />
               </Link>
             </li>
           );
@@ -673,29 +657,30 @@ function PayoutsRows({
             <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">
               {rowBody}
             </div>
-            {gate.eligible ? (
-              <ReleaseSinglePayoutButton
-                payoutId={payout.id}
-                creatorName={payout.creator.name}
-                amountFormatted={amountFormatted}
-                variant="labeled"
-              />
-            ) : (
-              <Tooltip>
-                <TooltipTrigger asChild>
-                  <span className="inline-block">
-                    <ReleaseSinglePayoutButton
-                      payoutId={payout.id}
-                      creatorName={payout.creator.name}
-                      amountFormatted={amountFormatted}
-                      variant="labeled"
-                      disabled
-                    />
-                  </span>
-                </TooltipTrigger>
-                <TooltipContent>{gate.reason}</TooltipContent>
-              </Tooltip>
-            )}
+            {isCompleted &&
+              (gate.eligible ? (
+                <ReleaseSinglePayoutButton
+                  payoutId={payout.id}
+                  creatorName={payout.creator.name}
+                  amountFormatted={amountFormatted}
+                  variant="plain"
+                />
+              ) : (
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <span className="inline-block">
+                      <ReleaseSinglePayoutButton
+                        payoutId={payout.id}
+                        creatorName={payout.creator.name}
+                        amountFormatted={amountFormatted}
+                        variant="plain"
+                        disabled
+                      />
+                    </span>
+                  </TooltipTrigger>
+                  <TooltipContent>{gate.reason}</TooltipContent>
+                </Tooltip>
+              ))}
           </li>
         );
       })}
@@ -726,7 +711,7 @@ function SelfBilledRows({ payouts }: { payouts: EnrichedPayout[] }) {
                 className="group/row -mx-2 inline-flex flex-wrap items-center gap-x-3 gap-y-1 rounded-md px-2 py-1 text-xs transition-colors hover:bg-muted/50"
               >
                 {name}
-                <ArrowUpRight className="size-3 text-muted-foreground/60" />
+                <ArrowUpRight className="size-3 opacity-0 transition-opacity group-hover/row:opacity-100" />
               </Link>
             </li>
           );
@@ -738,9 +723,6 @@ function SelfBilledRows({ payouts }: { payouts: EnrichedPayout[] }) {
             className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs"
           >
             {name}
-            {payout.selfBillingStatus !== "issued" && (
-              <StatusBadge status={payout.selfBillingStatus} />
-            )}
             {payout.selfBillingStatus === "failed" && (
               <RetrySelfBilledInvoiceButton payoutId={payout.id} />
             )}
