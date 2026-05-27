@@ -374,7 +374,7 @@ function StepHeader({ step }: { step: Step }) {
         href={step.linkHref}
         target="_blank"
         rel="noreferrer"
-        className="group/step -mx-2 block rounded-md px-2 py-1 transition-colors hover:bg-muted/50"
+        className="group/step -m-2 block rounded-md px-2 py-1 transition-colors hover:bg-muted/50 w-fit"
       >
         <div className="flex items-center gap-1.5">
           <p className={labelClass}>{step.label}</p>
