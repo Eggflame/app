@@ -1,4 +1,3 @@
-import { notFound } from "next/navigation";
 import { BreadcrumbOverride } from "@/components/shared/navigation/breadcrumb-context";
 import { StatusBadge } from "@/components/shared/status-badge";
 import {
@@ -27,6 +26,7 @@ import { formatDate } from "@/lib/format";
 import { convertCents, getRatesForBase } from "@/lib/fx";
 import { getLocale } from "@/lib/locale";
 import { db } from "@/lib/prisma";
+import { notFound } from "next/navigation";
 
 export default async function CampaignDetailPage({
   params,
@@ -117,7 +117,7 @@ export default async function CampaignDetailPage({
           </div>
           <div className="mt-1 flex items-center gap-2 text-[13px] text-muted-foreground">
             <span>{campaign.brand?.organization.name || "No brand"}</span>
-            <span className="text-border">·</span>
+            <span className="text-muted-foreground">·</span>
             <span>Created {formatDate(campaign.createdAt, { locale })}</span>
           </div>
         </div>

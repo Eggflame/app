@@ -1,6 +1,3 @@
-import { ExternalLink, FileText } from "lucide-react";
-import Link from "next/link";
-import { notFound } from "next/navigation";
 import { SectionShell } from "@/components/shared/admin/shared/section-shell";
 import { BreadcrumbOverride } from "@/components/shared/navigation/breadcrumb-context";
 import { StatusBadge } from "@/components/shared/status-badge";
@@ -20,6 +17,9 @@ import { releasablePayoutGate } from "@/features/payouts/eligibility";
 import { requireAdmin } from "@/lib/auth-helpers";
 import { formatCurrency, formatDate, formatDateTime } from "@/lib/format";
 import { getLocale } from "@/lib/locale";
+import { ExternalLink, FileText } from "lucide-react";
+import Link from "next/link";
+import { notFound } from "next/navigation";
 
 export default async function AdminPayoutDetailPage({
   params,
@@ -79,9 +79,9 @@ export default async function AdminPayoutDetailPage({
             >
               {payout.campaign.name}
             </Link>
-            <span className="text-border">·</span>
+            <span className="text-muted-foreground">·</span>
             <span>{payout.campaign.brand.organization.name}</span>
-            <span className="text-border">·</span>
+            <span className="text-muted-foreground">·</span>
             <span>Created {formatDate(payout.createdAt, { locale })}</span>
           </div>
         </div>

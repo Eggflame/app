@@ -1,10 +1,5 @@
 "use client";
 
-import { ArrowUpRight, Check, Loader2, X } from "lucide-react";
-import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { useAction } from "next-safe-action/hooks";
-import { toast } from "sonner";
 import { SectionShell } from "@/components/shared/admin/shared/section-shell";
 import { ConfirmDialog } from "@/components/shared/confirm-dialog";
 import { StatusBadge } from "@/components/shared/status-badge";
@@ -37,6 +32,11 @@ import { RetrySelfBilledInvoiceButton } from "@/features/self-billed-invoices/co
 import type { Campaign } from "@/generated/prisma/client";
 import { formatCurrency, formatDate } from "@/lib/format";
 import { cn } from "@/lib/utils";
+import { ArrowUpRight, Check, Loader2, X } from "lucide-react";
+import { useAction } from "next-safe-action/hooks";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { toast } from "sonner";
 
 function getPayoutStatus(payout: EnrichedPayout, invoicePaid: boolean) {
   if (payout.transfer) return "released";
@@ -184,14 +184,10 @@ function buildSteps({
           )}
           {invoice.stripeInvoiceDueDate && (
             <>
-              <span className="mx-1.5 text-border">·</span>
+              <span className="mx-1.5 text-muted-foreground">·</span>
               Due {formatDate(invoice.stripeInvoiceDueDate)}
             </>
           )}
-          <span className="mx-1.5 text-border">·</span>
-          <span className="capitalize">
-            Stripe: {invoice.stripeInvoiceStatus?.replace(/_/g, " ") ?? "draft"}
-          </span>
         </span>
       ) : isActivated ? (
         <span className="text-warning">
