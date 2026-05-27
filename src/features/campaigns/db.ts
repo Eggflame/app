@@ -1,11 +1,10 @@
 import type {
   CampaignSchemaOptions,
   CreateCampaignInput,
-  CreateLineItemInput,
   UpdateCampaignInput,
-  UpdateLineItemInput,
 } from "@/features/campaigns/schema";
 import type { CampaignStatus } from "@/features/campaigns/status";
+import type { Prisma } from "@/generated/prisma/client";
 import { db } from "@/lib/prisma";
 
 export const getCampaigns = async () => {
@@ -169,27 +168,76 @@ export const updateCampaign = async (
 ) => {
   const existing = await db.campaign.findFirst({
     where: { id, brand: { organizationId } },
+    include: { lineItems: { select: { id: true } } },
   });
   if (!existing) return null;
 
-  return await db.campaign.update({
-    where: { id },
-    data: {
-      ...(data.name !== undefined && { name: data.name }),
-      ...(data.brief !== undefined && { brief: data.brief }),
-      ...(data.referenceId !== undefined && { referenceId: data.referenceId }),
-    },
-    include: { brand: { include: { organization: true } } },
-  });
-};
+  const operations: Prisma.PrismaPromise<unknown>[] = [];
 
-export const updateCampaignFee = async (
-  id: string,
-  platformFeeAmountCents: number,
-) => {
-  return await db.campaign.update({
+  // Scalar field updates on Campaign.
+  const scalarData: Record<string, unknown> = {};
+  if (data.name !== undefined) scalarData.name = data.name;
+  if (data.brief !== undefined) scalarData.brief = data.brief;
+  if (data.referenceId !== undefined) scalarData.referenceId = data.referenceId;
+  if (typeof data.platformFeeAmount === "number") {
+    scalarData.platformFeeAmount = Math.round(data.platformFeeAmount * 100);
+  }
+  if (Object.keys(scalarData).length > 0) {
+    operations.push(db.campaign.update({ where: { id }, data: scalarData }));
+  }
+
+  // Line items reconciliation: snapshot replaces the existing set.
+  if (data.lineItems !== undefined) {
+    const incoming = data.lineItems;
+    const incomingIds = new Set(
+      incoming.filter((li) => li.id !== undefined).map((li) => li.id as string),
+    );
+    const existingIds = existing.lineItems.map((li) => li.id);
+
+    // Delete rows the client no longer references.
+    for (const existingId of existingIds) {
+      if (!incomingIds.has(existingId)) {
+        operations.push(
+          db.campaignLineItem.delete({ where: { id: existingId } }),
+        );
+      }
+    }
+
+    // Upsert remaining rows.
+    for (const li of incoming) {
+      if (li.id) {
+        operations.push(
+          db.campaignLineItem.update({
+            where: { id: li.id },
+            data: {
+              description: li.description ?? "",
+              amount: Math.round(li.amount * 100),
+              creatorId: li.creatorId,
+            },
+          }),
+        );
+      } else {
+        operations.push(
+          db.campaignLineItem.create({
+            data: {
+              campaignId: id,
+              description: li.description ?? "",
+              amount: Math.round(li.amount * 100),
+              creatorId: li.creatorId,
+            },
+          }),
+        );
+      }
+    }
+  }
+
+  if (operations.length > 0) {
+    await db.$transaction(operations);
+  }
+
+  return await db.campaign.findUnique({
     where: { id },
-    data: { platformFeeAmount: platformFeeAmountCents },
+    include: { brand: { include: { organization: true } } },
   });
 };
 
@@ -201,74 +249,6 @@ export const deleteCampaign = async (id: string, organizationId: string) => {
 
   await db.campaign.delete({ where: { id } });
   return existing;
-};
-
-export const getLineItemsByCampaignId = async (campaignId: string) => {
-  return await db.campaignLineItem.findMany({
-    where: { campaignId },
-    include: {
-      creator: {
-        select: {
-          id: true,
-          organization: { select: { name: true } },
-        },
-      },
-    },
-    orderBy: { createdAt: "asc" },
-  });
-};
-
-export const getLineItemById = async (id: string) => {
-  return await db.campaignLineItem.findUnique({ where: { id } });
-};
-
-export const createLineItem = async (
-  campaignId: string,
-  data: CreateLineItemInput,
-) => {
-  return await db.campaignLineItem.create({
-    data: {
-      campaignId,
-      description: data.description ?? "",
-      amount: Math.round(data.amount * 100),
-      creatorId: data.creatorId,
-    },
-    include: {
-      creator: {
-        select: {
-          id: true,
-          organization: { select: { name: true } },
-        },
-      },
-    },
-  });
-};
-
-export const updateLineItem = async (id: string, data: UpdateLineItemInput) => {
-  return await db.campaignLineItem.update({
-    where: { id },
-    data: {
-      ...(data.description !== undefined && { description: data.description }),
-      ...(data.amount !== undefined && {
-        amount: Math.round(data.amount * 100),
-      }),
-      ...(data.creatorId !== undefined && {
-        creatorId: data.creatorId,
-      }),
-    },
-    include: {
-      creator: {
-        select: {
-          id: true,
-          organization: { select: { name: true } },
-        },
-      },
-    },
-  });
-};
-
-export const deleteLineItem = async (id: string) => {
-  return await db.campaignLineItem.delete({ where: { id } });
 };
 
 export const getCreatorDashboardStats = async (creatorId: string) => {

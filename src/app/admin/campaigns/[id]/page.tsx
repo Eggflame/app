@@ -11,11 +11,11 @@ import {
   CampaignLifecycle,
   CancelCampaignButton,
 } from "@/features/campaigns/components/admin/campaign-lifecycle";
+import type { LineItemPreviewRow } from "@/features/campaigns/components/admin/campaign-line-items-table";
 import { EditCampaignForm } from "@/features/campaigns/components/admin/edit-campaign-form";
-import { LineItemsCard } from "@/features/campaigns/components/admin/line-items-card";
 import { getAdminCampaignWithRelations } from "@/features/campaigns/db";
 import {
-  getCreatorsWithStripeAccounts,
+  getCreatorsForCampaignCreate,
   verifiedCreatorsOnly,
 } from "@/features/creators/db";
 import {
@@ -24,7 +24,7 @@ import {
 } from "@/features/payouts/db";
 import { requireAdmin } from "@/lib/auth-helpers";
 import { formatDate } from "@/lib/format";
-import { convertCents } from "@/lib/fx";
+import { convertCents, getRatesForBase } from "@/lib/fx";
 import { getLocale } from "@/lib/locale";
 import { db } from "@/lib/prisma";
 
@@ -46,16 +46,40 @@ export default async function CampaignDetailPage({
     notFound();
   }
 
-  const [brands, creatorsWithStripe] = await Promise.all([
+  const [brands, allCreators] = await Promise.all([
     getAllBrands(),
-    getCreatorsWithStripeAccounts(),
+    getCreatorsForCampaignCreate(),
   ]);
 
-  const verifiedCreators = verifiedCreatorsOnly(creatorsWithStripe).map(
-    ({ id, name }) => ({ id, name }),
-  );
+  const creators = verifiedCreatorsOnly(allCreators);
 
-  const isDraft = campaign.status === "draft";
+  // FX rate map for the editable table's estimate column. Loaded server-side
+  // so the table can show rough payouts on first render; non-authoritative.
+  const fxRates = await getRatesForBase(campaign.currency.toUpperCase());
+
+  // Preview rows are only rendered when the campaign is past draft, but
+  // building them is cheap enough to do unconditionally — keeps the page
+  // server component simple.
+  const previewRows: LineItemPreviewRow[] = await Promise.all(
+    campaign.lineItems.map(async (li) => {
+      const targetCurrency = li.creator.currency;
+      const estimatedAmountCents =
+        targetCurrency === campaign.currency
+          ? null
+          : await convertCents(li.amount, campaign.currency, targetCurrency);
+      return {
+        id: li.id,
+        description: li.description,
+        amountCents: li.amount,
+        creator: {
+          name: li.creator.organization.name,
+          currency: targetCurrency,
+          primaryChannel: null,
+        },
+        estimatedAmountCents,
+      };
+    }),
+  );
 
   const rawPayouts = await getPayoutsByCampaignId(id);
   const payouts = rawPayouts.length > 0 ? toEnrichedPayouts(rawPayouts) : [];
@@ -124,42 +148,19 @@ export default async function CampaignDetailPage({
         </AnimatedTabsContent>
 
         <AnimatedTabsContent value="details">
-          <EditCampaignForm initialData={campaign} brands={brands}>
-            <LineItemsCard
-              campaignId={campaign.id}
-              campaignCurrency={campaign.currency}
-              platformFeeAmount={campaign.platformFeeAmount}
-              lineItems={
-                await Promise.all(
-                  campaign.lineItems.map(async (li) => {
-                    const targetCurrency = li.creator.currency;
-                    const estimatedAmount =
-                      targetCurrency === campaign.currency
-                        ? null
-                        : await convertCents(
-                            li.amount,
-                            campaign.currency,
-                            targetCurrency,
-                          );
-                    return {
-                      id: li.id,
-                      description: li.description,
-                      amount: li.amount,
-                      creatorId: li.creatorId,
-                      creator: {
-                        id: li.creator.id,
-                        name: li.creator.organization.name,
-                        currency: targetCurrency,
-                      },
-                      estimatedAmount,
-                    };
-                  }),
-                )
-              }
-              verifiedCreators={verifiedCreators}
-              isDraft={isDraft}
-            />
-          </EditCampaignForm>
+          <EditCampaignForm
+            initialData={campaign}
+            brands={brands}
+            creators={creators}
+            lineItems={campaign.lineItems.map((li) => ({
+              id: li.id,
+              description: li.description,
+              amount: li.amount,
+              creatorId: li.creatorId,
+            }))}
+            previewRows={previewRows}
+            fxRates={fxRates}
+          />
         </AnimatedTabsContent>
       </AnimatedTabs>
     </div>

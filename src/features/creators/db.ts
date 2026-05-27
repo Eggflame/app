@@ -67,6 +67,7 @@ export const getCreatorsForCampaignCreate = async () => {
     select: {
       id: true,
       stripeVerified: true,
+      currency: true,
       organization: { select: { name: true } },
       channels: {
         select: {
@@ -84,6 +85,7 @@ export const getCreatorsForCampaignCreate = async () => {
     id: c.id,
     name: c.organization.name,
     stripeVerified: c.stripeVerified,
+    currency: c.currency,
     primaryChannel: c.channels[0] ?? null,
   }));
 };

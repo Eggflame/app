@@ -16,7 +16,7 @@ async function fetchFromFrankfurter(base: string): Promise<Rates> {
 }
 
 /** Returns latest rates for `base`, lazily refreshing from frankfurter when stale (>24h). Falls back to stale row on refresh failure, or null if no rates exist. */
-async function getRatesForBase(base: string): Promise<Rates | null> {
+export async function getRatesForBase(base: string): Promise<Rates | null> {
   const existing = await db.fxRate.findUnique({ where: { base } });
   const isFresh =
     existing && Date.now() - existing.fetchedAt.getTime() < STALE_AFTER_MS;
