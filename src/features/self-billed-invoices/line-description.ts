@@ -3,7 +3,7 @@
 export type CampaignForLineDescription = {
   id: string;
   referenceId?: string | null;
-  name?: string | null;
+  name: string;
 };
 
 export type LineItemForLineDescription = {
@@ -14,7 +14,7 @@ export function formatSelfBilledLineDescription(
   campaign: CampaignForLineDescription,
   lineItem: LineItemForLineDescription,
 ): string {
-  const reference = (campaign.referenceId ?? campaign.id).trim();
+  const reference = campaign.name.trim();
   const description = lineItem.description.trim();
   return `[${reference}] ${description}`;
 }
