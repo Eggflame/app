@@ -29,7 +29,7 @@ The country also seeds the creator's settlement currency default. The currency i
 
 `Creator.stripeVerified` is the single boolean that downstream code (payouts release, self-billed invoice issuance) checks before transacting against the account. It is derived by the pure `deriveStripeVerified` module (`src/features/creators/stripe-verified.ts`) and flipped by the Connect webhook handler.
 
-The handler re-derives on `account.updated`, `capability.updated`, **and** `person.updated` — each refetches the full account and recomputes. `capability.updated`/`person.updated` are deliberately not no-ops: Stripe fires them independently of `account.updated` and frequently *last* in an onboarding sequence, so treating them as no-ops left `stripeVerified` stale whenever a capability went `active` in a trailing `capability.updated`.
+The Connect endpoint is a **v2 event destination** (verified with `parseEventNotification`). It re-derives on the v2 account events — `capability_status_updated` (merchant + recipient), `[requirements].updated`, `[identity].updated`, `[defaults].updated`, and the catch-all `v2.core.account.updated` — each refetching the full account and recomputing. The critical one is `capability_status_updated`: the `pending -> active` capability flip happens asynchronously *after* onboarding submission and is emitted **only** as that v2 thin event. The earlier v1 wiring (`account.updated`/`capability.updated`/`person.updated`) missed it, leaving `stripeVerified` stuck at `false` even after Stripe verified the account.
 
 `stripeVerified === true` requires **all** of:
 

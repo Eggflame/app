@@ -10,7 +10,7 @@ import { handleStripeWebhook } from "@/lib/stripe-webhook";
 /**
  * Platform-account Stripe webhook.
  *
- * Connected-account events (account.updated, capability.updated, person.updated)
+ * Creator account events (v2 account/capability/requirements/identity/defaults)
  * are handled by the separate Connect webhook at /api/stripe/webhook/connect.
  */
 export async function POST(req: Request) {

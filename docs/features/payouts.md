@@ -121,16 +121,22 @@ Configure in the Stripe dashboard as a normal (account) endpoint subscribed to: 
 
 `POST /api/stripe/webhook/connect` — signatures verified via `STRIPE_CONNECT_WEBHOOK_SECRET`.
 
-Configure in the Stripe dashboard as a **Connect** endpoint subscribed to: `account.updated`, `capability.updated`, `person.updated`. Connected-account `invoice.*` events will land here in a later slice.
+Creator accounts are v2 (`stripe.v2.core.accounts.*`), so this is a **v2 event destination** (verified with `parseEventNotification`), not a v1 Connect endpoint. Subscribe it to exactly the types below — the shared handler rejects any unlisted type with 400. Every handled type carries the account as `related_object`, and all route to `handleAccountUpdated`, which refetches the full account and re-derives `stripeVerified` plus the denormalized `currency`/`taxIdType`/`taxCountry` fields.
 
-| Event                                   | Action                                                                                                                          |
-| --------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
-| `account.updated`                       | Updates the creator's `stripeVerified` and `currency` fields based on live Stripe account status (`account.defaults.currency`). |
-| `capability.updated` / `person.updated` | Acknowledged for visibility; verification state is re-derived from the `account.updated` event Stripe fires alongside.          |
+| Event                                                                | Why it's subscribed                                                                 |
+| -------------------------------------------------------------------- | ----------------------------------------------------------------------------------- |
+| `...[configuration.merchant].capability_status_updated`              | `card_payments` flipping `pending -> active` (gates invoicing).                     |
+| `...[configuration.recipient].capability_status_updated`             | `stripe_balance.stripe_transfers` flipping `pending -> active` (gates payouts).     |
+| `v2.core.account[requirements].updated`                              | Re-collected requirements should flip the creator back to unverified.               |
+| `v2.core.account[identity].updated`                                  | Reconciles `taxIdType` / `taxCountry`.                                              |
+| `v2.core.account[defaults].updated`                                  | Reconciles settlement `currency` from `defaults.currency`.                          |
+| `v2.core.account.updated`                                            | Catch-all account change.                                                           |
+
+**Why v2, not v1:** the v1 `account.updated`/`capability.updated`/`person.updated` events only reliably fired during the onboarding *submission* burst, while capabilities were still `pending`. The asynchronous `pending -> active` flip on a v2 account is emitted **only** as a v2 `capability_status_updated` thin event, so the old v1 wiring left `stripeVerified` stale once Stripe finished verifying.
 
 ### Stripe verification caching
 
-`Creator.stripeVerified` is kept in sync by the `account.updated` webhook. The automatic payout flow still checks live Stripe status before releasing (belt-and-suspenders).
+`Creator.stripeVerified` is kept in sync by the capability/requirements events above. The automatic payout flow still checks live Stripe status before releasing (belt-and-suspenders).
 
 ## Key files
 
@@ -144,4 +150,4 @@ Configure in the Stripe dashboard as a **Connect** endpoint subscribed to: `acco
 | `features/payouts/settlement.ts`          | Brand-side settlement (`resolveBrandSideSettlement`), proportional EUR split, and creator-side `readCreatorSettlement` |
 | `features/payouts/actions/`               | Server actions: release, bulk release, CSV export, retry self-billed invoice                                           |
 | `app/api/stripe/webhook/route.ts`         | Platform webhook: invoice.paid, transfer.\*                                                                            |
-| `app/api/stripe/webhook/connect/route.ts` | Connect webhook: account.updated (+ capability.updated, person.updated)                                                |
+| `app/api/stripe/webhook/connect/route.ts` | Connect webhook (v2 event destination): account capability/requirements/identity/defaults events                       |

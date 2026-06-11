@@ -1,34 +1,52 @@
 import type Stripe from "stripe";
 import { handleAccountUpdated } from "@/features/creators/webhooks";
-import { handleStripeWebhook } from "@/lib/stripe-webhook";
+import { handleStripeV2Webhook } from "@/lib/stripe-v2-webhook";
 
 /**
- * Connect Stripe webhook. Uses its own signing secret
- * (`STRIPE_CONNECT_WEBHOOK_SECRET`), distinct from the platform-account
- * webhook.
+ * Connect webhook for creator accounts. Uses its own signing secret
+ * (`STRIPE_CONNECT_WEBHOOK_SECRET`), distinct from the platform-account webhook.
  *
- * All three event types re-derive verification state by refetching the full
- * account. `capability.updated`/`person.updated` are NOT no-ops: Stripe fires
- * them independently of `account.updated` and frequently *last* in a sequence,
- * so a capability flipping to `active` in a trailing `capability.updated` would
- * otherwise never update `Creator.stripeVerified`.
+ * Creator accounts are v2 (`stripe.v2.core.accounts.*`), so this endpoint is a
+ * **v2 event destination** verified with `parseEventNotification` — not the v1
+ * `account.updated`/`capability.updated`/`person.updated` events it previously
+ * consumed. Those v1 events only reliably fired during the onboarding
+ * *submission* burst (capabilities still `pending`); the asynchronous
+ * `pending -> active` capability flip is emitted **only** as a v2
+ * `capability_status_updated` thin event, so under the v1 wiring
+ * `Creator.stripeVerified` stayed stale once Stripe finished verification.
+ *
+ * Every handled type carries the account as `related_object`, and all route to
+ * `handleAccountUpdated`, which refetches the full account and recomputes
+ * verification + denormalized identity/currency. `requirements.updated` is
+ * included so a re-collection of requirements (which should flip the creator
+ * back to unverified) also re-derives.
+ *
+ * The Stripe event destination must be subscribed to exactly these types — the
+ * shared handler rejects any unlisted type with 400.
  */
+const resyncAccount = (notification: Stripe.V2.Core.EventNotification) => {
+  const accountId =
+    "related_object" in notification ? notification.related_object?.id : null;
+  if (!accountId) {
+    throw new Error(
+      `v2 account event ${notification.type} missing related_object.id`,
+    );
+  }
+  return handleAccountUpdated(accountId);
+};
+
 export async function POST(req: Request) {
-  return handleStripeWebhook(req, {
+  return handleStripeV2Webhook(req, {
     secretEnvVar: "STRIPE_CONNECT_WEBHOOK_SECRET",
     handlers: {
-      "account.updated": (event) =>
-        handleAccountUpdated((event.data.object as Stripe.Account).id),
-      "capability.updated": (event) => {
-        const capability = event.data.object as Stripe.Capability;
-        const accountId =
-          typeof capability.account === "string"
-            ? capability.account
-            : capability.account.id;
-        return handleAccountUpdated(accountId);
-      },
-      "person.updated": (event) =>
-        handleAccountUpdated((event.data.object as Stripe.Person).account),
+      "v2.core.account.updated": resyncAccount,
+      "v2.core.account[configuration.merchant].capability_status_updated":
+        resyncAccount,
+      "v2.core.account[configuration.recipient].capability_status_updated":
+        resyncAccount,
+      "v2.core.account[requirements].updated": resyncAccount,
+      "v2.core.account[identity].updated": resyncAccount,
+      "v2.core.account[defaults].updated": resyncAccount,
     },
   });
 }
