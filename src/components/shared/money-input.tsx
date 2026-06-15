@@ -56,10 +56,11 @@ export function MoneyInput({
   );
 }
 
-interface MoneyInputControllerProps<T extends FieldValues> extends Omit<
-  MoneyInputProps,
-  "value" | "onChange" | "onBlur" | "name" | "ref"
-> {
+interface MoneyInputControllerProps<T extends FieldValues>
+  extends Omit<
+    MoneyInputProps,
+    "value" | "onChange" | "onBlur" | "name" | "ref"
+  > {
   control: Control<T>;
   name: FieldPath<T>;
 }
