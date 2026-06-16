@@ -59,7 +59,8 @@ The stable URL carries a self-contained, signed token — no server state. Forma
 2. **Creator** opens `/stripe/onboarding/[token]` — a public server component. It verifies the token and loads a minimal creator projection (`getCreatorForOnboarding`: Stripe status + org name only). Gating uses the **denormalized `stripeVerified` flag** — no live Stripe call on page load:
    - Already verified → "all set up" confirmation, no button.
    - Not onboarded → "Set up your payment account" button.
-   - Invalid/expired token, or missing creator/Stripe account → generic error card (does not leak which condition failed).
+   - Expired token → "this link has expired, ask for a new one" card. Safe to surface because `expired` is only reachable *after* the HMAC signature verifies, so it can't be reached without a server-signed token and leaks no account state.
+   - Invalid token, or (post-verification) missing creator/Stripe account → generic "isn't valid" card. The post-verification cases stay generic so we don't leak whether a creator/account exists to anyone holding the URL.
 3. **Creator clicks the button** → `createOnboardingLinkAction` (public, unauthenticated, rate-limited) verifies the token, resolves the creator, mints a fresh Stripe Account Link, and returns `{ url }`. The client redirects via `window.location.assign`, with a spinner while minting.
 4. **Stripe redirect URLs** (set at mint time): `refresh_url` → the same `/stripe/onboarding/<token>` page, so an expired-link bounce simply re-mints — no dead end. `return_url` → the static `/stripe/return` ("we're verifying your details") page, deliberately not the tokenized page, to avoid flashing a misleading "incomplete" state before the verification webhook lands.
 
