@@ -1,4 +1,3 @@
-import { AlertCircle, CheckCircle2 } from "lucide-react";
 import {
   Card,
   CardContent,
@@ -6,9 +5,11 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+import { OnboardingSetupButton } from "@/features/creators/components/onboarding-setup-button";
 import { getCreatorForOnboarding } from "@/features/creators/db";
 import { verifyOnboardingToken } from "@/lib/onboarding-token";
-import { OnboardingSetupButton } from "./onboarding-setup-button";
+import { AlertCircle } from "lucide-react";
+import { redirect } from "next/navigation";
 
 /**
  * Stable, ~30-day creator onboarding page. The admin sends this URL; the
@@ -44,29 +45,16 @@ export default async function StripeOnboardingPage({
   }
 
   if (creator.stripeVerified) {
-    return (
-      <Card>
-        <CardHeader className="text-center">
-          <div className="mx-auto mb-2 flex size-12 items-center justify-center rounded-full bg-success/10 text-success">
-            <CheckCircle2 className="size-6" />
-          </div>
-          <CardTitle>Your payment account is all set up</CardTitle>
-          <CardDescription>
-            There&apos;s nothing more for you to do here. You can safely close
-            this tab.
-          </CardDescription>
-        </CardHeader>
-      </Card>
-    );
+    redirect("/stripe/return");
   }
 
   return (
     <Card>
-      <CardHeader className="text-center">
+      <CardHeader>
         <CardTitle>Set up your payment account</CardTitle>
         <CardDescription>
-          {creator.organization.name} uses Stripe to send your payouts securely.
-          This takes a few minutes.
+          Eggflame uses Stripe to send your payouts securely. This takes a few
+          minutes.
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-4">
