@@ -65,7 +65,7 @@ The stable URL carries a self-contained, signed token — no server state. Forma
 
 ### Rate limiting
 
-The public mint action is guarded by a small **in-memory, per-process** fixed-window limiter ([`src/lib/rate-limit.ts`](../../src/lib/rate-limit.ts)) — 5 requests/minute keyed per token+IP — as cheap insurance on a public, Stripe-touching endpoint. No Redis is configured, so the limit is per-instance; acceptable given tiny creator volume, to be revisited if deployed multi-instance.
+The public mint action is guarded by a small **in-memory, per-process** fixed-window limiter ([`src/lib/rate-limit.ts`](../../src/lib/rate-limit.ts)) — 5 requests/minute — as cheap insurance on a public, Stripe-touching endpoint. The token is verified **before** the limiter runs, so only signature-valid requests allocate limiter state (garbage input is rejected for free), and the key is the resolved **creatorId**, not the client IP: on Cloud Run the forwarded IP is untrustworthy and client-spoofable, so an IP key would only add bypass surface. No Redis is configured, so the limit is per-instance; acceptable given tiny creator volume, to be revisited if deployed multi-instance.
 
 ## Payout release
 

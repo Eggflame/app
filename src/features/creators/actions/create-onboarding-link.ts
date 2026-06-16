@@ -1,6 +1,5 @@
 "use server";
 
-import { headers } from "next/headers";
 import { z } from "zod";
 import { requireAppUrl } from "@/config/app";
 import { getCreatorForOnboarding } from "@/features/creators/db";
@@ -25,28 +24,29 @@ const createOnboardingLinkSchema = z.object({
  * expired-link bounce simply re-mints — no dead end. The return_url is the
  * static "we're verifying your details" page.
  *
- * Rate-limited per token + IP as cheap insurance on a public Stripe-touching
- * endpoint (see src/lib/rate-limit.ts).
+ * Rate-limited per creator as cheap insurance on a public Stripe-touching
+ * endpoint (see src/lib/rate-limit.ts). We verify the token first so only
+ * signature-valid requests ever reach the limiter or the database — garbage
+ * input is rejected for free and never allocates limiter state. Keyed on the
+ * resolved creatorId rather than the client IP: on Cloud Run the forwarded IP
+ * is both untrustworthy and client-spoofable, so an IP key would buy nothing.
  */
 export const createOnboardingLinkAction = actionClient
   .inputSchema(createOnboardingLinkSchema)
   .action(async ({ parsedInput }) => {
     const { token } = parsedInput;
 
-    const ip =
-      (await headers()).get("x-forwarded-for")?.split(",")[0]?.trim() ??
-      "unknown";
-    const { allowed } = rateLimit(`onboarding-mint:${token}:${ip}`, {
+    const verified = verifyOnboardingToken(token);
+    if (!verified.ok) {
+      throw new ActionError("This onboarding link is no longer valid.");
+    }
+
+    const { allowed } = rateLimit(`onboarding-mint:${verified.creatorId}`, {
       limit: 5,
       windowMs: 60_000,
     });
     if (!allowed) {
       throw new ActionError("Too many requests. Please try again in a moment.");
-    }
-
-    const verified = verifyOnboardingToken(token);
-    if (!verified.ok) {
-      throw new ActionError("This onboarding link is no longer valid.");
     }
 
     const creator = await getCreatorForOnboarding(verified.creatorId);
