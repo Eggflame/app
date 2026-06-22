@@ -40,6 +40,34 @@ Stored per campaign as `Campaign.platformFeeAmount` — a flat **cents** amount 
 
 There is **no rate field** — the fee is a fixed amount, not a percentage. At payout-release time, the brand-side received amount is split proportionally to each line item against the **full brand-invoice total (line items + platform fee)**, so the portion corresponding to the platform fee stays with Eggflame and is never paid out to creators. Under matched-currency settlement `received == brandInvoiceTotal`, so the split degenerates to `lineItemBrandAmount` exactly. The math lives in [`features/payouts/settlement.ts`](../../src/features/payouts/settlement.ts) (denominator construction) and [`features/payouts/transfer-math.ts`](../../src/features/payouts/transfer-math.ts) (proportional distribution).
 
+## Creator Stripe onboarding (stable link)
+
+Before any payout can be released, the creator must complete Stripe Connect onboarding. Raw Stripe Account Links are single-use and expire ~5 minutes after minting, so sending one directly almost always lands the creator on a dead-end expired-link page. Instead, the admin sends a **stable, Eggflame-hosted URL** that stays valid ~30 days; the short-lived Stripe link is minted **just-in-time** when the creator clicks through, so it is always seconds old when Stripe loads.
+
+> This is a deliberately disposable bridge mechanism. Once creators have authenticated dashboards, onboarding moves behind a session (resolve creator from the session, no URL token) and this entire flow — page, public action, token module, link — is deleted as pure code. The design adds **no DB schema or collection** to make that removal trivial.
+
+### Token
+
+The stable URL carries a self-contained, signed token — no server state. Format is `base64url({ creatorId, exp }).HMAC-SHA256`, keyed by the existing `BETTER_AUTH_SECRET`, with a ~30-day `exp`. Verification recomputes the signature (constant-time compare) and checks expiry, distinguishing `invalid` (tampered/malformed) from `expired`. The token carries **no Stripe account id** — `creatorId` resolves to the account server-side, so the URL can't be tampered to target another account.
+
+- Pure module: [`src/lib/onboarding-token.ts`](../../src/lib/onboarding-token.ts) (`signOnboardingToken` / `verifyOnboardingToken`), unit-tested in `onboarding-token.test.ts`.
+- **Tradeoff:** no per-creator revocation — invalidating a single leaked URL requires rotating the global secret. The 30-day expiry bounds exposure. Accepted for this bridge.
+
+### Flow
+
+1. **Admin** clicks "Get onboarding link" on the creator detail page (`StripeConnectSection`). `adminCreateOnboardingLinkAction` signs a token and returns the stable URL `/stripe/onboarding/<token>` (copy-to-clipboard). It no longer mints a Stripe link directly.
+2. **Creator** opens `/stripe/onboarding/[token]` — a public server component. It verifies the token and loads a minimal creator projection (`getCreatorForOnboarding`: Stripe status + org name only). Gating uses the **denormalized `stripeVerified` flag** — no live Stripe call on page load:
+   - Already verified → "all set up" confirmation, no button.
+   - Not onboarded → "Set up your payment account" button.
+   - Expired token → "this link has expired, ask for a new one" card. Safe to surface because `expired` is only reachable *after* the HMAC signature verifies, so it can't be reached without a server-signed token and leaks no account state.
+   - Invalid token, or (post-verification) missing creator/Stripe account → generic "isn't valid" card. The post-verification cases stay generic so we don't leak whether a creator/account exists to anyone holding the URL.
+3. **Creator clicks the button** → `createOnboardingLinkAction` (public, unauthenticated, rate-limited) verifies the token, resolves the creator, mints a fresh Stripe Account Link, and returns `{ url }`. The client redirects via `window.location.assign`, with a spinner while minting.
+4. **Stripe redirect URLs** (set at mint time): `refresh_url` → the same `/stripe/onboarding/<token>` page, so an expired-link bounce simply re-mints — no dead end. `return_url` → the static `/stripe/return` ("we're verifying your details") page, deliberately not the tokenized page, to avoid flashing a misleading "incomplete" state before the verification webhook lands.
+
+### Rate limiting
+
+The public mint action is guarded by a small **in-memory, per-process** fixed-window limiter ([`src/lib/rate-limit.ts`](../../src/lib/rate-limit.ts)) — 5 requests/minute — as cheap insurance on a public, Stripe-touching endpoint. The token is verified **before** the limiter runs, so only signature-valid requests allocate limiter state (garbage input is rejected for free), and the key is the resolved **creatorId**, not the client IP: on Cloud Run the forwarded IP is untrustworthy and client-spoofable, so an IP key would only add bypass surface. No Redis is configured, so the limit is per-instance; acceptable given tiny creator volume, to be revisited if deployed multi-instance.
+
 ## Payout release
 
 All release flows verify the creator's Stripe account status via `getStripeAccountStatus()` before creating a transfer. If the creator is unverified, the release fails with a clear error message.

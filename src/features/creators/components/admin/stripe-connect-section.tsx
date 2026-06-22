@@ -68,7 +68,7 @@ export function StripeConnectSection({
             {isGeneratingOnboardingLink && (
               <Loader2 className="size-4 animate-spin" />
             )}
-            Generate onboarding link
+            Get onboarding link
           </Button>
         ) : null
       }
@@ -142,8 +142,8 @@ export function StripeConnectSection({
             </Button>
           </div>
           <p className="text-xs text-muted-foreground">
-            This link can only be used once and expires shortly. Generate a new
-            one if it stops working.
+            Send this link to the creator. It stays valid for about 30 days and
+            takes them straight into Stripe onboarding when they open it.
           </p>
         </div>
       ) : null}

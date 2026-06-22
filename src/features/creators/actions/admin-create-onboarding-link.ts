@@ -3,14 +3,19 @@
 import { z } from "zod";
 import { requireAppUrl } from "@/config/app";
 import { getCreatorById } from "@/features/creators/db";
-import { createStripeAccountOnboardingLink } from "@/features/creators/stripe";
-import { logger } from "@/lib/logger";
+import { signOnboardingToken } from "@/lib/onboarding-token";
 import { ActionError, adminActionClient } from "@/lib/safe-action";
 
 const adminCreateOnboardingLinkSchema = z.object({
   creatorId: z.string(),
 });
 
+/**
+ * Returns a stable, ~30-day Eggflame-hosted onboarding URL the admin can send
+ * to a creator. The short-lived Stripe Account Link is minted just-in-time when
+ * the creator clicks through on that page (see /stripe/onboarding/[token]), so
+ * the link is never expired by the time the creator reaches Stripe.
+ */
 export const adminCreateOnboardingLinkAction = adminActionClient
   .inputSchema(adminCreateOnboardingLinkSchema)
   .action(async ({ parsedInput }) => {
@@ -22,26 +27,12 @@ export const adminCreateOnboardingLinkAction = adminActionClient
       throw new ActionError("Creator not found");
     }
 
-    const stripeAccountId = creator.stripeAccountId;
-
-    if (!stripeAccountId) {
+    if (!creator.stripeAccountId) {
       throw new ActionError("No Stripe account found");
     }
 
-    try {
-      const baseUrl = requireAppUrl();
-      const accountLink = await createStripeAccountOnboardingLink({
-        stripeAccountId,
-        returnUrl: `${baseUrl}/stripe/return`,
-        refreshUrl: `${baseUrl}/stripe/refresh`,
-      });
+    const baseUrl = requireAppUrl();
+    const token = signOnboardingToken(creatorId);
 
-      return { url: accountLink.url };
-    } catch (error) {
-      logger.error(
-        { error, creatorId },
-        "Failed to create Stripe onboarding link (admin)",
-      );
-      throw new ActionError("Failed to create onboarding link");
-    }
+    return { url: `${baseUrl}/stripe/onboarding/${token}` };
   });
