@@ -1,10 +1,10 @@
 "use client";
 
-import { Button } from "@/components/ui/button";
-import { createOnboardingLinkAction } from "@/features/creators/actions";
 import { Loader2 } from "lucide-react";
 import { useAction } from "next-safe-action/hooks";
 import { toast } from "sonner";
+import { Button } from "@/components/ui/button";
+import { createOnboardingLinkAction } from "@/features/creators/actions";
 
 /**
  * Client CTA on the public onboarding page. On click it mints a fresh Stripe

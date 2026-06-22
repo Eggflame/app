@@ -1,5 +1,6 @@
 "use server";
 
+import { z } from "zod";
 import { requireAppUrl } from "@/config/app";
 import { getCreatorForOnboarding } from "@/features/creators/db";
 import { createStripeAccountOnboardingLink } from "@/features/creators/stripe";
@@ -7,7 +8,6 @@ import { logger } from "@/lib/logger";
 import { verifyOnboardingToken } from "@/lib/onboarding-token";
 import { rateLimit } from "@/lib/rate-limit";
 import { ActionError, actionClient } from "@/lib/safe-action";
-import { z } from "zod";
 
 const createOnboardingLinkSchema = z.object({
   token: z.string(),

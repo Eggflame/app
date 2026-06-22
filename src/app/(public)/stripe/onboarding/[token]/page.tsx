@@ -1,3 +1,5 @@
+import { AlertCircle } from "lucide-react";
+import { redirect } from "next/navigation";
 import {
   Card,
   CardContent,
@@ -8,8 +10,6 @@ import {
 import { OnboardingSetupButton } from "@/features/creators/components/onboarding-setup-button";
 import { getCreatorForOnboarding } from "@/features/creators/db";
 import { verifyOnboardingToken } from "@/lib/onboarding-token";
-import { AlertCircle } from "lucide-react";
-import { redirect } from "next/navigation";
 
 /**
  * Stable, ~30-day creator onboarding page. The admin sends this URL; the
