@@ -4,6 +4,7 @@ import {
   getCampaignWithBrandAndLineItems,
 } from "@/features/campaigns/db";
 import { getCreatorStripeAccount } from "@/features/creators/stripe-account";
+import { ensureDeliverablesForCampaign } from "@/features/deliverables/db";
 import { createInvoiceRecord } from "@/features/invoices/db";
 import {
   createStripeInvoice,
@@ -93,6 +94,14 @@ export async function activateCampaign(
       }),
     ),
   );
+
+  const createdDeliverables = await ensureDeliverablesForCampaign(campaign.id);
+  if (createdDeliverables > 0) {
+    logger.warn(
+      { campaignId: campaign.id, createdDeliverables },
+      "Activation safety net created missing deliverables",
+    );
+  }
 
   const flipped = await flipCampaignStatus(campaign.id, "draft", "active");
   if (flipped === 0) {

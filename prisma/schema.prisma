@@ -17,6 +17,11 @@ enum CampaignStatus {
   cancelled
 }
 
+enum DeliverableStatus {
+  pending
+  approved
+}
+
 enum ChannelPlatform {
   linkedin
   youtube
@@ -278,11 +283,25 @@ model CampaignLineItem {
   creatorId String  @db.ObjectId
   creator   Creator @relation(fields: [creatorId], references: [id])
 
-  payouts Payout[]
+  payouts     Payout[]
+  deliverable Deliverable?
 
   @@index([campaignId])
   @@index([creatorId])
   @@map("campaign_line_item")
+}
+
+model Deliverable {
+  id          String            @id @default(auto()) @map("_id") @db.ObjectId
+  description String
+  status      DeliverableStatus @default(pending)
+  createdAt   DateTime          @default(now())
+  updatedAt   DateTime          @updatedAt
+
+  lineItemId String           @unique @db.ObjectId
+  lineItem   CampaignLineItem @relation(fields: [lineItemId], references: [id], onDelete: Cascade)
+
+  @@map("deliverable")
 }
 
 model Member {

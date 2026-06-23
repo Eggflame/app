@@ -173,6 +173,7 @@ export const createCampaign = async (
               description: item.description ?? "",
               amount: toCents(item.amount),
               creatorId: item.creatorId,
+              deliverable: { create: { description: item.description ?? "" } },
             })),
           },
         }),
@@ -247,6 +248,7 @@ export const updateCampaign = async (
               description: li.description ?? "",
               amount: toCents(li.amount),
               creatorId: li.creatorId,
+              deliverable: { create: { description: li.description ?? "" } },
             },
           }),
         );

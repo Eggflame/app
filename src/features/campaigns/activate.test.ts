@@ -11,6 +11,10 @@ vi.mock("@/features/creators/stripe-account", () => ({
   getCreatorStripeAccount: vi.fn(),
 }));
 
+vi.mock("@/features/deliverables/db", () => ({
+  ensureDeliverablesForCampaign: vi.fn(),
+}));
+
 vi.mock("@/features/invoices/db", () => ({
   createInvoiceRecord: vi.fn(),
 }));
@@ -30,6 +34,7 @@ vi.mock("@/lib/logger", () => ({
 
 import { activateCampaign } from "@/features/campaigns/activate";
 import { getCreatorStripeAccount } from "@/features/creators/stripe-account";
+import { ensureDeliverablesForCampaign } from "@/features/deliverables/db";
 import { createInvoiceRecord } from "@/features/invoices/db";
 import { createStripeInvoice } from "@/features/invoices/stripe";
 import { db } from "@/lib/prisma";
@@ -84,6 +89,7 @@ function happyPath() {
   } as never);
   vi.mocked(db.campaign.updateMany).mockResolvedValue({ count: 1 } as never);
   vi.mocked(db.payout.create).mockResolvedValue({} as never);
+  vi.mocked(ensureDeliverablesForCampaign).mockResolvedValue(0);
 }
 
 const opts = { autoFinalize: false, dueDate: new Date("2026-06-20") };
@@ -172,10 +178,29 @@ describe("activateCampaign", () => {
     );
     expect(createInvoiceRecord).toHaveBeenCalledOnce();
     expect(db.payout.create).toHaveBeenCalledOnce();
+    expect(ensureDeliverablesForCampaign).toHaveBeenCalledWith("cmp_1");
     expect(db.campaign.updateMany).toHaveBeenCalledWith({
       where: { id: "cmp_1", status: "draft" },
       data: { status: "active" },
     });
+  });
+
+  it("runs the deliverable safety net before flipping status", async () => {
+    vi.mocked(db.campaign.findUnique)
+      .mockResolvedValueOnce(buildCampaign() as never)
+      .mockResolvedValueOnce(buildCampaign({ status: "active" }) as never);
+    happyPath();
+    vi.mocked(ensureDeliverablesForCampaign).mockResolvedValue(1);
+
+    const result = await activateCampaign("cmp_1", opts);
+
+    expect(result.kind).toBe("activated");
+    expect(ensureDeliverablesForCampaign).toHaveBeenCalledWith("cmp_1");
+    const ensureOrder = vi.mocked(ensureDeliverablesForCampaign).mock
+      .invocationCallOrder[0];
+    const flipOrder = vi.mocked(db.campaign.updateMany).mock
+      .invocationCallOrder[0];
+    expect(ensureOrder).toBeLessThan(flipOrder);
   });
 
   it("fails when the atomic flip loses the race (another request activated first)", async () => {
