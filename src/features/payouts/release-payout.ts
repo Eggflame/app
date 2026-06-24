@@ -2,7 +2,6 @@ import { getCreatorStripeAccount } from "@/features/creators/stripe-account";
 import { emitAdminEvent } from "@/features/notifications/admin";
 import {
   getPayoutForRelease,
-  getPendingPayoutsForAutoRelease,
   setPayoutSelfBillingStatus,
   updatePayoutTransfer,
 } from "@/features/payouts/db";
@@ -374,99 +373,4 @@ async function markIssuanceFailed(
     transferId,
     reason: resultReason,
   };
-}
-
-/**
- * Auto-mode bulk trigger: releases every pending payout for the campaign whose creator is on `payoutMode: "auto"`.
- * Failures are logged but never thrown so one bad payout doesn't block the rest.
- */
-export async function releaseAutoPayoutsForCampaign(
-  campaignId: string,
-): Promise<ReleasePayoutResult[]> {
-  const payouts = await getPendingPayoutsForAutoRelease(campaignId);
-
-  if (payouts.length === 0) {
-    logger.info({ campaignId }, "No pending payouts to auto-release");
-    return [];
-  }
-
-  const results: ReleasePayoutResult[] = [];
-  for (const payout of payouts) {
-    const creator = payout.lineItem?.creator;
-    if (!creator) {
-      logger.warn(
-        { payoutId: payout.id },
-        "Skipping payout: no creator on line item",
-      );
-      continue;
-    }
-    if (creator.payoutMode !== "auto") {
-      logger.info(
-        { payoutId: payout.id, creatorId: creator.id },
-        "Skipping payout: creator payoutMode is manual",
-      );
-      continue;
-    }
-
-    try {
-      const result = await releasePayout({ payoutId: payout.id });
-      results.push(result);
-      logAutoReleaseResult(result, campaignId);
-    } catch (error) {
-      logger.error(
-        { error, payoutId: payout.id, campaignId },
-        "Auto-release threw unexpectedly; continuing with remaining payouts",
-      );
-    }
-  }
-  return results;
-}
-
-function logAutoReleaseResult(result: ReleasePayoutResult, campaignId: string) {
-  switch (result.kind) {
-    case "released":
-      logger.info(
-        {
-          payoutId: result.payoutId,
-          transferId: result.transferId,
-          campaignId,
-        },
-        "Automatic payout released to creator",
-      );
-      break;
-    case "already_released":
-      logger.info(
-        { payoutId: result.payoutId },
-        "Auto-release skipped: payout already released",
-      );
-      break;
-    case "deferred":
-      logger.info(
-        { payoutId: result.payoutId, reason: result.reason },
-        "Auto-release deferred",
-      );
-      break;
-    case "ineligible":
-      logger.warn(
-        { payoutId: result.payoutId, reason: result.reason },
-        "Auto-release skipped: payout ineligible",
-      );
-      break;
-    case "issuance_failed":
-      logger.error(
-        {
-          payoutId: result.payoutId,
-          transferId: result.transferId,
-          reason: result.reason,
-        },
-        "Auto-release: Transfer succeeded but self-billed invoice issuance failed",
-      );
-      break;
-    case "transfer_failed":
-      logger.error(
-        { payoutId: result.payoutId, reason: result.reason },
-        "Auto-release: Stripe Transfer creation failed",
-      );
-      break;
-  }
 }

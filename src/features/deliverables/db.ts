@@ -25,6 +25,7 @@ export const getDeliverableLegalityContext = async (deliverableId: string) => {
       status: true,
       lineItem: {
         select: {
+          campaignId: true,
           campaign: { select: { status: true } },
           payouts: { select: { stripeTransferId: true } },
         },
@@ -34,6 +35,7 @@ export const getDeliverableLegalityContext = async (deliverableId: string) => {
   if (!deliverable) return null;
   return {
     status: deliverable.status,
+    campaignId: deliverable.lineItem.campaignId,
     campaignStatus: deliverable.lineItem.campaign.status,
     payoutTransferId:
       deliverable.lineItem.payouts.find((p) => p.stripeTransferId)

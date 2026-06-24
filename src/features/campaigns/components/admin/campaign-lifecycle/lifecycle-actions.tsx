@@ -110,33 +110,6 @@ export function CancelCampaignButton({ campaign }: { campaign: Campaign }) {
   );
 }
 
-export function ApproveButton({
-  campaign,
-  invoicePaid,
-}: {
-  campaign: Campaign;
-  invoicePaid: boolean;
-}) {
-  const { execute, status } = useTransition();
-  const isPending = status === "executing";
-  return (
-    <ConfirmDialog
-      title="Approve this campaign?"
-      description="Approving will release payouts to creators and issue self-billed invoices. The campaign can no longer be modified."
-      confirmLabel="Approve campaign"
-      onConfirm={() =>
-        execute({ campaignId: campaign.id, newStatus: "completed" })
-      }
-      isPending={isPending}
-      trigger={
-        <Button type="button" disabled={!invoicePaid}>
-          Approve campaign
-        </Button>
-      }
-    />
-  );
-}
-
 export function FinalizeInvoiceButton({ invoiceId }: { invoiceId: string }) {
   const router = useRouter();
   const { execute, status } = useAction(adminFinalizeInvoiceAction, {

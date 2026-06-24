@@ -15,7 +15,6 @@ vi.mock("@/features/notifications/admin", () => ({
 
 vi.mock("@/features/payouts/db", () => ({
   getPayoutForRelease: vi.fn(),
-  getPendingPayoutsForAutoRelease: vi.fn(),
   setPayoutSelfBillingStatus: vi.fn(),
   updatePayoutTransfer: vi.fn(),
 }));

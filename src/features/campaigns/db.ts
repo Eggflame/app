@@ -112,6 +112,28 @@ export const flipCampaignStatus = async (
   return result.count;
 };
 
+/**
+ * Everything `reconcileCampaign` needs in one read: campaign status plus, per
+ * line item, the deliverable status (gates release + completion), the creator's
+ * payout mode (auto vs manual), and the line item's payouts with their transfer
+ * id (so already-released payouts are skipped).
+ */
+export const getCampaignReconciliationContext = async (campaignId: string) => {
+  return await db.campaign.findUnique({
+    where: { id: campaignId },
+    select: {
+      status: true,
+      lineItems: {
+        select: {
+          deliverable: { select: { status: true } },
+          creator: { select: { payoutMode: true } },
+          payouts: { select: { id: true, stripeTransferId: true } },
+        },
+      },
+    },
+  });
+};
+
 export const sumCampaignLineItemAmounts = async (campaignId: string) => {
   const agg = await db.campaignLineItem.aggregate({
     where: { campaignId },

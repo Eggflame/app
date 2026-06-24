@@ -1,5 +1,6 @@
 "use server";
 
+import { reconcileCampaign } from "@/features/campaigns/reconcile";
 import {
   approveDeliverable,
   getDeliverableLegalityContext,
@@ -15,6 +16,7 @@ import {
   canEditDescription,
   canUnapprove,
 } from "@/features/deliverables/status";
+import { logger } from "@/lib/logger";
 import { ActionError, adminActionClient } from "@/lib/safe-action";
 
 const RACE_MESSAGE =
@@ -36,6 +38,22 @@ export const adminApproveDeliverableAction = adminActionClient
 
     const count = await approveDeliverable(parsedInput.deliverableId);
     if (count === 0) throw new ActionError(RACE_MESSAGE);
+
+    // Approval is one of the two gates: reconcile auto-releases the payout and
+    // auto-completes the campaign if the invoice is already paid. Idempotent and
+    // best-effort — the invoice.paid webhook reconciles again if this is skipped.
+    try {
+      await reconcileCampaign(ctx.campaignId);
+    } catch (error) {
+      logger.error(
+        {
+          error,
+          campaignId: ctx.campaignId,
+          deliverableId: parsedInput.deliverableId,
+        },
+        "reconcileCampaign after deliverable approval threw; the invoice.paid webhook will retry",
+      );
+    }
 
     return { deliverableId: parsedInput.deliverableId, status: "approved" };
   });

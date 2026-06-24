@@ -12,7 +12,8 @@ export const VALID_TRANSITIONS: Record<CampaignStatus, CampaignStatus[]> = {
   // Draft campaigns are deleted (adminDeleteCampaignAction), not cancelled —
   // there is no invoice or payout to unwind and no audit trail worth keeping.
   [CampaignStatus.draft]: [CampaignStatus.active],
-  [CampaignStatus.active]: [CampaignStatus.completed, CampaignStatus.cancelled],
+  // `completed` is auto-derived by reconcileCampaign, never a manual transition.
+  [CampaignStatus.active]: [CampaignStatus.cancelled],
   [CampaignStatus.completed]: [],
   [CampaignStatus.cancelled]: [],
 };
@@ -26,6 +27,21 @@ export function canTransition(
 
 export function getNextStatuses(current: CampaignStatus): CampaignStatus[] {
   return VALID_TRANSITIONS[current];
+}
+
+/**
+ * Auto-completion rollup: a campaign is `completed` only once every deliverable
+ * is approved AND the brand invoice is paid. A campaign with no deliverables
+ * never completes (line items — and therefore deliverables — are required to
+ * activate, so the empty case only arises for malformed data).
+ */
+export function isCampaignComplete(input: {
+  deliverableStatuses: string[];
+  invoicePaid: boolean;
+}): boolean {
+  if (!input.invoicePaid) return false;
+  if (input.deliverableStatuses.length === 0) return false;
+  return input.deliverableStatuses.every((status) => status === "approved");
 }
 
 const INVOICEABLE_STATUSES = new Set<string>([

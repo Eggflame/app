@@ -1,12 +1,14 @@
 import type Stripe from "stripe";
-import { releaseAutoPayoutsForCampaign } from "@/features/payouts/release-payout";
+import { reconcileCampaign } from "@/features/campaigns/reconcile";
 import { logger } from "@/lib/logger";
 import { getInvoiceByStripeId, updateInvoiceStripeFields } from "./db";
 import { extractStripeInvoiceFields } from "./stripe";
 
 /**
- * Handle Stripe `invoice.paid`. Auto-mode payouts go through the shared release
- * core; if the campaign isn't yet `completed`, they defer until the completion sweep.
+ * Handle Stripe `invoice.paid` — the payment half of the split gate. Reconcile
+ * auto-releases any auto-mode payout whose deliverable is already approved and
+ * auto-completes the campaign if every deliverable is approved. Idempotent, so
+ * Stripe redelivery of the event never double-pays.
  */
 export async function handleInvoicePaid(stripeInvoice: Stripe.Invoice) {
   const invoice = await getInvoiceByStripeId(stripeInvoice.id);
@@ -25,8 +27,8 @@ export async function handleInvoicePaid(stripeInvoice: Stripe.Invoice) {
 
   logger.info(
     { invoiceId: invoice.id, campaignId: invoice.campaignId },
-    "Invoice paid, checking for automatic payouts",
+    "Invoice paid, reconciling campaign",
   );
 
-  await releaseAutoPayoutsForCampaign(invoice.campaignId);
+  await reconcileCampaign(invoice.campaignId);
 }

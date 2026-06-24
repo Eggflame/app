@@ -1,11 +1,7 @@
 import type { CampaignStatus } from "@/features/campaigns/status";
 import type { EnrichedPayout } from "@/features/payouts/db";
 import { formatCurrency, formatDate } from "@/lib/format";
-import {
-  ActivateDialog,
-  ApproveButton,
-  FinalizeInvoiceButton,
-} from "./lifecycle-actions";
+import { ActivateDialog, FinalizeInvoiceButton } from "./lifecycle-actions";
 import type {
   CampaignWithRelations,
   InvoiceSummary,
@@ -250,11 +246,7 @@ function invoicePaidStep({
   return { ...base, state: "pending", meta };
 }
 
-function approvedStep({
-  campaign,
-  isCompleted,
-  invoicePaid,
-}: LifecycleContext): Step {
+function approvedStep({ isCompleted, invoicePaid }: LifecycleContext): Step {
   const base = { id: "approved", label: "Approved" };
   if (isCompleted) {
     return {
@@ -263,18 +255,14 @@ function approvedStep({
       meta: <span>Deliverables signed off</span>,
     };
   }
-  if (invoicePaid) {
-    return {
-      ...base,
-      state: "current",
-      meta: <span>Verify deliverables, then approve to release payouts</span>,
-      action: <ApproveButton campaign={campaign} invoicePaid={invoicePaid} />,
-    };
-  }
   return {
     ...base,
-    state: "pending",
-    meta: <span>Awaiting invoice payment</span>,
+    state: invoicePaid ? "current" : "pending",
+    meta: invoicePaid ? (
+      <span>Approve each creator's deliverable to release payouts</span>
+    ) : (
+      <span>Awaiting invoice payment</span>
+    ),
   };
 }
 

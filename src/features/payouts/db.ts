@@ -221,20 +221,6 @@ export async function getPayoutForIssuance(payoutId: string) {
   });
 }
 
-export async function getPendingPayoutsForAutoRelease(campaignId: string) {
-  return await db.payout.findMany({
-    where: { campaignId, stripeTransferId: null },
-    include: {
-      lineItem: {
-        select: {
-          id: true,
-          creator: { select: { id: true, payoutMode: true } },
-        },
-      },
-    },
-  });
-}
-
 export async function deletePayoutsByCampaignId(campaignId: string) {
   await db.payout.deleteMany({ where: { campaignId } });
 }

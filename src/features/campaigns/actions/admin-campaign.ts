@@ -10,7 +10,6 @@ import {
   createCampaign,
   deleteCampaign,
   deleteCampaignById,
-  flipCampaignStatus,
   getAdminCampaignById,
   getCampaignStatus,
   getCampaignWithBrand,
@@ -25,9 +24,6 @@ import {
   type CampaignStatus,
   canTransition,
 } from "@/features/campaigns/status";
-import { getPaidInvoiceForCampaign } from "@/features/invoices/db";
-import { releaseAutoPayoutsForCampaign } from "@/features/payouts/release-payout";
-import { logger } from "@/lib/logger";
 import { ActionError, adminActionClient } from "@/lib/safe-action";
 
 export const adminCreateCampaignAction = adminActionClient
@@ -184,46 +180,10 @@ export const adminTransitionCampaignStatusAction = adminActionClient
       return await getCampaignWithBrand(parsedInput.campaignId);
     }
 
-    // Completion gate: payout release depends on the brand-side invoice being
-    // paid, so a campaign cannot move to `completed` until that has happened.
-    if (parsedInput.newStatus === "completed") {
-      const paidInvoice = await getPaidInvoiceForCampaign(
-        parsedInput.campaignId,
-      );
-      if (!paidInvoice) {
-        throw new ActionError(
-          "Campaign cannot be completed until its invoice is paid.",
-        );
-      }
-    }
-
-    // Atomic update: include current status in where clause to prevent
-    // concurrent requests from both succeeding
-    const updatedCount = await flipCampaignStatus(
-      parsedInput.campaignId,
-      existing.status as CampaignStatus,
-      parsedInput.newStatus as CampaignStatus,
+    // `completed` is auto-derived by reconcileCampaign (all deliverables
+    // approved + invoice paid); it is never a manual transition. Activation and
+    // cancellation are handled above, so any other target is unreachable.
+    throw new ActionError(
+      `Cannot transition campaign to "${parsedInput.newStatus}"`,
     );
-
-    if (updatedCount === 0) {
-      throw new ActionError(
-        "Campaign status was changed by another request. Please refresh and try again.",
-      );
-    }
-
-    // Auto-mode payout sweep: completion is now gated on a paid invoice
-    // above, so any pending payouts whose creator is on `payoutMode: "auto"`
-    // should fire through the shared release core (#100).
-    if (parsedInput.newStatus === "completed") {
-      try {
-        await releaseAutoPayoutsForCampaign(parsedInput.campaignId);
-      } catch (error) {
-        logger.error(
-          { error, campaignId: parsedInput.campaignId },
-          "Auto-release sweep on campaign completion threw; admin can release manually",
-        );
-      }
-    }
-
-    return await getCampaignWithBrand(parsedInput.campaignId);
   });
