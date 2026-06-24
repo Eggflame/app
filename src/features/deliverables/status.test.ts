@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { canApprove, canEditDescription, canUnapprove } from "./status";
+import {
+  backfillDeliverableStatus,
+  canApprove,
+  canEditDescription,
+  canUnapprove,
+} from "./status";
 
 describe("canApprove", () => {
   it.each([
@@ -28,5 +33,16 @@ describe("canEditDescription", () => {
     ["approved", false],
   ])("deliverable %s -> editable: %s", (status, expected) => {
     expect(canEditDescription({ status })).toBe(expected);
+  });
+});
+
+describe("backfillDeliverableStatus", () => {
+  it.each([
+    ["draft", "pending"],
+    ["active", "pending"],
+    ["completed", "approved"],
+    ["cancelled", "pending"],
+  ])("campaign %s -> deliverable %s", (campaignStatus, expected) => {
+    expect(backfillDeliverableStatus(campaignStatus)).toBe(expected);
   });
 });

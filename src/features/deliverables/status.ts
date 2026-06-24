@@ -22,3 +22,17 @@ export function canUnapprove(input: {
 export function canEditDescription(input: { status: string }): boolean {
   return input.status === DeliverableStatus.pending;
 }
+
+/**
+ * Backfill rule for line items created before the Deliverable model. Completed
+ * campaigns inherit `approved` so historical records stay self-consistent; every
+ * other state (draft/active/cancelled) starts `pending` so the fail-closed payout
+ * gate never auto-releases on deploy — active campaigns stay human-in-the-loop.
+ */
+export function backfillDeliverableStatus(
+  campaignStatus: string,
+): DeliverableStatus {
+  return campaignStatus === CampaignStatus.completed
+    ? DeliverableStatus.approved
+    : DeliverableStatus.pending;
+}
