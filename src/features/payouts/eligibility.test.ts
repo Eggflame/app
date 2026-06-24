@@ -10,7 +10,7 @@ describe("releasablePayoutGate", () => {
   const happy: ReleasablePayoutGateInput = {
     payout: { stripeTransferId: null },
     invoice: { stripeInvoiceStatus: "paid" },
-    campaign: { status: "completed" },
+    deliverable: { status: "approved" },
     lineItem: { amount: 1000 },
   };
 
@@ -28,13 +28,19 @@ describe("releasablePayoutGate", () => {
   });
 
   it.each([
-    "draft",
-    "active",
-    "cancelled",
-  ])("blocks when campaign is %s (not completed)", (status) => {
-    const out = releasablePayoutGate({ ...happy, campaign: { status } });
+    "pending",
+    "rejected",
+    "unknown",
+  ])("blocks when the deliverable status is %s (not approved)", (status) => {
+    const out = releasablePayoutGate({ ...happy, deliverable: { status } });
     expect(out.eligible).toBe(false);
-    if (!out.eligible) expect(out.reason).toMatch(/completed/i);
+    if (!out.eligible) expect(out.reason).toMatch(/approve the deliverable/i);
+  });
+
+  it("blocks when the deliverable is missing", () => {
+    const out = releasablePayoutGate({ ...happy, deliverable: null });
+    expect(out.eligible).toBe(false);
+    if (!out.eligible) expect(out.reason).toMatch(/approve the deliverable/i);
   });
 
   it("blocks when invoice is missing", () => {
@@ -78,10 +84,60 @@ describe("releasablePayoutGate", () => {
       releasablePayoutGate({
         payout: { stripeTransferId: "tr_1" },
         invoice: null,
-        campaign: { status: "draft" },
+        deliverable: { status: "pending" },
         lineItem: { amount: 0 },
       }),
     ).toEqual({ eligible: false, reason: "Payout already released" });
+  });
+
+  it.each<{
+    name: string;
+    input: ReleasablePayoutGateInput;
+    expected: ReturnType<typeof releasablePayoutGate>;
+  }>([
+    {
+      name: "all gates pass",
+      input: happy,
+      expected: { eligible: true },
+    },
+    {
+      name: "deliverable not approved blocks before invoice and amount",
+      input: {
+        ...happy,
+        deliverable: { status: "pending" },
+        invoice: null,
+        lineItem: { amount: 0 },
+      },
+      expected: {
+        eligible: false,
+        reason: "Approve the deliverable before releasing this payout",
+      },
+    },
+    {
+      name: "invoice unpaid blocks once the deliverable is approved",
+      input: { ...happy, invoice: { stripeInvoiceStatus: "open" } },
+      expected: { eligible: false, reason: "Invoice must be paid first" },
+    },
+    {
+      name: "amount non-positive blocks once deliverable and invoice pass",
+      input: { ...happy, lineItem: { amount: 0 } },
+      expected: {
+        eligible: false,
+        reason: "Payout amount must be greater than 0",
+      },
+    },
+    {
+      name: "already-released wins over every other failing gate",
+      input: {
+        payout: { stripeTransferId: "tr_9" },
+        invoice: null,
+        deliverable: { status: "pending" },
+        lineItem: { amount: 0 },
+      },
+      expected: { eligible: false, reason: "Payout already released" },
+    },
+  ])("matrix: $name", ({ input, expected }) => {
+    expect(releasablePayoutGate(input)).toEqual(expected);
   });
 });
 

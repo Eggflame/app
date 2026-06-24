@@ -61,6 +61,7 @@ export default async function AdminPayoutsPage() {
           p.campaign.platformFeeAmount,
       },
       lineItemAmountCents: lineItemAmount,
+      deliverable: p.lineItem?.deliverable ?? null,
       feeShareCents: feeShare,
       amountCents: lineItemAmount + feeShare,
       creatorAmountCents: lineItemAmount,

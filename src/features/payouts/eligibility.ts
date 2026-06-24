@@ -9,7 +9,7 @@ import type { CreatorStripeAccount } from "@/features/creators/stripe-account";
 export type ReleasablePayoutGateInput = {
   payout: { stripeTransferId: string | null };
   invoice: { stripeInvoiceStatus: string | null } | null;
-  campaign: { status: string };
+  deliverable: { status: string } | null;
   lineItem: { amount: number } | null;
 };
 
@@ -23,10 +23,10 @@ export function releasablePayoutGate(
   if (input.payout.stripeTransferId) {
     return { eligible: false, reason: "Payout already released" };
   }
-  if (input.campaign.status !== "completed") {
+  if (input.deliverable?.status !== "approved") {
     return {
       eligible: false,
-      reason: "Mark the campaign as completed before releasing payouts",
+      reason: "Approve the deliverable before releasing this payout",
     };
   }
   if (input.invoice?.stripeInvoiceStatus !== "paid") {

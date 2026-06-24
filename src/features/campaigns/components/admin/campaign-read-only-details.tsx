@@ -221,7 +221,7 @@ function PayoutBadges({
   const gate = releasablePayoutGate({
     payout: { stripeTransferId: payout.stripeTransferId },
     invoice: invoiceStatus ? { stripeInvoiceStatus: invoiceStatus } : null,
-    campaign: { status: campaignStatus },
+    deliverable: payout.lineItem?.deliverable ?? null,
     lineItem: { amount: amountCents },
   });
 

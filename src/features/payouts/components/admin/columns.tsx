@@ -30,6 +30,7 @@ export type AdminPayoutRow = {
     totalCents: number;
   };
   lineItemAmountCents: number;
+  deliverable: { status: string } | null;
   feeShareCents: number;
   /** What the brand paid for this payout: line-item + fee share. */
   amountCents: number;
@@ -72,7 +73,7 @@ export function rowReleasableGate(row: AdminPayoutRow): PayoutEligibility {
     invoice: row.invoice
       ? { stripeInvoiceStatus: row.invoice.statusKey }
       : null,
-    campaign: { status: row.campaign.status },
+    deliverable: row.deliverable,
     lineItem: { amount: row.lineItemAmountCents },
   });
 }

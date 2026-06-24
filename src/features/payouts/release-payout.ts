@@ -158,19 +158,18 @@ async function load(payoutId: string): Promise<Loaded | ReleasePayoutResult> {
 
 function checkPreconditions(loaded: Loaded): Eligible | ReleasePayoutResult {
   const { payout } = loaded;
-  if (payout.campaign.status !== "completed") {
-    return {
-      kind: "deferred",
-      payoutId: payout.id,
-      reason:
-        "Campaign must be marked as completed before payouts can be released",
-    };
-  }
   if (!payout.lineItem) {
     return {
       kind: "ineligible",
       payoutId: payout.id,
       reason: "Payout has no associated line item",
+    };
+  }
+  if (payout.lineItem.deliverable?.status !== "approved") {
+    return {
+      kind: "deferred",
+      payoutId: payout.id,
+      reason: "Deliverable must be approved before this payout can be released",
     };
   }
   if (!payout.lineItem.creator?.stripeAccountId) {

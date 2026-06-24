@@ -8,7 +8,12 @@ export type EnrichedPayout = {
   campaign: { id: string; name: string };
   brand: { id: string; name: string; slug: string };
   creator: { id: string; name: string; slug: string };
-  lineItem: { id: string; description: string; amount: number } | null;
+  lineItem: {
+    id: string;
+    description: string;
+    amount: number;
+    deliverable: { status: string } | null;
+  } | null;
   transfer: {
     id: string;
     amount: number;
@@ -49,6 +54,7 @@ const payoutInclude = {
       id: true,
       description: true,
       amount: true,
+      deliverable: { select: { status: true } },
       creator: {
         select: {
           id: true,
@@ -142,6 +148,7 @@ export async function getAllPayoutsForAdminList() {
           id: true,
           description: true,
           amount: true,
+          deliverable: { select: { status: true } },
           creator: {
             select: {
               id: true,
@@ -191,7 +198,10 @@ export async function getPayoutForRelease(payoutId: string) {
     where: { id: payoutId },
     include: {
       lineItem: {
-        include: { creator: { include: { organization: true } } },
+        include: {
+          creator: { include: { organization: true } },
+          deliverable: { select: { status: true } },
+        },
       },
       campaign: true,
       selfBilledInvoice: true,
@@ -239,6 +249,7 @@ export async function getPayoutById(id: string) {
           id: true,
           description: true,
           amount: true,
+          deliverable: { select: { status: true } },
           creator: {
             select: {
               id: true,
@@ -414,6 +425,7 @@ export function toEnrichedPayout(
           id: payout.lineItem.id,
           description: payout.lineItem.description,
           amount: payout.lineItem.amount,
+          deliverable: payout.lineItem.deliverable ?? null,
         }
       : null,
     transfer:

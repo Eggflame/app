@@ -38,7 +38,7 @@ export default async function AdminPayoutDetailPage({
     invoice: invoice
       ? { stripeInvoiceStatus: invoice.stripeInvoiceStatus }
       : null,
-    campaign: { status: payout.campaign.status },
+    deliverable: payout.lineItem?.deliverable ?? null,
     lineItem: { amount: lineItemAmount },
   });
 

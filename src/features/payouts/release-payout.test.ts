@@ -80,6 +80,7 @@ function buildPayout(overrides: Record<string, unknown> = {}) {
       id: "li_1",
       amount: 50_000,
       description: "Reel post",
+      deliverable: { status: "approved" },
       creator: {
         id: "cr_1",
         stripeAccountId: "acct_1",
@@ -163,14 +164,20 @@ describe("releasePayout", () => {
     expect(createStripeTransfer).not.toHaveBeenCalled();
   });
 
-  it("defers when the campaign is not yet completed", async () => {
+  it("defers when the deliverable is not yet approved", async () => {
     vi.mocked(getPayoutForRelease).mockResolvedValue(
       buildPayout({
-        campaign: { ...buildPayout().campaign, status: "active" },
+        lineItem: {
+          ...buildPayout().lineItem,
+          deliverable: { status: "pending" },
+        },
       }) as never,
     );
     const result = await releasePayout({ payoutId: "po_1" });
     expect(result.kind).toBe("deferred");
+    if (result.kind === "deferred") {
+      expect(result.reason).toMatch(/deliverable/i);
+    }
     expect(createStripeTransfer).not.toHaveBeenCalled();
   });
 
