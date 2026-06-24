@@ -70,6 +70,15 @@ The public mint action is guarded by a small **in-memory, per-process** fixed-wi
 
 ## Payout release
 
+### The two gates
+
+A payout becomes releasable only when **both** independent conditions hold, in either order:
+
+1. **Deliverable approved** — the admin has signed off the creator's work (see [`deliverables.md`](./deliverables.md)).
+2. **Brand invoice paid** — releasing before the brand has paid would put Eggflame in the red.
+
+These replace the old single "campaign completed" gate — completion no longer gates release; it is itself the rollup of these same two facts across every line item. The pure predicate `releasablePayoutGate` ([`features/payouts/eligibility.ts`](../../src/features/payouts/eligibility.ts)) is the client-safe UI mirror — it checks _not already released → deliverable approved → invoice paid → amount > 0_ and surfaces the first failing reason as a tooltip. The server enforces the same gates inside `releasePayout`: an unapproved deliverable or unpaid invoice returns a **`deferred`** result (not an error), so a premature trigger is a no-op the next trigger retries. Live Stripe checks (creator verified, self-billing agreed, tax country) are server-only via `creatorPayoutEligibility`.
+
 All release flows verify the creator's Stripe account status via `getStripeAccountStatus()` before creating a transfer. If the creator is unverified, the release fails with a clear error message.
 
 ### Per-payout release
@@ -79,7 +88,7 @@ Individual payouts can be released from:
 - **Invoice detail page** (`/admin/invoices/[id]`) — each payout row has its own "Release" button.
 - **Campaign detail page** (`/admin/campaigns/[id]`, Payouts tab) — per-creator release buttons.
 
-Uses `adminReleaseSinglePayoutAction`, which takes a `payoutId`, gates on `Campaign.status === "completed"` and the creator's Stripe verification, then runs the money path:
+Uses `adminReleaseSinglePayoutAction`, which takes a `payoutId`, gates on the two conditions above (deliverable approved + invoice paid) plus the creator's Stripe verification, then runs the money path:
 
 1. **Brand-side settlement** — `resolveBrandSideSettlement` (`features/payouts/settlement.ts`) is the single entry point for everything we need before the Transfer: it determines the settlement currency (brand currency for held settlement currencies; otherwise the currency Stripe credited the platform balance in), reads the brand-invoice BalanceTransaction only for the unmatched-currency path, computes the per-line amount via `round(received × lineItemBrandAmount / brandInvoiceTotal)`, and resolves `source_transaction` (set **only** for card-paid brand invoices; ACH/SEPA settle later via webhook). Returns a tagged union — `resolved` / `deferred` / `ineligible` — that the orchestrator maps directly to its result shape. If the BalanceTransaction is not yet available, the release **defers** with an explicit reason and the admin retries later.
 2. **Stripe Transfer** — created via `createStripeTransfer` (`features/payouts/stripe.ts`) in the settlement currency returned above, with `expand: ['destination_payment']`, the connected account as destination, and the resolved `source_transaction`. The idempotency key is `payout-{payoutId}`.
@@ -101,12 +110,17 @@ The admin payouts page supports selecting multiple paid invoices and releasing t
 
 Each creator has a `payoutMode` field (default: `"manual"`). Admins toggle it on the creator detail page (Settings tab).
 
-- **Manual** — payouts are only released via admin actions (per-payout, per-invoice, or bulk).
-- **Auto** — auto-mode payouts share the same `releasePayout` as manual mode — same gates, same FX/Transfer/self-billed-invoice sequence, same idempotency, same failure surface. Two triggers:
-  1. `invoice.paid` webhook (`features/invoices/webhooks.ts`) calls `releaseAutoPayoutsForCampaign`. Payouts whose campaign is not yet `completed` are logged as **deferred** (not errors) and retried by the next trigger.
-  2. The campaign-status transition to `completed` (`adminTransitionCampaignStatusAction`) calls the same sweep when the brand-side invoice is already paid. Without this, an `invoice.paid` event arriving before the campaign is completed would leave auto payouts deferred forever.
+- **Manual** — payouts are only released via admin actions (per-payout, per-invoice, or bulk). Manual mode is left releasable but never auto-released, even once both gates pass.
+- **Auto** — auto-mode payouts share the same `releasePayout` as manual mode — same gates, same FX/Transfer/self-billed-invoice sequence, same idempotency, same failure surface. Release is driven by the **`reconcileCampaign` coordinator** ([`features/campaigns/reconcile.ts`](../../src/features/campaigns/reconcile.ts)) rather than a one-shot sweep.
 
-  Ineligible payouts (creator not Stripe-verified, no self-billing agreement, no tax country, etc.) are skipped per-payout — the rest of the loop continues.
+### The `reconcileCampaign` coordinator
+
+Because the two gates can arrive in either order, a single idempotent coordinator owns "do whatever the current state now allows." It is invoked by **two triggers**:
+
+  1. **Deliverable approval** — `adminApproveDeliverableAction` calls it after a successful approve (best-effort; a throw is logged and the `invoice.paid` trigger retries).
+  2. **`invoice.paid` webhook** — `features/invoices/webhooks.ts` calls it when the brand pays.
+
+On every call it **re-reads** the campaign's line items, deliverable statuses, and invoice-paid state, then: (a) for each line item whose deliverable is `approved`, releases its **auto-mode** payouts via `releasePayout` (skipping any that already have a `stripeTransferId`, so redelivery never double-pays); and (b) flips `active → completed` once `isCampaignComplete` holds. Manual-mode payouts and not-yet-approved deliverables are simply left for a later call. Ineligible payouts (creator not Stripe-verified, no self-billing agreement, no tax country, etc.) are skipped per-payout — the loop continues. Re-reading state each call is what makes approve-then-pay and pay-then-approve converge to the same end state.
 
 ## CSV export
 
@@ -142,7 +156,7 @@ Configure in the Stripe dashboard as a normal (account) endpoint subscribed to: 
 
 | Event                                   | Action                                                                                                                                                                                                  |
 | --------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `invoice.paid`                          | Updates the matching `Invoice` row, then auto-releases payouts for creators with `payoutMode: "auto"` (Stripe verification re-checked first). Manual-mode creators' payouts are left for admin release. |
+| `invoice.paid`                          | Updates the matching `Invoice` row, then calls `reconcileCampaign` — which releases auto-mode payouts whose deliverable is already approved (Stripe verification re-checked first) and auto-completes the campaign if all deliverables are signed off. Manual-mode and not-yet-approved payouts are left for a later trigger. |
 | `transfer.created` / `transfer.updated` | Updates the payout record if the transfer is already linked, or links an unlinked payout via campaign metadata.                                                                                         |
 
 ### Connect endpoint
@@ -171,7 +185,9 @@ Creator accounts are v2 (`stripe.v2.core.accounts.*`), so this is a **v2 event d
 | File                                      | Purpose                                                                                                                |
 | ----------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
 | `features/payouts/stripe.ts`              | Stripe Transfer helpers                                                                                                |
-| `features/payouts/release-payout.ts`      | Shared release core (manual + auto) + auto-sweep                                                                       |
+| `features/payouts/release-payout.ts`      | Shared release core (manual + auto) — single `releasePayout({ payoutId })` entry point                                 |
+| `features/payouts/eligibility.ts`         | `releasablePayoutGate` (pure UI gate) + `creatorPayoutEligibility` (live Stripe checks)                                |
+| `features/campaigns/reconcile.ts`         | `reconcileCampaign` coordinator — auto-release + auto-completion on approval / `invoice.paid`                          |
 | `features/payouts/db.ts`                  | Payout DB queries + enrichment + summary                                                                               |
 | `features/payouts/email.ts`               | Payout-released email notification                                                                                     |
 | `features/payouts/transfer-math.ts`       | Platform-fee distribution across payouts (unit-tested)                                                                 |

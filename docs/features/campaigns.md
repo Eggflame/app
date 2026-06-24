@@ -20,12 +20,14 @@ The campaign's `currency` is **snapshotted from `Brand.currency` at creation tim
 Campaigns follow a strict state machine: `draft -> active -> completed`, with `cancelled` reachable only from `active`. Transitions are enforced in application code -- skipping steps or going backwards is not allowed.
 
 ```
-draft -> active -> completed
-            \
-             \--> cancelled
+draft --(manual: activate)--> active --(auto: all delivered + paid)--> completed
+                                 \
+                                  \--(manual: cancel)--> cancelled
 ```
 
-The `active -> completed` transition additionally requires the brand-side invoice for the campaign to be `paid`. The completion button is disabled in the UI until that is true, and `adminTransitionCampaignStatusAction` re-checks it on the server. This gate exists because payout release depends on campaign completion, and releasing a payout before the brand has paid would put Eggflame in the red.
+Only **two transitions are manual**: `draft -> active` (activation) and `active -> cancelled` (cancellation). `active -> completed` is **auto-derived, never a manual action** — `reconcileCampaign` flips it once every deliverable is `approved` and the brand invoice is `paid` (`isCampaignComplete`). `VALID_TRANSITIONS[active]` therefore lists only `cancelled`; `adminTransitionCampaignStatusAction` rejects any attempt to set `completed` directly.
+
+Completion is now **decoupled from payout release**. Previously completion was a manual gate that release depended on; today release is gated independently on _deliverable approved + invoice paid_ (see [`payouts.md`](./payouts.md#payout-release)) and completion is just the rollup of those same facts across all line items. Activation, in turn, does **not** wait on payment — the invoice and pending payouts are created up front, and payment is what later unblocks release. See [`deliverables.md`](./deliverables.md) for the sign-off model and [`reconcile.ts`](../../src/features/campaigns/reconcile.ts) for the coordinator.
 
 `completed` and `cancelled` are terminal. **Draft campaigns are deleted, not cancelled** — there is no invoice or payout to unwind, so `draft -> cancelled` is not a valid transition; the lifecycle's "Cancel campaign" button on a draft instead deletes the row via `adminDeleteCampaignAction` and redirects to the campaign list. Cancelling an **active** campaign keeps the row for audit and unwinds its billing — see **Cancellation Flow** below.
 
@@ -43,7 +45,7 @@ The `CampaignStatus` type is defined locally (not imported from Prisma) to avoid
 
 ### Status Transitions in the UI
 
-The edit campaign form shows the current status as a badge with transition buttons. Non-activation transitions (e.g. active -> completed) use a generic `ConfirmDialog`. The draft -> active transition uses a dedicated `ActivateDialog` that shows a full campaign summary (brand, payment terms, line items, creators, totals) before confirming.
+The edit campaign form shows the current status as a badge. The only manual transition controls are the `draft -> active` **Activate** action — a dedicated `ActivateDialog` showing a full campaign summary (brand, payment terms, line items, creators, totals) before confirming — and the `active -> cancelled` **Cancel** action (a `ConfirmDialog`). There is no "complete" button: completion is auto-derived once deliverables are signed off and the invoice is paid.
 
 Status is not part of the general update form -- it can only be changed through the dedicated `adminTransitionCampaignStatusAction`.
 

@@ -70,7 +70,7 @@ The detail page also surfaces the line-item-level payout release buttons — tha
 `invoice.paid` (on the platform-account endpoint `POST /api/stripe/webhook`):
 
 - Updates the matching `Invoice` row's denormalized fields (status, paid timestamp, etc.).
-- Calls `releaseAutoPayoutsForCampaign` to release payouts for any creators with `payoutMode: "auto"`. Manual-mode payouts are left for admin release. See [`payouts.md`](./payouts.md#payout-mode) for the auto-release rules.
+- Calls `reconcileCampaign`, which releases auto-mode payouts whose deliverable is already approved and auto-completes the campaign once all are signed off. Manual-mode and not-yet-approved payouts are left for a later trigger. See [`payouts.md`](./payouts.md#the-reconcilecampaign-coordinator) for the rules.
 
 The endpoint is described in full in [`payouts.md`](./payouts.md#stripe-webhooks), since most of its surface area (`transfer.*`) is payout-side.
 
