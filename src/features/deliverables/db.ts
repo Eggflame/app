@@ -52,7 +52,25 @@ export const approveDeliverable = async (deliverableId: string) => {
   return result.count;
 };
 
+/**
+ * Re-checks the freeze invariant ("no payout transfer has fired") here, one DB
+ * round-trip before the flip, rather than trusting the action's read-time
+ * snapshot — a transfer can fire mid-request via reconcileCampaign. The
+ * deliverable and its payouts are separate documents, so this narrows the race
+ * window but cannot fully close it on a document store; `stripeTransferId` stays
+ * authoritative in the gate and reconcile, so a lost race only yields a cosmetic
+ * released-payout / pending-deliverable state, never a double-pay.
+ */
 export const unapproveDeliverable = async (deliverableId: string) => {
+  const released = await db.payout.findFirst({
+    where: {
+      lineItem: { deliverable: { id: deliverableId } },
+      stripeTransferId: { not: null },
+    },
+    select: { id: true },
+  });
+  if (released) return 0;
+
   const result = await db.deliverable.updateMany({
     where: { id: deliverableId, status: "approved" },
     data: { status: "pending" },

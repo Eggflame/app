@@ -374,3 +374,60 @@ async function markIssuanceFailed(
     reason: resultReason,
   };
 }
+
+/**
+ * Pretty-prints a `ReleasePayoutResult` to the logger. Lives next to the result
+ * type so the switch stays exhaustive in one place; shared by every auto-release
+ * caller (currently `reconcileCampaign`).
+ */
+export function logReleaseResult(
+  result: ReleasePayoutResult,
+  campaignId: string,
+) {
+  switch (result.kind) {
+    case "released":
+      logger.info(
+        {
+          payoutId: result.payoutId,
+          transferId: result.transferId,
+          campaignId,
+        },
+        "Automatic payout released to creator",
+      );
+      break;
+    case "already_released":
+      logger.info(
+        { payoutId: result.payoutId },
+        "Auto-release skipped: payout already released",
+      );
+      break;
+    case "deferred":
+      logger.info(
+        { payoutId: result.payoutId, reason: result.reason },
+        "Auto-release deferred",
+      );
+      break;
+    case "ineligible":
+      logger.warn(
+        { payoutId: result.payoutId, reason: result.reason },
+        "Auto-release skipped: payout ineligible",
+      );
+      break;
+    case "issuance_failed":
+      logger.error(
+        {
+          payoutId: result.payoutId,
+          transferId: result.transferId,
+          reason: result.reason,
+        },
+        "Auto-release: Transfer succeeded but self-billed invoice issuance failed",
+      );
+      break;
+    case "transfer_failed":
+      logger.error(
+        { payoutId: result.payoutId, reason: result.reason },
+        "Auto-release: Stripe Transfer creation failed",
+      );
+      break;
+  }
+}
