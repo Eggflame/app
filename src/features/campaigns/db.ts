@@ -156,7 +156,12 @@ export const getAdminCampaignWithRelations = async (id: string) => {
     include: {
       brand: { include: { organization: true } },
       lineItems: {
-        include: { creator: { include: { organization: true } } },
+        include: {
+          creator: { include: { organization: true } },
+          deliverable: {
+            select: { id: true, status: true, description: true },
+          },
+        },
         orderBy: { createdAt: "asc" },
       },
     },

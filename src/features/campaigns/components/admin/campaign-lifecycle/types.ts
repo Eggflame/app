@@ -63,6 +63,8 @@ export type LifecycleContext = {
   invoiceSent: boolean;
   invoiceAmount: number;
   totalPayouts: number;
+  approvedCount: number;
+  allDeliverablesApproved: boolean;
   releasedCount: number;
   allPayoutsReleased: boolean;
   issuedSelfBilled: number;

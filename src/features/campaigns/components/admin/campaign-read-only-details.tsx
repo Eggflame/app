@@ -7,6 +7,7 @@ import {
   TooltipTrigger,
 } from "@/components/ui/tooltip";
 import type { LineItemPreviewRow } from "@/features/campaigns/components/admin/campaign-line-items-table";
+import { DeliverableBlock } from "@/features/deliverables/components/admin/deliverable-block";
 import { ReleaseSinglePayoutButton } from "@/features/payouts/components/admin/release-single-payout-button";
 import type { EnrichedPayout } from "@/features/payouts/db";
 import { releasablePayoutGate } from "@/features/payouts/eligibility";
@@ -46,6 +47,7 @@ export function CampaignReadOnlyDetails({
         platformFeeAmountCents={campaign.platformFeeAmount}
         payoutByLineItemId={payoutByLineItemId}
         invoiceStatus={invoiceStatus}
+        campaignActive={campaign.status === "active"}
       />
     </div>
   );
@@ -105,12 +107,14 @@ function LineItemsList({
   platformFeeAmountCents,
   payoutByLineItemId,
   invoiceStatus,
+  campaignActive,
 }: {
   rows: LineItemPreviewRow[];
   campaignCurrency: string;
   platformFeeAmountCents: number;
   payoutByLineItemId: Map<string, EnrichedPayout>;
   invoiceStatus: string | null;
+  campaignActive: boolean;
 }) {
   if (rows.length === 0) {
     return (
@@ -137,15 +141,38 @@ function LineItemsList({
             return (
               <li key={row.id} className="px-5 py-4">
                 <div className="flex items-start gap-4">
-                  <div className="min-w-0 flex-1 space-y-1">
-                    <div className="truncate text-sm font-medium">
-                      {row.creator.name}
-                    </div>
-                    {row.description && (
-                      <div className="text-sm text-muted-foreground">
-                        {row.description}
+                  <div className="min-w-0 flex-1 space-y-3">
+                    <div className="space-y-1">
+                      <div className="truncate text-sm font-medium">
+                        {row.creator.name}
                       </div>
-                    )}
+                      {row.description && (
+                        <div className="text-sm text-muted-foreground">
+                          {row.description}
+                        </div>
+                      )}
+                      <Badge variant="secondary">
+                        {row.payoutMode === "auto"
+                          ? "Auto payout"
+                          : "Manual payout"}
+                      </Badge>
+                    </div>
+                    {row.deliverable ? (
+                      <DeliverableBlock
+                        deliverableId={row.deliverable.id}
+                        status={row.deliverable.status}
+                        brief={row.deliverable.description}
+                        creatorName={row.creator.name}
+                        amountFormatted={formatCurrency(
+                          row.amountCents,
+                          campaignCurrency,
+                        )}
+                        payoutMode={row.payoutMode}
+                        invoicePaid={invoiceStatus === "paid"}
+                        released={Boolean(payout?.stripeTransferId)}
+                        campaignActive={campaignActive}
+                      />
+                    ) : null}
                     {payout && (
                       <PayoutBadges
                         payout={payout}

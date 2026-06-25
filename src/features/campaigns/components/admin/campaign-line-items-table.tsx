@@ -370,4 +370,8 @@ export interface LineItemPreviewRow {
   };
   /** Cents in creator currency. Null when rate unavailable; ignored when creator currency matches campaign currency. */
   estimatedAmountCents: number | null;
+  /** Deliverable sign-off state for the inline approve/release controls. */
+  deliverable: { id: string; status: string; description: string } | null;
+  /** Drives the adaptive approve copy (auto-mode approval can release immediately). */
+  payoutMode: "auto" | "manual";
 }

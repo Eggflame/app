@@ -44,6 +44,19 @@ Approval is one of the two gates the rest of the billing system reads:
 
 Both are driven by `reconcileCampaign` ([`features/campaigns/reconcile.ts`](../../src/features/campaigns/reconcile.ts)), the idempotent coordinator invoked on deliverable approval and on `invoice.paid`. It re-reads state on every call, so approval and payment can arrive in either order and converge to the same end state: ready auto-mode payouts release, and the campaign flips `active → completed` once both gates pass. See [`payouts.md`](./payouts.md#payout-mode) and [`campaigns.md`](./campaigns.md#status-lifecycle).
 
+## Admin UI
+
+The controls live **inline on each line-item card** in the campaign detail view (`CampaignReadOnlyDetails`), not on a separate page — sign-off happens in the same place the admin reads the payout. Each card renders a `DeliverableBlock` ([`features/deliverables/components/admin/deliverable-block.tsx`](../../src/features/deliverables/components/admin/deliverable-block.tsx)):
+
+- **Status badge** — `● Pending` / `✓ Approved`.
+- **Brief** — the deliverable's `description`, with an inline **Edit** popover shown only while `pending` (mirrors `canEditDescription`).
+- **Approve** — opens a confirm dialog with **adaptive copy**: when the creator is auto-mode _and_ the invoice is already paid, it warns that approving transfers the payout immediately ("Release X's payout now?"); otherwise a lighter "Sign off X's deliverable?". This reflects that `reconcileCampaign` auto-releases the instant both gates hold.
+- **Undo approval** — a subtle text button shown only while `approved` and **no transfer has fired** (mirrors `canUnapprove`); once released, the block reads "Brief locked — payout released".
+
+All three controls are gated client-side on `campaign.status === "active"` (the actions enforce the same legality server-side) and call `router.refresh()` on success so the server-rendered gate state re-reads. The payout/release row itself stays the existing `PayoutBadges` (driven by `releasablePayoutGate`).
+
+The campaign lifecycle stepper's sign-off step is labelled **"Deliverables approved"** with an _X of N creators_ count, decoupled from payment — it turns `current` as soon as there are deliverables to sign off (regardless of invoice state) and `done` once all are approved (`approvedStep` in [`build-steps.tsx`](../../src/features/campaigns/components/admin/campaign-lifecycle/build-steps.tsx)).
+
 ## Migration
 
 [`pnpm script:backfill-deliverables`](../../src/scripts/backfill-deliverables.ts) creates one deliverable per deliverable-less line item, idempotently (skips line items that already have one). Status is keyed by campaign state via the pure `backfillDeliverableStatus` helper:
@@ -64,5 +77,6 @@ Supports `--dry-run` and logs created/skipped/failed counts.
 | [`features/deliverables/status.ts`](../../src/features/deliverables/status.ts) | Pure legality predicates + backfill status keying (client-safe) |
 | [`features/deliverables/db.ts`](../../src/features/deliverables/db.ts)         | Auto-create safety net, guarded status flips, legality context |
 | [`features/deliverables/actions/`](../../src/features/deliverables/actions/)   | Approve / un-approve / edit-brief server actions    |
+| [`features/deliverables/components/admin/deliverable-block.tsx`](../../src/features/deliverables/components/admin/deliverable-block.tsx) | Inline card UI: status badge, brief editor, adaptive approve dialog, undo |
 | [`features/campaigns/reconcile.ts`](../../src/features/campaigns/reconcile.ts) | Coordinator that turns approval into release + completion |
 | [`src/scripts/backfill-deliverables.ts`](../../src/scripts/backfill-deliverables.ts) | One-off backfill for pre-existing line items |

@@ -27,6 +27,10 @@ export function buildSteps({
   const releasedCount = payouts.filter((p) => p.transfer).length;
   const totalPayouts = payouts.length;
 
+  const approvedCount = payouts.filter(
+    (p) => p.lineItem?.deliverable?.status === "approved",
+  ).length;
+
   const issuedSelfBilled = payouts.filter(
     (p) => p.selfBillingStatus === "issued",
   ).length;
@@ -61,6 +65,8 @@ export function buildSteps({
         ? invoice.stripeInvoiceAmountDue
         : campaignTotal,
     totalPayouts,
+    approvedCount,
+    allDeliverablesApproved: totalPayouts > 0 && approvedCount === totalPayouts,
     releasedCount,
     allPayoutsReleased: totalPayouts > 0 && releasedCount === totalPayouts,
     issuedSelfBilled,
@@ -246,24 +252,25 @@ function invoicePaidStep({
   return { ...base, state: "pending", meta };
 }
 
-function approvedStep({ isCompleted, invoicePaid }: LifecycleContext): Step {
-  const base = { id: "approved", label: "Approved" };
-  if (isCompleted) {
-    return {
-      ...base,
-      state: "done",
-      meta: <span>Deliverables signed off</span>,
-    };
-  }
-  return {
-    ...base,
-    state: invoicePaid ? "current" : "pending",
-    meta: invoicePaid ? (
-      <span>Approve each creator's deliverable to release payouts</span>
+function approvedStep({
+  totalPayouts,
+  approvedCount,
+  allDeliverablesApproved,
+}: LifecycleContext): Step {
+  const base = { id: "approved", label: "Deliverables approved" };
+  const meta =
+    totalPayouts > 0 ? (
+      <span>
+        {approvedCount} of {totalPayouts} creators
+      </span>
     ) : (
-      <span>Awaiting invoice payment</span>
-    ),
-  };
+      <span>No deliverables yet</span>
+    );
+  if (allDeliverablesApproved) return { ...base, state: "done", meta };
+  // Sign-off is decoupled from payment — actionable as soon as there are
+  // deliverables to approve, regardless of whether the invoice is paid.
+  if (totalPayouts > 0) return { ...base, state: "current", meta };
+  return { ...base, state: "pending", meta };
 }
 
 function payoutsReleasedStep({

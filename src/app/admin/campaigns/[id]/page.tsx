@@ -79,6 +79,14 @@ export default async function CampaignDetailPage({
               primaryChannel: null,
             },
             estimatedAmountCents,
+            deliverable: li.deliverable
+              ? {
+                  id: li.deliverable.id,
+                  status: li.deliverable.status,
+                  description: li.deliverable.description,
+                }
+              : null,
+            payoutMode: li.creator.payoutMode === "auto" ? "auto" : "manual",
           };
         }),
       );
