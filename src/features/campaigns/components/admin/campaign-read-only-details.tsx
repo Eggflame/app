@@ -43,7 +43,6 @@ export function CampaignReadOnlyDetails({
       <LineItemsList
         rows={previewRows}
         campaignCurrency={campaign.currency}
-        campaignStatus={campaign.status}
         platformFeeAmountCents={campaign.platformFeeAmount}
         payoutByLineItemId={payoutByLineItemId}
         invoiceStatus={invoiceStatus}
@@ -103,14 +102,12 @@ function PreviewField({
 function LineItemsList({
   rows,
   campaignCurrency,
-  campaignStatus,
   platformFeeAmountCents,
   payoutByLineItemId,
   invoiceStatus,
 }: {
   rows: LineItemPreviewRow[];
   campaignCurrency: string;
-  campaignStatus: string;
   platformFeeAmountCents: number;
   payoutByLineItemId: Map<string, EnrichedPayout>;
   invoiceStatus: string | null;
@@ -154,7 +151,6 @@ function LineItemsList({
                         payout={payout}
                         amountCents={row.amountCents}
                         campaignCurrency={campaignCurrency}
-                        campaignStatus={campaignStatus}
                         invoiceStatus={invoiceStatus}
                       />
                     )}
@@ -206,17 +202,14 @@ function PayoutBadges({
   payout,
   amountCents,
   campaignCurrency,
-  campaignStatus,
   invoiceStatus,
 }: {
   payout: EnrichedPayout;
   amountCents: number;
   campaignCurrency: string;
-  campaignStatus: string;
   invoiceStatus: string | null;
 }) {
   const amountFormatted = formatCurrency(amountCents, campaignCurrency);
-  const isCompleted = campaignStatus === "completed";
 
   const gate = releasablePayoutGate({
     payout: { stripeTransferId: payout.stripeTransferId },
@@ -232,32 +225,28 @@ function PayoutBadges({
     >
       Payout released
     </PayoutLinkBadge>
-  ) : isCompleted ? (
-    gate.eligible ? (
-      <ReleaseSinglePayoutButton
-        payoutId={payout.id}
-        creatorName={payout.creator.name}
-        amountFormatted={amountFormatted}
-        variant="plain"
-      />
-    ) : (
-      <Tooltip>
-        <TooltipTrigger asChild>
-          <span className="inline-block">
-            <ReleaseSinglePayoutButton
-              payoutId={payout.id}
-              creatorName={payout.creator.name}
-              amountFormatted={amountFormatted}
-              variant="plain"
-              disabled
-            />
-          </span>
-        </TooltipTrigger>
-        <TooltipContent>{gate.reason}</TooltipContent>
-      </Tooltip>
-    )
+  ) : gate.eligible ? (
+    <ReleaseSinglePayoutButton
+      payoutId={payout.id}
+      creatorName={payout.creator.name}
+      amountFormatted={amountFormatted}
+      variant="plain"
+    />
   ) : (
-    <Badge variant="secondary">Payout pending</Badge>
+    <Tooltip>
+      <TooltipTrigger asChild>
+        <span className="inline-block">
+          <ReleaseSinglePayoutButton
+            payoutId={payout.id}
+            creatorName={payout.creator.name}
+            amountFormatted={amountFormatted}
+            variant="plain"
+            disabled
+          />
+        </span>
+      </TooltipTrigger>
+      <TooltipContent>{gate.reason}</TooltipContent>
+    </Tooltip>
   );
 
   const selfBilledBadge =
