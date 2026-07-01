@@ -1,0 +1,432 @@
+---
+version: alpha
+name: Eggflame
+description: >-
+  Design system for the Eggflame admin platform. A calm, professional,
+  data-dense productivity UI built on shadcn/ui (radix-vega) and Tailwind v4,
+  with a warm orange-red brand accent, an Inter/Blinker/Geist Mono type stack,
+  soft neutrals, small radii, and subtle elevation. Light theme is canonical;
+  a class-based dark theme (next-themes) mirrors every token.
+colors:
+  # Base surfaces & text (light theme — canonical)
+  background: "oklch(0.975 0.002 90)"
+  foreground: "oklch(0.207 0.004 48.53)"
+  card: "oklch(0.995 0.001 90)"
+  card-foreground: "oklch(0.207 0.004 48.53)"
+  popover: "oklch(1 0 0)"
+  popover-foreground: "oklch(0.207 0.004 48.53)"
+  surface: "oklch(0.965 0.002 90)"
+  # Brand
+  primary: "oklch(0.62 0.2 36.18)"
+  primary-foreground: "oklch(1 0 0)"
+  # Neutrals
+  secondary: "oklch(0.965 0.001 90)"
+  secondary-foreground: "oklch(0.207 0.004 48.53)"
+  muted: "oklch(0.965 0.001 90)"
+  muted-foreground: "oklch(0.45 0.02 260)"
+  accent: "oklch(0.965 0.001 90)"
+  accent-foreground: "oklch(0.207 0.004 48.53)"
+  # Semantic status
+  destructive: "oklch(0.6 0.18 25)"
+  destructive-foreground: "oklch(1 0 0)"
+  success: "oklch(0.62 0.12 162)"
+  success-foreground: "oklch(1 0 0)"
+  warning: "oklch(0.72 0.13 68)"
+  warning-foreground: "oklch(0.207 0.004 48.53)"
+  info: "oklch(0.58 0.15 260)"
+  info-foreground: "oklch(1 0 0)"
+  # Lines & focus (alpha-tinted)
+  border: "oklch(0.15 0.005 48 / 0.08)"
+  input: "oklch(0.15 0.005 48 / 0.12)"
+  ring: "oklch(0.62 0.2 36.18)"
+  # Data visualisation
+  chart-1: "oklch(0.62 0.2 36.18)"
+  chart-2: "oklch(0.556 0.055 245.31)"
+  chart-3: "oklch(0.907 0.145 94.75)"
+  chart-4: "oklch(0.861 0 89.88)"
+  chart-5: "oklch(0.207 0.004 48.53)"
+  # Sidebar / navigation shell
+  sidebar: "oklch(0.99 0.001 90)"
+  sidebar-foreground: "oklch(0.207 0.004 48.53)"
+  sidebar-primary: "oklch(0.62 0.2 36.18)"
+  sidebar-primary-foreground: "oklch(1 0 0)"
+  sidebar-accent: "oklch(0.965 0.001 90)"
+  sidebar-accent-foreground: "oklch(0.207 0.004 48.53)"
+  sidebar-border: "oklch(0.15 0.005 48 / 0.08)"
+  sidebar-ring: "oklch(0.62 0.2 36.18)"
+typography:
+  brand-display:
+    fontFamily: Blinker
+    fontSize: 36px
+    fontWeight: 600
+    lineHeight: 1.1
+    letterSpacing: -0.03em
+  heading-lg:
+    fontFamily: Blinker
+    fontSize: 24px
+    fontWeight: 600
+    lineHeight: 1.2
+    letterSpacing: -0.025em
+  heading-md:
+    fontFamily: Blinker
+    fontSize: 20px
+    fontWeight: 600
+    lineHeight: 1.25
+    letterSpacing: -0.02em
+  title:
+    fontFamily: Inter
+    fontSize: 16px
+    fontWeight: 500
+    lineHeight: 1.4
+    letterSpacing: -0.011em
+  body-lg:
+    fontFamily: Inter
+    fontSize: 16px
+    fontWeight: 400
+    lineHeight: 1.5
+    letterSpacing: -0.011em
+    fontFeature: '"cv11", "ss01"'
+  body-md:
+    fontFamily: Inter
+    fontSize: 14px
+    fontWeight: 400
+    lineHeight: 1.5
+    letterSpacing: -0.011em
+    fontFeature: '"cv11", "ss01"'
+  label-md:
+    fontFamily: Inter
+    fontSize: 14px
+    fontWeight: 500
+    lineHeight: 1.2
+  label-sm:
+    fontFamily: Inter
+    fontSize: 12px
+    fontWeight: 500
+    lineHeight: 1
+  label-caps:
+    fontFamily: Inter
+    fontSize: 12px
+    fontWeight: 500
+    lineHeight: 1
+    letterSpacing: 0.05em
+  mono:
+    fontFamily: Geist Mono
+    fontSize: 14px
+    fontWeight: 400
+    lineHeight: 1.5
+rounded:
+  none: 0px
+  sm: 2px
+  md: 4px
+  lg: 6px
+  xl: 10px
+  2xl: 14px
+  3xl: 18px
+  4xl: 22px
+  full: 9999px
+spacing:
+  unit: 4px
+  xs: 4px
+  sm: 8px
+  md: 16px
+  lg: 24px
+  xl: 40px
+  control-height: 36px
+  card-padding: 24px
+  card-gap: 24px
+  dialog-padding: 24px
+  dialog-gap: 20px
+components:
+  button-default:
+    backgroundColor: "{colors.primary}"
+    textColor: "{colors.primary-foreground}"
+    typography: "{typography.label-md}"
+    rounded: "{rounded.md}"
+    height: 36px
+    padding: 0 16px
+  button-default-hover:
+    backgroundColor: "oklch(0.62 0.2 36.18 / 0.8)"
+  button-outline:
+    backgroundColor: "{colors.background}"
+    textColor: "{colors.foreground}"
+    typography: "{typography.label-md}"
+    rounded: "{rounded.md}"
+    height: 36px
+  button-secondary:
+    backgroundColor: "{colors.secondary}"
+    textColor: "{colors.secondary-foreground}"
+    rounded: "{rounded.md}"
+    height: 36px
+  button-ghost:
+    backgroundColor: transparent
+    textColor: "{colors.foreground}"
+    rounded: "{rounded.md}"
+    height: 36px
+  button-destructive:
+    backgroundColor: "oklch(0.6 0.18 25 / 0.1)"
+    textColor: "{colors.destructive}"
+    rounded: "{rounded.md}"
+    height: 36px
+  input-field:
+    backgroundColor: transparent
+    textColor: "{colors.foreground}"
+    typography: "{typography.body-md}"
+    rounded: "{rounded.md}"
+    height: 36px
+    padding: 4px 10px
+  card:
+    backgroundColor: "{colors.card}"
+    textColor: "{colors.card-foreground}"
+    rounded: "{rounded.xl}"
+    padding: 24px
+  dialog:
+    backgroundColor: "{colors.popover}"
+    textColor: "{colors.popover-foreground}"
+    rounded: "{rounded.xl}"
+    padding: 24px
+  badge:
+    backgroundColor: transparent
+    textColor: "{colors.foreground}"
+    typography: "{typography.label-sm}"
+    rounded: "{rounded.4xl}"
+    height: 16px
+    padding: 2px 6px
+  table-head:
+    backgroundColor: "oklch(0.965 0.001 90 / 0.3)"
+    textColor: "{colors.muted-foreground}"
+    typography: "{typography.label-caps}"
+    height: 44px
+  table-cell:
+    textColor: "{colors.foreground}"
+    typography: "{typography.body-md}"
+    height: 48px
+    padding: 8px 12px
+---
+
+# Eggflame Design System
+
+## Overview
+
+Eggflame is an **admin-only productivity platform** for managing brand ↔ creator
+campaigns, invoices, and payouts. The interface personality is **calm, precise,
+and professional** — it should feel like trustworthy financial tooling, not a
+consumer marketing app. The target audience is internal operators who spend long
+sessions reading tables, reconciling numbers, and moving records through
+lifecycle states, so the design prioritises **legibility, information density,
+and quiet confidence** over decoration.
+
+The atmosphere is warm-neutral rather than clinical: soft off-white surfaces, a
+single warm orange-red brand accent used sparingly, and restrained motion.
+Nothing should shout. Color, weight, and elevation are spent deliberately — the
+accent marks the one primary action per view, status hues carry meaning, and
+everything else recedes into a comfortable neutral field. When a specific rule
+isn't defined, default to the more understated, lower-contrast, more spacious
+choice.
+
+The system ships **light-first with full dark-mode parity**. Dark mode is
+class-based (`next-themes`, `attribute="class"`, `defaultTheme="system"`); every
+token below has a `.dark` counterpart in `globals.css`. All color values are
+authored in **oklch** for perceptual consistency across both themes.
+
+## Colors
+
+The palette is a warm-neutral foundation with one evocative accent and a
+four-hue semantic status set. Roles map directly to shadcn/ui token names.
+
+- **Primary — Ember (`oklch(0.62 0.2 36.18)`):** A warm orange-red, the sole
+  brand accent. Reserved for the single most important action per screen, focus
+  rings, active navigation, and the first data-series color. Never use it as a
+  large fill or for decoration.
+- **Foreground — Ink (`oklch(0.207 0.004 48.53)`):** Near-black warm charcoal
+  for body text and headings; the same value backs `secondary`/`accent`
+  foregrounds.
+- **Background — Warm Paper (`oklch(0.975 0.002 90)`):** A soft off-white page
+  field, warmer than pure white. **Card / Popover** sit *above* it at near-white
+  (`0.995`–`1.0`) so containers read as gently raised.
+- **Surface (`oklch(0.965 0.002 90)`):** A subtle recessed neutral shared by
+  `secondary`, `muted`, and `accent` — used for inset panels, hover fills, and
+  quiet chrome.
+- **Muted Foreground (`oklch(0.45 0.02 260)`):** A cool slate for captions,
+  metadata, table headers, and placeholder text.
+- **Status hues:** `destructive` warm red, `success` green, `warning` amber,
+  `info` blue. Each has a paired `-foreground`. In UI they most often appear as
+  **soft tints** (the color at 10–15% alpha with the color itself as text), not
+  saturated fills — see Components.
+- **Border / Input (`oklch(... / 0.08)` and `/ 0.12`):** Lines are alpha-tinted
+  ink, never solid gray, so they stay quiet on any surface. In dark mode they
+  become alpha-tinted white.
+- **Charts:** `chart-1` is the brand Ember; `chart-2`–`chart-5` add a muted blue,
+  warm yellow, light gray, and ink for categorical series.
+
+Dark theme keeps identical hue roles at inverted lightness: background
+`oklch(0.145 0.004 48)`, cards/popovers slightly lifted (`0.2`–`0.24`), primary
+unchanged so the brand accent stays constant across themes.
+
+## Typography
+
+Three families, each with a clear job:
+
+- **Blinker (`--font-brand`, weight 600 only):** The display/heading voice.
+  Applied to `h1`–`h3` with progressively tighter tracking (h1 `-0.03em`, h2
+  `-0.025em`, h3 `-0.02em`) and tight leading. Gives headings a distinct,
+  slightly condensed brand character against the neutral body.
+- **Inter (`--font-sans`):** The workhorse for all UI and body text. Body copy
+  runs at `line-height: 1.5`, `letter-spacing: -0.011em`, with
+  `font-feature-settings: "cv11", "ss01"` enabled for cleaner numerals and
+  single-storey glyphs. The default control/UI size is **14px (`text-sm`)**;
+  long-form body is 16px.
+- **Geist Mono (`--font-mono`):** Tabular/technical data — IDs, amounts, code,
+  timestamps.
+
+The scale is deliberately small and dense. Card and dialog titles are **16px
+`title`** (medium/semibold), table headers are **12px `label-caps`** (uppercase,
+`tracking-wider`, muted), and badges/metadata use **12px `label-sm`**. Avoid
+introducing large hero type; hierarchy comes from weight, color, and the
+Blinker/Inter contrast rather than size jumps.
+
+## Layout
+
+The app is a **sidebar shell + main content** admin layout driven by container
+queries rather than fixed breakpoints (components use `@container` scopes, e.g.
+`@container/card-header`). Content is organised into **cards and tables** as the
+primary containers.
+
+Spacing follows a **4px base unit** (`--spacing: 0.25rem`), yielding the standard
+Tailwind scale. Common rhythms:
+
+- **Cards:** 24px internal padding (`py-6`) with 24px gaps (`gap-6`); a compact
+  `size="sm"` variant drops to 16px.
+- **Dialogs:** 24px padding, 20px gaps, `sm:max-w-md`.
+- **Tables:** dense — 44px header rows, 48px body rows, 12px horizontal cell
+  padding.
+- **Controls:** default height **36px** (`h-9`); inputs pad `4px 10px`.
+
+Group related items into a single card with generous internal padding; separate
+unrelated groups with whitespace rather than heavy dividers.
+
+## Elevation & Depth
+
+Depth is **tonal first, shadow second**. Containers separate from the page mainly
+by sitting at a lighter tone than the warm-paper background, reinforced by
+alpha-tinted borders. Shadows are soft, low-opacity, and layered:
+
+```
+--shadow-xs: 0 1px 2px oklch(0 0 0 / 0.04);
+--shadow-sm: 0 1px 3px oklch(0 0 0 / 0.06), 0 1px 2px oklch(0 0 0 / 0.04);
+--shadow-md: 0 4px 6px oklch(0 0 0 / 0.06), 0 2px 4px oklch(0 0 0 / 0.04);
+--shadow-lg: 0 10px 15px oklch(0 0 0 / 0.08), 0 4px 6px oklch(0 0 0 / 0.04);
+```
+
+Elevation ladder:
+
+- **Inputs & outline controls:** `shadow-xs` (a hairline lift).
+- **Cards:** `shadow-md`, easing to `shadow-lg` on hover over 150ms.
+- **Dialogs / modals:** `shadow-2xl` plus a `bg-black/60` overlay with an
+  optional `backdrop-blur-sm`.
+
+In dark mode the four shadow tokens are re-declared at heavier opacities
+(0.2–0.4) since low-alpha black reads weakly on dark surfaces.
+
+## Shapes
+
+Corners are **small and consistent** — modern but engineered, never bubbly. The
+base radius is `--radius: 0.375rem` (6px), with a computed scale:
+
+- `sm` 2px, `md` 4px, `lg` 6px (base), `xl` 10px, `2xl` 14px, `3xl` 18px,
+  `4xl` 22px, `full` 9999px.
+
+Conventions:
+
+- **Controls (buttons, inputs, selects):** `rounded-md` (4px) — the default.
+- **Cards & dialogs:** `rounded-xl` (10px).
+- **Badges & pills, avatars, toggles:** `rounded-4xl` / `rounded-full`.
+
+Don't mix radii arbitrarily within one composition — controls stay at `md`,
+containers at `xl`, pills fully round.
+
+## Components
+
+All components are shadcn/ui (`radix-vega` style, `neutral` base), built with the
+`cn()` helper, `data-slot` attributes, and CVA variant maps kept in dedicated
+`*-variants.ts` files. Icons are **lucide-react**, auto-sized by their container
+(`size-4` in buttons, `size-3` in badges).
+
+- **Buttons:** `rounded-md`, `text-sm font-medium`, default height 36px (`xs`
+  24 / `sm` 32 / `lg` 40 / `icon` square). Variants: `default` (solid Ember,
+  hover fades to 80% alpha), `outline`, `secondary`, `ghost`, `link`, and a
+  **soft-tinted `destructive`** (`bg-destructive/10 text-destructive`) — the
+  destructive action is tinted, not a saturated red fill. Only one solid-primary
+  button per view.
+- **Inputs:** 36px tall, `rounded-md`, transparent (`dark:bg-input/30`),
+  `shadow-xs`, hairline `border-input`. Focus shows `border-ring` +
+  `ring-ring/50 ring-2`; invalid shows `ring-destructive/20 ring-[3px]`. Support
+  `startAdornment`/`endAdornment` via an input-group wrapper with divider
+  borders.
+- **Cards:** `bg-card`, `rounded-xl`, 24px padding, `shadow-md` → `shadow-lg` on
+  hover. Sub-parts: `CardHeader` (grid, container-query aware), `CardTitle`
+  (16px medium), `CardDescription` (muted 14px), `CardAction`, `CardContent`,
+  `CardFooter`. A `size="sm"` prop compacts padding and title.
+- **Dialogs:** centered, `rounded-xl`, `p-6`, `ring-1 ring-border shadow-2xl`,
+  `zoom-in-95`/fade animation, `bg-black/60` overlay. Close is a `ghost`
+  `icon-sm` button (lucide `XIcon`) top-right with an `sr-only` label.
+- **Tables:** `text-sm`, `overflow-x-auto`. Header `bg-muted/30`; `TableHead` is
+  `text-xs font-medium uppercase tracking-wider text-muted-foreground`, 44px
+  tall. Rows hover `bg-muted/50`, selected `bg-muted`; cells 48px, `px-3 py-2`.
+- **Badges:** pills (`rounded-4xl`, 16px tall, `text-xs font-medium`). Rich
+  semantic set: tinted (`bg-<color>/15 text-<color>`, hover `/25`) and `-filled`
+  variants for `info`, `success`, `warning`, `destructive`, plus `secondary`,
+  `outline` (default), `ghost`, `link`. Prefer the **tinted** form for status;
+  reserve `-filled` for emphasis.
+
+**Recurring patterns:** focus rings are always `ring-ring/50` at `ring-[3px]`
+(buttons/badges) or `ring-2` (inputs); invalid state is
+`aria-invalid:ring-destructive/20 dark:.../40`; color is modulated with opacity
+suffixes (`/10 /15 /20 /30 /50 /80`) instead of new tokens; transitions run
+100–150ms on `color`/`box-shadow`.
+
+## Do's and Don'ts
+
+- **Do** reserve the Ember `primary` for the single most important action, focus
+  state, or active nav item per view.
+- **Don't** use `primary` as a large background fill or decorative element.
+- **Do** convey status with **soft tints** (`bg-<status>/10–15` + `text-<status>`)
+  for inline/subtle cases; reserve saturated `-filled` variants for emphasis.
+- **Don't** hand-pick raw hex/oklch values in components — reference the semantic
+  tokens (and their `/opacity` modifiers), so dark mode and theming keep working.
+- **Do** keep controls at `rounded-md`, containers at `rounded-xl`, pills at
+  `rounded-4xl`; **don't** mix radii within one element group.
+- **Do** lean on tone and hairline alpha borders for hierarchy before adding
+  shadow; keep shadows soft (`shadow-md` for cards, `shadow-2xl` only for modals).
+- **Do** use Blinker for `h1`–`h3` and Inter for everything else; **don't**
+  introduce oversized hero type — density and weight carry hierarchy here.
+- **Do** maintain WCAG AA contrast (4.5:1 body text); the warm neutrals and
+  status hues are tuned for it in both themes.
+- **Don't** disable or restyle the standard focus ring — accessibility depends on
+  the consistent `ring-ring/50` treatment.
+
+## Motion
+
+Motion is quiet and purposeful, tuned by shared tokens:
+
+```
+--duration-fast: 100ms;   --duration-normal: 150ms;   --duration-slow: 250ms;
+--ease-out:    cubic-bezier(0.16, 1, 0.3, 1);
+--ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+--ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+```
+
+- Use **100–150ms** for hovers, focus, and color/shadow transitions; reserve
+  `slow`/`spring` for entrance emphasis (e.g. dialog `zoom-in-95`).
+- Custom `breathe` and `shimmer` keyframes exist for subtle loading/attention
+  states.
+- **Always respect `prefers-reduced-motion`:** the global reset collapses every
+  animation and transition to `0.01ms`. Never build interactions that depend on
+  animation to convey meaning.
+
+## Iconography
+
+Icons come from **lucide-react** (`iconLibrary: "lucide"`), line-based to match
+the system's hairline borders and restrained tone. Let container components size
+them (buttons `size-4`, badges/small controls `size-3`) rather than setting sizes
+ad hoc, and pair interactive icons with accessible labels (`sr-only` text) as the
+dialog close button does.
