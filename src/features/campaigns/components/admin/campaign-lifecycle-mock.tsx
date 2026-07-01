@@ -122,15 +122,24 @@ const LINE_ITEMS_TOTAL = FIXTURES.reduce((sum, f) => sum + f.amount, 0);
 // Control-panel state
 // ---------------------------------------------------------------------------
 
-type InvoiceState =
+export type InvoiceState =
   | "none"
   | "draft"
   | "open"
   | "paid"
   | "uncollectible"
   | "void";
-type Level = "none" | "partial" | "all";
-type SelfBilledLevel = "none" | "partial" | "all" | "failed";
+export type Level = "none" | "partial" | "all";
+export type SelfBilledLevel = "none" | "partial" | "all" | "failed";
+
+export interface MockInitialState {
+  status?: CampaignStatus;
+  invoice?: InvoiceState;
+  deliverables?: Level;
+  released?: Level;
+  selfBilled?: SelfBilledLevel;
+  platformFee?: boolean;
+}
 
 const STATUS_OPTIONS: { value: CampaignStatus; label: string }[] = [
   { value: "draft", label: "Draft" },
@@ -167,13 +176,25 @@ function levelToCount(level: Level): number {
   return FIXTURES.length;
 }
 
-export function CampaignLifecycleMock() {
-  const [status, setStatus] = useState<CampaignStatus>("active");
-  const [invoiceState, setInvoiceState] = useState<InvoiceState>("open");
-  const [deliverables, setDeliverables] = useState<Level>("partial");
-  const [released, setReleased] = useState<Level>("none");
-  const [selfBilled, setSelfBilled] = useState<SelfBilledLevel>("none");
-  const [platformFee, setPlatformFee] = useState(true);
+export function CampaignLifecycleMock({
+  initial,
+}: {
+  initial?: MockInitialState;
+}) {
+  const [status, setStatus] = useState<CampaignStatus>(
+    initial?.status ?? "active",
+  );
+  const [invoiceState, setInvoiceState] = useState<InvoiceState>(
+    initial?.invoice ?? "open",
+  );
+  const [deliverables, setDeliverables] = useState<Level>(
+    initial?.deliverables ?? "partial",
+  );
+  const [released, setReleased] = useState<Level>(initial?.released ?? "none");
+  const [selfBilled, setSelfBilled] = useState<SelfBilledLevel>(
+    initial?.selfBilled ?? "none",
+  );
+  const [platformFee, setPlatformFee] = useState(initial?.platformFee ?? true);
 
   const reset = () => {
     setStatus("active");
@@ -324,66 +345,66 @@ export function CampaignLifecycleMock() {
 
       <div className="container mx-auto space-y-6">
         <DetailHeader
-        name={campaign.name}
-        status={campaign.status}
-        subtitle={
-          <>
-            <span>{campaign.brand?.organization.name || "No brand"}</span>
-            <span className="text-muted-foreground">·</span>
-            <span>Created {formatDate(campaign.createdAt)}</span>
-          </>
-        }
-        actions={
-          isDraft && (
+          name={campaign.name}
+          status={campaign.status}
+          subtitle={
             <>
-              <CancelCampaignButton campaign={campaign} />
-              <ActivateDialog
+              <span>{campaign.brand?.organization.name || "No brand"}</span>
+              <span className="text-muted-foreground">·</span>
+              <span>Created {formatDate(campaign.createdAt)}</span>
+            </>
+          }
+          actions={
+            isDraft && (
+              <>
+                <CancelCampaignButton campaign={campaign} />
+                <ActivateDialog
+                  campaign={campaign}
+                  platformFeeAmount={campaign.platformFeeAmount}
+                />
+              </>
+            )
+          }
+        />
+
+        {isDraft ? (
+          <EditCampaignForm
+            initialData={campaign}
+            brands={[{ id: "mock_brand", name: BRAND_NAME }]}
+            creators={FIXTURES.map((f) => ({
+              id: f.creatorId,
+              name: f.creatorName,
+              currency: f.currency,
+              primaryChannel: f.channel,
+            }))}
+            lineItems={FIXTURES.map((f) => ({
+              id: f.id,
+              description: f.description,
+              amount: f.amount,
+              creatorId: f.creatorId,
+            }))}
+            fxRates={FX_RATES}
+          />
+        ) : (
+          <div className="grid gap-x-12 gap-y-8 lg:grid-cols-3">
+            <div className="lg:col-span-2">
+              <CampaignReadOnlyDetails
                 campaign={campaign}
+                previewRows={previewRows}
+                payouts={payouts}
+                invoiceStatus={invoice?.stripeInvoiceStatus ?? null}
+              />
+            </div>
+            <div>
+              <CampaignLifecycle
+                campaign={campaign}
+                invoice={invoice}
+                payouts={payouts}
+                invoicePaid={invoicePaid}
                 platformFeeAmount={campaign.platformFeeAmount}
               />
-            </>
-          )
-        }
-      />
-
-      {isDraft ? (
-        <EditCampaignForm
-          initialData={campaign}
-          brands={[{ id: "mock_brand", name: BRAND_NAME }]}
-          creators={FIXTURES.map((f) => ({
-            id: f.creatorId,
-            name: f.creatorName,
-            currency: f.currency,
-            primaryChannel: f.channel,
-          }))}
-          lineItems={FIXTURES.map((f) => ({
-            id: f.id,
-            description: f.description,
-            amount: f.amount,
-            creatorId: f.creatorId,
-          }))}
-          fxRates={FX_RATES}
-        />
-      ) : (
-        <div className="grid gap-x-12 gap-y-8 lg:grid-cols-3">
-          <div className="lg:col-span-2">
-            <CampaignReadOnlyDetails
-              campaign={campaign}
-              previewRows={previewRows}
-              payouts={payouts}
-              invoiceStatus={invoice?.stripeInvoiceStatus ?? null}
-            />
+            </div>
           </div>
-          <div>
-            <CampaignLifecycle
-              campaign={campaign}
-              invoice={invoice}
-              payouts={payouts}
-              invoicePaid={invoicePaid}
-              platformFeeAmount={campaign.platformFeeAmount}
-            />
-          </div>
-        </div>
         )}
       </div>
     </>

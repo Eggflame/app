@@ -54,3 +54,7 @@ GEMINI.md
 
 /generated/prisma
 /dogfood-output
+
+# local mock/design screenshots
+/.screenshots
+/auth.json
