@@ -1,3 +1,6 @@
+import type { CampaignStatus } from "@/features/campaigns/status";
+import type { DeliverableStatus } from "@/features/deliverables/status";
+
 export type InvoiceSummary = {
   id: string;
   stripeInvoiceStatus: string | null;
@@ -8,7 +11,7 @@ export type InvoiceSummary = {
   stripeDashboardUrl: string;
   currency: string;
   createdAt: Date;
-} | null;
+};
 
 /** One settlement row = one line item with its deliverable and payout. */
 export type SettlementRow = {
@@ -21,7 +24,7 @@ export type SettlementRow = {
   creatorName: string;
   creatorCurrency: string;
   payoutMode: "auto" | "manual";
-  deliverable: { id: string; status: string } | null;
+  deliverable: { id: string; status: DeliverableStatus } | null;
   payout: {
     id: string;
     transferId: string | null;
@@ -48,7 +51,7 @@ export type ActivityEvent = {
 export type CampaignSummary = {
   id: string;
   name: string;
-  status: string;
+  status: CampaignStatus;
   currency: string;
   brandId: string;
   platformFeeAmount: number;

@@ -27,7 +27,7 @@ interface NextActionCardProps {
   campaign: CampaignSummary;
   brandName: string;
   paymentTerms: number;
-  invoice: InvoiceSummary;
+  invoice: InvoiceSummary | null;
   subtotal: number;
   invoiceTotal: number;
   rows: SettlementRow[];
@@ -114,7 +114,7 @@ type RenderContext = {
   campaign: CampaignSummary;
   brandName: string;
   paymentTerms: number;
-  invoice: InvoiceSummary;
+  invoice: InvoiceSummary | null;
   currency: string;
   totalLabel: string;
   subtotal: number;

@@ -8,6 +8,7 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
+import type { CampaignStatus } from "@/features/campaigns/status";
 import { formatCurrency, formatDate } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import type { InvoiceSummary, SettlementRow } from "./types";
@@ -52,9 +53,9 @@ export function MoneyStrip({
   subtotal: number;
   currency: string;
   platformFeeAmount: number;
-  invoice: InvoiceSummary;
+  invoice: InvoiceSummary | null;
   invoiceTotal: number;
-  campaignStatus: string;
+  campaignStatus: CampaignStatus;
 }) {
   const releasedTotal = rows
     .filter((r) => r.payout?.transferId)
@@ -243,15 +244,9 @@ function buildLifecycleSteps({
   ];
 }
 
-function LifecycleProgress({
-  steps,
-  pulsing = false,
-}: {
-  steps: LifecycleStep[];
-  pulsing?: boolean;
-}) {
+function LifecycleProgress({ steps }: { steps: LifecycleStep[] }) {
   return (
-    <div className={cn("flex h-2 gap-1", pulsing && "animate-pulse")}>
+    <div className="flex h-2 gap-1">
       {steps.map((step) => (
         <Tooltip key={step.label}>
           <TooltipTrigger asChild>

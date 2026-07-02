@@ -7,6 +7,7 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
+import type { CampaignStatus } from "@/features/campaigns/status";
 import { cn } from "@/lib/utils";
 import type { SettlementRow } from "./types";
 
@@ -19,7 +20,7 @@ export function Pipeline({
   eligible,
 }: {
   row: SettlementRow;
-  campaignStatus: string;
+  campaignStatus: CampaignStatus;
   releasing: boolean;
   eligible: boolean;
 }) {

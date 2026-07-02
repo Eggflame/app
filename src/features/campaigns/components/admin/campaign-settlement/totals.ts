@@ -10,7 +10,7 @@ export type SettlementTotals = {
 export function buildSettlementTotals(
   rows: Pick<SettlementRow, "amountCents">[],
   platformFeeAmount: number,
-  invoice: InvoiceSummary,
+  invoice: InvoiceSummary | null,
 ): SettlementTotals {
   const subtotal = rows.reduce((sum, r) => sum + r.amountCents, 0);
   const invoiceTotal =

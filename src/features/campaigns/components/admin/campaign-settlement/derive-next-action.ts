@@ -1,3 +1,4 @@
+import type { CampaignStatus } from "@/features/campaigns/status";
 import type { InvoiceSummary, SettlementRow } from "./types";
 
 export type NextAction =
@@ -31,8 +32,8 @@ export function deriveNextAction({
   invoice,
   rows,
 }: {
-  campaignStatus: string;
-  invoice: InvoiceSummary;
+  campaignStatus: CampaignStatus;
+  invoice: InvoiceSummary | null;
   rows: SettlementRow[];
 }): NextAction {
   const invoiceStatus = invoice?.stripeInvoiceStatus ?? null;

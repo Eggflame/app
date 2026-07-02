@@ -157,16 +157,16 @@ export default async function CampaignDetailPage({
     : null;
 
   const payoutByLineItem = new Map(
-    payouts
-      .filter((p) => p.lineItem?.id)
-      .map((p) => [p.lineItem?.id as string, p]),
+    payouts.flatMap((p) =>
+      p.lineItem?.id ? [[p.lineItem.id, p] as const] : [],
+    ),
   );
 
   const invoiceStatus = invoice?.stripeInvoiceStatus ?? null;
   const invoicePaid = invoiceStatus === "paid";
 
   const rows: SettlementRow[] = await Promise.all(
-    campaign.lineItems.map(async (li) => {
+    campaign.lineItems.map(async (li): Promise<SettlementRow> => {
       const payout = payoutByLineItem.get(li.id);
       const estimatedCents =
         li.creator.currency.toUpperCase() === campaign.currency.toUpperCase()
@@ -186,10 +186,7 @@ export default async function CampaignDetailPage({
         estimatedCents,
         creatorName: li.creator.organization.name,
         creatorCurrency: li.creator.currency,
-        payoutMode:
-          li.creator.payoutMode === "auto"
-            ? ("auto" as const)
-            : ("manual" as const),
+        payoutMode: li.creator.payoutMode === "auto" ? "auto" : "manual",
         deliverable,
         payout: payout
           ? {

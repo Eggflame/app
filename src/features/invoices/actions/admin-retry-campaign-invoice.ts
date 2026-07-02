@@ -3,7 +3,10 @@
 import { addDays } from "date-fns";
 import { z } from "zod";
 import { DEFAULT_PAYMENT_TERMS_DAYS } from "@/config/money";
-import { createCampaignActivationInvoice } from "@/features/campaigns/activate";
+import {
+  checkPreconditions,
+  createCampaignActivationInvoice,
+} from "@/features/campaigns/activate";
 import { getCampaignForActivation } from "@/features/campaigns/db";
 import { getLatestInvoiceForCampaign } from "@/features/invoices/db";
 import { logger } from "@/lib/logger";
@@ -25,20 +28,9 @@ export const adminRetryCampaignInvoiceAction = adminActionClient
       throw new ActionError("Campaign already has an invoice");
     }
 
-    if (!campaign.brand?.stripeCustomerId) {
-      throw new ActionError("Brand does not have a Stripe customer set up");
-    }
-    if (campaign.lineItems.length === 0) {
-      throw new ActionError("Campaign has no line items to invoice");
-    }
-
-    const lineItemsTotal = campaign.lineItems.reduce(
-      (sum, li) => sum + li.amount,
-      0,
-    );
-    const amountCents = lineItemsTotal + campaign.platformFeeAmount;
-    if (amountCents <= 0) {
-      throw new ActionError("Total amount must be greater than 0");
+    const preconditions = checkPreconditions(campaign);
+    if (preconditions.kind === "failed") {
+      throw new ActionError(preconditions.reason);
     }
 
     const paymentTerms =
@@ -52,8 +44,8 @@ export const adminRetryCampaignInvoiceAction = adminActionClient
         currency: campaign.currency,
         name: campaign.name,
         referenceId: campaign.referenceId,
-        stripeCustomerId: campaign.brand.stripeCustomerId,
-        amountCents,
+        stripeCustomerId: preconditions.stripeCustomerId,
+        amountCents: preconditions.totalAmountCents,
       },
       { dueDate, autoFinalize: campaign.brand.autoFinalizeInvoices },
     );

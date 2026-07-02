@@ -181,20 +181,6 @@
   }
 }
 
-/* Gentle sonar ring for the current lifecycle-timeline step marker. Softer and
-   slower than the default ping so it reads as a heartbeat, not an alarm. */
-@keyframes soft-pulse {
-  0% {
-    opacity: 0.5;
-    transform: scale(1);
-  }
-  70%,
-  100% {
-    opacity: 0;
-    transform: scale(1.7);
-  }
-}
-
 @layer base {
   * {
     @apply border-border outline-ring/50;

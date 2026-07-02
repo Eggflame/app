@@ -22,6 +22,7 @@ import {
   PopoverTrigger,
 } from "@/components/ui/popover";
 import { Textarea } from "@/components/ui/textarea";
+import type { CampaignStatus } from "@/features/campaigns/status";
 import {
   adminApproveDeliverableAction,
   adminEditDeliverableBriefAction,
@@ -32,6 +33,7 @@ import { adminRetrySelfBilledInvoiceAction } from "@/features/self-billed-invoic
 import { useRefreshTransition } from "@/hooks/use-refresh-transition";
 import { formatCurrency } from "@/lib/format";
 import { cn } from "@/lib/utils";
+import { deriveRowAction, type RowAction } from "./derive-row-action";
 import { Pipeline } from "./pipeline";
 import type { SettlementRow } from "./types";
 
@@ -56,7 +58,7 @@ export function CreatorRow({
 }: {
   row: SettlementRow;
   currency: string;
-  campaignStatus: string;
+  campaignStatus: CampaignStatus;
   interactive: boolean;
   checked: boolean;
   onCheck: (checked: boolean) => void;
@@ -103,7 +105,6 @@ export function CreatorRow({
 
   const active = campaignStatus === "active";
   const approved = row.deliverable?.status === "approved";
-  const released = Boolean(row.payout?.transferId);
   const eligible = row.eligible;
   const releasing = release.isPending || (release.hasSucceeded && isRefreshing);
   const rowPending =
@@ -114,6 +115,7 @@ export function CreatorRow({
     isRefreshing;
   const canEditBrief = active && row.deliverable && !approved;
   const amountLabel = formatCurrency(row.amountCents, currency);
+  const rowAction = releasing ? null : deriveRowAction(row, active);
 
   return (
     <motion.li variants={rowVariants} className="relative overflow-hidden">
@@ -165,78 +167,16 @@ export function CreatorRow({
           {amountLabel}
         </p>
         <div className="flex w-24 justify-end">
-          {releasing ? null : row.payout?.selfBilling === "failed" ? (
-            <Button
-              size="sm"
-              variant="ghost"
-              className="text-destructive hover:bg-destructive/10 hover:text-destructive"
-              disabled={rowPending}
-              onClick={() =>
-                row.payout &&
-                retrySelfBilled.execute({ payoutId: row.payout.id })
-              }
-            >
-              <RotateCcw className="size-3.5" />
-              Retry
-            </Button>
-          ) : !active || !row.deliverable ? null : !approved ? (
-            <ConfirmDialog
-              title={
-                row.payoutMode === "auto" && row.invoicePaid
-                  ? `Release ${row.creatorName}'s payout now?`
-                  : `Sign off ${row.creatorName}'s deliverable?`
-              }
-              description={
-                row.payoutMode === "auto" && row.invoicePaid
-                  ? `The invoice is paid and ${row.creatorName} is on auto-payout, so approving transfers the payout immediately. This can't be undone once the transfer fires.`
-                  : "You can undo this until the payout transfer fires."
-              }
-              confirmLabel={
-                row.payoutMode === "auto" && row.invoicePaid
-                  ? "Approve & release"
-                  : "Approve"
-              }
-              onConfirm={() =>
-                row.deliverable &&
-                approve.execute({ deliverableId: row.deliverable.id })
-              }
-              isPending={rowPending}
-              trigger={
-                <Button size="sm" variant="ghost" disabled={rowPending}>
-                  <Check className="size-3.5" />
-                  Approve
-                </Button>
-              }
-            />
-          ) : eligible && row.payout ? (
-            <ConfirmDialog
-              title={`Release ${row.creatorName}'s payout?`}
-              description={`This transfers ${amountLabel} to ${row.creatorName} via Stripe. This action cannot be undone.`}
-              confirmLabel="Release now"
-              onConfirm={() =>
-                row.payout && release.execute({ payoutId: row.payout.id })
-              }
-              isPending={rowPending}
-              trigger={
-                <Button size="sm" variant="ghost" disabled={rowPending}>
-                  Release
-                </Button>
-              }
-            />
-          ) : !released ? (
-            <Button
-              variant="ghost"
-              size="sm"
-              disabled={rowPending}
-              onClick={() =>
-                row.deliverable &&
-                unapprove.execute({ deliverableId: row.deliverable.id })
-              }
-            >
-              <Undo2 className="size-3.5" />
-              Undo
-            </Button>
-          ) : null}
+          <RowActionSlot
+            action={rowAction}
+            creatorName={row.creatorName}
+            amountLabel={amountLabel}
+            rowPending={rowPending}
+            onRetry={(payoutId) => retrySelfBilled.execute({ payoutId })}
+            onApprove={(deliverableId) => approve.execute({ deliverableId })}
+            onRelease={(payoutId) => release.execute({ payoutId })}
+            onUndo={(deliverableId) => unapprove.execute({ deliverableId })}
+          />
         </div>
         <button
           type="button"
@@ -269,6 +209,95 @@ export function CreatorRow({
       </AnimatePresence>
     </motion.li>
   );
+}
+
+function RowActionSlot({
+  action,
+  creatorName,
+  amountLabel,
+  rowPending,
+  onRetry,
+  onApprove,
+  onRelease,
+  onUndo,
+}: {
+  action: RowAction | null;
+  creatorName: string;
+  amountLabel: string;
+  rowPending: boolean;
+  onRetry: (payoutId: string) => void;
+  onApprove: (deliverableId: string) => void;
+  onRelease: (payoutId: string) => void;
+  onUndo: (deliverableId: string) => void;
+}) {
+  if (!action) return null;
+
+  switch (action.kind) {
+    case "retry":
+      return (
+        <Button
+          size="sm"
+          variant="ghost"
+          className="text-destructive hover:bg-destructive/10 hover:text-destructive"
+          disabled={rowPending}
+          onClick={() => onRetry(action.payoutId)}
+        >
+          <RotateCcw className="size-3.5" />
+          Retry
+        </Button>
+      );
+    case "approve":
+      return (
+        <ConfirmDialog
+          title={
+            action.autoRelease
+              ? `Release ${creatorName}'s payout now?`
+              : `Sign off ${creatorName}'s deliverable?`
+          }
+          description={
+            action.autoRelease
+              ? `The invoice is paid and ${creatorName} is on auto-payout, so approving transfers the payout immediately. This can't be undone once the transfer fires.`
+              : "You can undo this until the payout transfer fires."
+          }
+          confirmLabel={action.autoRelease ? "Approve & release" : "Approve"}
+          onConfirm={() => onApprove(action.deliverableId)}
+          isPending={rowPending}
+          trigger={
+            <Button size="sm" variant="ghost" disabled={rowPending}>
+              <Check className="size-3.5" />
+              Approve
+            </Button>
+          }
+        />
+      );
+    case "release":
+      return (
+        <ConfirmDialog
+          title={`Release ${creatorName}'s payout?`}
+          description={`This transfers ${amountLabel} to ${creatorName} via Stripe. This action cannot be undone.`}
+          confirmLabel="Release now"
+          onConfirm={() => onRelease(action.payoutId)}
+          isPending={rowPending}
+          trigger={
+            <Button size="sm" variant="ghost" disabled={rowPending}>
+              Release
+            </Button>
+          }
+        />
+      );
+    case "undo":
+      return (
+        <Button
+          variant="ghost"
+          size="sm"
+          disabled={rowPending}
+          onClick={() => onUndo(action.deliverableId)}
+        >
+          <Undo2 className="size-3.5" />
+          Undo
+        </Button>
+      );
+  }
 }
 
 function ExpandedDetails({

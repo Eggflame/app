@@ -1,9 +1,11 @@
+import type { CampaignStatus } from "@/features/campaigns/status";
+import type { DeliverableStatus } from "@/features/deliverables/status";
 import type { EnrichedPayout } from "@/features/payouts/db";
 import { formatCurrency } from "@/lib/format";
 import type { ActivityEvent, InvoiceSummary } from "./types";
 
 type ActivityCampaign = {
-  status: string;
+  status: CampaignStatus;
   currency: string;
   createdAt: Date;
   updatedAt: Date;
@@ -11,7 +13,7 @@ type ActivityCampaign = {
   completedAt: Date | null;
   lineItems: {
     amount: number;
-    deliverable: { status: string; updatedAt: Date } | null;
+    deliverable: { status: DeliverableStatus; updatedAt: Date } | null;
     creator: { organization: { name: string } };
   }[];
 };
@@ -29,7 +31,7 @@ export function buildCampaignActivity({
   invoiceTotal,
 }: {
   campaign: ActivityCampaign;
-  invoice: InvoiceSummary;
+  invoice: InvoiceSummary | null;
   payouts: EnrichedPayout[];
   invoiceTotal: number;
 }): ActivityEvent[] {
@@ -86,14 +88,13 @@ export function buildCampaignActivity({
       label: `Released ${formatCurrency(payout.transfer.amount, payout.transfer.currency)} to ${payout.creator.name}`,
     });
     if (payout.selfBillingStatus === "issued" && payout.selfBilledInvoice) {
+      const invoiceLabel = payout.selfBilledInvoice.number
+        ? `Self-billed invoice ${payout.selfBilledInvoice.number} issued for ${payout.creator.name}`
+        : `Self-billed invoice issued for ${payout.creator.name}`;
       events.push({
         id: `self-billed-${payout.id}`,
         at: payout.transfer.created,
-        label:
-          `Self-billed invoice ${payout.selfBilledInvoice.number ?? ""} issued for ${payout.creator.name}`.replace(
-            "  ",
-            " ",
-          ),
+        label: invoiceLabel,
         action: payout.selfBilledInvoice.hostedUrl
           ? { label: "View invoice", href: payout.selfBilledInvoice.hostedUrl }
           : undefined,

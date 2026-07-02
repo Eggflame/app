@@ -166,11 +166,15 @@ function loadActivatedCampaign(id: string) {
   return getCampaignWithBrandAndLineItems(id);
 }
 
-type CampaignWithRelations = NonNullable<
+export type CampaignWithRelations = NonNullable<
   Awaited<ReturnType<typeof getCampaignForActivation>>
 >;
 
-function checkPreconditions(
+/**
+ * Shared by activation and the retry action that recovers an activated
+ * campaign whose invoice was never persisted, so the two paths can't drift.
+ */
+export function checkPreconditions(
   campaign: CampaignWithRelations,
 ):
   | { kind: "continue"; totalAmountCents: number; stripeCustomerId: string }
