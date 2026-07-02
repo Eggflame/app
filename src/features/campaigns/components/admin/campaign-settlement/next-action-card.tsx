@@ -16,12 +16,13 @@ import {
   adminRetryCampaignInvoiceAction,
 } from "@/features/invoices/actions";
 import { adminBulkReleasePayoutsAction } from "@/features/payouts/actions";
-import { adminRetrySelfBilledInvoiceAction } from "@/features/self-billed-invoices/actions";
+import { RetrySelfBilledInvoiceButton } from "@/features/self-billed-invoices/components/admin/retry-button";
 import { useRefreshTransition } from "@/hooks/use-refresh-transition";
 import { formatCurrency, formatDate } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { deriveNextAction } from "./derive-next-action";
 import type { CampaignSummary, InvoiceSummary, SettlementRow } from "./types";
+import { useBulkSettlementAction } from "./use-bulk-settlement-action";
 
 interface NextActionCardProps {
   campaign: CampaignSummary;
@@ -214,7 +215,13 @@ function renderContent(
         title: `${action.creatorName}'s self-billed invoice failed`,
         description:
           "The payout transferred, but the self-billed invoice couldn't be generated.",
-        cta: <RetrySelfBilledButton payoutId={action.payoutId} />,
+        cta: (
+          <RetrySelfBilledInvoiceButton
+            payoutId={action.payoutId}
+            label="Retry invoice"
+            size="default"
+          />
+        ),
       };
 
     case "finalize-invoice":
@@ -405,34 +412,6 @@ function RetryInvoiceCreationButton({ campaignId }: { campaignId: string }) {
   );
 }
 
-function RetrySelfBilledButton({ payoutId }: { payoutId: string }) {
-  const { refresh, isRefreshing } = useRefreshTransition();
-  const retrySelfBilled = useAction(adminRetrySelfBilledInvoiceAction, {
-    onSuccess: () => {
-      toast.success("Self-billed invoice issued");
-      refresh();
-    },
-    onError: ({ error }) =>
-      toast.error(error.serverError ?? "Failed to retry self-billed invoice"),
-  });
-  const pending = retrySelfBilled.isPending || isRefreshing;
-
-  return (
-    <Button
-      variant="outline"
-      disabled={pending}
-      onClick={() => retrySelfBilled.execute({ payoutId })}
-    >
-      {pending ? (
-        <Loader2 className="size-4 animate-spin" />
-      ) : (
-        <RotateCcw className="size-3.5" />
-      )}
-      Retry invoice
-    </Button>
-  );
-}
-
 function FinalizeInvoiceButton({ invoiceId }: { invoiceId: string }) {
   const { refresh, isRefreshing } = useRefreshTransition();
   const finalize = useAction(adminFinalizeInvoiceAction, {
@@ -471,25 +450,12 @@ function ReleasePayoutsButton({
   creatorNames: string[];
   sumLabel: string;
 }) {
-  const { refresh, isRefreshing } = useRefreshTransition();
-  const bulkRelease = useAction(adminBulkReleasePayoutsAction, {
-    onSuccess: ({ data }) => {
-      if (!data) return;
-      if (data.failed.length > 0) {
-        toast.warning(
-          `Released ${data.succeeded} of ${data.attempted} · ${data.failed.length} failed`,
-        );
-      } else {
-        toast.success(
-          `Released ${data.succeeded} payout${data.succeeded === 1 ? "" : "s"}`,
-        );
-      }
-      refresh();
-    },
-    onError: ({ error }) =>
-      toast.error(error.serverError ?? "Failed to release payouts"),
+  const bulkRelease = useBulkSettlementAction(adminBulkReleasePayoutsAction, {
+    verb: "Released",
+    noun: "payout",
+    errorMessage: "Failed to release payouts",
   });
-  const pending = bulkRelease.isPending || isRefreshing;
+  const pending = bulkRelease.isPending;
 
   return (
     <ConfirmDialog
@@ -515,25 +481,15 @@ function ApproveDeliverablesButton({
   deliverableIds: string[];
   awaitingPayment: boolean;
 }) {
-  const { refresh, isRefreshing } = useRefreshTransition();
-  const bulkApprove = useAction(adminBulkApproveDeliverablesAction, {
-    onSuccess: ({ data }) => {
-      if (!data) return;
-      if (data.failed.length > 0) {
-        toast.warning(
-          `Approved ${data.succeeded} of ${data.attempted} · ${data.failed.length} failed`,
-        );
-      } else {
-        toast.success(
-          `Approved ${data.succeeded} deliverable${data.succeeded === 1 ? "" : "s"}`,
-        );
-      }
-      refresh();
+  const bulkApprove = useBulkSettlementAction(
+    adminBulkApproveDeliverablesAction,
+    {
+      verb: "Approved",
+      noun: "deliverable",
+      errorMessage: "Failed to approve deliverables",
     },
-    onError: ({ error }) =>
-      toast.error(error.serverError ?? "Failed to approve deliverables"),
-  });
-  const pending = bulkApprove.isPending || isRefreshing;
+  );
+  const pending = bulkApprove.isPending;
   const count = deliverableIds.length;
 
   return (

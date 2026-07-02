@@ -9,10 +9,14 @@ import { useRefreshTransition } from "@/hooks/use-refresh-transition";
 
 interface RetrySelfBilledInvoiceButtonProps {
   payoutId: string;
+  label?: string;
+  size?: React.ComponentProps<typeof Button>["size"];
 }
 
 export function RetrySelfBilledInvoiceButton({
   payoutId,
+  label = "Retry self-billed invoice",
+  size = "sm",
 }: RetrySelfBilledInvoiceButtonProps) {
   const { refresh, isRefreshing } = useRefreshTransition();
 
@@ -31,12 +35,12 @@ export function RetrySelfBilledInvoiceButton({
   return (
     <Button
       variant="outline"
-      size="sm"
+      size={size}
       onClick={() => execute({ payoutId })}
       disabled={pending}
     >
       {pending && <Loader2 className="size-3.5 animate-spin" />}
-      Retry self-billed invoice
+      {label}
     </Button>
   );
 }

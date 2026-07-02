@@ -25,7 +25,8 @@ import {
 import { releasablePayoutGate } from "@/features/payouts/eligibility";
 import { requireAdmin } from "@/lib/auth-helpers";
 import { formatDate } from "@/lib/format";
-import { convertCents, getRatesForBase } from "@/lib/fx";
+import { getRatesForBase } from "@/lib/fx";
+import { estimateInCreatorCurrency } from "@/lib/fx-estimate";
 import { getLocale } from "@/lib/locale";
 
 export default async function CampaignDetailPage({
@@ -142,9 +143,10 @@ export default async function CampaignDetailPage({
     );
   }
 
-  const [rawPayouts, invoiceRaw] = await Promise.all([
+  const [rawPayouts, invoiceRaw, fxRates] = await Promise.all([
     getPayoutsByCampaignId(id),
     getInvoiceSummaryByCampaignId(id),
+    getRatesForBase(campaign.currency.toUpperCase()),
   ]);
   const payouts = rawPayouts.length > 0 ? toEnrichedPayouts(rawPayouts) : [];
   const invoice = invoiceRaw
@@ -165,59 +167,55 @@ export default async function CampaignDetailPage({
   const invoiceStatus = invoice?.stripeInvoiceStatus ?? null;
   const invoicePaid = invoiceStatus === "paid";
 
-  const rows: SettlementRow[] = await Promise.all(
-    campaign.lineItems.map(async (li): Promise<SettlementRow> => {
-      const payout = payoutByLineItem.get(li.id);
-      const estimatedCents =
-        li.creator.currency.toUpperCase() === campaign.currency.toUpperCase()
-          ? null
-          : await convertCents(
-              li.amount,
-              campaign.currency,
-              li.creator.currency,
-            );
-      const deliverable = li.deliverable
-        ? { id: li.deliverable.id, status: li.deliverable.status }
-        : null;
-      return {
-        lineItemId: li.id,
-        brief: li.deliverable?.description ?? li.description,
-        amountCents: li.amount,
-        estimatedCents,
-        creatorName: li.creator.organization.name,
-        creatorCurrency: li.creator.currency,
-        payoutMode: li.creator.payoutMode === "auto" ? "auto" : "manual",
-        deliverable,
-        payout: payout
-          ? {
-              id: payout.id,
-              transferId: payout.stripeTransferId,
-              transferUrl: payout.stripeTransferId
-                ? stripeDashboardUrl(
-                    `connect/transfers/${payout.stripeTransferId}`,
-                  )
-                : null,
-              transferAmount: payout.transfer?.amount ?? null,
-              transferCurrency: payout.transfer?.currency ?? null,
-              selfBilling: payout.selfBillingStatus,
-              selfBilledUrl: payout.selfBilledInvoice?.hostedUrl ?? null,
-              selfBilledNumber: payout.selfBilledInvoice?.number ?? null,
-            }
-          : null,
-        eligible: payout
-          ? releasablePayoutGate({
-              payout: { stripeTransferId: payout.stripeTransferId },
-              invoice: invoiceStatus
-                ? { stripeInvoiceStatus: invoiceStatus }
-                : null,
-              deliverable,
-              lineItem: { amount: li.amount },
-            }).eligible
-          : false,
-        invoicePaid,
-      };
-    }),
-  );
+  const rows: SettlementRow[] = campaign.lineItems.map((li): SettlementRow => {
+    const payout = payoutByLineItem.get(li.id);
+    const estimatedCents = estimateInCreatorCurrency(
+      li.amount,
+      campaign.currency,
+      li.creator.currency,
+      fxRates?.[li.creator.currency.toUpperCase()] ?? null,
+    );
+    const deliverable = li.deliverable
+      ? { id: li.deliverable.id, status: li.deliverable.status }
+      : null;
+    return {
+      lineItemId: li.id,
+      brief: li.deliverable?.description ?? li.description,
+      amountCents: li.amount,
+      estimatedCents,
+      creatorName: li.creator.organization.name,
+      creatorCurrency: li.creator.currency,
+      payoutMode: li.creator.payoutMode === "auto" ? "auto" : "manual",
+      deliverable,
+      payout: payout
+        ? {
+            id: payout.id,
+            transferId: payout.stripeTransferId,
+            transferUrl: payout.stripeTransferId
+              ? stripeDashboardUrl(
+                  `connect/transfers/${payout.stripeTransferId}`,
+                )
+              : null,
+            transferAmount: payout.transfer?.amount ?? null,
+            transferCurrency: payout.transfer?.currency ?? null,
+            selfBilling: payout.selfBillingStatus,
+            selfBilledUrl: payout.selfBilledInvoice?.hostedUrl ?? null,
+            selfBilledNumber: payout.selfBilledInvoice?.number ?? null,
+          }
+        : null,
+      eligible: payout
+        ? releasablePayoutGate({
+            payout: { stripeTransferId: payout.stripeTransferId },
+            invoice: invoiceStatus
+              ? { stripeInvoiceStatus: invoiceStatus }
+              : null,
+            deliverable,
+            lineItem: { amount: li.amount },
+          }).eligible
+        : false,
+      invoicePaid,
+    };
+  });
 
   const { subtotal, invoiceTotal } = buildSettlementTotals(
     rows,

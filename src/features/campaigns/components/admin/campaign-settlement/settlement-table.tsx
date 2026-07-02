@@ -2,9 +2,7 @@
 
 import { X } from "lucide-react";
 import { MotionConfig, motion } from "motion/react";
-import { useAction } from "next-safe-action/hooks";
 import { useState } from "react";
-import { toast } from "sonner";
 import {
   ActionBar,
   ActionBarClose,
@@ -17,12 +15,12 @@ import { Checkbox } from "@/components/ui/checkbox";
 import type { CampaignStatus } from "@/features/campaigns/status";
 import { adminBulkApproveDeliverablesAction } from "@/features/deliverables/actions";
 import { adminBulkReleasePayoutsAction } from "@/features/payouts/actions";
-import { useRefreshTransition } from "@/hooks/use-refresh-transition";
 import { formatCurrency } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { CreatorRow } from "./creator-row";
 import { SectionLabel } from "./section-label";
 import type { SettlementRow } from "./types";
+import { useBulkSettlementAction } from "./use-bulk-settlement-action";
 
 interface SettlementTableProps {
   rows: SettlementRow[];
@@ -44,49 +42,36 @@ export function SettlementTable({
 }: SettlementTableProps) {
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [expandedId, setExpandedId] = useState<string | null>(null);
-  const { refresh, isRefreshing } = useRefreshTransition();
 
-  const bulkApprove = useAction(adminBulkApproveDeliverablesAction, {
-    onSuccess: ({ data }) => {
-      if (!data) return;
-      if (data.failed.length > 0) {
-        toast.warning(
-          `Approved ${data.succeeded} of ${data.attempted} · ${data.failed.length} failed`,
-        );
-      } else {
-        toast.success(
-          `Approved ${data.succeeded} deliverable${data.succeeded === 1 ? "" : "s"}`,
-        );
-      }
-      refresh();
+  const bulkApprove = useBulkSettlementAction(
+    adminBulkApproveDeliverablesAction,
+    {
+      verb: "Approved",
+      noun: "deliverable",
+      errorMessage: "Failed to approve deliverables",
     },
-    onError: ({ error }) =>
-      toast.error(error.serverError ?? "Failed to approve deliverables"),
-  });
-  const bulkRelease = useAction(adminBulkReleasePayoutsAction, {
-    onSuccess: ({ data }) => {
-      if (!data) return;
-      if (data.failed.length > 0) {
-        toast.warning(
-          `Released ${data.succeeded} of ${data.attempted} · ${data.failed.length} failed`,
-        );
-      } else {
-        toast.success(
-          `Released ${data.succeeded} payout${data.succeeded === 1 ? "" : "s"}`,
-        );
-      }
-      refresh();
-    },
-    onError: ({ error }) =>
-      toast.error(error.serverError ?? "Failed to release payouts"),
+  );
+  const bulkRelease = useBulkSettlementAction(adminBulkReleasePayoutsAction, {
+    verb: "Released",
+    noun: "payout",
+    errorMessage: "Failed to release payouts",
   });
 
   const interactive = campaignStatus === "active";
   const selectedRows = rows.filter((r) => selected.has(r.lineItemId));
   const approvable = selectedRows.filter(
-    (r) => r.deliverable && r.deliverable.status !== "approved",
+    (
+      r,
+    ): r is SettlementRow & {
+      deliverable: NonNullable<SettlementRow["deliverable"]>;
+    } => r.deliverable != null && r.deliverable.status !== "approved",
   );
-  const releasable = selectedRows.filter((r) => r.eligible);
+  const releasable = selectedRows.filter(
+    (
+      r,
+    ): r is SettlementRow & { payout: NonNullable<SettlementRow["payout"]> } =>
+      r.eligible && r.payout != null,
+  );
   const releasableSum = releasable.reduce((sum, r) => sum + r.amountCents, 0);
   const allSelected = rows.length > 0 && selected.size === rows.length;
 
@@ -176,12 +161,10 @@ export function SettlementTable({
           <ActionBarGroup>
             {approvable.length > 0 && (
               <ActionBarItem
-                disabled={bulkApprove.isPending || isRefreshing}
+                disabled={bulkApprove.isPending}
                 onSelect={() => {
                   bulkApprove.execute({
-                    deliverableIds: approvable
-                      .map((r) => r.deliverable?.id)
-                      .filter((id): id is string => Boolean(id)),
+                    deliverableIds: approvable.map((r) => r.deliverable.id),
                   });
                   clearSelection();
                 }}
@@ -193,12 +176,10 @@ export function SettlementTable({
             {releasable.length > 0 && (
               <ActionBarItem
                 variant="default"
-                disabled={bulkRelease.isPending || isRefreshing}
+                disabled={bulkRelease.isPending}
                 onSelect={() => {
                   bulkRelease.execute({
-                    payoutIds: releasable
-                      .map((r) => r.payout?.id)
-                      .filter((id): id is string => Boolean(id)),
+                    payoutIds: releasable.map((r) => r.payout.id),
                   });
                   clearSelection();
                 }}

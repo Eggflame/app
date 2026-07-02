@@ -208,26 +208,19 @@ function buildLifecycleSteps({
   const counted = (singular: string, plural: string, n: number) =>
     rowCount === 1 ? singular : `${plural} ${n}/${rowCount}`;
 
-  const paidStep = { label: "Invoice paid", fraction: invoicePaid ? 1 : 0 };
-  const approvedStep = {
-    label: counted(
-      "Deliverable approved",
-      "Deliverables approved",
-      approvedCount,
-    ),
-    fraction: frac(approvedCount),
-  };
-  // Paid and approved are orderless: show whichever is further along first.
-  const middle =
-    approvedStep.fraction > paidStep.fraction
-      ? [approvedStep, paidStep]
-      : [paidStep, approvedStep];
-
-  return [
+  const steps: LifecycleStep[] = [
     { label: "Campaign activated", fraction: 1 },
     { label: "Invoice created", fraction: invoiceCreated ? 1 : 0 },
     { label: "Invoice finalized & sent", fraction: invoiceSent ? 1 : 0 },
-    ...middle,
+    {
+      label: counted(
+        "Deliverable approved",
+        "Deliverables approved",
+        approvedCount,
+      ),
+      fraction: frac(approvedCount),
+    },
+    { label: "Invoice paid", fraction: invoicePaid ? 1 : 0 },
     {
       label: counted("Payout released", "Payouts released", releasedCount),
       fraction: frac(releasedCount),
@@ -242,6 +235,11 @@ function buildLifecycleSteps({
     },
     { label: "Campaign completed", fraction: completed ? 1 : 0 },
   ];
+
+  // Steps are orderless (e.g. deliverables can be approved before or after the
+  // invoice is sent/paid) — sort by progress so completed steps always group
+  // at the front of the bar instead of leaving gaps between them.
+  return [...steps].sort((a, b) => b.fraction - a.fraction);
 }
 
 function LifecycleProgress({ steps }: { steps: LifecycleStep[] }) {

@@ -79,14 +79,16 @@ export function deriveNextAction({
   }
 
   const pendingDeliverables = rows.filter(
-    (r) => r.deliverable && r.deliverable.status !== "approved",
+    (
+      r,
+    ): r is SettlementRow & {
+      deliverable: NonNullable<SettlementRow["deliverable"]>;
+    } => r.deliverable != null && r.deliverable.status !== "approved",
   );
   if (campaignStatus === "active" && pendingDeliverables.length > 0) {
     return {
       kind: "approve-deliverables",
-      deliverableIds: pendingDeliverables
-        .map((r) => r.deliverable?.id)
-        .filter((id): id is string => Boolean(id)),
+      deliverableIds: pendingDeliverables.map((r) => r.deliverable.id),
       awaitingPayment: invoiceStatus !== "paid",
     };
   }
