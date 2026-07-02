@@ -1,0 +1,99 @@
+import type { InvoiceSummary, SettlementRow } from "./types";
+
+export type NextAction =
+  | { kind: "cancelled" }
+  | { kind: "activate-draft"; disabled: boolean }
+  | { kind: "invoice-missing" }
+  | { kind: "invoice-unresolvable" }
+  | { kind: "self-billed-failed"; payoutId: string; creatorName: string }
+  | { kind: "finalize-invoice"; invoiceId: string }
+  | {
+      kind: "release-payouts";
+      payoutIds: string[];
+      creatorNames: string[];
+      sumCents: number;
+    }
+  | {
+      kind: "approve-deliverables";
+      deliverableIds: string[];
+      awaitingPayment: boolean;
+    }
+  | { kind: "waiting-on-payment" }
+  | { kind: "settled"; pendingSelfBilled: number };
+
+/**
+ * Settlement-critical priority ladder: exactly one recommended action at a
+ * time, evaluated top to bottom. A branch only fires once every earlier
+ * branch has been ruled out.
+ */
+export function deriveNextAction({
+  campaignStatus,
+  invoice,
+  rows,
+}: {
+  campaignStatus: string;
+  invoice: InvoiceSummary;
+  rows: SettlementRow[];
+}): NextAction {
+  const invoiceStatus = invoice?.stripeInvoiceStatus ?? null;
+
+  if (campaignStatus === "cancelled") return { kind: "cancelled" };
+
+  if (campaignStatus === "draft") {
+    return { kind: "activate-draft", disabled: rows.length === 0 };
+  }
+
+  if (!invoice) return { kind: "invoice-missing" };
+
+  if (invoiceStatus === "uncollectible" || invoiceStatus === "void") {
+    return { kind: "invoice-unresolvable" };
+  }
+
+  const failedRow = rows.find((r) => r.payout?.selfBilling === "failed");
+  if (failedRow?.payout) {
+    return {
+      kind: "self-billed-failed",
+      payoutId: failedRow.payout.id,
+      creatorName: failedRow.creatorName,
+    };
+  }
+
+  if (invoiceStatus === "draft") {
+    return { kind: "finalize-invoice", invoiceId: invoice.id };
+  }
+
+  const eligibleRows = rows.filter(
+    (
+      r,
+    ): r is SettlementRow & { payout: NonNullable<SettlementRow["payout"]> } =>
+      r.eligible && Boolean(r.payout),
+  );
+  if (eligibleRows.length > 0) {
+    return {
+      kind: "release-payouts",
+      payoutIds: eligibleRows.map((r) => r.payout.id),
+      creatorNames: eligibleRows.map((r) => r.creatorName),
+      sumCents: eligibleRows.reduce((acc, r) => acc + r.amountCents, 0),
+    };
+  }
+
+  const pendingDeliverables = rows.filter(
+    (r) => r.deliverable && r.deliverable.status !== "approved",
+  );
+  if (campaignStatus === "active" && pendingDeliverables.length > 0) {
+    return {
+      kind: "approve-deliverables",
+      deliverableIds: pendingDeliverables
+        .map((r) => r.deliverable?.id)
+        .filter((id): id is string => Boolean(id)),
+      awaitingPayment: invoiceStatus !== "paid",
+    };
+  }
+
+  if (invoiceStatus !== "paid") return { kind: "waiting-on-payment" };
+
+  const pendingSelfBilled = rows.filter(
+    (r) => r.payout?.transferId && r.payout.selfBilling === "pending",
+  ).length;
+  return { kind: "settled", pendingSelfBilled };
+}

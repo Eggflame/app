@@ -32,6 +32,10 @@ export type SettlementRow = {
     selfBilledUrl: string | null;
     selfBilledNumber: string | null;
   } | null;
+  /** Result of `releasablePayoutGate`, computed server-side against the invoice at fetch time. */
+  eligible: boolean;
+  /** Whether the brand invoice was paid; used for dialog copy. */
+  invoicePaid: boolean;
 };
 
 export type ActivityEvent = {

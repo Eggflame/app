@@ -9,6 +9,7 @@ import { CampaignHeaderActions } from "@/features/campaigns/components/admin/cam
 import { MoneyStrip } from "@/features/campaigns/components/admin/campaign-settlement/money-strip";
 import { NextActionCard } from "@/features/campaigns/components/admin/campaign-settlement/next-action-card";
 import { SettlementTable } from "@/features/campaigns/components/admin/campaign-settlement/settlement-table";
+import { buildSettlementTotals } from "@/features/campaigns/components/admin/campaign-settlement/totals";
 import type { SettlementRow } from "@/features/campaigns/components/admin/campaign-settlement/types";
 import { EditCampaignForm } from "@/features/campaigns/components/admin/edit-campaign-form";
 import { getAdminCampaignWithRelations } from "@/features/campaigns/db";
@@ -21,6 +22,7 @@ import {
   getPayoutsByCampaignId,
   toEnrichedPayouts,
 } from "@/features/payouts/db";
+import { releasablePayoutGate } from "@/features/payouts/eligibility";
 import { requireAdmin } from "@/lib/auth-helpers";
 import { formatDate } from "@/lib/format";
 import { convertCents, getRatesForBase } from "@/lib/fx";
@@ -101,7 +103,15 @@ export default async function CampaignDetailPage({
       payoutMode: li.creator.payoutMode === "auto" ? "auto" : "manual",
       deliverable: null,
       payout: null,
+      eligible: false,
+      invoicePaid: false,
     }));
+
+    const draftTotals = buildSettlementTotals(
+      draftRows,
+      campaign.platformFeeAmount,
+      null,
+    );
 
     return (
       <div className="container mx-auto space-y-6">
@@ -112,10 +122,8 @@ export default async function CampaignDetailPage({
           brandName={brandName}
           paymentTerms={paymentTerms}
           invoice={null}
-          invoiceTotal={
-            draftRows.reduce((sum, r) => sum + r.amountCents, 0) +
-            campaign.platformFeeAmount
-          }
+          subtotal={draftTotals.subtotal}
+          invoiceTotal={draftTotals.invoiceTotal}
           rows={draftRows}
         />
         <EditCampaignForm
@@ -154,6 +162,9 @@ export default async function CampaignDetailPage({
       .map((p) => [p.lineItem?.id as string, p]),
   );
 
+  const invoiceStatus = invoice?.stripeInvoiceStatus ?? null;
+  const invoicePaid = invoiceStatus === "paid";
+
   const rows: SettlementRow[] = await Promise.all(
     campaign.lineItems.map(async (li) => {
       const payout = payoutByLineItem.get(li.id);
@@ -165,6 +176,9 @@ export default async function CampaignDetailPage({
               campaign.currency,
               li.creator.currency,
             );
+      const deliverable = li.deliverable
+        ? { id: li.deliverable.id, status: li.deliverable.status }
+        : null;
       return {
         lineItemId: li.id,
         brief: li.deliverable?.description ?? li.description,
@@ -176,9 +190,7 @@ export default async function CampaignDetailPage({
           li.creator.payoutMode === "auto"
             ? ("auto" as const)
             : ("manual" as const),
-        deliverable: li.deliverable
-          ? { id: li.deliverable.id, status: li.deliverable.status }
-          : null,
+        deliverable,
         payout: payout
           ? {
               id: payout.id,
@@ -195,15 +207,26 @@ export default async function CampaignDetailPage({
               selfBilledNumber: payout.selfBilledInvoice?.number ?? null,
             }
           : null,
+        eligible: payout
+          ? releasablePayoutGate({
+              payout: { stripeTransferId: payout.stripeTransferId },
+              invoice: invoiceStatus
+                ? { stripeInvoiceStatus: invoiceStatus }
+                : null,
+              deliverable,
+              lineItem: { amount: li.amount },
+            }).eligible
+          : false,
+        invoicePaid,
       };
     }),
   );
 
-  const subtotal = rows.reduce((sum, r) => sum + r.amountCents, 0);
-  const invoiceTotal =
-    invoice?.stripeInvoiceAmountDue && invoice.stripeInvoiceAmountDue > 0
-      ? invoice.stripeInvoiceAmountDue
-      : subtotal + campaign.platformFeeAmount;
+  const { subtotal, invoiceTotal } = buildSettlementTotals(
+    rows,
+    campaign.platformFeeAmount,
+    invoice,
+  );
 
   const events = buildCampaignActivity({
     campaign,
@@ -223,6 +246,7 @@ export default async function CampaignDetailPage({
       )}
       <MoneyStrip
         rows={rows}
+        subtotal={subtotal}
         currency={campaign.currency}
         platformFeeAmount={campaign.platformFeeAmount}
         invoice={invoice}
@@ -234,14 +258,15 @@ export default async function CampaignDetailPage({
         brandName={brandName}
         paymentTerms={paymentTerms}
         invoice={invoice}
+        subtotal={subtotal}
         invoiceTotal={invoiceTotal}
         rows={rows}
       />
       <SettlementTable
         rows={rows}
+        subtotal={subtotal}
         campaignStatus={campaign.status}
         currency={campaign.currency}
-        invoiceStatus={invoice?.stripeInvoiceStatus ?? null}
       />
       <ActivityLog events={events} />
     </div>

@@ -1,0 +1,444 @@
+"use client";
+
+import {
+  ArrowUpRight,
+  Check,
+  ChevronDown,
+  Loader2,
+  Pencil,
+  RotateCcw,
+  Undo2,
+} from "lucide-react";
+import { AnimatePresence, motion } from "motion/react";
+import { useAction } from "next-safe-action/hooks";
+import { useState } from "react";
+import { toast } from "sonner";
+import { ConfirmDialog } from "@/components/shared/confirm-dialog";
+import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@/components/ui/popover";
+import { Textarea } from "@/components/ui/textarea";
+import {
+  adminApproveDeliverableAction,
+  adminEditDeliverableBriefAction,
+  adminUnapproveDeliverableAction,
+} from "@/features/deliverables/actions";
+import { adminReleaseSinglePayoutAction } from "@/features/payouts/actions";
+import { adminRetrySelfBilledInvoiceAction } from "@/features/self-billed-invoices/actions";
+import { useRefreshTransition } from "@/hooks/use-refresh-transition";
+import { formatCurrency } from "@/lib/format";
+import { cn } from "@/lib/utils";
+import { Pipeline } from "./pipeline";
+import type { SettlementRow } from "./types";
+
+const rowVariants = {
+  hidden: { opacity: 0, y: 4 },
+  show: {
+    opacity: 1,
+    y: 0,
+    transition: { duration: 0.2, ease: "easeOut" as const },
+  },
+};
+
+export function CreatorRow({
+  row,
+  currency,
+  campaignStatus,
+  interactive,
+  checked,
+  onCheck,
+  expanded,
+  onToggleExpand,
+}: {
+  row: SettlementRow;
+  currency: string;
+  campaignStatus: string;
+  interactive: boolean;
+  checked: boolean;
+  onCheck: (checked: boolean) => void;
+  expanded: boolean;
+  onToggleExpand: () => void;
+}) {
+  const { refresh, isRefreshing } = useRefreshTransition();
+  const [flash, setFlash] = useState(false);
+
+  const release = useAction(adminReleaseSinglePayoutAction, {
+    onSuccess: () => {
+      toast.success(`Released payout to ${row.creatorName}`);
+      setFlash(true);
+      setTimeout(() => setFlash(false), 1600);
+      refresh();
+    },
+    onError: ({ error }) =>
+      toast.error(error.serverError ?? "Failed to release payout"),
+  });
+  const approve = useAction(adminApproveDeliverableAction, {
+    onSuccess: () => {
+      toast.success(`Approved ${row.creatorName}'s deliverable`);
+      refresh();
+    },
+    onError: ({ error }) =>
+      toast.error(error.serverError ?? "Failed to approve deliverable"),
+  });
+  const unapprove = useAction(adminUnapproveDeliverableAction, {
+    onSuccess: () => {
+      toast.success(`Reverted ${row.creatorName}'s deliverable to pending`);
+      refresh();
+    },
+    onError: ({ error }) =>
+      toast.error(error.serverError ?? "Failed to un-approve deliverable"),
+  });
+  const retrySelfBilled = useAction(adminRetrySelfBilledInvoiceAction, {
+    onSuccess: () => {
+      toast.success("Self-billed invoice issued");
+      refresh();
+    },
+    onError: ({ error }) =>
+      toast.error(error.serverError ?? "Failed to retry self-billed invoice"),
+  });
+
+  const active = campaignStatus === "active";
+  const approved = row.deliverable?.status === "approved";
+  const released = Boolean(row.payout?.transferId);
+  const eligible = row.eligible;
+  const releasing = release.isPending || (release.hasSucceeded && isRefreshing);
+  const rowPending =
+    releasing ||
+    approve.isPending ||
+    unapprove.isPending ||
+    retrySelfBilled.isPending ||
+    isRefreshing;
+  const canEditBrief = active && row.deliverable && !approved;
+  const amountLabel = formatCurrency(row.amountCents, currency);
+
+  return (
+    <motion.li variants={rowVariants} className="relative overflow-hidden">
+      <AnimatePresence>
+        {flash && (
+          <motion.div
+            className="pointer-events-none absolute inset-0 bg-success/15"
+            initial={{ opacity: 1 }}
+            animate={{ opacity: 0 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 1.4, ease: "easeOut" }}
+          />
+        )}
+      </AnimatePresence>
+
+      <div className="flex items-center gap-3 px-4 py-3 transition-colors hover:bg-muted/30">
+        <Checkbox
+          checked={checked}
+          onCheckedChange={(value) => onCheck(value === true)}
+          disabled={!interactive}
+          aria-label={`Select ${row.creatorName}`}
+          className="shrink-0"
+        />
+        <div className="w-40 min-w-0">
+          <p className="truncate text-sm font-medium">{row.creatorName}</p>
+          <p className="truncate text-xs text-muted-foreground">
+            {row.payoutMode === "auto" ? "Auto payout" : "Manual payout"}
+          </p>
+        </div>
+        <div className="flex min-w-0 flex-1 items-center gap-1">
+          <p className="truncate text-sm">{row.brief}</p>
+          {canEditBrief && row.deliverable && (
+            <EditBriefPopover
+              deliverableId={row.deliverable.id}
+              creatorName={row.creatorName}
+              brief={row.brief}
+            />
+          )}
+        </div>
+        <div className="flex w-56 justify-center">
+          <Pipeline
+            row={row}
+            campaignStatus={campaignStatus}
+            releasing={releasing}
+            eligible={eligible}
+          />
+        </div>
+        <p className="w-28 text-right font-mono text-sm tabular-nums">
+          {amountLabel}
+        </p>
+        <div className="flex w-24 justify-end">
+          {releasing ? null : row.payout?.selfBilling === "failed" ? (
+            <Button
+              size="sm"
+              variant="ghost"
+              className="text-destructive hover:bg-destructive/10 hover:text-destructive"
+              disabled={rowPending}
+              onClick={() =>
+                row.payout &&
+                retrySelfBilled.execute({ payoutId: row.payout.id })
+              }
+            >
+              <RotateCcw className="size-3.5" />
+              Retry
+            </Button>
+          ) : !active || !row.deliverable ? null : !approved ? (
+            <ConfirmDialog
+              title={
+                row.payoutMode === "auto" && row.invoicePaid
+                  ? `Release ${row.creatorName}'s payout now?`
+                  : `Sign off ${row.creatorName}'s deliverable?`
+              }
+              description={
+                row.payoutMode === "auto" && row.invoicePaid
+                  ? `The invoice is paid and ${row.creatorName} is on auto-payout, so approving transfers the payout immediately. This can't be undone once the transfer fires.`
+                  : "You can undo this until the payout transfer fires."
+              }
+              confirmLabel={
+                row.payoutMode === "auto" && row.invoicePaid
+                  ? "Approve & release"
+                  : "Approve"
+              }
+              onConfirm={() =>
+                row.deliverable &&
+                approve.execute({ deliverableId: row.deliverable.id })
+              }
+              isPending={rowPending}
+              trigger={
+                <Button size="sm" variant="ghost" disabled={rowPending}>
+                  <Check className="size-3.5" />
+                  Approve
+                </Button>
+              }
+            />
+          ) : eligible && row.payout ? (
+            <ConfirmDialog
+              title={`Release ${row.creatorName}'s payout?`}
+              description={`This transfers ${amountLabel} to ${row.creatorName} via Stripe. This action cannot be undone.`}
+              confirmLabel="Release now"
+              onConfirm={() =>
+                row.payout && release.execute({ payoutId: row.payout.id })
+              }
+              isPending={rowPending}
+              trigger={
+                <Button size="sm" variant="ghost" disabled={rowPending}>
+                  Release
+                </Button>
+              }
+            />
+          ) : !released ? (
+            <Button
+              variant="ghost"
+              size="sm"
+              disabled={rowPending}
+              onClick={() =>
+                row.deliverable &&
+                unapprove.execute({ deliverableId: row.deliverable.id })
+              }
+            >
+              <Undo2 className="size-3.5" />
+              Undo
+            </Button>
+          ) : null}
+        </div>
+        <button
+          type="button"
+          onClick={onToggleExpand}
+          aria-expanded={expanded}
+          aria-label={`${expanded ? "Collapse" : "Expand"} ${row.creatorName}`}
+          className="rounded-md p-1.5 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+        >
+          <ChevronDown
+            className={cn(
+              "size-4 transition-transform duration-200",
+              expanded && "rotate-180",
+            )}
+          />
+        </button>
+      </div>
+
+      <AnimatePresence initial={false}>
+        {expanded && (
+          <motion.div
+            initial={{ height: 0, opacity: 0 }}
+            animate={{ height: "auto", opacity: 1 }}
+            exit={{ height: 0, opacity: 0 }}
+            transition={{ duration: 0.22, ease: "easeOut" }}
+            className="overflow-hidden"
+          >
+            <ExpandedDetails row={row} currency={currency} />
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </motion.li>
+  );
+}
+
+function ExpandedDetails({
+  row,
+  currency,
+}: {
+  row: SettlementRow;
+  currency: string;
+}) {
+  const transfer = row.payout?.transferId
+    ? {
+        id: row.payout.transferId,
+        url: row.payout.transferUrl,
+        amount: row.payout.transferAmount,
+        currency: row.payout.transferCurrency,
+      }
+    : null;
+  const sameCurrency =
+    row.creatorCurrency.toUpperCase() === currency.toUpperCase();
+
+  return (
+    <div className="border-t bg-muted/10 px-4 py-4">
+      <div className="grid gap-6 sm:grid-cols-4">
+        <Meta label="Payout mode">
+          {row.payoutMode === "auto" ? "Automatic" : "Manual"}
+        </Meta>
+        {!sameCurrency && (
+          <Meta label="Creator receives">
+            {transfer?.amount && transfer.currency ? (
+              <span className="font-mono tabular-nums">
+                {formatCurrency(transfer.amount, transfer.currency)}
+              </span>
+            ) : row.estimatedCents !== null ? (
+              <span className="font-mono tabular-nums">
+                ≈ {formatCurrency(row.estimatedCents, row.creatorCurrency)}
+              </span>
+            ) : (
+              <span className="text-muted-foreground">–</span>
+            )}
+            {transfer?.amount && row.amountCents > 0 && (
+              <p className="mt-0.5 text-xs text-muted-foreground">
+                1 {currency} = {(transfer.amount / row.amountCents).toFixed(4)}{" "}
+                {transfer.currency}
+              </p>
+            )}
+          </Meta>
+        )}
+        <Meta label="Transfer">
+          {transfer ? (
+            transfer.url ? (
+              <a
+                href={transfer.url}
+                target="_blank"
+                rel="noreferrer"
+                className="inline-flex items-center gap-0.5 font-mono text-xs underline-offset-4 hover:underline"
+              >
+                {transfer.id}
+                <ArrowUpRight className="size-3" />
+              </a>
+            ) : (
+              <span className="font-mono text-xs">{transfer.id}</span>
+            )
+          ) : (
+            <span className="text-muted-foreground">Not released</span>
+          )}
+        </Meta>
+        <Meta label="Self-billed invoice">
+          {row.payout?.selfBilling === "issued" && row.payout.selfBilledUrl ? (
+            <a
+              href={row.payout.selfBilledUrl}
+              target="_blank"
+              rel="noreferrer"
+              className="inline-flex items-center gap-0.5 underline-offset-4 hover:underline"
+            >
+              {row.payout.selfBilledNumber ?? "View invoice"}
+              <ArrowUpRight className="size-3" />
+            </a>
+          ) : row.payout?.selfBilling === "failed" ? (
+            <span className="text-destructive">Failed</span>
+          ) : (
+            <span className="text-muted-foreground">Issues after release</span>
+          )}
+        </Meta>
+      </div>
+    </div>
+  );
+}
+
+function Meta({
+  label,
+  children,
+}: {
+  label: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <div>
+      <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-muted-foreground">
+        {label}
+      </p>
+      <div className="mt-1 text-sm">{children}</div>
+    </div>
+  );
+}
+
+function EditBriefPopover({
+  deliverableId,
+  creatorName,
+  brief,
+}: {
+  deliverableId: string;
+  creatorName: string;
+  brief: string;
+}) {
+  const [open, setOpen] = useState(false);
+  const [value, setValue] = useState(brief);
+  const { refresh, isRefreshing } = useRefreshTransition();
+
+  const edit = useAction(adminEditDeliverableBriefAction, {
+    onSuccess: () => {
+      toast.success("Deliverable brief updated");
+      setOpen(false);
+      refresh();
+    },
+    onError: ({ error }) =>
+      toast.error(error.serverError ?? "Failed to update brief"),
+  });
+  const pending = edit.isPending || isRefreshing;
+
+  return (
+    <Popover
+      open={open}
+      onOpenChange={(next) => {
+        setOpen(next);
+        if (next) setValue(brief);
+      }}
+    >
+      <PopoverTrigger asChild>
+        <Button
+          variant="ghost"
+          size="icon-sm"
+          aria-label={`Edit ${creatorName}'s deliverable brief`}
+          className="shrink-0 text-muted-foreground/60 hover:text-foreground"
+        >
+          <Pencil className="size-3" />
+        </Button>
+      </PopoverTrigger>
+      <PopoverContent className="w-80 space-y-2" align="start">
+        <p className="text-xs font-medium text-muted-foreground">
+          Edit deliverable brief
+        </p>
+        <Textarea
+          value={value}
+          onChange={(event) => setValue(event.target.value)}
+          rows={3}
+        />
+        <div className="flex justify-end gap-2">
+          <Button variant="ghost" size="sm" onClick={() => setOpen(false)}>
+            Cancel
+          </Button>
+          <Button
+            size="sm"
+            disabled={pending || value.trim() === ""}
+            onClick={() => edit.execute({ deliverableId, description: value })}
+          >
+            {pending && <Loader2 className="size-3.5 animate-spin" />}
+            Save
+          </Button>
+        </div>
+      </PopoverContent>
+    </Popover>
+  );
+}

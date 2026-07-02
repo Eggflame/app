@@ -1,0 +1,35 @@
+import type { SettlementRow } from "./types";
+
+export type RowAction =
+  | { kind: "retry"; payoutId: string }
+  | { kind: "approve"; deliverableId: string; autoRelease: boolean }
+  | { kind: "release"; payoutId: string }
+  | { kind: "undo"; deliverableId: string };
+
+/**
+ * A failed self-billed invoice always needs attention first, even on an
+ * inactive campaign, since the payout already transferred.
+ */
+export function deriveRowAction(
+  row: SettlementRow,
+  active: boolean,
+): RowAction | null {
+  if (row.payout?.selfBilling === "failed") {
+    return { kind: "retry", payoutId: row.payout.id };
+  }
+  if (!active || !row.deliverable) return null;
+  if (row.deliverable.status !== "approved") {
+    return {
+      kind: "approve",
+      deliverableId: row.deliverable.id,
+      autoRelease: row.payoutMode === "auto" && row.invoicePaid,
+    };
+  }
+  if (row.eligible && row.payout) {
+    return { kind: "release", payoutId: row.payout.id };
+  }
+  if (!row.payout?.transferId) {
+    return { kind: "undo", deliverableId: row.deliverable.id };
+  }
+  return null;
+}

@@ -41,6 +41,7 @@ function useCountUp(value: number, duration = 700): number {
 
 export function MoneyStrip({
   rows,
+  subtotal,
   currency,
   platformFeeAmount,
   invoice,
@@ -48,13 +49,13 @@ export function MoneyStrip({
   campaignStatus,
 }: {
   rows: SettlementRow[];
+  subtotal: number;
   currency: string;
   platformFeeAmount: number;
   invoice: InvoiceSummary;
   invoiceTotal: number;
   campaignStatus: string;
 }) {
-  const total = rows.reduce((sum, r) => sum + r.amountCents, 0);
   const releasedTotal = rows
     .filter((r) => r.payout?.transferId)
     .reduce((sum, r) => sum + r.amountCents, 0);
@@ -125,14 +126,14 @@ export function MoneyStrip({
             <span
               className={cn(
                 "transition-colors duration-500",
-                released > 0 && released === total && "text-success",
+                released > 0 && released === subtotal && "text-success",
               )}
             >
               {formatCurrency(released, currency)}
             </span>
             <span className="text-muted-foreground/60">
               {" / "}
-              {formatCurrency(total, currency)}
+              {formatCurrency(subtotal, currency)}
             </span>
           </p>
           <p className="mt-0.5 text-xs text-muted-foreground">
