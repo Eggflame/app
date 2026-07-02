@@ -37,7 +37,6 @@ export function PayoutsDataTable({ data }: PayoutsDataTableProps) {
   const { table } = useDataTable({
     data,
     columns,
-    pageCount: Math.ceil(data.length / 10),
     initialState: {
       sorting: [
         { id: "payoutStatus", desc: false },

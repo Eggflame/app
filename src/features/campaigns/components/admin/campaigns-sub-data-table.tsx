@@ -25,7 +25,6 @@ export function CampaignsSubDataTable({
   const { table } = useDataTable({
     data: campaigns,
     columns,
-    pageCount: Math.ceil(campaigns.length / 10),
     initialState: {
       sorting: [{ id: "createdAt", desc: true }],
       pagination: { pageSize: 10, pageIndex: 0 },

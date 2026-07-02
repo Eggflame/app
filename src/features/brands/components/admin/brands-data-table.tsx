@@ -147,7 +147,6 @@ export function BrandsDataTable({ data }: { data: BrandRow[] }) {
   const { table } = useDataTable({
     data,
     columns: brandColumns,
-    pageCount: Math.ceil(data.length / 10),
     initialState: {
       sorting: [{ id: "createdAt", desc: true }],
       pagination: { pageSize: 10, pageIndex: 0 },

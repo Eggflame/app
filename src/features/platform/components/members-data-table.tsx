@@ -29,7 +29,6 @@ export function MembersDataTable({ data, organizationId }: Props) {
   const { table } = useDataTable({
     data,
     columns,
-    pageCount: Math.ceil(data.length / 10),
     initialState: {
       sorting: [{ id: "createdAt", desc: true }],
       pagination: { pageSize: 10, pageIndex: 0 },

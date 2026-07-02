@@ -78,7 +78,6 @@ export function PeopleDataTable({
   const { table } = useDataTable({
     data,
     columns,
-    pageCount: Math.ceil(data.length / 10),
     initialState: {
       sorting: [{ id: "date", desc: true }],
       pagination: { pageSize: 10, pageIndex: 0 },

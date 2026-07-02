@@ -42,7 +42,6 @@ export function NotificationsDataTable({ data }: Props) {
   const { table } = useDataTable({
     data,
     columns,
-    pageCount: Math.ceil(data.length / 20),
     initialState: {
       sorting: [{ id: "createdAt", desc: true }],
       pagination: { pageSize: 20, pageIndex: 0 },

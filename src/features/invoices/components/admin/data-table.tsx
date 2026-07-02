@@ -15,7 +15,6 @@ export function InvoiceTable({ data }: InvoiceTableProps) {
   const { table } = useDataTable({
     data,
     columns,
-    pageCount: Math.ceil(data.length / 10),
     initialState: {
       sorting: [
         { id: "status", desc: false },
