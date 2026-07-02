@@ -128,13 +128,9 @@ export function SettlementTable({
             />
             <span className="w-40">CREATOR</span>
             <span className="min-w-0 flex-1">DELIVERABLE</span>
-            <span className="w-56">
-              <span className="sr-only">Progress</span>
-            </span>
+            <span className="w-56 text-center">STATUS</span>
             <span className="w-28 text-right">PAYOUT</span>
-            <span className="w-24">
-              <span className="sr-only">Actions</span>
-            </span>
+            <span className="w-24 text-right">ACTIONS</span>
             <span className="w-7" />
           </div>
 
