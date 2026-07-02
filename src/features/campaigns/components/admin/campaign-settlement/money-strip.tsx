@@ -181,9 +181,9 @@ export function MoneyStrip({
   );
 }
 
-export type LifecycleStep = { label: string; fraction: number };
+type LifecycleStep = { label: string; fraction: number };
 
-export function buildLifecycleSteps({
+function buildLifecycleSteps({
   rowCount,
   approvedCount,
   releasedCount,
@@ -242,7 +242,7 @@ export function buildLifecycleSteps({
   ];
 }
 
-export function LifecycleProgress({
+function LifecycleProgress({
   steps,
   pulsing = false,
 }: {

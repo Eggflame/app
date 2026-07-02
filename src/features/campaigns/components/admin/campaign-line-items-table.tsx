@@ -1,5 +1,15 @@
 "use client";
 
+import { Plus, Trash2, Users } from "lucide-react";
+import {
+  type Control,
+  Controller,
+  type FieldArrayWithId,
+  type FieldValues,
+  type UseFieldArrayAppend,
+  type UseFieldArrayRemove,
+  useWatch,
+} from "react-hook-form";
 import { MoneyInputController } from "@/components/shared/money-input";
 import {
   PLATFORM_LABELS,
@@ -20,16 +30,6 @@ import type { ChannelPlatform } from "@/generated/prisma/enums";
 import { formatCurrency } from "@/lib/format";
 import { estimateInCreatorCurrency } from "@/lib/fx-estimate";
 import { toCents } from "@/lib/money";
-import { Plus, Trash2, Users } from "lucide-react";
-import {
-  type Control,
-  Controller,
-  type FieldArrayWithId,
-  type FieldValues,
-  type UseFieldArrayAppend,
-  type UseFieldArrayRemove,
-  useWatch,
-} from "react-hook-form";
 
 export interface CampaignTableCreator {
   id: string;
