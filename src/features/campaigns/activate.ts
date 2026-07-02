@@ -53,35 +53,18 @@ export async function activateCampaign(
   const verification = await verifyCreators(campaign.lineItems);
   if (verification.kind === "failed") return verification;
 
-  const stripeInvoice = await createStripeInvoice({
-    stripeCustomerId: preconditions.stripeCustomerId,
-    amountCents: preconditions.totalAmountCents,
-    currency: campaign.currency,
-    description: campaign.name,
-    dueDate: opts.dueDate,
-    draftOnly: !opts.autoFinalize,
-    reference: campaign.referenceId,
-    idempotencyKey: stripeIdempotencyKey("campaign", campaignId, {
-      step: "activation-invoice",
-    }),
-  });
-
-  let invoice: Invoice;
-  try {
-    invoice = await createInvoiceRecord({
-      stripeInvoiceId: stripeInvoice.id,
+  const invoice = await createCampaignActivationInvoice(
+    {
+      id: campaign.id,
       brandId: campaign.brandId,
-      campaignId: campaign.id,
       currency: campaign.currency,
-      ...extractStripeInvoiceFields(stripeInvoice),
-    });
-  } catch (error) {
-    logger.error(
-      { error, stripeInvoiceId: stripeInvoice.id, campaignId: campaign.id },
-      "Stripe invoice created but DB record creation failed. Retry is safe via idempotency key",
-    );
-    throw error;
-  }
+      name: campaign.name,
+      referenceId: campaign.referenceId,
+      stripeCustomerId: preconditions.stripeCustomerId,
+      amountCents: preconditions.totalAmountCents,
+    },
+    { dueDate: opts.dueDate, autoFinalize: opts.autoFinalize },
+  );
 
   await Promise.all(
     campaign.lineItems.map((lineItem) =>
@@ -117,7 +100,7 @@ export async function activateCampaign(
   logger.info(
     {
       invoiceId: invoice.id,
-      stripeInvoiceId: stripeInvoice.id,
+      stripeInvoiceId: invoice.stripeInvoiceId,
       campaignId: campaign.id,
       brandId: campaign.brandId,
       totalAmountCents: preconditions.totalAmountCents,
@@ -128,6 +111,55 @@ export async function activateCampaign(
   );
 
   return { kind: "activated", campaign: activated, invoice };
+}
+
+/**
+ * Creates the brand-side Stripe invoice + DB record for a campaign, keyed on the
+ * `activation-invoice` idempotency key so a retry after a partial failure reuses
+ * the same Stripe invoice instead of duplicating it. Shared by activation and by
+ * the retry action that recovers an activated campaign whose invoice was never
+ * persisted.
+ */
+export async function createCampaignActivationInvoice(
+  campaign: {
+    id: string;
+    brandId: string;
+    currency: string;
+    name: string;
+    referenceId: string | null;
+    stripeCustomerId: string;
+    amountCents: number;
+  },
+  opts: { dueDate: Date; autoFinalize: boolean },
+): Promise<Invoice> {
+  const stripeInvoice = await createStripeInvoice({
+    stripeCustomerId: campaign.stripeCustomerId,
+    amountCents: campaign.amountCents,
+    currency: campaign.currency,
+    description: campaign.name,
+    dueDate: opts.dueDate,
+    draftOnly: !opts.autoFinalize,
+    reference: campaign.referenceId,
+    idempotencyKey: stripeIdempotencyKey("campaign", campaign.id, {
+      step: "activation-invoice",
+    }),
+  });
+
+  try {
+    return await createInvoiceRecord({
+      stripeInvoiceId: stripeInvoice.id,
+      brandId: campaign.brandId,
+      campaignId: campaign.id,
+      currency: campaign.currency,
+      ...extractStripeInvoiceFields(stripeInvoice),
+    });
+  } catch (error) {
+    logger.error(
+      { error, stripeInvoiceId: stripeInvoice.id, campaignId: campaign.id },
+      "Stripe invoice created but DB record creation failed. Retry is safe via idempotency key",
+    );
+    throw error;
+  }
 }
 
 function loadActivatedCampaign(id: string) {

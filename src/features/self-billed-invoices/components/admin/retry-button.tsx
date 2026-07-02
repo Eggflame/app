@@ -1,11 +1,11 @@
 "use client";
 
 import { Loader2 } from "lucide-react";
-import { useRouter } from "next/navigation";
 import { useAction } from "next-safe-action/hooks";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { adminRetrySelfBilledInvoiceAction } from "@/features/self-billed-invoices/actions";
+import { useRefreshTransition } from "@/hooks/use-refresh-transition";
 
 interface RetrySelfBilledInvoiceButtonProps {
   payoutId: string;
@@ -14,26 +14,28 @@ interface RetrySelfBilledInvoiceButtonProps {
 export function RetrySelfBilledInvoiceButton({
   payoutId,
 }: RetrySelfBilledInvoiceButtonProps) {
-  const router = useRouter();
+  const { refresh, isRefreshing } = useRefreshTransition();
 
   const { execute, isPending } = useAction(adminRetrySelfBilledInvoiceAction, {
     onSuccess: () => {
       toast.success("Self-billed invoice issued");
-      router.refresh();
+      refresh();
     },
     onError: ({ error }) => {
       toast.error(error.serverError ?? "Failed to retry self-billed invoice");
     },
   });
 
+  const pending = isPending || isRefreshing;
+
   return (
     <Button
       variant="outline"
       size="sm"
       onClick={() => execute({ payoutId })}
-      disabled={isPending}
+      disabled={pending}
     >
-      {isPending && <Loader2 className="size-3.5 animate-spin" />}
+      {pending && <Loader2 className="size-3.5 animate-spin" />}
       Retry self-billed invoice
     </Button>
   );

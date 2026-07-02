@@ -105,9 +105,12 @@ export const flipCampaignStatus = async (
   fromStatus: CampaignStatus,
   toStatus: CampaignStatus,
 ) => {
+  const data: Prisma.CampaignUpdateManyMutationInput = { status: toStatus };
+  if (toStatus === "active") data.activatedAt = new Date();
+  if (toStatus === "completed") data.completedAt = new Date();
   const result = await db.campaign.updateMany({
     where: { id, status: fromStatus },
-    data: { status: toStatus },
+    data,
   });
   return result.count;
 };

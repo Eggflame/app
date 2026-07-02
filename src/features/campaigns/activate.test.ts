@@ -181,7 +181,7 @@ describe("activateCampaign", () => {
     expect(ensureDeliverablesForCampaign).toHaveBeenCalledWith("cmp_1");
     expect(db.campaign.updateMany).toHaveBeenCalledWith({
       where: { id: "cmp_1", status: "draft" },
-      data: { status: "active" },
+      data: { status: "active", activatedAt: expect.any(Date) },
     });
   });
 

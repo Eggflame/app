@@ -1,7 +1,17 @@
+import {
+  ApproveAllDeliverablesButton,
+  ReleaseAllPayoutsButton,
+} from "@/features/campaigns/components/admin/campaign-settlement/bulk-actions";
 import type { CampaignStatus } from "@/features/campaigns/status";
 import type { EnrichedPayout } from "@/features/payouts/db";
+import { releasablePayoutGate } from "@/features/payouts/eligibility";
+import { RetrySelfBilledInvoiceButton } from "@/features/self-billed-invoices/components/admin/retry-button";
 import { formatCurrency, formatDate } from "@/lib/format";
-import { ActivateDialog, FinalizeInvoiceButton } from "./lifecycle-actions";
+import {
+  ActivateDialog,
+  FinalizeInvoiceButton,
+  RetryInvoiceButton,
+} from "./lifecycle-actions";
 import type {
   CampaignWithRelations,
   InvoiceSummary,
@@ -15,17 +25,41 @@ export function buildSteps({
   payouts,
   invoicePaid,
   platformFeeAmount,
+  pendingDeliverableIds,
 }: {
   campaign: CampaignWithRelations;
   invoice: InvoiceSummary;
   payouts: EnrichedPayout[];
   invoicePaid: boolean;
   platformFeeAmount: number;
-}): Step[] {
+  pendingDeliverableIds: string[];
+}): { steps: Step[]; ctx: LifecycleContext } {
   const status = campaign.status as CampaignStatus;
+
+  const eligiblePayoutIds = payouts
+    .filter(
+      (p) =>
+        releasablePayoutGate({
+          payout: { stripeTransferId: p.stripeTransferId },
+          invoice: invoice
+            ? { stripeInvoiceStatus: invoice.stripeInvoiceStatus }
+            : null,
+          deliverable: p.lineItem?.deliverable ?? null,
+          lineItem: { amount: p.lineItem?.amount ?? 0 },
+        }).eligible,
+    )
+    .map((p) => p.id);
 
   const releasedCount = payouts.filter((p) => p.transfer).length;
   const totalPayouts = payouts.length;
+
+  const latestTransferAt = payouts
+    .map((p) => p.transfer?.created)
+    .filter((d): d is Date => Boolean(d))
+    .reduce<Date | null>(
+      (latest, d) => (!latest || d > latest ? d : latest),
+      null,
+    );
 
   const approvedCount = payouts.filter(
     (p) => p.lineItem?.deliverable?.status === "approved",
@@ -34,9 +68,10 @@ export function buildSteps({
   const issuedSelfBilled = payouts.filter(
     (p) => p.selfBillingStatus === "issued",
   ).length;
-  const failedSelfBilled = payouts.filter(
+  const failedSelfBilledPayouts = payouts.filter(
     (p) => p.selfBillingStatus === "failed",
-  ).length;
+  );
+  const failedSelfBilled = failedSelfBilledPayouts.length;
 
   // Stripe reports `amount_due: 0` on draft invoices until they are finalized,
   // so fall back to the campaign total (line items + platform fee) for display.
@@ -69,21 +104,28 @@ export function buildSteps({
     allDeliverablesApproved: totalPayouts > 0 && approvedCount === totalPayouts,
     releasedCount,
     allPayoutsReleased: totalPayouts > 0 && releasedCount === totalPayouts,
+    latestTransferAt,
     issuedSelfBilled,
     failedSelfBilled,
+    failedSelfBilledPayoutId: failedSelfBilledPayouts[0]?.id ?? null,
     allSelfBilledIssued: totalPayouts > 0 && issuedSelfBilled === totalPayouts,
+    pendingDeliverableIds,
+    eligiblePayoutIds,
   };
 
-  return [
-    draftStep(ctx),
-    invoiceIssuedStep(ctx),
-    activatedStep(ctx),
-    invoiceSentStep(ctx),
-    invoicePaidStep(ctx),
-    approvedStep(ctx),
-    payoutsReleasedStep(ctx),
-    selfBilledStep(ctx),
-  ];
+  return {
+    steps: [
+      draftStep(ctx),
+      invoiceIssuedStep(ctx),
+      activatedStep(ctx),
+      invoiceSentStep(ctx),
+      invoicePaidStep(ctx),
+      approvedStep(ctx),
+      payoutsReleasedStep(ctx),
+      selfBilledStep(ctx),
+    ],
+    ctx,
+  };
 }
 
 function draftStep({ campaign }: LifecycleContext): Step {
@@ -96,18 +138,22 @@ function draftStep({ campaign }: LifecycleContext): Step {
 }
 
 function invoiceIssuedStep({
+  campaign,
   invoice,
   isActivated,
-  invoiceBroken,
   invoiceAmount,
 }: LifecycleContext): Step {
   const base = { id: "invoice-issued", label: "Invoice issued" };
   if (invoice) {
+    // Issuing succeeded once the invoice exists; brokenness (void/uncollectible)
+    // surfaces as an error on the "sent" step, not retroactively here.
     return {
       ...base,
-      state: invoiceBroken ? "blocked" : "done",
+      state: "done",
       meta: (
         <span>
+          {formatDate(invoice.createdAt)}
+          <span className="mx-1.5 text-muted-foreground">·</span>
           {formatCurrency(invoiceAmount, invoice.currency)}
           {invoice.stripeInvoiceDueDate && (
             <>
@@ -123,12 +169,13 @@ function invoiceIssuedStep({
   if (isActivated) {
     return {
       ...base,
-      state: "blocked",
+      state: "error",
       meta: (
-        <span className="text-warning">
-          Stripe invoice never created - retry required
+        <span className="text-destructive">
+          Stripe invoice never created — retry required
         </span>
       ),
+      action: <RetryInvoiceButton campaignId={campaign.id} />,
     };
   }
   return {
@@ -148,15 +195,27 @@ function activatedStep({
     return {
       ...base,
       state: "done",
-      meta: <span>Campaign live, payouts seeded</span>,
+      meta: (
+        <span>
+          {campaign.activatedAt ? (
+            <>
+              {formatDate(campaign.activatedAt)}
+              <span className="mx-1.5 text-muted-foreground">·</span>
+            </>
+          ) : null}
+          Campaign live, payouts seeded
+        </span>
+      ),
     };
   }
   if (campaign.lineItems.length === 0) {
     return {
       ...base,
-      state: "blocked",
+      state: "error",
       meta: (
-        <span className="text-warning">Add at least one line item first</span>
+        <span className="text-destructive">
+          Add at least one line item first
+        </span>
       ),
     };
   }
@@ -196,12 +255,14 @@ function invoiceSentStep({
   if (invoiceBroken) {
     return {
       ...base,
-      state: "blocked",
+      state: "error",
       meta: (
-        <span className="text-warning">
-          Invoice is {invoice?.stripeInvoiceStatus}
+        <span className="text-destructive">
+          {invoice?.stripeInvoiceStatus === "void" ? "Voided" : "Uncollectible"}{" "}
+          — resolve in Stripe, then resync
         </span>
       ),
+      linkHref: invoice?.stripeDashboardUrl,
     };
   }
   if (invoiceIsDraft) {
@@ -213,10 +274,11 @@ function invoiceSentStep({
     };
   }
   if (isActivated) {
+    // Benign cascade: waiting on the "issued" step, not a failure of its own.
     return {
       ...base,
-      state: "blocked",
-      meta: <span className="text-warning">Invoice must be created first</span>,
+      state: "pending",
+      meta: <span>Invoice must be created first</span>,
     };
   }
   return { ...base, state: "pending", meta: <span>Pending activation</span> };
@@ -247,7 +309,9 @@ function invoicePaidStep({
   ) : invoice ? (
     <span>Invoice not yet sent</span>
   ) : null;
-  if (invoiceBroken) return { ...base, state: "blocked", meta };
+  // Broken invoice is already flagged as an error on the "sent" step; keep this
+  // downstream step neutral rather than double-painting the failure.
+  if (invoiceBroken) return { ...base, state: "pending", meta };
   if (invoiceSent) return { ...base, state: "current", meta };
   return { ...base, state: "pending", meta };
 }
@@ -256,6 +320,7 @@ function approvedStep({
   totalPayouts,
   approvedCount,
   allDeliverablesApproved,
+  pendingDeliverableIds,
 }: LifecycleContext): Step {
   const base = { id: "approved", label: "Deliverables approved" };
   const meta =
@@ -269,7 +334,20 @@ function approvedStep({
   if (allDeliverablesApproved) return { ...base, state: "done", meta };
   // Sign-off is decoupled from payment — actionable as soon as there are
   // deliverables to approve, regardless of whether the invoice is paid.
-  if (totalPayouts > 0) return { ...base, state: "current", meta };
+  if (totalPayouts > 0)
+    return {
+      ...base,
+      state: "current",
+      meta,
+      action:
+        pendingDeliverableIds.length > 0 ? (
+          <ApproveAllDeliverablesButton
+            deliverableIds={pendingDeliverableIds}
+            variant="outline"
+            fullWidth
+          />
+        ) : undefined,
+    };
   return { ...base, state: "pending", meta };
 }
 
@@ -278,6 +356,8 @@ function payoutsReleasedStep({
   totalPayouts,
   releasedCount,
   allPayoutsReleased,
+  latestTransferAt,
+  eligiblePayoutIds,
 }: LifecycleContext): Step {
   const base = { id: "payouts-released", label: "Payouts released" };
   const meta =
@@ -288,7 +368,37 @@ function payoutsReleasedStep({
     ) : (
       <span>No payouts yet</span>
     );
-  if (allPayoutsReleased) return { ...base, state: "done", meta };
+  if (allPayoutsReleased)
+    return {
+      ...base,
+      state: "done",
+      meta: (
+        <span>
+          {latestTransferAt ? (
+            <>
+              {formatDate(latestTransferAt)}
+              <span className="mx-1.5 text-muted-foreground">·</span>
+            </>
+          ) : null}
+          {releasedCount} of {totalPayouts} creators
+        </span>
+      ),
+    };
+  // Actionable the moment any payout clears its gate (approved + invoice paid),
+  // not only once the campaign is completed.
+  if (eligiblePayoutIds.length > 0)
+    return {
+      ...base,
+      state: "current",
+      meta,
+      action: (
+        <ReleaseAllPayoutsButton
+          payoutIds={eligiblePayoutIds}
+          variant="outline"
+          fullWidth
+        />
+      ),
+    };
   if (totalPayouts > 0 && isCompleted)
     return { ...base, state: "current", meta };
   return { ...base, state: "pending", meta };
@@ -298,6 +408,7 @@ function selfBilledStep({
   totalPayouts,
   issuedSelfBilled,
   failedSelfBilled,
+  failedSelfBilledPayoutId,
   allSelfBilledIssued,
   allPayoutsReleased,
 }: LifecycleContext): Step {
@@ -312,7 +423,15 @@ function selfBilledStep({
       </span>
     ) : null;
   if (allSelfBilledIssued) return { ...base, state: "done", meta };
-  if (failedSelfBilled > 0) return { ...base, state: "blocked", meta };
+  if (failedSelfBilled > 0)
+    return {
+      ...base,
+      state: "error",
+      meta,
+      action: failedSelfBilledPayoutId ? (
+        <RetrySelfBilledInvoiceButton payoutId={failedSelfBilledPayoutId} />
+      ) : undefined,
+    };
   if (totalPayouts > 0 && allPayoutsReleased)
     return { ...base, state: "current", meta };
   return { ...base, state: "pending", meta };

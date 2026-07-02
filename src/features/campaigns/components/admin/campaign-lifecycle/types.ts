@@ -37,9 +37,11 @@ export interface CampaignLifecycleProps {
   payouts: EnrichedPayout[];
   invoicePaid: boolean;
   platformFeeAmount: number;
+  /** Deliverable ids still awaiting sign-off — drives the inline "Approve all" CTA. */
+  pendingDeliverableIds: string[];
 }
 
-export type StepState = "done" | "current" | "pending" | "blocked";
+export type StepState = "done" | "current" | "pending" | "error";
 
 export interface Step {
   id: string;
@@ -67,7 +69,11 @@ export type LifecycleContext = {
   allDeliverablesApproved: boolean;
   releasedCount: number;
   allPayoutsReleased: boolean;
+  latestTransferAt: Date | null;
   issuedSelfBilled: number;
   failedSelfBilled: number;
+  failedSelfBilledPayoutId: string | null;
   allSelfBilledIssued: boolean;
+  pendingDeliverableIds: string[];
+  eligiblePayoutIds: string[];
 };

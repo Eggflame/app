@@ -94,6 +94,11 @@ export default async function CampaignDetailPage({
   const rawPayouts = isDraft ? [] : await getPayoutsByCampaignId(id);
   const payouts = rawPayouts.length > 0 ? toEnrichedPayouts(rawPayouts) : [];
 
+  const pendingDeliverableIds = previewRows
+    .filter((r) => r.deliverable && r.deliverable.status !== "approved")
+    .map((r) => r.deliverable?.id)
+    .filter((id): id is string => Boolean(id));
+
   const invoice = await getInvoiceSummaryByCampaignId(id);
   const invoicePaid = invoice?.stripeInvoiceStatus === "paid";
   const invoiceForLifecycle = invoice
@@ -112,6 +117,7 @@ export default async function CampaignDetailPage({
       <DetailHeader
         name={campaign.name}
         status={campaign.status}
+        showAvatar={false}
         subtitle={
           <>
             <span>{campaign.brand?.organization.name || "No brand"}</span>
@@ -152,16 +158,18 @@ export default async function CampaignDetailPage({
               campaign={campaign}
               previewRows={previewRows}
               payouts={payouts}
-              invoiceStatus={invoice?.stripeInvoiceStatus ?? null}
+              invoice={invoiceForLifecycle}
+              invoicePaid={invoicePaid}
             />
           </div>
-          <div>
+          <div className="lg:sticky lg:top-20 lg:self-start">
             <CampaignLifecycle
               campaign={campaign}
               invoice={invoiceForLifecycle}
               payouts={payouts}
               invoicePaid={invoicePaid}
               platformFeeAmount={campaign.platformFeeAmount}
+              pendingDeliverableIds={pendingDeliverableIds}
             />
           </div>
         </div>

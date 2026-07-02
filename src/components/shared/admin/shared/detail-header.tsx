@@ -7,25 +7,29 @@ export function DetailHeader({
   status,
   subtitle,
   actions,
+  showAvatar = true,
 }: {
   name: string;
   status?: string;
   subtitle?: ReactNode;
   actions?: ReactNode;
+  showAvatar?: boolean;
 }) {
   return (
     <div className="flex items-center gap-4">
-      <div
-        className={cn(
-          "flex size-11 shrink-0 items-center justify-center rounded-xl",
-          "bg-primary/10 ring-1 ring-primary/15",
-          "dark:bg-primary/15 dark:ring-primary/20",
-        )}
-      >
-        <span className="text-[15px] font-semibold tracking-tight text-primary">
-          {name.slice(0, 2).toUpperCase()}
-        </span>
-      </div>
+      {showAvatar && (
+        <div
+          className={cn(
+            "flex size-11 shrink-0 items-center justify-center rounded-xl",
+            "bg-primary/10 ring-1 ring-primary/15",
+            "dark:bg-primary/15 dark:ring-primary/20",
+          )}
+        >
+          <span className="text-[15px] font-semibold tracking-tight text-primary">
+            {name.slice(0, 2).toUpperCase()}
+          </span>
+        </div>
+      )}
       <div className="min-w-0 flex-1">
         <div className="flex items-center gap-2">
           <h1 className="text-[18px] font-semibold tracking-tight truncate leading-tight">

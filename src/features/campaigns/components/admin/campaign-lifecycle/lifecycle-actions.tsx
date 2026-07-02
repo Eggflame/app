@@ -25,32 +25,41 @@ import {
   type CampaignStatus,
   getNextStatuses,
 } from "@/features/campaigns/status";
-import { adminFinalizeInvoiceAction } from "@/features/invoices/actions";
+import {
+  adminFinalizeInvoiceAction,
+  adminRetryCampaignInvoiceAction,
+} from "@/features/invoices/actions";
 import type { Campaign } from "@/generated/prisma/client";
+import { useRefreshTransition } from "@/hooks/use-refresh-transition";
 import { formatCurrency } from "@/lib/format";
 import type { CampaignWithRelations } from "./types";
 
-function useTransition() {
-  const router = useRouter();
-  return useAction(adminTransitionCampaignStatusAction, {
+function useStatusTransition() {
+  const { refresh, isRefreshing } = useRefreshTransition();
+  const action = useAction(adminTransitionCampaignStatusAction, {
     onSuccess: () => {
       toast.success("Campaign status updated");
-      router.refresh();
+      refresh();
     },
     onError: ({ error }) => {
       toast.error(error.serverError || "Failed to update campaign status");
     },
   });
+  return {
+    execute: action.execute,
+    isPending: action.isPending || isRefreshing,
+  };
 }
 
 export function CancelCampaignButton({ campaign }: { campaign: Campaign }) {
   const router = useRouter();
+  const { refresh, isRefreshing } = useRefreshTransition();
   const isDraft = campaign.status === "draft";
 
   const transition = useAction(adminTransitionCampaignStatusAction, {
     onSuccess: () => {
       toast.success("Campaign cancelled");
-      router.refresh();
+      refresh();
     },
     onError: ({ error }) => {
       toast.error(error.serverError || "Failed to cancel campaign");
@@ -75,7 +84,9 @@ export function CancelCampaignButton({ campaign }: { campaign: Campaign }) {
   if (!isDraft && !canCancel) return null;
 
   const isPending =
-    transition.status === "executing" || remove.status === "executing";
+    transition.status === "executing" ||
+    remove.status === "executing" ||
+    isRefreshing;
 
   return (
     <ConfirmDialog
@@ -111,17 +122,17 @@ export function CancelCampaignButton({ campaign }: { campaign: Campaign }) {
 }
 
 export function FinalizeInvoiceButton({ invoiceId }: { invoiceId: string }) {
-  const router = useRouter();
+  const { refresh, isRefreshing } = useRefreshTransition();
   const { execute, status } = useAction(adminFinalizeInvoiceAction, {
     onSuccess: () => {
       toast.success("Invoice finalized and sent to brand");
-      router.refresh();
+      refresh();
     },
     onError: ({ error }) => {
       toast.error(error.serverError || "Failed to finalize invoice");
     },
   });
-  const isPending = status === "executing";
+  const isPending = status === "executing" || isRefreshing;
 
   return (
     <ConfirmDialog
@@ -131,9 +142,39 @@ export function FinalizeInvoiceButton({ invoiceId }: { invoiceId: string }) {
       onConfirm={() => execute({ invoiceId })}
       isPending={isPending}
       trigger={
-        <Button type="button" size="sm">
+        <Button type="button" size="sm" variant="outline">
           {isPending ? <Loader2 className="size-4 animate-spin" /> : null}
           Finalize &amp; send invoice
+        </Button>
+      }
+    />
+  );
+}
+
+export function RetryInvoiceButton({ campaignId }: { campaignId: string }) {
+  const { refresh, isRefreshing } = useRefreshTransition();
+  const { execute, status } = useAction(adminRetryCampaignInvoiceAction, {
+    onSuccess: () => {
+      toast.success("Invoice created on Stripe");
+      refresh();
+    },
+    onError: ({ error }) => {
+      toast.error(error.serverError || "Failed to create invoice");
+    },
+  });
+  const isPending = status === "executing" || isRefreshing;
+
+  return (
+    <ConfirmDialog
+      title="Retry invoice creation?"
+      description="This re-runs the Stripe invoice creation that activation attempted. If a draft invoice already exists on Stripe it will be reused, not duplicated."
+      confirmLabel="Retry invoice creation"
+      onConfirm={() => execute({ campaignId })}
+      isPending={isPending}
+      trigger={
+        <Button type="button" size="sm" variant="outline">
+          {isPending ? <Loader2 className="size-4 animate-spin" /> : null}
+          Retry invoice creation
         </Button>
       }
     />
@@ -147,8 +188,7 @@ export function ActivateDialog({
   campaign: CampaignWithRelations;
   platformFeeAmount: number;
 }) {
-  const { execute, status } = useTransition();
-  const isPending = status === "executing";
+  const { execute, isPending } = useStatusTransition();
   const lineItems = campaign.lineItems;
   const lineItemsTotal = lineItems.reduce((sum, li) => sum + li.amount, 0);
   const totalAmount = lineItemsTotal + platformFeeAmount;

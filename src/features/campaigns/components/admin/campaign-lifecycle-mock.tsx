@@ -45,7 +45,9 @@ import { formatDate } from "@/lib/format";
 const CAMPAIGN_CURRENCY = "EUR";
 const PLATFORM_FEE_CENTS = 25_000;
 const CREATED_AT = new Date("2026-05-14T10:00:00Z");
+const ACTIVATED_AT = new Date("2026-05-15T09:00:00Z");
 const PAID_AT = new Date("2026-06-02T14:30:00Z");
+const COMPLETED_AT = new Date("2026-06-05T16:00:00Z");
 const DUE_DATE = new Date("2026-06-13T00:00:00Z");
 const BRAND_NAME = "Nordic Bloom";
 const CAMPAIGN_NAME = "Summer Skincare Launch";
@@ -221,6 +223,8 @@ export function CampaignLifecycleMock({
       platformFeeAmount,
       createdAt: CREATED_AT,
       updatedAt: CREATED_AT,
+      activatedAt: status === "draft" ? null : ACTIVATED_AT,
+      completedAt: status === "completed" ? COMPLETED_AT : null,
       brandId: "mock_brand",
       brand: { paymentTerms: 30, organization: { name: BRAND_NAME } },
       lineItems: FIXTURES.map((f) => ({
@@ -307,8 +311,8 @@ export function CampaignLifecycleMock({
         transfer: isReleased
           ? {
               id: `tr_${f.id}`,
-              amount: f.amount,
-              currency: CAMPAIGN_CURRENCY,
+              amount: Math.round(f.amount * (FX_RATES[f.currency] ?? 1)),
+              currency: f.currency,
               created: PAID_AT,
             }
           : null,
@@ -324,6 +328,11 @@ export function CampaignLifecycleMock({
 
     return { previewRows: rows, payouts: enriched };
   }, [isDraft, deliverables, released, selfBilled]);
+
+  const pendingDeliverableIds = previewRows
+    .filter((r) => r.deliverable && r.deliverable.status !== "approved")
+    .map((r) => r.deliverable?.id)
+    .filter((id): id is string => Boolean(id));
 
   return (
     <>
@@ -392,16 +401,18 @@ export function CampaignLifecycleMock({
                 campaign={campaign}
                 previewRows={previewRows}
                 payouts={payouts}
-                invoiceStatus={invoice?.stripeInvoiceStatus ?? null}
+                invoice={invoice}
+                invoicePaid={invoicePaid}
               />
             </div>
-            <div>
+            <div className="lg:sticky lg:top-20 lg:self-start">
               <CampaignLifecycle
                 campaign={campaign}
                 invoice={invoice}
                 payouts={payouts}
                 invoicePaid={invoicePaid}
                 platformFeeAmount={campaign.platformFeeAmount}
+                pendingDeliverableIds={pendingDeliverableIds}
               />
             </div>
           </div>

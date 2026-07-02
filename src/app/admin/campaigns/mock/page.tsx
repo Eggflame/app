@@ -6,6 +6,7 @@ import {
   type MockInitialState,
   type SelfBilledLevel,
 } from "@/features/campaigns/components/admin/campaign-lifecycle-mock";
+import { CampaignSettlementV2Mock } from "@/features/campaigns/components/admin/campaign-settlement-v2/mock";
 import type { CampaignStatus } from "@/features/campaigns/status";
 import { requireAdmin } from "@/lib/auth-helpers";
 
@@ -55,12 +56,18 @@ export default async function CampaignLifecycleMockPage({
 }) {
   await requireAdmin();
 
-  const initial = parseInitial(await searchParams);
+  const sp = await searchParams;
+  const initial = parseInitial(sp);
+  const version = Array.isArray(sp.v) ? sp.v[0] : sp.v;
 
   return (
     <>
       <BreadcrumbOverride segment="mock" label="Lifecycle mock" />
-      <CampaignLifecycleMock initial={initial} />
+      {version === "2" ? (
+        <CampaignSettlementV2Mock initial={initial} />
+      ) : (
+        <CampaignLifecycleMock initial={initial} />
+      )}
     </>
   );
 }

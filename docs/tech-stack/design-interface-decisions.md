@@ -45,6 +45,27 @@ type: project
   - `DetailRow` — the `<dl>` grid row (label left, value right) inside detail section cards.
   - `EntityHeader` is a separate, simpler header (`name`/`type`/`createdAt`) for list/card surfaces — not interchangeable with `DetailHeader`.
 
+### Micro-typography scale (settlement / lifecycle UI)
+
+To stop the drift between `text-[9px]`/`text-[10px]`/`text-[11px]`/`text-xs` and
+two tracking values, the campaign settlement + lifecycle components use exactly
+three small tiers:
+
+- **Section eyebrow** — always the shared `SectionLabel` component
+  (`text-[11px] font-semibold uppercase tracking-[0.18em] text-muted-foreground`).
+  Every section heading (Brief, Money in, Deliverables, Money out, Settlement
+  progress) uses it; do not hand-roll an uppercase label.
+- **Micro chip / marker** — `text-[10px]` (timeline step-number marker, the
+  "Action needed" chip). This is the only place `text-[10px]` is allowed.
+- **Meta / data text** — `text-xs` (12px) for all secondary lines (sublines,
+  amounts detail, hints). Avatar initials keep `text-[11px]` purely to fit the
+  circle; that is a sizing exception, not a text tier.
+
+**Why:** one predictable ladder keeps the dense settlement view legible.
+**How to apply:** reach for `SectionLabel` + `text-xs` first; only chips/markers
+may use `text-[10px]`. Propose a new tier explicitly rather than adding a stray
+`text-[Npx]`.
+
 ## Brand Portal
 
 - Minimal status page feel — clean, simple: campaigns, what's happening, what you owe
