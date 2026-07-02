@@ -35,6 +35,8 @@ The approve / un-approve / edit-brief rules are pure predicates in [`features/de
 
 Status flips are **guarded atomic** `updateMany` calls (`approveDeliverable` / `unapproveDeliverable` match on the expected current status and return the row count). A count of `0` means the deliverable changed under us — the action surfaces a "refresh and try again" race error rather than silently no-op.
 
+Multi-select "approve all" in the campaign settlement UI goes through `adminBulkApproveDeliverablesAction` — one server round-trip that loops server-side and returns `{ attempted, succeeded, failed }` (mirroring `adminBulkReleasePayoutsAction`, see [`payouts.md`](./payouts.md#admin-ui)), rather than the client firing `adminApproveDeliverableAction` once per selected row.
+
 ## How deliverables gate payouts and completion
 
 Approval is one of the two gates the rest of the billing system reads:
@@ -76,7 +78,7 @@ Supports `--dry-run` and logs created/skipped/failed counts.
 | --------------------------------------------- | -------------------------------------------------- |
 | [`features/deliverables/status.ts`](../../src/features/deliverables/status.ts) | Pure legality predicates + backfill status keying (client-safe) |
 | [`features/deliverables/db.ts`](../../src/features/deliverables/db.ts)         | Auto-create safety net, guarded status flips, legality context |
-| [`features/deliverables/actions/`](../../src/features/deliverables/actions/)   | Approve / un-approve / edit-brief server actions    |
+| [`features/deliverables/actions/`](../../src/features/deliverables/actions/)   | Approve / un-approve / edit-brief / bulk-approve server actions |
 | [`features/deliverables/components/admin/deliverable-block.tsx`](../../src/features/deliverables/components/admin/deliverable-block.tsx) | Inline card UI: status badge, brief editor, adaptive approve dialog, undo |
 | [`features/campaigns/reconcile.ts`](../../src/features/campaigns/reconcile.ts) | Coordinator that turns approval into release + completion |
 | [`src/scripts/backfill-deliverables.ts`](../../src/scripts/backfill-deliverables.ts) | One-off backfill for pre-existing line items |
