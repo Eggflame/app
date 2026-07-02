@@ -1,13 +1,10 @@
 import { BreadcrumbOverride } from "@/components/shared/navigation/breadcrumb-context";
-import {
-  CampaignLifecycleMock,
-  type InvoiceState,
-  type Level,
-  type MockInitialState,
-  type SelfBilledLevel,
-} from "@/features/campaigns/components/admin/campaign-lifecycle-mock";
 import { CampaignSettlementV2Mock } from "@/features/campaigns/components/admin/campaign-settlement-v2/mock";
-import type { CampaignStatus } from "@/features/campaigns/status";
+import type {
+  MockInitialState,
+  MockLevel,
+  MockSelfBilledLevel,
+} from "@/features/campaigns/components/admin/campaign-settlement-v2/state";
 import { requireAdmin } from "@/lib/auth-helpers";
 
 type SearchParams = Record<string, string | string[] | undefined>;
@@ -22,13 +19,8 @@ function pick<T extends string>(
 
 function parseInitial(sp: SearchParams): MockInitialState {
   return {
-    status: pick<CampaignStatus>(sp.status, [
-      "draft",
-      "active",
-      "completed",
-      "cancelled",
-    ]),
-    invoice: pick<InvoiceState>(sp.invoice, [
+    status: pick(sp.status, ["draft", "active", "completed", "cancelled"]),
+    invoice: pick(sp.invoice, [
       "none",
       "draft",
       "open",
@@ -36,9 +28,9 @@ function parseInitial(sp: SearchParams): MockInitialState {
       "uncollectible",
       "void",
     ]),
-    deliverables: pick<Level>(sp.deliverables, ["none", "partial", "all"]),
-    released: pick<Level>(sp.released, ["none", "partial", "all"]),
-    selfBilled: pick<SelfBilledLevel>(sp.selfbilled, [
+    deliverables: pick<MockLevel>(sp.deliverables, ["none", "partial", "all"]),
+    released: pick<MockLevel>(sp.released, ["none", "partial", "all"]),
+    selfBilled: pick<MockSelfBilledLevel>(sp.selfbilled, [
       "none",
       "partial",
       "all",
@@ -49,7 +41,7 @@ function parseInitial(sp: SearchParams): MockInitialState {
   };
 }
 
-export default async function CampaignLifecycleMockPage({
+export default async function CampaignSettlementMockPage({
   searchParams,
 }: {
   searchParams: Promise<SearchParams>;
@@ -58,16 +50,11 @@ export default async function CampaignLifecycleMockPage({
 
   const sp = await searchParams;
   const initial = parseInitial(sp);
-  const version = Array.isArray(sp.v) ? sp.v[0] : sp.v;
 
   return (
     <>
-      <BreadcrumbOverride segment="mock" label="Lifecycle mock" />
-      {version === "2" ? (
-        <CampaignSettlementV2Mock initial={initial} />
-      ) : (
-        <CampaignLifecycleMock initial={initial} />
-      )}
+      <BreadcrumbOverride segment="mock" label="Settlement mock" />
+      <CampaignSettlementV2Mock initial={initial} />
     </>
   );
 }

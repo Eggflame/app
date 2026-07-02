@@ -45,7 +45,7 @@ The `CampaignStatus` type is defined locally (not imported from Prisma) to avoid
 
 ### Status Transitions in the UI
 
-The edit campaign form shows the current status as a badge. The only manual transition controls are the `draft -> active` **Activate** action — a dedicated `ActivateDialog` showing a full campaign summary (brand, payment terms, line items, creators, totals) before confirming — and the `active -> cancelled` **Cancel** action (a `ConfirmDialog`). There is no "complete" button: completion is auto-derived once deliverables are signed off and the invoice is paid.
+The detail page surfaces exactly one recommended action at a time in a **"Next up" card** (`campaign-settlement/next-action-card.tsx`): Activate (draft), Retry invoice creation (activation succeeded but invoice creation failed), Finalize & send (Stripe draft invoice), Approve deliverables, Release payouts, Retry self-billed invoice, or a waiting/settled/cancelled summary. Error states always carry their fix inline. The `draft -> active` **Activate** and draft **Delete** actions live in this card; `active -> cancelled` **Cancel** is intentionally hidden behind a kebab menu in the header (`campaign-header-actions.tsx`). There is no "complete" button: completion is auto-derived once deliverables are signed off and the invoice is paid.
 
 Status is not part of the general update form -- it can only be changed through the dedicated `adminTransitionCampaignStatusAction`.
 
@@ -65,7 +65,7 @@ When a campaign transitions from draft to active (either via the Activate button
 
 If any step fails, the activation is aborted and no partial state persists. The `ActivateDialog` also prevents activation when no creator line items exist.
 
-When the invoice is left as a draft, Stripe reports `amount_due: 0` until it is finalized, so the lifecycle's "Invoice issued" step displays the computed campaign total instead. The lifecycle then exposes a dedicated **Invoice sent** step with a "Finalize & send invoice" action (`adminFinalizeInvoiceAction`) to finalize the draft and email it to the brand. The subsequent step is labelled "Awaiting payment" until the invoice is `paid`, at which point it reads "Invoice paid". The "Invoice issued" step links to the Stripe dashboard (works for drafts); the customer-facing hosted URL is linked from "Invoice sent".
+When the invoice is left as a draft, Stripe reports `amount_due: 0` until it is finalized, so the UI displays the computed campaign total (line items + platform fee) instead. The "Next up" card then offers **Finalize & send** (`adminFinalizeInvoiceAction`) to finalize the draft and email it to the brand, after which it shows a waiting state until the invoice is `paid`. The money strip links to the Stripe dashboard (works for drafts) and to the customer-facing hosted invoice once one exists.
 
 ### Cancellation Flow
 
@@ -144,18 +144,24 @@ Creates a Stripe invoice (with `referenceId` metadata if present) and pending pa
 | [`features/campaigns/cancel.ts`](../../src/features/campaigns/cancel.ts) | Cancellation unwind: void/delete invoice + drop pending payouts |
 | [`features/campaigns/actions/admin-line-item.ts`](../../src/features/campaigns/actions/admin-line-item.ts) | Line item CRUD actions (draft-only) |
 | [`features/campaigns/db.ts`](../../src/features/campaigns/db.ts) | DB queries including line item CRUD and dashboard stats |
-| [`features/campaigns/components/admin/line-items-card.tsx`](../../src/features/campaigns/components/admin/line-items-card.tsx) | Line items management UI |
+| [`features/campaigns/components/admin/campaign-line-items-table.tsx`](../../src/features/campaigns/components/admin/campaign-line-items-table.tsx) | Editable line items table (create + draft edit) |
+| [`features/campaigns/components/admin/campaign-settlement/`](../../src/features/campaigns/components/admin/campaign-settlement/) | Settlement view: money strip, next-action card, settlement table, activity |
 | [`features/campaigns/activate.ts`](../../src/features/campaigns/activate.ts) | Invoice and payout creation orchestration |
 
 ## Campaign Detail Page
 
 **Route:** `/admin/campaigns/[id]`
 
-The detail page uses a tabbed layout with three tabs:
+Draft campaigns render the `EditCampaignForm` (same section layout as the create page) below a "Next up" card carrying Activate and Delete draft.
 
-- **Overview** -- Read-only summary showing brand, status, reference ID, quote total, platform fee, and brief. Rendered by `campaign-overview.tsx`.
-- **Line Items** -- Add, edit, and remove line items (draft only). Shows total and platform fee. Rendered by `line-items-card.tsx`.
-- **Edit** -- The `EditCampaignForm` for updating campaign fields (name, brief, reference ID) and transitioning status. Reference ID is disabled when campaign is not in draft.
+Activated campaigns render a single-column settlement view (`features/campaigns/components/admin/campaign-settlement/`):
+
+- **Money strip** (`money-strip.tsx`) — Money in (invoice total + status + "Customer invoice" / "Stripe dashboard" links), Money out (released / total, settled count), Our share (platform fee), plus a segmented lifecycle bar: eight separate segments, one per step (activated, invoice created, finalized & sent, paid, deliverables approved, payouts released, self-billed issued, completed), each filling green when its step completes (fractionally for the per-creator steps) with a tooltip naming the step. Steps are orderless — paid-before-approved and approved-before-paid both work. `LifecycleProgress`/`buildLifecycleSteps` are exported and reused by the mock.
+- **Next up card** (`next-action-card.tsx`) — the single recommended action, see above.
+- **Settlement table** (`settlement-table.tsx`) — one row per line item with creator, deliverable brief (inline-editable until approved via `adminEditDeliverableBriefAction`), an Approved → Released → Self-billed stepper, the payout amount, and the row's action (Approve / Release / Undo / Retry). Rows expand to show payout mode, creator-currency amount (hidden when the creator currency matches the campaign currency — compare case-insensitively, Stripe returns lowercase codes), a transfer id linking to the Stripe dashboard, and the self-billed invoice link. Checkbox selection drives bulk approve/release via a floating action bar.
+- **Activity log** (`activity-log.tsx`) — feed derived from persisted timestamps in `activity.ts` (no event table): campaign created/activated/completed, invoice created/paid, deliverable approvals (deliverable `updatedAt` — safe because briefs lock once approved), transfers, and self-billed issuance. Shows the latest 5 with a "Show all" toggle.
+
+A client-side simulator of this UI lives at `/admin/campaigns/mock` (`campaign-settlement-v2/`) for exercising every lifecycle state without touching Stripe or the DB.
 
 Verified-creator filtering for every picker (campaign create page, detail-page Add Line Item dialog, entity-modal provider) goes through `verifiedCreatorsOnly` in `features/eligibility/eligibility.ts`, which reads the denormalized `Creator.stripeVerified` column. That column is the cached projection of `deriveStripeVerified(getStripeAccountStatus(...))` and is kept current by the Connect `account.updated` webhook — so pickers no longer pay an N+1 live Stripe round-trip per render. The release flow still re-checks live Stripe status as belt-and-suspenders before any transfer (see `releasePayout`).
 

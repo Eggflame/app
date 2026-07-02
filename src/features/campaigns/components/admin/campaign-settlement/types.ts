@@ -1,0 +1,51 @@
+export type InvoiceSummary = {
+  id: string;
+  stripeInvoiceStatus: string | null;
+  stripeInvoicePaidAt: Date | null;
+  stripeInvoiceDueDate: Date | null;
+  stripeInvoiceAmountDue: number | null;
+  stripeInvoiceHostedUrl: string | null;
+  stripeDashboardUrl: string;
+  currency: string;
+  createdAt: Date;
+} | null;
+
+/** One settlement row = one line item with its deliverable and payout. */
+export type SettlementRow = {
+  lineItemId: string;
+  /** Deliverable brief (falls back to the line item description pre-activation). */
+  brief: string;
+  amountCents: number;
+  /** Estimate in creator currency; null when same currency or rate unavailable. */
+  estimatedCents: number | null;
+  creatorName: string;
+  creatorCurrency: string;
+  payoutMode: "auto" | "manual";
+  deliverable: { id: string; status: string } | null;
+  payout: {
+    id: string;
+    transferId: string | null;
+    transferUrl: string | null;
+    transferAmount: number | null;
+    transferCurrency: string | null;
+    selfBilling: "pending" | "issued" | "failed";
+    selfBilledUrl: string | null;
+    selfBilledNumber: string | null;
+  } | null;
+};
+
+export type ActivityEvent = {
+  id: string;
+  at: Date;
+  label: string;
+  action?: { label: string; href: string };
+};
+
+export type CampaignSummary = {
+  id: string;
+  name: string;
+  status: string;
+  currency: string;
+  brandId: string;
+  platformFeeAmount: number;
+};

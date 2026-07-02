@@ -1,7 +1,18 @@
-// UI prototype for the settlement-ledger redesign. Everything here is
-// in-memory fixture state driven by the mock page: no server actions, no db.
-import type { MockInitialState } from "@/features/campaigns/components/admin/campaign-lifecycle-mock";
+// UI mock for the settlement page. Everything here is in-memory fixture
+// state driven by the mock page: no server actions, no db.
 import { formatCurrency } from "@/lib/format";
+
+export type MockLevel = "none" | "partial" | "all";
+export type MockSelfBilledLevel = MockLevel | "failed";
+
+export interface MockInitialState {
+  status?: "draft" | "active" | "completed" | "cancelled";
+  invoice?: "none" | "draft" | "open" | "paid" | "uncollectible" | "void";
+  deliverables?: MockLevel;
+  released?: MockLevel;
+  selfBilled?: MockSelfBilledLevel;
+  platformFee?: boolean;
+}
 
 export const CAMPAIGN_CURRENCY = "EUR";
 export const DEFAULT_PLATFORM_FEE = 25_000;
@@ -222,7 +233,7 @@ function seedEvent(
   return { id: `seed-${seedSeq}`, at, label, action };
 }
 
-function levelToCount(level: "none" | "partial" | "all" | undefined): number {
+function levelToCount(level: MockLevel | undefined): number {
   if (level === "all") return 3;
   if (level === "partial") return 1;
   return 0;

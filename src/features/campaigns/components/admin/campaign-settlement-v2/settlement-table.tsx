@@ -2,7 +2,6 @@
 
 import {
   AlertTriangle,
-  ArrowRight,
   ArrowUpRight,
   Check,
   ChevronDown,
@@ -567,7 +566,6 @@ function RowAction({
         onConfirm={() => onRelease([creator.id])}
         trigger={
           <Button size="sm" variant="ghost">
-            <ArrowRight className="size-3.5" />
             Release
           </Button>
         }
@@ -607,7 +605,15 @@ function ExpandedDetails({ creator }: { creator: V2Creator }) {
         )}
         <Meta label="Transfer">
           {creator.released ? (
-            <span className="font-mono">tr_{creator.id.slice(3)}</span>
+            <a
+              href="https://dashboard.stripe.com/connect/transfers/tr_mock"
+              target="_blank"
+              rel="noreferrer"
+              className="inline-flex items-center gap-0.5 font-mono text-xs underline-offset-4 hover:underline"
+            >
+              tr_{creator.id.slice(3)}
+              <ArrowUpRight className="size-3" />
+            </a>
           ) : (
             <span className="text-muted-foreground">Not released</span>
           )}

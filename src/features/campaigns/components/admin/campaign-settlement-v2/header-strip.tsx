@@ -1,13 +1,13 @@
 "use client";
 
+import { ArrowUpRight } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipTrigger,
-} from "@/components/ui/tooltip";
 import { formatCurrency, formatDate } from "@/lib/format";
 import { cn } from "@/lib/utils";
+import {
+  buildLifecycleSteps,
+  LifecycleProgress,
+} from "../campaign-settlement/money-strip";
 import {
   CAMPAIGN_CURRENCY,
   DUE_DATE,
@@ -68,17 +68,31 @@ export function MoneyStrip({
           <p className="mt-1 font-mono text-xl font-semibold tabular-nums">
             {formatCurrency(invoiceAmount, CAMPAIGN_CURRENCY)}
           </p>
-          <p className="mt-0.5 text-xs text-muted-foreground">
-            {state.invoice === "none" ? (
-              "Not invoiced yet"
-            ) : state.invoice === "paid" ? (
-              <>Invoice paid {state.paidAt ? formatDate(state.paidAt) : ""}</>
-            ) : state.invoice === "draft" ? (
-              "Draft invoice"
-            ) : state.invoice === "open" ? (
-              <>Invoice due {formatDate(DUE_DATE)}</>
-            ) : (
-              <span className="text-destructive">Invoice {state.invoice}</span>
+          <p className="mt-0.5 flex flex-wrap items-center gap-x-3 text-xs text-muted-foreground">
+            <span>
+              {state.invoice === "none" ? (
+                "Not invoiced yet"
+              ) : state.invoice === "paid" ? (
+                <>Invoice paid {state.paidAt ? formatDate(state.paidAt) : ""}</>
+              ) : state.invoice === "draft" ? (
+                "Draft invoice"
+              ) : state.invoice === "open" ? (
+                <>Invoice due {formatDate(DUE_DATE)}</>
+              ) : (
+                <span className="text-destructive">
+                  Invoice {state.invoice}
+                </span>
+              )}
+            </span>
+            {(state.invoice === "open" || state.invoice === "paid") && (
+              <MetaLink href="https://invoice.stripe.com/i/mock">
+                Customer invoice
+              </MetaLink>
+            )}
+            {state.invoice !== "none" && (
+              <MetaLink href="https://dashboard.stripe.com/invoices/in_mock">
+                Stripe dashboard
+              </MetaLink>
             )}
           </p>
         </div>
@@ -122,40 +136,41 @@ export function MoneyStrip({
       </div>
 
       <div className="border-t px-4 py-3">
-        <div className="flex h-1.5 gap-1" aria-hidden>
-          {state.creators.length === 0 ? (
-            <div className="h-full flex-1 rounded-full bg-muted" />
-          ) : (
-            state.creators.map((c) => (
-              <Tooltip key={c.id}>
-                <TooltipTrigger asChild>
-                  <div
-                    className={cn(
-                      "h-full min-w-2 rounded-full transition-colors duration-700",
-                      releasingIds.includes(c.id)
-                        ? "bg-success/40"
-                        : c.released
-                          ? "bg-success"
-                          : c.approved
-                            ? "bg-muted-foreground/40"
-                            : "bg-muted",
-                    )}
-                    style={{ flexGrow: c.amount, flexBasis: 0 }}
-                  />
-                </TooltipTrigger>
-                <TooltipContent>
-                  {c.name} · {formatCurrency(c.amount, CAMPAIGN_CURRENCY)} ·{" "}
-                  {c.released
-                    ? "Released"
-                    : c.approved
-                      ? "Approved, awaiting release"
-                      : "Awaiting approval"}
-                </TooltipContent>
-              </Tooltip>
-            ))
-          )}
-        </div>
+        <LifecycleProgress
+          pulsing={releasingIds.length > 0}
+          steps={buildLifecycleSteps({
+            rowCount: state.creators.length,
+            approvedCount: state.creators.filter((c) => c.approved).length,
+            releasedCount: state.creators.filter((c) => c.released).length,
+            issuedCount: state.creators.filter((c) => c.selfBilled === "issued")
+              .length,
+            invoiceCreated: state.invoice !== "none",
+            invoiceSent: state.invoice !== "none" && state.invoice !== "draft",
+            invoicePaid: state.invoice === "paid",
+            completed: state.status === "completed",
+          })}
+        />
       </div>
     </section>
+  );
+}
+
+function MetaLink({
+  href,
+  children,
+}: {
+  href: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <a
+      href={href}
+      target="_blank"
+      rel="noreferrer"
+      className="inline-flex items-center gap-0.5 underline-offset-4 transition-colors hover:text-foreground hover:underline"
+    >
+      {children}
+      <ArrowUpRight className="size-3" />
+    </a>
   );
 }

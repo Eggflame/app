@@ -1,0 +1,128 @@
+import type { EnrichedPayout } from "@/features/payouts/db";
+import { formatCurrency } from "@/lib/format";
+import type { ActivityEvent, InvoiceSummary } from "./types";
+
+type ActivityCampaign = {
+  status: string;
+  currency: string;
+  createdAt: Date;
+  updatedAt: Date;
+  activatedAt: Date | null;
+  completedAt: Date | null;
+  lineItems: {
+    amount: number;
+    deliverable: { status: string; updatedAt: Date } | null;
+    creator: { organization: { name: string } };
+  }[];
+};
+
+/**
+ * Derives the activity feed from persisted timestamps. There is no event
+ * table; approval times use the deliverable's updatedAt (briefs lock once
+ * approved, so it is not overwritten later) and self-billed issuance
+ * approximates to the transfer time it immediately follows.
+ */
+export function buildCampaignActivity({
+  campaign,
+  invoice,
+  payouts,
+  invoiceTotal,
+}: {
+  campaign: ActivityCampaign;
+  invoice: InvoiceSummary;
+  payouts: EnrichedPayout[];
+  invoiceTotal: number;
+}): ActivityEvent[] {
+  const events: ActivityEvent[] = [
+    {
+      id: "created",
+      at: campaign.createdAt,
+      label: "Draft campaign created",
+    },
+  ];
+
+  if (campaign.activatedAt) {
+    events.push({
+      id: "activated",
+      at: campaign.activatedAt,
+      label: "Campaign activated · payouts seeded",
+    });
+  }
+
+  if (invoice) {
+    events.push({
+      id: "invoice-created",
+      at: invoice.createdAt,
+      label: `Invoice created · ${formatCurrency(invoiceTotal, invoice.currency)}`,
+      action: { label: "Stripe dashboard", href: invoice.stripeDashboardUrl },
+    });
+    if (invoice.stripeInvoicePaidAt) {
+      events.push({
+        id: "invoice-paid",
+        at: invoice.stripeInvoicePaidAt,
+        label: "Invoice paid by brand",
+        action: invoice.stripeInvoiceHostedUrl
+          ? { label: "Customer invoice", href: invoice.stripeInvoiceHostedUrl }
+          : undefined,
+      });
+    }
+  }
+
+  campaign.lineItems.forEach((li, index) => {
+    if (li.deliverable?.status === "approved") {
+      events.push({
+        id: `approved-${index}`,
+        at: li.deliverable.updatedAt,
+        label: `Approved ${li.creator.organization.name}'s deliverable`,
+      });
+    }
+  });
+
+  for (const payout of payouts) {
+    if (!payout.transfer) continue;
+    events.push({
+      id: `released-${payout.id}`,
+      at: payout.transfer.created,
+      label: `Released ${formatCurrency(payout.transfer.amount, payout.transfer.currency)} to ${payout.creator.name}`,
+    });
+    if (payout.selfBillingStatus === "issued" && payout.selfBilledInvoice) {
+      events.push({
+        id: `self-billed-${payout.id}`,
+        at: payout.transfer.created,
+        label:
+          `Self-billed invoice ${payout.selfBilledInvoice.number ?? ""} issued for ${payout.creator.name}`.replace(
+            "  ",
+            " ",
+          ),
+        action: payout.selfBilledInvoice.hostedUrl
+          ? { label: "View invoice", href: payout.selfBilledInvoice.hostedUrl }
+          : undefined,
+      });
+    }
+    if (payout.selfBillingStatus === "failed") {
+      events.push({
+        id: `self-billed-failed-${payout.id}`,
+        at: payout.transfer.created,
+        label: `Self-billed invoice for ${payout.creator.name} failed`,
+      });
+    }
+  }
+
+  if (campaign.completedAt) {
+    events.push({
+      id: "completed",
+      at: campaign.completedAt,
+      label: "Campaign completed · all payouts released",
+    });
+  }
+
+  if (campaign.status === "cancelled") {
+    events.push({
+      id: "cancelled",
+      at: campaign.updatedAt,
+      label: "Campaign cancelled",
+    });
+  }
+
+  return events;
+}

@@ -3,13 +3,13 @@ import { DetailHeader } from "@/components/shared/admin/shared/detail-header";
 import { BreadcrumbOverride } from "@/components/shared/navigation/breadcrumb-context";
 import { stripeDashboardUrl } from "@/config/stripe";
 import { getAllBrands } from "@/features/brands/db";
-import {
-  ActivateDialog,
-  CampaignLifecycle,
-  CancelCampaignButton,
-} from "@/features/campaigns/components/admin/campaign-lifecycle";
-import type { LineItemPreviewRow } from "@/features/campaigns/components/admin/campaign-line-items-table";
-import { CampaignReadOnlyDetails } from "@/features/campaigns/components/admin/campaign-read-only-details";
+import { buildCampaignActivity } from "@/features/campaigns/components/admin/campaign-settlement/activity";
+import { ActivityLog } from "@/features/campaigns/components/admin/campaign-settlement/activity-log";
+import { CampaignHeaderActions } from "@/features/campaigns/components/admin/campaign-settlement/campaign-header-actions";
+import { MoneyStrip } from "@/features/campaigns/components/admin/campaign-settlement/money-strip";
+import { NextActionCard } from "@/features/campaigns/components/admin/campaign-settlement/next-action-card";
+import { SettlementTable } from "@/features/campaigns/components/admin/campaign-settlement/settlement-table";
+import type { SettlementRow } from "@/features/campaigns/components/admin/campaign-settlement/types";
 import { EditCampaignForm } from "@/features/campaigns/components/admin/edit-campaign-form";
 import { getAdminCampaignWithRelations } from "@/features/campaigns/db";
 import {
@@ -45,100 +45,79 @@ export default async function CampaignDetailPage({
   }
 
   const isDraft = campaign.status === "draft";
+  const brandName = campaign.brand?.organization.name ?? "No brand";
+  const paymentTerms = campaign.brand?.paymentTerms ?? 30;
 
-  const [brands, allCreators] = await Promise.all([
-    getAllBrands(),
-    getCreatorsForCampaignCreate(),
-  ]);
+  const campaignSummary = {
+    id: campaign.id,
+    name: campaign.name,
+    status: campaign.status,
+    currency: campaign.currency,
+    brandId: campaign.brandId,
+    platformFeeAmount: campaign.platformFeeAmount,
+  };
 
-  const creators = verifiedCreatorsOnly(allCreators);
-
-  // FX rate map for the editable table's estimate column. Loaded server-side
-  // so the table can show rough payouts on first render; non-authoritative.
-  const fxRates = isDraft
-    ? await getRatesForBase(campaign.currency.toUpperCase())
-    : null;
-
-  const previewRows: LineItemPreviewRow[] = isDraft
-    ? []
-    : await Promise.all(
-        campaign.lineItems.map(async (li) => {
-          const targetCurrency = li.creator.currency;
-          const estimatedAmountCents = await convertCents(
-            li.amount,
-            campaign.currency,
-            targetCurrency,
-          );
-          return {
-            id: li.id,
-            description: li.description,
-            amountCents: li.amount,
-            creator: {
-              name: li.creator.organization.name,
-              currency: targetCurrency,
-              primaryChannel: null,
-            },
-            estimatedAmountCents,
-            deliverable: li.deliverable
-              ? {
-                  id: li.deliverable.id,
-                  status: li.deliverable.status,
-                  description: li.deliverable.description,
-                }
-              : null,
-            payoutMode: li.creator.payoutMode === "auto" ? "auto" : "manual",
-          };
-        }),
-      );
-
-  const rawPayouts = isDraft ? [] : await getPayoutsByCampaignId(id);
-  const payouts = rawPayouts.length > 0 ? toEnrichedPayouts(rawPayouts) : [];
-
-  const pendingDeliverableIds = previewRows
-    .filter((r) => r.deliverable && r.deliverable.status !== "approved")
-    .map((r) => r.deliverable?.id)
-    .filter((id): id is string => Boolean(id));
-
-  const invoice = await getInvoiceSummaryByCampaignId(id);
-  const invoicePaid = invoice?.stripeInvoiceStatus === "paid";
-  const invoiceForLifecycle = invoice
-    ? {
-        ...invoice,
-        stripeDashboardUrl: stripeDashboardUrl(
-          `invoices/${invoice.stripeInvoiceId}`,
-        ),
-      }
-    : null;
-
-  return (
-    <div className="container mx-auto space-y-6">
-      <BreadcrumbOverride segment={id} label={campaign.name} />
-
-      <DetailHeader
-        name={campaign.name}
-        status={campaign.status}
-        showAvatar={false}
-        subtitle={
-          <>
-            <span>{campaign.brand?.organization.name || "No brand"}</span>
-            <span className="text-muted-foreground">·</span>
-            <span>Created {formatDate(campaign.createdAt, { locale })}</span>
-          </>
-        }
-        actions={
-          isDraft && (
+  const header = (
+    <DetailHeader
+      name={campaign.name}
+      status={campaign.status}
+      showAvatar={false}
+      subtitle={
+        <>
+          <span>{brandName}</span>
+          {campaign.referenceId && (
             <>
-              <CancelCampaignButton campaign={campaign} />
-              <ActivateDialog
-                campaign={campaign}
-                platformFeeAmount={campaign.platformFeeAmount}
-              />
+              <span className="text-muted-foreground">·</span>
+              <span className="font-mono text-xs">{campaign.referenceId}</span>
             </>
-          )
-        }
-      />
+          )}
+          <span className="text-muted-foreground">·</span>
+          <span>Created {formatDate(campaign.createdAt, { locale })}</span>
+        </>
+      }
+      actions={
+        campaign.status === "active" && (
+          <CampaignHeaderActions campaignId={campaign.id} />
+        )
+      }
+    />
+  );
 
-      {isDraft ? (
+  if (isDraft) {
+    const [brands, allCreators, fxRates] = await Promise.all([
+      getAllBrands(),
+      getCreatorsForCampaignCreate(),
+      getRatesForBase(campaign.currency.toUpperCase()),
+    ]);
+    const creators = verifiedCreatorsOnly(allCreators);
+
+    const draftRows: SettlementRow[] = campaign.lineItems.map((li) => ({
+      lineItemId: li.id,
+      brief: li.description,
+      amountCents: li.amount,
+      estimatedCents: null,
+      creatorName: li.creator.organization.name,
+      creatorCurrency: li.creator.currency,
+      payoutMode: li.creator.payoutMode === "auto" ? "auto" : "manual",
+      deliverable: null,
+      payout: null,
+    }));
+
+    return (
+      <div className="container mx-auto space-y-6">
+        <BreadcrumbOverride segment={id} label={campaign.name} />
+        {header}
+        <NextActionCard
+          campaign={campaignSummary}
+          brandName={brandName}
+          paymentTerms={paymentTerms}
+          invoice={null}
+          invoiceTotal={
+            draftRows.reduce((sum, r) => sum + r.amountCents, 0) +
+            campaign.platformFeeAmount
+          }
+          rows={draftRows}
+        />
         <EditCampaignForm
           initialData={campaign}
           brands={brands}
@@ -151,29 +130,120 @@ export default async function CampaignDetailPage({
           }))}
           fxRates={fxRates}
         />
-      ) : (
-        <div className="grid gap-x-12 gap-y-8 lg:grid-cols-3">
-          <div className="lg:col-span-2">
-            <CampaignReadOnlyDetails
-              campaign={campaign}
-              previewRows={previewRows}
-              payouts={payouts}
-              invoice={invoiceForLifecycle}
-              invoicePaid={invoicePaid}
-            />
-          </div>
-          <div className="lg:sticky lg:top-20 lg:self-start">
-            <CampaignLifecycle
-              campaign={campaign}
-              invoice={invoiceForLifecycle}
-              payouts={payouts}
-              invoicePaid={invoicePaid}
-              platformFeeAmount={campaign.platformFeeAmount}
-              pendingDeliverableIds={pendingDeliverableIds}
-            />
-          </div>
-        </div>
+      </div>
+    );
+  }
+
+  const [rawPayouts, invoiceRaw] = await Promise.all([
+    getPayoutsByCampaignId(id),
+    getInvoiceSummaryByCampaignId(id),
+  ]);
+  const payouts = rawPayouts.length > 0 ? toEnrichedPayouts(rawPayouts) : [];
+  const invoice = invoiceRaw
+    ? {
+        ...invoiceRaw,
+        stripeDashboardUrl: stripeDashboardUrl(
+          `invoices/${invoiceRaw.stripeInvoiceId}`,
+        ),
+      }
+    : null;
+
+  const payoutByLineItem = new Map(
+    payouts
+      .filter((p) => p.lineItem?.id)
+      .map((p) => [p.lineItem?.id as string, p]),
+  );
+
+  const rows: SettlementRow[] = await Promise.all(
+    campaign.lineItems.map(async (li) => {
+      const payout = payoutByLineItem.get(li.id);
+      const estimatedCents =
+        li.creator.currency.toUpperCase() === campaign.currency.toUpperCase()
+          ? null
+          : await convertCents(
+              li.amount,
+              campaign.currency,
+              li.creator.currency,
+            );
+      return {
+        lineItemId: li.id,
+        brief: li.deliverable?.description ?? li.description,
+        amountCents: li.amount,
+        estimatedCents,
+        creatorName: li.creator.organization.name,
+        creatorCurrency: li.creator.currency,
+        payoutMode:
+          li.creator.payoutMode === "auto"
+            ? ("auto" as const)
+            : ("manual" as const),
+        deliverable: li.deliverable
+          ? { id: li.deliverable.id, status: li.deliverable.status }
+          : null,
+        payout: payout
+          ? {
+              id: payout.id,
+              transferId: payout.stripeTransferId,
+              transferUrl: payout.stripeTransferId
+                ? stripeDashboardUrl(
+                    `connect/transfers/${payout.stripeTransferId}`,
+                  )
+                : null,
+              transferAmount: payout.transfer?.amount ?? null,
+              transferCurrency: payout.transfer?.currency ?? null,
+              selfBilling: payout.selfBillingStatus,
+              selfBilledUrl: payout.selfBilledInvoice?.hostedUrl ?? null,
+              selfBilledNumber: payout.selfBilledInvoice?.number ?? null,
+            }
+          : null,
+      };
+    }),
+  );
+
+  const subtotal = rows.reduce((sum, r) => sum + r.amountCents, 0);
+  const invoiceTotal =
+    invoice?.stripeInvoiceAmountDue && invoice.stripeInvoiceAmountDue > 0
+      ? invoice.stripeInvoiceAmountDue
+      : subtotal + campaign.platformFeeAmount;
+
+  const events = buildCampaignActivity({
+    campaign,
+    invoice,
+    payouts,
+    invoiceTotal,
+  });
+
+  return (
+    <div className="container mx-auto space-y-6">
+      <BreadcrumbOverride segment={id} label={campaign.name} />
+      {header}
+      {campaign.brief && (
+        <p className="max-w-3xl text-sm text-muted-foreground">
+          {campaign.brief}
+        </p>
       )}
+      <MoneyStrip
+        rows={rows}
+        currency={campaign.currency}
+        platformFeeAmount={campaign.platformFeeAmount}
+        invoice={invoice}
+        invoiceTotal={invoiceTotal}
+        campaignStatus={campaign.status}
+      />
+      <NextActionCard
+        campaign={campaignSummary}
+        brandName={brandName}
+        paymentTerms={paymentTerms}
+        invoice={invoice}
+        invoiceTotal={invoiceTotal}
+        rows={rows}
+      />
+      <SettlementTable
+        rows={rows}
+        campaignStatus={campaign.status}
+        currency={campaign.currency}
+        invoiceStatus={invoice?.stripeInvoiceStatus ?? null}
+      />
+      <ActivityLog events={events} />
     </div>
   );
 }

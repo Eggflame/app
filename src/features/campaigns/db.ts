@@ -162,7 +162,12 @@ export const getAdminCampaignWithRelations = async (id: string) => {
         include: {
           creator: { include: { organization: true } },
           deliverable: {
-            select: { id: true, status: true, description: true },
+            select: {
+              id: true,
+              status: true,
+              description: true,
+              updatedAt: true,
+            },
           },
         },
         orderBy: { createdAt: "asc" },

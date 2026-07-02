@@ -2,7 +2,6 @@
 
 import { FlaskConical, MoreHorizontal, RotateCcw } from "lucide-react";
 import { MotionConfig } from "motion/react";
-import Link from "next/link";
 import { useRef, useState } from "react";
 import { toast } from "sonner";
 import { DetailHeader } from "@/components/shared/admin/shared/detail-header";
@@ -38,7 +37,6 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
-import type { MockInitialState } from "@/features/campaigns/components/admin/campaign-lifecycle-mock";
 import { formatCurrency, formatDate } from "@/lib/format";
 import { ActivityLog } from "./activity-log";
 import { DraftEditor } from "./draft-editor";
@@ -53,6 +51,7 @@ import {
   CREATOR_POOL,
   deriveNextAction,
   invoiceTotal,
+  type MockInitialState,
   payoutLabel,
   type V2Creator,
   type V2Event,
@@ -399,7 +398,7 @@ export function CampaignSettlementV2Mock({
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
                   <Button
-                    variant="outline"
+                    variant="ghost"
                     size="icon-sm"
                     aria-label="Campaign actions"
                   >
@@ -502,7 +501,7 @@ export function CampaignSettlementV2Mock({
           <PopoverTrigger asChild>
             <Button size="sm" className="shadow-lg">
               <FlaskConical className="size-4" />
-              V2 prototype
+              Settlement mock
               <Badge variant="warning" className="ml-1">
                 MOCK
               </Badge>
@@ -560,16 +559,6 @@ export function CampaignSettlementV2Mock({
                 onCheckedChange={setFailSelfBilled}
               />
             </div>
-            <p className="border-t pt-3 text-xs text-muted-foreground">
-              Comparing designs?{" "}
-              <Link
-                href="/admin/campaigns/mock"
-                className="text-foreground underline-offset-4 hover:underline"
-              >
-                Open the current UI
-              </Link>
-              .
-            </p>
           </PopoverContent>
         </Popover>
       </div>
