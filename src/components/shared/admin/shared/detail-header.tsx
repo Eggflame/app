@@ -7,12 +7,14 @@ export function DetailHeader({
   status,
   subtitle,
   actions,
+  titleAction,
   showAvatar = true,
 }: {
   name: string;
   status?: string;
   subtitle?: ReactNode;
   actions?: ReactNode;
+  titleAction?: ReactNode;
   showAvatar?: boolean;
 }) {
   return (
@@ -40,6 +42,7 @@ export function DetailHeader({
           >
             {name}
           </h1>
+          {titleAction}
           {status && <StatusBadge status={status} />}
         </div>
         {subtitle && (

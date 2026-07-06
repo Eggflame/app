@@ -10,6 +10,7 @@ import {
   Undo2,
 } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
+import Link from "next/link";
 import { useAction } from "next-safe-action/hooks";
 import { useState } from "react";
 import { toast } from "sonner";
@@ -140,7 +141,12 @@ export function CreatorRow({
           className="shrink-0"
         />
         <div className="w-40 min-w-0">
-          <p className="truncate text-sm font-medium">{row.creatorName}</p>
+          <Link
+            href={`/admin/creators/${row.creatorOrganizationId}`}
+            className="block truncate text-sm font-medium underline-offset-4 hover:underline"
+          >
+            {row.creatorName}
+          </Link>
           <p className="truncate text-xs text-muted-foreground">
             {row.payoutMode === "auto" ? "Auto payout" : "Manual payout"}
           </p>
@@ -237,7 +243,7 @@ function RowActionSlot({
       return (
         <Button
           size="sm"
-          variant="ghost"
+          variant="outline"
           className="text-destructive hover:bg-destructive/10 hover:text-destructive"
           disabled={rowPending}
           onClick={() => onRetry(action.payoutId)}
@@ -263,7 +269,7 @@ function RowActionSlot({
           onConfirm={() => onApprove(action.deliverableId)}
           isPending={rowPending}
           trigger={
-            <Button size="sm" variant="ghost" disabled={rowPending}>
+            <Button size="sm" variant="outline" disabled={rowPending}>
               <Check className="size-3.5" />
               Approve
             </Button>
@@ -279,7 +285,7 @@ function RowActionSlot({
           onConfirm={() => onRelease(action.payoutId)}
           isPending={rowPending}
           trigger={
-            <Button size="sm" variant="ghost" disabled={rowPending}>
+            <Button size="sm" variant="outline" disabled={rowPending}>
               Release
             </Button>
           }
@@ -288,7 +294,7 @@ function RowActionSlot({
     case "undo":
       return (
         <Button
-          variant="ghost"
+          variant="outline"
           size="sm"
           disabled={rowPending}
           onClick={() => onUndo(action.deliverableId)}

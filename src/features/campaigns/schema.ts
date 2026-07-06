@@ -56,6 +56,7 @@ export type UpdateLineItemSnapshotInput = z.infer<
 export const updateCampaignSchema = z.object({
   name: z.string().min(1).optional(),
   brief: z.string().nullable().optional(),
+  internalNotes: z.string().nullable().optional(),
   referenceId: z.string().nullable().optional(),
   // When provided, the line items array replaces the campaign's current set
   // (insert by missing id, update by id, delete rows whose ids dropped out).

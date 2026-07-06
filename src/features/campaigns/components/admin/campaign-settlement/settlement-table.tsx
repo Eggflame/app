@@ -159,6 +159,11 @@ export function SettlementTable({
             </ActionBarClose>
           </ActionBarSelection>
           <ActionBarGroup>
+            {approvable.length === 0 && releasable.length === 0 && (
+              <span className="px-1 text-xs text-muted-foreground">
+                Nothing to approve or release in this selection
+              </span>
+            )}
             {approvable.length > 0 && (
               <ActionBarItem
                 disabled={bulkApprove.isPending}

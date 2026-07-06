@@ -120,7 +120,7 @@ export function EditCampaignForm({
     const { id, brandId, ...data } = values;
     execute({
       id,
-      organizationId: brandId,
+      brandId,
       data,
     });
   }

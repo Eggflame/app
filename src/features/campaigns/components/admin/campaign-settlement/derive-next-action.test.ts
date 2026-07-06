@@ -34,6 +34,7 @@ function makeRow(overrides: Partial<SettlementRow> = {}): SettlementRow {
     brief: "Post a reel",
     amountCents: 10_000,
     estimatedCents: null,
+    creatorOrganizationId: "org_cr_1",
     creatorName: "Creator One",
     creatorCurrency: "usd",
     payoutMode: "manual",

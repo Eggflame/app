@@ -67,7 +67,7 @@ export const adminUpdateCampaignAction = adminActionClient
   .inputSchema(
     z.object({
       id: z.string(),
-      organizationId: z.string(),
+      brandId: z.string(),
       data: updateCampaignSchema,
     }),
   )
@@ -93,7 +93,7 @@ export const adminUpdateCampaignAction = adminActionClient
 
     const campaign = await updateCampaign(
       parsedInput.id,
-      parsedInput.organizationId,
+      parsedInput.brandId,
       data,
     );
 

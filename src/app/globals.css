@@ -192,6 +192,11 @@
     letter-spacing: -0.011em;
   }
 
+  button:not(:disabled),
+  [role="button"]:not(:disabled) {
+    cursor: pointer;
+  }
+
   /* Headings use Blinker display font */
   h1,
   h2,

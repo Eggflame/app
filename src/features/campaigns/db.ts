@@ -222,11 +222,11 @@ export const createCampaign = async (
 
 export const updateCampaign = async (
   id: string,
-  organizationId: string,
+  brandId: string,
   data: UpdateCampaignInput,
 ) => {
   const existing = await db.campaign.findFirst({
-    where: { id, brand: { organizationId } },
+    where: { id, brandId },
     include: { lineItems: { select: { id: true } } },
   });
   if (!existing) return null;
@@ -237,6 +237,9 @@ export const updateCampaign = async (
   const scalarData: Record<string, unknown> = {};
   if (data.name !== undefined) scalarData.name = data.name;
   if (data.brief !== undefined) scalarData.brief = data.brief;
+  if (data.internalNotes !== undefined) {
+    scalarData.internalNotes = data.internalNotes;
+  }
   if (data.referenceId !== undefined) scalarData.referenceId = data.referenceId;
   if (typeof data.platformFeeAmount === "number") {
     scalarData.platformFeeAmount = toCents(data.platformFeeAmount);

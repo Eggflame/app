@@ -107,14 +107,9 @@ export function MoneyStrip({
                 </span>
               )}
             </span>
-            {invoice?.stripeInvoiceHostedUrl && (
-              <MetaLink href={invoice.stripeInvoiceHostedUrl}>
-                Customer invoice
-              </MetaLink>
-            )}
             {invoice && (
               <MetaLink href={invoice.stripeDashboardUrl}>
-                Stripe dashboard
+                Stripe invoice
               </MetaLink>
             )}
           </p>

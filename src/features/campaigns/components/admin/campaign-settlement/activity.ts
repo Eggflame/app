@@ -56,16 +56,14 @@ export function buildCampaignActivity({
       id: "invoice-created",
       at: invoice.createdAt,
       label: `Invoice created · ${formatCurrency(invoiceTotal, invoice.currency)}`,
-      action: { label: "Stripe dashboard", href: invoice.stripeDashboardUrl },
+      action: { label: "Stripe invoice", href: invoice.stripeDashboardUrl },
     });
     if (invoice.stripeInvoicePaidAt) {
       events.push({
         id: "invoice-paid",
         at: invoice.stripeInvoicePaidAt,
         label: "Invoice paid by brand",
-        action: invoice.stripeInvoiceHostedUrl
-          ? { label: "Customer invoice", href: invoice.stripeInvoiceHostedUrl }
-          : undefined,
+        action: { label: "Stripe invoice", href: invoice.stripeDashboardUrl },
       });
     }
   }

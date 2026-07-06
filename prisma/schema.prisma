@@ -251,6 +251,7 @@ model Campaign {
   id                String         @id @default(auto()) @map("_id") @db.ObjectId
   name              String
   brief             String?
+  internalNotes     String? // admin-only, never surfaced on invoices or emails
   referenceId       String?
   status            CampaignStatus @default(draft)
   currency          String         @default("EUR") // snapshotted from Brand.currency at creation; never mutated

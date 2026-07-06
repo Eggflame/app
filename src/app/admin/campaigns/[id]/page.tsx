@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { notFound } from "next/navigation";
 import { DetailHeader } from "@/components/shared/admin/shared/detail-header";
 import { BreadcrumbOverride } from "@/components/shared/navigation/breadcrumb-context";
@@ -6,8 +7,10 @@ import { getAllBrands } from "@/features/brands/db";
 import { buildCampaignActivity } from "@/features/campaigns/components/admin/campaign-settlement/activity";
 import { ActivityLog } from "@/features/campaigns/components/admin/campaign-settlement/activity-log";
 import { CampaignHeaderActions } from "@/features/campaigns/components/admin/campaign-settlement/campaign-header-actions";
+import { CampaignNotes } from "@/features/campaigns/components/admin/campaign-settlement/campaign-notes";
 import { MoneyStrip } from "@/features/campaigns/components/admin/campaign-settlement/money-strip";
 import { NextActionCard } from "@/features/campaigns/components/admin/campaign-settlement/next-action-card";
+import { RenameCampaignPopover } from "@/features/campaigns/components/admin/campaign-settlement/rename-campaign-popover";
 import { SettlementTable } from "@/features/campaigns/components/admin/campaign-settlement/settlement-table";
 import { buildSettlementTotals } from "@/features/campaigns/components/admin/campaign-settlement/totals";
 import type { SettlementRow } from "@/features/campaigns/components/admin/campaign-settlement/types";
@@ -65,9 +68,27 @@ export default async function CampaignDetailPage({
       name={campaign.name}
       status={campaign.status}
       showAvatar={false}
+      titleAction={
+        !isDraft && (
+          <RenameCampaignPopover
+            campaignId={campaign.id}
+            brandId={campaign.brandId}
+            name={campaign.name}
+          />
+        )
+      }
       subtitle={
         <>
-          <span>{brandName}</span>
+          {campaign.brand ? (
+            <Link
+              href={`/admin/brands/${campaign.brand.organizationId}`}
+              className="underline-offset-4 hover:text-foreground hover:underline"
+            >
+              {brandName}
+            </Link>
+          ) : (
+            <span>{brandName}</span>
+          )}
           {campaign.referenceId && (
             <>
               <span className="text-muted-foreground">·</span>
@@ -99,6 +120,7 @@ export default async function CampaignDetailPage({
       brief: li.description,
       amountCents: li.amount,
       estimatedCents: null,
+      creatorOrganizationId: li.creator.organizationId,
       creatorName: li.creator.organization.name,
       creatorCurrency: li.creator.currency,
       payoutMode: li.creator.payoutMode === "auto" ? "auto" : "manual",
@@ -126,6 +148,11 @@ export default async function CampaignDetailPage({
           subtotal={draftTotals.subtotal}
           invoiceTotal={draftTotals.invoiceTotal}
           rows={draftRows}
+        />
+        <CampaignNotes
+          campaignId={campaign.id}
+          brandId={campaign.brandId}
+          notes={campaign.internalNotes}
         />
         <EditCampaignForm
           initialData={campaign}
@@ -183,6 +210,7 @@ export default async function CampaignDetailPage({
       brief: li.deliverable?.description ?? li.description,
       amountCents: li.amount,
       estimatedCents,
+      creatorOrganizationId: li.creator.organizationId,
       creatorName: li.creator.organization.name,
       creatorCurrency: li.creator.currency,
       payoutMode: li.creator.payoutMode === "auto" ? "auto" : "manual",
@@ -262,6 +290,11 @@ export default async function CampaignDetailPage({
         subtotal={subtotal}
         campaignStatus={campaign.status}
         currency={campaign.currency}
+      />
+      <CampaignNotes
+        campaignId={campaign.id}
+        brandId={campaign.brandId}
+        notes={campaign.internalNotes}
       />
       <ActivityLog events={events} />
     </div>
