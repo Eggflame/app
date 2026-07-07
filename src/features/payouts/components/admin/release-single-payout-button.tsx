@@ -1,7 +1,6 @@
 "use client";
 
 import { Loader2, Send } from "lucide-react";
-import { useRouter } from "next/navigation";
 import { useAction } from "next-safe-action/hooks";
 import { useState } from "react";
 import { toast } from "sonner";
@@ -40,7 +39,6 @@ export function ReleaseSinglePayoutButton({
   disabled,
   variant = "icon",
 }: ReleaseSinglePayoutButtonProps) {
-  const router = useRouter();
   const [open, setOpen] = useState(false);
 
   const { executeAsync, isPending } = useAction(
@@ -49,7 +47,6 @@ export function ReleaseSinglePayoutButton({
       onSuccess: () => {
         toast.success(`Released ${amountFormatted} to ${creatorName}`);
         setOpen(false);
-        router.refresh();
       },
       onError: ({ error }) => {
         toast.error(error.serverError ?? "Failed to release payout");

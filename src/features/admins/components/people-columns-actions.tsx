@@ -1,7 +1,6 @@
 "use client";
 
 import { Trash2 } from "lucide-react";
-import { useRouter } from "next/navigation";
 import { useAction } from "next-safe-action/hooks";
 import { toast } from "sonner";
 import {
@@ -35,15 +34,10 @@ export function MemberActions({
   person: Extract<Person, { kind: "member" }>;
   organizationId: string;
 }) {
-  const router = useRouter();
-
   const { execute: removeMember, isPending: isRemoving } = useAction(
     adminRemoveMemberAction,
     {
-      onSuccess: () => {
-        toast.success("Member removed");
-        router.refresh();
-      },
+      onSuccess: () => toast.success("Member removed"),
       onError: ({ error }) =>
         toast.error(error.serverError ?? "Failed to remove member"),
     },
@@ -103,15 +97,10 @@ export function InvitationActions({
 }: {
   person: Extract<Person, { kind: "invitation" }>;
 }) {
-  const router = useRouter();
-
   const { execute: cancelInvite, isPending: isCanceling } = useAction(
     adminCancelInvitationAction,
     {
-      onSuccess: () => {
-        toast.success("Invitation canceled");
-        router.refresh();
-      },
+      onSuccess: () => toast.success("Invitation canceled"),
       onError: ({ error }) =>
         toast.error(error.serverError ?? "Failed to cancel invitation"),
     },

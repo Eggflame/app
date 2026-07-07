@@ -2,7 +2,6 @@
 
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Loader2 } from "lucide-react";
-import { useRouter } from "next/navigation";
 import { useAction } from "next-safe-action/hooks";
 import { Controller, useForm } from "react-hook-form";
 import { toast } from "sonner";
@@ -42,8 +41,6 @@ interface PlatformSettingsFormProps {
 }
 
 export function PlatformSettingsForm({ platform }: PlatformSettingsFormProps) {
-  const router = useRouter();
-
   const form = useForm<PlatformSettingsInput>({
     resolver: zodResolver(platformSettingsSchema),
     defaultValues: {
@@ -66,7 +63,6 @@ export function PlatformSettingsForm({ platform }: PlatformSettingsFormProps) {
     onSuccess: () => {
       form.reset(form.getValues());
       toast.success("Platform settings saved");
-      router.refresh();
     },
     onError: ({ error }) => {
       toast.error(error.serverError ?? "Failed to save platform settings");

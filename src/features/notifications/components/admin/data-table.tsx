@@ -61,7 +61,6 @@ export function NotificationsDataTable({ data }: Props) {
       if (!result) return;
       toast.success(`Marked ${result.count} as read.`);
       table.resetRowSelection();
-      router.refresh();
     },
     onError: ({ error }) =>
       toast.error(error.serverError ?? "Failed to mark as read"),
@@ -75,7 +74,6 @@ export function NotificationsDataTable({ data }: Props) {
       );
       table.resetRowSelection();
       setDeleteOpen(false);
-      router.refresh();
     },
     onError: ({ error }) => {
       toast.error(error.serverError ?? "Failed to delete");
@@ -88,7 +86,6 @@ export function NotificationsDataTable({ data }: Props) {
     const href = notificationHref(n);
     if (!n.readAt) {
       await markOne.executeAsync({ id: n.id });
-      router.refresh();
     }
     if (href) router.push(href);
   };

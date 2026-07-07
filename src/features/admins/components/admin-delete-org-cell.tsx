@@ -1,7 +1,6 @@
 "use client";
 
 import { AlertTriangle, Trash2 } from "lucide-react";
-import { useRouter } from "next/navigation";
 import { useAction } from "next-safe-action/hooks";
 import { useState } from "react";
 import { toast } from "sonner";
@@ -25,16 +24,12 @@ import {
 import { adminDeleteOrganizationAction } from "@/features/admins/actions";
 
 export function AdminDeleteOrgCell({ id, name }: { id: string; name: string }) {
-  const router = useRouter();
   const [deleteOpen, setDeleteOpen] = useState(false);
 
   const { execute: deleteOrg, isPending: isDeleting } = useAction(
     adminDeleteOrganizationAction,
     {
-      onSuccess: () => {
-        toast.success("Organization deleted");
-        router.refresh();
-      },
+      onSuccess: () => toast.success("Organization deleted"),
       onError: ({ error }) => {
         toast.error(error.serverError ?? "Failed to delete organization");
       },

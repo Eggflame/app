@@ -2,7 +2,6 @@
 
 import type { ColumnDef } from "@tanstack/react-table";
 import { AlertTriangle, Text, Trash2 } from "lucide-react";
-import { useRouter } from "next/navigation";
 import { useAction } from "next-safe-action/hooks";
 import { useState } from "react";
 import { toast } from "sonner";
@@ -118,14 +117,10 @@ export const columns: ColumnDef<CampaignWithRelations>[] = [
 ];
 
 function CellAction({ row }: { row: { original: CampaignWithRelations } }) {
-  const router = useRouter();
   const [deleteOpen, setDeleteOpen] = useState(false);
 
   const { execute, isPending } = useAction(adminDeleteCampaignAction, {
-    onSuccess: () => {
-      toast.success("Campaign deleted successfully");
-      router.refresh();
-    },
+    onSuccess: () => toast.success("Campaign deleted successfully"),
     onError: ({ error }) => {
       toast.error(error.serverError ?? "Failed to delete campaign");
     },

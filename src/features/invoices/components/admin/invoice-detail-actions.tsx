@@ -1,7 +1,6 @@
 "use client";
 
 import { ExternalLink, Loader2, Send, Trash2, XCircle } from "lucide-react";
-import { useRouter } from "next/navigation";
 import { useAction } from "next-safe-action/hooks";
 import { useState } from "react";
 import { toast } from "sonner";
@@ -35,14 +34,12 @@ export function InvoiceDetailActions({
   status,
   hostedInvoiceUrl,
 }: InvoiceDetailActionsProps) {
-  const router = useRouter();
   const [confirm, setConfirm] = useState<ConfirmKind | null>(null);
 
   const finalize = useAction(adminFinalizeInvoiceAction, {
     onSuccess: () => {
       toast.success("Invoice finalized");
       setConfirm(null);
-      router.refresh();
     },
     onError: ({ error }) =>
       toast.error(error.serverError ?? "Failed to finalize invoice"),
@@ -51,7 +48,6 @@ export function InvoiceDetailActions({
     onSuccess: () => {
       toast.success("Invoice voided");
       setConfirm(null);
-      router.refresh();
     },
     onError: ({ error }) =>
       toast.error(error.serverError ?? "Failed to void invoice"),
@@ -60,7 +56,6 @@ export function InvoiceDetailActions({
     onSuccess: () => {
       toast.success("Invoice deleted");
       setConfirm(null);
-      router.refresh();
     },
     onError: ({ error }) =>
       toast.error(error.serverError ?? "Failed to delete invoice"),

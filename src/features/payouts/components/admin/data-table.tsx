@@ -77,7 +77,6 @@ export function PayoutsDataTable({ data }: PayoutsDataTableProps) {
           },
         );
       }
-      router.refresh();
     },
     onError: ({ error }) => {
       toast.error(error.serverError ?? "Bulk release failed");

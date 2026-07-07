@@ -424,4 +424,3 @@ function Meta({
     </div>
   );
 }
-

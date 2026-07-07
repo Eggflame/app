@@ -2,7 +2,6 @@
 
 import { zodResolver } from "@hookform/resolvers/zod";
 import { AlertTriangle, Loader2 } from "lucide-react";
-import { useRouter } from "next/navigation";
 import { useAction } from "next-safe-action/hooks";
 import { useEffect } from "react";
 import { Controller, useForm } from "react-hook-form";
@@ -68,8 +67,6 @@ export function EditUserDialog({
   open,
   onOpenChange,
 }: EditUserDialogProps) {
-  const router = useRouter();
-
   const form = useForm<FormValues>({
     resolver: zodResolver(updateUserSchema),
     defaultValues: {
@@ -95,7 +92,6 @@ export function EditUserDialog({
       onSuccess: () => {
         toast.success("User updated");
         onOpenChange(false);
-        router.refresh();
       },
       onError: ({ error }) =>
         toast.error(error.serverError ?? "Failed to update user"),
@@ -108,7 +104,6 @@ export function EditUserDialog({
       onSuccess: () => {
         toast.success("User deleted");
         onOpenChange(false);
-        router.refresh();
       },
       onError: ({ error }) =>
         toast.error(error.serverError ?? "Failed to delete user"),

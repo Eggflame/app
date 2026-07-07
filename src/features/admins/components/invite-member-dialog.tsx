@@ -2,7 +2,6 @@
 
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Loader2 } from "lucide-react";
-import { useRouter } from "next/navigation";
 import { useAction } from "next-safe-action/hooks";
 import { useState } from "react";
 import { Controller, useForm } from "react-hook-form";
@@ -57,7 +56,6 @@ export function InviteMemberDialog({
   userRole = "user",
   children,
 }: InviteMemberDialogProps) {
-  const router = useRouter();
   const [open, setOpen] = useState(false);
 
   const form = useForm<FormValues>({
@@ -78,7 +76,6 @@ export function InviteMemberDialog({
       );
       form.reset();
       setOpen(false);
-      router.refresh();
     },
     onError: ({ error }) => {
       toast.error(error.serverError ?? "Failed to invite member");

@@ -1,6 +1,5 @@
 "use client";
 
-import { useRouter } from "next/navigation";
 import { useState } from "react";
 import type { FieldValues, UseFormReturn } from "react-hook-form";
 import { toast } from "sonner";
@@ -23,15 +22,14 @@ interface UseEditFormShellOptions<T extends FieldValues> {
 /**
  * Drives an in-place edit form rendered with `<FormShell>`: owns submit state,
  * guards navigation while dirty, and on a successful save resets the form to
- * the saved values, toasts, and refreshes server data. Create forms that
- * navigate away on success should not use this.
+ * the saved values and toasts. Create forms that navigate away on success
+ * should not use this.
  */
 export function useEditFormShell<T extends FieldValues>({
   form,
   defaultValues,
   save,
 }: UseEditFormShellOptions<T>) {
-  const router = useRouter();
   const [isSubmitting, setIsSubmitting] = useState(false);
   const { isDirty, isValid, dirtyFields } = form.formState;
 
@@ -44,7 +42,6 @@ export function useEditFormShell<T extends FieldValues>({
       await save(values, dirtyFields);
       form.reset(values);
       toast.success("Changes saved");
-      router.refresh();
     } finally {
       setIsSubmitting(false);
     }

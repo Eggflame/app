@@ -43,15 +43,12 @@ export function NotificationBellPopover({ items, unreadCount }: Props) {
     if (href) {
       setOpen(false);
       router.push(href);
-    } else {
-      router.refresh();
     }
   };
 
   const handleMarkAll = async () => {
     if (unreadCount === 0) return;
     await markAll.executeAsync({});
-    router.refresh();
   };
 
   return (
