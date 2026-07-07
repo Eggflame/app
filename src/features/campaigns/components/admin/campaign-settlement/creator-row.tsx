@@ -48,6 +48,7 @@ const rowVariants = {
 
 export function CreatorRow({
   row,
+  bulkApproved,
   currency,
   campaignStatus,
   interactive,
@@ -57,6 +58,7 @@ export function CreatorRow({
   onToggleExpand,
 }: {
   row: SettlementRow;
+  bulkApproved: boolean;
   currency: string;
   campaignStatus: CampaignStatus;
   interactive: boolean;
@@ -111,7 +113,9 @@ export function CreatorRow({
     ? approve.optimisticState.status
     : unapprove.isPending
       ? unapprove.optimisticState.status
-      : deliverableStatus;
+      : bulkApproved && deliverableStatus
+        ? DeliverableStatus.approved
+        : deliverableStatus;
   const optimisticRow: SettlementRow = {
     ...row,
     brief: editBrief.optimisticState.brief,
@@ -127,6 +131,7 @@ export function CreatorRow({
   const releasing = release.isPending;
   const rowPending =
     releasing ||
+    bulkApproved ||
     approve.isPending ||
     unapprove.isPending ||
     retrySelfBilled.isPending;

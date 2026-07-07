@@ -48,14 +48,14 @@ Both are driven by `reconcileCampaign` ([`features/campaigns/reconcile.ts`](../.
 
 ## Admin UI
 
-The controls live **inline on each line-item card** in the campaign detail view (`CampaignReadOnlyDetails`), not on a separate page — sign-off happens in the same place the admin reads the payout. Each card renders a `DeliverableBlock` ([`features/deliverables/components/admin/deliverable-block.tsx`](../../src/features/deliverables/components/admin/deliverable-block.tsx)):
+The controls live **inline on each settlement-table row** in the campaign detail view ([`features/campaigns/components/admin/campaign-settlement/creator-row.tsx`](../../src/features/campaigns/components/admin/campaign-settlement/creator-row.tsx)), not on a separate page — sign-off happens in the same place the admin reads the payout:
 
-- **Status badge** — `● Pending` / `✓ Approved`.
-- **Brief** — the deliverable's `description`, with an inline **Edit** popover shown only while `pending` (mirrors `canEditDescription`).
+- **Pipeline stepper** — Approved → Released → Self-billed dots, each with a tooltip explaining what unblocks it.
+- **Brief** — the deliverable's `description`, with an inline **Edit** pencil popover shown only while `pending` (mirrors `canEditDescription`).
 - **Approve** — opens a confirm dialog with **adaptive copy**: when the creator is auto-mode _and_ the invoice is already paid, it warns that approving transfers the payout immediately ("Release X's payout now?"); otherwise a lighter "Sign off X's deliverable?". This reflects that `reconcileCampaign` auto-releases the instant both gates hold.
-- **Undo approval** — a subtle text button shown only while `approved` and **no transfer has fired** (mirrors `canUnapprove`); once released, the block reads "Brief locked — payout released".
+- **Undo** — shown only while `approved` and **no transfer has fired** (mirrors `canUnapprove`); the row action derivation lives in `derive-row-action.ts`.
 
-All three controls are gated client-side on `campaign.status === "active"` (the actions enforce the same legality server-side) and call `router.refresh()` on success so the server-rendered gate state re-reads. The payout/release row itself stays the existing `PayoutBadges` (driven by `releasablePayoutGate`).
+All three controls are gated client-side on `campaign.status === "active"` (the actions enforce the same legality server-side). Approve, undo, and brief edits update optimistically via `useOptimisticAction`; the actions call `revalidatePath` so the fresh server state returns on the same round trip (see the mutation model note in [`campaigns.md`](./campaigns.md#campaign-detail-page)).
 
 The campaign lifecycle stepper's sign-off step is labelled **"Deliverables approved"** with an _X of N creators_ count, decoupled from payment — it turns `current` as soon as there are deliverables to sign off (regardless of invoice state) and `done` once all are approved (`approvedStep` in [`build-steps.tsx`](../../src/features/campaigns/components/admin/campaign-lifecycle/build-steps.tsx)).
 

@@ -20,8 +20,11 @@ interface ConfirmDialogProps {
   confirmLabel?: string;
   variant?: "default" | "destructive";
   onConfirm: () => void;
-  trigger: ReactNode;
+  /** Omit when controlling the dialog via `open`/`onOpenChange`. */
+  trigger?: ReactNode;
   isPending?: boolean;
+  open?: boolean;
+  onOpenChange?: (open: boolean) => void;
 }
 
 export function ConfirmDialog({
@@ -32,10 +35,14 @@ export function ConfirmDialog({
   onConfirm,
   trigger,
   isPending = false,
+  open,
+  onOpenChange,
 }: ConfirmDialogProps) {
   return (
-    <AlertDialog>
-      <AlertDialogTrigger asChild>{trigger}</AlertDialogTrigger>
+    <AlertDialog open={open} onOpenChange={onOpenChange}>
+      {trigger != null && (
+        <AlertDialogTrigger asChild>{trigger}</AlertDialogTrigger>
+      )}
       <AlertDialogContent>
         <AlertDialogHeader>
           <AlertDialogTitle>{title}</AlertDialogTitle>

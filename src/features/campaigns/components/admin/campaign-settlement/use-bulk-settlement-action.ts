@@ -17,21 +17,22 @@ type BulkSettlementActionFn<Data extends BulkResult> = Parameters<
 >[0];
 
 /**
- * Shared toast/refresh handling for the bulk deliverable-approve and
- * payout-release actions, whose `{ attempted, succeeded, failed }` result
- * shape and success/partial-failure copy are otherwise duplicated at every
- * call site.
+ * Shared success/partial-failure toast copy for the bulk deliverable-approve
+ * and payout-release actions, whose `{ attempted, succeeded, failed }` result
+ * shape is otherwise duplicated at every call site. Spread into `useAction`
+ * or `useOptimisticAction` options.
  */
-export function useBulkSettlementAction<Data extends BulkResult>(
-  action: BulkSettlementActionFn<Data>,
-  {
-    verb,
-    noun,
-    errorMessage,
-  }: { verb: string; noun: string; errorMessage: string },
-) {
-  const bulkAction = useAction(action, {
-    onSuccess: ({ data }) => {
+export function bulkSettlementToasts({
+  verb,
+  noun,
+  errorMessage,
+}: {
+  verb: string;
+  noun: string;
+  errorMessage: string;
+}) {
+  return {
+    onSuccess: ({ data }: { data?: BulkResult }) => {
       if (!data) return;
       if (data.failed.length > 0) {
         toast.warning(
@@ -43,8 +44,16 @@ export function useBulkSettlementAction<Data extends BulkResult>(
         );
       }
     },
-    onError: ({ error }) => toast.error(error.serverError ?? errorMessage),
-  });
+    onError: ({ error }: { error: { serverError?: string } }) =>
+      toast.error(error.serverError ?? errorMessage),
+  };
+}
+
+export function useBulkSettlementAction<Data extends BulkResult>(
+  action: BulkSettlementActionFn<Data>,
+  config: { verb: string; noun: string; errorMessage: string },
+) {
+  const bulkAction = useAction(action, bulkSettlementToasts(config));
 
   return {
     execute: bulkAction.execute,
