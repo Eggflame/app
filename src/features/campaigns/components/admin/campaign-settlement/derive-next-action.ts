@@ -18,6 +18,7 @@ export type NextAction =
       kind: "approve-deliverables";
       deliverableIds: string[];
       awaitingPayment: boolean;
+      autoRelease: boolean;
     }
   | { kind: "waiting-on-payment" }
   | { kind: "settled"; pendingSelfBilled: number };
@@ -90,6 +91,9 @@ export function deriveNextAction({
       kind: "approve-deliverables",
       deliverableIds: pendingDeliverables.map((r) => r.deliverable.id),
       awaitingPayment: invoiceStatus !== "paid",
+      autoRelease: pendingDeliverables.some(
+        (r) => r.payoutMode === "auto" && r.invoicePaid,
+      ),
     };
   }
 

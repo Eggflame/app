@@ -1,3 +1,4 @@
+import { DeliverableStatus } from "@/features/deliverables/status";
 import type { SettlementRow } from "./types";
 
 export type RowAction =
@@ -32,4 +33,14 @@ export function deriveRowAction(
     return { kind: "undo", deliverableId: row.deliverable.id };
   }
   return null;
+}
+
+export function deriveOptimisticStatus(
+  status: DeliverableStatus | null,
+  { approving, reverting }: { approving: boolean; reverting: boolean },
+): DeliverableStatus | null {
+  if (status === null) return null;
+  if (approving) return DeliverableStatus.approved;
+  if (reverting) return DeliverableStatus.pending;
+  return status;
 }

@@ -19,7 +19,14 @@ import { adminBulkReleasePayoutsAction } from "@/features/payouts/actions";
 import { RetrySelfBilledInvoiceButton } from "@/features/self-billed-invoices/components/admin/retry-button";
 import { formatCurrency, formatDate } from "@/lib/format";
 import { cn } from "@/lib/utils";
-import { bulkSettlementToasts } from "./bulk-settlement-toasts";
+import {
+  approveDeliverablesConfirm,
+  releasePayoutsConfirm,
+} from "./bulk-confirms";
+import {
+  approveDeliverableToasts,
+  releasePayoutToasts,
+} from "./bulk-settlement-toasts";
 import { deriveNextAction } from "./derive-next-action";
 import type { CampaignSummary, InvoiceSummary, SettlementRow } from "./types";
 
@@ -265,7 +272,7 @@ function renderContent(
         cta: (
           <ApproveDeliverablesButton
             deliverableIds={action.deliverableIds}
-            awaitingPayment={action.awaitingPayment}
+            autoRelease={action.autoRelease}
           />
         ),
       };
@@ -439,18 +446,12 @@ function ReleasePayoutsButton({
 }) {
   const bulkRelease = useAction(
     adminBulkReleasePayoutsAction,
-    bulkSettlementToasts({
-      verb: "Released",
-      noun: "payout",
-      errorMessage: "Failed to release payouts",
-    }),
+    releasePayoutToasts,
   );
 
   return (
     <ConfirmDialog
-      title={`Release ${payoutIds.length} payout${payoutIds.length === 1 ? "" : "s"}?`}
-      description={`This transfers ${sumLabel} to ${creatorNames.join(", ")} via Stripe. This action cannot be undone.`}
-      confirmLabel="Release now"
+      {...releasePayoutsConfirm(payoutIds.length, sumLabel, creatorNames)}
       onConfirm={() => bulkRelease.execute({ payoutIds })}
       isPending={bulkRelease.isPending}
       trigger={
@@ -465,31 +466,20 @@ function ReleasePayoutsButton({
 
 function ApproveDeliverablesButton({
   deliverableIds,
-  awaitingPayment,
+  autoRelease,
 }: {
   deliverableIds: string[];
-  awaitingPayment: boolean;
+  autoRelease: boolean;
 }) {
   const bulkApprove = useAction(
     adminBulkApproveDeliverablesAction,
-    bulkSettlementToasts({
-      verb: "Approved",
-      noun: "deliverable",
-      errorMessage: "Failed to approve deliverables",
-    }),
+    approveDeliverableToasts,
   );
   const pending = bulkApprove.isPending;
-  const count = deliverableIds.length;
 
   return (
     <ConfirmDialog
-      title="Approve all pending deliverables?"
-      description={
-        awaitingPayment
-          ? "This signs off every pending deliverable. You can undo each until its payout transfer fires."
-          : "This signs off every pending deliverable. Creators on auto-payout are released immediately, and a fired transfer can't be undone."
-      }
-      confirmLabel={`Approve ${count}`}
+      {...approveDeliverablesConfirm(deliverableIds.length, autoRelease)}
       onConfirm={() => bulkApprove.execute({ deliverableIds })}
       isPending={pending}
       trigger={

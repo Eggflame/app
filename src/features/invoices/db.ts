@@ -127,7 +127,6 @@ export async function getInvoiceSummaryByCampaignId(campaignId: string) {
       stripeInvoicePaidAt: true,
       stripeInvoiceDueDate: true,
       stripeInvoiceAmountDue: true,
-      stripeInvoiceHostedUrl: true,
       currency: true,
       createdAt: true,
     },

@@ -21,12 +21,15 @@ import {
   adminEditDeliverableBriefAction,
   adminUnapproveDeliverableAction,
 } from "@/features/deliverables/actions";
-import { DeliverableStatus } from "@/features/deliverables/status";
 import { adminReleaseSinglePayoutAction } from "@/features/payouts/actions";
 import { adminRetrySelfBilledInvoiceAction } from "@/features/self-billed-invoices/actions";
 import { formatCurrency } from "@/lib/format";
 import { cn } from "@/lib/utils";
-import { deriveRowAction, type RowAction } from "./derive-row-action";
+import {
+  deriveOptimisticStatus,
+  deriveRowAction,
+  type RowAction,
+} from "./derive-row-action";
 import { InlineEditPopover } from "./inline-edit-popover";
 import { Pipeline } from "./pipeline";
 import type { SettlementRow } from "./types";
@@ -99,14 +102,10 @@ export function CreatorRow({
       toast.error(error.serverError ?? "Failed to retry self-billed invoice"),
   });
 
-  const optimisticStatus =
-    deliverableStatus === null
-      ? null
-      : approve.isPending || bulkApproved
-        ? DeliverableStatus.approved
-        : unapprove.isPending
-          ? DeliverableStatus.pending
-          : deliverableStatus;
+  const optimisticStatus = deriveOptimisticStatus(deliverableStatus, {
+    approving: approve.isPending || bulkApproved,
+    reverting: unapprove.isPending,
+  });
   const optimisticRow: SettlementRow = {
     ...row,
     brief: editBrief.optimisticState.brief,

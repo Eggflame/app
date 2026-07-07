@@ -7,7 +7,6 @@ export type InvoiceSummary = {
   stripeInvoicePaidAt: Date | null;
   stripeInvoiceDueDate: Date | null;
   stripeInvoiceAmountDue: number | null;
-  stripeInvoiceHostedUrl: string | null;
   stripeDashboardUrl: string;
   currency: string;
   createdAt: Date;

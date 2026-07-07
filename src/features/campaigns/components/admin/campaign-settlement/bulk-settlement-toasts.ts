@@ -14,7 +14,7 @@ interface BulkResult {
  * shape is otherwise duplicated at every call site. Spread into `useAction`
  * or `useOptimisticAction` options.
  */
-export function bulkSettlementToasts({
+function bulkSettlementToasts({
   verb,
   noun,
   errorMessage,
@@ -40,3 +40,15 @@ export function bulkSettlementToasts({
       toast.error(error.serverError ?? errorMessage),
   };
 }
+
+export const approveDeliverableToasts = bulkSettlementToasts({
+  verb: "Approved",
+  noun: "deliverable",
+  errorMessage: "Failed to approve deliverables",
+});
+
+export const releasePayoutToasts = bulkSettlementToasts({
+  verb: "Released",
+  noun: "payout",
+  errorMessage: "Failed to release payouts",
+});

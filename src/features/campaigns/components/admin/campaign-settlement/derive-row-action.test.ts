@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { deriveRowAction } from "./derive-row-action";
+import { deriveOptimisticStatus, deriveRowAction } from "./derive-row-action";
 import type { SettlementRow } from "./types";
 
 const basePayout: NonNullable<SettlementRow["payout"]> = {
@@ -99,5 +99,32 @@ describe("deriveRowAction", () => {
       },
     });
     expect(deriveRowAction(row, true)).toBeNull();
+  });
+});
+
+describe("deriveOptimisticStatus", () => {
+  const idle = { approving: false, reverting: false };
+
+  it("returns null when there is no deliverable", () => {
+    expect(
+      deriveOptimisticStatus(null, { approving: true, reverting: false }),
+    ).toBeNull();
+  });
+
+  it("passes the server status through when idle", () => {
+    expect(deriveOptimisticStatus("pending", idle)).toBe("pending");
+    expect(deriveOptimisticStatus("approved", idle)).toBe("approved");
+  });
+
+  it("shows approved while an approval is in flight", () => {
+    expect(
+      deriveOptimisticStatus("pending", { approving: true, reverting: false }),
+    ).toBe("approved");
+  });
+
+  it("shows pending while an un-approval is in flight", () => {
+    expect(
+      deriveOptimisticStatus("approved", { approving: false, reverting: true }),
+    ).toBe("pending");
   });
 });

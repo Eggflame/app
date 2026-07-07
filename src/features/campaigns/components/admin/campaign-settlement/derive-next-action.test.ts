@@ -9,7 +9,6 @@ function makeInvoice(overrides: Partial<NonNullable<InvoiceSummary>> = {}) {
     stripeInvoicePaidAt: null,
     stripeInvoiceDueDate: null,
     stripeInvoiceAmountDue: 10_000,
-    stripeInvoiceHostedUrl: null,
     stripeDashboardUrl: "https://dashboard.stripe.com/invoices/inv_1",
     currency: "usd",
     createdAt: new Date(),
@@ -157,6 +156,29 @@ describe("deriveNextAction", () => {
       kind: "approve-deliverables",
       deliverableIds: ["del_1"],
       awaitingPayment: true,
+      autoRelease: false,
+    });
+  });
+
+  it("flags autoRelease when a pending creator is on auto-payout and the invoice is paid", () => {
+    const rows = [
+      makeRow({
+        deliverable: { id: "del_1", status: "pending" },
+        payoutMode: "auto",
+        invoicePaid: true,
+      }),
+    ];
+    expect(
+      deriveNextAction({
+        campaignStatus: "active",
+        invoice: makeInvoice({ stripeInvoiceStatus: "paid" }),
+        rows,
+      }),
+    ).toEqual({
+      kind: "approve-deliverables",
+      deliverableIds: ["del_1"],
+      awaitingPayment: false,
+      autoRelease: true,
     });
   });
 
