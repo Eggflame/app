@@ -4,7 +4,6 @@ import {
   ArrowUpRight,
   Check,
   ChevronDown,
-  Pencil,
   RotateCcw,
   Undo2,
 } from "lucide-react";
@@ -16,12 +15,6 @@ import { toast } from "sonner";
 import { ConfirmDialog } from "@/components/shared/confirm-dialog";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
-import {
-  Popover,
-  PopoverContent,
-  PopoverTrigger,
-} from "@/components/ui/popover";
-import { Textarea } from "@/components/ui/textarea";
 import type { CampaignStatus } from "@/features/campaigns/status";
 import {
   adminApproveDeliverableAction,
@@ -34,6 +27,7 @@ import { adminRetrySelfBilledInvoiceAction } from "@/features/self-billed-invoic
 import { formatCurrency } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { deriveRowAction, type RowAction } from "./derive-row-action";
+import { InlineEditPopover } from "./inline-edit-popover";
 import { Pipeline } from "./pipeline";
 import type { SettlementRow } from "./types";
 
@@ -81,16 +75,12 @@ export function CreatorRow({
     onError: ({ error }) =>
       toast.error(error.serverError ?? "Failed to release payout"),
   });
-  const approve = useOptimisticAction(adminApproveDeliverableAction, {
-    currentState: { status: deliverableStatus },
-    updateFn: () => ({ status: DeliverableStatus.approved }),
+  const approve = useAction(adminApproveDeliverableAction, {
     onSuccess: () => toast.success(`Approved ${row.creatorName}'s deliverable`),
     onError: ({ error }) =>
       toast.error(error.serverError ?? "Failed to approve deliverable"),
   });
-  const unapprove = useOptimisticAction(adminUnapproveDeliverableAction, {
-    currentState: { status: deliverableStatus },
-    updateFn: () => ({ status: DeliverableStatus.pending }),
+  const unapprove = useAction(adminUnapproveDeliverableAction, {
     onSuccess: () =>
       toast.success(`Reverted ${row.creatorName}'s deliverable to pending`),
     onError: ({ error }) =>
@@ -109,13 +99,14 @@ export function CreatorRow({
       toast.error(error.serverError ?? "Failed to retry self-billed invoice"),
   });
 
-  const optimisticStatus = approve.isPending
-    ? approve.optimisticState.status
-    : unapprove.isPending
-      ? unapprove.optimisticState.status
-      : bulkApproved && deliverableStatus
+  const optimisticStatus =
+    deliverableStatus === null
+      ? null
+      : approve.isPending || bulkApproved
         ? DeliverableStatus.approved
-        : deliverableStatus;
+        : unapprove.isPending
+          ? DeliverableStatus.pending
+          : deliverableStatus;
   const optimisticRow: SettlementRow = {
     ...row,
     brief: editBrief.optimisticState.brief,
@@ -175,9 +166,11 @@ export function CreatorRow({
         <div className="flex min-w-0 flex-1 items-center gap-1">
           <p className="truncate text-sm">{optimisticRow.brief}</p>
           {canEditBrief && deliverableId && (
-            <EditBriefPopover
-              creatorName={row.creatorName}
-              brief={optimisticRow.brief}
+            <InlineEditPopover
+              title="Edit deliverable brief"
+              ariaLabel={`Edit ${row.creatorName}'s deliverable brief`}
+              value={optimisticRow.brief}
+              multiline
               onSave={(description) =>
                 editBrief.execute({ deliverableId, description })
               }
@@ -432,60 +425,3 @@ function Meta({
   );
 }
 
-function EditBriefPopover({
-  creatorName,
-  brief,
-  onSave,
-}: {
-  creatorName: string;
-  brief: string;
-  onSave: (description: string) => void;
-}) {
-  const [open, setOpen] = useState(false);
-  const [value, setValue] = useState(brief);
-
-  const save = () => {
-    if (value.trim() === "") return;
-    onSave(value);
-    setOpen(false);
-  };
-
-  return (
-    <Popover
-      open={open}
-      onOpenChange={(next) => {
-        setOpen(next);
-        if (next) setValue(brief);
-      }}
-    >
-      <PopoverTrigger asChild>
-        <Button
-          variant="ghost"
-          size="icon-sm"
-          aria-label={`Edit ${creatorName}'s deliverable brief`}
-          className="shrink-0 text-muted-foreground/60 hover:text-foreground"
-        >
-          <Pencil className="size-3" />
-        </Button>
-      </PopoverTrigger>
-      <PopoverContent className="w-80 space-y-2" align="start">
-        <p className="text-xs font-medium text-muted-foreground">
-          Edit deliverable brief
-        </p>
-        <Textarea
-          value={value}
-          onChange={(event) => setValue(event.target.value)}
-          rows={3}
-        />
-        <div className="flex justify-end gap-2">
-          <Button variant="ghost" size="sm" onClick={() => setOpen(false)}>
-            Cancel
-          </Button>
-          <Button size="sm" disabled={value.trim() === ""} onClick={save}>
-            Save
-          </Button>
-        </div>
-      </PopoverContent>
-    </Popover>
-  );
-}

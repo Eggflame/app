@@ -24,16 +24,14 @@ export function RetrySelfBilledInvoiceButton({
     },
   });
 
-  const pending = isPending;
-
   return (
     <Button
       variant="outline"
       size={size}
       onClick={() => execute({ payoutId })}
-      disabled={pending}
+      disabled={isPending}
     >
-      {pending && <Loader2 className="size-3.5 animate-spin" />}
+      {isPending && <Loader2 className="size-3.5 animate-spin" />}
       {label}
     </Button>
   );

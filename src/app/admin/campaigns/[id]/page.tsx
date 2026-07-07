@@ -50,8 +50,8 @@ export default async function CampaignDetailPage({
   }
 
   const isDraft = campaign.status === "draft";
-  const brandName = campaign.brand?.organization.name ?? "No brand";
-  const paymentTerms = campaign.brand?.paymentTerms ?? 30;
+  const brandName = campaign.brand.organization.name;
+  const paymentTerms = campaign.brand.paymentTerms ?? 30;
 
   const campaignSummary = {
     id: campaign.id,
@@ -71,16 +71,12 @@ export default async function CampaignDetailPage({
       canRename={!isDraft}
       subtitle={
         <>
-          {campaign.brand ? (
-            <Link
-              href={`/admin/brands/${campaign.brand.organizationId}`}
-              className="underline-offset-4 hover:text-foreground hover:underline"
-            >
-              {brandName}
-            </Link>
-          ) : (
-            <span>{brandName}</span>
-          )}
+          <Link
+            href={`/admin/brands/${campaign.brand.organizationId}`}
+            className="underline-offset-4 hover:text-foreground hover:underline"
+          >
+            {brandName}
+          </Link>
           {campaign.referenceId && (
             <>
               <span className="text-muted-foreground">·</span>

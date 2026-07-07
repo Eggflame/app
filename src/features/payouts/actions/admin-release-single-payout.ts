@@ -1,6 +1,5 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
 import { releasePayout } from "@/features/payouts/release-payout";
 import { releaseSinglePayoutSchema } from "@/features/payouts/schema";
 import { ActionError, adminActionClient } from "@/lib/safe-action";
@@ -16,14 +15,12 @@ export const adminReleaseSinglePayoutAction = adminActionClient
 
     switch (result.kind) {
       case "released":
-        revalidatePath("/admin", "layout");
         return {
           payoutId: result.payoutId,
           transferId: result.transferId,
           amount: result.amountCents,
         };
       case "already_released":
-        revalidatePath("/admin", "layout");
         return {
           payoutId: result.payoutId,
           transferId: result.transferId,

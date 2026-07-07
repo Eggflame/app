@@ -1,6 +1,5 @@
 "use client";
 
-import { useAction } from "next-safe-action/hooks";
 import { toast } from "sonner";
 
 interface BulkResult {
@@ -8,13 +7,6 @@ interface BulkResult {
   succeeded: number;
   failed: { length: number };
 }
-
-// biome-ignore lint/suspicious/noExplicitAny: next-safe-action doesn't export its StandardSchemaV1 type, so the input schema slot can't be named directly.
-type LooseSchema = any;
-
-type BulkSettlementActionFn<Data extends BulkResult> = Parameters<
-  typeof useAction<string, LooseSchema, LooseSchema, Data>
->[0];
 
 /**
  * Shared success/partial-failure toast copy for the bulk deliverable-approve
@@ -46,17 +38,5 @@ export function bulkSettlementToasts({
     },
     onError: ({ error }: { error: { serverError?: string } }) =>
       toast.error(error.serverError ?? errorMessage),
-  };
-}
-
-export function useBulkSettlementAction<Data extends BulkResult>(
-  action: BulkSettlementActionFn<Data>,
-  config: { verb: string; noun: string; errorMessage: string },
-) {
-  const bulkAction = useAction(action, bulkSettlementToasts(config));
-
-  return {
-    execute: bulkAction.execute,
-    isPending: bulkAction.isPending,
   };
 }

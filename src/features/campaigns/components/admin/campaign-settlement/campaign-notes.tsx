@@ -23,12 +23,7 @@ export function CampaignNotes({
 
   const update = useOptimisticAction(adminUpdateCampaignAction, {
     currentState: { notes },
-    updateFn: (state, input) => ({
-      notes:
-        input.data.internalNotes !== undefined
-          ? input.data.internalNotes
-          : state.notes,
-    }),
+    updateFn: (_state, input) => ({ notes: input.data.internalNotes ?? null }),
     onSuccess: () => toast.success("Internal notes saved"),
     onError: ({ error }) =>
       toast.error(error.serverError ?? "Failed to save notes"),

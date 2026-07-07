@@ -31,7 +31,6 @@ export function CampaignHeaderActions({ campaignId }: { campaignId: string }) {
     onError: ({ error }) =>
       toast.error(error.serverError ?? "Failed to cancel campaign"),
   });
-  const pending = transition.isPending;
 
   return (
     <>
@@ -62,12 +61,12 @@ export function CampaignHeaderActions({ campaignId }: { campaignId: string }) {
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel disabled={pending}>
+            <AlertDialogCancel disabled={transition.isPending}>
               Keep campaign
             </AlertDialogCancel>
             <AlertDialogAction
               variant="destructive"
-              disabled={pending}
+              disabled={transition.isPending}
               onClick={() =>
                 transition.execute({ campaignId, newStatus: "cancelled" })
               }

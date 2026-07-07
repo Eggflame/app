@@ -52,13 +52,6 @@ export const getAdminCampaignById = async (id: string) => {
   return await db.campaign.findUnique({ where: { id } });
 };
 
-export const getCampaignStatus = async (id: string) => {
-  return await db.campaign.findUnique({
-    where: { id },
-    select: { status: true },
-  });
-};
-
 export const getCampaignWithBrand = async (id: string) => {
   return await db.campaign.findUnique({
     where: { id },
@@ -229,7 +222,19 @@ export const updateCampaign = async (
     where: { id, brandId },
     include: { lineItems: { select: { id: true } } },
   });
-  if (!existing) return null;
+  if (!existing) return { kind: "not_found" as const };
+
+  // Non-draft campaigns are locked: the brand has already been invoiced, so
+  // any mutation that affects the invoice (line items, platform fee,
+  // reference ID) must be blocked. Name, brief, and internal notes stay
+  // writable.
+  const touchesLockedFields =
+    data.referenceId !== undefined ||
+    data.lineItems !== undefined ||
+    data.platformFeeAmount !== undefined;
+  if (touchesLockedFields && existing.status !== "draft") {
+    return { kind: "locked" as const };
+  }
 
   const operations: Prisma.PrismaPromise<unknown>[] = [];
 
@@ -298,10 +303,11 @@ export const updateCampaign = async (
     await db.$transaction(operations);
   }
 
-  return await db.campaign.findUnique({
+  const campaign = await db.campaign.findUniqueOrThrow({
     where: { id },
     include: { brand: { include: { organization: true } } },
   });
+  return { kind: "updated" as const, campaign };
 };
 
 export const deleteCampaign = async (id: string, brandId: string) => {

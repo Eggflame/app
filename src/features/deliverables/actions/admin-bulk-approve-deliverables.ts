@@ -1,6 +1,5 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
 import { reconcileCampaign } from "@/features/campaigns/reconcile";
 import {
   approveDeliverable,
@@ -99,8 +98,6 @@ export const adminBulkApproveDeliverablesAction = adminActionClient
       },
       "Bulk approve complete",
     );
-
-    revalidatePath("/admin", "layout");
     return {
       attempted: ids.length,
       succeeded,

@@ -16,7 +16,9 @@ We export three action clients, forming a middleware chain:
 | -------------------- | ---------------------------------------------------------- |
 | `actionClient`       | Public actions (no auth required)                          |
 | `sessionActionClient`| Requires a logged-in user session                          |
-| `adminActionClient`  | Requires session + `admin` role; loads `platform` into ctx |
+| `adminActionClient`  | Requires session + `admin` role; loads `platform` into ctx; calls `revalidatePath("/admin", "layout")` after every successful action |
+
+Because `adminActionClient` revalidates the admin layout centrally, individual admin actions must not call `revalidatePath` themselves.
 
 ## Creating Actions
 

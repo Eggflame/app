@@ -2,7 +2,7 @@
 
 import { X } from "lucide-react";
 import { MotionConfig, motion } from "motion/react";
-import { useOptimisticAction } from "next-safe-action/hooks";
+import { useAction, useOptimisticAction } from "next-safe-action/hooks";
 import { useState } from "react";
 import { ConfirmDialog } from "@/components/shared/confirm-dialog";
 import {
@@ -19,19 +19,30 @@ import { adminBulkApproveDeliverablesAction } from "@/features/deliverables/acti
 import { adminBulkReleasePayoutsAction } from "@/features/payouts/actions";
 import { formatCurrency } from "@/lib/format";
 import { cn } from "@/lib/utils";
+import { bulkSettlementToasts } from "./bulk-settlement-toasts";
 import { CreatorRow } from "./creator-row";
 import { SectionLabel } from "./section-label";
 import type { SettlementRow } from "./types";
-import {
-  bulkSettlementToasts,
-  useBulkSettlementAction,
-} from "./use-bulk-settlement-action";
 
 interface SettlementTableProps {
   rows: SettlementRow[];
   subtotal: number;
   campaignStatus: CampaignStatus;
   currency: string;
+}
+
+type ApprovableRow = SettlementRow & {
+  deliverable: NonNullable<SettlementRow["deliverable"]>;
+};
+type ReleasableRow = SettlementRow & {
+  payout: NonNullable<SettlementRow["payout"]>;
+};
+
+interface BulkConfirm {
+  title: string;
+  description: string;
+  confirmLabel: string;
+  execute: () => void;
 }
 
 const listVariants = {
@@ -47,9 +58,8 @@ export function SettlementTable({
 }: SettlementTableProps) {
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [expandedId, setExpandedId] = useState<string | null>(null);
-  const [confirming, setConfirming] = useState<"approve" | "release" | null>(
-    null,
-  );
+  const [confirm, setConfirm] = useState<BulkConfirm | null>(null);
+  const [confirmOpen, setConfirmOpen] = useState(false);
 
   const bulkApprove = useOptimisticAction(adminBulkApproveDeliverablesAction, {
     currentState: { approvedIds: [] as string[] },
@@ -61,26 +71,23 @@ export function SettlementTable({
     }),
   });
   const bulkApprovedIds = new Set(bulkApprove.optimisticState.approvedIds);
-  const bulkRelease = useBulkSettlementAction(adminBulkReleasePayoutsAction, {
-    verb: "Released",
-    noun: "payout",
-    errorMessage: "Failed to release payouts",
-  });
+  const bulkRelease = useAction(
+    adminBulkReleasePayoutsAction,
+    bulkSettlementToasts({
+      verb: "Released",
+      noun: "payout",
+      errorMessage: "Failed to release payouts",
+    }),
+  );
 
   const interactive = campaignStatus === "active";
   const selectedRows = rows.filter((r) => selected.has(r.lineItemId));
   const approvable = selectedRows.filter(
-    (
-      r,
-    ): r is SettlementRow & {
-      deliverable: NonNullable<SettlementRow["deliverable"]>;
-    } => r.deliverable != null && r.deliverable.status !== "approved",
+    (r): r is ApprovableRow =>
+      r.deliverable != null && r.deliverable.status !== "approved",
   );
   const releasable = selectedRows.filter(
-    (
-      r,
-    ): r is SettlementRow & { payout: NonNullable<SettlementRow["payout"]> } =>
-      r.eligible && r.payout != null,
+    (r): r is ReleasableRow => r.eligible && r.payout != null,
   );
   const releasableSum = releasable.reduce((sum, r) => sum + r.amountCents, 0);
   const allSelected = rows.length > 0 && selected.size === rows.length;
@@ -94,6 +101,35 @@ export function SettlementTable({
     });
   };
   const clearSelection = () => setSelected(new Set());
+
+  const confirmBulkApprove = () => {
+    const targets = approvable;
+    setConfirm({
+      title: `Approve ${targets.length} deliverable${targets.length === 1 ? "" : "s"}?`,
+      description: targets.some((r) => r.payoutMode === "auto" && r.invoicePaid)
+        ? "Creators on auto-payout are released immediately, and a fired transfer can't be undone."
+        : "You can undo each until its payout transfer fires.",
+      confirmLabel: `Approve ${targets.length}`,
+      execute: () =>
+        bulkApprove.execute({
+          deliverableIds: targets.map((r) => r.deliverable.id),
+        }),
+    });
+    setConfirmOpen(true);
+  };
+  const confirmBulkRelease = () => {
+    const targets = releasable;
+    setConfirm({
+      title: `Release ${targets.length} payout${targets.length === 1 ? "" : "s"}?`,
+      description: `This transfers ${formatCurrency(releasableSum, currency)} to ${targets
+        .map((r) => r.creatorName)
+        .join(", ")} via Stripe. This action cannot be undone.`,
+      confirmLabel: "Release now",
+      execute: () =>
+        bulkRelease.execute({ payoutIds: targets.map((r) => r.payout.id) }),
+    });
+    setConfirmOpen(true);
+  };
 
   return (
     <MotionConfig reducedMotion="user">
@@ -183,7 +219,7 @@ export function SettlementTable({
                 disabled={bulkApprove.isPending}
                 onSelect={(event) => {
                   event.preventDefault();
-                  setConfirming("approve");
+                  confirmBulkApprove();
                 }}
               >
                 Approve {approvable.length} deliverable
@@ -196,7 +232,7 @@ export function SettlementTable({
                 disabled={bulkRelease.isPending}
                 onSelect={(event) => {
                   event.preventDefault();
-                  setConfirming("release");
+                  confirmBulkRelease();
                 }}
               >
                 Release {releasable.length} payout
@@ -208,38 +244,15 @@ export function SettlementTable({
         </ActionBar>
 
         <ConfirmDialog
-          open={confirming === "approve"}
+          open={confirmOpen}
           onOpenChange={(open) => {
-            if (!open) setConfirming(null);
+            if (!open) setConfirmOpen(false);
           }}
-          title={`Approve ${approvable.length} deliverable${approvable.length === 1 ? "" : "s"}?`}
-          description={
-            approvable.some((r) => r.payoutMode === "auto" && r.invoicePaid)
-              ? "Creators on auto-payout are released immediately, and a fired transfer can't be undone."
-              : "You can undo each until its payout transfer fires."
-          }
-          confirmLabel={`Approve ${approvable.length}`}
+          title={confirm?.title ?? ""}
+          description={confirm?.description ?? ""}
+          confirmLabel={confirm?.confirmLabel}
           onConfirm={() => {
-            bulkApprove.execute({
-              deliverableIds: approvable.map((r) => r.deliverable.id),
-            });
-            clearSelection();
-          }}
-        />
-        <ConfirmDialog
-          open={confirming === "release"}
-          onOpenChange={(open) => {
-            if (!open) setConfirming(null);
-          }}
-          title={`Release ${releasable.length} payout${releasable.length === 1 ? "" : "s"}?`}
-          description={`This transfers ${formatCurrency(releasableSum, currency)} to ${releasable
-            .map((r) => r.creatorName)
-            .join(", ")} via Stripe. This action cannot be undone.`}
-          confirmLabel="Release now"
-          onConfirm={() => {
-            bulkRelease.execute({
-              payoutIds: releasable.map((r) => r.payout.id),
-            });
+            confirm?.execute();
             clearSelection();
           }}
         />

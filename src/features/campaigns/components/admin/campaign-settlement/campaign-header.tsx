@@ -5,7 +5,7 @@ import type { ReactNode } from "react";
 import { toast } from "sonner";
 import { DetailHeader } from "@/components/shared/admin/shared/detail-header";
 import { adminUpdateCampaignAction } from "@/features/campaigns/actions";
-import { RenameCampaignPopover } from "./rename-campaign-popover";
+import { InlineEditPopover } from "./inline-edit-popover";
 
 export function CampaignHeader({
   campaignId,
@@ -40,9 +40,11 @@ export function CampaignHeader({
       showAvatar={false}
       titleAction={
         canRename && (
-          <RenameCampaignPopover
-            name={displayName}
-            onRename={(nextName) =>
+          <InlineEditPopover
+            title="Rename campaign"
+            ariaLabel="Rename campaign"
+            value={displayName}
+            onSave={(nextName) =>
               rename.execute({
                 id: campaignId,
                 brandId,

@@ -19,9 +19,9 @@ import { adminBulkReleasePayoutsAction } from "@/features/payouts/actions";
 import { RetrySelfBilledInvoiceButton } from "@/features/self-billed-invoices/components/admin/retry-button";
 import { formatCurrency, formatDate } from "@/lib/format";
 import { cn } from "@/lib/utils";
+import { bulkSettlementToasts } from "./bulk-settlement-toasts";
 import { deriveNextAction } from "./derive-next-action";
 import type { CampaignSummary, InvoiceSummary, SettlementRow } from "./types";
-import { useBulkSettlementAction } from "./use-bulk-settlement-action";
 
 interface NextActionCardProps {
   campaign: CampaignSummary;
@@ -437,12 +437,14 @@ function ReleasePayoutsButton({
   creatorNames: string[];
   sumLabel: string;
 }) {
-  const bulkRelease = useBulkSettlementAction(adminBulkReleasePayoutsAction, {
-    verb: "Released",
-    noun: "payout",
-    errorMessage: "Failed to release payouts",
-  });
-  const pending = bulkRelease.isPending;
+  const bulkRelease = useAction(
+    adminBulkReleasePayoutsAction,
+    bulkSettlementToasts({
+      verb: "Released",
+      noun: "payout",
+      errorMessage: "Failed to release payouts",
+    }),
+  );
 
   return (
     <ConfirmDialog
@@ -450,10 +452,10 @@ function ReleasePayoutsButton({
       description={`This transfers ${sumLabel} to ${creatorNames.join(", ")} via Stripe. This action cannot be undone.`}
       confirmLabel="Release now"
       onConfirm={() => bulkRelease.execute({ payoutIds })}
-      isPending={pending}
+      isPending={bulkRelease.isPending}
       trigger={
-        <Button disabled={pending}>
-          {pending && <Loader2 className="size-4 animate-spin" />}
+        <Button disabled={bulkRelease.isPending}>
+          {bulkRelease.isPending && <Loader2 className="size-4 animate-spin" />}
           Release {sumLabel}
         </Button>
       }
@@ -468,13 +470,13 @@ function ApproveDeliverablesButton({
   deliverableIds: string[];
   awaitingPayment: boolean;
 }) {
-  const bulkApprove = useBulkSettlementAction(
+  const bulkApprove = useAction(
     adminBulkApproveDeliverablesAction,
-    {
+    bulkSettlementToasts({
       verb: "Approved",
       noun: "deliverable",
       errorMessage: "Failed to approve deliverables",
-    },
+    }),
   );
   const pending = bulkApprove.isPending;
   const count = deliverableIds.length;
