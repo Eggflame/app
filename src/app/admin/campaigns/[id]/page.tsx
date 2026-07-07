@@ -5,6 +5,7 @@ import { stripeDashboardUrl } from "@/config/stripe";
 import { getAllBrands } from "@/features/brands/db";
 import { buildCampaignActivity } from "@/features/campaigns/components/admin/campaign-settlement/activity";
 import { ActivityLog } from "@/features/campaigns/components/admin/campaign-settlement/activity-log";
+import { BulkSettlementProvider } from "@/features/campaigns/components/admin/campaign-settlement/bulk-settlement-provider";
 import { CampaignHeader } from "@/features/campaigns/components/admin/campaign-settlement/campaign-header";
 import { CampaignHeaderActions } from "@/features/campaigns/components/admin/campaign-settlement/campaign-header-actions";
 import { CampaignNotes } from "@/features/campaigns/components/admin/campaign-settlement/campaign-notes";
@@ -264,21 +265,23 @@ export default async function CampaignDetailPage({
         invoiceTotal={invoiceTotal}
         campaignStatus={campaign.status}
       />
-      <NextActionCard
-        campaign={campaignSummary}
-        brandName={brandName}
-        paymentTerms={paymentTerms}
-        invoice={invoice}
-        subtotal={subtotal}
-        invoiceTotal={invoiceTotal}
-        rows={rows}
-      />
-      <SettlementTable
-        rows={rows}
-        subtotal={subtotal}
-        campaignStatus={campaign.status}
-        currency={campaign.currency}
-      />
+      <BulkSettlementProvider>
+        <NextActionCard
+          campaign={campaignSummary}
+          brandName={brandName}
+          paymentTerms={paymentTerms}
+          invoice={invoice}
+          subtotal={subtotal}
+          invoiceTotal={invoiceTotal}
+          rows={rows}
+        />
+        <SettlementTable
+          rows={rows}
+          subtotal={subtotal}
+          campaignStatus={campaign.status}
+          currency={campaign.currency}
+        />
+      </BulkSettlementProvider>
       <CampaignNotes
         campaignId={campaign.id}
         brandId={campaign.brandId}

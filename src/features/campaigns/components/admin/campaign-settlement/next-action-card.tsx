@@ -10,23 +10,18 @@ import {
   adminDeleteCampaignAction,
   adminTransitionCampaignStatusAction,
 } from "@/features/campaigns/actions";
-import { adminBulkApproveDeliverablesAction } from "@/features/deliverables/actions";
 import {
   adminFinalizeInvoiceAction,
   adminRetryCampaignInvoiceAction,
 } from "@/features/invoices/actions";
-import { adminBulkReleasePayoutsAction } from "@/features/payouts/actions";
 import { RetrySelfBilledInvoiceButton } from "@/features/self-billed-invoices/components/admin/retry-button";
 import { formatCurrency, formatDate } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import {
   approveDeliverablesConfirm,
   releasePayoutsConfirm,
-} from "./bulk-confirms";
-import {
-  approveDeliverableToasts,
-  releasePayoutToasts,
-} from "./bulk-settlement-toasts";
+} from "./bulk-settlement";
+import { useBulkSettlement } from "./bulk-settlement-provider";
 import { deriveNextAction } from "./derive-next-action";
 import type { CampaignSummary, InvoiceSummary, SettlementRow } from "./types";
 
@@ -444,19 +439,16 @@ function ReleasePayoutsButton({
   creatorNames: string[];
   sumLabel: string;
 }) {
-  const bulkRelease = useAction(
-    adminBulkReleasePayoutsAction,
-    releasePayoutToasts,
-  );
+  const { release, releasePending } = useBulkSettlement();
 
   return (
     <ConfirmDialog
       {...releasePayoutsConfirm(payoutIds.length, sumLabel, creatorNames)}
-      onConfirm={() => bulkRelease.execute({ payoutIds })}
-      isPending={bulkRelease.isPending}
+      onConfirm={() => release(payoutIds)}
+      isPending={releasePending}
       trigger={
-        <Button disabled={bulkRelease.isPending}>
-          {bulkRelease.isPending && <Loader2 className="size-4 animate-spin" />}
+        <Button disabled={releasePending}>
+          {releasePending && <Loader2 className="size-4 animate-spin" />}
           Release {sumLabel}
         </Button>
       }
@@ -471,20 +463,16 @@ function ApproveDeliverablesButton({
   deliverableIds: string[];
   autoRelease: boolean;
 }) {
-  const bulkApprove = useAction(
-    adminBulkApproveDeliverablesAction,
-    approveDeliverableToasts,
-  );
-  const pending = bulkApprove.isPending;
+  const { approve, approvePending } = useBulkSettlement();
 
   return (
     <ConfirmDialog
       {...approveDeliverablesConfirm(deliverableIds.length, autoRelease)}
-      onConfirm={() => bulkApprove.execute({ deliverableIds })}
-      isPending={pending}
+      onConfirm={() => approve(deliverableIds)}
+      isPending={approvePending}
       trigger={
         <Button variant="outline">
-          {pending ? (
+          {approvePending ? (
             <Loader2 className="size-4 animate-spin" />
           ) : (
             <Check className="size-3.5" />

@@ -2,7 +2,6 @@
 
 import { X } from "lucide-react";
 import { MotionConfig, motion } from "motion/react";
-import { useAction, useOptimisticAction } from "next-safe-action/hooks";
 import { useState } from "react";
 import { ConfirmDialog } from "@/components/shared/confirm-dialog";
 import {
@@ -15,19 +14,14 @@ import {
 } from "@/components/ui/action-bar";
 import { Checkbox } from "@/components/ui/checkbox";
 import type { CampaignStatus } from "@/features/campaigns/status";
-import { adminBulkApproveDeliverablesAction } from "@/features/deliverables/actions";
-import { adminBulkReleasePayoutsAction } from "@/features/payouts/actions";
 import { formatCurrency } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import {
   approveDeliverablesConfirm,
   type BulkConfirmCopy,
   releasePayoutsConfirm,
-} from "./bulk-confirms";
-import {
-  approveDeliverableToasts,
-  releasePayoutToasts,
-} from "./bulk-settlement-toasts";
+} from "./bulk-settlement";
+import { useBulkSettlement } from "./bulk-settlement-provider";
 import { CreatorRow } from "./creator-row";
 import { SectionLabel } from "./section-label";
 import type { SettlementRow } from "./types";
@@ -46,7 +40,7 @@ type ReleasableRow = SettlementRow & {
   payout: NonNullable<SettlementRow["payout"]>;
 };
 
-type BulkConfirm = BulkConfirmCopy & { execute: () => void };
+type BulkConfirm = BulkConfirmCopy & { kind: "approve" | "release" };
 
 const listVariants = {
   hidden: {},
@@ -64,22 +58,15 @@ export function SettlementTable({
   const [confirm, setConfirm] = useState<BulkConfirm | null>(null);
   const [confirmOpen, setConfirmOpen] = useState(false);
 
-  const bulkApprove = useOptimisticAction(adminBulkApproveDeliverablesAction, {
-    currentState: { approvedIds: [] as string[] },
-    updateFn: (_state, input) => ({ approvedIds: input.deliverableIds }),
-    ...approveDeliverableToasts,
-  });
-  const bulkApprovedIds = new Set(bulkApprove.optimisticState.approvedIds);
-  const bulkRelease = useAction(
-    adminBulkReleasePayoutsAction,
-    releasePayoutToasts,
-  );
+  const bulk = useBulkSettlement();
 
   const interactive = campaignStatus === "active";
   const selectedRows = rows.filter((r) => selected.has(r.lineItemId));
   const approvable = selectedRows.filter(
     (r): r is ApprovableRow =>
-      r.deliverable != null && r.deliverable.status !== "approved",
+      r.deliverable != null &&
+      r.deliverable.status !== "approved" &&
+      !bulk.approvingIds.has(r.deliverable.id),
   );
   const releasable = selectedRows.filter(
     (r): r is ReleasableRow => r.eligible && r.payout != null,
@@ -97,32 +84,35 @@ export function SettlementTable({
   };
   const clearSelection = () => setSelected(new Set());
 
-  const confirmBulkApprove = () => {
-    const targets = approvable;
-    setConfirm({
-      ...approveDeliverablesConfirm(
-        targets.length,
-        targets.some((r) => r.payoutMode === "auto" && r.invoicePaid),
-      ),
-      execute: () =>
-        bulkApprove.execute({
-          deliverableIds: targets.map((r) => r.deliverable.id),
-        }),
-    });
+  const openBulkConfirm = (kind: BulkConfirm["kind"]) => {
+    setConfirm(
+      kind === "approve"
+        ? {
+            kind,
+            ...approveDeliverablesConfirm(
+              approvable.length,
+              approvable.some((r) => r.payoutMode === "auto" && r.invoicePaid),
+            ),
+          }
+        : {
+            kind,
+            ...releasePayoutsConfirm(
+              releasable.length,
+              formatCurrency(releasableSum, currency),
+              releasable.map((r) => r.creatorName),
+            ),
+          },
+    );
     setConfirmOpen(true);
   };
-  const confirmBulkRelease = () => {
-    const targets = releasable;
-    setConfirm({
-      ...releasePayoutsConfirm(
-        targets.length,
-        formatCurrency(releasableSum, currency),
-        targets.map((r) => r.creatorName),
-      ),
-      execute: () =>
-        bulkRelease.execute({ payoutIds: targets.map((r) => r.payout.id) }),
-    });
-    setConfirmOpen(true);
+
+  const runConfirmed = () => {
+    if (confirm?.kind === "approve" && approvable.length > 0) {
+      bulk.approve(approvable.map((r) => r.deliverable.id));
+    } else if (confirm?.kind === "release" && releasable.length > 0) {
+      bulk.release(releasable.map((r) => r.payout.id));
+    }
+    clearSelection();
   };
 
   return (
@@ -169,9 +159,9 @@ export function SettlementTable({
               <CreatorRow
                 key={row.lineItemId}
                 row={row}
-                bulkApproved={
+                bulkApproving={
                   row.deliverable != null &&
-                  bulkApprovedIds.has(row.deliverable.id)
+                  bulk.approvingIds.has(row.deliverable.id)
                 }
                 currency={currency}
                 campaignStatus={campaignStatus}
@@ -210,10 +200,10 @@ export function SettlementTable({
             )}
             {approvable.length > 0 && (
               <ActionBarItem
-                disabled={bulkApprove.isPending}
+                disabled={bulk.approvePending}
                 onSelect={(event) => {
                   event.preventDefault();
-                  confirmBulkApprove();
+                  openBulkConfirm("approve");
                 }}
               >
                 Approve {approvable.length} deliverable
@@ -223,10 +213,10 @@ export function SettlementTable({
             {releasable.length > 0 && (
               <ActionBarItem
                 variant="default"
-                disabled={bulkRelease.isPending}
+                disabled={bulk.releasePending}
                 onSelect={(event) => {
                   event.preventDefault();
-                  confirmBulkRelease();
+                  openBulkConfirm("release");
                 }}
               >
                 Release {releasable.length} payout
@@ -237,19 +227,16 @@ export function SettlementTable({
           </ActionBarGroup>
         </ActionBar>
 
-        <ConfirmDialog
-          open={confirmOpen}
-          onOpenChange={(open) => {
-            if (!open) setConfirmOpen(false);
-          }}
-          title={confirm?.title ?? ""}
-          description={confirm?.description ?? ""}
-          confirmLabel={confirm?.confirmLabel}
-          onConfirm={() => {
-            confirm?.execute();
-            clearSelection();
-          }}
-        />
+        {confirm && (
+          <ConfirmDialog
+            open={confirmOpen}
+            onOpenChange={setConfirmOpen}
+            title={confirm.title}
+            description={confirm.description}
+            confirmLabel={confirm.confirmLabel}
+            onConfirm={runConfirmed}
+          />
+        )}
       </section>
     </MotionConfig>
   );
