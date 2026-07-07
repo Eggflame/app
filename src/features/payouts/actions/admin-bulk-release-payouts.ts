@@ -1,5 +1,6 @@
 "use server";
 
+import { revalidatePath } from "next/cache";
 import { getPayoutCreatorLabels } from "@/features/payouts/db";
 import { releasePayout } from "@/features/payouts/release-payout";
 import { bulkReleasePayoutIdsSchema } from "@/features/payouts/schema";
@@ -79,6 +80,7 @@ export const adminBulkReleasePayoutsAction = adminActionClient
       "Bulk release complete",
     );
 
+    revalidatePath("/admin", "layout");
     return {
       attempted: ids.length,
       succeeded,

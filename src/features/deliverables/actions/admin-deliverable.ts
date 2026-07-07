@@ -1,5 +1,6 @@
 "use server";
 
+import { revalidatePath } from "next/cache";
 import { reconcileCampaign } from "@/features/campaigns/reconcile";
 import {
   approveDeliverable,
@@ -55,6 +56,7 @@ export const adminApproveDeliverableAction = adminActionClient
       );
     }
 
+    revalidatePath("/admin", "layout");
     return { deliverableId: parsedInput.deliverableId, status: "approved" };
   });
 
@@ -75,6 +77,7 @@ export const adminUnapproveDeliverableAction = adminActionClient
     const count = await unapproveDeliverable(parsedInput.deliverableId);
     if (count === 0) throw new ActionError(RACE_MESSAGE);
 
+    revalidatePath("/admin", "layout");
     return { deliverableId: parsedInput.deliverableId, status: "pending" };
   });
 
@@ -95,6 +98,7 @@ export const adminEditDeliverableBriefAction = adminActionClient
     );
     if (count === 0) throw new ActionError(RACE_MESSAGE);
 
+    revalidatePath("/admin", "layout");
     return {
       deliverableId: parsedInput.deliverableId,
       description: parsedInput.description,

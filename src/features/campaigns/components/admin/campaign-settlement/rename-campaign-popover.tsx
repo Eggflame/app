@@ -1,9 +1,7 @@
 "use client";
 
-import { Loader2, Pencil } from "lucide-react";
-import { useAction } from "next-safe-action/hooks";
+import { Pencil } from "lucide-react";
 import { useState } from "react";
-import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
@@ -11,37 +9,22 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from "@/components/ui/popover";
-import { adminUpdateCampaignAction } from "@/features/campaigns/actions";
-import { useRefreshTransition } from "@/hooks/use-refresh-transition";
 
 export function RenameCampaignPopover({
-  campaignId,
-  brandId,
   name,
+  onRename,
 }: {
-  campaignId: string;
-  brandId: string;
   name: string;
+  onRename: (name: string) => void;
 }) {
   const [open, setOpen] = useState(false);
   const [value, setValue] = useState(name);
-  const { refresh, isRefreshing } = useRefreshTransition();
-
-  const rename = useAction(adminUpdateCampaignAction, {
-    onSuccess: () => {
-      toast.success("Campaign renamed");
-      setOpen(false);
-      refresh();
-    },
-    onError: ({ error }) =>
-      toast.error(error.serverError ?? "Failed to rename campaign"),
-  });
-  const pending = rename.isPending || isRefreshing;
   const trimmed = value.trim();
 
   const save = () => {
     if (trimmed === "" || trimmed === name) return;
-    rename.execute({ id: campaignId, brandId, data: { name: trimmed } });
+    onRename(trimmed);
+    setOpen(false);
   };
 
   return (
@@ -80,10 +63,9 @@ export function RenameCampaignPopover({
           </Button>
           <Button
             size="sm"
-            disabled={pending || trimmed === "" || trimmed === name}
+            disabled={trimmed === "" || trimmed === name}
             onClick={save}
           >
-            {pending && <Loader2 className="size-3.5 animate-spin" />}
             Save
           </Button>
         </div>

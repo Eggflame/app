@@ -22,21 +22,16 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { adminTransitionCampaignStatusAction } from "@/features/campaigns/actions";
-import { useRefreshTransition } from "@/hooks/use-refresh-transition";
 
 export function CampaignHeaderActions({ campaignId }: { campaignId: string }) {
   const [cancelOpen, setCancelOpen] = useState(false);
-  const { refresh, isRefreshing } = useRefreshTransition();
 
   const transition = useAction(adminTransitionCampaignStatusAction, {
-    onSuccess: () => {
-      toast.success("Campaign cancelled");
-      refresh();
-    },
+    onSuccess: () => toast.success("Campaign cancelled"),
     onError: ({ error }) =>
       toast.error(error.serverError ?? "Failed to cancel campaign"),
   });
-  const pending = transition.isPending || isRefreshing;
+  const pending = transition.isPending;
 
   return (
     <>

@@ -1,5 +1,6 @@
 "use server";
 
+import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import {
   getInvoiceById,
@@ -37,5 +38,6 @@ export const adminFinalizeInvoiceAction = adminActionClient
     );
 
     logger.info({ invoiceId }, "Invoice finalized by admin");
+    revalidatePath("/admin", "layout");
     return { ok: true };
   });

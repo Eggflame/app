@@ -1,6 +1,7 @@
 "use server";
 
 import { addDays } from "date-fns";
+import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { DEFAULT_PAYMENT_TERMS_DAYS } from "@/config/money";
 import { getBrandPaymentSettings } from "@/features/brands/db";
@@ -101,6 +102,7 @@ export const adminUpdateCampaignAction = adminActionClient
       throw new ActionError("Campaign not found");
     }
 
+    revalidatePath("/admin", "layout");
     return campaign;
   });
 
@@ -130,6 +132,7 @@ export const adminDeleteCampaignAction = adminActionClient
       throw new ActionError("Campaign not found");
     }
 
+    revalidatePath("/admin", "layout");
     return campaign;
   });
 
@@ -167,6 +170,7 @@ export const adminTransitionCampaignStatusAction = adminActionClient
         throw new ActionError(result.reason);
       }
 
+      revalidatePath("/admin", "layout");
       return result.campaign;
     }
 
@@ -177,6 +181,7 @@ export const adminTransitionCampaignStatusAction = adminActionClient
       if (result.kind === "failed") {
         throw new ActionError(result.reason);
       }
+      revalidatePath("/admin", "layout");
       return await getCampaignWithBrand(parsedInput.campaignId);
     }
 

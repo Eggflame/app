@@ -4,14 +4,13 @@ import {
   ArrowUpRight,
   Check,
   ChevronDown,
-  Loader2,
   Pencil,
   RotateCcw,
   Undo2,
 } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import Link from "next/link";
-import { useAction } from "next-safe-action/hooks";
+import { useAction, useOptimisticAction } from "next-safe-action/hooks";
 import { useState } from "react";
 import { toast } from "sonner";
 import { ConfirmDialog } from "@/components/shared/confirm-dialog";
@@ -29,9 +28,9 @@ import {
   adminEditDeliverableBriefAction,
   adminUnapproveDeliverableAction,
 } from "@/features/deliverables/actions";
+import { DeliverableStatus } from "@/features/deliverables/status";
 import { adminReleaseSinglePayoutAction } from "@/features/payouts/actions";
 import { adminRetrySelfBilledInvoiceAction } from "@/features/self-billed-invoices/actions";
-import { useRefreshTransition } from "@/hooks/use-refresh-transition";
 import { formatCurrency } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { deriveRowAction, type RowAction } from "./derive-row-action";
@@ -66,57 +65,74 @@ export function CreatorRow({
   expanded: boolean;
   onToggleExpand: () => void;
 }) {
-  const { refresh, isRefreshing } = useRefreshTransition();
   const [flash, setFlash] = useState(false);
+
+  const deliverableId = row.deliverable?.id ?? null;
+  const deliverableStatus = row.deliverable?.status ?? null;
 
   const release = useAction(adminReleaseSinglePayoutAction, {
     onSuccess: () => {
       toast.success(`Released payout to ${row.creatorName}`);
       setFlash(true);
       setTimeout(() => setFlash(false), 1600);
-      refresh();
     },
     onError: ({ error }) =>
       toast.error(error.serverError ?? "Failed to release payout"),
   });
-  const approve = useAction(adminApproveDeliverableAction, {
-    onSuccess: () => {
-      toast.success(`Approved ${row.creatorName}'s deliverable`);
-      refresh();
-    },
+  const approve = useOptimisticAction(adminApproveDeliverableAction, {
+    currentState: { status: deliverableStatus },
+    updateFn: () => ({ status: DeliverableStatus.approved }),
+    onSuccess: () => toast.success(`Approved ${row.creatorName}'s deliverable`),
     onError: ({ error }) =>
       toast.error(error.serverError ?? "Failed to approve deliverable"),
   });
-  const unapprove = useAction(adminUnapproveDeliverableAction, {
-    onSuccess: () => {
-      toast.success(`Reverted ${row.creatorName}'s deliverable to pending`);
-      refresh();
-    },
+  const unapprove = useOptimisticAction(adminUnapproveDeliverableAction, {
+    currentState: { status: deliverableStatus },
+    updateFn: () => ({ status: DeliverableStatus.pending }),
+    onSuccess: () =>
+      toast.success(`Reverted ${row.creatorName}'s deliverable to pending`),
     onError: ({ error }) =>
       toast.error(error.serverError ?? "Failed to un-approve deliverable"),
   });
+  const editBrief = useOptimisticAction(adminEditDeliverableBriefAction, {
+    currentState: { brief: row.brief },
+    updateFn: (_state, input) => ({ brief: input.description }),
+    onSuccess: () => toast.success("Deliverable brief updated"),
+    onError: ({ error }) =>
+      toast.error(error.serverError ?? "Failed to update brief"),
+  });
   const retrySelfBilled = useAction(adminRetrySelfBilledInvoiceAction, {
-    onSuccess: () => {
-      toast.success("Self-billed invoice issued");
-      refresh();
-    },
+    onSuccess: () => toast.success("Self-billed invoice issued"),
     onError: ({ error }) =>
       toast.error(error.serverError ?? "Failed to retry self-billed invoice"),
   });
 
+  const optimisticStatus = approve.isPending
+    ? approve.optimisticState.status
+    : unapprove.isPending
+      ? unapprove.optimisticState.status
+      : deliverableStatus;
+  const optimisticRow: SettlementRow = {
+    ...row,
+    brief: editBrief.optimisticState.brief,
+    deliverable:
+      row.deliverable && optimisticStatus
+        ? { ...row.deliverable, status: optimisticStatus }
+        : row.deliverable,
+  };
+
   const active = campaignStatus === "active";
-  const approved = row.deliverable?.status === "approved";
+  const approved = optimisticStatus === "approved";
   const eligible = row.eligible;
-  const releasing = release.isPending || (release.hasSucceeded && isRefreshing);
+  const releasing = release.isPending;
   const rowPending =
     releasing ||
     approve.isPending ||
     unapprove.isPending ||
-    retrySelfBilled.isPending ||
-    isRefreshing;
+    retrySelfBilled.isPending;
   const canEditBrief = active && row.deliverable && !approved;
   const amountLabel = formatCurrency(row.amountCents, currency);
-  const rowAction = releasing ? null : deriveRowAction(row, active);
+  const rowAction = releasing ? null : deriveRowAction(optimisticRow, active);
 
   return (
     <motion.li variants={rowVariants} className="relative overflow-hidden">
@@ -152,18 +168,20 @@ export function CreatorRow({
           </p>
         </div>
         <div className="flex min-w-0 flex-1 items-center gap-1">
-          <p className="truncate text-sm">{row.brief}</p>
-          {canEditBrief && row.deliverable && (
+          <p className="truncate text-sm">{optimisticRow.brief}</p>
+          {canEditBrief && deliverableId && (
             <EditBriefPopover
-              deliverableId={row.deliverable.id}
               creatorName={row.creatorName}
-              brief={row.brief}
+              brief={optimisticRow.brief}
+              onSave={(description) =>
+                editBrief.execute({ deliverableId, description })
+              }
             />
           )}
         </div>
         <div className="flex w-56 justify-center">
           <Pipeline
-            row={row}
+            row={optimisticRow}
             campaignStatus={campaignStatus}
             releasing={releasing}
             eligible={eligible}
@@ -410,28 +428,22 @@ function Meta({
 }
 
 function EditBriefPopover({
-  deliverableId,
   creatorName,
   brief,
+  onSave,
 }: {
-  deliverableId: string;
   creatorName: string;
   brief: string;
+  onSave: (description: string) => void;
 }) {
   const [open, setOpen] = useState(false);
   const [value, setValue] = useState(brief);
-  const { refresh, isRefreshing } = useRefreshTransition();
 
-  const edit = useAction(adminEditDeliverableBriefAction, {
-    onSuccess: () => {
-      toast.success("Deliverable brief updated");
-      setOpen(false);
-      refresh();
-    },
-    onError: ({ error }) =>
-      toast.error(error.serverError ?? "Failed to update brief"),
-  });
-  const pending = edit.isPending || isRefreshing;
+  const save = () => {
+    if (value.trim() === "") return;
+    onSave(value);
+    setOpen(false);
+  };
 
   return (
     <Popover
@@ -464,12 +476,7 @@ function EditBriefPopover({
           <Button variant="ghost" size="sm" onClick={() => setOpen(false)}>
             Cancel
           </Button>
-          <Button
-            size="sm"
-            disabled={pending || value.trim() === ""}
-            onClick={() => edit.execute({ deliverableId, description: value })}
-          >
-            {pending && <Loader2 className="size-3.5 animate-spin" />}
+          <Button size="sm" disabled={value.trim() === ""} onClick={save}>
             Save
           </Button>
         </div>

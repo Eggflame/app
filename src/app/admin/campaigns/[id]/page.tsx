@@ -1,16 +1,15 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { DetailHeader } from "@/components/shared/admin/shared/detail-header";
 import { BreadcrumbOverride } from "@/components/shared/navigation/breadcrumb-context";
 import { stripeDashboardUrl } from "@/config/stripe";
 import { getAllBrands } from "@/features/brands/db";
 import { buildCampaignActivity } from "@/features/campaigns/components/admin/campaign-settlement/activity";
 import { ActivityLog } from "@/features/campaigns/components/admin/campaign-settlement/activity-log";
+import { CampaignHeader } from "@/features/campaigns/components/admin/campaign-settlement/campaign-header";
 import { CampaignHeaderActions } from "@/features/campaigns/components/admin/campaign-settlement/campaign-header-actions";
 import { CampaignNotes } from "@/features/campaigns/components/admin/campaign-settlement/campaign-notes";
 import { MoneyStrip } from "@/features/campaigns/components/admin/campaign-settlement/money-strip";
 import { NextActionCard } from "@/features/campaigns/components/admin/campaign-settlement/next-action-card";
-import { RenameCampaignPopover } from "@/features/campaigns/components/admin/campaign-settlement/rename-campaign-popover";
 import { SettlementTable } from "@/features/campaigns/components/admin/campaign-settlement/settlement-table";
 import { buildSettlementTotals } from "@/features/campaigns/components/admin/campaign-settlement/totals";
 import type { SettlementRow } from "@/features/campaigns/components/admin/campaign-settlement/types";
@@ -64,19 +63,12 @@ export default async function CampaignDetailPage({
   };
 
   const header = (
-    <DetailHeader
+    <CampaignHeader
+      campaignId={campaign.id}
+      brandId={campaign.brandId}
       name={campaign.name}
       status={campaign.status}
-      showAvatar={false}
-      titleAction={
-        !isDraft && (
-          <RenameCampaignPopover
-            campaignId={campaign.id}
-            brandId={campaign.brandId}
-            name={campaign.name}
-          />
-        )
-      }
+      canRename={!isDraft}
       subtitle={
         <>
           {campaign.brand ? (

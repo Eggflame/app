@@ -2,7 +2,6 @@
 
 import { useAction } from "next-safe-action/hooks";
 import { toast } from "sonner";
-import { useRefreshTransition } from "@/hooks/use-refresh-transition";
 
 interface BulkResult {
   attempted: number;
@@ -31,8 +30,6 @@ export function useBulkSettlementAction<Data extends BulkResult>(
     errorMessage,
   }: { verb: string; noun: string; errorMessage: string },
 ) {
-  const { refresh, isRefreshing } = useRefreshTransition();
-
   const bulkAction = useAction(action, {
     onSuccess: ({ data }) => {
       if (!data) return;
@@ -45,13 +42,12 @@ export function useBulkSettlementAction<Data extends BulkResult>(
           `${verb} ${data.succeeded} ${noun}${data.succeeded === 1 ? "" : "s"}`,
         );
       }
-      refresh();
     },
     onError: ({ error }) => toast.error(error.serverError ?? errorMessage),
   });
 
   return {
     execute: bulkAction.execute,
-    isPending: bulkAction.isPending || isRefreshing,
+    isPending: bulkAction.isPending,
   };
 }

@@ -1,6 +1,7 @@
 "use server";
 
 import { addDays } from "date-fns";
+import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { DEFAULT_PAYMENT_TERMS_DAYS } from "@/config/money";
 import {
@@ -54,5 +55,6 @@ export const adminRetryCampaignInvoiceAction = adminActionClient
       { campaignId, invoiceId: invoice.id },
       "Campaign invoice retried",
     );
+    revalidatePath("/admin", "layout");
     return { id: invoice.id };
   });

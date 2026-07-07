@@ -1,13 +1,12 @@
 "use client";
 
-import { Loader2, Pencil } from "lucide-react";
-import { useAction } from "next-safe-action/hooks";
+import { Pencil } from "lucide-react";
+import { useOptimisticAction } from "next-safe-action/hooks";
 import { useState } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { adminUpdateCampaignAction } from "@/features/campaigns/actions";
-import { useRefreshTransition } from "@/hooks/use-refresh-transition";
 import { SectionLabel } from "./section-label";
 
 export function CampaignNotes({
@@ -21,21 +20,23 @@ export function CampaignNotes({
 }) {
   const [editing, setEditing] = useState(false);
   const [value, setValue] = useState(notes ?? "");
-  const { refresh, isRefreshing } = useRefreshTransition();
 
-  const update = useAction(adminUpdateCampaignAction, {
-    onSuccess: () => {
-      toast.success("Internal notes saved");
-      setEditing(false);
-      refresh();
-    },
+  const update = useOptimisticAction(adminUpdateCampaignAction, {
+    currentState: { notes },
+    updateFn: (state, input) => ({
+      notes:
+        input.data.internalNotes !== undefined
+          ? input.data.internalNotes
+          : state.notes,
+    }),
+    onSuccess: () => toast.success("Internal notes saved"),
     onError: ({ error }) =>
       toast.error(error.serverError ?? "Failed to save notes"),
   });
-  const pending = update.isPending || isRefreshing;
+  const displayNotes = update.optimisticState.notes;
 
   const startEditing = () => {
-    setValue(notes ?? "");
+    setValue(displayNotes ?? "");
     setEditing(true);
   };
   const save = () => {
@@ -45,6 +46,7 @@ export function CampaignNotes({
       brandId,
       data: { internalNotes: trimmed === "" ? null : trimmed },
     });
+    setEditing(false);
   };
 
   return (
@@ -64,21 +66,19 @@ export function CampaignNotes({
               <Button
                 variant="ghost"
                 size="sm"
-                disabled={pending}
                 onClick={() => setEditing(false)}
               >
                 Cancel
               </Button>
-              <Button size="sm" disabled={pending} onClick={save}>
-                {pending && <Loader2 className="size-3.5 animate-spin" />}
+              <Button size="sm" onClick={save}>
                 Save
               </Button>
             </div>
           </div>
-        ) : notes ? (
+        ) : displayNotes ? (
           <div className="flex items-start gap-1">
             <p className="min-w-0 flex-1 whitespace-pre-wrap text-sm">
-              {notes}
+              {displayNotes}
             </p>
             <Button
               variant="ghost"

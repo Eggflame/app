@@ -1,5 +1,6 @@
 "use server";
 
+import { revalidatePath } from "next/cache";
 import { getPayoutSelfBillingState } from "@/features/payouts/db";
 import { issueForPayout } from "@/features/self-billed-invoices/issue-for-payout";
 import { retrySelfBilledInvoiceSchema } from "@/features/self-billed-invoices/schemas";
@@ -41,6 +42,7 @@ export const adminRetrySelfBilledInvoiceAction = adminActionClient
         { payoutId },
         "Retry: self-billed invoice issued successfully",
       );
+      revalidatePath("/admin", "layout");
       return { payoutId, status: "issued" as const };
     } catch (error) {
       logger.error(

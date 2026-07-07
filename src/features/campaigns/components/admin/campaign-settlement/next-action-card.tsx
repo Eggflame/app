@@ -17,7 +17,6 @@ import {
 } from "@/features/invoices/actions";
 import { adminBulkReleasePayoutsAction } from "@/features/payouts/actions";
 import { RetrySelfBilledInvoiceButton } from "@/features/self-billed-invoices/components/admin/retry-button";
-import { useRefreshTransition } from "@/hooks/use-refresh-transition";
 import { formatCurrency, formatDate } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { deriveNextAction } from "./derive-next-action";
@@ -313,13 +312,9 @@ function DraftCampaignControls({
   currency: string;
 }) {
   const router = useRouter();
-  const { refresh, isRefreshing } = useRefreshTransition();
 
   const transition = useAction(adminTransitionCampaignStatusAction, {
-    onSuccess: () => {
-      toast.success("Campaign activated");
-      refresh();
-    },
+    onSuccess: () => toast.success("Campaign activated"),
     onError: ({ error }) =>
       toast.error(error.serverError ?? "Failed to update campaign status"),
   });
@@ -331,7 +326,7 @@ function DraftCampaignControls({
     onError: ({ error }) =>
       toast.error(error.serverError ?? "Failed to delete campaign"),
   });
-  const pending = transition.isPending || isRefreshing;
+  const pending = transition.isPending;
 
   return (
     <div className="flex items-center gap-2">
@@ -380,16 +375,12 @@ function DraftCampaignControls({
 }
 
 function RetryInvoiceCreationButton({ campaignId }: { campaignId: string }) {
-  const { refresh, isRefreshing } = useRefreshTransition();
   const retryInvoice = useAction(adminRetryCampaignInvoiceAction, {
-    onSuccess: () => {
-      toast.success("Invoice created on Stripe");
-      refresh();
-    },
+    onSuccess: () => toast.success("Invoice created on Stripe"),
     onError: ({ error }) =>
       toast.error(error.serverError ?? "Failed to create invoice"),
   });
-  const pending = retryInvoice.isPending || isRefreshing;
+  const pending = retryInvoice.isPending;
 
   return (
     <ConfirmDialog
@@ -413,16 +404,12 @@ function RetryInvoiceCreationButton({ campaignId }: { campaignId: string }) {
 }
 
 function FinalizeInvoiceButton({ invoiceId }: { invoiceId: string }) {
-  const { refresh, isRefreshing } = useRefreshTransition();
   const finalize = useAction(adminFinalizeInvoiceAction, {
-    onSuccess: () => {
-      toast.success("Invoice finalized and sent to brand");
-      refresh();
-    },
+    onSuccess: () => toast.success("Invoice finalized and sent to brand"),
     onError: ({ error }) =>
       toast.error(error.serverError ?? "Failed to finalize invoice"),
   });
-  const pending = finalize.isPending || isRefreshing;
+  const pending = finalize.isPending;
 
   return (
     <ConfirmDialog
