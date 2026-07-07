@@ -1,4 +1,5 @@
 import type { CampaignStatus } from "@/features/campaigns/status";
+import { willAutoRelease } from "./derive-row-action";
 import type { InvoiceSummary, SettlementRow } from "./types";
 
 export type NextAction =
@@ -91,9 +92,7 @@ export function deriveNextAction({
       kind: "approve-deliverables",
       deliverableIds: pendingDeliverables.map((r) => r.deliverable.id),
       awaitingPayment: invoiceStatus !== "paid",
-      autoRelease: pendingDeliverables.some(
-        (r) => r.payoutMode === "auto" && r.invoicePaid,
-      ),
+      autoRelease: pendingDeliverables.some(willAutoRelease),
     };
   }
 

@@ -27,10 +27,10 @@ export function InlineEditPopover({
   const [open, setOpen] = useState(false);
   const [draft, setDraft] = useState(value);
   const trimmed = draft.trim();
-  const unchanged = trimmed === "" || trimmed === value;
+  const canSave = trimmed !== "" && trimmed !== value;
 
   const save = () => {
-    if (unchanged) return;
+    if (!canSave) return;
     onSave(trimmed);
     setOpen(false);
   };
@@ -76,7 +76,7 @@ export function InlineEditPopover({
           <Button variant="ghost" size="sm" onClick={() => setOpen(false)}>
             Cancel
           </Button>
-          <Button size="sm" disabled={unchanged} onClick={save}>
+          <Button size="sm" disabled={!canSave} onClick={save}>
             Save
           </Button>
         </div>

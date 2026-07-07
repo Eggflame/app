@@ -8,6 +8,17 @@ export type RowAction =
   | { kind: "undo"; deliverableId: string };
 
 /**
+ * Approving this row fires the Stripe transfer immediately: the creator is on
+ * auto-payout and the brand invoice is already paid, so `reconcileCampaign`
+ * releases the instant both gates hold.
+ */
+export function willAutoRelease(
+  row: Pick<SettlementRow, "payoutMode" | "invoicePaid">,
+): boolean {
+  return row.payoutMode === "auto" && row.invoicePaid;
+}
+
+/**
  * A failed self-billed invoice always needs attention first, even on an
  * inactive campaign, since the payout already transferred.
  */
@@ -23,7 +34,7 @@ export function deriveRowAction(
     return {
       kind: "approve",
       deliverableId: row.deliverable.id,
-      autoRelease: row.payoutMode === "auto" && row.invoicePaid,
+      autoRelease: willAutoRelease(row),
     };
   }
   if (row.eligible && row.payout) {

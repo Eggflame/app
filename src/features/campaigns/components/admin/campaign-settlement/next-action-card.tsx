@@ -17,10 +17,6 @@ import {
 import { RetrySelfBilledInvoiceButton } from "@/features/self-billed-invoices/components/admin/retry-button";
 import { formatCurrency, formatDate } from "@/lib/format";
 import { cn } from "@/lib/utils";
-import {
-  approveDeliverablesConfirm,
-  releasePayoutsConfirm,
-} from "./bulk-settlement";
 import { useBulkSettlement } from "./bulk-settlement-provider";
 import { deriveNextAction } from "./derive-next-action";
 import type { CampaignSummary, InvoiceSummary, SettlementRow } from "./types";
@@ -439,20 +435,16 @@ function ReleasePayoutsButton({
   creatorNames: string[];
   sumLabel: string;
 }) {
-  const { release, releasePending } = useBulkSettlement();
+  const { confirmRelease, releasePending } = useBulkSettlement();
 
   return (
-    <ConfirmDialog
-      {...releasePayoutsConfirm(payoutIds.length, sumLabel, creatorNames)}
-      onConfirm={() => release(payoutIds)}
-      isPending={releasePending}
-      trigger={
-        <Button disabled={releasePending}>
-          {releasePending && <Loader2 className="size-4 animate-spin" />}
-          Release {sumLabel}
-        </Button>
-      }
-    />
+    <Button
+      disabled={releasePending}
+      onClick={() => confirmRelease({ payoutIds, creatorNames, sumLabel })}
+    >
+      {releasePending && <Loader2 className="size-4 animate-spin" />}
+      Release {sumLabel}
+    </Button>
   );
 }
 
@@ -463,23 +455,20 @@ function ApproveDeliverablesButton({
   deliverableIds: string[];
   autoRelease: boolean;
 }) {
-  const { approve, approvePending } = useBulkSettlement();
+  const { confirmApprove, approvePending } = useBulkSettlement();
 
   return (
-    <ConfirmDialog
-      {...approveDeliverablesConfirm(deliverableIds.length, autoRelease)}
-      onConfirm={() => approve(deliverableIds)}
-      isPending={approvePending}
-      trigger={
-        <Button variant="outline">
-          {approvePending ? (
-            <Loader2 className="size-4 animate-spin" />
-          ) : (
-            <Check className="size-3.5" />
-          )}
-          Approve all
-        </Button>
-      }
-    />
+    <Button
+      variant="outline"
+      disabled={approvePending}
+      onClick={() => confirmApprove({ deliverableIds, autoRelease })}
+    >
+      {approvePending ? (
+        <Loader2 className="size-4 animate-spin" />
+      ) : (
+        <Check className="size-3.5" />
+      )}
+      Approve all
+    </Button>
   );
 }
