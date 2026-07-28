@@ -1,0 +1,430 @@
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+vi.mock("@/lib/prisma", () => ({
+  db: {
+    brand: { findUniqueOrThrow: vi.fn() },
+    campaign: {
+      create: vi.fn(),
+      findFirst: vi.fn(),
+      findUniqueOrThrow: vi.fn(),
+      update: vi.fn(),
+      updateMany: vi.fn(),
+    },
+    campaignLineItem: { create: vi.fn(), delete: vi.fn(), update: vi.fn() },
+    $transaction: vi.fn(),
+  },
+}));
+
+import {
+  createCampaign,
+  flipCampaignStatus,
+  updateCampaign,
+} from "@/features/campaigns/db";
+import { db } from "@/lib/prisma";
+
+type TaggedOp = { op: string; args: Record<string, unknown> };
+
+const tag = (op: string) =>
+  ((args: Record<string, unknown>) => ({ op, args })) as never;
+
+const batchOps = (): TaggedOp[] =>
+  vi.mocked(db.$transaction).mock.calls[0][0] as unknown as TaggedOp[];
+
+function setExistingCampaign(overrides: {
+  status?: string;
+  lineItemIds?: string[];
+}) {
+  vi.mocked(db.campaign.findFirst).mockResolvedValue({
+    id: "cmp_1",
+    brandId: "brand_1",
+    status: overrides.status ?? "draft",
+    lineItems: (overrides.lineItemIds ?? []).map((id) => ({ id })),
+  } as never);
+}
+
+beforeEach(() => {
+  vi.clearAllMocks();
+  vi.mocked(db.brand.findUniqueOrThrow).mockResolvedValue({
+    currency: "GBP",
+  } as never);
+  vi.mocked(db.campaign.create).mockResolvedValue({ id: "cmp_new" } as never);
+  vi.mocked(db.campaign.findUniqueOrThrow).mockResolvedValue({
+    id: "cmp_1",
+  } as never);
+  vi.mocked(db.campaign.updateMany).mockResolvedValue({ count: 1 } as never);
+  vi.mocked(db.campaign.update).mockImplementation(tag("campaign.update"));
+  vi.mocked(db.campaignLineItem.create).mockImplementation(
+    tag("lineItem.create"),
+  );
+  vi.mocked(db.campaignLineItem.update).mockImplementation(
+    tag("lineItem.update"),
+  );
+  vi.mocked(db.campaignLineItem.delete).mockImplementation(
+    tag("lineItem.delete"),
+  );
+  vi.mocked(db.$transaction).mockResolvedValue([] as never);
+});
+
+describe("createCampaign", () => {
+  it("snapshots the brand's currency onto the campaign", async () => {
+    vi.mocked(db.brand.findUniqueOrThrow).mockResolvedValue({
+      currency: "USD",
+    } as never);
+
+    await createCampaign("brand_1", { name: "Spring" });
+
+    expect(db.brand.findUniqueOrThrow).toHaveBeenCalledWith({
+      where: { id: "brand_1" },
+      select: { currency: true },
+    });
+    expect(vi.mocked(db.campaign.create).mock.calls[0][0]).toMatchObject({
+      data: { currency: "USD", brandId: "brand_1" },
+    });
+  });
+
+  it("creates as draft when no status is supplied", async () => {
+    await createCampaign("brand_1", { name: "Spring" });
+
+    expect(vi.mocked(db.campaign.create).mock.calls[0][0]).toMatchObject({
+      data: { status: "draft" },
+    });
+  });
+
+  it("passes an explicitly supplied status straight through", async () => {
+    await createCampaign("brand_1", { name: "Spring", status: "active" });
+
+    expect(vi.mocked(db.campaign.create).mock.calls[0][0]).toMatchObject({
+      data: { status: "active" },
+    });
+  });
+
+  it("converts the platform fee from major units to cents", async () => {
+    await createCampaign("brand_1", {
+      name: "Spring",
+      platformFeeAmount: 12.34,
+    });
+
+    expect(vi.mocked(db.campaign.create).mock.calls[0][0]).toMatchObject({
+      data: { platformFeeAmount: 1234 },
+    });
+  });
+
+  it("keeps a zero platform fee (typeof number, not truthiness)", async () => {
+    await createCampaign("brand_1", { name: "Spring", platformFeeAmount: 0 });
+
+    expect(vi.mocked(db.campaign.create).mock.calls[0][0]).toMatchObject({
+      data: { platformFeeAmount: 0 },
+    });
+  });
+
+  it("omits platformFeeAmount entirely when it is not provided", async () => {
+    await createCampaign("brand_1", { name: "Spring" });
+
+    const args = vi.mocked(db.campaign.create).mock.calls[0][0] as {
+      data: Record<string, unknown>;
+    };
+    expect("platformFeeAmount" in args.data).toBe(false);
+  });
+
+  it("creates nested line items with cents amounts and a deliverable each", async () => {
+    await createCampaign("brand_1", {
+      name: "Spring",
+      lineItems: [
+        { description: "Reel", amount: 1500.5, creatorId: "cr_1" },
+        { amount: 0.01, creatorId: "cr_2" },
+      ],
+    });
+
+    expect(vi.mocked(db.campaign.create).mock.calls[0][0]).toMatchObject({
+      data: {
+        lineItems: {
+          create: [
+            {
+              description: "Reel",
+              amount: 150_050,
+              creatorId: "cr_1",
+              deliverable: { create: { description: "Reel" } },
+            },
+            {
+              description: "",
+              amount: 1,
+              creatorId: "cr_2",
+              deliverable: { create: { description: "" } },
+            },
+          ],
+        },
+      },
+    });
+  });
+
+  it.each([
+    [undefined],
+    [[]],
+  ])("omits the lineItems key when lineItems is %p", async (lineItems) => {
+    await createCampaign("brand_1", { name: "Spring", lineItems });
+
+    const args = vi.mocked(db.campaign.create).mock.calls[0][0] as {
+      data: Record<string, unknown>;
+    };
+    expect("lineItems" in args.data).toBe(false);
+  });
+
+  it("returns the created campaign with brand and line items included", async () => {
+    vi.mocked(db.campaign.create).mockResolvedValue({ id: "cmp_x" } as never);
+
+    const created = await createCampaign("brand_1", { name: "Spring" });
+
+    expect(created).toEqual({ id: "cmp_x" });
+    expect(vi.mocked(db.campaign.create).mock.calls[0][0]).toMatchObject({
+      include: {
+        brand: { include: { organization: true } },
+        lineItems: true,
+      },
+    });
+  });
+});
+
+describe("updateCampaign", () => {
+  it("returns not_found when no campaign matches the id + brand pair", async () => {
+    vi.mocked(db.campaign.findFirst).mockResolvedValue(null);
+
+    const result = await updateCampaign("cmp_1", "brand_1", { name: "New" });
+
+    expect(result).toEqual({ kind: "not_found" });
+    expect(db.campaign.findFirst).toHaveBeenCalledWith({
+      where: { id: "cmp_1", brandId: "brand_1" },
+      include: { lineItems: { select: { id: true } } },
+    });
+    expect(db.$transaction).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ["referenceId", { referenceId: "PO-1" }],
+    ["lineItems", { lineItems: [] }],
+    ["platformFeeAmount", { platformFeeAmount: 10 }],
+  ])("returns locked when a non-draft campaign touches %s", async (_field, patch) => {
+    setExistingCampaign({ status: "active" });
+
+    const result = await updateCampaign("cmp_1", "brand_1", patch);
+
+    expect(result).toEqual({ kind: "locked" });
+    expect(db.$transaction).not.toHaveBeenCalled();
+    expect(db.campaign.findUniqueOrThrow).not.toHaveBeenCalled();
+  });
+
+  it("treats a null referenceId as touching a locked field", async () => {
+    setExistingCampaign({ status: "completed" });
+
+    const result = await updateCampaign("cmp_1", "brand_1", {
+      referenceId: null,
+    });
+
+    expect(result).toEqual({ kind: "locked" });
+  });
+
+  it("allows name, brief and internalNotes on a non-draft campaign", async () => {
+    setExistingCampaign({ status: "active" });
+
+    const result = await updateCampaign("cmp_1", "brand_1", {
+      name: "Renamed",
+      brief: "b",
+      internalNotes: null,
+    });
+
+    expect(result).toMatchObject({ kind: "updated" });
+    expect(batchOps()).toEqual([
+      {
+        op: "campaign.update",
+        args: {
+          where: { id: "cmp_1" },
+          data: { name: "Renamed", brief: "b", internalNotes: null },
+        },
+      },
+    ]);
+  });
+
+  it("converts platformFeeAmount to cents on a draft campaign", async () => {
+    setExistingCampaign({ status: "draft" });
+
+    await updateCampaign("cmp_1", "brand_1", { platformFeeAmount: 7.5 });
+
+    expect(batchOps()[0].args).toEqual({
+      where: { id: "cmp_1" },
+      data: { platformFeeAmount: 750 },
+    });
+  });
+
+  it("updates rows with an id, creates rows without one, deletes dropped ids", async () => {
+    setExistingCampaign({ lineItemIds: ["li_keep", "li_gone", "li_gone_2"] });
+
+    await updateCampaign("cmp_1", "brand_1", {
+      lineItems: [
+        { id: "li_keep", description: "Kept", amount: 20, creatorId: "cr_1" },
+        { description: "Brand new", amount: 5.5, creatorId: "cr_2" },
+      ],
+    });
+
+    expect(batchOps()).toEqual([
+      { op: "lineItem.delete", args: { where: { id: "li_gone" } } },
+      { op: "lineItem.delete", args: { where: { id: "li_gone_2" } } },
+      {
+        op: "lineItem.update",
+        args: {
+          where: { id: "li_keep" },
+          data: { description: "Kept", amount: 2000, creatorId: "cr_1" },
+        },
+      },
+      {
+        op: "lineItem.create",
+        args: {
+          data: {
+            campaignId: "cmp_1",
+            description: "Brand new",
+            amount: 550,
+            creatorId: "cr_2",
+            deliverable: { create: { description: "Brand new" } },
+          },
+        },
+      },
+    ]);
+  });
+
+  it("deletes every existing line item when an empty snapshot is sent", async () => {
+    setExistingCampaign({ lineItemIds: ["li_1", "li_2"] });
+
+    await updateCampaign("cmp_1", "brand_1", { lineItems: [] });
+
+    expect(batchOps().map((o) => o.op)).toEqual([
+      "lineItem.delete",
+      "lineItem.delete",
+    ]);
+  });
+
+  it("defaults a missing line-item description to an empty string", async () => {
+    setExistingCampaign({ lineItemIds: ["li_1"] });
+
+    await updateCampaign("cmp_1", "brand_1", {
+      lineItems: [
+        { id: "li_1", amount: 1, creatorId: "cr_1" },
+        { amount: 2, creatorId: "cr_2" },
+      ],
+    });
+
+    const [update, create] = batchOps();
+    expect(update.args.data).toMatchObject({ description: "" });
+    expect(create.args.data).toMatchObject({
+      description: "",
+      deliverable: { create: { description: "" } },
+    });
+  });
+
+  it("issues an update for an incoming id the campaign does not own", async () => {
+    setExistingCampaign({ lineItemIds: ["li_1"] });
+
+    await updateCampaign("cmp_1", "brand_1", {
+      lineItems: [{ id: "li_foreign", amount: 1, creatorId: "cr_1" }],
+    });
+
+    expect(batchOps()).toEqual([
+      { op: "lineItem.delete", args: { where: { id: "li_1" } } },
+      {
+        op: "lineItem.update",
+        args: {
+          where: { id: "li_foreign" },
+          data: { description: "", amount: 100, creatorId: "cr_1" },
+        },
+      },
+    ]);
+  });
+
+  it("puts the scalar update ahead of the line-item operations", async () => {
+    setExistingCampaign({ lineItemIds: [] });
+
+    await updateCampaign("cmp_1", "brand_1", {
+      name: "Renamed",
+      lineItems: [{ amount: 1, creatorId: "cr_1" }],
+    });
+
+    expect(batchOps().map((o) => o.op)).toEqual([
+      "campaign.update",
+      "lineItem.create",
+    ]);
+  });
+
+  it("skips the transaction when the patch produces no operations", async () => {
+    setExistingCampaign({});
+
+    const result = await updateCampaign("cmp_1", "brand_1", {});
+
+    expect(db.$transaction).not.toHaveBeenCalled();
+    expect(result).toEqual({ kind: "updated", campaign: { id: "cmp_1" } });
+  });
+
+  it("re-reads the campaign with its brand organisation after updating", async () => {
+    setExistingCampaign({});
+    vi.mocked(db.campaign.findUniqueOrThrow).mockResolvedValue({
+      id: "cmp_1",
+      brand: { organization: { name: "Acme" } },
+    } as never);
+
+    const result = await updateCampaign("cmp_1", "brand_1", { name: "New" });
+
+    expect(db.campaign.findUniqueOrThrow).toHaveBeenCalledWith({
+      where: { id: "cmp_1" },
+      include: { brand: { include: { organization: true } } },
+    });
+    expect(result).toEqual({
+      kind: "updated",
+      campaign: { id: "cmp_1", brand: { organization: { name: "Acme" } } },
+    });
+  });
+});
+
+describe("flipCampaignStatus", () => {
+  it("compares and sets on the current status", async () => {
+    const count = await flipCampaignStatus("cmp_1", "active", "cancelled");
+
+    expect(db.campaign.updateMany).toHaveBeenCalledWith({
+      where: { id: "cmp_1", status: "active" },
+      data: { status: "cancelled" },
+    });
+    expect(count).toBe(1);
+  });
+
+  it("returns 0 when the guard matched no rows", async () => {
+    vi.mocked(db.campaign.updateMany).mockResolvedValue({ count: 0 } as never);
+
+    expect(await flipCampaignStatus("cmp_1", "draft", "active")).toBe(0);
+  });
+
+  it("stamps activatedAt when flipping to active", async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2026-07-28T10:00:00.000Z"));
+
+    await flipCampaignStatus("cmp_1", "draft", "active");
+
+    expect(db.campaign.updateMany).toHaveBeenCalledWith({
+      where: { id: "cmp_1", status: "draft" },
+      data: { status: "active", activatedAt: new Date("2026-07-28T10:00:00Z") },
+    });
+    vi.useRealTimers();
+  });
+
+  it("stamps completedAt when flipping to completed", async () => {
+    await flipCampaignStatus("cmp_1", "active", "completed");
+
+    expect(db.campaign.updateMany).toHaveBeenCalledWith({
+      where: { id: "cmp_1", status: "active" },
+      data: { status: "completed", completedAt: expect.any(Date) },
+    });
+  });
+
+  it("stamps no timestamp for a draft target", async () => {
+    await flipCampaignStatus("cmp_1", "active", "draft");
+
+    expect(db.campaign.updateMany).toHaveBeenCalledWith({
+      where: { id: "cmp_1", status: "active" },
+      data: { status: "draft" },
+    });
+  });
+});
