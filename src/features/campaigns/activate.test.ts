@@ -32,7 +32,11 @@ vi.mock("@/lib/logger", () => ({
   logger: { info: vi.fn(), warn: vi.fn(), error: vi.fn() },
 }));
 
-import { activateCampaign } from "@/features/campaigns/activate";
+import {
+  activateCampaign,
+  type CampaignWithRelations,
+  checkPreconditions,
+} from "@/features/campaigns/activate";
 import { getCreatorStripeAccount } from "@/features/creators/stripe-account";
 import { ensureDeliverablesForCampaign } from "@/features/deliverables/db";
 import { createInvoiceRecord } from "@/features/invoices/db";
@@ -226,5 +230,124 @@ describe("activateCampaign", () => {
 
     await expect(activateCampaign("cmp_1", opts)).rejects.toThrow("DB down");
     expect(db.campaign.updateMany).not.toHaveBeenCalled();
+  });
+});
+
+describe("checkPreconditions", () => {
+  function campaign(overrides: Record<string, unknown> = {}) {
+    return buildCampaign(overrides) as unknown as CampaignWithRelations;
+  }
+
+  function lineItem(amount: number, id = "li_x") {
+    return {
+      id,
+      amount,
+      creatorId: "cr_1",
+      creator: {
+        id: "cr_1",
+        stripeAccountId: "acct_1",
+        organization: { name: "Cool Creator" },
+      },
+    };
+  }
+
+  it("passes with one line item, a Stripe customer, and a positive total", () => {
+    expect(checkPreconditions(campaign())).toEqual({
+      kind: "continue",
+      totalAmountCents: 50_000,
+      stripeCustomerId: "cus_1",
+    });
+  });
+
+  it("requires at least one line item", () => {
+    expect(checkPreconditions(campaign({ lineItems: [] }))).toEqual({
+      kind: "failed",
+      reason: "Campaign needs at least one creator line item before activation",
+    });
+  });
+
+  it("checks the line item count before the Stripe customer", () => {
+    const result = checkPreconditions(
+      campaign({
+        lineItems: [],
+        brand: { ...buildCampaign().brand, stripeCustomerId: null },
+      }),
+    );
+    expect(result).toMatchObject({
+      reason: expect.stringContaining("line item"),
+    });
+  });
+
+  it("requires the brand to have a Stripe customer", () => {
+    expect(
+      checkPreconditions(
+        campaign({
+          brand: { ...buildCampaign().brand, stripeCustomerId: null },
+        }),
+      ),
+    ).toEqual({
+      kind: "failed",
+      reason: "Brand does not have a Stripe customer set up",
+    });
+  });
+
+  it("treats an empty-string Stripe customer id as missing", () => {
+    expect(
+      checkPreconditions(
+        campaign({ brand: { ...buildCampaign().brand, stripeCustomerId: "" } }),
+      ),
+    ).toMatchObject({
+      kind: "failed",
+      reason: "Brand does not have a Stripe customer set up",
+    });
+  });
+
+  it("sums every line item and adds the platform fee", () => {
+    expect(
+      checkPreconditions(
+        campaign({
+          lineItems: [lineItem(50_000, "li_1"), lineItem(25_000, "li_2")],
+          platformFeeAmount: 7_500,
+        }),
+      ),
+    ).toEqual({
+      kind: "continue",
+      totalAmountCents: 82_500,
+      stripeCustomerId: "cus_1",
+    });
+  });
+
+  it("counts the platform fee towards the positive-total check", () => {
+    expect(
+      checkPreconditions(
+        campaign({ lineItems: [lineItem(0)], platformFeeAmount: 1_000 }),
+      ),
+    ).toEqual({
+      kind: "continue",
+      totalAmountCents: 1_000,
+      stripeCustomerId: "cus_1",
+    });
+  });
+
+  it("rejects a zero total", () => {
+    expect(
+      checkPreconditions(
+        campaign({ lineItems: [lineItem(0)], platformFeeAmount: 0 }),
+      ),
+    ).toEqual({
+      kind: "failed",
+      reason: "Total amount must be greater than 0",
+    });
+  });
+
+  it("rejects a negative total even with a positive fee", () => {
+    expect(
+      checkPreconditions(
+        campaign({ lineItems: [lineItem(-5_000)], platformFeeAmount: 1_000 }),
+      ),
+    ).toEqual({
+      kind: "failed",
+      reason: "Total amount must be greater than 0",
+    });
   });
 });
