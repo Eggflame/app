@@ -1,5 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { projectInvoiceForDisplay } from "./display";
+import {
+  hasInvoiceActions,
+  invoiceFooterStatus,
+  projectInvoiceForDisplay,
+} from "./display";
 
 const base = {
   currency: "EUR",
@@ -93,5 +97,62 @@ describe("projectInvoiceForDisplay", () => {
       amountDueCents: 50000,
     });
     expect(out.primary).toMatch(/\$\s?500\.00|US\$\s?500\.00/);
+  });
+});
+
+describe("hasInvoiceActions", () => {
+  it.each([
+    "draft",
+    "open",
+    "uncollectible",
+  ])("renders the footer for actionable status %s without a hosted URL", (status) => {
+    expect(hasInvoiceActions(status, null)).toBe(true);
+  });
+
+  it.each([
+    "paid",
+    "void",
+    "unknown",
+    "",
+  ])("hides the footer for non-actionable status %s without a hosted URL", (status) => {
+    expect(hasInvoiceActions(status, null)).toBe(false);
+  });
+
+  it.each([
+    "paid",
+    "void",
+    "unknown",
+    "",
+    "draft",
+  ])("renders the footer for any status (%s) once a hosted URL exists", (status) => {
+    expect(hasInvoiceActions(status, "https://invoice.stripe.com/i/x")).toBe(
+      true,
+    );
+  });
+
+  it("treats an empty hosted URL string as absent", () => {
+    expect(hasInvoiceActions("paid", "")).toBe(false);
+    expect(hasInvoiceActions("draft", "")).toBe(true);
+  });
+});
+
+describe("invoiceFooterStatus", () => {
+  it.each([
+    ["draft", "Draft, not yet sent to the brand."],
+    ["open", "Awaiting brand payment."],
+    ["uncollectible", "Marked uncollectible."],
+    ["paid", "Paid in full."],
+    ["void", "Voided."],
+  ])("captions %s", (status, expected) => {
+    expect(invoiceFooterStatus(status)).toBe(expected);
+  });
+
+  it.each([
+    "",
+    "unknown",
+    "deleted",
+    "DRAFT",
+  ])("returns an empty caption for unrecognised status %s", (status) => {
+    expect(invoiceFooterStatus(status)).toBe("");
   });
 });
