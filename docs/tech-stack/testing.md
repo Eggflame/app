@@ -94,3 +94,14 @@ Everything runs with dummy secrets from `sandboxEnv`:
 - **Uniqueness over cleanup.** The database lives for the whole run and specs share it. Seed rows with unique identifiers (slugs, emails) per spec instead of truncating between tests; assertions should scope to what the spec created.
 - **No time mocking in e2e.** Fake timers stop at the unit layer. When a spec needs "an invoice from last month", backdate the row through the test-side Prisma client rather than bending the app's clock.
 - **Tests never hit external services.** Unit tests mock the `src/lib` seam; e2e specs go through the fakes on port 3112. If a new integration is added, it gets a fake or a logger fallback before it gets a spec.
+
+### Selector conventions (browser specs)
+
+Hard-won rules from flake-hunting; follow them for any new browser spec.
+
+- **Scope page-content assertions to `getByRole("main")`.** During hydration the page briefly contains two copies of its content: the server-rendered copy (later removed, and living outside `<main>`) and the client copy. An unscoped `getByText` can resolve to 2 elements and trip strict mode depending on timing.
+- **Scope tab-panel interactions to the client-rendered panel.** Radix ids differ between the server pass (`radix-_R_..._`) and the client pass (`radix-_r_..._`), and CSS id matching is case-sensitive, so `page.locator('[id^="radix-_r_"][id$="-content-overview"]')` matches only the interactive client copy. See `hydratedOverviewPanel` in [`tests/e2e/billing-info.spec.ts`](../../tests/e2e/billing-info.spec.ts).
+- **Blur before asserting submit state.** Edit forms validate `onBlur` and gate the submit button on `isValid`. Playwright's `fill()` never blurs, so call `.blur()` on the last filled input before expecting the submit button to be enabled.
+- **Toasts collide with the activity feed.** Success toasts often share text with a feed entry ("Campaign activated" vs "Campaign activated · payouts seeded"). Use `{ exact: true }`, or `.first()` when the feed entry itself only exists after success.
+- **Combobox options need an unambiguous match.** `getByRole("option", { name: /United States/ })` matches three countries; anchor the pattern so exactly one option matches (`/United States \(US\)/`).
+- **Injected Stripe faults are consumed one per SDK call.** The fake replies with `stripe-should-retry: false`, so the SDK does not retry an injected failure. `failNext(route, { times: n })` arms exactly `n` failing calls; extra armed faults leak into later requests in the same spec, so default to a single fault unless the flow really makes several calls.
