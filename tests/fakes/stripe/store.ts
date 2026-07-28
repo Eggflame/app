@@ -1,0 +1,75 @@
+import { randomUUID } from "node:crypto";
+import { createCounter } from "../service";
+import type { AccountRecord } from "./accounts";
+import type { CustomerRecord, TaxIdRecord } from "./customers";
+import type { InvoiceItemRecord, InvoiceRecord } from "./invoices";
+import type {
+  BalanceAmount,
+  BalanceTransactionRecord,
+  ChargeRecord,
+} from "./payments";
+import type { TransferRecord } from "./transfers";
+
+/**
+ * Everything the Stripe fake remembers. The resource modules are stateless
+ * functions over this store, which is what lets each of them own one family of
+ * records while transfers still read the destination account's currency from
+ * the accounts module.
+ */
+export interface StripeStore {
+  readonly customers: Map<string, CustomerRecord>;
+  readonly taxIds: Map<string, TaxIdRecord>;
+  readonly invoices: Map<string, InvoiceRecord>;
+  readonly invoiceItems: Map<string, InvoiceItemRecord>;
+  readonly transfers: Map<string, TransferRecord>;
+  readonly charges: Map<string, ChargeRecord>;
+  readonly balanceTransactions: Map<string, BalanceTransactionRecord>;
+  readonly accounts: Map<string, AccountRecord>;
+  /** Platform balance, per currency, served by `GET /v1/balance`. */
+  balanceAvailable: BalanceAmount[];
+  /**
+   * Stripe object ids: a prefix, then a long alphanumeric body. The body pairs
+   * a per-test counter with a random segment, because the counter restarts with
+   * every reset while the sandbox database does not: ids that repeat would
+   * collide with rows an earlier spec left behind.
+   */
+  nextId(prefix: string): string;
+  /** Drops every record and restarts the id counters. */
+  clear(): void;
+}
+
+const DEFAULT_BALANCE: BalanceAmount[] = [
+  { amount: 0, currency: "eur" },
+  { amount: 0, currency: "usd" },
+];
+
+export function createStore(): StripeStore {
+  const records = {
+    customers: new Map<string, CustomerRecord>(),
+    taxIds: new Map<string, TaxIdRecord>(),
+    invoices: new Map<string, InvoiceRecord>(),
+    invoiceItems: new Map<string, InvoiceItemRecord>(),
+    transfers: new Map<string, TransferRecord>(),
+    charges: new Map<string, ChargeRecord>(),
+    balanceTransactions: new Map<string, BalanceTransactionRecord>(),
+    accounts: new Map<string, AccountRecord>(),
+  };
+
+  let count = createCounter();
+
+  return {
+    ...records,
+    balanceAvailable: [...DEFAULT_BALANCE],
+    nextId(prefix) {
+      const unique = randomUUID().replace(/-/g, "").slice(0, 16);
+      return `${prefix}_test${String(count(prefix)).padStart(4, "0")}${unique}`;
+    },
+    clear() {
+      for (const map of Object.values(records)) {
+        map.clear();
+      }
+      this.balanceAvailable = [...DEFAULT_BALANCE];
+      count = createCounter();
+    },
+  };
+}

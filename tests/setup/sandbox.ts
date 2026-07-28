@@ -25,10 +25,9 @@ export const APP_PORT = portFromEnv("E2E_APP_PORT", 3110);
 export const BASE_URL = `http://127.0.0.1:${APP_PORT}`;
 
 /**
- * Fixed port reserved for the fake Stripe server (`tests/fakes`, not built
- * yet). The app under test is already pointed at it via STRIPE_API_BASE_URL,
- * so until the fake exists every Stripe call fails fast with ECONNREFUSED
- * instead of reaching the real API.
+ * Fixed port for the fake external-services server (`tests/fakes`). The app
+ * under test is pointed at it via STRIPE_API_BASE_URL, so no Stripe call can
+ * ever reach the real API.
  */
 export const FAKE_PORT = portFromEnv("E2E_FAKE_PORT", 3112);
 

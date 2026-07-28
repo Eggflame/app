@@ -1,0 +1,474 @@
+import Stripe from "stripe";
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { FakeStripeClient } from "./client";
+import { type FakeServices, startFakeServices } from "./fake-services";
+import { STRIPE_ROUTES } from "./routes";
+
+let services: FakeServices;
+let client: FakeStripeClient;
+let stripe: Stripe;
+
+function sdk(apiKey: string): Stripe {
+  return new Stripe(apiKey, {
+    host: "127.0.0.1",
+    port: services.port,
+    protocol: "http",
+    maxNetworkRetries: 0,
+  });
+}
+
+beforeAll(async () => {
+  services = await startFakeServices(0);
+  client = new FakeStripeClient(services.url);
+  stripe = sdk("sk_test_sandbox");
+});
+
+afterAll(async () => {
+  await services.stop();
+});
+
+beforeEach(() => {
+  services.reset();
+});
+
+describe("authentication", () => {
+  it("rejects a wrong API key with a 401", async () => {
+    await expect(sdk("sk_wrong").customers.create({})).rejects.toBeInstanceOf(
+      Stripe.errors.StripeAuthenticationError,
+    );
+  });
+
+  it("rejects a missing bearer token", async () => {
+    const response = await fetch(`${services.url}/v1/balance`);
+    expect(response.status).toBe(401);
+  });
+});
+
+describe("customers and tax ids", () => {
+  it("creates, retrieves and updates customers", async () => {
+    const customer = await stripe.customers.create({
+      name: "Acme GmbH",
+      email: "billing@acme.test",
+      address: {
+        line1: "Main St 1",
+        city: "Berlin",
+        postal_code: "10115",
+        country: "DE",
+      },
+      metadata: { organizationId: "org_1" },
+      tax_id_data: [{ type: "eu_vat", value: "DE123456789" }],
+    });
+    expect(customer.id).toMatch(/^cus_/);
+    expect(customer.metadata.organizationId).toBe("org_1");
+    expect(customer.address?.city).toBe("Berlin");
+
+    const updated = await stripe.customers.update(customer.id, {
+      email: "new@acme.test",
+    });
+    expect(updated.email).toBe("new@acme.test");
+
+    const fetched = await stripe.customers.retrieve(customer.id);
+    expect(fetched.id).toBe(customer.id);
+
+    const taxIds = await stripe.customers.listTaxIds(customer.id, {
+      limit: 100,
+    });
+    expect(taxIds.data).toHaveLength(1);
+    expect(taxIds.data[0]).toMatchObject({
+      type: "eu_vat",
+      value: "DE123456789",
+    });
+  });
+
+  it("creates tax ids via the top-level endpoint and deletes them", async () => {
+    const customerId = await client.seedCustomer({ name: "Seeded" });
+
+    const taxId = await stripe.taxIds.create({
+      type: "eu_vat",
+      value: "DE999999999",
+      owner: { type: "customer", customer: customerId },
+    });
+    expect(taxId.customer).toBe(customerId);
+
+    await stripe.customers.deleteTaxId(customerId, taxId.id);
+    const taxIds = await stripe.customers.listTaxIds(customerId, { limit: 1 });
+    expect(taxIds.data).toHaveLength(0);
+  });
+
+  it("answers resource_missing for unknown ids", async () => {
+    await expect(
+      stripe.customers.retrieve("cus_missing"),
+    ).rejects.toMatchObject({ statusCode: 404, code: "resource_missing" });
+  });
+});
+
+describe("brand invoices", () => {
+  async function draftInvoice(amount: number) {
+    const customer = await stripe.customers.create({ name: "Brand" });
+    const invoice = await stripe.invoices.create({
+      customer: customer.id,
+      currency: "eur",
+      collection_method: "send_invoice",
+      due_date: Math.floor(Date.now() / 1000) + 14 * 86400,
+      auto_advance: false,
+      custom_fields: [{ name: "Reference Number", value: "PO-42" }],
+    });
+    await stripe.invoiceItems.create({
+      customer: customer.id,
+      invoice: invoice.id,
+      amount,
+      currency: "eur",
+      description: "Campaign fee",
+    });
+    return invoice;
+  }
+
+  it("runs draft, finalize, send and void", async () => {
+    const invoice = await draftInvoice(12500);
+    expect(invoice.status).toBe("draft");
+    expect(invoice.custom_fields?.[0]?.value).toBe("PO-42");
+
+    const finalized = await stripe.invoices.finalizeInvoice(invoice.id);
+    expect(finalized.status).toBe("open");
+    expect(finalized.amount_due).toBe(12500);
+    expect(finalized.number).toBeTruthy();
+    expect(finalized.hosted_invoice_url).toContain(invoice.id);
+    expect(finalized.invoice_pdf).toContain(invoice.id);
+
+    const sent = await stripe.invoices.sendInvoice(invoice.id);
+    expect(sent.status).toBe("open");
+
+    const retrieved = await stripe.invoices.retrieve(invoice.id);
+    expect(retrieved.lines.data[0]?.description).toBe("Campaign fee");
+
+    const voided = await stripe.invoices.voidInvoice(invoice.id);
+    expect(voided.status).toBe("void");
+    expect(voided.status_transitions.voided_at).toBeTruthy();
+  });
+
+  it("deletes drafts and refuses finalized invoices", async () => {
+    const draft = await draftInvoice(1000);
+    const deleted = await stripe.invoices.del(draft.id);
+    expect(deleted.deleted).toBe(true);
+
+    const finalized = await draftInvoice(1000);
+    await stripe.invoices.finalizeInvoice(finalized.id);
+    await expect(stripe.invoices.del(finalized.id)).rejects.toMatchObject({
+      statusCode: 400,
+    });
+  });
+
+  it("exposes the settlement chain once paid", async () => {
+    const invoice = await draftInvoice(5000);
+    await stripe.invoices.finalizeInvoice(invoice.id);
+
+    const refs = await client.payInvoice(invoice.id, {
+      settledAmountCents: 5400,
+      settledCurrency: "usd",
+      exchangeRate: 1.08,
+    });
+
+    const paid = await stripe.invoices.retrieve(invoice.id, {
+      expand: ["payments.data.payment.payment_intent"],
+    });
+    expect(paid.status).toBe("paid");
+    expect(paid.amount_paid).toBe(5000);
+    expect(paid.status_transitions.paid_at).toBeTruthy();
+
+    const intent = paid.payments?.data[0]?.payment.payment_intent;
+    expect(typeof intent).toBe("object");
+    if (typeof intent === "object" && intent !== null) {
+      expect(intent.latest_charge).toBe(refs.chargeId);
+    }
+
+    const charge = await stripe.charges.retrieve(refs.chargeId, {
+      expand: ["balance_transaction", "payment_method_details"],
+    });
+    expect(charge.payment_method_details?.type).toBe("card");
+    const transaction = charge.balance_transaction;
+    expect(typeof transaction).toBe("object");
+    if (typeof transaction === "object" && transaction !== null) {
+      expect(transaction.id).toBe(refs.balanceTransactionId);
+      expect(transaction.amount).toBe(5400);
+      expect(transaction.currency).toBe("usd");
+      expect(transaction.exchange_rate).toBe(1.08);
+    }
+  });
+});
+
+describe("self-billed invoices", () => {
+  it("pulls pending items in and pays out of band", async () => {
+    const account = await client.seedConnectAccount({ verified: true });
+    const buyer = await stripe.customers.create(
+      { name: "Eggflame Platform" },
+      { stripeAccount: account },
+    );
+    await stripe.invoiceItems.create(
+      {
+        customer: buyer.id,
+        amount: 8000,
+        currency: "eur",
+        description: "Creator services",
+      },
+      { stripeAccount: account },
+    );
+
+    const invoice = await stripe.invoices.create(
+      {
+        customer: buyer.id,
+        currency: "eur",
+        collection_method: "send_invoice",
+        days_until_due: 30,
+        pending_invoice_items_behavior: "include",
+        footer: "Self-billed invoice",
+      },
+      { stripeAccount: account },
+    );
+    expect(invoice.amount_due).toBe(8000);
+    expect(invoice.due_date).toBeTruthy();
+
+    await stripe.invoices.finalizeInvoice(
+      invoice.id,
+      {},
+      { stripeAccount: account },
+    );
+    const paid = await stripe.invoices.pay(
+      invoice.id,
+      { paid_out_of_band: true },
+      { stripeAccount: account },
+    );
+    expect(paid.status).toBe("paid");
+    const raw: unknown = paid;
+    expect(raw).toMatchObject({ paid_out_of_band: true });
+
+    const recorded = services.lastRequest(STRIPE_ROUTES.payInvoice);
+    expect(recorded?.stripeAccount).toBe(account);
+    expect(recorded?.input.paid_out_of_band).toBe("true");
+  });
+});
+
+describe("transfers and balance", () => {
+  it("creates transfers with a destination payment", async () => {
+    const account = await client.seedConnectAccount({
+      verified: true,
+      country: "de",
+    });
+
+    const transfer = await stripe.transfers.create({
+      amount: 4000,
+      currency: "eur",
+      destination: account,
+      metadata: { payoutId: "p1" },
+      expand: ["destination_payment"],
+    });
+    expect(transfer.id).toMatch(/^tr_/);
+
+    const payment = transfer.destination_payment;
+    expect(typeof payment).toBe("object");
+    if (typeof payment === "object" && payment !== null) {
+      expect(payment.amount).toBe(4000);
+      expect(payment.currency).toBe("eur");
+    }
+
+    const updated = await stripe.transfers.update(transfer.id, {
+      metadata: { settled: "true" },
+    });
+    expect(updated.metadata).toMatchObject({ payoutId: "p1", settled: "true" });
+
+    const fetched = await stripe.transfers.retrieve(transfer.id);
+    expect(typeof fetched.destination_payment).toBe("string");
+  });
+
+  it("converts cross-currency transfers with the account fx rate", async () => {
+    const account = await client.seedConnectAccount({
+      verified: true,
+      country: "us",
+      fxRate: 1.1,
+    });
+
+    const transfer = await stripe.transfers.create({
+      amount: 1000,
+      currency: "eur",
+      destination: account,
+      expand: ["destination_payment"],
+    });
+
+    const payment = transfer.destination_payment;
+    expect(typeof payment).toBe("object");
+    if (typeof payment === "object" && payment !== null) {
+      expect(payment.amount).toBe(1100);
+      expect(payment.currency).toBe("usd");
+
+      const transaction = await stripe.balanceTransactions.retrieve(
+        String(payment.balance_transaction),
+        {},
+        { stripeAccount: account },
+      );
+      expect(transaction.amount).toBe(1100);
+      expect(transaction.exchange_rate).toBe(1.1);
+    }
+  });
+
+  it("rejects transfers to unknown destinations", async () => {
+    await expect(
+      stripe.transfers.create({
+        amount: 100,
+        currency: "eur",
+        destination: "acct_missing",
+      }),
+    ).rejects.toMatchObject({ statusCode: 400 });
+  });
+
+  it("serves the seeded balance", async () => {
+    await client.setBalance([{ amount: 250000, currency: "eur" }]);
+    const balance = await stripe.balance.retrieve();
+    expect(balance.available).toEqual([
+      expect.objectContaining({ amount: 250000, currency: "eur" }),
+    ]);
+  });
+});
+
+describe("v2 core accounts", () => {
+  const include = [
+    "identity",
+    "requirements",
+    "configuration.merchant",
+    "configuration.recipient",
+    "defaults",
+  ] as const;
+
+  it("creates pending accounts and verifies them via the control plane", async () => {
+    const created = await stripe.v2.core.accounts.create({
+      contact_email: "creator@test.dev",
+      display_name: "Creator Studio",
+      dashboard: "express",
+      identity: { country: "de" },
+      defaults: {
+        responsibilities: {
+          fees_collector: "application",
+          losses_collector: "application",
+        },
+      },
+      configuration: {
+        merchant: { capabilities: { card_payments: { requested: true } } },
+        recipient: {
+          capabilities: {
+            stripe_balance: { stripe_transfers: { requested: true } },
+          },
+        },
+      },
+      metadata: { organizationId: "org_9" },
+    });
+    expect(created.id).toMatch(/^acct_/);
+    expect(created.metadata?.organizationId).toBe("org_9");
+
+    const pending = await stripe.v2.core.accounts.retrieve(created.id, {
+      include: [...include],
+    });
+    expect(
+      pending.configuration?.merchant?.capabilities?.card_payments?.status,
+    ).toBe("pending");
+    expect(
+      pending.configuration?.recipient?.capabilities?.stripe_balance
+        ?.stripe_transfers?.status,
+    ).toBe("pending");
+    expect(pending.requirements?.summary?.minimum_deadline?.status).toBe(
+      "currently_due",
+    );
+    expect(pending.requirements?.entries?.[0]?.awaiting_action_from).toBe(
+      "user",
+    );
+    expect(pending.identity?.country).toBe("de");
+    expect(pending.defaults?.currency).toBe("eur");
+
+    await client.setAccountVerified(created.id, true);
+    const verified = await stripe.v2.core.accounts.retrieve(created.id, {
+      include: [...include],
+    });
+    expect(
+      verified.configuration?.merchant?.capabilities?.card_payments?.status,
+    ).toBe("active");
+    expect(
+      verified.configuration?.recipient?.capabilities?.stripe_balance
+        ?.stripe_transfers?.status,
+    ).toBe("active");
+    expect(verified.requirements?.entries).toEqual([]);
+    expect(verified.requirements?.summary?.minimum_deadline).toBeNull();
+  });
+
+  it("creates onboarding account links", async () => {
+    const account = await client.seedConnectAccount({});
+    const link = await stripe.v2.core.accountLinks.create({
+      account,
+      use_case: {
+        type: "account_onboarding",
+        account_onboarding: {
+          configurations: ["merchant", "recipient"],
+          return_url: "http://127.0.0.1:3110/return",
+          refresh_url: "http://127.0.0.1:3110/refresh",
+        },
+      },
+    });
+    expect(link.url).toContain(account);
+  });
+});
+
+describe("fault injection and recorded traffic", () => {
+  it("fails the next request then recovers", async () => {
+    services.failNext(STRIPE_ROUTES.getBalance);
+
+    await expect(stripe.balance.retrieve()).rejects.toBeInstanceOf(
+      Stripe.errors.StripeAPIError,
+    );
+    const balance = await stripe.balance.retrieve();
+    expect(balance.object).toBe("balance");
+
+    const requests = services.requests(STRIPE_ROUTES.getBalance);
+    expect(requests.map((request) => request.injectedFailure)).toEqual([
+      true,
+      false,
+    ]);
+    expect(requests[0]?.status).toBe(500);
+  });
+
+  it("fails the nth request via the control plane", async () => {
+    await client.failNth(STRIPE_ROUTES.createCustomer, 2, { status: 500 });
+
+    const first = await stripe.customers.create({ name: "A" });
+    expect(first.id).toMatch(/^cus_/);
+    await expect(stripe.customers.create({ name: "B" })).rejects.toBeInstanceOf(
+      Stripe.errors.StripeAPIError,
+    );
+
+    expect(await client.requestCount(STRIPE_ROUTES.createCustomer)).toBe(2);
+    const last = await client.lastRequest(STRIPE_ROUTES.createCustomer);
+    expect(last?.injectedFailure).toBe(true);
+  });
+
+  it("injects Stripe-shaped 4xx errors", async () => {
+    services.failNext(STRIPE_ROUTES.createTransfer, { status: 400 });
+    await expect(
+      stripe.transfers.create({
+        amount: 1,
+        currency: "eur",
+        destination: "acct_any",
+      }),
+    ).rejects.toBeInstanceOf(Stripe.errors.StripeInvalidRequestError);
+  });
+
+  it("records decoded request inputs", async () => {
+    await stripe.customers.create({
+      name: "Recorded",
+      metadata: { key: "value" },
+    });
+
+    const last = services.lastRequest(STRIPE_ROUTES.createCustomer);
+    expect(last?.method).toBe("POST");
+    expect(last?.status).toBe(200);
+    expect(last?.stripeAccount).toBeNull();
+    expect(last?.input).toMatchObject({
+      name: "Recorded",
+      metadata: { key: "value" },
+    });
+  });
+});

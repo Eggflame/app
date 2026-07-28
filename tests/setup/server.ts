@@ -8,8 +8,9 @@
  *   1. boot an in-memory MongoDB replica set on a fixed port
  *   2. `prisma db push` so every index from the schema exists
  *   3. seed the admin user the specs log in as
- *   4. `next build` (the app under test is always a production build)
- *   5. `next start`
+ *   4. start the fake external services (Stripe) on the fake-services port
+ *   5. `next build` (the app under test is always a production build)
+ *   6. `next start`
  *
  * Everything runs against dummy secrets from `tests/setup/sandbox.ts`; no
  * external service is contacted. Playwright terminates this process when the
@@ -18,8 +19,10 @@
 
 import { type ChildProcess, spawn } from "node:child_process";
 import { MongoMemoryReplSet } from "mongodb-memory-server";
+import { type FakeServices, startFakeServices } from "../fakes";
 import {
   DATABASE_URL,
+  FAKE_PORT,
   MONGO_DB_NAME,
   MONGO_PORT,
   MONGO_REPLICA_SET,
@@ -29,6 +32,7 @@ import {
 const env = { ...process.env, ...sandboxEnv };
 
 let replSet: MongoMemoryReplSet | undefined;
+let fakes: FakeServices | undefined;
 let app: ChildProcess | undefined;
 let shuttingDown = false;
 
@@ -49,6 +53,7 @@ const shutdown = async (code: number) => {
   shuttingDown = true;
 
   app?.kill("SIGTERM");
+  await fakes?.stop();
   await replSet?.stop();
 
   process.exit(code);
@@ -66,6 +71,9 @@ const main = async () => {
 
   console.log("[e2e] seeding the admin user");
   await run("pnpm", ["exec", "tsx", "tests/setup/seed-admin.ts"]);
+
+  console.log(`[e2e] starting fake external services on port ${FAKE_PORT}`);
+  fakes = await startFakeServices(FAKE_PORT);
 
   console.log("[e2e] building the app");
   await run("pnpm", ["exec", "next", "build"]);
