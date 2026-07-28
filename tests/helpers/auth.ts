@@ -1,0 +1,78 @@
+/**
+ * Session helpers for the seeded admin.
+ *
+ * Login happens over plain HTTP against the booted app's Better Auth endpoint;
+ * nothing from `@/lib/auth` is imported into the Playwright process. The app
+ * runs as a production build, so `useSecureCookies` is on and the session
+ * cookie arrives as `__Secure-egflm.session_token`. Chromium treats 127.0.0.1
+ * as a trustworthy origin, so Secure cookies still flow over http.
+ */
+
+import type { BrowserContext } from "@playwright/test";
+import { ADMIN_EMAIL, ADMIN_PASSWORD, BASE_URL } from "../setup/sandbox";
+
+export interface SessionCookie {
+  name: string;
+  value: string;
+}
+
+const parseSetCookie = (header: string): SessionCookie => {
+  const pair = header.split(";")[0];
+  const separator = pair.indexOf("=");
+  return {
+    name: pair.slice(0, separator).trim(),
+    value: pair.slice(separator + 1).trim(),
+  };
+};
+
+/** Signs in via `POST /api/auth/sign-in/email` and returns the session cookies. */
+export async function signInAsAdmin(): Promise<SessionCookie[]> {
+  const response = await fetch(`${BASE_URL}/api/auth/sign-in/email`, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      Origin: BASE_URL,
+    },
+    body: JSON.stringify({ email: ADMIN_EMAIL, password: ADMIN_PASSWORD }),
+  });
+
+  if (!response.ok) {
+    throw new Error(
+      `Admin sign-in failed with ${response.status}: ${await response.text()}`,
+    );
+  }
+
+  const cookies = response.headers
+    .getSetCookie()
+    .map(parseSetCookie)
+    .filter((cookie) => cookie.value.length > 0);
+
+  if (!cookies.some((cookie) => cookie.name.includes("session_token"))) {
+    throw new Error("Admin sign-in returned no session cookie");
+  }
+
+  return cookies;
+}
+
+/** Applies session cookies to a browser context, for page-level specs. */
+export async function applySessionCookies(
+  context: BrowserContext,
+  cookies: SessionCookie[],
+): Promise<void> {
+  await context.addCookies(
+    cookies.map(({ name, value }) => ({
+      name,
+      value,
+      domain: "127.0.0.1",
+      path: "/",
+      httpOnly: true,
+      secure: name.startsWith("__Secure-"),
+      sameSite: "Lax" as const,
+    })),
+  );
+}
+
+/** Serializes session cookies into a `Cookie` header, for API-project specs. */
+export function cookieHeader(cookies: SessionCookie[]): string {
+  return cookies.map(({ name, value }) => `${name}=${value}`).join("; ");
+}

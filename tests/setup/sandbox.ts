@@ -1,0 +1,63 @@
+/**
+ * Single source of truth for the end-to-end sandbox.
+ *
+ * Both the Playwright process and the web-server wrapper (a separate process,
+ * see `tests/setup/server.ts`) import this module, so the MongoDB port and the
+ * database name are fixed rather than random. That keeps the connection string
+ * derivable on both sides without passing state between processes.
+ */
+
+const portFromEnv = (name: string, fallback: number): number => {
+  const raw = process.env[name];
+  return raw ? Number.parseInt(raw, 10) : fallback;
+};
+
+/** Deliberately not 27017 so a locally running mongod is never touched. */
+export const MONGO_PORT = portFromEnv("E2E_MONGO_PORT", 27031);
+
+export const MONGO_REPLICA_SET = "rs0";
+
+export const MONGO_DB_NAME = "eggflame_e2e";
+
+/** Away from `pnpm dev` on 3000 and the b2b-portal sandbox on 3100. */
+export const APP_PORT = portFromEnv("E2E_APP_PORT", 3110);
+
+export const BASE_URL = `http://127.0.0.1:${APP_PORT}`;
+
+/**
+ * Fixed port reserved for the fake Stripe server (`tests/fakes`, not built
+ * yet). The app under test is already pointed at it via STRIPE_API_BASE_URL,
+ * so until the fake exists every Stripe call fails fast with ECONNREFUSED
+ * instead of reaching the real API.
+ */
+export const FAKE_PORT = portFromEnv("E2E_FAKE_PORT", 3112);
+
+export const FAKE_SERVICES_URL = `http://127.0.0.1:${FAKE_PORT}`;
+
+/**
+ * Prisma's MongoDB connector needs a replica set (it uses transactions), so
+ * the sandbox runs a single-node one and the URL names it explicitly.
+ */
+export const DATABASE_URL = `mongodb://127.0.0.1:${MONGO_PORT}/${MONGO_DB_NAME}?replicaSet=${MONGO_REPLICA_SET}`;
+
+export const ADMIN_EMAIL = "admin@eggflame.com";
+export const ADMIN_PASSWORD = "HelloWorld123!";
+
+/**
+ * Dummy values for every variable the app reads. Nothing here reaches a real
+ * service: all SCW_* variables stay unset so `src/lib/email.ts` falls back to
+ * the logger provider, and STRIPE_API_BASE_URL redirects the Stripe SDK to the
+ * (future) fake server.
+ */
+export const sandboxEnv: Record<string, string> = {
+  PORT: String(APP_PORT),
+  DATABASE_URL,
+  BETTER_AUTH_SECRET: "e2e-sandbox-secret-e2e-sandbox-secret",
+  BETTER_AUTH_URL: BASE_URL,
+  NEXT_PUBLIC_APP_URL: BASE_URL,
+  DISABLE_RATE_LIMIT: "true",
+  STRIPE_API_KEY: "sk_test_sandbox",
+  STRIPE_PLATFORM_WEBHOOK_SECRET: "whsec_platform_test",
+  STRIPE_CONNECT_WEBHOOK_SECRET: "whsec_connect_test",
+  STRIPE_API_BASE_URL: FAKE_SERVICES_URL,
+};
