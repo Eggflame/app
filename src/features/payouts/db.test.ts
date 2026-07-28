@@ -1,0 +1,267 @@
+import { describe, expect, it } from "vitest";
+import { toEnrichedPayout, toEnrichedPayouts } from "./db";
+
+type PayoutRow = Parameters<typeof toEnrichedPayout>[0];
+
+const CREATED_AT = new Date("2026-04-01T08:00:00.000Z");
+const TRANSFERRED_AT = new Date("2026-04-10T08:00:00.000Z");
+
+function buildPayout(overrides: Record<string, unknown> = {}): PayoutRow {
+  return {
+    id: "po_1",
+    stripeTransferId: "tr_1",
+    stripeTransferAmount: 45_000,
+    stripeTransferCurrency: "usd",
+    stripeTransferCreatedAt: TRANSFERRED_AT,
+    selfBillingStatus: "issued",
+    createdAt: CREATED_AT,
+    currency: "EUR",
+    campaign: {
+      id: "camp_1",
+      name: "Spring",
+      brand: {
+        id: "brand_1",
+        organization: { name: "Acme", slug: "acme" },
+      },
+    },
+    lineItem: {
+      id: "li_1",
+      description: "One reel",
+      amount: 50_000,
+      deliverable: { status: "approved" },
+      creator: {
+        id: "cr_1",
+        stripeAccountId: "acct_1",
+        organization: { name: "Ada Lovelace", slug: "ada" },
+      },
+    },
+    selfBilledInvoice: {
+      stripeInvoiceHostedUrl: "https://invoice.stripe.com/i/sb",
+      stripeInvoiceNumber: "SB-0001",
+    },
+    ...overrides,
+  } as unknown as PayoutRow;
+}
+
+describe("toEnrichedPayout", () => {
+  it("flattens a fully populated payout row", () => {
+    expect(toEnrichedPayout(buildPayout())).toEqual({
+      id: "po_1",
+      stripeTransferId: "tr_1",
+      selfBillingStatus: "issued",
+      createdAt: CREATED_AT,
+      campaign: { id: "camp_1", name: "Spring" },
+      brand: { id: "brand_1", name: "Acme", slug: "acme" },
+      creator: { id: "cr_1", name: "Ada Lovelace", slug: "ada" },
+      lineItem: {
+        id: "li_1",
+        description: "One reel",
+        amount: 50_000,
+        deliverable: { status: "approved" },
+      },
+      transfer: {
+        id: "tr_1",
+        amount: 45_000,
+        currency: "usd",
+        created: TRANSFERRED_AT,
+      },
+      selfBilledInvoice: {
+        hostedUrl: "https://invoice.stripe.com/i/sb",
+        number: "SB-0001",
+      },
+    });
+  });
+
+  describe("creator is required", () => {
+    it("throws when the line item has no creator", () => {
+      expect(() =>
+        toEnrichedPayout(
+          buildPayout({
+            lineItem: {
+              id: "li_1",
+              description: "d",
+              amount: 1,
+              deliverable: null,
+              creator: null,
+            },
+          }),
+        ),
+      ).toThrow("Payout po_1 has no creator linked via line item");
+    });
+
+    it("throws when the line item itself is missing", () => {
+      expect(() => toEnrichedPayout(buildPayout({ lineItem: null }))).toThrow(
+        /has no creator linked via line item/,
+      );
+    });
+
+    it("names the offending payout id in the error", () => {
+      expect(() =>
+        toEnrichedPayout(buildPayout({ id: "po_broken", lineItem: null })),
+      ).toThrow(/po_broken/);
+    });
+  });
+
+  describe("brand fallback", () => {
+    it("falls back to empty identifiers when the campaign has no brand", () => {
+      expect(
+        toEnrichedPayout(
+          buildPayout({ campaign: { id: "c", name: "n", brand: null } }),
+        ).brand,
+      ).toEqual({ id: "", name: "", slug: "" });
+    });
+
+    it("still resolves campaign and creator when the brand is missing", () => {
+      const out = toEnrichedPayout(
+        buildPayout({ campaign: { id: "c", name: "Nameless", brand: null } }),
+      );
+      expect(out.campaign).toEqual({ id: "c", name: "Nameless" });
+      expect(out.creator.name).toBe("Ada Lovelace");
+    });
+  });
+
+  describe("transfer requires both id and amount", () => {
+    it("is null when there is no transfer id", () => {
+      expect(
+        toEnrichedPayout(buildPayout({ stripeTransferId: null })).transfer,
+      ).toBeNull();
+    });
+
+    it("is null when the transfer amount is null", () => {
+      expect(
+        toEnrichedPayout(buildPayout({ stripeTransferAmount: null })).transfer,
+      ).toBeNull();
+    });
+
+    it("is null when the transfer amount is undefined", () => {
+      expect(
+        toEnrichedPayout(buildPayout({ stripeTransferAmount: undefined }))
+          .transfer,
+      ).toBeNull();
+    });
+
+    it("is non-null for a zero amount (!= null, not truthiness)", () => {
+      expect(
+        toEnrichedPayout(buildPayout({ stripeTransferAmount: 0 })).transfer,
+      ).toMatchObject({ id: "tr_1", amount: 0 });
+    });
+
+    it("is null when the transfer id is an empty string (truthiness check)", () => {
+      expect(
+        toEnrichedPayout(buildPayout({ stripeTransferId: "" })).transfer,
+      ).toBeNull();
+    });
+
+    it("falls back to the payout currency when the transfer currency is null", () => {
+      expect(
+        toEnrichedPayout(
+          buildPayout({ stripeTransferCurrency: null, currency: "GBP" }),
+        ).transfer?.currency,
+      ).toBe("GBP");
+    });
+
+    it("prefers the transfer currency over the payout currency", () => {
+      expect(
+        toEnrichedPayout(
+          buildPayout({ stripeTransferCurrency: "usd", currency: "EUR" }),
+        ).transfer?.currency,
+      ).toBe("usd");
+    });
+
+    it("falls back to the payout createdAt when the transfer date is null", () => {
+      expect(
+        toEnrichedPayout(buildPayout({ stripeTransferCreatedAt: null }))
+          .transfer?.created,
+      ).toEqual(CREATED_AT);
+    });
+  });
+
+  describe("line item and deliverable", () => {
+    it("coalesces a missing deliverable to null", () => {
+      expect(
+        toEnrichedPayout(
+          buildPayout({
+            lineItem: {
+              id: "li_2",
+              description: "d",
+              amount: 10,
+              deliverable: null,
+              creator: {
+                id: "cr_1",
+                organization: { name: "Ada", slug: "ada" },
+              },
+            },
+          }),
+        ).lineItem,
+      ).toEqual({
+        id: "li_2",
+        description: "d",
+        amount: 10,
+        deliverable: null,
+      });
+    });
+
+    it("does not leak the creator or stripeAccountId into the line item", () => {
+      const out = toEnrichedPayout(buildPayout());
+      expect(Object.keys(out.lineItem ?? {}).sort()).toEqual([
+        "amount",
+        "deliverable",
+        "description",
+        "id",
+      ]);
+    });
+  });
+
+  describe("self-billed invoice", () => {
+    it("is null when no self-billed invoice is linked", () => {
+      expect(
+        toEnrichedPayout(buildPayout({ selfBilledInvoice: null }))
+          .selfBilledInvoice,
+      ).toBeNull();
+    });
+
+    it("passes through null hosted url and number without coalescing", () => {
+      expect(
+        toEnrichedPayout(
+          buildPayout({
+            selfBilledInvoice: {
+              stripeInvoiceHostedUrl: null,
+              stripeInvoiceNumber: null,
+            },
+          }),
+        ).selfBilledInvoice,
+      ).toEqual({ hostedUrl: null, number: null });
+    });
+  });
+
+  it.each([
+    "pending",
+    "issued",
+    "failed",
+  ] as const)("forwards selfBillingStatus %s", (selfBillingStatus) => {
+    expect(
+      toEnrichedPayout(buildPayout({ selfBillingStatus })).selfBillingStatus,
+    ).toBe(selfBillingStatus);
+  });
+});
+
+describe("toEnrichedPayouts", () => {
+  it("maps every row and preserves order", () => {
+    expect(
+      toEnrichedPayouts([
+        buildPayout({ id: "a" }),
+        buildPayout({ id: "b" }),
+      ]).map((p) => p.id),
+    ).toEqual(["a", "b"]);
+  });
+
+  it("returns an empty array for an empty input", () => {
+    expect(toEnrichedPayouts([])).toEqual([]);
+  });
+
+  it("throws for the whole batch when a single row has no creator", () => {
+    expect(() =>
+      toEnrichedPayouts([buildPayout(), buildPayout({ lineItem: null })]),
+    ).toThrow(/has no creator linked via line item/);
+  });
+});

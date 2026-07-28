@@ -1,0 +1,116 @@
+import { describe, expect, it } from "vitest";
+import { toCents, toMajor } from "./money";
+
+describe("toCents", () => {
+  it("converts whole and simple decimal major units", () => {
+    expect(toCents(0)).toBe(0);
+    expect(toCents(1)).toBe(100);
+    expect(toCents(12.5)).toBe(1250);
+    expect(toCents(1234.56)).toBe(123456);
+  });
+
+  it("absorbs binary float artifacts from addition (0.1 + 0.2)", () => {
+    expect(0.1 + 0.2).not.toBe(0.3);
+    expect(toCents(0.1 + 0.2)).toBe(30);
+    expect(toCents(0.3)).toBe(30);
+  });
+
+  it("truncates sub-cent precision by rounding", () => {
+    expect(toCents(12.344)).toBe(1234);
+    expect(toCents(12.346)).toBe(1235);
+  });
+
+  it("rounds down when the float product lands just below the midpoint", () => {
+    expect(1.005 * 100).toBe(100.49999999999999);
+    expect(toCents(1.005)).toBe(100);
+  });
+
+  it("rounds up when the float product is exactly the midpoint", () => {
+    expect(12.345 * 100).toBe(1234.5);
+    expect(toCents(12.345)).toBe(1235);
+    expect(toCents(2.675)).toBe(268);
+    expect(toCents(0.615)).toBe(62);
+  });
+
+  it("rounds exact midpoints toward +Infinity (Math.round), so it is asymmetric across zero", () => {
+    expect(toCents(0.125)).toBe(13);
+    expect(toCents(-0.125)).toBe(-12);
+    expect(toCents(0.135)).toBe(14);
+    expect(toCents(-0.135)).toBe(-13);
+  });
+
+  it("handles negative major units", () => {
+    expect(toCents(-1)).toBe(-100);
+    expect(toCents(-12.5)).toBe(-1250);
+    expect(toCents(-12.345)).toBe(-1234);
+    expect(toCents(12.345)).toBe(1235);
+    expect(toCents(-1.005)).toBe(-100);
+    expect(toCents(-(0.1 + 0.2))).toBe(-30);
+  });
+
+  it("produces negative zero for -0 and for negative sub-half-cent values", () => {
+    expect(Object.is(toCents(-0), -0)).toBe(true);
+    expect(Object.is(toCents(-0.004), -0)).toBe(true);
+    expect(Object.is(toCents(-0.005), -0)).toBe(true);
+    expect(toCents(-0.005) === 0).toBe(true);
+  });
+
+  it("keeps positive zero positive", () => {
+    expect(Object.is(toCents(0), 0)).toBe(true);
+    expect(Object.is(toCents(0.004), 0)).toBe(true);
+  });
+
+  it("propagates non-finite inputs rather than throwing", () => {
+    expect(toCents(Number.NaN)).toBeNaN();
+    expect(toCents(Number.POSITIVE_INFINITY)).toBe(Number.POSITIVE_INFINITY);
+    expect(toCents(Number.NEGATIVE_INFINITY)).toBe(Number.NEGATIVE_INFINITY);
+  });
+});
+
+describe("toMajor", () => {
+  it("divides cents by 100", () => {
+    expect(toMajor(0)).toBe(0);
+    expect(toMajor(1)).toBe(0.01);
+    expect(toMajor(100)).toBe(1);
+    expect(toMajor(123456)).toBe(1234.56);
+  });
+
+  it("handles negative cents", () => {
+    expect(toMajor(-1)).toBe(-0.01);
+    expect(toMajor(-1250)).toBe(-12.5);
+  });
+
+  it("preserves negative zero", () => {
+    expect(Object.is(toMajor(-0), -0)).toBe(true);
+    expect(Object.is(toMajor(0), 0)).toBe(true);
+  });
+
+  it("does not round non-integer cent inputs", () => {
+    expect(toMajor(1234.5)).toBe(12.345);
+  });
+
+  it("propagates non-finite inputs", () => {
+    expect(toMajor(Number.NaN)).toBeNaN();
+    expect(toMajor(Number.POSITIVE_INFINITY)).toBe(Number.POSITIVE_INFINITY);
+  });
+});
+
+describe("round-trips", () => {
+  it.each([
+    0, 1, 5, 99, 100, 1250, 123456, -1, -1250, -123456,
+  ])("toCents(toMajor(%i)) is the identity for integer cents", (cents) => {
+    expect(toCents(toMajor(cents))).toBe(cents);
+  });
+
+  it.each([
+    0, 0.01, 0.1, 1, 12.5, 12.34, 1234.56, -0.01, -12.5, -1234.56,
+  ])("toMajor(toCents(%f)) returns the original two-decimal major amount", (major) => {
+    expect(toMajor(toCents(major))).toBe(major);
+  });
+
+  it("loses the sub-cent tail on a round-trip through cents", () => {
+    expect(toMajor(toCents(12.345))).toBe(12.35);
+    expect(toMajor(toCents(1.005))).toBe(1);
+    expect(toMajor(toCents(12.3449))).toBe(12.34);
+  });
+});
