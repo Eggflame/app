@@ -1,0 +1,205 @@
+import type Stripe from "stripe";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+vi.mock("@/lib/prisma", () => ({
+  db: {
+    payout: { findFirst: vi.fn(), findUnique: vi.fn(), update: vi.fn() },
+  },
+}));
+
+vi.mock("@/lib/stripe", () => ({
+  stripe: {},
+  stripeEpochToDate: (seconds: number | null | undefined) =>
+    typeof seconds === "number" ? new Date(seconds * 1000) : null,
+}));
+
+vi.mock("@/lib/logger", () => ({
+  logger: { info: vi.fn(), warn: vi.fn(), error: vi.fn() },
+}));
+
+import { handleTransferUpdate } from "@/features/payouts/webhooks";
+import { logger } from "@/lib/logger";
+import { db } from "@/lib/prisma";
+
+const CREATED = 1_700_000_000;
+
+function transfer(overrides: Record<string, unknown> = {}): Stripe.Transfer {
+  return {
+    id: "tr_1",
+    amount: 90_000,
+    currency: "eur",
+    created: CREATED,
+    metadata: { payout_id: "po_1", campaign_id: "cmp_1" },
+    ...overrides,
+  } as unknown as Stripe.Transfer;
+}
+
+function setPayoutByTransfer(row: { id: string } | null) {
+  vi.mocked(db.payout.findFirst).mockResolvedValue(row as never);
+}
+
+function setPayoutById(
+  row: { id: string; stripeTransferId: string | null } | null,
+) {
+  vi.mocked(db.payout.findUnique).mockResolvedValue(row as never);
+}
+
+describe("handleTransferUpdate", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    vi.mocked(db.payout.update).mockResolvedValue({ id: "po_1" } as never);
+  });
+
+  it("looks the payout up by transfer id first", async () => {
+    setPayoutByTransfer({ id: "po_1" });
+
+    await handleTransferUpdate(transfer());
+
+    expect(db.payout.findFirst).toHaveBeenCalledWith({
+      where: { stripeTransferId: "tr_1" },
+    });
+    expect(db.payout.findUnique).not.toHaveBeenCalled();
+  });
+
+  it("mirrors amount, currency and created date onto the matched payout", async () => {
+    setPayoutByTransfer({ id: "po_1" });
+
+    await handleTransferUpdate(transfer());
+
+    expect(db.payout.update).toHaveBeenCalledWith({
+      where: { id: "po_1" },
+      data: {
+        stripeTransferAmount: 90_000,
+        stripeTransferCurrency: "eur",
+        stripeTransferCreatedAt: new Date(CREATED * 1000),
+      },
+    });
+    expect(db.payout.update).toHaveBeenCalledTimes(1);
+  });
+
+  it("does not rewrite stripeTransferId on the matched path", async () => {
+    setPayoutByTransfer({ id: "po_1" });
+
+    await handleTransferUpdate(transfer());
+
+    const data = vi.mocked(db.payout.update).mock.calls[0][0].data as Record<
+      string,
+      unknown
+    >;
+    expect("stripeTransferId" in data).toBe(false);
+  });
+
+  it("back-links an unlinked payout named by transfer metadata", async () => {
+    setPayoutByTransfer(null);
+    setPayoutById({ id: "po_1", stripeTransferId: null });
+
+    await handleTransferUpdate(transfer());
+
+    expect(db.payout.findUnique).toHaveBeenCalledWith(
+      expect.objectContaining({ where: { id: "po_1" } }),
+    );
+    expect(db.payout.update).toHaveBeenCalledWith({
+      where: { id: "po_1" },
+      data: {
+        stripeTransferId: "tr_1",
+        stripeTransferAmount: 90_000,
+        stripeTransferCurrency: "eur",
+        stripeTransferCreatedAt: new Date(CREATED * 1000),
+      },
+    });
+    expect(logger.info).toHaveBeenCalledWith(
+      { payoutId: "po_1", transferId: "tr_1" },
+      "Linked transfer to payout via metadata",
+    );
+  });
+
+  it("refuses to steal a payout that already points at a different transfer", async () => {
+    setPayoutByTransfer(null);
+    setPayoutById({ id: "po_1", stripeTransferId: "tr_other" });
+
+    await handleTransferUpdate(transfer());
+
+    expect(db.payout.update).not.toHaveBeenCalled();
+    expect(logger.warn).toHaveBeenCalledWith(
+      { transferId: "tr_1" },
+      "Received transfer event for unknown payout",
+    );
+  });
+
+  it("skips the metadata lookup entirely when payout_id is absent", async () => {
+    setPayoutByTransfer(null);
+
+    await handleTransferUpdate(
+      transfer({ metadata: { campaign_id: "cmp_1" } }),
+    );
+
+    expect(db.payout.findUnique).not.toHaveBeenCalled();
+    expect(db.payout.update).not.toHaveBeenCalled();
+    expect(logger.warn).toHaveBeenCalledWith(
+      { transferId: "tr_1" },
+      "Received transfer event for unknown payout",
+    );
+  });
+
+  it("no-ops when metadata points at a payout that does not exist", async () => {
+    setPayoutByTransfer(null);
+    setPayoutById(null);
+
+    await handleTransferUpdate(transfer());
+
+    expect(db.payout.update).not.toHaveBeenCalled();
+    expect(logger.warn).toHaveBeenCalledTimes(1);
+  });
+
+  it("throws when the transfer payload carries no metadata object at all", async () => {
+    setPayoutByTransfer(null);
+
+    await expect(
+      handleTransferUpdate(transfer({ metadata: undefined })),
+    ).rejects.toThrow(TypeError);
+    expect(db.payout.update).not.toHaveBeenCalled();
+  });
+
+  it("converges: back-link first, then plain field sync on redelivery", async () => {
+    setPayoutByTransfer(null);
+    setPayoutById({ id: "po_1", stripeTransferId: null });
+    await handleTransferUpdate(transfer());
+    expect(db.payout.update).toHaveBeenCalledTimes(1);
+
+    vi.clearAllMocks();
+    vi.mocked(db.payout.update).mockResolvedValue({ id: "po_1" } as never);
+    setPayoutByTransfer({ id: "po_1" });
+    await handleTransferUpdate(transfer({ amount: 91_000 }));
+
+    expect(db.payout.findUnique).not.toHaveBeenCalled();
+    expect(db.payout.update).toHaveBeenCalledWith({
+      where: { id: "po_1" },
+      data: expect.objectContaining({ stripeTransferAmount: 91_000 }),
+    });
+  });
+
+  it("propagates a lookup failure so Stripe retries", async () => {
+    vi.mocked(db.payout.findFirst).mockRejectedValue(new Error("db down"));
+
+    await expect(handleTransferUpdate(transfer())).rejects.toThrow("db down");
+  });
+
+  it("propagates a write failure on the matched path", async () => {
+    setPayoutByTransfer({ id: "po_1" });
+    vi.mocked(db.payout.update).mockRejectedValue(new Error("write failed"));
+
+    await expect(handleTransferUpdate(transfer())).rejects.toThrow(
+      "write failed",
+    );
+  });
+
+  it("propagates a write failure on the back-link path", async () => {
+    setPayoutByTransfer(null);
+    setPayoutById({ id: "po_1", stripeTransferId: null });
+    vi.mocked(db.payout.update).mockRejectedValue(new Error("link failed"));
+
+    await expect(handleTransferUpdate(transfer())).rejects.toThrow(
+      "link failed",
+    );
+  });
+});
