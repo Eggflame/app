@@ -1,0 +1,341 @@
+import Stripe from "stripe";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+vi.mock("@/lib/stripe", () => ({
+  stripe: {
+    customers: {
+      update: vi.fn(),
+      create: vi.fn(),
+      listTaxIds: vi.fn(),
+      deleteTaxId: vi.fn(),
+    },
+    taxIds: { create: vi.fn() },
+  },
+}));
+
+vi.mock("@/lib/logger", () => ({
+  logger: { info: vi.fn(), warn: vi.fn(), error: vi.fn() },
+}));
+
+import { logger } from "@/lib/logger";
+import { stripe } from "@/lib/stripe";
+import {
+  createStripeCustomer,
+  createStripeTaxId,
+  getFirstStripeTaxId,
+  syncBillingToStripe,
+  updateStripeBillingDetails,
+} from "./stripe";
+
+function address(overrides: Record<string, unknown> = {}) {
+  return {
+    line1: "Main St 1",
+    city: "Amsterdam",
+    postalCode: "1011 AB",
+    country: "NL",
+    ...overrides,
+  };
+}
+
+function stripeInvalidRequest(code: string, message: string) {
+  return new Stripe.errors.StripeInvalidRequestError({
+    message,
+    code,
+    type: "invalid_request_error",
+    headers: {},
+    statusCode: 400,
+  });
+}
+
+beforeEach(() => {
+  vi.clearAllMocks();
+  vi.mocked(stripe.customers.listTaxIds).mockResolvedValue({
+    data: [],
+  } as never);
+  vi.mocked(stripe.customers.deleteTaxId).mockResolvedValue({} as never);
+});
+
+describe("updateStripeBillingDetails", () => {
+  it("maps the billing address onto Stripe's shape", async () => {
+    await updateStripeBillingDetails(
+      "cus_1",
+      address({ line2: "Unit 4", state: "NH" }),
+    );
+
+    expect(stripe.customers.update).toHaveBeenCalledWith("cus_1", {
+      address: {
+        line1: "Main St 1",
+        line2: "Unit 4",
+        city: "Amsterdam",
+        state: "NH",
+        postal_code: "1011 AB",
+        country: "NL",
+      },
+    });
+  });
+
+  it("turns missing and empty-string line2/state into undefined (|| coalescing)", async () => {
+    await updateStripeBillingDetails(
+      "cus_1",
+      address({ line2: "", state: "" }),
+    );
+
+    expect(stripe.customers.update).toHaveBeenCalledWith(
+      "cus_1",
+      expect.objectContaining({
+        address: expect.objectContaining({
+          line2: undefined,
+          state: undefined,
+        }),
+      }),
+    );
+  });
+
+  it("includes the email only when truthy", async () => {
+    await updateStripeBillingDetails("cus_1", address(), "billing@acme.com");
+    expect(stripe.customers.update).toHaveBeenLastCalledWith(
+      "cus_1",
+      expect.objectContaining({ email: "billing@acme.com" }),
+    );
+
+    await updateStripeBillingDetails("cus_1", address(), null);
+    expect(stripe.customers.update).toHaveBeenLastCalledWith(
+      "cus_1",
+      expect.not.objectContaining({ email: expect.anything() }),
+    );
+
+    await updateStripeBillingDetails("cus_1", address(), "");
+    expect(stripe.customers.update).toHaveBeenLastCalledWith(
+      "cus_1",
+      expect.not.objectContaining({ email: expect.anything() }),
+    );
+  });
+});
+
+describe("createStripeCustomer", () => {
+  it("creates the customer with the currency recorded in metadata only", async () => {
+    vi.mocked(stripe.customers.create).mockResolvedValue({
+      id: "cus_new",
+    } as never);
+
+    const result = await createStripeCustomer({
+      email: "billing@acme.com",
+      name: "Acme",
+      billingAddress: address({ line2: "Unit 4", state: "NH" }),
+      currency: "USD",
+    });
+
+    expect(stripe.customers.create).toHaveBeenCalledWith({
+      email: "billing@acme.com",
+      name: "Acme",
+      address: {
+        line1: "Main St 1",
+        line2: "Unit 4",
+        city: "Amsterdam",
+        state: "NH",
+        postal_code: "1011 AB",
+        country: "NL",
+      },
+      metadata: { currency: "USD" },
+    });
+    expect(result).toEqual({ id: "cus_new" });
+  });
+
+  it("forwards an empty-string line2 verbatim (?? not ||, unlike update)", async () => {
+    vi.mocked(stripe.customers.create).mockResolvedValue({} as never);
+
+    await createStripeCustomer({
+      email: "billing@acme.com",
+      name: "Acme",
+      billingAddress: address({ line2: "" }),
+      currency: "EUR",
+    });
+
+    expect(stripe.customers.create).toHaveBeenCalledWith(
+      expect.objectContaining({
+        address: expect.objectContaining({ line2: "" }),
+      }),
+    );
+  });
+});
+
+describe("getFirstStripeTaxId", () => {
+  it("lists at most one tax id and maps value and type", async () => {
+    vi.mocked(stripe.customers.listTaxIds).mockResolvedValue({
+      data: [{ id: "txi_1", value: "NL123", type: "eu_vat" }],
+    } as never);
+
+    expect(await getFirstStripeTaxId("cus_1")).toEqual({
+      value: "NL123",
+      type: "eu_vat",
+    });
+    expect(stripe.customers.listTaxIds).toHaveBeenCalledWith("cus_1", {
+      limit: 1,
+    });
+  });
+
+  it("returns null when the customer has no tax ids", async () => {
+    expect(await getFirstStripeTaxId("cus_1")).toBeNull();
+  });
+});
+
+describe("createStripeTaxId", () => {
+  it("uses the explicit tax id type when provided", async () => {
+    vi.mocked(stripe.taxIds.create).mockResolvedValue({
+      id: "txi_1",
+    } as never);
+
+    const result = await createStripeTaxId("cus_1", "ESX123", "ES", "es_cif");
+
+    expect(stripe.taxIds.create).toHaveBeenCalledWith({
+      type: "es_cif",
+      value: "ESX123",
+      owner: { type: "customer", customer: "cus_1" },
+    });
+    expect(result).toEqual({ id: "txi_1" });
+  });
+
+  it("falls back to the country's first mapped type", async () => {
+    vi.mocked(stripe.taxIds.create).mockResolvedValue({} as never);
+
+    await createStripeTaxId("cus_1", "DE123", "DE");
+
+    expect(stripe.taxIds.create).toHaveBeenCalledWith(
+      expect.objectContaining({ type: "eu_vat", value: "DE123" }),
+    );
+  });
+
+  it("warns and returns null for an unsupported country with a tax id", async () => {
+    expect(await createStripeTaxId("cus_1", "XX123", "XX")).toBeNull();
+    expect(stripe.taxIds.create).not.toHaveBeenCalled();
+    expect(logger.warn).toHaveBeenCalledWith(
+      "Tax ID provided for unsupported country: XX",
+    );
+  });
+
+  it("returns null silently for an unsupported country with an empty tax id", async () => {
+    expect(await createStripeTaxId("cus_1", "", "XX")).toBeNull();
+    expect(logger.warn).not.toHaveBeenCalled();
+  });
+
+  it("swallows the tax_id_already_exists Stripe error code", async () => {
+    vi.mocked(stripe.taxIds.create).mockRejectedValue(
+      stripeInvalidRequest("tax_id_already_exists", "duplicate"),
+    );
+
+    expect(await createStripeTaxId("cus_1", "DE123", "DE")).toBeNull();
+    expect(logger.info).toHaveBeenCalledWith(
+      "Tax ID already exists for customer cus_1, skipping",
+    );
+  });
+
+  it("swallows a Stripe error whose message mentions 'already exists'", async () => {
+    vi.mocked(stripe.taxIds.create).mockRejectedValue(
+      stripeInvalidRequest("other_code", "This tax ID already exists."),
+    );
+
+    expect(await createStripeTaxId("cus_1", "DE123", "DE")).toBeNull();
+  });
+
+  it("rethrows other Stripe errors", async () => {
+    vi.mocked(stripe.taxIds.create).mockRejectedValue(
+      stripeInvalidRequest("invalid_tax_id", "The tax ID is invalid"),
+    );
+
+    await expect(createStripeTaxId("cus_1", "bad", "DE")).rejects.toThrow(
+      "The tax ID is invalid",
+    );
+  });
+
+  it("rethrows non-Stripe errors", async () => {
+    vi.mocked(stripe.taxIds.create).mockRejectedValue(
+      new Error("network blip"),
+    );
+
+    await expect(createStripeTaxId("cus_1", "DE123", "DE")).rejects.toThrow(
+      "network blip",
+    );
+  });
+});
+
+describe("syncBillingToStripe", () => {
+  it("only updates billing details when the tax id is unchanged", async () => {
+    await syncBillingToStripe(
+      "cus_1",
+      address(),
+      "NL123",
+      "billing@acme.com",
+      "eu_vat",
+      false,
+    );
+
+    expect(stripe.customers.update).toHaveBeenCalledTimes(1);
+    expect(stripe.customers.listTaxIds).not.toHaveBeenCalled();
+    expect(stripe.taxIds.create).not.toHaveBeenCalled();
+  });
+
+  it("deletes all existing tax ids and recreates the new one by default", async () => {
+    vi.mocked(stripe.customers.listTaxIds).mockResolvedValue({
+      data: [{ id: "txi_old_1" }, { id: "txi_old_2" }],
+    } as never);
+    vi.mocked(stripe.taxIds.create).mockResolvedValue({} as never);
+
+    await syncBillingToStripe("cus_1", address(), "NL123", null, "eu_vat");
+
+    expect(stripe.customers.listTaxIds).toHaveBeenCalledWith("cus_1", {
+      limit: 100,
+    });
+    expect(stripe.customers.deleteTaxId).toHaveBeenCalledWith(
+      "cus_1",
+      "txi_old_1",
+    );
+    expect(stripe.customers.deleteTaxId).toHaveBeenCalledWith(
+      "cus_1",
+      "txi_old_2",
+    );
+    expect(stripe.taxIds.create).toHaveBeenCalledWith({
+      type: "eu_vat",
+      value: "NL123",
+      owner: { type: "customer", customer: "cus_1" },
+    });
+  });
+
+  it("deletes without recreating when the new tax id is empty", async () => {
+    vi.mocked(stripe.customers.listTaxIds).mockResolvedValue({
+      data: [{ id: "txi_old" }],
+    } as never);
+
+    await syncBillingToStripe("cus_1", address(), null);
+
+    expect(stripe.customers.deleteTaxId).toHaveBeenCalledTimes(1);
+    expect(stripe.taxIds.create).not.toHaveBeenCalled();
+  });
+
+  it("continues past individual tax id deletion failures with a warning", async () => {
+    vi.mocked(stripe.customers.listTaxIds).mockResolvedValue({
+      data: [{ id: "txi_a" }, { id: "txi_b" }],
+    } as never);
+    vi.mocked(stripe.customers.deleteTaxId)
+      .mockRejectedValueOnce(new Error("gone"))
+      .mockResolvedValueOnce({} as never);
+    vi.mocked(stripe.taxIds.create).mockResolvedValue({} as never);
+
+    await syncBillingToStripe("cus_1", address(), "NL123", null, "eu_vat");
+
+    expect(logger.warn).toHaveBeenCalledWith(
+      expect.objectContaining({ stripeCustomerId: "cus_1", taxIdId: "txi_a" }),
+      "Failed to delete existing Stripe tax id; continuing",
+    );
+    expect(stripe.taxIds.create).toHaveBeenCalledTimes(1);
+  });
+
+  it("resolves the recreated tax id type from the billing address country", async () => {
+    vi.mocked(stripe.taxIds.create).mockResolvedValue({} as never);
+
+    await syncBillingToStripe("cus_1", address({ country: "GB" }), "GB123");
+
+    expect(stripe.taxIds.create).toHaveBeenCalledWith(
+      expect.objectContaining({ type: "gb_vat", value: "GB123" }),
+    );
+  });
+});
