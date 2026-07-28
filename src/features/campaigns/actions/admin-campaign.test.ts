@@ -620,7 +620,7 @@ describe("adminTransitionCampaignStatusAction", () => {
   it("rejects an unknown status at the schema boundary", async () => {
     const result = await adminTransitionCampaignStatusAction({
       campaignId: "cmp_1",
-      newStatus: "archived",
+      newStatus: "archived" as never,
     });
 
     expect(result).toHaveProperty("validationErrors");

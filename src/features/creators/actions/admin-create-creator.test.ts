@@ -74,9 +74,13 @@ const VALID_INPUT = {
   name: "Nova Films",
   ownerEmail: "nova@creator.test",
   ownerName: "Nova Owner",
-  country: "NL",
+  country: "NL" as const,
   channels: [
-    { platform: "youtube", handle: "@novafilms", followerCount: 1200 },
+    {
+      platform: "youtube" as const,
+      handle: "@novafilms",
+      followerCount: 1200,
+    },
   ],
 };
 
@@ -320,7 +324,7 @@ describe("adminCreateCreatorAction", () => {
   it("rejects a country Stripe Connect does not support", async () => {
     const result = await adminCreateCreatorAction({
       ...VALID_INPUT,
-      country: "ZZ",
+      country: "ZZ" as never,
     });
 
     expect(result).toHaveProperty("validationErrors");

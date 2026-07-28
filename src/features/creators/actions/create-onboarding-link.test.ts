@@ -244,7 +244,7 @@ describe("createOnboardingLinkAction", () => {
   });
 
   it("rejects a non-string token at the schema boundary", async () => {
-    const result = await createOnboardingLinkAction({ token: 123 });
+    const result = await createOnboardingLinkAction({ token: 123 as never });
 
     expect(result).toHaveProperty("validationErrors");
     expect(db.creator.findUnique).not.toHaveBeenCalled();

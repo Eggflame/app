@@ -84,7 +84,7 @@ describe("adminUpdateCreatorSettingsAction", () => {
   it.each([
     "auto",
     "manual",
-  ])("writes the %s payout mode against the creator id", async (payoutMode) => {
+  ] as const)("writes the %s payout mode against the creator id", async (payoutMode) => {
     const result = await adminUpdateCreatorSettingsAction({
       organizationId: "org_1",
       payoutMode,
@@ -100,7 +100,7 @@ describe("adminUpdateCreatorSettingsAction", () => {
   it("rejects an unsupported payout mode", async () => {
     const result = await adminUpdateCreatorSettingsAction({
       organizationId: "org_1",
-      payoutMode: "instant",
+      payoutMode: "instant" as never,
     });
 
     expect(result).toHaveProperty("validationErrors");
@@ -110,7 +110,7 @@ describe("adminUpdateCreatorSettingsAction", () => {
   it("rejects a missing organization id", async () => {
     const result = await adminUpdateCreatorSettingsAction({
       payoutMode: "auto",
-    });
+    } as never);
 
     expect(result).toHaveProperty("validationErrors");
     expect(db.creator.findUnique).not.toHaveBeenCalled();

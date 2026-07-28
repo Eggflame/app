@@ -289,7 +289,7 @@ describe("adminUpdateCreatorChannelsAction", () => {
   it("rejects an unknown platform", async () => {
     const result = await adminUpdateCreatorChannelsAction({
       organizationId: "org_1",
-      channels: [{ platform: "myspace", handle: "nova" }],
+      channels: [{ platform: "myspace" as never, handle: "nova" }],
     });
 
     expect(result).toHaveProperty("validationErrors");

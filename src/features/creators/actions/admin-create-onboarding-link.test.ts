@@ -148,7 +148,9 @@ describe("adminCreateOnboardingLinkAction", () => {
   });
 
   it("rejects a non-string creator id at the schema boundary", async () => {
-    const result = await adminCreateOnboardingLinkAction({ creatorId: 42 });
+    const result = await adminCreateOnboardingLinkAction({
+      creatorId: 42 as never,
+    });
 
     expect(result).toHaveProperty("validationErrors");
     expect(db.creator.findUnique).not.toHaveBeenCalled();
