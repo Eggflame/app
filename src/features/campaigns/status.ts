@@ -8,7 +8,10 @@ export const CampaignStatus = {
 export type CampaignStatus =
   (typeof CampaignStatus)[keyof typeof CampaignStatus];
 
-export const VALID_TRANSITIONS: Record<CampaignStatus, CampaignStatus[]> = {
+export const VALID_TRANSITIONS: Record<
+  CampaignStatus,
+  readonly CampaignStatus[]
+> = {
   // Draft campaigns are deleted (adminDeleteCampaignAction), not cancelled —
   // there is no invoice or payout to unwind and no audit trail worth keeping.
   [CampaignStatus.draft]: [CampaignStatus.active],
@@ -25,7 +28,9 @@ export function canTransition(
   return VALID_TRANSITIONS[from].includes(to);
 }
 
-export function getNextStatuses(current: CampaignStatus): CampaignStatus[] {
+export function getNextStatuses(
+  current: CampaignStatus,
+): readonly CampaignStatus[] {
   return VALID_TRANSITIONS[current];
 }
 

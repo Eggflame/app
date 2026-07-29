@@ -1,19 +1,13 @@
 import { describe, expect, it } from "vitest";
 import {
-  type CampaignStatus,
+  CampaignStatus,
   canTransition,
   getNextStatuses,
   invoiceableCampaigns,
   isCampaignComplete,
-  VALID_TRANSITIONS,
 } from "./status";
 
-const ALL_STATUSES: CampaignStatus[] = [
-  "draft",
-  "active",
-  "completed",
-  "cancelled",
-];
+const ALL_STATUSES = Object.values(CampaignStatus);
 
 describe("canTransition", () => {
   it.each<[CampaignStatus, CampaignStatus, boolean]>([
@@ -36,46 +30,6 @@ describe("canTransition", () => {
   ])("%s -> %s is %s", (from, to, expected) => {
     expect(canTransition(from, to)).toBe(expected);
   });
-
-  it("covers every from/to pair exactly once", () => {
-    expect(ALL_STATUSES.length ** 2).toBe(16);
-  });
-
-  it("allows exactly two transitions across the whole state machine", () => {
-    const allowed = ALL_STATUSES.flatMap((from) =>
-      ALL_STATUSES.filter((to) => canTransition(from, to)).map(
-        (to) => `${from}->${to}`,
-      ),
-    );
-    expect(allowed).toEqual(["draft->active", "active->cancelled"]);
-  });
-
-  it("never allows a self-transition", () => {
-    for (const status of ALL_STATUSES) {
-      expect(canTransition(status, status)).toBe(false);
-    }
-  });
-
-  it("treats completed and cancelled as terminal", () => {
-    for (const from of ["completed", "cancelled"] as const) {
-      for (const to of ALL_STATUSES) {
-        expect(canTransition(from, to)).toBe(false);
-      }
-    }
-  });
-
-  it("never allows a manual transition into completed", () => {
-    for (const from of ALL_STATUSES) {
-      expect(canTransition(from, "completed")).toBe(false);
-    }
-  });
-
-  it("only allows cancellation from active (drafts are deleted, not cancelled)", () => {
-    const cancellableFrom = ALL_STATUSES.filter((from) =>
-      canTransition(from, "cancelled"),
-    );
-    expect(cancellableFrom).toEqual(["active"]);
-  });
 });
 
 describe("getNextStatuses", () => {
@@ -96,24 +50,6 @@ describe("getNextStatuses", () => {
         );
       }
     }
-  });
-
-  it("returns the shared VALID_TRANSITIONS array by reference, not a copy", () => {
-    expect(getNextStatuses("draft")).toBe(VALID_TRANSITIONS.draft);
-    expect(getNextStatuses("draft")).toBe(getNextStatuses("draft"));
-  });
-
-  it("leaks mutations of the returned array back into the state machine", () => {
-    const returned = getNextStatuses("completed");
-    returned.push("active");
-    try {
-      expect(getNextStatuses("completed")).toEqual(["active"]);
-      expect(canTransition("completed", "active")).toBe(true);
-    } finally {
-      returned.length = 0;
-    }
-    expect(getNextStatuses("completed")).toEqual([]);
-    expect(canTransition("completed", "active")).toBe(false);
   });
 });
 
