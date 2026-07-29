@@ -11,7 +11,7 @@ pnpm test:e2e:ui   # Playwright UI mode
 
 ## Unit tests (Vitest)
 
-**Config:** [`vitest.config.ts`](../../vitest.config.ts). Node environment, `vite-tsconfig-paths` for the `@/*` aliases, and tests are colocated: `src/**/*.test.ts` next to the module under test.
+**Config:** [`vitest.config.ts`](../../vitest.config.ts). Node environment, `vite-tsconfig-paths` for the `@/*` aliases, and tests are colocated: `src/**/*.test.ts` next to the module under test. `pnpm test` also picks up `tests/fakes/**/*.test.ts`: the fake Stripe server ([`tests/fakes/fake-stripe.test.ts`](../../tests/fakes/fake-stripe.test.ts)) is itself unit-tested, because e2e assertions are only as trustworthy as the fake they run against.
 
 Unit tests never touch a database, Stripe, or the network. They cover pure modules directly and everything else through hoisted mocks at the `src/lib` seam.
 
@@ -21,25 +21,30 @@ Mappers, schemas, formatters and config are tested by calling them directly, e.g
 
 ### Mocking at the lib seam
 
-Modules that call infrastructure are tested with hoisted `vi.mock` factories for `@/lib/prisma`, `@/lib/stripe` and `@/lib/logger`. The factory returns plain objects of `vi.fn()`s, so the real feature code (`db.ts`, `stripe.ts`, `webhooks.ts`) executes against the mocks and assertions can pin down the exact queries and API calls it makes. See [`src/features/brands/db.test.ts`](../../src/features/brands/db.test.ts): it asserts the literal `where`/`select` shape passed to `db.invoice.findFirst`, not just the return value.
+Modules that call infrastructure are tested with hoisted `vi.mock` calls for `@/lib/prisma`, `@/lib/stripe` and `@/lib/logger`, each resolving to a shared mock made of `vi.fn()`s, so the real feature code (`db.ts`, `stripe.ts`, `webhooks.ts`) executes against the mocks and assertions can pin down the exact queries and API calls it makes. See [`src/features/brands/db.test.ts`](../../src/features/brands/db.test.ts): it asserts the literal `where`/`select` shape passed to `db.invoice.findFirst`, not just the return value.
 
 House rules visible across the suite:
 
-- **`as never` casts** for fabricated payloads. Prisma and Stripe types are huge; tests build only the fields the code reads and cast the fixture (`mockResolvedValue({...} as never)`). The same cast feeds deliberately invalid inputs through typed signatures.
+- **Shared mocks live in [`src/lib/__mocks__/`](../../src/lib/__mocks__).** `vi.mock("@/lib/prisma")`, `vi.mock("@/lib/stripe")`, `vi.mock("@/lib/logger")` and `vi.mock("@/lib/safe-action")` take **no factory**; Vitest resolves each to the adjacent `__mocks__` module. The prisma and stripe mocks are auto-vivifying proxies, so `db.<model>.<method>` and `stripe.<resource>.<method>` mint a `vi.fn()` on first access and the shared files never need editing when a test reaches a new model or endpoint. The stripe mock re-exports the **real** `stripeEpochToDate` through `vi.importActual`, so no test re-implements it.
+- **`resolve()` over raw `mockResolvedValue`.** [`src/test/helpers.ts`](../../src/test/helpers.ts) exports `resolve(db.invoice.findUnique, {...})` and a `reject(fn, error)` twin. The fixture is typed as a deep partial of the real return type, so a typo in a field name is caught instead of erased by a cast.
+- **`as never` casts** where a fixture has to satisfy a concrete external interface (`Stripe.Invoice` and friends), or where a deliberately invalid input is pushed through a typed signature.
 - **Fake timers for date logic.** Tests that depend on "now" use `vi.useFakeTimers({ now })` (e.g. [`src/features/invoices/actions/admin-create-invoice.test.ts`](../../src/features/invoices/actions/admin-create-invoice.test.ts)) so due-date arithmetic is deterministic.
 - **Exact-call assertions.** Calls to Stripe are asserted with full argument lists, including idempotency keys (`{ idempotencyKey: "invoice-inv_1-admin-finalize-finalize" }`), because those keys are behaviour: they are what makes a retried action safe.
 - **Ordering matters.** Where sequencing is the point (Stripe first, DB mirror second), tests compare `mock.invocationCallOrder` rather than just call counts.
 
 ### Server action tests
 
-Every action test starts with a self-contained `vi.mock("@/lib/safe-action")` factory that replaces the next-safe-action clients with a pass-through stub (see [`src/features/invoices/actions/admin-finalize-invoice.test.ts`](../../src/features/invoices/actions/admin-finalize-invoice.test.ts)). The stub:
+Every action test starts with `vi.mock("@/lib/safe-action")`, which swaps the three next-safe-action clients for the stubs in [`src/lib/__mocks__/safe-action.ts`](../../src/lib/__mocks__/safe-action.ts) (see [`src/features/invoices/actions/admin-finalize-invoice.test.ts`](../../src/features/invoices/actions/admin-finalize-invoice.test.ts)). The clients stay **distinguishable**, and each one:
 
+- applies its real guard first: `sessionActionClient` returns `{ serverError: "Unauthorized" }` for a signed-out actor, `adminActionClient` also for a non-admin one, `actionClient` guards nothing
 - runs the **real Zod schema** via `schema.parse`, returning `{ validationErrors }` on failure, so the validation boundary is tested for free
-- runs the **real handler** with a fabricated admin `ctx` (`user`, `session`, `platform`), so auth middleware is bypassed but the handler logic is not
+- runs the **real handler** with the `ctx` its client would build (`user` + `session`, plus `platform` for the admin client)
 - mimics the next-safe-action result envelope: `{ data }` on success, `{ serverError: message }` when the handler throws `ActionError`
 - **rethrows anything that is not an `ActionError`**, deliberately: unexpected exceptions must fail the test loudly instead of being swallowed into an envelope
 
-The factory must stay self-contained (it defines its own `ActionError` class) because `vi.mock` is hoisted above imports and cannot close over file-level variables.
+The actor those guards read is mutable module state in [`src/test/actor.ts`](../../src/test/actor.ts). It defaults to a signed-in admin, so happy-path tests need no setup, and `setActor({ role: "user" })` / `setActor({ signedIn: false })` drives the rejection cases. The safe-action mock registers its own `beforeEach(resetActor)`, so an actor never leaks into the next test.
+
+[`src/features/action-clients.test.ts`](../../src/features/action-clients.test.ts) backstops the guards themselves: it reads every `src/features/*/actions/*.ts` and asserts which client the file mounts on against an explicit table, so mounting an admin action on the public `actionClient` fails the suite.
 
 ## End-to-end tests (Playwright)
 
@@ -47,13 +52,14 @@ The factory must stay self-contained (it defines its own `ActionError` class) be
 
 ### Layout
 
-| Path            | Purpose                                                            |
-| --------------- | ------------------------------------------------------------------ |
-| `tests/setup/`  | Sandbox provisioning: env, server bootstrap, admin seed            |
-| `tests/helpers/`| Spec-side utilities: session login, test-side Prisma client        |
-| `tests/e2e/`    | Browser specs (`browser` project, Desktop Chrome)                  |
-| `tests/api/`    | HTTP-level specs via Playwright's `request` fixture (`api` project, no browser) |
-| `tests/fakes/`  | Fake external services (Stripe), served on the fake-services port  |
+| Path               | Purpose                                                            |
+| ------------------ | ------------------------------------------------------------------ |
+| `tests/setup/`     | Sandbox provisioning: env, server bootstrap, admin seed            |
+| `tests/fixtures.ts`| The `test`/`expect` every browser spec imports (worker-scoped login, auto `stripe` fixture) |
+| `tests/helpers/`   | Spec-side utilities: login, Prisma handle, seeding, UI recipes, webhook delivery |
+| `tests/e2e/`       | Browser specs (`browser` project, Desktop Chrome)                  |
+| `tests/api/`       | HTTP-level specs via Playwright's `request` fixture (`api` project, no browser) |
+| `tests/fakes/`     | Fake external services (Stripe), served on the fake-services port  |
 
 ### Sandbox architecture
 
@@ -80,14 +86,24 @@ There is **no `globalSetup`**: Playwright starts and awaits `webServer` before g
 
 Everything runs with dummy secrets from `sandboxEnv`:
 
-- **Stripe:** `STRIPE_API_BASE_URL` points the real Stripe SDK at the fake-services port (3112). `src/lib/stripe.ts` applies the override as SDK `host`/`port`/`protocol` options and guards production by **key prefix, not `NODE_ENV`**: the sandbox runs a real `next build` + `next start`, both of which force `NODE_ENV=production`, so the only reliable tripwire is refusing the override when `STRIPE_API_KEY` starts with `sk_live_`. The fake Stripe server lives in `tests/fakes/`; until a spec depends on it, Stripe calls fail fast with `ECONNREFUSED` instead of ever reaching the real API.
+- **Stripe:** `STRIPE_API_BASE_URL` points the real Stripe SDK at the fake-services port (3112). `src/lib/stripe.ts` applies the override as SDK `host`/`port`/`protocol` options and guards production by **key prefix, not `NODE_ENV`**: the sandbox runs a real `next build` + `next start`, both of which force `NODE_ENV=production`, so the only reliable tripwire is refusing the override when `STRIPE_API_KEY` starts with `sk_live_`. `tests/setup/server.ts` starts the fake before the app, so the override is live for every request the app ever makes.
 - **Email:** all `SCW_*` variables stay unset, so `src/lib/email.ts` falls back to the logger provider and no mail leaves the machine.
-- **Rate limiting:** `DISABLE_RATE_LIMIT=true` turns off Better Auth's limiter so repeated logins across specs do not throttle.
+- **Rate limiting:** Better Auth's limiter is left **on**, so the suite proves the real production configuration. Sign-in must stay inside the 5-per-minute rule for `/sign-in/email`: [`tests/fixtures.ts`](../../tests/fixtures.ts) logs in once per worker and only [`tests/e2e/auth.spec.ts`](../../tests/e2e/auth.spec.ts) signs in again. A new spec that logs in per test will start seeing 429s.
+
+### Fixtures
+
+Browser specs import `test` / `expect` from [`tests/fixtures.ts`](../../tests/fixtures.ts), never from `@playwright/test` directly. It provides:
+
+- **`adminCookies`, worker-scoped.** Sign-in happens once per worker and the cookies are applied to every browser context, which is what keeps the suite inside Better Auth's sign-in rate limit.
+- **`stripe`, an auto fixture.** Every test gets a `FakeStripeClient` and the fake's recorded traffic *and* armed faults are cleared before the test body runs. That is why specs can assert on `lastRequest` / `requestCount` without filtering by payload, and why an unconsumed fault cannot leak into the next test. It is `clearTraffic()`, not `reset()`: seeded Stripe records survive the whole run, matching the shared database.
 
 ### Spec-side helpers
 
 - [`tests/helpers/auth.ts`](../../tests/helpers/auth.ts): `signInAsAdmin()` logs in over plain HTTP against `/api/auth/sign-in/email` and returns the session cookies; nothing from `@/lib/auth` is imported into the Playwright process. Because the app is a production build, the cookie is `__Secure-`-prefixed; Chromium treats `127.0.0.1` as trustworthy, so Secure cookies still flow over http. `applySessionCookies()` installs them on a browser context, `cookieHeader()` serializes them for `request`-fixture specs.
 - [`tests/helpers/db.ts`](../../tests/helpers/db.ts): a dedicated `PrismaClient` pointed at the sandbox `DATABASE_URL`. Specs seed and inspect data through this client instead of `@/lib/prisma`, which would drag the app's env-parsing side effects into the Playwright process.
+- [`tests/helpers/seed.ts`](../../tests/helpers/seed.ts): **all** database seeding. `uniqueSuffix()` for collision-free names, `seedBrand` / `seedCreator` / `seedCreatorWithVerifiedConnect` / `seedCampaign` for building blocks, and two composites worth reaching for before hand-rolling anything: `seedBillableCampaign()` (a *draft* campaign whose brand has a Stripe customer and whose creator is verified on Connect, the exact precondition `activateCampaign` demands, so specs drive activation through the UI and keep it under test) and `seedPayoutScenario()` (a pending payout on an active campaign with its brand invoice, written straight to the DB; `activatedAt` is always set because no production path can produce an active campaign without it).
+- [`tests/helpers/ui.ts`](../../tests/helpers/ui.ts): the selector conventions below, as functions.
+- [`tests/helpers/webhooks.ts`](../../tests/helpers/webhooks.ts): Stripe webhook delivery. The sandbox owns both signing secrets, so a spec signs a payload itself and posts it exactly as Stripe would: no tunnel, and delivery semantics (duplicates, replays, tampered or missing signatures, expired timestamps) become plain arguments. `stripeEvent()` + `deliverPlatformWebhook()` for classic v1 events on `/api/stripe/webhook`; `connectAccountNotification()` + `deliverConnectWebhook()` for v2 thin notifications on `/api/stripe/webhook/connect`, where the handler re-fetches the account from the fake, so the notification only names it.
 
 ## Conventions for new tests
 
@@ -97,11 +113,12 @@ Everything runs with dummy secrets from `sandboxEnv`:
 
 ### Selector conventions (browser specs)
 
-Hard-won rules from flake-hunting; follow them for any new browser spec.
+Hard-won rules from flake-hunting. [`tests/helpers/ui.ts`](../../tests/helpers/ui.ts) already encodes them, so reach for it before writing a raw locator, and add to it rather than re-deriving a convention per spec file.
 
-- **Scope page-content assertions to `getByRole("main")`.** During hydration the page briefly contains two copies of its content: the server-rendered copy (later removed, and living outside `<main>`) and the client copy. An unscoped `getByText` can resolve to 2 elements and trip strict mode depending on timing.
-- **Scope tab-panel interactions to the client-rendered panel.** Radix ids differ between the server pass (`radix-_R_..._`) and the client pass (`radix-_r_..._`), and CSS id matching is case-sensitive, so `page.locator('[id^="radix-_r_"][id$="-content-overview"]')` matches only the interactive client copy. See `hydratedOverviewPanel` in [`tests/e2e/billing-info.spec.ts`](../../tests/e2e/billing-info.spec.ts).
+- **Scope page-content assertions to `getByRole("main")`.** During hydration the page briefly contains two copies of its content: the server-rendered copy (later removed, and living outside `<main>`) and the client copy. An unscoped `getByText` can resolve to 2 elements and trip strict mode depending on timing. `statusBadge(page)` is the `DetailHeader` badge scoped this way.
+- **`tabPanel(page, tab)` for anything inside a tab.** Radix ids differ between the server pass (`radix-_R_..._`) and the client pass (`radix-_r_..._`), and CSS id matching is case-sensitive, so matching the lowercase prefix both scopes to the requested tab and waits for the client component to mount.
+- **`expectToast(page, text)` for success/error toasts.** Sonner portals each toast as `[data-sonner-toast]`; scoping to it is what lets a spec assert "Campaign activated" without colliding with the activity feed entry of the same name.
+- **`confirm(page, { trigger, title, confirm })` for destructive actions**, which runs the trigger → alertdialog → confirm dance in one call.
+- **`selectComboboxOption(page, placeholder, query, optionName)` for comboboxes.** The listbox is portalled out of any scope, so only the input honours it. Anchor the option pattern: `/United States/` matches three countries, `/United States \(US\)/` matches one.
 - **Blur before asserting submit state.** Edit forms validate `onBlur` and gate the submit button on `isValid`. Playwright's `fill()` never blurs, so call `.blur()` on the last filled input before expecting the submit button to be enabled.
-- **Toasts collide with the activity feed.** Success toasts often share text with a feed entry ("Campaign activated" vs "Campaign activated · payouts seeded"). Use `{ exact: true }`, or `.first()` when the feed entry itself only exists after success.
-- **Combobox options need an unambiguous match.** `getByRole("option", { name: /United States/ })` matches three countries; anchor the pattern so exactly one option matches (`/United States \(US\)/`).
-- **Injected Stripe faults are consumed one per SDK call.** The fake replies with `stripe-should-retry: false`, so the SDK does not retry an injected failure. `failNext(route, { times: n })` arms exactly `n` failing calls; extra armed faults leak into later requests in the same spec, so default to a single fault unless the flow really makes several calls.
+- **Injected Stripe faults are consumed one per SDK call.** The fake replies with `stripe-should-retry: false`, so the SDK does not retry an injected failure, and `failNext(route, { times: n })` arms exactly `n` failing calls.
