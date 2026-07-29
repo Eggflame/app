@@ -1,0 +1,123 @@
+import type { FaultOptions, RecordedRequest } from "./fake-services";
+import type { RouteKey } from "./routes";
+import {
+  type BalanceAmount,
+  type ConnectAccountSeed,
+  finalizeDraft,
+  type PaidInvoiceRefs,
+  type PayInvoiceOptions,
+  type StripeCustomerSeed,
+  type StripeFake,
+  seedAccount,
+  seedCustomer,
+  setAccountVerified,
+  setBalance,
+  settleInvoice,
+} from "./stripe";
+
+/**
+ * Everything a test can ask the fake to do, written once. The server exposes
+ * this table under `POST /__control/<operation>` and `client.ts` is typed sugar
+ * over it, so an operation is added in exactly one place.
+ */
+
+/** A control failure with the status the server should answer with. */
+export class ControlError extends Error {
+  constructor(
+    readonly status: number,
+    message: string,
+  ) {
+    super(message);
+    this.name = "ControlError";
+  }
+}
+
+/** The traffic half of the control plane, which the server owns, not the fake. */
+export interface TrafficControl {
+  reset(): void;
+  clearTraffic(): void;
+  failNext(route: RouteKey, options: FaultOptions): void;
+  requests(route?: RouteKey): RecordedRequest[];
+}
+
+type NoInput = Record<string, never>;
+
+const OK = { ok: true } as const;
+
+export function controlOperations(fake: StripeFake, traffic: TrafficControl) {
+  return {
+    /** Drops recorded traffic, armed faults and every Stripe record. */
+    reset: (_input: NoInput) => {
+      traffic.reset();
+      return OK;
+    },
+
+    /** Drops recorded traffic and armed faults, keeping the Stripe records. */
+    clearTraffic: (_input: NoInput) => {
+      traffic.clearTraffic();
+      return OK;
+    },
+
+    failNext: (input: { route: RouteKey } & FaultOptions) => {
+      const { route, ...options } = input;
+      traffic.failNext(route, options);
+      return OK;
+    },
+
+    requests: (input: { route?: RouteKey }) => ({
+      requests: traffic.requests(input.route),
+    }),
+
+    seedCustomer: (input: StripeCustomerSeed) => ({
+      id: seedCustomer(fake.store, input),
+    }),
+
+    seedConnectAccount: (input: ConnectAccountSeed) => ({
+      id: seedAccount(fake.store, input),
+    }),
+
+    setAccountVerified: (input: { id: string; verified: boolean }) => {
+      if (!setAccountVerified(fake.store, input.id, input.verified)) {
+        throw new ControlError(404, `No such account: ${input.id}.`);
+      }
+      return OK;
+    },
+
+    /**
+     * Pays an invoice out of band of the app, finalizing a draft first so a
+     * spec can settle an invoice in one call.
+     */
+    payInvoice: (input: {
+      invoice: string;
+      options?: PayInvoiceOptions;
+    }): PaidInvoiceRefs => {
+      const invoice = fake.store.invoices.get(input.invoice);
+      if (invoice === undefined) {
+        throw new ControlError(404, `No such invoice: ${input.invoice}.`);
+      }
+
+      if (invoice.status === "draft") {
+        finalizeDraft(invoice);
+      }
+
+      return settleInvoice(fake.store, invoice, input.options ?? {});
+    },
+
+    setBalance: (input: { available: BalanceAmount[] }) => {
+      setBalance(fake.store, input.available);
+      return OK;
+    },
+  };
+}
+
+export type ControlOperations = ReturnType<typeof controlOperations>;
+
+export type ControlName = keyof ControlOperations;
+
+export type ControlInput<Name extends ControlName> = Parameters<
+  ControlOperations[Name]
+>[0];
+
+export type ControlResult<Name extends ControlName> = ReturnType<
+  ControlOperations[Name]
+>;

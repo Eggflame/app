@@ -3,6 +3,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { FakeStripeClient } from "./client";
 import { type FakeServices, startFakeServices } from "./fake-services";
 import { STRIPE_ROUTES } from "./routes";
+import { ACCOUNT_SECTIONS } from "./stripe";
 
 let services: FakeServices;
 let client: FakeStripeClient;
@@ -329,13 +330,7 @@ describe("transfers and balance", () => {
 });
 
 describe("v2 core accounts", () => {
-  const include = [
-    "identity",
-    "requirements",
-    "configuration.merchant",
-    "configuration.recipient",
-    "defaults",
-  ] as const;
+  const include = ACCOUNT_SECTIONS;
 
   it("creates pending accounts and verifies them via the control plane", async () => {
     const created = await stripe.v2.core.accounts.create({
@@ -431,8 +426,11 @@ describe("fault injection and recorded traffic", () => {
     expect(requests[0]?.status).toBe(500);
   });
 
-  it("fails the nth request via the control plane", async () => {
-    await client.failNth(STRIPE_ROUTES.createCustomer, 2, { status: 500 });
+  it("skips ahead to a later request via the control plane", async () => {
+    await client.failNext(STRIPE_ROUTES.createCustomer, {
+      skip: 1,
+      status: 500,
+    });
 
     const first = await stripe.customers.create({ name: "A" });
     expect(first.id).toMatch(/^cus_/);
@@ -469,6 +467,25 @@ describe("fault injection and recorded traffic", () => {
     expect(last?.input).toMatchObject({
       name: "Recorded",
       metadata: { key: "value" },
+    });
+  });
+
+  it("clears traffic and faults but keeps the records reset drops", async () => {
+    const customerId = await client.seedCustomer({ name: "Kept" });
+    await stripe.customers.retrieve(customerId);
+    services.failNext(STRIPE_ROUTES.getBalance);
+
+    await client.clearTraffic();
+    expect(await client.requests()).toEqual([]);
+
+    const balance = await stripe.balance.retrieve();
+    expect(balance.object).toBe("balance");
+    const kept = await stripe.customers.retrieve(customerId);
+    expect(kept.id).toBe(customerId);
+
+    await client.reset();
+    await expect(stripe.customers.retrieve(customerId)).rejects.toMatchObject({
+      statusCode: 404,
     });
   });
 });

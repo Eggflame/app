@@ -7,7 +7,7 @@ import {
 } from "../encoding";
 import { STRIPE_ROUTES } from "../routes";
 import type { FakeReply, FakeRequest, RouteHandlers } from "../service";
-import { withCustomer } from "./customers";
+import { recordCharge } from "./payments";
 import {
   expandsTo,
   invalidRequest,
@@ -113,7 +113,7 @@ function invoiceTotal(store: StripeStore, invoice: InvoiceRecord): number {
 }
 
 /** The draft-to-open transition, which assigns the number and the URLs. */
-function finalizeDraft(invoice: InvoiceRecord): void {
+export function finalizeDraft(invoice: InvoiceRecord): void {
   invoice.status = "open";
   invoice.finalized_at = nowInSeconds();
   invoice.number = `FAKE-${invoice.id.replace("in_", "")}`;
@@ -227,49 +227,32 @@ export function serializeInvoice(
 }
 
 /**
- * Marks an invoice paid the way a card payment would: a PaymentIntent, a
+ * Marks an open invoice paid the way a card payment would: a PaymentIntent, a
  * Charge (with `payment_method_details` and a BalanceTransaction) and an
  * InvoicePayment entry, so the settlement reader in
  * `src/features/payouts/settlement.ts` can walk
  * payments -> payment_intent -> latest_charge -> balance_transaction.
+ *
+ * Status is the caller's business: the route handler rejects anything that is
+ * not open, the control plane finalizes a draft first.
  */
-export function payInvoice(
+export function settleInvoice(
   store: StripeStore,
-  invoiceId: string,
+  invoice: InvoiceRecord,
   options: PayInvoiceOptions = {},
-): PaidInvoiceRefs | null {
-  const invoice = store.invoices.get(invoiceId);
-  if (!invoice) {
-    return null;
-  }
-
-  if (invoice.status === "draft") {
-    finalizeDraft(invoice);
-  }
-
+): PaidInvoiceRefs {
   const total = invoiceTotal(store, invoice);
-  const chargeId = store.nextId("ch");
-  const paymentIntentId = store.nextId("pi");
-  const balanceTransactionId = store.nextId("txn");
-
-  store.balanceTransactions.set(balanceTransactionId, {
-    id: balanceTransactionId,
-    amount: options.settledAmountCents ?? total,
-    currency: (options.settledCurrency ?? invoice.currency).toLowerCase(),
-    exchange_rate: options.exchangeRate ?? null,
-    created: nowInSeconds(),
-    type: "charge",
-    source: chargeId,
-  });
-
-  store.charges.set(chargeId, {
-    id: chargeId,
+  const { chargeId, balanceTransactionId } = recordCharge(store, {
+    idPrefix: "ch",
     amount: total,
     currency: invoice.currency,
-    payment_method_type: options.paymentMethodType ?? "card",
-    balance_transaction: balanceTransactionId,
-    created: nowInSeconds(),
+    paymentMethodType: options.paymentMethodType ?? "card",
+    transactionType: "charge",
+    settledAmount: options.settledAmountCents,
+    settledCurrency: options.settledCurrency,
+    exchangeRate: options.exchangeRate,
   });
+  const paymentIntentId = store.nextId("pi");
 
   invoice.status = "paid";
   invoice.amount_paid = total;
@@ -281,6 +264,20 @@ export function payInvoice(
   });
 
   return { chargeId, paymentIntentId, balanceTransactionId };
+}
+
+/**
+ * The settlement options the control plane sets are also readable off the wire,
+ * so a spec paying through the SDK can express a converted settlement without
+ * reaching for the control plane. Real Stripe ignores these parameters.
+ */
+function payOptions(request: FakeRequest): PayInvoiceOptions {
+  return {
+    paymentMethodType: asString(request.input.payment_method_type),
+    settledAmountCents: asNumber(request.input.settled_amount),
+    settledCurrency: asString(request.input.settled_currency),
+    exchangeRate: asNumber(request.input.exchange_rate),
+  };
 }
 
 function withInvoice(
@@ -300,7 +297,7 @@ export function invoiceRoutes(store: StripeStore): InvoiceRoutes {
         return invalidRequest("Missing required param: customer.");
       }
 
-      return withCustomer(store, customerId, (customer) => {
+      return withRecord(store.customers, customerId, "customer", (customer) => {
         const created = nowInSeconds();
         const daysUntilDue = asNumber(request.input.days_until_due);
         const invoice: InvoiceRecord = {
@@ -420,7 +417,7 @@ export function invoiceRoutes(store: StripeStore): InvoiceRoutes {
           invoice.paid_out_of_band = true;
           invoice.paid_at = nowInSeconds();
         } else {
-          payInvoice(store, invoice.id);
+          settleInvoice(store, invoice, payOptions(request));
         }
 
         return ok(serializeInvoice(store, invoice, request));
@@ -438,7 +435,7 @@ export function invoiceRoutes(store: StripeStore): InvoiceRoutes {
         return invalidRequest("Missing required param: amount or currency.");
       }
 
-      return withCustomer(store, customerId, (customer) => {
+      return withRecord(store.customers, customerId, "customer", (customer) => {
         const invoiceId = asString(request.input.invoice) ?? null;
 
         if (invoiceId !== null) {

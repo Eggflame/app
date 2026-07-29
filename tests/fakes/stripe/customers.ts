@@ -6,7 +6,7 @@ import {
   type FormValue,
 } from "../encoding";
 import { STRIPE_ROUTES } from "../routes";
-import type { FakeReply, RouteHandlers } from "../service";
+import type { RouteHandlers } from "../service";
 import {
   invalidRequest,
   list,
@@ -187,14 +187,6 @@ function taxIdsUrl(customerId: string): string {
   return `/v1/customers/${customerId}/tax_ids`;
 }
 
-export function withCustomer(
-  store: StripeStore,
-  id: string,
-  handle: (customer: CustomerRecord) => FakeReply,
-): FakeReply {
-  return withRecord(store.customers, id, "customer", handle);
-}
-
 export function customerRoutes(store: StripeStore): CustomerRoutes {
   return {
     [STRIPE_ROUTES.createCustomer]: (request) => {
@@ -222,12 +214,12 @@ export function customerRoutes(store: StripeStore): CustomerRoutes {
     },
 
     [STRIPE_ROUTES.getCustomer]: (request) =>
-      withCustomer(store, request.params.id, (customer) =>
+      withRecord(store.customers, request.params.id, "customer", (customer) =>
         ok(serializeCustomer(customer)),
       ),
 
     [STRIPE_ROUTES.updateCustomer]: (request) =>
-      withCustomer(store, request.params.id, (customer) => {
+      withRecord(store.customers, request.params.id, "customer", (customer) => {
         const name = asString(request.input.name);
         const email = asString(request.input.email);
 
@@ -251,13 +243,17 @@ export function customerRoutes(store: StripeStore): CustomerRoutes {
       }),
 
     [STRIPE_ROUTES.listTaxIds]: (request) =>
-      withCustomer(store, request.params.customer, (customer) =>
-        ok(
-          list(
-            taxIdsFor(store, customer.id).map(serializeTaxId),
-            taxIdsUrl(customer.id),
+      withRecord(
+        store.customers,
+        request.params.customer,
+        "customer",
+        (customer) =>
+          ok(
+            list(
+              taxIdsFor(store, customer.id).map(serializeTaxId),
+              taxIdsUrl(customer.id),
+            ),
           ),
-        ),
       ),
 
     [STRIPE_ROUTES.createTaxId]: (request) => {
@@ -273,7 +269,7 @@ export function customerRoutes(store: StripeStore): CustomerRoutes {
         return invalidRequest("Missing required param: owner[customer].");
       }
 
-      return withCustomer(store, customerId, (customer) =>
+      return withRecord(store.customers, customerId, "customer", (customer) =>
         ok(serializeTaxId(createTaxIdRecord(store, customer.id, type, value))),
       );
     },

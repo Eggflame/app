@@ -3,9 +3,19 @@
  * notation (`metadata[campaign_id]=c1`, `expand[0]=destination_payment`) and
  * the same style in the query string for GET. v2 endpoints send JSON bodies but
  * still bracket-encode their GET query (`include[0]=identity`).
+ *
+ * `FormValue` is wide enough to hold parsed JSON as well, so both surfaces read
+ * their parameters through one set of accessors: form decoding only ever yields
+ * strings, and the extra scalars are what JSON adds.
  */
 
-export type FormValue = string | FormValue[] | { [key: string]: FormValue };
+export type FormValue =
+  | string
+  | number
+  | boolean
+  | null
+  | FormValue[]
+  | { [key: string]: FormValue };
 
 type FormObject = { [key: string]: FormValue };
 
@@ -44,7 +54,7 @@ function setPath(root: FormObject, path: string[], value: string): void {
  * decodes to `{ expand: ["tax_ids"] }` rather than `{ expand: { 0: "tax_ids" } }`.
  */
 function normalize(value: FormValue): FormValue {
-  if (typeof value === "string") {
+  if (typeof value !== "object" || value === null) {
     return value;
   }
 
@@ -80,9 +90,35 @@ export function parseFormEncoded(raw: string): FormObject {
   }
 
   const normalized = normalize(root);
-  return typeof normalized === "object" && !Array.isArray(normalized)
+  return typeof normalized === "object" &&
+    normalized !== null &&
+    !Array.isArray(normalized)
     ? normalized
     : {};
+}
+
+/** Widens parsed JSON into the same shape decoded form data has. */
+export function toFormValue(value: unknown): FormValue {
+  if (
+    value === null ||
+    typeof value === "string" ||
+    typeof value === "number" ||
+    typeof value === "boolean"
+  ) {
+    return value;
+  }
+
+  if (Array.isArray(value)) {
+    return value.map(toFormValue);
+  }
+
+  if (typeof value === "object") {
+    return Object.fromEntries(
+      Object.entries(value).map(([key, nested]) => [key, toFormValue(nested)]),
+    );
+  }
+
+  return null;
 }
 
 export function asString(value: FormValue | undefined): string | undefined {
@@ -90,6 +126,9 @@ export function asString(value: FormValue | undefined): string | undefined {
 }
 
 export function asNumber(value: FormValue | undefined): number | undefined {
+  if (typeof value === "number") {
+    return Number.isNaN(value) ? undefined : value;
+  }
   if (typeof value !== "string" || value.trim() === "") {
     return undefined;
   }
@@ -98,6 +137,9 @@ export function asNumber(value: FormValue | undefined): number | undefined {
 }
 
 export function asBoolean(value: FormValue | undefined): boolean | undefined {
+  if (typeof value === "boolean") {
+    return value;
+  }
   if (value === "true") {
     return true;
   }

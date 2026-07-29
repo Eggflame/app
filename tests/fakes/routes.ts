@@ -1,6 +1,6 @@
 /**
  * Canonical route keys for the fake Stripe server, in the "METHOD pattern"
- * shape used by the fault and traffic APIs (failNext, failNth, requestCount,
+ * shape used by the fault and traffic APIs (failNext, requestCount,
  * lastRequest). One entry per endpoint the app actually calls; specs and fakes
  * reference these constants instead of re-declaring the strings.
  */

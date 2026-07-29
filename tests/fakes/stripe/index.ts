@@ -1,38 +1,40 @@
-import type { FakeReply, FakeRequest, FakeService } from "../service";
+import type { FakeReply, FakeRequest, RouteHandlers } from "../service";
 import { bearerToken } from "../service";
-import {
-  accountRoutes,
-  type ConnectAccountSeed,
-  seedAccount,
-  setAccountVerified,
-} from "./accounts";
-import {
-  customerRoutes,
-  type StripeCustomerSeed,
-  seedCustomer,
-} from "./customers";
-import {
-  invoiceRoutes,
-  type PaidInvoiceRefs,
-  type PayInvoiceOptions,
-  payInvoice,
-} from "./invoices";
-import { type BalanceAmount, paymentRoutes } from "./payments";
+import { accountRoutes } from "./accounts";
+import { customerRoutes } from "./customers";
+import { invoiceRoutes } from "./invoices";
+import { paymentRoutes } from "./payments";
 import { stripeError } from "./shared";
 import { createStore, type StripeStore } from "./store";
 import { transferRoutes } from "./transfers";
 
-export type { ConnectAccountSeed } from "./accounts";
-export type { StripeCustomerSeed } from "./customers";
-export type { PaidInvoiceRefs, PayInvoiceOptions } from "./invoices";
-export type { BalanceAmount } from "./payments";
+export {
+  ACCOUNT_SECTIONS,
+  type AccountSection,
+  type ConnectAccountSeed,
+  seedAccount,
+  setAccountVerified,
+} from "./accounts";
+export { type StripeCustomerSeed, seedCustomer } from "./customers";
+export {
+  finalizeDraft,
+  type PaidInvoiceRefs,
+  type PayInvoiceOptions,
+  settleInvoice,
+} from "./invoices";
+export { type BalanceAmount, setBalance } from "./payments";
+export type { StripeStore } from "./store";
 
-export class StripeFake implements FakeService {
-  readonly name = "stripe";
-  readonly prefixes = ["/v1", "/v2"] as const;
-  readonly routes: FakeService["routes"];
+/**
+ * The Stripe fake: its route table, its authentication rule, its error shape
+ * and the store behind them. Seeding and the other state changes tests drive
+ * are plain functions over `store`, called by the control plane in
+ * `control.ts`, so this class forwards nothing.
+ */
+export class StripeFake {
+  readonly routes: RouteHandlers;
+  readonly store: StripeStore;
 
-  private readonly store: StripeStore;
   private readonly apiKey: string;
 
   constructor(apiKey = "sk_test_sandbox") {
@@ -47,6 +49,7 @@ export class StripeFake implements FakeService {
     };
   }
 
+  /** The reply for an unauthenticated request, or null to let it through. */
   authenticate(request: FakeRequest): FakeReply | null {
     if (bearerToken(request) !== this.apiKey) {
       return stripeError(
@@ -58,6 +61,10 @@ export class StripeFake implements FakeService {
     return null;
   }
 
+  /**
+   * The fake's error shape, so the server can answer for it without knowing
+   * which client is going to parse the result.
+   */
   errorEnvelope(status: number, message: string): FakeReply {
     return stripeError(
       status,
@@ -68,31 +75,5 @@ export class StripeFake implements FakeService {
 
   reset(): void {
     this.store.clear();
-  }
-
-  seedCustomer(seed: StripeCustomerSeed = {}): string {
-    return seedCustomer(this.store, seed);
-  }
-
-  seedConnectAccount(seed: ConnectAccountSeed = {}): string {
-    return seedAccount(this.store, seed);
-  }
-
-  setAccountVerified(id: string, verified: boolean): boolean {
-    return setAccountVerified(this.store, id, verified);
-  }
-
-  payInvoice(
-    invoiceId: string,
-    options: PayInvoiceOptions = {},
-  ): PaidInvoiceRefs | null {
-    return payInvoice(this.store, invoiceId, options);
-  }
-
-  setBalance(available: BalanceAmount[]): void {
-    this.store.balanceAvailable = available.map((entry) => ({
-      amount: entry.amount,
-      currency: entry.currency.toLowerCase(),
-    }));
   }
 }

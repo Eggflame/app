@@ -1,6 +1,6 @@
 import { STRIPE_ROUTES } from "../routes";
 import type { RouteHandlers } from "../service";
-import { expandsTo, ok, withRecord } from "./shared";
+import { expandsTo, nowInSeconds, ok, withRecord } from "./shared";
 import type { StripeStore } from "./store";
 
 /** The platform balance, balance transactions and charges. */
@@ -35,6 +35,67 @@ type PaymentRoutes = RouteHandlers<
   | typeof STRIPE_ROUTES.getBalanceTransaction
   | typeof STRIPE_ROUTES.getCharge
 >;
+
+export interface ChargeDraft {
+  /** `ch` for a card charge, `py` for a connected account's destination payment. */
+  idPrefix: string;
+  amount: number;
+  currency: string;
+  /** `payment_method_details.type`; null for destination payments. */
+  paymentMethodType: string | null;
+  /** Balance-transaction type: "charge" on the platform, "payment" on the destination. */
+  transactionType: string;
+  /** What landed on the balance, when Stripe converted the currency. */
+  settledAmount?: number;
+  settledCurrency?: string;
+  exchangeRate?: number | null;
+}
+
+/**
+ * A charge and the BalanceTransaction it settles into. Both money paths create
+ * this pair — an invoice payment on the platform, a transfer's payment on the
+ * destination account — and it is the chain
+ * `src/features/payouts/settlement.ts` walks, so it exists exactly once.
+ */
+export function recordCharge(
+  store: StripeStore,
+  draft: ChargeDraft,
+): { chargeId: string; balanceTransactionId: string } {
+  const chargeId = store.nextId(draft.idPrefix);
+  const balanceTransactionId = store.nextId("txn");
+  const created = nowInSeconds();
+
+  store.balanceTransactions.set(balanceTransactionId, {
+    id: balanceTransactionId,
+    amount: draft.settledAmount ?? draft.amount,
+    currency: (draft.settledCurrency ?? draft.currency).toLowerCase(),
+    exchange_rate: draft.exchangeRate ?? null,
+    created,
+    type: draft.transactionType,
+    source: chargeId,
+  });
+
+  store.charges.set(chargeId, {
+    id: chargeId,
+    amount: draft.amount,
+    currency: draft.currency,
+    payment_method_type: draft.paymentMethodType,
+    balance_transaction: balanceTransactionId,
+    created,
+  });
+
+  return { chargeId, balanceTransactionId };
+}
+
+export function setBalance(
+  store: StripeStore,
+  available: BalanceAmount[],
+): void {
+  store.balanceAvailable = available.map((entry) => ({
+    amount: entry.amount,
+    currency: entry.currency.toLowerCase(),
+  }));
+}
 
 export function serializeBalanceTransaction(
   transaction: BalanceTransactionRecord,

@@ -1,15 +1,8 @@
-import { asStringArray } from "../encoding";
+import { asRecord, asString, asStringArray, asStringRecord } from "../encoding";
 import { STRIPE_ROUTES } from "../routes";
 import type { RouteHandlers } from "../service";
-import {
-  invalidRequest,
-  jsonRecord,
-  jsonString,
-  jsonStringRecord,
-  nowIso,
-  ok,
-  withRecord,
-} from "./shared";
+import { isRecord } from "../service";
+import { invalidRequest, nowIso, ok, withRecord } from "./shared";
 import type { StripeStore } from "./store";
 
 /**
@@ -162,13 +155,57 @@ function requirementsSection(account: AccountRecord): Record<string, unknown> {
   };
 }
 
+function merchantSection(account: AccountRecord): Record<string, unknown> {
+  return {
+    capabilities: {
+      card_payments: { requested: true, status: account.merchantStatus },
+    },
+  };
+}
+
+function recipientSection(account: AccountRecord): Record<string, unknown> {
+  return {
+    capabilities: {
+      stripe_balance: {
+        stripe_transfers: { requested: true, status: account.recipientStatus },
+      },
+    },
+  };
+}
+
+function defaultsSection(account: AccountRecord): Record<string, unknown> {
+  return {
+    currency: account.currency,
+    locales: [],
+    responsibilities: {
+      fees_collector: "application",
+      losses_collector: "application",
+    },
+  };
+}
+
+/**
+ * The account sections `include` can ask for, keyed by the name the API uses.
+ * A dotted key nests, which is how `configuration.merchant` and
+ * `configuration.recipient` land in one `configuration` object.
+ */
+const SECTIONS = {
+  identity: identitySection,
+  requirements: requirementsSection,
+  "configuration.merchant": merchantSection,
+  "configuration.recipient": recipientSection,
+  defaults: defaultsSection,
+} as const;
+
+export type AccountSection = keyof typeof SECTIONS;
+
+export const ACCOUNT_SECTIONS = Object.keys(SECTIONS) as AccountSection[];
+
 function serializeAccount(
   account: AccountRecord,
   include: readonly string[],
 ): Record<string, unknown> {
-  const has = (section: string) => include.includes(section);
-
-  return {
+  const body: Record<string, unknown> = {
     id: account.id,
     object: "v2.core.account",
     applied_configurations: ["merchant", "recipient"],
@@ -178,71 +215,36 @@ function serializeAccount(
     metadata: account.metadata,
     created: account.created,
     livemode: false,
-    ...(has("identity") ? { identity: identitySection(account) } : {}),
-    ...(has("requirements")
-      ? { requirements: requirementsSection(account) }
-      : {}),
-    ...(has("configuration.merchant") || has("configuration.recipient")
-      ? {
-          configuration: {
-            ...(has("configuration.merchant")
-              ? {
-                  merchant: {
-                    capabilities: {
-                      card_payments: {
-                        requested: true,
-                        status: account.merchantStatus,
-                      },
-                    },
-                  },
-                }
-              : {}),
-            ...(has("configuration.recipient")
-              ? {
-                  recipient: {
-                    capabilities: {
-                      stripe_balance: {
-                        stripe_transfers: {
-                          requested: true,
-                          status: account.recipientStatus,
-                        },
-                      },
-                    },
-                  },
-                }
-              : {}),
-          },
-        }
-      : {}),
-    ...(has("defaults")
-      ? {
-          defaults: {
-            currency: account.currency,
-            locales: [],
-            responsibilities: {
-              fees_collector: "application",
-              losses_collector: "application",
-            },
-          },
-        }
-      : {}),
   };
-}
 
-const ALL_SECTIONS = [
-  "identity",
-  "requirements",
-  "configuration.merchant",
-  "configuration.recipient",
-  "defaults",
-] as const;
+  for (const name of include) {
+    if (!Object.hasOwn(SECTIONS, name)) {
+      continue;
+    }
+    const section = SECTIONS[name as AccountSection];
+
+    const [head, nested] = name.split(".");
+    if (nested === undefined) {
+      body[head] = section(account);
+      continue;
+    }
+
+    const parent = body[head];
+    body[head] = {
+      ...(isRecord(parent) ? parent : {}),
+      [nested]: section(account),
+    };
+  }
+
+  return body;
+}
 
 export function accountRoutes(store: StripeStore): AccountRoutes {
   return {
     [STRIPE_ROUTES.createAccount]: (request) => {
-      const body = jsonRecord(request.json);
-      const identity = jsonRecord(body.identity);
-      const country = jsonString(identity.country);
+      const body = asRecord(request.json);
+      const identity = asRecord(body.identity);
+      const country = asString(identity.country);
 
       if (!country) {
         return invalidRequest("Missing required param: identity[country].");
@@ -250,13 +252,13 @@ export function accountRoutes(store: StripeStore): AccountRoutes {
 
       const id = seedAccount(store, {
         country,
-        email: jsonString(body.contact_email) ?? null,
-        displayName: jsonString(body.display_name) ?? null,
-        metadata: jsonStringRecord(body.metadata),
+        email: asString(body.contact_email) ?? null,
+        displayName: asString(body.display_name) ?? null,
+        metadata: asStringRecord(body.metadata),
       });
 
       const account = store.accounts.get(id);
-      return ok(account ? serializeAccount(account, ALL_SECTIONS) : {});
+      return ok(account ? serializeAccount(account, ACCOUNT_SECTIONS) : {});
     },
 
     [STRIPE_ROUTES.getAccount]: (request) =>
@@ -265,8 +267,8 @@ export function accountRoutes(store: StripeStore): AccountRoutes {
       ),
 
     [STRIPE_ROUTES.createAccountLink]: (request) => {
-      const body = jsonRecord(request.json);
-      const accountId = jsonString(body.account);
+      const body = asRecord(request.json);
+      const accountId = asString(body.account);
 
       if (!accountId) {
         return invalidRequest("Missing required param: account.");
@@ -279,7 +281,7 @@ export function accountRoutes(store: StripeStore): AccountRoutes {
           created: nowIso(),
           expires_at: new Date(Date.now() + 5 * 60 * 1000).toISOString(),
           url: `https://fake.stripe.local/setup/e/${account.id}`,
-          use_case: jsonRecord(body.use_case),
+          use_case: asRecord(body.use_case),
         }),
       );
     },

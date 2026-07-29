@@ -2,9 +2,9 @@ import type { FormValue } from "./encoding";
 import type { RouteKey } from "./routes";
 
 /**
- * The contract between the server in `fake-services.ts` and the services it
- * hosts. The server owns transport, fault injection and traffic recording; a
- * service owns its routes, its authentication rule, its error envelope and its
+ * The contract between the server in `fake-services.ts` and the Stripe fake it
+ * hosts. The server owns transport, fault injection and traffic recording; the
+ * fake owns its routes, its authentication rule, its error envelope and its
  * state.
  */
 
@@ -15,16 +15,12 @@ import type { RouteKey } from "./routes";
  * bodies, which arrive parsed in `json`.
  */
 export interface FakeRequest {
-  method: string;
-  /** Full request path, without the query string. */
-  path: string;
   /** Values captured from the route pattern, for example `{ id: "cus_1" }`. */
   params: Record<string, string>;
   /** Merged query string and form body parameters. */
   input: Record<string, FormValue>;
   /** Parsed JSON body, for the v2 surface. */
-  json: unknown;
-  rawBody: string;
+  json: FormValue;
   /** Request headers, under their lower-cased names. */
   headers: Record<string, string | undefined>;
 }
@@ -38,30 +34,14 @@ export interface FakeReply {
 export type FakeHandler = (request: FakeRequest) => FakeReply;
 
 /**
- * A service's handlers, keyed by the route names in `routes.ts`. Spelling the
- * table this way makes the key the route definition: a service cannot serve a
- * path the assertion API has no name for, and a declared route left without a
+ * A handler table keyed by the route names in `routes.ts`. Spelling the table
+ * this way makes the key the route definition: a handler cannot serve a path
+ * the assertion API has no name for, and a declared route left without a
  * handler is a compile error rather than a 404 at test time.
  */
 export type RouteHandlers<Key extends RouteKey = RouteKey> = Readonly<
   Record<Key, FakeHandler>
 >;
-
-export interface FakeService {
-  /** Short label, used when the server has to name the service in an error. */
-  readonly name: string;
-  /** The path prefixes its routes live under (Stripe spans `/v1` and `/v2`). */
-  readonly prefixes: readonly string[];
-  readonly routes: Partial<RouteHandlers>;
-  /** The reply for an unauthenticated request, or null to let it through. */
-  authenticate(request: FakeRequest): FakeReply | null;
-  /**
-   * This service's error shape, so the server can answer for it without
-   * knowing which client is going to parse the result.
-   */
-  errorEnvelope(status: number, message: string): FakeReply;
-  reset(): void;
-}
 
 /** Splits `"POST /v1/customers"` into its method and its path pattern. */
 export function splitRouteKey(key: RouteKey): {

@@ -1,6 +1,5 @@
 import { asStringArray } from "../encoding";
 import type { FakeReply, FakeRequest } from "../service";
-import { isRecord } from "../service";
 
 /**
  * What every Stripe resource module needs from the others: the error and list
@@ -61,25 +60,6 @@ export function expandsTo(request: FakeRequest, field: string): boolean {
   return asStringArray(request.input.expand).some((entry) =>
     entry.includes(field),
   );
-}
-
-/** Narrowing helpers for the JSON bodies the v2 surface sends. */
-export function jsonRecord(value: unknown): Record<string, unknown> {
-  return isRecord(value) ? value : {};
-}
-
-export function jsonString(value: unknown): string | undefined {
-  return typeof value === "string" ? value : undefined;
-}
-
-export function jsonStringRecord(value: unknown): Record<string, string> {
-  const result: Record<string, string> = {};
-  for (const [key, nested] of Object.entries(jsonRecord(value))) {
-    if (typeof nested === "string") {
-      result[key] = nested;
-    }
-  }
-  return result;
 }
 
 /**

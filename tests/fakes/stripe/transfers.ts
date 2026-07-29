@@ -1,6 +1,7 @@
 import { asNumber, asString, asStringRecord } from "../encoding";
 import { STRIPE_ROUTES } from "../routes";
 import type { FakeRequest, RouteHandlers } from "../service";
+import { recordCharge } from "./payments";
 import {
   expandsTo,
   invalidRequest,
@@ -110,26 +111,13 @@ export function transferRoutes(store: StripeStore): TransferRoutes {
         ? Math.round(amount * account.fxRate)
         : amount;
 
-      const paymentId = store.nextId("py");
-      const balanceTransactionId = store.nextId("txn");
-
-      store.balanceTransactions.set(balanceTransactionId, {
-        id: balanceTransactionId,
+      const { chargeId: paymentId } = recordCharge(store, {
+        idPrefix: "py",
         amount: destinationAmount,
         currency: account.currency,
-        exchange_rate: fxRate,
-        created: nowInSeconds(),
-        type: "payment",
-        source: paymentId,
-      });
-
-      store.charges.set(paymentId, {
-        id: paymentId,
-        amount: destinationAmount,
-        currency: account.currency,
-        payment_method_type: null,
-        balance_transaction: balanceTransactionId,
-        created: nowInSeconds(),
+        paymentMethodType: null,
+        transactionType: "payment",
+        exchangeRate: fxRate,
       });
 
       const transfer: TransferRecord = {

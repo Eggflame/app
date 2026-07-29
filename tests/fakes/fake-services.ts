@@ -4,18 +4,14 @@ import {
   type Server,
   type ServerResponse,
 } from "node:http";
+import type { ControlOperations } from "./control";
+import { ControlError, controlOperations } from "./control";
 import type { FormValue } from "./encoding";
-import { parseFormEncoded } from "./encoding";
+import { parseFormEncoded, toFormValue } from "./encoding";
 import type { RouteKey } from "./routes";
 import type { FakeReply, FakeRequest } from "./service";
-import { isRecord, splitRouteKey } from "./service";
-import {
-  type BalanceAmount,
-  type ConnectAccountSeed,
-  type PayInvoiceOptions,
-  type StripeCustomerSeed,
-  StripeFake,
-} from "./stripe";
+import { splitRouteKey } from "./service";
+import { StripeFake } from "./stripe";
 
 /**
  * The transport around the Stripe fake: a plain node:http server (Hono is not
@@ -25,8 +21,8 @@ import {
  *
  * The app under test runs in a separate `next start` process, so everything a
  * test needs at runtime — reset, fault injection, recorded traffic, seeding —
- * is also exposed over HTTP under `/__control/*`; `client.ts` wraps those
- * endpoints. The same methods exist in-process for tests that own the server.
+ * is also exposed over HTTP under `/__control/*`; `control.ts` owns that table
+ * and `client.ts` wraps it.
  */
 
 export interface RecordedRequest {
@@ -36,7 +32,7 @@ export interface RecordedRequest {
   /** Merged query string and form body parameters (v1 surface). */
   input: Record<string, FormValue>;
   /** Parsed JSON body (v2 surface). */
-  json: unknown;
+  json: FormValue;
   /** The Stripe-Account header, when the SDK acted as a connected account. */
   stripeAccount: string | null;
   status: number;
@@ -49,6 +45,8 @@ export interface FaultOptions {
   status?: number;
   /** How many consecutive requests fail. Defaults to 1. */
   times?: number;
+  /** Requests to let through before the fault fires. Defaults to 0. */
+  skip?: number;
 }
 
 interface ArmedFault {
@@ -68,6 +66,17 @@ interface RouteMatch {
   params: Record<string, string>;
 }
 
+/**
+ * The shape the control table is read through once a request has named an
+ * operation, which is the only place the typed operations are widened.
+ */
+type ControlDispatch = Record<
+  string,
+  ((input: unknown) => unknown) | undefined
+>;
+
+const CONTROL_PREFIX = "/__control/";
+
 function compileRoutes(keys: RouteKey[]): CompiledRoute[] {
   return keys.map((key) => {
     const { method, pattern } = splitRouteKey(key);
@@ -76,9 +85,9 @@ function compileRoutes(keys: RouteKey[]): CompiledRoute[] {
 }
 
 /**
- * Longest-literal-match routing, so `POST /v1/invoices/:id/finalize` beats
- * `POST /v1/invoices/:id` and a literal segment beats a parameter at the same
- * position.
+ * First match wins: no two keys in `routes.ts` can match the same request,
+ * because any pair sharing a method and a segment count differs in a literal
+ * segment (`/finalize` against `/send`, `/v1` against `/v2`).
  */
 function matchRoute(
   routes: CompiledRoute[],
@@ -86,7 +95,6 @@ function matchRoute(
   path: string,
 ): RouteMatch | null {
   const segments = path.split("/").filter(Boolean);
-  let best: { match: RouteMatch; literals: number } | null = null;
 
   for (const route of routes) {
     if (route.method !== method || route.segments.length !== segments.length) {
@@ -94,7 +102,6 @@ function matchRoute(
     }
 
     const params: Record<string, string> = {};
-    let literals = 0;
     let matched = true;
 
     for (let index = 0; index < segments.length; index += 1) {
@@ -103,20 +110,18 @@ function matchRoute(
 
       if (expected.startsWith(":")) {
         params[expected.slice(1)] = decodeURIComponent(actual);
-      } else if (expected === actual) {
-        literals += 1;
-      } else {
+      } else if (expected !== actual) {
         matched = false;
         break;
       }
     }
 
-    if (matched && (best === null || literals > best.literals)) {
-      best = { match: { key: route.key, params }, literals };
+    if (matched) {
+      return { key: route.key, params };
     }
   }
 
-  return best?.match ?? null;
+  return null;
 }
 
 async function readBody(message: IncomingMessage): Promise<string> {
@@ -135,6 +140,16 @@ function headerValue(
   return Array.isArray(value) ? value[0] : value;
 }
 
+/** Parses a JSON body, or logs and answers null — a silent failure is a bug. */
+function parseJson(raw: string, label: string): FormValue {
+  try {
+    return toFormValue(JSON.parse(raw));
+  } catch (error) {
+    console.error(`[fake-services] invalid JSON in ${label}`, error);
+    return null;
+  }
+}
+
 function send(response: ServerResponse, reply: FakeReply): void {
   response.writeHead(reply.status, {
     "content-type": "application/json",
@@ -148,14 +163,17 @@ export class FakeServices {
 
   private readonly server: Server;
   private readonly routes: CompiledRoute[];
+  private readonly operations: ControlOperations;
   private readonly faults = new Map<RouteKey, ArmedFault[]>();
   private recorded: RecordedRequest[] = [];
 
   constructor() {
     this.stripe = new StripeFake();
     this.routes = compileRoutes(Object.keys(this.stripe.routes) as RouteKey[]);
+    this.operations = controlOperations(this.stripe, this);
     this.server = createServer((message, response) => {
-      void this.dispatch(message, response).catch(() => {
+      void this.dispatch(message, response).catch((error: unknown) => {
+        console.error("[fake-services] request failed", error);
         send(response, this.stripe.errorEnvelope(500, "Fake server error."));
       });
     });
@@ -189,8 +207,14 @@ export class FakeServices {
     return `http://127.0.0.1:${this.port}`;
   }
 
+  /** Drops recorded traffic, armed faults and every Stripe record. */
   reset(): void {
     this.stripe.reset();
+    this.clearTraffic();
+  }
+
+  /** Drops recorded traffic and armed faults, keeping the Stripe records. */
+  clearTraffic(): void {
     this.faults.clear();
     this.recorded = [];
   }
@@ -199,14 +223,11 @@ export class FakeServices {
     const queue = this.faults.get(route) ?? [];
     const times = options.times ?? 1;
     for (let index = 0; index < times; index += 1) {
-      queue.push({ skip: 0, status: options.status ?? 500 });
+      queue.push({
+        skip: index === 0 ? (options.skip ?? 0) : 0,
+        status: options.status ?? 500,
+      });
     }
-    this.faults.set(route, queue);
-  }
-
-  failNth(route: RouteKey, nth: number, options: FaultOptions = {}): void {
-    const queue = this.faults.get(route) ?? [];
-    queue.push({ skip: nth - 1, status: options.status ?? 500 });
     this.faults.set(route, queue);
   }
 
@@ -248,8 +269,8 @@ export class FakeServices {
     const method = (message.method ?? "GET").toUpperCase();
     const rawBody = await readBody(message);
 
-    if (url.pathname.startsWith("/__control/")) {
-      send(response, this.control(method, url, rawBody));
+    if (url.pathname.startsWith(CONTROL_PREFIX)) {
+      send(response, this.runControl(url.pathname, rawBody));
       return;
     }
 
@@ -272,29 +293,15 @@ export class FakeServices {
       ...parseFormEncoded(url.search.replace(/^\?/, "")),
       ...(isJson ? {} : parseFormEncoded(rawBody)),
     };
-    let json: unknown = null;
-    if (isJson && rawBody.length > 0) {
-      try {
-        json = JSON.parse(rawBody) as unknown;
-      } catch {
-        json = null;
-      }
-    }
+    const json =
+      isJson && rawBody.length > 0 ? parseJson(rawBody, "request body") : null;
 
     const headers: Record<string, string | undefined> = {};
     for (const [name, value] of Object.entries(message.headers)) {
       headers[name] = Array.isArray(value) ? value[0] : value;
     }
 
-    const request: FakeRequest = {
-      method,
-      path: url.pathname,
-      params: match.params,
-      input,
-      json,
-      rawBody,
-      headers,
-    };
+    const request: FakeRequest = { params: match.params, input, json, headers };
 
     const fault = this.takeFault(match.key);
     const reply =
@@ -304,8 +311,7 @@ export class FakeServices {
             `Injected failure for ${match.key}.`,
           )
         : (this.stripe.authenticate(request) ??
-          this.stripe.routes[match.key]?.(request) ??
-          this.stripe.errorEnvelope(500, `No handler for ${match.key}.`));
+          this.stripe.routes[match.key](request));
 
     this.recorded.push({
       route: match.key,
@@ -322,99 +328,27 @@ export class FakeServices {
     send(response, reply);
   }
 
-  private control(method: string, url: URL, rawBody: string): FakeReply {
-    let body: Record<string, unknown> = {};
-    if (rawBody.length > 0) {
-      try {
-        const parsed = JSON.parse(rawBody) as unknown;
-        body = isRecord(parsed) ? parsed : {};
-      } catch {
-        return { status: 400, body: { error: "Invalid JSON body." } };
-      }
+  private runControl(pathname: string, rawBody: string): FakeReply {
+    const name = pathname.slice(CONTROL_PREFIX.length);
+    const operation = (this.operations as unknown as ControlDispatch)[name];
+
+    if (operation === undefined) {
+      return { status: 404, body: { error: `Unknown control call: ${name}.` } };
     }
 
-    const action = url.pathname.slice("/__control/".length);
-    const handler = this.controlActions()[`${method} ${action}`];
+    const input = rawBody.length > 0 ? parseJson(rawBody, "control body") : {};
+    if (input === null) {
+      return { status: 400, body: { error: "Invalid JSON body." } };
+    }
 
-    return handler === undefined
-      ? { status: 404, body: { error: `Unknown control action: ${action}.` } }
-      : handler(body, url);
-  }
-
-  private controlActions(): Record<
-    string,
-    (body: Record<string, unknown>, url: URL) => FakeReply
-  > {
-    return {
-      "POST reset": () => {
-        this.reset();
-        return { status: 200, body: { ok: true } };
-      },
-      "POST fault": (body) => {
-        const route = body.route as RouteKey | undefined;
-        if (typeof route !== "string") {
-          return { status: 400, body: { error: "Missing route." } };
-        }
-        const options: FaultOptions = {
-          status: typeof body.status === "number" ? body.status : undefined,
-          times: typeof body.times === "number" ? body.times : undefined,
-        };
-        if (typeof body.nth === "number") {
-          this.failNth(route, body.nth, options);
-        } else {
-          this.failNext(route, options);
-        }
-        return { status: 200, body: { ok: true } };
-      },
-      "GET requests": (_body, url) => {
-        const route = url.searchParams.get("route");
-        return {
-          status: 200,
-          body: {
-            requests: this.requests(
-              route === null ? undefined : (route as RouteKey),
-            ),
-          },
-        };
-      },
-      "POST seed/customer": (body) => ({
-        status: 200,
-        body: { id: this.stripe.seedCustomer(body as StripeCustomerSeed) },
-      }),
-      "POST seed/account": (body) => ({
-        status: 200,
-        body: {
-          id: this.stripe.seedConnectAccount(body as ConnectAccountSeed),
-        },
-      }),
-      "POST account-verified": (body) => {
-        const id = typeof body.id === "string" ? body.id : "";
-        const found = this.stripe.setAccountVerified(
-          id,
-          body.verified !== false,
-        );
-        return found
-          ? { status: 200, body: { ok: true } }
-          : { status: 404, body: { error: `No such account: ${id}.` } };
-      },
-      "POST pay-invoice": (body) => {
-        const invoice = typeof body.invoice === "string" ? body.invoice : "";
-        const options = isRecord(body.options)
-          ? (body.options as PayInvoiceOptions)
-          : {};
-        const refs = this.stripe.payInvoice(invoice, options);
-        return refs === null
-          ? { status: 404, body: { error: `No such invoice: ${invoice}.` } }
-          : { status: 200, body: refs };
-      },
-      "POST balance": (body) => {
-        if (!Array.isArray(body.available)) {
-          return { status: 400, body: { error: "Missing available." } };
-        }
-        this.stripe.setBalance(body.available as BalanceAmount[]);
-        return { status: 200, body: { ok: true } };
-      },
-    };
+    try {
+      return { status: 200, body: operation(input) };
+    } catch (error) {
+      if (error instanceof ControlError) {
+        return { status: error.status, body: { error: error.message } };
+      }
+      throw error;
+    }
   }
 }
 
