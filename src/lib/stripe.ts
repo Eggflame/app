@@ -11,7 +11,9 @@ import { STRIPE_API_VERSION } from "@/config/stripe";
  * override set, so NODE_ENV cannot distinguish the sandbox from a live
  * deployment - the live key can.
  */
-export function stripeBaseUrlOverrides(env: NodeJS.ProcessEnv = process.env) {
+export function stripeBaseUrlOverrides(
+  env: Record<string, string | undefined> = process.env,
+) {
   const baseUrl = env.STRIPE_API_BASE_URL;
 
   if (!baseUrl) {
