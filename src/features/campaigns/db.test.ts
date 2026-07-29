@@ -1,19 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-vi.mock("@/lib/prisma", () => ({
-  db: {
-    brand: { findUniqueOrThrow: vi.fn() },
-    campaign: {
-      create: vi.fn(),
-      findFirst: vi.fn(),
-      findUniqueOrThrow: vi.fn(),
-      update: vi.fn(),
-      updateMany: vi.fn(),
-    },
-    campaignLineItem: { create: vi.fn(), delete: vi.fn(), update: vi.fn() },
-    $transaction: vi.fn(),
-  },
-}));
+vi.mock("@/lib/prisma");
 
 import {
   createCampaign,
@@ -21,6 +8,7 @@ import {
   updateCampaign,
 } from "@/features/campaigns/db";
 import { db } from "@/lib/prisma";
+import { resolve } from "@/test/helpers";
 
 type TaggedOp = { op: string; args: Record<string, unknown> };
 
@@ -34,24 +22,24 @@ function setExistingCampaign(overrides: {
   status?: string;
   lineItemIds?: string[];
 }) {
-  vi.mocked(db.campaign.findFirst).mockResolvedValue({
+  resolve(db.campaign.findFirst, {
     id: "cmp_1",
     brandId: "brand_1",
     status: overrides.status ?? "draft",
     lineItems: (overrides.lineItemIds ?? []).map((id) => ({ id })),
-  } as never);
+  });
 }
 
 beforeEach(() => {
   vi.clearAllMocks();
-  vi.mocked(db.brand.findUniqueOrThrow).mockResolvedValue({
+  resolve(db.brand.findUniqueOrThrow, {
     currency: "GBP",
-  } as never);
-  vi.mocked(db.campaign.create).mockResolvedValue({ id: "cmp_new" } as never);
-  vi.mocked(db.campaign.findUniqueOrThrow).mockResolvedValue({
+  });
+  resolve(db.campaign.create, { id: "cmp_new" });
+  resolve(db.campaign.findUniqueOrThrow, {
     id: "cmp_1",
-  } as never);
-  vi.mocked(db.campaign.updateMany).mockResolvedValue({ count: 1 } as never);
+  });
+  resolve(db.campaign.updateMany, { count: 1 });
   vi.mocked(db.campaign.update).mockImplementation(tag("campaign.update"));
   vi.mocked(db.campaignLineItem.create).mockImplementation(
     tag("lineItem.create"),
@@ -62,14 +50,14 @@ beforeEach(() => {
   vi.mocked(db.campaignLineItem.delete).mockImplementation(
     tag("lineItem.delete"),
   );
-  vi.mocked(db.$transaction).mockResolvedValue([] as never);
+  resolve(db.$transaction, []);
 });
 
 describe("createCampaign", () => {
   it("snapshots the brand's currency onto the campaign", async () => {
-    vi.mocked(db.brand.findUniqueOrThrow).mockResolvedValue({
+    resolve(db.brand.findUniqueOrThrow, {
       currency: "USD",
-    } as never);
+    });
 
     await createCampaign("brand_1", { name: "Spring" });
 
@@ -170,7 +158,7 @@ describe("createCampaign", () => {
   });
 
   it("returns the created campaign with brand and line items included", async () => {
-    vi.mocked(db.campaign.create).mockResolvedValue({ id: "cmp_x" } as never);
+    resolve(db.campaign.create, { id: "cmp_x" });
 
     const created = await createCampaign("brand_1", { name: "Spring" });
 
@@ -186,7 +174,7 @@ describe("createCampaign", () => {
 
 describe("updateCampaign", () => {
   it("returns not_found when no campaign matches the id + brand pair", async () => {
-    vi.mocked(db.campaign.findFirst).mockResolvedValue(null);
+    resolve(db.campaign.findFirst, null);
 
     const result = await updateCampaign("cmp_1", "brand_1", { name: "New" });
 
@@ -362,10 +350,10 @@ describe("updateCampaign", () => {
 
   it("re-reads the campaign with its brand organisation after updating", async () => {
     setExistingCampaign({});
-    vi.mocked(db.campaign.findUniqueOrThrow).mockResolvedValue({
+    resolve(db.campaign.findUniqueOrThrow, {
       id: "cmp_1",
       brand: { organization: { name: "Acme" } },
-    } as never);
+    });
 
     const result = await updateCampaign("cmp_1", "brand_1", { name: "New" });
 
@@ -392,7 +380,7 @@ describe("flipCampaignStatus", () => {
   });
 
   it("returns 0 when the guard matched no rows", async () => {
-    vi.mocked(db.campaign.updateMany).mockResolvedValue({ count: 0 } as never);
+    resolve(db.campaign.updateMany, { count: 0 });
 
     expect(await flipCampaignStatus("cmp_1", "draft", "active")).toBe(0);
   });

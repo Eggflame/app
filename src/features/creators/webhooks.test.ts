@@ -1,27 +1,14 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-vi.mock("@/lib/prisma", () => ({
-  db: {
-    creator: { findFirst: vi.fn(), update: vi.fn() },
-  },
-}));
-
-vi.mock("@/lib/stripe", () => ({
-  stripe: {
-    v2: { core: { accounts: { retrieve: vi.fn() } } },
-  },
-  stripeEpochToDate: (seconds: number | null | undefined) =>
-    typeof seconds === "number" ? new Date(seconds * 1000) : null,
-}));
-
-vi.mock("@/lib/logger", () => ({
-  logger: { info: vi.fn(), warn: vi.fn(), error: vi.fn() },
-}));
+vi.mock("@/lib/prisma");
+vi.mock("@/lib/stripe");
+vi.mock("@/lib/logger");
 
 import { handleAccountUpdated } from "@/features/creators/webhooks";
 import { logger } from "@/lib/logger";
 import { db } from "@/lib/prisma";
 import { stripe } from "@/lib/stripe";
+import { resolve } from "@/test/helpers";
 
 type AccountOverrides = {
   merchantStatus?: string;
@@ -74,11 +61,11 @@ function account(overrides: AccountOverrides = {}) {
 }
 
 function setAccount(value: ReturnType<typeof account>) {
-  vi.mocked(stripe.v2.core.accounts.retrieve).mockResolvedValue(value as never);
+  resolve(stripe.v2.core.accounts.retrieve, value);
 }
 
 function setCreator(row: { id: string; organizationId: string } | null) {
-  vi.mocked(db.creator.findFirst).mockResolvedValue(row as never);
+  resolve(db.creator.findFirst, row);
 }
 
 function updateData(): Record<string, unknown> {
@@ -91,7 +78,7 @@ function updateData(): Record<string, unknown> {
 describe("handleAccountUpdated", () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    vi.mocked(db.creator.update).mockResolvedValue({ id: "cr_1" } as never);
+    resolve(db.creator.update, { id: "cr_1" });
     setCreator({ id: "cr_1", organizationId: "org_1" });
     setAccount(account());
   });

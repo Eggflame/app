@@ -1,35 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { deriveOptimisticStatus, deriveRowAction } from "./derive-row-action";
-import type { SettlementRow } from "./types";
+import { basePayout, makeSettlementRow } from "./fixtures";
 
-const basePayout: NonNullable<SettlementRow["payout"]> = {
-  id: "po_1",
-  transferId: null,
-  transferUrl: null,
-  transferAmount: null,
-  transferCurrency: null,
-  selfBilling: "pending",
-  selfBilledUrl: null,
-  selfBilledNumber: null,
-};
-
-function makeRow(overrides: Partial<SettlementRow> = {}): SettlementRow {
-  return {
-    lineItemId: "li_1",
-    brief: "Post a reel",
-    amountCents: 10_000,
-    estimatedCents: null,
-    creatorOrganizationId: "org_cr_1",
-    creatorName: "Creator One",
-    creatorCurrency: "usd",
-    payoutMode: "manual",
-    deliverable: { id: "del_1", status: "pending" },
-    payout: basePayout,
-    eligible: false,
-    invoicePaid: false,
-    ...overrides,
-  };
-}
+const makeRow = makeSettlementRow;
 
 describe("deriveRowAction", () => {
   it("returns retry when the self-billed invoice failed, even on an inactive campaign", () => {
@@ -51,7 +24,12 @@ describe("deriveRowAction", () => {
   });
 
   it("returns approve when the deliverable is pending", () => {
-    expect(deriveRowAction(makeRow(), true)).toEqual({
+    expect(
+      deriveRowAction(
+        makeRow({ deliverable: { id: "del_1", status: "pending" } }),
+        true,
+      ),
+    ).toEqual({
       kind: "approve",
       deliverableId: "del_1",
       autoRelease: false,
@@ -59,7 +37,11 @@ describe("deriveRowAction", () => {
   });
 
   it("flags autoRelease when payout mode is auto and the invoice is paid", () => {
-    const row = makeRow({ payoutMode: "auto", invoicePaid: true });
+    const row = makeRow({
+      deliverable: { id: "del_1", status: "pending" },
+      payoutMode: "auto",
+      invoicePaid: true,
+    });
     expect(deriveRowAction(row, true)).toEqual({
       kind: "approve",
       deliverableId: "del_1",

@@ -1,62 +1,8 @@
 import { addDays } from "date-fns";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-vi.mock("@/lib/safe-action", () => {
-  class ActionError extends Error {}
-  const ctx = {
-    user: { id: "usr_admin", email: "admin@eggflame.com", role: "admin" },
-    session: { id: "ses_1", activeOrganizationId: "org_platform" },
-    platform: { id: "plat_1", organizationId: "org_platform" },
-  };
-  type Handler = (args: {
-    parsedInput: never;
-    ctx: typeof ctx;
-  }) => Promise<unknown>;
-  const client = {
-    inputSchema: (schema: { parse: (input: unknown) => unknown }) => ({
-      action: (handler: Handler) => async (input: unknown) => {
-        let parsedInput: unknown;
-        try {
-          parsedInput = schema.parse(input);
-        } catch (error) {
-          return { validationErrors: error };
-        }
-        try {
-          return {
-            data: await handler({ parsedInput: parsedInput as never, ctx }),
-          };
-        } catch (error) {
-          if (error instanceof ActionError) {
-            return { serverError: error.message };
-          }
-          throw error;
-        }
-      },
-    }),
-  };
-  return {
-    ActionError,
-    actionClient: client,
-    sessionActionClient: client,
-    adminActionClient: client,
-  };
-});
-
-vi.mock("@/lib/prisma", () => ({
-  db: {
-    campaign: {
-      create: vi.fn(),
-      findUnique: vi.fn(),
-      findUniqueOrThrow: vi.fn(),
-      findFirst: vi.fn(),
-      update: vi.fn(),
-      delete: vi.fn(),
-    },
-    brand: { findUnique: vi.fn(), findUniqueOrThrow: vi.fn() },
-    campaignLineItem: { create: vi.fn(), update: vi.fn(), delete: vi.fn() },
-    $transaction: vi.fn(),
-  },
-}));
+vi.mock("@/lib/safe-action");
+vi.mock("@/lib/prisma");
 
 vi.mock("@/features/campaigns/activate", () => ({
   activateCampaign: vi.fn(),
@@ -72,9 +18,7 @@ vi.mock("@/features/campaigns/status", async (importOriginal) => {
   return { ...actual, canTransition: vi.fn(actual.canTransition) };
 });
 
-vi.mock("@/lib/logger", () => ({
-  logger: { info: vi.fn(), warn: vi.fn(), error: vi.fn() },
-}));
+vi.mock("@/lib/logger");
 
 import {
   adminCreateCampaignAction,
@@ -86,6 +30,7 @@ import { activateCampaign } from "@/features/campaigns/activate";
 import { cancelCampaign } from "@/features/campaigns/cancel";
 import { canTransition } from "@/features/campaigns/status";
 import { db } from "@/lib/prisma";
+import { resolve } from "@/test/helpers";
 
 const NOW = new Date("2026-07-28T09:00:00.000Z");
 
@@ -106,20 +51,20 @@ describe("adminCreateCampaignAction", () => {
     vi.clearAllMocks();
     vi.useFakeTimers();
     vi.setSystemTime(NOW);
-    vi.mocked(db.brand.findUniqueOrThrow).mockResolvedValue({
+    resolve(db.brand.findUniqueOrThrow, {
       currency: "EUR",
-    } as never);
-    vi.mocked(db.campaign.create).mockResolvedValue(createdCampaign() as never);
-    vi.mocked(db.brand.findUnique).mockResolvedValue({
+    });
+    resolve(db.campaign.create, createdCampaign());
+    resolve(db.brand.findUnique, {
       paymentTerms: 45,
       autoFinalizeInvoices: true,
-    } as never);
-    vi.mocked(activateCampaign).mockResolvedValue({
+    });
+    resolve(activateCampaign, {
       kind: "activated",
       campaign: createdCampaign({ status: "active" }),
       invoice: { id: "inv_1" },
-    } as never);
-    vi.mocked(db.campaign.delete).mockResolvedValue({} as never);
+    });
+    resolve(db.campaign.delete, {});
   });
 
   afterEach(() => {
@@ -192,7 +137,7 @@ describe("adminCreateCampaignAction", () => {
   });
 
   it("falls back to 30-day terms and autoFinalize false when the brand row is missing", async () => {
-    vi.mocked(db.brand.findUnique).mockResolvedValue(null);
+    resolve(db.brand.findUnique, null);
 
     await adminCreateCampaignAction({
       brandId: "brd_1",
@@ -207,10 +152,10 @@ describe("adminCreateCampaignAction", () => {
   });
 
   it("falls back to 30-day terms when paymentTerms is null", async () => {
-    vi.mocked(db.brand.findUnique).mockResolvedValue({
+    resolve(db.brand.findUnique, {
       paymentTerms: null,
       autoFinalizeInvoices: false,
-    } as never);
+    });
 
     await adminCreateCampaignAction({
       brandId: "brd_1",
@@ -237,10 +182,10 @@ describe("adminCreateCampaignAction", () => {
   });
 
   it("deletes the freshly created campaign when activation fails", async () => {
-    vi.mocked(activateCampaign).mockResolvedValue({
+    resolve(activateCampaign, {
       kind: "failed",
       reason: "Creator is not verified",
-    } as never);
+    });
 
     const result = await adminCreateCampaignAction({
       brandId: "brd_1",
@@ -295,14 +240,15 @@ describe("adminCreateCampaignAction", () => {
 describe("adminUpdateCampaignAction", () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    vi.mocked(db.$transaction).mockResolvedValue([] as never);
-    vi.mocked(db.campaign.findUniqueOrThrow).mockResolvedValue(
-      createdCampaign({ name: "Renamed" }) as never,
+    resolve(db.$transaction, []);
+    resolve(
+      db.campaign.findUniqueOrThrow,
+      createdCampaign({ name: "Renamed" }),
     );
   });
 
   it("maps not_found to a Campaign not found error", async () => {
-    vi.mocked(db.campaign.findFirst).mockResolvedValue(null);
+    resolve(db.campaign.findFirst, null);
 
     const result = await adminUpdateCampaignAction({
       id: "cmp_1",
@@ -315,11 +261,11 @@ describe("adminUpdateCampaignAction", () => {
   });
 
   it("maps locked to the void-the-invoice error", async () => {
-    vi.mocked(db.campaign.findFirst).mockResolvedValue({
+    resolve(db.campaign.findFirst, {
       id: "cmp_1",
       status: "active",
       lineItems: [],
-    } as never);
+    });
 
     const result = await adminUpdateCampaignAction({
       id: "cmp_1",
@@ -335,11 +281,11 @@ describe("adminUpdateCampaignAction", () => {
   });
 
   it("returns the updated campaign on the updated branch", async () => {
-    vi.mocked(db.campaign.findFirst).mockResolvedValue({
+    resolve(db.campaign.findFirst, {
       id: "cmp_1",
       status: "draft",
       lineItems: [],
-    } as never);
+    });
 
     const result = await adminUpdateCampaignAction({
       id: "cmp_1",
@@ -355,11 +301,11 @@ describe("adminUpdateCampaignAction", () => {
   });
 
   it("allows editing name on a locked campaign because it is not a locked field", async () => {
-    vi.mocked(db.campaign.findFirst).mockResolvedValue({
+    resolve(db.campaign.findFirst, {
       id: "cmp_1",
       status: "active",
       lineItems: [],
-    } as never);
+    });
 
     const result = await adminUpdateCampaignAction({
       id: "cmp_1",
@@ -374,11 +320,11 @@ describe("adminUpdateCampaignAction", () => {
 describe("adminDeleteCampaignAction", () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    vi.mocked(db.campaign.delete).mockResolvedValue({} as never);
+    resolve(db.campaign.delete, {});
   });
 
   it("rejects a missing campaign", async () => {
-    vi.mocked(db.campaign.findUnique).mockResolvedValue(null);
+    resolve(db.campaign.findUnique, null);
 
     const result = await adminDeleteCampaignAction({
       id: "cmp_1",
@@ -390,11 +336,11 @@ describe("adminDeleteCampaignAction", () => {
   });
 
   it("rejects a campaign owned by another brand", async () => {
-    vi.mocked(db.campaign.findUnique).mockResolvedValue({
+    resolve(db.campaign.findUnique, {
       id: "cmp_1",
       brandId: "brd_other",
       status: "draft",
-    } as never);
+    });
 
     const result = await adminDeleteCampaignAction({
       id: "cmp_1",
@@ -410,11 +356,11 @@ describe("adminDeleteCampaignAction", () => {
     "completed",
     "cancelled",
   ])("refuses to delete a %s campaign", async (status) => {
-    vi.mocked(db.campaign.findUnique).mockResolvedValue({
+    resolve(db.campaign.findUnique, {
       id: "cmp_1",
       brandId: "brd_1",
       status,
-    } as never);
+    });
 
     const result = await adminDeleteCampaignAction({
       id: "cmp_1",
@@ -430,8 +376,8 @@ describe("adminDeleteCampaignAction", () => {
 
   it("deletes a draft campaign and returns the deleted row", async () => {
     const existing = { id: "cmp_1", brandId: "brd_1", status: "draft" };
-    vi.mocked(db.campaign.findUnique).mockResolvedValue(existing as never);
-    vi.mocked(db.campaign.findFirst).mockResolvedValue(existing as never);
+    resolve(db.campaign.findUnique, existing);
+    resolve(db.campaign.findFirst, existing);
 
     const result = await adminDeleteCampaignAction({
       id: "cmp_1",
@@ -443,12 +389,12 @@ describe("adminDeleteCampaignAction", () => {
   });
 
   it("errors when the scoped delete finds nothing (race)", async () => {
-    vi.mocked(db.campaign.findUnique).mockResolvedValue({
+    resolve(db.campaign.findUnique, {
       id: "cmp_1",
       brandId: "brd_1",
       status: "draft",
-    } as never);
-    vi.mocked(db.campaign.findFirst).mockResolvedValue(null);
+    });
+    resolve(db.campaign.findFirst, null);
 
     const result = await adminDeleteCampaignAction({
       id: "cmp_1",
@@ -465,12 +411,12 @@ describe("adminTransitionCampaignStatusAction", () => {
     vi.clearAllMocks();
     vi.useFakeTimers();
     vi.setSystemTime(NOW);
-    vi.mocked(activateCampaign).mockResolvedValue({
+    resolve(activateCampaign, {
       kind: "activated",
       campaign: createdCampaign({ status: "active" }),
       invoice: { id: "inv_1" },
-    } as never);
-    vi.mocked(cancelCampaign).mockResolvedValue({ kind: "cancelled" } as never);
+    });
+    resolve(cancelCampaign, { kind: "cancelled" });
   });
 
   afterEach(() => {
@@ -484,15 +430,15 @@ describe("adminTransitionCampaignStatusAction", () => {
       autoFinalizeInvoices: true,
     },
   ) {
-    vi.mocked(db.campaign.findUnique).mockResolvedValue({
+    resolve(db.campaign.findUnique, {
       id: "cmp_1",
       status,
       brand,
-    } as never);
+    });
   }
 
   it("rejects a missing campaign", async () => {
-    vi.mocked(db.campaign.findUnique).mockResolvedValue(null);
+    resolve(db.campaign.findUnique, null);
 
     const result = await adminTransitionCampaignStatusAction({
       campaignId: "cmp_1",
@@ -557,10 +503,10 @@ describe("adminTransitionCampaignStatusAction", () => {
 
   it("surfaces an activation failure without deleting the campaign", async () => {
     setCampaign("draft");
-    vi.mocked(activateCampaign).mockResolvedValue({
+    resolve(activateCampaign, {
       kind: "failed",
       reason: "Brand has no Stripe customer",
-    } as never);
+    });
 
     const result = await adminTransitionCampaignStatusAction({
       campaignId: "cmp_1",
@@ -587,10 +533,10 @@ describe("adminTransitionCampaignStatusAction", () => {
 
   it("surfaces a cancellation failure", async () => {
     setCampaign("active");
-    vi.mocked(cancelCampaign).mockResolvedValue({
+    resolve(cancelCampaign, {
       kind: "failed",
       reason: "Invoice has already been paid",
-    } as never);
+    });
 
     const result = await adminTransitionCampaignStatusAction({
       campaignId: "cmp_1",

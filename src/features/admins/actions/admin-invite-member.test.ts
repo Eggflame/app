@@ -1,46 +1,7 @@
 import { APIError } from "better-auth/api";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-vi.mock("@/lib/safe-action", () => {
-  class ActionError extends Error {}
-  const ctx = {
-    user: { id: "usr_admin", email: "admin@eggflame.com", role: "admin" },
-    session: { id: "ses_1", activeOrganizationId: "org_platform" },
-    platform: { id: "plat_1", organizationId: "org_platform" },
-  };
-  type Handler = (args: {
-    parsedInput: never;
-    ctx: typeof ctx;
-  }) => Promise<unknown>;
-  const client = {
-    inputSchema: (schema: { parse: (input: unknown) => unknown }) => ({
-      action: (handler: Handler) => async (input: unknown) => {
-        let parsedInput: unknown;
-        try {
-          parsedInput = schema.parse(input);
-        } catch (error) {
-          return { validationErrors: error };
-        }
-        try {
-          return {
-            data: await handler({ parsedInput: parsedInput as never, ctx }),
-          };
-        } catch (error) {
-          if (error instanceof ActionError) {
-            return { serverError: error.message };
-          }
-          throw error;
-        }
-      },
-    }),
-  };
-  return {
-    ActionError,
-    actionClient: client,
-    sessionActionClient: client,
-    adminActionClient: client,
-  };
-});
+vi.mock("@/lib/safe-action");
 
 vi.mock("@/lib/auth", () => ({
   auth: {
@@ -56,13 +17,12 @@ vi.mock("next/headers", () => ({
   headers: vi.fn(async () => new Headers({ cookie: "session=1" })),
 }));
 
-vi.mock("@/lib/logger", () => ({
-  logger: { info: vi.fn(), warn: vi.fn(), error: vi.fn() },
-}));
+vi.mock("@/lib/logger");
 
 import { adminInviteMemberAction } from "@/features/admins/actions/admin-invite-member";
 import { auth } from "@/lib/auth";
 import { logger } from "@/lib/logger";
+import { resolve } from "@/test/helpers";
 
 const VALID_INPUT = {
   organizationId: "org_1",
@@ -74,11 +34,11 @@ const VALID_INPUT = {
 describe("adminInviteMemberAction", () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    vi.mocked(auth.api.createUser).mockResolvedValue({
+    resolve(auth.api.createUser, {
       user: { id: "usr_1", email: "new@brand.test" },
-    } as never);
-    vi.mocked(auth.api.addMember).mockResolvedValue({ id: "mbr_1" } as never);
-    vi.mocked(auth.api.signInMagicLink).mockResolvedValue({} as never);
+    });
+    resolve(auth.api.addMember, { id: "mbr_1" });
+    resolve(auth.api.signInMagicLink, {});
   });
 
   it("creates the user, adds the member, and sends a magic link by default", async () => {
@@ -127,7 +87,7 @@ describe("adminInviteMemberAction", () => {
   });
 
   it("fails when user creation returns no user", async () => {
-    vi.mocked(auth.api.createUser).mockResolvedValue({} as never);
+    resolve(auth.api.createUser, {});
 
     const result = await adminInviteMemberAction(VALID_INPUT);
 
@@ -136,7 +96,7 @@ describe("adminInviteMemberAction", () => {
   });
 
   it("fails when adding the member returns nothing", async () => {
-    vi.mocked(auth.api.addMember).mockResolvedValue(null as never);
+    resolve(auth.api.addMember, null);
 
     const result = await adminInviteMemberAction(VALID_INPUT);
 

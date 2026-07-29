@@ -1,12 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-vi.mock("@/lib/prisma", () => ({
-  db: {
-    invoice: { findFirst: vi.fn() },
-    brand: { findMany: vi.fn() },
-    organization: { findFirst: vi.fn() },
-  },
-}));
+vi.mock("@/lib/prisma");
 
 import {
   getAllBrands,
@@ -16,12 +10,13 @@ import {
   isBrandCurrencyLocked,
 } from "@/features/brands/db";
 import { db } from "@/lib/prisma";
+import { resolve } from "@/test/helpers";
 
 beforeEach(() => {
   vi.clearAllMocks();
-  vi.mocked(db.invoice.findFirst).mockResolvedValue(null);
-  vi.mocked(db.brand.findMany).mockResolvedValue([] as never);
-  vi.mocked(db.organization.findFirst).mockResolvedValue(null);
+  resolve(db.invoice.findFirst, null);
+  resolve(db.brand.findMany, []);
+  resolve(db.organization.findFirst, null);
 });
 
 describe("isBrandCurrencyLocked", () => {
@@ -38,7 +33,7 @@ describe("isBrandCurrencyLocked", () => {
   });
 
   it("is locked once a finalized invoice exists", async () => {
-    vi.mocked(db.invoice.findFirst).mockResolvedValue({ id: "inv_1" } as never);
+    resolve(db.invoice.findFirst, { id: "inv_1" });
 
     expect(await isBrandCurrencyLocked("b_1")).toBe(true);
   });
@@ -70,7 +65,7 @@ describe("getBrandsWithBillingSummary", () => {
 
   it("returns the rows untouched", async () => {
     const rows = [{ currency: "EUR", invoices: [] }];
-    vi.mocked(db.brand.findMany).mockResolvedValue(rows as never);
+    resolve(db.brand.findMany, rows);
 
     expect(await getBrandsWithBillingSummary()).toBe(rows);
   });
@@ -78,10 +73,10 @@ describe("getBrandsWithBillingSummary", () => {
 
 describe("getAllBrands", () => {
   it("flattens the organisation name onto the brand id", async () => {
-    vi.mocked(db.brand.findMany).mockResolvedValue([
+    resolve(db.brand.findMany, [
       { id: "b_1", organization: { name: "Acme" } },
       { id: "b_2", organization: { name: "Zephyr" } },
-    ] as never);
+    ]);
 
     expect(await getAllBrands()).toEqual([
       { id: "b_1", name: "Acme" },
@@ -100,7 +95,7 @@ describe("getAllBrands", () => {
 
 describe("getBrandsForCampaignCreate", () => {
   it("flattens name and slug and keeps the billing fields", async () => {
-    vi.mocked(db.brand.findMany).mockResolvedValue([
+    resolve(db.brand.findMany, [
       {
         id: "b_1",
         organizationId: "org_1",
@@ -110,7 +105,7 @@ describe("getBrandsForCampaignCreate", () => {
         billingAddress: { line1: "1 High St" },
         organization: { name: "Acme", slug: "acme" },
       },
-    ] as never);
+    ]);
 
     expect(await getBrandsForCampaignCreate()).toEqual([
       {
@@ -127,7 +122,7 @@ describe("getBrandsForCampaignCreate", () => {
   });
 
   it("drops the nested organization object from the result shape", async () => {
-    vi.mocked(db.brand.findMany).mockResolvedValue([
+    resolve(db.brand.findMany, [
       {
         id: "b_1",
         organizationId: "org_1",
@@ -137,7 +132,7 @@ describe("getBrandsForCampaignCreate", () => {
         billingAddress: null,
         organization: { name: "Acme", slug: "acme" },
       },
-    ] as never);
+    ]);
 
     const [row] = await getBrandsForCampaignCreate();
     expect("organization" in row).toBe(false);
@@ -155,16 +150,16 @@ describe("getBrandDetail", () => {
   });
 
   it("returns null when the organisation exists but carries no brand row", async () => {
-    vi.mocked(db.organization.findFirst).mockResolvedValue({
+    resolve(db.organization.findFirst, {
       id: "org_1",
       brand: null,
-    } as never);
+    });
 
     expect(await getBrandDetail("org_1")).toBeNull();
   });
 
   it("reshapes campaign line items down to a creator name", async () => {
-    vi.mocked(db.organization.findFirst).mockResolvedValue({
+    resolve(db.organization.findFirst, {
       id: "org_1",
       name: "Acme",
       brand: {
@@ -184,7 +179,7 @@ describe("getBrandDetail", () => {
         ],
       },
       members: [],
-    } as never);
+    });
 
     const detail = await getBrandDetail("org_1");
 
@@ -206,12 +201,12 @@ describe("getBrandDetail", () => {
   });
 
   it("keeps sibling organisation fields such as members", async () => {
-    vi.mocked(db.organization.findFirst).mockResolvedValue({
+    resolve(db.organization.findFirst, {
       id: "org_1",
       name: "Acme",
       brand: { id: "b_1", campaigns: [] },
       members: [{ id: "m_1", user: { email: "a@b.com" } }],
-    } as never);
+    });
 
     const detail = await getBrandDetail("org_1");
 

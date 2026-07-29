@@ -1,80 +1,29 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-vi.mock("@/lib/safe-action", () => {
-  class ActionError extends Error {}
-  const ctx = {
-    user: { id: "usr_admin", email: "admin@eggflame.com", role: "admin" },
-    session: { id: "ses_1", activeOrganizationId: "org_platform" },
-    platform: { id: "plat_1", organizationId: "org_platform" },
-  };
-  type Handler = (args: {
-    parsedInput: never;
-    ctx: typeof ctx;
-  }) => Promise<unknown>;
-  const client = {
-    inputSchema: (schema: { parse: (input: unknown) => unknown }) => ({
-      action: (handler: Handler) => async (input: unknown) => {
-        let parsedInput: unknown;
-        try {
-          parsedInput = schema.parse(input);
-        } catch (error) {
-          return { validationErrors: error };
-        }
-        try {
-          return {
-            data: await handler({ parsedInput: parsedInput as never, ctx }),
-          };
-        } catch (error) {
-          if (error instanceof ActionError) {
-            return { serverError: error.message };
-          }
-          throw error;
-        }
-      },
-    }),
-  };
-  return {
-    ActionError,
-    actionClient: client,
-    sessionActionClient: client,
-    adminActionClient: client,
-  };
-});
-
-vi.mock("@/lib/prisma", () => {
-  const db = {
-    organization: { findUnique: vi.fn(), delete: vi.fn() },
-    brand: { findUnique: vi.fn(), delete: vi.fn() },
-    creator: { findUnique: vi.fn(), delete: vi.fn() },
-    campaign: { count: vi.fn(), deleteMany: vi.fn() },
-    invoice: { count: vi.fn() },
-    payout: { count: vi.fn() },
-    $transaction: vi.fn(async (fn: (tx: unknown) => Promise<unknown>) =>
-      fn(db),
-    ),
-  };
-  return { db };
-});
+vi.mock("@/lib/safe-action");
+vi.mock("@/lib/prisma");
 
 import { adminDeleteOrganizationAction } from "@/features/admins/actions/admin-delete-organization";
 import { db } from "@/lib/prisma";
+import { setActor } from "@/test/actor";
+import { resolve } from "@/test/helpers";
 
 describe("adminDeleteOrganizationAction", () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    vi.mocked(db.organization.findUnique).mockResolvedValue({
+    resolve(db.organization.findUnique, {
       id: "org_1",
       name: "Acme",
-    } as never);
-    vi.mocked(db.brand.findUnique).mockResolvedValue(null);
-    vi.mocked(db.creator.findUnique).mockResolvedValue(null);
-    vi.mocked(db.campaign.count).mockResolvedValue(0);
-    vi.mocked(db.invoice.count).mockResolvedValue(0);
-    vi.mocked(db.payout.count).mockResolvedValue(0);
-    vi.mocked(db.campaign.deleteMany).mockResolvedValue({ count: 0 } as never);
-    vi.mocked(db.brand.delete).mockResolvedValue({} as never);
-    vi.mocked(db.creator.delete).mockResolvedValue({} as never);
-    vi.mocked(db.organization.delete).mockResolvedValue({} as never);
+    });
+    resolve(db.brand.findUnique, null);
+    resolve(db.creator.findUnique, null);
+    resolve(db.campaign.count, 0);
+    resolve(db.invoice.count, 0);
+    resolve(db.payout.count, 0);
+    resolve(db.campaign.deleteMany, { count: 0 });
+    resolve(db.brand.delete, {});
+    resolve(db.creator.delete, {});
+    resolve(db.organization.delete, {});
   });
 
   it("rejects a missing id at the schema boundary", async () => {
@@ -85,7 +34,7 @@ describe("adminDeleteOrganizationAction", () => {
   });
 
   it("rejects an unknown organization", async () => {
-    vi.mocked(db.organization.findUnique).mockResolvedValue(null);
+    resolve(db.organization.findUnique, null);
 
     const result = await adminDeleteOrganizationAction({ id: "org_x" });
 
@@ -94,10 +43,10 @@ describe("adminDeleteOrganizationAction", () => {
   });
 
   it("refuses a brand with active or completed campaigns, pluralized", async () => {
-    vi.mocked(db.brand.findUnique).mockResolvedValue({
+    resolve(db.brand.findUnique, {
       id: "brand_1",
-    } as never);
-    vi.mocked(db.campaign.count).mockResolvedValue(2);
+    });
+    resolve(db.campaign.count, 2);
 
     const result = await adminDeleteOrganizationAction({ id: "org_1" });
 
@@ -111,10 +60,10 @@ describe("adminDeleteOrganizationAction", () => {
   });
 
   it("uses the singular form for one blocking campaign", async () => {
-    vi.mocked(db.brand.findUnique).mockResolvedValue({
+    resolve(db.brand.findUnique, {
       id: "brand_1",
-    } as never);
-    vi.mocked(db.campaign.count).mockResolvedValue(1);
+    });
+    resolve(db.campaign.count, 1);
 
     const result = await adminDeleteOrganizationAction({ id: "org_1" });
 
@@ -124,10 +73,10 @@ describe("adminDeleteOrganizationAction", () => {
   });
 
   it("refuses a brand with invoices", async () => {
-    vi.mocked(db.brand.findUnique).mockResolvedValue({
+    resolve(db.brand.findUnique, {
       id: "brand_1",
-    } as never);
-    vi.mocked(db.invoice.count).mockResolvedValue(3);
+    });
+    resolve(db.invoice.count, 3);
 
     const result = await adminDeleteOrganizationAction({ id: "org_1" });
 
@@ -138,10 +87,10 @@ describe("adminDeleteOrganizationAction", () => {
   });
 
   it("refuses a creator with active or completed campaigns", async () => {
-    vi.mocked(db.creator.findUnique).mockResolvedValue({
+    resolve(db.creator.findUnique, {
       id: "crt_1",
-    } as never);
-    vi.mocked(db.campaign.count).mockResolvedValue(1);
+    });
+    resolve(db.campaign.count, 1);
 
     const result = await adminDeleteOrganizationAction({ id: "org_1" });
 
@@ -157,10 +106,10 @@ describe("adminDeleteOrganizationAction", () => {
   });
 
   it("refuses a creator with payouts", async () => {
-    vi.mocked(db.creator.findUnique).mockResolvedValue({
+    resolve(db.creator.findUnique, {
       id: "crt_1",
-    } as never);
-    vi.mocked(db.payout.count).mockResolvedValue(2);
+    });
+    resolve(db.payout.count, 2);
 
     const result = await adminDeleteOrganizationAction({ id: "org_1" });
 
@@ -171,9 +120,9 @@ describe("adminDeleteOrganizationAction", () => {
   });
 
   it("cascades a brand delete through campaigns, brand, then organization", async () => {
-    vi.mocked(db.brand.findUnique).mockResolvedValue({
+    resolve(db.brand.findUnique, {
       id: "brand_1",
-    } as never);
+    });
 
     const result = await adminDeleteOrganizationAction({ id: "org_1" });
 
@@ -196,9 +145,9 @@ describe("adminDeleteOrganizationAction", () => {
   });
 
   it("cascades a creator delete before the organization", async () => {
-    vi.mocked(db.creator.findUnique).mockResolvedValue({
+    resolve(db.creator.findUnique, {
       id: "crt_1",
-    } as never);
+    });
 
     const result = await adminDeleteOrganizationAction({ id: "org_1" });
 
@@ -223,5 +172,14 @@ describe("adminDeleteOrganizationAction", () => {
     expect(db.brand.delete).not.toHaveBeenCalled();
     expect(db.creator.delete).not.toHaveBeenCalled();
     expect(db.campaign.deleteMany).not.toHaveBeenCalled();
+  });
+
+  it("rejects non-admin actors", async () => {
+    setActor({ role: "user" });
+
+    const result = await adminDeleteOrganizationAction({ id: "org_1" });
+
+    expect(result).toEqual({ serverError: "Unauthorized" });
+    expect(db.organization.findUnique).not.toHaveBeenCalled();
   });
 });

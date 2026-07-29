@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { EnrichedPayout } from "@/features/payouts/db";
 import { formatCurrency } from "@/lib/format";
 import { buildCampaignActivity } from "./activity";
-import type { InvoiceSummary } from "./types";
+import { makeInvoice } from "./fixtures";
 
 type ActivityInput = Parameters<typeof buildCampaignActivity>[0];
 type ActivityCampaign = ActivityInput["campaign"];
@@ -37,22 +37,6 @@ function makeLineItem(
     amount: 10_000,
     deliverable: { status: "approved", updatedAt: APPROVED_AT },
     creator: { organization: { name: "Creator One" } },
-    ...overrides,
-  };
-}
-
-function makeInvoice(
-  overrides: Partial<NonNullable<InvoiceSummary>> = {},
-): InvoiceSummary {
-  return {
-    id: "inv_1",
-    stripeInvoiceStatus: "open",
-    stripeInvoicePaidAt: null,
-    stripeInvoiceDueDate: null,
-    stripeInvoiceAmountDue: 99_999,
-    stripeDashboardUrl: "https://dashboard.stripe.com/invoices/inv_1",
-    currency: "EUR",
-    createdAt: INVOICE_AT,
     ...overrides,
   };
 }
@@ -113,7 +97,11 @@ describe("buildCampaignActivity", () => {
 
   it("emits invoice-created with the invoiceTotal, not the Stripe amount due", () => {
     const events = build({
-      invoice: makeInvoice(),
+      invoice: makeInvoice({
+        currency: "EUR",
+        createdAt: INVOICE_AT,
+        stripeInvoiceAmountDue: 99_999,
+      }),
       invoiceTotal: 12_345,
     });
 

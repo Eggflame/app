@@ -1,49 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { deriveNextAction } from "./derive-next-action";
-import type { InvoiceSummary, SettlementRow } from "./types";
+import { basePayout, makeInvoice, makeSettlementRow } from "./fixtures";
 
-function makeInvoice(overrides: Partial<NonNullable<InvoiceSummary>> = {}) {
-  return {
-    id: "inv_1",
-    stripeInvoiceStatus: "open",
-    stripeInvoicePaidAt: null,
-    stripeInvoiceDueDate: null,
-    stripeInvoiceAmountDue: 10_000,
-    stripeDashboardUrl: "https://dashboard.stripe.com/invoices/inv_1",
-    currency: "usd",
-    createdAt: new Date(),
-    ...overrides,
-  };
-}
-
-const basePayout: NonNullable<SettlementRow["payout"]> = {
-  id: "po_1",
-  transferId: null,
-  transferUrl: null,
-  transferAmount: null,
-  transferCurrency: null,
-  selfBilling: "pending",
-  selfBilledUrl: null,
-  selfBilledNumber: null,
-};
-
-function makeRow(overrides: Partial<SettlementRow> = {}): SettlementRow {
-  return {
-    lineItemId: "li_1",
-    brief: "Post a reel",
-    amountCents: 10_000,
-    estimatedCents: null,
-    creatorOrganizationId: "org_cr_1",
-    creatorName: "Creator One",
-    creatorCurrency: "usd",
-    payoutMode: "manual",
-    deliverable: { id: "del_1", status: "approved" },
-    payout: basePayout,
-    eligible: false,
-    invoicePaid: false,
-    ...overrides,
-  };
-}
+const makeRow = makeSettlementRow;
 
 describe("deriveNextAction", () => {
   it("returns cancelled for a cancelled campaign regardless of invoice state", () => {

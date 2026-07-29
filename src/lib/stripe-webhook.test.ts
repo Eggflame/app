@@ -1,17 +1,8 @@
 import type Stripe from "stripe";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-vi.mock("@/lib/stripe", () => ({
-  stripe: {
-    webhooks: {
-      constructEvent: vi.fn(),
-    },
-  },
-}));
-
-vi.mock("@/lib/logger", () => ({
-  logger: { info: vi.fn(), warn: vi.fn(), error: vi.fn() },
-}));
+vi.mock("@/lib/stripe");
+vi.mock("@/lib/logger");
 
 import { stripe } from "@/lib/stripe";
 import { handleStripeWebhook } from "./stripe-webhook";

@@ -38,9 +38,7 @@ vi.mock("@/features/platform/db", () => ({
   getPlatform: vi.fn(),
 }));
 
-vi.mock("@/lib/logger", () => ({
-  logger: { info: vi.fn(), warn: vi.fn(), error: vi.fn() },
-}));
+vi.mock("@/lib/logger");
 
 import { getCreatorStripeAccount } from "@/features/creators/stripe-account";
 import { emitAdminEvent } from "@/features/notifications/admin";
@@ -57,6 +55,7 @@ import {
 import { createStripeTransfer } from "@/features/payouts/stripe";
 import { getPlatform } from "@/features/platform/db";
 import { issueForPayout } from "@/features/self-billed-invoices/issue-for-payout";
+import { resolve } from "@/test/helpers";
 
 function buildPayout(overrides: Record<string, unknown> = {}) {
   return {
@@ -95,14 +94,14 @@ function buildPayout(overrides: Record<string, unknown> = {}) {
 }
 
 function happyPathSetup() {
-  vi.mocked(getCreatorStripeAccount).mockResolvedValue({
+  resolve(getCreatorStripeAccount, {
     currentlyDue: [],
     isMerchantActive: true,
     isRecipientActive: true,
     isDetailsSubmitted: true,
     isVerified: true,
   });
-  vi.mocked(resolveBrandSideSettlement).mockResolvedValue({
+  resolve(resolveBrandSideSettlement, {
     kind: "resolved",
     amountCents: 50_000,
     currency: "EUR",
@@ -113,19 +112,19 @@ function happyPathSetup() {
     amount: 50_000,
     currency: "eur",
     created: 0,
-  } as unknown as Stripe.Transfer);
-  vi.mocked(readCreatorSettlement).mockResolvedValue({
+  } as unknown as Stripe.Transfer as never);
+  resolve(readCreatorSettlement, {
     creatorAmountCents: 49_500,
     creatorCurrency: "eur",
-  } as never);
-  vi.mocked(getPlatform).mockResolvedValue({
+  });
+  resolve(getPlatform, {
     legalName: "Eggflame",
     contactEmail: "ops@example.com",
     taxId: "NL000",
     taxIdType: "vat",
     address: null,
-  } as never);
-  vi.mocked(issueForPayout).mockResolvedValue({
+  });
+  resolve(issueForPayout, {
     stripeInvoiceId: "in_creator_1",
     transferId: "tr_test_1",
   });
@@ -137,7 +136,7 @@ describe("releasePayout", () => {
   });
 
   it("returns ineligible when the payout is not found", async () => {
-    vi.mocked(getPayoutForRelease).mockResolvedValue(null);
+    resolve(getPayoutForRelease, null);
     const result = await releasePayout({ payoutId: "po_missing" });
     expect(result).toEqual({
       kind: "ineligible",
@@ -148,11 +147,12 @@ describe("releasePayout", () => {
   });
 
   it("returns already_released when transfer and invoice both exist", async () => {
-    vi.mocked(getPayoutForRelease).mockResolvedValue(
+    resolve(
+      getPayoutForRelease,
       buildPayout({
         stripeTransferId: "tr_existing",
         selfBilledInvoice: { id: "ci_1" },
-      }) as never,
+      }),
     );
     const result = await releasePayout({ payoutId: "po_1" });
     expect(result).toEqual({
@@ -164,13 +164,14 @@ describe("releasePayout", () => {
   });
 
   it("defers when the deliverable is not yet approved", async () => {
-    vi.mocked(getPayoutForRelease).mockResolvedValue(
+    resolve(
+      getPayoutForRelease,
       buildPayout({
         lineItem: {
           ...buildPayout().lineItem,
           deliverable: { status: "pending" },
         },
-      }) as never,
+      }),
     );
     const result = await releasePayout({ payoutId: "po_1" });
     expect(result.kind).toBe("deferred");
@@ -181,8 +182,8 @@ describe("releasePayout", () => {
   });
 
   it("marks ineligible when the creator is not Stripe-verified", async () => {
-    vi.mocked(getPayoutForRelease).mockResolvedValue(buildPayout() as never);
-    vi.mocked(getCreatorStripeAccount).mockResolvedValue({
+    resolve(getPayoutForRelease, buildPayout());
+    resolve(getCreatorStripeAccount, {
       currentlyDue: ["external_account"],
       isMerchantActive: false,
       isRecipientActive: false,
@@ -198,14 +199,15 @@ describe("releasePayout", () => {
   });
 
   it("defers when brand-side settlement is not yet available", async () => {
-    vi.mocked(getPayoutForRelease).mockResolvedValue(
+    resolve(
+      getPayoutForRelease,
       buildPayout({
         currency: "USD",
         campaign: { ...buildPayout().campaign, currency: "USD" },
-      }) as never,
+      }),
     );
     happyPathSetup();
-    vi.mocked(resolveBrandSideSettlement).mockResolvedValue({
+    resolve(resolveBrandSideSettlement, {
       kind: "deferred",
       reason:
         "Brand-invoice charge has not settled yet. Retry once the BalanceTransaction is available",
@@ -217,13 +219,14 @@ describe("releasePayout", () => {
   });
 
   it("skips Transfer creation on mid-retry when transferId exists but invoice was never issued", async () => {
-    vi.mocked(getPayoutForRelease).mockResolvedValue(
+    resolve(
+      getPayoutForRelease,
       buildPayout({
         stripeTransferId: "tr_prev",
         creatorCurrency: "eur",
         creatorCurrencyAmount: 49_500,
         selfBilledInvoice: null,
-      }) as never,
+      }),
     );
     happyPathSetup();
 
@@ -235,7 +238,7 @@ describe("releasePayout", () => {
   });
 
   it("returns transfer_failed when Stripe Transfer creation throws a StripeError", async () => {
-    vi.mocked(getPayoutForRelease).mockResolvedValue(buildPayout() as never);
+    resolve(getPayoutForRelease, buildPayout());
     happyPathSetup();
     vi.mocked(createStripeTransfer).mockRejectedValue({
       type: "StripeInvalidRequestError",
@@ -256,7 +259,7 @@ describe("releasePayout", () => {
   });
 
   it("re-throws non-Stripe errors from Transfer creation", async () => {
-    vi.mocked(getPayoutForRelease).mockResolvedValue(buildPayout() as never);
+    resolve(getPayoutForRelease, buildPayout());
     happyPathSetup();
     vi.mocked(createStripeTransfer).mockRejectedValue(new Error("ECONNRESET"));
 
@@ -268,7 +271,7 @@ describe("releasePayout", () => {
   });
 
   it("returns issuance_failed and emits an admin event when self-billed invoice issuance throws", async () => {
-    vi.mocked(getPayoutForRelease).mockResolvedValue(buildPayout() as never);
+    resolve(getPayoutForRelease, buildPayout());
     happyPathSetup();
     vi.mocked(issueForPayout).mockRejectedValue(new Error("Stripe API down"));
 

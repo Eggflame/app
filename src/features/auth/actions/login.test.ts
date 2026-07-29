@@ -1,46 +1,7 @@
 import { APIError } from "better-auth/api";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-vi.mock("@/lib/safe-action", () => {
-  class ActionError extends Error {}
-  const ctx = {
-    user: { id: "usr_admin", email: "admin@eggflame.com", role: "admin" },
-    session: { id: "ses_1", activeOrganizationId: "org_platform" },
-    platform: { id: "plat_1", organizationId: "org_platform" },
-  };
-  type Handler = (args: {
-    parsedInput: never;
-    ctx: typeof ctx;
-  }) => Promise<unknown>;
-  const client = {
-    inputSchema: (schema: { parse: (input: unknown) => unknown }) => ({
-      action: (handler: Handler) => async (input: unknown) => {
-        let parsedInput: unknown;
-        try {
-          parsedInput = schema.parse(input);
-        } catch (error) {
-          return { validationErrors: error };
-        }
-        try {
-          return {
-            data: await handler({ parsedInput: parsedInput as never, ctx }),
-          };
-        } catch (error) {
-          if (error instanceof ActionError) {
-            return { serverError: error.message };
-          }
-          throw error;
-        }
-      },
-    }),
-  };
-  return {
-    ActionError,
-    actionClient: client,
-    sessionActionClient: client,
-    adminActionClient: client,
-  };
-});
+vi.mock("@/lib/safe-action");
 
 vi.mock("@/lib/auth", () => ({
   auth: { api: { getSession: vi.fn(), signInEmail: vi.fn() } },
@@ -50,13 +11,12 @@ vi.mock("next/headers", () => ({
   headers: vi.fn(async () => new Headers({ cookie: "session=1" })),
 }));
 
-vi.mock("@/lib/logger", () => ({
-  logger: { info: vi.fn(), warn: vi.fn(), error: vi.fn() },
-}));
+vi.mock("@/lib/logger");
 
 import { loginAction } from "@/features/auth/actions/login";
 import { auth } from "@/lib/auth";
 import { logger } from "@/lib/logger";
+import { resolve } from "@/test/helpers";
 
 const VALID_INPUT = {
   email: "admin@eggflame.com",
@@ -67,8 +27,8 @@ const VALID_INPUT = {
 describe("loginAction", () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    vi.mocked(auth.api.getSession).mockResolvedValue(null as never);
-    vi.mocked(auth.api.signInEmail).mockResolvedValue({} as never);
+    resolve(auth.api.getSession, null);
+    resolve(auth.api.signInEmail, {});
   });
 
   it("rejects a legacy weak password at the schema boundary before consulting Better Auth", async () => {
@@ -83,10 +43,10 @@ describe("loginAction", () => {
   });
 
   it("refuses to sign in when a session already exists", async () => {
-    vi.mocked(auth.api.getSession).mockResolvedValue({
+    resolve(auth.api.getSession, {
       user: { id: "usr_1" },
       session: { id: "ses_1" },
-    } as never);
+    });
 
     const result = await loginAction(VALID_INPUT);
 

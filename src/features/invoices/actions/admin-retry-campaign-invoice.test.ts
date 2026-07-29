@@ -2,74 +2,15 @@ import { addDays } from "date-fns";
 import type Stripe from "stripe";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-vi.mock("@/lib/safe-action", () => {
-  class ActionError extends Error {}
-  const ctx = {
-    user: { id: "usr_admin", email: "admin@eggflame.com", role: "admin" },
-    session: { id: "ses_1", activeOrganizationId: "org_platform" },
-    platform: { id: "plat_1", organizationId: "org_platform" },
-  };
-  type Handler = (args: {
-    parsedInput: never;
-    ctx: typeof ctx;
-  }) => Promise<unknown>;
-  const client = {
-    inputSchema: (schema: { parse: (input: unknown) => unknown }) => ({
-      action: (handler: Handler) => async (input: unknown) => {
-        let parsedInput: unknown;
-        try {
-          parsedInput = schema.parse(input);
-        } catch (error) {
-          return { validationErrors: error };
-        }
-        try {
-          return {
-            data: await handler({ parsedInput: parsedInput as never, ctx }),
-          };
-        } catch (error) {
-          if (error instanceof ActionError) {
-            return { serverError: error.message };
-          }
-          throw error;
-        }
-      },
-    }),
-  };
-  return {
-    ActionError,
-    actionClient: client,
-    sessionActionClient: client,
-    adminActionClient: client,
-  };
-});
-
-vi.mock("@/lib/prisma", () => ({
-  db: {
-    campaign: { findUnique: vi.fn() },
-    invoice: { findFirst: vi.fn(), create: vi.fn() },
-  },
-}));
-
-vi.mock("@/lib/stripe", () => ({
-  stripe: {
-    invoices: {
-      create: vi.fn(),
-      finalizeInvoice: vi.fn(),
-      sendInvoice: vi.fn(),
-    },
-    invoiceItems: { create: vi.fn() },
-  },
-  stripeEpochToDate: (seconds: number | null | undefined) =>
-    typeof seconds === "number" ? new Date(seconds * 1000) : null,
-}));
-
-vi.mock("@/lib/logger", () => ({
-  logger: { info: vi.fn(), warn: vi.fn(), error: vi.fn() },
-}));
+vi.mock("@/lib/safe-action");
+vi.mock("@/lib/prisma");
+vi.mock("@/lib/stripe");
+vi.mock("@/lib/logger");
 
 import { adminRetryCampaignInvoiceAction } from "@/features/invoices/actions/admin-retry-campaign-invoice";
 import { db } from "@/lib/prisma";
 import { stripe } from "@/lib/stripe";
+import { resolve } from "@/test/helpers";
 
 const NOW = new Date("2026-07-28T10:00:00.000Z");
 
@@ -85,7 +26,7 @@ function setCampaign(
     };
   }> = {},
 ) {
-  vi.mocked(db.campaign.findUnique).mockResolvedValue({
+  resolve(db.campaign.findUnique, {
     id: "cmp_1",
     status: "active",
     brandId: "brand_1",
@@ -100,7 +41,7 @@ function setCampaign(
       autoFinalizeInvoices: false,
     },
     ...overrides,
-  } as never);
+  });
 }
 
 function stripeInvoice(overrides: Record<string, unknown> = {}) {
@@ -123,10 +64,10 @@ beforeEach(() => {
   vi.clearAllMocks();
   vi.useFakeTimers({ now: NOW });
   setCampaign();
-  vi.mocked(db.invoice.findFirst).mockResolvedValue(null);
-  vi.mocked(db.invoice.create).mockResolvedValue({ id: "inv_1" } as never);
+  resolve(db.invoice.findFirst, null);
+  resolve(db.invoice.create, { id: "inv_1" });
   vi.mocked(stripe.invoices.create).mockResolvedValue(stripeInvoice() as never);
-  vi.mocked(stripe.invoiceItems.create).mockResolvedValue({} as never);
+  resolve(stripe.invoiceItems.create, {});
   vi.mocked(stripe.invoices.finalizeInvoice).mockResolvedValue(
     stripeInvoice({ id: "in_fin", status: "open" }) as never,
   );
@@ -148,7 +89,7 @@ describe("adminRetryCampaignInvoiceAction", () => {
   });
 
   it("rejects an unknown campaign", async () => {
-    vi.mocked(db.campaign.findUnique).mockResolvedValue(null);
+    resolve(db.campaign.findUnique, null);
 
     const result = await adminRetryCampaignInvoiceAction({
       campaignId: "cmp_x",
@@ -171,9 +112,9 @@ describe("adminRetryCampaignInvoiceAction", () => {
   });
 
   it("refuses when the campaign already has an invoice", async () => {
-    vi.mocked(db.invoice.findFirst).mockResolvedValue({
+    resolve(db.invoice.findFirst, {
       id: "inv_existing",
-    } as never);
+    });
 
     const result = await adminRetryCampaignInvoiceAction({
       campaignId: "cmp_1",

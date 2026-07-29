@@ -1,23 +1,9 @@
 import type Stripe from "stripe";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-vi.mock("@/lib/prisma", () => ({
-  db: {
-    brand: { findFirst: vi.fn(), update: vi.fn() },
-  },
-}));
-
-vi.mock("@/lib/stripe", () => ({
-  stripe: {
-    customers: { listTaxIds: vi.fn() },
-  },
-  stripeEpochToDate: (seconds: number | null | undefined) =>
-    typeof seconds === "number" ? new Date(seconds * 1000) : null,
-}));
-
-vi.mock("@/lib/logger", () => ({
-  logger: { info: vi.fn(), warn: vi.fn(), error: vi.fn() },
-}));
+vi.mock("@/lib/prisma");
+vi.mock("@/lib/stripe");
+vi.mock("@/lib/logger");
 
 import {
   handleBrandCustomerTaxIdChanged,
@@ -26,6 +12,7 @@ import {
 import { logger } from "@/lib/logger";
 import { db } from "@/lib/prisma";
 import { stripe } from "@/lib/stripe";
+import { resolve } from "@/test/helpers";
 
 type BillingAddress = {
   line1: string;
@@ -64,13 +51,13 @@ function customer(overrides: Record<string, unknown> = {}): Stripe.Customer {
 function setBrand(
   row: { id: string; billingAddress: BillingAddress | null } | null,
 ) {
-  vi.mocked(db.brand.findFirst).mockResolvedValue(row as never);
+  resolve(db.brand.findFirst, row);
 }
 
 function setTaxIds(rows: { value: string; type: string }[]) {
-  vi.mocked(stripe.customers.listTaxIds).mockResolvedValue({
+  resolve(stripe.customers.listTaxIds, {
     data: rows,
-  } as never);
+  });
 }
 
 function updateData(): Record<string, unknown> {
@@ -83,7 +70,7 @@ function updateData(): Record<string, unknown> {
 describe("handleBrandCustomerUpdated", () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    vi.mocked(db.brand.update).mockResolvedValue({ id: "brand_1" } as never);
+    resolve(db.brand.update, { id: "brand_1" });
     setTaxIds([{ value: "DE123456789", type: "eu_vat" }]);
   });
 
@@ -278,7 +265,7 @@ function taxIdEvent(overrides: Record<string, unknown> = {}): Stripe.TaxId {
 describe("handleBrandCustomerTaxIdChanged", () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    vi.mocked(db.brand.update).mockResolvedValue({ id: "brand_1" } as never);
+    resolve(db.brand.update, { id: "brand_1" });
     setTaxIds([{ value: "DE123456789", type: "eu_vat" }]);
   });
 

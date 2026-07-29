@@ -1,70 +1,29 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-vi.mock("@/lib/safe-action", () => {
-  class ActionError extends Error {}
-  const ctx = {
-    user: { id: "usr_admin", email: "admin@eggflame.com", role: "admin" },
-    session: { id: "ses_1", activeOrganizationId: "org_platform" },
-    platform: { id: "plat_1", organizationId: "org_platform" },
-  };
-  type Handler = (args: {
-    parsedInput: never;
-    ctx: typeof ctx;
-  }) => Promise<unknown>;
-  const client = {
-    inputSchema: (schema: { parse: (input: unknown) => unknown }) => ({
-      action: (handler: Handler) => async (input: unknown) => {
-        let parsedInput: unknown;
-        try {
-          parsedInput = schema.parse(input);
-        } catch (error) {
-          return { validationErrors: error };
-        }
-        try {
-          return {
-            data: await handler({ parsedInput: parsedInput as never, ctx }),
-          };
-        } catch (error) {
-          if (error instanceof ActionError) {
-            return { serverError: error.message };
-          }
-          throw error;
-        }
-      },
-    }),
-  };
-  return {
-    ActionError,
-    actionClient: client,
-    sessionActionClient: client,
-    adminActionClient: client,
-  };
-});
-
-vi.mock("@/lib/prisma", () => ({
-  db: { payout: { findMany: vi.fn() } },
-}));
+vi.mock("@/lib/safe-action");
+vi.mock("@/lib/prisma");
 
 vi.mock("@/features/payouts/release-payout", () => ({
   releasePayout: vi.fn(),
 }));
 
-vi.mock("@/lib/logger", () => ({
-  logger: { info: vi.fn(), warn: vi.fn(), error: vi.fn() },
-}));
+vi.mock("@/lib/logger");
 
 import { adminBulkReleasePayoutsAction } from "@/features/payouts/actions/admin-bulk-release-payouts";
 import type { ReleasePayoutResult } from "@/features/payouts/release-payout";
 import { releasePayout } from "@/features/payouts/release-payout";
 import { logger } from "@/lib/logger";
 import { db } from "@/lib/prisma";
+import { setActor } from "@/test/actor";
+import { resolve } from "@/test/helpers";
 
 function setLabels(entries: Record<string, string | null>) {
-  vi.mocked(db.payout.findMany).mockResolvedValue(
+  resolve(
+    db.payout.findMany,
     Object.entries(entries).map(([id, name]) => ({
       id,
       lineItem: name === null ? null : { creator: { organization: { name } } },
-    })) as never,
+    })),
   );
 }
 
@@ -268,5 +227,14 @@ describe("adminBulkReleasePayoutsAction", () => {
       { attempted: 1, succeeded: 1, failed: 0 },
       "Bulk release complete",
     );
+  });
+
+  it("rejects non-admin actors", async () => {
+    setActor({ role: "user" });
+
+    const result = await adminBulkReleasePayoutsAction({ payoutIds: ["po_1"] });
+
+    expect(result).toEqual({ serverError: "Unauthorized" });
+    expect(releasePayout).not.toHaveBeenCalled();
   });
 });

@@ -8,50 +8,8 @@ import {
   vi,
 } from "vitest";
 
-vi.mock("@/lib/safe-action", () => {
-  class ActionError extends Error {}
-  const ctx = {
-    user: { id: "usr_admin", email: "admin@eggflame.com", role: "admin" },
-    session: { id: "ses_1", activeOrganizationId: "org_platform" },
-    platform: { id: "plat_1", organizationId: "org_platform" },
-  };
-  type Handler = (args: {
-    parsedInput: never;
-    ctx: typeof ctx;
-  }) => Promise<unknown>;
-  const client = {
-    inputSchema: (schema: { parse: (input: unknown) => unknown }) => ({
-      action: (handler: Handler) => async (input: unknown) => {
-        let parsedInput: unknown;
-        try {
-          parsedInput = schema.parse(input);
-        } catch (error) {
-          return { validationErrors: error };
-        }
-        try {
-          return {
-            data: await handler({ parsedInput: parsedInput as never, ctx }),
-          };
-        } catch (error) {
-          if (error instanceof ActionError) {
-            return { serverError: error.message };
-          }
-          throw error;
-        }
-      },
-    }),
-  };
-  return {
-    ActionError,
-    actionClient: client,
-    sessionActionClient: client,
-    adminActionClient: client,
-  };
-});
-
-vi.mock("@/lib/prisma", () => ({
-  db: { creator: { findUnique: vi.fn() } },
-}));
+vi.mock("@/lib/safe-action");
+vi.mock("@/lib/prisma");
 
 vi.mock("@/config/app", () => ({
   requireAppUrl: () => "https://app.eggflame.test",
@@ -60,6 +18,7 @@ vi.mock("@/config/app", () => ({
 import { adminCreateOnboardingLinkAction } from "@/features/creators/actions/admin-create-onboarding-link";
 import { verifyOnboardingToken } from "@/lib/onboarding-token";
 import { db } from "@/lib/prisma";
+import { resolve } from "@/test/helpers";
 
 const PREFIX = "https://app.eggflame.test/stripe/onboarding/";
 
@@ -74,14 +33,14 @@ describe("adminCreateOnboardingLinkAction", () => {
 
   beforeEach(() => {
     vi.clearAllMocks();
-    vi.mocked(db.creator.findUnique).mockResolvedValue({
+    resolve(db.creator.findUnique, {
       id: "crt_1",
       stripeAccountId: "acct_1",
-    } as never);
+    });
   });
 
   it("rejects an unknown creator", async () => {
-    vi.mocked(db.creator.findUnique).mockResolvedValue(null);
+    resolve(db.creator.findUnique, null);
 
     const result = await adminCreateOnboardingLinkAction({
       creatorId: "crt_missing",
@@ -91,10 +50,10 @@ describe("adminCreateOnboardingLinkAction", () => {
   });
 
   it("rejects a creator without a Stripe account", async () => {
-    vi.mocked(db.creator.findUnique).mockResolvedValue({
+    resolve(db.creator.findUnique, {
       id: "crt_1",
       stripeAccountId: null,
-    } as never);
+    });
 
     const result = await adminCreateOnboardingLinkAction({
       creatorId: "crt_1",

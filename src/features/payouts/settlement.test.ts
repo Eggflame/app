@@ -1,24 +1,12 @@
 import type Stripe from "stripe";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-vi.mock("@/lib/prisma", () => ({
-  db: {
-    invoice: { findFirst: vi.fn() },
-    campaignLineItem: { aggregate: vi.fn() },
-    campaign: { findUnique: vi.fn() },
-  },
-}));
-
-vi.mock("@/lib/stripe", () => ({
-  stripe: {
-    balanceTransactions: { retrieve: vi.fn() },
-    invoices: { retrieve: vi.fn() },
-    charges: { retrieve: vi.fn() },
-  },
-}));
+vi.mock("@/lib/prisma");
+vi.mock("@/lib/stripe");
 
 import { db } from "@/lib/prisma";
 import { stripe } from "@/lib/stripe";
+import { resolve } from "@/test/helpers";
 import {
   proportionalSplit,
   readCreatorSettlement,
@@ -231,15 +219,15 @@ describe("resolveBrandSideSettlement", () => {
     platformFeeAmount: number,
     chargeBalanceTransaction: Partial<Stripe.BalanceTransaction> | null,
   ) {
-    vi.mocked(db.invoice.findFirst).mockResolvedValue({
+    resolve(db.invoice.findFirst, {
       stripeInvoiceId: "in_brand_1",
-    } as never);
-    vi.mocked(db.campaignLineItem.aggregate).mockResolvedValue({
+    });
+    resolve(db.campaignLineItem.aggregate, {
       _sum: { amount: lineItemTotal },
-    } as never);
-    vi.mocked(db.campaign.findUnique).mockResolvedValue({
+    });
+    resolve(db.campaign.findUnique, {
       platformFeeAmount,
-    } as never);
+    });
     const charge = {
       id: "ch_test",
       payment_method_details: { type: "card" },

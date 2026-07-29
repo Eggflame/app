@@ -8,68 +8,22 @@ import {
   vi,
 } from "vitest";
 
-vi.mock("@/lib/safe-action", () => {
-  class ActionError extends Error {}
-  const ctx = {
-    user: { id: "usr_admin", email: "admin@eggflame.com", role: "admin" },
-    session: { id: "ses_1", activeOrganizationId: "org_platform" },
-    platform: { id: "plat_1", organizationId: "org_platform" },
-  };
-  type Handler = (args: {
-    parsedInput: never;
-    ctx: typeof ctx;
-  }) => Promise<unknown>;
-  const client = {
-    inputSchema: (schema: { parse: (input: unknown) => unknown }) => ({
-      action: (handler: Handler) => async (input: unknown) => {
-        let parsedInput: unknown;
-        try {
-          parsedInput = schema.parse(input);
-        } catch (error) {
-          return { validationErrors: error };
-        }
-        try {
-          return {
-            data: await handler({ parsedInput: parsedInput as never, ctx }),
-          };
-        } catch (error) {
-          if (error instanceof ActionError) {
-            return { serverError: error.message };
-          }
-          throw error;
-        }
-      },
-    }),
-  };
-  return {
-    ActionError,
-    actionClient: client,
-    sessionActionClient: client,
-    adminActionClient: client,
-  };
-});
-
-vi.mock("@/lib/prisma", () => ({
-  db: { creator: { findUnique: vi.fn() } },
-}));
-
-vi.mock("@/lib/stripe", () => ({
-  stripe: { v2: { core: { accountLinks: { create: vi.fn() } } } },
-}));
+vi.mock("@/lib/safe-action");
+vi.mock("@/lib/prisma");
+vi.mock("@/lib/stripe");
 
 vi.mock("@/config/app", () => ({
   requireAppUrl: () => "https://app.eggflame.test",
 }));
 
-vi.mock("@/lib/logger", () => ({
-  logger: { info: vi.fn(), warn: vi.fn(), error: vi.fn() },
-}));
+vi.mock("@/lib/logger");
 
 import { createOnboardingLinkAction } from "@/features/creators/actions/create-onboarding-link";
 import { logger } from "@/lib/logger";
 import { signOnboardingToken } from "@/lib/onboarding-token";
 import { db } from "@/lib/prisma";
 import { stripe } from "@/lib/stripe";
+import { resolve } from "@/test/helpers";
 
 const INVALID_MESSAGE = "This onboarding link is no longer valid.";
 
@@ -84,14 +38,14 @@ describe("createOnboardingLinkAction", () => {
 
   beforeEach(() => {
     vi.clearAllMocks();
-    vi.mocked(db.creator.findUnique).mockResolvedValue({
+    resolve(db.creator.findUnique, {
       stripeAccountId: "acct_1",
       stripeVerified: false,
       organization: { name: "Nova Films" },
-    } as never);
-    vi.mocked(stripe.v2.core.accountLinks.create).mockResolvedValue({
+    });
+    resolve(stripe.v2.core.accountLinks.create, {
       url: "https://connect.stripe.com/setup/e/acct_1/abc",
-    } as never);
+    });
   });
 
   it("rejects a malformed token before touching the database", async () => {
@@ -134,7 +88,7 @@ describe("createOnboardingLinkAction", () => {
   });
 
   it("rejects a token for a creator that no longer exists", async () => {
-    vi.mocked(db.creator.findUnique).mockResolvedValue(null);
+    resolve(db.creator.findUnique, null);
     const token = signOnboardingToken("crt_gone");
 
     const result = await createOnboardingLinkAction({ token });
@@ -147,11 +101,11 @@ describe("createOnboardingLinkAction", () => {
   });
 
   it("rejects a creator without a Stripe account", async () => {
-    vi.mocked(db.creator.findUnique).mockResolvedValue({
+    resolve(db.creator.findUnique, {
       stripeAccountId: null,
       stripeVerified: false,
       organization: { name: "Nova Films" },
-    } as never);
+    });
     const token = signOnboardingToken("crt_nostripe");
 
     const result = await createOnboardingLinkAction({ token });

@@ -1,21 +1,13 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-vi.mock("@/lib/prisma", () => ({
-  db: {
-    brand: { findUnique: vi.fn() },
-    creator: { findUnique: vi.fn() },
-    campaign: { count: vi.fn() },
-    invoice: { count: vi.fn() },
-    payout: { count: vi.fn() },
-    $transaction: vi.fn(),
-  },
-}));
+vi.mock("@/lib/prisma");
 
 import {
   canDeleteOrganization,
   deleteOrganizationCascade,
 } from "@/features/admins/db";
 import { db } from "@/lib/prisma";
+import { resolve } from "@/test/helpers";
 
 const tx = {
   campaign: { deleteMany: vi.fn() },
@@ -26,11 +18,11 @@ const tx = {
 
 beforeEach(() => {
   vi.clearAllMocks();
-  vi.mocked(db.brand.findUnique).mockResolvedValue(null);
-  vi.mocked(db.creator.findUnique).mockResolvedValue(null);
-  vi.mocked(db.campaign.count).mockResolvedValue(0 as never);
-  vi.mocked(db.invoice.count).mockResolvedValue(0 as never);
-  vi.mocked(db.payout.count).mockResolvedValue(0 as never);
+  resolve(db.brand.findUnique, null);
+  resolve(db.creator.findUnique, null);
+  resolve(db.campaign.count, 0);
+  resolve(db.invoice.count, 0);
+  resolve(db.payout.count, 0);
   vi.mocked(db.$transaction).mockImplementation(
     (async (fn: (client: typeof tx) => Promise<unknown>) =>
       await fn(tx)) as never,
@@ -58,8 +50,8 @@ describe("canDeleteOrganization", () => {
   });
 
   it("refuses a brand with active or completed campaigns", async () => {
-    vi.mocked(db.brand.findUnique).mockResolvedValue({ id: "b_1" } as never);
-    vi.mocked(db.campaign.count).mockResolvedValue(2 as never);
+    resolve(db.brand.findUnique, { id: "b_1" });
+    resolve(db.campaign.count, 2);
 
     const result = await canDeleteOrganization("org_1");
 
@@ -74,8 +66,8 @@ describe("canDeleteOrganization", () => {
   });
 
   it("singularises the brand campaign message for a count of one", async () => {
-    vi.mocked(db.brand.findUnique).mockResolvedValue({ id: "b_1" } as never);
-    vi.mocked(db.campaign.count).mockResolvedValue(1 as never);
+    resolve(db.brand.findUnique, { id: "b_1" });
+    resolve(db.campaign.count, 1);
 
     expect(await canDeleteOrganization("org_1")).toEqual({
       success: false,
@@ -84,8 +76,8 @@ describe("canDeleteOrganization", () => {
   });
 
   it("refuses a brand that has any invoice, regardless of status", async () => {
-    vi.mocked(db.brand.findUnique).mockResolvedValue({ id: "b_1" } as never);
-    vi.mocked(db.invoice.count).mockResolvedValue(1 as never);
+    resolve(db.brand.findUnique, { id: "b_1" });
+    resolve(db.invoice.count, 1);
 
     const result = await canDeleteOrganization("org_1");
 
@@ -96,7 +88,7 @@ describe("canDeleteOrganization", () => {
   });
 
   it("allows a brand with only draft or cancelled campaigns and no invoices", async () => {
-    vi.mocked(db.brand.findUnique).mockResolvedValue({ id: "b_1" } as never);
+    resolve(db.brand.findUnique, { id: "b_1" });
 
     expect(await canDeleteOrganization("org_1")).toEqual({
       success: true,
@@ -105,8 +97,8 @@ describe("canDeleteOrganization", () => {
   });
 
   it("refuses a creator with active or completed campaigns", async () => {
-    vi.mocked(db.creator.findUnique).mockResolvedValue({ id: "c_1" } as never);
-    vi.mocked(db.campaign.count).mockResolvedValue(3 as never);
+    resolve(db.creator.findUnique, { id: "c_1" });
+    resolve(db.campaign.count, 3);
 
     const result = await canDeleteOrganization("org_1");
 
@@ -124,8 +116,8 @@ describe("canDeleteOrganization", () => {
   });
 
   it("refuses a creator that has any payout", async () => {
-    vi.mocked(db.creator.findUnique).mockResolvedValue({ id: "c_1" } as never);
-    vi.mocked(db.payout.count).mockResolvedValue(4 as never);
+    resolve(db.creator.findUnique, { id: "c_1" });
+    resolve(db.payout.count, 4);
 
     const result = await canDeleteOrganization("org_1");
 
@@ -136,7 +128,7 @@ describe("canDeleteOrganization", () => {
   });
 
   it("allows a clean creator", async () => {
-    vi.mocked(db.creator.findUnique).mockResolvedValue({ id: "c_1" } as never);
+    resolve(db.creator.findUnique, { id: "c_1" });
 
     expect(await canDeleteOrganization("org_1")).toEqual({
       success: true,
@@ -145,9 +137,9 @@ describe("canDeleteOrganization", () => {
   });
 
   it("reports the brand blocker first when the org is both brand and creator", async () => {
-    vi.mocked(db.brand.findUnique).mockResolvedValue({ id: "b_1" } as never);
-    vi.mocked(db.creator.findUnique).mockResolvedValue({ id: "c_1" } as never);
-    vi.mocked(db.invoice.count).mockResolvedValue(1 as never);
+    resolve(db.brand.findUnique, { id: "b_1" });
+    resolve(db.creator.findUnique, { id: "c_1" });
+    resolve(db.invoice.count, 1);
 
     expect(await canDeleteOrganization("org_1")).toEqual({
       success: false,

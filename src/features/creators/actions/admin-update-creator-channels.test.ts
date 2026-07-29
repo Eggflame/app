@@ -1,78 +1,31 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-vi.mock("@/lib/safe-action", () => {
-  class ActionError extends Error {}
-  const ctx = {
-    user: { id: "usr_admin", email: "admin@eggflame.com", role: "admin" },
-    session: { id: "ses_1", activeOrganizationId: "org_platform" },
-    platform: { id: "plat_1", organizationId: "org_platform" },
-  };
-  type Handler = (args: {
-    parsedInput: never;
-    ctx: typeof ctx;
-  }) => Promise<unknown>;
-  const client = {
-    inputSchema: (schema: { parse: (input: unknown) => unknown }) => ({
-      action: (handler: Handler) => async (input: unknown) => {
-        let parsedInput: unknown;
-        try {
-          parsedInput = schema.parse(input);
-        } catch (error) {
-          return { validationErrors: error };
-        }
-        try {
-          return {
-            data: await handler({ parsedInput: parsedInput as never, ctx }),
-          };
-        } catch (error) {
-          if (error instanceof ActionError) {
-            return { serverError: error.message };
-          }
-          throw error;
-        }
-      },
-    }),
-  };
-  return {
-    ActionError,
-    actionClient: client,
-    sessionActionClient: client,
-    adminActionClient: client,
-  };
-});
-
-vi.mock("@/lib/prisma", () => ({
-  db: {
-    creator: { findUnique: vi.fn() },
-    channel: { deleteMany: vi.fn(), update: vi.fn(), createMany: vi.fn() },
-  },
-}));
-
-vi.mock("@/lib/logger", () => ({
-  logger: { info: vi.fn(), warn: vi.fn(), error: vi.fn() },
-}));
+vi.mock("@/lib/safe-action");
+vi.mock("@/lib/prisma");
+vi.mock("@/lib/logger");
 
 import { adminUpdateCreatorChannelsAction } from "@/features/creators/actions/admin-update-creator-channels";
 import { db } from "@/lib/prisma";
+import { resolve } from "@/test/helpers";
 
 function setCreator(channelIds: string[]) {
-  vi.mocked(db.creator.findUnique).mockResolvedValue({
+  resolve(db.creator.findUnique, {
     id: "crt_1",
     channels: channelIds.map((id) => ({ id })),
-  } as never);
+  });
 }
 
 describe("adminUpdateCreatorChannelsAction", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     setCreator([]);
-    vi.mocked(db.channel.deleteMany).mockResolvedValue({ count: 0 } as never);
-    vi.mocked(db.channel.update).mockResolvedValue({} as never);
-    vi.mocked(db.channel.createMany).mockResolvedValue({ count: 0 } as never);
+    resolve(db.channel.deleteMany, { count: 0 });
+    resolve(db.channel.update, {});
+    resolve(db.channel.createMany, { count: 0 });
   });
 
   it("rejects an unknown creator", async () => {
-    vi.mocked(db.creator.findUnique).mockResolvedValue(null);
+    resolve(db.creator.findUnique, null);
 
     const result = await adminUpdateCreatorChannelsAction({
       organizationId: "org_1",

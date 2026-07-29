@@ -38,6 +38,12 @@ describe("getFilterOperators", () => {
       dataTableConfig.textOperators,
     );
   });
+
+  it("never returns an empty list for any configured variant", () => {
+    for (const variant of dataTableConfig.filterVariants) {
+      expect(getFilterOperators(variant).length).toBeGreaterThan(0);
+    }
+  });
 });
 
 describe("getDefaultFilterOperator", () => {
@@ -58,11 +64,5 @@ describe("getDefaultFilterOperator", () => {
 
   it("returns iLike for an unknown variant - the text fallback list wins", () => {
     expect(getDefaultFilterOperator("bogus" as FilterVariant)).toBe("iLike");
-  });
-
-  it("never falls through to the literal eq branch, since every list is non-empty", () => {
-    for (const variant of dataTableConfig.filterVariants) {
-      expect(getFilterOperators(variant).length).toBeGreaterThan(0);
-    }
   });
 });

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { stripeDashboardUrl } from "@/config/stripe";
-import { buildQueue, getGreeting } from "./queue";
+import { buildQueue, getGreeting, type QueueRow } from "./queue";
 
 const BALANCE_URL = stripeDashboardUrl(
   "/balance/overview?currency=usd&action=currency-conversion",
@@ -16,6 +16,17 @@ const baseQueueInput = {
   payoutOtherCurrencies: 0,
   usdResidualCents: 0,
 };
+
+function row(
+  key: string,
+  overrides: Partial<Parameters<typeof buildQueue>[0]> = {},
+): QueueRow {
+  const found = buildQueue({ ...baseQueueInput, ...overrides }).find(
+    (r) => r.key === key,
+  );
+  if (!found) throw new Error(`no queue row with key "${key}"`);
+  return found;
+}
 
 describe("getGreeting", () => {
   it("says good morning before noon", () => {
@@ -69,116 +80,104 @@ describe("buildQueue", () => {
   });
 
   it("shows a muted, unlinked invoices row when nothing is unpaid", () => {
-    const [invoices] = buildQueue(baseQueueInput);
-    expect(invoices?.title).toBe("No unpaid invoices");
-    expect(invoices?.meta).toBe("All invoices are settled.");
-    expect(invoices?.href).toBeNull();
-    expect(invoices?.tone).toBe("muted");
+    const invoices = row("invoices");
+    expect(invoices.title).toBe("No unpaid invoices");
+    expect(invoices.meta).toBe("All invoices are settled.");
+    expect(invoices.href).toBeNull();
+    expect(invoices.tone).toBe("muted");
   });
 
   it("warns with the outstanding total when invoices are unpaid", () => {
-    const [invoices] = buildQueue({
-      ...baseQueueInput,
-      unpaidCount: 3,
-      unpaidTotal: 120_000,
-    });
-    expect(invoices?.title).toMatch(/1,200\.00 outstanding$/);
-    expect(invoices?.meta).toBe("Across 3 unpaid invoices");
-    expect(invoices?.href).toBe("/admin/invoices?status=draft,open");
-    expect(invoices?.tone).toBe("warning");
+    const invoices = row("invoices", { unpaidCount: 3, unpaidTotal: 120_000 });
+    expect(invoices.title).toMatch(/1,200\.00 outstanding$/);
+    expect(invoices.meta).toBe("Across 3 unpaid invoices");
+    expect(invoices.href).toBe("/admin/invoices?status=draft,open");
+    expect(invoices.tone).toBe("warning");
   });
 
   it("uses the singular invoice noun for a count of one", () => {
-    const [invoices] = buildQueue({
-      ...baseQueueInput,
-      unpaidCount: 1,
-      unpaidTotal: 5_000,
-    });
-    expect(invoices?.meta).toBe("Across 1 unpaid invoice");
+    const invoices = row("invoices", { unpaidCount: 1, unpaidTotal: 5_000 });
+    expect(invoices.meta).toBe("Across 1 unpaid invoice");
   });
 
   it("shows a muted, unlinked payouts row when nothing is pending", () => {
-    const [, payouts] = buildQueue(baseQueueInput);
-    expect(payouts?.title).toBe("No payouts pending release");
-    expect(payouts?.meta).toBe("Creators are up to date.");
-    expect(payouts?.href).toBeNull();
-    expect(payouts?.tone).toBe("muted");
+    const payouts = row("payouts");
+    expect(payouts.title).toBe("No payouts pending release");
+    expect(payouts.meta).toBe("Creators are up to date.");
+    expect(payouts.href).toBeNull();
+    expect(payouts.tone).toBe("muted");
   });
 
   it("links to pending payouts with the releasable total", () => {
-    const [, payouts] = buildQueue({
-      ...baseQueueInput,
+    const payouts = row("payouts", {
       pendingPayoutCount: 4,
       pendingPayoutTotal: 90_000,
       payoutCurrency: "USD",
     });
-    expect(payouts?.title).toMatch(/900\.00 ready to release$/);
-    expect(payouts?.meta).toBe("Across 4 pending payouts");
-    expect(payouts?.href).toBe("/admin/payouts?payoutStatus=pending");
-    expect(payouts?.tone).toBe("info");
+    expect(payouts.title).toMatch(/900\.00 ready to release$/);
+    expect(payouts.meta).toBe("Across 4 pending payouts");
+    expect(payouts.href).toBe("/admin/payouts?payoutStatus=pending");
+    expect(payouts.tone).toBe("info");
   });
 
   it("uses the singular payout noun for a count of one", () => {
-    const [, payouts] = buildQueue({
-      ...baseQueueInput,
+    const payouts = row("payouts", {
       pendingPayoutCount: 1,
       pendingPayoutTotal: 10_000,
     });
-    expect(payouts?.meta).toBe("Across 1 pending payout");
+    expect(payouts.meta).toBe("Across 1 pending payout");
   });
 
   it("appends a singular 'currency' suffix for one other currency", () => {
-    const [, payouts] = buildQueue({
-      ...baseQueueInput,
+    const payouts = row("payouts", {
       pendingPayoutCount: 2,
       pendingPayoutTotal: 10_000,
       payoutOtherCurrencies: 1,
     });
-    expect(payouts?.meta).toBe("Across 2 pending payouts (+1 other currency)");
+    expect(payouts.meta).toBe("Across 2 pending payouts (+1 other currency)");
   });
 
   it("appends a plural 'currencies' suffix for more than one", () => {
-    const [, payouts] = buildQueue({
-      ...baseQueueInput,
+    const payouts = row("payouts", {
       pendingPayoutCount: 1,
       pendingPayoutTotal: 10_000,
       payoutOtherCurrencies: 3,
     });
-    expect(payouts?.meta).toBe("Across 1 pending payout (+3 other currencies)");
+    expect(payouts.meta).toBe("Across 1 pending payout (+3 other currencies)");
   });
 
   it("shows an empty, unlinked USD residual row at zero", () => {
-    const usd = buildQueue(baseQueueInput)[2];
-    expect(usd?.title).toBe("USD balance is empty");
-    expect(usd?.meta).toBe("No residual to convert.");
-    expect(usd?.href).toBeNull();
-    expect(usd?.tone).toBe("muted");
+    const usd = row("usd-residual");
+    expect(usd.title).toBe("USD balance is empty");
+    expect(usd.meta).toBe("No residual to convert.");
+    expect(usd.href).toBeNull();
+    expect(usd.tone).toBe("muted");
   });
 
   it("stays below the convert threshold one cent under 200_000", () => {
-    const usd = buildQueue({ ...baseQueueInput, usdResidualCents: 199_999 })[2];
-    expect(usd?.meta).toBe("Below the convert threshold.");
-    expect(usd?.tone).toBe("muted");
-    expect(usd?.href).toBe(BALANCE_URL);
+    const usd = row("usd-residual", { usdResidualCents: 199_999 });
+    expect(usd.meta).toBe("Below the convert threshold.");
+    expect(usd.tone).toBe("muted");
+    expect(usd.href).toBe(BALANCE_URL);
   });
 
   it("crosses the convert threshold at exactly 200_000 cents", () => {
-    const usd = buildQueue({ ...baseQueueInput, usdResidualCents: 200_000 })[2];
-    expect(usd?.meta).toBe("Above the convert threshold.");
-    expect(usd?.tone).toBe("info");
-    expect(usd?.title).toMatch(/^USD balance: /);
-    expect(usd?.href).toBe(BALANCE_URL);
+    const usd = row("usd-residual", { usdResidualCents: 200_000 });
+    expect(usd.meta).toBe("Above the convert threshold.");
+    expect(usd.tone).toBe("info");
+    expect(usd.title).toMatch(/^USD balance: /);
+    expect(usd.href).toBe(BALANCE_URL);
   });
 
   it("stays above the threshold well past it", () => {
-    const usd = buildQueue({ ...baseQueueInput, usdResidualCents: 500_000 })[2];
-    expect(usd?.meta).toBe("Above the convert threshold.");
-    expect(usd?.tone).toBe("info");
+    const usd = row("usd-residual", { usdResidualCents: 500_000 });
+    expect(usd.meta).toBe("Above the convert threshold.");
+    expect(usd.tone).toBe("info");
   });
 
   it("links a non-zero residual to the Stripe balance conversion page", () => {
-    const usd = buildQueue({ ...baseQueueInput, usdResidualCents: 1 })[2];
-    expect(usd?.href).toContain("balance/overview");
-    expect(usd?.href).toContain("action=currency-conversion");
+    const usd = row("usd-residual", { usdResidualCents: 1 });
+    expect(usd.href).toContain("balance/overview");
+    expect(usd.href).toContain("action=currency-conversion");
   });
 });

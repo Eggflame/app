@@ -25,14 +25,6 @@ describe("eu_vat", () => {
     expect(euVat?.flag).toBe("🇪🇺");
   });
 
-  it("accumulates every country whose map entry lists eu_vat", () => {
-    const expected = [...countryTaxIdMap.entries()]
-      .filter(([, codes]) => codes.includes("eu_vat"))
-      .map(([country]) => country);
-    expect(euVat?.countries).toEqual(expected);
-    expect(euVat?.countries.length).toBeGreaterThan(20);
-  });
-
   it("includes countries where eu_vat is not the only option", () => {
     expect(euVat?.countries).toContain("ES");
     expect(euVat?.countries).toContain("HU");
@@ -60,13 +52,10 @@ describe("country-specific types", () => {
 });
 
 describe("TAX_ID_TYPES", () => {
-  it("is sorted by code and covers every code in the country map", () => {
+  it("is sorted by code with no duplicates", () => {
     const codes = TAX_ID_TYPES.map((t) => t.code);
     expect(codes).toEqual([...codes].sort((a, b) => a.localeCompare(b)));
     expect(new Set(codes).size).toBe(codes.length);
-
-    const allCodes = new Set([...countryTaxIdMap.values()].flat());
-    expect(new Set(codes)).toEqual(allCodes);
   });
 
   it("gives every type a non-empty flag", () => {

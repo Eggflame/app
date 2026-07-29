@@ -1,57 +1,9 @@
 import { APIError } from "better-auth/api";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-vi.mock("@/lib/safe-action", () => {
-  class ActionError extends Error {}
-  const ctx = {
-    user: { id: "usr_admin", email: "admin@eggflame.com", role: "admin" },
-    session: { id: "ses_1", activeOrganizationId: "org_platform" },
-    platform: { id: "plat_1", organizationId: "org_platform" },
-  };
-  type Handler = (args: {
-    parsedInput: never;
-    ctx: typeof ctx;
-  }) => Promise<unknown>;
-  const client = {
-    inputSchema: (schema: { parse: (input: unknown) => unknown }) => ({
-      action: (handler: Handler) => async (input: unknown) => {
-        let parsedInput: unknown;
-        try {
-          parsedInput = schema.parse(input);
-        } catch (error) {
-          return { validationErrors: error };
-        }
-        try {
-          return {
-            data: await handler({ parsedInput: parsedInput as never, ctx }),
-          };
-        } catch (error) {
-          if (error instanceof ActionError) {
-            return { serverError: error.message };
-          }
-          throw error;
-        }
-      },
-    }),
-  };
-  return {
-    ActionError,
-    actionClient: client,
-    sessionActionClient: client,
-    adminActionClient: client,
-  };
-});
-
-vi.mock("@/lib/prisma", () => ({
-  db: {
-    organization: { findUnique: vi.fn() },
-    creator: { create: vi.fn() },
-  },
-}));
-
-vi.mock("@/lib/stripe", () => ({
-  stripe: { v2: { core: { accounts: { create: vi.fn() } } } },
-}));
+vi.mock("@/lib/safe-action");
+vi.mock("@/lib/prisma");
+vi.mock("@/lib/stripe");
 
 vi.mock("@/lib/auth", () => ({
   auth: { api: { createUser: vi.fn(), createOrganization: vi.fn() } },
@@ -61,14 +13,13 @@ vi.mock("next/headers", () => ({
   headers: vi.fn(async () => new Headers({ cookie: "session=1" })),
 }));
 
-vi.mock("@/lib/logger", () => ({
-  logger: { info: vi.fn(), warn: vi.fn(), error: vi.fn() },
-}));
+vi.mock("@/lib/logger");
 
 import { adminCreateCreatorAction } from "@/features/creators/actions/admin-create-creator";
 import { auth } from "@/lib/auth";
 import { db } from "@/lib/prisma";
 import { stripe } from "@/lib/stripe";
+import { resolve } from "@/test/helpers";
 
 const VALID_INPUT = {
   name: "Nova Films",
@@ -87,18 +38,18 @@ const VALID_INPUT = {
 describe("adminCreateCreatorAction", () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    vi.mocked(db.organization.findUnique).mockResolvedValue(null);
-    vi.mocked(auth.api.createUser).mockResolvedValue({
+    resolve(db.organization.findUnique, null);
+    resolve(auth.api.createUser, {
       user: { id: "usr_1", email: "nova@creator.test" },
-    } as never);
-    vi.mocked(auth.api.createOrganization).mockResolvedValue({
+    });
+    resolve(auth.api.createOrganization, {
       id: "org_1",
       slug: "nova-films",
-    } as never);
-    vi.mocked(stripe.v2.core.accounts.create).mockResolvedValue({
+    });
+    resolve(stripe.v2.core.accounts.create, {
       id: "acct_1",
-    } as never);
-    vi.mocked(db.creator.create).mockResolvedValue({ id: "crt_1" } as never);
+    });
+    resolve(db.creator.create, { id: "crt_1" });
   });
 
   it("creates user, organization, Stripe account and creator in order", async () => {
@@ -251,7 +202,7 @@ describe("adminCreateCreatorAction", () => {
   });
 
   it("fails the user step when the auth API returns no user", async () => {
-    vi.mocked(auth.api.createUser).mockResolvedValue({} as never);
+    resolve(auth.api.createUser, {});
 
     const result = await adminCreateCreatorAction(VALID_INPUT);
 
@@ -275,7 +226,7 @@ describe("adminCreateCreatorAction", () => {
   });
 
   it("fails the organization step when creation returns nothing", async () => {
-    vi.mocked(auth.api.createOrganization).mockResolvedValue(null as never);
+    resolve(auth.api.createOrganization, null);
 
     const result = await adminCreateCreatorAction(VALID_INPUT);
 

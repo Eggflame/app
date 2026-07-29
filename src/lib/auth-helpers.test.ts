@@ -31,6 +31,7 @@ vi.mock("next/navigation", () => ({
 import { notFound, redirect } from "next/navigation";
 import { hasPassword } from "@/features/auth/db";
 import { auth } from "@/lib/auth";
+import { resolve } from "@/test/helpers";
 import {
   getActiveOrganization,
   isAuthenticated,
@@ -48,11 +49,22 @@ function session(overrides: Record<string, unknown> = {}) {
 }
 
 const ORG = { id: "org_1", name: "Eggflame", slug: "eggflame" };
+const NO_ACTIVE_ORG_SESSION = session({
+  session: { id: "ses_1", activeOrganizationId: null },
+});
+
+function setSession(value: ReturnType<typeof session> | null) {
+  resolve(auth.api.getSession, value);
+}
+
+function setOrgs(orgs: { id: string; slug: string }[]) {
+  resolve(auth.api.listOrganizations, orgs);
+}
 
 beforeEach(() => {
   vi.clearAllMocks();
-  vi.mocked(auth.api.getSession).mockResolvedValue(session() as never);
-  vi.mocked(auth.api.getFullOrganization).mockResolvedValue(ORG as never);
+  setSession(session());
+  resolve(auth.api.getFullOrganization, ORG);
   vi.mocked(hasPassword).mockResolvedValue(true);
 });
 
@@ -67,25 +79,21 @@ describe("isAuthenticated", () => {
   });
 
   it("coalesces a missing session to null", async () => {
-    vi.mocked(auth.api.getSession).mockResolvedValue(null as never);
+    setSession(null);
     expect(await isAuthenticated()).toBeNull();
   });
 });
 
 describe("getActiveOrganization", () => {
   it("returns null when unauthenticated without fetching the organization", async () => {
-    vi.mocked(auth.api.getSession).mockResolvedValue(null as never);
+    setSession(null);
 
     expect(await getActiveOrganization()).toBeNull();
     expect(auth.api.getFullOrganization).not.toHaveBeenCalled();
   });
 
   it("returns null when the session has no active organization id", async () => {
-    vi.mocked(auth.api.getSession).mockResolvedValue(
-      session({
-        session: { id: "ses_1", activeOrganizationId: null },
-      }) as never,
-    );
+    setSession(NO_ACTIVE_ORG_SESSION);
 
     expect(await getActiveOrganization()).toBeNull();
     expect(auth.api.getFullOrganization).not.toHaveBeenCalled();
@@ -100,20 +108,18 @@ describe("getActiveOrganization", () => {
   });
 
   it("coalesces a missing organization to null", async () => {
-    vi.mocked(auth.api.getFullOrganization).mockResolvedValue(null as never);
+    resolve(auth.api.getFullOrganization, null);
     expect(await getActiveOrganization()).toBeNull();
   });
 });
 
 describe("setActiveOrganization", () => {
   it("activates the first listed organization", async () => {
-    vi.mocked(auth.api.listOrganizations).mockResolvedValue([
+    setOrgs([
       { id: "org_a", slug: "a" },
       { id: "org_b", slug: "b" },
-    ] as never);
-    vi.mocked(auth.api.setActiveOrganization).mockResolvedValue({
-      id: "org_a",
-    } as never);
+    ]);
+    resolve(auth.api.setActiveOrganization, { id: "org_a" });
 
     expect(await setActiveOrganization()).toEqual({ id: "org_a" });
     expect(auth.api.setActiveOrganization).toHaveBeenCalledWith({
@@ -123,7 +129,7 @@ describe("setActiveOrganization", () => {
   });
 
   it("throws when the user has no organizations", async () => {
-    vi.mocked(auth.api.listOrganizations).mockResolvedValue([] as never);
+    setOrgs([]);
 
     await expect(setActiveOrganization()).rejects.toThrow(
       "No organizations found",
@@ -132,9 +138,7 @@ describe("setActiveOrganization", () => {
   });
 
   it("coalesces an undefined API result to null", async () => {
-    vi.mocked(auth.api.listOrganizations).mockResolvedValue([
-      { id: "org_a", slug: "a" },
-    ] as never);
+    setOrgs([{ id: "org_a", slug: "a" }]);
     vi.mocked(auth.api.setActiveOrganization).mockResolvedValue(
       undefined as never,
     );
@@ -145,16 +149,14 @@ describe("setActiveOrganization", () => {
 
 describe("requireAuth", () => {
   it("redirects to /login when unauthenticated", async () => {
-    vi.mocked(auth.api.getSession).mockResolvedValue(null as never);
+    setSession(null);
 
     await expect(requireAuth()).rejects.toThrow("NEXT_REDIRECT:/login");
     expect(redirect).toHaveBeenCalledWith("/login");
   });
 
   it("redirects a non-admin without a password to /set-password", async () => {
-    vi.mocked(auth.api.getSession).mockResolvedValue(
-      session({ user: { id: "usr_2", role: "member" } }) as never,
-    );
+    setSession(session({ user: { id: "usr_2", role: "member" } }));
     vi.mocked(hasPassword).mockResolvedValue(false);
 
     await expect(requireAuth()).rejects.toThrow("NEXT_REDIRECT:/set-password");
@@ -177,9 +179,7 @@ describe("requireAuth", () => {
   });
 
   it("lets a non-admin with a password through", async () => {
-    vi.mocked(auth.api.getSession).mockResolvedValue(
-      session({ user: { id: "usr_2", role: "member" } }) as never,
-    );
+    setSession(session({ user: { id: "usr_2", role: "member" } }));
 
     const result = await requireAuth();
 
@@ -188,17 +188,9 @@ describe("requireAuth", () => {
   });
 
   it("falls back to activating the first organization when none is active", async () => {
-    vi.mocked(auth.api.getSession).mockResolvedValue(
-      session({
-        session: { id: "ses_1", activeOrganizationId: null },
-      }) as never,
-    );
-    vi.mocked(auth.api.listOrganizations).mockResolvedValue([
-      { id: "org_9", slug: "nine" },
-    ] as never);
-    vi.mocked(auth.api.setActiveOrganization).mockResolvedValue({
-      id: "org_9",
-    } as never);
+    setSession(NO_ACTIVE_ORG_SESSION);
+    setOrgs([{ id: "org_9", slug: "nine" }]);
+    resolve(auth.api.setActiveOrganization, { id: "org_9" });
 
     const result = await requireAuth();
 
@@ -210,14 +202,8 @@ describe("requireAuth", () => {
   });
 
   it("redirects to /login when the fallback activation returns nothing", async () => {
-    vi.mocked(auth.api.getSession).mockResolvedValue(
-      session({
-        session: { id: "ses_1", activeOrganizationId: null },
-      }) as never,
-    );
-    vi.mocked(auth.api.listOrganizations).mockResolvedValue([
-      { id: "org_9", slug: "nine" },
-    ] as never);
+    setSession(NO_ACTIVE_ORG_SESSION);
+    setOrgs([{ id: "org_9", slug: "nine" }]);
     vi.mocked(auth.api.setActiveOrganization).mockResolvedValue(
       undefined as never,
     );
@@ -226,12 +212,8 @@ describe("requireAuth", () => {
   });
 
   it("propagates the raw error (no redirect) when the user has zero organizations", async () => {
-    vi.mocked(auth.api.getSession).mockResolvedValue(
-      session({
-        session: { id: "ses_1", activeOrganizationId: null },
-      }) as never,
-    );
-    vi.mocked(auth.api.listOrganizations).mockResolvedValue([] as never);
+    setSession(NO_ACTIVE_ORG_SESSION);
+    setOrgs([]);
 
     await expect(requireAuth()).rejects.toThrow("No organizations found");
     expect(redirect).not.toHaveBeenCalled();
@@ -251,25 +233,21 @@ describe("requireAdmin", () => {
   });
 
   it("redirects to /login when unauthenticated", async () => {
-    vi.mocked(auth.api.getSession).mockResolvedValue(null as never);
+    setSession(null);
 
     await expect(requireAdmin()).rejects.toThrow("NEXT_REDIRECT:/login");
     expect(notFound).not.toHaveBeenCalled();
   });
 
   it("404s a non-admin with a password", async () => {
-    vi.mocked(auth.api.getSession).mockResolvedValue(
-      session({ user: { id: "usr_2", role: "member" } }) as never,
-    );
+    setSession(session({ user: { id: "usr_2", role: "member" } }));
 
     await expect(requireAdmin()).rejects.toThrow("NEXT_NOT_FOUND");
     expect(notFound).toHaveBeenCalledTimes(1);
   });
 
   it("redirects a non-admin without a password to /set-password before the 404", async () => {
-    vi.mocked(auth.api.getSession).mockResolvedValue(
-      session({ user: { id: "usr_2", role: "member" } }) as never,
-    );
+    setSession(session({ user: { id: "usr_2", role: "member" } }));
     vi.mocked(hasPassword).mockResolvedValue(false);
 
     await expect(requireAdmin()).rejects.toThrow("NEXT_REDIRECT:/set-password");

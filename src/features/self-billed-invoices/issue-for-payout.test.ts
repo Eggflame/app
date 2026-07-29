@@ -21,9 +21,7 @@ vi.mock("./issue", () => ({
   issueSelfBilledInvoice: vi.fn(),
 }));
 
-vi.mock("@/lib/logger", () => ({
-  logger: { info: vi.fn(), warn: vi.fn(), error: vi.fn() },
-}));
+vi.mock("@/lib/logger");
 
 import { ensurePlatformBuyerCustomer } from "@/features/creators/buyer-customer";
 import {
@@ -32,6 +30,7 @@ import {
 } from "@/features/payouts/db";
 import { tagTransferWithSelfBilledInvoice } from "@/features/payouts/stripe";
 import { getPlatform } from "@/features/platform/db";
+import { resolve } from "@/test/helpers";
 import { issueSelfBilledInvoice } from "./issue";
 import { issueForPayout } from "./issue-for-payout";
 
@@ -72,10 +71,10 @@ function loadedPlatform() {
 
 beforeEach(() => {
   vi.clearAllMocks();
-  vi.mocked(getPayoutForIssuance).mockResolvedValue(loadedPayout() as never);
-  vi.mocked(getPlatform).mockResolvedValue(loadedPlatform() as never);
-  vi.mocked(ensurePlatformBuyerCustomer).mockResolvedValue("cus_buyer_1");
-  vi.mocked(issueSelfBilledInvoice).mockResolvedValue({
+  resolve(getPayoutForIssuance, loadedPayout());
+  resolve(getPlatform, loadedPlatform());
+  resolve(ensurePlatformBuyerCustomer, "cus_buyer_1");
+  resolve(issueSelfBilledInvoice, {
     selfBilledInvoiceId: "sbi_1",
     stripeInvoiceId: "in_1",
   });
@@ -94,9 +93,7 @@ describe("issueForPayout", () => {
   });
 
   it("throws and does no work if the payout has no stripeTransferId", async () => {
-    vi.mocked(getPayoutForIssuance).mockResolvedValue(
-      loadedPayout({ stripeTransferId: null }) as never,
-    );
+    resolve(getPayoutForIssuance, loadedPayout({ stripeTransferId: null }));
 
     await expect(issueForPayout({ payoutId: "po_1" })).rejects.toThrow(
       /stripeTransferId/,
@@ -107,8 +104,9 @@ describe("issueForPayout", () => {
   });
 
   it("throws if creator-side settlement amount/currency is missing", async () => {
-    vi.mocked(getPayoutForIssuance).mockResolvedValue(
-      loadedPayout({ creatorCurrencyAmount: null }) as never,
+    resolve(
+      getPayoutForIssuance,
+      loadedPayout({ creatorCurrencyAmount: null }),
     );
 
     await expect(issueForPayout({ payoutId: "po_1" })).rejects.toThrow(
@@ -118,7 +116,7 @@ describe("issueForPayout", () => {
   });
 
   it("throws if Platform settings are missing", async () => {
-    vi.mocked(getPlatform).mockResolvedValue(null);
+    resolve(getPlatform, null);
 
     await expect(issueForPayout({ payoutId: "po_1" })).rejects.toThrow(
       /Platform settings/,

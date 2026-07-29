@@ -1,62 +1,19 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-vi.mock("@/lib/safe-action", () => {
-  class ActionError extends Error {}
-  const ctx = {
-    user: { id: "usr_admin", email: "admin@eggflame.com", role: "admin" },
-    session: { id: "ses_1", activeOrganizationId: "org_platform" },
-    platform: { id: "plat_1", organizationId: "org_platform" },
-  };
-  type Handler = (args: {
-    parsedInput: never;
-    ctx: typeof ctx;
-  }) => Promise<unknown>;
-  const client = {
-    inputSchema: (schema: { parse: (input: unknown) => unknown }) => ({
-      action: (handler: Handler) => async (input: unknown) => {
-        let parsedInput: unknown;
-        try {
-          parsedInput = schema.parse(input);
-        } catch (error) {
-          return { validationErrors: error };
-        }
-        try {
-          return {
-            data: await handler({ parsedInput: parsedInput as never, ctx }),
-          };
-        } catch (error) {
-          if (error instanceof ActionError) {
-            return { serverError: error.message };
-          }
-          throw error;
-        }
-      },
-    }),
-  };
-  return {
-    ActionError,
-    actionClient: client,
-    sessionActionClient: client,
-    adminActionClient: client,
-  };
-});
-
-vi.mock("@/lib/prisma", () => ({
-  db: { payout: { findUnique: vi.fn() } },
-}));
+vi.mock("@/lib/safe-action");
+vi.mock("@/lib/prisma");
 
 vi.mock("@/features/self-billed-invoices/issue-for-payout", () => ({
   issueForPayout: vi.fn(),
 }));
 
-vi.mock("@/lib/logger", () => ({
-  logger: { info: vi.fn(), warn: vi.fn(), error: vi.fn() },
-}));
+vi.mock("@/lib/logger");
 
 import { adminRetrySelfBilledInvoiceAction } from "@/features/self-billed-invoices/actions/admin-retry";
 import { issueForPayout } from "@/features/self-billed-invoices/issue-for-payout";
 import { logger } from "@/lib/logger";
 import { db } from "@/lib/prisma";
+import { resolve } from "@/test/helpers";
 
 function setPayout(
   payout: {
@@ -64,13 +21,13 @@ function setPayout(
     stripeTransferId: string | null;
   } | null,
 ) {
-  vi.mocked(db.payout.findUnique).mockResolvedValue(payout as never);
+  resolve(db.payout.findUnique, payout);
 }
 
 beforeEach(() => {
   vi.clearAllMocks();
   setPayout({ selfBillingStatus: "failed", stripeTransferId: "tr_1" });
-  vi.mocked(issueForPayout).mockResolvedValue({} as never);
+  resolve(issueForPayout, {});
 });
 
 describe("adminRetrySelfBilledInvoiceAction", () => {

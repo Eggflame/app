@@ -9,10 +9,8 @@ function getCensor() {
   return redact.censor;
 }
 
-const censor = getCensor();
-
 function mask(value: unknown) {
-  return censor(value, ["email"]);
+  return getCensor()(value, ["email"]);
 }
 
 describe("pinoOptions.redact", () => {

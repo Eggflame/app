@@ -10,7 +10,6 @@ describe("toCents", () => {
   });
 
   it("absorbs binary float artifacts from addition (0.1 + 0.2)", () => {
-    expect(0.1 + 0.2).not.toBe(0.3);
     expect(toCents(0.1 + 0.2)).toBe(30);
     expect(toCents(0.3)).toBe(30);
   });
@@ -21,12 +20,10 @@ describe("toCents", () => {
   });
 
   it("rounds down when the float product lands just below the midpoint", () => {
-    expect(1.005 * 100).toBe(100.49999999999999);
     expect(toCents(1.005)).toBe(100);
   });
 
   it("rounds up when the float product is exactly the midpoint", () => {
-    expect(12.345 * 100).toBe(1234.5);
     expect(toCents(12.345)).toBe(1235);
     expect(toCents(2.675)).toBe(268);
     expect(toCents(0.615)).toBe(62);

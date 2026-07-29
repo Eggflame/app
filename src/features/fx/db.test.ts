@@ -1,12 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-vi.mock("@/lib/prisma", () => ({
-  db: {
-    fxRate: { findUnique: vi.fn(), upsert: vi.fn() },
-  },
-}));
+vi.mock("@/lib/prisma");
 
 import { db } from "@/lib/prisma";
+import { resolve } from "@/test/helpers";
 import { getFxRate, upsertFxRate } from "./db";
 
 const NOW = new Date("2026-07-28T12:00:00.000Z");
@@ -24,7 +21,7 @@ afterEach(() => {
 describe("getFxRate", () => {
   it("looks the rate row up by base currency", async () => {
     const row = { base: "EUR", rates: { USD: 1.1 }, fetchedAt: NOW };
-    vi.mocked(db.fxRate.findUnique).mockResolvedValue(row as never);
+    resolve(db.fxRate.findUnique, row);
 
     expect(await getFxRate("EUR")).toEqual(row);
     expect(db.fxRate.findUnique).toHaveBeenCalledWith({
@@ -33,14 +30,14 @@ describe("getFxRate", () => {
   });
 
   it("returns null when no row exists for the base", async () => {
-    vi.mocked(db.fxRate.findUnique).mockResolvedValue(null as never);
+    resolve(db.fxRate.findUnique, null);
     expect(await getFxRate("XXX")).toBeNull();
   });
 });
 
 describe("upsertFxRate", () => {
   it("upserts the row keyed on base with fetchedAt stamped to now", async () => {
-    vi.mocked(db.fxRate.upsert).mockResolvedValue({} as never);
+    resolve(db.fxRate.upsert, {});
     const rates = { USD: 1.1, GBP: 0.85 };
 
     await upsertFxRate("EUR", rates);
@@ -53,7 +50,7 @@ describe("upsertFxRate", () => {
   });
 
   it("resolves to undefined rather than returning the row", async () => {
-    vi.mocked(db.fxRate.upsert).mockResolvedValue({ base: "EUR" } as never);
+    resolve(db.fxRate.upsert, { base: "EUR" });
     expect(await upsertFxRate("EUR", {})).toBeUndefined();
   });
 

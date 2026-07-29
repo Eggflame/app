@@ -1,13 +1,9 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-vi.mock("@/lib/prisma", () => ({
-  db: {
-    user: { update: vi.fn() },
-    account: { findFirst: vi.fn() },
-  },
-}));
+vi.mock("@/lib/prisma");
 
 import { db } from "@/lib/prisma";
+import { resolve } from "@/test/helpers";
 import { hasPassword, updateUser } from "./db";
 
 beforeEach(() => {
@@ -16,10 +12,10 @@ beforeEach(() => {
 
 describe("updateUser", () => {
   it("updates the user by id and returns the row", async () => {
-    vi.mocked(db.user.update).mockResolvedValue({
+    resolve(db.user.update, {
       id: "usr_1",
       name: "Ada",
-    } as never);
+    });
 
     const result = await updateUser("usr_1", { name: "Ada" });
 
@@ -38,9 +34,9 @@ describe("updateUser", () => {
 
 describe("hasPassword", () => {
   it("looks for a credential account for the user", async () => {
-    vi.mocked(db.account.findFirst).mockResolvedValue({
+    resolve(db.account.findFirst, {
       id: "acc_1",
-    } as never);
+    });
 
     await hasPassword("usr_1");
 
@@ -51,14 +47,14 @@ describe("hasPassword", () => {
   });
 
   it("returns true when a credential account exists", async () => {
-    vi.mocked(db.account.findFirst).mockResolvedValue({
+    resolve(db.account.findFirst, {
       id: "acc_1",
-    } as never);
+    });
     expect(await hasPassword("usr_1")).toBe(true);
   });
 
   it("returns false when no credential account exists", async () => {
-    vi.mocked(db.account.findFirst).mockResolvedValue(null as never);
+    resolve(db.account.findFirst, null);
     expect(await hasPassword("usr_1")).toBe(false);
   });
 });

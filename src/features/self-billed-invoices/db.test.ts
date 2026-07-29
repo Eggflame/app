@@ -1,12 +1,9 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-vi.mock("@/lib/prisma", () => ({
-  db: {
-    selfBilledInvoice: { findUnique: vi.fn(), create: vi.fn() },
-  },
-}));
+vi.mock("@/lib/prisma");
 
 import { db } from "@/lib/prisma";
+import { resolve } from "@/test/helpers";
 import {
   type CreateSelfBilledInvoiceInput,
   createSelfBilledInvoice,
@@ -19,9 +16,9 @@ beforeEach(() => {
 
 describe("findSelfBilledInvoiceByPayoutId", () => {
   it("looks the row up by its unique payoutId", async () => {
-    vi.mocked(db.selfBilledInvoice.findUnique).mockResolvedValue({
+    resolve(db.selfBilledInvoice.findUnique, {
       id: "sbi_1",
-    } as never);
+    });
 
     expect(await findSelfBilledInvoiceByPayoutId("po_1")).toEqual({
       id: "sbi_1",
@@ -32,7 +29,7 @@ describe("findSelfBilledInvoiceByPayoutId", () => {
   });
 
   it("returns null when no invoice exists for the payout", async () => {
-    vi.mocked(db.selfBilledInvoice.findUnique).mockResolvedValue(null as never);
+    resolve(db.selfBilledInvoice.findUnique, null);
     expect(await findSelfBilledInvoiceByPayoutId("po_missing")).toBeNull();
   });
 });
@@ -53,10 +50,10 @@ describe("createSelfBilledInvoice", () => {
       stripeInvoicePdf: "https://stripe/pdf",
       stripeInvoicePaidAt: new Date("2026-06-01T00:00:00.000Z"),
     };
-    vi.mocked(db.selfBilledInvoice.create).mockResolvedValue({
+    resolve(db.selfBilledInvoice.create, {
       id: "sbi_1",
       ...input,
-    } as never);
+    });
 
     const result = await createSelfBilledInvoice(input);
 

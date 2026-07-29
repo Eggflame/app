@@ -1,8 +1,4 @@
 import { describe, expect, it, vi } from "vitest";
-import {
-  approveDeliverablesConfirm,
-  releasePayoutsConfirm,
-} from "./bulk-settlement";
 
 vi.mock("sonner", () => ({
   toast: Object.assign(vi.fn(), {
@@ -11,6 +7,13 @@ vi.mock("sonner", () => ({
     error: vi.fn(),
   }),
 }));
+
+import { toast } from "sonner";
+import {
+  approveDeliverablesConfirm,
+  approveDeliverableToasts,
+  releasePayoutsConfirm,
+} from "./bulk-settlement";
 
 describe("approveDeliverablesConfirm", () => {
   it("uses the singular noun for one deliverable", () => {
@@ -79,5 +82,48 @@ describe("releasePayoutsConfirm", () => {
     expect(releasePayoutsConfirm(1, "€1.00", ["A"]).confirmLabel).toBe(
       releasePayoutsConfirm(9, "€9.00", ["A"]).confirmLabel,
     );
+  });
+});
+
+describe("approveDeliverableToasts", () => {
+  it("warns with the failure count on a partial failure", () => {
+    approveDeliverableToasts.onSuccess({
+      data: { attempted: 3, succeeded: 2, failed: { length: 1 } },
+    });
+    expect(toast.warning).toHaveBeenCalledWith("Approved 2 of 3 · 1 failed");
+  });
+
+  it("pluralizes the success toast for more than one deliverable", () => {
+    approveDeliverableToasts.onSuccess({
+      data: { attempted: 2, succeeded: 2, failed: { length: 0 } },
+    });
+    expect(toast.success).toHaveBeenCalledWith("Approved 2 deliverables");
+  });
+
+  it("uses the singular noun for a single successful deliverable", () => {
+    approveDeliverableToasts.onSuccess({
+      data: { attempted: 1, succeeded: 1, failed: { length: 0 } },
+    });
+    expect(toast.success).toHaveBeenCalledWith("Approved 1 deliverable");
+  });
+
+  it("does nothing when there is no data", () => {
+    vi.mocked(toast.success).mockClear();
+    vi.mocked(toast.warning).mockClear();
+    approveDeliverableToasts.onSuccess({ data: undefined });
+    expect(toast.success).not.toHaveBeenCalled();
+    expect(toast.warning).not.toHaveBeenCalled();
+  });
+
+  it("shows the server error message when present", () => {
+    approveDeliverableToasts.onError({
+      error: { serverError: "Something broke" },
+    });
+    expect(toast.error).toHaveBeenCalledWith("Something broke");
+  });
+
+  it("falls back to the default message when there is no server error", () => {
+    approveDeliverableToasts.onError({ error: {} });
+    expect(toast.error).toHaveBeenCalledWith("Failed to approve deliverables");
   });
 });

@@ -1,25 +1,14 @@
 import type Stripe from "stripe";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-vi.mock("@/lib/prisma", () => ({
-  db: {
-    payout: { findFirst: vi.fn(), findUnique: vi.fn(), update: vi.fn() },
-  },
-}));
-
-vi.mock("@/lib/stripe", () => ({
-  stripe: {},
-  stripeEpochToDate: (seconds: number | null | undefined) =>
-    typeof seconds === "number" ? new Date(seconds * 1000) : null,
-}));
-
-vi.mock("@/lib/logger", () => ({
-  logger: { info: vi.fn(), warn: vi.fn(), error: vi.fn() },
-}));
+vi.mock("@/lib/prisma");
+vi.mock("@/lib/stripe");
+vi.mock("@/lib/logger");
 
 import { handleTransferUpdate } from "@/features/payouts/webhooks";
 import { logger } from "@/lib/logger";
 import { db } from "@/lib/prisma";
+import { resolve } from "@/test/helpers";
 
 const CREATED = 1_700_000_000;
 
@@ -35,19 +24,19 @@ function transfer(overrides: Record<string, unknown> = {}): Stripe.Transfer {
 }
 
 function setPayoutByTransfer(row: { id: string } | null) {
-  vi.mocked(db.payout.findFirst).mockResolvedValue(row as never);
+  resolve(db.payout.findFirst, row);
 }
 
 function setPayoutById(
   row: { id: string; stripeTransferId: string | null } | null,
 ) {
-  vi.mocked(db.payout.findUnique).mockResolvedValue(row as never);
+  resolve(db.payout.findUnique, row);
 }
 
 describe("handleTransferUpdate", () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    vi.mocked(db.payout.update).mockResolvedValue({ id: "po_1" } as never);
+    resolve(db.payout.update, { id: "po_1" });
   });
 
   it("looks the payout up by transfer id first", async () => {
@@ -167,7 +156,7 @@ describe("handleTransferUpdate", () => {
     expect(db.payout.update).toHaveBeenCalledTimes(1);
 
     vi.clearAllMocks();
-    vi.mocked(db.payout.update).mockResolvedValue({ id: "po_1" } as never);
+    resolve(db.payout.update, { id: "po_1" });
     setPayoutByTransfer({ id: "po_1" });
     await handleTransferUpdate(transfer({ amount: 91_000 }));
 

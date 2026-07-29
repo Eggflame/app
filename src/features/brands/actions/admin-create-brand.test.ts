@@ -1,57 +1,9 @@
 import { APIError } from "better-auth/api";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-vi.mock("@/lib/safe-action", () => {
-  class ActionError extends Error {}
-  const ctx = {
-    user: { id: "usr_admin", email: "admin@eggflame.com", role: "admin" },
-    session: { id: "ses_1", activeOrganizationId: "org_platform" },
-    platform: { id: "plat_1", organizationId: "org_platform" },
-  };
-  type Handler = (args: {
-    parsedInput: never;
-    ctx: typeof ctx;
-  }) => Promise<unknown>;
-  const client = {
-    inputSchema: (schema: { parse: (input: unknown) => unknown }) => ({
-      action: (handler: Handler) => async (input: unknown) => {
-        let parsedInput: unknown;
-        try {
-          parsedInput = schema.parse(input);
-        } catch (error) {
-          return { validationErrors: error };
-        }
-        try {
-          return {
-            data: await handler({ parsedInput: parsedInput as never, ctx }),
-          };
-        } catch (error) {
-          if (error instanceof ActionError) {
-            return { serverError: error.message };
-          }
-          throw error;
-        }
-      },
-    }),
-  };
-  return {
-    ActionError,
-    actionClient: client,
-    sessionActionClient: client,
-    adminActionClient: client,
-  };
-});
-
-vi.mock("@/lib/prisma", () => ({
-  db: {
-    organization: { findUnique: vi.fn() },
-    brand: { create: vi.fn() },
-  },
-}));
-
-vi.mock("@/lib/stripe", () => ({
-  stripe: { customers: { create: vi.fn() } },
-}));
+vi.mock("@/lib/safe-action");
+vi.mock("@/lib/prisma");
+vi.mock("@/lib/stripe");
 
 vi.mock("@/lib/auth", () => ({
   auth: { api: { createUser: vi.fn(), createOrganization: vi.fn() } },
@@ -61,15 +13,15 @@ vi.mock("next/headers", () => ({
   headers: vi.fn(async () => new Headers({ cookie: "session=1" })),
 }));
 
-vi.mock("@/lib/logger", () => ({
-  logger: { info: vi.fn(), warn: vi.fn(), error: vi.fn() },
-}));
+vi.mock("@/lib/logger");
 
 import { adminCreateBrandAction } from "@/features/brands/actions/admin-create-brand";
 import { auth } from "@/lib/auth";
 import { logger } from "@/lib/logger";
 import { db } from "@/lib/prisma";
 import { stripe } from "@/lib/stripe";
+import { setActor } from "@/test/actor";
+import { resolve } from "@/test/helpers";
 
 const VALID_INPUT = {
   name: "Acme Studios",
@@ -89,18 +41,18 @@ const VALID_INPUT = {
 describe("adminCreateBrandAction", () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    vi.mocked(db.organization.findUnique).mockResolvedValue(null);
-    vi.mocked(auth.api.createUser).mockResolvedValue({
+    resolve(db.organization.findUnique, null);
+    resolve(auth.api.createUser, {
       user: { id: "usr_1", email: "owner@acme.test" },
-    } as never);
-    vi.mocked(auth.api.createOrganization).mockResolvedValue({
+    });
+    resolve(auth.api.createOrganization, {
       id: "org_1",
       slug: "acme-studios",
-    } as never);
-    vi.mocked(stripe.customers.create).mockResolvedValue({
+    });
+    resolve(stripe.customers.create, {
       id: "cus_1",
-    } as never);
-    vi.mocked(db.brand.create).mockResolvedValue({ id: "brd_1" } as never);
+    });
+    resolve(db.brand.create, { id: "brd_1" });
   });
 
   it("creates the user, organization, Stripe customer and brand in order", async () => {
@@ -273,7 +225,7 @@ describe("adminCreateBrandAction", () => {
   });
 
   it("errors when the auth API returns no user", async () => {
-    vi.mocked(auth.api.createUser).mockResolvedValue({} as never);
+    resolve(auth.api.createUser, {});
 
     const result = await adminCreateBrandAction(VALID_INPUT);
 
@@ -282,7 +234,7 @@ describe("adminCreateBrandAction", () => {
   });
 
   it("errors when organization creation returns nothing", async () => {
-    vi.mocked(auth.api.createOrganization).mockResolvedValue(null as never);
+    resolve(auth.api.createOrganization, null);
 
     const result = await adminCreateBrandAction(VALID_INPUT);
 
@@ -308,6 +260,15 @@ describe("adminCreateBrandAction", () => {
     });
 
     expect(result).toHaveProperty("validationErrors");
+    expect(auth.api.createUser).not.toHaveBeenCalled();
+  });
+
+  it("rejects non-admin actors", async () => {
+    setActor({ role: "user" });
+
+    const result = await adminCreateBrandAction(VALID_INPUT);
+
+    expect(result).toEqual({ serverError: "Unauthorized" });
     expect(auth.api.createUser).not.toHaveBeenCalled();
   });
 });

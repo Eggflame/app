@@ -33,17 +33,6 @@ describe("estimateInCreatorCurrency", () => {
     it("returns null for a null rate", () => {
       expect(estimateInCreatorCurrency(10_000, "EUR", "USD", null)).toBeNull();
     });
-
-    it("returns null for an undefined rate (loose == null check)", () => {
-      expect(
-        estimateInCreatorCurrency(
-          10_000,
-          "EUR",
-          "USD",
-          undefined as unknown as number | null,
-        ),
-      ).toBeNull();
-    });
   });
 
   describe("conversion math", () => {

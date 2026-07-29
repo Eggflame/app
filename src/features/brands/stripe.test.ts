@@ -1,24 +1,12 @@
 import Stripe from "stripe";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-vi.mock("@/lib/stripe", () => ({
-  stripe: {
-    customers: {
-      update: vi.fn(),
-      create: vi.fn(),
-      listTaxIds: vi.fn(),
-      deleteTaxId: vi.fn(),
-    },
-    taxIds: { create: vi.fn() },
-  },
-}));
-
-vi.mock("@/lib/logger", () => ({
-  logger: { info: vi.fn(), warn: vi.fn(), error: vi.fn() },
-}));
+vi.mock("@/lib/stripe");
+vi.mock("@/lib/logger");
 
 import { logger } from "@/lib/logger";
 import { stripe } from "@/lib/stripe";
+import { resolve } from "@/test/helpers";
 import {
   createStripeCustomer,
   createStripeTaxId,
@@ -49,10 +37,10 @@ function stripeInvalidRequest(code: string, message: string) {
 
 beforeEach(() => {
   vi.clearAllMocks();
-  vi.mocked(stripe.customers.listTaxIds).mockResolvedValue({
+  resolve(stripe.customers.listTaxIds, {
     data: [],
-  } as never);
-  vi.mocked(stripe.customers.deleteTaxId).mockResolvedValue({} as never);
+  });
+  resolve(stripe.customers.deleteTaxId, {});
 });
 
 describe("updateStripeBillingDetails", () => {
@@ -114,9 +102,9 @@ describe("updateStripeBillingDetails", () => {
 
 describe("createStripeCustomer", () => {
   it("creates the customer with the currency recorded in metadata only", async () => {
-    vi.mocked(stripe.customers.create).mockResolvedValue({
+    resolve(stripe.customers.create, {
       id: "cus_new",
-    } as never);
+    });
 
     const result = await createStripeCustomer({
       email: "billing@acme.com",
@@ -142,7 +130,7 @@ describe("createStripeCustomer", () => {
   });
 
   it("forwards an empty-string line2 verbatim (?? not ||, unlike update)", async () => {
-    vi.mocked(stripe.customers.create).mockResolvedValue({} as never);
+    resolve(stripe.customers.create, {});
 
     await createStripeCustomer({
       email: "billing@acme.com",
@@ -161,9 +149,9 @@ describe("createStripeCustomer", () => {
 
 describe("getFirstStripeTaxId", () => {
   it("lists at most one tax id and maps value and type", async () => {
-    vi.mocked(stripe.customers.listTaxIds).mockResolvedValue({
+    resolve(stripe.customers.listTaxIds, {
       data: [{ id: "txi_1", value: "NL123", type: "eu_vat" }],
-    } as never);
+    });
 
     expect(await getFirstStripeTaxId("cus_1")).toEqual({
       value: "NL123",
@@ -181,9 +169,9 @@ describe("getFirstStripeTaxId", () => {
 
 describe("createStripeTaxId", () => {
   it("uses the explicit tax id type when provided", async () => {
-    vi.mocked(stripe.taxIds.create).mockResolvedValue({
+    resolve(stripe.taxIds.create, {
       id: "txi_1",
-    } as never);
+    });
 
     const result = await createStripeTaxId("cus_1", "ESX123", "ES", "es_cif");
 
@@ -196,7 +184,7 @@ describe("createStripeTaxId", () => {
   });
 
   it("falls back to the country's first mapped type", async () => {
-    vi.mocked(stripe.taxIds.create).mockResolvedValue({} as never);
+    resolve(stripe.taxIds.create, {});
 
     await createStripeTaxId("cus_1", "DE123", "DE");
 
@@ -275,10 +263,10 @@ describe("syncBillingToStripe", () => {
   });
 
   it("deletes all existing tax ids and recreates the new one by default", async () => {
-    vi.mocked(stripe.customers.listTaxIds).mockResolvedValue({
+    resolve(stripe.customers.listTaxIds, {
       data: [{ id: "txi_old_1" }, { id: "txi_old_2" }],
-    } as never);
-    vi.mocked(stripe.taxIds.create).mockResolvedValue({} as never);
+    });
+    resolve(stripe.taxIds.create, {});
 
     await syncBillingToStripe("cus_1", address(), "NL123", null, "eu_vat");
 
@@ -301,9 +289,9 @@ describe("syncBillingToStripe", () => {
   });
 
   it("deletes without recreating when the new tax id is empty", async () => {
-    vi.mocked(stripe.customers.listTaxIds).mockResolvedValue({
+    resolve(stripe.customers.listTaxIds, {
       data: [{ id: "txi_old" }],
-    } as never);
+    });
 
     await syncBillingToStripe("cus_1", address(), null);
 
@@ -312,13 +300,13 @@ describe("syncBillingToStripe", () => {
   });
 
   it("continues past individual tax id deletion failures with a warning", async () => {
-    vi.mocked(stripe.customers.listTaxIds).mockResolvedValue({
+    resolve(stripe.customers.listTaxIds, {
       data: [{ id: "txi_a" }, { id: "txi_b" }],
-    } as never);
+    });
     vi.mocked(stripe.customers.deleteTaxId)
       .mockRejectedValueOnce(new Error("gone"))
       .mockResolvedValueOnce({} as never);
-    vi.mocked(stripe.taxIds.create).mockResolvedValue({} as never);
+    resolve(stripe.taxIds.create, {});
 
     await syncBillingToStripe("cus_1", address(), "NL123", null, "eu_vat");
 
@@ -330,7 +318,7 @@ describe("syncBillingToStripe", () => {
   });
 
   it("resolves the recreated tax id type from the billing address country", async () => {
-    vi.mocked(stripe.taxIds.create).mockResolvedValue({} as never);
+    resolve(stripe.taxIds.create, {});
 
     await syncBillingToStripe("cus_1", address({ country: "GB" }), "GB123");
 

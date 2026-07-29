@@ -8,18 +8,13 @@ vi.mock("@/features/notifications/emit", () => ({
   emitNotificationToOrganizationOwners: vi.fn(),
 }));
 
-vi.mock("@/lib/logger", () => ({
-  logger: {
-    warn: vi.fn(),
-    info: vi.fn(),
-    error: vi.fn(),
-  },
-}));
+vi.mock("@/lib/logger");
 
 import { emitAdminEvent } from "@/features/notifications/admin";
 import { emitNotificationToOrganizationOwners } from "@/features/notifications/emit";
 import { getPlatform } from "@/features/platform/db";
 import { logger } from "@/lib/logger";
+import { resolve } from "@/test/helpers";
 
 describe("emitAdminEvent", () => {
   beforeEach(() => {
@@ -27,13 +22,11 @@ describe("emitAdminEvent", () => {
   });
 
   it("resolves the Platform org and forwards to organization owners", async () => {
-    vi.mocked(getPlatform).mockResolvedValue({
+    resolve(getPlatform, {
       id: "platform_1",
       organizationId: "org_admin",
-    } as never);
-    vi.mocked(emitNotificationToOrganizationOwners).mockResolvedValue([
-      { id: "n_1" } as never,
-    ]);
+    });
+    resolve(emitNotificationToOrganizationOwners, [{ id: "n_1" } as never]);
 
     const payload = {
       type: "transfer_failed" as const,
@@ -54,7 +47,7 @@ describe("emitAdminEvent", () => {
   });
 
   it("logs a warning and returns null when no Platform row exists", async () => {
-    vi.mocked(getPlatform).mockResolvedValue(null);
+    resolve(getPlatform, null);
 
     const result = await emitAdminEvent({
       type: "generic",

@@ -13,9 +13,7 @@ vi.mock("@/features/payouts/release-payout", () => ({
   releasePayout: vi.fn(),
 }));
 
-vi.mock("@/lib/logger", () => ({
-  logger: { info: vi.fn(), warn: vi.fn(), error: vi.fn() },
-}));
+vi.mock("@/lib/logger");
 
 import {
   flipCampaignStatus,
@@ -24,6 +22,7 @@ import {
 import { reconcileCampaign } from "@/features/campaigns/reconcile";
 import { getPaidInvoiceForCampaign } from "@/features/invoices/db";
 import { releasePayout } from "@/features/payouts/release-payout";
+import { resolve } from "@/test/helpers";
 
 type LineItem = {
   deliverable: { status: string } | null;
@@ -42,29 +41,27 @@ const autoApproved: LineItem = {
 };
 
 function setContext(ctx: ReturnType<typeof context>) {
-  vi.mocked(getCampaignReconciliationContext).mockResolvedValue(ctx as never);
+  resolve(getCampaignReconciliationContext, ctx);
 }
 
 function setInvoicePaid(paid: boolean) {
-  vi.mocked(getPaidInvoiceForCampaign).mockResolvedValue(
-    (paid ? { id: "inv_1" } : null) as never,
-  );
+  resolve(getPaidInvoiceForCampaign, paid ? { id: "inv_1" } : null);
 }
 
 describe("reconcileCampaign", () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    vi.mocked(releasePayout).mockResolvedValue({
+    resolve(releasePayout, {
       kind: "released",
       payoutId: "po_1",
       transferId: "tr_1",
       amountCents: 1000,
     });
-    vi.mocked(flipCampaignStatus).mockResolvedValue(1);
+    resolve(flipCampaignStatus, 1);
   });
 
   it("returns early when the campaign is missing", async () => {
-    vi.mocked(getCampaignReconciliationContext).mockResolvedValue(null);
+    resolve(getCampaignReconciliationContext, null);
     await reconcileCampaign("cmp_missing");
     expect(getPaidInvoiceForCampaign).not.toHaveBeenCalled();
     expect(releasePayout).not.toHaveBeenCalled();
@@ -184,7 +181,7 @@ describe("reconcileCampaign", () => {
 
     // Sequence B: pay first (deliverable pending), then approve.
     vi.clearAllMocks();
-    vi.mocked(flipCampaignStatus).mockResolvedValue(1);
+    resolve(flipCampaignStatus, 1);
     const pending: LineItem = {
       deliverable: { status: "pending" },
       creator: { payoutMode: "auto" },

@@ -1,57 +1,14 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-vi.mock("@/lib/safe-action", () => {
-  class ActionError extends Error {}
-  const ctx = {
-    user: { id: "usr_admin", email: "admin@eggflame.com", role: "admin" },
-    session: { id: "ses_1", activeOrganizationId: "org_platform" },
-    platform: { id: "plat_1", organizationId: "org_platform" },
-  };
-  type Handler = (args: {
-    parsedInput: never;
-    ctx: typeof ctx;
-  }) => Promise<unknown>;
-  const client = {
-    inputSchema: (schema: { parse: (input: unknown) => unknown }) => ({
-      action: (handler: Handler) => async (input: unknown) => {
-        let parsedInput: unknown;
-        try {
-          parsedInput = schema.parse(input);
-        } catch (error) {
-          return { validationErrors: error };
-        }
-        try {
-          return {
-            data: await handler({ parsedInput: parsedInput as never, ctx }),
-          };
-        } catch (error) {
-          if (error instanceof ActionError) {
-            return { serverError: error.message };
-          }
-          throw error;
-        }
-      },
-    }),
-  };
-  return {
-    ActionError,
-    actionClient: client,
-    sessionActionClient: client,
-    adminActionClient: client,
-  };
-});
-
-vi.mock("@/lib/prisma", () => ({
-  db: { platform: { findFirst: vi.fn(), update: vi.fn() } },
-}));
-
-vi.mock("@/lib/logger", () => ({
-  logger: { info: vi.fn(), warn: vi.fn(), error: vi.fn() },
-}));
+vi.mock("@/lib/safe-action");
+vi.mock("@/lib/prisma");
+vi.mock("@/lib/logger");
 
 import { adminSavePlatformSettingsAction } from "@/features/platform/actions/admin-save-platform-settings";
 import { logger } from "@/lib/logger";
 import { db } from "@/lib/prisma";
+import { setActor } from "@/test/actor";
+import { resolve } from "@/test/helpers";
 
 const fullAddress = {
   line1: "Eggstraat 1",
@@ -64,8 +21,8 @@ const fullAddress = {
 
 beforeEach(() => {
   vi.clearAllMocks();
-  vi.mocked(db.platform.findFirst).mockResolvedValue({ id: "plat_9" } as never);
-  vi.mocked(db.platform.update).mockResolvedValue({} as never);
+  resolve(db.platform.findFirst, { id: "plat_9" });
+  resolve(db.platform.update, {});
 });
 
 describe("adminSavePlatformSettingsAction", () => {
@@ -126,7 +83,7 @@ describe("adminSavePlatformSettingsAction", () => {
   });
 
   it("fails when no Platform row exists", async () => {
-    vi.mocked(db.platform.findFirst).mockResolvedValue(null);
+    resolve(db.platform.findFirst, null);
 
     const result = await adminSavePlatformSettingsAction({
       legalName: "Eggflame BV",
@@ -215,5 +172,16 @@ describe("adminSavePlatformSettingsAction", () => {
 
     expect(result?.serverError).toBe("Failed to save platform settings.");
     expect(logger.error).toHaveBeenCalled();
+  });
+
+  it("rejects non-admin actors", async () => {
+    setActor({ role: "user" });
+
+    const result = await adminSavePlatformSettingsAction({
+      legalName: "Eggflame BV",
+    });
+
+    expect(result).toEqual({ serverError: "Unauthorized" });
+    expect(db.platform.findFirst).not.toHaveBeenCalled();
   });
 });

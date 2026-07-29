@@ -1,30 +1,15 @@
 import type Stripe from "stripe";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-vi.mock("@/lib/prisma", () => ({
-  db: {
-    campaign: { findUnique: vi.fn(), updateMany: vi.fn() },
-    invoice: { delete: vi.fn(), update: vi.fn() },
-    payout: { deleteMany: vi.fn() },
-  },
-}));
-
-vi.mock("@/lib/stripe", () => ({
-  stripe: {
-    invoices: { del: vi.fn(), voidInvoice: vi.fn() },
-  },
-  stripeEpochToDate: (seconds: number | null | undefined) =>
-    typeof seconds === "number" ? new Date(seconds * 1000) : null,
-}));
-
-vi.mock("@/lib/logger", () => ({
-  logger: { info: vi.fn(), warn: vi.fn(), error: vi.fn() },
-}));
+vi.mock("@/lib/prisma");
+vi.mock("@/lib/stripe");
+vi.mock("@/lib/logger");
 
 import { cancelCampaign } from "@/features/campaigns/cancel";
 import { logger } from "@/lib/logger";
 import { db } from "@/lib/prisma";
 import { stripe } from "@/lib/stripe";
+import { resolve } from "@/test/helpers";
 
 type InvoiceRow = {
   id: string;
@@ -50,15 +35,15 @@ function setCampaign(
     payouts?: PayoutRow[];
   } = {},
 ) {
-  vi.mocked(db.campaign.findUnique).mockResolvedValue({
+  resolve(db.campaign.findUnique, {
     id: "cmp_1",
     status: overrides.status ?? "active",
     invoices: overrides.invoices ?? [],
     payouts: overrides.payouts ?? [],
-  } as never);
+  });
 }
 
-function voidedStripeInvoice(overrides: Record<string, unknown> = {}) {
+function voidedStripeInvoice() {
   return {
     id: "in_1",
     status: "void",
@@ -70,25 +55,24 @@ function voidedStripeInvoice(overrides: Record<string, unknown> = {}) {
     hosted_invoice_url: "https://invoice.stripe.com/i/abc",
     invoice_pdf: null,
     lines: { data: [{ description: "Spring Drop" }] },
-    ...overrides,
   } as unknown as Stripe.Invoice;
 }
 
 describe("cancelCampaign", () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    vi.mocked(db.campaign.updateMany).mockResolvedValue({ count: 1 } as never);
-    vi.mocked(db.invoice.delete).mockResolvedValue({} as never);
-    vi.mocked(db.invoice.update).mockResolvedValue({} as never);
-    vi.mocked(db.payout.deleteMany).mockResolvedValue({ count: 0 } as never);
-    vi.mocked(stripe.invoices.del).mockResolvedValue({} as never);
+    resolve(db.campaign.updateMany, { count: 1 });
+    resolve(db.invoice.delete, {});
+    resolve(db.invoice.update, {});
+    resolve(db.payout.deleteMany, { count: 0 });
+    resolve(stripe.invoices.del, {});
     vi.mocked(stripe.invoices.voidInvoice).mockResolvedValue(
       voidedStripeInvoice() as never,
     );
   });
 
   it("fails when the campaign does not exist", async () => {
-    vi.mocked(db.campaign.findUnique).mockResolvedValue(null);
+    resolve(db.campaign.findUnique, null);
 
     const result = await cancelCampaign("missing");
 
@@ -126,10 +110,10 @@ describe("cancelCampaign", () => {
 
     const result = await cancelCampaign("cmp_1");
 
-    expect(result).toMatchObject({ kind: "failed" });
-    if (result.kind === "failed") {
-      expect(result.reason).toContain("already been paid");
-    }
+    expect(result).toMatchObject({
+      kind: "failed",
+      reason: expect.stringContaining("already been paid"),
+    });
     expect(stripe.invoices.voidInvoice).not.toHaveBeenCalled();
     expect(db.payout.deleteMany).not.toHaveBeenCalled();
     expect(db.campaign.updateMany).not.toHaveBeenCalled();
@@ -146,10 +130,10 @@ describe("cancelCampaign", () => {
 
     const result = await cancelCampaign("cmp_1");
 
-    expect(result).toMatchObject({ kind: "failed" });
-    if (result.kind === "failed") {
-      expect(result.reason).toContain("already been released");
-    }
+    expect(result).toMatchObject({
+      kind: "failed",
+      reason: expect.stringContaining("already been released"),
+    });
     expect(stripe.invoices.voidInvoice).not.toHaveBeenCalled();
     expect(db.payout.deleteMany).not.toHaveBeenCalled();
     expect(db.campaign.updateMany).not.toHaveBeenCalled();
@@ -332,7 +316,7 @@ describe("cancelCampaign", () => {
       invoices: [buildInvoice()],
       payouts: [{ id: "po_1", stripeTransferId: null }],
     });
-    vi.mocked(db.campaign.updateMany).mockResolvedValue({ count: 0 } as never);
+    resolve(db.campaign.updateMany, { count: 0 });
 
     const result = await cancelCampaign("cmp_1");
 

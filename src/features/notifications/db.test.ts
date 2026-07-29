@@ -1,20 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-vi.mock("@/lib/prisma", () => ({
-  db: {
-    notification: {
-      create: vi.fn(),
-      findMany: vi.fn(),
-      count: vi.fn(),
-      updateMany: vi.fn(),
-      deleteMany: vi.fn(),
-    },
-    member: { findMany: vi.fn() },
-    payout: { findMany: vi.fn() },
-  },
-}));
+vi.mock("@/lib/prisma");
 
 import { db } from "@/lib/prisma";
+import { resolve } from "@/test/helpers";
 import {
   bulkDeleteAdminNotifications,
   bulkMarkAdminNotificationsRead,
@@ -45,14 +34,14 @@ function notificationRow(overrides: Record<string, unknown> = {}) {
 
 beforeEach(() => {
   vi.clearAllMocks();
-  vi.mocked(db.notification.findMany).mockResolvedValue([] as never);
-  vi.mocked(db.notification.count).mockResolvedValue(0 as never);
-  vi.mocked(db.notification.updateMany).mockResolvedValue({
+  resolve(db.notification.findMany, []);
+  resolve(db.notification.count, 0);
+  resolve(db.notification.updateMany, {
     count: 1,
-  } as never);
-  vi.mocked(db.notification.deleteMany).mockResolvedValue({
+  });
+  resolve(db.notification.deleteMany, {
     count: 1,
-  } as never);
+  });
 });
 
 afterEach(() => {
@@ -61,9 +50,7 @@ afterEach(() => {
 
 describe("createNotification", () => {
   it("forwards the unchecked create input and returns the row", async () => {
-    vi.mocked(db.notification.create).mockResolvedValue(
-      notificationRow() as never,
-    );
+    resolve(db.notification.create, notificationRow());
 
     const data = {
       userId: "usr_1",
@@ -79,10 +66,7 @@ describe("createNotification", () => {
 
 describe("getOrganizationOwnerUserIds", () => {
   it("selects the userIds of members with the owner role", async () => {
-    vi.mocked(db.member.findMany).mockResolvedValue([
-      { userId: "usr_a" },
-      { userId: "usr_b" },
-    ] as never);
+    resolve(db.member.findMany, [{ userId: "usr_a" }, { userId: "usr_b" }]);
 
     expect(await getOrganizationOwnerUserIds("org_1")).toEqual([
       "usr_a",
@@ -95,14 +79,14 @@ describe("getOrganizationOwnerUserIds", () => {
   });
 
   it("returns an empty array when there are no owners", async () => {
-    vi.mocked(db.member.findMany).mockResolvedValue([] as never);
+    resolve(db.member.findMany, []);
     expect(await getOrganizationOwnerUserIds("org_1")).toEqual([]);
   });
 });
 
 describe("getAdminNotificationsForUser", () => {
   it("lists newest first with the default limit of 30 and counts unread via the isSet filter", async () => {
-    vi.mocked(db.notification.count).mockResolvedValue(4 as never);
+    resolve(db.notification.count, 4);
 
     const result = await getAdminNotificationsForUser("usr_1");
 
@@ -135,15 +119,15 @@ describe("getAdminNotificationsForUser", () => {
   });
 
   it("resolves campaignIds for payout notifications in one batch", async () => {
-    vi.mocked(db.notification.findMany).mockResolvedValue([
+    resolve(db.notification.findMany, [
       notificationRow({ id: "n_1", entity: "payout", entityId: "po_1" }),
       notificationRow({ id: "n_2", entity: "payout", entityId: "po_2" }),
       notificationRow({ id: "n_3", entity: "invoice", entityId: "inv_1" }),
-    ] as never);
-    vi.mocked(db.payout.findMany).mockResolvedValue([
+    ]);
+    resolve(db.payout.findMany, [
       { id: "po_1", campaignId: "cmp_1" },
       { id: "po_2", campaignId: "cmp_2" },
-    ] as never);
+    ]);
 
     const { items } = await getAdminNotificationsForUser("usr_1");
 
@@ -156,9 +140,9 @@ describe("getAdminNotificationsForUser", () => {
   });
 
   it("skips the payout query when no payout notifications are present", async () => {
-    vi.mocked(db.notification.findMany).mockResolvedValue([
+    resolve(db.notification.findMany, [
       notificationRow({ entity: "invoice", entityId: "inv_1" }),
-    ] as never);
+    ]);
 
     await getAdminNotificationsForUser("usr_1");
 
@@ -166,10 +150,10 @@ describe("getAdminNotificationsForUser", () => {
   });
 
   it("maps campaignId to null for a payout whose row no longer exists", async () => {
-    vi.mocked(db.notification.findMany).mockResolvedValue([
+    resolve(db.notification.findMany, [
       notificationRow({ entity: "payout", entityId: "po_gone" }),
-    ] as never);
-    vi.mocked(db.payout.findMany).mockResolvedValue([] as never);
+    ]);
+    resolve(db.payout.findMany, []);
 
     const { items } = await getAdminNotificationsForUser("usr_1");
 
@@ -177,9 +161,9 @@ describe("getAdminNotificationsForUser", () => {
   });
 
   it("ignores payout notifications without an entityId", async () => {
-    vi.mocked(db.notification.findMany).mockResolvedValue([
+    resolve(db.notification.findMany, [
       notificationRow({ entity: "payout", entityId: null }),
-    ] as never);
+    ]);
 
     const { items } = await getAdminNotificationsForUser("usr_1");
 
@@ -188,7 +172,7 @@ describe("getAdminNotificationsForUser", () => {
   });
 
   it("projects rows onto the AdminNotificationItem shape", async () => {
-    vi.mocked(db.notification.findMany).mockResolvedValue([
+    resolve(db.notification.findMany, [
       notificationRow({
         id: "n_1",
         type: "invoice_paid",
@@ -199,7 +183,7 @@ describe("getAdminNotificationsForUser", () => {
         readAt: NOW,
         secretColumn: "not-exposed",
       }),
-    ] as never);
+    ]);
 
     const { items } = await getAdminNotificationsForUser("usr_1");
 

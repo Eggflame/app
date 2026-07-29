@@ -12,10 +12,9 @@ vi.mock("./stripe", () => ({
   paySelfBilledInvoiceOutOfBand: vi.fn(),
 }));
 
-vi.mock("@/lib/logger", () => ({
-  logger: { info: vi.fn(), warn: vi.fn(), error: vi.fn() },
-}));
+vi.mock("@/lib/logger");
 
+import { resolve } from "@/test/helpers";
 import { createSelfBilledInvoice, findSelfBilledInvoiceByPayoutId } from "./db";
 import { issueSelfBilledInvoice } from "./issue";
 import {
@@ -50,16 +49,16 @@ beforeEach(() => {
 
 describe("issueSelfBilledInvoice", () => {
   it("runs the full Stripe sequence and persists the row with per-step idempotency keys keyed on payoutId", async () => {
-    vi.mocked(findSelfBilledInvoiceByPayoutId).mockResolvedValue(null);
-    vi.mocked(createDraftSelfBilledInvoice).mockResolvedValue({
+    resolve(findSelfBilledInvoiceByPayoutId, null);
+    resolve(createDraftSelfBilledInvoice, {
       id: "in_1",
-    } as never);
-    vi.mocked(finalizeSelfBilledInvoice).mockResolvedValue({
+    });
+    resolve(finalizeSelfBilledInvoice, {
       id: "in_1",
       status: "open",
       number: "EFA-001",
-    } as never);
-    vi.mocked(paySelfBilledInvoiceOutOfBand).mockResolvedValue({
+    });
+    resolve(paySelfBilledInvoiceOutOfBand, {
       id: "in_1",
       status: "paid",
       number: "EFA-001",
@@ -68,10 +67,10 @@ describe("issueSelfBilledInvoice", () => {
       hosted_invoice_url: "https://stripe/host",
       invoice_pdf: "https://stripe/pdf",
       status_transitions: { paid_at: 1_700_000_000 },
-    } as never);
-    vi.mocked(createSelfBilledInvoice).mockResolvedValue({
+    });
+    resolve(createSelfBilledInvoice, {
       id: "sbi_1",
-    } as never);
+    });
 
     const result = await issueSelfBilledInvoice(baseInput());
 
@@ -125,11 +124,11 @@ describe("issueSelfBilledInvoice", () => {
   });
 
   it("skips the pay step when finalize returns a paid invoice (zero-amount auto-pay)", async () => {
-    vi.mocked(findSelfBilledInvoiceByPayoutId).mockResolvedValue(null);
-    vi.mocked(createDraftSelfBilledInvoice).mockResolvedValue({
+    resolve(findSelfBilledInvoiceByPayoutId, null);
+    resolve(createDraftSelfBilledInvoice, {
       id: "in_zero",
-    } as never);
-    vi.mocked(finalizeSelfBilledInvoice).mockResolvedValue({
+    });
+    resolve(finalizeSelfBilledInvoice, {
       id: "in_zero",
       status: "paid",
       number: "EFA-002",
@@ -138,10 +137,10 @@ describe("issueSelfBilledInvoice", () => {
       hosted_invoice_url: "https://stripe/host-zero",
       invoice_pdf: "https://stripe/pdf-zero",
       status_transitions: { paid_at: 1_700_000_000 },
-    } as never);
-    vi.mocked(createSelfBilledInvoice).mockResolvedValue({
+    });
+    resolve(createSelfBilledInvoice, {
       id: "sbi_zero",
-    } as never);
+    });
 
     await issueSelfBilledInvoice({
       ...baseInput(),
@@ -159,10 +158,10 @@ describe("issueSelfBilledInvoice", () => {
   });
 
   it("throws if Stripe returns an invoice without an id", async () => {
-    vi.mocked(findSelfBilledInvoiceByPayoutId).mockResolvedValue(null);
-    vi.mocked(createDraftSelfBilledInvoice).mockResolvedValue({
+    resolve(findSelfBilledInvoiceByPayoutId, null);
+    resolve(createDraftSelfBilledInvoice, {
       id: undefined,
-    } as never);
+    });
 
     await expect(issueSelfBilledInvoice(baseInput())).rejects.toThrow(/no id/i);
     expect(finalizeSelfBilledInvoice).not.toHaveBeenCalled();
@@ -170,10 +169,10 @@ describe("issueSelfBilledInvoice", () => {
   });
 
   it("returns the existing row without calling Stripe when a SelfBilledInvoice already exists for the payout", async () => {
-    vi.mocked(findSelfBilledInvoiceByPayoutId).mockResolvedValue({
+    resolve(findSelfBilledInvoiceByPayoutId, {
       id: "sbi_existing",
       stripeInvoiceId: "in_existing",
-    } as never);
+    });
 
     const result = await issueSelfBilledInvoice(baseInput());
 

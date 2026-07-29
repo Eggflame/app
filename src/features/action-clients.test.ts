@@ -1,0 +1,97 @@
+import { readdirSync, readFileSync } from "node:fs";
+import { join } from "node:path";
+import { describe, expect, it } from "vitest";
+
+const FEATURES_DIR = join(process.cwd(), "src/features");
+
+type Client = "actionClient" | "sessionActionClient" | "adminActionClient";
+
+const EXPECTED: Record<string, Client> = {
+  "admins/actions/admin-cancel-invitation.ts": "adminActionClient",
+  "admins/actions/admin-delete-organization.ts": "adminActionClient",
+  "admins/actions/admin-invite-member.ts": "adminActionClient",
+  "admins/actions/admin-remove-member.ts": "adminActionClient",
+  "admins/actions/admin-update-organization.ts": "adminActionClient",
+  "auth/actions/admin-delete-user.ts": "adminActionClient",
+  "auth/actions/admin-update-user.ts": "adminActionClient",
+  "auth/actions/change-password.ts": "sessionActionClient",
+  "auth/actions/login.ts": "actionClient",
+  "auth/actions/request-password-reset.ts": "actionClient",
+  "auth/actions/resend-invitation.ts": "adminActionClient",
+  "auth/actions/set-password.ts": "sessionActionClient",
+  "auth/actions/update-account.ts": "sessionActionClient",
+  "brands/actions/admin-create-brand.ts": "adminActionClient",
+  "brands/actions/admin-save-billing-info.ts": "adminActionClient",
+  "campaigns/actions/admin-campaign.ts": "adminActionClient",
+  "campaigns/actions/get-fx-rates.ts": "adminActionClient",
+  "creators/actions/admin-create-creator.ts": "adminActionClient",
+  "creators/actions/admin-create-onboarding-link.ts": "adminActionClient",
+  "creators/actions/admin-update-creator-channels.ts": "adminActionClient",
+  "creators/actions/admin-update-creator-settings.ts": "adminActionClient",
+  "creators/actions/create-onboarding-link.ts": "actionClient",
+  "deliverables/actions/admin-bulk-approve-deliverables.ts":
+    "adminActionClient",
+  "deliverables/actions/admin-deliverable.ts": "adminActionClient",
+  "invoices/actions/admin-create-invoice.ts": "adminActionClient",
+  "invoices/actions/admin-delete-invoice.ts": "adminActionClient",
+  "invoices/actions/admin-finalize-invoice.ts": "adminActionClient",
+  "invoices/actions/admin-retry-campaign-invoice.ts": "adminActionClient",
+  "invoices/actions/admin-void-invoice.ts": "adminActionClient",
+  "notifications/actions/admin-bulk-delete-notifications.ts":
+    "adminActionClient",
+  "notifications/actions/admin-bulk-mark-notifications-read.ts":
+    "adminActionClient",
+  "notifications/actions/admin-mark-all-notifications-read.ts":
+    "adminActionClient",
+  "notifications/actions/admin-mark-notification-read.ts": "adminActionClient",
+  "payouts/actions/admin-bulk-release-payouts.ts": "adminActionClient",
+  "payouts/actions/admin-release-single-payout.ts": "adminActionClient",
+  "platform/actions/admin-save-platform-settings.ts": "adminActionClient",
+  "self-billed-invoices/actions/admin-retry.ts": "adminActionClient",
+};
+
+const MATCHERS: Record<Client, RegExp> = {
+  actionClient: /(?<![A-Za-z])actionClient\b/,
+  sessionActionClient: /\bsessionActionClient\b/,
+  adminActionClient: /\badminActionClient\b/,
+};
+
+function actionFiles(): string[] {
+  return readdirSync(FEATURES_DIR, { withFileTypes: true })
+    .filter((entry) => entry.isDirectory())
+    .flatMap((feature) => {
+      const dir = join(FEATURES_DIR, feature.name, "actions");
+      let files: string[];
+      try {
+        files = readdirSync(dir);
+      } catch {
+        return [];
+      }
+      return files
+        .filter(
+          (name) =>
+            name.endsWith(".ts") &&
+            name !== "index.ts" &&
+            !name.endsWith(".test.ts"),
+        )
+        .map((name) => `${feature.name}/actions/${name}`);
+    })
+    .sort();
+}
+
+function clientsUsed(relativePath: string): Client[] {
+  const source = readFileSync(join(FEATURES_DIR, relativePath), "utf8");
+  return (Object.keys(MATCHERS) as Client[]).filter((client) =>
+    MATCHERS[client].test(source),
+  );
+}
+
+describe("action clients", () => {
+  it("has an expectation for every action module", () => {
+    expect(actionFiles()).toEqual(Object.keys(EXPECTED).sort());
+  });
+
+  it.each(Object.entries(EXPECTED))("%s mounts on %s", (path, client) => {
+    expect(clientsUsed(path)).toEqual([client]);
+  });
+});

@@ -1,60 +1,13 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-vi.mock("@/lib/safe-action", () => {
-  class ActionError extends Error {}
-  const ctx = {
-    user: { id: "usr_admin", email: "admin@eggflame.com", role: "admin" },
-    session: { id: "ses_1", activeOrganizationId: "org_platform" },
-    platform: { id: "plat_1", organizationId: "org_platform" },
-  };
-  type Handler = (args: {
-    parsedInput: never;
-    ctx: typeof ctx;
-  }) => Promise<unknown>;
-  const client = {
-    inputSchema: (schema: { parse: (input: unknown) => unknown }) => ({
-      action: (handler: Handler) => async (input: unknown) => {
-        let parsedInput: unknown;
-        try {
-          parsedInput = schema.parse(input);
-        } catch (error) {
-          return { validationErrors: error };
-        }
-        try {
-          return {
-            data: await handler({ parsedInput: parsedInput as never, ctx }),
-          };
-        } catch (error) {
-          if (error instanceof ActionError) {
-            return { serverError: error.message };
-          }
-          throw error;
-        }
-      },
-    }),
-  };
-  return {
-    ActionError,
-    actionClient: client,
-    sessionActionClient: client,
-    adminActionClient: client,
-  };
-});
-
-vi.mock("@/lib/prisma", () => ({
-  db: {
-    deliverable: { findUnique: vi.fn(), updateMany: vi.fn() },
-    payout: { findFirst: vi.fn() },
-  },
-}));
+vi.mock("@/lib/safe-action");
+vi.mock("@/lib/prisma");
 
 vi.mock("@/features/campaigns/reconcile", () => ({
   reconcileCampaign: vi.fn(),
 }));
 
-vi.mock("@/lib/logger", () => ({
-  logger: { info: vi.fn(), warn: vi.fn(), error: vi.fn() },
-}));
+vi.mock("@/lib/logger");
 
 import { reconcileCampaign } from "@/features/campaigns/reconcile";
 import {
@@ -64,6 +17,7 @@ import {
 } from "@/features/deliverables/actions/admin-deliverable";
 import { logger } from "@/lib/logger";
 import { db } from "@/lib/prisma";
+import { resolve } from "@/test/helpers";
 
 const RACE_MESSAGE =
   "Deliverable changed since it was loaded. Refresh and try again.";
@@ -76,7 +30,7 @@ function setDeliverable(
     payoutTransferIds?: (string | null)[];
   } = {},
 ) {
-  vi.mocked(db.deliverable.findUnique).mockResolvedValue({
+  resolve(db.deliverable.findUnique, {
     status: overrides.status ?? "pending",
     lineItem: {
       campaignId: overrides.campaignId ?? "cmp_1",
@@ -85,23 +39,23 @@ function setDeliverable(
         (stripeTransferId) => ({ stripeTransferId }),
       ),
     },
-  } as never);
+  });
 }
 
 function setMissingDeliverable() {
-  vi.mocked(db.deliverable.findUnique).mockResolvedValue(null);
+  resolve(db.deliverable.findUnique, null);
 }
 
 function setUpdateCount(count: number) {
-  vi.mocked(db.deliverable.updateMany).mockResolvedValue({ count } as never);
+  resolve(db.deliverable.updateMany, { count });
 }
 
 beforeEach(() => {
   vi.clearAllMocks();
   setDeliverable();
   setUpdateCount(1);
-  vi.mocked(db.payout.findFirst).mockResolvedValue(null);
-  vi.mocked(reconcileCampaign).mockResolvedValue(undefined as never);
+  resolve(db.payout.findFirst, null);
+  resolve(reconcileCampaign, undefined);
 });
 
 describe("adminApproveDeliverableAction", () => {
@@ -243,7 +197,7 @@ describe("adminUnapproveDeliverableAction", () => {
 
   it("returns the race error when the db re-check finds a released payout", async () => {
     setDeliverable({ status: "approved" });
-    vi.mocked(db.payout.findFirst).mockResolvedValue({ id: "po_1" } as never);
+    resolve(db.payout.findFirst, { id: "po_1" });
 
     const result = await adminUnapproveDeliverableAction({
       deliverableId: "del_1",

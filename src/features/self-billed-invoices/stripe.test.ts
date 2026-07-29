@@ -1,13 +1,9 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-vi.mock("@/lib/stripe", () => ({
-  stripe: {
-    invoiceItems: { create: vi.fn() },
-    invoices: { create: vi.fn(), finalizeInvoice: vi.fn(), pay: vi.fn() },
-  },
-}));
+vi.mock("@/lib/stripe");
 
 import { stripe } from "@/lib/stripe";
+import { resolve } from "@/test/helpers";
 import {
   createBuyerInvoiceItem,
   createDraftSelfBilledInvoice,
@@ -21,7 +17,7 @@ beforeEach(() => {
 
 describe("createBuyerInvoiceItem", () => {
   it("creates the pending invoice item on the connected account with the idempotency key", async () => {
-    vi.mocked(stripe.invoiceItems.create).mockResolvedValue({} as never);
+    resolve(stripe.invoiceItems.create, {});
 
     await createBuyerInvoiceItem({
       stripeAccountId: "acct_1",
@@ -47,9 +43,9 @@ describe("createBuyerInvoiceItem", () => {
   });
 
   it("resolves to undefined rather than the Stripe item", async () => {
-    vi.mocked(stripe.invoiceItems.create).mockResolvedValue({
+    resolve(stripe.invoiceItems.create, {
       id: "ii_1",
-    } as never);
+    });
 
     expect(
       await createBuyerInvoiceItem({
@@ -66,9 +62,9 @@ describe("createBuyerInvoiceItem", () => {
 
 describe("createDraftSelfBilledInvoice", () => {
   it("creates a manual-send draft that includes pending items and self-issues, without on_behalf_of", async () => {
-    vi.mocked(stripe.invoices.create).mockResolvedValue({
+    resolve(stripe.invoices.create, {
       id: "in_1",
-    } as never);
+    });
 
     const result = await createDraftSelfBilledInvoice({
       stripeAccountId: "acct_1",
@@ -119,10 +115,10 @@ describe("createDraftSelfBilledInvoice", () => {
 
 describe("finalizeSelfBilledInvoice", () => {
   it("finalizes with empty params on the connected account", async () => {
-    vi.mocked(stripe.invoices.finalizeInvoice).mockResolvedValue({
+    resolve(stripe.invoices.finalizeInvoice, {
       id: "in_1",
       status: "open",
-    } as never);
+    });
 
     const result = await finalizeSelfBilledInvoice({
       stripeAccountId: "acct_1",
@@ -144,10 +140,10 @@ describe("finalizeSelfBilledInvoice", () => {
 
 describe("paySelfBilledInvoiceOutOfBand", () => {
   it("marks the invoice paid out of band on the connected account", async () => {
-    vi.mocked(stripe.invoices.pay).mockResolvedValue({
+    resolve(stripe.invoices.pay, {
       id: "in_1",
       status: "paid",
-    } as never);
+    });
 
     const result = await paySelfBilledInvoiceOutOfBand({
       stripeAccountId: "acct_1",

@@ -1,22 +1,13 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-vi.mock("@/lib/stripe", () => ({
-  stripe: {
-    customers: { update: vi.fn(), create: vi.fn() },
-    v2: {
-      core: {
-        accounts: { create: vi.fn(), retrieve: vi.fn() },
-        accountLinks: { create: vi.fn() },
-      },
-    },
-  },
-}));
+vi.mock("@/lib/stripe");
 
 vi.mock("./stripe-account-params", () => ({
   buildCreatorAccountCreateParams: vi.fn(),
 }));
 
 import { stripe } from "@/lib/stripe";
+import { resolve } from "@/test/helpers";
 import {
   type BuyerCustomerProfile,
   createBuyerCustomer,
@@ -69,9 +60,9 @@ describe("updateBuyerCustomerEmail", () => {
 
 describe("createBuyerCustomer", () => {
   it("creates the platform buyer customer on the connected account with the idempotency key", async () => {
-    vi.mocked(stripe.customers.create).mockResolvedValue({
+    resolve(stripe.customers.create, {
       id: "cus_buyer",
-    } as never);
+    });
 
     const result = await createBuyerCustomer({
       stripeAccountId: "acct_1",
@@ -103,7 +94,7 @@ describe("createBuyerCustomer", () => {
   });
 
   it("omits the address when the platform has none", async () => {
-    vi.mocked(stripe.customers.create).mockResolvedValue({} as never);
+    resolve(stripe.customers.create, {});
 
     await createBuyerCustomer({
       stripeAccountId: "acct_1",
@@ -118,7 +109,7 @@ describe("createBuyerCustomer", () => {
   });
 
   it("omits tax_id_data when the tax id or its type is missing", async () => {
-    vi.mocked(stripe.customers.create).mockResolvedValue({} as never);
+    resolve(stripe.customers.create, {});
 
     await createBuyerCustomer({
       stripeAccountId: "acct_1",
@@ -141,9 +132,9 @@ describe("createStripeAccount", () => {
   it("builds the v2 account params and forwards them to Stripe", async () => {
     const params = { marker: "built-params" };
     vi.mocked(buildCreatorAccountCreateParams).mockReturnValue(params as never);
-    vi.mocked(stripe.v2.core.accounts.create).mockResolvedValue({
+    resolve(stripe.v2.core.accounts.create, {
       id: "acct_new",
-    } as never);
+    });
 
     const result = await createStripeAccount({
       country: "NL",
@@ -165,9 +156,9 @@ describe("createStripeAccount", () => {
 
 describe("getStripeAccount", () => {
   it("retrieves the account with identity, requirements, configurations and defaults included", async () => {
-    vi.mocked(stripe.v2.core.accounts.retrieve).mockResolvedValue({
+    resolve(stripe.v2.core.accounts.retrieve, {
       id: "acct_1",
-    } as never);
+    });
 
     const result = await getStripeAccount("acct_1");
 
@@ -186,9 +177,9 @@ describe("getStripeAccount", () => {
 
 describe("createStripeAccountOnboardingLink", () => {
   it("creates an onboarding link covering both merchant and recipient configurations", async () => {
-    vi.mocked(stripe.v2.core.accountLinks.create).mockResolvedValue({
+    resolve(stripe.v2.core.accountLinks.create, {
       url: "https://connect.stripe.com/setup/x",
-    } as never);
+    });
 
     const result = await createStripeAccountOnboardingLink({
       stripeAccountId: "acct_1",

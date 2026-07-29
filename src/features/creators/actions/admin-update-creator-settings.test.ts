@@ -1,65 +1,25 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-vi.mock("@/lib/safe-action", () => {
-  class ActionError extends Error {}
-  const ctx = {
-    user: { id: "usr_admin", email: "admin@eggflame.com", role: "admin" },
-    session: { id: "ses_1", activeOrganizationId: "org_platform" },
-    platform: { id: "plat_1", organizationId: "org_platform" },
-  };
-  type Handler = (args: {
-    parsedInput: never;
-    ctx: typeof ctx;
-  }) => Promise<unknown>;
-  const client = {
-    inputSchema: (schema: { parse: (input: unknown) => unknown }) => ({
-      action: (handler: Handler) => async (input: unknown) => {
-        let parsedInput: unknown;
-        try {
-          parsedInput = schema.parse(input);
-        } catch (error) {
-          return { validationErrors: error };
-        }
-        try {
-          return {
-            data: await handler({ parsedInput: parsedInput as never, ctx }),
-          };
-        } catch (error) {
-          if (error instanceof ActionError) {
-            return { serverError: error.message };
-          }
-          throw error;
-        }
-      },
-    }),
-  };
-  return {
-    ActionError,
-    actionClient: client,
-    sessionActionClient: client,
-    adminActionClient: client,
-  };
-});
-
-vi.mock("@/lib/prisma", () => ({
-  db: { creator: { findUnique: vi.fn(), update: vi.fn() } },
-}));
+vi.mock("@/lib/safe-action");
+vi.mock("@/lib/prisma");
 
 import { adminUpdateCreatorSettingsAction } from "@/features/creators/actions/admin-update-creator-settings";
 import { db } from "@/lib/prisma";
+import { setActor } from "@/test/actor";
+import { resolve } from "@/test/helpers";
 
 describe("adminUpdateCreatorSettingsAction", () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    vi.mocked(db.creator.findUnique).mockResolvedValue({
+    resolve(db.creator.findUnique, {
       id: "crt_1",
       organizationId: "org_1",
-    } as never);
-    vi.mocked(db.creator.update).mockResolvedValue({} as never);
+    });
+    resolve(db.creator.update, {});
   });
 
   it("rejects an unknown creator", async () => {
-    vi.mocked(db.creator.findUnique).mockResolvedValue(null);
+    resolve(db.creator.findUnique, null);
 
     const result = await adminUpdateCreatorSettingsAction({
       organizationId: "org_missing",
@@ -113,6 +73,18 @@ describe("adminUpdateCreatorSettingsAction", () => {
     } as never);
 
     expect(result).toHaveProperty("validationErrors");
+    expect(db.creator.findUnique).not.toHaveBeenCalled();
+  });
+
+  it("rejects non-admin actors", async () => {
+    setActor({ role: "user" });
+
+    const result = await adminUpdateCreatorSettingsAction({
+      organizationId: "org_1",
+      payoutMode: "auto",
+    });
+
+    expect(result).toEqual({ serverError: "Unauthorized" });
     expect(db.creator.findUnique).not.toHaveBeenCalled();
   });
 });

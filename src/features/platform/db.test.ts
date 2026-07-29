@@ -1,13 +1,9 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-vi.mock("@/lib/prisma", () => ({
-  db: {
-    platform: { findFirst: vi.fn(), findUnique: vi.fn(), update: vi.fn() },
-    member: { findMany: vi.fn() },
-  },
-}));
+vi.mock("@/lib/prisma");
 
 import { db } from "@/lib/prisma";
+import { resolve } from "@/test/helpers";
 import {
   getPlatform,
   getPlatformByOrganizationId,
@@ -21,25 +17,25 @@ beforeEach(() => {
 
 describe("getPlatform", () => {
   it("returns the first (only) Platform row", async () => {
-    vi.mocked(db.platform.findFirst).mockResolvedValue({
+    resolve(db.platform.findFirst, {
       id: "plat_1",
-    } as never);
+    });
 
     expect(await getPlatform()).toEqual({ id: "plat_1" });
     expect(db.platform.findFirst).toHaveBeenCalledWith();
   });
 
   it("returns null when no Platform row exists", async () => {
-    vi.mocked(db.platform.findFirst).mockResolvedValue(null as never);
+    resolve(db.platform.findFirst, null);
     expect(await getPlatform()).toBeNull();
   });
 });
 
 describe("getPlatformByOrganizationId", () => {
   it("looks the Platform up by its organizationId", async () => {
-    vi.mocked(db.platform.findUnique).mockResolvedValue({
+    resolve(db.platform.findUnique, {
       id: "plat_1",
-    } as never);
+    });
 
     expect(await getPlatformByOrganizationId("org_admin")).toEqual({
       id: "plat_1",
@@ -52,10 +48,10 @@ describe("getPlatformByOrganizationId", () => {
 
 describe("updatePlatform", () => {
   it("updates by id and returns the row", async () => {
-    vi.mocked(db.platform.update).mockResolvedValue({
+    resolve(db.platform.update, {
       id: "plat_1",
       legalName: "Eggflame BV",
-    } as never);
+    });
 
     const result = await updatePlatform("plat_1", { legalName: "Eggflame BV" });
 
@@ -69,17 +65,17 @@ describe("updatePlatform", () => {
 
 describe("getPlatformMembers", () => {
   it("returns an empty array without querying members when no Platform exists", async () => {
-    vi.mocked(db.platform.findFirst).mockResolvedValue(null as never);
+    resolve(db.platform.findFirst, null);
 
     expect(await getPlatformMembers()).toEqual([]);
     expect(db.member.findMany).not.toHaveBeenCalled();
   });
 
   it("queries members of the Platform org, newest first, with the user included", async () => {
-    vi.mocked(db.platform.findFirst).mockResolvedValue({
+    resolve(db.platform.findFirst, {
       organizationId: "org_admin",
-    } as never);
-    vi.mocked(db.member.findMany).mockResolvedValue([] as never);
+    });
+    resolve(db.member.findMany, []);
 
     await getPlatformMembers();
 
@@ -105,10 +101,10 @@ describe("getPlatformMembers", () => {
 
   it("flattens member rows, taking the role off the user and the id off the member", async () => {
     const createdAt = new Date("2026-05-01T00:00:00.000Z");
-    vi.mocked(db.platform.findFirst).mockResolvedValue({
+    resolve(db.platform.findFirst, {
       organizationId: "org_admin",
-    } as never);
-    vi.mocked(db.member.findMany).mockResolvedValue([
+    });
+    resolve(db.member.findMany, [
       {
         id: "mem_1",
         role: "owner",
@@ -133,7 +129,7 @@ describe("getPlatformMembers", () => {
           role: null,
         },
       },
-    ] as never);
+    ]);
 
     expect(await getPlatformMembers()).toEqual([
       {

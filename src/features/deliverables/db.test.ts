@@ -1,13 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-vi.mock("@/lib/prisma", () => ({
-  db: {
-    campaignLineItem: { findMany: vi.fn() },
-    deliverable: { create: vi.fn(), findUnique: vi.fn(), updateMany: vi.fn() },
-    payout: { findFirst: vi.fn() },
-    $transaction: vi.fn(),
-  },
-}));
+vi.mock("@/lib/prisma");
 
 import {
   approveDeliverable,
@@ -17,6 +10,7 @@ import {
   updateDeliverableDescription,
 } from "@/features/deliverables/db";
 import { db } from "@/lib/prisma";
+import { resolve } from "@/test/helpers";
 
 type TaggedOp = { op: string; args: Record<string, unknown> };
 
@@ -25,14 +19,14 @@ const batchOps = (): TaggedOp[] =>
 
 beforeEach(() => {
   vi.clearAllMocks();
-  vi.mocked(db.campaignLineItem.findMany).mockResolvedValue([] as never);
+  resolve(db.campaignLineItem.findMany, []);
   vi.mocked(db.deliverable.create).mockImplementation(((
     args: Record<string, unknown>,
   ) => ({ op: "deliverable.create", args })) as never);
-  vi.mocked(db.deliverable.updateMany).mockResolvedValue({ count: 1 } as never);
-  vi.mocked(db.deliverable.findUnique).mockResolvedValue(null);
-  vi.mocked(db.payout.findFirst).mockResolvedValue(null);
-  vi.mocked(db.$transaction).mockResolvedValue([] as never);
+  resolve(db.deliverable.updateMany, { count: 1 });
+  resolve(db.deliverable.findUnique, null);
+  resolve(db.payout.findFirst, null);
+  resolve(db.$transaction, []);
 });
 
 describe("ensureDeliverablesForCampaign", () => {
@@ -54,10 +48,10 @@ describe("ensureDeliverablesForCampaign", () => {
   });
 
   it("creates one deliverable per missing line item in a single batch", async () => {
-    vi.mocked(db.campaignLineItem.findMany).mockResolvedValue([
+    resolve(db.campaignLineItem.findMany, [
       { id: "li_1", description: "Reel" },
       { id: "li_2", description: "" },
-    ] as never);
+    ]);
 
     const created = await ensureDeliverablesForCampaign("cmp_1");
 
@@ -76,9 +70,7 @@ describe("ensureDeliverablesForCampaign", () => {
   });
 
   it("copies the line item description verbatim onto the deliverable", async () => {
-    vi.mocked(db.campaignLineItem.findMany).mockResolvedValue([
-      { id: "li_1", description: null },
-    ] as never);
+    resolve(db.campaignLineItem.findMany, [{ id: "li_1", description: null }]);
 
     await ensureDeliverablesForCampaign("cmp_1");
 
@@ -94,14 +86,14 @@ describe("getDeliverableLegalityContext", () => {
   });
 
   it("flattens status, campaign and the first released transfer id", async () => {
-    vi.mocked(db.deliverable.findUnique).mockResolvedValue({
+    resolve(db.deliverable.findUnique, {
       status: "approved",
       lineItem: {
         campaignId: "cmp_1",
         campaign: { status: "active" },
         payouts: [{ stripeTransferId: null }, { stripeTransferId: "tr_9" }],
       },
-    } as never);
+    });
 
     expect(await getDeliverableLegalityContext("d_1")).toEqual({
       status: "approved",
@@ -112,14 +104,14 @@ describe("getDeliverableLegalityContext", () => {
   });
 
   it("reports a null transfer id when no payout has been released", async () => {
-    vi.mocked(db.deliverable.findUnique).mockResolvedValue({
+    resolve(db.deliverable.findUnique, {
       status: "pending",
       lineItem: {
         campaignId: "cmp_1",
         campaign: { status: "active" },
         payouts: [{ stripeTransferId: null }],
       },
-    } as never);
+    });
 
     expect(await getDeliverableLegalityContext("d_1")).toMatchObject({
       payoutTransferId: null,
@@ -139,9 +131,9 @@ describe("approveDeliverable", () => {
   });
 
   it("returns 0 when the deliverable was not pending", async () => {
-    vi.mocked(db.deliverable.updateMany).mockResolvedValue({
+    resolve(db.deliverable.updateMany, {
       count: 0,
-    } as never);
+    });
 
     expect(await approveDeliverable("d_1")).toBe(0);
   });
@@ -171,16 +163,16 @@ describe("unapproveDeliverable", () => {
   });
 
   it("returns 0 without touching the deliverable when a transfer has fired", async () => {
-    vi.mocked(db.payout.findFirst).mockResolvedValue({ id: "po_1" } as never);
+    resolve(db.payout.findFirst, { id: "po_1" });
 
     expect(await unapproveDeliverable("d_1")).toBe(0);
     expect(db.deliverable.updateMany).not.toHaveBeenCalled();
   });
 
   it("returns 0 when the deliverable was not approved", async () => {
-    vi.mocked(db.deliverable.updateMany).mockResolvedValue({
+    resolve(db.deliverable.updateMany, {
       count: 0,
-    } as never);
+    });
 
     expect(await unapproveDeliverable("d_1")).toBe(0);
   });
@@ -198,9 +190,9 @@ describe("updateDeliverableDescription", () => {
   });
 
   it("returns 0 when the deliverable is already approved", async () => {
-    vi.mocked(db.deliverable.updateMany).mockResolvedValue({
+    resolve(db.deliverable.updateMany, {
       count: 0,
-    } as never);
+    });
 
     expect(await updateDeliverableDescription("d_1", "New brief")).toBe(0);
   });

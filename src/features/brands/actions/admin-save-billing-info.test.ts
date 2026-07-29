@@ -1,71 +1,14 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-vi.mock("@/lib/safe-action", () => {
-  class ActionError extends Error {}
-  const ctx = {
-    user: { id: "usr_admin", email: "admin@eggflame.com", role: "admin" },
-    session: { id: "ses_1", activeOrganizationId: "org_platform" },
-    platform: { id: "plat_1", organizationId: "org_platform" },
-  };
-  type Handler = (args: {
-    parsedInput: never;
-    ctx: typeof ctx;
-  }) => Promise<unknown>;
-  const client = {
-    inputSchema: (schema: { parse: (input: unknown) => unknown }) => ({
-      action: (handler: Handler) => async (input: unknown) => {
-        let parsedInput: unknown;
-        try {
-          parsedInput = schema.parse(input);
-        } catch (error) {
-          return { validationErrors: error };
-        }
-        try {
-          return {
-            data: await handler({ parsedInput: parsedInput as never, ctx }),
-          };
-        } catch (error) {
-          if (error instanceof ActionError) {
-            return { serverError: error.message };
-          }
-          throw error;
-        }
-      },
-    }),
-  };
-  return {
-    ActionError,
-    actionClient: client,
-    sessionActionClient: client,
-    adminActionClient: client,
-  };
-});
-
-vi.mock("@/lib/prisma", () => ({
-  db: {
-    brand: { findUnique: vi.fn(), update: vi.fn() },
-    invoice: { findFirst: vi.fn() },
-  },
-}));
-
-vi.mock("@/lib/stripe", () => ({
-  stripe: {
-    customers: {
-      update: vi.fn(),
-      listTaxIds: vi.fn(),
-      deleteTaxId: vi.fn(),
-    },
-    taxIds: { create: vi.fn() },
-  },
-}));
-
-vi.mock("@/lib/logger", () => ({
-  logger: { info: vi.fn(), warn: vi.fn(), error: vi.fn() },
-}));
+vi.mock("@/lib/safe-action");
+vi.mock("@/lib/prisma");
+vi.mock("@/lib/stripe");
+vi.mock("@/lib/logger");
 
 import { adminSaveBillingInfoAction } from "@/features/brands/actions/admin-save-billing-info";
 import { db } from "@/lib/prisma";
 import { stripe } from "@/lib/stripe";
+import { resolve } from "@/test/helpers";
 
 const VALID_INPUT = {
   organizationId: "org_1",
@@ -84,7 +27,7 @@ const VALID_INPUT = {
 };
 
 function setBrand(overrides: Record<string, unknown> = {}) {
-  vi.mocked(db.brand.findUnique).mockResolvedValue({
+  resolve(db.brand.findUnique, {
     id: "brd_1",
     organizationId: "org_1",
     currency: "EUR",
@@ -92,25 +35,25 @@ function setBrand(overrides: Record<string, unknown> = {}) {
     taxIdType: "eu_vat",
     stripeCustomerId: "cus_1",
     ...overrides,
-  } as never);
+  });
 }
 
 describe("adminSaveBillingInfoAction", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     setBrand();
-    vi.mocked(db.invoice.findFirst).mockResolvedValue(null);
-    vi.mocked(db.brand.update).mockResolvedValue({ id: "brd_1" } as never);
-    vi.mocked(stripe.customers.update).mockResolvedValue({} as never);
-    vi.mocked(stripe.customers.listTaxIds).mockResolvedValue({
+    resolve(db.invoice.findFirst, null);
+    resolve(db.brand.update, { id: "brd_1" });
+    resolve(stripe.customers.update, {});
+    resolve(stripe.customers.listTaxIds, {
       data: [],
-    } as never);
-    vi.mocked(stripe.customers.deleteTaxId).mockResolvedValue({} as never);
-    vi.mocked(stripe.taxIds.create).mockResolvedValue({} as never);
+    });
+    resolve(stripe.customers.deleteTaxId, {});
+    resolve(stripe.taxIds.create, {});
   });
 
   it("rejects an unknown brand", async () => {
-    vi.mocked(db.brand.findUnique).mockResolvedValue(null);
+    resolve(db.brand.findUnique, null);
 
     const result = await adminSaveBillingInfoAction(VALID_INPUT);
 
@@ -120,9 +63,9 @@ describe("adminSaveBillingInfoAction", () => {
   });
 
   it("refuses a currency change once an invoice is finalized", async () => {
-    vi.mocked(db.invoice.findFirst).mockResolvedValue({
+    resolve(db.invoice.findFirst, {
       id: "inv_1",
-    } as never);
+    });
 
     const result = await adminSaveBillingInfoAction({
       ...VALID_INPUT,
@@ -227,9 +170,9 @@ describe("adminSaveBillingInfoAction", () => {
   });
 
   it("deletes every existing Stripe tax id then recreates it on change", async () => {
-    vi.mocked(stripe.customers.listTaxIds).mockResolvedValue({
+    resolve(stripe.customers.listTaxIds, {
       data: [{ id: "txi_1" }, { id: "txi_2" }],
-    } as never);
+    });
 
     await adminSaveBillingInfoAction({
       ...VALID_INPUT,
@@ -258,9 +201,9 @@ describe("adminSaveBillingInfoAction", () => {
   });
 
   it("clears the tax id on Stripe without recreating when it is emptied", async () => {
-    vi.mocked(stripe.customers.listTaxIds).mockResolvedValue({
+    resolve(stripe.customers.listTaxIds, {
       data: [{ id: "txi_1" }],
-    } as never);
+    });
 
     const result = await adminSaveBillingInfoAction({
       ...VALID_INPUT,
@@ -280,9 +223,9 @@ describe("adminSaveBillingInfoAction", () => {
   });
 
   it("swallows a failed tax id delete and continues", async () => {
-    vi.mocked(stripe.customers.listTaxIds).mockResolvedValue({
+    resolve(stripe.customers.listTaxIds, {
       data: [{ id: "txi_1" }],
-    } as never);
+    });
     vi.mocked(stripe.customers.deleteTaxId).mockRejectedValue(
       new Error("No such tax id"),
     );

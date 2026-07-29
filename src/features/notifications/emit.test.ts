@@ -5,15 +5,14 @@ vi.mock("@/features/notifications/db", () => ({
   getOrganizationOwnerUserIds: vi.fn(),
 }));
 
-vi.mock("@/lib/logger", () => ({
-  logger: { info: vi.fn(), warn: vi.fn(), error: vi.fn() },
-}));
+vi.mock("@/lib/logger");
 
 import {
   createNotification,
   getOrganizationOwnerUserIds,
 } from "@/features/notifications/db";
 import { logger } from "@/lib/logger";
+import { resolve } from "@/test/helpers";
 import { emitNotification, emitNotificationToOrganizationOwners } from "./emit";
 
 const VALID_INPUT = {
@@ -27,7 +26,7 @@ const VALID_INPUT = {
 
 beforeEach(() => {
   vi.clearAllMocks();
-  vi.mocked(createNotification).mockResolvedValue({ id: "n_1" } as never);
+  resolve(createNotification, { id: "n_1" });
 });
 
 describe("emitNotification", () => {
@@ -99,10 +98,7 @@ describe("emitNotification", () => {
 
 describe("emitNotificationToOrganizationOwners", () => {
   it("fans the payload out to every owner of the organization", async () => {
-    vi.mocked(getOrganizationOwnerUserIds).mockResolvedValue([
-      "usr_a",
-      "usr_b",
-    ]);
+    resolve(getOrganizationOwnerUserIds, ["usr_a", "usr_b"]);
     vi.mocked(createNotification)
       .mockResolvedValueOnce({ id: "n_a" } as never)
       .mockResolvedValueOnce({ id: "n_b" } as never);
@@ -124,7 +120,7 @@ describe("emitNotificationToOrganizationOwners", () => {
   });
 
   it("returns an empty array when the organization has no owners", async () => {
-    vi.mocked(getOrganizationOwnerUserIds).mockResolvedValue([]);
+    resolve(getOrganizationOwnerUserIds, []);
 
     const result = await emitNotificationToOrganizationOwners("org_empty", {
       type: "generic",
@@ -136,10 +132,7 @@ describe("emitNotificationToOrganizationOwners", () => {
   });
 
   it("yields null entries for owners whose notification fails validation or persistence", async () => {
-    vi.mocked(getOrganizationOwnerUserIds).mockResolvedValue([
-      "usr_ok",
-      "usr_fail",
-    ]);
+    resolve(getOrganizationOwnerUserIds, ["usr_ok", "usr_fail"]);
     vi.mocked(createNotification)
       .mockResolvedValueOnce({ id: "n_ok" } as never)
       .mockRejectedValueOnce(new Error("db down"));

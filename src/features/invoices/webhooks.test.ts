@@ -1,30 +1,20 @@
 import type Stripe from "stripe";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-vi.mock("@/lib/prisma", () => ({
-  db: {
-    invoice: { findUnique: vi.fn(), update: vi.fn() },
-  },
-}));
-
-vi.mock("@/lib/stripe", () => ({
-  stripe: {},
-  stripeEpochToDate: (seconds: number | null | undefined) =>
-    typeof seconds === "number" ? new Date(seconds * 1000) : null,
-}));
+vi.mock("@/lib/prisma");
+vi.mock("@/lib/stripe");
 
 vi.mock("@/features/campaigns/reconcile", () => ({
   reconcileCampaign: vi.fn(),
 }));
 
-vi.mock("@/lib/logger", () => ({
-  logger: { info: vi.fn(), warn: vi.fn(), error: vi.fn() },
-}));
+vi.mock("@/lib/logger");
 
 import { reconcileCampaign } from "@/features/campaigns/reconcile";
 import { handleInvoicePaid } from "@/features/invoices/webhooks";
 import { logger } from "@/lib/logger";
 import { db } from "@/lib/prisma";
+import { resolve } from "@/test/helpers";
 
 function paidStripeInvoice(
   overrides: Record<string, unknown> = {},
@@ -45,14 +35,14 @@ function paidStripeInvoice(
 }
 
 function setInvoiceRow(row: { id: string; campaignId: string } | null) {
-  vi.mocked(db.invoice.findUnique).mockResolvedValue(row as never);
+  resolve(db.invoice.findUnique, row);
 }
 
 describe("handleInvoicePaid", () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    vi.mocked(db.invoice.update).mockResolvedValue({ id: "inv_1" } as never);
-    vi.mocked(reconcileCampaign).mockResolvedValue(undefined as never);
+    resolve(db.invoice.update, { id: "inv_1" });
+    resolve(reconcileCampaign, undefined);
   });
 
   it("looks the invoice up by its Stripe id", async () => {

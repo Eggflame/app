@@ -5,13 +5,12 @@ vi.mock("@/features/fx/db", () => ({
   upsertFxRate: vi.fn(),
 }));
 
-vi.mock("@/lib/logger", () => ({
-  logger: { info: vi.fn(), warn: vi.fn(), error: vi.fn() },
-}));
+vi.mock("@/lib/logger");
 
 import { getFxRate, upsertFxRate } from "@/features/fx/db";
 import { convertCents, getRatesForBase } from "@/lib/fx";
 import { logger } from "@/lib/logger";
+import { resolve } from "@/test/helpers";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -27,24 +26,24 @@ function storedRow(rates: Record<string, number>, ageMs: number) {
 }
 
 function setStoredRow(row: ReturnType<typeof storedRow> | null) {
-  vi.mocked(getFxRate).mockResolvedValue(row as never);
+  resolve(getFxRate, row);
 }
 
 function respondOk(rates: Record<string, number>) {
   fetchMock.mockResolvedValue({ ok: true, json: async () => ({ rates }) });
 }
 
+beforeEach(() => {
+  vi.clearAllMocks();
+  vi.stubGlobal("fetch", fetchMock);
+  resolve(upsertFxRate, undefined);
+});
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+});
+
 describe("getRatesForBase", () => {
-  beforeEach(() => {
-    vi.clearAllMocks();
-    vi.stubGlobal("fetch", fetchMock);
-    vi.mocked(upsertFxRate).mockResolvedValue(undefined);
-  });
-
-  afterEach(() => {
-    vi.unstubAllGlobals();
-  });
-
   it("returns the cached rates without fetching when the row is fresh", async () => {
     setStoredRow(storedRow({ USD: 1.05 }, DAY_MS - 1000));
 
@@ -163,16 +162,6 @@ describe("getRatesForBase", () => {
 });
 
 describe("convertCents", () => {
-  beforeEach(() => {
-    vi.clearAllMocks();
-    vi.stubGlobal("fetch", fetchMock);
-    vi.mocked(upsertFxRate).mockResolvedValue(undefined);
-  });
-
-  afterEach(() => {
-    vi.unstubAllGlobals();
-  });
-
   it("converts using the rate for the target currency", async () => {
     setStoredRow(storedRow({ USD: 1.5 }, 0));
 

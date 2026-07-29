@@ -1,51 +1,7 @@
 import { APIError } from "better-auth/api";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-vi.mock("@/lib/safe-action", () => {
-  class ActionError extends Error {}
-  const ctx = {
-    user: {
-      id: "usr_admin",
-      email: "admin@eggflame.com",
-      name: "Admin User",
-      role: "admin",
-    },
-    session: { id: "ses_1", activeOrganizationId: "org_platform" },
-    platform: { id: "plat_1", organizationId: "org_platform" },
-  };
-  type Handler = (args: {
-    parsedInput: never;
-    ctx: typeof ctx;
-  }) => Promise<unknown>;
-  const client = {
-    inputSchema: (schema: { parse: (input: unknown) => unknown }) => ({
-      action: (handler: Handler) => async (input: unknown) => {
-        let parsedInput: unknown;
-        try {
-          parsedInput = schema.parse(input);
-        } catch (error) {
-          return { validationErrors: error };
-        }
-        try {
-          return {
-            data: await handler({ parsedInput: parsedInput as never, ctx }),
-          };
-        } catch (error) {
-          if (error instanceof ActionError) {
-            return { serverError: error.message };
-          }
-          throw error;
-        }
-      },
-    }),
-  };
-  return {
-    ActionError,
-    actionClient: client,
-    sessionActionClient: client,
-    adminActionClient: client,
-  };
-});
+vi.mock("@/lib/safe-action");
 
 vi.mock("@/lib/auth", () => ({
   auth: { api: { updateUser: vi.fn(), changeEmail: vi.fn() } },
@@ -55,19 +11,19 @@ vi.mock("next/headers", () => ({
   headers: vi.fn(async () => new Headers({ cookie: "session=1" })),
 }));
 
-vi.mock("@/lib/logger", () => ({
-  logger: { info: vi.fn(), warn: vi.fn(), error: vi.fn() },
-}));
+vi.mock("@/lib/logger");
 
 import { updateAccountAction } from "@/features/auth/actions/update-account";
 import { auth } from "@/lib/auth";
 import { logger } from "@/lib/logger";
+import { setActor } from "@/test/actor";
+import { resolve } from "@/test/helpers";
 
 describe("updateAccountAction", () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    vi.mocked(auth.api.updateUser).mockResolvedValue({} as never);
-    vi.mocked(auth.api.changeEmail).mockResolvedValue({} as never);
+    resolve(auth.api.updateUser, {});
+    resolve(auth.api.changeEmail, {});
   });
 
   it("touches nothing when name and email are unchanged", async () => {
@@ -168,5 +124,17 @@ describe("updateAccountAction", () => {
 
     expect(result).toHaveProperty("validationErrors");
     expect(auth.api.changeEmail).not.toHaveBeenCalled();
+  });
+
+  it("rejects a signed-out actor", async () => {
+    setActor({ signedIn: false });
+
+    const result = await updateAccountAction({
+      name: "Renamed Admin",
+      email: "admin@eggflame.com",
+    });
+
+    expect(result).toEqual({ serverError: "Unauthorized" });
+    expect(auth.api.updateUser).not.toHaveBeenCalled();
   });
 });
