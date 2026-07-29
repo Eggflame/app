@@ -1,25 +1,9 @@
-import { expect, type Page, test } from "@playwright/test";
-import { FakeStripeClient, STRIPE_ROUTES } from "../fakes";
-import {
-  applySessionCookies,
-  type SessionCookie,
-  signInAsAdmin,
-} from "../helpers/auth";
-import { prisma, uniqueSuffix } from "../helpers/seed";
-
-const stripe = new FakeStripeClient();
-
-async function selectComboboxOption(
-  page: Page,
-  placeholder: string,
-  query: string,
-  optionName: RegExp,
-): Promise<void> {
-  const input = page.getByPlaceholder(placeholder);
-  await input.click();
-  await input.pressSequentially(query);
-  await page.getByRole("option", { name: optionName }).click();
-}
+import type { Page } from "@playwright/test";
+import { STRIPE_ROUTES } from "../fakes";
+import { expect, test } from "../fixtures";
+import { prisma } from "../helpers/db";
+import { uniqueSuffix } from "../helpers/seed";
+import { selectComboboxOption } from "../helpers/ui";
 
 async function createBrandThroughForm(
   page: Page,
@@ -51,31 +35,18 @@ async function createBrandThroughForm(
 }
 
 async function findSeededBrand(name: string) {
-  const organization = await prisma.organization.findFirst({
+  const organization = await prisma.organization.findFirstOrThrow({
     where: { name },
   });
-  expect(organization).not.toBeNull();
-  const brand = await prisma.brand.findUnique({
-    where: { organizationId: organization?.id ?? "" },
+  return prisma.brand.findUniqueOrThrow({
+    where: { organizationId: organization.id },
   });
-  expect(brand).not.toBeNull();
-  return brand;
 }
 
 test.describe("brand creation", () => {
-  let cookies: SessionCookie[];
-
-  test.beforeAll(async () => {
-    await stripe.reset();
-    cookies = await signInAsAdmin();
-  });
-
-  test.beforeEach(async ({ context }) => {
-    await applySessionCookies(context, cookies);
-  });
-
   test("creates a brand through the form and a Stripe customer", async ({
     page,
+    stripe,
   }) => {
     const suffix = uniqueSuffix();
     const name = `E2E Brand ${suffix}`;
@@ -83,29 +54,33 @@ test.describe("brand creation", () => {
 
     await createBrandThroughForm(page, name, ownerEmail);
 
-    await expect(page.getByText(name).first()).toBeVisible();
+    await expect(page.getByRole("main").getByText(name).first()).toBeVisible();
 
     const brand = await findSeededBrand(name);
-    expect(brand?.stripeCustomerId).toMatch(/^cus/);
-    expect(brand?.billingEmail).toBe(ownerEmail);
-    expect(brand?.currency).toBe("EUR");
+    expect(brand.stripeCustomerId).toMatch(/^cus/);
+    expect(brand.billingEmail).toBe(ownerEmail);
+    expect(brand.currency).toBe("EUR");
 
-    const recorded = (await stripe.requests(STRIPE_ROUTES.createCustomer)).find(
-      (request) => request.input.name === name,
-    );
-    expect(recorded).toBeDefined();
-    expect(recorded?.input.email).toBe(ownerEmail);
-    expect(recorded?.input.address).toMatchObject({
-      line1: "1 Test Street",
-      city: "San Francisco",
-      postal_code: "94107",
-      country: "US",
+    expect(
+      await stripe.lastRequest(STRIPE_ROUTES.createCustomer),
+    ).toMatchObject({
+      injectedFailure: false,
+      input: {
+        name,
+        email: ownerEmail,
+        address: {
+          line1: "1 Test Street",
+          city: "San Francisco",
+          postal_code: "94107",
+          country: "US",
+        },
+      },
     });
-    expect(recorded?.injectedFailure).toBe(false);
   });
 
   test("still creates the brand when the Stripe customer create fails", async ({
     page,
+    stripe,
   }) => {
     const suffix = uniqueSuffix();
     const name = `E2E Brand ${suffix}`;
@@ -116,11 +91,9 @@ test.describe("brand creation", () => {
     await createBrandThroughForm(page, name, ownerEmail);
 
     const brand = await findSeededBrand(name);
-    expect(brand?.stripeCustomerId).toBeNull();
+    expect(brand.stripeCustomerId).toBeNull();
 
-    const attempts = (
-      await stripe.requests(STRIPE_ROUTES.createCustomer)
-    ).filter((request) => request.input.name === name);
+    const attempts = await stripe.requests(STRIPE_ROUTES.createCustomer);
     expect(attempts.length).toBeGreaterThan(0);
     expect(attempts.every((request) => request.injectedFailure)).toBe(true);
   });

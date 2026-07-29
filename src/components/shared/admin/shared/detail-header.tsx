@@ -43,7 +43,11 @@ export function DetailHeader({
             {name}
           </h1>
           {titleAction}
-          {status && <StatusBadge status={status} />}
+          {status && (
+            <span data-testid="detail-status">
+              <StatusBadge status={status} />
+            </span>
+          )}
         </div>
         {subtitle && (
           <div className="mt-1 flex items-center gap-2 text-[13px] text-muted-foreground">

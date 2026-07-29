@@ -346,7 +346,7 @@ function ExpandedDetails({
           {row.payoutMode === "auto" ? "Automatic" : "Manual"}
         </Meta>
         {!sameCurrency && (
-          <Meta label="Creator receives">
+          <Meta label="Creator receives" testId="creator-receives">
             {transfer?.amount && transfer.currency ? (
               <span className="font-mono tabular-nums">
                 {formatCurrency(transfer.amount, transfer.currency)}
@@ -410,16 +410,20 @@ function ExpandedDetails({
 function Meta({
   label,
   children,
+  testId,
 }: {
   label: string;
   children: React.ReactNode;
+  testId?: string;
 }) {
   return (
     <div>
       <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-muted-foreground">
         {label}
       </p>
-      <div className="mt-1 text-sm">{children}</div>
+      <div className="mt-1 text-sm" data-testid={testId}>
+        {children}
+      </div>
     </div>
   );
 }

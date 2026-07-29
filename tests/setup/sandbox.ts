@@ -46,7 +46,11 @@ export const ADMIN_PASSWORD = "HelloWorld123!";
  * Dummy values for every variable the app reads. Nothing here reaches a real
  * service: all SCW_* variables stay unset so `src/lib/email.ts` falls back to
  * the logger provider, and STRIPE_API_BASE_URL redirects the Stripe SDK to the
- * (future) fake server.
+ * fake server started by `tests/setup/server.ts`.
+ *
+ * Better Auth's rate limiter is left *on*: sign-in happens once per worker
+ * (see `tests/fixtures.ts`) plus twice in `auth.spec.ts`, well inside the
+ * 5-per-minute rule for `/sign-in/email`.
  */
 export const sandboxEnv: Record<string, string> = {
   PORT: String(APP_PORT),
@@ -54,7 +58,6 @@ export const sandboxEnv: Record<string, string> = {
   BETTER_AUTH_SECRET: "e2e-sandbox-secret-e2e-sandbox-secret",
   BETTER_AUTH_URL: BASE_URL,
   NEXT_PUBLIC_APP_URL: BASE_URL,
-  DISABLE_RATE_LIMIT: "true",
   STRIPE_API_KEY: "sk_test_sandbox",
   STRIPE_PLATFORM_WEBHOOK_SECRET: "whsec_platform_test",
   STRIPE_CONNECT_WEBHOOK_SECRET: "whsec_connect_test",

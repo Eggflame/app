@@ -1,75 +1,46 @@
-import { expect, type Page, test } from "@playwright/test";
-import { FakeStripeClient, STRIPE_ROUTES } from "../fakes";
-import {
-  applySessionCookies,
-  type SessionCookie,
-  signInAsAdmin,
-} from "../helpers/auth";
-import {
-  prisma,
-  seedBrand,
-  seedCampaign,
-  seedCreatorWithVerifiedConnect,
-} from "../helpers/seed";
+import type { Page } from "@playwright/test";
+import { type FakeStripeClient, STRIPE_ROUTES } from "../fakes";
+import { expect, test } from "../fixtures";
+import { prisma } from "../helpers/db";
+import { seedBillableCampaign } from "../helpers/seed";
+import { confirm, expectToast, statusBadge } from "../helpers/ui";
 import { deliverPlatformWebhook, stripeEvent } from "../helpers/webhooks";
 
-const stripe = new FakeStripeClient();
-
-async function activateThroughUi(
+/** Activation runs through the UI so the invoice under test is the real one. */
+async function seedActivatedCampaign(
   page: Page,
-  campaignId: string,
-): Promise<void> {
-  await page.goto(`/admin/campaigns/${campaignId}`);
-  await page.getByRole("button", { name: "Activate campaign" }).click();
-  await page.getByRole("button", { name: "Activate", exact: true }).click();
-  await expect(
-    page.getByText("Campaign activated", { exact: true }),
-  ).toBeVisible({
-    timeout: 15_000,
-  });
-}
+  stripe: FakeStripeClient,
+  amountCents: number,
+) {
+  const seeded = await seedBillableCampaign(stripe, { amounts: [amountCents] });
 
-async function seedActivatedCampaign(page: Page, amountCents: number) {
-  const customerId = await stripe.seedCustomer();
-  const brand = await seedBrand({ stripeCustomerId: customerId });
-  const creator = await seedCreatorWithVerifiedConnect(stripe);
-  const campaign = await seedCampaign(brand.brandId, [
-    { creatorId: creator.creatorId, amountCents },
-  ]);
-  await activateThroughUi(page, campaign.campaignId);
-  const invoice = await prisma.invoice.findFirstOrThrow({
-    where: { campaignId: campaign.campaignId },
+  await page.goto(`/admin/campaigns/${seeded.campaign.campaignId}`);
+  await confirm(page, {
+    trigger: page.getByRole("button", { name: "Activate campaign" }),
+    confirm: "Activate",
+    exact: true,
   });
-  return { brand, creator, campaign, invoice };
+  await expectToast(page, "Campaign activated");
+
+  const invoice = await prisma.invoice.findFirstOrThrow({
+    where: { campaignId: seeded.campaign.campaignId },
+  });
+  return { ...seeded, invoice };
 }
 
 test.describe("brand invoices", () => {
-  let cookies: SessionCookie[];
-
-  test.beforeAll(async () => {
-    await stripe.reset();
-    cookies = await signInAsAdmin();
-  });
-
-  test.beforeEach(async ({ context }) => {
-    await applySessionCookies(context, cookies);
-  });
-
   test("shows the draft invoice after activation and finalizes it from the invoice page", async ({
     page,
+    stripe,
   }) => {
-    const { brand, campaign, invoice } = await seedActivatedCampaign(
+    const { campaign, invoice } = await seedActivatedCampaign(
       page,
+      stripe,
       75_000,
     );
 
     await page.goto(`/admin/invoices/${invoice.id}`);
-    await expect(
-      page
-        .getByRole("heading", { name: brand.name })
-        .locator("..")
-        .getByText("draft", { exact: true }),
-    ).toBeVisible();
+    await expect(statusBadge(page)).toHaveText("draft");
     await expect(
       page.getByRole("main").getByText("Pending finalization"),
     ).toBeVisible();
@@ -80,11 +51,12 @@ test.describe("brand invoices", () => {
       page.getByRole("main").getByText("Draft, not yet sent to the brand."),
     ).toBeVisible();
 
-    await page.getByRole("button", { name: "Finalize & send" }).click();
-    await page.getByRole("button", { name: "Finalize", exact: true }).click();
-    await expect(page.getByText("Invoice finalized")).toBeVisible({
-      timeout: 15_000,
+    await confirm(page, {
+      trigger: page.getByRole("button", { name: "Finalize & send" }),
+      confirm: "Finalize",
+      exact: true,
     });
+    await expectToast(page, "Invoice finalized");
 
     await page.goto(`/admin/invoices/${invoice.id}`);
     await expect(
@@ -105,19 +77,14 @@ test.describe("brand invoices", () => {
     expect(open.stripeInvoiceCurrency).toBe("eur");
     expect(open.stripeInvoiceHostedUrl).toContain(invoice.stripeInvoiceId);
 
-    const finalizeCall = (
-      await stripe.requests(STRIPE_ROUTES.finalizeInvoice)
-    ).find(
-      (request) =>
-        request.path === `/v1/invoices/${invoice.stripeInvoiceId}/finalize`,
-    );
-    expect(finalizeCall).toBeDefined();
-
-    const sendCall = (await stripe.requests(STRIPE_ROUTES.sendInvoice)).find(
-      (request) =>
-        request.path === `/v1/invoices/${invoice.stripeInvoiceId}/send`,
-    );
-    expect(sendCall).toBeDefined();
+    expect(
+      await stripe.lastRequest(STRIPE_ROUTES.finalizeInvoice),
+    ).toMatchObject({
+      path: `/v1/invoices/${invoice.stripeInvoiceId}/finalize`,
+    });
+    expect(await stripe.lastRequest(STRIPE_ROUTES.sendInvoice)).toMatchObject({
+      path: `/v1/invoices/${invoice.stripeInvoiceId}/send`,
+    });
 
     const campaignAfterFinalize = await prisma.campaign.findUniqueOrThrow({
       where: { id: campaign.campaignId },
@@ -128,8 +95,13 @@ test.describe("brand invoices", () => {
   test("invoice.paid webhook marks the invoice paid and completes the campaign", async ({
     page,
     request,
+    stripe,
   }) => {
-    const { campaign, invoice } = await seedActivatedCampaign(page, 50_000);
+    const { campaign, invoice } = await seedActivatedCampaign(
+      page,
+      stripe,
+      50_000,
+    );
 
     await prisma.deliverable.updateMany({
       where: { lineItemId: { in: campaign.lineItemIds } },
@@ -171,12 +143,7 @@ test.describe("brand invoices", () => {
     expect(completed.status).toBe("completed");
 
     await page.goto(`/admin/campaigns/${campaign.campaignId}`);
-    await expect(
-      page
-        .getByRole("heading", { name: campaign.name })
-        .locator("..")
-        .getByText("completed", { exact: true }),
-    ).toBeVisible();
+    await expect(statusBadge(page)).toHaveText("completed");
     await expect(
       page
         .getByRole("main")

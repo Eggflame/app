@@ -1,68 +1,42 @@
-import { expect, type Page, test } from "@playwright/test";
-import { FakeStripeClient, STRIPE_ROUTES } from "../fakes";
+import type { Page } from "@playwright/test";
+import { STRIPE_ROUTES } from "../fakes";
+import { expect, test } from "../fixtures";
+import { prisma } from "../helpers/db";
 import {
-  applySessionCookies,
-  type SessionCookie,
-  signInAsAdmin,
-} from "../helpers/auth";
-import {
-  prisma,
+  seedBillableCampaign,
   seedBrand,
   seedCampaign,
   seedCreator,
   seedCreatorWithVerifiedConnect,
 } from "../helpers/seed";
-
-const stripe = new FakeStripeClient();
+import { confirm, expectToast, statusBadge } from "../helpers/ui";
 
 async function activateThroughUi(
   page: Page,
   campaignId: string,
 ): Promise<void> {
   await page.goto(`/admin/campaigns/${campaignId}`);
-  await page.getByRole("button", { name: "Activate campaign" }).click();
-  await page.getByRole("button", { name: "Activate", exact: true }).click();
-}
-
-function statusBadge(page: Page, headingName: string, status: string) {
-  return page
-    .getByRole("heading", { name: headingName })
-    .locator("..")
-    .getByText(status, { exact: true });
+  await confirm(page, {
+    trigger: page.getByRole("button", { name: "Activate campaign" }),
+    confirm: "Activate",
+    exact: true,
+  });
 }
 
 test.describe("campaign lifecycle", () => {
-  let cookies: SessionCookie[];
-
-  test.beforeAll(async () => {
-    await stripe.reset();
-    cookies = await signInAsAdmin();
-  });
-
-  test.beforeEach(async ({ context }) => {
-    await applySessionCookies(context, cookies);
-  });
-
   test("activates a draft campaign, creating the draft Stripe invoice and payouts", async ({
     page,
+    stripe,
   }) => {
-    const customerId = await stripe.seedCustomer();
-    const brand = await seedBrand({ stripeCustomerId: customerId });
-    const creator = await seedCreatorWithVerifiedConnect(stripe);
-    const campaign = await seedCampaign(brand.brandId, [
-      { creatorId: creator.creatorId, amountCents: 40_000 },
-      { creatorId: creator.creatorId, amountCents: 20_000 },
-    ]);
-
-    await activateThroughUi(page, campaign.campaignId);
-    await expect(
-      page.getByText("Campaign activated", { exact: true }),
-    ).toBeVisible({
-      timeout: 15_000,
+    const { brand, campaign, customerId } = await seedBillableCampaign(stripe, {
+      amounts: [40_000, 20_000],
     });
 
+    await activateThroughUi(page, campaign.campaignId);
+    await expectToast(page, "Campaign activated");
+
     await page.goto(`/admin/campaigns/${campaign.campaignId}`);
-    await expect(statusBadge(page, campaign.name, "active")).toBeVisible();
+    await expect(statusBadge(page)).toHaveText("active");
     await expect(
       page.getByRole("main").getByText("Draft invoice").first(),
     ).toBeVisible();
@@ -92,32 +66,33 @@ test.describe("campaign lifecycle", () => {
     );
     expect(payouts.every((payout) => payout.currency === "EUR")).toBe(true);
 
-    const invoiceCreate = (
-      await stripe.requests(STRIPE_ROUTES.createInvoice)
-    ).find((request) => request.input.customer === customerId);
-    expect(invoiceCreate).toBeDefined();
-    expect(invoiceCreate?.input.currency).toBe("eur");
-    expect(invoiceCreate?.input.collection_method).toBe("send_invoice");
-    expect(invoiceCreate?.injectedFailure).toBe(false);
-
-    const itemCreate = (
-      await stripe.requests(STRIPE_ROUTES.createInvoiceItem)
-    ).find((request) => request.input.customer === customerId);
-    expect(itemCreate).toBeDefined();
-    expect(itemCreate?.input.amount).toBe("60000");
-    expect(itemCreate?.input.description).toBe(campaign.name);
-
-    const finalizeCalls = (
-      await stripe.requests(STRIPE_ROUTES.finalizeInvoice)
-    ).filter(
-      (request) =>
-        request.path === `/v1/invoices/${invoice.stripeInvoiceId}/finalize`,
+    expect(await stripe.lastRequest(STRIPE_ROUTES.createInvoice)).toMatchObject(
+      {
+        injectedFailure: false,
+        input: {
+          customer: customerId,
+          currency: "eur",
+          collection_method: "send_invoice",
+        },
+      },
     );
-    expect(finalizeCalls).toHaveLength(0);
+
+    expect(
+      await stripe.lastRequest(STRIPE_ROUTES.createInvoiceItem),
+    ).toMatchObject({
+      input: {
+        customer: customerId,
+        amount: "60000",
+        description: campaign.name,
+      },
+    });
+
+    expect(await stripe.requestCount(STRIPE_ROUTES.finalizeInvoice)).toBe(0);
   });
 
   test("blocks activation when the brand has no Stripe customer", async ({
     page,
+    stripe,
   }) => {
     const brand = await seedBrand();
     const creator = await seedCreatorWithVerifiedConnect(stripe);
@@ -126,9 +101,7 @@ test.describe("campaign lifecycle", () => {
     ]);
 
     await activateThroughUi(page, campaign.campaignId);
-    await expect(
-      page.getByText("Brand does not have a Stripe customer set up"),
-    ).toBeVisible({ timeout: 15_000 });
+    await expectToast(page, "Brand does not have a Stripe customer set up");
 
     const unchanged = await prisma.campaign.findUniqueOrThrow({
       where: { id: campaign.campaignId },
@@ -146,6 +119,7 @@ test.describe("campaign lifecycle", () => {
 
   test("blocks activation when a creator has no Stripe account", async ({
     page,
+    stripe,
   }) => {
     const customerId = await stripe.seedCustomer();
     const brand = await seedBrand({ stripeCustomerId: customerId });
@@ -155,11 +129,10 @@ test.describe("campaign lifecycle", () => {
     ]);
 
     await activateThroughUi(page, campaign.campaignId);
-    await expect(
-      page.getByText(
-        `Creator "${creator.name}" does not have a Stripe account`,
-      ),
-    ).toBeVisible({ timeout: 15_000 });
+    await expectToast(
+      page,
+      `Creator "${creator.name}" does not have a Stripe account`,
+    );
 
     const unchanged = await prisma.campaign.findUniqueOrThrow({
       where: { id: campaign.campaignId },
@@ -174,24 +147,18 @@ test.describe("campaign lifecycle", () => {
 
   test("cancels an active campaign, voiding the open invoice and removing payouts", async ({
     page,
+    stripe,
   }) => {
-    const customerId = await stripe.seedCustomer();
-    const brand = await seedBrand({ stripeCustomerId: customerId });
+    const { brand, campaign } = await seedBillableCampaign(stripe, {
+      amounts: [30_000],
+    });
     await prisma.brand.update({
       where: { id: brand.brandId },
       data: { autoFinalizeInvoices: true },
     });
-    const creator = await seedCreatorWithVerifiedConnect(stripe);
-    const campaign = await seedCampaign(brand.brandId, [
-      { creatorId: creator.creatorId, amountCents: 30_000 },
-    ]);
 
     await activateThroughUi(page, campaign.campaignId);
-    await expect(
-      page.getByText("Campaign activated", { exact: true }),
-    ).toBeVisible({
-      timeout: 15_000,
-    });
+    await expectToast(page, "Campaign activated");
 
     const invoice = await prisma.invoice.findFirstOrThrow({
       where: { campaignId: campaign.campaignId },
@@ -200,14 +167,14 @@ test.describe("campaign lifecycle", () => {
 
     await page.goto(`/admin/campaigns/${campaign.campaignId}`);
     await page.getByRole("button", { name: "Campaign actions" }).click();
-    await page.getByRole("menuitem", { name: "Cancel campaign" }).click();
-    await page.getByRole("button", { name: "Cancel campaign" }).click();
-    await expect(page.getByText("Campaign cancelled").first()).toBeVisible({
-      timeout: 15_000,
+    await confirm(page, {
+      trigger: page.getByRole("menuitem", { name: "Cancel campaign" }),
+      confirm: "Cancel campaign",
     });
+    await expectToast(page, "Campaign cancelled");
 
     await page.goto(`/admin/campaigns/${campaign.campaignId}`);
-    await expect(statusBadge(page, campaign.name, "cancelled")).toBeVisible();
+    await expect(statusBadge(page)).toHaveText("cancelled");
     await expect(
       page
         .getByRole("main")
@@ -230,11 +197,9 @@ test.describe("campaign lifecycle", () => {
       await prisma.payout.count({ where: { campaignId: campaign.campaignId } }),
     ).toBe(0);
 
-    const voidCall = (await stripe.requests(STRIPE_ROUTES.voidInvoice)).find(
-      (request) =>
-        request.path === `/v1/invoices/${invoice.stripeInvoiceId}/void`,
-    );
-    expect(voidCall).toBeDefined();
-    expect(voidCall?.injectedFailure).toBe(false);
+    expect(await stripe.lastRequest(STRIPE_ROUTES.voidInvoice)).toMatchObject({
+      path: `/v1/invoices/${invoice.stripeInvoiceId}/void`,
+      injectedFailure: false,
+    });
   });
 });

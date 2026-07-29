@@ -1,59 +1,15 @@
-import { expect, type Locator, type Page, test } from "@playwright/test";
-import { FakeStripeClient, STRIPE_ROUTES } from "../fakes";
-import {
-  applySessionCookies,
-  type SessionCookie,
-  signInAsAdmin,
-} from "../helpers/auth";
-import {
-  prisma,
-  type SeededCreator,
-  seedBrand,
-  seedCampaign,
-  seedCreator,
-  seedCreatorWithVerifiedConnect,
-  uniqueSuffix,
-} from "../helpers/seed";
+import type { Page } from "@playwright/test";
+import { STRIPE_ROUTES } from "../fakes";
+import { expect, test } from "../fixtures";
+import { prisma } from "../helpers/db";
+import { seedCreator, seedPayoutScenario } from "../helpers/seed";
+import { confirm, expectToast, tabPanel } from "../helpers/ui";
 import {
   connectAccountNotification,
   deliverConnectWebhook,
   deliverPlatformWebhook,
   stripeEvent,
 } from "../helpers/webhooks";
-
-const stripe = new FakeStripeClient();
-
-function overviewPanel(page: Page): Locator {
-  return page.locator('[id^="radix-_r_"][id$="-content-overview"]');
-}
-
-async function ensurePlatform(): Promise<void> {
-  const platform = await prisma.platform.findFirst();
-  if (platform) {
-    if (!platform.contactEmail) {
-      await prisma.platform.update({
-        where: { id: platform.id },
-        data: { contactEmail: "billing@eggflame.test" },
-      });
-    }
-    return;
-  }
-  const suffix = uniqueSuffix();
-  const organization = await prisma.organization.create({
-    data: {
-      name: `Eggflame Platform ${suffix}`,
-      slug: `platform-${suffix}`,
-      createdAt: new Date(),
-    },
-  });
-  await prisma.platform.create({
-    data: {
-      organizationId: organization.id,
-      legalName: "Eggflame Test GmbH",
-      contactEmail: "billing@eggflame.test",
-    },
-  });
-}
 
 function paidInvoiceObject(stripeInvoiceId: string): Record<string, unknown> {
   const paidAt = Math.floor(Date.now() / 1000);
@@ -72,116 +28,40 @@ function paidInvoiceObject(stripeInvoiceId: string): Record<string, unknown> {
   };
 }
 
-interface ScenarioOptions {
-  invoiceStatus?: "open" | "paid";
-  deliverableApproved?: boolean;
-  creator?: SeededCreator & { stripeAccountId: string };
-}
-
-async function seedPayoutScenario(options: ScenarioOptions = {}) {
-  const brand = await seedBrand();
-  const creator =
-    options.creator ?? (await seedCreatorWithVerifiedConnect(stripe));
-  const campaign = await seedCampaign(brand.brandId, [
-    { creatorId: creator.creatorId },
-  ]);
-  await prisma.campaign.update({
-    where: { id: campaign.campaignId },
-    data: { status: "active" },
-  });
-
-  const stripeInvoiceId = `in_seed_${uniqueSuffix()}`;
-  const invoiceStatus = options.invoiceStatus ?? "open";
-  await prisma.invoice.create({
-    data: {
-      stripeInvoiceId,
-      brandId: brand.brandId,
-      campaignId: campaign.campaignId,
-      currency: campaign.currency,
-      stripeInvoiceStatus: invoiceStatus,
-      ...(invoiceStatus === "paid"
-        ? {
-            stripeInvoiceAmountDue: 50_000,
-            stripeInvoiceAmountPaid: 50_000,
-            stripeInvoiceCurrency: "eur",
-            stripeInvoicePaidAt: new Date(),
-          }
-        : {}),
-    },
-  });
-
-  const lineItemId = campaign.lineItemIds[0];
-  if (options.deliverableApproved) {
-    await prisma.deliverable.update({
-      where: { lineItemId },
-      data: { status: "approved" },
-    });
-  }
-
-  const payout = await prisma.payout.create({
-    data: {
-      campaignId: campaign.campaignId,
-      lineItemId,
-      currency: campaign.currency,
-    },
-  });
-
-  return {
-    brand,
-    creator,
-    campaign,
-    lineItemId,
-    payoutId: payout.id,
-    stripeInvoiceId,
-  };
-}
-
 async function approveDeliverableViaCampaignPage(
   page: Page,
   campaignId: string,
   creatorName: string,
 ): Promise<void> {
   await page.goto(`/admin/campaigns/${campaignId}`);
-  await page.getByRole("button", { name: "Approve", exact: true }).click();
-  const dialog = page.getByRole("alertdialog");
-  await expect(
-    dialog.getByText(`Sign off ${creatorName}'s deliverable?`),
-  ).toBeVisible();
-  await dialog.getByRole("button", { name: "Approve" }).click();
-  await expect(
-    page.getByText(`Approved ${creatorName}'s deliverable`).first(),
-  ).toBeVisible({ timeout: 15_000 });
+  await confirm(page, {
+    trigger: page.getByRole("button", { name: "Approve", exact: true }),
+    title: `Sign off ${creatorName}'s deliverable?`,
+    confirm: "Approve",
+  });
+  await expectToast(page, `Approved ${creatorName}'s deliverable`);
 }
 
 async function confirmReleaseFromDetailPage(
   page: Page,
   creatorName: string,
 ): Promise<void> {
-  await page
-    .getByRole("button", { name: `Release payout to ${creatorName}` })
-    .click();
-  const dialog = page.getByRole("alertdialog");
-  await expect(dialog.getByText("Release payout?")).toBeVisible();
-  await dialog.getByRole("button", { name: /^Release/ }).click();
+  await confirm(page, {
+    trigger: page.getByRole("button", {
+      name: `Release payout to ${creatorName}`,
+    }),
+    title: "Release payout?",
+    confirm: /^Release/,
+  });
 }
 
 test.describe("payout release", () => {
-  let cookies: SessionCookie[];
-
-  test.beforeAll(async () => {
-    await stripe.reset();
-    cookies = await signInAsAdmin();
-  });
-
-  test.beforeEach(async ({ context }) => {
-    await applySessionCookies(context, cookies);
-  });
-
   test("gates release until approval and payment, approving first", async ({
     page,
     request,
+    stripe,
   }) => {
-    const scenario = await seedPayoutScenario();
+    const scenario = await seedPayoutScenario(stripe);
 
     await page.goto(`/admin/payouts/${scenario.payoutId}`);
     await expect(
@@ -196,10 +76,10 @@ test.describe("payout release", () => {
     );
     await expect
       .poll(async () => {
-        const deliverable = await prisma.deliverable.findUnique({
+        const deliverable = await prisma.deliverable.findUniqueOrThrow({
           where: { lineItemId: scenario.lineItemId },
         });
-        return deliverable?.status;
+        return deliverable.status;
       })
       .toBe("approved");
 
@@ -215,11 +95,11 @@ test.describe("payout release", () => {
     );
     expect(response.ok()).toBeTruthy();
 
-    const invoice = await prisma.invoice.findUnique({
+    const invoice = await prisma.invoice.findUniqueOrThrow({
       where: { stripeInvoiceId: scenario.stripeInvoiceId },
     });
-    expect(invoice?.stripeInvoiceStatus).toBe("paid");
-    expect(invoice?.stripeInvoicePaidAt).not.toBeNull();
+    expect(invoice.stripeInvoiceStatus).toBe("paid");
+    expect(invoice.stripeInvoicePaidAt).not.toBeNull();
 
     await page.goto(`/admin/payouts/${scenario.payoutId}`);
     await expect(
@@ -235,8 +115,9 @@ test.describe("payout release", () => {
   test("gates release until approval and payment, paying first", async ({
     page,
     request,
+    stripe,
   }) => {
-    const scenario = await seedPayoutScenario();
+    const scenario = await seedPayoutScenario(stripe);
 
     const response = await deliverPlatformWebhook(
       request,
@@ -271,9 +152,9 @@ test.describe("payout release", () => {
 
   test("releases an eligible payout and records the transfer", async ({
     page,
+    stripe,
   }) => {
-    await ensurePlatform();
-    const scenario = await seedPayoutScenario({
+    const scenario = await seedPayoutScenario(stripe, {
       invoiceStatus: "paid",
       deliverableApproved: true,
     });
@@ -283,9 +164,12 @@ test.describe("payout release", () => {
       page.getByRole("main").getByText("Ready to release."),
     ).toBeVisible();
     await confirmReleaseFromDetailPage(page, scenario.creator.name);
-    await expect(
-      page.getByText(new RegExp(`Released .* to ${scenario.creator.name}`)),
-    ).toBeVisible({ timeout: 30_000 });
+    // Release fans out to a transfer, a self-billed invoice and its payment.
+    await expectToast(
+      page,
+      new RegExp(`Released .* to ${scenario.creator.name}`),
+      { timeout: 30_000 },
+    );
 
     const payout = await prisma.payout.findUniqueOrThrow({
       where: { id: scenario.payoutId },
@@ -297,16 +181,15 @@ test.describe("payout release", () => {
     expect(payout.selfBillingStatus).toBe("issued");
     expect(payout.selfBilledInvoice).not.toBeNull();
 
-    const transferRequest = (
-      await stripe.requests(STRIPE_ROUTES.createTransfer)
-    ).find(
-      (entry) => entry.input.destination === scenario.creator.stripeAccountId,
-    );
-    expect(transferRequest).toBeDefined();
-    expect(transferRequest?.input.amount).toBe("50000");
-    expect(transferRequest?.input.currency).toBe("eur");
-    expect(transferRequest?.input.metadata).toMatchObject({
-      payout_id: scenario.payoutId,
+    expect(
+      await stripe.lastRequest(STRIPE_ROUTES.createTransfer),
+    ).toMatchObject({
+      input: {
+        destination: scenario.creator.stripeAccountId,
+        amount: "50000",
+        currency: "eur",
+        metadata: { payout_id: scenario.payoutId },
+      },
     });
 
     await page.goto(`/admin/payouts/${scenario.payoutId}`);
@@ -318,13 +201,16 @@ test.describe("payout release", () => {
 
   test("refuses release when the creator account is unverified on Stripe", async ({
     page,
+    stripe,
   }) => {
+    // `stripeVerified` is set locally but the Connect account never completed
+    // onboarding, so the pre-flight check on Stripe is what must stop this.
     const accountId = await stripe.seedConnectAccount();
     const creator = await seedCreator({
       stripeAccountId: accountId,
       stripeVerified: true,
     });
-    const scenario = await seedPayoutScenario({
+    const scenario = await seedPayoutScenario(stripe, {
       invoiceStatus: "paid",
       deliverableApproved: true,
       creator: { ...creator, stripeAccountId: accountId },
@@ -335,25 +221,21 @@ test.describe("payout release", () => {
       page.getByRole("main").getByText("Ready to release."),
     ).toBeVisible();
     await confirmReleaseFromDetailPage(page, creator.name);
-    await expect(page.getByText(/is not verified on Stripe/)).toBeVisible({
-      timeout: 30_000,
-    });
+    await expectToast(page, /is not verified on Stripe/);
 
     const payout = await prisma.payout.findUniqueOrThrow({
       where: { id: scenario.payoutId },
     });
     expect(payout.stripeTransferId).toBeNull();
 
-    const transferAttempts = (
-      await stripe.requests(STRIPE_ROUTES.createTransfer)
-    ).filter((entry) => entry.input.destination === accountId);
-    expect(transferAttempts).toHaveLength(0);
+    expect(await stripe.requestCount(STRIPE_ROUTES.createTransfer)).toBe(0);
   });
 
   test("surfaces a transfer failure and leaves the payout unreleased", async ({
     page,
+    stripe,
   }) => {
-    const scenario = await seedPayoutScenario({
+    const scenario = await seedPayoutScenario(stripe, {
       invoiceStatus: "paid",
       deliverableApproved: true,
     });
@@ -361,16 +243,16 @@ test.describe("payout release", () => {
 
     await page.goto(`/admin/payouts/${scenario.payoutId}`);
     await confirmReleaseFromDetailPage(page, scenario.creator.name);
-    await expect(page.getByText(/Stripe Transfer creation failed/)).toBeVisible(
-      { timeout: 30_000 },
-    );
+    await expectToast(page, /Stripe Transfer creation failed/, {
+      timeout: 30_000,
+    });
 
-    const failedRequest = (
-      await stripe.requests(STRIPE_ROUTES.createTransfer)
-    ).find(
-      (entry) => entry.input.destination === scenario.creator.stripeAccountId,
-    );
-    expect(failedRequest?.injectedFailure).toBe(true);
+    expect(
+      await stripe.lastRequest(STRIPE_ROUTES.createTransfer),
+    ).toMatchObject({
+      injectedFailure: true,
+      input: { destination: scenario.creator.stripeAccountId },
+    });
 
     const payout = await prisma.payout.findUniqueOrThrow({
       where: { id: scenario.payoutId },
@@ -389,12 +271,13 @@ test.describe("payout release", () => {
   test("flips creator verification when the Connect account webhook arrives", async ({
     page,
     request,
+    stripe,
   }) => {
     const accountId = await stripe.seedConnectAccount();
     const creator = await seedCreator({ stripeAccountId: accountId });
 
     await page.goto(`/admin/creators/${creator.organizationId}`);
-    const panel = overviewPanel(page);
+    const panel = tabPanel(page, "overview");
     await expect(panel.getByText("Onboarding incomplete")).toBeVisible();
 
     await stripe.setAccountVerified(accountId);
@@ -406,16 +289,15 @@ test.describe("payout release", () => {
 
     await expect
       .poll(async () => {
-        const row = await prisma.creator.findUnique({
+        const row = await prisma.creator.findUniqueOrThrow({
           where: { id: creator.creatorId },
         });
-        return row?.stripeVerified;
+        return {
+          stripeVerified: row.stripeVerified,
+          taxCountry: row.taxCountry,
+        };
       })
-      .toBe(true);
-    const row = await prisma.creator.findUnique({
-      where: { id: creator.creatorId },
-    });
-    expect(row?.taxCountry).toBe("DE");
+      .toEqual({ stripeVerified: true, taxCountry: "DE" });
 
     await page.goto(`/admin/creators/${creator.organizationId}`);
     await expect(panel.getByText("Active", { exact: true })).toBeVisible();

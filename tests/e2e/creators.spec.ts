@@ -1,40 +1,13 @@
-import { expect, type Page, test } from "@playwright/test";
-import { FakeStripeClient, STRIPE_ROUTES } from "../fakes";
-import {
-  applySessionCookies,
-  type SessionCookie,
-  signInAsAdmin,
-} from "../helpers/auth";
-import { prisma, seedCreator, uniqueSuffix } from "../helpers/seed";
-
-const stripe = new FakeStripeClient();
-
-async function selectComboboxOption(
-  page: Page,
-  placeholder: string,
-  query: string,
-  optionName: RegExp,
-): Promise<void> {
-  const input = page.getByPlaceholder(placeholder);
-  await input.click();
-  await input.pressSequentially(query);
-  await page.getByRole("option", { name: optionName }).click();
-}
+import { STRIPE_ROUTES } from "../fakes";
+import { expect, test } from "../fixtures";
+import { prisma } from "../helpers/db";
+import { seedCreator, uniqueSuffix } from "../helpers/seed";
+import { selectComboboxOption } from "../helpers/ui";
 
 test.describe("creator creation and onboarding", () => {
-  let cookies: SessionCookie[];
-
-  test.beforeAll(async () => {
-    await stripe.reset();
-    cookies = await signInAsAdmin();
-  });
-
-  test.beforeEach(async ({ context }) => {
-    await applySessionCookies(context, cookies);
-  });
-
   test("creates a creator with a channel and a v2 core account", async ({
     page,
+    stripe,
   }) => {
     const suffix = uniqueSuffix();
     const name = `E2E Creator ${suffix}`;
@@ -57,43 +30,36 @@ test.describe("creator creation and onboarding", () => {
       timeout: 30_000,
     });
 
-    const organization = await prisma.organization.findFirst({
+    const organization = await prisma.organization.findFirstOrThrow({
       where: { name },
     });
-    expect(organization).not.toBeNull();
-    const creator = await prisma.creator.findUnique({
-      where: { organizationId: organization?.id ?? "" },
+    const creator = await prisma.creator.findUniqueOrThrow({
+      where: { organizationId: organization.id },
       include: { channels: true },
     });
-    expect(creator).not.toBeNull();
-    expect(creator?.stripeAccountId).toMatch(/^acct/);
-    expect(creator?.taxCountry).toBe("DE");
-    expect(creator?.channels).toHaveLength(1);
-    expect(creator?.channels[0]).toMatchObject({
+    expect(creator.stripeAccountId).toMatch(/^acct/);
+    expect(creator.taxCountry).toBe("DE");
+    expect(creator.channels).toHaveLength(1);
+    expect(creator.channels[0]).toMatchObject({
       platform: "youtube",
       handle,
     });
 
-    const accountCreate = (
-      await stripe.requests(STRIPE_ROUTES.createAccount)
-    ).find(
-      (request) =>
-        (request.json as { contact_email?: string }).contact_email ===
-        ownerEmail,
+    expect(await stripe.lastRequest(STRIPE_ROUTES.createAccount)).toMatchObject(
+      {
+        json: {
+          contact_email: ownerEmail,
+          display_name: name,
+          identity: { country: "de" },
+          metadata: { organizationId: organization.id },
+        },
+      },
     );
-    expect(accountCreate).toBeDefined();
-    const body = accountCreate?.json as {
-      display_name?: string;
-      identity?: { country?: string };
-      metadata?: { organizationId?: string };
-    };
-    expect(body.display_name).toBe(name);
-    expect(body.identity?.country).toBe("de");
-    expect(body.metadata?.organizationId).toBe(organization?.id);
   });
 
   test("generates an onboarding link that opens the onboarding page", async ({
     page,
+    stripe,
   }) => {
     const accountId = await stripe.seedConnectAccount();
     const creator = await seedCreator({ stripeAccountId: accountId });
@@ -103,7 +69,7 @@ test.describe("creator creation and onboarding", () => {
     await page.getByRole("button", { name: "Get onboarding link" }).click();
 
     const linkInput = page.locator("input[readonly]");
-    await expect(linkInput).toBeVisible({ timeout: 15_000 });
+    await expect(linkInput).toBeVisible();
     const url = await linkInput.inputValue();
     expect(url).toContain("/stripe/onboarding/");
 
@@ -113,6 +79,8 @@ test.describe("creator creation and onboarding", () => {
     ).toBeVisible();
 
     await page.goto(`${url}tampered`);
-    await expect(page.getByText("This link isn't valid")).toBeVisible();
+    await expect(
+      page.getByRole("main").getByText("This link isn't valid"),
+    ).toBeVisible();
   });
 });

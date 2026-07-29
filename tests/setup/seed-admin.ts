@@ -34,10 +34,14 @@ const main = async () => {
     throw new Error("Failed to create platform organization");
   }
 
+  // `contactEmail` is required by the self-billing flow; seeding it here keeps
+  // the single Platform row complete, so no spec has to patch it (and a retry
+  // can never race a second platform organization into existence).
   await db.platform.create({
     data: {
       organizationId: organization.id,
       legalName: "Eggflame",
+      contactEmail: "billing@eggflame.test",
     },
   });
 

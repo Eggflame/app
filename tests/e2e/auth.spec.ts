@@ -28,10 +28,8 @@ test.describe("login form", () => {
     await page.getByLabel("Password", { exact: true }).fill(ADMIN_PASSWORD);
     await page.getByRole("button", { name: "Login" }).click();
 
-    // The form pushes to "/", which forwards admins to /admin. The dashboard's
-    // Stripe balance lookup fails fast against the not-yet-running fake and
-    // falls back to zero, so the page still renders.
-    await expect(page).toHaveURL(/\/admin$/, { timeout: 30_000 });
+    // The form pushes to "/", which forwards admins to /admin.
+    await expect(page).toHaveURL(/\/admin$/);
 
     await page.goto("/admin/brands");
     await expect(page.getByRole("heading", { name: "Brands" })).toBeVisible();

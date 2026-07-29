@@ -1,32 +1,14 @@
-import { expect, type Locator, type Page, test } from "@playwright/test";
+import { expect, test } from "../fixtures";
+import { prisma } from "../helpers/db";
 import {
-  applySessionCookies,
-  type SessionCookie,
-  signInAsAdmin,
-} from "../helpers/auth";
-import {
-  prisma,
   seedBrand,
   seedCampaign,
   seedCreator,
   uniqueSuffix,
 } from "../helpers/seed";
-
-function tabPanel(page: Page, tab: string): Locator {
-  return page.locator(`[id^="radix-_r_"][id$="-content-${tab}"]`);
-}
+import { confirm, expectToast, tabPanel } from "../helpers/ui";
 
 test.describe("members and organization deletion", () => {
-  let cookies: SessionCookie[];
-
-  test.beforeAll(async () => {
-    cookies = await signInAsAdmin();
-  });
-
-  test.beforeEach(async ({ context }) => {
-    await applySessionCookies(context, cookies);
-  });
-
   test("invites a platform member from settings", async ({ page }) => {
     const suffix = uniqueSuffix();
     const name = `Invited Member ${suffix}`;
@@ -43,24 +25,17 @@ test.describe("members and organization deletion", () => {
     await dialog.getByPlaceholder("email@example.com").fill(email);
     await dialog.getByRole("button", { name: "Send invitation" }).click();
 
-    await expect(
-      page.getByText("Member invited. Sign-in email sent"),
-    ).toBeVisible({ timeout: 15_000 });
+    await expectToast(page, "Member invited. Sign-in email sent");
 
-    const user = await prisma.user.findFirst({ where: { email } });
-    expect(user).not.toBeNull();
-    expect(user?.name).toBe(name);
-    expect(user?.role).toBe("admin");
+    const user = await prisma.user.findFirstOrThrow({ where: { email } });
+    expect(user.name).toBe(name);
+    expect(user.role).toBe("admin");
 
     const platform = await prisma.platform.findFirstOrThrow();
-    const member = await prisma.member.findFirst({
-      where: {
-        organizationId: platform.organizationId,
-        userId: user?.id ?? "",
-      },
+    const member = await prisma.member.findFirstOrThrow({
+      where: { organizationId: platform.organizationId, userId: user.id },
     });
-    expect(member).not.toBeNull();
-    expect(member?.role).toBe("member");
+    expect(member.role).toBe("member");
 
     await page.goto("/admin/settings?tab=members");
     const row = tabPanel(page, "members")
@@ -96,10 +71,11 @@ test.describe("members and organization deletion", () => {
       .filter({ hasText: email });
     await expect(row).toBeVisible();
 
-    await row.getByRole("button", { name: "Cancel invitation" }).click();
-    const dialog = page.getByRole("alertdialog");
-    await expect(dialog.getByText("Cancel invitation?")).toBeVisible();
-    await dialog.getByRole("button", { name: "Keep invitation" }).click();
+    const dialog = await confirm(page, {
+      trigger: row.getByRole("button", { name: "Cancel invitation" }),
+      title: "Cancel invitation?",
+      confirm: "Keep invitation",
+    });
     await expect(dialog).not.toBeVisible();
 
     const unchanged = await prisma.invitation.findUniqueOrThrow({
@@ -120,18 +96,18 @@ test.describe("members and organization deletion", () => {
     });
 
     await page.goto(`/admin/brands/${brand.organizationId}?tab=danger`);
-    await tabPanel(page, "danger")
-      .getByRole("button", { name: "Delete organization" })
-      .click();
-    const dialog = page.getByRole("alertdialog");
-    await expect(dialog.getByText("Delete this organization?")).toBeVisible();
-    await dialog.getByRole("button", { name: "Delete organization" }).click();
+    await confirm(page, {
+      trigger: tabPanel(page, "danger").getByRole("button", {
+        name: "Delete organization",
+      }),
+      title: "Delete this organization?",
+      confirm: "Delete organization",
+    });
 
-    await expect(
-      page.getByText(
-        "Cannot delete organization: Has 1 active/completed campaign",
-      ),
-    ).toBeVisible({ timeout: 15_000 });
+    await expectToast(
+      page,
+      "Cannot delete organization: Has 1 active/completed campaign",
+    );
 
     expect(
       await prisma.organization.findUnique({
@@ -147,18 +123,15 @@ test.describe("members and organization deletion", () => {
     const creator = await seedCreator();
 
     await page.goto(`/admin/creators/${creator.organizationId}?tab=danger`);
-    await tabPanel(page, "danger")
-      .getByRole("button", { name: "Delete organization" })
-      .click();
-    await page
-      .getByRole("alertdialog")
-      .getByRole("button", { name: "Delete organization" })
-      .click();
-
-    await expect(page.getByText("Organization deleted")).toBeVisible({
-      timeout: 15_000,
+    await confirm(page, {
+      trigger: tabPanel(page, "danger").getByRole("button", {
+        name: "Delete organization",
+      }),
+      confirm: "Delete organization",
     });
-    await expect(page).toHaveURL(/\/admin\/creators$/, { timeout: 15_000 });
+
+    await expectToast(page, "Organization deleted");
+    await expect(page).toHaveURL(/\/admin\/creators$/);
 
     expect(
       await prisma.organization.findUnique({

@@ -17,5 +17,3 @@ const PrismaClient = getPrismaClientClass(
 );
 
 export const prisma = new PrismaClient({ datasourceUrl: DATABASE_URL });
-
-export const disconnectTestDb = () => prisma.$disconnect();

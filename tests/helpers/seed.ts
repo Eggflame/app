@@ -1,8 +1,6 @@
 import type { ChannelPlatform } from "../../generated/prisma/enums";
-import { FakeStripeClient } from "../fakes";
+import type { FakeStripeClient } from "../fakes";
 import { prisma } from "./db";
-
-export { prisma };
 
 let counter = 0;
 
@@ -110,7 +108,7 @@ export async function seedCreator(
 }
 
 export async function seedCreatorWithVerifiedConnect(
-  stripe: FakeStripeClient = new FakeStripeClient(),
+  stripe: FakeStripeClient,
   options: SeedCreatorOptions = {},
 ): Promise<SeededCreator & { stripeAccountId: string }> {
   const stripeAccountId = await stripe.seedConnectAccount({ verified: true });
@@ -174,5 +172,140 @@ export async function seedCampaign(
     name,
     currency: campaign.currency,
     lineItemIds: campaign.lineItems.map((item) => item.id),
+  };
+}
+
+export interface SeedBillableCampaignOptions {
+  /** One line item per entry; defaults to a single 50 000 cent item. */
+  amounts?: number[];
+  brand?: Omit<SeedBrandOptions, "stripeCustomerId">;
+}
+
+export interface SeededBillableCampaign {
+  brand: SeededBrand;
+  creator: SeededCreator & { stripeAccountId: string };
+  campaign: SeededCampaign;
+  customerId: string;
+}
+
+/**
+ * A *draft* campaign whose brand and creator are both wired up on Stripe, i.e.
+ * exactly the precondition `activateCampaign` demands. Specs that need an
+ * activated campaign drive the UI from here, so activation stays under test.
+ */
+export async function seedBillableCampaign(
+  stripe: FakeStripeClient,
+  options: SeedBillableCampaignOptions = {},
+): Promise<SeededBillableCampaign> {
+  const customerId = await stripe.seedCustomer();
+  const brand = await seedBrand({
+    ...options.brand,
+    stripeCustomerId: customerId,
+  });
+  const creator = await seedCreatorWithVerifiedConnect(stripe);
+  const campaign = await seedCampaign(
+    brand.brandId,
+    (options.amounts ?? [50_000]).map((amountCents) => ({
+      creatorId: creator.creatorId,
+      amountCents,
+    })),
+  );
+
+  return { brand, creator, campaign, customerId };
+}
+
+/**
+ * The subset of a seeded creator a payout scenario needs. Deliberately not an
+ * intersection with `SeededCreator & { stripeAccountId: string }`: callers
+ * pass creators that are *not* verified on Stripe, and the scenario makes no
+ * claim either way.
+ */
+export interface ScenarioCreator {
+  creatorId: string;
+  name: string;
+  stripeAccountId: string | null;
+}
+
+export interface SeedPayoutScenarioOptions {
+  invoiceStatus?: "open" | "paid";
+  deliverableApproved?: boolean;
+  creator?: ScenarioCreator;
+  amountCents?: number;
+}
+
+export interface SeededPayoutScenario {
+  brand: SeededBrand;
+  creator: ScenarioCreator;
+  campaign: SeededCampaign;
+  lineItemId: string;
+  payoutId: string;
+  stripeInvoiceId: string;
+}
+
+/**
+ * A pending payout on an active campaign, written straight to the database.
+ *
+ * `activatedAt` is set because `activateCampaign` always writes it; an active
+ * campaign without it is a state no production path can produce.
+ */
+export async function seedPayoutScenario(
+  stripe: FakeStripeClient,
+  options: SeedPayoutScenarioOptions = {},
+): Promise<SeededPayoutScenario> {
+  const amountCents = options.amountCents ?? 50_000;
+  const brand = await seedBrand();
+  const creator =
+    options.creator ?? (await seedCreatorWithVerifiedConnect(stripe));
+  const campaign = await seedCampaign(brand.brandId, [
+    { creatorId: creator.creatorId, amountCents },
+  ]);
+  await prisma.campaign.update({
+    where: { id: campaign.campaignId },
+    data: { status: "active", activatedAt: new Date() },
+  });
+
+  const stripeInvoiceId = `in_seed_${uniqueSuffix()}`;
+  const invoiceStatus = options.invoiceStatus ?? "open";
+  await prisma.invoice.create({
+    data: {
+      stripeInvoiceId,
+      brandId: brand.brandId,
+      campaignId: campaign.campaignId,
+      currency: campaign.currency,
+      stripeInvoiceStatus: invoiceStatus,
+      ...(invoiceStatus === "paid"
+        ? {
+            stripeInvoiceAmountDue: amountCents,
+            stripeInvoiceAmountPaid: amountCents,
+            stripeInvoiceCurrency: "eur",
+            stripeInvoicePaidAt: new Date(),
+          }
+        : {}),
+    },
+  });
+
+  const lineItemId = campaign.lineItemIds[0];
+  if (options.deliverableApproved) {
+    await prisma.deliverable.update({
+      where: { lineItemId },
+      data: { status: "approved" },
+    });
+  }
+
+  const payout = await prisma.payout.create({
+    data: {
+      campaignId: campaign.campaignId,
+      lineItemId,
+      currency: campaign.currency,
+    },
+  });
+
+  return {
+    brand,
+    creator,
+    campaign,
+    lineItemId,
+    payoutId: payout.id,
+    stripeInvoiceId,
   };
 }
