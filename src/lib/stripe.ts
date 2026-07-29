@@ -11,45 +11,37 @@ import { STRIPE_API_VERSION } from "@/config/stripe";
  * override set, so NODE_ENV cannot distinguish the sandbox from a live
  * deployment - the live key can.
  */
-interface StripeBaseUrlOverrides {
-  host?: string;
-  port?: number;
-  protocol?: "http" | "https";
-}
-
-function baseUrlOverrides(): StripeBaseUrlOverrides {
-  const baseUrl = process.env.STRIPE_API_BASE_URL;
+export function stripeBaseUrlOverrides(env: NodeJS.ProcessEnv = process.env) {
+  const baseUrl = env.STRIPE_API_BASE_URL;
 
   if (!baseUrl) {
     return {};
   }
 
-  if (process.env.STRIPE_API_KEY?.startsWith("sk_live_")) {
+  if (env.STRIPE_API_KEY?.startsWith("sk_live_")) {
     throw new Error(
       "STRIPE_API_BASE_URL must not be set with a live Stripe key.",
     );
   }
 
-  const url = new URL(baseUrl);
-  const protocol =
-    url.protocol === "http:"
-      ? ("http" as const)
-      : url.protocol === "https:"
-        ? ("https" as const)
-        : null;
+  if (!URL.canParse(baseUrl)) {
+    throw new Error(
+      `STRIPE_API_BASE_URL is not a valid URL, got "${baseUrl}".`,
+    );
+  }
 
-  if (!protocol) {
+  const url = new URL(baseUrl);
+  const protocol = url.protocol.slice(0, -1);
+  if (protocol !== "http" && protocol !== "https") {
     throw new Error(
       `STRIPE_API_BASE_URL must be an http or https URL, got "${baseUrl}".`,
     );
   }
 
-  const defaultPort = protocol === "http" ? 80 : 443;
-
   return {
     host: url.hostname,
-    port: url.port ? Number(url.port) : defaultPort,
-    protocol,
+    port: Number(url.port) || (protocol === "https" ? 443 : 80),
+    protocol: protocol as "http" | "https",
   };
 }
 
@@ -59,7 +51,7 @@ const globalForStripe = globalThis as unknown as {
 
 globalForStripe.stripe ??= new Stripe(`${process.env.STRIPE_API_KEY}`, {
   apiVersion: STRIPE_API_VERSION,
-  ...baseUrlOverrides(),
+  ...stripeBaseUrlOverrides(),
 });
 
 export const stripe = globalForStripe.stripe;
