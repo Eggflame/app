@@ -9,6 +9,8 @@ pnpm test:e2e      # Playwright (boots the whole sandbox)
 pnpm test:e2e:ui   # Playwright UI mode
 ```
 
+CI ([`.github/workflows/ci.yaml`](../../.github/workflows/ci.yaml)) runs two parallel jobs on every pull request and on pushes to `main`: `quality` (lint, typecheck, unit tests) and `e2e` (the full Playwright suite). Playwright browsers and MongoDB binaries are cached, so only the first run on a fresh cache pays the download cost.
+
 ## Unit tests (Vitest)
 
 **Config:** [`vitest.config.ts`](../../vitest.config.ts). Node environment, `vite-tsconfig-paths` for the `@/*` aliases, and tests are colocated: `src/**/*.test.ts` next to the module under test. `pnpm test` also picks up `tests/fakes/**/*.test.ts`: the fake Stripe server ([`tests/fakes/fake-stripe.test.ts`](../../tests/fakes/fake-stripe.test.ts)) is itself unit-tested, because e2e assertions are only as trustworthy as the fake they run against.
