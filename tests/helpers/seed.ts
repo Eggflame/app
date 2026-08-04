@@ -136,7 +136,7 @@ export interface SeededCampaign {
 export async function seedCampaign(
   brandId: string,
   lineItems: SeedCampaignLineItem[],
-  options: { name?: string } = {},
+  options: { name?: string; brief?: string } = {},
 ): Promise<SeededCampaign> {
   const suffix = uniqueSuffix();
   const name = options.name ?? `Seed Campaign ${suffix}`;
@@ -152,6 +152,7 @@ export async function seedCampaign(
       status: "draft",
       currency: brand.currency,
       brandId,
+      brief: options.brief,
       lineItems: {
         create: lineItems.map((item, index) => {
           const description = item.description ?? `Line item ${index + 1}`;

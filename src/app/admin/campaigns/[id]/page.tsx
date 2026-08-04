@@ -26,6 +26,7 @@ import {
   toEnrichedPayouts,
 } from "@/features/payouts/db";
 import { releasablePayoutGate } from "@/features/payouts/eligibility";
+import { RichTextContent } from "@/features/rich-text/components/rich-text-content";
 import { requireAdmin } from "@/lib/auth-helpers";
 import { formatDate } from "@/lib/format";
 import { getRatesForBase } from "@/lib/fx";
@@ -142,6 +143,7 @@ export default async function CampaignDetailPage({
           campaignId={campaign.id}
           brandId={campaign.brandId}
           notes={campaign.internalNotes}
+          updatedAt={campaign.updatedAt.getTime()}
         />
         <EditCampaignForm
           initialData={campaign}
@@ -252,9 +254,9 @@ export default async function CampaignDetailPage({
       <BreadcrumbOverride segment={id} label={campaign.name} />
       {header}
       {campaign.brief && (
-        <p className="max-w-3xl text-sm text-muted-foreground">
-          {campaign.brief}
-        </p>
+        <div className="max-w-3xl text-sm text-muted-foreground">
+          <RichTextContent markdown={campaign.brief} />
+        </div>
       )}
       <MoneyStrip
         rows={rows}
@@ -286,6 +288,7 @@ export default async function CampaignDetailPage({
         campaignId={campaign.id}
         brandId={campaign.brandId}
         notes={campaign.internalNotes}
+        updatedAt={campaign.updatedAt.getTime()}
       />
       <ActivityLog events={events} />
     </div>

@@ -18,6 +18,7 @@ import {
   FieldError,
   FieldGroup,
   FieldLabel,
+  FieldOptional,
 } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { TaxIdTypeCombobox } from "@/components/ui/tax-id-type-combobox";
@@ -59,11 +60,9 @@ function withBillingEmailDefault(values: FormValues): FormValues {
 
 function OptionalLabel({ children }: { children: React.ReactNode }) {
   return (
-    <FieldLabel className="items-baseline gap-1.5">
-      <span>{children}</span>
-      <span className="text-[11px] font-normal text-muted-foreground/70">
-        (optional)
-      </span>
+    <FieldLabel>
+      {children}
+      <FieldOptional />
     </FieldLabel>
   );
 }

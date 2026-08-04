@@ -16,6 +16,7 @@ import {
   FieldError,
   FieldGroup,
   FieldLabel,
+  FieldOptional,
   FieldSet,
 } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
@@ -273,11 +274,7 @@ export function BrandOverviewForm({
                   <Field data-invalid={fieldState.invalid}>
                     <FieldLabel>
                       Tax ID
-                      {!taxRequired && (
-                        <span className="ml-1 text-xs font-normal text-muted-foreground">
-                          (optional)
-                        </span>
-                      )}
+                      {!taxRequired && <FieldOptional />}
                     </FieldLabel>
                     <Input
                       {...field}
@@ -298,11 +295,7 @@ export function BrandOverviewForm({
                   <Field data-invalid={fieldState.invalid}>
                     <FieldLabel>
                       Tax ID type
-                      {!taxRequired && (
-                        <span className="ml-1 text-xs font-normal text-muted-foreground">
-                          (optional)
-                        </span>
-                      )}
+                      {!taxRequired && <FieldOptional />}
                     </FieldLabel>
                     <TaxIdTypeCombobox
                       value={field.value ?? ""}

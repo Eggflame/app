@@ -1,98 +1,97 @@
 "use client";
 
-import { Pencil } from "lucide-react";
+import { Loader2 } from "lucide-react";
 import { useOptimisticAction } from "next-safe-action/hooks";
 import { useState } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
-import { Textarea } from "@/components/ui/textarea";
 import { adminUpdateCampaignAction } from "@/features/campaigns/actions";
+import {
+  clearRichTextDraft,
+  RichTextEditor,
+} from "@/features/rich-text/components/rich-text-editor";
+import { draftStorageKey } from "@/features/rich-text/draft-store";
 import { SectionLabel } from "./section-label";
+
+function normalize(value: string | null): string {
+  return value ?? "";
+}
 
 export function CampaignNotes({
   campaignId,
   brandId,
   notes,
+  updatedAt,
 }: {
   campaignId: string;
   brandId: string;
   notes: string | null;
+  updatedAt: number;
 }) {
-  const [editing, setEditing] = useState(false);
-  const [value, setValue] = useState(notes ?? "");
+  const draftKey = draftStorageKey("campaign", campaignId, "internalNotes");
 
   const update = useOptimisticAction(adminUpdateCampaignAction, {
     currentState: { notes },
     updateFn: (_state, input) => ({ notes: input.data.internalNotes ?? null }),
-    onSuccess: () => toast.success("Internal notes saved"),
+    onSuccess: () => {
+      clearRichTextDraft(draftKey);
+      toast.success("Internal notes saved");
+    },
     onError: ({ error }) =>
       toast.error(error.serverError ?? "Failed to save notes"),
   });
-  const displayNotes = update.optimisticState.notes;
 
-  const startEditing = () => {
-    setValue(displayNotes ?? "");
-    setEditing(true);
-  };
-  const save = () => {
-    const trimmed = value.trim();
+  const savedMarkdown = normalize(update.optimisticState.notes);
+  const [currentMarkdown, setCurrentMarkdown] = useState(savedMarkdown);
+  const [editorKey, setEditorKey] = useState(0);
+
+  const dirty = currentMarkdown !== savedMarkdown;
+  const isPending = update.status === "executing";
+
+  function handleSave() {
+    const trimmed = currentMarkdown.trim();
     update.execute({
       id: campaignId,
       brandId,
       data: { internalNotes: trimmed === "" ? null : trimmed },
     });
-    setEditing(false);
-  };
+  }
+
+  function handleCancel() {
+    clearRichTextDraft(draftKey);
+    setCurrentMarkdown(savedMarkdown);
+    setEditorKey((key) => key + 1);
+  }
 
   return (
     <section>
       <SectionLabel>Internal notes</SectionLabel>
-      <div className="mt-3 rounded-lg border px-4 py-3">
-        {editing ? (
-          <div className="space-y-2">
-            <Textarea
-              value={value}
-              onChange={(event) => setValue(event.target.value)}
-              placeholder="Only visible to admins."
-              rows={3}
-              autoFocus
-            />
-            <div className="flex justify-end gap-2">
-              <Button
-                variant="ghost"
-                size="sm"
-                onClick={() => setEditing(false)}
-              >
-                Cancel
-              </Button>
-              <Button size="sm" onClick={save}>
-                Save
-              </Button>
-            </div>
-          </div>
-        ) : displayNotes ? (
-          <div className="flex items-start gap-1">
-            <p className="min-w-0 flex-1 whitespace-pre-wrap text-sm">
-              {displayNotes}
-            </p>
+      <div className="mt-3 space-y-2">
+        <RichTextEditor
+          key={editorKey}
+          defaultMarkdown={savedMarkdown}
+          onMarkdownChange={setCurrentMarkdown}
+          draftKey={draftKey}
+          draftBaseline={updatedAt}
+          placeholder="Add a note (only visible to admins)"
+        />
+        {dirty && (
+          <div className="flex justify-end gap-2">
             <Button
               variant="ghost"
-              size="icon-sm"
-              aria-label="Edit internal notes"
-              className="shrink-0 text-muted-foreground/60 hover:text-foreground"
-              onClick={startEditing}
+              size="sm"
+              onClick={handleCancel}
+              disabled={isPending}
             >
-              <Pencil className="size-3" />
+              Cancel
+            </Button>
+            <Button size="sm" onClick={handleSave} disabled={isPending}>
+              {isPending ? (
+                <Loader2 className="mr-1.5 size-3.5 animate-spin" />
+              ) : null}
+              Save
             </Button>
           </div>
-        ) : (
-          <button
-            type="button"
-            onClick={startEditing}
-            className="w-full text-left text-sm text-muted-foreground transition-colors hover:text-foreground"
-          >
-            Add a note (only visible to admins)
-          </button>
         )}
       </div>
     </section>

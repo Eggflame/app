@@ -28,13 +28,17 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Textarea } from "@/components/ui/textarea";
 import { adminUpdateCampaignAction } from "@/features/campaigns/actions";
 import {
   CampaignLineItemsTableEditable,
   type CampaignTableCreator,
 } from "@/features/campaigns/components/admin/campaign-line-items-table";
 import { updateCampaignSchema } from "@/features/campaigns/schema";
+import {
+  clearRichTextDraft,
+  RichTextEditor,
+} from "@/features/rich-text/components/rich-text-editor";
+import { draftStorageKey } from "@/features/rich-text/draft-store";
 import type { Campaign } from "@/generated/prisma/client";
 import { useDirtyGuard } from "@/hooks/use-dirty-guard";
 import { toMajor } from "@/lib/money";
@@ -102,9 +106,14 @@ export function EditCampaignForm({
     name: "lineItems",
   });
 
+  const briefDraftKey = draftStorageKey("campaign", initialData.id, "brief");
+  const briefDraftBaseline = initialData.updatedAt.getTime();
+  const [briefResetKey, setBriefResetKey] = React.useState(0);
+
   const { execute, status } = useAction(adminUpdateCampaignAction, {
     onSuccess: () => {
       form.reset(form.getValues());
+      clearRichTextDraft(briefDraftKey);
       toast.success("Campaign updated successfully");
     },
     onError: ({ error }) => {
@@ -185,7 +194,13 @@ export function EditCampaignForm({
                 render={({ field, fieldState }) => (
                   <Field data-invalid={fieldState.invalid}>
                     <FieldLabel>Brief</FieldLabel>
-                    <Textarea {...field} value={field.value || ""} />
+                    <RichTextEditor
+                      key={briefResetKey}
+                      defaultMarkdown={field.value ?? ""}
+                      onMarkdownChange={field.onChange}
+                      draftKey={briefDraftKey}
+                      draftBaseline={briefDraftBaseline}
+                    />
                     <FieldError errors={[fieldState.error]} />
                   </Field>
                 )}
@@ -233,7 +248,11 @@ export function EditCampaignForm({
         isDirty={isDirty}
         discardTitle="Discard changes?"
         discardDescription="Your changes haven't been saved. This will revert the form to the last saved state."
-        onDiscard={() => form.reset(defaultValues)}
+        onDiscard={() => {
+          clearRichTextDraft(briefDraftKey);
+          form.reset(defaultValues);
+          setBriefResetKey((key) => key + 1);
+        }}
         discardDisabled={!isDirty || isSubmitting}
         submitLabel="Save changes"
         submitDisabled={!isDirty || !isValid || isSubmitting}

@@ -105,12 +105,23 @@ function FieldLabel({
     <Label
       data-slot="field-label"
       className={cn(
-        "has-data-checked:bg-primary/5 has-data-checked:border-primary/30 dark:has-data-checked:border-primary/20 dark:has-data-checked:bg-primary/10 gap-2 group-data-[disabled=true]/field:opacity-50 has-[>[data-slot=field]]:rounded-md has-[>[data-slot=field]]:border [&>*]:data-[slot=field]:p-3 group/field-label peer/field-label flex w-fit leading-snug",
+        "has-data-checked:bg-primary/5 has-data-checked:border-primary/30 dark:has-data-checked:border-primary/20 dark:has-data-checked:bg-primary/10 gap-2 group-data-[disabled=true]/field:opacity-50 has-[>[data-slot=field]]:rounded-md has-[>[data-slot=field]]:border [&>*]:data-[slot=field]:p-3 group/field-label peer/field-label flex w-fit items-baseline leading-snug",
         "has-[>[data-slot=field]]:w-full has-[>[data-slot=field]]:flex-col",
         className,
       )}
       {...props}
     />
+  );
+}
+
+function FieldOptional() {
+  return (
+    <span
+      data-slot="field-optional"
+      className="font-normal text-[11px] text-muted-foreground/70"
+    >
+      (optional)
+    </span>
   );
 }
 
@@ -231,6 +242,7 @@ export {
   FieldGroup,
   FieldLabel,
   FieldLegend,
+  FieldOptional,
   FieldSeparator,
   FieldSet,
   FieldTitle,
