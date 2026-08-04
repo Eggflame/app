@@ -11,6 +11,11 @@ import {
 } from "react-hook-form";
 import { toast } from "sonner";
 import { z } from "zod";
+import { draftStorageKey } from "@/components/rich-text/draft-store";
+import {
+  clearRichTextDraft,
+  RichTextEditor,
+} from "@/components/rich-text/rich-text-editor";
 import { SectionShell } from "@/components/shared/admin/shared/section-shell";
 import { FormShell } from "@/components/shared/form-shell";
 import {
@@ -34,11 +39,6 @@ import {
   type CampaignTableCreator,
 } from "@/features/campaigns/components/admin/campaign-line-items-table";
 import { updateCampaignSchema } from "@/features/campaigns/schema";
-import {
-  clearRichTextDraft,
-  RichTextEditor,
-} from "@/features/rich-text/components/rich-text-editor";
-import { draftStorageKey } from "@/features/rich-text/draft-store";
 import type { Campaign } from "@/generated/prisma/client";
 import { useDirtyGuard } from "@/hooks/use-dirty-guard";
 import { toMajor } from "@/lib/money";

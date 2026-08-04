@@ -1,6 +1,6 @@
 # Rich text
 
-Notion-style rich text editing for campaign briefs and internal notes, built on Plate (`platejs`). Covers storage, the Markdown codec's legacy behavior, and the local draft-restore design. See `src/features/rich-text/` for the implementation.
+Notion-style rich text editing for campaign briefs and internal notes, built on Plate (`platejs`). Covers storage, the Markdown codec's legacy behavior, and the local draft-restore design. See `src/components/rich-text/` for the implementation.
 
 ## Design decisions (from the issue #168 prototype, Aug 2026)
 
@@ -17,7 +17,7 @@ Rich text fields (`Campaign.brief`, `Campaign.internalNotes`) stay `String?` col
 
 ## Codec
 
-`src/features/rich-text/codec.ts` exposes `deserializeMarkdown` (Markdown to a Plate `Value`) and `serializeToMarkdown` (`Value` back to Markdown), both built on `@platejs/markdown`.
+`src/components/rich-text/codec.ts` exposes `deserializeMarkdown` (Markdown to a Plate `Value`) and `serializeToMarkdown` (`Value` back to Markdown), both built on `@platejs/markdown`.
 
 Legacy compatibility, exercised in `codec.test.ts`:
 
@@ -29,7 +29,7 @@ Callers should expect a saved value's Markdown to differ slightly from what a le
 
 ## Draft restore
 
-`src/features/rich-text/draft-store.ts` and the `draftKey`/`draftBaseline` props on `RichTextEditor` implement a `localStorage` safety net, not an autosave feature:
+`src/components/rich-text/draft-store.ts` and the `draftKey`/`draftBaseline` props on `RichTextEditor` implement a `localStorage` safety net, not an autosave feature:
 
 - Writes are debounced (500ms) and keyed by `draftStorageKey(record, id, field)`, e.g. `eggflame:draft:campaign:<id>:brief`.
 - On mount, if a stored draft's Markdown differs from the field's current value, the editor shows a banner offering Restore or Discard rather than silently overwriting anything.

@@ -1,10 +1,10 @@
 import { describe, expect, it } from "vitest";
-import type { DraftStorage } from "@/features/rich-text/draft-store";
+import type { DraftStorage } from "@/components/rich-text/draft-store";
 import {
   createDraftStore,
   draftStorageKey,
   isDraftStale,
-} from "@/features/rich-text/draft-store";
+} from "@/components/rich-text/draft-store";
 
 function createFakeStorage(): DraftStorage & { data: Map<string, string> } {
   const data = new Map<string, string>();

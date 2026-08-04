@@ -10,18 +10,18 @@ import { BasicMarksKit } from "@/components/editor/plugins/basic-marks-kit";
 import { LinkKit } from "@/components/editor/plugins/link-kit";
 import { ListKit } from "@/components/editor/plugins/list-kit";
 import { MarkdownKit } from "@/components/editor/plugins/markdown-kit";
-import { Button } from "@/components/ui/button";
-import { Editor, EditorContainer } from "@/components/ui/editor";
-import { FixedToolbar } from "@/components/ui/fixed-toolbar";
 import {
   deserializeMarkdown,
   serializeToMarkdown,
-} from "@/features/rich-text/codec";
+} from "@/components/rich-text/codec";
 import {
   createDraftStore,
   type Draft,
   isDraftStale,
-} from "@/features/rich-text/draft-store";
+} from "@/components/rich-text/draft-store";
+import { Button } from "@/components/ui/button";
+import { Editor, EditorContainer } from "@/components/ui/editor";
+import { FixedToolbar } from "@/components/ui/fixed-toolbar";
 import { cn } from "@/lib/utils";
 
 import { EditorFixedToolbarButtons } from "./editor-toolbar";

@@ -5,8 +5,8 @@ import { BaseBasicMarksKit } from "@/components/editor/plugins/basic-marks-base-
 import { BaseLinkKit } from "@/components/editor/plugins/link-base-kit";
 import { BaseListKit } from "@/components/editor/plugins/list-base-kit";
 import { MarkdownKit } from "@/components/editor/plugins/markdown-kit";
+import { deserializeMarkdown } from "@/components/rich-text/codec";
 import { EditorStatic } from "@/components/ui/editor-static";
-import { deserializeMarkdown } from "@/features/rich-text/codec";
 
 const StaticKit = [
   ...BaseBasicBlocksKit,

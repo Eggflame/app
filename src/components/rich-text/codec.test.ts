@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
   deserializeMarkdown,
   serializeToMarkdown,
-} from "@/features/rich-text/codec";
+} from "@/components/rich-text/codec";
 
 function roundTrip(markdown: string): string {
   return serializeToMarkdown(deserializeMarkdown(markdown));

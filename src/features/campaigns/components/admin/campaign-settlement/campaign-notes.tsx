@@ -4,13 +4,13 @@ import { Loader2 } from "lucide-react";
 import { useOptimisticAction } from "next-safe-action/hooks";
 import { useState } from "react";
 import { toast } from "sonner";
-import { Button } from "@/components/ui/button";
-import { adminUpdateCampaignAction } from "@/features/campaigns/actions";
+import { draftStorageKey } from "@/components/rich-text/draft-store";
 import {
   clearRichTextDraft,
   RichTextEditor,
-} from "@/features/rich-text/components/rich-text-editor";
-import { draftStorageKey } from "@/features/rich-text/draft-store";
+} from "@/components/rich-text/rich-text-editor";
+import { Button } from "@/components/ui/button";
+import { adminUpdateCampaignAction } from "@/features/campaigns/actions";
 import { SectionLabel } from "./section-label";
 
 function normalize(value: string | null): string {

@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { RichTextContent } from "@/components/rich-text/rich-text-content";
 import { BreadcrumbOverride } from "@/components/shared/navigation/breadcrumb-context";
 import { stripeDashboardUrl } from "@/config/stripe";
 import { getAllBrands } from "@/features/brands/db";
@@ -26,7 +27,6 @@ import {
   toEnrichedPayouts,
 } from "@/features/payouts/db";
 import { releasablePayoutGate } from "@/features/payouts/eligibility";
-import { RichTextContent } from "@/features/rich-text/components/rich-text-content";
 import { requireAdmin } from "@/lib/auth-helpers";
 import { formatDate } from "@/lib/format";
 import { getRatesForBase } from "@/lib/fx";
