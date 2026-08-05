@@ -12,6 +12,13 @@ export function canApprove(input: { campaignStatus: string }): boolean {
   return input.campaignStatus === CampaignStatus.active;
 }
 
+export function canMarkPublished(input: { campaignStatus: string }): boolean {
+  return (
+    input.campaignStatus === CampaignStatus.active ||
+    input.campaignStatus === CampaignStatus.completed
+  );
+}
+
 /** Un-approval freezes once any payout transfer for the line item has fired. */
 export function canUnapprove(input: {
   payoutTransferId: string | null;

@@ -18,6 +18,7 @@ import type { SettlementRow } from "@/features/campaigns/components/admin/campai
 import { EditCampaignForm } from "@/features/campaigns/components/admin/edit-campaign-form";
 import { getAdminCampaignWithRelations } from "@/features/campaigns/db";
 import {
+  getChannelsByCreatorIds,
   getCreatorsForCampaignCreate,
   verifiedCreatorsOnly,
 } from "@/features/creators/db";
@@ -160,10 +161,13 @@ export default async function CampaignDetailPage({
     );
   }
 
-  const [rawPayouts, invoiceRaw, fxRates] = await Promise.all([
+  const [rawPayouts, invoiceRaw, fxRates, channels] = await Promise.all([
     getPayoutsByCampaignId(id),
     getInvoiceSummaryByCampaignId(id),
     getRatesForBase(campaign.currency.toUpperCase()),
+    getChannelsByCreatorIds([
+      ...new Set(campaign.lineItems.map((li) => li.creatorId)),
+    ]),
   ]);
   const payouts = rawPayouts.length > 0 ? toEnrichedPayouts(rawPayouts) : [];
   const invoice = invoiceRaw

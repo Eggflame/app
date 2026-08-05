@@ -6,17 +6,19 @@ export type PublicationChannel = {
   handle: string;
 };
 
+export type PublishedChannel = Pick<PublicationChannel, "platform" | "handle">;
+
 export type DeliverablePublication = {
   url: string;
   publishedAt: Date;
-  channel: PublicationChannel | null;
+  channel: PublishedChannel | null;
 };
 
 export function toDeliverablePublication(
   deliverable: {
     publishedUrl: string | null;
     publishedAt: Date | null;
-    channel: PublicationChannel | null;
+    channel: PublishedChannel | null;
   } | null,
 ): DeliverablePublication | null {
   if (!deliverable) return null;

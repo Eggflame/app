@@ -35,7 +35,11 @@ function makeLineItem(
 ): ActivityLineItem {
   return {
     amount: 10_000,
-    deliverable: { status: "approved", updatedAt: APPROVED_AT },
+    deliverable: {
+      status: "approved",
+      updatedAt: UPDATED_AT,
+      approvedAt: APPROVED_AT,
+    },
     creator: { organization: { name: "Creator One" } },
     ...overrides,
   };
@@ -148,7 +152,11 @@ describe("buildCampaignActivity", () => {
       campaign: makeCampaign({
         lineItems: [
           makeLineItem({
-            deliverable: { status: "pending", updatedAt: UPDATED_AT },
+            deliverable: {
+              status: "pending",
+              updatedAt: UPDATED_AT,
+              approvedAt: null,
+            },
           }),
           makeLineItem({
             creator: { organization: { name: "Creator Two" } },
@@ -166,13 +174,35 @@ describe("buildCampaignActivity", () => {
     ]);
   });
 
+  it("falls back to updatedAt when a legacy row has no approvedAt", () => {
+    const events = build({
+      campaign: makeCampaign({
+        lineItems: [
+          makeLineItem({
+            deliverable: {
+              status: "approved",
+              updatedAt: UPDATED_AT,
+              approvedAt: null,
+            },
+          }),
+        ],
+      }),
+    });
+
+    expect(events[1]).toMatchObject({ id: "approved-0", at: UPDATED_AT });
+  });
+
   it("skips line items with no deliverable and pending deliverables", () => {
     const events = build({
       campaign: makeCampaign({
         lineItems: [
           makeLineItem({ deliverable: null }),
           makeLineItem({
-            deliverable: { status: "pending", updatedAt: UPDATED_AT },
+            deliverable: {
+              status: "pending",
+              updatedAt: UPDATED_AT,
+              approvedAt: null,
+            },
           }),
         ],
       }),

@@ -109,6 +109,15 @@ export const createChannels = async (data: Prisma.ChannelCreateManyInput[]) => {
   await db.channel.createMany({ data });
 };
 
+export const getChannelsByCreatorIds = async (creatorIds: string[]) => {
+  if (creatorIds.length === 0) return [];
+  return await db.channel.findMany({
+    where: { creatorId: { in: creatorIds } },
+    select: { id: true, creatorId: true, platform: true, handle: true },
+    orderBy: { createdAt: "asc" },
+  });
+};
+
 export const getAllCreators = async () => {
   const rows = await db.creator.findMany({
     select: { id: true, organization: { select: { name: true } } },

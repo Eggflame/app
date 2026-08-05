@@ -153,15 +153,7 @@ export const getAdminCampaignWithRelations = async (id: string) => {
       brand: { include: { organization: true } },
       lineItems: {
         include: {
-          creator: {
-            include: {
-              organization: true,
-              channels: {
-                select: { id: true, platform: true, handle: true },
-                orderBy: { createdAt: "asc" },
-              },
-            },
-          },
+          creator: { include: { organization: true } },
           deliverable: {
             select: {
               id: true,
@@ -169,10 +161,11 @@ export const getAdminCampaignWithRelations = async (id: string) => {
               description: true,
               updatedAt: true,
               trackedLink: { select: { slug: true, destinationUrl: true } },
+              approvedAt: true,
               channelId: true,
               publishedUrl: true,
               publishedAt: true,
-              channel: { select: { id: true, platform: true, handle: true } },
+              channel: { select: { platform: true, handle: true } },
             },
           },
         },

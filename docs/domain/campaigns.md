@@ -58,7 +58,11 @@ Status flips (`approveDeliverable` / `unapproveDeliverable`) are guarded atomic 
 
 `publishedUrl` / `publishedAt` / `channelId` record where a deliverable went live. They are facts, deliberately orthogonal to sign-off: marking published never touches `status` and approving never touches them, so published-but-unapproved and approved-but-unpublished are both legitimate states. Nothing gates a payout on publication.
 
-`channelId` is nullable only because deliverables predate the `Channel` model; the mark-published action refuses to run without one, so every new publication carries a channel. It is also what click attribution walks (click → link → deliverable → channel), which is why the channel lives on the deliverable rather than being re-derived from the creator. A channel already recorded on the deliverable wins over one picked in the action, so re-publishing a corrected URL can never silently re-attribute past clicks.
+`channelId` is nullable only because deliverables predate the `Channel` model; the mark-published action refuses to run without one, so every new publication carries a channel. It is also what click attribution walks (click → link → deliverable → channel), which is why the channel lives on the deliverable rather than being re-derived from the creator. A channel already recorded on the deliverable wins over one picked in the action, so re-publishing a corrected URL can never silently re-attribute past clicks; `publishedAt` is equally sticky, set only on the first publication, so a late URL correction does not rewrite when the post went live.
+
+Publication can be recorded while the campaign is `active` **or** `completed` (draft and cancelled are rejected): a campaign auto-completes as soon as its payouts release, which is routinely before anyone gets round to recording where the post went live, and without the late window that deliverable's clicks could never be attributed.
+
+Accepted gap: deleting a creator channel nulls `channelId` on any deliverable published to it (the relation is optional, so Prisma applies `SetNull`, and channel edits delete dropped rows unguarded), silently breaking the attribution chain. Judged rare enough to live with rather than block channel edits or soft-delete channels.
 
 ### Backfill status keying
 

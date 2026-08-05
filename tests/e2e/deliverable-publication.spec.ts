@@ -38,16 +38,18 @@ test.describe("deliverable publication facts", () => {
     const dialog = page.getByRole("dialog");
     await expect(dialog.getByText("Mark deliverable published")).toBeVisible();
 
-    await dialog.getByLabel("Published URL").fill(url);
-    await expect(
-      dialog.getByRole("button", { name: "Mark published" }),
-    ).toBeDisabled();
+    const submit = dialog.getByRole("button", { name: "Mark published" });
+    const urlField = dialog.getByLabel("Published URL");
+    await urlField.fill(url);
+    await expect(urlField).toHaveValue(url);
+    await expect(submit).toBeDisabled();
 
     await dialog.getByRole("combobox", { name: "Channel" }).click();
     await page
       .getByRole("option", { name: new RegExp(channel.handle) })
       .click();
-    await dialog.getByRole("button", { name: "Mark published" }).click();
+    await expect(submit).toBeEnabled();
+    await submit.click();
 
     await expectToast(page, "Deliverable marked as published");
 

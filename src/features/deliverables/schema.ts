@@ -24,7 +24,7 @@ export type TrackedLinkDestinationInput = z.infer<
 >;
 
 export const markDeliverablePublishedSchema = deliverableIdSchema.extend({
-  publishedUrl: z.url("Enter a valid URL"),
+  publishedUrl: z.url({ protocol: /^https?$/, error: "Enter a valid URL" }),
   channelId: z.string().min(1).optional(),
 });
 

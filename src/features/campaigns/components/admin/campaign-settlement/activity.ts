@@ -13,16 +13,22 @@ type ActivityCampaign = {
   completedAt: Date | null;
   lineItems: {
     amount: number;
-    deliverable: { status: DeliverableStatus; updatedAt: Date } | null;
+    deliverable: {
+      status: DeliverableStatus;
+      updatedAt: Date;
+      approvedAt: Date | null;
+    } | null;
     creator: { organization: { name: string } };
   }[];
 };
 
 /**
  * Derives the activity feed from persisted timestamps. There is no event
- * table; approval times use the deliverable's updatedAt (briefs lock once
- * approved, so it is not overwritten later) and self-billed issuance
- * approximates to the transfer time it immediately follows.
+ * table; approval times use the deliverable's approvedAt, falling back to
+ * updatedAt for rows approved before that field existed (later writes such as
+ * publication facts move updatedAt, so it is not a reliable approval time),
+ * and self-billed issuance approximates to the transfer time it immediately
+ * follows.
  */
 export function buildCampaignActivity({
   campaign,
@@ -72,7 +78,7 @@ export function buildCampaignActivity({
     if (li.deliverable?.status === "approved") {
       events.push({
         id: `approved-${index}`,
-        at: li.deliverable.updatedAt,
+        at: li.deliverable.approvedAt ?? li.deliverable.updatedAt,
         label: `Approved ${li.creator.organization.name}'s deliverable`,
       });
     }

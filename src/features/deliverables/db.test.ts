@@ -136,7 +136,7 @@ describe("getDeliverableLegalityContext", () => {
 });
 
 describe("approveDeliverable", () => {
-  it("compares and sets from pending to approved", async () => {
+  it("compares and sets from pending to approved, stamping approvedAt", async () => {
     const count = await approveDeliverable("d_1");
 
     expect(db.deliverable.updateMany).toHaveBeenCalledWith({

@@ -2,7 +2,6 @@ import { describe, expect, it } from "vitest";
 import { toDeliverablePublication } from "@/features/deliverables/publication";
 
 const channel = {
-  id: "chn_1",
   platform: "youtube" as const,
   handle: "@creator",
 };

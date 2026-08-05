@@ -11,11 +11,20 @@ import { resolve } from "@/test/helpers";
 const NOW = new Date("2026-02-11T09:30:00.000Z");
 
 function setDeliverable(
-  overrides: { channelId?: string | null; creatorId?: string } = {},
+  overrides: {
+    channelId?: string | null;
+    creatorId?: string;
+    publishedAt?: Date | null;
+    campaignStatus?: string;
+  } = {},
 ) {
   resolve(db.deliverable.findUnique, {
     channelId: overrides.channelId ?? null,
-    lineItem: { creatorId: overrides.creatorId ?? "crt_1" },
+    publishedAt: overrides.publishedAt ?? null,
+    lineItem: {
+      creatorId: overrides.creatorId ?? "crt_1",
+      campaign: { status: overrides.campaignStatus ?? "active" },
+    },
   });
 }
 
@@ -76,6 +85,18 @@ describe("adminMarkDeliverablePublishedAction", () => {
     expect(db.deliverable.update).not.toHaveBeenCalled();
   });
 
+  it("rejects a non-http published url", async () => {
+    const result = await adminMarkDeliverablePublishedAction({
+      deliverableId: "del_1",
+      publishedUrl: "javascript:alert(document.cookie)",
+      channelId: "chn_1",
+    });
+
+    expect(result?.validationErrors).toBeDefined();
+    expect(db.deliverable.findUnique).not.toHaveBeenCalled();
+    expect(db.deliverable.update).not.toHaveBeenCalled();
+  });
+
   it("rejects an empty deliverable id at the schema boundary", async () => {
     const result = await adminMarkDeliverablePublishedAction({
       deliverableId: "",
@@ -98,6 +119,54 @@ describe("adminMarkDeliverablePublishedAction", () => {
 
     expect(result?.serverError).toBe("Deliverable not found");
     expect(db.deliverable.update).not.toHaveBeenCalled();
+  });
+
+  it("refuses to record publication on a draft campaign", async () => {
+    setDeliverable({ campaignStatus: "draft", channelId: "chn_existing" });
+
+    const result = await adminMarkDeliverablePublishedAction({
+      deliverableId: "del_1",
+      publishedUrl: "https://youtube.com/watch?v=1",
+    });
+
+    expect(result?.serverError).toBe(
+      "Publication can only be recorded while the campaign is active or completed.",
+    );
+    expect(db.deliverable.update).not.toHaveBeenCalled();
+  });
+
+  it("refuses to record publication on a cancelled campaign", async () => {
+    setDeliverable({ campaignStatus: "cancelled", channelId: "chn_existing" });
+
+    const result = await adminMarkDeliverablePublishedAction({
+      deliverableId: "del_1",
+      publishedUrl: "https://youtube.com/watch?v=1",
+    });
+
+    expect(result?.serverError).toBe(
+      "Publication can only be recorded while the campaign is active or completed.",
+    );
+    expect(db.deliverable.update).not.toHaveBeenCalled();
+  });
+
+  it("records publication that arrives after the campaign completed", async () => {
+    setDeliverable({ campaignStatus: "completed", channelId: null });
+
+    const result = await adminMarkDeliverablePublishedAction({
+      deliverableId: "del_1",
+      publishedUrl: "https://youtube.com/watch?v=1",
+      channelId: "chn_1",
+    });
+
+    expect(result?.data).toMatchObject({ channelId: "chn_1" });
+    expect(db.deliverable.update).toHaveBeenCalledWith({
+      where: { id: "del_1" },
+      data: {
+        publishedUrl: "https://youtube.com/watch?v=1",
+        publishedAt: NOW,
+        channelId: "chn_1",
+      },
+    });
   });
 
   it("refuses to publish when no channel is set and none was picked", async () => {
@@ -202,8 +271,12 @@ describe("adminMarkDeliverablePublishedAction", () => {
     expect(db.deliverable.updateMany).not.toHaveBeenCalled();
   });
 
-  it("re-publishes an already published deliverable with a fresh timestamp", async () => {
-    setDeliverable({ channelId: "chn_existing" });
+  it("keeps the original publication date when a url is corrected later", async () => {
+    const originallyPublishedAt = new Date("2026-01-02T08:00:00.000Z");
+    setDeliverable({
+      channelId: "chn_existing",
+      publishedAt: originallyPublishedAt,
+    });
 
     const result = await adminMarkDeliverablePublishedAction({
       deliverableId: "del_1",
@@ -212,7 +285,11 @@ describe("adminMarkDeliverablePublishedAction", () => {
 
     expect(result?.data).toMatchObject({
       publishedUrl: "https://youtube.com/watch?v=2",
-      publishedAt: NOW,
+      publishedAt: originallyPublishedAt,
+    });
+    expect(db.deliverable.update).toHaveBeenCalledWith({
+      where: { id: "del_1" },
+      data: expect.objectContaining({ publishedAt: originallyPublishedAt }),
     });
   });
 });

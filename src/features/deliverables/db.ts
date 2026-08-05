@@ -119,12 +119,20 @@ export const getDeliverablePublicationContext = async (
 ) => {
   const deliverable = await db.deliverable.findUnique({
     where: { id: deliverableId },
-    select: { channelId: true, lineItem: { select: { creatorId: true } } },
+    select: {
+      channelId: true,
+      publishedAt: true,
+      lineItem: {
+        select: { creatorId: true, campaign: { select: { status: true } } },
+      },
+    },
   });
   if (!deliverable) return null;
   return {
     channelId: deliverable.channelId,
+    publishedAt: deliverable.publishedAt,
     creatorId: deliverable.lineItem.creatorId,
+    campaignStatus: deliverable.lineItem.campaign.status,
   };
 };
 
