@@ -23,6 +23,15 @@ export type TrackedLinkDestinationInput = z.infer<
   typeof trackedLinkDestinationSchema
 >;
 
+export const markDeliverablePublishedSchema = deliverableIdSchema.extend({
+  publishedUrl: z.url("Enter a valid URL"),
+  channelId: z.string().min(1).optional(),
+});
+
+export type MarkDeliverablePublishedInput = z.infer<
+  typeof markDeliverablePublishedSchema
+>;
+
 export const bulkDeliverableIdsSchema = z.object({
   deliverableIds: z.array(z.string().min(1)).min(1).max(200),
 });

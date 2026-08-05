@@ -54,6 +54,12 @@ There is no `rejected` state. Un-approving just returns status to `pending`. `ca
 
 Status flips (`approveDeliverable` / `unapproveDeliverable`) are guarded atomic `updateMany` calls matched on expected current status. A returned count of `0` means the row changed under us, so the action surfaces a race error rather than silently no-op.
 
+### Publication facts
+
+`publishedUrl` / `publishedAt` / `channelId` record where a deliverable went live. They are facts, deliberately orthogonal to sign-off: marking published never touches `status` and approving never touches them, so published-but-unapproved and approved-but-unpublished are both legitimate states. Nothing gates a payout on publication.
+
+`channelId` is nullable only because deliverables predate the `Channel` model; the mark-published action refuses to run without one, so every new publication carries a channel. It is also what click attribution walks (click → link → deliverable → channel), which is why the channel lives on the deliverable rather than being re-derived from the creator. A channel already recorded on the deliverable wins over one picked in the action, so re-publishing a corrected URL can never silently re-attribute past clicks.
+
 ### Backfill status keying
 
 The one-off backfill script assigns status by campaign state, not a blanket default:

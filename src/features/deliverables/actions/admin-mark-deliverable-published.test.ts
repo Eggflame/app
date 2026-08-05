@@ -1,0 +1,218 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+vi.mock("@/lib/safe-action");
+vi.mock("@/lib/prisma");
+
+import { adminMarkDeliverablePublishedAction } from "@/features/deliverables/actions/admin-mark-deliverable-published";
+import { db } from "@/lib/prisma";
+import { setActor } from "@/test/actor";
+import { resolve } from "@/test/helpers";
+
+const NOW = new Date("2026-02-11T09:30:00.000Z");
+
+function setDeliverable(
+  overrides: { channelId?: string | null; creatorId?: string } = {},
+) {
+  resolve(db.deliverable.findUnique, {
+    channelId: overrides.channelId ?? null,
+    lineItem: { creatorId: overrides.creatorId ?? "crt_1" },
+  });
+}
+
+beforeEach(() => {
+  vi.clearAllMocks();
+  vi.useFakeTimers({ now: NOW });
+  setDeliverable();
+  resolve(db.channel.findFirst, { id: "chn_1" });
+  resolve(db.deliverable.update, {
+    id: "del_1",
+    publishedUrl: "https://youtube.com/watch?v=1",
+    publishedAt: NOW,
+    channelId: "chn_1",
+  });
+});
+
+afterEach(() => {
+  vi.useRealTimers();
+});
+
+describe("adminMarkDeliverablePublishedAction", () => {
+  it("rejects a non-admin before reading anything", async () => {
+    setActor({ role: "user" });
+
+    const result = await adminMarkDeliverablePublishedAction({
+      deliverableId: "del_1",
+      publishedUrl: "https://youtube.com/watch?v=1",
+      channelId: "chn_1",
+    });
+
+    expect(result?.serverError).toBe("Unauthorized");
+    expect(db.deliverable.findUnique).not.toHaveBeenCalled();
+    expect(db.deliverable.update).not.toHaveBeenCalled();
+  });
+
+  it("rejects a signed-out actor", async () => {
+    setActor({ signedIn: false });
+
+    const result = await adminMarkDeliverablePublishedAction({
+      deliverableId: "del_1",
+      publishedUrl: "https://youtube.com/watch?v=1",
+      channelId: "chn_1",
+    });
+
+    expect(result?.serverError).toBe("Unauthorized");
+    expect(db.deliverable.update).not.toHaveBeenCalled();
+  });
+
+  it("rejects a published url that is not a url", async () => {
+    const result = await adminMarkDeliverablePublishedAction({
+      deliverableId: "del_1",
+      publishedUrl: "not-a-url",
+      channelId: "chn_1",
+    });
+
+    expect(result?.validationErrors).toBeDefined();
+    expect(db.deliverable.findUnique).not.toHaveBeenCalled();
+    expect(db.deliverable.update).not.toHaveBeenCalled();
+  });
+
+  it("rejects an empty deliverable id at the schema boundary", async () => {
+    const result = await adminMarkDeliverablePublishedAction({
+      deliverableId: "",
+      publishedUrl: "https://youtube.com/watch?v=1",
+      channelId: "chn_1",
+    });
+
+    expect(result?.validationErrors).toBeDefined();
+    expect(db.deliverable.update).not.toHaveBeenCalled();
+  });
+
+  it("rejects an unknown deliverable", async () => {
+    resolve(db.deliverable.findUnique, null);
+
+    const result = await adminMarkDeliverablePublishedAction({
+      deliverableId: "del_missing",
+      publishedUrl: "https://youtube.com/watch?v=1",
+      channelId: "chn_1",
+    });
+
+    expect(result?.serverError).toBe("Deliverable not found");
+    expect(db.deliverable.update).not.toHaveBeenCalled();
+  });
+
+  it("refuses to publish when no channel is set and none was picked", async () => {
+    setDeliverable({ channelId: null });
+
+    const result = await adminMarkDeliverablePublishedAction({
+      deliverableId: "del_1",
+      publishedUrl: "https://youtube.com/watch?v=1",
+    });
+
+    expect(result?.serverError).toBe(
+      "Select the channel this deliverable was published on.",
+    );
+    expect(db.deliverable.update).not.toHaveBeenCalled();
+  });
+
+  it("publishes without a picked channel when the deliverable already has one", async () => {
+    setDeliverable({ channelId: "chn_existing" });
+
+    const result = await adminMarkDeliverablePublishedAction({
+      deliverableId: "del_1",
+      publishedUrl: "https://youtube.com/watch?v=1",
+    });
+
+    expect(result?.data).toEqual({
+      deliverableId: "del_1",
+      publishedUrl: "https://youtube.com/watch?v=1",
+      publishedAt: NOW,
+      channelId: "chn_existing",
+    });
+    expect(db.channel.findFirst).not.toHaveBeenCalled();
+    expect(db.deliverable.update).toHaveBeenCalledWith({
+      where: { id: "del_1" },
+      data: {
+        publishedUrl: "https://youtube.com/watch?v=1",
+        publishedAt: NOW,
+        channelId: "chn_existing",
+      },
+    });
+  });
+
+  it("keeps the channel already set on the deliverable over a picked one", async () => {
+    setDeliverable({ channelId: "chn_existing" });
+
+    await adminMarkDeliverablePublishedAction({
+      deliverableId: "del_1",
+      publishedUrl: "https://youtube.com/watch?v=1",
+      channelId: "chn_other",
+    });
+
+    expect(db.deliverable.update).toHaveBeenCalledWith({
+      where: { id: "del_1" },
+      data: expect.objectContaining({ channelId: "chn_existing" }),
+    });
+  });
+
+  it("refuses a channel that belongs to another creator", async () => {
+    setDeliverable({ channelId: null, creatorId: "crt_1" });
+    resolve(db.channel.findFirst, null);
+
+    const result = await adminMarkDeliverablePublishedAction({
+      deliverableId: "del_1",
+      publishedUrl: "https://youtube.com/watch?v=1",
+      channelId: "chn_foreign",
+    });
+
+    expect(result?.serverError).toBe(
+      "That channel does not belong to this creator.",
+    );
+    expect(db.channel.findFirst).toHaveBeenCalledWith({
+      where: { id: "chn_foreign", creatorId: "crt_1" },
+      select: { id: true },
+    });
+    expect(db.deliverable.update).not.toHaveBeenCalled();
+  });
+
+  it("writes url, timestamp and channel without touching the sign-off status", async () => {
+    setDeliverable({ channelId: null, creatorId: "crt_9" });
+
+    const result = await adminMarkDeliverablePublishedAction({
+      deliverableId: "del_1",
+      publishedUrl: "https://youtube.com/watch?v=1",
+      channelId: "chn_1",
+    });
+
+    expect(result?.data).toEqual({
+      deliverableId: "del_1",
+      publishedUrl: "https://youtube.com/watch?v=1",
+      publishedAt: NOW,
+      channelId: "chn_1",
+    });
+    expect(db.deliverable.update).toHaveBeenCalledWith({
+      where: { id: "del_1" },
+      data: {
+        publishedUrl: "https://youtube.com/watch?v=1",
+        publishedAt: NOW,
+        channelId: "chn_1",
+      },
+    });
+    const [call] = vi.mocked(db.deliverable.update).mock.calls;
+    expect(call?.[0]?.data).not.toHaveProperty("status");
+    expect(db.deliverable.updateMany).not.toHaveBeenCalled();
+  });
+
+  it("re-publishes an already published deliverable with a fresh timestamp", async () => {
+    setDeliverable({ channelId: "chn_existing" });
+
+    const result = await adminMarkDeliverablePublishedAction({
+      deliverableId: "del_1",
+      publishedUrl: "https://youtube.com/watch?v=2",
+    });
+
+    expect(result?.data).toMatchObject({
+      publishedUrl: "https://youtube.com/watch?v=2",
+      publishedAt: NOW,
+    });
+  });
+});

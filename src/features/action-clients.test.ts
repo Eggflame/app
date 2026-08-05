@@ -32,6 +32,8 @@ const EXPECTED: Record<string, Client> = {
   "deliverables/actions/admin-bulk-approve-deliverables.ts":
     "adminActionClient",
   "deliverables/actions/admin-deliverable.ts": "adminActionClient",
+  "deliverables/actions/admin-mark-deliverable-published.ts":
+    "adminActionClient",
   "deliverables/actions/admin-tracked-link.ts": "adminActionClient",
   "invoices/actions/admin-create-invoice.ts": "adminActionClient",
   "invoices/actions/admin-delete-invoice.ts": "adminActionClient",

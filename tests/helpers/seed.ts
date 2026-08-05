@@ -107,6 +107,27 @@ export async function seedCreator(
   return { creatorId: creator.id, organizationId: organization.id, name };
 }
 
+export interface SeededChannel {
+  channelId: string;
+  platform: ChannelPlatform;
+  handle: string;
+}
+
+export async function seedChannel(
+  creatorId: string,
+  options: Partial<SeedCreatorChannel> = {},
+): Promise<SeededChannel> {
+  const suffix = uniqueSuffix();
+  const platform = options.platform ?? ("instagram" as ChannelPlatform);
+  const handle = options.handle ?? `@seed-channel-${suffix}`;
+
+  const channel = await prisma.channel.create({
+    data: { creatorId, platform, handle },
+  });
+
+  return { channelId: channel.id, platform, handle };
+}
+
 export async function seedCreatorWithVerifiedConnect(
   stripe: FakeStripeClient,
   options: SeedCreatorOptions = {},

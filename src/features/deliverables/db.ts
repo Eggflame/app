@@ -114,6 +114,38 @@ export const getAdminDeliverableDetail = async (deliverableId: string) => {
   });
 };
 
+export const getDeliverablePublicationContext = async (
+  deliverableId: string,
+) => {
+  const deliverable = await db.deliverable.findUnique({
+    where: { id: deliverableId },
+    select: { channelId: true, lineItem: { select: { creatorId: true } } },
+  });
+  if (!deliverable) return null;
+  return {
+    channelId: deliverable.channelId,
+    creatorId: deliverable.lineItem.creatorId,
+  };
+};
+
+export const creatorOwnsChannel = async (
+  channelId: string,
+  creatorId: string,
+) => {
+  const channel = await db.channel.findFirst({
+    where: { id: channelId, creatorId },
+    select: { id: true },
+  });
+  return channel !== null;
+};
+
+export const markDeliverablePublished = async (
+  deliverableId: string,
+  data: { publishedUrl: string; publishedAt: Date; channelId: string },
+) => {
+  await db.deliverable.update({ where: { id: deliverableId }, data });
+};
+
 export const updateDeliverableDescription = async (
   deliverableId: string,
   description: string,
