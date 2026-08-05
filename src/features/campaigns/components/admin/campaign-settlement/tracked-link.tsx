@@ -14,6 +14,25 @@ import type { TrackedLinkSummary } from "@/features/deliverables/tracked-link";
 import { InlineEditPopover } from "./inline-edit-popover";
 import { SectionLabel } from "./section-label";
 
+/**
+ * next-safe-action fires `onError` for validation failures too, with
+ * `serverError` undefined, so a rejected destination would otherwise surface as
+ * the generic fallback toast instead of the schema's own message.
+ */
+function firstValidationMessage(errors: unknown): string | null {
+  if (typeof errors !== "object" || errors === null) return null;
+  for (const value of Object.values(errors as Record<string, unknown>)) {
+    if (Array.isArray(value)) {
+      const message = value.find((entry) => typeof entry === "string");
+      if (typeof message === "string") return message;
+      continue;
+    }
+    const nested = firstValidationMessage(value);
+    if (nested) return nested;
+  }
+  return null;
+}
+
 export function TrackedLink({
   deliverableId,
   creatorName,
@@ -32,7 +51,11 @@ export function TrackedLink({
       toast.success("Tracked link created");
     },
     onError: ({ error }) =>
-      toast.error(error.serverError ?? "Failed to create the tracked link"),
+      toast.error(
+        error.serverError ??
+          firstValidationMessage(error.validationErrors) ??
+          "Failed to create the tracked link",
+      ),
   });
 
   // The minted link is kept from the action result so the row flips over
@@ -44,7 +67,11 @@ export function TrackedLink({
     updateFn: (_state, input) => ({ destinationUrl: input.destinationUrl }),
     onSuccess: () => toast.success("Tracked link destination updated"),
     onError: ({ error }) =>
-      toast.error(error.serverError ?? "Failed to update the destination"),
+      toast.error(
+        error.serverError ??
+          firstValidationMessage(error.validationErrors) ??
+          "Failed to update the destination",
+      ),
   });
 
   const destination = edit.optimisticState.destinationUrl;
@@ -52,7 +79,7 @@ export function TrackedLink({
   if (!current) {
     const trimmed = draft.trim();
     return (
-      <Wrapper>
+      <Wrapper creatorName={creatorName}>
         <form
           className="mt-2 flex items-center gap-2"
           onSubmit={(event) => {
@@ -62,6 +89,7 @@ export function TrackedLink({
           }}
         >
           <Input
+            type="url"
             value={draft}
             onChange={(event) => setDraft(event.target.value)}
             placeholder="https://example.com/landing"
@@ -91,7 +119,7 @@ export function TrackedLink({
   }
 
   return (
-    <Wrapper>
+    <Wrapper creatorName={creatorName}>
       <div className="mt-2 flex items-center gap-2">
         <Input
           readOnly
@@ -145,11 +173,20 @@ export function TrackedLink({
   );
 }
 
-function Wrapper({ children }: { children: React.ReactNode }) {
+function Wrapper({
+  creatorName,
+  children,
+}: {
+  creatorName: string;
+  children: React.ReactNode;
+}) {
   return (
-    <div className="mt-6 border-t pt-4">
+    <section
+      aria-label={`Tracked link section for ${creatorName}`}
+      className="mt-6 border-t pt-4"
+    >
       <SectionLabel>Tracked link</SectionLabel>
       {children}
-    </div>
+    </section>
   );
 }

@@ -92,18 +92,20 @@ export const updateDeliverableDescription = async (
 };
 
 /**
- * Prisma reports a unique-index violation as P2002; on MongoDB `meta.target`
- * carries the index name (`slug_1`), not the field, so the match is by
- * substring rather than equality.
+ * Prisma reports a unique-index violation as P2002. On MongoDB `meta.target` is
+ * the *index name* as a bare string (`slug_1`), not the field name and not the
+ * array the relational connectors return, so the match is by substring and both
+ * shapes are accepted. An unrecognised shape returns null and is rethrown:
+ * guessing "slug" there would burn every retry on the wrong error.
  */
 const uniqueViolationFields = (error: unknown): string[] | null => {
   if (typeof error !== "object" || error === null) return null;
   const candidate = error as { code?: unknown; meta?: { target?: unknown } };
   if (candidate.code !== "P2002") return null;
   const target = candidate.meta?.target;
-  if (Array.isArray(target)) return target.map(String);
   if (typeof target === "string") return [target];
-  return [];
+  if (Array.isArray(target) && target.length > 0) return target.map(String);
+  return null;
 };
 
 export class DeliverableAlreadyLinkedError extends Error {

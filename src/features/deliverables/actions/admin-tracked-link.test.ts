@@ -12,7 +12,7 @@ import { db } from "@/lib/prisma";
 import { setActor } from "@/test/actor";
 import { resolve } from "@/test/helpers";
 
-const SHORT_LINK_BASE_URL = "https://go.e2e.test";
+const SHORT_LINK_BASE_URL = "http://127.0.0.1:3114";
 
 function setDeliverable(
   trackedLink: { slug: string; destinationUrl: string } | null,
@@ -150,7 +150,7 @@ describe("adminCreateTrackedLinkAction", () => {
     vi.mocked(db.trackedLink.create).mockRejectedValue(
       Object.assign(new Error("Unique constraint failed"), {
         code: "P2002",
-        meta: { target: ["deliverableId_1"] },
+        meta: { target: "deliverableId_1" },
       }),
     );
 
@@ -162,6 +162,18 @@ describe("adminCreateTrackedLinkAction", () => {
     expect(result?.serverError).toBe(
       "This deliverable already has a tracked link.",
     );
+  });
+
+  it("writes nothing when the short-link base URL is not configured", async () => {
+    vi.stubEnv("SHORT_LINK_BASE_URL", "");
+
+    await expect(
+      adminCreateTrackedLinkAction({
+        deliverableId: "del_1",
+        destinationUrl: "https://brand.test/launch",
+      }),
+    ).rejects.toThrow(/SHORT_LINK_BASE_URL/);
+    expect(db.trackedLink.create).not.toHaveBeenCalled();
   });
 });
 

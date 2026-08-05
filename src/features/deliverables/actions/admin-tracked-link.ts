@@ -1,5 +1,6 @@
 "use server";
 
+import { requireShortLinkBaseUrl } from "@/config/app";
 import {
   DeliverableAlreadyLinkedError,
   getDeliverableTrackedLink,
@@ -21,6 +22,11 @@ export const adminCreateTrackedLinkAction = adminActionClient
     const ctx = await getDeliverableTrackedLink(parsedInput.deliverableId);
     if (!ctx) throw new ActionError("Deliverable not found");
     if (ctx.trackedLink) throw new ActionError(ALREADY_LINKED);
+
+    // Read the configured base *before* the write. A missing base after the
+    // insert would leave an orphaned link the admin can neither see nor
+    // re-mint, and there is no delete to undo it with.
+    requireShortLinkBaseUrl();
 
     try {
       const link = await mintTrackedLink(

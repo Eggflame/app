@@ -92,6 +92,7 @@ jobs:
                       BETTER_AUTH_URL=https://dev.${{ env.DOMAIN }}
                       NEXT_PUBLIC_APP_URL=https://dev.${{ env.DOMAIN }}
                       NEXT_PUBLIC_API_URL=https://api-dev.${{ env.DOMAIN }}
+                      SHORT_LINK_BASE_URL=https://go-dev.${{ env.DOMAIN }}
                   secrets: |
                       DATABASE_URL=projects/${{ env.PROJECT_NUMBER }}/secrets/DEV_MONGODB_DATABASE_URI:latest
                       BETTER_AUTH_SECRET=projects/${{ env.PROJECT_NUMBER }}/secrets/BETTER_AUTH_SECRET:latest

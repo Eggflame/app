@@ -20,6 +20,13 @@ function destinationField(page: Page, creatorName: string): Locator {
     .getByLabel(`Tracked link destination for ${creatorName}`, { exact: true });
 }
 
+/** The tracked-link block itself, so unrelated row controls are not asserted on. */
+function trackedLinkSection(page: Page, creatorName: string): Locator {
+  return page.getByRole("region", {
+    name: `Tracked link section for ${creatorName}`,
+  });
+}
+
 async function expandRow(
   page: Page,
   campaignId: string,
@@ -134,8 +141,10 @@ test.describe("tracked links", () => {
         name: `Create tracked link for ${creatorName}`,
       }),
     ).toHaveCount(0);
+    const section = trackedLinkSection(page, creatorName);
+    await expect(section).toBeVisible();
     await expect(
-      page.getByRole("main").getByRole("button", { name: /delete|remove/i }),
+      section.getByRole("button", { name: /delete|remove|unlink/i }),
     ).toHaveCount(0);
 
     await expect(

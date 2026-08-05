@@ -40,11 +40,15 @@ export const FAKE_SERVICES_URL = `http://127.0.0.1:${FAKE_PORT}`;
 export const DATABASE_URL = `mongodb://127.0.0.1:${MONGO_PORT}/${MONGO_DB_NAME}?replicaSet=${MONGO_REPLICA_SET}`;
 
 /**
- * Deterministic origin for tracked short links. Deliberately not the app's own
- * origin: specs assert the minted URL is built from the configured base rather
+ * Origin the tracked short links are rendered from. No hostname is ever
+ * simulated locally, so this is a loopback port rather than a fake domain: the
+ * redirect service will bind it once it exists. Deliberately not the app's own
+ * port, because specs assert the URL is built from the configured base rather
  * than from the request.
  */
-export const SHORT_LINK_BASE_URL = "https://go.e2e.test";
+export const SHORT_LINK_PORT = portFromEnv("E2E_SHORT_LINK_PORT", 3114);
+
+export const SHORT_LINK_BASE_URL = `http://127.0.0.1:${SHORT_LINK_PORT}`;
 
 export const ADMIN_EMAIL = "admin@eggflame.com";
 export const ADMIN_PASSWORD = "HelloWorld123!";

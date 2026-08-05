@@ -17,8 +17,12 @@ import {
 import { db } from "@/lib/prisma";
 import { resolve } from "@/test/helpers";
 
-/** Shape Prisma reports a unique-index violation with (`meta.target` is the Mongo index name). */
-const uniqueViolation = (target: string[]): Error =>
+/**
+ * Prisma-on-MongoDB reports a unique-index violation with `meta.target` set to
+ * the bare index name (`"slug_1"`), not the array the relational connectors
+ * return, so the string is the load-bearing shape here.
+ */
+const uniqueViolation = (target: string | string[]): Error =>
   Object.assign(new Error("Unique constraint failed"), {
     code: "P2002",
     meta: { target },
@@ -278,8 +282,8 @@ describe("mintTrackedLink", () => {
 
   it("retries with a fresh slug until the unique index accepts one", async () => {
     vi.mocked(db.trackedLink.create)
-      .mockRejectedValueOnce(uniqueViolation(["slug_1"]))
-      .mockRejectedValueOnce(uniqueViolation(["slug_1"]))
+      .mockRejectedValueOnce(uniqueViolation("slug_1"))
+      .mockRejectedValueOnce(uniqueViolation("slug_1"))
       .mockResolvedValueOnce({
         slug: "bcdf1234",
         destinationUrl: "https://brand.test",
@@ -300,7 +304,7 @@ describe("mintTrackedLink", () => {
 
   it("gives up after a bounded number of collisions", async () => {
     vi.mocked(db.trackedLink.create).mockRejectedValue(
-      uniqueViolation(["slug_1"]),
+      uniqueViolation("slug_1"),
     );
 
     await expect(mintTrackedLink("d_1", "https://brand.test")).rejects.toThrow(
@@ -313,11 +317,33 @@ describe("mintTrackedLink", () => {
 
   it("does not retry when the deliverable already has a link", async () => {
     vi.mocked(db.trackedLink.create).mockRejectedValue(
+      uniqueViolation("deliverableId_1"),
+    );
+
+    await expect(mintTrackedLink("d_1", "https://brand.test")).rejects.toThrow(
+      DeliverableAlreadyLinkedError,
+    );
+    expect(db.trackedLink.create).toHaveBeenCalledTimes(1);
+  });
+
+  it("also reads the array-shaped target other connectors report", async () => {
+    vi.mocked(db.trackedLink.create).mockRejectedValue(
       uniqueViolation(["deliverableId_1"]),
     );
 
     await expect(mintTrackedLink("d_1", "https://brand.test")).rejects.toThrow(
       DeliverableAlreadyLinkedError,
+    );
+    expect(db.trackedLink.create).toHaveBeenCalledTimes(1);
+  });
+
+  it("rethrows a P2002 whose target shape is unrecognised", async () => {
+    vi.mocked(db.trackedLink.create).mockRejectedValue(
+      Object.assign(new Error("Unique constraint failed"), { code: "P2002" }),
+    );
+
+    await expect(mintTrackedLink("d_1", "https://brand.test")).rejects.toThrow(
+      "Unique constraint failed",
     );
     expect(db.trackedLink.create).toHaveBeenCalledTimes(1);
   });
