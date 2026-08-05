@@ -8,3 +8,7 @@ export {
   adminEditDeliverableBriefAction,
   adminUnapproveDeliverableAction,
 } from "./admin-deliverable";
+export {
+  adminCreateTrackedLinkAction,
+  adminEditTrackedLinkDestinationAction,
+} from "./admin-tracked-link";

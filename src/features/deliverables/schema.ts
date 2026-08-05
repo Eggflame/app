@@ -12,6 +12,17 @@ export type EditDeliverableBriefInput = z.infer<
   typeof editDeliverableBriefSchema
 >;
 
+export const trackedLinkDestinationSchema = deliverableIdSchema.extend({
+  destinationUrl: z.url({
+    protocol: /^https?$/,
+    error: "Enter a valid http(s) destination URL",
+  }),
+});
+
+export type TrackedLinkDestinationInput = z.infer<
+  typeof trackedLinkDestinationSchema
+>;
+
 export const bulkDeliverableIdsSchema = z.object({
   deliverableIds: z.array(z.string().min(1)).min(1).max(200),
 });

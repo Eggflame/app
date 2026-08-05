@@ -40,6 +40,7 @@ export function makeSettlementRow(
     creatorCurrency: "usd",
     payoutMode: "manual",
     deliverable: { id: "del_1", status: "approved" },
+    trackedLink: null,
     payout: basePayout,
     eligible: false,
     invoicePaid: false,

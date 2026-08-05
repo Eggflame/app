@@ -39,6 +39,13 @@ export const FAKE_SERVICES_URL = `http://127.0.0.1:${FAKE_PORT}`;
  */
 export const DATABASE_URL = `mongodb://127.0.0.1:${MONGO_PORT}/${MONGO_DB_NAME}?replicaSet=${MONGO_REPLICA_SET}`;
 
+/**
+ * Deterministic origin for tracked short links. Deliberately not the app's own
+ * origin: specs assert the minted URL is built from the configured base rather
+ * than from the request.
+ */
+export const SHORT_LINK_BASE_URL = "https://go.e2e.test";
+
 export const ADMIN_EMAIL = "admin@eggflame.com";
 export const ADMIN_PASSWORD = "HelloWorld123!";
 
@@ -62,4 +69,5 @@ export const sandboxEnv: Record<string, string> = {
   STRIPE_PLATFORM_WEBHOOK_SECRET: "whsec_platform_test",
   STRIPE_CONNECT_WEBHOOK_SECRET: "whsec_connect_test",
   STRIPE_API_BASE_URL: FAKE_SERVICES_URL,
+  SHORT_LINK_BASE_URL,
 };

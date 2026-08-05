@@ -32,6 +32,7 @@ import {
 } from "./derive-row-action";
 import { InlineEditPopover } from "./inline-edit-popover";
 import { Pipeline } from "./pipeline";
+import { TrackedLink } from "./tracked-link";
 import type { SettlementRow } from "./types";
 
 const rowVariants = {
@@ -403,6 +404,13 @@ function ExpandedDetails({
           )}
         </Meta>
       </div>
+      {row.deliverable && (
+        <TrackedLink
+          deliverableId={row.deliverable.id}
+          creatorName={row.creatorName}
+          link={row.trackedLink}
+        />
+      )}
     </div>
   );
 }

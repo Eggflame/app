@@ -304,7 +304,26 @@ model Deliverable {
   lineItemId String           @unique @db.ObjectId
   lineItem   CampaignLineItem @relation(fields: [lineItemId], references: [id], onDelete: Cascade)
 
+  trackedLink TrackedLink?
+
   @@map("deliverable")
+}
+
+/// One short link per deliverable. Counters live here, not on `Deliverable`,
+/// so the redirect service can increment them atomically on its own collection.
+model TrackedLink {
+  id                 String    @id @default(auto()) @map("_id") @db.ObjectId
+  slug               String    @unique
+  destinationUrl     String
+  expiresAt          DateTime?
+  clickCount         Int       @default(0)
+  filteredClickCount Int       @default(0)
+  createdAt          DateTime  @default(now())
+
+  deliverableId String      @unique @db.ObjectId
+  deliverable   Deliverable @relation(fields: [deliverableId], references: [id], onDelete: Cascade)
+
+  @@map("tracked_link")
 }
 
 model Member {

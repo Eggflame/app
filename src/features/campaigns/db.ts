@@ -160,6 +160,7 @@ export const getAdminCampaignWithRelations = async (id: string) => {
               status: true,
               description: true,
               updatedAt: true,
+              trackedLink: { select: { slug: true, destinationUrl: true } },
             },
           },
         },

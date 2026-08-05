@@ -1,16 +1,28 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("@/lib/prisma");
+vi.mock("@/lib/logger");
 
 import {
   approveDeliverable,
+  DeliverableAlreadyLinkedError,
   ensureDeliverablesForCampaign,
   getDeliverableLegalityContext,
+  getDeliverableTrackedLink,
+  mintTrackedLink,
   unapproveDeliverable,
   updateDeliverableDescription,
+  updateTrackedLinkDestination,
 } from "@/features/deliverables/db";
 import { db } from "@/lib/prisma";
 import { resolve } from "@/test/helpers";
+
+/** Shape Prisma reports a unique-index violation with (`meta.target` is the Mongo index name). */
+const uniqueViolation = (target: string[]): Error =>
+  Object.assign(new Error("Unique constraint failed"), {
+    code: "P2002",
+    meta: { target },
+  });
 
 type TaggedOp = { op: string; args: Record<string, unknown> };
 
@@ -204,5 +216,141 @@ describe("updateDeliverableDescription", () => {
       where: { id: "d_1", status: "pending" },
       data: { description: "" },
     });
+  });
+});
+
+describe("getDeliverableTrackedLink", () => {
+  it("returns null for an unknown deliverable", async () => {
+    resolve(db.deliverable.findUnique, null);
+
+    expect(await getDeliverableTrackedLink("d_missing")).toBeNull();
+  });
+
+  it("reports a deliverable that has never been minted a link", async () => {
+    resolve(db.deliverable.findUnique, { id: "d_1", trackedLink: null });
+
+    expect(await getDeliverableTrackedLink("d_1")).toEqual({
+      trackedLink: null,
+    });
+    expect(db.deliverable.findUnique).toHaveBeenCalledWith({
+      where: { id: "d_1" },
+      select: {
+        id: true,
+        trackedLink: { select: { slug: true, destinationUrl: true } },
+      },
+    });
+  });
+
+  it("returns the existing link", async () => {
+    resolve(db.deliverable.findUnique, {
+      id: "d_1",
+      trackedLink: { slug: "bcdf1234", destinationUrl: "https://brand.test" },
+    });
+
+    expect(await getDeliverableTrackedLink("d_1")).toEqual({
+      trackedLink: { slug: "bcdf1234", destinationUrl: "https://brand.test" },
+    });
+  });
+});
+
+describe("mintTrackedLink", () => {
+  it("creates the link with a generated slug", async () => {
+    vi.mocked(db.trackedLink.create).mockImplementation((async (args: {
+      data: { slug: string };
+    }) => ({
+      slug: args.data.slug,
+      destinationUrl: "https://brand.test/launch",
+    })) as never);
+
+    const link = await mintTrackedLink("d_1", "https://brand.test/launch");
+
+    expect(db.trackedLink.create).toHaveBeenCalledTimes(1);
+    expect(db.trackedLink.create).toHaveBeenCalledWith({
+      data: {
+        deliverableId: "d_1",
+        destinationUrl: "https://brand.test/launch",
+        slug: link.slug,
+      },
+      select: { slug: true, destinationUrl: true },
+    });
+    expect(link.slug).toMatch(/^[0-9bcdfghjklmnpqrstvwxyz]{8}$/);
+  });
+
+  it("retries with a fresh slug until the unique index accepts one", async () => {
+    vi.mocked(db.trackedLink.create)
+      .mockRejectedValueOnce(uniqueViolation(["slug_1"]))
+      .mockRejectedValueOnce(uniqueViolation(["slug_1"]))
+      .mockResolvedValueOnce({
+        slug: "bcdf1234",
+        destinationUrl: "https://brand.test",
+      } as never);
+
+    const link = await mintTrackedLink("d_1", "https://brand.test");
+
+    expect(link.slug).toBe("bcdf1234");
+    expect(db.trackedLink.create).toHaveBeenCalledTimes(3);
+
+    const slugs = vi
+      .mocked(db.trackedLink.create)
+      .mock.calls.map(
+        (call) => (call[0] as unknown as { data: { slug: string } }).data.slug,
+      );
+    expect(new Set(slugs).size).toBe(3);
+  });
+
+  it("gives up after a bounded number of collisions", async () => {
+    vi.mocked(db.trackedLink.create).mockRejectedValue(
+      uniqueViolation(["slug_1"]),
+    );
+
+    await expect(mintTrackedLink("d_1", "https://brand.test")).rejects.toThrow(
+      /unique tracked link slug/i,
+    );
+    expect(vi.mocked(db.trackedLink.create).mock.calls.length).toBeGreaterThan(
+      1,
+    );
+  });
+
+  it("does not retry when the deliverable already has a link", async () => {
+    vi.mocked(db.trackedLink.create).mockRejectedValue(
+      uniqueViolation(["deliverableId_1"]),
+    );
+
+    await expect(mintTrackedLink("d_1", "https://brand.test")).rejects.toThrow(
+      DeliverableAlreadyLinkedError,
+    );
+    expect(db.trackedLink.create).toHaveBeenCalledTimes(1);
+  });
+
+  it("propagates errors that are not unique-index violations", async () => {
+    vi.mocked(db.trackedLink.create).mockRejectedValue(new Error("mongo down"));
+
+    await expect(mintTrackedLink("d_1", "https://brand.test")).rejects.toThrow(
+      "mongo down",
+    );
+    expect(db.trackedLink.create).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("updateTrackedLinkDestination", () => {
+  it("repoints the destination and returns the rows touched", async () => {
+    resolve(db.trackedLink.updateMany, { count: 1 });
+
+    const count = await updateTrackedLinkDestination(
+      "d_1",
+      "https://brand.test/next",
+    );
+
+    expect(count).toBe(1);
+    expect(db.trackedLink.updateMany).toHaveBeenCalledWith({
+      where: { deliverableId: "d_1" },
+      data: { destinationUrl: "https://brand.test/next" },
+    });
+  });
+
+  it("returns 0 when the deliverable has no link", async () => {
+    resolve(db.trackedLink.updateMany, { count: 0 });
+
+    expect(await updateTrackedLinkDestination("d_1", "https://x.test")).toBe(0);
   });
 });
