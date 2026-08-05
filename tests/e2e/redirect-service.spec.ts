@@ -10,6 +10,7 @@ const SCRIPT_MARKERS = /<script|<html|javascript:/i;
 function expectInert(response: APIResponse): void {
   expect(response.headers()["set-cookie"]).toBeUndefined();
   expect(response.headers()["content-type"] ?? "").not.toContain("text/html");
+  expect(response.headers()["cache-control"]).toBe("no-store");
 }
 
 test.describe("redirect service", () => {

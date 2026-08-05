@@ -4,10 +4,13 @@ import { createApp } from "./app.ts";
 import { loadConfig } from "./config.ts";
 import { createLinkLookup } from "./links.ts";
 
+const SERVER_SELECTION_TIMEOUT_MS = 3000;
+
 const config = loadConfig();
 
-const client = new MongoClient(config.mongoUrl);
-await client.connect();
+const client = new MongoClient(config.mongoUrl, {
+  serverSelectionTimeoutMS: SERVER_SELECTION_TIMEOUT_MS,
+});
 
 const app = createApp(createLinkLookup(client.db(config.databaseName)));
 
@@ -17,6 +20,10 @@ const server = serve(
     console.log(`[redirect] listening on port ${info.port}`);
   },
 );
+
+void client.connect().catch(() => {
+  console.log("[redirect] database unreachable at startup, connecting lazily");
+});
 
 let stopping = false;
 

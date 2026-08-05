@@ -18,6 +18,7 @@ const app = createApp(lookup);
 async function expectInert(response: Response): Promise<void> {
   expect(response.headers.get("set-cookie")).toBeNull();
   expect(response.headers.get("content-type") ?? "").not.toContain("text/html");
+  expect(response.headers.get("cache-control")).toBe("no-store");
   await expect(response.text()).resolves.not.toMatch(SCRIPT_MARKERS);
 }
 
@@ -33,6 +34,7 @@ describe("redirect app", () => {
 
     expect(response.status).toBe(302);
     expect(response.headers.get("location")).toBe(DESTINATION);
+    expect(response.headers.get("cache-control")).toBe("no-store");
     expect(lookup).toHaveBeenCalledExactlyOnceWith(SLUG);
   });
 
@@ -90,6 +92,27 @@ describe("redirect app", () => {
     for (const path of paths) {
       await expectInert(await app.request(path));
     }
+
+    lookup.mockImplementationOnce(() => {
+      throw new Error("database unreachable");
+    });
+    await expectInert(await app.request(`/${SLUG}`));
+  });
+
+  it("answers 503 when the lookup fails, without logging the request", async () => {
+    const error = vi.spyOn(console, "error").mockImplementation(() => {});
+    const log = vi.spyOn(console, "log").mockImplementation(() => {});
+
+    lookup.mockRejectedValueOnce(new Error("database unreachable"));
+    const response = await app.request(`/${SLUG}`);
+
+    expect(response.status).toBe(503);
+    expect(response.headers.get("location")).toBeNull();
+    expect(error).not.toHaveBeenCalled();
+    expect(log).not.toHaveBeenCalled();
+
+    error.mockRestore();
+    log.mockRestore();
   });
 
   it("reads the destination on every request", async () => {

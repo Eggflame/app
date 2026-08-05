@@ -42,4 +42,14 @@ describe("loadConfig", () => {
     delete process.env.MONGODB_DB;
     expect(() => loadConfig()).toThrow(/MONGODB_DB/);
   });
+
+  it("refuses a port that is not a usable integer", () => {
+    process.env.MONGODB_URL = "mongodb://127.0.0.1:27031/eggflame";
+    process.env.MONGODB_DB = "eggflame";
+
+    for (const port of ["not-a-port", "3114.5", "0", "70000", "-1"]) {
+      process.env.PORT = port;
+      expect(() => loadConfig()).toThrow(/Invalid PORT/);
+    }
+  });
 });

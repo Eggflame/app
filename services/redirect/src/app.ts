@@ -9,10 +9,21 @@ export const RESERVED_PATHS: ReadonlySet<string> = new Set([
 
 const ROBOTS_TXT = "User-agent: *\nDisallow: /\n";
 
+const NO_STORE = "no-store";
+
 export function createApp(lookup: LinkLookup): Hono {
   const app = new Hono();
 
-  app.notFound((c) => c.text("Not found", 404));
+  app.use("*", async (c, next) => {
+    await next();
+    c.header("Cache-Control", NO_STORE);
+  });
+
+  app.notFound((c) => c.text("Not found", 404, { "Cache-Control": NO_STORE }));
+
+  app.onError((_error, c) =>
+    c.text("Unavailable", 503, { "Cache-Control": NO_STORE }),
+  );
 
   app.get("/health", (c) => c.text("ok"));
   app.get("/favicon.ico", (c) => c.body(null, 204));

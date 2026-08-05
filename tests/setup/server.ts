@@ -21,6 +21,7 @@
  */
 
 import { type ChildProcess, spawn } from "node:child_process";
+import { setTimeout as delay } from "node:timers/promises";
 import { MongoMemoryReplSet } from "mongodb-memory-server";
 import { type FakeServices, startFakeServices } from "../fakes";
 import {
@@ -29,6 +30,7 @@ import {
   MONGO_DB_NAME,
   MONGO_PORT,
   MONGO_REPLICA_SET,
+  SHORT_LINK_BASE_URL,
   SHORT_LINK_PORT,
   sandboxEnv,
 } from "./sandbox";
@@ -62,6 +64,22 @@ const run = (command: string, args: string[], cwd?: string) =>
     );
   });
 
+const waitForRedirectService = async () => {
+  for (let attempt = 0; attempt < 60; attempt += 1) {
+    try {
+      const response = await fetch(`${SHORT_LINK_BASE_URL}/health`);
+      if (response.ok) return;
+    } catch {
+      // still binding
+    }
+    await delay(250);
+  }
+
+  throw new Error(
+    `the redirect service never answered on ${SHORT_LINK_BASE_URL}/health`,
+  );
+};
+
 const shutdown = async (code: number) => {
   if (shuttingDown) return;
   shuttingDown = true;
@@ -91,7 +109,11 @@ const main = async () => {
   fakes = await startFakeServices(FAKE_PORT);
 
   console.log("[e2e] installing the redirect service");
-  await run("pnpm", ["install", "--frozen-lockfile"], REDIRECT_SERVICE_DIR);
+  await run(
+    "pnpm",
+    ["install", "--frozen-lockfile", "--prod"],
+    REDIRECT_SERVICE_DIR,
+  );
 
   console.log(`[e2e] starting the redirect service on port ${SHORT_LINK_PORT}`);
   redirect = spawn(
@@ -100,6 +122,7 @@ const main = async () => {
     { env: redirectEnv, stdio: "inherit" },
   );
   redirect.on("exit", (code) => shutdown(code ?? 0));
+  await waitForRedirectService();
 
   console.log("[e2e] building the app");
   await run("pnpm", ["exec", "next", "build"]);

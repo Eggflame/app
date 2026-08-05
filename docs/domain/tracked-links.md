@@ -32,13 +32,19 @@ Slugs are 8 characters from a 31-character alphabet: lowercase alphanumerics wit
 
 Short URLs are built from `SHORT_LINK_BASE_URL`, read at call time. The redirect service lives on its own hostname (`https://go.eggflame.com` in production), which is not the app's origin and differs per environment, so the same build has to be able to render different bases. Nothing about a short link is derived from the incoming request.
 
-No hostname is simulated locally. In dev and in the e2e sandbox the base is a loopback port: the redirect service binds it, so minted URLs are copyable, assertable, and resolvable without pretending to be a domain.
+No hostname is simulated locally. In dev and in the e2e sandbox the base is a loopback port that the redirect service binds, so minted URLs resolve without pretending to be a domain. It is deliberately never the app's own port: the app answers an unrouted path with a scripted HTML 404, which is exactly the response the privacy invariant below forbids, so pointing the base at the app would make dev look like it works while modelling the wrong thing. The service has to be running for a dev short link to resolve; if it is not, the URL is still copyable and the failure is a connection refused rather than a misleading page.
 
 ## Nothing the redirect service serves may touch the visitor's device
 
 Every response is script-free and cookie-free: no `Set-Cookie`, no HTML, no interstitial, no beacon, ever. This is the load-bearing invariant of the whole click-tracking design (see #172) - it is what keeps short links outside ePrivacy consent territory, and it is why nothing that sets cookies may front the host. The service's own unit suite asserts it on every response path rather than only on the redirect, because the cheap way to break it is a 404 page or a favicon handler, not the 302.
 
-The same reasoning bans request logging inside the service: Cloud Run keeps client IPs in its own request logs, and adding application logs of IP, user agent or path would put personal data on disk where the design promises none. Startup and shutdown lines only.
+The same reasoning bans request logging inside the service: Cloud Run keeps client IPs in its own request logs, and adding application logs of IP, user agent or path would put personal data on disk where the design promises none. Startup and shutdown lines only - which is also why the service installs its own error handler rather than leaving Hono's default in place, since that one prints a stack per failing request.
+
+## The service survives a database outage instead of crash-looping
+
+The HTTP server binds before the MongoDB client connects, and the connection is warmed in the background rather than awaited. Connecting first reads better but means a database blip during instance replacement kills the process before it ever listens, and Cloud Run then crash-loops the revision - taking the host down entirely for exactly the burst the links were minted for. Binding first degrades the same blip to `/health` staying green and lookups returning 503 until Mongo comes back.
+
+`serverSelectionTimeoutMS` is 3 seconds rather than the driver's default 30. At the configured concurrency, 30-second waits mean an unreachable database saturates the instance with parked requests, which is indistinguishable from being down; failing fast keeps the instance answering.
 
 ## The service is schema-blind and standalone
 
@@ -49,3 +55,5 @@ That independence is physical, not conventional: the service has its own `packag
 ## No cache in front of the lookup
 
 Each request reads the destination from Mongo. Repointing a link is an admin action taken because something is wrong with where it points, and any cache turns that into "wrong for another N seconds" with no way to flush it. The design target is a few thousand requests over fifteen minutes on one warm instance, so a per-request indexed lookup on a tiny collection is not the constraint worth optimising.
+
+Every response carries `Cache-Control: no-store` for the same reason, one layer out: a redirect cached by a browser or an intermediary is both a stale destination and, once #176 lands, a click that never reaches the counter.

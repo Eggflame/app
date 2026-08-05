@@ -49,6 +49,7 @@ jobs:
 
     redirect-service:
         runs-on: ubuntu-latest
+        timeout-minutes: 10
         defaults:
             run:
                 working-directory: services/redirect
@@ -63,6 +64,7 @@ jobs:
             - run: pnpm install --frozen-lockfile
             - run: pnpm typecheck
             - run: pnpm test
+            - run: docker build -t eggflame-redirect .
 
     e2e:
         runs-on: ubuntu-latest
