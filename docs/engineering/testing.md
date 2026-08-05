@@ -9,7 +9,7 @@ pnpm test:e2e      # Playwright (boots the whole sandbox)
 pnpm test:e2e:ui   # Playwright UI mode
 ```
 
-CI ([`.github/workflows/ci.yaml`](../../.github/workflows/ci.yaml)) runs two parallel jobs on every pull request and on pushes to `main`: `quality` (lint, typecheck, unit tests) and `e2e` (the full Playwright suite). Playwright browsers and MongoDB binaries are cached, so only the first run on a fresh cache pays the download cost.
+CI ([`.github/workflows/ci.yaml`](../../.github/workflows/ci.yaml)) runs three parallel jobs on every pull request and on pushes to `main`: `quality` (lint, typecheck, unit tests), `redirect-service` (the standalone service's own typecheck and Vitest suite, which the root install and root config do not reach) and `e2e` (the full Playwright suite). Playwright browsers and MongoDB binaries are cached, so only the first run on a fresh cache pays the download cost.
 
 ## Unit tests (Vitest)
 
@@ -48,6 +48,12 @@ The actor those guards read is mutable module state in [`src/test/actor.ts`](../
 
 [`src/features/action-clients.test.ts`](../../src/features/action-clients.test.ts) backstops the guards themselves: it reads every `src/features/*/actions/*.ts` and asserts which client the file mounts on against an explicit table, so mounting an admin action on the public `actionClient` fails the suite.
 
+### The redirect service's own suite
+
+`services/redirect/` is a standalone package (see [`docs/domain/tracked-links.md`](../domain/tracked-links.md)), so it carries its own Vitest config and is run from inside that directory - `pnpm test` at the root does not see it, and neither does the root `tsconfig.json`, which excludes `services`.
+
+The service takes its Mongo lookup as an argument, so the suite exercises the real Hono app through `app.request()` with a `Map`-backed fake and never needs a live database. The invariant worth protecting there is not the happy-path 302 but that *every* response path stays cookie-free and script-free, so the assertion is applied to the whole route table (redirect, 404, `/health`, `/favicon.ico`, `/robots.txt`) rather than to the redirect alone.
+
 ## End-to-end tests (Playwright)
 
 **Config:** [`playwright.config.ts`](../../playwright.config.ts). `pnpm test:e2e` is the whole story: no local MongoDB, no Stripe account, no env file needed.
@@ -72,13 +78,15 @@ The actor those guards read is mutable module state in [`src/test/actor.ts`](../
 | 27031 | In-memory MongoDB (not 27017, so a local `mongod` is never touched) | `E2E_MONGO_PORT` |
 | 3110  | App under test (`next start`)               | `E2E_APP_PORT`  |
 | 3112  | Fake external services (Stripe)             | `E2E_FAKE_PORT` |
+| 3114  | Redirect service (`services/redirect`)      | `E2E_SHORT_LINK_PORT` |
 
 Playwright's `webServer.command` runs [`tests/setup/server.ts`](../../tests/setup/server.ts), which provisions everything in strict order:
 
 1. Boot an in-memory **MongoDB single-node replica set** (`mongodb-memory-server`, replica set `rs0`, db `eggflame_e2e`). A replica set is required because Prisma's MongoDB connector uses transactions.
 2. `prisma db push --skip-generate` so every index from the schema exists.
 3. Seed the admin via [`tests/setup/seed-admin.ts`](../../tests/setup/seed-admin.ts): `admin@eggflame.com` / `HelloWorld123!`, plus the Eggflame organization and `Platform` row. The seed marks the user `emailVerified` directly in the DB because sign-in enforces verification and the sandbox has no verification flow.
-4. `next build`, then `next start` on port 3110.
+4. Install and start the **redirect service** on port 3114, pointed at the same database. It is a standalone package with its own lockfile, so the root install does not cover it and the wrapper runs `pnpm install --frozen-lockfile` inside `services/redirect` first; it is started against the real database rather than faked, because the thing under test is that a slug minted by the app resolves.
+5. `next build`, then `next start` on port 3110.
 
 There is **no `globalSetup`**: Playwright starts and awaits `webServer` before global setup runs, and the app needs its database to boot, so the wrapper owns the whole sandbox. `reuseExistingServer` is on outside CI, so a warm sandbox is reused across runs; the webServer timeout is generous (10 minutes) to cover the first MongoDB binary download plus a cold `next build`.
 
