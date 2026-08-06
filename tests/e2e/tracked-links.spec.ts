@@ -20,20 +20,9 @@ function destinationField(page: Page, creatorName: string): Locator {
     .getByLabel(`Tracked link destination for ${creatorName}`, { exact: true });
 }
 
-/** The tracked-link block itself, so unrelated row controls are not asserted on. */
-function trackedLinkSection(page: Page, creatorName: string): Locator {
-  return page.getByRole("region", {
-    name: `Tracked link section for ${creatorName}`,
-  });
-}
-
-async function expandRow(
-  page: Page,
-  campaignId: string,
-  creatorName: string,
-): Promise<void> {
-  await page.goto(`/admin/campaigns/${campaignId}`);
-  await page.getByRole("button", { name: `Expand ${creatorName}` }).click();
+/** The creator's settlement row, so unrelated controls are not asserted on. */
+function creatorRow(page: Page, creatorName: string): Locator {
+  return page.getByRole("listitem").filter({ hasText: creatorName });
 }
 
 test.describe("tracked links", () => {
@@ -50,7 +39,7 @@ test.describe("tracked links", () => {
       select: { id: true },
     });
 
-    await expandRow(page, scenario.campaign.campaignId, creatorName);
+    await page.goto(`/admin/campaigns/${scenario.campaign.campaignId}`);
 
     const destinationInput = destinationField(page, creatorName);
     await expect(destinationInput).toBeVisible();
@@ -132,7 +121,7 @@ test.describe("tracked links", () => {
       },
     });
 
-    await expandRow(page, scenario.campaign.campaignId, creatorName);
+    await page.goto(`/admin/campaigns/${scenario.campaign.campaignId}`);
 
     await expect(shortUrlField(page, creatorName)).toBeVisible();
     await expect(destinationField(page, creatorName)).toHaveCount(0);
@@ -141,10 +130,10 @@ test.describe("tracked links", () => {
         name: `Create tracked link for ${creatorName}`,
       }),
     ).toHaveCount(0);
-    const section = trackedLinkSection(page, creatorName);
-    await expect(section).toBeVisible();
+    const row = creatorRow(page, creatorName);
+    await expect(row).toBeVisible();
     await expect(
-      section.getByRole("button", { name: /delete|remove|unlink/i }),
+      row.getByRole("button", { name: /delete|remove|unlink/i }),
     ).toHaveCount(0);
 
     await expect(

@@ -47,7 +47,6 @@ export function SettlementTable({
   currency,
 }: SettlementTableProps) {
   const [selected, setSelected] = useState<Set<string>>(new Set());
-  const [expandedId, setExpandedId] = useState<string | null>(null);
 
   const bulk = useBulkSettlement();
 
@@ -103,10 +102,10 @@ export function SettlementTable({
             />
             <span className="w-40">CREATOR</span>
             <span className="min-w-0 flex-1">DELIVERABLE</span>
+            <span className="w-56">LINK</span>
             <span className="w-56 text-center">STATUS</span>
             <span className="w-28 text-right">PAYOUT</span>
-            <span className="w-24 text-right">ACTIONS</span>
-            <span className="w-7" />
+            <span className="w-8" />
           </div>
 
           <motion.ul
@@ -128,12 +127,6 @@ export function SettlementTable({
                 interactive={interactive}
                 checked={selected.has(row.lineItemId)}
                 onCheck={(checked) => toggle(row.lineItemId, checked)}
-                expanded={expandedId === row.lineItemId}
-                onToggleExpand={() =>
-                  setExpandedId((prev) =>
-                    prev === row.lineItemId ? null : row.lineItemId,
-                  )
-                }
               />
             ))}
           </motion.ul>

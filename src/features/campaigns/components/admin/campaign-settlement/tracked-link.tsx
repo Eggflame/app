@@ -12,7 +12,6 @@ import {
 } from "@/features/deliverables/actions";
 import type { TrackedLinkSummary } from "@/features/deliverables/tracked-link";
 import { InlineEditPopover } from "./inline-edit-popover";
-import { SectionLabel } from "./section-label";
 
 /**
  * next-safe-action fires `onError` for validation failures too, with
@@ -79,59 +78,56 @@ export function TrackedLink({
   if (!current) {
     const trimmed = draft.trim();
     return (
-      <Wrapper creatorName={creatorName}>
-        <form
-          className="mt-2 flex items-center gap-2"
-          onSubmit={(event) => {
-            event.preventDefault();
-            if (!trimmed) return;
-            create.execute({ deliverableId, destinationUrl: trimmed });
-          }}
+      <form
+        className="flex items-center gap-1.5"
+        onSubmit={(event) => {
+          event.preventDefault();
+          if (!trimmed) return;
+          create.execute({ deliverableId, destinationUrl: trimmed });
+        }}
+      >
+        <Input
+          type="url"
+          value={draft}
+          onChange={(event) => setDraft(event.target.value)}
+          placeholder="https://example.com/landing"
+          aria-label={`Tracked link destination for ${creatorName}`}
+          className="h-8 text-xs"
+        />
+        <Button
+          type="submit"
+          variant="outline"
+          size="icon"
+          className="size-8 shrink-0"
+          disabled={trimmed === "" || create.isPending}
+          aria-label={`Create tracked link for ${creatorName}`}
+          title="Entering a destination mints the link. It can be repointed later, but never re-minted."
         >
-          <Input
-            type="url"
-            value={draft}
-            onChange={(event) => setDraft(event.target.value)}
-            placeholder="https://example.com/landing"
-            aria-label={`Tracked link destination for ${creatorName}`}
-            className="max-w-sm text-xs"
-          />
-          <Button
-            type="submit"
-            size="sm"
-            disabled={trimmed === "" || create.isPending}
-            aria-label={`Create tracked link for ${creatorName}`}
-          >
-            {create.isPending ? (
-              <Loader2 className="size-3.5 animate-spin" />
-            ) : (
-              <Link2 className="size-3.5" />
-            )}
-            Create link
-          </Button>
-        </form>
-        <p className="mt-1.5 text-xs text-muted-foreground">
-          Entering a destination mints the link. It can be repointed later, but
-          never re-minted.
-        </p>
-      </Wrapper>
+          {create.isPending ? (
+            <Loader2 className="size-3.5 animate-spin" />
+          ) : (
+            <Link2 className="size-3.5" />
+          )}
+        </Button>
+      </form>
     );
   }
 
   return (
-    <Wrapper creatorName={creatorName}>
-      <div className="mt-2 flex items-center gap-2">
+    <div className="min-w-0">
+      <div className="flex items-center gap-1.5">
         <Input
           readOnly
           value={current.shortUrl}
           aria-label={`Tracked link for ${creatorName}`}
           onFocus={(event) => event.currentTarget.select()}
-          className="max-w-sm font-mono text-xs"
+          className="h-8 font-mono text-xs"
         />
         <Button
           type="button"
-          variant="outline"
+          variant="ghost"
           size="icon"
+          className="size-8 shrink-0"
           aria-label={`Copy tracked link for ${creatorName}`}
           onClick={async () => {
             try {
@@ -150,7 +146,7 @@ export function TrackedLink({
           )}
         </Button>
       </div>
-      <div className="mt-1.5 flex min-w-0 items-center gap-1 text-xs text-muted-foreground">
+      <div className="mt-1 flex min-w-0 items-center gap-1 text-xs text-muted-foreground">
         <span className="shrink-0">Points to</span>
         <a
           href={destination}
@@ -169,24 +165,6 @@ export function TrackedLink({
           }
         />
       </div>
-    </Wrapper>
-  );
-}
-
-function Wrapper({
-  creatorName,
-  children,
-}: {
-  creatorName: string;
-  children: React.ReactNode;
-}) {
-  return (
-    <section
-      aria-label={`Tracked link section for ${creatorName}`}
-      className="mt-6 border-t pt-4"
-    >
-      <SectionLabel>Tracked link</SectionLabel>
-      {children}
-    </section>
+    </div>
   );
 }

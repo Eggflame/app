@@ -1,12 +1,6 @@
 "use client";
 
-import {
-  ArrowUpRight,
-  Check,
-  ChevronDown,
-  RotateCcw,
-  Undo2,
-} from "lucide-react";
+import { Check, EllipsisVertical, RotateCcw, Send, Undo2 } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import Link from "next/link";
 import { useAction, useOptimisticAction } from "next-safe-action/hooks";
@@ -15,6 +9,12 @@ import { toast } from "sonner";
 import { ConfirmDialog } from "@/components/shared/confirm-dialog";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import type { CampaignStatus } from "@/features/campaigns/status";
 import {
   adminApproveDeliverableAction,
@@ -24,7 +24,6 @@ import {
 import { adminReleaseSinglePayoutAction } from "@/features/payouts/actions";
 import { adminRetrySelfBilledInvoiceAction } from "@/features/self-billed-invoices/actions";
 import { formatCurrency } from "@/lib/format";
-import { cn } from "@/lib/utils";
 import {
   deriveOptimisticStatus,
   deriveRowAction,
@@ -52,8 +51,6 @@ export function CreatorRow({
   interactive,
   checked,
   onCheck,
-  expanded,
-  onToggleExpand,
 }: {
   row: SettlementRow;
   bulkApproving: boolean;
@@ -62,8 +59,6 @@ export function CreatorRow({
   interactive: boolean;
   checked: boolean;
   onCheck: (checked: boolean) => void;
-  expanded: boolean;
-  onToggleExpand: () => void;
 }) {
   const [flash, setFlash] = useState(false);
 
@@ -129,6 +124,10 @@ export function CreatorRow({
   const canEditBrief = active && row.deliverable && !approved;
   const amountLabel = formatCurrency(row.amountCents, currency);
   const rowAction = releasing ? null : deriveRowAction(optimisticRow, active);
+  const sameCurrency =
+    row.creatorCurrency.toUpperCase() === currency.toUpperCase();
+  const transferAmount = row.payout?.transferAmount ?? null;
+  const transferCurrency = row.payout?.transferCurrency ?? null;
 
   return (
     <motion.li variants={rowVariants} className="relative overflow-hidden">
@@ -177,6 +176,17 @@ export function CreatorRow({
             />
           )}
         </div>
+        <div className="w-56 min-w-0">
+          {deliverableId ? (
+            <TrackedLink
+              deliverableId={deliverableId}
+              creatorName={row.creatorName}
+              link={row.trackedLink}
+            />
+          ) : (
+            <span className="text-xs text-muted-foreground">–</span>
+          )}
+        </div>
         <div className="flex w-56 justify-center">
           <Pipeline
             row={optimisticRow}
@@ -185,11 +195,23 @@ export function CreatorRow({
             eligible={eligible}
           />
         </div>
-        <p className="w-28 text-right font-mono text-sm tabular-nums">
-          {amountLabel}
-        </p>
-        <div className="flex w-24 justify-end">
-          <RowActionSlot
+        <div className="w-28 text-right">
+          <p className="font-mono text-sm tabular-nums">{amountLabel}</p>
+          {!sameCurrency && (
+            <p
+              className="mt-0.5 truncate font-mono text-xs tabular-nums text-muted-foreground"
+              data-testid="creator-receives"
+            >
+              {transferAmount !== null && transferCurrency !== null
+                ? formatCurrency(transferAmount, transferCurrency)
+                : row.estimatedCents !== null
+                  ? `≈ ${formatCurrency(row.estimatedCents, row.creatorCurrency)}`
+                  : "–"}
+            </p>
+          )}
+        </div>
+        <div className="flex w-8 justify-end">
+          <RowActionMenu
             action={rowAction}
             creatorName={row.creatorName}
             amountLabel={amountLabel}
@@ -200,40 +222,12 @@ export function CreatorRow({
             onUndo={(deliverableId) => unapprove.execute({ deliverableId })}
           />
         </div>
-        <button
-          type="button"
-          onClick={onToggleExpand}
-          aria-expanded={expanded}
-          aria-label={`${expanded ? "Collapse" : "Expand"} ${row.creatorName}`}
-          className="rounded-md p-1.5 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
-        >
-          <ChevronDown
-            className={cn(
-              "size-4 transition-transform duration-200",
-              expanded && "rotate-180",
-            )}
-          />
-        </button>
       </div>
-
-      <AnimatePresence initial={false}>
-        {expanded && (
-          <motion.div
-            initial={{ height: 0, opacity: 0 }}
-            animate={{ height: "auto", opacity: 1 }}
-            exit={{ height: 0, opacity: 0 }}
-            transition={{ duration: 0.22, ease: "easeOut" }}
-            className="overflow-hidden"
-          >
-            <ExpandedDetails row={row} currency={currency} />
-          </motion.div>
-        )}
-      </AnimatePresence>
     </motion.li>
   );
 }
 
-function RowActionSlot({
+function RowActionMenu({
   action,
   creatorName,
   amountLabel,
@@ -252,25 +246,62 @@ function RowActionSlot({
   onRelease: (payoutId: string) => void;
   onUndo: (deliverableId: string) => void;
 }) {
+  const [confirming, setConfirming] = useState<"approve" | "release" | null>(
+    null,
+  );
+
   if (!action) return null;
 
-  switch (action.kind) {
-    case "retry":
-      return (
-        <Button
-          size="sm"
-          variant="outline"
-          className="text-destructive hover:bg-destructive/10 hover:text-destructive"
-          disabled={rowPending}
-          onClick={() => onRetry(action.payoutId)}
-        >
-          <RotateCcw className="size-3.5" />
-          Retry
-        </Button>
-      );
-    case "approve":
-      return (
+  return (
+    <>
+      <DropdownMenu>
+        <DropdownMenuTrigger asChild>
+          <Button
+            variant="ghost"
+            size="icon"
+            className="size-8"
+            disabled={rowPending}
+            aria-label={`Actions for ${creatorName}`}
+          >
+            <EllipsisVertical className="size-4" />
+          </Button>
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align="end">
+          {action.kind === "retry" && (
+            <DropdownMenuItem
+              variant="destructive"
+              onSelect={() => onRetry(action.payoutId)}
+            >
+              <RotateCcw />
+              Retry self-billed invoice
+            </DropdownMenuItem>
+          )}
+          {action.kind === "approve" && (
+            <DropdownMenuItem onSelect={() => setConfirming("approve")}>
+              <Check />
+              Approve deliverable
+            </DropdownMenuItem>
+          )}
+          {action.kind === "release" && (
+            <DropdownMenuItem onSelect={() => setConfirming("release")}>
+              <Send />
+              Release payout
+            </DropdownMenuItem>
+          )}
+          {action.kind === "undo" && (
+            <DropdownMenuItem onSelect={() => onUndo(action.deliverableId)}>
+              <Undo2 />
+              Undo approval
+            </DropdownMenuItem>
+          )}
+        </DropdownMenuContent>
+      </DropdownMenu>
+      {action.kind === "approve" && (
         <ConfirmDialog
+          open={confirming === "approve"}
+          onOpenChange={(open) => {
+            if (!open) setConfirming(null);
+          }}
           title={
             action.autoRelease
               ? `Release ${creatorName}'s payout now?`
@@ -284,154 +315,21 @@ function RowActionSlot({
           confirmLabel={action.autoRelease ? "Approve & release" : "Approve"}
           onConfirm={() => onApprove(action.deliverableId)}
           isPending={rowPending}
-          trigger={
-            <Button size="sm" variant="outline" disabled={rowPending}>
-              <Check className="size-3.5" />
-              Approve
-            </Button>
-          }
         />
-      );
-    case "release":
-      return (
+      )}
+      {action.kind === "release" && (
         <ConfirmDialog
+          open={confirming === "release"}
+          onOpenChange={(open) => {
+            if (!open) setConfirming(null);
+          }}
           title={`Release ${creatorName}'s payout?`}
           description={`This transfers ${amountLabel} to ${creatorName} via Stripe. This action cannot be undone.`}
           confirmLabel="Release now"
           onConfirm={() => onRelease(action.payoutId)}
           isPending={rowPending}
-          trigger={
-            <Button size="sm" variant="outline" disabled={rowPending}>
-              Release
-            </Button>
-          }
-        />
-      );
-    case "undo":
-      return (
-        <Button
-          variant="outline"
-          size="sm"
-          disabled={rowPending}
-          onClick={() => onUndo(action.deliverableId)}
-        >
-          <Undo2 className="size-3.5" />
-          Undo
-        </Button>
-      );
-  }
-}
-
-function ExpandedDetails({
-  row,
-  currency,
-}: {
-  row: SettlementRow;
-  currency: string;
-}) {
-  const transfer = row.payout?.transferId
-    ? {
-        id: row.payout.transferId,
-        url: row.payout.transferUrl,
-        amount: row.payout.transferAmount,
-        currency: row.payout.transferCurrency,
-      }
-    : null;
-  const sameCurrency =
-    row.creatorCurrency.toUpperCase() === currency.toUpperCase();
-
-  return (
-    <div className="border-t bg-muted/10 px-4 py-4">
-      <div className="grid gap-6 sm:grid-cols-4">
-        <Meta label="Payout mode">
-          {row.payoutMode === "auto" ? "Automatic" : "Manual"}
-        </Meta>
-        {!sameCurrency && (
-          <Meta label="Creator receives" testId="creator-receives">
-            {transfer?.amount && transfer.currency ? (
-              <span className="font-mono tabular-nums">
-                {formatCurrency(transfer.amount, transfer.currency)}
-              </span>
-            ) : row.estimatedCents !== null ? (
-              <span className="font-mono tabular-nums">
-                ≈ {formatCurrency(row.estimatedCents, row.creatorCurrency)}
-              </span>
-            ) : (
-              <span className="text-muted-foreground">–</span>
-            )}
-            {transfer?.amount && row.amountCents > 0 && (
-              <p className="mt-0.5 text-xs text-muted-foreground">
-                1 {currency} = {(transfer.amount / row.amountCents).toFixed(4)}{" "}
-                {transfer.currency}
-              </p>
-            )}
-          </Meta>
-        )}
-        <Meta label="Transfer">
-          {transfer ? (
-            transfer.url ? (
-              <a
-                href={transfer.url}
-                target="_blank"
-                rel="noreferrer"
-                className="inline-flex items-center gap-0.5 font-mono text-xs underline-offset-4 hover:underline"
-              >
-                {transfer.id}
-                <ArrowUpRight className="size-3" />
-              </a>
-            ) : (
-              <span className="font-mono text-xs">{transfer.id}</span>
-            )
-          ) : (
-            <span className="text-muted-foreground">Not released</span>
-          )}
-        </Meta>
-        <Meta label="Self-billed invoice">
-          {row.payout?.selfBilling === "issued" && row.payout.selfBilledUrl ? (
-            <a
-              href={row.payout.selfBilledUrl}
-              target="_blank"
-              rel="noreferrer"
-              className="inline-flex items-center gap-0.5 underline-offset-4 hover:underline"
-            >
-              {row.payout.selfBilledNumber ?? "View invoice"}
-              <ArrowUpRight className="size-3" />
-            </a>
-          ) : row.payout?.selfBilling === "failed" ? (
-            <span className="text-destructive">Failed</span>
-          ) : (
-            <span className="text-muted-foreground">Issues after release</span>
-          )}
-        </Meta>
-      </div>
-      {row.deliverable && (
-        <TrackedLink
-          deliverableId={row.deliverable.id}
-          creatorName={row.creatorName}
-          link={row.trackedLink}
         />
       )}
-    </div>
-  );
-}
-
-function Meta({
-  label,
-  children,
-  testId,
-}: {
-  label: string;
-  children: React.ReactNode;
-  testId?: string;
-}) {
-  return (
-    <div>
-      <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-muted-foreground">
-        {label}
-      </p>
-      <div className="mt-1 text-sm" data-testid={testId}>
-        {children}
-      </div>
-    </div>
+    </>
   );
 }
