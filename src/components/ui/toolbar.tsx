@@ -1,8 +1,8 @@
 "use client";
 
-import * as ToolbarPrimitive from "@radix-ui/react-toolbar";
 import { cva, type VariantProps } from "class-variance-authority";
 import { ChevronDown } from "lucide-react";
+import { Toolbar as ToolbarPrimitive } from "radix-ui";
 import * as React from "react";
 
 import {

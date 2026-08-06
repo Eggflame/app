@@ -10,6 +10,7 @@ A three-variant UI prototype settled these, deviating from the PRD's stated dire
 - The internal notes card has no edit mode: the editor is always mounted and editable, Save/Cancel appear only while the content differs from the saved value. Saving stays explicit.
 - The frame uses the app's standard input focus treatment (`border-ring` + `ring-ring/50`), not the Plate registry's brand ring.
 - Gotcha for future Plate registry pulls: registry components import from the standalone `@radix-ui/react-*` packages while the app uses the unified `radix-ui` package. Mixing the two in one tree (as the pulled `toolbar.tsx` did for Tooltip) splits the React context and crashes portals; rewire pulled components to the app's `@/components/ui` primitives.
+- Second gotcha: registry pulls install the full Plate plugin catalog (tables, math, media, TOC, AI, docx import, and their transitive deps like `pdf-lib` and `react-player`). The app deliberately keeps only the packages its kits import — `platejs`, `@platejs/basic-nodes`, `combobox`, `floating`, `indent`, `link`, `list`, `markdown`, `slash-command` — plus `remark-gfm`. After a pull, prune `package.json` back to that set and strip unused insert helpers from `editor/transforms.ts`.
 
 ## Storage
 

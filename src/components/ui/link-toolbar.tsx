@@ -22,7 +22,6 @@ import {
   useEditorRef,
   useEditorSelection,
   useFormInputProps,
-  usePluginOption,
 } from "platejs/react";
 import * as React from "react";
 
@@ -37,32 +36,23 @@ const inputVariants = cva(
   "flex h-[28px] w-full rounded-md border-none bg-transparent px-1.5 py-1 text-base placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-transparent md:text-sm",
 );
 
+const floatingOptions: UseVirtualFloatingOptions = {
+  middleware: [
+    offset(8),
+    flip({
+      fallbackPlacements: ["bottom-end", "top-start", "top-end"],
+      padding: 12,
+    }),
+  ],
+  placement: "bottom-start",
+  strategy: "fixed",
+};
+
 export function LinkFloatingToolbar({
   state,
 }: {
   state?: LinkFloatingToolbarState;
 }) {
-  const activeCommentId = usePluginOption({ key: KEYS.comment }, "activeId");
-  const activeSuggestionId = usePluginOption(
-    { key: KEYS.suggestion },
-    "activeId",
-  );
-
-  const floatingOptions: UseVirtualFloatingOptions = React.useMemo(
-    () => ({
-      middleware: [
-        offset(8),
-        flip({
-          fallbackPlacements: ["bottom-end", "top-start", "top-end"],
-          padding: 12,
-        }),
-      ],
-      placement:
-        activeSuggestionId || activeCommentId ? "top-start" : "bottom-start",
-    }),
-    [activeCommentId, activeSuggestionId],
-  );
-
   const insertState = useFloatingLinkInsertState({
     ...state,
     floatingOptions: {
