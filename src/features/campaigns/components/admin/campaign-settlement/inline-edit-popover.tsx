@@ -49,7 +49,7 @@ export function InlineEditPopover({
           variant="ghost"
           size="icon-sm"
           aria-label={ariaLabel}
-          className="shrink-0 text-muted-foreground/60 hover:text-foreground"
+          className="-my-2 shrink-0 text-muted-foreground/60 hover:text-foreground"
         >
           <Pencil className="size-3.5" />
         </Button>

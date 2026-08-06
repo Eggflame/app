@@ -79,7 +79,7 @@ export function TrackedLink({
     const trimmed = draft.trim();
     return (
       <form
-        className="flex items-center gap-1.5"
+        className="-my-1.5 flex items-center gap-1.5"
         onSubmit={(event) => {
           event.preventDefault();
           if (!trimmed) return;
@@ -115,19 +115,15 @@ export function TrackedLink({
 
   return (
     <div className="min-w-0">
-      <div className="flex items-center gap-1.5">
-        <Input
-          readOnly
-          value={current.shortUrl}
-          aria-label={`Tracked link for ${creatorName}`}
-          onFocus={(event) => event.currentTarget.select()}
-          className="h-8 font-mono text-xs"
-        />
+      <div className="flex items-center gap-1">
+        <span title={current.shortUrl} className="truncate font-mono text-sm">
+          {current.shortUrl.replace(/^https?:\/\//, "")}
+        </span>
         <Button
           type="button"
           variant="ghost"
-          size="icon"
-          className="size-8 shrink-0"
+          size="icon-xs"
+          className="-my-1 shrink-0 text-muted-foreground/60 hover:text-foreground"
           aria-label={`Copy tracked link for ${creatorName}`}
           onClick={async () => {
             try {
@@ -146,7 +142,7 @@ export function TrackedLink({
           )}
         </Button>
       </div>
-      <div className="mt-1 flex min-w-0 items-center gap-1 text-xs text-muted-foreground">
+      <div className="flex min-w-0 items-center gap-1 text-xs text-muted-foreground">
         <span className="shrink-0">Points to</span>
         <a
           href={destination}

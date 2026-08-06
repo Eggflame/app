@@ -143,13 +143,13 @@ export function CreatorRow({
         )}
       </AnimatePresence>
 
-      <div className="flex items-center gap-3 px-4 py-3 transition-colors hover:bg-muted/30">
+      <div className="flex items-start gap-3 px-4 py-3 transition-colors hover:bg-muted/30">
         <Checkbox
           checked={checked}
           onCheckedChange={(value) => onCheck(value === true)}
           disabled={!interactive}
           aria-label={`Select ${row.creatorName}`}
-          className="shrink-0"
+          className="mt-0.5 shrink-0"
         />
         <div className="w-40 min-w-0">
           <Link
@@ -199,7 +199,7 @@ export function CreatorRow({
           <p className="font-mono text-sm tabular-nums">{amountLabel}</p>
           {!sameCurrency && (
             <p
-              className="mt-0.5 truncate font-mono text-xs tabular-nums text-muted-foreground"
+              className="truncate font-mono text-xs tabular-nums text-muted-foreground"
               data-testid="creator-receives"
             >
               {transferAmount !== null && transferCurrency !== null
@@ -210,7 +210,7 @@ export function CreatorRow({
             </p>
           )}
         </div>
-        <div className="flex w-8 justify-end">
+        <div className="-my-1.5 flex w-8 justify-end">
           <RowActionMenu
             action={rowAction}
             creatorName={row.creatorName}
