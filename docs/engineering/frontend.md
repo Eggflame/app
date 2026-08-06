@@ -1,6 +1,6 @@
 # Frontend
 
-Decisions and conventions for building admin UI. Design tokens (colors, spacing, radii) live in `docs/engineering/DESIGN.md` and `src/app/globals.css` - not repeated here.
+Decisions and conventions for building admin UI. Design tokens (colors, spacing, radii) live in `DESIGN.md` and `src/app/globals.css` - not repeated here.
 
 ## Design direction
 

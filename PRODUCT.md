@@ -43,14 +43,14 @@ Not a product for sale — an in-house tool encoding Eggflame's specific agency 
 All binding (confirmed 2026-08):
 
 - **Name**: Eggflame; short-link domain `eggfla.me`.
-- **Visual identity**: the incumbent design system documented in `docs/engineering/DESIGN.md` — warm-neutral surfaces with the single "Ember" orange-red accent (`oklch(0.62 0.2 36.18)`), Blinker (headings) / Inter (UI) / Geist Mono (tabular data), small radii, tonal-first elevation, light-first with full dark parity.
+- **Visual identity**: the incumbent design system documented in `DESIGN.md` — warm-neutral surfaces with the single "Ember" orange-red accent (`oklch(0.62 0.2 36.18)`), Blinker (headings) / Inter (UI) / Geist Mono (tabular data), small radii, tonal-first elevation, light-first with full dark parity.
 - **Voice/personality**: calm, precise, trustworthy financial tooling — never a consumer-marketing look.
 
 ## Evidence on Hand
 
 - `README.md` — implemented workflows and the merged Q1+Q2 2026 roadmap (checked = built).
 - `docs/domain/` — billing, campaigns, self-billed invoices, Stripe Connect, tracked links.
-- `docs/engineering/DESIGN.md` — full incumbent design-system record (tokens + prose); `docs/engineering/frontend.md`, `rich-text.md`, `testing.md`.
+- `DESIGN.md` — full incumbent design-system record (tokens + prose); `docs/engineering/frontend.md`, `rich-text.md`, `testing.md`.
 - Brand assets: `src/app/icon.svg`, `public/static/`.
 - No marketing evidence (testimonials, case studies, pricing) exists and none is needed — internal tool.
 
