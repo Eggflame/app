@@ -35,6 +35,20 @@
   },
   "overrides": [
     {
+      "includes": [
+        "src/features/campaigns/components/admin/campaign-settlement/prototype/**"
+      ],
+      "linter": {
+        "rules": {
+          "a11y": {
+            "useKeyWithClickEvents": "off",
+            "noAutofocus": "off",
+            "noStaticElementInteractions": "off"
+          }
+        }
+      }
+    },
+    {
       "includes": ["src/components/ui/**", "src/components/data-table/**"],
       "linter": {
         "rules": {

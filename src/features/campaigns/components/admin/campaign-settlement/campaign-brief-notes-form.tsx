@@ -86,30 +86,32 @@ export function CampaignBriefNotesForm({
 
   return (
     <section className="space-y-6">
-      <div>
-        <SectionLabel>Brief</SectionLabel>
-        <div className="mt-3">
-          <RichTextEditor
-            key={`brief-${editorKey}`}
-            defaultMarkdown={savedBrief}
-            onMarkdownChange={setCurrentBrief}
-            draftKey={briefDraftKey}
-            draftBaseline={updatedAt}
-            placeholder="Add a brief"
-          />
+      <div className="grid gap-6 lg:grid-cols-2">
+        <div>
+          <SectionLabel>Brief</SectionLabel>
+          <div className="mt-3">
+            <RichTextEditor
+              key={`brief-${editorKey}`}
+              defaultMarkdown={savedBrief}
+              onMarkdownChange={setCurrentBrief}
+              draftKey={briefDraftKey}
+              draftBaseline={updatedAt}
+              placeholder="Add a brief"
+            />
+          </div>
         </div>
-      </div>
-      <div>
-        <SectionLabel>Internal notes</SectionLabel>
-        <div className="mt-3">
-          <RichTextEditor
-            key={`notes-${editorKey}`}
-            defaultMarkdown={savedNotes}
-            onMarkdownChange={setCurrentNotes}
-            draftKey={notesDraftKey}
-            draftBaseline={updatedAt}
-            placeholder="Add a note (only visible to admins)"
-          />
+        <div>
+          <SectionLabel>Internal notes</SectionLabel>
+          <div className="mt-3">
+            <RichTextEditor
+              key={`notes-${editorKey}`}
+              defaultMarkdown={savedNotes}
+              onMarkdownChange={setCurrentNotes}
+              draftKey={notesDraftKey}
+              draftBaseline={updatedAt}
+              placeholder="Add a note (only visible to admins)"
+            />
+          </div>
         </div>
       </div>
       {dirty && (

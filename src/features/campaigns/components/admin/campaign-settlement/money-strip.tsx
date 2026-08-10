@@ -48,6 +48,7 @@ export function MoneyStrip({
   invoice,
   invoiceTotal,
   campaignStatus,
+  footer,
 }: {
   rows: SettlementRow[];
   subtotal: number;
@@ -56,6 +57,7 @@ export function MoneyStrip({
   invoice: InvoiceSummary | null;
   invoiceTotal: number;
   campaignStatus: CampaignStatus;
+  footer?: React.ReactNode;
 }) {
   const releasedTotal = rows
     .filter((r) => r.payout?.transferId)
@@ -157,7 +159,7 @@ export function MoneyStrip({
         </div>
       </div>
 
-      <div className="border-t px-4 py-3">
+      <div className="border-t px-4 py-2.5">
         <LifecycleProgress
           steps={buildLifecycleSteps({
             rowCount: rows.length,
@@ -174,6 +176,7 @@ export function MoneyStrip({
           })}
         />
       </div>
+      {footer}
     </section>
   );
 }
@@ -243,15 +246,16 @@ function LifecycleProgress({ steps }: { steps: LifecycleStep[] }) {
       {steps.map((step) => (
         <Tooltip key={step.label}>
           <TooltipTrigger asChild>
-            <div className="h-full flex-1 overflow-hidden rounded-full bg-muted">
-              <div
-                className={cn(
-                  "h-full rounded-full bg-success transition-[width] duration-700",
-                  step.fraction === 0 && "opacity-0",
-                )}
-                style={{ width: `${Math.min(1, step.fraction) * 100}%` }}
-              />
-            </div>
+            <div
+              className={cn(
+                "h-full flex-1 rounded-full transition-colors duration-700",
+                step.fraction >= 1
+                  ? "bg-success"
+                  : step.fraction > 0
+                    ? "bg-success/30"
+                    : "bg-muted",
+              )}
+            />
           </TooltipTrigger>
           <TooltipContent>{step.label}</TooltipContent>
         </Tooltip>
