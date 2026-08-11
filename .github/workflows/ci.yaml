@@ -32,7 +32,29 @@ concurrency:
     cancel-in-progress: true
 
 jobs:
+    changes:
+        runs-on: ubuntu-latest
+        permissions:
+            pull-requests: read
+        outputs:
+            app: ${{ steps.filter.outputs.app }}
+            redirect: ${{ steps.filter.outputs.redirect }}
+        steps:
+            - uses: actions/checkout@v6
+            - uses: dorny/paths-filter@v4
+              id: filter
+              with:
+                  predicate-quantifier: every
+                  filters: |
+                      redirect:
+                          - "services/redirect/**"
+                      app:
+                          - "**"
+                          - "!services/redirect/**"
+
     quality:
+        needs: changes
+        if: needs.changes.outputs.app == 'true'
         runs-on: ubuntu-latest
         steps:
             - uses: actions/checkout@v6
@@ -48,6 +70,8 @@ jobs:
             - run: pnpm test
 
     redirect-service:
+        needs: changes
+        if: needs.changes.outputs.redirect == 'true'
         runs-on: ubuntu-latest
         timeout-minutes: 10
         defaults:
