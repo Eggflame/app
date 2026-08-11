@@ -50,6 +50,7 @@ next-env.d.ts
 CLAUDE.md
 GEMINI.md
 .agents/*
+skills-lock.json
 
 /generated/prisma
 /dogfood-output

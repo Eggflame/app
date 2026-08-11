@@ -14,12 +14,15 @@ import {
 import { Skeleton } from "@/components/ui/skeleton";
 import { useBreadcrumbOverrides } from "./breadcrumb-context";
 
+const NON_LINKABLE_SEGMENTS = new Set(["deliverables"]);
+
 const SEGMENT_LABELS: Record<string, string> = {
   admin: "Home",
   brands: "Brands",
   creators: "Creators",
   users: "Users",
   campaigns: "Campaigns",
+  deliverables: "Deliverables",
   invoices: "Invoices",
   payouts: "Payouts",
   settings: "Settings",
@@ -44,7 +47,8 @@ export function AdminBreadcrumb() {
     const loading = !label && isIdSegment(segment);
     const displayLabel =
       label || segment.charAt(0).toUpperCase() + segment.slice(1);
-    return { displayLabel, loading, path };
+    const linkable = !NON_LINKABLE_SEGMENTS.has(segment);
+    return { displayLabel, loading, path, linkable };
   });
 
   return (
@@ -67,7 +71,7 @@ export function AdminBreadcrumb() {
                     crumb.displayLabel
                   )}
                 </BreadcrumbPage>
-              ) : (
+              ) : crumb.linkable ? (
                 <BreadcrumbLink asChild>
                   <Link href={crumb.path}>
                     {crumb.loading ? (
@@ -77,6 +81,8 @@ export function AdminBreadcrumb() {
                     )}
                   </Link>
                 </BreadcrumbLink>
+              ) : (
+                <span>{crumb.displayLabel}</span>
               )}
             </BreadcrumbItem>
           </Fragment>

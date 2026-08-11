@@ -49,7 +49,7 @@ export const getDeliverableLegalityContext = async (deliverableId: string) => {
 export const approveDeliverable = async (deliverableId: string) => {
   const result = await db.deliverable.updateMany({
     where: { id: deliverableId, status: "pending" },
-    data: { status: "approved" },
+    data: { status: "approved", approvedAt: new Date() },
   });
   return result.count;
 };
@@ -75,9 +75,43 @@ export const unapproveDeliverable = async (deliverableId: string) => {
 
   const result = await db.deliverable.updateMany({
     where: { id: deliverableId, status: "approved" },
-    data: { status: "pending" },
+    data: { status: "pending", approvedAt: null },
   });
   return result.count;
+};
+
+export const getAdminDeliverableDetail = async (deliverableId: string) => {
+  return await db.deliverable.findUnique({
+    where: { id: deliverableId },
+    include: {
+      trackedLink: true,
+      lineItem: {
+        include: {
+          campaign: {
+            select: { id: true, name: true, currency: true, status: true },
+          },
+          creator: {
+            select: {
+              organizationId: true,
+              currency: true,
+              payoutMode: true,
+              organization: { select: { name: true } },
+            },
+          },
+          payouts: {
+            include: {
+              selfBilledInvoice: {
+                select: {
+                  stripeInvoiceHostedUrl: true,
+                  stripeInvoiceNumber: true,
+                },
+              },
+            },
+          },
+        },
+      },
+    },
+  });
 };
 
 export const updateDeliverableDescription = async (

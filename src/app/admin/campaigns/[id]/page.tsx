@@ -11,11 +11,7 @@ import { CampaignHeader } from "@/features/campaigns/components/admin/campaign-s
 import { CampaignHeaderActions } from "@/features/campaigns/components/admin/campaign-settlement/campaign-header-actions";
 import { MoneyStrip } from "@/features/campaigns/components/admin/campaign-settlement/money-strip";
 import { NextActionCard } from "@/features/campaigns/components/admin/campaign-settlement/next-action-card";
-import {
-  PrototypeSplit,
-  type ProtoVariant,
-} from "@/features/campaigns/components/admin/campaign-settlement/prototype/split-page";
-import { PrototypeSwitcher } from "@/features/campaigns/components/admin/campaign-settlement/prototype/switcher";
+import { SettlementNextUp } from "@/features/campaigns/components/admin/campaign-settlement/next-up";
 import { SettlementTable } from "@/features/campaigns/components/admin/campaign-settlement/settlement-table";
 import { buildSettlementTotals } from "@/features/campaigns/components/admin/campaign-settlement/totals";
 import type { SettlementRow } from "@/features/campaigns/components/admin/campaign-settlement/types";
@@ -40,16 +36,12 @@ import { getLocale } from "@/lib/locale";
 
 export default async function CampaignDetailPage({
   params,
-  searchParams,
 }: {
   params: Promise<{ id: string }>;
-  searchParams: Promise<{ variant?: string }>;
 }) {
   await requireAdmin();
 
   const { id } = await params;
-  const { variant } = await searchParams;
-  const protoVariant: ProtoVariant | null = variant === "e4" ? "e4" : null;
 
   const [campaign, locale] = await Promise.all([
     getAdminCampaignWithRelations(id),
@@ -268,57 +260,38 @@ export default async function CampaignDetailPage({
     <div className="container mx-auto space-y-6">
       <BreadcrumbOverride segment={id} label={campaign.name} />
       {header(invoice?.stripeDashboardUrl ?? null)}
-      {protoVariant ? (
-        <PrototypeSplit
+      <BulkSettlementProvider>
+        <CampaignBriefNotesForm
+          campaignId={campaign.id}
+          brandId={campaign.brandId}
+          brief={campaign.brief}
+          internalNotes={campaign.internalNotes}
+          updatedAt={campaign.updatedAt.getTime()}
+        />
+        <MoneyStrip
           rows={rows}
+          subtotal={subtotal}
           currency={campaign.currency}
           platformFeeAmount={campaign.platformFeeAmount}
           invoice={invoice}
-          campaignStatus={campaign.status}
-          brief={campaign.brief}
-          internalNotes={campaign.internalNotes}
-          events={events}
+          invoiceTotal={invoiceTotal}
+          footer={
+            <SettlementNextUp
+              rows={rows}
+              currency={campaign.currency}
+              invoice={invoice}
+              campaignStatus={campaign.status}
+            />
+          }
         />
-      ) : (
-        <BulkSettlementProvider>
-          <MoneyStrip
-            rows={rows}
-            subtotal={subtotal}
-            currency={campaign.currency}
-            platformFeeAmount={campaign.platformFeeAmount}
-            invoice={invoice}
-            invoiceTotal={invoiceTotal}
-            campaignStatus={campaign.status}
-            footer={
-              <NextActionCard
-                campaign={campaignSummary}
-                brandName={brandName}
-                paymentTerms={paymentTerms}
-                invoice={invoice}
-                subtotal={subtotal}
-                invoiceTotal={invoiceTotal}
-                rows={rows}
-                embedded
-              />
-            }
-          />
-          <SettlementTable
-            rows={rows}
-            subtotal={subtotal}
-            campaignStatus={campaign.status}
-            currency={campaign.currency}
-          />
-          <CampaignBriefNotesForm
-            campaignId={campaign.id}
-            brandId={campaign.brandId}
-            brief={campaign.brief}
-            internalNotes={campaign.internalNotes}
-            updatedAt={campaign.updatedAt.getTime()}
-          />
-          <ActivityLog events={events} />
-        </BulkSettlementProvider>
-      )}
-      <PrototypeSwitcher current={protoVariant ?? "current"} />
+        <SettlementTable
+          rows={rows}
+          currency={campaign.currency}
+          campaignId={campaign.id}
+          campaignStatus={campaign.status}
+        />
+        <ActivityLog events={events} />
+      </BulkSettlementProvider>
     </div>
   );
 }

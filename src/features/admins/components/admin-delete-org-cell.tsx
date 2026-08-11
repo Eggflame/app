@@ -16,12 +16,8 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipTrigger,
-} from "@/components/ui/tooltip";
 import { adminDeleteOrganizationAction } from "@/features/admins/actions";
+import { cn } from "@/lib/utils";
 
 export function AdminDeleteOrgCell({ id, name }: { id: string; name: string }) {
   const [deleteOpen, setDeleteOpen] = useState(false);
@@ -37,7 +33,12 @@ export function AdminDeleteOrgCell({ id, name }: { id: string; name: string }) {
   );
 
   return (
-    <div className="flex gap-2 justify-end">
+    <div
+      className={cn(
+        "flex gap-2 justify-end opacity-0 transition-opacity group-hover/row:opacity-100 focus-within:opacity-100",
+        (deleteOpen || isDeleting) && "opacity-100",
+      )}
+    >
       <AlertDialog open={deleteOpen} onOpenChange={setDeleteOpen}>
         <AlertDialogContent>
           <AlertDialogHeader>
@@ -63,21 +64,16 @@ export function AdminDeleteOrgCell({ id, name }: { id: string; name: string }) {
         </AlertDialogContent>
       </AlertDialog>
 
-      <Tooltip>
-        <TooltipTrigger asChild>
-          <Button
-            variant="ghost"
-            size="icon-sm"
-            aria-label="Delete organization"
-            className="text-muted-foreground hover:text-destructive hover:bg-destructive/10"
-            onClick={() => setDeleteOpen(true)}
-            disabled={isDeleting}
-          >
-            <Trash2 />
-          </Button>
-        </TooltipTrigger>
-        <TooltipContent>Delete</TooltipContent>
-      </Tooltip>
+      <Button
+        variant="ghost"
+        size="icon-sm"
+        aria-label="Delete organization"
+        className="text-muted-foreground hover:text-destructive hover:bg-destructive/10"
+        onClick={() => setDeleteOpen(true)}
+        disabled={isDeleting}
+      >
+        <Trash2 />
+      </Button>
     </div>
   );
 }

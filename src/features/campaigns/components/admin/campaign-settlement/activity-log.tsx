@@ -29,10 +29,10 @@ export function ActivityLog({ events }: { events: ActivityEvent[] }) {
             className="relative flex items-baseline gap-3 border-l py-1.5 pl-4"
           >
             <span className="absolute top-[11px] -left-[4.5px] size-2 rounded-full border border-border bg-background" />
-            <span className="w-44 shrink-0 whitespace-nowrap text-xs tabular-nums text-muted-foreground">
+            <span className="min-w-0 text-[13px]">{event.label}</span>
+            <span className="shrink-0 whitespace-nowrap text-xs tabular-nums text-muted-foreground">
               {formatDateTime(event.at)}
             </span>
-            <span className="min-w-0 text-[13px]">{event.label}</span>
             {event.action && (
               <a
                 href={event.action.href}

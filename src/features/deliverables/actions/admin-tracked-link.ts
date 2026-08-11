@@ -11,10 +11,10 @@ import { trackedLinkDestinationSchema } from "@/features/deliverables/schema";
 import { trackedLinkUrl } from "@/features/deliverables/tracked-link";
 import { ActionError, adminActionClient } from "@/lib/safe-action";
 
-const ALREADY_LINKED = "This deliverable already has a tracked link.";
-const NOT_LINKED = "This deliverable has no tracked link yet.";
+const ALREADY_LINKED = "This deliverable already has a short link.";
+const NOT_LINKED = "This deliverable has no short link yet.";
 const RACE_MESSAGE =
-  "Tracked link changed since it was loaded. Refresh and try again.";
+  "Short link changed since it was loaded. Refresh and try again.";
 
 export const adminCreateTrackedLinkAction = adminActionClient
   .inputSchema(trackedLinkDestinationSchema)

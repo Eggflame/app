@@ -28,7 +28,7 @@ export function getColumnPinningStyle<TData>({
     opacity: isPinned ? 0.97 : 1,
     position: isPinned ? "sticky" : "relative",
     background: isPinned ? "var(--background)" : undefined,
-    width: column.getSize(),
+    width: isPinned ? column.getSize() : undefined,
     zIndex: isPinned ? 1 : undefined,
   };
 }

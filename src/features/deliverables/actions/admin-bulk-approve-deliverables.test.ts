@@ -92,7 +92,7 @@ describe("adminBulkApproveDeliverablesAction", () => {
     expect(result?.data).toEqual({ attempted: 2, succeeded: 2, failed: [] });
     expect(db.deliverable.updateMany).toHaveBeenCalledWith({
       where: { id: "del_1", status: "pending" },
-      data: { status: "approved" },
+      data: { status: "approved", approvedAt: expect.any(Date) },
     });
   });
 

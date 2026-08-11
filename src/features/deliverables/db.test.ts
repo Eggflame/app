@@ -141,7 +141,7 @@ describe("approveDeliverable", () => {
 
     expect(db.deliverable.updateMany).toHaveBeenCalledWith({
       where: { id: "d_1", status: "pending" },
-      data: { status: "approved" },
+      data: { status: "approved", approvedAt: expect.any(Date) },
     });
     expect(count).toBe(1);
   });
@@ -173,7 +173,7 @@ describe("unapproveDeliverable", () => {
 
     expect(db.deliverable.updateMany).toHaveBeenCalledWith({
       where: { id: "d_1", status: "approved" },
-      data: { status: "pending" },
+      data: { status: "pending", approvedAt: null },
     });
     expect(count).toBe(1);
   });

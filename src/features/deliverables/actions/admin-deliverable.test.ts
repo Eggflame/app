@@ -124,7 +124,7 @@ describe("adminApproveDeliverableAction", () => {
     });
     expect(db.deliverable.updateMany).toHaveBeenCalledWith({
       where: { id: "del_1", status: "pending" },
-      data: { status: "approved" },
+      data: { status: "approved", approvedAt: expect.any(Date) },
     });
     expect(reconcileCampaign).toHaveBeenCalledWith("cmp_42");
   });
@@ -228,7 +228,7 @@ describe("adminUnapproveDeliverableAction", () => {
     expect(result?.data).toEqual({ deliverableId: "del_1", status: "pending" });
     expect(db.deliverable.updateMany).toHaveBeenCalledWith({
       where: { id: "del_1", status: "approved" },
-      data: { status: "pending" },
+      data: { status: "pending", approvedAt: null },
     });
     expect(reconcileCampaign).not.toHaveBeenCalled();
   });

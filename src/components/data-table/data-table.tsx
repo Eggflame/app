@@ -33,6 +33,13 @@ export function DataTable<TData>({
   className,
   ...props
 }: DataTableProps<TData>) {
+  const explicitSizes = new Map<string, number>();
+  for (const def of table.options.columns) {
+    const id =
+      def.id ?? ("accessorKey" in def ? String(def.accessorKey) : undefined);
+    if (id != null && def.size != null) explicitSizes.set(id, def.size);
+  }
+
   return (
     <div
       className={cn("flex w-full flex-col gap-2.5 overflow-auto", className)}
@@ -40,7 +47,7 @@ export function DataTable<TData>({
     >
       {children}
       <div className="overflow-hidden rounded-lg border border-border/60 shadow-sm">
-        <Table>
+        <Table className={cn(explicitSizes.size > 0 && "table-fixed")}>
           <TableHeader>
             {table.getHeaderGroups().map((headerGroup) => (
               <TableRow key={headerGroup.id}>
@@ -50,6 +57,9 @@ export function DataTable<TData>({
                     colSpan={header.colSpan}
                     style={{
                       ...getColumnPinningStyle({ column: header.column }),
+                      ...(explicitSizes.has(header.column.id) && {
+                        width: explicitSizes.get(header.column.id),
+                      }),
                     }}
                   >
                     {header.isPlaceholder

@@ -17,12 +17,16 @@ export function InlineEditPopover({
   ariaLabel,
   value,
   multiline = false,
+  placeholder,
+  trigger,
   onSave,
 }: {
   title: string;
   ariaLabel: string;
   value: string;
   multiline?: boolean;
+  placeholder?: string;
+  trigger?: React.ReactNode;
   onSave: (value: string) => void;
 }) {
   const [open, setOpen] = useState(false);
@@ -45,14 +49,16 @@ export function InlineEditPopover({
       }}
     >
       <PopoverTrigger asChild>
-        <Button
-          variant="ghost"
-          size="icon-sm"
-          aria-label={ariaLabel}
-          className="-my-2 shrink-0 text-muted-foreground/60 hover:text-foreground"
-        >
-          <Pencil className="size-3.5" />
-        </Button>
+        {trigger ?? (
+          <Button
+            variant="ghost"
+            size="icon-sm"
+            aria-label={ariaLabel}
+            className="-my-2 shrink-0 text-muted-foreground hover:text-foreground"
+          >
+            <Pencil className="size-3.5" />
+          </Button>
+        )}
       </PopoverTrigger>
       <PopoverContent align="start" className="w-80 rounded-xl shadow-lg">
         <form
@@ -82,6 +88,7 @@ export function InlineEditPopover({
             <Input
               value={draft}
               onChange={(event) => setDraft(event.target.value)}
+              placeholder={placeholder}
               autoFocus
               onFocus={(event) => event.currentTarget.select()}
             />

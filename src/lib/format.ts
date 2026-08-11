@@ -66,7 +66,6 @@ export function formatCurrency(
       formatter = new Intl.NumberFormat(locale, {
         style: "currency",
         currency: code,
-        maximumFractionDigits: 2,
       });
     } catch {
       return `${getCurrencySymbol(code)} ${(amountCents / 100).toFixed(2)}`;

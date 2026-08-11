@@ -26,11 +26,15 @@ export type CreatorRow = {
   stripeVerified: boolean;
 };
 
-const centerHeader = (label: string) =>
-  function CenteredHeader<T>({ column }: { column: Column<T, unknown> }) {
+const rightHeader = (label: string) =>
+  function RightHeader<T>({ column }: { column: Column<T, unknown> }) {
     return (
-      <div className="flex justify-center">
-        <DataTableColumnHeader column={column} label={label} />
+      <div className="flex justify-end">
+        <DataTableColumnHeader
+          column={column}
+          label={label}
+          className="ml-0 -mr-1.5"
+        />
       </div>
     );
   };
@@ -83,14 +87,16 @@ const creatorColumns: ColumnDef<CreatorRow>[] = [
   {
     id: "channels",
     accessorFn: (row) => row.channels.join(","),
-    header: centerHeader("Channels"),
+    header: ({ column }) => (
+      <DataTableColumnHeader column={column} label="Channels" />
+    ),
     cell: ({ row }) => {
       const channels = row.original.channels;
       if (channels.length === 0) {
-        return <div className="text-center text-muted-foreground">-</div>;
+        return <div className="text-muted-foreground">-</div>;
       }
       return (
-        <div className="flex justify-center items-center gap-1.5">
+        <div className="flex items-center gap-1.5">
           {channels.map((p) => (
             <PlatformIcon key={p} platform={p as ChannelPlatform} size={16} />
           ))}
@@ -99,35 +105,37 @@ const creatorColumns: ColumnDef<CreatorRow>[] = [
     },
     enableSorting: false,
     meta: { label: "Channels" },
+    size: 120,
   },
   {
     id: "country",
     accessorKey: "taxCountry",
-    header: centerHeader("Country"),
+    header: ({ column }) => (
+      <DataTableColumnHeader column={column} label="Country" />
+    ),
     cell: ({ row }) => {
       const country = row.original.taxCountry;
       if (!country) {
-        return (
-          <div className="text-center text-muted-foreground tabular-nums">
-            -
-          </div>
-        );
+        return <div className="text-muted-foreground tabular-nums">-</div>;
       }
       return (
-        <div className="text-center tabular-nums">
+        <div className="tabular-nums">
           <span aria-hidden>{countryFlag(country)}</span>{" "}
           <span>{country.toUpperCase()}</span>
         </div>
       );
     },
     meta: { label: "Country" },
+    size: 110,
   },
   {
     id: "currency",
     accessorKey: "currency",
-    header: centerHeader("Currency"),
+    header: ({ column }) => (
+      <DataTableColumnHeader column={column} label="Currency" />
+    ),
     cell: ({ row }) => (
-      <div className="text-center tabular-nums">
+      <div className="tabular-nums">
         <span className="text-muted-foreground">
           {currencySymbol(row.original.currency)}
         </span>{" "}
@@ -135,47 +143,53 @@ const creatorColumns: ColumnDef<CreatorRow>[] = [
       </div>
     ),
     meta: { label: "Currency" },
+    size: 110,
   },
   {
     id: "stripeVerified",
     accessorKey: "stripeVerified",
-    header: centerHeader("Stripe Account"),
+    header: ({ column }) => (
+      <DataTableColumnHeader column={column} label="Stripe Account" />
+    ),
     cell: ({ row }) => (
-      <div className="flex justify-center">
-        <StatusBadge
-          status={row.original.stripeVerified ? "verified" : "unverified"}
-        />
-      </div>
+      <StatusBadge
+        status={row.original.stripeVerified ? "verified" : "unverified"}
+      />
     ),
     meta: { label: "Stripe Account" },
+    size: 150,
   },
   {
     id: "createdAt",
     accessorKey: "createdAt",
-    header: centerHeader("Joined"),
+    header: ({ column }) => (
+      <DataTableColumnHeader column={column} label="Joined" />
+    ),
     cell: ({ row }) => (
-      <div className="text-center text-muted-foreground">
+      <div className="text-muted-foreground">
         {formatDate(row.original.createdAt)}
       </div>
     ),
     meta: { label: "Joined" },
+    size: 130,
   },
   {
     id: "campaigns",
     accessorKey: "totalCampaigns",
-    header: centerHeader("Campaigns"),
+    header: rightHeader("Campaigns"),
     cell: ({ row }) => (
       <div
         className={
           row.original.totalCampaigns === 0
-            ? "text-center text-muted-foreground tabular-nums"
-            : "text-center tabular-nums"
+            ? "text-right text-muted-foreground tabular-nums"
+            : "text-right tabular-nums"
         }
       >
         {row.original.totalCampaigns}
       </div>
     ),
     meta: { label: "Campaigns" },
+    size: 120,
   },
   {
     id: "actions",
@@ -184,6 +198,7 @@ const creatorColumns: ColumnDef<CreatorRow>[] = [
     ),
     enableSorting: false,
     enableHiding: false,
+    size: 56,
   },
 ];
 

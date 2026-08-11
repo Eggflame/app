@@ -3,12 +3,6 @@
 import { ArrowUpRight } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipTrigger,
-} from "@/components/ui/tooltip";
-import type { CampaignStatus } from "@/features/campaigns/status";
 import { formatCurrency, formatDate } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import type { InvoiceSummary, SettlementRow } from "./types";
@@ -47,7 +41,6 @@ export function MoneyStrip({
   platformFeeAmount,
   invoice,
   invoiceTotal,
-  campaignStatus,
   footer,
 }: {
   rows: SettlementRow[];
@@ -56,7 +49,6 @@ export function MoneyStrip({
   platformFeeAmount: number;
   invoice: InvoiceSummary | null;
   invoiceTotal: number;
-  campaignStatus: CampaignStatus;
   footer?: React.ReactNode;
 }) {
   const releasedTotal = rows
@@ -154,113 +146,13 @@ export function MoneyStrip({
                       ? formatDate(invoice.stripeInvoicePaidAt)
                       : ""
                   }`
-                : "Collected with the invoice"}
+                : "Collected when the invoice is paid"}
           </p>
         </div>
       </div>
 
-      <div className="border-t px-4 py-2.5">
-        <LifecycleProgress
-          steps={buildLifecycleSteps({
-            rowCount: rows.length,
-            approvedCount: rows.filter(
-              (r) => r.deliverable?.status === "approved",
-            ).length,
-            releasedCount: rows.filter((r) => r.payout?.transferId).length,
-            issuedCount: rows.filter((r) => r.payout?.selfBilling === "issued")
-              .length,
-            invoiceCreated: Boolean(invoice),
-            invoiceSent: Boolean(invoiceStatus) && invoiceStatus !== "draft",
-            invoicePaid,
-            completed: campaignStatus === "completed",
-          })}
-        />
-      </div>
       {footer}
     </section>
-  );
-}
-
-type LifecycleStep = { label: string; fraction: number };
-
-function buildLifecycleSteps({
-  rowCount,
-  approvedCount,
-  releasedCount,
-  issuedCount,
-  invoiceCreated,
-  invoiceSent,
-  invoicePaid,
-  completed,
-}: {
-  rowCount: number;
-  approvedCount: number;
-  releasedCount: number;
-  issuedCount: number;
-  invoiceCreated: boolean;
-  invoiceSent: boolean;
-  invoicePaid: boolean;
-  completed: boolean;
-}): LifecycleStep[] {
-  const frac = (n: number) => (rowCount > 0 ? n / rowCount : 0);
-  const counted = (singular: string, plural: string, n: number) =>
-    rowCount === 1 ? singular : `${plural} ${n}/${rowCount}`;
-
-  const steps: LifecycleStep[] = [
-    { label: "Campaign activated", fraction: 1 },
-    { label: "Invoice created", fraction: invoiceCreated ? 1 : 0 },
-    { label: "Invoice finalized & sent", fraction: invoiceSent ? 1 : 0 },
-    {
-      label: counted(
-        "Deliverable approved",
-        "Deliverables approved",
-        approvedCount,
-      ),
-      fraction: frac(approvedCount),
-    },
-    { label: "Invoice paid", fraction: invoicePaid ? 1 : 0 },
-    {
-      label: counted("Payout released", "Payouts released", releasedCount),
-      fraction: frac(releasedCount),
-    },
-    {
-      label: counted(
-        "Self-billed invoice issued",
-        "Self-billed invoices issued",
-        issuedCount,
-      ),
-      fraction: frac(issuedCount),
-    },
-    { label: "Campaign completed", fraction: completed ? 1 : 0 },
-  ];
-
-  // Steps are orderless (e.g. deliverables can be approved before or after the
-  // invoice is sent/paid) — sort by progress so completed steps always group
-  // at the front of the bar instead of leaving gaps between them.
-  return [...steps].sort((a, b) => b.fraction - a.fraction);
-}
-
-function LifecycleProgress({ steps }: { steps: LifecycleStep[] }) {
-  return (
-    <div className="flex h-2 gap-1">
-      {steps.map((step) => (
-        <Tooltip key={step.label}>
-          <TooltipTrigger asChild>
-            <div
-              className={cn(
-                "h-full flex-1 rounded-full transition-colors duration-700",
-                step.fraction >= 1
-                  ? "bg-success"
-                  : step.fraction > 0
-                    ? "bg-success/30"
-                    : "bg-muted",
-              )}
-            />
-          </TooltipTrigger>
-          <TooltipContent>{step.label}</TooltipContent>
-        </Tooltip>
-      ))}
-    </div>
   );
 }
 

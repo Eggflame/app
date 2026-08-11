@@ -21,11 +21,15 @@ export type BrandRow = {
   unpaidCents: number;
 };
 
-const centerHeader = (label: string) =>
-  function CenteredHeader<T>({ column }: { column: Column<T, unknown> }) {
+const rightHeader = (label: string) =>
+  function RightHeader<T>({ column }: { column: Column<T, unknown> }) {
     return (
-      <div className="flex justify-center">
-        <DataTableColumnHeader column={column} label={label} />
+      <div className="flex justify-end">
+        <DataTableColumnHeader
+          column={column}
+          label={label}
+          className="ml-0 -mr-1.5"
+        />
       </div>
     );
   };
@@ -69,9 +73,11 @@ const brandColumns: ColumnDef<BrandRow>[] = [
   {
     id: "currency",
     accessorKey: "currency",
-    header: centerHeader("Currency"),
+    header: ({ column }) => (
+      <DataTableColumnHeader column={column} label="Currency" />
+    ),
     cell: ({ row }) => (
-      <div className="text-center tabular-nums">
+      <div className="tabular-nums">
         <span className="text-muted-foreground">
           {currencySymbol(row.original.currency)}
         </span>{" "}
@@ -79,30 +85,34 @@ const brandColumns: ColumnDef<BrandRow>[] = [
       </div>
     ),
     meta: { label: "Currency" },
+    size: 110,
   },
   {
     id: "createdAt",
     accessorKey: "createdAt",
-    header: centerHeader("Joined"),
+    header: ({ column }) => (
+      <DataTableColumnHeader column={column} label="Joined" />
+    ),
     cell: ({ row }) => (
-      <div className="text-center text-muted-foreground">
+      <div className="text-muted-foreground">
         {formatDate(row.original.createdAt)}
       </div>
     ),
     meta: { label: "Joined" },
+    size: 130,
   },
   {
     id: "campaigns",
     accessorKey: "totalCampaigns",
-    header: centerHeader("Campaigns"),
+    header: rightHeader("Campaigns"),
     cell: ({ row }) => {
       const { totalCampaigns } = row.original;
       return (
         <div
           className={
             totalCampaigns === 0
-              ? "text-center text-muted-foreground tabular-nums"
-              : "text-center tabular-nums"
+              ? "text-right text-muted-foreground tabular-nums"
+              : "text-right tabular-nums"
           }
         >
           {totalCampaigns}
@@ -110,27 +120,27 @@ const brandColumns: ColumnDef<BrandRow>[] = [
       );
     },
     meta: { label: "Campaigns" },
+    size: 120,
   },
   {
     id: "unpaid",
     accessorKey: "unpaidCents",
-    header: centerHeader("Unpaid"),
+    header: rightHeader("Unpaid"),
     cell: ({ row }) => {
       const { unpaidCents, currency } = row.original;
       if (unpaidCents <= 0) {
         return (
-          <div className="text-center text-muted-foreground tabular-nums">
-            -
-          </div>
+          <div className="text-right text-muted-foreground tabular-nums">-</div>
         );
       }
       return (
-        <div className="text-center tabular-nums">
+        <div className="text-right tabular-nums">
           {formatCurrency(unpaidCents, currency)}
         </div>
       );
     },
     meta: { label: "Unpaid" },
+    size: 120,
   },
   {
     id: "actions",
@@ -139,6 +149,7 @@ const brandColumns: ColumnDef<BrandRow>[] = [
     ),
     enableSorting: false,
     enableHiding: false,
+    size: 56,
   },
 ];
 

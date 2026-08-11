@@ -47,13 +47,13 @@ export function TrackedLink({
   const create = useAction(adminCreateTrackedLinkAction, {
     onSuccess: () => {
       setDraft("");
-      toast.success("Tracked link created");
+      toast.success("Short link minted");
     },
     onError: ({ error }) =>
       toast.error(
         error.serverError ??
           firstValidationMessage(error.validationErrors) ??
-          "Failed to create the tracked link",
+          "Failed to mint the short link",
       ),
   });
 
@@ -64,7 +64,7 @@ export function TrackedLink({
   const edit = useOptimisticAction(adminEditTrackedLinkDestinationAction, {
     currentState: { destinationUrl: current?.destinationUrl ?? "" },
     updateFn: (_state, input) => ({ destinationUrl: input.destinationUrl }),
-    onSuccess: () => toast.success("Tracked link destination updated"),
+    onSuccess: () => toast.success("Short link destination updated"),
     onError: ({ error }) =>
       toast.error(
         error.serverError ??
@@ -91,7 +91,7 @@ export function TrackedLink({
           value={draft}
           onChange={(event) => setDraft(event.target.value)}
           placeholder="https://example.com/landing"
-          aria-label={`Tracked link destination for ${creatorName}`}
+          aria-label={`Short link destination for ${creatorName}`}
           className="h-8 text-xs"
         />
         <Button
@@ -100,7 +100,7 @@ export function TrackedLink({
           size="icon"
           className="size-8 shrink-0"
           disabled={trimmed === "" || create.isPending}
-          aria-label={`Create tracked link for ${creatorName}`}
+          aria-label={`Mint short link for ${creatorName}`}
           title="Entering a destination mints the link. It can be repointed later, but never re-minted."
         >
           {create.isPending ? (
@@ -123,15 +123,15 @@ export function TrackedLink({
           type="button"
           variant="ghost"
           size="icon-xs"
-          className="-my-1 shrink-0 text-muted-foreground/60 hover:text-foreground"
-          aria-label={`Copy tracked link for ${creatorName}`}
+          className="-my-1 shrink-0 text-muted-foreground hover:text-foreground"
+          aria-label={`Copy short link for ${creatorName}`}
           onClick={async () => {
             try {
               await navigator.clipboard.writeText(current.shortUrl);
               setCopied(true);
-              toast.success("Tracked link copied to clipboard");
+              toast.success("Short link copied to clipboard");
             } catch {
-              toast.error("Failed to copy the tracked link");
+              toast.error("Failed to copy the short link");
             }
           }}
         >
@@ -154,7 +154,7 @@ export function TrackedLink({
         </a>
         <InlineEditPopover
           title="Edit destination URL"
-          ariaLabel={`Edit tracked link destination for ${creatorName}`}
+          ariaLabel={`Edit short link destination for ${creatorName}`}
           value={destination}
           onSave={(destinationUrl) =>
             edit.execute({ deliverableId, destinationUrl })

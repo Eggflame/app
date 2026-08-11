@@ -19,14 +19,10 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipTrigger,
-} from "@/components/ui/tooltip";
 import { adminDeleteCampaignAction } from "@/features/campaigns/actions";
 import type { Campaign } from "@/generated/prisma/client";
 import { formatDate } from "@/lib/format";
+import { cn } from "@/lib/utils";
 
 const CAMPAIGN_STATUS_PRIORITY: Record<string, number> = {
   draft: 0,
@@ -77,6 +73,7 @@ export const columns: ColumnDef<CampaignWithRelations>[] = [
       ],
     },
     enableColumnFilter: true,
+    size: 120,
   },
   {
     id: "brand",
@@ -92,6 +89,7 @@ export const columns: ColumnDef<CampaignWithRelations>[] = [
     meta: {
       label: "Brand",
     },
+    size: 200,
   },
   {
     id: "createdAt",
@@ -107,12 +105,14 @@ export const columns: ColumnDef<CampaignWithRelations>[] = [
     meta: {
       label: "Created",
     },
+    size: 130,
   },
   {
     id: "actions",
     cell: ({ row }) => <CellAction row={row} />,
     enableSorting: false,
     enableHiding: false,
+    size: 56,
   },
 ];
 
@@ -127,7 +127,12 @@ function CellAction({ row }: { row: { original: CampaignWithRelations } }) {
   });
 
   return (
-    <div className="flex justify-end">
+    <div
+      className={cn(
+        "flex justify-end opacity-0 transition-opacity group-hover/row:opacity-100 focus-within:opacity-100",
+        (deleteOpen || isPending) && "opacity-100",
+      )}
+    >
       <AlertDialog open={deleteOpen} onOpenChange={setDeleteOpen}>
         <AlertDialogContent>
           <AlertDialogHeader>
@@ -157,21 +162,16 @@ function CellAction({ row }: { row: { original: CampaignWithRelations } }) {
         </AlertDialogContent>
       </AlertDialog>
 
-      <Tooltip>
-        <TooltipTrigger asChild>
-          <Button
-            variant="ghost"
-            size="icon-sm"
-            aria-label="Delete campaign"
-            className="text-muted-foreground hover:text-destructive hover:bg-destructive/10"
-            onClick={() => setDeleteOpen(true)}
-            disabled={isPending}
-          >
-            <Trash2 />
-          </Button>
-        </TooltipTrigger>
-        <TooltipContent>Delete</TooltipContent>
-      </Tooltip>
+      <Button
+        variant="ghost"
+        size="icon-sm"
+        aria-label="Delete campaign"
+        className="text-muted-foreground hover:text-destructive hover:bg-destructive/10"
+        onClick={() => setDeleteOpen(true)}
+        disabled={isPending}
+      >
+        <Trash2 />
+      </Button>
     </div>
   );
 }

@@ -2,6 +2,7 @@
 
 import { AlertTriangle, Loader2 } from "lucide-react";
 import { motion } from "motion/react";
+import { useState } from "react";
 import {
   Tooltip,
   TooltipContent,
@@ -9,6 +10,7 @@ import {
 } from "@/components/ui/tooltip";
 import type { CampaignStatus } from "@/features/campaigns/status";
 import { cn } from "@/lib/utils";
+import { willAutoRelease } from "./derive-row-action";
 import type { SettlementRow } from "./types";
 
 type StageState = "done" | "current" | "pending" | "error" | "loading";
@@ -50,7 +52,7 @@ export function Pipeline({
         : "pending";
 
   return (
-    <div className="relative flex">
+    <div className="relative flex w-fit">
       <span className="absolute inset-x-7 top-[9px] flex h-px" aria-hidden>
         <RailSegment done={Boolean(approved)} />
         <RailSegment done={released} />
@@ -62,7 +64,9 @@ export function Pipeline({
           approved
             ? "Deliverable approved"
             : campaignActive
-              ? "Awaiting sign-off"
+              ? willAutoRelease(row)
+                ? "Approving releases the payout immediately"
+                : "Approve to start the payout"
               : "Not approved"
         }
       />
@@ -79,7 +83,7 @@ export function Pipeline({
                 : !approved
                   ? "Releases after the deliverable is approved"
                   : row.invoicePaid
-                    ? "Ready to release"
+                    ? "Releasing transfers the payout via Stripe"
                     : "Releases once the brand invoice is paid"
         }
       />
@@ -120,12 +124,14 @@ function Stage({
   label: string;
   tip: string;
 }) {
+  const [open, setOpen] = useState(false);
   return (
-    <Tooltip>
+    <Tooltip open={open} onOpenChange={setOpen}>
       <TooltipTrigger asChild>
         <button
           type="button"
           aria-label={`${label}: ${tip}`}
+          onClick={() => setOpen(true)}
           className="relative z-10 flex w-14 cursor-default flex-col items-center gap-1 outline-none focus-visible:rounded-md focus-visible:ring-2 focus-visible:ring-ring"
         >
           <span className="rounded-full bg-background">
@@ -136,7 +142,7 @@ function Stage({
                   "bg-success/15 text-success ring-success/40",
                 (state === "current" || state === "loading") &&
                   "bg-primary/10 text-primary ring-primary/40",
-                state === "pending" && "text-muted-foreground/50 ring-border",
+                state === "pending" && "text-muted-foreground ring-border",
                 state === "error" &&
                   "bg-destructive/15 text-destructive ring-destructive/50",
               )}

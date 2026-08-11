@@ -141,7 +141,7 @@ describe("adminCreateTrackedLinkAction", () => {
     });
 
     expect(result?.serverError).toBe(
-      "This deliverable already has a tracked link.",
+      "This deliverable already has a short link.",
     );
     expect(db.trackedLink.create).not.toHaveBeenCalled();
   });
@@ -160,7 +160,7 @@ describe("adminCreateTrackedLinkAction", () => {
     });
 
     expect(result?.serverError).toBe(
-      "This deliverable already has a tracked link.",
+      "This deliverable already has a short link.",
     );
   });
 
@@ -236,9 +236,7 @@ describe("adminEditTrackedLinkDestinationAction", () => {
       destinationUrl: "https://brand.test/next",
     });
 
-    expect(result?.serverError).toBe(
-      "This deliverable has no tracked link yet.",
-    );
+    expect(result?.serverError).toBe("This deliverable has no short link yet.");
     expect(db.trackedLink.updateMany).not.toHaveBeenCalled();
   });
 
@@ -279,7 +277,7 @@ describe("adminEditTrackedLinkDestinationAction", () => {
     });
 
     expect(result?.serverError).toBe(
-      "Tracked link changed since it was loaded. Refresh and try again.",
+      "Short link changed since it was loaded. Refresh and try again.",
     );
   });
 });
