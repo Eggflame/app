@@ -26,19 +26,20 @@ test.describe("redirect service", () => {
       select: { id: true },
     });
 
-    await page.goto(`/admin/campaigns/${scenario.campaign.campaignId}`);
-    await page.getByRole("button", { name: `Expand ${creatorName}` }).click();
+    await page.goto(
+      `/admin/campaigns/${scenario.campaign.campaignId}/deliverables/${deliverable.id}`,
+    );
 
     await page
       .getByRole("main")
-      .getByLabel(`Tracked link destination for ${creatorName}`, {
+      .getByLabel(`Short link destination for ${creatorName}`, {
         exact: true,
       })
       .fill("https://brand.test/redirect-target");
     await page
-      .getByRole("button", { name: `Create tracked link for ${creatorName}` })
+      .getByRole("button", { name: `Mint short link for ${creatorName}` })
       .click();
-    await expectToast(page, "Tracked link created");
+    await expectToast(page, "Short link minted");
 
     const link = await prisma.trackedLink.findUniqueOrThrow({
       where: { deliverableId: deliverable.id },
@@ -57,13 +58,13 @@ test.describe("redirect service", () => {
 
     await page
       .getByRole("button", {
-        name: `Edit tracked link destination for ${creatorName}`,
+        name: `Edit short link destination for ${creatorName}`,
       })
       .click();
     const popover = page.getByRole("dialog");
     await popover.getByRole("textbox").fill("https://brand.test/repointed");
     await popover.getByRole("button", { name: "Save" }).click();
-    await expectToast(page, "Tracked link destination updated");
+    await expectToast(page, "Short link destination updated");
 
     await expect
       .poll(async () => {
