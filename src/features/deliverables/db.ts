@@ -254,3 +254,14 @@ export const updateTrackedLinkDestination = async (
   });
   return result.count;
 };
+
+export const updateTrackedLinkExpiry = async (
+  deliverableId: string,
+  expiresAt: Date | null,
+) => {
+  const result = await db.trackedLink.updateMany({
+    where: { deliverableId },
+    data: { expiresAt },
+  });
+  return result.count;
+};

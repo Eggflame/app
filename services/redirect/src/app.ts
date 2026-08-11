@@ -1,5 +1,6 @@
 import { Hono } from "hono";
 import { classifyRequest } from "./classify.ts";
+import { EXPIRED_PAGE_HTML } from "./expired-page.ts";
 import type { LinkLookup } from "./links.ts";
 
 export const RESERVED_PATHS: ReadonlySet<string> = new Set([
@@ -38,15 +39,14 @@ export function createApp(lookup: LinkLookup): Hono {
     if (RESERVED_PATHS.has(slug)) return c.notFound();
 
     const reason = classifyRequest(c.req.method, c.req.raw.headers);
-    const destination = await lookup(slug, reason !== null);
+    const result = await lookup(slug, reason !== null);
 
-    console.log(
-      `[redirect] ${slug} ${destination === null ? "miss" : "hit"} (${reason ?? "human"})`,
-    );
+    console.log(`[redirect] ${slug} ${result.outcome} (${reason ?? "human"})`);
 
-    if (destination === null) return c.notFound();
+    if (result.outcome === "miss") return c.notFound();
+    if (result.outcome === "expired") return c.html(EXPIRED_PAGE_HTML, 410);
 
-    return c.redirect(destination, 302);
+    return c.redirect(result.destinationUrl, 302);
   });
 
   return app;

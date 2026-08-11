@@ -3,6 +3,7 @@ import { createApp, RESERVED_PATHS } from "./app.ts";
 import type { LinkLookup } from "./links.ts";
 
 const SLUG = "bcdfghjk";
+const EXPIRED_SLUG = "expiredx";
 const DESTINATION = "https://brand.test/launch";
 
 const BROWSER_UA =
@@ -15,26 +16,38 @@ const BROWSER_HEADERS = {
   "sec-fetch-dest": "document",
 };
 
-const SCRIPT_MARKERS = /<script|<html|javascript:|on(?:load|error|click)\s*=/i;
+const SCRIPT_MARKERS = /<script|javascript:|on(?:load|error|click)\s*=/i;
 
 const destinations = new Map<string, string>();
+const expired = new Set<string>();
 
-const lookup = vi.fn<LinkLookup>(
-  async (slug) => destinations.get(slug) ?? null,
-);
+const lookup = vi.fn<LinkLookup>(async (slug) => {
+  const destinationUrl = destinations.get(slug);
+  if (destinationUrl !== undefined) return { outcome: "hit", destinationUrl };
+  return expired.has(slug) ? { outcome: "expired" } : { outcome: "miss" };
+});
 
 const app = createApp(lookup);
 
-async function expectInert(response: Response): Promise<void> {
+async function expectInert(
+  response: Response,
+  { html = false } = {},
+): Promise<void> {
   expect(response.headers.get("set-cookie")).toBeNull();
-  expect(response.headers.get("content-type") ?? "").not.toContain("text/html");
   expect(response.headers.get("cache-control")).toBe("no-store");
+  if (!html) {
+    expect(response.headers.get("content-type") ?? "").not.toContain(
+      "text/html",
+    );
+  }
   await expect(response.text()).resolves.not.toMatch(SCRIPT_MARKERS);
 }
 
 beforeEach(() => {
   destinations.clear();
   destinations.set(SLUG, DESTINATION);
+  expired.clear();
+  expired.add(EXPIRED_SLUG);
   lookup.mockClear();
 });
 
@@ -58,6 +71,32 @@ describe("redirect app", () => {
     expect(response.status).toBe(404);
     expect(response.headers.get("location")).toBeNull();
     expect(lookup).toHaveBeenCalledExactlyOnceWith("nosuchsl", false);
+  });
+
+  it("serves the branded 410 page for an expired slug", async () => {
+    const response = await app.request(`/${EXPIRED_SLUG}`, {
+      headers: BROWSER_HEADERS,
+    });
+
+    expect(response.status).toBe(410);
+    expect(response.headers.get("location")).toBeNull();
+    expect(response.headers.get("content-type")).toContain("text/html");
+
+    const body = await response.text();
+    expect(body).toContain("This promotion has ended");
+    expect(body).toContain("Eggflame");
+  });
+
+  it("sets no cookie and serves no script or external asset on the 410 page", async () => {
+    const response = await app.request(`/${EXPIRED_SLUG}`, {
+      headers: BROWSER_HEADERS,
+    });
+    const body = await response.text();
+
+    expect(response.headers.get("set-cookie")).toBeNull();
+    expect(response.headers.get("cache-control")).toBe("no-store");
+    expect(body).not.toMatch(SCRIPT_MARKERS);
+    expect(body).not.toMatch(/<link|<img|src=|url\(|@import|https?:\/\//i);
   });
 
   it("still redirects a flagged fetch, marked as flagged", async () => {
@@ -100,6 +139,9 @@ describe("redirect app", () => {
     await app.request(`/${SLUG}`, {
       headers: { "user-agent": "curl/8.5.0", ...trackedHeaders },
     });
+    await app.request(`/${EXPIRED_SLUG}`, {
+      headers: { ...BROWSER_HEADERS, ...trackedHeaders },
+    });
     lookup.mockRejectedValueOnce(new Error("database unreachable"));
     await app.request(`/${SLUG}`, {
       headers: { ...BROWSER_HEADERS, ...trackedHeaders },
@@ -108,6 +150,7 @@ describe("redirect app", () => {
     const output = lines.join("\n");
     expect(output).toContain(`${SLUG} hit (human)`);
     expect(output).toContain(`${SLUG} hit (ua)`);
+    expect(output).toContain(`${EXPIRED_SLUG} expired (human)`);
     expect(output).toContain(`/${SLUG} failed: database unreachable`);
     expect(output).not.toContain("203.0.113.7");
     expect(output).not.toContain("198.51.100.2");
@@ -169,6 +212,8 @@ describe("redirect app", () => {
     for (const path of paths) {
       await expectInert(await app.request(path));
     }
+
+    await expectInert(await app.request(`/${EXPIRED_SLUG}`), { html: true });
 
     lookup.mockImplementationOnce(() => {
       throw new Error("database unreachable");

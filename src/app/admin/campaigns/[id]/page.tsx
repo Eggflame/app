@@ -200,6 +200,7 @@ export default async function CampaignDetailPage({
           slug: li.deliverable.trackedLink.slug,
           destinationUrl: li.deliverable.trackedLink.destinationUrl,
           shortUrl: trackedLinkUrl(li.deliverable.trackedLink.slug),
+          expiresAt: li.deliverable.trackedLink.expiresAt,
         }
       : null;
     return {

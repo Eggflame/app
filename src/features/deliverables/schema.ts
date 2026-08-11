@@ -23,6 +23,12 @@ export type TrackedLinkDestinationInput = z.infer<
   typeof trackedLinkDestinationSchema
 >;
 
+export const trackedLinkExpirySchema = deliverableIdSchema.extend({
+  expiresAt: z.date().nullable(),
+});
+
+export type TrackedLinkExpiryInput = z.infer<typeof trackedLinkExpirySchema>;
+
 export const markDeliverablePublishedSchema = deliverableIdSchema.extend({
   publishedUrl: z.url({ protocol: /^https?$/, error: "Enter a valid URL" }),
   channelId: z.string().min(1).optional(),

@@ -18,7 +18,7 @@ Every operational need is covered by the two things that _are_ allowed: repoint 
 
 `clickCount` and `filteredClickCount` are columns on `TrackedLink`, not on `Deliverable`, even though the relation is 1:1 and putting them on the deliverable would save a collection.
 
-The redirect service increments them on every hit, at a rate unrelated to admin traffic. Keeping them on their own collection means those writes never contend with the app's own updates to `deliverable`, and the service can increment atomically without holding any opinion about the campaign schema around it. The two counters are separate rather than one net number so that filtering (bots, self-clicks) stays reversible: the raw count is never overwritten by the filtered one.
+The redirect service increments them on every completed redirect, at a rate unrelated to admin traffic. An expired fetch increments nothing: the counters record promotion clicks, and a 410 is not one. The expiry check is not a separate read - the atomic lookup-and-increment only matches a link whose `expiresAt` is null or still in the future, so an expired hit can never race an increment in. Keeping them on their own collection means those writes never contend with the app's own updates to `deliverable`, and the service can increment atomically without holding any opinion about the campaign schema around it. The two counters are separate rather than one net number so that filtering (bots, self-clicks) stays reversible: the raw count is never overwritten by the filtered one.
 
 ## Slugs are random and never chosen
 
@@ -36,9 +36,17 @@ No hostname is simulated locally. In dev and in the e2e sandbox the base is a lo
 
 ## Nothing the redirect service serves may touch the visitor's device
 
-Every response is script-free and cookie-free: no `Set-Cookie`, no HTML, no interstitial, no beacon, ever. This is the load-bearing invariant of the whole click-tracking design (see #172) - it is what keeps short links outside ePrivacy consent territory, and it is why nothing that sets cookies may front the host. The service's own unit suite asserts it on every response path rather than only on the redirect, because the cheap way to break it is a 404 page or a favicon handler, not the 302.
+Every response is script-free and cookie-free: no `Set-Cookie`, no script, no beacon, no external asset, ever. This is the load-bearing invariant of the whole click-tracking design (see #172) - it is what keeps short links outside ePrivacy consent territory, and it is why nothing that sets cookies may front the host. The service's own unit suite asserts it on every response path rather than only on the redirect, because the cheap way to break it is a 404 page or a favicon handler, not the 302.
+
+The one HTML response is the expired page (below), and it lives inside the same invariant: inline styles only, no script, no request to any other host, nothing set on the device. Everything else stays plain text or a bare status.
 
 The same reasoning bans request logging inside the service: Cloud Run keeps client IPs in its own request logs, and adding application logs of IP, user agent or path would put personal data on disk where the design promises none. Startup and shutdown lines only - which is also why the service installs its own error handler rather than leaving Hono's default in place, since that one prints a stack per failing request.
+
+## Expiry is a human decision, answered with a branded 410
+
+`expiresAt` is set or cleared per link by an admin. There is no status field and no automatic expiry on campaign completion: whether a promotion has ended is a per-relationship call, not something the campaign lifecycle can infer. Clearing the date restores the redirect, which is why the 410 must never be cacheable - `Cache-Control: no-store` applies to it like every other response, or a cached 410 would outlive the admin's change of mind.
+
+An expired slug gets an Eggflame-branded "this promotion has ended" page served inline from the service with status 410. Gone-with-a-page beats a bare 404 because the slug did exist and its audience is human clickers of a stale post; distinguishing "expired" from "never existed" also keeps unknown slugs unattractive to enumerate. Unknown slugs remain plain-text 404.
 
 ## The service survives a database outage instead of crash-looping
 
@@ -48,7 +56,7 @@ The HTTP server binds before the MongoDB client connects, and the connection is 
 
 ## The service is schema-blind and standalone
 
-`services/redirect/` never imports from `src/` or `generated/`. It reads the `tracked_link` collection with the native MongoDB driver and knows only the two fields it needs, so the app's Prisma schema stays the single authority and the service does not have to be redeployed when unrelated models change.
+`services/redirect/` never imports from `src/` or `generated/`. It reads the `tracked_link` collection with the native MongoDB driver and knows only the fields it needs, so the app's Prisma schema stays the single authority and the service does not have to be redeployed when unrelated models change.
 
 That independence is physical, not conventional: the service has its own `package.json`, its own lockfile and its own nested `pnpm-workspace.yaml` (an empty `packages` list stops pnpm from walking up and installing the app instead), so it can be built and deployed without the app's toolchain. It runs its TypeScript directly under Node's type stripping rather than carrying a build step, which keeps the runtime image to the source plus three dependencies.
 

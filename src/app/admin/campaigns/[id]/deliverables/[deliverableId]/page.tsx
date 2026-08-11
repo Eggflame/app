@@ -77,6 +77,7 @@ export default async function AdminDeliverableDetailPage({
           slug: deliverable.trackedLink.slug,
           destinationUrl: deliverable.trackedLink.destinationUrl,
           shortUrl: trackedLinkUrl(deliverable.trackedLink.slug),
+          expiresAt: deliverable.trackedLink.expiresAt,
         }
       : null,
     payout: payout
