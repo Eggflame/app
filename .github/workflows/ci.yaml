@@ -1,19 +1,6 @@
-name: Eggflame - CI
+name: Eggflame - App CI
 
 on:
-    push:
-        branches: [main]
-        paths-ignore:
-            - "**.md"
-            - docs/**
-            - .vscode/**
-            - .gitignore
-            - .dockerignore
-            - env.example
-            - Dockerfile
-            - docker-compose.yml
-            - .github/workflows/devserver.yaml
-            - .github/workflows/production.yaml
     pull_request:
         paths-ignore:
             - "**.md"
@@ -24,39 +11,19 @@ on:
             - env.example
             - Dockerfile
             - docker-compose.yml
+            - services/redirect/**
             - .github/workflows/devserver.yaml
             - .github/workflows/production.yaml
+            - .github/workflows/redirect.yaml
 
 concurrency:
-    group: ci-${{ github.ref }}
+    group: ${{ github.workflow }}-${{ github.ref }}
     cancel-in-progress: true
 
 jobs:
-    changes:
-        runs-on: ubuntu-latest
-        permissions:
-            contents: read
-            pull-requests: read
-        outputs:
-            app: ${{ steps.filter.outputs.app }}
-            redirect: ${{ steps.filter.outputs.redirect }}
-        steps:
-            - uses: actions/checkout@v6
-            - uses: dorny/paths-filter@v4
-              id: filter
-              with:
-                  predicate-quantifier: every
-                  filters: |
-                      redirect:
-                          - "services/redirect/**"
-                      app:
-                          - "**"
-                          - "!services/redirect/**"
-
     quality:
-        needs: changes
-        if: needs.changes.outputs.app == 'true'
         runs-on: ubuntu-latest
+        timeout-minutes: 10
         steps:
             - uses: actions/checkout@v6
             - uses: pnpm/action-setup@v4
@@ -69,27 +36,6 @@ jobs:
             - run: pnpm lint
             - run: pnpm typecheck
             - run: pnpm test
-
-    redirect-service:
-        needs: changes
-        if: needs.changes.outputs.redirect == 'true'
-        runs-on: ubuntu-latest
-        timeout-minutes: 10
-        defaults:
-            run:
-                working-directory: services/redirect
-        steps:
-            - uses: actions/checkout@v6
-            - uses: pnpm/action-setup@v4
-            - uses: actions/setup-node@v6
-              with:
-                  node-version: 22
-                  cache: pnpm
-                  cache-dependency-path: services/redirect/pnpm-lock.yaml
-            - run: pnpm install --frozen-lockfile
-            - run: pnpm typecheck
-            - run: pnpm test
-            - run: docker build -t eggflame-redirect .
 
     e2e:
         runs-on: ubuntu-latest

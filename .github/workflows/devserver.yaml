@@ -16,8 +16,10 @@ on:
             - biome.json
             - playwright.config.ts
             - vitest.config.ts
+            - services/redirect/**
             - .github/workflows/ci.yaml
             - .github/workflows/production.yaml
+            - .github/workflows/redirect.yaml
 
 env:
     PROJECT_ID: eggflame
