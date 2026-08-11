@@ -1,9 +1,9 @@
 import type { APIResponse } from "@playwright/test";
 import { expect, test } from "../fixtures";
 import { prisma } from "../helpers/db";
-import { seedPayoutScenario } from "../helpers/seed";
+import { seedPayoutScenario, uniqueSuffix } from "../helpers/seed";
 import { expectToast } from "../helpers/ui";
-import { SHORT_LINK_BASE_URL } from "../setup/sandbox";
+import { BASE_URL, SHORT_LINK_BASE_URL } from "../setup/sandbox";
 
 const SCRIPT_MARKERS = /<script|<html|javascript:/i;
 
@@ -75,6 +75,50 @@ test.describe("redirect service", () => {
         return response.headers().location;
       })
       .toBe("https://brand.test/repointed");
+  });
+
+  test("counts a browser click in both counters and a bot fetch in clickCount only", async ({
+    page,
+    request,
+    stripe,
+  }) => {
+    const scenario = await seedPayoutScenario(stripe);
+    const deliverable = await prisma.deliverable.findUniqueOrThrow({
+      where: { lineItemId: scenario.lineItemId },
+      select: { id: true },
+    });
+    // The browser follows the 302 for real, so the destination must resolve
+    // inside the sandbox; a static asset of the app under test does.
+    const destination = `${BASE_URL}/static/logo.png`;
+    const { slug } = await prisma.trackedLink.create({
+      data: {
+        slug: `count-${uniqueSuffix()}`,
+        destinationUrl: destination,
+        deliverableId: deliverable.id,
+      },
+      select: { slug: true },
+    });
+
+    const readCounters = () =>
+      prisma.trackedLink.findUniqueOrThrow({
+        where: { slug },
+        select: { clickCount: true, filteredClickCount: true },
+      });
+
+    const botFetch = await request.get(`${SHORT_LINK_BASE_URL}/${slug}`, {
+      maxRedirects: 0,
+    });
+    expect(botFetch.status()).toBe(302);
+    await expect
+      .poll(readCounters)
+      .toEqual({ clickCount: 1, filteredClickCount: 0 });
+
+    await page.setContent(`<a href="${SHORT_LINK_BASE_URL}/${slug}">go</a>`);
+    await page.getByRole("link", { name: "go" }).click();
+    await expect(page).toHaveURL(destination);
+    await expect
+      .poll(readCounters)
+      .toEqual({ clickCount: 2, filteredClickCount: 1 });
   });
 
   test("answers health checks and refuses unknown slugs", async ({

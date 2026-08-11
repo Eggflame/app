@@ -5,16 +5,26 @@ export const TRACKED_LINK_COLLECTION = "tracked_link";
 type TrackedLinkDocument = {
   slug: string;
   destinationUrl: string;
+  clickCount: number;
+  filteredClickCount: number;
 };
 
-export type LinkLookup = (slug: string) => Promise<string | null>;
+export type LinkLookup = (
+  slug: string,
+  flagged: boolean,
+) => Promise<string | null>;
 
 export function createLinkLookup(db: Db): LinkLookup {
   const links = db.collection<TrackedLinkDocument>(TRACKED_LINK_COLLECTION);
 
-  return async (slug) => {
-    const link = await links.findOne(
+  return async (slug, flagged) => {
+    const link = await links.findOneAndUpdate(
       { slug },
+      {
+        $inc: flagged
+          ? { clickCount: 1 }
+          : { clickCount: 1, filteredClickCount: 1 },
+      },
       { projection: { destinationUrl: 1 } },
     );
 

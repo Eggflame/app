@@ -5,6 +5,16 @@ import type { LinkLookup } from "./links.ts";
 const SLUG = "bcdfghjk";
 const DESTINATION = "https://brand.test/launch";
 
+const BROWSER_UA =
+  "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36";
+
+const BROWSER_HEADERS = {
+  "user-agent": BROWSER_UA,
+  "sec-fetch-site": "cross-site",
+  "sec-fetch-mode": "navigate",
+  "sec-fetch-dest": "document",
+};
+
 const SCRIPT_MARKERS = /<script|<html|javascript:|on(?:load|error|click)\s*=/i;
 
 const destinations = new Map<string, string>();
@@ -30,20 +40,87 @@ beforeEach(() => {
 
 describe("redirect app", () => {
   it("redirects a known slug to its destination", async () => {
-    const response = await app.request(`/${SLUG}`);
+    const response = await app.request(`/${SLUG}`, {
+      headers: BROWSER_HEADERS,
+    });
 
     expect(response.status).toBe(302);
     expect(response.headers.get("location")).toBe(DESTINATION);
     expect(response.headers.get("cache-control")).toBe("no-store");
-    expect(lookup).toHaveBeenCalledExactlyOnceWith(SLUG);
+    expect(lookup).toHaveBeenCalledExactlyOnceWith(SLUG, false);
   });
 
   it("returns 404 for an unknown slug", async () => {
-    const response = await app.request("/nosuchsl");
+    const response = await app.request("/nosuchsl", {
+      headers: BROWSER_HEADERS,
+    });
 
     expect(response.status).toBe(404);
     expect(response.headers.get("location")).toBeNull();
-    expect(lookup).toHaveBeenCalledExactlyOnceWith("nosuchsl");
+    expect(lookup).toHaveBeenCalledExactlyOnceWith("nosuchsl", false);
+  });
+
+  it("still redirects a flagged fetch, marked as flagged", async () => {
+    const response = await app.request(`/${SLUG}`, {
+      headers: { "user-agent": "curl/8.5.0" },
+    });
+
+    expect(response.status).toBe(302);
+    expect(response.headers.get("location")).toBe(DESTINATION);
+    expect(lookup).toHaveBeenCalledExactlyOnceWith(SLUG, true);
+  });
+
+  it("still redirects a HEAD request, marked as flagged", async () => {
+    const response = await app.request(`/${SLUG}`, {
+      method: "HEAD",
+      headers: BROWSER_HEADERS,
+    });
+
+    expect(response.status).toBe(302);
+    expect(response.headers.get("location")).toBe(DESTINATION);
+    expect(await response.text()).toBe("");
+    expect(lookup).toHaveBeenCalledExactlyOnceWith(SLUG, true);
+  });
+
+  it("logs the classification but never the user agent or client IP", async () => {
+    const lines: string[] = [];
+    const spies = (["log", "error", "warn", "info"] as const).map((level) =>
+      vi.spyOn(console, level).mockImplementation((...args: unknown[]) => {
+        lines.push(args.join(" "));
+      }),
+    );
+
+    const trackedHeaders = {
+      "x-forwarded-for": "203.0.113.7, 198.51.100.2",
+    };
+
+    await app.request(`/${SLUG}`, {
+      headers: { ...BROWSER_HEADERS, ...trackedHeaders },
+    });
+    await app.request(`/${SLUG}`, {
+      headers: { "user-agent": "curl/8.5.0", ...trackedHeaders },
+    });
+    lookup.mockRejectedValueOnce(new Error("database unreachable"));
+    await app.request(`/${SLUG}`, {
+      headers: { ...BROWSER_HEADERS, ...trackedHeaders },
+    });
+
+    const output = lines.join("\n");
+    expect(output).toContain(`${SLUG} hit (human)`);
+    expect(output).toContain(`${SLUG} hit (ua)`);
+    expect(output).toContain(`/${SLUG} failed: database unreachable`);
+    expect(output).not.toContain("203.0.113.7");
+    expect(output).not.toContain("198.51.100.2");
+    expect(output).not.toContain(BROWSER_UA);
+    expect(output).not.toContain("curl/8.5.0");
+
+    const lookupPayload = JSON.stringify(lookup.mock.calls);
+    expect(lookupPayload).not.toContain("203.0.113.7");
+    expect(lookupPayload).not.toContain(BROWSER_UA);
+
+    for (const spy of spies) {
+      spy.mockRestore();
+    }
   });
 
   it("returns 404 for the root path without a lookup", async () => {
@@ -99,8 +176,7 @@ describe("redirect app", () => {
     await expectInert(await app.request(`/${SLUG}`));
   });
 
-  it("answers 503 when the lookup fails, without logging the request", async () => {
-    const error = vi.spyOn(console, "error").mockImplementation(() => {});
+  it("answers 503 when the lookup fails, without a retry", async () => {
     const log = vi.spyOn(console, "log").mockImplementation(() => {});
 
     lookup.mockRejectedValueOnce(new Error("database unreachable"));
@@ -108,10 +184,8 @@ describe("redirect app", () => {
 
     expect(response.status).toBe(503);
     expect(response.headers.get("location")).toBeNull();
-    expect(error).not.toHaveBeenCalled();
-    expect(log).not.toHaveBeenCalled();
+    expect(lookup).toHaveBeenCalledTimes(1);
 
-    error.mockRestore();
     log.mockRestore();
   });
 

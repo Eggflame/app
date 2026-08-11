@@ -1,4 +1,5 @@
 import { Hono } from "hono";
+import { classifyRequest } from "./classify.ts";
 import type { LinkLookup } from "./links.ts";
 
 export const RESERVED_PATHS: ReadonlySet<string> = new Set([
@@ -21,9 +22,12 @@ export function createApp(lookup: LinkLookup): Hono {
 
   app.notFound((c) => c.text("Not found", 404, { "Cache-Control": NO_STORE }));
 
-  app.onError((_error, c) =>
-    c.text("Unavailable", 503, { "Cache-Control": NO_STORE }),
-  );
+  app.onError((error, c) => {
+    console.log(
+      `[redirect] ${c.req.path} failed: ${error instanceof Error ? error.message : "unknown error"}`,
+    );
+    return c.text("Unavailable", 503, { "Cache-Control": NO_STORE });
+  });
 
   app.get("/health", (c) => c.text("ok"));
   app.get("/favicon.ico", (c) => c.body(null, 204));
@@ -33,7 +37,13 @@ export function createApp(lookup: LinkLookup): Hono {
     const slug = c.req.param("slug");
     if (RESERVED_PATHS.has(slug)) return c.notFound();
 
-    const destination = await lookup(slug);
+    const reason = classifyRequest(c.req.method, c.req.raw.headers);
+    const destination = await lookup(slug, reason !== null);
+
+    console.log(
+      `[redirect] ${slug} ${destination === null ? "miss" : "hit"} (${reason ?? "human"})`,
+    );
+
     if (destination === null) return c.notFound();
 
     return c.redirect(destination, 302);
