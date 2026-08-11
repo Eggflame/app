@@ -85,6 +85,7 @@ export const getAdminDeliverableDetail = async (deliverableId: string) => {
     where: { id: deliverableId },
     include: {
       trackedLink: true,
+      channel: { select: { platform: true, handle: true } },
       lineItem: {
         include: {
           campaign: {
@@ -96,6 +97,10 @@ export const getAdminDeliverableDetail = async (deliverableId: string) => {
               currency: true,
               payoutMode: true,
               organization: { select: { name: true } },
+              channels: {
+                select: { id: true, platform: true, handle: true },
+                orderBy: { createdAt: "asc" },
+              },
             },
           },
           payouts: {

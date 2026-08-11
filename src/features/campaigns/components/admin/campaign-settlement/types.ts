@@ -1,8 +1,4 @@
 import type { CampaignStatus } from "@/features/campaigns/status";
-import type {
-  DeliverablePublication,
-  PublicationChannel,
-} from "@/features/deliverables/publication";
 import type { DeliverableStatus } from "@/features/deliverables/status";
 import type { TrackedLinkSummary } from "@/features/deliverables/tracked-link";
 

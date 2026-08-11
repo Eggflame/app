@@ -7,6 +7,7 @@ import type {
   SettlementRow,
 } from "@/features/campaigns/components/admin/campaign-settlement/types";
 import { getAdminDeliverableDetail } from "@/features/deliverables/db";
+import { toDeliverablePublication } from "@/features/deliverables/publication";
 import { trackedLinkUrl } from "@/features/deliverables/tracked-link";
 import { getInvoiceSummaryByCampaignId } from "@/features/invoices/db";
 import { releasablePayoutGate } from "@/features/payouts/eligibility";
@@ -107,9 +108,21 @@ export default async function AdminDeliverableDetailPage({
     invoicePaid,
   };
 
+  const publication = toDeliverablePublication(deliverable);
+
   const events: ActivityEvent[] = [
     { id: "created", at: deliverable.createdAt, label: "Deliverable created" },
   ];
+  if (publication) {
+    events.push({
+      id: "published",
+      at: publication.publishedAt,
+      label: publication.channel
+        ? `Published on ${publication.channel.handle}`
+        : "Published",
+      action: { label: "View post", href: publication.url },
+    });
+  }
   if (deliverable.trackedLink) {
     events.push({
       id: "link-minted",
@@ -167,6 +180,11 @@ export default async function AdminDeliverableDetailPage({
         campaignId={campaign.id}
         campaignName={campaign.name}
         campaignStatus={campaign.status}
+        publication={{
+          current: publication,
+          channelId: deliverable.channelId,
+          channels: creator.channels,
+        }}
         clicks={
           deliverable.trackedLink
             ? {

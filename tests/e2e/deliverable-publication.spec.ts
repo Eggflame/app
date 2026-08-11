@@ -2,14 +2,24 @@ import type { Locator, Page } from "@playwright/test";
 import { expect, test } from "../fixtures";
 import { prisma } from "../helpers/db";
 import { seedChannel, seedPayoutScenario, uniqueSuffix } from "../helpers/seed";
-import { confirm, expectToast } from "../helpers/ui";
+import { expectToast } from "../helpers/ui";
 
 function publicationCell(page: Page): Locator {
   return page.getByRole("main").getByTestId("deliverable-publication");
 }
 
-function signOffStage(page: Page): Locator {
-  return page.getByRole("main").getByRole("button", { name: /^Approved:/ });
+function approveButton(page: Page): Locator {
+  return page
+    .getByRole("main")
+    .getByRole("button", { name: "Approve deliverable" });
+}
+
+async function deliverableIdFor(lineItemId: string): Promise<string> {
+  const deliverable = await prisma.deliverable.findUniqueOrThrow({
+    where: { lineItemId },
+    select: { id: true },
+  });
+  return deliverable.id;
 }
 
 test.describe("deliverable publication facts", () => {
@@ -23,15 +33,15 @@ test.describe("deliverable publication facts", () => {
       handle: `@published-${uniqueSuffix()}`,
     });
     const url = `https://www.instagram.com/p/${uniqueSuffix()}/`;
+    const deliverableId = await deliverableIdFor(scenario.lineItemId);
 
-    await page.goto(`/admin/campaigns/${scenario.campaign.campaignId}`);
-    await expect(publicationCell(page)).toContainText("Not published");
-    await expect(signOffStage(page)).toHaveAccessibleName(
-      "Approved: Awaiting sign-off",
+    await page.goto(
+      `/admin/campaigns/${scenario.campaign.campaignId}/deliverables/${deliverableId}`,
     );
+    await expect(publicationCell(page)).toContainText("Not published");
+    await expect(approveButton(page)).toBeVisible();
 
-    await page
-      .getByRole("main")
+    await publicationCell(page)
       .getByRole("button", { name: "Mark published" })
       .click();
 
@@ -56,9 +66,7 @@ test.describe("deliverable publication facts", () => {
     const cell = publicationCell(page);
     await expect(cell.getByRole("link")).toHaveAttribute("href", url);
     await expect(cell).toContainText(channel.handle);
-    await expect(signOffStage(page)).toHaveAccessibleName(
-      "Approved: Awaiting sign-off",
-    );
+    await expect(approveButton(page)).toBeVisible();
 
     const deliverable = await prisma.deliverable.findUniqueOrThrow({
       where: { lineItemId: scenario.lineItemId },
@@ -88,26 +96,24 @@ test.describe("deliverable publication facts", () => {
         channelId: channel.channelId,
       },
     });
+    const deliverableId = await deliverableIdFor(scenario.lineItemId);
 
-    await page.goto(`/admin/campaigns/${scenario.campaign.campaignId}`);
+    await page.goto(
+      `/admin/campaigns/${scenario.campaign.campaignId}/deliverables/${deliverableId}`,
+    );
     await expect(publicationCell(page).getByRole("link")).toHaveAttribute(
       "href",
       url,
     );
 
-    await confirm(page, {
-      trigger: page
-        .getByRole("main")
-        .getByRole("button", { name: "Approve", exact: true }),
-      confirm: "Approve",
-      exact: true,
-    });
+    await approveButton(page).click();
     await expectToast(page, /Approved .*deliverable/);
 
-    await page.goto(`/admin/campaigns/${scenario.campaign.campaignId}`);
-    await expect(signOffStage(page)).toHaveAccessibleName(
-      "Approved: Deliverable approved",
-    );
+    await page.reload();
+    await expect(
+      page.getByRole("main").getByRole("button", { name: "Undo" }),
+    ).toBeVisible();
+    await expect(approveButton(page)).toBeHidden();
     await expect(publicationCell(page).getByRole("link")).toHaveAttribute(
       "href",
       url,

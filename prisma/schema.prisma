@@ -304,7 +304,6 @@ model Deliverable {
   createdAt   DateTime          @default(now())
   updatedAt   DateTime          @updatedAt
 
-  approvedAt   DateTime?
   publishedUrl String?
   publishedAt  DateTime?
 

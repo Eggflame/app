@@ -13,6 +13,12 @@ import {
   adminEditDeliverableBriefAction,
   adminUnapproveDeliverableAction,
 } from "@/features/deliverables/actions";
+import { DeliverablePublicationCell } from "@/features/deliverables/components/deliverable-publication-cell";
+import type {
+  DeliverablePublication,
+  PublicationChannel,
+} from "@/features/deliverables/publication";
+import { canMarkPublished } from "@/features/deliverables/status";
 import { adminReleaseSinglePayoutAction } from "@/features/payouts/actions";
 import { adminRetrySelfBilledInvoiceAction } from "@/features/self-billed-invoices/actions";
 import { formatCurrency } from "@/lib/format";
@@ -31,6 +37,7 @@ export function DeliverableDetail({
   campaignId,
   campaignName,
   campaignStatus,
+  publication,
   clicks,
   events,
 }: {
@@ -39,6 +46,11 @@ export function DeliverableDetail({
   campaignId: string;
   campaignName: string;
   campaignStatus: CampaignStatus;
+  publication: {
+    current: DeliverablePublication | null;
+    channelId: string | null;
+    channels: PublicationChannel[];
+  };
   clicks: { total: number; filtered: number } | null;
   events: ActivityEvent[];
 }) {
@@ -287,6 +299,22 @@ export function DeliverableDetail({
                 deliverableId={row.deliverable.id}
                 creatorName={row.creatorName}
                 link={row.trackedLink}
+              />
+            </div>
+          </section>
+        )}
+
+        {row.deliverable && (
+          <section className="rounded-lg border p-4">
+            <SectionLabel>Publication</SectionLabel>
+            <div className="mt-3">
+              <DeliverablePublicationCell
+                deliverableId={row.deliverable.id}
+                creatorName={row.creatorName}
+                publication={publication.current}
+                channels={publication.channels}
+                channelId={publication.channelId}
+                interactive={canMarkPublished({ campaignStatus })}
               />
             </div>
           </section>
