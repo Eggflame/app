@@ -2,7 +2,7 @@ import type { Locator, Page } from "@playwright/test";
 import { expect, test } from "../fixtures";
 import { prisma } from "../helpers/db";
 import { seedPayoutScenario } from "../helpers/seed";
-import { expectToast } from "../helpers/ui";
+import { expectToast, settle } from "../helpers/ui";
 import { SHORT_LINK_BASE_URL } from "../setup/sandbox";
 
 const SLUG_PATTERN = /^[0-9bcdfghjklmnpqrstvwxyz]{8}$/;
@@ -41,10 +41,14 @@ test.describe("tracked links", () => {
     await expect(destinationInput).toBeVisible();
     await expect(copyButton(page, creatorName)).toHaveCount(0);
 
-    await destinationInput.fill("https://brand.test/launch");
-    await page
-      .getByRole("button", { name: `Mint short link for ${creatorName}` })
-      .click();
+    const mint = page.getByRole("button", {
+      name: `Mint short link for ${creatorName}`,
+    });
+    await settle(async () => {
+      await destinationInput.fill("https://brand.test/launch");
+      await expect(mint).toBeEnabled({ timeout: 2_000 });
+    });
+    await mint.click();
     await expectToast(page, "Short link minted");
 
     const link = await prisma.trackedLink.findUniqueOrThrow({

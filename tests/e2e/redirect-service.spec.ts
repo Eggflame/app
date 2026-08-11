@@ -2,7 +2,7 @@ import type { APIResponse } from "@playwright/test";
 import { expect, test } from "../fixtures";
 import { prisma } from "../helpers/db";
 import { seedPayoutScenario, uniqueSuffix } from "../helpers/seed";
-import { expectToast } from "../helpers/ui";
+import { expectToast, settle } from "../helpers/ui";
 import { BASE_URL, SHORT_LINK_BASE_URL } from "../setup/sandbox";
 
 const SCRIPT_MARKERS = /<script|<html|javascript:/i;
@@ -30,15 +30,19 @@ test.describe("redirect service", () => {
       `/admin/campaigns/${scenario.campaign.campaignId}/deliverables/${deliverable.id}`,
     );
 
-    await page
+    const destination = page
       .getByRole("main")
       .getByLabel(`Short link destination for ${creatorName}`, {
         exact: true,
-      })
-      .fill("https://brand.test/redirect-target");
-    await page
-      .getByRole("button", { name: `Mint short link for ${creatorName}` })
-      .click();
+      });
+    const mint = page.getByRole("button", {
+      name: `Mint short link for ${creatorName}`,
+    });
+    await settle(async () => {
+      await destination.fill("https://brand.test/redirect-target");
+      await expect(mint).toBeEnabled({ timeout: 2_000 });
+    });
+    await mint.click();
     await expectToast(page, "Short link minted");
 
     const link = await prisma.trackedLink.findUniqueOrThrow({

@@ -18,8 +18,23 @@ export function tabPanel(page: Page, tab: string): Locator {
 }
 
 /**
+ * Retries a first-interaction block until its own assertions pass. On a cold
+ * page Playwright can outrace hydration: values land in the server-rendered
+ * DOM, then React mounts and replaces them with empty client state, so
+ * disabled-until-valid buttons never enable. Hydration happens once per page
+ * load, which makes the block converge on the second attempt at worst. End
+ * the block with an assertion that proves the app registered the input, and
+ * give it a short timeout so a lost race retries quickly.
+ */
+export async function settle(block: () => Promise<void>): Promise<void> {
+  await expect(block).toPass();
+}
+
+/**
  * Types into a combobox and picks an option. The listbox is portalled out of
- * `scope`, so only the input honours it.
+ * `scope`, so only the input honours it. Clearing before typing and the short
+ * option timeout keep the helper re-runnable inside `settle`: a pre-hydration
+ * click never opens the popup, and stale query text must not accumulate.
  */
 export async function selectComboboxOption(
   page: Page,
@@ -30,8 +45,11 @@ export async function selectComboboxOption(
 ): Promise<void> {
   const input = scope.getByPlaceholder(placeholder);
   await input.click();
+  await input.fill("");
   await input.pressSequentially(query);
-  await page.getByRole("option", { name: optionName }).click();
+  await page
+    .getByRole("option", { name: optionName })
+    .click({ timeout: 5_000 });
 }
 
 export interface ConfirmOptions {

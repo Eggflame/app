@@ -3,7 +3,22 @@ import type { FakeStripeClient } from "../fakes";
 import { expect, test } from "../fixtures";
 import { prisma } from "../helpers/db";
 import { seedBrand, seedPayoutScenario, uniqueSuffix } from "../helpers/seed";
-import { expectToast, selectComboboxOption } from "../helpers/ui";
+import { expectToast, selectComboboxOption, settle } from "../helpers/ui";
+
+/** Clears the focused editor so a `settle` retry starts from a blank slate. */
+async function clearFocusedEditor(page: Page): Promise<void> {
+  await page.keyboard.press("ControlOrMeta+a");
+  await page.keyboard.press("Backspace");
+}
+
+const BRIEF_DRAFT_KEY = "eggflame:draft:campaign:new:brief";
+
+function readBriefDraft(page: Page): Promise<string | null> {
+  return page.evaluate(
+    (key) => window.localStorage.getItem(key),
+    BRIEF_DRAFT_KEY,
+  );
+}
 
 /**
  * The `Field` wrapper renders `role="group"`, and the rich-text editor sits
@@ -71,14 +86,21 @@ test.describe("rich text editor", () => {
     const name = `E2E Rich Brief ${uniqueSuffix()}`;
 
     await page.goto("/admin/campaigns/new");
-    await page.getByLabel("Campaign name").fill(name);
 
     const brief = fieldEditor(page, "Brief");
-    await brief.click();
-    await page.keyboard.type("## Goals");
+    await settle(async () => {
+      await brief.click();
+      await clearFocusedEditor(page);
+      await page.keyboard.type("## Goals");
+      // Only a live editor converts the markdown shortcut into a heading.
+      await expect(
+        brief.getByRole("heading", { level: 2, name: "Goals" }),
+      ).toBeVisible({ timeout: 2_000 });
+    });
+
     await page.keyboard.press("Enter");
     await page.keyboard.type("- reach");
-
+    await page.getByLabel("Campaign name").fill(name);
     await selectComboboxOption(
       page,
       "Select a brand…",
@@ -86,7 +108,9 @@ test.describe("rich text editor", () => {
       new RegExp(brand.name),
     );
 
-    await page.getByRole("button", { name: "Save draft" }).click();
+    const saveDraft = page.getByRole("button", { name: "Save draft" });
+    await expect(saveDraft).toBeEnabled();
+    await saveDraft.click();
     await expect(page).toHaveURL(/\/admin\/campaigns\/[0-9a-f]{24}$/, {
       timeout: 30_000,
     });
@@ -122,10 +146,12 @@ test.describe("rich text editor", () => {
       await expect(cancelButton).toBeHidden();
 
       const noteText = `Great creator, low overhead ${uniqueSuffix()}`;
-      await notesEditor(page).click();
-      await page.keyboard.type(noteText);
-
-      await expect(saveButton).toBeVisible();
+      await settle(async () => {
+        await notesEditor(page).click();
+        await clearFocusedEditor(page);
+        await page.keyboard.type(noteText);
+        await expect(saveButton).toBeVisible({ timeout: 2_000 });
+      });
       await expect(cancelButton).toBeVisible();
 
       await saveButton.click();
@@ -164,10 +190,15 @@ test.describe("rich text editor", () => {
       ).toBeVisible();
 
       const discardedText = `Draft thought that should not persist ${uniqueSuffix()}`;
-      await notesEditor(page).click();
-      await page.keyboard.type(discardedText);
-
       const notes = notesSection(page);
+      await settle(async () => {
+        await notesEditor(page).click();
+        await clearFocusedEditor(page);
+        await page.keyboard.type(discardedText);
+        await expect(notes.getByRole("button", { name: "Cancel" })).toBeVisible(
+          { timeout: 2_000 },
+        );
+      });
       await notes.getByRole("button", { name: "Cancel" }).click();
 
       await expect(
@@ -193,12 +224,17 @@ test.describe("rich text editor", () => {
       const draftText = `Unsaved brief draft ${uniqueSuffix()}`;
 
       await page.goto("/admin/campaigns/new");
-      await fieldEditor(page, "Brief").click();
-      await page.keyboard.type(draftText);
-
-      // The draft write to localStorage is debounced 500ms; wait past it
-      // before reloading so the write has actually landed.
-      await page.waitForTimeout(800);
+      const brief = fieldEditor(page, "Brief");
+      await settle(async () => {
+        await brief.click();
+        await clearFocusedEditor(page);
+        await page.keyboard.type(draftText);
+        // The draft write is debounced 500ms and only a live editor performs
+        // it, so its arrival proves hydration and makes the reload safe.
+        await expect
+          .poll(() => readBriefDraft(page), { timeout: 2_500 })
+          .toContain(draftText);
+      });
       await page.reload();
 
       const banner = draftBanner(page);
@@ -216,10 +252,15 @@ test.describe("rich text editor", () => {
       const draftText = `Unsaved brief draft ${uniqueSuffix()}`;
 
       await page.goto("/admin/campaigns/new");
-      await fieldEditor(page, "Brief").click();
-      await page.keyboard.type(draftText);
-
-      await page.waitForTimeout(800);
+      const brief = fieldEditor(page, "Brief");
+      await settle(async () => {
+        await brief.click();
+        await clearFocusedEditor(page);
+        await page.keyboard.type(draftText);
+        await expect
+          .poll(() => readBriefDraft(page), { timeout: 2_500 })
+          .toContain(draftText);
+      });
       await page.reload();
 
       const banner = draftBanner(page);

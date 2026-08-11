@@ -3,7 +3,7 @@ import { STRIPE_ROUTES } from "../fakes";
 import { expect, test } from "../fixtures";
 import { prisma } from "../helpers/db";
 import { uniqueSuffix } from "../helpers/seed";
-import { selectComboboxOption } from "../helpers/ui";
+import { selectComboboxOption, settle } from "../helpers/ui";
 
 async function createBrandThroughForm(
   page: Page,
@@ -12,21 +12,22 @@ async function createBrandThroughForm(
 ): Promise<void> {
   await page.goto("/admin/brands/new");
 
-  await page.getByLabel("Brand name").fill(name);
-  await page.getByLabel("Contact name").fill("E2E Brand Owner");
-  await page.getByLabel("Contact email").fill(ownerEmail);
-  await page.getByPlaceholder("Street address").fill("1 Test Street");
-  await page.getByPlaceholder("City").fill("San Francisco");
-  await page.getByPlaceholder("Postal code").fill("94107");
-  await selectComboboxOption(
-    page,
-    "Country",
-    "United States",
-    /United States \(US\)/,
-  );
-
   const submit = page.getByRole("button", { name: "Create brand" });
-  await expect(submit).toBeEnabled();
+  await settle(async () => {
+    await page.getByLabel("Brand name").fill(name);
+    await page.getByLabel("Contact name").fill("E2E Brand Owner");
+    await page.getByLabel("Contact email").fill(ownerEmail);
+    await page.getByPlaceholder("Street address").fill("1 Test Street");
+    await page.getByPlaceholder("City").fill("San Francisco");
+    await page.getByPlaceholder("Postal code").fill("94107");
+    await selectComboboxOption(
+      page,
+      "Country",
+      "United States",
+      /United States \(US\)/,
+    );
+    await expect(submit).toBeEnabled({ timeout: 2_000 });
+  });
   await submit.click();
 
   await expect(page).toHaveURL(/\/admin\/brands\/[0-9a-f]{24}$/, {

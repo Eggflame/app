@@ -2,7 +2,7 @@ import { STRIPE_ROUTES } from "../fakes";
 import { expect, test } from "../fixtures";
 import { prisma } from "../helpers/db";
 import { seedCreator, uniqueSuffix } from "../helpers/seed";
-import { selectComboboxOption } from "../helpers/ui";
+import { selectComboboxOption, settle } from "../helpers/ui";
 
 test.describe("creator creation and onboarding", () => {
   test("creates a creator with a channel and a v2 core account", async ({
@@ -16,14 +16,15 @@ test.describe("creator creation and onboarding", () => {
 
     await page.goto("/admin/creators/new");
 
-    await page.getByLabel("Creator name").fill(name);
-    await page.getByLabel("Owner name").fill("E2E Creator Owner");
-    await page.getByLabel("Owner email").fill(ownerEmail);
-    await selectComboboxOption(page, "Country", "Germany", /Germany/);
-    await page.getByPlaceholder("@handle").fill(handle);
-
     const submit = page.getByRole("button", { name: "Create creator" });
-    await expect(submit).toBeEnabled();
+    await settle(async () => {
+      await page.getByLabel("Creator name").fill(name);
+      await page.getByLabel("Owner name").fill("E2E Creator Owner");
+      await page.getByLabel("Owner email").fill(ownerEmail);
+      await selectComboboxOption(page, "Country", "Germany", /Germany/);
+      await page.getByPlaceholder("@handle").fill(handle);
+      await expect(submit).toBeEnabled({ timeout: 2_000 });
+    });
     await submit.click();
 
     await expect(page).toHaveURL(/\/admin\/creators\/[0-9a-f]{24}$/, {
@@ -66,10 +67,11 @@ test.describe("creator creation and onboarding", () => {
 
     await page.goto(`/admin/creators/${creator.organizationId}`);
 
-    await page.getByRole("button", { name: "Get onboarding link" }).click();
-
     const linkInput = page.locator("input[readonly]");
-    await expect(linkInput).toBeVisible();
+    await settle(async () => {
+      await page.getByRole("button", { name: "Get onboarding link" }).click();
+      await expect(linkInput).toBeVisible({ timeout: 5_000 });
+    });
     const url = await linkInput.inputValue();
     expect(url).toContain("/stripe/onboarding/");
 

@@ -17,7 +17,10 @@ export default defineConfig({
   // Parallel workers would bleed into each other.
   fullyParallel: false,
   forbidOnly: Boolean(process.env.CI),
-  retries: process.env.CI ? 1 : 0,
+  // No retries: the hydration race that used to need them is absorbed by
+  // `settle` in tests/helpers/ui.ts, so a failure here is a real one and
+  // should surface immediately instead of doubling the run.
+  retries: 0,
   workers: 1,
   reporter: process.env.CI
     ? [["list"], ["html", { open: "never" }]]
@@ -30,7 +33,7 @@ export default defineConfig({
 
   use: {
     baseURL: BASE_URL,
-    trace: "on-first-retry",
+    trace: "retain-on-failure",
   },
 
   projects: [
