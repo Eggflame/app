@@ -109,11 +109,10 @@ const main = async () => {
   fakes = await startFakeServices(FAKE_PORT);
 
   console.log("[e2e] installing the redirect service");
-  await run(
-    "pnpm",
-    ["install", "--frozen-lockfile", "--prod"],
-    REDIRECT_SERVICE_DIR,
-  );
+  // A full install, not --prod: the sandbox shares the working tree with local
+  // development, and a prod-only install would prune the service's dev deps
+  // and break `pnpm test` in services/redirect until the next install.
+  await run("pnpm", ["install", "--frozen-lockfile"], REDIRECT_SERVICE_DIR);
 
   console.log(`[e2e] starting the redirect service on port ${SHORT_LINK_PORT}`);
   redirect = spawn(
