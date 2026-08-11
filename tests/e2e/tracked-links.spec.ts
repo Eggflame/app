@@ -7,28 +7,22 @@ import { SHORT_LINK_BASE_URL } from "../setup/sandbox";
 
 const SLUG_PATTERN = /^[0-9bcdfghjklmnpqrstvwxyz]{8}$/;
 
-/** `exact` matters: "Copy tracked link for X" contains the field's own label. */
-function shortUrlField(page: Page, creatorName: string): Locator {
-  return page
-    .getByRole("main")
-    .getByLabel(`Tracked link for ${creatorName}`, { exact: true });
-}
-
 function destinationField(page: Page, creatorName: string): Locator {
   return page
     .getByRole("main")
-    .getByLabel(`Tracked link destination for ${creatorName}`, { exact: true });
+    .getByLabel(`Short link destination for ${creatorName}`, { exact: true });
 }
 
-/** The creator's settlement row, so unrelated controls are not asserted on. */
-function creatorRow(page: Page, creatorName: string): Locator {
-  return page.getByRole("listitem").filter({ hasText: creatorName });
+function copyButton(page: Page, creatorName: string): Locator {
+  return page
+    .getByRole("main")
+    .getByRole("button", { name: `Copy short link for ${creatorName}` });
 }
 
 test.describe("tracked links", () => {
   test.use({ permissions: ["clipboard-read", "clipboard-write"] });
 
-  test("mints, copies and repoints a deliverable's tracked link", async ({
+  test("mints, copies and repoints a deliverable's short link", async ({
     page,
     stripe,
   }) => {
@@ -39,17 +33,19 @@ test.describe("tracked links", () => {
       select: { id: true },
     });
 
-    await page.goto(`/admin/campaigns/${scenario.campaign.campaignId}`);
+    await page.goto(
+      `/admin/campaigns/${scenario.campaign.campaignId}/deliverables/${deliverable.id}`,
+    );
 
     const destinationInput = destinationField(page, creatorName);
     await expect(destinationInput).toBeVisible();
-    await expect(shortUrlField(page, creatorName)).toHaveCount(0);
+    await expect(copyButton(page, creatorName)).toHaveCount(0);
 
     await destinationInput.fill("https://brand.test/launch");
     await page
-      .getByRole("button", { name: `Create tracked link for ${creatorName}` })
+      .getByRole("button", { name: `Mint short link for ${creatorName}` })
       .click();
-    await expectToast(page, "Tracked link created");
+    await expectToast(page, "Short link minted");
 
     const link = await prisma.trackedLink.findUniqueOrThrow({
       where: { deliverableId: deliverable.id },
@@ -61,25 +57,26 @@ test.describe("tracked links", () => {
     expect(link.expiresAt).toBeNull();
 
     const shortUrl = `${SHORT_LINK_BASE_URL}/${link.slug}`;
-    await expect(shortUrlField(page, creatorName)).toHaveValue(shortUrl);
+    const shortUrlDisplay = shortUrl.replace(/^https?:\/\//, "");
+    await expect(
+      page.getByRole("main").getByText(shortUrlDisplay, { exact: true }),
+    ).toBeVisible();
 
-    await page
-      .getByRole("button", { name: `Copy tracked link for ${creatorName}` })
-      .click();
-    await expectToast(page, "Tracked link copied");
+    await copyButton(page, creatorName).click();
+    await expectToast(page, "Short link copied to clipboard");
     await expect
       .poll(() => page.evaluate(() => navigator.clipboard.readText()))
       .toBe(shortUrl);
 
     await page
       .getByRole("button", {
-        name: `Edit tracked link destination for ${creatorName}`,
+        name: `Edit short link destination for ${creatorName}`,
       })
       .click();
     const popover = page.getByRole("dialog");
     await popover.getByRole("textbox").fill("https://brand.test/relaunch");
     await popover.getByRole("button", { name: "Save" }).click();
-    await expectToast(page, "Tracked link destination updated");
+    await expectToast(page, "Short link destination updated");
 
     await expect
       .poll(async () => {
@@ -99,7 +96,9 @@ test.describe("tracked links", () => {
     await expect(
       page.getByRole("main").getByText("https://brand.test/relaunch"),
     ).toBeVisible();
-    await expect(shortUrlField(page, creatorName)).toHaveValue(shortUrl);
+    await expect(
+      page.getByRole("main").getByText(shortUrlDisplay, { exact: true }),
+    ).toBeVisible();
   });
 
   test("offers no way to mint a second link or delete the existing one", async ({
@@ -121,19 +120,21 @@ test.describe("tracked links", () => {
       },
     });
 
-    await page.goto(`/admin/campaigns/${scenario.campaign.campaignId}`);
+    await page.goto(
+      `/admin/campaigns/${scenario.campaign.campaignId}/deliverables/${deliverable.id}`,
+    );
 
-    await expect(shortUrlField(page, creatorName)).toBeVisible();
+    await expect(copyButton(page, creatorName)).toBeVisible();
     await expect(destinationField(page, creatorName)).toHaveCount(0);
     await expect(
       page.getByRole("button", {
-        name: `Create tracked link for ${creatorName}`,
+        name: `Mint short link for ${creatorName}`,
       }),
     ).toHaveCount(0);
-    const row = creatorRow(page, creatorName);
-    await expect(row).toBeVisible();
     await expect(
-      row.getByRole("button", { name: /delete|remove|unlink/i }),
+      page
+        .getByRole("main")
+        .getByRole("button", { name: /delete|remove|unlink/i }),
     ).toHaveCount(0);
 
     await expect(

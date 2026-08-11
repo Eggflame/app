@@ -41,7 +41,7 @@ test.describe("campaign lifecycle", () => {
       page.getByRole("main").getByText("Draft invoice").first(),
     ).toBeVisible();
     await expect(
-      page.getByRole("main").getByText("Finalize & send the invoice"),
+      page.getByRole("main").getByText("Finalize the invoice"),
     ).toBeVisible();
 
     const updated = await prisma.campaign.findUniqueOrThrow({
@@ -178,9 +178,8 @@ test.describe("campaign lifecycle", () => {
     await expect(
       page
         .getByRole("main")
-        .getByText("The brand invoice was voided in Stripe", {
-          exact: false,
-        }),
+        .getByText("Campaign cancelled", { exact: true })
+        .first(),
     ).toBeVisible();
 
     const cancelled = await prisma.campaign.findUniqueOrThrow({

@@ -91,7 +91,7 @@ export function SettlementTable({
         </div>
         {visible.length === 0 ? (
           <p className="px-4 py-8 text-center text-sm text-muted-foreground">
-            No creators match this filter.
+            No deliverables match this filter.
           </p>
         ) : (
           <ul className="divide-y">

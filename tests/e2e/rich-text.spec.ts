@@ -28,9 +28,9 @@ function notesSection(page: Page): Locator {
 }
 
 function notesEditor(page: Page): Locator {
-  return notesSection(page)
-    .locator("div")
-    .filter({ has: page.getByRole("heading", { name: "Internal notes" }) })
+  return page
+    .getByRole("heading", { name: "Internal notes" })
+    .locator("xpath=..")
     .locator("[data-slate-editor]");
 }
 

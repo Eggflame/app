@@ -9,17 +9,22 @@ async function releaseThroughUi(
   page: Page,
   creatorName: string,
 ): Promise<void> {
-  await page
-    .getByRole("button", { name: `Actions for ${creatorName}` })
-    .click();
   await confirm(page, {
-    trigger: page.getByRole("menuitem", { name: "Release payout" }),
+    trigger: page.getByRole("button", { name: "Release", exact: true }),
+    title: `Release ${creatorName}'s payout?`,
     confirm: "Release now",
   });
 }
 
-function creatorReceivesValue(page: Page): Locator {
-  return page.getByTestId("creator-receives");
+/**
+ * Settlement rows navigate to the deliverable detail page, so they expose
+ * `role="link"` rather than `listitem`.
+ */
+function creatorRow(page: Page, creatorName: string): Locator {
+  return page
+    .getByRole("main")
+    .getByRole("link")
+    .filter({ hasText: creatorName });
 }
 
 test.describe("self-billed invoices", () => {
@@ -94,8 +99,8 @@ test.describe("self-billed invoices", () => {
 
     await page.reload();
     await expect(
-      page.getByRole("button", {
-        name: "Self-billed: Self-billed invoice issued",
+      page.getByRole("main").getByText("Released · self-billed", {
+        exact: true,
       }),
     ).toBeVisible();
   });
@@ -137,11 +142,8 @@ test.describe("self-billed invoices", () => {
     ).not.toBeNull();
 
     await page.reload();
-    await page
-      .getByRole("button", { name: `Actions for ${scenario.creator.name}` })
-      .click();
-    await page
-      .getByRole("menuitem", { name: "Retry self-billed invoice" })
+    await creatorRow(page, scenario.creator.name)
+      .getByRole("button", { name: "Retry invoice" })
       .click();
     await expectToast(page, "Self-billed invoice issued", { timeout: 30_000 });
 
@@ -167,9 +169,9 @@ test.describe("self-billed invoices", () => {
 
     await page.goto(`/admin/campaigns/${scenario.campaign.campaignId}`);
 
-    const receives = creatorReceivesValue(page);
-    await expect(receives).toContainText("≈");
-    await expect(receives).toContainText("550");
+    const row = creatorRow(page, creator.name);
+    await expect(row).toContainText("≈");
+    await expect(row).toContainText("550");
   });
 
   test("hides the FX estimate when no rate is available", async ({
@@ -183,8 +185,8 @@ test.describe("self-billed invoices", () => {
 
     await page.goto(`/admin/campaigns/${scenario.campaign.campaignId}`);
 
-    const receives = creatorReceivesValue(page);
-    await expect(receives).toHaveText("–");
-    await expect(receives).not.toContainText("≈");
+    const row = creatorRow(page, creator.name);
+    await expect(row).toBeVisible();
+    await expect(row).not.toContainText("≈");
   });
 });
