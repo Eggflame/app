@@ -19,11 +19,11 @@ import type {
   PublicationChannel,
 } from "@/features/deliverables/publication";
 import { canMarkPublished } from "@/features/deliverables/status";
-import { deliverableClicksLabel } from "@/features/deliverables/tracked-link-clicks";
 import { adminReleaseSinglePayoutAction } from "@/features/payouts/actions";
 import { adminRetrySelfBilledInvoiceAction } from "@/features/self-billed-invoices/actions";
 import { formatCurrency } from "@/lib/format";
 import { ActivityLog } from "./activity-log";
+import { ClicksBadge } from "./clicks-badge";
 import { deriveOptimisticStatus, willAutoRelease } from "./derive-row-action";
 import { InlineEditPopover } from "./inline-edit-popover";
 import { Pipeline } from "./pipeline";
@@ -292,7 +292,10 @@ export function DeliverableDetail({
 
         {row.deliverable && (
           <section className="rounded-lg border p-4">
-            <SectionLabel>Short link</SectionLabel>
+            <div className="flex items-center justify-between gap-2">
+              <SectionLabel>Short link</SectionLabel>
+              {row.clicks.tracked && <ClicksBadge clicks={row.clicks} />}
+            </div>
             <div className="mt-3">
               <TrackedLink
                 deliverableId={row.deliverable.id}
@@ -319,17 +322,6 @@ export function DeliverableDetail({
           </section>
         )}
       </div>
-
-      <section>
-        <SectionLabel>Link performance</SectionLabel>
-        {row.clicks.tracked && row.clicks.clicks + row.clicks.excluded > 0 ? (
-          <p className="mt-2 text-sm">{deliverableClicksLabel(row.clicks)}</p>
-        ) : (
-          <p className="mt-2 text-xs text-muted-foreground">
-            {deliverableClicksLabel(row.clicks)}
-          </p>
-        )}
-      </section>
 
       <ActivityLog events={timeline} />
 

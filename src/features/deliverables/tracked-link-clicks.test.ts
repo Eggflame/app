@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   campaignTotalClicks,
+  clicksCountLabel,
   deliverableClicks,
   deliverableClicksLabel,
 } from "./tracked-link-clicks";
@@ -50,6 +51,19 @@ describe("deliverableClicksLabel", () => {
     expect(
       deliverableClicksLabel({ tracked: true, clicks: 0, excluded: 5 }),
     ).toBe("0 clicks, 5 excluded as bots");
+  });
+
+  it("formats both counts with thousands separators", () => {
+    expect(
+      deliverableClicksLabel({ tracked: true, clicks: 12040, excluded: 1096 }),
+    ).toBe("12,040 clicks, 1,096 excluded as bots");
+  });
+});
+
+describe("clicksCountLabel", () => {
+  it("pluralises and formats the count", () => {
+    expect(clicksCountLabel(1)).toBe("1 click");
+    expect(clicksCountLabel(1204)).toBe("1,204 clicks");
   });
 });
 

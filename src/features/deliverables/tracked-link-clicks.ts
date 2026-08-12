@@ -23,11 +23,15 @@ export function deliverableClicks(
   };
 }
 
+export function clicksCountLabel(clicks: number): string {
+  return `${clicks.toLocaleString("en-US")} click${clicks === 1 ? "" : "s"}`;
+}
+
 export function deliverableClicksLabel(clicks: DeliverableClicks): string {
   if (!clicks.tracked) return "not tracked";
-  const counted = `${clicks.clicks} click${clicks.clicks === 1 ? "" : "s"}`;
+  const counted = clicksCountLabel(clicks.clicks);
   return clicks.excluded > 0
-    ? `${counted}, ${clicks.excluded} excluded as bots`
+    ? `${counted}, ${clicks.excluded.toLocaleString("en-US")} excluded as bots`
     : counted;
 }
 

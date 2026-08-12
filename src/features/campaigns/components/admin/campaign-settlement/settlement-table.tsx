@@ -12,11 +12,11 @@ import {
   adminApproveDeliverableAction,
   adminUnapproveDeliverableAction,
 } from "@/features/deliverables/actions";
-import { deliverableClicksLabel } from "@/features/deliverables/tracked-link-clicks";
 import { adminReleaseSinglePayoutAction } from "@/features/payouts/actions";
 import { adminRetrySelfBilledInvoiceAction } from "@/features/self-billed-invoices/actions";
 import { formatCurrency } from "@/lib/format";
 import { useBulkSettlement } from "./bulk-settlement-provider";
+import { ClicksBadge } from "./clicks-badge";
 import { deriveOptimisticStatus, willAutoRelease } from "./derive-row-action";
 import { actionRank, statusPhrase, statusToneClass } from "./row-status";
 import type { SettlementRow } from "./types";
@@ -86,7 +86,7 @@ export function SettlementTable({
       <div className="overflow-hidden rounded-lg border">
         <div className="flex items-center gap-3 border-b px-4 py-2 text-[11px] font-semibold tracking-[0.18em] text-muted-foreground">
           <span className="w-0 min-w-0 flex-[2]">DELIVERABLE</span>
-          <span className="w-0 min-w-0 flex-1">LINK</span>
+          <span className="w-0 min-w-0 flex-[1.5]">LINK</span>
           <span className="w-28 shrink-0 text-right">AMOUNT</span>
           <span className="w-40 shrink-0 text-right">STATUS</span>
         </div>
@@ -276,18 +276,16 @@ function TableRow({
           {row.creatorName}
         </span>
       </span>
-      <span className="w-0 min-w-0 flex-1">
+      <span className="flex w-0 min-w-0 flex-[1.5] items-center justify-between gap-2">
         {row.trackedLink ? (
           <>
-            <CopyLink shortUrl={row.trackedLink.shortUrl} />
-            <span className="mt-0.5 block truncate text-xs text-muted-foreground">
-              {deliverableClicksLabel(row.clicks)}
+            <span className="min-w-0">
+              <CopyLink shortUrl={row.trackedLink.shortUrl} />
             </span>
+            {row.clicks.tracked && <ClicksBadge clicks={row.clicks} />}
           </>
         ) : (
-          <span className="text-xs text-muted-foreground">
-            {deliverableClicksLabel(row.clicks)}
-          </span>
+          <span className="text-xs text-muted-foreground">not tracked</span>
         )}
       </span>
       <span className="w-28 shrink-0 overflow-hidden text-right">

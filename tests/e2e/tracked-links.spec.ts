@@ -142,13 +142,23 @@ test.describe("tracked links", () => {
     await page.goto(`/admin/campaigns/${campaign.campaignId}`);
 
     const rows = page.getByRole("main").getByRole("link");
-    await expect(
-      rows
-        .filter({ hasText: "Tracked reel" })
-        .getByText("412 clicks, 87 excluded as bots"),
-    ).toBeVisible();
+    const badge = rows
+      .filter({ hasText: "Tracked reel" })
+      .getByText("412 clicks");
+    await expect(badge).toBeVisible();
+    await badge.hover();
+    await expect(page.getByRole("tooltip")).toHaveText(
+      "412 clicks, 87 excluded as bots",
+    );
     await expect(
       rows.filter({ hasText: "Untracked short" }).getByText("not tracked"),
+    ).toBeVisible();
+
+    await page.goto(
+      `/admin/campaigns/${campaign.campaignId}/deliverables/${tracked.id}`,
+    );
+    await expect(
+      page.getByRole("main").getByText("412 clicks", { exact: true }),
     ).toBeVisible();
   });
 
