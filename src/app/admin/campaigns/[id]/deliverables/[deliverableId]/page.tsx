@@ -9,6 +9,7 @@ import type {
 import { getAdminDeliverableDetail } from "@/features/deliverables/db";
 import { toDeliverablePublication } from "@/features/deliverables/publication";
 import { trackedLinkUrl } from "@/features/deliverables/tracked-link";
+import { deliverableClicks } from "@/features/deliverables/tracked-link-clicks";
 import { getInvoiceSummaryByCampaignId } from "@/features/invoices/db";
 import { releasablePayoutGate } from "@/features/payouts/eligibility";
 import { requireAdmin } from "@/lib/auth-helpers";
@@ -80,6 +81,7 @@ export default async function AdminDeliverableDetailPage({
           expiresAt: deliverable.trackedLink.expiresAt,
         }
       : null,
+    clicks: deliverableClicks(deliverable.trackedLink),
     payout: payout
       ? {
           id: payout.id,
@@ -186,14 +188,6 @@ export default async function AdminDeliverableDetailPage({
           channelId: deliverable.channelId,
           channels: creator.channels,
         }}
-        clicks={
-          deliverable.trackedLink
-            ? {
-                total: deliverable.trackedLink.clickCount,
-                filtered: deliverable.trackedLink.filteredClickCount,
-              }
-            : null
-        }
         events={events}
       />
     </>

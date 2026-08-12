@@ -22,6 +22,7 @@ import {
   verifiedCreatorsOnly,
 } from "@/features/creators/db";
 import { trackedLinkUrl } from "@/features/deliverables/tracked-link";
+import { deliverableClicks } from "@/features/deliverables/tracked-link-clicks";
 import { getInvoiceSummaryByCampaignId } from "@/features/invoices/db";
 import {
   getPayoutsByCampaignId,
@@ -120,6 +121,7 @@ export default async function CampaignDetailPage({
       payoutMode: li.creator.payoutMode === "auto" ? "auto" : "manual",
       deliverable: null,
       trackedLink: null,
+      clicks: deliverableClicks(null),
       payout: null,
       eligible: false,
       invoicePaid: false,
@@ -214,6 +216,7 @@ export default async function CampaignDetailPage({
       payoutMode: li.creator.payoutMode === "auto" ? "auto" : "manual",
       deliverable,
       trackedLink,
+      clicks: deliverableClicks(li.deliverable?.trackedLink ?? null),
       payout: payout
         ? {
             id: payout.id,

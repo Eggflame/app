@@ -19,6 +19,7 @@ import type {
   PublicationChannel,
 } from "@/features/deliverables/publication";
 import { canMarkPublished } from "@/features/deliverables/status";
+import { deliverableClicksLabel } from "@/features/deliverables/tracked-link-clicks";
 import { adminReleaseSinglePayoutAction } from "@/features/payouts/actions";
 import { adminRetrySelfBilledInvoiceAction } from "@/features/self-billed-invoices/actions";
 import { formatCurrency } from "@/lib/format";
@@ -38,7 +39,6 @@ export function DeliverableDetail({
   campaignName,
   campaignStatus,
   publication,
-  clicks,
   events,
 }: {
   row: SettlementRow;
@@ -51,7 +51,6 @@ export function DeliverableDetail({
     channelId: string | null;
     channels: PublicationChannel[];
   };
-  clicks: { total: number; filtered: number } | null;
   events: ActivityEvent[];
 }) {
   const [confirming, setConfirming] = useState<"approve" | "release" | null>(
@@ -323,23 +322,11 @@ export function DeliverableDetail({
 
       <section>
         <SectionLabel>Link performance</SectionLabel>
-        {row.trackedLink ? (
-          clicks && clicks.total > 0 ? (
-            <p className="mt-2 text-sm">
-              {clicks.total} click{clicks.total === 1 ? "" : "s"}
-              {clicks.filtered > 0 && (
-                <span className="text-muted-foreground">
-                  {" "}
-                  · {clicks.filtered} filtered as bots
-                </span>
-              )}
-            </p>
-          ) : (
-            <p className="mt-2 text-xs text-muted-foreground">No clicks yet.</p>
-          )
+        {row.clicks.tracked && row.clicks.clicks + row.clicks.excluded > 0 ? (
+          <p className="mt-2 text-sm">{deliverableClicksLabel(row.clicks)}</p>
         ) : (
           <p className="mt-2 text-xs text-muted-foreground">
-            No clicks yet, the short link hasn't been minted.
+            {deliverableClicksLabel(row.clicks)}
           </p>
         )}
       </section>

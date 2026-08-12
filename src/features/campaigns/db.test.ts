@@ -5,6 +5,7 @@ vi.mock("@/lib/prisma");
 import {
   createCampaign,
   flipCampaignStatus,
+  getAdminCampaignWithRelations,
   updateCampaign,
 } from "@/features/campaigns/db";
 import { db } from "@/lib/prisma";
@@ -364,6 +365,49 @@ describe("updateCampaign", () => {
     expect(result).toEqual({
       kind: "updated",
       campaign: { id: "cmp_1", brand: { organization: { name: "Acme" } } },
+    });
+  });
+});
+
+describe("getAdminCampaignWithRelations", () => {
+  it("includes each deliverable's link with its two click counters", async () => {
+    resolve(db.campaign.findUnique, null);
+
+    await getAdminCampaignWithRelations("cmp_1");
+
+    expect(db.campaign.findUnique).toHaveBeenCalledWith({
+      where: { id: "cmp_1" },
+      include: {
+        brand: { include: { organization: true } },
+        lineItems: {
+          include: {
+            creator: { include: { organization: true } },
+            deliverable: {
+              select: {
+                id: true,
+                status: true,
+                description: true,
+                updatedAt: true,
+                trackedLink: {
+                  select: {
+                    slug: true,
+                    destinationUrl: true,
+                    expiresAt: true,
+                    clickCount: true,
+                    filteredClickCount: true,
+                  },
+                },
+                approvedAt: true,
+                channelId: true,
+                publishedUrl: true,
+                publishedAt: true,
+                channel: { select: { platform: true, handle: true } },
+              },
+            },
+          },
+          orderBy: { createdAt: "asc" },
+        },
+      },
     });
   });
 });

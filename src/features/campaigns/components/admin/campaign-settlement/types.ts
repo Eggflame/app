@@ -1,6 +1,7 @@
 import type { CampaignStatus } from "@/features/campaigns/status";
 import type { DeliverableStatus } from "@/features/deliverables/status";
 import type { TrackedLinkSummary } from "@/features/deliverables/tracked-link";
+import type { DeliverableClicks } from "@/features/deliverables/tracked-link-clicks";
 
 export type InvoiceSummary = {
   id: string;
@@ -29,6 +30,7 @@ export type SettlementRow = {
   deliverable: { id: string; status: DeliverableStatus } | null;
   /** The deliverable's one short link; null means "not tracked", not "zero clicks". */
   trackedLink: TrackedLinkSummary | null;
+  clicks: DeliverableClicks;
   payout: {
     id: string;
     transferId: string | null;

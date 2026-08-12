@@ -41,6 +41,7 @@ export function makeSettlementRow(
     payoutMode: "manual",
     deliverable: { id: "del_1", status: "approved" },
     trackedLink: null,
+    clicks: { tracked: false },
     payout: basePayout,
     eligible: false,
     invoicePaid: false,

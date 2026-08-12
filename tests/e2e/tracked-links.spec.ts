@@ -1,7 +1,13 @@
 import type { Locator, Page } from "@playwright/test";
 import { expect, test } from "../fixtures";
 import { prisma } from "../helpers/db";
-import { seedPayoutScenario } from "../helpers/seed";
+import {
+  seedBrand,
+  seedCampaign,
+  seedCreatorWithVerifiedConnect,
+  seedPayoutScenario,
+  uniqueSuffix,
+} from "../helpers/seed";
 import { expectToast, settle } from "../helpers/ui";
 import { SHORT_LINK_BASE_URL } from "../setup/sandbox";
 
@@ -102,6 +108,47 @@ test.describe("tracked links", () => {
     ).toBeVisible();
     await expect(
       page.getByRole("main").getByText(shortUrlDisplay, { exact: true }),
+    ).toBeVisible();
+  });
+
+  test("shows per-deliverable click counts on the campaign page", async ({
+    page,
+    stripe,
+  }) => {
+    const brand = await seedBrand();
+    const creator = await seedCreatorWithVerifiedConnect(stripe);
+    const campaign = await seedCampaign(brand.brandId, [
+      { creatorId: creator.creatorId, description: "Tracked reel" },
+      { creatorId: creator.creatorId, description: "Untracked short" },
+    ]);
+    await prisma.campaign.update({
+      where: { id: campaign.campaignId },
+      data: { status: "active", activatedAt: new Date() },
+    });
+    const tracked = await prisma.deliverable.findUniqueOrThrow({
+      where: { lineItemId: campaign.lineItemIds[0] },
+      select: { id: true },
+    });
+    await prisma.trackedLink.create({
+      data: {
+        deliverableId: tracked.id,
+        destinationUrl: "https://brand.test/promo",
+        slug: `clicks-${uniqueSuffix()}`,
+        clickCount: 499,
+        filteredClickCount: 412,
+      },
+    });
+
+    await page.goto(`/admin/campaigns/${campaign.campaignId}`);
+
+    const rows = page.getByRole("main").getByRole("link");
+    await expect(
+      rows
+        .filter({ hasText: "Tracked reel" })
+        .getByText("412 clicks, 87 excluded as bots"),
+    ).toBeVisible();
+    await expect(
+      rows.filter({ hasText: "Untracked short" }).getByText("not tracked"),
     ).toBeVisible();
   });
 

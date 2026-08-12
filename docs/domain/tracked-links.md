@@ -20,6 +20,12 @@ Every operational need is covered by the two things that _are_ allowed: repoint 
 
 The redirect service increments them on every completed redirect, at a rate unrelated to admin traffic. An expired fetch increments nothing: the counters record promotion clicks, and a 410 is not one. The expiry check is not a separate read - the atomic lookup-and-increment only matches a link whose `expiresAt` is null or still in the future, so an expired hit can never race an increment in. Keeping them on their own collection means those writes never contend with the app's own updates to `deliverable`, and the service can increment atomically without holding any opinion about the campaign schema around it. The two counters are separate rather than one net number so that filtering (bots, self-clicks) stays reversible: the raw count is never overwritten by the filtered one.
 
+## Reading the counters goes through one accessor
+
+Admin surfaces read clicks only through `deliverableClicks` in `src/features/deliverables/tracked-link-clicks.ts`. It shows the filtered count and derives the excluded-as-bots count as `clickCount - filteredClickCount`; the raw total is never displayed on its own. A deliverable without a link row renders "not tracked", never zero. Campaign-level totals are sums of the per-deliverable filtered counts, computed in code: no aggregation pipeline, no counters elsewhere, no rollups.
+
+Two rules bind every current and future consumer. Unfiltered counts never leave admin surfaces. And click efficiency is never compared across channels (no cross-channel CPC ranking anywhere): the residual scanner bias the filter cannot remove is systematic per channel, so cross-channel comparisons would be comparing measurement error, not performance.
+
 ## Slugs are random and never chosen
 
 Slugs are 8 characters from a 31-character alphabet: lowercase alphanumerics with the vowels removed, so a generated slug cannot accidentally spell a word. They are random rather than derived from the deliverable, which means the only authority on whether a slug is free is the unique index; a collision comes back as a P2002 and is retried with a fresh slug rather than pre-checked with a read.

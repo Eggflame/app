@@ -12,6 +12,7 @@ import {
   adminApproveDeliverableAction,
   adminUnapproveDeliverableAction,
 } from "@/features/deliverables/actions";
+import { deliverableClicksLabel } from "@/features/deliverables/tracked-link-clicks";
 import { adminReleaseSinglePayoutAction } from "@/features/payouts/actions";
 import { adminRetrySelfBilledInvoiceAction } from "@/features/self-billed-invoices/actions";
 import { formatCurrency } from "@/lib/format";
@@ -277,9 +278,16 @@ function TableRow({
       </span>
       <span className="w-0 min-w-0 flex-1">
         {row.trackedLink ? (
-          <CopyLink shortUrl={row.trackedLink.shortUrl} />
+          <>
+            <CopyLink shortUrl={row.trackedLink.shortUrl} />
+            <span className="mt-0.5 block truncate text-xs text-muted-foreground">
+              {deliverableClicksLabel(row.clicks)}
+            </span>
+          </>
         ) : (
-          <span className="text-xs text-muted-foreground">—</span>
+          <span className="text-xs text-muted-foreground">
+            {deliverableClicksLabel(row.clicks)}
+          </span>
         )}
       </span>
       <span className="w-28 shrink-0 overflow-hidden text-right">
