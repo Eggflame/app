@@ -14,7 +14,7 @@ on:
             - services/redirect/**
             - .github/workflows/devserver.yaml
             - .github/workflows/production.yaml
-            - .github/workflows/redirect.yaml
+            - .github/workflows/redirect-devserver.yaml
 
 concurrency:
     group: ${{ github.workflow }}-${{ github.ref }}

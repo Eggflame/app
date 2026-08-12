@@ -74,6 +74,6 @@ jobs:
                   flags: "--min-instances=1 --concurrency=80"
                   env_vars: |
                       NODE_ENV=production
-                      MONGODB_DB=dev
+                      MONGODB_DB=prod
                   secrets: |
-                      MONGODB_URL=projects/${{ env.PROJECT_NUMBER }}/secrets/DEV_MONGODB_DATABASE_URI:latest
+                      MONGODB_URL=projects/${{ env.PROJECT_NUMBER }}/secrets/PROD_MONGODB_DATABASE_URI:latest

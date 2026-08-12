@@ -1,0 +1,112 @@
+name: Eggflame - Redirect CI and Devserver Deployment
+
+on:
+    pull_request:
+        paths:
+            - services/redirect/**
+            - .github/workflows/redirect-devserver.yaml
+    push:
+        branches: ["main"]
+        paths:
+            - services/redirect/**
+            - .github/workflows/redirect-devserver.yaml
+
+concurrency:
+    group: ${{ github.workflow }}-${{ github.ref }}
+    cancel-in-progress: true
+
+env:
+    PROJECT_ID: eggflame
+    PROJECT_NUMBER: 431240483292
+    REPO_NAME: app
+    SERVICE_NAME: redirect-devserver
+    REGION: europe-west1
+    IMAGE_TAG: ${{ github.sha }}
+
+jobs:
+    quality:
+        runs-on: ubuntu-latest
+        timeout-minutes: 10
+        defaults:
+            run:
+                working-directory: services/redirect
+        steps:
+            - uses: actions/checkout@v6
+            - uses: pnpm/action-setup@v4
+            - uses: actions/setup-node@v6
+              with:
+                  node-version: 24
+                  cache: pnpm
+                  cache-dependency-path: services/redirect/pnpm-lock.yaml
+            - run: pnpm install --frozen-lockfile
+            - run: pnpm typecheck
+            - run: pnpm test
+            - run: docker build -t eggflame-redirect .
+
+    build:
+        if: github.event_name == 'push'
+        needs: quality
+        runs-on: ubuntu-latest
+        permissions:
+            contents: "read"
+            id-token: "write"
+        steps:
+            - name: Checkout code
+              uses: actions/checkout@v6
+
+            - name: Authenticate with Google Cloud
+              uses: google-github-actions/auth@v3
+              with:
+                  project_id: ${{ env.PROJECT_ID }}
+                  workload_identity_provider: "${{ secrets.WIF_PROVIDER }}"
+
+            - uses: "google-github-actions/setup-gcloud@v3"
+            - name: "Get Access Token"
+              id: "get-access-token"
+              run: |
+                  token="$(gcloud auth print-access-token)"
+                  echo "::add-mask::$token"
+                  echo "access-token=$token" >> "$GITHUB_OUTPUT"
+
+            - name: Docker Auth
+              uses: "docker/login-action@v4"
+              with:
+                  username: oauth2accesstoken
+                  password: "${{ steps.get-access-token.outputs.access-token }}"
+                  registry: "${{ env.REGION }}-docker.pkg.dev"
+
+            - name: Build and Push Container
+              run: |
+                  IMAGE_NAME="${{env.REGION}}-docker.pkg.dev/${{ env.PROJECT_ID }}/${{ env.REPO_NAME }}/${{ env.SERVICE_NAME }}"
+                  docker build -t "$IMAGE_NAME:latest" -t "$IMAGE_NAME:$IMAGE_TAG" services/redirect
+                  docker push "$IMAGE_NAME:latest"
+                  docker push "$IMAGE_NAME:$IMAGE_TAG"
+
+    deploy:
+        if: github.event_name == 'push'
+        needs: build
+        runs-on: ubuntu-latest
+        permissions:
+            contents: "read"
+            id-token: "write"
+        steps:
+            - name: Authenticate with Google Cloud
+              id: auth
+              uses: google-github-actions/auth@v3
+              with:
+                  project_id: ${{ env.PROJECT_ID }}
+                  workload_identity_provider: "${{ secrets.WIF_PROVIDER }}"
+
+            - name: Deploy to Cloud Run
+              id: deploy
+              uses: google-github-actions/deploy-cloudrun@v3
+              with:
+                  service: ${{ env.SERVICE_NAME }}
+                  region: ${{ env.REGION }}
+                  image: ${{ env.REGION }}-docker.pkg.dev/${{ env.PROJECT_ID }}/${{env.REPO_NAME }}/${{env.SERVICE_NAME}}:latest
+                  flags: "--concurrency=80"
+                  env_vars: |
+                      NODE_ENV=development
+                      MONGODB_DB=dev
+                  secrets: |
+                      MONGODB_URL=projects/${{ env.PROJECT_NUMBER }}/secrets/DEV_MONGODB_DATABASE_URI:latest

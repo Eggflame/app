@@ -19,7 +19,7 @@ on:
             - services/redirect/**
             - .github/workflows/ci.yaml
             - .github/workflows/production.yaml
-            - .github/workflows/redirect.yaml
+            - .github/workflows/redirect-devserver.yaml
 
 env:
     PROJECT_ID: eggflame
