@@ -14,7 +14,7 @@ on:
             - "!docker-compose.yml"
             - "!services/redirect/**"
             - "!.github/workflows/**"
-            - ".github/workflows/ci.yaml"
+            - ".github/workflows/app-ci.yaml"
 
 concurrency:
     group: ${{ github.workflow }}-${{ github.ref }}

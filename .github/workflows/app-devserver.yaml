@@ -1,4 +1,4 @@
-name: Eggflame - Devserver Deployment
+name: Eggflame - App Devserver Deployment
 
 on:
     push:
@@ -19,7 +19,7 @@ on:
             - "!vitest.config.ts"
             - "!services/redirect/**"
             - "!.github/workflows/**"
-            - ".github/workflows/devserver.yaml"
+            - ".github/workflows/app-devserver.yaml"
             - ".github/workflows/deploy-cloud-run.yaml"
 
 jobs:

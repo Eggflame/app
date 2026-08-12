@@ -9,7 +9,7 @@ pnpm test:e2e      # Playwright (boots the whole sandbox)
 pnpm test:e2e:ui   # Playwright UI mode
 ```
 
-CI ([`.github/workflows/ci.yaml`](../../.github/workflows/ci.yaml)) runs three parallel jobs on every pull request and on pushes to `main`: `quality` (lint, typecheck, unit tests), `redirect-service` (the standalone service's own typecheck and Vitest suite, which the root install and root config do not reach) and `e2e` (the full Playwright suite). Playwright browsers and MongoDB binaries are cached, so only the first run on a fresh cache pays the download cost.
+CI ([`.github/workflows/app-ci.yaml`](../../.github/workflows/app-ci.yaml)) runs two parallel jobs on every pull request: `quality` (lint, typecheck, unit tests) and `e2e` (the full Playwright suite). The standalone redirect service has its own checks in [`.github/workflows/redirect-devserver.yaml`](../../.github/workflows/redirect-devserver.yaml), since the root install and root config do not reach it. Playwright browsers and MongoDB binaries are cached, so only the first run on a fresh cache pays the download cost.
 
 ## Unit tests (Vitest)
 

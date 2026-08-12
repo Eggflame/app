@@ -1,4 +1,4 @@
-name: Eggflame - Production Deployment
+name: Eggflame - App Production Deployment
 
 on:
     release:
