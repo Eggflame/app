@@ -1,0 +1,73 @@
+name: Eggflame - Cloud Run Deployment
+
+on:
+    workflow_call:
+        inputs:
+            service:
+                required: true
+                type: string
+            context:
+                required: false
+                type: string
+                default: "."
+            flags:
+                required: false
+                type: string
+                default: ""
+            env_vars:
+                required: true
+                type: string
+            secrets:
+                required: true
+                type: string
+        secrets:
+            WIF_PROVIDER:
+                required: true
+
+env:
+    PROJECT_ID: eggflame
+    REGION: europe-west1
+    IMAGE: europe-west1-docker.pkg.dev/eggflame/app/${{ inputs.service }}
+
+jobs:
+    deploy:
+        runs-on: ubuntu-latest
+        concurrency:
+            group: deploy-${{ inputs.service }}
+        permissions:
+            contents: "read"
+            id-token: "write"
+        steps:
+            - name: Checkout code
+              uses: actions/checkout@v6
+
+            - name: Authenticate with Google Cloud
+              id: auth
+              uses: google-github-actions/auth@v3
+              with:
+                  project_id: ${{ env.PROJECT_ID }}
+                  workload_identity_provider: ${{ secrets.WIF_PROVIDER }}
+                  token_format: access_token
+
+            - name: Docker Auth
+              uses: docker/login-action@v4
+              with:
+                  username: oauth2accesstoken
+                  password: ${{ steps.auth.outputs.access_token }}
+                  registry: ${{ env.REGION }}-docker.pkg.dev
+
+            - name: Build and Push Container
+              run: |
+                  docker build -t "$IMAGE:latest" -t "$IMAGE:${{ github.sha }}" ${{ inputs.context }}
+                  docker push "$IMAGE:latest"
+                  docker push "$IMAGE:${{ github.sha }}"
+
+            - name: Deploy to Cloud Run
+              uses: google-github-actions/deploy-cloudrun@v3
+              with:
+                  service: ${{ inputs.service }}
+                  region: ${{ env.REGION }}
+                  image: ${{ env.IMAGE }}:${{ github.sha }}
+                  flags: ${{ inputs.flags }}
+                  env_vars: ${{ inputs.env_vars }}
+                  secrets: ${{ inputs.secrets }}
