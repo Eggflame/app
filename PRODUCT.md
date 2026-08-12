@@ -25,7 +25,7 @@ Not a product for sale — an in-house tool encoding Eggflame's specific agency 
 - Campaigns follow a strict `draft → active → completed` lifecycle. Activation triggers brand invoicing and seeds pending payouts; deliverable sign-off plus invoice payment gates payout release (manual or auto-release per creator).
 - Stripe is the financial backbone (Invoicing, Connect, webhooks); Scaleway sends transactional email in prod.
 - Admins live in tables and lifecycle states; in-app notifications surface financial events (invoice paid/past due, transfer failed, self-billing failed, creator verified).
-- Tracked short links on `eggfla.me` (redirect + click tracking per deliverable) are in active development.
+- Tracked short links on `go.eggflame.com` (redirect + click tracking per deliverable) are in active development.
 
 ## Capabilities and Constraints
 
@@ -42,7 +42,7 @@ Not a product for sale — an in-house tool encoding Eggflame's specific agency 
 
 All binding (confirmed 2026-08):
 
-- **Name**: Eggflame; short-link domain `eggfla.me`.
+- **Name**: Eggflame; short-link domain `go.eggflame.com` (`eggfla.me` registered defensively, nothing built on it).
 - **Visual identity**: the incumbent design system documented in `DESIGN.md` — warm-neutral surfaces with the single "Ember" orange-red accent (`oklch(0.62 0.2 36.18)`), Blinker (headings) / Inter (UI) / Geist Mono (tabular data), small radii, tonal-first elevation, light-first with full dark parity.
 - **Voice/personality**: calm, precise, trustworthy financial tooling — never a consumer-marketing look.
 

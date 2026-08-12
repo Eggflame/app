@@ -116,7 +116,7 @@ Goal: remove manual contract creation and signature chasing.
 
 ### Links and tracking
 
-- [ ] Automatic eggfla.me link generation: creators get a redirect link (e.g. `eggfla.me/abc123`) pointing at the brand-supplied URL, either one general link or one per deliverable for individual tracking
+- [ ] Automatic short link generation: creators get a redirect link (e.g. `go.eggflame.com/abc123`) pointing at the brand-supplied URL, either one general link or one per deliverable for individual tracking (`eggfla.me` is registered defensively only, nothing is served on it)
 - [ ] Click tracking on those redirects
 - [ ] CTR analytics in the portal, accessible to both brands and creators
 
