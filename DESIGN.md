@@ -384,6 +384,49 @@ All components are shadcn/ui (`radix-vega` style, `neutral` base), built with th
 suffixes (`/10 /15 /20 /30 /50 /80`) instead of new tokens; transitions run
 100–150ms on `color`/`box-shadow`.
 
+## Editing & Actions
+
+Two editing paradigms cover the admin app; there is no third option, and the
+old "always-open editor with conditional Save/Cancel" pattern is retired.
+
+- **Popover edit:** for one or two independent scalar fields (a title, a
+  tracked link, a settlement amount) that don't warrant a full form. A pencil
+  or click-to-edit trigger opens a `Popover` with its own inline Save/Cancel,
+  scoped to just that field. Shared implementation lives in
+  `InlineEditPopover` (`src/components/shared/inline-edit-popover.tsx`); Save
+  only enables once the value has actually changed and isn't empty.
+- **Batched form:** for anything with more than a couple of fields, or fields
+  that are meaningfully related (a brief and its notes, a full brand or
+  campaign record). The whole section is a form; changes accumulate locally
+  and commit together through `useEditFormShell` + `FormShell`, which render
+  the save-variant sticky footer described below. Nothing saves per-field.
+
+**Sticky footer variants:** `StickyFooter` takes a required `variant` prop —
+`"save"` and `"actions"` are visually distinct and never interchangeable.
+
+- **`save`** — for the batched-form paradigm above. `border-t
+  bg-background/85 backdrop-blur-sm`, flush with the content edge, no shadow
+  or rounding. Shows dirty-state status (e.g. "Unsaved changes") plus
+  Discard/Save. Used by `FormShell` and every create/edit form (brand,
+  creator, campaign, campaign brief & notes).
+- **`actions`** — for whole-record state transitions on a detail page (issue
+  an invoice, release a payout, void a record). `rounded-t-xl border bg-card
+  shadow-md backdrop-blur-sm`, a floating card rather than a flush bar, so it
+  reads as "act on this record" rather than "save this edit." Destructive
+  transitions (Void, Delete) use the soft-tinted `destructive` button variant
+  and sit visually separated from the primary action by a hairline divider,
+  never adjacent and unstyled. Used by the invoice detail footer and
+  `payout-release-footer.tsx`.
+
+**Disabled-with-reason:** an action that isn't currently available is always
+rendered, disabled, with a `Tooltip` explaining why — never removed from
+layout. Hiding an action reads as "this doesn't exist here"; a greyed-out
+button with a reason reads as "not right now, and here's why," which is what
+we mean. Wrap the disabled `Button` in a `<span>` inside `TooltipTrigger
+asChild` (disabled elements don't fire the pointer events a tooltip trigger
+needs). Applies to every action in the `actions` sticky footer, e.g. invoice
+Finalize/Edit/Void/Delete and payout Release.
+
 ## Do's and Don'ts
 
 - **Do** reserve the Ember `primary` for the single most important action, focus

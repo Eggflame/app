@@ -1,22 +1,28 @@
 "use client";
 
-import { Loader2 } from "lucide-react";
-import { useOptimisticAction } from "next-safe-action/hooks";
+import { useAction } from "next-safe-action/hooks";
 import { useState } from "react";
+import { Controller, useForm } from "react-hook-form";
 import { toast } from "sonner";
 import { draftStorageKey } from "@/components/rich-text/draft-store";
 import {
   clearRichTextDraft,
   RichTextEditor,
 } from "@/components/rich-text/rich-text-editor";
-import { Button } from "@/components/ui/button";
+import { FormShell } from "@/components/shared/form-shell";
 import { adminUpdateCampaignAction } from "@/features/campaigns/actions";
+import { useEditFormShell } from "@/hooks/use-edit-form-shell";
 import { SectionLabel } from "./section-label";
 
 function toNullable(markdown: string): string | null {
   const trimmed = markdown.trim();
   return trimmed === "" ? null : trimmed;
 }
+
+type FormValues = {
+  brief: string;
+  internalNotes: string;
+};
 
 export function CampaignBriefNotesForm({
   campaignId,
@@ -38,100 +44,88 @@ export function CampaignBriefNotesForm({
     "internalNotes",
   );
 
-  const update = useOptimisticAction(adminUpdateCampaignAction, {
-    currentState: { brief, internalNotes },
-    updateFn: (state, input) => ({
-      brief: input.data.brief !== undefined ? input.data.brief : state.brief,
-      internalNotes:
-        input.data.internalNotes !== undefined
-          ? input.data.internalNotes
-          : state.internalNotes,
-    }),
-    onSuccess: () => {
-      clearRichTextDraft(briefDraftKey);
-      clearRichTextDraft(notesDraftKey);
-      toast.success("Campaign updated");
-    },
+  const defaultValues: FormValues = {
+    brief: brief ?? "",
+    internalNotes: internalNotes ?? "",
+  };
+
+  const form = useForm<FormValues>({ defaultValues });
+  const [editorResetKey, setEditorResetKey] = useState(0);
+
+  const { executeAsync } = useAction(adminUpdateCampaignAction, {
     onError: ({ error }) =>
       toast.error(error.serverError ?? "Failed to update campaign"),
   });
 
-  const savedBrief = update.optimisticState.brief ?? "";
-  const savedNotes = update.optimisticState.internalNotes ?? "";
-  const [currentBrief, setCurrentBrief] = useState(savedBrief);
-  const [currentNotes, setCurrentNotes] = useState(savedNotes);
-  const [editorKey, setEditorKey] = useState(0);
-
-  const dirty = currentBrief !== savedBrief || currentNotes !== savedNotes;
-  const isPending = update.status === "executing";
-
-  function handleSave() {
-    update.execute({
-      id: campaignId,
-      brandId,
-      data: {
-        brief: toNullable(currentBrief),
-        internalNotes: toNullable(currentNotes),
-      },
-    });
-  }
-
-  function handleCancel() {
-    clearRichTextDraft(briefDraftKey);
-    clearRichTextDraft(notesDraftKey);
-    setCurrentBrief(savedBrief);
-    setCurrentNotes(savedNotes);
-    setEditorKey((key) => key + 1);
-  }
+  const { handleSubmit, formShellProps } = useEditFormShell({
+    form,
+    defaultValues,
+    save: async (values) => {
+      await executeAsync({
+        id: campaignId,
+        brandId,
+        data: {
+          brief: toNullable(values.brief),
+          internalNotes: toNullable(values.internalNotes),
+        },
+      });
+      clearRichTextDraft(briefDraftKey);
+      clearRichTextDraft(notesDraftKey);
+    },
+  });
 
   return (
-    <section className="space-y-6">
+    <form onSubmit={handleSubmit} className="space-y-6 pb-8">
       <div className="grid gap-6 lg:grid-cols-2">
         <div>
           <SectionLabel>Brief</SectionLabel>
           <div className="mt-3">
-            <RichTextEditor
-              key={`brief-${editorKey}`}
-              defaultMarkdown={savedBrief}
-              onMarkdownChange={setCurrentBrief}
-              draftKey={briefDraftKey}
-              draftBaseline={updatedAt}
-              placeholder="Add a brief"
+            <Controller
+              control={form.control}
+              name="brief"
+              render={({ field }) => (
+                <RichTextEditor
+                  key={`brief-${editorResetKey}`}
+                  defaultMarkdown={field.value}
+                  onMarkdownChange={field.onChange}
+                  draftKey={briefDraftKey}
+                  draftBaseline={updatedAt}
+                  placeholder="Add a brief"
+                />
+              )}
             />
           </div>
         </div>
         <div>
           <SectionLabel>Internal notes</SectionLabel>
           <div className="mt-3">
-            <RichTextEditor
-              key={`notes-${editorKey}`}
-              defaultMarkdown={savedNotes}
-              onMarkdownChange={setCurrentNotes}
-              draftKey={notesDraftKey}
-              draftBaseline={updatedAt}
-              placeholder="Add a note (only visible to admins)"
+            <Controller
+              control={form.control}
+              name="internalNotes"
+              render={({ field }) => (
+                <RichTextEditor
+                  key={`notes-${editorResetKey}`}
+                  defaultMarkdown={field.value}
+                  onMarkdownChange={field.onChange}
+                  draftKey={notesDraftKey}
+                  draftBaseline={updatedAt}
+                  placeholder="Add a note (only visible to admins)"
+                />
+              )}
             />
           </div>
         </div>
       </div>
-      {dirty && (
-        <div className="flex justify-end gap-2">
-          <Button
-            variant="ghost"
-            size="sm"
-            onClick={handleCancel}
-            disabled={isPending}
-          >
-            Cancel
-          </Button>
-          <Button size="sm" onClick={handleSave} disabled={isPending}>
-            {isPending ? (
-              <Loader2 className="mr-1.5 size-3.5 animate-spin" />
-            ) : null}
-            Save
-          </Button>
-        </div>
-      )}
-    </section>
+
+      <FormShell
+        {...formShellProps}
+        onDiscard={() => {
+          clearRichTextDraft(briefDraftKey);
+          clearRichTextDraft(notesDraftKey);
+          formShellProps.onDiscard();
+          setEditorResetKey((key) => key + 1);
+        }}
+      />
+    </form>
   );
 }

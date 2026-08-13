@@ -10,7 +10,6 @@ import { InvoiceDetailActions } from "@/features/invoices/components/admin/invoi
 import { InvoiceDetailBody } from "@/features/invoices/components/admin/invoice-detail-body";
 import { getInvoiceById, toEnrichedInvoice } from "@/features/invoices/db";
 import {
-  hasInvoiceActions,
   invoiceFooterStatus,
   projectInvoiceForDisplay,
 } from "@/features/invoices/display";
@@ -85,18 +84,16 @@ export default async function AdminInvoiceDetailPage({
         locale={locale}
       />
 
-      {hasInvoiceActions(enriched.status, enriched.hostedInvoiceUrl) && (
-        <StickyFooter>
-          <StickyFooterStatus message={invoiceFooterStatus(enriched.status)} />
-          <InvoiceDetailActions
-            invoiceId={enriched.id}
-            status={enriched.status}
-            hostedInvoiceUrl={enriched.hostedInvoiceUrl ?? null}
-            description={enriched.description}
-            dueDate={enriched.dueDate}
-          />
-        </StickyFooter>
-      )}
+      <StickyFooter variant="actions">
+        <StickyFooterStatus message={invoiceFooterStatus(enriched.status)} />
+        <InvoiceDetailActions
+          invoiceId={enriched.id}
+          status={enriched.status}
+          hostedInvoiceUrl={enriched.hostedInvoiceUrl ?? null}
+          description={enriched.description}
+          dueDate={enriched.dueDate}
+        />
+      </StickyFooter>
     </div>
   );
 }

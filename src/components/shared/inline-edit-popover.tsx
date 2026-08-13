@@ -2,6 +2,7 @@
 
 import { Pencil } from "lucide-react";
 import { useState } from "react";
+import { canSaveInlineEdit } from "@/components/shared/inline-edit-popover-can-save";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
@@ -10,7 +11,6 @@ import {
   PopoverTrigger,
 } from "@/components/ui/popover";
 import { Textarea } from "@/components/ui/textarea";
-import { SectionLabel } from "./section-label";
 
 export function InlineEditPopover({
   title,
@@ -31,12 +31,11 @@ export function InlineEditPopover({
 }) {
   const [open, setOpen] = useState(false);
   const [draft, setDraft] = useState(value);
-  const trimmed = draft.trim();
-  const canSave = trimmed !== "" && trimmed !== value;
+  const canSave = canSaveInlineEdit(value, draft);
 
   const save = () => {
     if (!canSave) return;
-    onSave(trimmed);
+    onSave(draft.trim());
     setOpen(false);
   };
 
@@ -68,7 +67,9 @@ export function InlineEditPopover({
             save();
           }}
         >
-          <SectionLabel>{title}</SectionLabel>
+          <h2 className="text-[11px] font-semibold uppercase tracking-[0.18em] text-muted-foreground">
+            {title}
+          </h2>
           {multiline ? (
             <Textarea
               value={draft}

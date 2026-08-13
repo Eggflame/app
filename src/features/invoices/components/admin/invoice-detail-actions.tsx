@@ -9,6 +9,7 @@ import {
   XCircle,
 } from "lucide-react";
 import { useAction } from "next-safe-action/hooks";
+import type { ReactNode } from "react";
 import { useState } from "react";
 import { toast } from "sonner";
 import {
@@ -23,10 +24,16 @@ import {
 } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
 import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from "@/components/ui/tooltip";
+import {
   adminDeleteInvoiceAction,
   adminFinalizeInvoiceAction,
   adminVoidInvoiceAction,
 } from "@/features/invoices/actions";
+import { invoiceActionAvailability } from "@/features/invoices/display";
 import { EditDraftInvoiceDialog } from "./edit-draft-invoice-dialog";
 
 type ConfirmKind = "finalize" | "void" | "delete";
@@ -73,10 +80,7 @@ export function InvoiceDetailActions({
       toast.error(error.serverError ?? "Failed to delete invoice"),
   });
 
-  const canFinalize = status === "draft";
-  const canDelete = status === "draft";
-  const canEdit = status === "draft";
-  const canVoid = status === "open" || status === "uncollectible";
+  const availability = invoiceActionAvailability(status);
 
   const dialog =
     confirm === "finalize"
@@ -118,7 +122,8 @@ export function InvoiceDetailActions({
           </a>
         </Button>
       )}
-      {canEdit && (
+
+      {availability.edit.available ? (
         <EditDraftInvoiceDialog
           invoiceId={invoiceId}
           description={description}
@@ -129,28 +134,65 @@ export function InvoiceDetailActions({
             Edit draft
           </Button>
         </EditDraftInvoiceDialog>
+      ) : (
+        <DisabledActionButton
+          icon={<Pencil />}
+          label="Edit draft"
+          reason={availability.edit.reason}
+        />
       )}
-      {canVoid && (
-        <Button variant="outline" size="sm" onClick={() => setConfirm("void")}>
+
+      <div className="mx-1 h-5 w-px bg-border" />
+
+      {availability.voidInvoice.available ? (
+        <Button
+          variant="destructive"
+          size="sm"
+          onClick={() => setConfirm("void")}
+        >
           <XCircle />
           Void
         </Button>
+      ) : (
+        <DisabledActionButton
+          variant="destructive"
+          icon={<XCircle />}
+          label="Void"
+          reason={availability.voidInvoice.reason}
+        />
       )}
-      {canDelete && (
+
+      {availability.deleteInvoice.available ? (
         <Button
-          variant="outline"
+          variant="destructive"
           size="sm"
           onClick={() => setConfirm("delete")}
         >
           <Trash2 />
           Delete draft
         </Button>
+      ) : (
+        <DisabledActionButton
+          variant="destructive"
+          icon={<Trash2 />}
+          label="Delete draft"
+          reason={availability.deleteInvoice.reason}
+        />
       )}
-      {canFinalize && (
+
+      <div className="mx-1 h-5 w-px bg-border" />
+
+      {availability.finalize.available ? (
         <Button size="sm" onClick={() => setConfirm("finalize")}>
           <Send />
           Finalize &amp; send
         </Button>
+      ) : (
+        <DisabledActionButton
+          icon={<Send />}
+          label="Finalize & send"
+          reason={availability.finalize.reason}
+        />
       )}
 
       <AlertDialog
@@ -171,7 +213,11 @@ export function InvoiceDetailActions({
                   Cancel
                 </AlertDialogCancel>
                 <AlertDialogAction
-                  variant={confirm === "delete" ? "destructive" : "default"}
+                  variant={
+                    confirm === "void" || confirm === "delete"
+                      ? "destructive"
+                      : "default"
+                  }
                   disabled={dialog.isPending}
                   onClick={(e) => {
                     e.preventDefault();
@@ -189,5 +235,31 @@ export function InvoiceDetailActions({
         </AlertDialogContent>
       </AlertDialog>
     </div>
+  );
+}
+
+function DisabledActionButton({
+  icon,
+  label,
+  reason,
+  variant = "outline",
+}: {
+  icon: ReactNode;
+  label: string;
+  reason: string | null;
+  variant?: "outline" | "destructive";
+}) {
+  return (
+    <Tooltip>
+      <TooltipTrigger asChild>
+        <span>
+          <Button variant={variant} size="sm" disabled>
+            {icon}
+            {label}
+          </Button>
+        </span>
+      </TooltipTrigger>
+      <TooltipContent>{reason}</TooltipContent>
+    </Tooltip>
   );
 }

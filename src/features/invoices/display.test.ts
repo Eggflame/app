@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-  hasInvoiceActions,
+  invoiceActionAvailability,
   invoiceFooterStatus,
   projectInvoiceForDisplay,
 } from "./display";
@@ -100,39 +100,49 @@ describe("projectInvoiceForDisplay", () => {
   });
 });
 
-describe("hasInvoiceActions", () => {
+describe("invoiceActionAvailability", () => {
+  it("draft: finalize, edit, and delete are available; void is not", () => {
+    const out = invoiceActionAvailability("draft");
+    expect(out.finalize).toEqual({ available: true, reason: null });
+    expect(out.edit).toEqual({ available: true, reason: null });
+    expect(out.deleteInvoice).toEqual({ available: true, reason: null });
+    expect(out.voidInvoice.available).toBe(false);
+    expect(out.voidInvoice.reason).toMatch(/finalize/i);
+  });
+
   it.each([
-    "draft",
     "open",
     "uncollectible",
-  ])("renders the footer for actionable status %s without a hosted URL", (status) => {
-    expect(hasInvoiceActions(status, null)).toBe(true);
+  ])("%s: void is available; finalize, edit, and delete are not", (status) => {
+    const out = invoiceActionAvailability(status);
+    expect(out.voidInvoice).toEqual({ available: true, reason: null });
+    expect(out.finalize.available).toBe(false);
+    expect(out.edit.available).toBe(false);
+    expect(out.deleteInvoice.available).toBe(false);
   });
 
-  it.each([
-    "paid",
-    "void",
-    "unknown",
-    "",
-  ])("hides the footer for non-actionable status %s without a hosted URL", (status) => {
-    expect(hasInvoiceActions(status, null)).toBe(false);
+  it("paid: no action is available, and every reason is non-empty", () => {
+    const out = invoiceActionAvailability("paid");
+    for (const action of Object.values(out)) {
+      expect(action.available).toBe(false);
+      expect(action.reason).toBeTruthy();
+    }
   });
 
-  it.each([
-    "paid",
-    "void",
-    "unknown",
-    "",
-    "draft",
-  ])("renders the footer for any status (%s) once a hosted URL exists", (status) => {
-    expect(hasInvoiceActions(status, "https://invoice.stripe.com/i/x")).toBe(
-      true,
-    );
+  it("void: no action is available, and every reason is non-empty", () => {
+    const out = invoiceActionAvailability("void");
+    for (const action of Object.values(out)) {
+      expect(action.available).toBe(false);
+      expect(action.reason).toBeTruthy();
+    }
   });
 
-  it("treats an empty hosted URL string as absent", () => {
-    expect(hasInvoiceActions("paid", "")).toBe(false);
-    expect(hasInvoiceActions("draft", "")).toBe(true);
+  it("unrecognised status: nothing is available, but reasons still explain why", () => {
+    const out = invoiceActionAvailability("garbage");
+    for (const action of Object.values(out)) {
+      expect(action.available).toBe(false);
+      expect(action.reason).toBeTruthy();
+    }
   });
 });
 
