@@ -16,6 +16,7 @@ import { requireAdmin } from "@/lib/auth-helpers";
 import { formatCurrency } from "@/lib/format";
 import { getRatesForBase } from "@/lib/fx";
 import { estimateInCreatorCurrency } from "@/lib/fx-estimate";
+import { getLocale } from "@/lib/locale";
 
 export default async function AdminDeliverableDetailPage({
   params,
@@ -36,9 +37,10 @@ export default async function AdminDeliverableDetailPage({
   const creator = lineItem.creator;
   const creatorName = creator.organization.name;
 
-  const [invoiceRaw, fxRates] = await Promise.all([
+  const [invoiceRaw, fxRates, locale] = await Promise.all([
     getInvoiceSummaryByCampaignId(id),
     getRatesForBase(campaign.currency.toUpperCase()),
+    getLocale(),
   ]);
   const invoiceStatus = invoiceRaw?.stripeInvoiceStatus ?? null;
   const invoicePaid = invoiceStatus === "paid";
@@ -61,6 +63,7 @@ export default async function AdminDeliverableDetailPage({
   const row: SettlementRow = {
     lineItemId: lineItem.id,
     brief: deliverable.description,
+    createdAt: deliverable.createdAt,
     amountCents: lineItem.amount,
     estimatedCents: estimateInCreatorCurrency(
       lineItem.amount,
@@ -180,9 +183,8 @@ export default async function AdminDeliverableDetailPage({
       <DeliverableDetail
         row={row}
         currency={campaign.currency}
-        campaignId={campaign.id}
-        campaignName={campaign.name}
         campaignStatus={campaign.status}
+        locale={locale}
         publication={{
           current: publication,
           channelId: deliverable.channelId,

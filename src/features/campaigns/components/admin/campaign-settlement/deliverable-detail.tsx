@@ -23,7 +23,7 @@ import type {
 import { canMarkPublished } from "@/features/deliverables/status";
 import { adminReleaseSinglePayoutAction } from "@/features/payouts/actions";
 import { adminRetrySelfBilledInvoiceAction } from "@/features/self-billed-invoices/actions";
-import { formatCurrency } from "@/lib/format";
+import { formatCurrency, formatDate } from "@/lib/format";
 import { ActivityLog } from "./activity-log";
 import { ClicksBadge } from "./clicks-badge";
 import { deriveOptimisticStatus, willAutoRelease } from "./derive-row-action";
@@ -36,17 +36,15 @@ import type { ActivityEvent, SettlementRow } from "./types";
 export function DeliverableDetail({
   row,
   currency,
-  campaignId,
-  campaignName,
   campaignStatus,
+  locale,
   publication,
   events,
 }: {
   row: SettlementRow;
   currency: string;
-  campaignId: string;
-  campaignName: string;
   campaignStatus: CampaignStatus;
+  locale: string;
   publication: {
     current: DeliverablePublication | null;
     channelId: string | null;
@@ -173,22 +171,12 @@ export function DeliverableDetail({
             >
               {row.creatorName}
             </Link>
-            <span className="text-muted-foreground">·</span>
-            <Link
-              href={`/admin/campaigns/${campaignId}`}
-              className="hover:text-foreground hover:underline"
-            >
-              {campaignName}
-            </Link>
-            <span className="text-muted-foreground">·</span>
-            <span className="font-mono text-xs">
-              {amountLabel}
-              {approx ? ` · ≈ ${approx}` : ""}
-            </span>
-            <span className="text-muted-foreground">·</span>
-            <span>
-              {row.payoutMode === "auto" ? "Auto payout" : "Manual payout"}
-            </span>
+            {row.createdAt && (
+              <>
+                <span className="text-muted-foreground">·</span>
+                <span>Created {formatDate(row.createdAt, { locale })}</span>
+              </>
+            )}
           </>
         }
         actions={
@@ -232,6 +220,19 @@ export function DeliverableDetail({
         <section className="rounded-lg border p-4">
           <SectionLabel>Payout</SectionLabel>
           <div className="mt-3 space-y-3">
+            <div className="flex items-baseline justify-between gap-2">
+              <span className="font-mono text-base font-semibold tabular-nums">
+                {amountLabel}
+                {approx && (
+                  <span className="ml-1 text-xs font-normal text-muted-foreground">
+                    ≈ {approx}
+                  </span>
+                )}
+              </span>
+              <span className="text-xs text-muted-foreground">
+                {row.payoutMode === "auto" ? "Auto payout" : "Manual payout"}
+              </span>
+            </div>
             <Pipeline
               row={optimisticRow}
               campaignStatus={campaignStatus}

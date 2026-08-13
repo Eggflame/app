@@ -29,12 +29,14 @@ export function CampaignBriefNotesForm({
   brandId,
   brief,
   internalNotes,
+  referenceId,
   updatedAt,
 }: {
   campaignId: string;
   brandId: string;
   brief: string | null;
   internalNotes: string | null;
+  referenceId: string | null;
   updatedAt: number;
 }) {
   const briefDraftKey = draftStorageKey("campaign", campaignId, "brief");
@@ -76,6 +78,11 @@ export function CampaignBriefNotesForm({
 
   return (
     <form onSubmit={handleSubmit} className="space-y-6 pb-8">
+      {referenceId && (
+        <p className="text-xs text-muted-foreground">
+          Reference <span className="font-mono">{referenceId}</span>
+        </p>
+      )}
       <div className="grid gap-6 lg:grid-cols-2">
         <div>
           <SectionLabel>Brief</SectionLabel>

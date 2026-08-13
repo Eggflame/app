@@ -19,6 +19,7 @@ export type SettlementRow = {
   lineItemId: string;
   /** Deliverable brief (falls back to the line item description pre-activation). */
   brief: string;
+  createdAt?: Date;
   amountCents: number;
   /** Estimate in creator currency; null when same currency or rate unavailable. */
   estimatedCents: number | null;

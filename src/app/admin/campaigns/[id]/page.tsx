@@ -81,12 +81,6 @@ export default async function CampaignDetailPage({
           >
             {brandName}
           </Link>
-          {campaign.referenceId && (
-            <>
-              <span className="text-muted-foreground">·</span>
-              <span className="font-mono text-xs">{campaign.referenceId}</span>
-            </>
-          )}
           <span className="text-muted-foreground">·</span>
           <span>Created {formatDate(campaign.createdAt, { locale })}</span>
         </>
@@ -270,6 +264,7 @@ export default async function CampaignDetailPage({
           brandId={campaign.brandId}
           brief={campaign.brief}
           internalNotes={campaign.internalNotes}
+          referenceId={campaign.referenceId}
           updatedAt={campaign.updatedAt.getTime()}
         />
         <MoneyStrip

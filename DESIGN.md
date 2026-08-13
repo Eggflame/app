@@ -550,32 +550,35 @@ described above, not gated behind the overflow menu.
 
 Every detail page (invoice, payout, campaign, brand, creator, deliverable)
 opens with the same `EntityHeader` (`src/components/shared/admin/shared/entity-header.tsx`),
-never a page-specific header. It exposes a fixed slot set, all but the avatar
-and title optional:
+never a page-specific header. No avatar: every organization and person on
+these pages is identified by initials only, there is no uploaded logo or
+photo anywhere in the product, so a monogram chip would be decoration, not
+information. The slot set is title plus four optional pieces:
 
-- **Avatar** — always rendered, a monogram (first two characters of `name`,
-  uppercase) in a tinted `primary/10` rounded-square chip. Not conditional
-  per page; a page with no natural person/org name (deliverable) still gets
-  one, taken from its title.
-- **Title** — `name`, the `h1`. Truncates rather than wraps.
-- **Badge — exactly one of two shapes, never both:**
-  - `status`, for entities with a real lifecycle (invoice, payout, campaign,
-    deliverable): renders the shared `StatusBadge`, which owns the
-    status→color mapping and the flip transition. Carries
-    `data-testid="detail-status"`, asserted by the e2e suite's
-    `statusBadge()` helper — do not rename or drop it.
-  - `type`, for entities that are a fixed kind rather than a lifecycle
-    (brand, creator): a plain uppercase `secondary` pill with the type
-    label. No color coding, no dot, no transition — it never changes after
-    creation, so it doesn't need `StatusBadge`'s machinery.
-- **Subtitle row** — a `ReactNode` of muted 13px text/links, page-specific
-  (campaign + created date, brand + creator + amount, and so on).
-- **`titleAction`** — sits directly after the title, before the badge.
+- **Title:** `name`, the `h1`. Truncates rather than wraps.
+- **Status badge:** `status`, shown only for entities with a real
+  lifecycle (invoice, payout, campaign, deliverable), renders the shared
+  `StatusBadge`, which owns the status→color mapping and the flip
+  transition. Carries `data-testid="detail-status"`, asserted by the e2e
+  suite's `statusBadge()` helper, do not rename or drop it. Brand and
+  creator pages pass no `status` and render no badge at all; they are a
+  fixed kind, not a lifecycle, and the sidebar section and breadcrumb
+  trail an admin used to get there already say "this is a creator" or
+  "this is a brand", so a repeated BRAND/CREATOR pill in the header would
+  answer a question navigation had already answered.
+- **Subtitle row:** a `ReactNode` of muted 13px text/links, always exactly
+  one key fact plus the creation date, nothing more: the one fact that
+  disambiguates this record from its siblings (the brand on a campaign,
+  the creator on a deliverable or payout, the campaign on an invoice),
+  never a second fact, never amounts, FX estimates, or payout method (those
+  belong to the cards/panels below, not the header). Two segments, always:
+  `<fact> · Created <date>`.
+- **`titleAction`:** sits directly after the title, before the badge.
   Optional. The one live example is the inline-rename pencil
   (`InlineEditPopover`) on campaign and deliverable, the two entities an
   admin renames/edits from the header itself; the other four pages pass
   nothing.
-- **`actions` / `menu`** — two right-aligned slots for the record-scoped
+- **`actions` / `menu`:** two right-aligned slots for the record-scoped
   controls described under "Editing & Actions": `actions` for buttons
   (e.g. deliverable's "Approve deliverable"), `menu` for the single
   `MoreVertical` overflow trigger (e.g. campaign's cancel/copy-link menu).

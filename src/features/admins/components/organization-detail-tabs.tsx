@@ -52,7 +52,6 @@ export function OrganizationDetailTabs({
 
       <EntityHeader
         name={name}
-        type={type}
         subtitle={<span>Created {formatDate(createdAt)}</span>}
       />
 

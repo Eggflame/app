@@ -63,9 +63,14 @@ export function PayoutDetailBody({
           >
             <div className="flex items-center gap-3">
               <FileText className="size-4 text-muted-foreground" />
-              <span className="font-medium">
-                {payout.campaign.name} invoice
-              </span>
+              <div className="flex flex-col leading-tight">
+                <span className="font-medium">
+                  {payout.campaign.brand.organization.name}
+                </span>
+                <span className="text-xs text-muted-foreground">
+                  {payout.campaign.name} invoice
+                </span>
+              </div>
               <StatusBadge status={invoice.stripeInvoiceStatus ?? "draft"} />
             </div>
             <div className="flex items-center gap-3 text-muted-foreground">
