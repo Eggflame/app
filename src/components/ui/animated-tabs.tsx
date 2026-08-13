@@ -7,7 +7,7 @@ import { Tabs, TabsContent } from "@/components/ui/tabs";
 import { useTabsUrlState } from "@/hooks/use-tabs-url-state";
 import { cn } from "@/lib/utils";
 
-const HasInteractedContext = createContext(false);
+const ActiveTabContext = createContext("");
 
 type AnimatedTabsProps = React.ComponentProps<typeof Tabs> & {
   defaultValue: string;
@@ -55,24 +55,18 @@ function LocalAnimatedTabs({
   ...props
 }: React.ComponentProps<typeof Tabs> & { defaultValue: string }) {
   const [activeTab, setActiveTab] = useState(defaultValue);
-  const [hasInteracted, setHasInteracted] = useState(false);
-
-  const handleChange = (value: string) => {
-    setHasInteracted(true);
-    setActiveTab(value);
-  };
 
   return (
-    <HasInteractedContext value={hasInteracted}>
+    <ActiveTabContext value={activeTab}>
       <Tabs
         value={activeTab}
-        onValueChange={handleChange}
+        onValueChange={setActiveTab}
         className={className}
         {...props}
       >
         {children}
       </Tabs>
-    </HasInteractedContext>
+    </ActiveTabContext>
   );
 }
 
@@ -87,24 +81,18 @@ function UrlAnimatedTabs({
   tabs: string[];
 }) {
   const { value, onValueChange } = useTabsUrlState(defaultValue, tabs);
-  const [hasInteracted, setHasInteracted] = useState(false);
-
-  const handleChange = (next: string) => {
-    setHasInteracted(true);
-    onValueChange(next);
-  };
 
   return (
-    <HasInteractedContext value={hasInteracted}>
+    <ActiveTabContext value={value}>
       <Tabs
         value={value}
-        onValueChange={handleChange}
+        onValueChange={onValueChange}
         className={className}
         {...props}
       >
         {children}
       </Tabs>
-    </HasInteractedContext>
+    </ActiveTabContext>
   );
 }
 
@@ -117,16 +105,22 @@ function AnimatedTabsContent({
   children: React.ReactNode;
   className?: string;
 }) {
-  const hasInteracted = use(HasInteractedContext);
+  const isActive = use(ActiveTabContext) === value;
 
   return (
+    // forceMount keeps inactive panels mounted so form state survives tab
+    // switches; Radix skips its own `hidden` handling then, so hide via state.
     <TabsContent
+      forceMount
       value={value}
-      className={cn("text-sm flex-1 outline-none", className)}
+      className={cn(
+        "text-sm flex-1 outline-none data-[state=inactive]:hidden",
+        className,
+      )}
     >
       <motion.div
-        initial={hasInteracted ? { opacity: 0, y: 6 } : false}
-        animate={{ opacity: 1, y: 0 }}
+        initial={false}
+        animate={isActive ? { opacity: 1, y: 0 } : { opacity: 0, y: 6 }}
         transition={{ duration: 0.3, ease: "easeOut" }}
       >
         {children}
