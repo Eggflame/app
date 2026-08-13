@@ -1,7 +1,7 @@
 "use client";
 
 import { parseAsString, useQueryState } from "nuqs";
-import { useCallback } from "react";
+import { useCallback, useEffect } from "react";
 
 /**
  * Mirrors the selected `<Tabs>` value to `?tab=…` via nuqs (shallow + replace),
@@ -14,6 +14,11 @@ export function useTabsUrlState(defaultTab: string, validTabs: string[]) {
   );
 
   const value = param && validTabs.includes(param) ? param : defaultTab;
+
+  const isInvalidParam = param !== null && !validTabs.includes(param);
+  useEffect(() => {
+    if (isInvalidParam) setParam(null);
+  }, [isInvalidParam, setParam]);
 
   const onValueChange = useCallback(
     (next: string) => {
