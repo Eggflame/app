@@ -103,11 +103,12 @@ describe("projectInvoiceForDisplay", () => {
 describe("invoiceActionAvailability", () => {
   it("draft: finalize, edit, and delete are available; void is not", () => {
     const out = invoiceActionAvailability("draft");
-    expect(out.finalize).toEqual({ available: true, reason: null });
-    expect(out.edit).toEqual({ available: true, reason: null });
-    expect(out.deleteInvoice).toEqual({ available: true, reason: null });
-    expect(out.voidInvoice.available).toBe(false);
-    expect(out.voidInvoice.reason).toMatch(/finalize/i);
+    expect(out).toEqual({
+      finalize: true,
+      edit: true,
+      deleteInvoice: true,
+      voidInvoice: false,
+    });
   });
 
   it.each([
@@ -115,34 +116,39 @@ describe("invoiceActionAvailability", () => {
     "uncollectible",
   ])("%s: void is available; finalize, edit, and delete are not", (status) => {
     const out = invoiceActionAvailability(status);
-    expect(out.voidInvoice).toEqual({ available: true, reason: null });
-    expect(out.finalize.available).toBe(false);
-    expect(out.edit.available).toBe(false);
-    expect(out.deleteInvoice.available).toBe(false);
+    expect(out).toEqual({
+      finalize: false,
+      edit: false,
+      deleteInvoice: false,
+      voidInvoice: true,
+    });
   });
 
-  it("paid: no action is available, and every reason is non-empty", () => {
-    const out = invoiceActionAvailability("paid");
-    for (const action of Object.values(out)) {
-      expect(action.available).toBe(false);
-      expect(action.reason).toBeTruthy();
-    }
+  it("paid: no action is available", () => {
+    expect(invoiceActionAvailability("paid")).toEqual({
+      finalize: false,
+      edit: false,
+      deleteInvoice: false,
+      voidInvoice: false,
+    });
   });
 
-  it("void: no action is available, and every reason is non-empty", () => {
-    const out = invoiceActionAvailability("void");
-    for (const action of Object.values(out)) {
-      expect(action.available).toBe(false);
-      expect(action.reason).toBeTruthy();
-    }
+  it("void: no action is available", () => {
+    expect(invoiceActionAvailability("void")).toEqual({
+      finalize: false,
+      edit: false,
+      deleteInvoice: false,
+      voidInvoice: false,
+    });
   });
 
-  it("unrecognised status: nothing is available, but reasons still explain why", () => {
-    const out = invoiceActionAvailability("garbage");
-    for (const action of Object.values(out)) {
-      expect(action.available).toBe(false);
-      expect(action.reason).toBeTruthy();
-    }
+  it("unrecognised status: nothing is available", () => {
+    expect(invoiceActionAvailability("garbage")).toEqual({
+      finalize: false,
+      edit: false,
+      deleteInvoice: false,
+      voidInvoice: false,
+    });
   });
 });
 

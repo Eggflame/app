@@ -104,82 +104,19 @@ export function projectInvoiceForDisplay(
   }
 }
 
-export type InvoiceActionAvailability = {
-  available: boolean;
-  reason: string | null;
-};
-
 export type InvoiceActionAvailabilityMap = {
-  finalize: InvoiceActionAvailability;
-  edit: InvoiceActionAvailability;
-  voidInvoice: InvoiceActionAvailability;
-  deleteInvoice: InvoiceActionAvailability;
+  finalize: boolean;
+  edit: boolean;
+  voidInvoice: boolean;
+  deleteInvoice: boolean;
 };
-
-const AVAILABLE: InvoiceActionAvailability = { available: true, reason: null };
-
-function unavailable(reason: string): InvoiceActionAvailability {
-  return { available: false, reason };
-}
-
-function finalizeReason(status: string): string {
-  switch (status) {
-    case "paid":
-      return "Already finalized and paid.";
-    case "open":
-    case "uncollectible":
-      return "Already finalized.";
-    case "void":
-      return "Invoice was voided.";
-    default:
-      return "Only draft invoices can be finalized.";
-  }
-}
-
-function editReason(status: string): string {
-  switch (status) {
-    case "paid":
-      return "Paid invoices can't be edited.";
-    case "open":
-    case "uncollectible":
-      return "Finalized invoices can't be edited.";
-    case "void":
-      return "Voided invoices can't be edited.";
-    default:
-      return "Only draft invoices can be edited.";
-  }
-}
-
-function deleteReason(status: string): string {
-  switch (status) {
-    case "paid":
-      return "Paid invoices can't be deleted.";
-    case "open":
-    case "uncollectible":
-      return "Finalized invoices can't be deleted. Void it instead.";
-    case "void":
-      return "Voided invoices can't be deleted.";
-    default:
-      return "Only draft invoices can be deleted.";
-  }
-}
-
-function voidReason(status: string): string {
-  switch (status) {
-    case "draft":
-      return "Finalize the invoice before voiding it.";
-    case "paid":
-      return "Paid invoices can't be voided.";
-    case "void":
-      return "This invoice has already been voided.";
-    default:
-      return "Only open or uncollectible invoices can be voided.";
-  }
-}
 
 /**
- * Per-action availability for the invoice detail footer (#199): unavailable
- * actions render disabled with a tooltip reason instead of disappearing.
+ * Per-action availability for the invoice detail footer (#199): an action
+ * that's impossible in the invoice's current status is hidden from the
+ * footer entirely rather than shown disabled. The footer's status caption
+ * (`invoiceFooterStatus`) already explains the record's state, so a disabled
+ * control repeating that reason is redundant, not helpful.
  */
 export function invoiceActionAvailability(
   status: string,
@@ -188,10 +125,10 @@ export function invoiceActionAvailability(
   const canVoid = status === "open" || status === "uncollectible";
 
   return {
-    finalize: isDraft ? AVAILABLE : unavailable(finalizeReason(status)),
-    edit: isDraft ? AVAILABLE : unavailable(editReason(status)),
-    deleteInvoice: isDraft ? AVAILABLE : unavailable(deleteReason(status)),
-    voidInvoice: canVoid ? AVAILABLE : unavailable(voidReason(status)),
+    finalize: isDraft,
+    edit: isDraft,
+    deleteInvoice: isDraft,
+    voidInvoice: canVoid,
   };
 }
 

@@ -402,48 +402,66 @@ old "always-open editor with conditional Save/Cancel" pattern is retired.
   the save-variant sticky footer described below. Nothing saves per-field.
 
 **Sticky footer variants:** `StickyFooter` takes a required `variant` prop —
-`"save"` and `"actions"` are visually distinct and never interchangeable.
+`"save"` and `"actions"` — but both render the identical flush chrome:
+`border-t bg-background/85 backdrop-blur-sm`, no shadow, no rounding, never a
+floating card. An earlier version gave `actions` a `rounded-t-xl border
+bg-card shadow-md` treatment to read as "act on this record" rather than
+"save this edit"; in practice a save bar and an actions bar sitting one page
+apart with different chrome just read as inconsistent, so the structural
+chrome is unified. `variant` stays on the prop as a label for which paradigm
+a given footer belongs to, and content or subtle emphasis can still diverge
+between them, but never the border/radius/shadow/background.
 
-- **`save`** — for the batched-form paradigm above. `border-t
-  bg-background/85 backdrop-blur-sm`, flush with the content edge, no shadow
-  or rounding. Shows dirty-state status (e.g. "Unsaved changes") plus
-  Discard/Save. Used by `FormShell` and every create/edit form (brand,
-  creator, campaign, campaign brief & notes).
+- **`save`** — for the batched-form paradigm above. Shows dirty-state status
+  (e.g. "Unsaved changes") plus Discard/Save. Used by `FormShell` and every
+  create/edit form (brand, creator, campaign, campaign brief & notes).
 - **`actions`** — for whole-record state transitions on a detail page (issue
-  an invoice, release a payout, void a record). `rounded-t-xl border bg-card
-  shadow-md backdrop-blur-sm`, a floating card rather than a flush bar, so it
-  reads as "act on this record" rather than "save this edit." Used by the
-  invoice detail footer and `payout-release-footer.tsx`.
+  an invoice, release a payout, void a record). Shows a status caption plus
+  the record's available actions. Used by the invoice detail footer and
+  `payout-release-footer.tsx`.
 
 **Action hierarchy inside `actions`:** show at most one solid-primary button —
 the single forward action for the record's current status (e.g. "Finalize &
 send" on a draft invoice, "Release" on an eligible payout). When a status has
 no forward action, show none; don't promote a rare or destructive action to
 primary just to fill the space. A record-scoped but non-primary action (e.g.
-"Edit draft") can sit beside it as an `outline` button when it's frequent
-enough to earn one click. Everything else, including every destructive
-transition (Void, Delete), lives behind a single `ghost` icon-only overflow
-trigger (`MoreVertical`, `DropdownMenu`) so the footer never shows more than
-two or three controls at once regardless of how many actions the record
-supports. Inside the menu, destructive items are grouped together at the
-bottom, separated from constructive items by one `DropdownMenuSeparator` —
-never interleaved. A "view externally" link (e.g. "View on Stripe") is not a
-business action; render it as a muted `link`-variant button, not a bordered
-button competing with real actions. This mirrors how Stripe's own dashboard
-treats a draft invoice (Edit inline, Finalize primary, Delete/duplicate
-behind a "More" menu) and the general rule that overflow menus exist to hide
-rare actions, not to hide color.
+"Edit draft") sits beside the overflow trigger in one tightly-spaced
+secondary cluster, separated from the primary button by a larger gap — two
+visual groups (secondary cluster, primary), not three unrelated widgets in a
+row. Everything else, including every destructive transition (Void, Delete),
+lives behind a single `ghost` icon-only overflow trigger (`MoreVertical`,
+`DropdownMenu`). A menu with exactly one item is fine and expected — that's
+the alternative to promoting a destructive action to a standalone button, not
+a smell. A "view externally" link (e.g. "View on Stripe") is not a business
+action; render it as a muted `link`-variant button, not a bordered button
+competing with real actions. This mirrors how Stripe's own dashboard treats a
+draft invoice (Edit inline, Finalize primary, Delete/duplicate behind a
+"More" menu) and the general rule that overflow menus exist to hide rare
+actions, not to hide color.
 
-**Disabled-with-reason:** an action that isn't currently available is always
-discoverable, disabled, with the reason attached — never removed from layout.
-Hiding an action reads as "this doesn't exist here"; a disabled control with
-a reason reads as "not right now, and here's why," which is what we mean. The
-surface differs by context: a standalone disabled `Button` wraps in a `<span>`
-inside `TooltipTrigger asChild` (disabled elements don't fire the pointer
-events a tooltip trigger needs), as in `payout-release-footer.tsx`. A disabled
-item inside an overflow `DropdownMenu` instead renders the reason as a muted
-caption line under the label, directly in the item — a hover tooltip doesn't
-work there, since Radix disables pointer events on disabled menu items too.
+**Hide impossible actions, don't disable them:** inside an `actions` overflow
+menu, an action that isn't available in the record's current status is
+omitted entirely, not shown disabled. The footer's status caption already
+explains the state (e.g. "Paid in full."), so a disabled menu item repeating
+that reason is redundant — worse, if every item in the menu is disabled, the
+trigger becomes a button that provably does nothing, which is a bug, not a
+feature. If a menu would end up empty, don't render the trigger at all (see
+`invoiceActionAvailability` in `src/features/invoices/display.ts` — paid and
+void invoices resolve to zero menu items, so the invoice footer for those
+statuses is just the status caption plus the "View on Stripe" link, no menu).
+
+**Disabled-with-reason survives in exactly one shape:** a standalone primary
+action that is temporarily blocked but will become available once some
+condition resolves (payout release before the brand invoice is paid). There,
+the action stays visible and disabled with a `Tooltip` explaining why, wrapped
+in a `<span>` inside `TooltipTrigger asChild` (disabled elements don't fire
+the pointer events a tooltip trigger needs) — see `payout-release-footer.tsx`.
+This differs from the invoice case above in kind, not just surface: a payout
+either becomes eligible or it doesn't (there's one gate, one action, worth
+explaining while you wait), whereas an invoice's void/delete/edit/finalize
+availability is a full lifecycle branch (five statuses, four actions, mostly
+mutually exclusive) where explaining every impossible combination via
+disabled reasons is noise the status caption already covers.
 
 ## Do's and Don'ts
 

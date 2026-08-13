@@ -6,17 +6,20 @@ import { cn } from "@/lib/utils";
 export type StickyFooterVariant = "save" | "actions";
 
 /**
- * Chrome per variant, kept as a pure function so it's covered by a unit test
- * without rendering React. `save` is a thin, transient bar for unsaved form
- * changes; `actions` is a heavier bordered panel for irreversible, whole-record
- * state transitions, so the two read as different things at a glance.
+ * Both variants render the same flush border-t bar: a floating rounded card
+ * for `actions` read as visually inconsistent with the `save` bar right next
+ * to it in the same app. `variant` stays as a prop so call sites still
+ * document which paradigm a footer belongs to, and content/emphasis are free
+ * to diverge later, but the structural chrome never should.
  */
 export function stickyFooterVariantClassName(
   variant: StickyFooterVariant,
 ): string {
-  return variant === "save"
-    ? "border-t bg-background/85 py-3 backdrop-blur-sm"
-    : "rounded-t-xl border bg-card px-4 py-3 shadow-md backdrop-blur-sm";
+  switch (variant) {
+    case "save":
+    case "actions":
+      return "border-t bg-background/85 py-3 backdrop-blur-sm";
+  }
 }
 
 interface StickyFooterProps {
