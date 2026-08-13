@@ -11,3 +11,11 @@ export const createInvoiceSchema = z.object({
 });
 
 export type CreateInvoiceInput = z.infer<typeof createInvoiceSchema>;
+
+export const updateDraftInvoiceSchema = z.object({
+  invoiceId: z.string().min(1),
+  description: z.string().min(1, "Description is required"),
+  dueDate: z.coerce.date(),
+});
+
+export type UpdateDraftInvoiceInput = z.infer<typeof updateDraftInvoiceSchema>;

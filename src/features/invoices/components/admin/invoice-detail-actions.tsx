@@ -1,6 +1,13 @@
 "use client";
 
-import { ExternalLink, Loader2, Send, Trash2, XCircle } from "lucide-react";
+import {
+  ExternalLink,
+  Loader2,
+  Pencil,
+  Send,
+  Trash2,
+  XCircle,
+} from "lucide-react";
 import { useAction } from "next-safe-action/hooks";
 import { useState } from "react";
 import { toast } from "sonner";
@@ -20,6 +27,7 @@ import {
   adminFinalizeInvoiceAction,
   adminVoidInvoiceAction,
 } from "@/features/invoices/actions";
+import { EditDraftInvoiceDialog } from "./edit-draft-invoice-dialog";
 
 type ConfirmKind = "finalize" | "void" | "delete";
 
@@ -27,12 +35,16 @@ interface InvoiceDetailActionsProps {
   invoiceId: string;
   status: string;
   hostedInvoiceUrl: string | null;
+  description: string | null;
+  dueDate: Date | null;
 }
 
 export function InvoiceDetailActions({
   invoiceId,
   status,
   hostedInvoiceUrl,
+  description,
+  dueDate,
 }: InvoiceDetailActionsProps) {
   const [confirm, setConfirm] = useState<ConfirmKind | null>(null);
 
@@ -63,6 +75,7 @@ export function InvoiceDetailActions({
 
   const canFinalize = status === "draft";
   const canDelete = status === "draft";
+  const canEdit = status === "draft";
   const canVoid = status === "open" || status === "uncollectible";
 
   const dialog =
@@ -104,6 +117,18 @@ export function InvoiceDetailActions({
             View on Stripe
           </a>
         </Button>
+      )}
+      {canEdit && (
+        <EditDraftInvoiceDialog
+          invoiceId={invoiceId}
+          description={description}
+          dueDate={dueDate}
+        >
+          <Button variant="outline" size="sm">
+            <Pencil />
+            Edit draft
+          </Button>
+        </EditDraftInvoiceDialog>
       )}
       {canVoid && (
         <Button variant="outline" size="sm" onClick={() => setConfirm("void")}>

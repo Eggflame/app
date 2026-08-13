@@ -80,6 +80,31 @@ export async function createStripeInvoice({
   return finalized;
 }
 
+export async function updateStripeDraftInvoice({
+  stripeInvoiceId,
+  description,
+  dueDate,
+}: {
+  stripeInvoiceId: string;
+  description: string;
+  dueDate: Date;
+}) {
+  const invoice = await stripe.invoices.retrieve(stripeInvoiceId);
+
+  await stripe.invoices.update(stripeInvoiceId, {
+    due_date: Math.floor(dueDate.getTime() / 1000),
+  });
+
+  const lineId = invoice.lines?.data?.[0]?.id;
+  if (lineId) {
+    await stripe.invoices.updateLineItem(stripeInvoiceId, lineId, {
+      description,
+    });
+  }
+
+  return await stripe.invoices.retrieve(stripeInvoiceId);
+}
+
 export async function finalizeAndSendStripeInvoice(
   stripeInvoiceId: string,
   idempotencyKey?: string,

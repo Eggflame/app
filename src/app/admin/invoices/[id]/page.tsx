@@ -92,6 +92,8 @@ export default async function AdminInvoiceDetailPage({
             invoiceId={enriched.id}
             status={enriched.status}
             hostedInvoiceUrl={enriched.hostedInvoiceUrl ?? null}
+            description={enriched.description}
+            dueDate={enriched.dueDate}
           />
         </StickyFooter>
       )}
