@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useAction, useOptimisticAction } from "next-safe-action/hooks";
 import { useRef, useState } from "react";
 import { toast } from "sonner";
+import { EntityHeader } from "@/components/shared/admin/shared/entity-header";
 import { ConfirmDialog } from "@/components/shared/confirm-dialog";
 import { InlineEditPopover } from "@/components/shared/inline-edit-popover";
 import { Button } from "@/components/ui/button";
@@ -143,59 +144,57 @@ export function DeliverableDetail({
 
   return (
     <div className="container mx-auto max-w-4xl space-y-6">
-      <header className="flex items-start justify-between gap-4">
-        <div className="min-w-0">
-          <h1 className="flex items-center gap-1 text-xl font-semibold">
-            <span className="truncate">{optimisticRow.brief}</span>
-            {canEdit && row.deliverable && (
-              <InlineEditPopover
-                title="Edit deliverable"
-                ariaLabel="Edit deliverable"
-                value={optimisticRow.brief}
-                multiline
-                onSave={(description) => {
-                  if (row.deliverable)
-                    editBrief.execute({
-                      deliverableId: row.deliverable.id,
-                      description,
-                    });
-                }}
-              />
-            )}
-          </h1>
-          <p className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-muted-foreground">
+      <EntityHeader
+        name={optimisticRow.brief}
+        status={optimisticStatus ?? undefined}
+        titleAction={
+          canEdit &&
+          row.deliverable && (
+            <InlineEditPopover
+              title="Edit deliverable"
+              ariaLabel="Edit deliverable"
+              value={optimisticRow.brief}
+              multiline
+              onSave={(description) => {
+                if (row.deliverable)
+                  editBrief.execute({
+                    deliverableId: row.deliverable.id,
+                    description,
+                  });
+              }}
+            />
+          )
+        }
+        subtitle={
+          <>
             <Link
               href={`/admin/creators/${row.creatorOrganizationId}`}
-              className="underline-offset-4 hover:text-foreground hover:underline"
+              className="hover:text-foreground hover:underline"
             >
               {row.creatorName}
             </Link>
-            <span>·</span>
+            <span className="text-muted-foreground">·</span>
             <Link
               href={`/admin/campaigns/${campaignId}`}
-              className="underline-offset-4 hover:text-foreground hover:underline"
+              className="hover:text-foreground hover:underline"
             >
               {campaignName}
             </Link>
-            <span>·</span>
+            <span className="text-muted-foreground">·</span>
             <span className="font-mono text-xs">
               {amountLabel}
               {approx ? ` · ≈ ${approx}` : ""}
             </span>
-            <span>·</span>
+            <span className="text-muted-foreground">·</span>
             <span>
               {row.payoutMode === "auto" ? "Auto payout" : "Manual payout"}
             </span>
-          </p>
-        </div>
-        <div className="flex shrink-0 flex-col items-end gap-2">
-          {approved ? (
-            <span className="flex items-center gap-2">
-              <span className="inline-flex items-center gap-1.5 rounded-full border border-success/40 bg-success/10 px-3 py-1 text-xs text-success">
-                <Check className="size-3.5" />
-                Approved
-              </span>
-              {active && !released && (
+          </>
+        }
+        actions={
+          approved
+            ? active &&
+              !released && (
                 <button
                   type="button"
                   disabled={unapprove.isPending}
@@ -207,30 +206,27 @@ export function DeliverableDetail({
                 >
                   Undo
                 </button>
-              )}
-            </span>
-          ) : (
-            active &&
-            row.deliverable && (
-              <Button
-                variant="outline"
-                size="sm"
-                disabled={approve.isPending}
-                onClick={() =>
-                  autoRelease ? setConfirming("approve") : runApprove()
-                }
-              >
-                {approve.isPending ? (
-                  <Loader2 className="size-3.5 animate-spin" />
-                ) : (
-                  <Check className="size-3.5" />
-                )}
-                Approve deliverable
-              </Button>
-            )
-          )}
-        </div>
-      </header>
+              )
+            : active &&
+              row.deliverable && (
+                <Button
+                  variant="outline"
+                  size="sm"
+                  disabled={approve.isPending}
+                  onClick={() =>
+                    autoRelease ? setConfirming("approve") : runApprove()
+                  }
+                >
+                  {approve.isPending ? (
+                    <Loader2 className="size-3.5 animate-spin" />
+                  ) : (
+                    <Check className="size-3.5" />
+                  )}
+                  Approve deliverable
+                </Button>
+              )
+        }
+      />
 
       <div className="grid items-start gap-4 md:grid-cols-2">
         <section className="rounded-lg border p-4">

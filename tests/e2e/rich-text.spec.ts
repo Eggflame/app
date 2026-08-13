@@ -132,7 +132,9 @@ test.describe("rich text editor", () => {
       });
       const saveButton = page.getByRole("button", { name: "Save changes" });
 
-      await expect(page.getByText("No unsaved changes")).toBeVisible();
+      await expect(
+        page.getByRole("main").getByText("No unsaved changes"),
+      ).toBeVisible();
       await expect(discardButton).toBeDisabled();
       await expect(saveButton).toBeDisabled();
 

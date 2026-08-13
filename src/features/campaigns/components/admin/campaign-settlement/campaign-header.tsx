@@ -3,7 +3,7 @@
 import { useOptimisticAction } from "next-safe-action/hooks";
 import type { ReactNode } from "react";
 import { toast } from "sonner";
-import { DetailHeader } from "@/components/shared/admin/shared/detail-header";
+import { EntityHeader } from "@/components/shared/admin/shared/entity-header";
 import { InlineEditPopover } from "@/components/shared/inline-edit-popover";
 import { adminUpdateCampaignAction } from "@/features/campaigns/actions";
 
@@ -14,7 +14,7 @@ export function CampaignHeader({
   status,
   canRename,
   subtitle,
-  actions,
+  menu,
 }: {
   campaignId: string;
   brandId: string;
@@ -22,7 +22,7 @@ export function CampaignHeader({
   status: string;
   canRename: boolean;
   subtitle: ReactNode;
-  actions?: ReactNode;
+  menu?: ReactNode;
 }) {
   const rename = useOptimisticAction(adminUpdateCampaignAction, {
     currentState: { name },
@@ -34,10 +34,9 @@ export function CampaignHeader({
   const displayName = rename.optimisticState.name;
 
   return (
-    <DetailHeader
+    <EntityHeader
       name={displayName}
       status={status}
-      showAvatar={false}
       titleAction={
         canRename && (
           <InlineEditPopover
@@ -55,7 +54,7 @@ export function CampaignHeader({
         )
       }
       subtitle={subtitle}
-      actions={actions}
+      menu={menu}
     />
   );
 }

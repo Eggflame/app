@@ -546,6 +546,42 @@ business action, so it renders as a muted `link`-variant button rather than
 competing with real actions, and it's part of the secondary cluster
 described above, not gated behind the overflow menu.
 
+## Detail Header
+
+Every detail page (invoice, payout, campaign, brand, creator, deliverable)
+opens with the same `EntityHeader` (`src/components/shared/admin/shared/entity-header.tsx`),
+never a page-specific header. It exposes a fixed slot set, all but the avatar
+and title optional:
+
+- **Avatar** — always rendered, a monogram (first two characters of `name`,
+  uppercase) in a tinted `primary/10` rounded-square chip. Not conditional
+  per page; a page with no natural person/org name (deliverable) still gets
+  one, taken from its title.
+- **Title** — `name`, the `h1`. Truncates rather than wraps.
+- **Badge — exactly one of two shapes, never both:**
+  - `status`, for entities with a real lifecycle (invoice, payout, campaign,
+    deliverable): renders the shared `StatusBadge`, which owns the
+    status→color mapping and the flip transition. Carries
+    `data-testid="detail-status"`, asserted by the e2e suite's
+    `statusBadge()` helper — do not rename or drop it.
+  - `type`, for entities that are a fixed kind rather than a lifecycle
+    (brand, creator): a plain uppercase `secondary` pill with the type
+    label. No color coding, no dot, no transition — it never changes after
+    creation, so it doesn't need `StatusBadge`'s machinery.
+- **Subtitle row** — a `ReactNode` of muted 13px text/links, page-specific
+  (campaign + created date, brand + creator + amount, and so on).
+- **`titleAction`** — sits directly after the title, before the badge.
+  Optional. The one live example is the inline-rename pencil
+  (`InlineEditPopover`) on campaign and deliverable, the two entities an
+  admin renames/edits from the header itself; the other four pages pass
+  nothing.
+- **`actions` / `menu`** — two right-aligned slots for the record-scoped
+  controls described under "Editing & Actions": `actions` for buttons
+  (e.g. deliverable's "Approve deliverable"), `menu` for the single
+  `MoreVertical` overflow trigger (e.g. campaign's cancel/copy-link menu).
+  Both optional, both empty on pages with no header-level actions (invoice,
+  payout use the sticky footer instead).
+
 ## Do's and Don'ts
 
 - **Do** reserve the Ember `primary` for the single most important action, focus

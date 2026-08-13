@@ -125,7 +125,7 @@ Browser specs import `test` / `expect` from [`tests/fixtures.ts`](../../tests/fi
 
 Hard-won rules from flake-hunting. [`tests/helpers/ui.ts`](../../tests/helpers/ui.ts) already encodes them, so reach for it before writing a raw locator, and add to it rather than re-deriving a convention per spec file.
 
-- **Scope page-content assertions to `getByRole("main")`.** During hydration the page briefly contains two copies of its content: the server-rendered copy (later removed, and living outside `<main>`) and the client copy. An unscoped `getByText` can resolve to 2 elements and trip strict mode depending on timing. `statusBadge(page)` is the `DetailHeader` badge scoped this way.
+- **Scope page-content assertions to `getByRole("main")`.** During hydration the page briefly contains two copies of its content: the server-rendered copy (later removed, and living outside `<main>`) and the client copy. An unscoped `getByText` can resolve to 2 elements and trip strict mode depending on timing. `statusBadge(page)` is the `EntityHeader` status badge scoped this way.
 - **`tabPanel(page, tab)` for anything inside a tab.** Radix ids differ between the server pass (`radix-_R_..._`) and the client pass (`radix-_r_..._`), and CSS id matching is case-sensitive, so matching the lowercase prefix both scopes to the requested tab and waits for the client component to mount.
 - **`expectToast(page, text)` for success/error toasts.** Sonner portals each toast as `[data-sonner-toast]`; scoping to it is what lets a spec assert "Campaign activated" without colliding with the activity feed entry of the same name.
 - **`confirm(page, { trigger, title, confirm })` for destructive actions**, which runs the trigger → alertdialog → confirm dance in one call.

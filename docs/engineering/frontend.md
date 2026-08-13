@@ -19,9 +19,8 @@ Propose deviations explicitly rather than drifting from these defaults.
 
 - Files under `src/app/` do data fetching and computation only. Presentational JSX and pure helpers live in feature components (`features/<feature>/components/`) or pure modules (`features/<feature>/display.ts`), composed by the page.
 - Shared detail primitives live in `src/components/shared/admin/shared/`:
-  - `DetailHeader` (`detail-header.tsx`): avatar initials + title + optional `StatusBadge` + subtitle slot + optional actions slot. Used on campaign, invoice, and payout detail pages.
+  - `EntityHeader` (`entity-header.tsx`): the one header for every detail page, always with an avatar (initials from `name`). One badge slot: `status` renders the shared `StatusBadge` for lifecycle entities, `type` renders a plain pill for non-lifecycle ones (never both). Optional `titleAction` (e.g. an `InlineEditPopover` rename pencil), `actions` (buttons), and `menu` (overflow trigger) slots. Used on all six detail pages: invoice, payout, campaign, brand, creator, deliverable. See `DESIGN.md`'s "Detail Header" section for the full slot contract.
   - `DetailRow` (`detail-row.tsx`): the `<dl>` grid row (label left, value right) inside detail section cards.
-  - `EntityHeader` (`entity-header.tsx`): a separate, simpler header (name/type/createdAt) for list/card surfaces. Not interchangeable with `DetailHeader`.
 
 ## Micro-typography scale (dense settlement/lifecycle UI)
 

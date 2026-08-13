@@ -1,7 +1,7 @@
 /**
  * Shared UI recipes for the browser specs.
  *
- * Tab panels, comboboxes, confirmation dialogs, toasts and the detail-header
+ * Tab panels, comboboxes, confirmation dialogs, toasts and the entity-header
  * status badge are all queried through here, so the selector convention is
  * decided once instead of being re-derived per spec file.
  */
@@ -94,7 +94,7 @@ export async function expectToast(
 }
 
 /**
- * The single `DetailHeader` badge on a campaign, invoice or payout page.
+ * The single `EntityHeader` status badge on a detail page.
  * Scoped to `main` because during hydration the server-rendered copy of the
  * page still exists outside it, and an unscoped lookup trips strict mode.
  */

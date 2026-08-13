@@ -91,7 +91,7 @@ export default async function CampaignDetailPage({
           <span>Created {formatDate(campaign.createdAt, { locale })}</span>
         </>
       }
-      actions={
+      menu={
         campaign.status === "active" && (
           <CampaignHeaderActions
             campaignId={campaign.id}

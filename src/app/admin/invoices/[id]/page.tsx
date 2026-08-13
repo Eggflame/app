@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { DetailHeader } from "@/components/shared/admin/shared/detail-header";
+import { EntityHeader } from "@/components/shared/admin/shared/entity-header";
 import { BreadcrumbOverride } from "@/components/shared/navigation/breadcrumb-context";
 import {
   StickyFooter,
@@ -60,7 +60,7 @@ export default async function AdminInvoiceDetailPage({
     <div className="container mx-auto space-y-6">
       <BreadcrumbOverride segment={id} label={enriched.brand.name} />
 
-      <DetailHeader
+      <EntityHeader
         name={enriched.brand.name}
         status={enriched.status}
         subtitle={

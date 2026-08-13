@@ -7,6 +7,7 @@ import {
   AnimatedTabsContent,
 } from "@/components/ui/animated-tabs";
 import { TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { formatDate } from "@/lib/format";
 import { DeleteOrganizationSection } from "./delete-organization-section";
 import type { Invitation } from "./invitations-columns";
 import type { Member } from "./members-columns";
@@ -49,7 +50,11 @@ export function OrganizationDetailTabs({
     <div className="container mx-auto space-y-6">
       <BreadcrumbOverride segment={organizationId} label={name} />
 
-      <EntityHeader name={name} type={type} createdAt={createdAt} />
+      <EntityHeader
+        name={name}
+        type={type}
+        subtitle={<span>Created {formatDate(createdAt)}</span>}
+      />
 
       <AnimatedTabs
         defaultValue="overview"
