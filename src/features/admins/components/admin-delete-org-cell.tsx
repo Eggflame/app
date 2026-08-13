@@ -19,15 +19,24 @@ import { Button } from "@/components/ui/button";
 import { adminDeleteOrganizationAction } from "@/features/admins/actions";
 import { cn } from "@/lib/utils";
 
-export function AdminDeleteOrgCell({ id, name }: { id: string; name: string }) {
+export function AdminDeleteOrgCell({
+  id,
+  name,
+  type,
+}: {
+  id: string;
+  name: string;
+  type: "brand" | "creator";
+}) {
   const [deleteOpen, setDeleteOpen] = useState(false);
+  const typeLabel = type === "brand" ? "Brand" : "Creator";
 
   const { execute: deleteOrg, isPending: isDeleting } = useAction(
     adminDeleteOrganizationAction,
     {
-      onSuccess: () => toast.success("Organization deleted"),
+      onSuccess: () => toast.success(`${typeLabel} deleted`),
       onError: ({ error }) => {
-        toast.error(error.serverError ?? "Failed to delete organization");
+        toast.error(error.serverError ?? `Failed to delete ${type}`);
       },
     },
   );
@@ -45,7 +54,7 @@ export function AdminDeleteOrgCell({ id, name }: { id: string; name: string }) {
             <AlertDialogMedia className="bg-destructive/10 text-destructive">
               <AlertTriangle />
             </AlertDialogMedia>
-            <AlertDialogTitle>Delete this organization?</AlertDialogTitle>
+            <AlertDialogTitle>Delete this {type}?</AlertDialogTitle>
             <AlertDialogDescription>
               This will permanently delete <strong>{name}</strong> and all
               associated data. Campaigns, members, invitations, and channels.
@@ -58,7 +67,7 @@ export function AdminDeleteOrgCell({ id, name }: { id: string; name: string }) {
               variant="destructive"
               onClick={() => deleteOrg({ id })}
             >
-              Delete organization
+              Delete {type}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
@@ -67,7 +76,7 @@ export function AdminDeleteOrgCell({ id, name }: { id: string; name: string }) {
       <Button
         variant="ghost"
         size="icon-sm"
-        aria-label="Delete organization"
+        aria-label={`Delete ${type}`}
         className="text-muted-foreground hover:text-destructive hover:bg-destructive/10"
         onClick={() => setDeleteOpen(true)}
         disabled={isDeleting}

@@ -145,7 +145,11 @@ const brandColumns: ColumnDef<BrandRow>[] = [
   {
     id: "actions",
     cell: ({ row }) => (
-      <AdminDeleteOrgCell id={row.original.id} name={row.original.name} />
+      <AdminDeleteOrgCell
+        id={row.original.id}
+        name={row.original.name}
+        type="brand"
+      />
     ),
     enableSorting: false,
     enableHiding: false,

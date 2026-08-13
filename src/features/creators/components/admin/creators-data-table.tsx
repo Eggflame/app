@@ -194,7 +194,11 @@ const creatorColumns: ColumnDef<CreatorRow>[] = [
   {
     id: "actions",
     cell: ({ row }) => (
-      <AdminDeleteOrgCell id={row.original.id} name={row.original.name} />
+      <AdminDeleteOrgCell
+        id={row.original.id}
+        name={row.original.name}
+        type="creator"
+      />
     ),
     enableSorting: false,
     enableHiding: false,
