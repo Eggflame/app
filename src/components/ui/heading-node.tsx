@@ -9,13 +9,14 @@ const headingVariants = cva(
   "relative mb-1 first:mt-0 data-[nav-target=true]:rounded-md data-[nav-target=true]:bg-(--color-highlight)",
   {
     variants: {
+      // Sizes stay below the 18px page title so rich text never outranks the page chrome.
       variant: {
-        h1: "mt-[1.6em] pb-1 font-bold font-heading text-4xl",
-        h2: "mt-[1.4em] pb-px font-heading font-semibold text-2xl tracking-tight",
-        h3: "mt-[1em] pb-px font-heading font-semibold text-xl tracking-tight",
-        h4: "mt-[0.75em] font-heading font-semibold text-lg tracking-tight",
-        h5: "mt-[0.75em] font-semibold text-lg tracking-tight",
-        h6: "mt-[0.75em] font-semibold text-base tracking-tight",
+        h1: "mt-[1.6em] pb-1 font-bold font-heading text-base",
+        h2: "mt-[1.4em] pb-px font-heading font-semibold text-base tracking-tight",
+        h3: "mt-[1em] pb-px font-heading font-semibold text-sm tracking-tight",
+        h4: "mt-[0.75em] font-heading font-semibold text-sm tracking-tight",
+        h5: "mt-[0.75em] font-semibold text-sm tracking-tight",
+        h6: "mt-[0.75em] font-semibold text-sm tracking-tight",
       },
     },
   },
