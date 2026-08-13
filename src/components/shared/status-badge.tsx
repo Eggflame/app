@@ -1,61 +1,7 @@
-import type { ComponentProps } from "react";
+import { StatusFlip } from "@/components/shared/motion";
+import { resolveStatusVisual } from "@/components/shared/status-badge-variants";
 import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
-
-type BadgeVariant = ComponentProps<typeof Badge>["variant"];
-
-// Status palette is grouped by *meaning*, not by feature module, so the
-// same color carries the same signal everywhere:
-//   secondary  . Pre-state, nothing to do yet
-//   info       . In flight on the normal happy path
-//   success    . Terminal positive
-//   warning    . Needs admin attention
-//   destructive. Terminal negative
-const SECONDARY = { variant: "secondary", dot: "bg-muted-foreground" } as const;
-const INFO = { variant: "info", dot: "bg-info" } as const;
-const SUCCESS = { variant: "success", dot: "bg-success" } as const;
-const WARNING = { variant: "warning", dot: "bg-warning" } as const;
-const DESTRUCTIVE = {
-  variant: "destructive-filled",
-  dot: "bg-destructive",
-} as const;
-
-const STATUS_CONFIG: Record<string, { variant: BadgeVariant; dot: string }> = {
-  draft: SECONDARY,
-  awaiting_payment: SECONDARY,
-  unverified: SECONDARY,
-  void: SECONDARY,
-  canceled: SECONDARY,
-
-  active: INFO,
-  open: INFO,
-  pending: INFO,
-  submitted: INFO,
-  invited: INFO,
-  incomplete: INFO,
-
-  completed: SUCCESS,
-  paid: SUCCESS,
-  released: SUCCESS,
-  approved: SUCCESS,
-  published: SUCCESS,
-  accepted: SUCCESS,
-  verified: SUCCESS,
-
-  paused: WARNING,
-  revision: WARNING,
-  overdue: WARNING,
-
-  cancelled: DESTRUCTIVE,
-  rejected: DESTRUCTIVE,
-  expired: DESTRUCTIVE,
-  uncollectible: DESTRUCTIVE,
-};
-
-const DEFAULT_CONFIG: { variant: BadgeVariant; dot: string } = {
-  variant: "outline",
-  dot: "bg-muted-foreground",
-};
 
 interface StatusBadgeProps {
   status: string;
@@ -63,15 +9,17 @@ interface StatusBadgeProps {
 }
 
 export function StatusBadge({ status, className }: StatusBadgeProps) {
-  const config = STATUS_CONFIG[status.toLowerCase()] ?? DEFAULT_CONFIG;
+  const { variant, dot } = resolveStatusVisual(status);
 
   return (
-    <Badge
-      variant={config.variant}
-      className={cn("capitalize gap-1.5", className)}
-    >
-      <span className={cn("size-1.5 rounded-full", config.dot)} />
-      {status.replace(/_/g, " ")}
+    <Badge variant={variant} className={cn("capitalize", className)}>
+      <StatusFlip
+        flipKey={status.toLowerCase()}
+        className="inline-flex items-center gap-1.5"
+      >
+        <span className={cn("size-1.5 rounded-full", dot)} />
+        {status.replace(/_/g, " ")}
+      </StatusFlip>
     </Badge>
   );
 }

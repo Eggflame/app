@@ -376,7 +376,16 @@ All components are shadcn/ui (`radix-vega` style, `neutral` base), built with th
   semantic set: tinted (`bg-<color>/15 text-<color>`, hover `/25`) and `-filled`
   variants for `info`, `success`, `warning`, `destructive`, plus `secondary`,
   `outline` (default), `ghost`, `link`. Prefer the **tinted** form for status;
-  reserve `-filled` for emphasis.
+  reserve `-filled` for emphasis. The quiet pre-state group (`secondary`:
+  draft, awaiting payment, unverified, void) keeps a hairline `border-border`
+  and `text-muted-foreground` so it reads as an intentional, muted pill rather
+  than unstyled text.
+- **Lifecycle status:** always render it through **`StatusBadge`**
+  (`src/components/shared/status-badge.tsx`) — never a bespoke pill. It owns
+  the status→variant mapping, the leading dot, and the status-flip transition
+  when the status changes on a mounted badge. It replaces, and nothing else
+  should reintroduce: a raw `Badge` with an inline status color, a
+  dot-plus-text row assembled by hand, or a hand-rolled tinted `<span>` pill.
 
 **Recurring patterns:** focus rings are always `ring-ring/50` at `ring-[3px]`
 (buttons/badges) or `ring-2` (inputs); invalid state is
@@ -422,6 +431,35 @@ Motion is quiet and purposeful, tuned by shared tokens:
 - **Always respect `prefers-reduced-motion`:** the global reset collapses every
   animation and transition to `0.01ms`. Never build interactions that depend on
   animation to convey meaning.
+
+**JS-driven motion vocabulary:** anything animated with `motion/react` (rather
+than a plain CSS transition) draws its durations, eases, and variants from
+`src/lib/motion-tokens.ts`, applied through the primitives in
+`src/components/shared/motion.tsx`. Never pass a raw duration or bezier to a
+`motion.*` component; import the token or preset instead. Four primitives
+cover every case so far:
+
+- **Enter / exit** (`enterExitVariants` with
+  `useMotionTransition("enter" | "exit")`): content appearing or disappearing
+  in place — route transitions (`PageTransition`), tab panel switches
+  (`AnimatedTabs`). Exit runs on `fast`, quicker than enter's `normal`, so
+  things leave faster than they arrive.
+- **Status flip** (`StatusFlip`): a value flipping between discrete states on
+  the same element, e.g. `StatusBadge` crossfading its dot and label when the
+  `status` prop changes. Quick and understated (`fast` + `ease-in-out`) — it's
+  a correction, not a celebration.
+- **Save confirm** (`SaveConfirm`): a brief spring pulse right after a save or
+  submit succeeds, to confirm the state landed. Trigger it once per successful
+  mutation, not on every render of the saved value.
+- Every primitive resolves its transition through `useMotionTransition`, which
+  reads `useReducedMotion()` and collapses to a zero-duration transition when
+  the user prefers reduced motion — no per-call-site opt-in needed.
+
+**When not to animate:** motion only communicates a state change worth
+tracking. Skip it for static layout, decorative flourishes, or anything that
+would replay on every render rather than on an actual before/after. If a
+component doesn't have a real "before" and "after," it doesn't need a
+primitive.
 
 ## Iconography
 

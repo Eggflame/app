@@ -1,0 +1,71 @@
+import type { VariantProps } from "class-variance-authority";
+import type { badgeVariants } from "@/components/ui/badge-variants";
+
+export type StatusBadgeVariant = NonNullable<
+  VariantProps<typeof badgeVariants>["variant"]
+>;
+
+export interface StatusVisual {
+  variant: StatusBadgeVariant;
+  dot: string;
+}
+
+// Status palette is grouped by *meaning*, not by feature module, so the
+// same color carries the same signal everywhere:
+//   secondary  . Pre-state, nothing to do yet
+//   info       . In flight on the normal happy path
+//   success    . Terminal positive
+//   warning    . Needs admin attention
+//   destructive. Terminal negative
+const SECONDARY: StatusVisual = {
+  variant: "secondary",
+  dot: "bg-muted-foreground",
+};
+const INFO: StatusVisual = { variant: "info", dot: "bg-info" };
+const SUCCESS: StatusVisual = { variant: "success", dot: "bg-success" };
+const WARNING: StatusVisual = { variant: "warning", dot: "bg-warning" };
+const DESTRUCTIVE: StatusVisual = {
+  variant: "destructive-filled",
+  dot: "bg-destructive",
+};
+
+const STATUS_VISUALS: Record<string, StatusVisual> = {
+  draft: SECONDARY,
+  awaiting_payment: SECONDARY,
+  unverified: SECONDARY,
+  void: SECONDARY,
+
+  active: INFO,
+  open: INFO,
+  pending: INFO,
+  submitted: INFO,
+  invited: INFO,
+  incomplete: INFO,
+
+  completed: SUCCESS,
+  paid: SUCCESS,
+  released: SUCCESS,
+  approved: SUCCESS,
+  published: SUCCESS,
+  accepted: SUCCESS,
+  verified: SUCCESS,
+
+  paused: WARNING,
+  revision: WARNING,
+  overdue: WARNING,
+
+  canceled: DESTRUCTIVE,
+  cancelled: DESTRUCTIVE,
+  rejected: DESTRUCTIVE,
+  expired: DESTRUCTIVE,
+  uncollectible: DESTRUCTIVE,
+};
+
+const DEFAULT_VISUAL: StatusVisual = {
+  variant: "outline",
+  dot: "bg-muted-foreground",
+};
+
+export function resolveStatusVisual(status: string): StatusVisual {
+  return STATUS_VISUALS[status.toLowerCase()] ?? DEFAULT_VISUAL;
+}

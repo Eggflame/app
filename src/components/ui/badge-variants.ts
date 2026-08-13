@@ -7,7 +7,7 @@ export const badgeVariants = cva(
       variant: {
         filled: "bg-primary text-primary-foreground [a]:hover:bg-primary/80",
         secondary:
-          "bg-secondary text-secondary-foreground [a]:hover:bg-secondary/80",
+          "border-border bg-secondary text-muted-foreground [a]:hover:bg-secondary/80 [a]:hover:text-secondary-foreground",
 
         outline:
           "border-border text-foreground [a]:hover:bg-muted [a]:hover:text-muted-foreground",
