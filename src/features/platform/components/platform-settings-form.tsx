@@ -145,7 +145,7 @@ export function PlatformSettingsForm({ platform }: PlatformSettingsFormProps) {
 
       <SectionShell
         title="Tax identification"
-        description="Tax ID printed on invoices (e.g. eU VAT number)."
+        description="Tax ID printed on invoices (e.g. EU VAT number)."
         action={
           <Button
             type="submit"
