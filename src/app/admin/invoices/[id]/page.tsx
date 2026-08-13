@@ -88,6 +88,7 @@ export default async function AdminInvoiceDetailPage({
         <StickyFooterStatus message={invoiceFooterStatus(enriched.status)} />
         <InvoiceDetailActions
           invoiceId={enriched.id}
+          stripeInvoiceId={enriched.stripeInvoiceId}
           status={enriched.status}
           hostedInvoiceUrl={enriched.hostedInvoiceUrl ?? null}
           description={enriched.description}

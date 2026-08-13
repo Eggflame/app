@@ -10,8 +10,7 @@ import {
   XCircle,
 } from "lucide-react";
 import { useAction } from "next-safe-action/hooks";
-import type { ReactNode } from "react";
-import { useState } from "react";
+import { Fragment, type ReactNode, useState } from "react";
 import { toast } from "sonner";
 import {
   AlertDialog,
@@ -28,8 +27,10 @@ import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
+  DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { stripeDashboardUrl } from "@/config/stripe";
 import {
   adminDeleteInvoiceAction,
   adminFinalizeInvoiceAction,
@@ -44,11 +45,13 @@ interface MenuAction {
   key: string;
   icon: ReactNode;
   label: string;
+  destructive: boolean;
   onSelect: () => void;
 }
 
 interface InvoiceDetailActionsProps {
   invoiceId: string;
+  stripeInvoiceId: string;
   status: string;
   hostedInvoiceUrl: string | null;
   description: string | null;
@@ -57,12 +60,14 @@ interface InvoiceDetailActionsProps {
 
 export function InvoiceDetailActions({
   invoiceId,
+  stripeInvoiceId,
   status,
   hostedInvoiceUrl,
   description,
   dueDate,
 }: InvoiceDetailActionsProps) {
   const [confirm, setConfirm] = useState<ConfirmKind | null>(null);
+  const [editOpen, setEditOpen] = useState(false);
 
   const finalize = useAction(adminFinalizeInvoiceAction, {
     onSuccess: () => {
@@ -91,13 +96,27 @@ export function InvoiceDetailActions({
 
   const availability = invoiceActionAvailability(status);
   const isDraft = status === "draft";
+  // Stripe only sets hostedInvoiceUrl on finalize, so drafts link to the
+  // dashboard invoice page instead of the (nonexistent) customer-facing one.
+  const stripeUrl =
+    hostedInvoiceUrl ?? stripeDashboardUrl(`invoices/${stripeInvoiceId}`);
 
   const menuActions: MenuAction[] = [];
+  if (availability.edit) {
+    menuActions.push({
+      key: "edit",
+      icon: <Pencil />,
+      label: "Edit draft",
+      destructive: false,
+      onSelect: () => setEditOpen(true),
+    });
+  }
   if (availability.voidInvoice) {
     menuActions.push({
       key: "void",
       icon: <XCircle />,
       label: "Void invoice",
+      destructive: true,
       onSelect: () => setConfirm("void"),
     });
   }
@@ -106,6 +125,7 @@ export function InvoiceDetailActions({
       key: "delete",
       icon: <Trash2 />,
       label: "Delete draft",
+      destructive: true,
       onSelect: () => setConfirm("delete"),
     });
   }
@@ -142,72 +162,63 @@ export function InvoiceDetailActions({
 
   return (
     <div className="flex items-center gap-3">
-      {hostedInvoiceUrl && (
-        <Button
-          variant="link"
-          size="sm"
-          asChild
-          className="text-muted-foreground hover:text-foreground"
-        >
-          <a href={hostedInvoiceUrl} target="_blank" rel="noopener noreferrer">
-            <ExternalLink />
-            View on Stripe
-          </a>
-        </Button>
-      )}
-
-      {(isDraft || menuActions.length > 0) && (
-        <div className="flex items-center gap-1">
-          {isDraft && (
-            <EditDraftInvoiceDialog
-              invoiceId={invoiceId}
-              description={description}
-              dueDate={dueDate}
-            >
-              <Button variant="outline" size="sm">
-                <Pencil />
-                Edit draft
-              </Button>
-            </EditDraftInvoiceDialog>
-          )}
-
-          {menuActions.length > 0 && (
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <Button
-                  variant="ghost"
-                  size="icon-sm"
-                  aria-label="More invoice actions"
-                >
-                  <MoreVertical />
-                </Button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="end" className="min-w-44">
-                {menuActions.map((action) => (
-                  <DropdownMenuItem
-                    key={action.key}
-                    variant="destructive"
-                    onSelect={(e) => {
-                      e.preventDefault();
-                      action.onSelect();
-                    }}
-                  >
-                    {action.icon}
-                    {action.label}
-                  </DropdownMenuItem>
-                ))}
-              </DropdownMenuContent>
-            </DropdownMenu>
-          )}
-        </div>
-      )}
-
       {isDraft && (
         <Button size="sm" onClick={() => setConfirm("finalize")}>
           <Send />
           Finalize &amp; send
         </Button>
       )}
+
+      <div className="flex items-center gap-1">
+        <Button
+          variant="link"
+          size="sm"
+          asChild
+          className="text-muted-foreground hover:text-foreground"
+        >
+          <a href={stripeUrl} target="_blank" rel="noopener noreferrer">
+            <ExternalLink />
+            View on Stripe
+          </a>
+        </Button>
+
+        {menuActions.length > 0 && (
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button
+                variant="ghost"
+                size="icon-sm"
+                aria-label="More invoice actions"
+              >
+                <MoreVertical />
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end" className="min-w-44">
+              {menuActions.map((action, index) => {
+                const previous = menuActions[index - 1];
+                const needsSeparator = previous
+                  ? previous.destructive !== action.destructive
+                  : false;
+                return (
+                  <Fragment key={action.key}>
+                    {needsSeparator && <DropdownMenuSeparator />}
+                    <DropdownMenuItem
+                      variant={action.destructive ? "destructive" : undefined}
+                      onSelect={(e) => {
+                        e.preventDefault();
+                        action.onSelect();
+                      }}
+                    >
+                      {action.icon}
+                      {action.label}
+                    </DropdownMenuItem>
+                  </Fragment>
+                );
+              })}
+            </DropdownMenuContent>
+          </DropdownMenu>
+        )}
+      </div>
 
       <AlertDialog
         open={confirm !== null}
@@ -248,6 +259,16 @@ export function InvoiceDetailActions({
           )}
         </AlertDialogContent>
       </AlertDialog>
+
+      {isDraft && (
+        <EditDraftInvoiceDialog
+          invoiceId={invoiceId}
+          description={description}
+          dueDate={dueDate}
+          open={editOpen}
+          onOpenChange={setEditOpen}
+        />
+      )}
     </div>
   );
 }
