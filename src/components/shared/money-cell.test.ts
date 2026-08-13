@@ -1,23 +1,29 @@
 import { describe, expect, it } from "vitest";
-import { formatMoneyCellText, hasMixedCurrencies } from "./money-cell";
+import { formatMoneyCellText, hasAmbiguousCurrencySymbols } from "./money-cell";
 
-describe("hasMixedCurrencies", () => {
+describe("hasAmbiguousCurrencySymbols", () => {
   it("is false for a single currency, however many rows", () => {
-    expect(hasMixedCurrencies(["EUR", "EUR", "EUR"])).toBe(false);
+    expect(hasAmbiguousCurrencySymbols(["EUR", "EUR", "EUR"])).toBe(false);
   });
 
   it("is false for an empty or single-row column", () => {
-    expect(hasMixedCurrencies([])).toBe(false);
-    expect(hasMixedCurrencies(["USD"])).toBe(false);
+    expect(hasAmbiguousCurrencySymbols([])).toBe(false);
+    expect(hasAmbiguousCurrencySymbols(["USD"])).toBe(false);
   });
 
-  it("is true once a second currency appears", () => {
-    expect(hasMixedCurrencies(["EUR", "USD"])).toBe(true);
+  it("is false when currencies mix but their symbols already differ", () => {
+    // "€" vs. "$" already disambiguate EUR from USD, no code cue needed.
+    expect(hasAmbiguousCurrencySymbols(["EUR", "USD"])).toBe(false);
+  });
+
+  it("is true once two currencies would render with the same symbol", () => {
+    // USD and CAD both render as "$".
+    expect(hasAmbiguousCurrencySymbols(["USD", "CAD"])).toBe(true);
   });
 
   it("compares case-insensitively (lowercase and uppercase are the same currency)", () => {
-    expect(hasMixedCurrencies(["eur", "EUR"])).toBe(false);
-    expect(hasMixedCurrencies(["eur", "USD"])).toBe(true);
+    expect(hasAmbiguousCurrencySymbols(["eur", "EUR"])).toBe(false);
+    expect(hasAmbiguousCurrencySymbols(["usd", "CAD"])).toBe(true);
   });
 });
 

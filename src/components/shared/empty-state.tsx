@@ -1,4 +1,12 @@
 import type { LucideIcon } from "lucide-react";
+import {
+  Empty,
+  EmptyContent,
+  EmptyDescription,
+  EmptyHeader,
+  EmptyMedia,
+  EmptyTitle,
+} from "@/components/ui/empty";
 import { cn } from "@/lib/utils";
 
 interface EmptyStateProps {
@@ -8,14 +16,15 @@ interface EmptyStateProps {
   action?: React.ReactNode;
   /**
    * "page" is the full-height treatment for a page or tab's sole content
-   * (icon in a circle, generous padding). "panel" is the compact bordered
-   * box for empty sections inside a larger layout (dashboard cards, table
-   * bodies) - no icon circle, just centered muted text.
+   * (icon media, generous padding). "panel" is the compact bordered box for
+   * empty sections inside a larger layout (dashboard cards, table bodies):
+   * no icon media, just a centered message in a solid-bordered box.
    */
   variant?: "page" | "panel";
   className?: string;
 }
 
+/** Thin page/panel wrapper around shadcn's `Empty` primitive. */
 export function EmptyState({
   icon: Icon,
   message,
@@ -26,42 +35,28 @@ export function EmptyState({
 }: EmptyStateProps) {
   if (variant === "panel") {
     return (
-      <div
-        className={cn(
-          "flex flex-1 flex-col items-center justify-center gap-1 rounded-lg border py-8 text-center",
-          className,
-        )}
-      >
+      <Empty className={cn("gap-1 border border-solid py-8", className)}>
         <p className="text-muted-foreground text-sm">{message}</p>
         {description && (
           <p className="text-muted-foreground/70 text-xs">{description}</p>
         )}
-        {action && <div className="mt-2">{action}</div>}
-      </div>
+        {action && <EmptyContent>{action}</EmptyContent>}
+      </Empty>
     );
   }
 
   return (
-    <div
-      className={cn(
-        "flex flex-col items-center justify-center gap-3 py-12",
-        className,
-      )}
-    >
-      {Icon && (
-        <div className="flex size-12 items-center justify-center rounded-full border border-border/50 bg-muted/50">
-          <Icon className="size-5 text-muted-foreground" />
-        </div>
-      )}
-      <div className="space-y-1 text-center">
-        <p className="font-medium text-muted-foreground text-sm">{message}</p>
-        {description && (
-          <p className="max-w-xs text-muted-foreground/70 text-xs">
-            {description}
-          </p>
+    <Empty className={className}>
+      <EmptyHeader>
+        {Icon && (
+          <EmptyMedia variant="icon">
+            <Icon />
+          </EmptyMedia>
         )}
-      </div>
-      {action && <div className="mt-2">{action}</div>}
-    </div>
+        <EmptyTitle>{message}</EmptyTitle>
+        {description && <EmptyDescription>{description}</EmptyDescription>}
+      </EmptyHeader>
+      {action && <EmptyContent>{action}</EmptyContent>}
+    </Empty>
   );
 }

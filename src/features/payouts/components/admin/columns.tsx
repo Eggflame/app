@@ -162,7 +162,9 @@ export const columns: ColumnDef<AdminPayoutRow>[] = [
     id: "creatorAmount",
     accessorFn: (row) => row.creatorAmountCents,
     header: ({ column }) => (
-      <DataTableColumnHeader column={column} label="Amount" />
+      <div className="flex justify-end">
+        <DataTableColumnHeader column={column} label="Amount" />
+      </div>
     ),
     cell: ({ row, table }) => (
       <MoneyCell
@@ -172,6 +174,7 @@ export const columns: ColumnDef<AdminPayoutRow>[] = [
       />
     ),
     meta: { label: "Creator amount" },
+    size: 140,
   },
   {
     id: "payoutStatus",
@@ -198,6 +201,7 @@ export const columns: ColumnDef<AdminPayoutRow>[] = [
       ],
     },
     enableColumnFilter: true,
+    size: 140,
   },
   {
     id: "releasedAt",
@@ -209,6 +213,7 @@ export const columns: ColumnDef<AdminPayoutRow>[] = [
       <DateCell date={row.original.payout.transferCreatedAt} />
     ),
     meta: { label: "Released at" },
+    size: 160,
   },
   {
     id: "selfBilledInvoice",
@@ -251,6 +256,7 @@ export const columns: ColumnDef<AdminPayoutRow>[] = [
     },
     enableSorting: false,
     meta: { label: "Self-billed invoice" },
+    size: 180,
   },
 ];
 

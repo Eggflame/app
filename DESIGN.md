@@ -391,10 +391,15 @@ components in `src/components/shared/` rather than hand-rolling formatting
 per column.
 
 - **Money cells (`MoneyCell`):** right-aligned, `font-mono tabular-nums`,
-  formatted through `formatCurrency`. When a column's rows span more than one
-  currency, the cell prefixes a small muted currency code (e.g. `USD`) so
-  amounts aren't misread as a single currency; single-currency columns stay
-  bare.
+  formatted through `formatCurrency`. A currency symbol already disambiguates
+  most mixes (EUR's `€` vs. USD's `$`), so the cell only adds a small muted
+  currency code suffix (e.g. `$1,234.00 CAD`) when two currencies in the
+  column would otherwise render with the same symbol (USD and CAD both use
+  `$`). Everything else, single-currency columns included, stays bare.
+  Right-aligned numeric columns also right-align their
+  `DataTableColumnHeader` (wrap it in `flex justify-end`) and declare an
+  explicit `size` so the column sits flush against its neighbors instead of
+  stretching under `table-fixed`.
 - **Date cells (`DateCell`):** `text-muted-foreground`, formatted through
   `formatDate`. Locale is explicit when a server page already has it
   (`getLocale()`). Client-only column files (already `"use client"`) omit
@@ -412,16 +417,19 @@ per column.
   `tabular-nums` label, and a `Tooltip` for the detail behind the number (for
   example excluded-as-bots clicks). `ClicksBadge` is a thin consumer; new
   inline metrics should be too rather than re-implementing the chip.
-- **Empty states (`EmptyState`):** two variants, chosen by context, not by
-  taste.
-  - `page`, a page or tab's sole content: icon in a circle, generous `py-12`,
-    centered message/description.
-  - `panel`, a compact bordered box (`rounded-lg border`, `py-8`, no icon)
-    for empty sections inside a larger layout: dashboard cards, table bodies.
-    Replaces two anti-patterns that used to be hand-rolled per call site: the
-    dead stretched `<div className="... rounded-lg border py-8 ...">` box,
-    and the data table's bare `"No results."` text cell with no border or
-    affordance at all.
+- **Empty states (`EmptyState`):** a thin page/panel wrapper around shadcn's
+  `Empty` primitive (`Empty`, `EmptyHeader`, `EmptyMedia`, `EmptyTitle`,
+  `EmptyDescription`, `EmptyContent` in `src/components/ui/empty.tsx`), not a
+  hand-rolled component. Two variants, chosen by context, not by taste.
+  - `page`, a page or tab's sole content: `EmptyMedia variant="icon"` when an
+    icon is given, `EmptyTitle`/`EmptyDescription` for message/description,
+    `EmptyContent` for an action. Generous padding, centered.
+  - `panel`, a compact solid-bordered box (`border border-solid`, `py-8`, no
+    icon media) for empty sections inside a larger layout: dashboard cards,
+    table bodies. Replaces two anti-patterns that used to be hand-rolled per
+    call site: the dead stretched `<div className="... rounded-lg border
+    py-8 ...">` box, and the data table's bare `"No results."` text cell with
+    no border or affordance at all.
 
 ## Do's and Don'ts
 
