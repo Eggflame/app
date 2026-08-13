@@ -148,7 +148,7 @@ export const columns: ColumnDef<AdminPayoutRow>[] = [
     ),
     meta: {
       label: "Campaign",
-      placeholder: "Search campaigns...",
+      placeholder: "Search payouts...",
       variant: "text",
       icon: Text,
     },
