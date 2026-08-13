@@ -440,10 +440,12 @@ than a plain CSS transition) draws its durations, eases, and variants from
 cover every case so far:
 
 - **Enter / exit** (`enterExitVariants` with
-  `useMotionTransition("enter" | "exit")`): content appearing or disappearing
-  in place — route transitions (`PageTransition`), tab panel switches
-  (`AnimatedTabs`). Exit runs on `fast`, quicker than enter's `normal`, so
-  things leave faster than they arrive.
+  `useMotionTransition("enter" | "exit" | "tabSwitch")`): content appearing or
+  disappearing in place. Route transitions (`PageTransition`) use `enter`/
+  `exit` — exit runs on `fast`, quicker than enter's `normal`, so things leave
+  faster than they arrive. Tab panel switches (`AnimatedTabs`) use the slower
+  `tabSwitch` preset instead: panels stay mounted and only cross-fade in
+  place, so the reveal needs to read as deliberate rather than a snap.
 - **Status flip** (`StatusFlip`): a value flipping between discrete states on
   the same element, e.g. `StatusBadge` crossfading its dot and label when the
   `status` prop changes. Quick and understated (`fast` + `ease-in-out`) — it's

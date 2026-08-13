@@ -108,7 +108,7 @@ function AnimatedTabsContent({
   className?: string;
 }) {
   const isActive = use(ActiveTabContext) === value;
-  const transition = useMotionTransition("enter");
+  const transition = useMotionTransition("tabSwitch");
 
   return (
     // forceMount keeps inactive panels mounted so form state survives tab

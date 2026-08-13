@@ -19,11 +19,17 @@ export const MOTION_EASE = {
   spring: EASE_SPRING,
 } as const;
 
-export type MotionPreset = "enter" | "exit" | "statusFlip" | "saveConfirm";
+export type MotionPreset =
+  | "enter"
+  | "exit"
+  | "tabSwitch"
+  | "statusFlip"
+  | "saveConfirm";
 
 export const MOTION_TRANSITIONS: Record<MotionPreset, Transition> = {
   enter: { duration: MOTION_DURATION.normal, ease: MOTION_EASE.out },
   exit: { duration: MOTION_DURATION.fast, ease: MOTION_EASE.out },
+  tabSwitch: { duration: MOTION_DURATION.slow, ease: MOTION_EASE.out },
   statusFlip: { duration: MOTION_DURATION.fast, ease: MOTION_EASE.inOut },
   saveConfirm: { duration: MOTION_DURATION.slow, ease: MOTION_EASE.spring },
 };
