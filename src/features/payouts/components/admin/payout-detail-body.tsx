@@ -5,6 +5,7 @@ import { SectionShell } from "@/components/shared/admin/shared/section-shell";
 import { StatusBadge } from "@/components/shared/status-badge";
 import { Button } from "@/components/ui/button";
 import type { getPayoutById } from "@/features/payouts/db";
+import { RetrySelfBilledInvoiceButton } from "@/features/self-billed-invoices/components/admin/retry-button";
 import { formatCurrency, formatDate, formatDateTime } from "@/lib/format";
 
 type Payout = NonNullable<Awaited<ReturnType<typeof getPayoutById>>>;
@@ -21,6 +22,7 @@ export function PayoutDetailBody({
   const currency = payout.currency || payout.campaign.currency || "EUR";
   const released = !!payout.stripeTransferId;
   const sbi = payout.selfBilledInvoice;
+  const selfBillingFailed = payout.selfBillingStatus === "failed" && released;
 
   return (
     <div className="space-y-8">
@@ -133,7 +135,9 @@ export function PayoutDetailBody({
         title="Self-billed invoice"
         description="Issued on the creator's connected account once the transfer settles."
         action={
-          sbi?.stripeInvoiceHostedUrl ? (
+          selfBillingFailed ? (
+            <RetrySelfBilledInvoiceButton payoutId={payout.id} />
+          ) : sbi?.stripeInvoiceHostedUrl ? (
             <Button variant="outline" size="sm" asChild>
               <a
                 href={sbi.stripeInvoiceHostedUrl}
