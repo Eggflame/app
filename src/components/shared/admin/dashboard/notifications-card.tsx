@@ -1,4 +1,4 @@
-import { ArrowRight } from "lucide-react";
+import { ArrowRight, Bell } from "lucide-react";
 import Link from "next/link";
 import { DashboardSection } from "@/components/shared/admin/dashboard/dashboard-section";
 import { EmptyState } from "@/components/shared/empty-state";
@@ -25,7 +25,11 @@ export function NotificationsCard({
       }
     >
       {items.length === 0 ? (
-        <EmptyState variant="panel" message="No notifications yet." />
+        <EmptyState
+          variant="panel"
+          icon={Bell}
+          message="No notifications yet."
+        />
       ) : (
         <NotificationsList items={items} />
       )}

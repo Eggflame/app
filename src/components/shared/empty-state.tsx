@@ -18,7 +18,8 @@ interface EmptyStateProps {
    * "page" is the full-height treatment for a page or tab's sole content
    * (icon media, generous padding). "panel" is the compact bordered box for
    * empty sections inside a larger layout (dashboard cards, table bodies):
-   * no icon media, just a centered message in a solid-bordered box.
+   * a smaller icon media, title, and optional description, sized down so it
+   * doesn't balloon row or card height.
    */
   variant?: "page" | "panel";
   className?: string;
@@ -35,11 +36,25 @@ export function EmptyState({
 }: EmptyStateProps) {
   if (variant === "panel") {
     return (
-      <Empty className={cn("gap-1 border border-solid py-8", className)}>
-        <p className="text-muted-foreground text-sm">{message}</p>
-        {description && (
-          <p className="text-muted-foreground/70 text-xs">{description}</p>
-        )}
+      <Empty className={cn("gap-3 border border-solid p-6", className)}>
+        <EmptyHeader className="gap-1.5">
+          {Icon && (
+            <EmptyMedia
+              variant="icon"
+              className="mb-0 size-9 [&_svg:not([class*='size-'])]:size-4"
+            >
+              <Icon />
+            </EmptyMedia>
+          )}
+          <EmptyTitle className="text-sm font-medium tracking-normal">
+            {message}
+          </EmptyTitle>
+          {description && (
+            <EmptyDescription className="text-xs">
+              {description}
+            </EmptyDescription>
+          )}
+        </EmptyHeader>
         {action && <EmptyContent>{action}</EmptyContent>}
       </Empty>
     );

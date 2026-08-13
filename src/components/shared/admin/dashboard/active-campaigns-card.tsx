@@ -1,5 +1,5 @@
 import { formatDistanceToNowStrict } from "date-fns";
-import { ArrowRight } from "lucide-react";
+import { ArrowRight, Megaphone } from "lucide-react";
 import Link from "next/link";
 import { DashboardSection } from "@/components/shared/admin/dashboard/dashboard-section";
 import { EmptyState } from "@/components/shared/empty-state";
@@ -28,7 +28,11 @@ export function ActiveCampaignsCard({
       }
     >
       {campaigns.length === 0 ? (
-        <EmptyState variant="panel" message="No active campaigns." />
+        <EmptyState
+          variant="panel"
+          icon={Megaphone}
+          message="No active campaigns."
+        />
       ) : (
         <ul className="divide-y rounded-lg border">
           {campaigns.map((campaign) => (

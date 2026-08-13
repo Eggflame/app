@@ -424,12 +424,19 @@ per column.
   - `page`, a page or tab's sole content: `EmptyMedia variant="icon"` when an
     icon is given, `EmptyTitle`/`EmptyDescription` for message/description,
     `EmptyContent` for an action. Generous padding, centered.
-  - `panel`, a compact solid-bordered box (`border border-solid`, `py-8`, no
-    icon media) for empty sections inside a larger layout: dashboard cards,
-    table bodies. Replaces two anti-patterns that used to be hand-rolled per
+  - `panel`, a compact solid-bordered box (`border border-solid`, `p-6`) for
+    empty sections inside a larger layout: dashboard cards, table bodies.
+    Still uses `EmptyMedia variant="icon"`, `EmptyTitle`, and an optional
+    `EmptyDescription`, just sized down (smaller icon chip, `text-sm` title,
+    `text-xs` description) so it reads as a designed empty state without
+    ballooning row or card height. Every `panel` call site passes an `icon`:
+    `DataTable` swaps between a search icon ("No results", filtered) and an
+    inbox icon ("No data yet", unfiltered) based on `columnFilters`, and the
+    dashboard cards use a context icon (bell for notifications, megaphone for
+    campaigns). Replaces two anti-patterns that used to be hand-rolled per
     call site: the dead stretched `<div className="... rounded-lg border
     py-8 ...">` box, and the data table's bare `"No results."` text cell with
-    no border or affordance at all.
+    no border, icon, or affordance at all.
 
 ## Do's and Don'ts
 
