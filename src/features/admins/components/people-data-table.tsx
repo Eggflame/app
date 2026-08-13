@@ -1,11 +1,14 @@
 "use client";
 
+import { Plus } from "lucide-react";
 import { useMemo, useState } from "react";
 import { DataTable } from "@/components/data-table/data-table";
 import { DataTableToolbar } from "@/components/data-table/data-table-toolbar";
+import { Button } from "@/components/ui/button";
 import { EditUserDialog } from "@/features/auth/components/admin/edit-user-dialog";
 import { useDataTable } from "@/hooks/use-data-table";
 import type { Invitation } from "./invitations-columns";
+import { InviteMemberDialog } from "./invite-member-dialog";
 import type { Member } from "./members-columns";
 import { createPeopleColumns, type Person } from "./people-columns";
 
@@ -99,7 +102,14 @@ export function PeopleDataTable({
           });
         }}
       >
-        <DataTableToolbar table={table} />
+        <DataTableToolbar table={table}>
+          <InviteMemberDialog organizationId={organizationId}>
+            <Button size="sm">
+              <Plus data-icon="inline-start" />
+              Invite member
+            </Button>
+          </InviteMemberDialog>
+        </DataTableToolbar>
       </DataTable>
       <EditUserDialog
         user={editTarget}
