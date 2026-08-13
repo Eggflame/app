@@ -412,20 +412,38 @@ old "always-open editor with conditional Save/Cancel" pattern is retired.
 - **`actions`** — for whole-record state transitions on a detail page (issue
   an invoice, release a payout, void a record). `rounded-t-xl border bg-card
   shadow-md backdrop-blur-sm`, a floating card rather than a flush bar, so it
-  reads as "act on this record" rather than "save this edit." Destructive
-  transitions (Void, Delete) use the soft-tinted `destructive` button variant
-  and sit visually separated from the primary action by a hairline divider,
-  never adjacent and unstyled. Used by the invoice detail footer and
-  `payout-release-footer.tsx`.
+  reads as "act on this record" rather than "save this edit." Used by the
+  invoice detail footer and `payout-release-footer.tsx`.
+
+**Action hierarchy inside `actions`:** show at most one solid-primary button —
+the single forward action for the record's current status (e.g. "Finalize &
+send" on a draft invoice, "Release" on an eligible payout). When a status has
+no forward action, show none; don't promote a rare or destructive action to
+primary just to fill the space. A record-scoped but non-primary action (e.g.
+"Edit draft") can sit beside it as an `outline` button when it's frequent
+enough to earn one click. Everything else, including every destructive
+transition (Void, Delete), lives behind a single `ghost` icon-only overflow
+trigger (`MoreVertical`, `DropdownMenu`) so the footer never shows more than
+two or three controls at once regardless of how many actions the record
+supports. Inside the menu, destructive items are grouped together at the
+bottom, separated from constructive items by one `DropdownMenuSeparator` —
+never interleaved. A "view externally" link (e.g. "View on Stripe") is not a
+business action; render it as a muted `link`-variant button, not a bordered
+button competing with real actions. This mirrors how Stripe's own dashboard
+treats a draft invoice (Edit inline, Finalize primary, Delete/duplicate
+behind a "More" menu) and the general rule that overflow menus exist to hide
+rare actions, not to hide color.
 
 **Disabled-with-reason:** an action that isn't currently available is always
-rendered, disabled, with a `Tooltip` explaining why — never removed from
-layout. Hiding an action reads as "this doesn't exist here"; a greyed-out
-button with a reason reads as "not right now, and here's why," which is what
-we mean. Wrap the disabled `Button` in a `<span>` inside `TooltipTrigger
-asChild` (disabled elements don't fire the pointer events a tooltip trigger
-needs). Applies to every action in the `actions` sticky footer, e.g. invoice
-Finalize/Edit/Void/Delete and payout Release.
+discoverable, disabled, with the reason attached — never removed from layout.
+Hiding an action reads as "this doesn't exist here"; a disabled control with
+a reason reads as "not right now, and here's why," which is what we mean. The
+surface differs by context: a standalone disabled `Button` wraps in a `<span>`
+inside `TooltipTrigger asChild` (disabled elements don't fire the pointer
+events a tooltip trigger needs), as in `payout-release-footer.tsx`. A disabled
+item inside an overflow `DropdownMenu` instead renders the reason as a muted
+caption line under the label, directly in the item — a hover tooltip doesn't
+work there, since Radix disables pointer events on disabled menu items too.
 
 ## Do's and Don'ts
 

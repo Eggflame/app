@@ -3,6 +3,7 @@
 import {
   ExternalLink,
   Loader2,
+  MoreVertical,
   Pencil,
   Send,
   Trash2,
@@ -24,10 +25,12 @@ import {
 } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
 import {
-  Tooltip,
-  TooltipContent,
-  TooltipTrigger,
-} from "@/components/ui/tooltip";
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import {
   adminDeleteInvoiceAction,
   adminFinalizeInvoiceAction,
@@ -81,6 +84,7 @@ export function InvoiceDetailActions({
   });
 
   const availability = invoiceActionAvailability(status);
+  const isDraft = status === "draft";
 
   const dialog =
     confirm === "finalize"
@@ -115,7 +119,12 @@ export function InvoiceDetailActions({
   return (
     <div className="flex items-center gap-2">
       {hostedInvoiceUrl && (
-        <Button variant="outline" size="sm" asChild>
+        <Button
+          variant="link"
+          size="sm"
+          asChild
+          className="text-muted-foreground hover:text-foreground"
+        >
           <a href={hostedInvoiceUrl} target="_blank" rel="noopener noreferrer">
             <ExternalLink />
             View on Stripe
@@ -123,7 +132,7 @@ export function InvoiceDetailActions({
         </Button>
       )}
 
-      {availability.edit.available ? (
+      {isDraft && (
         <EditDraftInvoiceDialog
           invoiceId={invoiceId}
           description={description}
@@ -134,65 +143,56 @@ export function InvoiceDetailActions({
             Edit draft
           </Button>
         </EditDraftInvoiceDialog>
-      ) : (
-        <DisabledActionButton
-          icon={<Pencil />}
-          label="Edit draft"
-          reason={availability.edit.reason}
-        />
       )}
 
-      <div className="mx-1 h-5 w-px bg-border" />
+      <DropdownMenu>
+        <DropdownMenuTrigger asChild>
+          <Button
+            variant="ghost"
+            size="icon-sm"
+            aria-label="More invoice actions"
+          >
+            <MoreVertical />
+          </Button>
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align="end" className="min-w-56">
+          {!isDraft && (
+            <>
+              <ActionMenuItem
+                icon={<Pencil />}
+                label="Edit draft"
+                availability={availability.edit}
+              />
+              <ActionMenuItem
+                icon={<Send />}
+                label="Finalize & send"
+                availability={availability.finalize}
+              />
+              <DropdownMenuSeparator />
+            </>
+          )}
+          <ActionMenuItem
+            destructive
+            icon={<XCircle />}
+            label="Void invoice"
+            availability={availability.voidInvoice}
+            onSelect={() => setConfirm("void")}
+          />
+          <ActionMenuItem
+            destructive
+            icon={<Trash2 />}
+            label="Delete draft"
+            availability={availability.deleteInvoice}
+            onSelect={() => setConfirm("delete")}
+          />
+        </DropdownMenuContent>
+      </DropdownMenu>
 
-      {availability.voidInvoice.available ? (
-        <Button
-          variant="destructive"
-          size="sm"
-          onClick={() => setConfirm("void")}
-        >
-          <XCircle />
-          Void
-        </Button>
-      ) : (
-        <DisabledActionButton
-          variant="destructive"
-          icon={<XCircle />}
-          label="Void"
-          reason={availability.voidInvoice.reason}
-        />
-      )}
-
-      {availability.deleteInvoice.available ? (
-        <Button
-          variant="destructive"
-          size="sm"
-          onClick={() => setConfirm("delete")}
-        >
-          <Trash2 />
-          Delete draft
-        </Button>
-      ) : (
-        <DisabledActionButton
-          variant="destructive"
-          icon={<Trash2 />}
-          label="Delete draft"
-          reason={availability.deleteInvoice.reason}
-        />
-      )}
-
-      <div className="mx-1 h-5 w-px bg-border" />
-
-      {availability.finalize.available ? (
+      {isDraft && (
         <Button size="sm" onClick={() => setConfirm("finalize")}>
           <Send />
           Finalize &amp; send
         </Button>
-      ) : (
-        <DisabledActionButton
-          icon={<Send />}
-          label="Finalize & send"
-          reason={availability.finalize.reason}
-        />
       )}
 
       <AlertDialog
@@ -238,28 +238,45 @@ export function InvoiceDetailActions({
   );
 }
 
-function DisabledActionButton({
+function ActionMenuItem({
   icon,
   label,
-  reason,
-  variant = "outline",
+  availability,
+  destructive,
+  onSelect,
 }: {
   icon: ReactNode;
   label: string;
-  reason: string | null;
-  variant?: "outline" | "destructive";
+  availability: { available: boolean; reason: string | null };
+  destructive?: boolean;
+  onSelect?: () => void;
 }) {
+  const variant = destructive ? "destructive" : "default";
+
+  if (!availability.available) {
+    return (
+      <DropdownMenuItem disabled variant={variant}>
+        {icon}
+        <div className="flex flex-col">
+          <span>{label}</span>
+          <span className="text-xs text-muted-foreground">
+            {availability.reason}
+          </span>
+        </div>
+      </DropdownMenuItem>
+    );
+  }
+
   return (
-    <Tooltip>
-      <TooltipTrigger asChild>
-        <span>
-          <Button variant={variant} size="sm" disabled>
-            {icon}
-            {label}
-          </Button>
-        </span>
-      </TooltipTrigger>
-      <TooltipContent>{reason}</TooltipContent>
-    </Tooltip>
+    <DropdownMenuItem
+      variant={variant}
+      onSelect={(e) => {
+        e.preventDefault();
+        onSelect?.();
+      }}
+    >
+      {icon}
+      {label}
+    </DropdownMenuItem>
   );
 }
