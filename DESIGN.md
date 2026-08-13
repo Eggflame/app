@@ -661,3 +661,16 @@ the system's hairline borders and restrained tone. Let container components size
 them (buttons `size-4`, badges/small controls `size-3`) rather than setting sizes
 ad hoc, and pair interactive icons with accessible labels (`sr-only` text) as the
 dialog close button does.
+
+## Enforcement
+
+Biome has no custom-rule capability, so the canon is enforced by a structural
+Vitest test, `src/lib/component-canon.test.ts`, against the rules and
+protect-list in `src/lib/component-canon.ts`: it scans every source file for
+the anti-patterns above (a raw status `Badge`, a hand-assembled dot-plus-text
+status row, a hand-rolled empty-state box, ad-hoc `formatCurrency` in a table
+column, a hand-typed em dash placeholder) and fails on any offender that
+isn't on the explicit `CANON_EXCEPTIONS` list. That list is page-sweep debt;
+it shrinks as pages migrate and never grows for new code. Sweeping a page
+runs the checklist in `src/lib/component-canon-checklist.md` and clears the
+page's entry from the exception list.
