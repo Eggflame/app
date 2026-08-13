@@ -37,7 +37,7 @@ export function CampaignsDataTable({ data }: DataTableProps) {
         <Button size="sm" asChild>
           <Link href="/admin/campaigns/new">
             <Plus data-icon="inline-start" />
-            <span className="hidden sm:inline">Add Campaign</span>
+            <span className="hidden sm:inline">Add campaign</span>
           </Link>
         </Button>
       </DataTableToolbar>
