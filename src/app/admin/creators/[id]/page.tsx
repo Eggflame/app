@@ -1,5 +1,6 @@
 import { notFound } from "next/navigation";
 import { OrganizationDetailTabs } from "@/features/admins/components/organization-detail-tabs";
+import { canDeleteOrganization } from "@/features/admins/db";
 import { CampaignsSubDataTable } from "@/features/campaigns/components/admin/campaigns-sub-data-table";
 import { CreatorOverviewForm } from "@/features/creators/components/admin/creator-overview-form";
 import { getCreatorDetail } from "@/features/creators/db";
@@ -22,6 +23,7 @@ export default async function CreatorDetailPage({
   }
 
   const creator = org.creator;
+  const deletable = await canDeleteOrganization(org.id);
 
   let stripeStatus = null;
   if (creator.stripeAccountId) {
@@ -41,6 +43,7 @@ export default async function CreatorDetailPage({
       members={org.members}
       invitations={org.invitations}
       campaignsCount={org.campaigns.length}
+      deleteBlocker={deletable.success ? null : deletable.message}
       overview={
         <CreatorOverviewForm
           organizationId={org.id}

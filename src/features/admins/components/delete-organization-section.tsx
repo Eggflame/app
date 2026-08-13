@@ -18,18 +18,26 @@ import {
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from "@/components/ui/tooltip";
 import { adminDeleteOrganizationAction } from "@/features/admins/actions";
 
 interface DeleteOrganizationSectionProps {
   organizationId: string;
   organizationName: string;
   type: string;
+  /** Reason deletion is blocked, or null when the organization is deletable. */
+  blocker: string | null;
 }
 
 export function DeleteOrganizationSection({
   organizationId,
   organizationName,
   type,
+  blocker,
 }: DeleteOrganizationSectionProps) {
   const router = useRouter();
 
@@ -47,39 +55,57 @@ export function DeleteOrganizationSection({
       title="Delete this organization"
       description={`Permanently remove this ${type} and all related data. This cannot be undone.`}
       action={
-        <AlertDialog>
-          <AlertDialogTrigger asChild>
-            <Button variant="destructive" className="px-4" disabled={isPending}>
-              {isPending ? (
-                <Loader2 className="size-4 animate-spin" />
-              ) : (
-                "Delete organization"
-              )}
-            </Button>
-          </AlertDialogTrigger>
-          <AlertDialogContent>
-            <AlertDialogHeader>
-              <AlertDialogMedia className="bg-destructive/10 text-destructive">
-                <AlertTriangle />
-              </AlertDialogMedia>
-              <AlertDialogTitle>Delete this organization?</AlertDialogTitle>
-              <AlertDialogDescription>
-                This will permanently delete <strong>{organizationName}</strong>{" "}
-                and all associated data. Campaigns, members, invitations,
-                channels, and deliverables. This action cannot be undone.
-              </AlertDialogDescription>
-            </AlertDialogHeader>
-            <AlertDialogFooter>
-              <AlertDialogCancel>Cancel</AlertDialogCancel>
-              <AlertDialogAction
+        blocker ? (
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <span>
+                <Button variant="destructive" className="px-4" disabled>
+                  Delete organization
+                </Button>
+              </span>
+            </TooltipTrigger>
+            <TooltipContent>{blocker}</TooltipContent>
+          </Tooltip>
+        ) : (
+          <AlertDialog>
+            <AlertDialogTrigger asChild>
+              <Button
                 variant="destructive"
-                onClick={() => execute({ id: organizationId })}
+                className="px-4"
+                disabled={isPending}
               >
-                Delete organization
-              </AlertDialogAction>
-            </AlertDialogFooter>
-          </AlertDialogContent>
-        </AlertDialog>
+                {isPending ? (
+                  <Loader2 className="size-4 animate-spin" />
+                ) : (
+                  "Delete organization"
+                )}
+              </Button>
+            </AlertDialogTrigger>
+            <AlertDialogContent>
+              <AlertDialogHeader>
+                <AlertDialogMedia className="bg-destructive/10 text-destructive">
+                  <AlertTriangle />
+                </AlertDialogMedia>
+                <AlertDialogTitle>Delete this organization?</AlertDialogTitle>
+                <AlertDialogDescription>
+                  This will permanently delete{" "}
+                  <strong>{organizationName}</strong> and all associated data.
+                  Campaigns, members, invitations, channels, and deliverables.
+                  This action cannot be undone.
+                </AlertDialogDescription>
+              </AlertDialogHeader>
+              <AlertDialogFooter>
+                <AlertDialogCancel>Cancel</AlertDialogCancel>
+                <AlertDialogAction
+                  variant="destructive"
+                  onClick={() => execute({ id: organizationId })}
+                >
+                  Delete organization
+                </AlertDialogAction>
+              </AlertDialogFooter>
+            </AlertDialogContent>
+          </AlertDialog>
+        )
       }
     >
       <ul className="text-sm text-muted-foreground space-y-1 list-disc list-inside">
@@ -87,9 +113,6 @@ export function DeleteOrganizationSection({
         <li>Member access and invitations</li>
         <li>Connected channels and content</li>
       </ul>
-      <p className="text-xs text-muted-foreground">
-        You cannot delete an organization with active campaigns.
-      </p>
     </SectionShell>
   );
 }

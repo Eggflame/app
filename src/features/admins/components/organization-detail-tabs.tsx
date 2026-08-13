@@ -20,6 +20,8 @@ interface OrganizationDetailTabsProps {
   members: Member[];
   invitations: Invitation[];
   campaignsCount: number;
+  /** Reason deletion is blocked, or null when the organization is deletable. */
+  deleteBlocker: string | null;
   /** Contents of the Overview tab (the type-specific settings form). */
   overview: ReactNode;
   /** Contents of the Campaigns tab (the type-specific campaigns table). */
@@ -34,6 +36,7 @@ export function OrganizationDetailTabs({
   members,
   invitations,
   campaignsCount,
+  deleteBlocker,
   overview,
   campaigns,
 }: OrganizationDetailTabsProps) {
@@ -86,6 +89,7 @@ export function OrganizationDetailTabs({
             organizationId={organizationId}
             organizationName={name}
             type={type}
+            blocker={deleteBlocker}
           />
         </AnimatedTabsContent>
       </AnimatedTabs>

@@ -1,5 +1,6 @@
 import { notFound } from "next/navigation";
 import { OrganizationDetailTabs } from "@/features/admins/components/organization-detail-tabs";
+import { canDeleteOrganization } from "@/features/admins/db";
 import { BrandOverviewForm } from "@/features/brands/components/admin/brand-overview-form";
 import { getBrandDetail, isBrandCurrencyLocked } from "@/features/brands/db";
 import { CampaignsSubDataTable } from "@/features/campaigns/components/admin/campaigns-sub-data-table";
@@ -22,7 +23,10 @@ export default async function BrandDetailPage({
   }
 
   const brand = org.brand;
-  const currencyLocked = await isBrandCurrencyLocked(brand.id);
+  const [currencyLocked, deletable] = await Promise.all([
+    isBrandCurrencyLocked(brand.id),
+    canDeleteOrganization(org.id),
+  ]);
 
   return (
     <OrganizationDetailTabs
@@ -33,6 +37,7 @@ export default async function BrandDetailPage({
       members={org.members}
       invitations={org.invitations}
       campaignsCount={brand.campaigns.length}
+      deleteBlocker={deletable.success ? null : deletable.message}
       overview={
         <BrandOverviewForm
           organizationId={org.id}
