@@ -1,6 +1,6 @@
 import { Settings } from "lucide-react";
-import { EmptyState } from "@/components/shared/admin/shared/empty-state";
 import { TabCount } from "@/components/shared/admin/shared/tab-count";
+import { EmptyState } from "@/components/shared/empty-state";
 import { Heading } from "@/components/shared/navigation/heading";
 import {
   AnimatedTabs,

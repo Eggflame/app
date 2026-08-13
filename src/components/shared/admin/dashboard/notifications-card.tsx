@@ -1,6 +1,7 @@
 import { ArrowRight } from "lucide-react";
 import Link from "next/link";
 import { DashboardSection } from "@/components/shared/admin/dashboard/dashboard-section";
+import { EmptyState } from "@/components/shared/empty-state";
 import { NotificationsList } from "@/features/notifications/components/notifications-list";
 import type { AdminNotificationItem } from "@/features/notifications/db";
 
@@ -24,9 +25,7 @@ export function NotificationsCard({
       }
     >
       {items.length === 0 ? (
-        <div className="flex flex-1 items-center justify-center rounded-lg border py-8 text-center text-sm text-muted-foreground">
-          No notifications yet.
-        </div>
+        <EmptyState variant="panel" message="No notifications yet." />
       ) : (
         <NotificationsList items={items} />
       )}

@@ -2,6 +2,7 @@ import { formatDistanceToNowStrict } from "date-fns";
 import { ArrowRight } from "lucide-react";
 import Link from "next/link";
 import { DashboardSection } from "@/components/shared/admin/dashboard/dashboard-section";
+import { EmptyState } from "@/components/shared/empty-state";
 import { StatusBadge } from "@/components/shared/status-badge";
 import type { getRecentCampaigns } from "@/features/campaigns/db";
 
@@ -27,9 +28,7 @@ export function ActiveCampaignsCard({
       }
     >
       {campaigns.length === 0 ? (
-        <div className="flex flex-1 items-center justify-center rounded-lg border py-8 text-center text-sm text-muted-foreground">
-          No active campaigns.
-        </div>
+        <EmptyState variant="panel" message="No active campaigns." />
       ) : (
         <ul className="divide-y rounded-lg border">
           {campaigns.map((campaign) => (

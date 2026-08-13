@@ -384,6 +384,45 @@ All components are shadcn/ui (`radix-vega` style, `neutral` base), built with th
 suffixes (`/10 /15 /20 /30 /50 /80`) instead of new tokens; transitions run
 100–150ms on `color`/`box-shadow`.
 
+## Table Cells & Display Primitives
+
+Every table and detail panel composes from a small set of shared leaf
+components in `src/components/shared/` rather than hand-rolling formatting
+per column.
+
+- **Money cells (`MoneyCell`):** right-aligned, `font-mono tabular-nums`,
+  formatted through `formatCurrency`. When a column's rows span more than one
+  currency, the cell prefixes a small muted currency code (e.g. `USD`) so
+  amounts aren't misread as a single currency; single-currency columns stay
+  bare.
+- **Date cells (`DateCell`):** `text-muted-foreground`, formatted through
+  `formatDate`. Locale is explicit when a server page already has it
+  (`getLocale()`). Client-only column files (already `"use client"`) omit
+  `locale`, and it resolves from the `locale` cookie via `useClientLocale`,
+  deferred a tick past hydration so SSR and the first client paint match.
+- **Placeholder (`Placeholder`):** the single glyph for "this value is
+  absent," an **en dash** (`–`), never an em dash (banned everywhere in this
+  codebase). Three tones cover every existing call site: `default` (bare),
+  `muted` (`text-muted-foreground`), `faint` (`text-muted-foreground/60`).
+  `MoneyCell` and `DateCell` fall back to it automatically; use it directly
+  for any other absent scalar (missing creator, missing self-billed invoice,
+  and so on).
+- **Metric chips (`MetricChip`):** the bordered `bg-muted/50` pill pattern for
+  inline counts: icon (tinted `text-primary` when the metric is non-zero),
+  `tabular-nums` label, and a `Tooltip` for the detail behind the number (for
+  example excluded-as-bots clicks). `ClicksBadge` is a thin consumer; new
+  inline metrics should be too rather than re-implementing the chip.
+- **Empty states (`EmptyState`):** two variants, chosen by context, not by
+  taste.
+  - `page`, a page or tab's sole content: icon in a circle, generous `py-12`,
+    centered message/description.
+  - `panel`, a compact bordered box (`rounded-lg border`, `py-8`, no icon)
+    for empty sections inside a larger layout: dashboard cards, table bodies.
+    Replaces two anti-patterns that used to be hand-rolled per call site: the
+    dead stretched `<div className="... rounded-lg border py-8 ...">` box,
+    and the data table's bare `"No results."` text cell with no border or
+    affordance at all.
+
 ## Do's and Don'ts
 
 - **Do** reserve the Ember `primary` for the single most important action, focus

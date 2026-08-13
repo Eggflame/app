@@ -7,6 +7,7 @@ import {
 } from "@tanstack/react-table";
 import type * as React from "react";
 import { DataTablePagination } from "@/components/data-table/data-table-pagination";
+import { EmptyState } from "@/components/shared/empty-state";
 import {
   Table,
   TableBody,
@@ -109,11 +110,8 @@ export function DataTable<TData>({
               })
             ) : (
               <TableRow>
-                <TableCell
-                  colSpan={table.getAllColumns().length}
-                  className="h-24 text-center"
-                >
-                  No results.
+                <TableCell colSpan={table.getAllColumns().length}>
+                  <EmptyState variant="panel" message="No results." />
                 </TableCell>
               </TableRow>
             )}
