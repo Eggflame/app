@@ -96,27 +96,19 @@ test.describe("members and organization deletion", () => {
     });
 
     await page.goto(`/admin/brands/${brand.organizationId}?tab=danger`);
-    await confirm(page, {
-      trigger: tabPanel(page, "danger").getByRole("button", {
-        name: "Delete organization",
-      }),
-      title: "Delete this organization?",
-      confirm: "Delete organization",
+    const deleteButton = tabPanel(page, "danger").getByRole("button", {
+      name: "Delete organization",
     });
+    await expect(deleteButton).toBeDisabled();
 
-    await expectToast(
-      page,
-      "Cannot delete organization: Has 1 active/completed campaign",
-    );
-
-    expect(
-      await prisma.organization.findUnique({
-        where: { id: brand.organizationId },
-      }),
-    ).not.toBeNull();
-    expect(
-      await prisma.brand.findUnique({ where: { id: brand.brandId } }),
-    ).not.toBeNull();
+    // The disabled button drops pointer events, so hover its tooltip-trigger
+    // wrapper instead.
+    await deleteButton.locator("..").hover();
+    await expect(
+      page
+        .getByRole("tooltip")
+        .filter({ hasText: "Has 1 active/completed campaign" }),
+    ).toBeVisible();
   });
 
   test("deletes an empty creator organization", async ({ page }) => {
