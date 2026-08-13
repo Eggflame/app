@@ -3,10 +3,13 @@
 import { AnimatePresence, motion } from "motion/react";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
+import { useMotionTransition } from "@/components/shared/motion";
+import { enterExitVariants } from "@/lib/motion-tokens";
 
 export function PageTransition({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const [mounted, setMounted] = useState(false);
+  const transition = useMotionTransition("enter");
 
   useEffect(() => setMounted(true), []);
 
@@ -18,9 +21,10 @@ export function PageTransition({ children }: { children: React.ReactNode }) {
     <AnimatePresence mode="wait">
       <motion.div
         key={pathname}
-        initial={{ opacity: 0, y: 6 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
+        variants={enterExitVariants}
+        initial="initial"
+        animate="animate"
+        transition={transition}
       >
         {children}
       </motion.div>

@@ -3,8 +3,10 @@
 import { motion } from "motion/react";
 import type * as React from "react";
 import { createContext, use, useState } from "react";
+import { useMotionTransition } from "@/components/shared/motion";
 import { Tabs, TabsContent } from "@/components/ui/tabs";
 import { useTabsUrlState } from "@/hooks/use-tabs-url-state";
+import { enterExitVariants } from "@/lib/motion-tokens";
 import { cn } from "@/lib/utils";
 
 const ActiveTabContext = createContext("");
@@ -106,6 +108,7 @@ function AnimatedTabsContent({
   className?: string;
 }) {
   const isActive = use(ActiveTabContext) === value;
+  const transition = useMotionTransition("tabSwitch");
 
   return (
     // forceMount keeps inactive panels mounted so form state survives tab
@@ -119,9 +122,10 @@ function AnimatedTabsContent({
       )}
     >
       <motion.div
+        variants={enterExitVariants}
         initial={false}
-        animate={isActive ? { opacity: 1, y: 0 } : { opacity: 0, y: 6 }}
-        transition={{ duration: 0.3, ease: "easeOut" }}
+        animate={isActive ? "animate" : "initial"}
+        transition={transition}
       >
         {children}
       </motion.div>
