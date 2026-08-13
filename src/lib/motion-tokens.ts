@@ -7,6 +7,7 @@ export const MOTION_DURATION = {
   fast: 0.1,
   normal: 0.15,
   slow: 0.25,
+  slower: 0.32,
 } as const;
 
 const EASE_OUT: [number, number, number, number] = [0.16, 1, 0.3, 1];
@@ -29,7 +30,7 @@ export type MotionPreset =
 export const MOTION_TRANSITIONS: Record<MotionPreset, Transition> = {
   enter: { duration: MOTION_DURATION.normal, ease: MOTION_EASE.out },
   exit: { duration: MOTION_DURATION.fast, ease: MOTION_EASE.out },
-  tabSwitch: { duration: MOTION_DURATION.slow, ease: MOTION_EASE.out },
+  tabSwitch: { duration: MOTION_DURATION.slower, ease: MOTION_EASE.out },
   statusFlip: { duration: MOTION_DURATION.fast, ease: MOTION_EASE.inOut },
   saveConfirm: { duration: MOTION_DURATION.slow, ease: MOTION_EASE.spring },
 };

@@ -418,7 +418,8 @@ suffixes (`/10 /15 /20 /30 /50 /80`) instead of new tokens; transitions run
 Motion is quiet and purposeful, tuned by shared tokens:
 
 ```
---duration-fast: 100ms;   --duration-normal: 150ms;   --duration-slow: 250ms;
+--duration-fast: 100ms;   --duration-normal: 150ms;
+--duration-slow: 250ms;   --duration-slower: 320ms;
 --ease-out:    cubic-bezier(0.16, 1, 0.3, 1);
 --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
 --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
@@ -443,9 +444,10 @@ cover every case so far:
   `useMotionTransition("enter" | "exit" | "tabSwitch")`): content appearing or
   disappearing in place. Route transitions (`PageTransition`) use `enter`/
   `exit` — exit runs on `fast`, quicker than enter's `normal`, so things leave
-  faster than they arrive. Tab panel switches (`AnimatedTabs`) use the slower
-  `tabSwitch` preset instead: panels stay mounted and only cross-fade in
-  place, so the reveal needs to read as deliberate rather than a snap.
+  faster than they arrive. Tab panel switches (`AnimatedTabs`) use the
+  `tabSwitch` preset instead, on `slower` (320ms): panels stay mounted and
+  only cross-fade in place, so the reveal needs to read as a calm, deliberate
+  hand-off rather than a snap.
 - **Status flip** (`StatusFlip`): a value flipping between discrete states on
   the same element, e.g. `StatusBadge` crossfading its dot and label when the
   `status` prop changes. Quick and understated (`fast` + `ease-in-out`) — it's
