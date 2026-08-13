@@ -4,8 +4,8 @@ import { useOptimisticAction } from "next-safe-action/hooks";
 import type { ReactNode } from "react";
 import { toast } from "sonner";
 import { DetailHeader } from "@/components/shared/admin/shared/detail-header";
+import { InlineEditPopover } from "@/components/shared/inline-edit-popover";
 import { adminUpdateCampaignAction } from "@/features/campaigns/actions";
-import { InlineEditPopover } from "./inline-edit-popover";
 
 export function CampaignHeader({
   campaignId,

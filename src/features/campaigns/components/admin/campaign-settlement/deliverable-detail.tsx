@@ -6,6 +6,7 @@ import { useAction, useOptimisticAction } from "next-safe-action/hooks";
 import { useRef, useState } from "react";
 import { toast } from "sonner";
 import { ConfirmDialog } from "@/components/shared/confirm-dialog";
+import { InlineEditPopover } from "@/components/shared/inline-edit-popover";
 import { Button } from "@/components/ui/button";
 import type { CampaignStatus } from "@/features/campaigns/status";
 import {
@@ -25,7 +26,6 @@ import { formatCurrency } from "@/lib/format";
 import { ActivityLog } from "./activity-log";
 import { ClicksBadge } from "./clicks-badge";
 import { deriveOptimisticStatus, willAutoRelease } from "./derive-row-action";
-import { InlineEditPopover } from "./inline-edit-popover";
 import { Pipeline } from "./pipeline";
 import { statusPhrase, statusToneClass } from "./row-status";
 import { SectionLabel } from "./section-label";

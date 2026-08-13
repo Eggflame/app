@@ -3,7 +3,6 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Loader2 } from "lucide-react";
 import { useAction } from "next-safe-action/hooks";
-import { useState } from "react";
 import { Controller, useForm } from "react-hook-form";
 import { toast } from "sonner";
 import { z } from "zod";
@@ -17,7 +16,6 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
-  DialogTrigger,
 } from "@/components/ui/dialog";
 import {
   Field,
@@ -41,17 +39,17 @@ interface EditDraftInvoiceDialogProps {
   invoiceId: string;
   description: string | null;
   dueDate: Date | null;
-  children: React.ReactNode;
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
 }
 
 export function EditDraftInvoiceDialog({
   invoiceId,
   description,
   dueDate,
-  children,
+  open,
+  onOpenChange,
 }: EditDraftInvoiceDialogProps) {
-  const [open, setOpen] = useState(false);
-
   const form = useForm<FormValues>({
     resolver: zodResolver(formSchema),
     defaultValues: {
@@ -63,7 +61,7 @@ export function EditDraftInvoiceDialog({
   const { execute, isPending } = useAction(adminUpdateDraftInvoiceAction, {
     onSuccess: () => {
       toast.success("Invoice updated");
-      setOpen(false);
+      onOpenChange(false);
     },
     onError: ({ error }) =>
       toast.error(error.serverError ?? "Failed to update invoice"),
@@ -74,8 +72,7 @@ export function EditDraftInvoiceDialog({
   }
 
   return (
-    <Dialog open={open} onOpenChange={setOpen}>
-      <DialogTrigger asChild>{children}</DialogTrigger>
+    <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
           <DialogTitle>Edit draft invoice</DialogTitle>

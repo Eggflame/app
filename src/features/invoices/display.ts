@@ -104,17 +104,32 @@ export function projectInvoiceForDisplay(
   }
 }
 
-/** Whether the detail footer (with actions) should render for this invoice. */
-export function hasInvoiceActions(
+export type InvoiceActionAvailabilityMap = {
+  finalize: boolean;
+  edit: boolean;
+  voidInvoice: boolean;
+  deleteInvoice: boolean;
+};
+
+/**
+ * Per-action availability for the invoice detail footer (#199): an action
+ * that's impossible in the invoice's current status is hidden from the
+ * footer entirely rather than shown disabled. The footer's status caption
+ * (`invoiceFooterStatus`) already explains the record's state, so a disabled
+ * control repeating that reason is redundant, not helpful.
+ */
+export function invoiceActionAvailability(
   status: string,
-  hostedInvoiceUrl: string | null,
-): boolean {
-  return (
-    status === "draft" ||
-    status === "open" ||
-    status === "uncollectible" ||
-    !!hostedInvoiceUrl
-  );
+): InvoiceActionAvailabilityMap {
+  const isDraft = status === "draft";
+  const canVoid = status === "open" || status === "uncollectible";
+
+  return {
+    finalize: isDraft,
+    edit: isDraft,
+    deleteInvoice: isDraft,
+    voidInvoice: canVoid,
+  };
 }
 
 /** Sticky-footer status caption keyed off the invoice status. */

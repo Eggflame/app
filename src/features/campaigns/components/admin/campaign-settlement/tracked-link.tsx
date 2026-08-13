@@ -5,6 +5,7 @@ import { Check, Copy, Link2, Loader2 } from "lucide-react";
 import { useAction, useOptimisticAction } from "next-safe-action/hooks";
 import { useState } from "react";
 import { toast } from "sonner";
+import { InlineEditPopover } from "@/components/shared/inline-edit-popover";
 import { Button } from "@/components/ui/button";
 import { Calendar } from "@/components/ui/calendar";
 import { Input } from "@/components/ui/input";
@@ -20,7 +21,6 @@ import {
 } from "@/features/deliverables/actions";
 import type { TrackedLinkSummary } from "@/features/deliverables/tracked-link";
 import { formatDate } from "@/lib/format";
-import { InlineEditPopover } from "./inline-edit-popover";
 
 /**
  * next-safe-action fires `onError` for validation failures too, with

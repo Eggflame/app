@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-  hasInvoiceActions,
+  invoiceActionAvailability,
   invoiceFooterStatus,
   projectInvoiceForDisplay,
 } from "./display";
@@ -100,39 +100,55 @@ describe("projectInvoiceForDisplay", () => {
   });
 });
 
-describe("hasInvoiceActions", () => {
+describe("invoiceActionAvailability", () => {
+  it("draft: finalize, edit, and delete are available; void is not", () => {
+    const out = invoiceActionAvailability("draft");
+    expect(out).toEqual({
+      finalize: true,
+      edit: true,
+      deleteInvoice: true,
+      voidInvoice: false,
+    });
+  });
+
   it.each([
-    "draft",
     "open",
     "uncollectible",
-  ])("renders the footer for actionable status %s without a hosted URL", (status) => {
-    expect(hasInvoiceActions(status, null)).toBe(true);
+  ])("%s: void is available; finalize, edit, and delete are not", (status) => {
+    const out = invoiceActionAvailability(status);
+    expect(out).toEqual({
+      finalize: false,
+      edit: false,
+      deleteInvoice: false,
+      voidInvoice: true,
+    });
   });
 
-  it.each([
-    "paid",
-    "void",
-    "unknown",
-    "",
-  ])("hides the footer for non-actionable status %s without a hosted URL", (status) => {
-    expect(hasInvoiceActions(status, null)).toBe(false);
+  it("paid: no action is available", () => {
+    expect(invoiceActionAvailability("paid")).toEqual({
+      finalize: false,
+      edit: false,
+      deleteInvoice: false,
+      voidInvoice: false,
+    });
   });
 
-  it.each([
-    "paid",
-    "void",
-    "unknown",
-    "",
-    "draft",
-  ])("renders the footer for any status (%s) once a hosted URL exists", (status) => {
-    expect(hasInvoiceActions(status, "https://invoice.stripe.com/i/x")).toBe(
-      true,
-    );
+  it("void: no action is available", () => {
+    expect(invoiceActionAvailability("void")).toEqual({
+      finalize: false,
+      edit: false,
+      deleteInvoice: false,
+      voidInvoice: false,
+    });
   });
 
-  it("treats an empty hosted URL string as absent", () => {
-    expect(hasInvoiceActions("paid", "")).toBe(false);
-    expect(hasInvoiceActions("draft", "")).toBe(true);
+  it("unrecognised status: nothing is available", () => {
+    expect(invoiceActionAvailability("garbage")).toEqual({
+      finalize: false,
+      edit: false,
+      deleteInvoice: false,
+      voidInvoice: false,
+    });
   });
 });
 

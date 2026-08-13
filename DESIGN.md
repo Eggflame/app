@@ -447,6 +447,105 @@ per column.
     py-8 ...">` box, and the data table's bare `"No results."` text cell with
     no border, icon, or affordance at all.
 
+## Editing & Actions
+
+Two editing paradigms cover the admin app; there is no third option, and the
+old "always-open editor with conditional Save/Cancel" pattern is retired.
+
+- **Popover edit:** for one or two independent scalar fields (a title, a
+  tracked link, a settlement amount) that don't warrant a full form. A pencil
+  or click-to-edit trigger opens a `Popover` with its own inline Save/Cancel,
+  scoped to just that field. Shared implementation lives in
+  `InlineEditPopover` (`src/components/shared/inline-edit-popover.tsx`); Save
+  only enables once the value has actually changed and isn't empty.
+- **Batched form:** for anything with more than a couple of fields, or fields
+  that are meaningfully related (a brief and its notes, a full brand or
+  campaign record). The whole section is a form; changes accumulate locally
+  and commit together through `useEditFormShell` + `FormShell`, which render
+  the save-variant sticky footer described below. Nothing saves per-field.
+
+**Sticky footer variants:** `StickyFooter` takes a required `variant` prop,
+`"save"` and `"actions"`, and both render the identical flush chrome:
+`border-t bg-background/85 backdrop-blur-sm`, no shadow, no rounding, never a
+floating card. An earlier version gave `actions` a `rounded-t-xl border
+bg-card shadow-md` treatment to read as "act on this record" rather than
+"save this edit," but in practice a save bar and an actions bar sitting one
+page apart with different chrome just read as inconsistent, so the
+structural chrome is unified. `variant` stays on the prop as a label for
+which paradigm a given footer belongs to, and content or subtle emphasis can
+still diverge between them, but never the border/radius/shadow/background.
+
+- **`save`** for the batched-form paradigm above. Shows dirty-state status
+  (e.g. "Unsaved changes") plus Discard/Save. Used by `FormShell` and every
+  create/edit form (brand, creator, campaign, campaign brief & notes).
+- **`actions`** for whole-record state transitions on a detail page (issue
+  an invoice, release a payout, void a record). Shows a status caption plus
+  the record's available actions. Used by the invoice detail footer and
+  `payout-release-footer.tsx`.
+
+**Action hierarchy inside `actions`:** the primary button, when one exists,
+leads the row, read first, not tucked behind secondary controls at the far
+right. It's the single forward action for the record's current status (e.g.
+"Finalize & send" on a draft invoice, "Release" on an eligible payout). When
+a status has no forward action, show none; don't promote a rare or
+destructive action to primary just to fill the space, and don't add filler
+chrome to compensate for the row being short. Everything that isn't the
+primary (a "view externally" link, a rare record-scoped action, every
+destructive transition) follows as one tightly-spaced secondary cluster: a
+muted `link`-variant button (e.g. "View on Stripe") plus a single `ghost`
+icon-only overflow trigger (`MoreVertical`, `DropdownMenu`) holding
+everything else. That's two visual groups, primary and secondary cluster,
+not three or four unrelated widgets spread across the row. Rare actions
+belong inside the menu, not beside it as their own button: editing a draft
+happens far less often than finalizing it, so "Edit draft" lives in the
+menu rather than as an outline button competing with the primary for
+attention. A menu with exactly one item is fine and expected, that's the
+alternative to promoting a rare or destructive action to a standalone
+button, not a smell. When there's no primary (open, uncollectible, paid,
+void invoices), the secondary cluster is the whole row, so the most
+important element (the Stripe link) is already what's read first without a
+separate case to handle. This mirrors how Stripe's own dashboard treats a
+draft invoice (Finalize primary and first, Edit/Delete/duplicate behind a
+"More" menu) and the general rule that overflow menus exist to hide rare
+actions, not to hide color.
+
+**Hide impossible actions, don't disable them:** inside an `actions` overflow
+menu, an action that isn't available in the record's current status is
+omitted entirely, not shown disabled. The footer's status caption already
+explains the state (e.g. "Paid in full."), so a disabled menu item repeating
+that reason is redundant. Worse, if every item in the menu is disabled, the
+trigger becomes a button that provably does nothing, which is a bug, not a
+feature. If a menu would end up empty, don't render the trigger at all (see
+`invoiceActionAvailability` in `src/features/invoices/display.ts`: paid and
+void invoices resolve to zero menu items, so the invoice footer for those
+statuses is just the status caption plus the "View on Stripe" link, no menu).
+Within a menu, regular items lead and destructive items trail, separated by
+one `DropdownMenuSeparator` when both kinds are present (a draft's menu is
+"Edit draft" then "Delete draft"); never interleave them.
+
+**Disabled-with-reason survives in exactly one shape:** a standalone primary
+action that is temporarily blocked but will become available once some
+condition resolves (payout release before the brand invoice is paid). There,
+the action stays visible and disabled with a `Tooltip` explaining why, wrapped
+in a `<span>` inside `TooltipTrigger asChild` (disabled elements don't fire
+the pointer events a tooltip trigger needs), see `payout-release-footer.tsx`.
+This differs from the invoice case above in kind, not just surface: a payout
+either becomes eligible or it doesn't (there's one gate, one action, worth
+explaining while you wait), whereas an invoice's void/delete/edit/finalize
+availability is a full lifecycle branch (five statuses, four actions, mostly
+mutually exclusive) where explaining every impossible combination via
+disabled reasons is noise the status caption already covers.
+
+**A "view externally" link is always available, not conditional on status:**
+the invoice footer's "View on Stripe" link resolves to `hostedInvoiceUrl`
+when Stripe has set one (any finalized invoice), and falls back to the
+Stripe dashboard invoice page (`stripeDashboardUrl` in `src/config/stripe.ts`,
+built from the stored `stripeInvoiceId`) when it hasn't (drafts, since Stripe
+only populates `hostedInvoiceUrl` on finalize). The link itself is not a
+business action, so it renders as a muted `link`-variant button rather than
+competing with real actions, and it's part of the secondary cluster
+described above, not gated behind the overflow menu.
+
 ## Do's and Don'ts
 
 - **Do** reserve the Ember `primary` for the single most important action, focus
