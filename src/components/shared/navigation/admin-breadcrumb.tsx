@@ -14,7 +14,8 @@ import {
 import { Skeleton } from "@/components/ui/skeleton";
 import { useBreadcrumbOverrides } from "./breadcrumb-context";
 
-const NON_LINKABLE_SEGMENTS = new Set(["deliverables"]);
+// Segments whose route only redirects (no real page), so they never get a crumb.
+const SKIPPED_SEGMENTS = new Set(["deliverables"]);
 
 const SEGMENT_LABELS: Record<string, string> = {
   admin: "Home",
@@ -22,7 +23,6 @@ const SEGMENT_LABELS: Record<string, string> = {
   creators: "Creators",
   users: "Users",
   campaigns: "Campaigns",
-  deliverables: "Deliverables",
   invoices: "Invoices",
   payouts: "Payouts",
   settings: "Settings",
@@ -41,15 +41,17 @@ export function AdminBreadcrumb() {
 
   if (segments.length <= 1) return null;
 
-  const crumbs = segments.slice(1).map((segment, index) => {
-    const path = `/${segments.slice(0, index + 2).join("/")}`;
-    const label = overrides[segment] || SEGMENT_LABELS[segment];
-    const loading = !label && isIdSegment(segment);
-    const displayLabel =
-      label || segment.charAt(0).toUpperCase() + segment.slice(1);
-    const linkable = !NON_LINKABLE_SEGMENTS.has(segment);
-    return { displayLabel, loading, path, linkable };
-  });
+  const crumbs = segments
+    .slice(1)
+    .map((segment, index) => {
+      const path = `/${segments.slice(0, index + 2).join("/")}`;
+      const label = overrides[segment] || SEGMENT_LABELS[segment];
+      const loading = !label && isIdSegment(segment);
+      const displayLabel =
+        label || segment.charAt(0).toUpperCase() + segment.slice(1);
+      return { segment, displayLabel, loading, path };
+    })
+    .filter((crumb) => !SKIPPED_SEGMENTS.has(crumb.segment));
 
   return (
     <Breadcrumb>
@@ -71,7 +73,7 @@ export function AdminBreadcrumb() {
                     crumb.displayLabel
                   )}
                 </BreadcrumbPage>
-              ) : crumb.linkable ? (
+              ) : (
                 <BreadcrumbLink asChild>
                   <Link href={crumb.path}>
                     {crumb.loading ? (
@@ -81,8 +83,6 @@ export function AdminBreadcrumb() {
                     )}
                   </Link>
                 </BreadcrumbLink>
-              ) : (
-                <span>{crumb.displayLabel}</span>
               )}
             </BreadcrumbItem>
           </Fragment>
