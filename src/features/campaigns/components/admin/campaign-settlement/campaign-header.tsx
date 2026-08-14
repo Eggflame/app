@@ -13,16 +13,18 @@ export function CampaignHeader({
   name,
   status,
   canRename,
-  subtitle,
-  menu,
+  fact,
+  createdAt,
+  actions,
 }: {
   campaignId: string;
   brandId: string;
   name: string;
   status: string;
   canRename: boolean;
-  subtitle: ReactNode;
-  menu?: ReactNode;
+  fact: ReactNode;
+  createdAt: string;
+  actions?: ReactNode;
 }) {
   const rename = useOptimisticAction(adminUpdateCampaignAction, {
     currentState: { name },
@@ -53,8 +55,9 @@ export function CampaignHeader({
           />
         )
       }
-      subtitle={subtitle}
-      menu={menu}
+      fact={fact}
+      createdAt={createdAt}
+      actions={actions}
     />
   );
 }

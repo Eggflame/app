@@ -163,21 +163,16 @@ export function DeliverableDetail({
             />
           )
         }
-        subtitle={
-          <>
-            <Link
-              href={`/admin/creators/${row.creatorOrganizationId}`}
-              className="hover:text-foreground hover:underline"
-            >
-              {row.creatorName}
-            </Link>
-            {row.createdAt && (
-              <>
-                <span className="text-muted-foreground">·</span>
-                <span>Created {formatDate(row.createdAt, { locale })}</span>
-              </>
-            )}
-          </>
+        fact={
+          <Link
+            href={`/admin/creators/${row.creatorOrganizationId}`}
+            className="hover:text-foreground hover:underline"
+          >
+            {row.creatorName}
+          </Link>
+        }
+        createdAt={
+          row.createdAt ? formatDate(row.createdAt, { locale }) : undefined
         }
         actions={
           approved

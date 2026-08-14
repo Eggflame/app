@@ -4,17 +4,17 @@ import { StatusBadge } from "@/components/shared/status-badge";
 export function EntityHeader({
   name,
   status,
-  subtitle,
+  fact,
+  createdAt,
   titleAction,
   actions,
-  menu,
 }: {
   name: string;
   status?: string;
-  subtitle?: ReactNode;
+  fact?: ReactNode;
+  createdAt?: string;
   titleAction?: ReactNode;
   actions?: ReactNode;
-  menu?: ReactNode;
 }) {
   return (
     <div className="flex items-center gap-4">
@@ -30,18 +30,17 @@ export function EntityHeader({
             </span>
           )}
         </div>
-        {subtitle && (
+        {(fact || createdAt) && (
           <div className="mt-1 flex items-center gap-2 text-[13px] text-muted-foreground">
-            {subtitle}
+            {fact}
+            {fact && createdAt && (
+              <span className="text-muted-foreground">·</span>
+            )}
+            {createdAt && <span>Created {createdAt}</span>}
           </div>
         )}
       </div>
-      {(actions || menu) && (
-        <div className="flex items-center gap-2">
-          {actions}
-          {menu}
-        </div>
-      )}
+      {actions && <div className="flex items-center gap-2">{actions}</div>}
     </div>
   );
 }

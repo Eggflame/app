@@ -566,24 +566,28 @@ information. The slot set is title plus four optional pieces:
   trail an admin used to get there already say "this is a creator" or
   "this is a brand", so a repeated BRAND/CREATOR pill in the header would
   answer a question navigation had already answered.
-- **Subtitle row:** a `ReactNode` of muted 13px text/links, always exactly
-  one key fact plus the creation date, nothing more: the one fact that
-  disambiguates this record from its siblings (the brand on a campaign,
-  the creator on a deliverable or payout, the campaign on an invoice),
-  never a second fact, never amounts, FX estimates, or payout method (those
-  belong to the cards/panels below, not the header). Two segments, always:
-  `<fact> · Created <date>`.
+- **Subtitle row:** built from two typed props, never a free-form
+  `ReactNode`, so a consumer cannot hand it more than the design allows.
+  `fact?: ReactNode` is the one fact that disambiguates this record from
+  its siblings (the brand on a campaign, the creator on a deliverable or
+  payout, the campaign on an invoice), never a second fact, never amounts,
+  FX estimates, or payout method (those belong to the cards/panels below,
+  not the header). `createdAt?: string` is the preformatted creation date
+  (callers format with `formatDate` before passing it, keeping locale
+  handling out of the header). When both are present the header renders
+  `<fact> · Created <date>`; when only `createdAt` is present (brand,
+  creator) it renders `Created <date>` alone.
 - **`titleAction`:** sits directly after the title, before the badge.
   Optional. The one live example is the inline-rename pencil
   (`InlineEditPopover`) on campaign and deliverable, the two entities an
   admin renames/edits from the header itself; the other four pages pass
   nothing.
-- **`actions` / `menu`:** two right-aligned slots for the record-scoped
-  controls described under "Editing & Actions": `actions` for buttons
-  (e.g. deliverable's "Approve deliverable"), `menu` for the single
-  `MoreVertical` overflow trigger (e.g. campaign's cancel/copy-link menu).
-  Both optional, both empty on pages with no header-level actions (invoice,
-  payout use the sticky footer instead).
+- **`actions`:** a single right-aligned slot for the record-scoped
+  controls described under "Editing & Actions": buttons (e.g.
+  deliverable's "Approve deliverable") or an overflow trigger (e.g.
+  campaign's `MoreVertical` cancel/copy-link menu). Optional, empty on
+  pages with no header-level actions (invoice, payout use the sticky
+  footer instead).
 
 ## Do's and Don'ts
 

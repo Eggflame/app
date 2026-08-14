@@ -63,18 +63,15 @@ export default async function AdminInvoiceDetailPage({
       <EntityHeader
         name={enriched.brand.name}
         status={enriched.status}
-        subtitle={
-          <>
-            <Link
-              href={`/admin/campaigns/${enriched.campaign.id}`}
-              className="hover:text-foreground hover:underline"
-            >
-              {enriched.campaign.name}
-            </Link>
-            <span className="text-muted-foreground">·</span>
-            <span>Created {formatDate(enriched.createdAt, { locale })}</span>
-          </>
+        fact={
+          <Link
+            href={`/admin/campaigns/${enriched.campaign.id}`}
+            className="hover:text-foreground hover:underline"
+          >
+            {enriched.campaign.name}
+          </Link>
         }
+        createdAt={formatDate(enriched.createdAt, { locale })}
       />
 
       <InvoiceDetailBody

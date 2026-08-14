@@ -49,18 +49,15 @@ export default async function AdminPayoutDetailPage({
       <EntityHeader
         name={creatorName}
         status={status}
-        subtitle={
-          <>
-            <Link
-              href={`/admin/campaigns/${payout.campaign.id}`}
-              className="hover:text-foreground hover:underline"
-            >
-              {payout.campaign.name}
-            </Link>
-            <span className="text-muted-foreground">·</span>
-            <span>Created {formatDate(payout.createdAt, { locale })}</span>
-          </>
+        fact={
+          <Link
+            href={`/admin/campaigns/${payout.campaign.id}`}
+            className="hover:text-foreground hover:underline"
+          >
+            {payout.campaign.name}
+          </Link>
         }
+        createdAt={formatDate(payout.createdAt, { locale })}
       />
 
       <PayoutDetailBody payout={payout} locale={locale} />

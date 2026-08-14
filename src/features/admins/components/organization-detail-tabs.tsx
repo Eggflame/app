@@ -50,10 +50,7 @@ export function OrganizationDetailTabs({
     <div className="container mx-auto space-y-6">
       <BreadcrumbOverride segment={organizationId} label={name} />
 
-      <EntityHeader
-        name={name}
-        subtitle={<span>Created {formatDate(createdAt)}</span>}
-      />
+      <EntityHeader name={name} createdAt={formatDate(createdAt)} />
 
       <AnimatedTabs
         defaultValue="overview"
