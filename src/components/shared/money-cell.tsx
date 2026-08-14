@@ -33,11 +33,12 @@ interface MoneyCellProps {
   amountCents: number | null | undefined;
   currency?: string;
   /**
-   * Every currency present in the column (not just this row). When two of
-   * them render with the same symbol, the cell adds a muted code so amounts
-   * aren't misread as being in the wrong currency.
+   * True when the column mixes currencies whose symbols collide (e.g. USD and
+   * CAD both render as "$"). Adds a muted currency code next to the amount so
+   * it isn't misread as being in the wrong currency. Computed once per
+   * column, not per row, via `hasAmbiguousCurrencySymbols`.
    */
-  columnCurrencies?: readonly string[];
+  showCurrencyCode?: boolean;
   locale?: string;
   className?: string;
 }
@@ -46,7 +47,7 @@ interface MoneyCellProps {
 export function MoneyCell({
   amountCents,
   currency = "EUR",
-  columnCurrencies,
+  showCurrencyCode = false,
   locale,
   className,
 }: MoneyCellProps) {
@@ -60,14 +61,10 @@ export function MoneyCell({
     );
   }
 
-  const showCurrencyCue = columnCurrencies
-    ? hasAmbiguousCurrencySymbols(columnCurrencies)
-    : false;
-
   return (
     <div className={cn("text-right font-mono tabular-nums", className)}>
       {formatMoneyCellText(amountCents, currency, resolvedLocale)}
-      {showCurrencyCue && (
+      {showCurrencyCode && (
         <span className="ml-1.5 text-muted-foreground text-xs">
           {currency.toUpperCase()}
         </span>

@@ -4,6 +4,7 @@ import type { DataTableConfig } from "@/config/data-table";
 declare module "@tanstack/react-table" {
   interface TableMeta<TData extends RowData> {
     queryKeys?: QueryKeys;
+    showCurrencyCode?: boolean;
   }
 
   interface ColumnMeta<TData extends RowData, TValue> {

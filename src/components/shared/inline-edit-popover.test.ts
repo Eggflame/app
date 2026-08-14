@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { canSaveInlineEdit } from "./inline-edit-popover-can-save";
+import { canSaveInlineEdit } from "./inline-edit-popover";
 
 describe("canSaveInlineEdit", () => {
   it("is false when the draft is unchanged from the saved value", () => {

@@ -27,7 +27,7 @@ export function PayoutReleaseFooter({
   invoicePaid: boolean;
 }) {
   return (
-    <StickyFooter variant="actions">
+    <StickyFooter>
       <StickyFooterStatus
         message={
           gate.eligible

@@ -64,7 +64,7 @@ export const CANON_COMPONENTS: CanonComponent[] = [
     sourceFile: "components/ui/sticky-footer.tsx",
   },
   {
-    name: "Motion primitives (EnterExit, StatusFlip, SaveConfirm)",
+    name: "Motion primitives (EnterExit, StatusFlip)",
     importPath: "@/components/shared/motion",
     sourceFile: "components/shared/motion.tsx",
   },

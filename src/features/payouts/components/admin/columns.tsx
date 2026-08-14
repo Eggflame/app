@@ -170,7 +170,7 @@ export const columns: ColumnDef<AdminPayoutRow>[] = [
       <MoneyCell
         amountCents={row.original.creatorAmountCents}
         currency={row.original.currency}
-        columnCurrencies={table.options.data.map((r) => r.currency)}
+        showCurrencyCode={table.options.meta?.showCurrencyCode}
       />
     ),
     meta: { label: "Creator amount" },

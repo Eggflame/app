@@ -10,7 +10,7 @@ import {
   XCircle,
 } from "lucide-react";
 import { useAction } from "next-safe-action/hooks";
-import { Fragment, type ReactNode, useState } from "react";
+import { useState } from "react";
 import { toast } from "sonner";
 import {
   AlertDialog,
@@ -40,14 +40,6 @@ import { invoiceActionAvailability } from "@/features/invoices/display";
 import { EditDraftInvoiceDialog } from "./edit-draft-invoice-dialog";
 
 type ConfirmKind = "finalize" | "void" | "delete";
-
-interface MenuAction {
-  key: string;
-  icon: ReactNode;
-  label: string;
-  destructive: boolean;
-  onSelect: () => void;
-}
 
 interface InvoiceDetailActionsProps {
   invoiceId: string;
@@ -95,40 +87,10 @@ export function InvoiceDetailActions({
   });
 
   const availability = invoiceActionAvailability(status);
-  const isDraft = status === "draft";
   // Stripe only sets hostedInvoiceUrl on finalize, so drafts link to the
   // dashboard invoice page instead of the (nonexistent) customer-facing one.
   const stripeUrl =
     hostedInvoiceUrl ?? stripeDashboardUrl(`invoices/${stripeInvoiceId}`);
-
-  const menuActions: MenuAction[] = [];
-  if (availability.edit) {
-    menuActions.push({
-      key: "edit",
-      icon: <Pencil />,
-      label: "Edit draft",
-      destructive: false,
-      onSelect: () => setEditOpen(true),
-    });
-  }
-  if (availability.voidInvoice) {
-    menuActions.push({
-      key: "void",
-      icon: <XCircle />,
-      label: "Void invoice",
-      destructive: true,
-      onSelect: () => setConfirm("void"),
-    });
-  }
-  if (availability.deleteInvoice) {
-    menuActions.push({
-      key: "delete",
-      icon: <Trash2 />,
-      label: "Delete draft",
-      destructive: true,
-      onSelect: () => setConfirm("delete"),
-    });
-  }
 
   const dialog =
     confirm === "finalize"
@@ -162,7 +124,7 @@ export function InvoiceDetailActions({
 
   return (
     <div className="flex items-center gap-3">
-      {isDraft && (
+      {availability.finalize && (
         <Button size="sm" onClick={() => setConfirm("finalize")}>
           <Send />
           Finalize &amp; send
@@ -182,7 +144,9 @@ export function InvoiceDetailActions({
           </a>
         </Button>
 
-        {menuActions.length > 0 && (
+        {(availability.edit ||
+          availability.voidInvoice ||
+          availability.deleteInvoice) && (
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <Button
@@ -194,27 +158,45 @@ export function InvoiceDetailActions({
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" className="min-w-44">
-              {menuActions.map((action, index) => {
-                const previous = menuActions[index - 1];
-                const needsSeparator = previous
-                  ? previous.destructive !== action.destructive
-                  : false;
-                return (
-                  <Fragment key={action.key}>
-                    {needsSeparator && <DropdownMenuSeparator />}
-                    <DropdownMenuItem
-                      variant={action.destructive ? "destructive" : undefined}
-                      onSelect={(e) => {
-                        e.preventDefault();
-                        action.onSelect();
-                      }}
-                    >
-                      {action.icon}
-                      {action.label}
-                    </DropdownMenuItem>
-                  </Fragment>
-                );
-              })}
+              {availability.edit && (
+                <DropdownMenuItem
+                  onSelect={(e) => {
+                    e.preventDefault();
+                    setEditOpen(true);
+                  }}
+                >
+                  <Pencil />
+                  Edit draft
+                </DropdownMenuItem>
+              )}
+              {availability.edit &&
+                (availability.voidInvoice || availability.deleteInvoice) && (
+                  <DropdownMenuSeparator />
+                )}
+              {availability.voidInvoice && (
+                <DropdownMenuItem
+                  variant="destructive"
+                  onSelect={(e) => {
+                    e.preventDefault();
+                    setConfirm("void");
+                  }}
+                >
+                  <XCircle />
+                  Void invoice
+                </DropdownMenuItem>
+              )}
+              {availability.deleteInvoice && (
+                <DropdownMenuItem
+                  variant="destructive"
+                  onSelect={(e) => {
+                    e.preventDefault();
+                    setConfirm("delete");
+                  }}
+                >
+                  <Trash2 />
+                  Delete draft
+                </DropdownMenuItem>
+              )}
             </DropdownMenuContent>
           </DropdownMenu>
         )}
@@ -260,7 +242,7 @@ export function InvoiceDetailActions({
         </AlertDialogContent>
       </AlertDialog>
 
-      {isDraft && (
+      {availability.edit && (
         <EditDraftInvoiceDialog
           invoiceId={invoiceId}
           description={description}

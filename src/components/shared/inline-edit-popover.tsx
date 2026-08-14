@@ -2,7 +2,6 @@
 
 import { Pencil } from "lucide-react";
 import { useState } from "react";
-import { canSaveInlineEdit } from "@/components/shared/inline-edit-popover-can-save";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
@@ -11,6 +10,12 @@ import {
   PopoverTrigger,
 } from "@/components/ui/popover";
 import { Textarea } from "@/components/ui/textarea";
+
+/** Save is only enabled once the trimmed draft differs from the saved value and isn't empty. */
+export function canSaveInlineEdit(value: string, draft: string): boolean {
+  const trimmed = draft.trim();
+  return trimmed !== "" && trimmed !== value;
+}
 
 export function InlineEditPopover({
   title,

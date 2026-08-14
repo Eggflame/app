@@ -6,7 +6,6 @@ import {
   INSTANT_TRANSITION,
   MOTION_TRANSITIONS,
   type MotionPreset,
-  saveConfirmVariants,
   statusFlipVariants,
 } from "@/lib/motion-tokens";
 
@@ -31,34 +30,6 @@ export function StatusFlip({
       <motion.span
         key={flipKey}
         variants={statusFlipVariants}
-        initial="initial"
-        animate="animate"
-        exit="exit"
-        transition={transition}
-        className={className}
-      >
-        {children}
-      </motion.span>
-    </AnimatePresence>
-  );
-}
-
-export function SaveConfirm({
-  confirmKey,
-  children,
-  className,
-}: {
-  confirmKey: string | number;
-  children: ReactNode;
-  className?: string;
-}) {
-  const transition = useMotionTransition("saveConfirm");
-
-  return (
-    <AnimatePresence mode="wait" initial={false}>
-      <motion.span
-        key={confirmKey}
-        variants={saveConfirmVariants}
         initial="initial"
         animate="animate"
         exit="exit"

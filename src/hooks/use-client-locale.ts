@@ -22,9 +22,7 @@ export function useClientLocale(locale?: string): string {
   useEffect(() => {
     if (locale) return;
     const cookieLocale = readLocaleCookie();
-    setDetected((current) =>
-      current === cookieLocale ? current : cookieLocale,
-    );
+    setDetected(cookieLocale);
   }, [locale]);
 
   return locale ?? detected;

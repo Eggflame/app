@@ -3,10 +3,11 @@
 import { Loader2 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useAction } from "next-safe-action/hooks";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { toast } from "sonner";
 import { DataTable } from "@/components/data-table/data-table";
 import { DataTableToolbar } from "@/components/data-table/data-table-toolbar";
+import { hasAmbiguousCurrencySymbols } from "@/components/shared/money-cell";
 import {
   ActionBar,
   ActionBarGroup,
@@ -34,6 +35,10 @@ interface PayoutsDataTableProps {
 
 export function PayoutsDataTable({ data }: PayoutsDataTableProps) {
   const router = useRouter();
+  const showCurrencyCode = useMemo(
+    () => hasAmbiguousCurrencySymbols(data.map((row) => row.currency)),
+    [data],
+  );
   const { table } = useDataTable({
     data,
     columns,
@@ -45,6 +50,7 @@ export function PayoutsDataTable({ data }: PayoutsDataTableProps) {
       pagination: { pageSize: 10, pageIndex: 0 },
     },
     getRowId: (row) => row.id,
+    meta: { showCurrencyCode },
   });
 
   const selectedRows = table.getSelectedRowModel().rows;
