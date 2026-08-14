@@ -83,6 +83,9 @@ export const CANON_RULES: CanonRule[] = [
     id: "raw-status-badge",
     label: "raw Badge with a status-color variant instead of StatusBadge",
     replaces: "StatusBadge",
+    // The variant alternation must track STATUS_VISUALS' variant set in
+    // src/components/shared/status-badge-variants.ts, not the full Badge
+    // variant list: secondary/outline are legitimate for non-status pills.
     check: (source) =>
       /<Badge\b[^>]*?variant="(success|warning|info|destructive-filled)"/.test(
         source,
@@ -94,14 +97,16 @@ export const CANON_RULES: CanonRule[] = [
       "hand-assembled status dot plus humanized status text instead of StatusBadge",
     replaces: "StatusBadge",
     check: (source) =>
-      /rounded-full/.test(source) && /\.replace\(\/_\/g/.test(source),
+      source
+        .split("\n")
+        .some((line) => /\.replace\(\/_\/g/.test(line) && /status/i.test(line)),
   },
   {
     id: "hand-rolled-empty-state",
-    label: "hand-rolled bordered empty box instead of EmptyState",
+    label: "hand-rolled empty box instead of EmptyState",
     replaces: "EmptyState",
     check: (source) =>
-      /className="(?=[^"]*\bborder\b)(?=[^"]*\bpy-8\b)(?=[^"]*\btext-center\b)[^"]*"/.test(
+      /className="(?=[^"]*\bpy-8\b)(?=[^"]*\btext-center\b)(?=[^"]*\btext-muted-foreground\b)[^"]*"/.test(
         source,
       ),
   },
@@ -112,6 +117,14 @@ export const CANON_RULES: CanonRule[] = [
     replaces: "MoneyCell",
     check: (source) =>
       /\bColumnDef\b/.test(source) && /\bformatCurrency\(/.test(source),
+  },
+  {
+    id: "adhoc-date-in-columns",
+    label:
+      "formatDate called directly in a table column cell instead of DateCell",
+    replaces: "DateCell",
+    check: (source) =>
+      /\bColumnDef\b/.test(source) && /\bformatDate\(/.test(source),
   },
   {
     id: "em-dash-placeholder",
@@ -130,8 +143,10 @@ export const CANON_RULES: CanonRule[] = [
 // written after the canon landed.
 export const CANON_EXCEPTIONS: Record<string, string[]> = {
   "app/admin/payouts/[id]/page.tsx": ["em-dash-placeholder"],
+  "features/admins/components/people-columns.tsx": ["adhoc-date-in-columns"],
   "features/brands/components/admin/brands-data-table.tsx": [
     "adhoc-currency-in-columns",
+    "adhoc-date-in-columns",
   ],
   "features/campaigns/components/admin/campaign-create-page.tsx": [
     "em-dash-placeholder",
@@ -139,11 +154,22 @@ export const CANON_EXCEPTIONS: Record<string, string[]> = {
   "features/campaigns/components/admin/campaign-line-items-table.tsx": [
     "em-dash-placeholder",
   ],
+  "features/campaigns/components/admin/campaign-settlement/settlement-table.tsx":
+    ["hand-rolled-empty-state"],
   "features/campaigns/components/admin/campaigns-sub-columns.tsx": [
     "em-dash-placeholder",
+    "adhoc-date-in-columns",
+  ],
+  "features/campaigns/components/admin/columns.tsx": ["adhoc-date-in-columns"],
+  "features/creators/components/admin/creators-data-table.tsx": [
+    "adhoc-date-in-columns",
   ],
   "features/invoices/components/admin/columns.tsx": [
     "adhoc-currency-in-columns",
+    "adhoc-date-in-columns",
+  ],
+  "features/notifications/components/notification-bell-popover.tsx": [
+    "hand-rolled-empty-state",
   ],
   "features/notifications/components/notifications-list.tsx": [
     "hand-rolled-empty-state",
@@ -151,7 +177,10 @@ export const CANON_EXCEPTIONS: Record<string, string[]> = {
   "features/payouts/components/admin/payout-detail-body.tsx": [
     "em-dash-placeholder",
   ],
-  "features/platform/components/members-columns.tsx": ["raw-status-badge"],
+  "features/platform/components/members-columns.tsx": [
+    "raw-status-badge",
+    "adhoc-date-in-columns",
+  ],
 };
 
 /** This module's own path, relative to src/. Its regex literals contain the

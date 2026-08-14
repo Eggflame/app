@@ -383,9 +383,10 @@ All components are shadcn/ui (`radix-vega` style, `neutral` base), built with th
 - **Lifecycle status:** always render it through **`StatusBadge`**
   (`src/components/shared/status-badge.tsx`) — never a bespoke pill. It owns
   the status→variant mapping, the leading dot, and the status-flip transition
-  when the status changes on a mounted badge. It replaces, and nothing else
-  should reintroduce: a raw `Badge` with an inline status color, a
-  dot-plus-text row assembled by hand, or a hand-rolled tinted `<span>` pill.
+  when the status changes on a mounted badge. It replaces a raw `Badge` with
+  an inline status color and a dot-plus-text row assembled by hand. Use it
+  instead of a hand-rolled tinted `<span>` pill too, even where the scanner
+  in the Enforcement section doesn't catch that shape.
 
 **Recurring patterns:** focus rings are always `ring-ring/50` at `ring-[3px]`
 (buttons/badges) or `ring-2` (inputs); invalid state is
@@ -673,11 +674,11 @@ dialog close button does.
 
 Biome has no custom-rule capability, so the canon is enforced by a structural
 Vitest test, `src/lib/component-canon.test.ts`, against the rules and
-protect-list in `src/lib/component-canon.ts`: it scans every source file for
-the anti-patterns above (a raw status `Badge`, a hand-assembled dot-plus-text
-status row, a hand-rolled empty-state box, ad-hoc `formatCurrency` in a table
-column, a hand-typed em dash placeholder) and fails on any offender that
-isn't on the explicit `CANON_EXCEPTIONS` list. That list is page-sweep debt;
-it shrinks as pages migrate and never grows for new code. Sweeping a page
-runs the checklist in `src/lib/component-canon-checklist.md` and clears the
-page's entry from the exception list.
+protect-list in `src/lib/component-canon.ts`. That file's `CANON_RULES` array
+is the authoritative, up-to-date list of anti-patterns it scans for; read it
+rather than trusting a description here to stay in sync. The scan fails on
+any offender that isn't on the explicit `CANON_EXCEPTIONS` list in the same
+file. That list is page-sweep debt; it shrinks as pages migrate and never
+grows for new code. Sweeping a page runs the checklist in
+`src/lib/component-canon-checklist.md` and clears the page's entry from the
+exception list.

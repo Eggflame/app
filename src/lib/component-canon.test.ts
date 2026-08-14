@@ -50,6 +50,14 @@ describe("dot-plus-text-status", () => {
     `;
     expect(check(snippet)).toBe(false);
   });
+
+  it("does not flag an avatar dot and an unrelated slug humanizer coexisting in one file", () => {
+    const snippet = `
+      <span className={cn("size-2 rounded-full", online && "bg-success")} />
+      const label = code.replace(/_/g, " ").toUpperCase();
+    `;
+    expect(check(snippet)).toBe(false);
+  });
 });
 
 describe("hand-rolled-empty-state", () => {
@@ -58,6 +66,12 @@ describe("hand-rolled-empty-state", () => {
   it("flags a hand-rolled bordered empty box", () => {
     const snippet =
       '<div className="rounded-lg border border-dashed py-8 text-center text-sm text-muted-foreground">No data</div>';
+    expect(check(snippet)).toBe(true);
+  });
+
+  it("flags a hand-rolled empty box with no border, sitting inside a bordered wrapper", () => {
+    const snippet =
+      '<p className="px-4 py-8 text-center text-sm text-muted-foreground">No deliverables match this filter.</p>';
     expect(check(snippet)).toBe(true);
   });
 
@@ -70,6 +84,14 @@ describe("hand-rolled-empty-state", () => {
   it("does not flag an unrelated bordered box", () => {
     expect(
       check('<div className="rounded-lg border p-4">{children}</div>'),
+    ).toBe(false);
+  });
+
+  it("does not flag a py-8 text-center row that is not muted empty-state copy", () => {
+    expect(
+      check(
+        '<div className="flex items-center justify-center py-8 text-center font-semibold">Page 2 of 5</div>',
+      ),
     ).toBe(false);
   });
 });
@@ -105,6 +127,38 @@ describe("adhoc-currency-in-columns", () => {
     expect(check("const label = formatCurrency(amountCents, currency);")).toBe(
       false,
     );
+  });
+});
+
+describe("adhoc-date-in-columns", () => {
+  const check = rule("adhoc-date-in-columns").check;
+
+  it("flags formatDate called directly inside a column definition", () => {
+    const snippet = `
+      export const columns: ColumnDef<Row>[] = [
+        {
+          id: "createdAt",
+          cell: ({ row }) => <div>{formatDate(row.original.createdAt)}</div>,
+        },
+      ];
+    `;
+    expect(check(snippet)).toBe(true);
+  });
+
+  it("passes canonical DateCell usage", () => {
+    const snippet = `
+      export const columns: ColumnDef<Row>[] = [
+        {
+          id: "createdAt",
+          cell: ({ row }) => <DateCell date={row.original.createdAt} />,
+        },
+      ];
+    `;
+    expect(check(snippet)).toBe(false);
+  });
+
+  it("does not flag formatDate outside a column definition", () => {
+    expect(check("const label = formatDate(createdAt);")).toBe(false);
   });
 });
 
