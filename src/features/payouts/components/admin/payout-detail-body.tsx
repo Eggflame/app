@@ -183,7 +183,7 @@ export function PayoutDetailBody({
           <div className="rounded-lg border bg-card/50 px-4 py-3 text-sm text-muted-foreground">
             {payout.selfBillingStatus === "failed"
               ? "Self-billing failed. Retry once the issue is resolved."
-              : "Pending — issued automatically after release."}
+              : "Pending, issued automatically after release."}
           </div>
         )}
       </SectionShell>
