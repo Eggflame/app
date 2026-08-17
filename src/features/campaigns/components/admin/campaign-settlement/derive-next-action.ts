@@ -28,6 +28,12 @@ export type NextAction =
  * Settlement-critical priority ladder: exactly one recommended action at a
  * time, evaluated top to bottom. A branch only fires once every earlier
  * branch has been ruled out.
+ *
+ * `approve-deliverables` ranks above `self-billed-failed` and
+ * `release-payouts`: sign-off blocks settlement the longest, so remaining
+ * approvals surface ahead of self-billing cleanup and releases. It still
+ * ranks below `finalize-invoice`, since nothing else (including collecting
+ * payment) can proceed until the invoice is sent.
  */
 export function deriveNextAction({
   campaignStatus,
@@ -52,32 +58,8 @@ export function deriveNextAction({
     return { kind: "invoice-unresolvable" };
   }
 
-  const failedRow = rows.find((r) => r.payout?.selfBilling === "failed");
-  if (failedRow?.payout) {
-    return {
-      kind: "self-billed-failed",
-      payoutId: failedRow.payout.id,
-      creatorName: failedRow.creatorName,
-    };
-  }
-
   if (invoiceStatus === "draft") {
     return { kind: "finalize-invoice", invoiceId: invoice.id };
-  }
-
-  const eligibleRows = rows.filter(
-    (
-      r,
-    ): r is SettlementRow & { payout: NonNullable<SettlementRow["payout"]> } =>
-      r.eligible && Boolean(r.payout),
-  );
-  if (eligibleRows.length > 0) {
-    return {
-      kind: "release-payouts",
-      payoutIds: eligibleRows.map((r) => r.payout.id),
-      creatorNames: eligibleRows.map((r) => r.creatorName),
-      sumCents: eligibleRows.reduce((acc, r) => acc + r.amountCents, 0),
-    };
   }
 
   const pendingDeliverables = rows.filter(
@@ -93,6 +75,30 @@ export function deriveNextAction({
       deliverableIds: pendingDeliverables.map((r) => r.deliverable.id),
       awaitingPayment: invoiceStatus !== "paid",
       autoRelease: pendingDeliverables.some(willAutoRelease),
+    };
+  }
+
+  const failedRow = rows.find((r) => r.payout?.selfBilling === "failed");
+  if (failedRow?.payout) {
+    return {
+      kind: "self-billed-failed",
+      payoutId: failedRow.payout.id,
+      creatorName: failedRow.creatorName,
+    };
+  }
+
+  const eligibleRows = rows.filter(
+    (
+      r,
+    ): r is SettlementRow & { payout: NonNullable<SettlementRow["payout"]> } =>
+      r.eligible && Boolean(r.payout),
+  );
+  if (eligibleRows.length > 0) {
+    return {
+      kind: "release-payouts",
+      payoutIds: eligibleRows.map((r) => r.payout.id),
+      creatorNames: eligibleRows.map((r) => r.creatorName),
+      sumCents: eligibleRows.reduce((acc, r) => acc + r.amountCents, 0),
     };
   }
 

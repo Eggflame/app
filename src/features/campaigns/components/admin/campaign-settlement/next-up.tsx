@@ -13,7 +13,6 @@ import { formatCurrency } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { useBulkSettlement } from "./bulk-settlement-provider";
 import { deriveNextAction } from "./derive-next-action";
-import { willAutoRelease } from "./derive-row-action";
 import type { InvoiceSummary, SettlementRow } from "./types";
 
 type Tone = "action" | "error" | "waiting" | "success";
@@ -51,29 +50,7 @@ export function SettlementNextUp({
       toast.error(error.serverError ?? "Failed to finalize invoice"),
   });
 
-  const derived = deriveNextAction({ campaignStatus, invoice, rows });
-
-  // Sign-off blocks settlement the longest, so surface remaining approvals
-  // ahead of releases and self-billing cleanup.
-  const pendingRows = rows.filter(
-    (
-      row,
-    ): row is SettlementRow & {
-      deliverable: NonNullable<SettlementRow["deliverable"]>;
-    } => row.deliverable != null && row.deliverable.status === "pending",
-  );
-  const action =
-    campaignStatus === "active" &&
-    pendingRows.length > 0 &&
-    (derived.kind === "self-billed-failed" ||
-      derived.kind === "release-payouts")
-      ? {
-          kind: "approve-deliverables" as const,
-          deliverableIds: pendingRows.map((row) => row.deliverable.id),
-          awaitingPayment: invoice?.stripeInvoiceStatus !== "paid",
-          autoRelease: pendingRows.some(willAutoRelease),
-        }
-      : derived;
+  const action = deriveNextAction({ campaignStatus, invoice, rows });
 
   let tone: Tone;
   let eyebrow: string;

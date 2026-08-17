@@ -50,7 +50,7 @@ describe("deriveNextAction", () => {
     ).toEqual({ kind: "invoice-unresolvable" });
   });
 
-  it("prioritizes a failed self-billed invoice over finalizing the brand invoice", () => {
+  it("prioritizes finalizing the brand invoice over a failed self-billed invoice", () => {
     const rows = [
       makeRow({
         creatorName: "Creator Two",
@@ -61,6 +61,28 @@ describe("deriveNextAction", () => {
       deriveNextAction({
         campaignStatus: "active",
         invoice: makeInvoice({ stripeInvoiceStatus: "draft" }),
+        rows,
+      }),
+    ).toEqual({ kind: "finalize-invoice", invoiceId: "inv_1" });
+  });
+
+  it("prioritizes a failed self-billed invoice over releasing eligible payouts", () => {
+    const rows = [
+      makeRow({
+        creatorName: "Creator Two",
+        payout: { ...basePayout, id: "po_2", selfBilling: "failed" },
+      }),
+      makeRow({
+        lineItemId: "li_2",
+        creatorName: "Creator Three",
+        eligible: true,
+        amountCents: 5_000,
+      }),
+    ];
+    expect(
+      deriveNextAction({
+        campaignStatus: "active",
+        invoice: makeInvoice({ stripeInvoiceStatus: "paid" }),
         rows,
       }),
     ).toEqual({
@@ -80,7 +102,7 @@ describe("deriveNextAction", () => {
     ).toEqual({ kind: "finalize-invoice", invoiceId: "inv_1" });
   });
 
-  it("prioritizes releasing eligible payouts over approving pending deliverables", () => {
+  it("prioritizes approving pending deliverables over releasing eligible payouts", () => {
     const rows = [
       makeRow({ eligible: true, amountCents: 5_000 }),
       makeRow({
@@ -96,10 +118,68 @@ describe("deriveNextAction", () => {
         rows,
       }),
     ).toEqual({
-      kind: "release-payouts",
-      payoutIds: ["po_1"],
-      creatorNames: ["Creator One"],
-      sumCents: 5_000,
+      kind: "approve-deliverables",
+      deliverableIds: ["del_2"],
+      awaitingPayment: false,
+      autoRelease: false,
+    });
+  });
+
+  it("prioritizes approving pending deliverables over a failed self-billed invoice", () => {
+    const rows = [
+      makeRow({
+        creatorName: "Creator Two",
+        payout: { ...basePayout, id: "po_2", selfBilling: "failed" },
+      }),
+      makeRow({
+        lineItemId: "li_2",
+        creatorName: "Creator Three",
+        deliverable: { id: "del_2", status: "pending" },
+      }),
+    ];
+    expect(
+      deriveNextAction({
+        campaignStatus: "active",
+        invoice: makeInvoice({ stripeInvoiceStatus: "open" }),
+        rows,
+      }),
+    ).toEqual({
+      kind: "approve-deliverables",
+      deliverableIds: ["del_2"],
+      awaitingPayment: true,
+      autoRelease: false,
+    });
+  });
+
+  it("keeps finalize-invoice ahead of approving pending deliverables", () => {
+    const rows = [makeRow({ deliverable: { id: "del_1", status: "pending" } })];
+    expect(
+      deriveNextAction({
+        campaignStatus: "active",
+        invoice: makeInvoice({ stripeInvoiceStatus: "draft" }),
+        rows,
+      }),
+    ).toEqual({ kind: "finalize-invoice", invoiceId: "inv_1" });
+  });
+
+  it("falls back to self-billed-failed on a non-active campaign, even with unapproved deliverables", () => {
+    const rows = [
+      makeRow({
+        creatorName: "Creator Two",
+        payout: { ...basePayout, id: "po_2", selfBilling: "failed" },
+        deliverable: { id: "del_1", status: "pending" },
+      }),
+    ];
+    expect(
+      deriveNextAction({
+        campaignStatus: "completed",
+        invoice: makeInvoice({ stripeInvoiceStatus: "paid" }),
+        rows,
+      }),
+    ).toEqual({
+      kind: "self-billed-failed",
+      payoutId: "po_2",
+      creatorName: "Creator Two",
     });
   });
 
