@@ -206,7 +206,9 @@ test.describe("invoices list toolbar", () => {
     await expect(table.getByText(matchBrand)).toBeVisible();
     await expect(table.getByText(otherBrand)).toBeVisible();
 
-    await page.getByPlaceholder("Search invoices...").fill(matchBrand);
+    // .first(): hydration can briefly double-mount the toolbar, so an
+    // unscoped placeholder lookup trips strict mode.
+    await page.getByPlaceholder("Search invoices...").first().fill(matchBrand);
     await expect(table.getByText(matchBrand)).toBeVisible();
     await expect(table.getByText(otherBrand)).not.toBeVisible();
   });
@@ -223,11 +225,14 @@ test.describe("invoices list toolbar", () => {
 
     // Same status-sort fragility as the status filter test: scope to this
     // test's rows before asserting on the unfiltered table.
-    await page.getByPlaceholder("Search campaigns...").fill(suffix);
+    await page.getByPlaceholder("Search campaigns...").first().fill(suffix);
     await expect(table.getByText(matchCampaign)).toBeVisible();
     await expect(table.getByText(otherCampaign)).toBeVisible();
 
-    await page.getByPlaceholder("Search campaigns...").fill(matchCampaign);
+    await page
+      .getByPlaceholder("Search campaigns...")
+      .first()
+      .fill(matchCampaign);
     await expect(table.getByText(matchCampaign)).toBeVisible();
     await expect(table.getByText(otherCampaign)).not.toBeVisible();
     await expect(page).toHaveURL(/campaign=/);
@@ -252,12 +257,13 @@ test.describe("invoices list toolbar", () => {
     // Scope to this test's rows: the table sorts by status priority first,
     // so accumulated seed data elsewhere in the suite can otherwise push
     // the paid row onto a later page before status filtering narrows it.
-    await page.getByPlaceholder("Search invoices...").fill(suffix);
+    await page.getByPlaceholder("Search invoices...").first().fill(suffix);
     await expect(table.getByText(draftBrand)).toBeVisible();
     await expect(table.getByText(paidBrand)).toBeVisible();
 
     await page
       .getByRole("toolbar")
+      .first()
       .getByRole("button", { name: "Status" })
       .click();
     await page.getByRole("option", { name: "Draft" }).click();
