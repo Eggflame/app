@@ -9,6 +9,11 @@ import { EntityHeader } from "@/components/shared/admin/shared/entity-header";
 import { ConfirmDialog } from "@/components/shared/confirm-dialog";
 import { InlineEditPopover } from "@/components/shared/inline-edit-popover";
 import { Button } from "@/components/ui/button";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from "@/components/ui/tooltip";
 import type { CampaignStatus } from "@/features/campaigns/status";
 import {
   adminApproveDeliverableAction,
@@ -178,17 +183,20 @@ export function DeliverableDetail({
           approved
             ? active &&
               !released && (
-                <button
-                  type="button"
+                <Button
+                  variant="ghost"
+                  size="sm"
                   disabled={unapprove.isPending}
                   onClick={() => {
                     if (row.deliverable)
                       unapprove.execute({ deliverableId: row.deliverable.id });
                   }}
-                  className="text-xs text-muted-foreground underline-offset-4 transition-colors hover:text-foreground hover:underline"
                 >
+                  {unapprove.isPending ? (
+                    <Loader2 className="size-3.5 animate-spin" />
+                  ) : null}
                   Undo
-                </button>
+                </Button>
               )
             : active &&
               row.deliverable && (
@@ -249,20 +257,39 @@ export function DeliverableDetail({
                   : "Self-billed invoice"}
               </CardLink>
             )}
-            {row.eligible && row.payout && (
-              <Button
-                variant="outline"
-                size="sm"
-                className="h-7 text-xs"
-                disabled={release.isPending}
-                onClick={() => setConfirming("release")}
-              >
-                {release.isPending ? (
-                  <Loader2 className="size-3 animate-spin" />
-                ) : null}
-                Release {amountLabel}
-              </Button>
-            )}
+            {approved &&
+              row.payout &&
+              !released &&
+              (row.eligible ? (
+                <Button
+                  variant="outline"
+                  size="sm"
+                  className="h-7 text-xs"
+                  disabled={release.isPending}
+                  onClick={() => setConfirming("release")}
+                >
+                  {release.isPending ? (
+                    <Loader2 className="size-3 animate-spin" />
+                  ) : null}
+                  Release {amountLabel}
+                </Button>
+              ) : (
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <span>
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        className="h-7 text-xs"
+                        disabled
+                      >
+                        Release {amountLabel}
+                      </Button>
+                    </span>
+                  </TooltipTrigger>
+                  <TooltipContent>{phrase.label}</TooltipContent>
+                </Tooltip>
+              ))}
             {row.payout?.selfBilling === "failed" && row.payout.transferId && (
               <Button
                 variant="outline"
