@@ -81,7 +81,7 @@ export default async function AdminInvoiceDetailPage({
         locale={locale}
       />
 
-      <StickyFooter>
+      <StickyFooter variant="actions">
         <StickyFooterStatus message={invoiceFooterStatus(enriched.status)} />
         <InvoiceDetailActions
           invoiceId={enriched.id}

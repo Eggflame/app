@@ -80,7 +80,7 @@ export function FormShell({
 
   return (
     <>
-      <StickyFooter>
+      <StickyFooter variant="save">
         <StickyFooterStatus message={resolvedStatus} />
         <div className="flex items-center gap-2">
           {children}

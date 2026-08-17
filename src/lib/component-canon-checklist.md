@@ -14,7 +14,7 @@ exception list in `src/lib/component-canon.ts`.
 ## Detail header
 
 - [ ] Page opens with `EntityHeader`, not a page-specific header
-- [ ] Exactly one badge slot is used, `status` or `type`, never both
+- [ ] The optional `status` badge slot is used for lifecycle state only
 - [ ] Inline rename, if any, goes through `titleAction` + `InlineEditPopover`
 
 ## Editing
