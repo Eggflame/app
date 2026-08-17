@@ -45,6 +45,13 @@ const main = async () => {
     },
   });
 
+  // A fresh FX row keeps the sandbox hermetic: without one, the first campaign
+  // page render fetches live rates from frankfurter.dev, which can hang on CI.
+  // USD only, so specs can also cover the no-rate-available path (GBP).
+  await db.fxRate.create({
+    data: { base: "EUR", rates: { USD: 1.1 }, fetchedAt: new Date() },
+  });
+
   // Sign-in enforces `requireEmailVerification`, and there is no verification
   // flow in the sandbox, so the seeded admin is verified directly in the DB.
   await db.user.updateMany({

@@ -64,6 +64,7 @@ describe("getRatesForBase", () => {
     expect(rates).toEqual({ USD: 1.2, GBP: 0.85 });
     expect(fetchMock).toHaveBeenCalledWith(
       "https://api.frankfurter.dev/v1/latest?base=EUR",
+      { signal: expect.any(AbortSignal) },
     );
     expect(upsertFxRate).toHaveBeenCalledWith("EUR", {
       USD: 1.2,
@@ -157,6 +158,7 @@ describe("getRatesForBase", () => {
     expect(getFxRate).toHaveBeenCalledWith("eur");
     expect(fetchMock).toHaveBeenCalledWith(
       "https://api.frankfurter.dev/v1/latest?base=eur",
+      { signal: expect.any(AbortSignal) },
     );
   });
 });

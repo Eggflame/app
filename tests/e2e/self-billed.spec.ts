@@ -28,14 +28,6 @@ function creatorRow(page: Page, creatorName: string): Locator {
 }
 
 test.describe("self-billed invoices", () => {
-  test.beforeAll(async () => {
-    await prisma.fxRate.upsert({
-      where: { base: "EUR" },
-      update: { rates: { USD: 1.1 }, fetchedAt: new Date() },
-      create: { base: "EUR", rates: { USD: 1.1 } },
-    });
-  });
-
   test("issues a paid self-billed invoice when a payout is released", async ({
     page,
     stripe,
