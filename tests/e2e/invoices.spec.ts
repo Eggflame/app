@@ -193,6 +193,17 @@ test.describe("brand invoices", () => {
   });
 });
 
+// Hydration can remount the table toolbar right after a fill, wiping the
+// value (and briefly double-mounting the input, tripping strict mode). The
+// inputs are controlled by table state, so retry until the value sticks.
+async function fillSearch(page: Page, placeholder: string, value: string) {
+  await expect(async () => {
+    const input = page.getByPlaceholder(placeholder).first();
+    await input.fill(value);
+    await expect(input).toHaveValue(value, { timeout: 1_000 });
+  }).toPass();
+}
+
 test.describe("invoices list toolbar", () => {
   test("search filters rows to the matching brand", async ({ page }) => {
     const suffix = uniqueSuffix();
@@ -206,9 +217,7 @@ test.describe("invoices list toolbar", () => {
     await expect(table.getByText(matchBrand)).toBeVisible();
     await expect(table.getByText(otherBrand)).toBeVisible();
 
-    // .first(): hydration can briefly double-mount the toolbar, so an
-    // unscoped placeholder lookup trips strict mode.
-    await page.getByPlaceholder("Search invoices...").first().fill(matchBrand);
+    await fillSearch(page, "Search invoices...", matchBrand);
     await expect(table.getByText(matchBrand)).toBeVisible();
     await expect(table.getByText(otherBrand)).not.toBeVisible();
   });
@@ -225,14 +234,11 @@ test.describe("invoices list toolbar", () => {
 
     // Same status-sort fragility as the status filter test: scope to this
     // test's rows before asserting on the unfiltered table.
-    await page.getByPlaceholder("Search campaigns...").first().fill(suffix);
+    await fillSearch(page, "Search campaigns...", suffix);
     await expect(table.getByText(matchCampaign)).toBeVisible();
     await expect(table.getByText(otherCampaign)).toBeVisible();
 
-    await page
-      .getByPlaceholder("Search campaigns...")
-      .first()
-      .fill(matchCampaign);
+    await fillSearch(page, "Search campaigns...", matchCampaign);
     await expect(table.getByText(matchCampaign)).toBeVisible();
     await expect(table.getByText(otherCampaign)).not.toBeVisible();
     await expect(page).toHaveURL(/campaign=/);
@@ -257,7 +263,7 @@ test.describe("invoices list toolbar", () => {
     // Scope to this test's rows: the table sorts by status priority first,
     // so accumulated seed data elsewhere in the suite can otherwise push
     // the paid row onto a later page before status filtering narrows it.
-    await page.getByPlaceholder("Search invoices...").first().fill(suffix);
+    await fillSearch(page, "Search invoices...", suffix);
     await expect(table.getByText(draftBrand)).toBeVisible();
     await expect(table.getByText(paidBrand)).toBeVisible();
 
