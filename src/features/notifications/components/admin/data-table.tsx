@@ -1,6 +1,6 @@
 "use client";
 
-import { Loader2 } from "lucide-react";
+import { Bell, Loader2 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useAction } from "next-safe-action/hooks";
 import { useState } from "react";
@@ -92,7 +92,15 @@ export function NotificationsDataTable({ data }: Props) {
 
   return (
     <>
-      <DataTable table={table} onRowClick={handleRowClick}>
+      <DataTable
+        table={table}
+        onRowClick={handleRowClick}
+        emptyState={{
+          icon: Bell,
+          message: "No notifications yet",
+          description: "Payout failures and paid invoices will show up here.",
+        }}
+      >
         <DataTableToolbar table={table} />
       </DataTable>
 

@@ -1,13 +1,18 @@
 "use client";
 
-import type { Column, ColumnDef } from "@tanstack/react-table";
-import { Plus, Text } from "lucide-react";
+import type { ColumnDef } from "@tanstack/react-table";
+import { Plus, Receipt, Text } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { DataTable } from "@/components/data-table/data-table";
 import { DataTableColumnHeader } from "@/components/data-table/data-table-column-header";
 import { DataTableToolbar } from "@/components/data-table/data-table-toolbar";
+import { DateCell } from "@/components/shared/date-cell";
+import { MetricChip } from "@/components/shared/metric-chip";
+import { Placeholder } from "@/components/shared/placeholder";
+import { StatusBadge } from "@/components/shared/status-badge";
 import { Button } from "@/components/ui/button";
+import { getCurrencySymbol } from "@/config/currencies";
 import { AdminDeleteOrgCell } from "@/features/admins/components/admin-delete-org-cell";
 import { useDataTable } from "@/hooks/use-data-table";
 import { formatCurrency, formatDate } from "@/lib/format";
@@ -17,42 +22,11 @@ export type BrandRow = {
   name: string;
   createdAt: Date | string;
   currency: string;
-  totalCampaigns: number;
-  unpaidCents: number;
+  billingActive: boolean;
+  openInvoiceCount: number;
+  outstandingCents: number;
+  lastActivity: Date | null;
 };
-
-const rightHeader = (label: string) =>
-  function RightHeader<T>({ column }: { column: Column<T, unknown> }) {
-    return (
-      <div className="flex justify-end">
-        <DataTableColumnHeader
-          column={column}
-          label={label}
-          className="ml-0 -mr-1.5"
-        />
-      </div>
-    );
-  };
-
-const currencyFormatterCache = new Map<string, Intl.NumberFormat>();
-
-function currencySymbol(currency: string) {
-  const upper = currency.toUpperCase();
-  try {
-    let formatter = currencyFormatterCache.get(upper);
-    if (!formatter) {
-      formatter = new Intl.NumberFormat(undefined, {
-        style: "currency",
-        currency: upper,
-      });
-      currencyFormatterCache.set(upper, formatter);
-    }
-    const parts = formatter.formatToParts(0);
-    return parts.find((p) => p.type === "currency")?.value ?? currency;
-  } catch {
-    return currency;
-  }
-}
 
 const brandColumns: ColumnDef<BrandRow>[] = [
   {
@@ -79,7 +53,7 @@ const brandColumns: ColumnDef<BrandRow>[] = [
     cell: ({ row }) => (
       <div className="tabular-nums">
         <span className="text-muted-foreground">
-          {currencySymbol(row.original.currency)}
+          {getCurrencySymbol(row.original.currency)}
         </span>{" "}
         <span>{row.original.currency}</span>
       </div>
@@ -102,45 +76,52 @@ const brandColumns: ColumnDef<BrandRow>[] = [
     size: 130,
   },
   {
-    id: "campaigns",
-    accessorKey: "totalCampaigns",
-    header: rightHeader("Campaigns"),
+    id: "outstanding",
+    accessorKey: "outstandingCents",
+    header: ({ column }) => (
+      <DataTableColumnHeader column={column} label="Outstanding" />
+    ),
     cell: ({ row }) => {
-      const { totalCampaigns } = row.original;
+      const { outstandingCents, openInvoiceCount, currency } = row.original;
+      if (outstandingCents <= 0) {
+        return <Placeholder tone="muted" />;
+      }
+      const total = formatCurrency(outstandingCents, currency);
       return (
-        <div
-          className={
-            totalCampaigns === 0
-              ? "text-right text-muted-foreground tabular-nums"
-              : "text-right tabular-nums"
-          }
-        >
-          {totalCampaigns}
-        </div>
+        <MetricChip
+          icon={Receipt}
+          label={total}
+          tooltip={`${openInvoiceCount} open invoice${openInvoiceCount === 1 ? "" : "s"}, ${total}`}
+          active
+        />
       );
     },
-    meta: { label: "Campaigns" },
-    size: 120,
+    meta: { label: "Outstanding" },
+    size: 170,
   },
   {
-    id: "unpaid",
-    accessorKey: "unpaidCents",
-    header: rightHeader("Unpaid"),
-    cell: ({ row }) => {
-      const { unpaidCents, currency } = row.original;
-      if (unpaidCents <= 0) {
-        return (
-          <div className="text-right text-muted-foreground tabular-nums">-</div>
-        );
-      }
-      return (
-        <div className="text-right tabular-nums">
-          {formatCurrency(unpaidCents, currency)}
-        </div>
-      );
-    },
-    meta: { label: "Unpaid" },
-    size: 120,
+    id: "billing",
+    accessorKey: "billingActive",
+    header: ({ column }) => (
+      <DataTableColumnHeader column={column} label="Billing" />
+    ),
+    cell: ({ row }) => (
+      <StatusBadge
+        status={row.original.billingActive ? "set_up" : "not_set_up"}
+      />
+    ),
+    meta: { label: "Billing" },
+    size: 130,
+  },
+  {
+    id: "lastActivity",
+    accessorFn: (row) => row.lastActivity ?? new Date(0),
+    header: ({ column }) => (
+      <DataTableColumnHeader column={column} label="Last activity" />
+    ),
+    cell: ({ row }) => <DateCell date={row.original.lastActivity} />,
+    meta: { label: "Last activity" },
+    size: 140,
   },
   {
     id: "actions",
@@ -163,7 +144,8 @@ export function BrandsDataTable({ data }: { data: BrandRow[] }) {
     data,
     columns: brandColumns,
     initialState: {
-      sorting: [{ id: "createdAt", desc: true }],
+      sorting: [{ id: "lastActivity", desc: true }],
+      columnVisibility: { currency: false, createdAt: false },
       pagination: { pageSize: 10, pageIndex: 0 },
     },
     getRowId: (row) => row.id,

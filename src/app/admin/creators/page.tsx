@@ -22,9 +22,6 @@ export default async function CreatorsPage() {
     const platforms = Array.from(
       new Set(creator.channels.map((c) => c.platform)),
     ).toSorted((a, b) => (PLATFORM_ORDER[a] ?? 99) - (PLATFORM_ORDER[b] ?? 99));
-    const campaigns = new Set(
-      creator.campaignLineItems.map((li) => li.campaignId),
-    );
     return {
       id: creator.organization.id,
       name: creator.organization.name,
@@ -32,9 +29,11 @@ export default async function CreatorsPage() {
       createdAt: creator.organization.createdAt,
       currency: creator.currency,
       taxCountry: creator.taxCountry,
-      totalCampaigns: campaigns.size,
       channels: platforms,
       stripeVerified: creator.stripeVerified,
+      payoutMode: creator.payoutMode,
+      owedCents: creator.owed?.totalCents ?? 0,
+      owedCurrency: creator.owed?.currency ?? creator.currency,
     };
   });
 

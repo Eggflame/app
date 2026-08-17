@@ -34,6 +34,7 @@ const STATUS_VISUALS: Record<string, StatusVisual> = {
   awaiting_payment: SECONDARY,
   unverified: SECONDARY,
   void: SECONDARY,
+  not_set_up: SECONDARY,
 
   active: INFO,
   open: INFO,
@@ -49,6 +50,7 @@ const STATUS_VISUALS: Record<string, StatusVisual> = {
   published: SUCCESS,
   accepted: SUCCESS,
   verified: SUCCESS,
+  set_up: SUCCESS,
 
   paused: WARNING,
   revision: WARNING,

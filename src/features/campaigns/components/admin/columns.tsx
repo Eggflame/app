@@ -6,6 +6,7 @@ import { useAction } from "next-safe-action/hooks";
 import { useState } from "react";
 import { toast } from "sonner";
 import { DataTableColumnHeader } from "@/components/data-table/data-table-column-header";
+import { DateCell } from "@/components/shared/date-cell";
 import { StatusBadge } from "@/components/shared/status-badge";
 import {
   AlertDialog,
@@ -21,7 +22,6 @@ import {
 import { Button } from "@/components/ui/button";
 import { adminDeleteCampaignAction } from "@/features/campaigns/actions";
 import type { Campaign } from "@/generated/prisma/client";
-import { formatDate } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
 const CAMPAIGN_STATUS_PRIORITY: Record<string, number> = {
@@ -97,11 +97,7 @@ export const columns: ColumnDef<CampaignWithRelations>[] = [
     header: ({ column }) => (
       <DataTableColumnHeader column={column} label="Created" />
     ),
-    cell: ({ row }) => (
-      <div className="text-muted-foreground">
-        {formatDate(row.original.createdAt)}
-      </div>
-    ),
+    cell: ({ row }) => <DateCell date={row.original.createdAt} />,
     meta: {
       label: "Created",
     },

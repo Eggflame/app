@@ -1,6 +1,6 @@
 "use client";
 
-import { AlertTriangle, Trash2 } from "lucide-react";
+import { AlertTriangle, MoreHorizontal, Trash2 } from "lucide-react";
 import { useAction } from "next-safe-action/hooks";
 import { useState } from "react";
 import { toast } from "sonner";
@@ -16,8 +16,13 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { adminDeleteOrganizationAction } from "@/features/admins/actions";
-import { cn } from "@/lib/utils";
 
 export function AdminDeleteOrgCell({
   id,
@@ -42,12 +47,7 @@ export function AdminDeleteOrgCell({
   );
 
   return (
-    <div
-      className={cn(
-        "flex gap-2 justify-end opacity-0 transition-opacity group-hover/row:opacity-100 focus-within:opacity-100",
-        (deleteOpen || isDeleting) && "opacity-100",
-      )}
-    >
+    <div className="flex justify-end">
       <AlertDialog open={deleteOpen} onOpenChange={setDeleteOpen}>
         <AlertDialogContent>
           <AlertDialogHeader>
@@ -73,16 +73,31 @@ export function AdminDeleteOrgCell({
         </AlertDialogContent>
       </AlertDialog>
 
-      <Button
-        variant="ghost"
-        size="icon-sm"
-        aria-label={`Delete ${type}`}
-        className="text-muted-foreground hover:text-destructive hover:bg-destructive/10"
-        onClick={() => setDeleteOpen(true)}
-        disabled={isDeleting}
-      >
-        <Trash2 />
-      </Button>
+      <DropdownMenu>
+        <DropdownMenuTrigger asChild>
+          <Button
+            variant="ghost"
+            size="icon-sm"
+            aria-label="Open menu"
+            className="text-muted-foreground"
+            disabled={isDeleting}
+          >
+            <MoreHorizontal />
+          </Button>
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align="end">
+          <DropdownMenuItem
+            variant="destructive"
+            onSelect={(e) => {
+              e.preventDefault();
+              setDeleteOpen(true);
+            }}
+          >
+            <Trash2 />
+            Delete {type}
+          </DropdownMenuItem>
+        </DropdownMenuContent>
+      </DropdownMenu>
     </div>
   );
 }

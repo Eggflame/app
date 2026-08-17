@@ -3,7 +3,7 @@
 import type { ColumnDef } from "@tanstack/react-table";
 import { Text } from "lucide-react";
 import { DataTableColumnHeader } from "@/components/data-table/data-table-column-header";
-import { Badge } from "@/components/ui/badge";
+import { StatusBadge } from "@/components/shared/status-badge";
 import { ResendCell } from "@/features/platform/components/members-columns-cells";
 import type { PlatformMember } from "@/features/platform/db";
 import { formatDate } from "@/lib/format";
@@ -42,12 +42,9 @@ export const columns: ColumnDef<PlatformMember>[] = [
     header: ({ column }) => (
       <DataTableColumnHeader column={column} label="Status" />
     ),
-    cell: ({ row }) =>
-      row.original.emailVerified ? (
-        <Badge variant="success">Active</Badge>
-      ) : (
-        <Badge variant="outline">Pending</Badge>
-      ),
+    cell: ({ row }) => (
+      <StatusBadge status={row.original.emailVerified ? "active" : "pending"} />
+    ),
     enableSorting: false,
     meta: { label: "Status" },
   },

@@ -5,7 +5,7 @@ import {
   type Row,
   type Table as TanstackTable,
 } from "@tanstack/react-table";
-import { Inbox, SearchX } from "lucide-react";
+import { Inbox, type LucideIcon, SearchX } from "lucide-react";
 import type * as React from "react";
 import { DataTablePagination } from "@/components/data-table/data-table-pagination";
 import { EmptyState } from "@/components/shared/empty-state";
@@ -23,14 +23,23 @@ import { cn } from "@/lib/utils";
 const INTERACTIVE_SELECTORS =
   "a, button, input, select, textarea, [role='checkbox'], [role='menuitem']";
 
+interface DataTableEmptyState {
+  icon?: LucideIcon;
+  message: string;
+  description?: string;
+  action?: React.ReactNode;
+}
+
 interface DataTableProps<TData> extends React.ComponentProps<"div"> {
   table: TanstackTable<TData>;
   onRowClick?: (row: Row<TData>) => void;
+  emptyState?: DataTableEmptyState;
 }
 
 export function DataTable<TData>({
   table,
   onRowClick,
+  emptyState,
   children,
   className,
   ...props
@@ -116,11 +125,18 @@ export function DataTable<TData>({
                 <TableCell colSpan={table.getAllColumns().length}>
                   <EmptyState
                     variant="panel"
-                    icon={isFiltered ? SearchX : Inbox}
-                    message={isFiltered ? "No results" : "No data yet"}
-                    description={
-                      isFiltered ? "Try adjusting your filters." : undefined
+                    icon={isFiltered ? SearchX : (emptyState?.icon ?? Inbox)}
+                    message={
+                      isFiltered
+                        ? "No results"
+                        : (emptyState?.message ?? "No data yet")
                     }
+                    description={
+                      isFiltered
+                        ? "Try adjusting your filters."
+                        : emptyState?.description
+                    }
+                    action={isFiltered ? undefined : emptyState?.action}
                   />
                 </TableCell>
               </TableRow>

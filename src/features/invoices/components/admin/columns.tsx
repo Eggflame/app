@@ -3,9 +3,10 @@
 import type { ColumnDef } from "@tanstack/react-table";
 import { Text } from "lucide-react";
 import { DataTableColumnHeader } from "@/components/data-table/data-table-column-header";
+import { DateCell } from "@/components/shared/date-cell";
+import { MoneyCell } from "@/components/shared/money-cell";
 import { StatusBadge } from "@/components/shared/status-badge";
 import type { EnrichedInvoice } from "@/features/invoices/db";
-import { formatCurrency, formatDate } from "@/lib/format";
 
 const INVOICE_STATUS_PRIORITY: Record<string, number> = {
   draft: 0,
@@ -27,7 +28,11 @@ export const columns: ColumnDef<EnrichedInvoice>[] = [
     ),
     meta: {
       label: "Brand",
+      placeholder: "Search invoices...",
+      variant: "text",
+      icon: Text,
     },
+    enableColumnFilter: true,
   },
   {
     id: "campaign",
@@ -40,19 +45,17 @@ export const columns: ColumnDef<EnrichedInvoice>[] = [
     ),
     meta: {
       label: "Campaign",
-      placeholder: "Search campaigns...",
-      variant: "text",
-      icon: Text,
     },
-    enableColumnFilter: true,
   },
   {
     id: "amountDue",
     accessorKey: "amountDue",
     header: ({ column }) => (
-      <DataTableColumnHeader column={column} label="Amount" />
+      <div className="flex justify-end">
+        <DataTableColumnHeader column={column} label="Amount" />
+      </div>
     ),
-    cell: ({ row }) => {
+    cell: ({ row, table }) => {
       // Stripe drafts report amount_due = 0 until finalized; fall back to the
       // campaign total so the column stays meaningful for draft rows.
       const amount =
@@ -60,9 +63,11 @@ export const columns: ColumnDef<EnrichedInvoice>[] = [
           ? row.original.campaign.totalCents
           : row.original.amountDue;
       return (
-        <div className="font-mono tabular-nums">
-          {formatCurrency(amount, row.original.currency)}
-        </div>
+        <MoneyCell
+          amountCents={amount}
+          currency={row.original.currency}
+          showCurrencyCode={table.options.meta?.showCurrencyCode}
+        />
       );
     },
     meta: {
@@ -101,11 +106,7 @@ export const columns: ColumnDef<EnrichedInvoice>[] = [
     header: ({ column }) => (
       <DataTableColumnHeader column={column} label="Created" />
     ),
-    cell: ({ row }) => (
-      <div className="text-muted-foreground">
-        {formatDate(row.original.createdAt)}
-      </div>
-    ),
+    cell: ({ row }) => <DateCell date={row.original.createdAt} />,
     meta: {
       label: "Created",
     },

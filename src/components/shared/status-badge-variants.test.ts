@@ -3,7 +3,13 @@ import { resolveStatusVisual } from "./status-badge-variants";
 
 describe("resolveStatusVisual", () => {
   it("groups pre-state statuses under the secondary variant", () => {
-    for (const status of ["draft", "awaiting_payment", "unverified", "void"]) {
+    for (const status of [
+      "draft",
+      "awaiting_payment",
+      "unverified",
+      "void",
+      "not_set_up",
+    ]) {
       expect(resolveStatusVisual(status).variant).toBe("secondary");
     }
   });
@@ -41,6 +47,7 @@ describe("resolveStatusVisual", () => {
       "published",
       "accepted",
       "verified",
+      "set_up",
     ]) {
       expect(resolveStatusVisual(status).variant).toBe("success");
     }

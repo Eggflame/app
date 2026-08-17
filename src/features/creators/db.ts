@@ -29,18 +29,78 @@ export async function setCreatorStripeBuyerCustomerId(
   });
 }
 
-/** Creators list page: verification, currency, channels, and campaign links. */
+type OwedPayoutInput = {
+  currency: string;
+  lineItem: { amount: number; creatorId: string } | null;
+};
+
+/**
+ * Sums approved-but-unreleased payouts per creator (the "Owed" column),
+ * bucketed by currency since a creator can be paid across brands in
+ * different currencies. Keeps only each creator's largest currency bucket,
+ * the same primary-currency simplification `getPendingPayoutsSummary` uses
+ * for the payouts dashboard.
+ */
+export function deriveOwedByCreator(
+  payouts: OwedPayoutInput[],
+): Map<string, { totalCents: number; currency: string }> {
+  const byCreator = new Map<string, Map<string, number>>();
+  for (const payout of payouts) {
+    if (!payout.lineItem) continue;
+    const { creatorId, amount } = payout.lineItem;
+    const currency = (payout.currency || "EUR").toUpperCase();
+    const byCurrency = byCreator.get(creatorId) ?? new Map<string, number>();
+    byCurrency.set(currency, (byCurrency.get(currency) ?? 0) + amount);
+    byCreator.set(creatorId, byCurrency);
+  }
+
+  const result = new Map<string, { totalCents: number; currency: string }>();
+  for (const [creatorId, byCurrency] of byCreator) {
+    let currency = "EUR";
+    let totalCents = 0;
+    for (const [c, t] of byCurrency) {
+      if (t > totalCents) {
+        totalCents = t;
+        currency = c;
+      }
+    }
+    result.set(creatorId, { totalCents, currency });
+  }
+  return result;
+}
+
+/** Creators list page: verification, currency, channels, payout mode, and owed payouts. */
 export const getCreatorsWithChannelsAndCampaigns = async () => {
-  return await db.creator.findMany({
-    select: {
-      stripeVerified: true,
-      currency: true,
-      taxCountry: true,
-      organization: { select: { id: true, name: true, createdAt: true } },
-      channels: { select: { platform: true } },
-      campaignLineItems: { select: { campaignId: true } },
-    },
-  });
+  const [creators, owedPayouts] = await Promise.all([
+    db.creator.findMany({
+      select: {
+        id: true,
+        stripeVerified: true,
+        currency: true,
+        taxCountry: true,
+        payoutMode: true,
+        organization: { select: { id: true, name: true, createdAt: true } },
+        channels: { select: { platform: true } },
+      },
+    }),
+    db.payout.findMany({
+      where: {
+        stripeTransferId: null,
+        campaign: { invoices: { some: { stripeInvoiceStatus: "paid" } } },
+      },
+      select: {
+        currency: true,
+        lineItem: { select: { amount: true, creatorId: true } },
+      },
+    }),
+  ]);
+
+  const owedByCreator = deriveOwedByCreator(owedPayouts);
+
+  return creators.map((creator) => ({
+    ...creator,
+    owed: owedByCreator.get(creator.id) ?? null,
+  }));
 };
 
 export const getCreatorById = async (id: string) => {

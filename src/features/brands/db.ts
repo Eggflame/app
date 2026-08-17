@@ -15,25 +15,64 @@ export const isBrandCurrencyLocked = async (brandId: string) => {
   return finalized !== null;
 };
 
-/** Brands list page: currency, campaign counts, and unpaid-invoice balances. */
+/** Brands list page: currency, billing status, open-invoice balances, and last activity. */
 export const getBrandsWithBillingSummary = async () => {
   return await db.brand.findMany({
     select: {
+      stripeCustomerId: true,
       currency: true,
       organization: { select: { id: true, name: true, createdAt: true } },
-      campaigns: { select: { id: true } },
+      campaigns: { select: { createdAt: true, updatedAt: true } },
       invoices: {
-        where: {
-          stripeInvoiceStatus: { in: BRAND_UNPAID_INVOICE_STATUSES },
-        },
         select: {
+          stripeInvoiceStatus: true,
           stripeInvoiceAmountDue: true,
           stripeInvoiceAmountPaid: true,
+          createdAt: true,
+          updatedAt: true,
         },
       },
     },
   });
 };
+
+type OpenInvoiceInput = {
+  stripeInvoiceStatus: string | null;
+  stripeInvoiceAmountDue: number | null;
+  stripeInvoiceAmountPaid: number | null;
+};
+
+/** Count and balance of a brand's still-open invoices (the "Outstanding" column). */
+export function deriveOpenInvoicesSummary(invoices: OpenInvoiceInput[]) {
+  const open = invoices.filter(
+    (invoice) =>
+      invoice.stripeInvoiceStatus != null &&
+      BRAND_UNPAID_INVOICE_STATUSES.includes(invoice.stripeInvoiceStatus),
+  );
+  const totalCents = open.reduce(
+    (sum, invoice) =>
+      sum +
+      ((invoice.stripeInvoiceAmountDue ?? 0) -
+        (invoice.stripeInvoiceAmountPaid ?? 0)),
+    0,
+  );
+  return { count: open.length, totalCents };
+}
+
+type TimestampedInput = { createdAt: Date; updatedAt: Date };
+
+/** Most recent activity across a brand's campaigns and invoices, for the "Last activity" column. */
+export function deriveLastActivity(
+  campaigns: TimestampedInput[],
+  invoices: TimestampedInput[],
+): Date | null {
+  const timestamps = [...campaigns, ...invoices].flatMap((record) => [
+    record.createdAt.getTime(),
+    record.updatedAt.getTime(),
+  ]);
+  if (timestamps.length === 0) return null;
+  return new Date(Math.max(...timestamps));
+}
 
 export const getBrandByOrganizationId = async (organizationId: string) => {
   return await db.brand.findUnique({ where: { organizationId } });

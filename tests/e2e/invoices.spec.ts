@@ -2,9 +2,46 @@ import type { Page } from "@playwright/test";
 import { type FakeStripeClient, STRIPE_ROUTES } from "../fakes";
 import { expect, test } from "../fixtures";
 import { prisma } from "../helpers/db";
-import { seedBillableCampaign } from "../helpers/seed";
+import {
+  seedBillableCampaign,
+  seedBrand,
+  seedCampaign,
+  seedCreator,
+  uniqueSuffix,
+} from "../helpers/seed";
 import { confirm, expectToast, statusBadge } from "../helpers/ui";
 import { deliverPlatformWebhook, stripeEvent } from "../helpers/webhooks";
+
+interface SeedListedInvoiceOptions {
+  brandName?: string;
+  status?: string;
+  amountDueCents?: number;
+}
+
+/** A plain invoice row for list-page specs; skips Stripe since only its DB fields render. */
+async function seedListedInvoice(options: SeedListedInvoiceOptions = {}) {
+  const suffix = uniqueSuffix();
+  const brand = await seedBrand({
+    name: options.brandName ?? `Seed Brand ${suffix}`,
+  });
+  const creator = await seedCreator();
+  const campaign = await seedCampaign(brand.brandId, [
+    { creatorId: creator.creatorId, amountCents: 50_000 },
+  ]);
+
+  const invoice = await prisma.invoice.create({
+    data: {
+      stripeInvoiceId: `in_seed_${suffix}`,
+      brandId: brand.brandId,
+      campaignId: campaign.campaignId,
+      currency: campaign.currency,
+      stripeInvoiceStatus: options.status ?? "open",
+      stripeInvoiceAmountDue: options.amountDueCents ?? 50_000,
+    },
+  });
+
+  return { brand, campaign, invoice };
+}
 
 /** Activation runs through the UI so the invoice under test is the real one. */
 async function seedActivatedCampaign(
@@ -150,5 +187,57 @@ test.describe("brand invoices", () => {
         .getByText(/Invoice paid/)
         .first(),
     ).toBeVisible();
+  });
+});
+
+test.describe("invoices list toolbar", () => {
+  test("search filters rows to the matching brand", async ({ page }) => {
+    const suffix = uniqueSuffix();
+    const matchBrand = `Toolbar Match Brand ${suffix}`;
+    const otherBrand = `Toolbar Other Brand ${suffix}`;
+    await seedListedInvoice({ brandName: matchBrand });
+    await seedListedInvoice({ brandName: otherBrand });
+
+    await page.goto("/admin/invoices");
+    const table = page.getByRole("table");
+    await expect(table.getByText(matchBrand)).toBeVisible();
+    await expect(table.getByText(otherBrand)).toBeVisible();
+
+    await page.getByPlaceholder("Search invoices...").fill(matchBrand);
+    await expect(table.getByText(matchBrand)).toBeVisible();
+    await expect(table.getByText(otherBrand)).not.toBeVisible();
+  });
+
+  test("filtering by status narrows the list and round-trips through the URL", async ({
+    page,
+  }) => {
+    const suffix = uniqueSuffix();
+    const draftBrand = `Toolbar Draft Brand ${suffix}`;
+    const paidBrand = `Toolbar Paid Brand ${suffix}`;
+    await seedListedInvoice({
+      brandName: draftBrand,
+      status: "draft",
+      amountDueCents: 0,
+    });
+    await seedListedInvoice({ brandName: paidBrand, status: "paid" });
+
+    await page.goto("/admin/invoices");
+    const table = page.getByRole("table");
+    await expect(table.getByText(draftBrand)).toBeVisible();
+    await expect(table.getByText(paidBrand)).toBeVisible();
+
+    await page
+      .getByRole("toolbar")
+      .getByRole("button", { name: "Status" })
+      .click();
+    await page.getByRole("option", { name: "Draft" }).click();
+
+    await expect(table.getByText(draftBrand)).toBeVisible();
+    await expect(table.getByText(paidBrand)).not.toBeVisible();
+    await expect(page).toHaveURL(/status=draft/);
+
+    await page.goto(page.url());
+    await expect(table.getByText(draftBrand)).toBeVisible();
+    await expect(table.getByText(paidBrand)).not.toBeVisible();
   });
 });

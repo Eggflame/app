@@ -1,7 +1,10 @@
 "use client";
 
 import { useRouter } from "next/navigation";
+import { useMemo } from "react";
 import { DataTable } from "@/components/data-table/data-table";
+import { DataTableToolbar } from "@/components/data-table/data-table-toolbar";
+import { hasAmbiguousCurrencySymbols } from "@/components/shared/money-cell";
 import type { EnrichedInvoice } from "@/features/invoices/db";
 import { useDataTable } from "@/hooks/use-data-table";
 import { columns } from "./columns";
@@ -12,6 +15,10 @@ interface InvoiceTableProps {
 
 export function InvoiceTable({ data }: InvoiceTableProps) {
   const router = useRouter();
+  const showCurrencyCode = useMemo(
+    () => hasAmbiguousCurrencySymbols(data.map((row) => row.currency)),
+    [data],
+  );
   const { table } = useDataTable({
     data,
     columns,
@@ -23,12 +30,15 @@ export function InvoiceTable({ data }: InvoiceTableProps) {
       pagination: { pageSize: 10, pageIndex: 0 },
     },
     getRowId: (row) => row.id,
+    meta: { showCurrencyCode },
   });
 
   return (
     <DataTable
       table={table}
       onRowClick={(row) => router.push(`/admin/invoices/${row.original.id}`)}
-    />
+    >
+      <DataTableToolbar table={table} />
+    </DataTable>
   );
 }
