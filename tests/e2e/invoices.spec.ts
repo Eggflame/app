@@ -220,6 +220,10 @@ test.describe("invoices list toolbar", () => {
 
     await page.goto("/admin/invoices");
     const table = page.getByRole("table");
+
+    // Same status-sort fragility as the status filter test: scope to this
+    // test's rows before asserting on the unfiltered table.
+    await page.getByPlaceholder("Search campaigns...").fill(suffix);
     await expect(table.getByText(matchCampaign)).toBeVisible();
     await expect(table.getByText(otherCampaign)).toBeVisible();
 
@@ -244,6 +248,11 @@ test.describe("invoices list toolbar", () => {
 
     await page.goto("/admin/invoices");
     const table = page.getByRole("table");
+
+    // Scope to this test's rows: the table sorts by status priority first,
+    // so accumulated seed data elsewhere in the suite can otherwise push
+    // the paid row onto a later page before status filtering narrows it.
+    await page.getByPlaceholder("Search invoices...").fill(suffix);
     await expect(table.getByText(draftBrand)).toBeVisible();
     await expect(table.getByText(paidBrand)).toBeVisible();
 
