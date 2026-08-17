@@ -38,6 +38,7 @@ export type Person =
 
 export function createPeopleColumns(
   organizationId: string,
+  onEditMember: (person: Extract<Person, { kind: "member" }>) => void,
 ): ColumnDef<Person>[] {
   return [
     {
@@ -117,15 +118,18 @@ export function createPeopleColumns(
     {
       id: "actions",
       header: () => null,
-      cell: ({ row }) =>
-        row.original.kind === "member" ? (
+      cell: ({ row }) => {
+        const person = row.original;
+        return person.kind === "member" ? (
           <MemberActions
-            person={row.original}
+            person={person}
             organizationId={organizationId}
+            onEdit={() => onEditMember(person)}
           />
         ) : (
-          <InvitationActions person={row.original} />
-        ),
+          <InvitationActions person={person} />
+        );
+      },
       enableSorting: false,
       enableHiding: false,
     },

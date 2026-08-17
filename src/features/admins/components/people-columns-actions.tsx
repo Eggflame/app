@@ -1,7 +1,8 @@
 "use client";
 
-import { Trash2 } from "lucide-react";
+import { MoreHorizontal, Pencil, Trash2 } from "lucide-react";
 import { useAction } from "next-safe-action/hooks";
+import { useState } from "react";
 import { toast } from "sonner";
 import {
   AlertDialog,
@@ -17,6 +18,12 @@ import {
 } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
 import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import {
   Tooltip,
   TooltipContent,
   TooltipTrigger,
@@ -30,14 +37,21 @@ import type { Person } from "@/features/admins/components/people-columns";
 export function MemberActions({
   person,
   organizationId,
+  onEdit,
 }: {
   person: Extract<Person, { kind: "member" }>;
   organizationId: string;
+  onEdit: () => void;
 }) {
+  const [removeOpen, setRemoveOpen] = useState(false);
+
   const { execute: removeMember, isPending: isRemoving } = useAction(
     adminRemoveMemberAction,
     {
-      onSuccess: () => toast.success("Member removed"),
+      onSuccess: () => {
+        toast.success("Member removed");
+        setRemoveOpen(false);
+      },
       onError: ({ error }) =>
         toast.error(error.serverError ?? "Failed to remove member"),
     },
@@ -47,23 +61,7 @@ export function MemberActions({
 
   return (
     <div className="flex justify-end">
-      <AlertDialog>
-        <Tooltip>
-          <TooltipTrigger asChild>
-            <AlertDialogTrigger asChild>
-              <Button
-                variant="ghost"
-                size="icon-sm"
-                aria-label="Remove member"
-                className="text-muted-foreground hover:text-destructive hover:bg-destructive/10"
-                disabled={disabled}
-              >
-                <Trash2 />
-              </Button>
-            </AlertDialogTrigger>
-          </TooltipTrigger>
-          <TooltipContent>Remove member</TooltipContent>
-        </Tooltip>
+      <AlertDialog open={removeOpen} onOpenChange={setRemoveOpen}>
         <AlertDialogContent>
           <AlertDialogHeader>
             <AlertDialogMedia className="bg-destructive/10 text-destructive">
@@ -76,9 +74,10 @@ export function MemberActions({
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogCancel disabled={disabled}>Cancel</AlertDialogCancel>
             <AlertDialogAction
               variant="destructive"
+              disabled={disabled}
               onClick={() =>
                 removeMember({ organizationId, memberId: person.id })
               }
@@ -87,6 +86,36 @@ export function MemberActions({
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
+
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <Button
+              variant="ghost"
+              size="icon-sm"
+              aria-label="Member actions"
+              className="text-muted-foreground"
+              disabled={disabled}
+            >
+              <MoreHorizontal />
+            </Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end">
+            <DropdownMenuItem onSelect={onEdit}>
+              <Pencil />
+              Edit user
+            </DropdownMenuItem>
+            <DropdownMenuItem
+              variant="destructive"
+              onSelect={(e) => {
+                e.preventDefault();
+                setRemoveOpen(true);
+              }}
+            >
+              <Trash2 />
+              Remove from organization
+            </DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
       </AlertDialog>
     </div>
   );

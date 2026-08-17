@@ -74,7 +74,15 @@ export function PeopleDataTable({
   }, [members, invitations]);
 
   const columns = useMemo(
-    () => createPeopleColumns(organizationId),
+    () =>
+      createPeopleColumns(organizationId, (person) =>
+        setEditTarget({
+          id: person.userId,
+          name: person.name,
+          email: person.email,
+          role: person.userRole,
+        }),
+      ),
     [organizationId],
   );
 
@@ -90,18 +98,7 @@ export function PeopleDataTable({
 
   return (
     <>
-      <DataTable
-        table={table}
-        onRowClick={(row) => {
-          if (row.original.kind !== "member") return;
-          setEditTarget({
-            id: row.original.userId,
-            name: row.original.name,
-            email: row.original.email,
-            role: row.original.userRole,
-          });
-        }}
-      >
+      <DataTable table={table}>
         <DataTableToolbar table={table}>
           <InviteMemberDialog organizationId={organizationId}>
             <Button size="sm">
