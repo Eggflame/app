@@ -35,7 +35,7 @@ function fieldEditor(page: Page, label: string): Locator {
 
 function notesEditor(page: Page): Locator {
   return page
-    .getByRole("heading", { name: "Internal notes" })
+    .getByRole("heading", { name: "Internal notes", exact: true })
     .locator("xpath=..")
     .locator("[data-slate-editor]");
 }
@@ -123,7 +123,15 @@ test.describe("rich text editor", () => {
       const campaign = await seedNotesCampaign(stripe);
       await page.goto(`/admin/campaigns/${campaign.campaignId}`);
       await expect(
-        page.getByRole("heading", { name: "Internal notes" }),
+        page.getByRole("heading", { name: "Brief & internal notes" }),
+      ).toBeVisible();
+
+      await page
+        .getByRole("main")
+        .getByRole("button", { name: "Edit", exact: true })
+        .click();
+      await expect(
+        page.getByRole("heading", { name: "Internal notes", exact: true }),
       ).toBeVisible();
 
       const discardButton = page.getByRole("button", {
@@ -135,7 +143,9 @@ test.describe("rich text editor", () => {
       await expect(
         page.getByRole("main").getByText("No unsaved changes"),
       ).toBeVisible();
-      await expect(discardButton).toBeDisabled();
+      // Discard doubles as the exit back to the read view, so it stays
+      // enabled even when the form is clean.
+      await expect(discardButton).toBeEnabled();
       await expect(saveButton).toBeDisabled();
 
       const noteText = `Great creator, low overhead ${uniqueSuffix()}`;
@@ -156,17 +166,18 @@ test.describe("rich text editor", () => {
       });
       expect(updated.internalNotes).toBe(noteText);
 
+      // Save returns to the read view: the editor is gone, replaced by the
+      // rendered note.
+      await expect(
+        page.getByRole("heading", { name: "Internal notes", exact: true }),
+      ).toBeHidden();
+      await expect(page.getByRole("main").getByText(noteText)).toBeVisible();
+
       await page.reload();
       await expect(
-        page.getByRole("heading", { name: "Internal notes" }),
+        page.getByRole("heading", { name: "Brief & internal notes" }),
       ).toBeVisible();
-      // Scoped to the editor with toContainText: right after reload,
-      // hydration briefly leaves two copies of the slate content in the
-      // DOM, and a getByText assertion trips strict mode on the duplicate.
-      await expect(notesEditor(page)).toContainText(noteText);
-      await expect(
-        page.getByRole("button", { name: "Save changes" }),
-      ).toBeDisabled();
+      await expect(page.getByRole("main").getByText(noteText)).toBeVisible();
     });
 
     test("discard resets the editor to the last saved content", async ({
@@ -176,19 +187,28 @@ test.describe("rich text editor", () => {
       const campaign = await seedNotesCampaign(stripe);
       await page.goto(`/admin/campaigns/${campaign.campaignId}`);
       await expect(
-        page.getByRole("heading", { name: "Internal notes" }),
+        page.getByRole("heading", { name: "Brief & internal notes" }),
+      ).toBeVisible();
+
+      await page
+        .getByRole("main")
+        .getByRole("button", { name: "Edit", exact: true })
+        .click();
+      await expect(
+        page.getByRole("heading", { name: "Internal notes", exact: true }),
       ).toBeVisible();
 
       const discardButton = page.getByRole("button", {
         name: "Discard",
         exact: true,
       });
+      const saveButton = page.getByRole("button", { name: "Save changes" });
       const discardedText = `Draft thought that should not persist ${uniqueSuffix()}`;
       await settle(async () => {
         await notesEditor(page).click();
         await clearFocusedEditor(page);
         await page.keyboard.type(discardedText);
-        await expect(discardButton).toBeEnabled({ timeout: 2_000 });
+        await expect(saveButton).toBeEnabled({ timeout: 2_000 });
       });
       await discardButton.click();
 
@@ -198,11 +218,15 @@ test.describe("rich text editor", () => {
       await expect(dialog).toBeVisible();
       await dialog.getByRole("button", { name: "Discard changes" }).click();
 
-      await expect(notesEditor(page)).not.toContainText(discardedText);
+      // Discard confirmed on an empty note returns to the read view's quiet
+      // add-a-note affordance, not the editor.
       await expect(
-        page.getByText("Add a note (only visible to admins)"),
+        page.getByRole("heading", { name: "Internal notes", exact: true }),
+      ).toBeHidden();
+      await expect(page.getByText(discardedText)).toBeHidden();
+      await expect(
+        page.getByRole("main").getByRole("button", { name: "Add a note" }),
       ).toBeVisible();
-      await expect(page.getByText("No unsaved changes")).toBeVisible();
 
       const unchanged = await prisma.campaign.findUniqueOrThrow({
         where: { id: campaign.campaignId },

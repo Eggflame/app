@@ -17,14 +17,13 @@ async function releaseThroughUi(
 }
 
 /**
- * Settlement rows navigate to the deliverable detail page, so they expose
- * `role="link"` rather than `listitem`.
+ * Settlement rows are `<li role="link">` (they navigate to the deliverable
+ * detail page) and also nest a real `<a>` linking the creator's name to
+ * their profile, so `getByRole("link")` matches both. Selecting by `li`
+ * targets the row itself; the inner anchor is not an `li`.
  */
 function creatorRow(page: Page, creatorName: string): Locator {
-  return page
-    .getByRole("main")
-    .getByRole("link")
-    .filter({ hasText: creatorName });
+  return page.getByRole("main").locator("li").filter({ hasText: creatorName });
 }
 
 test.describe("self-billed invoices", () => {
