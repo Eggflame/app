@@ -28,10 +28,20 @@ import { adminDeleteOrganizationAction } from "@/features/admins/actions";
 interface DeleteOrganizationSectionProps {
   organizationId: string;
   organizationName: string;
-  type: string;
+  type: "brand" | "creator";
   /** Reason deletion is blocked, or null when the organization is deletable. */
   blocker: string | null;
 }
+
+const DANGER_ZONE_BULLETS: Record<"brand" | "creator", string[]> = {
+  brand: ["All draft campaigns", "Member access and invitations"],
+  creator: ["Connected channels and content", "Member access and invitations"],
+};
+
+const DANGER_ZONE_DESCRIPTIONS: Record<"brand" | "creator", string> = {
+  brand: "Campaigns, deliverables, members, and invitations.",
+  creator: "Channels, members, and invitations.",
+};
 
 export function DeleteOrganizationSection({
   organizationId,
@@ -89,9 +99,8 @@ export function DeleteOrganizationSection({
                 <AlertDialogTitle>Delete this organization?</AlertDialogTitle>
                 <AlertDialogDescription>
                   This will permanently delete{" "}
-                  <strong>{organizationName}</strong> and all associated data.
-                  Campaigns, members, invitations, channels, and deliverables.
-                  This action cannot be undone.
+                  <strong>{organizationName}</strong> and all associated data.{" "}
+                  {DANGER_ZONE_DESCRIPTIONS[type]} This action cannot be undone.
                 </AlertDialogDescription>
               </AlertDialogHeader>
               <AlertDialogFooter>
@@ -109,9 +118,9 @@ export function DeleteOrganizationSection({
       }
     >
       <ul className="text-sm text-muted-foreground space-y-1 list-disc list-inside">
-        <li>All draft campaigns</li>
-        <li>Member access and invitations</li>
-        <li>Connected channels and content</li>
+        {DANGER_ZONE_BULLETS[type].map((bullet) => (
+          <li key={bullet}>{bullet}</li>
+        ))}
       </ul>
     </SectionShell>
   );
