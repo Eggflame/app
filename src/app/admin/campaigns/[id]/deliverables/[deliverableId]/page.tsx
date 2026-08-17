@@ -1,21 +1,15 @@
 import { notFound } from "next/navigation";
 import { BreadcrumbOverride } from "@/components/shared/navigation/breadcrumb-context";
-import { stripeDashboardUrl } from "@/config/stripe";
+import { buildSettlementRow } from "@/features/campaigns/components/admin/campaign-settlement/build-settlement-row";
 import { DeliverableDetail } from "@/features/campaigns/components/admin/campaign-settlement/deliverable-detail";
-import type {
-  ActivityEvent,
-  SettlementRow,
-} from "@/features/campaigns/components/admin/campaign-settlement/types";
+import type { ActivityEvent } from "@/features/campaigns/components/admin/campaign-settlement/types";
 import { getAdminDeliverableDetail } from "@/features/deliverables/db";
 import { toDeliverablePublication } from "@/features/deliverables/publication";
 import { trackedLinkUrl } from "@/features/deliverables/tracked-link";
-import { deliverableClicks } from "@/features/deliverables/tracked-link-clicks";
 import { getInvoiceSummaryByCampaignId } from "@/features/invoices/db";
-import { releasablePayoutGate } from "@/features/payouts/eligibility";
 import { requireAdmin } from "@/lib/auth-helpers";
 import { formatCurrency } from "@/lib/format";
 import { getRatesForBase } from "@/lib/fx";
-import { estimateInCreatorCurrency } from "@/lib/fx-estimate";
 import { getLocale } from "@/lib/locale";
 
 export default async function AdminDeliverableDetailPage({
@@ -43,7 +37,6 @@ export default async function AdminDeliverableDetailPage({
     getLocale(),
   ]);
   const invoiceStatus = invoiceRaw?.stripeInvoiceStatus ?? null;
-  const invoicePaid = invoiceStatus === "paid";
 
   const payout =
     lineItem.payouts.find((p) => p.stripeTransferId) ??
@@ -60,38 +53,23 @@ export default async function AdminDeliverableDetailPage({
 
   const deliverableSummary = { id: deliverable.id, status: deliverable.status };
 
-  const row: SettlementRow = {
+  const row = buildSettlementRow({
     lineItemId: lineItem.id,
     brief: deliverable.description,
     createdAt: deliverable.createdAt,
     amountCents: lineItem.amount,
-    estimatedCents: estimateInCreatorCurrency(
-      lineItem.amount,
-      campaign.currency,
-      creator.currency,
-      fxRates?.[creator.currency.toUpperCase()] ?? null,
-    ),
+    campaignCurrency: campaign.currency,
     creatorOrganizationId: creator.organizationId,
     creatorName,
     creatorCurrency: creator.currency,
-    payoutMode: creator.payoutMode === "auto" ? "auto" : "manual",
+    fxRate: fxRates?.[creator.currency.toUpperCase()] ?? null,
+    payoutMode: creator.payoutMode,
     deliverable: deliverableSummary,
-    trackedLink: deliverable.trackedLink
-      ? {
-          slug: deliverable.trackedLink.slug,
-          destinationUrl: deliverable.trackedLink.destinationUrl,
-          shortUrl: trackedLinkUrl(deliverable.trackedLink.slug),
-          expiresAt: deliverable.trackedLink.expiresAt,
-        }
-      : null,
-    clicks: deliverableClicks(deliverable.trackedLink),
+    trackedLink: deliverable.trackedLink,
     payout: payout
       ? {
           id: payout.id,
-          transferId: payout.stripeTransferId,
-          transferUrl: payout.stripeTransferId
-            ? stripeDashboardUrl(`connect/transfers/${payout.stripeTransferId}`)
-            : null,
+          stripeTransferId: payout.stripeTransferId,
           transferAmount: transfer?.amount ?? null,
           transferCurrency: transfer?.currency ?? null,
           selfBilling: payout.selfBillingStatus,
@@ -101,18 +79,8 @@ export default async function AdminDeliverableDetailPage({
             payout.selfBilledInvoice?.stripeInvoiceNumber ?? null,
         }
       : null,
-    eligible: payout
-      ? releasablePayoutGate({
-          payout: { stripeTransferId: payout.stripeTransferId },
-          invoice: invoiceStatus
-            ? { stripeInvoiceStatus: invoiceStatus }
-            : null,
-          deliverable: deliverableSummary,
-          lineItem: { amount: lineItem.amount },
-        }).eligible
-      : false,
-    invoicePaid,
-  };
+    invoiceStatus,
+  });
 
   const publication = toDeliverablePublication(deliverable);
 

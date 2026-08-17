@@ -5,6 +5,7 @@ import { stripeDashboardUrl } from "@/config/stripe";
 import { getAllBrands } from "@/features/brands/db";
 import { buildCampaignActivity } from "@/features/campaigns/components/admin/campaign-settlement/activity";
 import { ActivityLog } from "@/features/campaigns/components/admin/campaign-settlement/activity-log";
+import { buildSettlementRow } from "@/features/campaigns/components/admin/campaign-settlement/build-settlement-row";
 import { BulkSettlementProvider } from "@/features/campaigns/components/admin/campaign-settlement/bulk-settlement-provider";
 import { CampaignBriefNotesForm } from "@/features/campaigns/components/admin/campaign-settlement/campaign-brief-notes-form";
 import { CampaignHeader } from "@/features/campaigns/components/admin/campaign-settlement/campaign-header";
@@ -21,18 +22,14 @@ import {
   getCreatorsForCampaignCreate,
   verifiedCreatorsOnly,
 } from "@/features/creators/db";
-import { trackedLinkUrl } from "@/features/deliverables/tracked-link";
-import { deliverableClicks } from "@/features/deliverables/tracked-link-clicks";
 import { getInvoiceSummaryByCampaignId } from "@/features/invoices/db";
 import {
   getPayoutsByCampaignId,
   toEnrichedPayouts,
 } from "@/features/payouts/db";
-import { releasablePayoutGate } from "@/features/payouts/eligibility";
 import { requireAdmin } from "@/lib/auth-helpers";
 import { formatDate } from "@/lib/format";
 import { getRatesForBase } from "@/lib/fx";
-import { estimateInCreatorCurrency } from "@/lib/fx-estimate";
 import { getLocale } from "@/lib/locale";
 
 export default async function CampaignDetailPage({
@@ -101,22 +98,23 @@ export default async function CampaignDetailPage({
     ]);
     const creators = verifiedCreatorsOnly(allCreators);
 
-    const draftRows: SettlementRow[] = campaign.lineItems.map((li) => ({
-      lineItemId: li.id,
-      brief: li.description,
-      amountCents: li.amount,
-      estimatedCents: null,
-      creatorOrganizationId: li.creator.organizationId,
-      creatorName: li.creator.organization.name,
-      creatorCurrency: li.creator.currency,
-      payoutMode: li.creator.payoutMode === "auto" ? "auto" : "manual",
-      deliverable: null,
-      trackedLink: null,
-      clicks: deliverableClicks(null),
-      payout: null,
-      eligible: false,
-      invoicePaid: false,
-    }));
+    const draftRows: SettlementRow[] = campaign.lineItems.map((li) =>
+      buildSettlementRow({
+        lineItemId: li.id,
+        brief: li.description,
+        amountCents: li.amount,
+        campaignCurrency: campaign.currency,
+        creatorOrganizationId: li.creator.organizationId,
+        creatorName: li.creator.organization.name,
+        creatorCurrency: li.creator.currency,
+        fxRate: null,
+        payoutMode: li.creator.payoutMode,
+        deliverable: null,
+        trackedLink: null,
+        payout: null,
+        invoiceStatus: null,
+      }),
+    );
 
     const draftTotals = buildSettlementTotals(
       draftRows,
@@ -175,48 +173,28 @@ export default async function CampaignDetailPage({
   );
 
   const invoiceStatus = invoice?.stripeInvoiceStatus ?? null;
-  const invoicePaid = invoiceStatus === "paid";
 
-  const rows: SettlementRow[] = campaign.lineItems.map((li): SettlementRow => {
+  const rows: SettlementRow[] = campaign.lineItems.map((li) => {
     const payout = payoutByLineItem.get(li.id);
-    const estimatedCents = estimateInCreatorCurrency(
-      li.amount,
-      campaign.currency,
-      li.creator.currency,
-      fxRates?.[li.creator.currency.toUpperCase()] ?? null,
-    );
-    const deliverable = li.deliverable
-      ? { id: li.deliverable.id, status: li.deliverable.status }
-      : null;
-    const trackedLink = li.deliverable?.trackedLink
-      ? {
-          slug: li.deliverable.trackedLink.slug,
-          destinationUrl: li.deliverable.trackedLink.destinationUrl,
-          shortUrl: trackedLinkUrl(li.deliverable.trackedLink.slug),
-          expiresAt: li.deliverable.trackedLink.expiresAt,
-        }
-      : null;
-    return {
+    return buildSettlementRow({
       lineItemId: li.id,
       brief: li.deliverable?.description ?? li.description,
+      createdAt: li.deliverable?.createdAt,
       amountCents: li.amount,
-      estimatedCents,
+      campaignCurrency: campaign.currency,
       creatorOrganizationId: li.creator.organizationId,
       creatorName: li.creator.organization.name,
       creatorCurrency: li.creator.currency,
-      payoutMode: li.creator.payoutMode === "auto" ? "auto" : "manual",
-      deliverable,
-      trackedLink,
-      clicks: deliverableClicks(li.deliverable?.trackedLink ?? null),
+      fxRate: fxRates?.[li.creator.currency.toUpperCase()] ?? null,
+      payoutMode: li.creator.payoutMode,
+      deliverable: li.deliverable
+        ? { id: li.deliverable.id, status: li.deliverable.status }
+        : null,
+      trackedLink: li.deliverable?.trackedLink ?? null,
       payout: payout
         ? {
             id: payout.id,
-            transferId: payout.stripeTransferId,
-            transferUrl: payout.stripeTransferId
-              ? stripeDashboardUrl(
-                  `connect/transfers/${payout.stripeTransferId}`,
-                )
-              : null,
+            stripeTransferId: payout.stripeTransferId,
             transferAmount: payout.transfer?.amount ?? null,
             transferCurrency: payout.transfer?.currency ?? null,
             selfBilling: payout.selfBillingStatus,
@@ -224,18 +202,8 @@ export default async function CampaignDetailPage({
             selfBilledNumber: payout.selfBilledInvoice?.number ?? null,
           }
         : null,
-      eligible: payout
-        ? releasablePayoutGate({
-            payout: { stripeTransferId: payout.stripeTransferId },
-            invoice: invoiceStatus
-              ? { stripeInvoiceStatus: invoiceStatus }
-              : null,
-            deliverable,
-            lineItem: { amount: li.amount },
-          }).eligible
-        : false,
-      invoicePaid,
-    };
+      invoiceStatus,
+    });
   });
 
   const { subtotal, invoiceTotal } = buildSettlementTotals(

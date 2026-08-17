@@ -1,0 +1,117 @@
+import { stripeDashboardUrl } from "@/config/stripe";
+import type { DeliverableStatus } from "@/features/deliverables/status";
+import { trackedLinkUrl } from "@/features/deliverables/tracked-link";
+import {
+  deliverableClicks,
+  type TrackedLinkCounters,
+} from "@/features/deliverables/tracked-link-clicks";
+import { releasablePayoutGate } from "@/features/payouts/eligibility";
+import { estimateInCreatorCurrency } from "@/lib/fx-estimate";
+import type { SettlementRow } from "./types";
+
+export interface BuildSettlementRowInput {
+  lineItemId: string;
+  brief: string;
+  createdAt?: Date;
+  amountCents: number;
+  campaignCurrency: string;
+  creatorOrganizationId: string;
+  creatorName: string;
+  creatorCurrency: string;
+  fxRate: number | null;
+  payoutMode: string;
+  deliverable: { id: string; status: DeliverableStatus } | null;
+  trackedLink:
+    | (TrackedLinkCounters & {
+        slug: string;
+        destinationUrl: string;
+        expiresAt: Date | null;
+      })
+    | null;
+  payout: {
+    id: string;
+    stripeTransferId: string | null;
+    transferAmount: number | null;
+    transferCurrency: string | null;
+    selfBilling: "pending" | "issued" | "failed";
+    selfBilledUrl: string | null;
+    selfBilledNumber: string | null;
+  } | null;
+  invoiceStatus: string | null;
+}
+
+/**
+ * Single source of truth for the `SettlementRow` projection, shared by the
+ * campaign settlement page and the deliverable detail page so their
+ * eligibility, tracked-link, and payout shaping stay in lockstep.
+ */
+export function buildSettlementRow({
+  lineItemId,
+  brief,
+  createdAt,
+  amountCents,
+  campaignCurrency,
+  creatorOrganizationId,
+  creatorName,
+  creatorCurrency,
+  fxRate,
+  payoutMode,
+  deliverable,
+  trackedLink,
+  payout,
+  invoiceStatus,
+}: BuildSettlementRowInput): SettlementRow {
+  const payoutShape = payout
+    ? {
+        id: payout.id,
+        transferId: payout.stripeTransferId,
+        transferUrl: payout.stripeTransferId
+          ? stripeDashboardUrl(`connect/transfers/${payout.stripeTransferId}`)
+          : null,
+        transferAmount: payout.transferAmount,
+        transferCurrency: payout.transferCurrency,
+        selfBilling: payout.selfBilling,
+        selfBilledUrl: payout.selfBilledUrl,
+        selfBilledNumber: payout.selfBilledNumber,
+      }
+    : null;
+
+  return {
+    lineItemId,
+    brief,
+    createdAt,
+    amountCents,
+    estimatedCents: estimateInCreatorCurrency(
+      amountCents,
+      campaignCurrency,
+      creatorCurrency,
+      fxRate,
+    ),
+    creatorOrganizationId,
+    creatorName,
+    creatorCurrency,
+    payoutMode: payoutMode === "auto" ? "auto" : "manual",
+    deliverable,
+    trackedLink: trackedLink
+      ? {
+          slug: trackedLink.slug,
+          destinationUrl: trackedLink.destinationUrl,
+          shortUrl: trackedLinkUrl(trackedLink.slug),
+          expiresAt: trackedLink.expiresAt,
+        }
+      : null,
+    clicks: deliverableClicks(trackedLink),
+    payout: payoutShape,
+    eligible: payout
+      ? releasablePayoutGate({
+          payout: { stripeTransferId: payout.stripeTransferId },
+          invoice: invoiceStatus
+            ? { stripeInvoiceStatus: invoiceStatus }
+            : null,
+          deliverable,
+          lineItem: { amount: amountCents },
+        }).eligible
+      : false,
+    invoicePaid: invoiceStatus === "paid",
+  };
+}

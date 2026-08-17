@@ -387,6 +387,7 @@ describe("getAdminCampaignWithRelations", () => {
                 id: true,
                 status: true,
                 description: true,
+                createdAt: true,
                 updatedAt: true,
                 trackedLink: {
                   select: {
