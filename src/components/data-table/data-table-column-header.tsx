@@ -22,37 +22,56 @@ interface DataTableColumnHeaderProps<TData, TValue>
   extends React.ComponentProps<typeof DropdownMenuTrigger> {
   column: Column<TData, TValue>;
   label: string;
+  align?: "left" | "right";
 }
 
 export function DataTableColumnHeader<TData, TValue>({
   column,
   label,
+  align = "left",
   className,
   ...props
 }: DataTableColumnHeaderProps<TData, TValue>) {
   if (!column.getCanSort() && !column.getCanHide()) {
-    return <div className={cn(className)}>{label}</div>;
+    return (
+      <div className={cn(align === "right" && "text-right", className)}>
+        {label}
+      </div>
+    );
   }
+
+  // The trigger has 8px inner padding (px-2); the matching -8px outer margin
+  // keeps the label flush with the cell content on the aligned edge. For
+  // right-aligned columns the chevron flips to the label's left so the label
+  // itself sits on the right edge, lining up with the numbers below.
+  const trigger = (
+    <DropdownMenuTrigger
+      className={cn(
+        "flex h-8 items-center gap-1.5 rounded-md px-2 py-1.5 hover:bg-accent focus:outline-none focus:ring-1 focus:ring-ring data-[state=open]:bg-accent [&_svg]:size-4 [&_svg]:shrink-0 [&_svg]:text-muted-foreground",
+        align === "right" ? "-mr-2 flex-row-reverse" : "-ml-2",
+        className,
+      )}
+      {...props}
+    >
+      {label}
+      {column.getCanSort() &&
+        (column.getIsSorted() === "desc" ? (
+          <ChevronDown />
+        ) : column.getIsSorted() === "asc" ? (
+          <ChevronUp />
+        ) : (
+          <ChevronsUpDown />
+        ))}
+    </DropdownMenuTrigger>
+  );
 
   return (
     <DropdownMenu>
-      <DropdownMenuTrigger
-        className={cn(
-          "-ml-1.5 flex h-8 items-center gap-1.5 rounded-md px-2 py-1.5 hover:bg-accent focus:outline-none focus:ring-1 focus:ring-ring data-[state=open]:bg-accent [&_svg]:size-4 [&_svg]:shrink-0 [&_svg]:text-muted-foreground",
-          className,
-        )}
-        {...props}
-      >
-        {label}
-        {column.getCanSort() &&
-          (column.getIsSorted() === "desc" ? (
-            <ChevronDown />
-          ) : column.getIsSorted() === "asc" ? (
-            <ChevronUp />
-          ) : (
-            <ChevronsUpDown />
-          ))}
-      </DropdownMenuTrigger>
+      {align === "right" ? (
+        <div className="flex justify-end">{trigger}</div>
+      ) : (
+        trigger
+      )}
       <DropdownMenuContent align="start" className="w-28">
         {column.getCanSort() && (
           <>

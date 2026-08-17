@@ -188,9 +188,7 @@ export const columns: ColumnDef<AdminPayoutRow>[] = [
     id: "creatorAmount",
     accessorFn: (row) => row.creatorAmountCents,
     header: ({ column }) => (
-      <div className="flex justify-end">
-        <DataTableColumnHeader column={column} label="Amount" />
-      </div>
+      <DataTableColumnHeader column={column} label="Amount" align="right" />
     ),
     cell: ({ row, table }) => (
       <div>

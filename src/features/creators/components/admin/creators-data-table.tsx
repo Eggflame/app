@@ -1,6 +1,6 @@
 "use client";
 
-import type { Column, ColumnDef } from "@tanstack/react-table";
+import type { ColumnDef } from "@tanstack/react-table";
 import { Plus, Text } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -30,19 +30,6 @@ export type CreatorRow = {
   owedCents: number;
   owedCurrency: string;
 };
-
-const rightHeader = (label: string) =>
-  function RightHeader<T>({ column }: { column: Column<T, unknown> }) {
-    return (
-      <div className="flex justify-end">
-        <DataTableColumnHeader
-          column={column}
-          label={label}
-          className="ml-0 -mr-1.5"
-        />
-      </div>
-    );
-  };
 
 function countryFlag(iso: string) {
   if (iso.length !== 2) return "";
@@ -78,14 +65,10 @@ const creatorColumns: ColumnDef<CreatorRow>[] = [
     cell: ({ row }) => {
       const channels = row.original.channels;
       if (channels.length === 0) {
-        return (
-          <div className="pl-0.5">
-            <Placeholder tone="muted" />
-          </div>
-        );
+        return <Placeholder tone="muted" />;
       }
       return (
-        <div className="flex items-center gap-1.5 pl-0.5">
+        <div className="flex items-center gap-1.5">
           {channels.map((p) => (
             <PlatformIcon key={p} platform={p as ChannelPlatform} size={16} />
           ))}
@@ -165,7 +148,9 @@ const creatorColumns: ColumnDef<CreatorRow>[] = [
   {
     id: "owedCents",
     accessorKey: "owedCents",
-    header: rightHeader("Owed"),
+    header: ({ column }) => (
+      <DataTableColumnHeader column={column} label="Owed" align="right" />
+    ),
     cell: ({ row }) => (
       <MoneyCell
         amountCents={row.original.owedCents}

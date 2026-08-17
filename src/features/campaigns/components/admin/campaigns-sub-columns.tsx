@@ -109,11 +109,7 @@ export function createColumns(
       id: "createdAt",
       accessorKey: "createdAt",
       header: ({ column }) => (
-        <DataTableColumnHeader
-          column={column}
-          label="Created"
-          className="justify-end"
-        />
+        <DataTableColumnHeader column={column} label="Created" align="right" />
       ),
       cell: ({ row }) => (
         <span className="text-muted-foreground text-right block">

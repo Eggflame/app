@@ -83,13 +83,11 @@ const brandColumns: ColumnDef<BrandRow>[] = [
     id: "outstanding",
     accessorKey: "outstandingCents",
     header: ({ column }) => (
-      <div className="flex justify-end">
-        <DataTableColumnHeader
-          column={column}
-          label="Outstanding"
-          className="ml-0 -mr-1.5"
-        />
-      </div>
+      <DataTableColumnHeader
+        column={column}
+        label="Outstanding"
+        align="right"
+      />
     ),
     cell: ({ row }) => {
       const { outstandingCents, openInvoiceCount, currency } = row.original;

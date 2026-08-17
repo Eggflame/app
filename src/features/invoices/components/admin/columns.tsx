@@ -51,9 +51,7 @@ export const columns: ColumnDef<EnrichedInvoice>[] = [
     id: "amountDue",
     accessorKey: "amountDue",
     header: ({ column }) => (
-      <div className="flex justify-end">
-        <DataTableColumnHeader column={column} label="Amount" />
-      </div>
+      <DataTableColumnHeader column={column} label="Amount" align="right" />
     ),
     cell: ({ row, table }) => {
       // Stripe drafts report amount_due = 0 until finalized; fall back to the
