@@ -153,6 +153,7 @@ export function CampaignBriefNotesForm({
 
       <FormShell
         {...formShellProps}
+        discardDisabled={formShellProps.submitPending}
         onDiscard={() => {
           clearRichTextDraft(briefDraftKey);
           clearRichTextDraft(notesDraftKey);
