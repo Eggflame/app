@@ -165,7 +165,13 @@ export const columns: ColumnDef<AdminPayoutRow>[] = [
     cell: ({ row }) => (
       <div>{row.original.creator?.name ?? <Placeholder />}</div>
     ),
-    meta: { label: "Creator" },
+    meta: {
+      label: "Creator",
+      placeholder: "Search creators...",
+      variant: "text",
+      icon: Text,
+    },
+    enableColumnFilter: true,
   },
   {
     id: "campaign",

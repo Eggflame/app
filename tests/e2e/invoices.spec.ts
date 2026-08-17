@@ -14,6 +14,7 @@ import { deliverPlatformWebhook, stripeEvent } from "../helpers/webhooks";
 
 interface SeedListedInvoiceOptions {
   brandName?: string;
+  campaignName?: string;
   status?: string;
   amountDueCents?: number;
 }
@@ -25,9 +26,11 @@ async function seedListedInvoice(options: SeedListedInvoiceOptions = {}) {
     name: options.brandName ?? `Seed Brand ${suffix}`,
   });
   const creator = await seedCreator();
-  const campaign = await seedCampaign(brand.brandId, [
-    { creatorId: creator.creatorId, amountCents: 50_000 },
-  ]);
+  const campaign = await seedCampaign(
+    brand.brandId,
+    [{ creatorId: creator.creatorId, amountCents: 50_000 }],
+    { name: options.campaignName },
+  );
 
   const invoice = await prisma.invoice.create({
     data: {
@@ -206,6 +209,24 @@ test.describe("invoices list toolbar", () => {
     await page.getByPlaceholder("Search invoices...").fill(matchBrand);
     await expect(table.getByText(matchBrand)).toBeVisible();
     await expect(table.getByText(otherBrand)).not.toBeVisible();
+  });
+
+  test("search filters rows to the matching campaign", async ({ page }) => {
+    const suffix = uniqueSuffix();
+    const matchCampaign = `Toolbar Match Campaign ${suffix}`;
+    const otherCampaign = `Toolbar Other Campaign ${suffix}`;
+    await seedListedInvoice({ campaignName: matchCampaign });
+    await seedListedInvoice({ campaignName: otherCampaign });
+
+    await page.goto("/admin/invoices");
+    const table = page.getByRole("table");
+    await expect(table.getByText(matchCampaign)).toBeVisible();
+    await expect(table.getByText(otherCampaign)).toBeVisible();
+
+    await page.getByPlaceholder("Search campaigns...").fill(matchCampaign);
+    await expect(table.getByText(matchCampaign)).toBeVisible();
+    await expect(table.getByText(otherCampaign)).not.toBeVisible();
+    await expect(page).toHaveURL(/campaign=/);
   });
 
   test("filtering by status narrows the list and round-trips through the URL", async ({

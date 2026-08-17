@@ -45,7 +45,11 @@ export const columns: ColumnDef<EnrichedInvoice>[] = [
     ),
     meta: {
       label: "Campaign",
+      placeholder: "Search campaigns...",
+      variant: "text",
+      icon: Text,
     },
+    enableColumnFilter: true,
   },
   {
     id: "status",
