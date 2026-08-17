@@ -185,27 +185,6 @@ export const columns: ColumnDef<AdminPayoutRow>[] = [
     enableColumnFilter: true,
   },
   {
-    id: "creatorAmount",
-    accessorFn: (row) => row.creatorAmountCents,
-    header: ({ column }) => (
-      <DataTableColumnHeader column={column} label="Amount" align="right" />
-    ),
-    cell: ({ row, table }) => (
-      <div>
-        <MoneyCell
-          amountCents={row.original.creatorAmountCents}
-          currency={row.original.currency}
-          showCurrencyCode={table.options.meta?.showCurrencyCode}
-        />
-        {row.original.creatorCurrencyAmount && (
-          <CreatorCurrencyAmount amount={row.original.creatorCurrencyAmount} />
-        )}
-      </div>
-    ),
-    meta: { label: "Creator amount" },
-    size: 140,
-  },
-  {
     id: "payoutStatus",
     accessorFn: (row) => payoutStatusFromRow(row),
     header: ({ column }) => (
@@ -243,6 +222,27 @@ export const columns: ColumnDef<AdminPayoutRow>[] = [
     ),
     meta: { label: "Released at" },
     size: 160,
+  },
+  {
+    id: "creatorAmount",
+    accessorFn: (row) => row.creatorAmountCents,
+    header: ({ column }) => (
+      <DataTableColumnHeader column={column} label="Amount" align="right" />
+    ),
+    cell: ({ row, table }) => (
+      <div>
+        <MoneyCell
+          amountCents={row.original.creatorAmountCents}
+          currency={row.original.currency}
+          showCurrencyCode={table.options.meta?.showCurrencyCode}
+        />
+        {row.original.creatorCurrencyAmount && (
+          <CreatorCurrencyAmount amount={row.original.creatorCurrencyAmount} />
+        )}
+      </div>
+    ),
+    meta: { label: "Creator amount" },
+    size: 140,
   },
   {
     id: "actions",

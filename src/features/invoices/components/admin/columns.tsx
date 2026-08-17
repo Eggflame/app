@@ -48,31 +48,6 @@ export const columns: ColumnDef<EnrichedInvoice>[] = [
     },
   },
   {
-    id: "amountDue",
-    accessorKey: "amountDue",
-    header: ({ column }) => (
-      <DataTableColumnHeader column={column} label="Amount" align="right" />
-    ),
-    cell: ({ row, table }) => {
-      // Stripe drafts report amount_due = 0 until finalized; fall back to the
-      // campaign total so the column stays meaningful for draft rows.
-      const amount =
-        row.original.status === "draft" && row.original.amountDue === 0
-          ? row.original.campaign.totalCents
-          : row.original.amountDue;
-      return (
-        <MoneyCell
-          amountCents={amount}
-          currency={row.original.currency}
-          showCurrencyCode={table.options.meta?.showCurrencyCode}
-        />
-      );
-    },
-    meta: {
-      label: "Amount",
-    },
-  },
-  {
     id: "status",
     accessorKey: "status",
     header: ({ column }) => (
@@ -107,6 +82,31 @@ export const columns: ColumnDef<EnrichedInvoice>[] = [
     cell: ({ row }) => <DateCell date={row.original.createdAt} />,
     meta: {
       label: "Created",
+    },
+  },
+  {
+    id: "amountDue",
+    accessorKey: "amountDue",
+    header: ({ column }) => (
+      <DataTableColumnHeader column={column} label="Amount" align="right" />
+    ),
+    cell: ({ row, table }) => {
+      // Stripe drafts report amount_due = 0 until finalized; fall back to the
+      // campaign total so the column stays meaningful for draft rows.
+      const amount =
+        row.original.status === "draft" && row.original.amountDue === 0
+          ? row.original.campaign.totalCents
+          : row.original.amountDue;
+      return (
+        <MoneyCell
+          amountCents={amount}
+          currency={row.original.currency}
+          showCurrencyCode={table.options.meta?.showCurrencyCode}
+        />
+      );
+    },
+    meta: {
+      label: "Amount",
     },
   },
 ];

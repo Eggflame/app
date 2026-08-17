@@ -80,6 +80,30 @@ const brandColumns: ColumnDef<BrandRow>[] = [
     size: 130,
   },
   {
+    id: "billing",
+    accessorKey: "billingActive",
+    header: ({ column }) => (
+      <DataTableColumnHeader column={column} label="Billing" />
+    ),
+    cell: ({ row }) => (
+      <StatusBadge
+        status={row.original.billingActive ? "set_up" : "not_set_up"}
+      />
+    ),
+    meta: { label: "Billing" },
+    size: 130,
+  },
+  {
+    id: "lastActivity",
+    accessorFn: (row) => row.lastActivity ?? new Date(0),
+    header: ({ column }) => (
+      <DataTableColumnHeader column={column} label="Last activity" />
+    ),
+    cell: ({ row }) => <DateCell date={row.original.lastActivity} />,
+    meta: { label: "Last activity" },
+    size: 140,
+  },
+  {
     id: "outstanding",
     accessorKey: "outstandingCents",
     header: ({ column }) => (
@@ -107,30 +131,6 @@ const brandColumns: ColumnDef<BrandRow>[] = [
       );
     },
     meta: { label: "Outstanding" },
-    size: 140,
-  },
-  {
-    id: "billing",
-    accessorKey: "billingActive",
-    header: ({ column }) => (
-      <DataTableColumnHeader column={column} label="Billing" />
-    ),
-    cell: ({ row }) => (
-      <StatusBadge
-        status={row.original.billingActive ? "set_up" : "not_set_up"}
-      />
-    ),
-    meta: { label: "Billing" },
-    size: 130,
-  },
-  {
-    id: "lastActivity",
-    accessorFn: (row) => row.lastActivity ?? new Date(0),
-    header: ({ column }) => (
-      <DataTableColumnHeader column={column} label="Last activity" />
-    ),
-    cell: ({ row }) => <DateCell date={row.original.lastActivity} />,
-    meta: { label: "Last activity" },
     size: 140,
   },
   {
