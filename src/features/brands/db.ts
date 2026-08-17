@@ -169,6 +169,13 @@ export const getBrandDetail = async (organizationId: string) => {
             },
             orderBy: { createdAt: "desc" },
           },
+          invoices: {
+            select: {
+              stripeInvoiceStatus: true,
+              stripeInvoiceAmountDue: true,
+              stripeInvoiceAmountPaid: true,
+            },
+          },
         },
       },
       members: {

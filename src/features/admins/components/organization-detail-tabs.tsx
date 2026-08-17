@@ -27,6 +27,8 @@ interface OrganizationDetailTabsProps {
   overview: ReactNode;
   /** Contents of the Campaigns tab (the type-specific campaigns table). */
   campaigns: ReactNode;
+  /** Type-specific header fact line (e.g. brand outstanding balance). */
+  fact?: ReactNode;
 }
 
 export function OrganizationDetailTabs({
@@ -40,6 +42,7 @@ export function OrganizationDetailTabs({
   deleteBlocker,
   overview,
   campaigns,
+  fact,
 }: OrganizationDetailTabsProps) {
   const pendingInvitations = invitations.filter(
     (i) => i.status === "pending",
@@ -50,7 +53,7 @@ export function OrganizationDetailTabs({
     <div className="container mx-auto space-y-6">
       <BreadcrumbOverride segment={organizationId} label={name} />
 
-      <EntityHeader name={name} createdAt={formatDate(createdAt)} />
+      <EntityHeader name={name} fact={fact} createdAt={formatDate(createdAt)} />
 
       <AnimatedTabs
         defaultValue="overview"
