@@ -2,6 +2,7 @@ import { ExternalLink, FileText } from "lucide-react";
 import Link from "next/link";
 import { DetailRow } from "@/components/shared/admin/shared/detail-row";
 import { SectionShell } from "@/components/shared/admin/shared/section-shell";
+import { Placeholder } from "@/components/shared/placeholder";
 import { StatusBadge } from "@/components/shared/status-badge";
 import { Button } from "@/components/ui/button";
 import type { getPayoutById } from "@/features/payouts/db";
@@ -159,9 +160,13 @@ export function PayoutDetailBody({
         {sbi ? (
           <dl className="divide-y divide-border/60 rounded-lg border bg-card/50 text-sm">
             <DetailRow label="Number">
-              <span className="font-mono text-xs">
-                {sbi.stripeInvoiceNumber ?? "—"}
-              </span>
+              {sbi.stripeInvoiceNumber ? (
+                <span className="font-mono text-xs">
+                  {sbi.stripeInvoiceNumber}
+                </span>
+              ) : (
+                <Placeholder tone="muted" />
+              )}
             </DetailRow>
             <DetailRow label="Status">
               <StatusBadge status={sbi.stripeInvoiceStatus ?? "draft"} />
