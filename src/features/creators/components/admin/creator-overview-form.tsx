@@ -157,7 +157,11 @@ export function CreatorOverviewForm({
         title="Channels & reach"
         description="Where this creator publishes content and audience size."
       >
-        <ChannelRowsEditor control={form.control} name="channels" />
+        <ChannelRowsEditor
+          control={form.control}
+          name="channels"
+          showFollowers
+        />
       </SectionShell>
 
       <Separator />
