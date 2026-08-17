@@ -215,10 +215,16 @@ export const columns: ColumnDef<AdminPayoutRow>[] = [
     id: "releasedAt",
     accessorFn: (row) => row.payout.transferCreatedAt ?? new Date(0),
     header: ({ column }) => (
-      <DataTableColumnHeader column={column} label="Released at" />
+      <DataTableColumnHeader
+        column={column}
+        label="Released at"
+        align="right"
+      />
     ),
     cell: ({ row }) => (
-      <DateCell date={row.original.payout.transferCreatedAt} />
+      <div className="text-right">
+        <DateCell date={row.original.payout.transferCreatedAt} />
+      </div>
     ),
     meta: { label: "Released at" },
     size: 160,
