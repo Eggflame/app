@@ -5,6 +5,7 @@ vi.mock("@/lib/prisma");
 import {
   deriveOwedByCreator,
   getCreatorsWithChannelsAndCampaigns,
+  getOwedPayoutsForCreator,
   verifiedCreatorsOnly,
 } from "@/features/creators/db";
 import { db } from "@/lib/prisma";
@@ -126,5 +127,23 @@ describe("getCreatorsWithChannelsAndCampaigns", () => {
     const [creator] = await getCreatorsWithChannelsAndCampaigns();
 
     expect(creator.owed).toBeNull();
+  });
+});
+
+describe("getOwedPayoutsForCreator", () => {
+  it("scopes the pending-release payout query to one creator", async () => {
+    await getOwedPayoutsForCreator("cr_1");
+
+    expect(vi.mocked(db.payout.findMany).mock.calls[0][0]).toMatchObject({
+      where: {
+        stripeTransferId: null,
+        lineItem: { creatorId: "cr_1" },
+        campaign: { invoices: { some: { stripeInvoiceStatus: "paid" } } },
+      },
+      select: {
+        currency: true,
+        lineItem: { select: { amount: true, creatorId: true } },
+      },
+    });
   });
 });

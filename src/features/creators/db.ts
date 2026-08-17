@@ -231,6 +231,20 @@ export const getCreatorsForCampaignCreate = async () => {
   }));
 };
 
+export const getOwedPayoutsForCreator = async (creatorId: string) => {
+  return await db.payout.findMany({
+    where: {
+      stripeTransferId: null,
+      lineItem: { creatorId },
+      campaign: { invoices: { some: { stripeInvoiceStatus: "paid" } } },
+    },
+    select: {
+      currency: true,
+      lineItem: { select: { amount: true, creatorId: true } },
+    },
+  });
+};
+
 export const getCreatorDetail = async (organizationId: string) => {
   const org = await db.organization.findFirst({
     where: { id: organizationId, creator: { isNot: null } },
