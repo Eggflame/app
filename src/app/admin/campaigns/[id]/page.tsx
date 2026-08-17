@@ -229,13 +229,6 @@ export default async function CampaignDetailPage({
             Reference <span className="font-mono">{campaign.referenceId}</span>
           </p>
         )}
-        <CampaignBriefNotesForm
-          campaignId={campaign.id}
-          brandId={campaign.brandId}
-          brief={campaign.brief}
-          internalNotes={campaign.internalNotes}
-          updatedAt={campaign.updatedAt.getTime()}
-        />
         <MoneyStrip
           rows={rows}
           subtotal={subtotal}
@@ -257,6 +250,13 @@ export default async function CampaignDetailPage({
           currency={campaign.currency}
           campaignId={campaign.id}
           campaignStatus={campaign.status}
+        />
+        <CampaignBriefNotesForm
+          campaignId={campaign.id}
+          brandId={campaign.brandId}
+          brief={campaign.brief}
+          internalNotes={campaign.internalNotes}
+          updatedAt={campaign.updatedAt.getTime()}
         />
         <ActivityLog events={events} />
       </BulkSettlementProvider>
