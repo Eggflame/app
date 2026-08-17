@@ -25,7 +25,11 @@ test.describe("members and organization deletion", () => {
     await dialog.getByPlaceholder("email@example.com").fill(email);
     await dialog.getByRole("button", { name: "Send invitation" }).click();
 
-    await expectToast(page, "Member invited. Sign-in email sent");
+    // The invite action's better-auth calls clear the session cookie cache,
+    // which makes Next hard-reload the page moments after the response. The
+    // success toast rarely survives that reload, so wait for the durable
+    // signal instead: the dialog only closes after the action succeeds.
+    await expect(dialog).not.toBeVisible();
 
     const user = await prisma.user.findFirstOrThrow({ where: { email } });
     expect(user.name).toBe(name);
