@@ -1,6 +1,7 @@
 "use client";
 
 import { Check, Copy, Loader2, RotateCcw, Send } from "lucide-react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useAction } from "next-safe-action/hooks";
 import { useState } from "react";
@@ -272,9 +273,13 @@ function TableRow({
         <span className="block truncate text-sm font-medium text-foreground/80">
           {row.brief}
         </span>
-        <span className="mt-0.5 block truncate text-xs text-muted-foreground">
+        <Link
+          href={`/admin/creators/${row.creatorOrganizationId}`}
+          onClick={(event) => event.stopPropagation()}
+          className="mt-0.5 block truncate text-xs text-muted-foreground underline-offset-4 hover:text-foreground hover:underline"
+        >
           {row.creatorName}
-        </span>
+        </Link>
       </span>
       <span className="flex w-0 min-w-0 flex-[1.5] items-center justify-between gap-2">
         {row.trackedLink ? (

@@ -76,31 +76,36 @@ export function MoneyStrip({
             {formatCurrency(moneyIn, invoice?.currency ?? currency)}
           </p>
           <p className="mt-0.5 flex flex-wrap items-center gap-x-3 text-xs text-muted-foreground">
-            <span>
-              {!invoice ? (
-                "Not invoiced yet"
-              ) : invoicePaid ? (
-                <>
-                  Invoice paid{" "}
-                  {invoice.stripeInvoicePaidAt
-                    ? formatDate(invoice.stripeInvoicePaidAt)
-                    : ""}
-                </>
-              ) : invoiceStatus === "draft" ? (
-                "Draft invoice"
-              ) : invoiceStatus === "open" ? (
-                <>
-                  Invoice due{" "}
-                  {invoice.stripeInvoiceDueDate
-                    ? formatDate(invoice.stripeInvoiceDueDate)
-                    : "soon"}
-                </>
-              ) : (
-                <span className="text-destructive">
-                  Invoice {invoiceStatus}
-                </span>
-              )}
-            </span>
+            {!invoice ? (
+              <span>Not invoiced yet</span>
+            ) : (
+              <Link
+                href={`/admin/invoices/${invoice.id}`}
+                className="underline-offset-4 hover:text-foreground hover:underline"
+              >
+                {invoicePaid ? (
+                  <>
+                    Invoice paid{" "}
+                    {invoice.stripeInvoicePaidAt
+                      ? formatDate(invoice.stripeInvoicePaidAt)
+                      : ""}
+                  </>
+                ) : invoiceStatus === "draft" ? (
+                  "Draft invoice"
+                ) : invoiceStatus === "open" ? (
+                  <>
+                    Invoice due{" "}
+                    {invoice.stripeInvoiceDueDate
+                      ? formatDate(invoice.stripeInvoiceDueDate)
+                      : "soon"}
+                  </>
+                ) : (
+                  <span className="text-destructive">
+                    Invoice {invoiceStatus}
+                  </span>
+                )}
+              </Link>
+            )}
             {invoice && (
               <MetaLink href={invoice.stripeDashboardUrl}>
                 Stripe invoice
