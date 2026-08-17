@@ -4,11 +4,14 @@ import { logger } from "@/lib/logger";
 
 const FRANKFURTER_BASE = "https://api.frankfurter.dev/v1";
 const STALE_AFTER_MS = 24 * 60 * 60 * 1000;
+const FETCH_TIMEOUT_MS = 5000;
 
 type Rates = Record<string, number>;
 
 async function fetchFromFrankfurter(base: string): Promise<Rates> {
-  const res = await fetch(`${FRANKFURTER_BASE}/latest?base=${base}`);
+  const res = await fetch(`${FRANKFURTER_BASE}/latest?base=${base}`, {
+    signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
+  });
   if (!res.ok) {
     throw new Error(`Frankfurter request failed: ${res.status}`);
   }
