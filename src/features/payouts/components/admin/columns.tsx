@@ -1,10 +1,10 @@
 "use client";
 
 import type { ColumnDef } from "@tanstack/react-table";
-import { FileText, Text } from "lucide-react";
+import { Text } from "lucide-react";
 import { DataTableColumnHeader } from "@/components/data-table/data-table-column-header";
 import { DateCell } from "@/components/shared/date-cell";
-import { MoneyCell } from "@/components/shared/money-cell";
+import { formatMoneyCellText, MoneyCell } from "@/components/shared/money-cell";
 import { Placeholder } from "@/components/shared/placeholder";
 import { StatusBadge } from "@/components/shared/status-badge";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -13,10 +13,12 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
+import { PayoutRowMenu } from "@/features/payouts/components/admin/payout-row-menu";
 import {
   type PayoutEligibility,
   releasablePayoutGate,
 } from "@/features/payouts/eligibility";
+import { useClientLocale } from "@/hooks/use-client-locale";
 
 // One row per `Payout`. Build from `getAllPayoutsForAdminList` so derived
 // fields (feeShareCents/amountCents/invoice) are precomputed at server time.
@@ -39,6 +41,16 @@ export type AdminPayoutRow = {
   /** What the creator receives: line-item amount (== amountCents - feeShareCents). */
   creatorAmountCents: number;
   currency: string;
+  /**
+   * Second Amount row in the creator's own currency. "estimate" is an FX
+   * conversion of the unreleased amount; "actual" is what the transfer really
+   * paid out. Null when currencies match or no rate is available.
+   */
+  creatorCurrencyAmount: {
+    cents: number;
+    currency: string;
+    kind: "estimate" | "actual";
+  } | null;
   invoice: {
     statusKey: string;
     amountDueCents: number;
@@ -55,6 +67,20 @@ export type AdminPayoutRow = {
     pdfUrl: string | null;
   } | null;
 };
+
+function CreatorCurrencyAmount({
+  amount,
+}: {
+  amount: NonNullable<AdminPayoutRow["creatorCurrencyAmount"]>;
+}) {
+  const locale = useClientLocale();
+  return (
+    <div className="text-right font-mono text-muted-foreground text-xs tabular-nums">
+      {amount.kind === "estimate" && "~ "}
+      {formatMoneyCellText(amount.cents, amount.currency, locale)}
+    </div>
+  );
+}
 
 function payoutStatusFromRow(row: AdminPayoutRow): string {
   if (row.payout.stripeTransferId) return "released";
@@ -167,11 +193,16 @@ export const columns: ColumnDef<AdminPayoutRow>[] = [
       </div>
     ),
     cell: ({ row, table }) => (
-      <MoneyCell
-        amountCents={row.original.creatorAmountCents}
-        currency={row.original.currency}
-        showCurrencyCode={table.options.meta?.showCurrencyCode}
-      />
+      <div>
+        <MoneyCell
+          amountCents={row.original.creatorAmountCents}
+          currency={row.original.currency}
+          showCurrencyCode={table.options.meta?.showCurrencyCode}
+        />
+        {row.original.creatorCurrencyAmount && (
+          <CreatorCurrencyAmount amount={row.original.creatorCurrencyAmount} />
+        )}
+      </div>
     ),
     meta: { label: "Creator amount" },
     size: 140,
@@ -216,47 +247,26 @@ export const columns: ColumnDef<AdminPayoutRow>[] = [
     size: 160,
   },
   {
-    id: "selfBilledInvoice",
-    accessorFn: (row) => row.selfBilledInvoice?.number ?? "",
-    header: ({ column }) => (
-      <div className="flex justify-end">
-        <DataTableColumnHeader column={column} label="Self-bill" />
-      </div>
-    ),
+    id: "actions",
     cell: ({ row }) => {
-      const sbi = row.original.selfBilledInvoice;
-      if (!sbi) {
-        return (
-          <div className="flex justify-end">
-            <Placeholder tone="muted" />
-          </div>
-        );
-      }
-      const href = sbi.hostedUrl ?? sbi.pdfUrl;
-      const label = sbi.number ?? "View";
-      if (!href) {
-        return (
-          <div className="flex justify-end text-muted-foreground">{label}</div>
-        );
-      }
+      const payout = row.original;
+      const sbi = payout.selfBilledInvoice;
       return (
-        <div className="flex justify-end">
-          <a
-            href={href}
-            target="_blank"
-            rel="noreferrer"
-            onClick={(e) => e.stopPropagation()}
-            className="inline-flex items-center gap-1.5 text-muted-foreground hover:text-foreground"
-          >
-            <FileText className="size-3.5" />
-            <span className="font-mono text-xs">{label}</span>
-          </a>
-        </div>
+        <PayoutRowMenu
+          payoutId={payout.id}
+          creatorName={payout.creator?.name ?? "the creator"}
+          amountFormatted={formatMoneyCellText(
+            payout.creatorAmountCents,
+            payout.currency,
+          )}
+          selfBilledInvoiceUrl={sbi ? (sbi.hostedUrl ?? sbi.pdfUrl) : null}
+          releasable={rowReleasableGate(payout).eligible}
+        />
       );
     },
     enableSorting: false,
-    meta: { label: "Self-billed invoice" },
-    size: 180,
+    enableHiding: false,
+    size: 56,
   },
 ];
 

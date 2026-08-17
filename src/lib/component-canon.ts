@@ -145,7 +145,6 @@ export const CANON_EXCEPTIONS: Record<string, string[]> = {
   "app/admin/payouts/[id]/page.tsx": ["em-dash-placeholder"],
   "features/admins/components/people-columns.tsx": ["adhoc-date-in-columns"],
   "features/brands/components/admin/brands-data-table.tsx": [
-    "adhoc-currency-in-columns",
     "adhoc-date-in-columns",
   ],
   "features/campaigns/components/admin/campaign-create-page.tsx": [

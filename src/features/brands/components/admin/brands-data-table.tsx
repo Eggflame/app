@@ -1,21 +1,25 @@
 "use client";
 
 import type { ColumnDef } from "@tanstack/react-table";
-import { Plus, Receipt, Text } from "lucide-react";
+import { Plus, Text } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { DataTable } from "@/components/data-table/data-table";
 import { DataTableColumnHeader } from "@/components/data-table/data-table-column-header";
 import { DataTableToolbar } from "@/components/data-table/data-table-toolbar";
 import { DateCell } from "@/components/shared/date-cell";
-import { MetricChip } from "@/components/shared/metric-chip";
-import { Placeholder } from "@/components/shared/placeholder";
+import { MoneyCell } from "@/components/shared/money-cell";
 import { StatusBadge } from "@/components/shared/status-badge";
 import { Button } from "@/components/ui/button";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from "@/components/ui/tooltip";
 import { getCurrencySymbol } from "@/config/currencies";
 import { AdminDeleteOrgCell } from "@/features/admins/components/admin-delete-org-cell";
 import { useDataTable } from "@/hooks/use-data-table";
-import { formatCurrency, formatDate } from "@/lib/format";
+import { formatDate } from "@/lib/format";
 
 export type BrandRow = {
   id: string;
@@ -79,25 +83,33 @@ const brandColumns: ColumnDef<BrandRow>[] = [
     id: "outstanding",
     accessorKey: "outstandingCents",
     header: ({ column }) => (
-      <DataTableColumnHeader column={column} label="Outstanding" />
+      <div className="flex justify-end">
+        <DataTableColumnHeader
+          column={column}
+          label="Outstanding"
+          className="ml-0 -mr-1.5"
+        />
+      </div>
     ),
     cell: ({ row }) => {
       const { outstandingCents, openInvoiceCount, currency } = row.original;
-      if (outstandingCents <= 0) {
-        return <Placeholder tone="muted" />;
-      }
-      const total = formatCurrency(outstandingCents, currency);
+      const money = (
+        <MoneyCell amountCents={outstandingCents} currency={currency} />
+      );
+      if (openInvoiceCount === 0) return money;
       return (
-        <MetricChip
-          icon={Receipt}
-          label={total}
-          tooltip={`${openInvoiceCount} open invoice${openInvoiceCount === 1 ? "" : "s"}, ${total}`}
-          active
-        />
+        <Tooltip>
+          <TooltipTrigger asChild>
+            <div>{money}</div>
+          </TooltipTrigger>
+          <TooltipContent>
+            {openInvoiceCount} open invoice{openInvoiceCount === 1 ? "" : "s"}
+          </TooltipContent>
+        </Tooltip>
       );
     },
     meta: { label: "Outstanding" },
-    size: 170,
+    size: 140,
   },
   {
     id: "billing",

@@ -53,14 +53,13 @@ describe("getBrandsWithBillingSummary", () => {
       select: {
         stripeCustomerId: true,
         currency: true,
-        campaigns: { select: { createdAt: true, updatedAt: true } },
+        campaigns: { select: { createdAt: true } },
         invoices: {
           select: {
             stripeInvoiceStatus: true,
             stripeInvoiceAmountDue: true,
             stripeInvoiceAmountPaid: true,
             createdAt: true,
-            updatedAt: true,
           },
         },
       },
@@ -121,19 +120,12 @@ describe("deriveOpenInvoicesSummary", () => {
 });
 
 describe("deriveLastActivity", () => {
-  it("returns the latest timestamp across campaigns and invoices", () => {
+  it("returns the latest createdAt across campaigns and invoices", () => {
     const result = deriveLastActivity(
+      [{ createdAt: new Date("2026-01-01") }],
       [
-        {
-          createdAt: new Date("2026-01-01"),
-          updatedAt: new Date("2026-02-01"),
-        },
-      ],
-      [
-        {
-          createdAt: new Date("2026-03-01"),
-          updatedAt: new Date("2026-01-15"),
-        },
+        { createdAt: new Date("2026-03-01") },
+        { createdAt: new Date("2026-02-01") },
       ],
     );
 

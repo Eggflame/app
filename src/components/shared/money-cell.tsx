@@ -43,7 +43,11 @@ interface MoneyCellProps {
   className?: string;
 }
 
-/** Right-aligned, tabular-numeral money cell shared by every table column. */
+/**
+ * Right-aligned, tabular-numeral money cell shared by every table column.
+ * Null means "no amount exists" and renders a placeholder; zero is a real
+ * amount and renders as a faint formatted zero so columns stay scannable.
+ */
 export function MoneyCell({
   amountCents,
   currency = "EUR",
@@ -62,7 +66,13 @@ export function MoneyCell({
   }
 
   return (
-    <div className={cn("text-right font-mono tabular-nums", className)}>
+    <div
+      className={cn(
+        "text-right font-mono tabular-nums",
+        amountCents === 0 && "text-muted-foreground/60",
+        className,
+      )}
+    >
       {formatMoneyCellText(amountCents, currency, resolvedLocale)}
       {showCurrencyCode && (
         <span className="ml-1.5 text-muted-foreground text-xs">

@@ -22,14 +22,13 @@ export const getBrandsWithBillingSummary = async () => {
       stripeCustomerId: true,
       currency: true,
       organization: { select: { id: true, name: true, createdAt: true } },
-      campaigns: { select: { createdAt: true, updatedAt: true } },
+      campaigns: { select: { createdAt: true } },
       invoices: {
         select: {
           stripeInvoiceStatus: true,
           stripeInvoiceAmountDue: true,
           stripeInvoiceAmountPaid: true,
           createdAt: true,
-          updatedAt: true,
         },
       },
     },
@@ -59,17 +58,20 @@ export function deriveOpenInvoicesSummary(invoices: OpenInvoiceInput[]) {
   return { count: open.length, totalCents };
 }
 
-type TimestampedInput = { createdAt: Date; updatedAt: Date };
+type CreatedAtInput = { createdAt: Date };
 
-/** Most recent activity across a brand's campaigns and invoices, for the "Last activity" column. */
+/**
+ * Most recent campaign or invoice creation, for the "Last activity" column.
+ * Deliberately ignores updatedAt: background syncs touch records without any
+ * real brand activity, which would make every brand look recently active.
+ */
 export function deriveLastActivity(
-  campaigns: TimestampedInput[],
-  invoices: TimestampedInput[],
+  campaigns: CreatedAtInput[],
+  invoices: CreatedAtInput[],
 ): Date | null {
-  const timestamps = [...campaigns, ...invoices].flatMap((record) => [
+  const timestamps = [...campaigns, ...invoices].map((record) =>
     record.createdAt.getTime(),
-    record.updatedAt.getTime(),
-  ]);
+  );
   if (timestamps.length === 0) return null;
   return new Date(Math.max(...timestamps));
 }

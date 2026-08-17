@@ -8,6 +8,7 @@ import { DataTable } from "@/components/data-table/data-table";
 import { DataTableColumnHeader } from "@/components/data-table/data-table-column-header";
 import { DataTableToolbar } from "@/components/data-table/data-table-toolbar";
 import { MoneyCell } from "@/components/shared/money-cell";
+import { Placeholder } from "@/components/shared/placeholder";
 import { PlatformIcon } from "@/components/shared/platform-icon";
 import { StatusBadge } from "@/components/shared/status-badge";
 import { Button } from "@/components/ui/button";
@@ -77,10 +78,14 @@ const creatorColumns: ColumnDef<CreatorRow>[] = [
     cell: ({ row }) => {
       const channels = row.original.channels;
       if (channels.length === 0) {
-        return <div className="text-muted-foreground">-</div>;
+        return (
+          <div className="pl-0.5">
+            <Placeholder tone="muted" />
+          </div>
+        );
       }
       return (
-        <div className="flex items-center gap-1.5">
+        <div className="flex items-center gap-1.5 pl-0.5">
           {channels.map((p) => (
             <PlatformIcon key={p} platform={p as ChannelPlatform} size={16} />
           ))}
@@ -161,15 +166,12 @@ const creatorColumns: ColumnDef<CreatorRow>[] = [
     id: "owedCents",
     accessorKey: "owedCents",
     header: rightHeader("Owed"),
-    cell: ({ row }) => {
-      const { owedCents, owedCurrency } = row.original;
-      return (
-        <MoneyCell
-          amountCents={owedCents > 0 ? owedCents : null}
-          currency={owedCurrency}
-        />
-      );
-    },
+    cell: ({ row }) => (
+      <MoneyCell
+        amountCents={row.original.owedCents}
+        currency={row.original.owedCurrency}
+      />
+    ),
     meta: { label: "Owed" },
     size: 120,
   },

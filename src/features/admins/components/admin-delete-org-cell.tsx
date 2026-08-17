@@ -1,6 +1,6 @@
 "use client";
 
-import { AlertTriangle, MoreHorizontal, Trash2 } from "lucide-react";
+import { AlertTriangle, MoreVertical, Trash2 } from "lucide-react";
 import { useAction } from "next-safe-action/hooks";
 import { useState } from "react";
 import { toast } from "sonner";
@@ -82,7 +82,7 @@ export function AdminDeleteOrgCell({
             className="text-muted-foreground"
             disabled={isDeleting}
           >
-            <MoreHorizontal />
+            <MoreVertical />
           </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end">

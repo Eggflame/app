@@ -152,6 +152,7 @@ export async function getAllPayoutsForAdminList() {
           creator: {
             select: {
               id: true,
+              currency: true,
               organization: { select: { name: true, slug: true } },
             },
           },
