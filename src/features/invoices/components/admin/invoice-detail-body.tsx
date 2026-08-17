@@ -58,7 +58,7 @@ export function InvoiceDetailBody({
               )}
             </div>
           </DetailRow>
-          <DetailRow label="Invoice">
+          <DetailRow label="Number">
             {invoice.invoiceNumber ? (
               <span className="font-mono text-xs">{invoice.invoiceNumber}</span>
             ) : (
