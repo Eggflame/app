@@ -5,10 +5,25 @@ type InvoiceRow = Parameters<typeof toEnrichedInvoice>[0];
 
 const CREATED_AT = new Date("2026-03-01T10:00:00.000Z");
 
+function lineItem(
+  id: string,
+  amount: number,
+  overrides: Record<string, unknown> = {},
+) {
+  return {
+    id,
+    description: `Line item ${id}`,
+    amount,
+    creator: { id: `creator_${id}`, organization: { name: `Creator ${id}` } },
+    ...overrides,
+  };
+}
+
 function buildInvoice(overrides: Record<string, unknown> = {}): InvoiceRow {
   return {
     id: "inv_1",
     stripeInvoiceId: "in_stripe_1",
+    stripeInvoiceNumber: "FAKE-1234",
     createdAt: CREATED_AT,
     currency: "EUR",
     stripeInvoiceStatus: "paid",
@@ -21,13 +36,14 @@ function buildInvoice(overrides: Record<string, unknown> = {}): InvoiceRow {
     stripeInvoiceDescription: "Campaign: Spring",
     brand: {
       id: "brand_1",
+      organizationId: "org_1",
       organization: { name: "Acme", slug: "acme" },
     },
     campaign: {
       id: "camp_1",
       name: "Spring",
       platformFeeAmount: 20_000,
-      lineItems: [{ amount: 60_000 }, { amount: 40_000 }],
+      lineItems: [lineItem("a", 60_000), lineItem("b", 40_000)],
     },
     ...overrides,
   } as unknown as InvoiceRow;
@@ -38,9 +54,36 @@ describe("toEnrichedInvoice", () => {
     expect(toEnrichedInvoice(buildInvoice())).toEqual({
       id: "inv_1",
       stripeInvoiceId: "in_stripe_1",
+      invoiceNumber: "FAKE-1234",
       createdAt: CREATED_AT,
-      brand: { id: "brand_1", name: "Acme", slug: "acme" },
-      campaign: { id: "camp_1", name: "Spring", totalCents: 120_000 },
+      brand: {
+        id: "brand_1",
+        organizationId: "org_1",
+        name: "Acme",
+        slug: "acme",
+      },
+      campaign: {
+        id: "camp_1",
+        name: "Spring",
+        totalCents: 120_000,
+        platformFeeCents: 20_000,
+      },
+      lineItems: [
+        {
+          id: "a",
+          description: "Line item a",
+          amountCents: 60_000,
+          creatorId: "creator_a",
+          creatorName: "Creator a",
+        },
+        {
+          id: "b",
+          description: "Line item b",
+          amountCents: 40_000,
+          creatorId: "creator_b",
+          creatorName: "Creator b",
+        },
+      ],
       amountDue: 120_000,
       amountPaid: 120_000,
       currency: "EUR",
@@ -58,14 +101,72 @@ describe("toEnrichedInvoice", () => {
       buildInvoice({
         brand: {
           id: "brand_9",
+          organizationId: "org_9",
           organization: { name: "Globex", slug: "globex" },
         },
       }),
     );
     expect(out.brand).toEqual({
       id: "brand_9",
+      organizationId: "org_9",
       name: "Globex",
       slug: "globex",
+    });
+  });
+
+  it("coalesces a null invoice number to null", () => {
+    expect(
+      toEnrichedInvoice(buildInvoice({ stripeInvoiceNumber: null }))
+        .invoiceNumber,
+    ).toBeNull();
+  });
+
+  describe("lineItems", () => {
+    it("maps id, description, amount and the creator's name off each line item", () => {
+      const out = toEnrichedInvoice(
+        buildInvoice({
+          campaign: {
+            id: "c",
+            name: "n",
+            platformFeeAmount: 0,
+            lineItems: [
+              {
+                id: "li_1",
+                description: "Reel + 2 stories",
+                amount: 45_000,
+                creator: {
+                  id: "creator_1",
+                  organization: { name: "Jane Creator" },
+                },
+              },
+            ],
+          },
+        }),
+      );
+      expect(out.lineItems).toEqual([
+        {
+          id: "li_1",
+          description: "Reel + 2 stories",
+          amountCents: 45_000,
+          creatorId: "creator_1",
+          creatorName: "Jane Creator",
+        },
+      ]);
+    });
+
+    it("is an empty array when the campaign has no line items", () => {
+      expect(
+        toEnrichedInvoice(
+          buildInvoice({
+            campaign: {
+              id: "c",
+              name: "n",
+              platformFeeAmount: 5_000,
+              lineItems: [],
+            },
+          }),
+        ).lineItems,
+      ).toEqual([]);
     });
   });
 
@@ -78,7 +179,11 @@ describe("toEnrichedInvoice", () => {
               id: "c",
               name: "n",
               platformFeeAmount: 1_234,
-              lineItems: [{ amount: 100 }, { amount: 200 }, { amount: 300 }],
+              lineItems: [
+                lineItem("a", 100),
+                lineItem("b", 200),
+                lineItem("c", 300),
+              ],
             },
           }),
         ).campaign.totalCents,
@@ -108,7 +213,7 @@ describe("toEnrichedInvoice", () => {
               id: "c",
               name: "n",
               platformFeeAmount: 0,
-              lineItems: [{ amount: 0 }],
+              lineItems: [lineItem("a", 0)],
             },
           }),
         ).campaign.totalCents,
@@ -123,11 +228,28 @@ describe("toEnrichedInvoice", () => {
               id: "c",
               name: "n",
               platformFeeAmount: 1_000,
-              lineItems: [{ amount: 5_000 }, { amount: -2_000 }],
+              lineItems: [lineItem("a", 5_000), lineItem("b", -2_000)],
             },
           }),
         ).campaign.totalCents,
       ).toBe(4_000);
+    });
+  });
+
+  describe("campaign.platformFeeCents", () => {
+    it("mirrors the campaign's platformFeeAmount verbatim", () => {
+      expect(
+        toEnrichedInvoice(
+          buildInvoice({
+            campaign: {
+              id: "c",
+              name: "n",
+              platformFeeAmount: 7_500,
+              lineItems: [],
+            },
+          }),
+        ).campaign.platformFeeCents,
+      ).toBe(7_500);
     });
   });
 
@@ -209,7 +331,7 @@ describe("toEnrichedInvoices", () => {
           id: "c1",
           name: "One",
           platformFeeAmount: 100,
-          lineItems: [{ amount: 900 }],
+          lineItems: [lineItem("a", 900)],
         },
       }),
       buildInvoice({

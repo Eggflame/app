@@ -1,8 +1,10 @@
+import Link from "next/link";
 import type { ReactNode } from "react";
 import { StatusBadge } from "@/components/shared/status-badge";
 
 export function EntityHeader({
   name,
+  nameHref,
   status,
   fact,
   createdAt,
@@ -10,6 +12,7 @@ export function EntityHeader({
   actions,
 }: {
   name: string;
+  nameHref?: string;
   status?: string;
   fact?: ReactNode;
   createdAt?: string;
@@ -21,7 +24,13 @@ export function EntityHeader({
       <div className="min-w-0 flex-1">
         <div className="flex items-center gap-2">
           <h1 className="text-[18px] font-semibold tracking-tight truncate leading-tight">
-            {name}
+            {nameHref ? (
+              <Link href={nameHref} className="hover:underline">
+                {name}
+              </Link>
+            ) : (
+              name
+            )}
           </h1>
           {titleAction}
           {status && (

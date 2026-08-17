@@ -126,6 +126,7 @@ describe("adminFinalizeInvoiceAction", () => {
     expect(db.invoice.update).toHaveBeenCalledWith({
       where: { id: "inv_1" },
       data: {
+        stripeInvoiceNumber: null,
         stripeInvoiceStatus: "open",
         stripeInvoiceAmountDue: 99_000,
         stripeInvoiceAmountPaid: 0,

@@ -156,6 +156,7 @@ export function extractStripeInvoiceFields(inv: Stripe.Invoice) {
     lines && lines.length > 0 ? (lines[0].description ?? null) : null;
 
   return {
+    stripeInvoiceNumber: inv.number ?? null,
     stripeInvoiceStatus: inv.status ?? null,
     stripeInvoiceAmountDue: inv.amount_due,
     stripeInvoiceAmountPaid: inv.amount_paid,

@@ -63,6 +63,7 @@ describe("handleInvoicePaid", () => {
     expect(db.invoice.update).toHaveBeenCalledWith({
       where: { id: "inv_1" },
       data: {
+        stripeInvoiceNumber: null,
         stripeInvoiceStatus: "paid",
         stripeInvoiceAmountDue: 120_000,
         stripeInvoiceAmountPaid: 120_000,

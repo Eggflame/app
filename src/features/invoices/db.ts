@@ -7,9 +7,22 @@ export type InvoiceWithRelations = Awaited<
 export type EnrichedInvoice = {
   id: string;
   stripeInvoiceId: string;
+  invoiceNumber: string | null;
   createdAt: Date;
-  brand: { id: string; name: string; slug: string };
-  campaign: { id: string; name: string; totalCents: number };
+  brand: { id: string; organizationId: string; name: string; slug: string };
+  campaign: {
+    id: string;
+    name: string;
+    totalCents: number;
+    platformFeeCents: number;
+  };
+  lineItems: {
+    id: string;
+    description: string;
+    amountCents: number;
+    creatorId: string;
+    creatorName: string;
+  }[];
   amountDue: number;
   amountPaid: number;
   currency: string;
@@ -25,6 +38,7 @@ const invoiceInclude = {
   brand: {
     select: {
       id: true,
+      organizationId: true,
       organization: { select: { name: true, slug: true } },
     },
   },
@@ -33,7 +47,19 @@ const invoiceInclude = {
       id: true,
       name: true,
       platformFeeAmount: true,
-      lineItems: { select: { amount: true } },
+      lineItems: {
+        select: {
+          id: true,
+          description: true,
+          amount: true,
+          creator: {
+            select: {
+              id: true,
+              organization: { select: { name: true } },
+            },
+          },
+        },
+      },
     },
   },
 } as const;
@@ -43,6 +69,7 @@ export type CreateInvoiceRecordInput = {
   brandId: string;
   campaignId: string;
   currency: string;
+  stripeInvoiceNumber?: string | null;
   stripeInvoiceStatus?: string | null;
   stripeInvoiceAmountDue?: number | null;
   stripeInvoiceAmountPaid?: number | null;
@@ -63,6 +90,7 @@ export async function createInvoiceRecord(data: CreateInvoiceRecordInput) {
 export async function updateInvoiceStripeFields(
   id: string,
   data: {
+    stripeInvoiceNumber?: string | null;
     stripeInvoiceStatus?: string | null;
     stripeInvoiceAmountDue?: number | null;
     stripeInvoiceAmountPaid?: number | null;
@@ -150,9 +178,11 @@ export function toEnrichedInvoice(
   return {
     id: invoice.id,
     stripeInvoiceId: invoice.stripeInvoiceId,
+    invoiceNumber: invoice.stripeInvoiceNumber ?? null,
     createdAt: invoice.createdAt,
     brand: {
       id: invoice.brand.id,
+      organizationId: invoice.brand.organizationId,
       name: invoice.brand.organization.name,
       slug: invoice.brand.organization.slug,
     },
@@ -162,7 +192,15 @@ export function toEnrichedInvoice(
       totalCents:
         invoice.campaign.lineItems.reduce((sum, li) => sum + li.amount, 0) +
         invoice.campaign.platformFeeAmount,
+      platformFeeCents: invoice.campaign.platformFeeAmount,
     },
+    lineItems: invoice.campaign.lineItems.map((li) => ({
+      id: li.id,
+      description: li.description,
+      amountCents: li.amount,
+      creatorId: li.creator.id,
+      creatorName: li.creator.organization.name,
+    })),
     amountDue: invoice.stripeInvoiceAmountDue ?? 0,
     amountPaid: invoice.stripeInvoiceAmountPaid ?? 0,
     currency: invoice.currency,

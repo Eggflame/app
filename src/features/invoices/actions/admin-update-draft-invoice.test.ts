@@ -180,6 +180,7 @@ describe("adminUpdateDraftInvoiceAction", () => {
     expect(db.invoice.update).toHaveBeenCalledWith({
       where: { id: "inv_1" },
       data: {
+        stripeInvoiceNumber: null,
         stripeInvoiceStatus: "draft",
         stripeInvoiceAmountDue: 120_000,
         stripeInvoiceAmountPaid: 0,

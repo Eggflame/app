@@ -383,6 +383,7 @@ model Invoice {
   currency String @default("EUR")
 
   // Denormalized Stripe fields (populated at write time, updated via webhooks)
+  stripeInvoiceNumber      String?
   stripeInvoiceStatus      String?
   stripeInvoiceAmountDue   Int?
   stripeInvoiceAmountPaid  Int?

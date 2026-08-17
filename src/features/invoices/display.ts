@@ -132,6 +132,17 @@ export function invoiceActionAvailability(
   };
 }
 
+/** True when an open invoice's due date has passed. */
+export function invoiceIsOverdue(
+  status: string,
+  dueDate: Date | null,
+  now: Date = new Date(),
+): boolean {
+  return (
+    status === "open" && dueDate !== null && dueDate.getTime() < now.getTime()
+  );
+}
+
 /** Sticky-footer status caption keyed off the invoice status. */
 export function invoiceFooterStatus(status: string): string {
   if (status === "draft") return "Draft, not yet sent to the brand.";

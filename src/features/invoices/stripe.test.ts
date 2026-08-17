@@ -4,6 +4,7 @@ import { extractStripeInvoiceFields } from "./stripe";
 
 function buildInvoice(overrides: Record<string, unknown>): Stripe.Invoice {
   return {
+    number: null,
     status: "open",
     amount_due: 12_345,
     amount_paid: 0,
@@ -21,6 +22,7 @@ describe("extractStripeInvoiceFields", () => {
   it("maps every field from a fully populated invoice", () => {
     const out = extractStripeInvoiceFields(
       buildInvoice({
+        number: "FAKE-1234",
         status: "paid",
         amount_due: 500_000,
         amount_paid: 500_000,
@@ -34,6 +36,7 @@ describe("extractStripeInvoiceFields", () => {
     );
 
     expect(out).toEqual({
+      stripeInvoiceNumber: "FAKE-1234",
       stripeInvoiceStatus: "paid",
       stripeInvoiceAmountDue: 500_000,
       stripeInvoiceAmountPaid: 500_000,
@@ -46,11 +49,12 @@ describe("extractStripeInvoiceFields", () => {
     });
   });
 
-  it("returns exactly the nine mirror columns", () => {
+  it("returns exactly the ten mirror columns", () => {
     expect(
       Object.keys(extractStripeInvoiceFields(buildInvoice({}))).sort(),
     ).toEqual(
       [
+        "stripeInvoiceNumber",
         "stripeInvoiceAmountDue",
         "stripeInvoiceAmountPaid",
         "stripeInvoiceCurrency",
@@ -62,6 +66,29 @@ describe("extractStripeInvoiceFields", () => {
         "stripeInvoiceStatus",
       ].sort(),
     );
+  });
+
+  describe("number", () => {
+    it("passes through a finalized invoice's number", () => {
+      expect(
+        extractStripeInvoiceFields(buildInvoice({ number: "FAKE-abc123" }))
+          .stripeInvoiceNumber,
+      ).toBe("FAKE-abc123");
+    });
+
+    it("coalesces a null number (draft invoices) to null", () => {
+      expect(
+        extractStripeInvoiceFields(buildInvoice({ number: null }))
+          .stripeInvoiceNumber,
+      ).toBeNull();
+    });
+
+    it("coalesces an undefined number to null", () => {
+      expect(
+        extractStripeInvoiceFields(buildInvoice({ number: undefined }))
+          .stripeInvoiceNumber,
+      ).toBeNull();
+    });
   });
 
   describe("status", () => {

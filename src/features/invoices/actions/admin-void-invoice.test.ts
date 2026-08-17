@@ -112,6 +112,7 @@ describe("adminVoidInvoiceAction", () => {
     expect(db.invoice.update).toHaveBeenCalledWith({
       where: { id: "inv_1" },
       data: {
+        stripeInvoiceNumber: null,
         stripeInvoiceStatus: "void",
         stripeInvoiceAmountDue: 50_000,
         stripeInvoiceAmountPaid: 0,

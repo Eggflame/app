@@ -234,6 +234,7 @@ describe("adminCreateInvoiceAction", () => {
         brandId: "brand_1",
         campaignId: "cmp_1",
         currency: "EUR",
+        stripeInvoiceNumber: null,
         stripeInvoiceStatus: "open",
         stripeInvoiceAmountDue: 125_050,
         stripeInvoiceAmountPaid: 0,

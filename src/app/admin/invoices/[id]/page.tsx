@@ -13,7 +13,10 @@ import {
   invoiceFooterStatus,
   projectInvoiceForDisplay,
 } from "@/features/invoices/display";
-import { getPayoutsByCampaignId } from "@/features/payouts/db";
+import {
+  getPayoutsByCampaignId,
+  toEnrichedPayouts,
+} from "@/features/payouts/db";
 import { requireAdmin } from "@/lib/auth-helpers";
 import { formatDate } from "@/lib/format";
 import { getLocale } from "@/lib/locale";
@@ -46,15 +49,7 @@ export default async function AdminInvoiceDetailPage({
   });
 
   const rawPayouts = await getPayoutsByCampaignId(invoice.campaignId);
-  const releasedCount = rawPayouts.filter((p) => p.stripeTransferId).length;
-  const payouts = {
-    count: rawPayouts.length,
-    releasedCount,
-    pendingCount: rawPayouts.length - releasedCount,
-    pendingTotal: rawPayouts
-      .filter((p) => !p.stripeTransferId)
-      .reduce((sum, p) => sum + (p.lineItem?.amount ?? 0), 0),
-  };
+  const payouts = toEnrichedPayouts(rawPayouts);
 
   return (
     <div className="container mx-auto space-y-6">
@@ -62,6 +57,7 @@ export default async function AdminInvoiceDetailPage({
 
       <EntityHeader
         name={enriched.brand.name}
+        nameHref={`/admin/brands/${enriched.brand.organizationId}`}
         status={enriched.status}
         fact={
           <Link
