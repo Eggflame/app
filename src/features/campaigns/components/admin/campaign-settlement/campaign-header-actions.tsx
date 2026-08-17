@@ -23,12 +23,39 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { adminTransitionCampaignStatusAction } from "@/features/campaigns/actions";
+import type { CampaignStatus } from "@/features/campaigns/status";
+
+export type CampaignHeaderActionAvailability = {
+  viewStripeInvoice: boolean;
+  copyLink: boolean;
+  cancel: boolean;
+};
+
+/**
+ * Per-action availability for the campaign detail overflow menu (#196): each
+ * action is gated on its own rule instead of hiding the whole menu for
+ * non-active campaigns, which used to hide "Copy campaign link" for
+ * draft/completed/cancelled campaigns as a side effect even though the link
+ * it copies (the campaign detail page) is valid regardless of status.
+ */
+export function campaignHeaderActionAvailability(
+  status: CampaignStatus,
+  stripeInvoiceUrl: string | null,
+): CampaignHeaderActionAvailability {
+  return {
+    viewStripeInvoice: stripeInvoiceUrl != null,
+    copyLink: true,
+    cancel: status === "active",
+  };
+}
 
 export function CampaignHeaderActions({
   campaignId,
+  campaignStatus,
   stripeInvoiceUrl = null,
 }: {
   campaignId: string;
+  campaignStatus: CampaignStatus;
   stripeInvoiceUrl?: string | null;
 }) {
   const [cancelOpen, setCancelOpen] = useState(false);
@@ -39,6 +66,19 @@ export function CampaignHeaderActions({
       toast.error(error.serverError ?? "Failed to cancel campaign"),
   });
 
+  const availability = campaignHeaderActionAvailability(
+    campaignStatus,
+    stripeInvoiceUrl,
+  );
+
+  if (
+    !availability.viewStripeInvoice &&
+    !availability.copyLink &&
+    !availability.cancel
+  ) {
+    return null;
+  }
+
   return (
     <>
       <DropdownMenu>
@@ -48,7 +88,7 @@ export function CampaignHeaderActions({
           </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" className="min-w-44">
-          {stripeInvoiceUrl && (
+          {availability.viewStripeInvoice && stripeInvoiceUrl && (
             <DropdownMenuItem asChild>
               <a href={stripeInvoiceUrl} target="_blank" rel="noreferrer">
                 View Stripe invoice
@@ -56,23 +96,31 @@ export function CampaignHeaderActions({
               </a>
             </DropdownMenuItem>
           )}
-          <DropdownMenuItem
-            onSelect={() => {
-              navigator.clipboard.writeText(
-                `${window.location.origin}/admin/campaigns/${campaignId}`,
-              );
-              toast.success("Campaign link copied");
-            }}
-          >
-            Copy campaign link
-          </DropdownMenuItem>
-          <DropdownMenuSeparator />
-          <DropdownMenuItem
-            variant="destructive"
-            onSelect={() => setCancelOpen(true)}
-          >
-            Cancel campaign
-          </DropdownMenuItem>
+          {availability.copyLink && (
+            <DropdownMenuItem
+              onSelect={() => {
+                navigator.clipboard.writeText(
+                  `${window.location.origin}/admin/campaigns/${campaignId}`,
+                );
+                toast.success("Campaign link copied");
+              }}
+            >
+              Copy campaign link
+            </DropdownMenuItem>
+          )}
+          {availability.cancel && (
+            <>
+              {(availability.viewStripeInvoice || availability.copyLink) && (
+                <DropdownMenuSeparator />
+              )}
+              <DropdownMenuItem
+                variant="destructive"
+                onSelect={() => setCancelOpen(true)}
+              >
+                Cancel campaign
+              </DropdownMenuItem>
+            </>
+          )}
         </DropdownMenuContent>
       </DropdownMenu>
 

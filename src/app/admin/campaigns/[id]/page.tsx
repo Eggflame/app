@@ -80,12 +80,11 @@ export default async function CampaignDetailPage({
       }
       createdAt={formatDate(campaign.createdAt, { locale })}
       actions={
-        campaign.status === "active" && (
-          <CampaignHeaderActions
-            campaignId={campaign.id}
-            stripeInvoiceUrl={stripeInvoiceUrl}
-          />
-        )
+        <CampaignHeaderActions
+          campaignId={campaign.id}
+          campaignStatus={campaign.status}
+          stripeInvoiceUrl={stripeInvoiceUrl}
+        />
       }
     />
   );
