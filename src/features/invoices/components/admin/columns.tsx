@@ -1,7 +1,6 @@
 "use client";
 
 import type { ColumnDef } from "@tanstack/react-table";
-import { Text } from "lucide-react";
 import { DataTableColumnHeader } from "@/components/data-table/data-table-column-header";
 import { DateCell } from "@/components/shared/date-cell";
 import { MoneyCell } from "@/components/shared/money-cell";
@@ -28,11 +27,8 @@ export const columns: ColumnDef<EnrichedInvoice>[] = [
     ),
     meta: {
       label: "Brand",
-      placeholder: "Search invoices...",
-      variant: "text",
-      icon: Text,
     },
-    enableColumnFilter: true,
+    enableGlobalFilter: true,
   },
   {
     id: "campaign",
@@ -45,11 +41,8 @@ export const columns: ColumnDef<EnrichedInvoice>[] = [
     ),
     meta: {
       label: "Campaign",
-      placeholder: "Search campaigns...",
-      variant: "text",
-      icon: Text,
     },
-    enableColumnFilter: true,
+    enableGlobalFilter: true,
   },
   {
     id: "status",

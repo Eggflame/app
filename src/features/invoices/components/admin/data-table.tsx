@@ -38,7 +38,7 @@ export function InvoiceTable({ data }: InvoiceTableProps) {
       table={table}
       onRowClick={(row) => router.push(`/admin/invoices/${row.original.id}`)}
     >
-      <DataTableToolbar table={table} />
+      <DataTableToolbar table={table} searchPlaceholder="Search invoices..." />
     </DataTable>
   );
 }

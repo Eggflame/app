@@ -234,14 +234,14 @@ test.describe("invoices list toolbar", () => {
 
     // Same status-sort fragility as the status filter test: scope to this
     // test's rows before asserting on the unfiltered table.
-    await fillSearch(page, "Search campaigns...", suffix);
+    await fillSearch(page, "Search invoices...", suffix);
     await expect(table.getByText(matchCampaign)).toBeVisible();
     await expect(table.getByText(otherCampaign)).toBeVisible();
 
-    await fillSearch(page, "Search campaigns...", matchCampaign);
+    await fillSearch(page, "Search invoices...", matchCampaign);
     await expect(table.getByText(matchCampaign)).toBeVisible();
     await expect(table.getByText(otherCampaign)).not.toBeVisible();
-    await expect(page).toHaveURL(/campaign=/);
+    await expect(page).toHaveURL(/q=/);
   });
 
   test("filtering by status narrows the list and round-trips through the URL", async ({

@@ -95,7 +95,7 @@ export function PayoutsDataTable({ data }: PayoutsDataTableProps) {
         table={table}
         onRowClick={(row) => router.push(`/admin/payouts/${row.original.id}`)}
       >
-        <DataTableToolbar table={table} />
+        <DataTableToolbar table={table} searchPlaceholder="Search payouts..." />
       </DataTable>
 
       <ActionBar open={selectionCount > 0}>

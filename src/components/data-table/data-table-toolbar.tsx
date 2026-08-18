@@ -14,15 +14,24 @@ import { cn } from "@/lib/utils";
 
 interface DataTableToolbarProps<TData> extends React.ComponentProps<"div"> {
   table: Table<TData>;
+  searchPlaceholder?: string;
 }
 
 export function DataTableToolbar<TData>({
   table,
   children,
   className,
+  searchPlaceholder = "Search...",
   ...props
 }: DataTableToolbarProps<TData>) {
-  const isFiltered = table.getState().columnFilters.length > 0;
+  const canGlobalFilter = React.useMemo(
+    () => table.getAllColumns().some((column) => column.getCanGlobalFilter()),
+    [table],
+  );
+
+  const isFiltered =
+    table.getState().columnFilters.length > 0 ||
+    (canGlobalFilter && table.getState().globalFilter?.length > 0);
 
   const columns = React.useMemo(
     () => table.getAllColumns().filter((column) => column.getCanFilter()),
@@ -31,6 +40,7 @@ export function DataTableToolbar<TData>({
 
   const onReset = React.useCallback(() => {
     table.resetColumnFilters();
+    table.resetGlobalFilter();
   }, [table]);
 
   return (
@@ -44,6 +54,14 @@ export function DataTableToolbar<TData>({
       {...props}
     >
       <div className="flex flex-1 flex-wrap items-center gap-2">
+        {canGlobalFilter && (
+          <Input
+            placeholder={searchPlaceholder}
+            value={(table.getState().globalFilter as string) ?? ""}
+            onChange={(event) => table.setGlobalFilter(event.target.value)}
+            className="h-8 w-40 lg:w-56"
+          />
+        )}
         {columns.map((column) => (
           <DataTableToolbarFilter key={column.id} column={column} />
         ))}

@@ -35,7 +35,7 @@ export default async function CreatorDetailPage({
   ]);
 
   const owed = deriveOwedByCreator(owedPayouts).get(creator.id) ?? null;
-  const payoutsHref = `/admin/payouts?creator=${encodeURIComponent(org.name)}`;
+  const payoutsHref = `/admin/payouts?q=${encodeURIComponent(org.name)}`;
 
   let stripeStatus = null;
   if (creator.stripeAccountId) {

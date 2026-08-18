@@ -36,6 +36,7 @@ const PER_PAGE_KEY = "perPage";
 const SORT_KEY = "sort";
 const FILTERS_KEY = "filters";
 const JOIN_OPERATOR_KEY = "joinOperator";
+const SEARCH_KEY = "q";
 const ARRAY_SEPARATOR = ",";
 const DEBOUNCE_MS = 300;
 const THROTTLE_MS = 50;
@@ -82,6 +83,7 @@ export function useDataTable<TData>(props: UseDataTableProps<TData>) {
   const sortKey = queryKeys?.sort ?? SORT_KEY;
   const filtersKey = queryKeys?.filters ?? FILTERS_KEY;
   const joinOperatorKey = queryKeys?.joinOperator ?? JOIN_OPERATOR_KEY;
+  const searchKey = queryKeys?.search ?? SEARCH_KEY;
 
   const queryStateOptions = React.useMemo<
     Omit<UseQueryStateOptions<string>, "parse">
@@ -247,6 +249,36 @@ export function useDataTable<TData>(props: UseDataTableProps<TData>) {
     [debouncedSetFilterValues, filterableColumns],
   );
 
+  const [searchValue, setSearchValue] = useQueryState(
+    searchKey,
+    parseAsString.withOptions(queryStateOptions),
+  );
+
+  const debouncedSetSearchValue = useDebouncedCallback((value: string) => {
+    void setPage(1);
+    void setSearchValue(value.length > 0 ? value : null);
+  }, debounceMs);
+
+  const [globalFilter, setGlobalFilterState] = React.useState<string>(
+    searchValue ?? "",
+  );
+
+  const onGlobalFilterChange = React.useCallback(
+    (updaterOrValue: Updater<string>) => {
+      setGlobalFilterState((prev) => {
+        const raw =
+          typeof updaterOrValue === "function"
+            ? (updaterOrValue as (old: string) => string)(prev)
+            : updaterOrValue;
+        const next = raw ?? "";
+
+        debouncedSetSearchValue(next);
+        return next;
+      });
+    },
+    [debouncedSetSearchValue],
+  );
+
   const table = useReactTable({
     ...tableProps,
     columns,
@@ -257,16 +289,19 @@ export function useDataTable<TData>(props: UseDataTableProps<TData>) {
       columnVisibility,
       rowSelection,
       columnFilters,
+      globalFilter,
     },
     defaultColumn: {
       ...tableProps.defaultColumn,
       enableColumnFilter: false,
+      enableGlobalFilter: false,
     },
     enableRowSelection: true,
     onRowSelectionChange: setRowSelection,
     onPaginationChange,
     onSortingChange,
     onColumnFiltersChange,
+    onGlobalFilterChange,
     onColumnVisibilityChange: setColumnVisibility,
     getCoreRowModel: getCoreRowModel(),
     getFilteredRowModel: getFilteredRowModel(),
@@ -284,6 +319,7 @@ export function useDataTable<TData>(props: UseDataTableProps<TData>) {
         sort: sortKey,
         filters: filtersKey,
         joinOperator: joinOperatorKey,
+        search: searchKey,
       },
     },
   });

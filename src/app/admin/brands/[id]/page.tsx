@@ -36,7 +36,7 @@ export default async function BrandDetailPage({
 
   const { count: openInvoiceCount, totalCents: outstandingCents } =
     deriveOpenInvoicesSummary(brand.invoices);
-  const invoicesHref = `/admin/invoices?brand=${encodeURIComponent(org.name)}`;
+  const invoicesHref = `/admin/invoices?q=${encodeURIComponent(org.name)}`;
 
   return (
     <OrganizationDetailTabs

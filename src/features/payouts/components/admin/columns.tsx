@@ -1,7 +1,6 @@
 "use client";
 
 import type { ColumnDef } from "@tanstack/react-table";
-import { Text } from "lucide-react";
 import { DataTableColumnHeader } from "@/components/data-table/data-table-column-header";
 import { DateCell } from "@/components/shared/date-cell";
 import { formatMoneyCellText, MoneyCell } from "@/components/shared/money-cell";
@@ -167,11 +166,8 @@ export const columns: ColumnDef<AdminPayoutRow>[] = [
     ),
     meta: {
       label: "Creator",
-      placeholder: "Search creators...",
-      variant: "text",
-      icon: Text,
     },
-    enableColumnFilter: true,
+    enableGlobalFilter: true,
   },
   {
     id: "campaign",
@@ -184,11 +180,8 @@ export const columns: ColumnDef<AdminPayoutRow>[] = [
     ),
     meta: {
       label: "Campaign",
-      placeholder: "Search payouts...",
-      variant: "text",
-      icon: Text,
     },
-    enableColumnFilter: true,
+    enableGlobalFilter: true,
   },
   {
     id: "payoutStatus",
