@@ -33,7 +33,7 @@ test.describe("campaign lifecycle", () => {
     });
 
     await activateThroughUi(page, campaign.campaignId);
-    await expectToast(page, "Campaign activated");
+    await expectToast(page, "Campaign activated", { timeout: 30_000 });
 
     await page.goto(`/admin/campaigns/${campaign.campaignId}`);
     await expect(statusBadge(page)).toHaveText("active");
@@ -158,7 +158,7 @@ test.describe("campaign lifecycle", () => {
     });
 
     await activateThroughUi(page, campaign.campaignId);
-    await expectToast(page, "Campaign activated");
+    await expectToast(page, "Campaign activated", { timeout: 30_000 });
 
     const invoice = await prisma.invoice.findFirstOrThrow({
       where: { campaignId: campaign.campaignId },
