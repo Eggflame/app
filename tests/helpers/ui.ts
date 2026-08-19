@@ -85,12 +85,17 @@ export function toast(page: Page, text: string | RegExp): Locator {
   return page.locator("[data-sonner-toast]").filter({ hasText: text }).first();
 }
 
+/**
+ * Toasts only appear once the server action behind them completes, so this
+ * wait doubles as the action's completion barrier. Loaded CI runners can
+ * push heavy actions past the 15s expect default, hence the longer timeout.
+ */
 export async function expectToast(
   page: Page,
   text: string | RegExp,
   options: { timeout?: number } = {},
 ): Promise<void> {
-  await expect(toast(page, text)).toBeVisible(options);
+  await expect(toast(page, text)).toBeVisible({ timeout: 30_000, ...options });
 }
 
 /**

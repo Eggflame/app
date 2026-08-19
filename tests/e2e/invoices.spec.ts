@@ -60,7 +60,7 @@ async function seedActivatedCampaign(
     confirm: "Activate",
     exact: true,
   });
-  await expectToast(page, "Campaign activated", { timeout: 30_000 });
+  await expectToast(page, "Campaign activated");
 
   const invoice = await prisma.invoice.findFirstOrThrow({
     where: { campaignId: seeded.campaign.campaignId },
