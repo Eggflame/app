@@ -175,7 +175,7 @@ export function InvoiceDetailBody({
                   {formatCurrency(pendingTotal, invoice.currency)}
                 </span>
                 <Link
-                  href={`/admin/payouts?campaign=${encodeURIComponent(invoice.campaign.name)}`}
+                  href={`/admin/payouts?q=${encodeURIComponent(invoice.campaign.name)}`}
                   className="hover:text-foreground hover:underline"
                 >
                   Manage in Payouts
