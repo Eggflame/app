@@ -6,6 +6,7 @@ import { useAction, useOptimisticAction } from "next-safe-action/hooks";
 import { useState } from "react";
 import { toast } from "sonner";
 import { InlineEditPopover } from "@/components/shared/inline-edit-popover";
+import { MediaRow } from "@/components/shared/media-row";
 import { Button } from "@/components/ui/button";
 import { Calendar } from "@/components/ui/calendar";
 import { Input } from "@/components/ui/input";
@@ -15,11 +16,21 @@ import {
   PopoverTrigger,
 } from "@/components/ui/popover";
 import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from "@/components/ui/tooltip";
+import {
   adminCreateTrackedLinkAction,
   adminEditTrackedLinkDestinationAction,
   adminSetTrackedLinkExpiryAction,
 } from "@/features/deliverables/actions";
 import type { TrackedLinkSummary } from "@/features/deliverables/tracked-link";
+import {
+  clicksCountLabel,
+  type DeliverableClicks,
+  deliverableClicksLabel,
+} from "@/features/deliverables/tracked-link-clicks";
 import { formatDate } from "@/lib/format";
 
 /**
@@ -45,10 +56,12 @@ export function TrackedLink({
   deliverableId,
   creatorName,
   link,
+  clicks,
 }: {
   deliverableId: string;
   creatorName: string;
   link: TrackedLinkSummary | null;
+  clicks: DeliverableClicks;
 }) {
   const [draft, setDraft] = useState("");
   const [copied, setCopied] = useState(false);
@@ -101,43 +114,66 @@ export function TrackedLink({
   if (!current) {
     const trimmed = draft.trim();
     return (
-      <form
-        className="-my-1.5 flex items-center gap-1.5"
-        onSubmit={(event) => {
-          event.preventDefault();
-          if (!trimmed) return;
-          create.execute({ deliverableId, destinationUrl: trimmed });
-        }}
-      >
-        <Input
-          type="url"
-          value={draft}
-          onChange={(event) => setDraft(event.target.value)}
-          placeholder="https://example.com/landing"
-          aria-label={`Short link destination for ${creatorName}`}
-          className="h-8 text-xs"
-        />
-        <Button
-          type="submit"
-          variant="outline"
-          size="icon"
-          className="size-8 shrink-0"
-          disabled={trimmed === "" || create.isPending}
-          aria-label={`Mint short link for ${creatorName}`}
-          title="Entering a destination mints the link. It can be repointed later, but never re-minted."
+      <MediaRow icon={<Link2 className="size-4" />}>
+        <form
+          className="flex items-center gap-1.5"
+          onSubmit={(event) => {
+            event.preventDefault();
+            if (!trimmed) return;
+            create.execute({ deliverableId, destinationUrl: trimmed });
+          }}
         >
-          {create.isPending ? (
-            <Loader2 className="size-3.5 animate-spin" />
-          ) : (
-            <Link2 className="size-3.5" />
-          )}
-        </Button>
-      </form>
+          <Input
+            type="url"
+            value={draft}
+            onChange={(event) => setDraft(event.target.value)}
+            placeholder="https://example.com/landing"
+            aria-label={`Short link destination for ${creatorName}`}
+            className="h-8 text-xs"
+          />
+          <Button
+            type="submit"
+            variant="outline"
+            size="icon"
+            className="size-8 shrink-0"
+            disabled={trimmed === "" || create.isPending}
+            aria-label={`Mint short link for ${creatorName}`}
+            title="Entering a destination mints the link. It can be repointed later, but never re-minted."
+          >
+            {create.isPending ? (
+              <Loader2 className="size-3.5 animate-spin" />
+            ) : (
+              <Link2 className="size-3.5" />
+            )}
+          </Button>
+        </form>
+      </MediaRow>
     );
   }
 
   return (
-    <div className="min-w-0">
+    <MediaRow
+      icon={<Link2 className="size-4" />}
+      end={
+        <>
+          <InlineEditPopover
+            title="Edit destination URL"
+            ariaLabel={`Edit short link destination for ${creatorName}`}
+            value={destination}
+            onSave={(destinationUrl) =>
+              edit.execute({ deliverableId, destinationUrl })
+            }
+          />
+          <ExpiryControl
+            creatorName={creatorName}
+            expiresAt={expiresAt}
+            onChange={(next) =>
+              setExpiry.execute({ deliverableId, expiresAt: next })
+            }
+          />
+        </>
+      }
+    >
       <div className="flex items-center gap-1">
         <span title={current.shortUrl} className="truncate font-mono text-sm">
           {current.shortUrl.replace(/^https?:\/\//, "")}
@@ -165,8 +201,23 @@ export function TrackedLink({
           )}
         </Button>
       </div>
-      <div className="flex min-w-0 items-center gap-1 text-xs text-muted-foreground">
-        <span className="shrink-0">Points to</span>
+      <div className="mt-0.5 flex min-w-0 items-center gap-1 text-xs text-muted-foreground">
+        {clicks.tracked && (
+          <>
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <span className="shrink-0">
+                  {clicksCountLabel(clicks.clicks)}
+                </span>
+              </TooltipTrigger>
+              <TooltipContent>{deliverableClicksLabel(clicks)}</TooltipContent>
+            </Tooltip>
+            <span aria-hidden className="shrink-0">
+              ·
+            </span>
+          </>
+        )}
+        <span className="shrink-0">points to</span>
         <a
           href={destination}
           target="_blank"
@@ -175,23 +226,8 @@ export function TrackedLink({
         >
           {destination}
         </a>
-        <InlineEditPopover
-          title="Edit destination URL"
-          ariaLabel={`Edit short link destination for ${creatorName}`}
-          value={destination}
-          onSave={(destinationUrl) =>
-            edit.execute({ deliverableId, destinationUrl })
-          }
-        />
       </div>
-      <ExpiryControl
-        creatorName={creatorName}
-        expiresAt={expiresAt}
-        onChange={(next) =>
-          setExpiry.execute({ deliverableId, expiresAt: next })
-        }
-      />
-    </div>
+    </MediaRow>
   );
 }
 
@@ -208,52 +244,50 @@ function ExpiryControl({
   const expired = expiresAt !== null && expiresAt.getTime() < Date.now();
 
   return (
-    <div className="text-xs">
-      <Popover open={open} onOpenChange={setOpen}>
-        <PopoverTrigger asChild>
-          <button
-            type="button"
-            aria-label={`Edit short link expiry for ${creatorName}`}
-            className={`underline-offset-4 hover:underline ${
-              expired
-                ? "text-destructive"
-                : "text-muted-foreground hover:text-foreground"
-            }`}
-          >
-            {expiresAt === null
-              ? "Set expiry"
-              : `${expired ? "Expired" : "Expires"} ${formatDate(expiresAt)}`}
-          </button>
-        </PopoverTrigger>
-        <PopoverContent align="start" className="w-auto p-0">
-          <Calendar
-            mode="single"
-            selected={expiresAt ?? undefined}
-            defaultMonth={expiresAt ?? undefined}
-            onSelect={(date) => {
-              if (!date) return;
-              onChange(endOfDay(date));
-              setOpen(false);
-            }}
-          />
-          {expiresAt !== null && (
-            <div className="border-t p-2">
-              <Button
-                type="button"
-                variant="ghost"
-                size="sm"
-                className="w-full"
-                onClick={() => {
-                  onChange(null);
-                  setOpen(false);
-                }}
-              >
-                Clear expiry
-              </Button>
-            </div>
-          )}
-        </PopoverContent>
-      </Popover>
-    </div>
+    <Popover open={open} onOpenChange={setOpen}>
+      <PopoverTrigger asChild>
+        <button
+          type="button"
+          aria-label={`Edit short link expiry for ${creatorName}`}
+          className={`text-xs underline-offset-4 hover:underline ${
+            expired
+              ? "text-destructive"
+              : "text-muted-foreground hover:text-foreground"
+          }`}
+        >
+          {expiresAt === null
+            ? "Set expiry"
+            : `${expired ? "Expired" : "Expires"} ${formatDate(expiresAt)}`}
+        </button>
+      </PopoverTrigger>
+      <PopoverContent align="end" className="w-auto p-0">
+        <Calendar
+          mode="single"
+          selected={expiresAt ?? undefined}
+          defaultMonth={expiresAt ?? undefined}
+          onSelect={(date) => {
+            if (!date) return;
+            onChange(endOfDay(date));
+            setOpen(false);
+          }}
+        />
+        {expiresAt !== null && (
+          <div className="border-t p-2">
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              className="w-full"
+              onClick={() => {
+                onChange(null);
+                setOpen(false);
+              }}
+            >
+              Clear expiry
+            </Button>
+          </div>
+        )}
+      </PopoverContent>
+    </Popover>
   );
 }

@@ -110,9 +110,14 @@ test.describe("deliverable publication facts", () => {
     await expectToast(page, /Approved .*deliverable/);
 
     await page.reload();
+    await page
+      .getByRole("main")
+      .getByRole("button", { name: "More actions" })
+      .click();
     await expect(
-      page.getByRole("main").getByRole("button", { name: "Undo" }),
+      page.getByRole("menuitem", { name: "Undo approval" }),
     ).toBeVisible();
+    await page.keyboard.press("Escape");
     await expect(approveButton(page)).toBeHidden();
     await expect(publicationCell(page).getByRole("link")).toHaveAttribute(
       "href",

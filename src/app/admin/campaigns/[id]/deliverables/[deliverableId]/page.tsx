@@ -37,6 +37,7 @@ export default async function AdminDeliverableDetailPage({
     getLocale(),
   ]);
   const invoiceStatus = invoiceRaw?.stripeInvoiceStatus ?? null;
+  const invoiceHref = invoiceRaw ? `/admin/invoices/${invoiceRaw.id}` : null;
 
   const payout =
     lineItem.payouts.find((p) => p.stripeTransferId) ??
@@ -159,6 +160,7 @@ export default async function AdminDeliverableDetailPage({
           channels: creator.channels,
         }}
         events={events}
+        invoiceHref={invoiceHref}
       />
     </>
   );
