@@ -4,7 +4,7 @@ import { ArrowUpRight, Check, Copy, MoreVertical } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useAction } from "next-safe-action/hooks";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { toast } from "sonner";
 import { ConfirmDialog } from "@/components/shared/confirm-dialog";
 import { Button } from "@/components/ui/button";
@@ -137,6 +137,10 @@ function TableRow({
   const [confirming, setConfirming] = useState<"approve" | "release" | null>(
     null,
   );
+  // Selecting a menu item closes the menu during pointerup, so the gesture's
+  // trailing click lands on the row and would navigate. Suppress row clicks
+  // while the menu is open and until the frame after it closes.
+  const suppressRowClick = useRef(false);
 
   const approve = useAction(adminApproveDeliverableAction, {
     onSuccess: () => toast.success(`Approved ${row.creatorName}'s deliverable`),
@@ -225,7 +229,7 @@ function TableRow({
   return (
     <li
       onClick={(event) => {
-        if (!detailHref) return;
+        if (!detailHref || suppressRowClick.current) return;
         const target = event.target as HTMLElement;
         if (target.closest('a,button,[data-slot="dropdown-menu-content"]'))
           return;
@@ -283,7 +287,17 @@ function TableRow({
         </span>
       </span>
       <span className="flex w-8 shrink-0 items-center justify-end">
-        <DropdownMenu>
+        <DropdownMenu
+          onOpenChange={(open) => {
+            if (open) {
+              suppressRowClick.current = true;
+            } else {
+              requestAnimationFrame(() => {
+                suppressRowClick.current = false;
+              });
+            }
+          }}
+        >
           <DropdownMenuTrigger asChild>
             <Button
               variant="ghost"
