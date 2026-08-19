@@ -2,7 +2,6 @@ import { ArrowUpRight } from "lucide-react";
 import Link from "next/link";
 import { DetailRow } from "@/components/shared/admin/shared/detail-row";
 import { SectionShell } from "@/components/shared/admin/shared/section-shell";
-import { Placeholder } from "@/components/shared/placeholder";
 import type { toEnrichedInvoice } from "@/features/invoices/db";
 import {
   type InvoiceDisplay,
@@ -58,13 +57,11 @@ export function InvoiceDetailBody({
               )}
             </div>
           </DetailRow>
-          <DetailRow label="Number">
-            {invoice.invoiceNumber ? (
+          {invoice.invoiceNumber && (
+            <DetailRow label="Number">
               <span className="font-mono text-xs">{invoice.invoiceNumber}</span>
-            ) : (
-              <Placeholder tone="muted" />
-            )}
-          </DetailRow>
+            </DetailRow>
+          )}
           <DetailRow label="Created">
             <span>{formatDate(invoice.createdAt, { locale })}</span>
           </DetailRow>
