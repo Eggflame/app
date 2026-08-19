@@ -71,26 +71,26 @@ export function SettlementTable({
 
   return (
     <section>
-      <div className="mb-2 flex items-center gap-1.5">
-        {FILTERS.map((f) => {
-          const count = rows.filter(f.match).length;
-          if (count === 0 && filter !== f.key) return null;
-          return (
-            <button
-              key={f.key}
-              type="button"
-              onClick={() => withViewTransition(() => setFilter(f.key))}
-              className={`h-6 rounded-full border px-2.5 text-xs transition-colors ${
-                filter === f.key
-                  ? "bg-muted text-foreground"
-                  : "text-muted-foreground hover:bg-muted/50 hover:text-foreground"
-              }`}
-            >
-              {f.label} · {count}
-            </button>
-          );
-        })}
-      </div>
+      {rows.length > 1 && (
+        <div className="mb-2 flex items-center gap-1.5">
+          {FILTERS.map((f) => {
+            const count = rows.filter(f.match).length;
+            if (count === 0 && filter !== f.key) return null;
+            return (
+              <Button
+                key={f.key}
+                type="button"
+                variant={filter === f.key ? "secondary" : "outline"}
+                size="sm"
+                className="text-xs"
+                onClick={() => withViewTransition(() => setFilter(f.key))}
+              >
+                {f.label} · {count}
+              </Button>
+            );
+          })}
+        </div>
+      )}
       <div className="overflow-hidden rounded-lg border">
         <div className="flex items-center gap-3 border-b px-4 py-2 text-[11px] font-semibold tracking-[0.18em] text-muted-foreground">
           <span className="w-0 min-w-0 flex-[2]">DELIVERABLE</span>
