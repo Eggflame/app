@@ -12,8 +12,17 @@ interface StickyFooterProps {
    * is a label, not a style switch.
    */
   variant: "save" | "actions";
+  /**
+   * When set, the footer stays mounted and slides open or closed with the
+   * same grid-rows reveal the editor toolbar uses. Leave unset for footers
+   * that are always shown.
+   */
+  visible?: boolean;
   className?: string;
 }
+
+const FOOTER_CHROME =
+  "flex items-center justify-between gap-4 border-t bg-background/85 py-3 backdrop-blur-sm";
 
 /**
  * Page chrome footer for create/edit pages and record-level action bars. Pins
@@ -23,18 +32,34 @@ interface StickyFooterProps {
 export function StickyFooter({
   children,
   variant,
+  visible,
   className,
 }: StickyFooterProps) {
+  if (visible === undefined) {
+    return (
+      <div
+        data-variant={variant}
+        className={cn("sticky bottom-0 z-20 mt-8", FOOTER_CHROME, className)}
+      >
+        {children}
+      </div>
+    );
+  }
+
   return (
     <div
       data-variant={variant}
       className={cn(
-        "sticky bottom-0 z-20 mt-8 flex items-center justify-between gap-4",
-        "border-t bg-background/85 py-3 backdrop-blur-sm",
+        "sticky bottom-0 z-20 grid transition-[grid-template-rows,margin,visibility] duration-200 ease-out motion-reduce:transition-none",
+        visible
+          ? "visible mt-8 grid-rows-[1fr]"
+          : "invisible mt-0 grid-rows-[0fr]",
         className,
       )}
     >
-      {children}
+      <div className="min-h-0 overflow-hidden">
+        <div className={FOOTER_CHROME}>{children}</div>
+      </div>
     </div>
   );
 }

@@ -77,7 +77,7 @@ export function CampaignBriefNotesForm({
   });
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-6">
+    <form onSubmit={handleSubmit}>
       <div className="grid gap-6 lg:grid-cols-2">
         <div>
           <SectionLabel>Brief</SectionLabel>
@@ -121,18 +121,17 @@ export function CampaignBriefNotesForm({
         </div>
       </div>
 
-      {formShellProps.isDirty && (
-        <FormShell
-          {...formShellProps}
-          discardDisabled={formShellProps.submitPending}
-          onDiscard={() => {
-            clearRichTextDraft(briefDraftKey);
-            clearRichTextDraft(notesDraftKey);
-            formShellProps.onDiscard();
-            setEditorResetKey((key) => key + 1);
-          }}
-        />
-      )}
+      <FormShell
+        {...formShellProps}
+        visible={formShellProps.isDirty}
+        discardDisabled={formShellProps.submitPending}
+        onDiscard={() => {
+          clearRichTextDraft(briefDraftKey);
+          clearRichTextDraft(notesDraftKey);
+          formShellProps.onDiscard();
+          setEditorResetKey((key) => key + 1);
+        }}
+      />
     </form>
   );
 }

@@ -43,6 +43,11 @@ interface FormShellProps {
   submitPending: boolean;
   /** Set when the footer renders outside the <form>; targets it by id. */
   submitFormId?: string;
+  /**
+   * When set, the footer stays mounted and slides open or closed instead of
+   * mounting abruptly. Leave unset for footers that are always shown.
+   */
+  visible?: boolean;
   /** Content rendered left of the action buttons (e.g. an "Activate on save" switch). */
   children?: React.ReactNode;
 }
@@ -58,6 +63,7 @@ export function FormShell({
   submitDisabled,
   submitPending,
   submitFormId,
+  visible,
   children,
 }: FormShellProps) {
   const [discardOpen, setDiscardOpen] = React.useState(false);
@@ -80,7 +86,7 @@ export function FormShell({
 
   return (
     <>
-      <StickyFooter variant="save">
+      <StickyFooter variant="save" visible={visible}>
         <StickyFooterStatus message={resolvedStatus} />
         <div className="flex items-center gap-2">
           {children}
