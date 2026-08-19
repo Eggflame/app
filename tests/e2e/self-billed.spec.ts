@@ -9,18 +9,19 @@ async function releaseThroughUi(
   page: Page,
   creatorName: string,
 ): Promise<void> {
+  await creatorRow(page, creatorName)
+    .getByRole("button", { name: "Row actions" })
+    .click();
   await confirm(page, {
-    trigger: page.getByRole("button", { name: "Release", exact: true }),
+    trigger: page.getByRole("menuitem", { name: "Release payout" }),
     title: `Release ${creatorName}'s payout?`,
     confirm: "Release now",
   });
 }
 
 /**
- * Settlement rows are `<li role="link">` (they navigate to the deliverable
- * detail page) and also nest a real `<a>` linking the creator's name to
- * their profile, so `getByRole("link")` matches both. Selecting by `li`
- * targets the row itself; the inner anchor is not an `li`.
+ * Settlement rows are `<li role="link">` and navigate to the deliverable
+ * detail page on click. Selecting by `li` targets the row itself.
  */
 function creatorRow(page: Page, creatorName: string): Locator {
   return page.getByRole("main").locator("li").filter({ hasText: creatorName });
@@ -134,7 +135,10 @@ test.describe("self-billed invoices", () => {
 
     await page.reload();
     await creatorRow(page, scenario.creator.name)
-      .getByRole("button", { name: "Retry invoice" })
+      .getByRole("button", { name: "Row actions" })
+      .click();
+    await page
+      .getByRole("menuitem", { name: "Retry self-billed invoice" })
       .click();
     await expectToast(page, "Self-billed invoice issued", { timeout: 30_000 });
 

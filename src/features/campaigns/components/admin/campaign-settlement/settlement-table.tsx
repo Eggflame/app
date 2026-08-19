@@ -1,6 +1,6 @@
 "use client";
 
-import { Check, Copy, Loader2, RotateCcw, Send } from "lucide-react";
+import { ArrowUpRight, Check, Copy, MoreVertical } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useAction } from "next-safe-action/hooks";
@@ -8,6 +8,13 @@ import { useState } from "react";
 import { toast } from "sonner";
 import { ConfirmDialog } from "@/components/shared/confirm-dialog";
 import { Button } from "@/components/ui/button";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import type { CampaignStatus } from "@/features/campaigns/status";
 import {
   adminApproveDeliverableAction,
@@ -90,6 +97,7 @@ export function SettlementTable({
           <span className="w-0 min-w-0 flex-[1.5]">LINK</span>
           <span className="w-28 shrink-0 text-right">AMOUNT</span>
           <span className="w-40 shrink-0 text-right">STATUS</span>
+          <span className="w-8 shrink-0" />
         </div>
         {visible.length === 0 ? (
           <p className="px-4 py-8 text-center text-sm text-muted-foreground">
@@ -192,67 +200,35 @@ function TableRow({
     approve.execute({ deliverableId: row.deliverable.id });
   };
 
-  let nextAction: React.ReactNode = null;
-  if (active && optimisticRow.deliverable?.status === "pending") {
-    nextAction = (
-      <Button
-        variant="outline"
-        size="sm"
-        className="h-7 px-2.5 text-xs"
-        disabled={approve.isPending}
-        onClick={() => (autoRelease ? setConfirming("approve") : runApprove())}
-      >
-        {approve.isPending ? (
-          <Loader2 className="size-3 animate-spin" />
-        ) : (
-          <Check className="size-3" />
-        )}
-        Approve
-      </Button>
-    );
-  } else if (row.payout?.selfBilling === "failed" && row.payout.transferId) {
-    const payoutId = row.payout.id;
-    nextAction = (
-      <Button
-        variant="outline"
-        size="sm"
-        className="h-7 border-destructive/40 px-2.5 text-xs text-destructive hover:bg-destructive/10 hover:text-destructive"
-        disabled={retry.isPending}
-        onClick={() => retry.execute({ payoutId })}
-      >
-        {retry.isPending ? (
-          <Loader2 className="size-3 animate-spin" />
-        ) : (
-          <RotateCcw className="size-3" />
-        )}
-        Retry invoice
-      </Button>
-    );
-  } else if (row.eligible && row.payout) {
-    nextAction = (
-      <Button
-        variant="outline"
-        size="sm"
-        className="h-7 px-2.5 text-xs"
-        disabled={release.isPending}
-        onClick={() => setConfirming("release")}
-      >
-        {release.isPending ? (
-          <Loader2 className="size-3 animate-spin" />
-        ) : (
-          <Send className="size-3" />
-        )}
-        Release
-      </Button>
-    );
-  }
+  const payoutId = row.payout?.id ?? null;
+  const selfBilledUrl = row.payout?.selfBilledUrl ?? null;
+  const trackedLink = row.trackedLink;
+
+  const showApprove = active && optimisticRow.deliverable?.status === "pending";
+  const showUndo =
+    active &&
+    optimisticRow.deliverable?.status === "approved" &&
+    !row.payout?.transferId;
+  const showRelease = row.eligible && row.payout != null;
+  const showRetry =
+    row.payout?.selfBilling === "failed" && row.payout.transferId != null;
+  const showCopyLink = trackedLink != null;
+  const showViewPayout = payoutId != null;
+  const showViewInvoice = selfBilledUrl != null;
+  const hasStateActions = showApprove || showUndo || showRelease || showRetry;
+  const anyActionPending =
+    approve.isPending ||
+    unapprove.isPending ||
+    release.isPending ||
+    retry.isPending;
 
   return (
     <li
       onClick={(event) => {
         if (!detailHref) return;
         const target = event.target as HTMLElement;
-        if (target.closest("a,button")) return;
+        if (target.closest('a,button,[data-slot="dropdown-menu-content"]'))
+          return;
         router.push(detailHref);
       }}
       onKeyDown={(event) => {
@@ -273,13 +249,9 @@ function TableRow({
         <span className="block truncate text-sm font-medium text-foreground/80">
           {row.brief}
         </span>
-        <Link
-          href={`/admin/creators/${row.creatorOrganizationId}`}
-          onClick={(event) => event.stopPropagation()}
-          className="mt-0.5 block truncate text-xs text-muted-foreground underline-offset-4 hover:text-foreground hover:underline"
-        >
+        <span className="mt-0.5 block truncate text-xs text-muted-foreground">
           {row.creatorName}
-        </Link>
+        </span>
       </span>
       <span className="flex w-0 min-w-0 flex-[1.5] items-center justify-between gap-2">
         {row.trackedLink ? (
@@ -304,30 +276,92 @@ function TableRow({
         )}
       </span>
       <span className="flex w-40 shrink-0 items-center justify-end">
-        {nextAction ?? (
-          <span className="text-right">
-            <span
-              className={`block text-xs leading-tight ${statusToneClass(phrase.tone)}`}
+        <span
+          className={`text-right text-xs leading-tight ${statusToneClass(phrase.tone)}`}
+        >
+          {phrase.label}
+        </span>
+      </span>
+      <span className="flex w-8 shrink-0 items-center justify-end">
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <Button
+              variant="ghost"
+              size="icon-sm"
+              aria-label="Row actions"
+              className="text-muted-foreground"
+              disabled={anyActionPending}
             >
-              {phrase.label}
-            </span>
-            {active &&
-              optimisticRow.deliverable?.status === "approved" &&
-              !row.payout?.transferId && (
-                <button
-                  type="button"
-                  disabled={unapprove.isPending}
-                  onClick={() => {
-                    if (!row.deliverable) return;
+              <MoreVertical className="size-4" />
+            </Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end" className="min-w-48">
+            {showApprove && (
+              <DropdownMenuItem
+                onSelect={() =>
+                  autoRelease ? setConfirming("approve") : runApprove()
+                }
+              >
+                Approve
+              </DropdownMenuItem>
+            )}
+            {showUndo && (
+              <DropdownMenuItem
+                onSelect={() => {
+                  if (row.deliverable) {
                     unapprove.execute({ deliverableId: row.deliverable.id });
-                  }}
-                  className="mt-0.5 text-xs text-muted-foreground underline-offset-4 transition-colors hover:text-foreground hover:underline"
-                >
-                  Undo approval
-                </button>
-              )}
-          </span>
-        )}
+                  }
+                }}
+              >
+                Undo approval
+              </DropdownMenuItem>
+            )}
+            {showRelease && (
+              <DropdownMenuItem onSelect={() => setConfirming("release")}>
+                Release payout
+              </DropdownMenuItem>
+            )}
+            {showRetry && payoutId && (
+              <DropdownMenuItem onSelect={() => retry.execute({ payoutId })}>
+                Retry self-billed invoice
+              </DropdownMenuItem>
+            )}
+            {hasStateActions && <DropdownMenuSeparator />}
+            {showCopyLink && trackedLink && (
+              <DropdownMenuItem
+                onSelect={async () => {
+                  try {
+                    await navigator.clipboard.writeText(trackedLink.shortUrl);
+                    toast.success("Short link copied to clipboard");
+                  } catch {
+                    toast.error("Failed to copy the short link");
+                  }
+                }}
+              >
+                Copy tracked link
+              </DropdownMenuItem>
+            )}
+            {showCopyLink && <DropdownMenuSeparator />}
+            <DropdownMenuItem asChild>
+              <Link href={`/admin/creators/${row.creatorOrganizationId}`}>
+                View creator
+              </Link>
+            </DropdownMenuItem>
+            {showViewPayout && payoutId && (
+              <DropdownMenuItem asChild>
+                <Link href={`/admin/payouts/${payoutId}`}>View payout</Link>
+              </DropdownMenuItem>
+            )}
+            {showViewInvoice && selfBilledUrl && (
+              <DropdownMenuItem asChild>
+                <a href={selfBilledUrl} target="_blank" rel="noreferrer">
+                  View self-billed invoice
+                  <ArrowUpRight className="ml-auto size-3.5 text-muted-foreground" />
+                </a>
+              </DropdownMenuItem>
+            )}
+          </DropdownMenuContent>
+        </DropdownMenu>
       </span>
       {confirming === "approve" && (
         <ConfirmDialog

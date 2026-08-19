@@ -34,7 +34,12 @@ async function approveDeliverableViaCampaignPage(
   creatorName: string,
 ): Promise<void> {
   await page.goto(`/admin/campaigns/${campaignId}`);
-  await page.getByRole("button", { name: "Approve", exact: true }).click();
+  const row = page
+    .getByRole("main")
+    .locator("li")
+    .filter({ hasText: creatorName });
+  await row.getByRole("button", { name: "Row actions" }).click();
+  await page.getByRole("menuitem", { name: "Approve", exact: true }).click();
   await expectToast(page, `Approved ${creatorName}'s deliverable`);
 }
 
