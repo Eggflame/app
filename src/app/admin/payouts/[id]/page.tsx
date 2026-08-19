@@ -9,6 +9,7 @@ import { getPayoutById } from "@/features/payouts/db";
 import { releasablePayoutGate } from "@/features/payouts/eligibility";
 import { requireAdmin } from "@/lib/auth-helpers";
 import { formatCurrency, formatDate } from "@/lib/format";
+import { convertCents } from "@/lib/fx";
 import { getLocale } from "@/lib/locale";
 
 export default async function AdminPayoutDetailPage({
@@ -35,6 +36,18 @@ export default async function AdminPayoutDetailPage({
     : invoicePaid
       ? "pending"
       : "awaiting_payment";
+
+  const creatorCurrency = payout.lineItem?.creator?.currency ?? null;
+  const creatorCurrencyEstimateCents =
+    !released &&
+    creatorCurrency &&
+    creatorCurrency.toUpperCase() !== currency.toUpperCase()
+      ? await convertCents(lineItemAmount, currency, creatorCurrency)
+      : null;
+  const creatorCurrencyEstimate =
+    creatorCurrencyEstimateCents != null && creatorCurrency
+      ? { cents: creatorCurrencyEstimateCents, currency: creatorCurrency }
+      : null;
 
   const gate = releasablePayoutGate({
     payout: { stripeTransferId: payout.stripeTransferId },
@@ -68,7 +81,11 @@ export default async function AdminPayoutDetailPage({
         createdAt={formatDate(payout.createdAt, { locale })}
       />
 
-      <PayoutDetailBody payout={payout} locale={locale} />
+      <PayoutDetailBody
+        payout={payout}
+        locale={locale}
+        creatorCurrencyEstimate={creatorCurrencyEstimate}
+      />
 
       {!released && (
         <PayoutReleaseFooter
