@@ -46,7 +46,7 @@ export function DeliverableDetail({
   publication,
   events,
   invoiceHref,
-  back,
+  backHref,
 }: {
   row: SettlementRow;
   currency: string;
@@ -59,7 +59,7 @@ export function DeliverableDetail({
   };
   events: ActivityEvent[];
   invoiceHref: string | null;
-  back: { href: string; label: string };
+  backHref: string;
 }) {
   const [confirming, setConfirming] = useState<"approve" | "release" | null>(
     null,
@@ -163,11 +163,11 @@ export function DeliverableDetail({
   return (
     <div className="container mx-auto max-w-4xl space-y-6">
       <Link
-        href={back.href}
+        href={backHref}
         className="inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground"
       >
         <ArrowLeft className="size-4" />
-        {back.label}
+        Back to campaign
       </Link>
       <EntityHeader
         name={optimisticRow.brief}

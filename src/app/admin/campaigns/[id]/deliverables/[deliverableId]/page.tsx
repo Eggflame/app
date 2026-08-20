@@ -161,7 +161,7 @@ export default async function AdminDeliverableDetailPage({
         }}
         events={events}
         invoiceHref={invoiceHref}
-        back={{ href: `/admin/campaigns/${id}`, label: campaign.name }}
+        backHref={`/admin/campaigns/${id}`}
       />
     </>
   );
