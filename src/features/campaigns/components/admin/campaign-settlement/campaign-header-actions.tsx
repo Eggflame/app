@@ -1,6 +1,12 @@
 "use client";
 
-import { ArrowUpRight, MoreVertical } from "lucide-react";
+import {
+  ArrowUpRight,
+  Copy,
+  FileText,
+  MoreVertical,
+  XCircle,
+} from "lucide-react";
 import { useAction } from "next-safe-action/hooks";
 import { useState } from "react";
 import { toast } from "sonner";
@@ -91,6 +97,7 @@ export function CampaignHeaderActions({
           {availability.viewStripeInvoice && stripeInvoiceUrl && (
             <DropdownMenuItem asChild>
               <a href={stripeInvoiceUrl} target="_blank" rel="noreferrer">
+                <FileText />
                 View Stripe invoice
                 <ArrowUpRight className="ml-auto size-3.5 text-muted-foreground" />
               </a>
@@ -105,6 +112,7 @@ export function CampaignHeaderActions({
                 toast.success("Campaign link copied");
               }}
             >
+              <Copy />
               Copy campaign link
             </DropdownMenuItem>
           )}
@@ -117,6 +125,7 @@ export function CampaignHeaderActions({
                 variant="destructive"
                 onSelect={() => setCancelOpen(true)}
               >
+                <XCircle />
                 Cancel campaign
               </DropdownMenuItem>
             </>

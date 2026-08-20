@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowLeft, Check, Loader2, MoreVertical } from "lucide-react";
+import { ArrowLeft, Check, Loader2, MoreVertical, Undo2 } from "lucide-react";
 import Link from "next/link";
 import { useAction, useOptimisticAction } from "next-safe-action/hooks";
 import { useRef, useState } from "react";
@@ -243,6 +243,7 @@ export function DeliverableDetail({
                             });
                         }}
                       >
+                        <Undo2 />
                         Undo approval
                       </DropdownMenuItem>
                     </DropdownMenuContent>

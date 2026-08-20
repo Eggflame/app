@@ -1,6 +1,17 @@
 "use client";
 
-import { ArrowUpRight, Check, Copy, MoreVertical } from "lucide-react";
+import {
+  ArrowUpRight,
+  Banknote,
+  Check,
+  Copy,
+  FileText,
+  MoreVertical,
+  RotateCcw,
+  Send,
+  Undo2,
+  User,
+} from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useAction } from "next-safe-action/hooks";
@@ -316,6 +327,7 @@ function TableRow({
                   autoRelease ? setConfirming("approve") : runApprove()
                 }
               >
+                <Check />
                 Approve
               </DropdownMenuItem>
             )}
@@ -327,16 +339,19 @@ function TableRow({
                   }
                 }}
               >
+                <Undo2 />
                 Undo approval
               </DropdownMenuItem>
             )}
             {showRelease && (
               <DropdownMenuItem onSelect={() => setConfirming("release")}>
+                <Send />
                 Release payout
               </DropdownMenuItem>
             )}
             {showRetry && payoutId && (
               <DropdownMenuItem onSelect={() => retry.execute({ payoutId })}>
+                <RotateCcw />
                 Retry self-billed invoice
               </DropdownMenuItem>
             )}
@@ -352,23 +367,29 @@ function TableRow({
                   }
                 }}
               >
+                <Copy />
                 Copy tracked link
               </DropdownMenuItem>
             )}
             {showCopyLink && <DropdownMenuSeparator />}
             <DropdownMenuItem asChild>
               <Link href={`/admin/creators/${row.creatorOrganizationId}`}>
+                <User />
                 View creator
               </Link>
             </DropdownMenuItem>
             {showViewPayout && payoutId && (
               <DropdownMenuItem asChild>
-                <Link href={`/admin/payouts/${payoutId}`}>View payout</Link>
+                <Link href={`/admin/payouts/${payoutId}`}>
+                  <Banknote />
+                  View payout
+                </Link>
               </DropdownMenuItem>
             )}
             {showViewInvoice && selfBilledUrl && (
               <DropdownMenuItem asChild>
                 <a href={selfBilledUrl} target="_blank" rel="noreferrer">
+                  <FileText />
                   View self-billed invoice
                   <ArrowUpRight className="ml-auto size-3.5 text-muted-foreground" />
                 </a>
