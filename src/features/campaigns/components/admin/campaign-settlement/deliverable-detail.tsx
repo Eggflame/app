@@ -1,6 +1,6 @@
 "use client";
 
-import { Check, Loader2, MoreVertical } from "lucide-react";
+import { ArrowLeft, Check, Loader2, MoreVertical } from "lucide-react";
 import Link from "next/link";
 import { useAction, useOptimisticAction } from "next-safe-action/hooks";
 import { useRef, useState } from "react";
@@ -46,6 +46,7 @@ export function DeliverableDetail({
   publication,
   events,
   invoiceHref,
+  back,
 }: {
   row: SettlementRow;
   currency: string;
@@ -58,6 +59,7 @@ export function DeliverableDetail({
   };
   events: ActivityEvent[];
   invoiceHref: string | null;
+  back: { href: string; label: string };
 }) {
   const [confirming, setConfirming] = useState<"approve" | "release" | null>(
     null,
@@ -159,7 +161,14 @@ export function DeliverableDetail({
   const showCaption = showApprove && autoRelease;
 
   return (
-    <div className="container mx-auto space-y-6">
+    <div className="container mx-auto max-w-4xl space-y-6">
+      <Link
+        href={back.href}
+        className="inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground"
+      >
+        <ArrowLeft className="size-4" />
+        {back.label}
+      </Link>
       <EntityHeader
         name={optimisticRow.brief}
         status={optimisticStatus ?? undefined}
