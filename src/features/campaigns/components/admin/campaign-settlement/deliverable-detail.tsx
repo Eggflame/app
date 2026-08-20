@@ -159,7 +159,7 @@ export function DeliverableDetail({
   const showCaption = showApprove && autoRelease;
 
   return (
-    <div className="container mx-auto max-w-4xl space-y-6">
+    <div className="container mx-auto space-y-6">
       <EntityHeader
         name={optimisticRow.brief}
         status={optimisticStatus ?? undefined}

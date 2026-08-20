@@ -6,7 +6,7 @@ function Card({ children }: { children: React.ReactNode }) {
 
 export default function Loading() {
   return (
-    <div className="container mx-auto max-w-4xl space-y-6">
+    <div className="container mx-auto space-y-6">
       <div className="flex items-center gap-4">
         <div className="min-w-0 flex-1 space-y-2">
           <div className="flex items-center gap-2">
