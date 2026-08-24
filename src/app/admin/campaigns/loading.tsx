@@ -11,7 +11,7 @@ export default function Loading() {
         </div>
       </div>
       <DataTableSkeleton
-        columnCount={4}
+        columnCount={5}
         rowCount={10}
         filterCount={2}
         withPrimaryAction

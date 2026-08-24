@@ -80,6 +80,14 @@ export default function Loading() {
           </div>
         </section>
       </div>
+
+      <div className="mt-8 flex items-center justify-between gap-4 border-t py-3">
+        <Skeleton className="h-3 w-32" />
+        <div className="flex items-center gap-1">
+          <Skeleton className="h-8 w-32 rounded-md" />
+          <Skeleton className="size-8 shrink-0 rounded-md" />
+        </div>
+      </div>
     </div>
   );
 }

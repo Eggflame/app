@@ -10,12 +10,7 @@ export default function Loading() {
           <Skeleton className="h-4 w-64" />
         </div>
       </div>
-      <DataTableSkeleton
-        columnCount={7}
-        rowCount={10}
-        filterCount={2}
-        withPrimaryAction
-      />
+      <DataTableSkeleton columnCount={5} rowCount={10} filterCount={1} />
     </div>
   );
 }
