@@ -4,11 +4,7 @@ import { useAction } from "next-safe-action/hooks";
 import { useState } from "react";
 import { Controller, useForm } from "react-hook-form";
 import { toast } from "sonner";
-import { draftStorageKey } from "@/components/rich-text/draft-store";
-import {
-  clearRichTextDraft,
-  RichTextEditor,
-} from "@/components/rich-text/rich-text-editor";
+import { RichTextEditor } from "@/components/rich-text/rich-text-editor";
 import { FormShell } from "@/components/shared/form-shell";
 import { adminUpdateCampaignAction } from "@/features/campaigns/actions";
 import { useEditFormShell } from "@/hooks/use-edit-form-shell";
@@ -31,21 +27,12 @@ export function CampaignBriefNotesForm({
   brandId,
   brief,
   internalNotes,
-  updatedAt,
 }: {
   campaignId: string;
   brandId: string;
   brief: string | null;
   internalNotes: string | null;
-  updatedAt: number;
 }) {
-  const briefDraftKey = draftStorageKey("campaign", campaignId, "brief");
-  const notesDraftKey = draftStorageKey(
-    "campaign",
-    campaignId,
-    "internalNotes",
-  );
-
   const defaultValues: FormValues = {
     brief: brief ?? "",
     internalNotes: internalNotes ?? "",
@@ -71,8 +58,6 @@ export function CampaignBriefNotesForm({
           internalNotes: toNullable(values.internalNotes),
         },
       });
-      clearRichTextDraft(briefDraftKey);
-      clearRichTextDraft(notesDraftKey);
     },
   });
 
@@ -90,8 +75,6 @@ export function CampaignBriefNotesForm({
                   key={`brief-${editorResetKey}`}
                   defaultMarkdown={field.value}
                   onMarkdownChange={field.onChange}
-                  draftKey={briefDraftKey}
-                  draftBaseline={updatedAt}
                   placeholder="Add a brief"
                   containerClassName={EDITOR_CONTAINER_CLASS}
                 />
@@ -110,8 +93,6 @@ export function CampaignBriefNotesForm({
                   key={`notes-${editorResetKey}`}
                   defaultMarkdown={field.value}
                   onMarkdownChange={field.onChange}
-                  draftKey={notesDraftKey}
-                  draftBaseline={updatedAt}
                   placeholder="Add a note (only visible to admins)"
                   containerClassName={EDITOR_CONTAINER_CLASS}
                 />
@@ -126,8 +107,6 @@ export function CampaignBriefNotesForm({
         visible={formShellProps.isDirty}
         discardDisabled={formShellProps.submitPending}
         onDiscard={() => {
-          clearRichTextDraft(briefDraftKey);
-          clearRichTextDraft(notesDraftKey);
           formShellProps.onDiscard();
           setEditorResetKey((key) => key + 1);
         }}

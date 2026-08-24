@@ -171,7 +171,7 @@ export function DeliverableDetail({
       </Link>
       <EntityHeader
         name={optimisticRow.brief}
-        status={optimisticStatus ?? undefined}
+        status={released ? undefined : (optimisticStatus ?? undefined)}
         titleAction={
           canEdit &&
           row.deliverable && (

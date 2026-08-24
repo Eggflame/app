@@ -255,7 +255,6 @@ export default async function CampaignDetailPage({
           brandId={campaign.brandId}
           brief={campaign.brief}
           internalNotes={campaign.internalNotes}
-          updatedAt={campaign.updatedAt.getTime()}
         />
         <ActivityLog events={events} />
       </BulkSettlementProvider>
