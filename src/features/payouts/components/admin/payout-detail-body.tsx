@@ -26,6 +26,10 @@ export function PayoutDetailBody({
   const sbi = payout.selfBilledInvoice;
   const selfBillingFailed = payout.selfBillingStatus === "failed" && released;
 
+  const expectedInvoiceTotal =
+    payout.campaign.platformFeeAmount +
+    payout.campaign.lineItems.reduce((s, li) => s + li.amount, 0);
+
   const creditedToCreator = released
     ? payout.creatorCurrencyAmount != null && payout.creatorCurrency
       ? {
@@ -105,12 +109,10 @@ export function PayoutDetailBody({
             <div className="flex items-center gap-3 text-muted-foreground">
               <span className="font-mono tabular-nums">
                 {formatCurrency(
-                  invoice.stripeInvoiceAmountDue ??
-                    payout.campaign.platformFeeAmount +
-                      payout.campaign.lineItems.reduce(
-                        (s, li) => s + li.amount,
-                        0,
-                      ),
+                  (invoice.stripeInvoiceStatus ?? "draft") === "draft" &&
+                    (invoice.stripeInvoiceAmountDue ?? 0) === 0
+                    ? expectedInvoiceTotal
+                    : (invoice.stripeInvoiceAmountDue ?? expectedInvoiceTotal),
                   invoice.currency ?? currency,
                 )}
               </span>

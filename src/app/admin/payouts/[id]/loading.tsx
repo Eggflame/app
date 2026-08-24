@@ -32,14 +32,28 @@ function LinkCard() {
   );
 }
 
-function DetailSection({ rows }: { rows: number }) {
+function SingleLineCard() {
+  return (
+    <div className="rounded-lg border bg-card/50 px-4 py-3">
+      <Skeleton className="h-3.5 w-40" />
+    </div>
+  );
+}
+
+function DetailSection({
+  rows,
+  content,
+}: {
+  rows?: number;
+  content?: React.ReactNode;
+}) {
   return (
     <section className="grid gap-x-12 gap-y-4 md:grid-cols-[260px_1fr]">
       <div className="space-y-2">
         <Skeleton className="h-3.5 w-24" />
         <Skeleton className="h-3.5 w-52" />
       </div>
-      <DetailRowsCard rows={rows} />
+      {content ?? <DetailRowsCard rows={rows ?? 0} />}
     </section>
   );
 }
@@ -68,8 +82,8 @@ export default function Loading() {
           <LinkCard />
         </section>
 
-        <DetailSection rows={3} />
-        <DetailSection rows={2} />
+        <DetailSection content={<SingleLineCard />} />
+        <DetailSection content={<SingleLineCard />} />
       </div>
     </div>
   );
