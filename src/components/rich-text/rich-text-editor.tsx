@@ -53,7 +53,7 @@ const FocusToolbarPlugin = createPlatePlugin({
 });
 
 const FRAME_CLASS =
-  "overflow-hidden rounded-lg border border-input bg-transparent transition-colors focus-within:border-ring focus-within:ring-2 focus-within:ring-ring/50 dark:bg-input/30";
+  "overflow-hidden rounded-lg border border-input bg-muted/40 transition-colors focus-within:border-ring focus-within:ring-2 focus-within:ring-ring/50 dark:bg-input/30";
 
 const DRAFT_WRITE_DELAY_MS = 500;
 
@@ -100,6 +100,13 @@ export function RichTextEditor({
 
   const initialMarkdownRef = React.useRef(defaultMarkdown);
 
+  const lastEmittedMarkdownRef = React.useRef<string | undefined>(undefined);
+  if (lastEmittedMarkdownRef.current === undefined) {
+    lastEmittedMarkdownRef.current = serializeToMarkdown(
+      resolveValue(defaultMarkdown),
+    ).trim();
+  }
+
   React.useEffect(() => {
     if (!draftKey) return;
 
@@ -118,6 +125,11 @@ export function RichTextEditor({
 
   const handleChange = React.useCallback(() => {
     const markdown = serializeToMarkdown(editor.children as Value).trim();
+    // Slate fires onChange for selection-only changes too, so skip no-op
+    // updates rather than marking the field dirty for a click and a blur.
+    if (markdown === lastEmittedMarkdownRef.current) return;
+    lastEmittedMarkdownRef.current = markdown;
+
     onMarkdownChange(markdown);
     setShowDraftBanner(false);
 
@@ -132,6 +144,7 @@ export function RichTextEditor({
   const handleRestore = React.useCallback(() => {
     if (!draft) return;
     editor.tf.setValue(resolveValue(draft.markdown));
+    lastEmittedMarkdownRef.current = draft.markdown;
     onMarkdownChange(draft.markdown);
     setShowDraftBanner(false);
   }, [draft, editor, onMarkdownChange]);
