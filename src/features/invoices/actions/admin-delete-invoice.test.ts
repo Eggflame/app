@@ -1,3 +1,4 @@
+import type Stripe from "stripe";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("@/lib/safe-action");
@@ -10,27 +11,45 @@ import { db } from "@/lib/prisma";
 import { stripe } from "@/lib/stripe";
 import { resolve } from "@/test/helpers";
 
-function setInvoice(
-  overrides: {
-    stripeInvoiceStatus?: string | null;
-    stripeInvoiceId?: string;
-  } = {},
-) {
+function setInvoice(overrides: { stripeInvoiceId?: string } = {}) {
   resolve(db.invoice.findUnique, {
     id: "inv_1",
     stripeInvoiceId: overrides.stripeInvoiceId ?? "in_1",
-    stripeInvoiceStatus:
-      overrides.stripeInvoiceStatus === undefined
-        ? "draft"
-        : overrides.stripeInvoiceStatus,
+    stripeInvoiceStatus: "draft",
   });
+}
+
+function draftStripeInvoice(overrides: Record<string, unknown> = {}) {
+  return {
+    id: "in_1",
+    status: "draft",
+    amount_due: 120_000,
+    amount_paid: 0,
+    currency: "eur",
+    status_transitions: { paid_at: null },
+    due_date: null,
+    hosted_invoice_url: null,
+    invoice_pdf: null,
+    lines: { data: [{ description: "Spring Drop" }] },
+    ...overrides,
+  } as unknown as Stripe.Invoice;
 }
 
 beforeEach(() => {
   vi.clearAllMocks();
   setInvoice();
+  vi.mocked(stripe.invoices.retrieve).mockResolvedValue(
+    draftStripeInvoice() as never,
+  );
   resolve(stripe.invoices.del, {});
   resolve(db.invoice.delete, {});
+  vi.mocked(db.invoice.update).mockImplementation((async (args: {
+    where: { id: string };
+    data: unknown;
+  }) => ({
+    id: args.where.id,
+    ...(args.data as object),
+  })) as never);
 });
 
 describe("adminDeleteInvoiceAction", () => {
@@ -56,8 +75,10 @@ describe("adminDeleteInvoiceAction", () => {
     "void",
     "uncollectible",
     null,
-  ])("refuses to delete an invoice in status %s", async (status) => {
-    setInvoice({ stripeInvoiceStatus: status });
+  ])("refuses to delete when Stripe currently reports status %s", async (status) => {
+    vi.mocked(stripe.invoices.retrieve).mockResolvedValue(
+      draftStripeInvoice({ status }) as never,
+    );
 
     const result = await adminDeleteInvoiceAction({ invoiceId: "inv_1" });
 
@@ -66,8 +87,27 @@ describe("adminDeleteInvoiceAction", () => {
     expect(db.invoice.delete).not.toHaveBeenCalled();
   });
 
+  it("corrects a stale row before refusing, instead of failing against Stripe", async () => {
+    vi.mocked(stripe.invoices.retrieve).mockResolvedValue(
+      draftStripeInvoice({ status: "open" }) as never,
+    );
+
+    const result = await adminDeleteInvoiceAction({ invoiceId: "inv_1" });
+
+    expect(result?.serverError).toBe("Only draft invoices can be deleted");
+    expect(db.invoice.update).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({ stripeInvoiceStatus: "open" }),
+      }),
+    );
+    expect(stripe.invoices.del).not.toHaveBeenCalled();
+  });
+
   it("deletes the Stripe draft and then the DB row", async () => {
     setInvoice({ stripeInvoiceId: "in_42" });
+    vi.mocked(stripe.invoices.retrieve).mockResolvedValue(
+      draftStripeInvoice({ id: "in_42" }) as never,
+    );
 
     const result = await adminDeleteInvoiceAction({ invoiceId: "inv_1" });
 

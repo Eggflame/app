@@ -11,26 +11,18 @@ import { db } from "@/lib/prisma";
 import { stripe } from "@/lib/stripe";
 import { resolve } from "@/test/helpers";
 
-function setInvoice(
-  overrides: {
-    stripeInvoiceStatus?: string | null;
-    stripeInvoiceId?: string;
-  } = {},
-) {
+function setInvoice(overrides: { stripeInvoiceId?: string } = {}) {
   resolve(db.invoice.findUnique, {
     id: "inv_1",
     stripeInvoiceId: overrides.stripeInvoiceId ?? "in_1",
-    stripeInvoiceStatus:
-      overrides.stripeInvoiceStatus === undefined
-        ? "open"
-        : overrides.stripeInvoiceStatus,
+    stripeInvoiceStatus: "open",
   });
 }
 
-function voidedStripeInvoice(overrides: Record<string, unknown> = {}) {
+function stripeInvoice(overrides: Record<string, unknown> = {}) {
   return {
     id: "in_1",
-    status: "void",
+    status: "open",
     amount_due: 120_000,
     amount_paid: 0,
     currency: "eur",
@@ -43,13 +35,28 @@ function voidedStripeInvoice(overrides: Record<string, unknown> = {}) {
   } as unknown as Stripe.Invoice;
 }
 
+function voidedStripeInvoice(overrides: Record<string, unknown> = {}) {
+  return stripeInvoice({ status: "void", ...overrides });
+}
+
 beforeEach(() => {
   vi.clearAllMocks();
   setInvoice();
+  // The pre-guard sync's retrieve() sees the current ("open") status; the
+  // void mutation's own retrieve/result then reflects "void".
+  vi.mocked(stripe.invoices.retrieve).mockResolvedValue(
+    stripeInvoice() as never,
+  );
   vi.mocked(stripe.invoices.voidInvoice).mockResolvedValue(
     voidedStripeInvoice() as never,
   );
-  resolve(db.invoice.update, {});
+  vi.mocked(db.invoice.update).mockImplementation((async (args: {
+    where: { id: string };
+    data: unknown;
+  }) => ({
+    id: args.where.id,
+    ...(args.data as object),
+  })) as never);
 });
 
 describe("adminVoidInvoiceAction", () => {
@@ -74,8 +81,10 @@ describe("adminVoidInvoiceAction", () => {
     "paid",
     "void",
     null,
-  ])("refuses to void an invoice in status %s", async (status) => {
-    setInvoice({ stripeInvoiceStatus: status });
+  ])("refuses to void when Stripe currently reports status %s", async (status) => {
+    vi.mocked(stripe.invoices.retrieve).mockResolvedValue(
+      stripeInvoice({ status }) as never,
+    );
 
     const result = await adminVoidInvoiceAction({ invoiceId: "inv_1" });
 
@@ -83,14 +92,34 @@ describe("adminVoidInvoiceAction", () => {
       "Only open or uncollectible invoices can be voided",
     );
     expect(stripe.invoices.voidInvoice).not.toHaveBeenCalled();
-    expect(db.invoice.update).not.toHaveBeenCalled();
+  });
+
+  it("corrects a stale row before refusing, instead of failing against Stripe", async () => {
+    vi.mocked(stripe.invoices.retrieve).mockResolvedValue(
+      stripeInvoice({ status: "paid" }) as never,
+    );
+
+    const result = await adminVoidInvoiceAction({ invoiceId: "inv_1" });
+
+    expect(result?.serverError).toBe(
+      "Only open or uncollectible invoices can be voided",
+    );
+    expect(db.invoice.update).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({ stripeInvoiceStatus: "paid" }),
+      }),
+    );
+    expect(stripe.invoices.voidInvoice).not.toHaveBeenCalled();
   });
 
   it.each([
     "open",
     "uncollectible",
   ])("voids a %s invoice with the admin-void idempotency key", async (status) => {
-    setInvoice({ stripeInvoiceStatus: status, stripeInvoiceId: "in_42" });
+    setInvoice({ stripeInvoiceId: "in_42" });
+    vi.mocked(stripe.invoices.retrieve).mockResolvedValue(
+      stripeInvoice({ id: "in_42", status }) as never,
+    );
 
     const result = await adminVoidInvoiceAction({ invoiceId: "inv_1" });
 
@@ -109,7 +138,7 @@ describe("adminVoidInvoiceAction", () => {
 
     await adminVoidInvoiceAction({ invoiceId: "inv_1" });
 
-    expect(db.invoice.update).toHaveBeenCalledWith({
+    expect(db.invoice.update).toHaveBeenLastCalledWith({
       where: { id: "inv_1" },
       data: {
         stripeInvoiceNumber: null,
@@ -131,12 +160,12 @@ describe("adminVoidInvoiceAction", () => {
 
     const voidOrder = vi.mocked(stripe.invoices.voidInvoice).mock
       .invocationCallOrder[0];
-    const updateOrder = vi.mocked(db.invoice.update).mock
-      .invocationCallOrder[0];
-    expect(voidOrder).toBeLessThan(updateOrder);
+    const updateCalls = vi.mocked(db.invoice.update).mock.invocationCallOrder;
+    const finalUpdateOrder = updateCalls[updateCalls.length - 1];
+    expect(voidOrder).toBeLessThan(finalUpdateOrder);
   });
 
-  it("does not touch the DB when the Stripe void fails", async () => {
+  it("still corrects the row via sync, but does not run the mutation-specific write, when the Stripe void call fails", async () => {
     vi.mocked(stripe.invoices.voidInvoice).mockRejectedValue(
       new Error("Stripe is down"),
     );
@@ -144,6 +173,6 @@ describe("adminVoidInvoiceAction", () => {
     await expect(
       adminVoidInvoiceAction({ invoiceId: "inv_1" }),
     ).rejects.toThrow("Stripe is down");
-    expect(db.invoice.update).not.toHaveBeenCalled();
+    expect(db.invoice.update).toHaveBeenCalledTimes(1);
   });
 });

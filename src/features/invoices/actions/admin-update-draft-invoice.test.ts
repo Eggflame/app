@@ -14,19 +14,11 @@ import { resolve } from "@/test/helpers";
 
 const DUE_DATE = new Date("2026-09-12T00:00:00.000Z");
 
-function setInvoice(
-  overrides: {
-    stripeInvoiceStatus?: string | null;
-    stripeInvoiceId?: string;
-  } = {},
-) {
+function setInvoice(overrides: { stripeInvoiceId?: string } = {}) {
   resolve(db.invoice.findUnique, {
     id: "inv_1",
     stripeInvoiceId: overrides.stripeInvoiceId ?? "in_1",
-    stripeInvoiceStatus:
-      overrides.stripeInvoiceStatus === undefined
-        ? "draft"
-        : overrides.stripeInvoiceStatus,
+    stripeInvoiceStatus: "draft",
   });
 }
 
@@ -58,12 +50,21 @@ function validInput(overrides: Record<string, unknown> = {}) {
 beforeEach(() => {
   vi.clearAllMocks();
   setInvoice();
+  // Every retrieve() (the pre-guard sync, updateStripeDraftInvoice's lineId
+  // lookup, and its trailing re-fetch) sees the same draft invoice by
+  // default; individual tests override the sequence as needed.
   vi.mocked(stripe.invoices.retrieve).mockResolvedValue(
     stripeInvoice() as never,
   );
   vi.mocked(stripe.invoices.update).mockResolvedValue(stripeInvoice() as never);
   vi.mocked(stripe.invoices.updateLineItem).mockResolvedValue({} as never);
-  resolve(db.invoice.update, {});
+  vi.mocked(db.invoice.update).mockImplementation((async (args: {
+    where: { id: string };
+    data: unknown;
+  }) => ({
+    id: args.where.id,
+    ...(args.data as object),
+  })) as never);
 });
 
 describe("adminUpdateDraftInvoiceAction", () => {
@@ -111,14 +112,31 @@ describe("adminUpdateDraftInvoiceAction", () => {
     "void",
     "uncollectible",
     null,
-  ])("refuses to edit an invoice in status %s", async (status) => {
-    setInvoice({ stripeInvoiceStatus: status });
+  ])("refuses to edit when Stripe currently reports status %s", async (status) => {
+    vi.mocked(stripe.invoices.retrieve).mockResolvedValue(
+      stripeInvoice({ status }) as never,
+    );
 
     const result = await adminUpdateDraftInvoiceAction(validInput());
 
     expect(result?.serverError).toBe("Only draft invoices can be edited");
     expect(stripe.invoices.update).not.toHaveBeenCalled();
-    expect(db.invoice.update).not.toHaveBeenCalled();
+  });
+
+  it("corrects a stale row before refusing, instead of failing against Stripe", async () => {
+    vi.mocked(stripe.invoices.retrieve).mockResolvedValue(
+      stripeInvoice({ status: "open" }) as never,
+    );
+
+    const result = await adminUpdateDraftInvoiceAction(validInput());
+
+    expect(result?.serverError).toBe("Only draft invoices can be edited");
+    expect(db.invoice.update).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({ stripeInvoiceStatus: "open" }),
+      }),
+    );
+    expect(stripe.invoices.update).not.toHaveBeenCalled();
   });
 
   it("updates only the due date and line description on Stripe", async () => {
@@ -159,7 +177,7 @@ describe("adminUpdateDraftInvoiceAction", () => {
     expect(stripe.invoices.update).toHaveBeenCalledWith("in_1", {
       due_date: Math.floor(DUE_DATE.getTime() / 1000),
     });
-    expect(db.invoice.update).toHaveBeenCalledWith({
+    expect(db.invoice.update).toHaveBeenLastCalledWith({
       where: { id: "inv_1" },
       data: expect.not.objectContaining({ status: expect.anything() }),
     });
@@ -168,7 +186,8 @@ describe("adminUpdateDraftInvoiceAction", () => {
   it("mirrors the re-retrieved Stripe invoice back onto the DB row", async () => {
     vi.mocked(stripe.invoices.retrieve)
       .mockResolvedValueOnce(stripeInvoice() as never)
-      .mockResolvedValueOnce(
+      .mockResolvedValueOnce(stripeInvoice() as never)
+      .mockResolvedValue(
         stripeInvoice({
           due_date: Math.floor(DUE_DATE.getTime() / 1000),
           lines: { data: [{ id: "il_1", description: "Autumn Drop" }] },
@@ -177,7 +196,7 @@ describe("adminUpdateDraftInvoiceAction", () => {
 
     await adminUpdateDraftInvoiceAction(validInput());
 
-    expect(db.invoice.update).toHaveBeenCalledWith({
+    expect(db.invoice.update).toHaveBeenLastCalledWith({
       where: { id: "inv_1" },
       data: {
         stripeInvoiceNumber: null,
@@ -194,7 +213,7 @@ describe("adminUpdateDraftInvoiceAction", () => {
     });
   });
 
-  it("does not touch the DB when the Stripe update fails", async () => {
+  it("still corrects the row via sync, but does not run the mutation-specific write, when the Stripe update call fails", async () => {
     vi.mocked(stripe.invoices.update).mockRejectedValue(
       new Error("Stripe is down"),
     );
@@ -202,7 +221,7 @@ describe("adminUpdateDraftInvoiceAction", () => {
     await expect(adminUpdateDraftInvoiceAction(validInput())).rejects.toThrow(
       "Stripe is down",
     );
-    expect(db.invoice.update).not.toHaveBeenCalled();
+    expect(db.invoice.update).toHaveBeenCalledTimes(1);
   });
 
   it("rejects non-admin actors", async () => {

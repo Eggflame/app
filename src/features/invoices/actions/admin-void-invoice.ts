@@ -9,6 +9,7 @@ import {
   extractStripeInvoiceFields,
   voidStripeInvoice,
 } from "@/features/invoices/stripe";
+import { syncInvoiceFromStripe } from "@/features/invoices/webhooks";
 import { logger } from "@/lib/logger";
 import { ActionError, adminActionClient } from "@/lib/safe-action";
 import { stripeIdempotencyKey } from "@/lib/stripe-idempotency";
@@ -22,10 +23,13 @@ export const adminVoidInvoiceAction = adminActionClient
   .action(async ({ parsedInput: { invoiceId } }) => {
     const invoice = await getInvoiceById(invoiceId);
     if (!invoice) throw new ActionError("Invoice not found");
+
+    const synced = await syncInvoiceFromStripe(invoice.stripeInvoiceId);
+    if (!synced) throw new ActionError("Invoice not found");
     if (
-      !invoice.stripeInvoiceStatus ||
+      !synced.stripeInvoiceStatus ||
       !(VOIDABLE_STATUSES as readonly string[]).includes(
-        invoice.stripeInvoiceStatus,
+        synced.stripeInvoiceStatus,
       )
     ) {
       throw new ActionError(

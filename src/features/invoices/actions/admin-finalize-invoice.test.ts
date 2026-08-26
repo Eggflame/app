@@ -12,19 +12,11 @@ import { stripe } from "@/lib/stripe";
 import { setActor } from "@/test/actor";
 import { resolve } from "@/test/helpers";
 
-function setInvoice(
-  overrides: {
-    stripeInvoiceStatus?: string | null;
-    stripeInvoiceId?: string;
-  } = {},
-) {
+function setInvoice(overrides: { stripeInvoiceId?: string } = {}) {
   resolve(db.invoice.findUnique, {
     id: "inv_1",
     stripeInvoiceId: overrides.stripeInvoiceId ?? "in_1",
-    stripeInvoiceStatus:
-      overrides.stripeInvoiceStatus === undefined
-        ? "draft"
-        : overrides.stripeInvoiceStatus,
+    stripeInvoiceStatus: "draft",
   });
 }
 
@@ -44,19 +36,34 @@ function stripeInvoice(overrides: Record<string, unknown> = {}) {
   } as unknown as Stripe.Invoice;
 }
 
+function draftStripeInvoice(overrides: Record<string, unknown> = {}) {
+  return stripeInvoice({ status: "draft", ...overrides });
+}
+
 beforeEach(() => {
   vi.clearAllMocks();
   setInvoice();
+  // First retrieve() is the pre-guard sync; it must see "draft" so the
+  // happy path clears the guard. Any later retrieve() (the trailing call
+  // inside finalizeAndSendStripeInvoice) sees the finalized "open" invoice.
+  vi.mocked(stripe.invoices.retrieve)
+    .mockResolvedValueOnce(draftStripeInvoice() as never)
+    .mockResolvedValue(stripeInvoice() as never);
   vi.mocked(stripe.invoices.finalizeInvoice).mockResolvedValue(
     stripeInvoice() as never,
   );
   vi.mocked(stripe.invoices.sendInvoice).mockResolvedValue(
     stripeInvoice() as never,
   );
-  vi.mocked(stripe.invoices.retrieve).mockResolvedValue(
-    stripeInvoice() as never,
-  );
-  resolve(db.invoice.update, {});
+  // Echo the write back (id + data) so a guard reading the sync's return
+  // value sees the status it just persisted, the way Prisma's update does.
+  vi.mocked(db.invoice.update).mockImplementation((async (args: {
+    where: { id: string };
+    data: unknown;
+  }) => ({
+    id: args.where.id,
+    ...(args.data as object),
+  })) as never);
 });
 
 describe("adminFinalizeInvoiceAction", () => {
@@ -82,14 +89,31 @@ describe("adminFinalizeInvoiceAction", () => {
     "void",
     "uncollectible",
     null,
-  ])("refuses to finalize an invoice in status %s", async (status) => {
-    setInvoice({ stripeInvoiceStatus: status });
+  ])("refuses to finalize when Stripe currently reports status %s", async (status) => {
+    vi.mocked(stripe.invoices.retrieve)
+      .mockReset()
+      .mockResolvedValue(stripeInvoice({ status }) as never);
 
     const result = await adminFinalizeInvoiceAction({ invoiceId: "inv_1" });
 
     expect(result?.serverError).toBe("Only draft invoices can be finalized");
     expect(stripe.invoices.finalizeInvoice).not.toHaveBeenCalled();
-    expect(db.invoice.update).not.toHaveBeenCalled();
+  });
+
+  it("corrects a stale draft row before refusing, instead of failing against Stripe", async () => {
+    vi.mocked(stripe.invoices.retrieve)
+      .mockReset()
+      .mockResolvedValue(stripeInvoice({ status: "open" }) as never);
+
+    const result = await adminFinalizeInvoiceAction({ invoiceId: "inv_1" });
+
+    expect(result?.serverError).toBe("Only draft invoices can be finalized");
+    expect(db.invoice.update).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({ stripeInvoiceStatus: "open" }),
+      }),
+    );
+    expect(stripe.invoices.finalizeInvoice).not.toHaveBeenCalled();
   });
 
   it("finalizes and sends with suffixed admin-finalize idempotency keys", async () => {
@@ -112,18 +136,21 @@ describe("adminFinalizeInvoiceAction", () => {
   });
 
   it("mirrors the re-retrieved Stripe invoice back onto the DB row", async () => {
-    vi.mocked(stripe.invoices.retrieve).mockResolvedValue(
-      stripeInvoice({
-        status: "open",
-        amount_due: 99_000,
-        currency: "gbp",
-        invoice_pdf: "https://files.stripe.com/inv.pdf",
-      }) as never,
-    );
+    vi.mocked(stripe.invoices.retrieve)
+      .mockReset()
+      .mockResolvedValueOnce(draftStripeInvoice() as never)
+      .mockResolvedValue(
+        stripeInvoice({
+          status: "open",
+          amount_due: 99_000,
+          currency: "gbp",
+          invoice_pdf: "https://files.stripe.com/inv.pdf",
+        }) as never,
+      );
 
     await adminFinalizeInvoiceAction({ invoiceId: "inv_1" });
 
-    expect(db.invoice.update).toHaveBeenCalledWith({
+    expect(db.invoice.update).toHaveBeenLastCalledWith({
       where: { id: "inv_1" },
       data: {
         stripeInvoiceNumber: null,
@@ -147,13 +174,13 @@ describe("adminFinalizeInvoiceAction", () => {
       .invocationCallOrder[0];
     const sendOrder = vi.mocked(stripe.invoices.sendInvoice).mock
       .invocationCallOrder[0];
-    const updateOrder = vi.mocked(db.invoice.update).mock
-      .invocationCallOrder[0];
+    const updateCalls = vi.mocked(db.invoice.update).mock.invocationCallOrder;
+    const finalUpdateOrder = updateCalls[updateCalls.length - 1];
     expect(finalizeOrder).toBeLessThan(sendOrder);
-    expect(sendOrder).toBeLessThan(updateOrder);
+    expect(sendOrder).toBeLessThan(finalUpdateOrder);
   });
 
-  it("does not touch the DB when the Stripe finalize fails", async () => {
+  it("still corrects the row via sync, but does not run the mutation-specific write, when the Stripe finalize call fails", async () => {
     vi.mocked(stripe.invoices.finalizeInvoice).mockRejectedValue(
       new Error("Stripe is down"),
     );
@@ -161,7 +188,7 @@ describe("adminFinalizeInvoiceAction", () => {
     await expect(
       adminFinalizeInvoiceAction({ invoiceId: "inv_1" }),
     ).rejects.toThrow("Stripe is down");
-    expect(db.invoice.update).not.toHaveBeenCalled();
+    expect(db.invoice.update).toHaveBeenCalledTimes(1);
   });
 
   it("rejects non-admin actors", async () => {
