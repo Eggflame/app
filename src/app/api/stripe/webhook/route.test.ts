@@ -1,0 +1,159 @@
+import type Stripe from "stripe";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+vi.mock("@/lib/stripe");
+vi.mock("@/lib/logger");
+
+vi.mock("@/features/invoices/webhooks", () => ({
+  syncInvoiceFromStripe: vi.fn(),
+  handleInvoicePaid: vi.fn(),
+  handleInvoiceDeleted: vi.fn(),
+}));
+
+vi.mock("@/features/payouts/webhooks", () => ({
+  handleTransferUpdate: vi.fn(),
+}));
+
+vi.mock("@/features/brands/webhooks", () => ({
+  handleBrandCustomerUpdated: vi.fn(),
+  handleBrandCustomerTaxIdChanged: vi.fn(),
+}));
+
+import { handleBrandCustomerUpdated } from "@/features/brands/webhooks";
+import {
+  handleInvoiceDeleted,
+  handleInvoicePaid,
+  syncInvoiceFromStripe,
+} from "@/features/invoices/webhooks";
+import { handleTransferUpdate } from "@/features/payouts/webhooks";
+import { stripe } from "@/lib/stripe";
+import { POST } from "./route";
+
+// The platform endpoint should be subscribed to exactly these invoice event
+// types (invoice.deleted routes to its own handler, not the shared sync).
+const SYNCED_INVOICE_TYPES = [
+  "invoice.finalized",
+  "invoice.sent",
+  "invoice.voided",
+  "invoice.marked_uncollectible",
+  "invoice.updated",
+];
+
+function makeRequest(): Request {
+  return new Request("https://example.com/api/stripe/webhook", {
+    method: "POST",
+    headers: new Headers({ "stripe-signature": "ok" }),
+    body: "{}",
+  });
+}
+
+function eventOf(type: string, object: Record<string, unknown>): Stripe.Event {
+  return {
+    id: "evt_test",
+    type,
+    account: null,
+    data: { object },
+  } as unknown as Stripe.Event;
+}
+
+beforeEach(() => {
+  vi.clearAllMocks();
+  process.env.STRIPE_PLATFORM_WEBHOOK_SECRET = "whsec_platform_test";
+});
+
+describe("POST /api/stripe/webhook", () => {
+  it.each(
+    SYNCED_INVOICE_TYPES,
+  )("routes %s to syncInvoiceFromStripe with the invoice id", async (type) => {
+    vi.mocked(stripe.webhooks.constructEvent).mockReturnValue(
+      eventOf(type, { id: "in_1" }) as never,
+    );
+
+    const res = await POST(makeRequest());
+
+    expect(res.status).toBe(200);
+    await expect(res.json()).resolves.toEqual({ received: true });
+    expect(syncInvoiceFromStripe).toHaveBeenCalledTimes(1);
+    expect(syncInvoiceFromStripe).toHaveBeenCalledWith("in_1");
+    expect(handleInvoicePaid).not.toHaveBeenCalled();
+    expect(handleInvoiceDeleted).not.toHaveBeenCalled();
+  });
+
+  it("routes invoice.paid to handleInvoicePaid with the invoice id", async () => {
+    vi.mocked(stripe.webhooks.constructEvent).mockReturnValue(
+      eventOf("invoice.paid", { id: "in_2" }) as never,
+    );
+
+    const res = await POST(makeRequest());
+
+    expect(res.status).toBe(200);
+    await expect(res.json()).resolves.toEqual({ received: true });
+    expect(handleInvoicePaid).toHaveBeenCalledTimes(1);
+    expect(handleInvoicePaid).toHaveBeenCalledWith("in_2");
+    expect(syncInvoiceFromStripe).not.toHaveBeenCalled();
+  });
+
+  it("routes invoice.deleted to handleInvoiceDeleted with the invoice id, not the sync handler", async () => {
+    vi.mocked(stripe.webhooks.constructEvent).mockReturnValue(
+      eventOf("invoice.deleted", { id: "in_3" }) as never,
+    );
+
+    const res = await POST(makeRequest());
+
+    expect(res.status).toBe(200);
+    await expect(res.json()).resolves.toEqual({ received: true });
+    expect(handleInvoiceDeleted).toHaveBeenCalledTimes(1);
+    expect(handleInvoiceDeleted).toHaveBeenCalledWith("in_3");
+    expect(syncInvoiceFromStripe).not.toHaveBeenCalled();
+    expect(handleInvoicePaid).not.toHaveBeenCalled();
+  });
+
+  it("returns 500 and does not swallow errors when the sync handler throws", async () => {
+    vi.mocked(stripe.webhooks.constructEvent).mockReturnValue(
+      eventOf("invoice.updated", { id: "in_4" }) as never,
+    );
+    vi.mocked(syncInvoiceFromStripe).mockRejectedValue(
+      new Error("Stripe is down"),
+    );
+
+    const res = await POST(makeRequest());
+
+    expect(res.status).toBe(500);
+  });
+
+  it("still routes transfer.created to handleTransferUpdate", async () => {
+    const transfer = { id: "tr_1" };
+    vi.mocked(stripe.webhooks.constructEvent).mockReturnValue(
+      eventOf("transfer.created", transfer) as never,
+    );
+
+    const res = await POST(makeRequest());
+
+    expect(res.status).toBe(200);
+    expect(handleTransferUpdate).toHaveBeenCalledWith(transfer);
+  });
+
+  it("still routes customer.updated to handleBrandCustomerUpdated", async () => {
+    const customer = { id: "cus_1" };
+    vi.mocked(stripe.webhooks.constructEvent).mockReturnValue(
+      eventOf("customer.updated", customer) as never,
+    );
+
+    const res = await POST(makeRequest());
+
+    expect(res.status).toBe(200);
+    expect(handleBrandCustomerUpdated).toHaveBeenCalledWith(customer);
+  });
+
+  it("acknowledges an unsubscribed event type (200) without processing", async () => {
+    vi.mocked(stripe.webhooks.constructEvent).mockReturnValue(
+      eventOf("invoice.payment_failed", { id: "in_5" }) as never,
+    );
+
+    const res = await POST(makeRequest());
+
+    expect(res.status).toBe(200);
+    await expect(res.json()).resolves.toEqual({ received: true });
+    expect(syncInvoiceFromStripe).not.toHaveBeenCalled();
+  });
+});

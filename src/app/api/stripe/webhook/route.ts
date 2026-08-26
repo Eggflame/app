@@ -3,7 +3,11 @@ import {
   handleBrandCustomerTaxIdChanged,
   handleBrandCustomerUpdated,
 } from "@/features/brands/webhooks";
-import { handleInvoicePaid } from "@/features/invoices/webhooks";
+import {
+  handleInvoiceDeleted,
+  handleInvoicePaid,
+  syncInvoiceFromStripe,
+} from "@/features/invoices/webhooks";
 import { handleTransferUpdate } from "@/features/payouts/webhooks";
 import { handleStripeWebhook } from "@/lib/stripe-webhook";
 
@@ -14,11 +18,22 @@ import { handleStripeWebhook } from "@/lib/stripe-webhook";
  * are handled by the separate Connect webhook at /api/stripe/webhook/connect.
  */
 export async function POST(req: Request) {
+  const syncInvoice = async (event: Stripe.Event) => {
+    await syncInvoiceFromStripe((event.data.object as Stripe.Invoice).id);
+  };
+
   return handleStripeWebhook(req, {
     secretEnvVar: "STRIPE_PLATFORM_WEBHOOK_SECRET",
     handlers: {
+      "invoice.finalized": syncInvoice,
+      "invoice.sent": syncInvoice,
+      "invoice.voided": syncInvoice,
+      "invoice.marked_uncollectible": syncInvoice,
+      "invoice.updated": syncInvoice,
       "invoice.paid": (event) =>
-        handleInvoicePaid(event.data.object as Stripe.Invoice),
+        handleInvoicePaid((event.data.object as Stripe.Invoice).id),
+      "invoice.deleted": (event) =>
+        handleInvoiceDeleted((event.data.object as Stripe.Invoice).id),
       "transfer.created": (event) =>
         handleTransferUpdate(event.data.object as Stripe.Transfer),
       "transfer.updated": (event) =>
