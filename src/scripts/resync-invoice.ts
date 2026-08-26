@@ -18,6 +18,13 @@ import { db } from "@/lib/prisma";
  * Run with:
  *   pnpm tsx src/scripts/resync-invoice.ts <oldStripeInvoiceId> <newStripeInvoiceId>
  *
+ * Passing the same id twice just refreshes a row in place from Stripe, with no
+ * repointing. That is the immediate unstick for a row that drifted (a webhook
+ * was missed or unsubscribed): the app's `stripeInvoiceStatus` no longer
+ * matches Stripe's. Opening the invoice in the admin detail page does the same
+ * refresh on load, so the script is only needed outside that page (e.g. a
+ * batch fix across several invoices).
+ *
  * Pass --dry-run to print the current row, the incoming Stripe values, and the
  * exact diff without writing anything.
  */
