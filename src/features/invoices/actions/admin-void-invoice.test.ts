@@ -89,7 +89,7 @@ describe("adminVoidInvoiceAction", () => {
     const result = await adminVoidInvoiceAction({ invoiceId: "inv_1" });
 
     expect(result?.serverError).toBe(
-      "Only open or uncollectible invoices can be voided",
+      `Invoice is ${status ?? "unknown"} and cannot be voided`,
     );
     expect(stripe.invoices.voidInvoice).not.toHaveBeenCalled();
   });
@@ -101,9 +101,7 @@ describe("adminVoidInvoiceAction", () => {
 
     const result = await adminVoidInvoiceAction({ invoiceId: "inv_1" });
 
-    expect(result?.serverError).toBe(
-      "Only open or uncollectible invoices can be voided",
-    );
+    expect(result?.serverError).toBe("Invoice is paid and cannot be voided");
     expect(db.invoice.update).toHaveBeenCalledWith(
       expect.objectContaining({
         data: expect.objectContaining({ stripeInvoiceStatus: "paid" }),

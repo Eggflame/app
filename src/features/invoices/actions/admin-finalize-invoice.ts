@@ -25,7 +25,7 @@ export const adminFinalizeInvoiceAction = adminActionClient
     const synced = await syncInvoiceFromStripe(invoice.stripeInvoiceId);
     if (!synced) throw new ActionError("Invoice not found");
     if (synced.stripeInvoiceStatus !== "draft") {
-      throw new ActionError("Only draft invoices can be finalized");
+      throw new ActionError("Invoice is already finalized");
     }
 
     const idem = stripeIdempotencyKey("invoice", invoiceId, {

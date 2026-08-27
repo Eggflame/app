@@ -82,7 +82,7 @@ describe("adminDeleteInvoiceAction", () => {
 
     const result = await adminDeleteInvoiceAction({ invoiceId: "inv_1" });
 
-    expect(result?.serverError).toBe("Only draft invoices can be deleted");
+    expect(result?.serverError).toBe("Invoice is no longer a draft");
     expect(stripe.invoices.del).not.toHaveBeenCalled();
     expect(db.invoice.delete).not.toHaveBeenCalled();
   });
@@ -94,7 +94,7 @@ describe("adminDeleteInvoiceAction", () => {
 
     const result = await adminDeleteInvoiceAction({ invoiceId: "inv_1" });
 
-    expect(result?.serverError).toBe("Only draft invoices can be deleted");
+    expect(result?.serverError).toBe("Invoice is no longer a draft");
     expect(db.invoice.update).toHaveBeenCalledWith(
       expect.objectContaining({
         data: expect.objectContaining({ stripeInvoiceStatus: "open" }),

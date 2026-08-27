@@ -119,7 +119,7 @@ describe("adminUpdateDraftInvoiceAction", () => {
 
     const result = await adminUpdateDraftInvoiceAction(validInput());
 
-    expect(result?.serverError).toBe("Only draft invoices can be edited");
+    expect(result?.serverError).toBe("Invoice is no longer a draft");
     expect(stripe.invoices.update).not.toHaveBeenCalled();
   });
 
@@ -130,7 +130,7 @@ describe("adminUpdateDraftInvoiceAction", () => {
 
     const result = await adminUpdateDraftInvoiceAction(validInput());
 
-    expect(result?.serverError).toBe("Only draft invoices can be edited");
+    expect(result?.serverError).toBe("Invoice is no longer a draft");
     expect(db.invoice.update).toHaveBeenCalledWith(
       expect.objectContaining({
         data: expect.objectContaining({ stripeInvoiceStatus: "open" }),

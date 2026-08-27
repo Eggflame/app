@@ -96,7 +96,7 @@ describe("adminFinalizeInvoiceAction", () => {
 
     const result = await adminFinalizeInvoiceAction({ invoiceId: "inv_1" });
 
-    expect(result?.serverError).toBe("Only draft invoices can be finalized");
+    expect(result?.serverError).toBe("Invoice is already finalized");
     expect(stripe.invoices.finalizeInvoice).not.toHaveBeenCalled();
   });
 
@@ -107,7 +107,7 @@ describe("adminFinalizeInvoiceAction", () => {
 
     const result = await adminFinalizeInvoiceAction({ invoiceId: "inv_1" });
 
-    expect(result?.serverError).toBe("Only draft invoices can be finalized");
+    expect(result?.serverError).toBe("Invoice is already finalized");
     expect(db.invoice.update).toHaveBeenCalledWith(
       expect.objectContaining({
         data: expect.objectContaining({ stripeInvoiceStatus: "open" }),

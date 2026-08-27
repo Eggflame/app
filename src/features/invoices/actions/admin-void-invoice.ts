@@ -33,7 +33,7 @@ export const adminVoidInvoiceAction = adminActionClient
       )
     ) {
       throw new ActionError(
-        "Only open or uncollectible invoices can be voided",
+        `Invoice is ${synced.stripeInvoiceStatus ?? "unknown"} and cannot be voided`,
       );
     }
 

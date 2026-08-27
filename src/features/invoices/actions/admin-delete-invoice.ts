@@ -18,7 +18,7 @@ export const adminDeleteInvoiceAction = adminActionClient
     const synced = await syncInvoiceFromStripe(invoice.stripeInvoiceId);
     if (!synced) throw new ActionError("Invoice not found");
     if (synced.stripeInvoiceStatus !== "draft") {
-      throw new ActionError("Only draft invoices can be deleted");
+      throw new ActionError("Invoice is no longer a draft");
     }
 
     await deleteStripeInvoice(invoice.stripeInvoiceId);
