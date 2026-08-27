@@ -1,13 +1,12 @@
 "use server";
 
-import { addDays } from "date-fns";
 import { z } from "zod";
-import { DEFAULT_PAYMENT_TERMS_DAYS } from "@/config/money";
 import { getBrandPaymentSettings } from "@/features/brands/db";
 import {
   getInvoiceById,
   updateInvoiceStripeFields,
 } from "@/features/invoices/db";
+import { dueDateForBrand } from "@/features/invoices/due-date";
 import {
   extractStripeInvoiceFields,
   finalizeAndSendStripeInvoice,
@@ -28,10 +27,7 @@ export const adminFinalizeInvoiceAction = adminActionClient
     }
 
     const brand = await getBrandPaymentSettings(invoice.brandId);
-    const dueDate = addDays(
-      new Date(),
-      brand?.paymentTerms ?? DEFAULT_PAYMENT_TERMS_DAYS,
-    );
+    const dueDate = dueDateForBrand(brand);
 
     const idem = stripeIdempotencyKey("invoice", invoiceId, {
       step: "admin-finalize",

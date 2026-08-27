@@ -17,7 +17,7 @@ export async function createStripeInvoice({
   /** ISO 4217 currency code (case-insensitive); lowercased before sending to Stripe */
   currency: string;
   description: string;
-  dueDate?: Date;
+  dueDate: Date;
   draftOnly?: boolean;
   /** Purchase order / reference shown on the invoice as a visible custom field */
   reference?: string | null;
@@ -37,15 +37,13 @@ export async function createStripeInvoice({
             : idempotencyKey,
         }
       : undefined;
-  const effectiveDueDate =
-    dueDate ?? new Date(Date.now() + 30 * 24 * 60 * 60 * 1000);
 
   const invoice = await stripe.invoices.create(
     {
       customer: stripeCustomerId,
       currency: stripeCurrency,
       collection_method: "send_invoice",
-      due_date: Math.floor(effectiveDueDate.getTime() / 1000),
+      due_date: Math.floor(dueDate.getTime() / 1000),
       // Keep Stripe from auto-finalizing/sending the draft on its own. We drive
       // finalize + send explicitly below (and via finalizeAndSendStripeInvoice),
       // so a draftOnly invoice must stay a draft until an admin acts on it.
@@ -72,7 +70,7 @@ export async function createStripeInvoice({
 
   return await finalizeAndSendStripeInvoice(
     invoice.id,
-    effectiveDueDate,
+    dueDate,
     idempotencyKey,
   );
 }
