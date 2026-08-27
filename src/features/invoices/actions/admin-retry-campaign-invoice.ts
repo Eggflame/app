@@ -7,7 +7,7 @@ import {
 } from "@/features/campaigns/activate";
 import { getCampaignForActivation } from "@/features/campaigns/db";
 import { getLatestInvoiceForCampaign } from "@/features/invoices/db";
-import { dueDateForBrand } from "@/features/invoices/due-date";
+import { dueDateForBrand } from "@/features/invoices/payment-terms";
 import { logger } from "@/lib/logger";
 import { ActionError, adminActionClient } from "@/lib/safe-action";
 

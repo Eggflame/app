@@ -21,7 +21,7 @@ import {
   type CampaignStatus,
   canTransition,
 } from "@/features/campaigns/status";
-import { dueDateForBrand } from "@/features/invoices/due-date";
+import { dueDateForBrand } from "@/features/invoices/payment-terms";
 import { ActionError, adminActionClient } from "@/lib/safe-action";
 
 export const adminCreateCampaignAction = adminActionClient

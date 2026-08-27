@@ -2,7 +2,7 @@
 
 import { getAdminCampaignWithRelations } from "@/features/campaigns/db";
 import { createInvoiceRecord } from "@/features/invoices/db";
-import { dueDateForBrand } from "@/features/invoices/due-date";
+import { dueDateForBrand } from "@/features/invoices/payment-terms";
 import { createInvoiceSchema } from "@/features/invoices/schema";
 import {
   createStripeInvoice,

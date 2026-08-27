@@ -6,7 +6,7 @@ import {
   getInvoiceById,
   updateInvoiceStripeFields,
 } from "@/features/invoices/db";
-import { dueDateForBrand } from "@/features/invoices/due-date";
+import { dueDateForBrand } from "@/features/invoices/payment-terms";
 import {
   extractStripeInvoiceFields,
   finalizeAndSendStripeInvoice,
