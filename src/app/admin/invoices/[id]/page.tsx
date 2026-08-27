@@ -13,7 +13,7 @@ import {
   invoiceFooterStatus,
   projectInvoiceForDisplay,
 } from "@/features/invoices/display";
-import { syncInvoiceFromStripe } from "@/features/invoices/webhooks";
+import { syncInvoiceFromStripeQuietly } from "@/features/invoices/sync";
 import {
   getPayoutsByCampaignId,
   toEnrichedPayouts,
@@ -39,7 +39,7 @@ export default async function AdminInvoiceDetailPage({
     notFound();
   }
 
-  const synced = await syncInvoiceFromStripe(invoice.stripeInvoiceId);
+  const synced = await syncInvoiceFromStripeQuietly(invoice.stripeInvoiceId);
   const enriched = toEnrichedInvoice(
     synced ? { ...invoice, ...synced } : invoice,
   );
