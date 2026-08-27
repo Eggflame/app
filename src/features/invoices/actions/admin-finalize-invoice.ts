@@ -9,7 +9,7 @@ import {
   extractStripeInvoiceFields,
   finalizeAndSendStripeInvoice,
 } from "@/features/invoices/stripe";
-import { syncInvoiceFromStripe } from "@/features/invoices/webhooks";
+import { syncInvoiceFromStripe } from "@/features/invoices/sync";
 import { logger } from "@/lib/logger";
 import { ActionError, adminActionClient } from "@/lib/safe-action";
 import { stripeIdempotencyKey } from "@/lib/stripe-idempotency";

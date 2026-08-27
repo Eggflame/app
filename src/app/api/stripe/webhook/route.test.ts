@@ -4,8 +4,11 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 vi.mock("@/lib/stripe");
 vi.mock("@/lib/logger");
 
-vi.mock("@/features/invoices/webhooks", () => ({
+vi.mock("@/features/invoices/sync", () => ({
   syncInvoiceFromStripe: vi.fn(),
+}));
+
+vi.mock("@/features/invoices/webhooks", () => ({
   handleInvoicePaid: vi.fn(),
   handleInvoiceDeleted: vi.fn(),
 }));
@@ -20,10 +23,10 @@ vi.mock("@/features/brands/webhooks", () => ({
 }));
 
 import { handleBrandCustomerUpdated } from "@/features/brands/webhooks";
+import { syncInvoiceFromStripe } from "@/features/invoices/sync";
 import {
   handleInvoiceDeleted,
   handleInvoicePaid,
-  syncInvoiceFromStripe,
 } from "@/features/invoices/webhooks";
 import { handleTransferUpdate } from "@/features/payouts/webhooks";
 import { stripe } from "@/lib/stripe";

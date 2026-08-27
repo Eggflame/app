@@ -3,10 +3,10 @@ import {
   handleBrandCustomerTaxIdChanged,
   handleBrandCustomerUpdated,
 } from "@/features/brands/webhooks";
+import { syncInvoiceFromStripe } from "@/features/invoices/sync";
 import {
   handleInvoiceDeleted,
   handleInvoicePaid,
-  syncInvoiceFromStripe,
 } from "@/features/invoices/webhooks";
 import { handleTransferUpdate } from "@/features/payouts/webhooks";
 import { handleStripeWebhook } from "@/lib/stripe-webhook";
