@@ -74,6 +74,9 @@ beforeEach(() => {
   vi.mocked(stripe.invoices.sendInvoice).mockResolvedValue(
     stripeInvoice({ id: "in_fin", status: "open" }) as never,
   );
+  vi.mocked(stripe.invoices.retrieve).mockResolvedValue(
+    stripeInvoice({ id: "in_fin", status: "open" }) as never,
+  );
 });
 
 afterEach(() => {

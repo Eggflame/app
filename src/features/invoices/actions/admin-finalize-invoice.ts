@@ -1,6 +1,9 @@
 "use server";
 
+import { addDays } from "date-fns";
 import { z } from "zod";
+import { DEFAULT_PAYMENT_TERMS_DAYS } from "@/config/money";
+import { getBrandPaymentSettings } from "@/features/brands/db";
 import {
   getInvoiceById,
   updateInvoiceStripeFields,
@@ -24,11 +27,18 @@ export const adminFinalizeInvoiceAction = adminActionClient
       throw new ActionError("Only draft invoices can be finalized");
     }
 
+    const brand = await getBrandPaymentSettings(invoice.brandId);
+    const dueDate = addDays(
+      new Date(),
+      brand?.paymentTerms ?? DEFAULT_PAYMENT_TERMS_DAYS,
+    );
+
     const idem = stripeIdempotencyKey("invoice", invoiceId, {
       step: "admin-finalize",
     });
     const fresh = await finalizeAndSendStripeInvoice(
       invoice.stripeInvoiceId,
+      dueDate,
       idem,
     );
     await updateInvoiceStripeFields(

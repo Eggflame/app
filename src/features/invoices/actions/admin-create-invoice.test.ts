@@ -64,6 +64,9 @@ beforeEach(() => {
   vi.mocked(stripe.invoices.sendInvoice).mockResolvedValue(
     stripeInvoice() as never,
   );
+  vi.mocked(stripe.invoices.retrieve).mockResolvedValue(
+    stripeInvoice() as never,
+  );
   resolve(db.invoice.create, { id: "inv_1" });
 });
 

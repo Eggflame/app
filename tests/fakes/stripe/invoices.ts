@@ -88,6 +88,7 @@ export interface PaidInvoiceRefs {
 type InvoiceRoutes = RouteHandlers<
   | typeof STRIPE_ROUTES.createInvoice
   | typeof STRIPE_ROUTES.getInvoice
+  | typeof STRIPE_ROUTES.updateInvoice
   | typeof STRIPE_ROUTES.deleteInvoice
   | typeof STRIPE_ROUTES.finalizeInvoice
   | typeof STRIPE_ROUTES.sendInvoice
@@ -351,6 +352,22 @@ export function invoiceRoutes(store: StripeStore): InvoiceRoutes {
       withInvoice(store, request.params.id, (invoice) =>
         ok(serializeInvoice(store, invoice, request)),
       ),
+
+    [STRIPE_ROUTES.updateInvoice]: (request) =>
+      withInvoice(store, request.params.id, (invoice) => {
+        if (invoice.status !== "draft") {
+          return invalidRequest(
+            `Invoice ${invoice.id} is no longer a draft and cannot be modified.`,
+          );
+        }
+
+        const dueDate = asNumber(request.input.due_date);
+        if (dueDate !== undefined) {
+          invoice.due_date = dueDate;
+        }
+
+        return ok(serializeInvoice(store, invoice, request));
+      }),
 
     [STRIPE_ROUTES.deleteInvoice]: (request) =>
       withInvoice(store, request.params.id, (invoice) => {

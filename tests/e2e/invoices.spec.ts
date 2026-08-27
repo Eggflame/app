@@ -126,6 +126,15 @@ test.describe("brand invoices", () => {
       path: `/v1/invoices/${invoice.stripeInvoiceId}/send`,
     });
 
+    const updateRequest = await stripe.lastRequest(STRIPE_ROUTES.updateInvoice);
+    expect(updateRequest).toMatchObject({
+      path: `/v1/invoices/${invoice.stripeInvoiceId}`,
+    });
+    const dueDateSeconds = Number(updateRequest?.input.due_date);
+    const expectedDueDate = Math.floor(Date.now() / 1000) + 30 * 24 * 60 * 60;
+    expect(dueDateSeconds).toBeGreaterThan(expectedDueDate - 60);
+    expect(dueDateSeconds).toBeLessThan(expectedDueDate + 60);
+
     const campaignAfterFinalize = await prisma.campaign.findUniqueOrThrow({
       where: { id: campaign.campaignId },
     });

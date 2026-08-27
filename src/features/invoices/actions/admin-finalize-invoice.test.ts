@@ -1,5 +1,6 @@
+import { addDays } from "date-fns";
 import type Stripe from "stripe";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("@/lib/safe-action");
 vi.mock("@/lib/prisma");
@@ -12,10 +13,13 @@ import { stripe } from "@/lib/stripe";
 import { setActor } from "@/test/actor";
 import { resolve } from "@/test/helpers";
 
+const NOW = new Date("2026-08-26T09:00:00.000Z");
+
 function setInvoice(
   overrides: {
     stripeInvoiceStatus?: string | null;
     stripeInvoiceId?: string;
+    brandId?: string;
   } = {},
 ) {
   resolve(db.invoice.findUnique, {
@@ -25,6 +29,15 @@ function setInvoice(
       overrides.stripeInvoiceStatus === undefined
         ? "draft"
         : overrides.stripeInvoiceStatus,
+    brandId: overrides.brandId ?? "brand_1",
+  });
+}
+
+function setBrand(overrides: { paymentTerms?: number | null } = {}) {
+  resolve(db.brand.findUnique, {
+    paymentTerms:
+      overrides.paymentTerms === undefined ? 45 : overrides.paymentTerms,
+    autoFinalizeInvoices: false,
   });
 }
 
@@ -46,7 +59,10 @@ function stripeInvoice(overrides: Record<string, unknown> = {}) {
 
 beforeEach(() => {
   vi.clearAllMocks();
+  vi.useFakeTimers({ now: NOW });
   setInvoice();
+  setBrand();
+  vi.mocked(stripe.invoices.update).mockResolvedValue(stripeInvoice() as never);
   vi.mocked(stripe.invoices.finalizeInvoice).mockResolvedValue(
     stripeInvoice() as never,
   );
@@ -57,6 +73,10 @@ beforeEach(() => {
     stripeInvoice() as never,
   );
   resolve(db.invoice.update, {});
+});
+
+afterEach(() => {
+  vi.useRealTimers();
 });
 
 describe("adminFinalizeInvoiceAction", () => {
@@ -73,6 +93,7 @@ describe("adminFinalizeInvoiceAction", () => {
     const result = await adminFinalizeInvoiceAction({ invoiceId: "inv_x" });
 
     expect(result?.serverError).toBe("Invoice not found");
+    expect(db.brand.findUnique).not.toHaveBeenCalled();
     expect(stripe.invoices.finalizeInvoice).not.toHaveBeenCalled();
   });
 
@@ -88,6 +109,7 @@ describe("adminFinalizeInvoiceAction", () => {
     const result = await adminFinalizeInvoiceAction({ invoiceId: "inv_1" });
 
     expect(result?.serverError).toBe("Only draft invoices can be finalized");
+    expect(db.brand.findUnique).not.toHaveBeenCalled();
     expect(stripe.invoices.finalizeInvoice).not.toHaveBeenCalled();
     expect(db.invoice.update).not.toHaveBeenCalled();
   });
@@ -98,6 +120,11 @@ describe("adminFinalizeInvoiceAction", () => {
     const result = await adminFinalizeInvoiceAction({ invoiceId: "inv_1" });
 
     expect(result?.data).toEqual({ ok: true });
+    expect(stripe.invoices.update).toHaveBeenCalledWith(
+      "in_42",
+      { due_date: Math.floor(addDays(NOW, 45).getTime() / 1000) },
+      { idempotencyKey: "invoice-inv_1-admin-finalize-due-date" },
+    );
     expect(stripe.invoices.finalizeInvoice).toHaveBeenCalledWith(
       "in_42",
       {},
@@ -109,6 +136,35 @@ describe("adminFinalizeInvoiceAction", () => {
       { idempotencyKey: "invoice-inv_1-admin-finalize-send" },
     );
     expect(stripe.invoices.retrieve).toHaveBeenCalledWith("in_1");
+  });
+
+  it("recomputes the due date from the brand's payment terms, not the invoice's stale one", async () => {
+    setInvoice({ stripeInvoiceId: "in_42", brandId: "brand_9" });
+    setBrand({ paymentTerms: 14 });
+
+    await adminFinalizeInvoiceAction({ invoiceId: "inv_1" });
+
+    expect(db.brand.findUnique).toHaveBeenCalledWith(
+      expect.objectContaining({ where: { id: "brand_9" } }),
+    );
+    expect(stripe.invoices.update).toHaveBeenCalledWith(
+      "in_42",
+      { due_date: Math.floor(addDays(NOW, 14).getTime() / 1000) },
+      expect.anything(),
+    );
+  });
+
+  it("falls back to the default payment terms when the brand has none set", async () => {
+    setInvoice({ stripeInvoiceId: "in_42" });
+    setBrand({ paymentTerms: null });
+
+    await adminFinalizeInvoiceAction({ invoiceId: "inv_1" });
+
+    expect(stripe.invoices.update).toHaveBeenCalledWith(
+      "in_42",
+      { due_date: Math.floor(addDays(NOW, 30).getTime() / 1000) },
+      expect.anything(),
+    );
   });
 
   it("mirrors the re-retrieved Stripe invoice back onto the DB row", async () => {
@@ -140,15 +196,18 @@ describe("adminFinalizeInvoiceAction", () => {
     });
   });
 
-  it("writes to the DB only after Stripe has finalized and sent", async () => {
+  it("writes to the DB only after Stripe has updated the due date, finalized and sent", async () => {
     await adminFinalizeInvoiceAction({ invoiceId: "inv_1" });
 
+    const dueDateOrder = vi.mocked(stripe.invoices.update).mock
+      .invocationCallOrder[0];
     const finalizeOrder = vi.mocked(stripe.invoices.finalizeInvoice).mock
       .invocationCallOrder[0];
     const sendOrder = vi.mocked(stripe.invoices.sendInvoice).mock
       .invocationCallOrder[0];
     const updateOrder = vi.mocked(db.invoice.update).mock
       .invocationCallOrder[0];
+    expect(dueDateOrder).toBeLessThan(finalizeOrder);
     expect(finalizeOrder).toBeLessThan(sendOrder);
     expect(sendOrder).toBeLessThan(updateOrder);
   });
