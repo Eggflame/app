@@ -1,14 +1,13 @@
 "use server";
 
-import { addDays } from "date-fns";
 import { z } from "zod";
-import { DEFAULT_PAYMENT_TERMS_DAYS } from "@/config/money";
 import {
   checkPreconditions,
   createCampaignActivationInvoice,
 } from "@/features/campaigns/activate";
 import { getCampaignForActivation } from "@/features/campaigns/db";
 import { getLatestInvoiceForCampaign } from "@/features/invoices/db";
+import { dueDateForBrand } from "@/features/invoices/payment-terms";
 import { logger } from "@/lib/logger";
 import { ActionError, adminActionClient } from "@/lib/safe-action";
 
@@ -33,9 +32,7 @@ export const adminRetryCampaignInvoiceAction = adminActionClient
       throw new ActionError(preconditions.reason);
     }
 
-    const paymentTerms =
-      campaign.brand.paymentTerms ?? DEFAULT_PAYMENT_TERMS_DAYS;
-    const dueDate = addDays(new Date(), paymentTerms);
+    const dueDate = dueDateForBrand(campaign.brand);
 
     const invoice = await createCampaignActivationInvoice(
       {

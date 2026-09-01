@@ -17,7 +17,7 @@ export async function createStripeInvoice({
   /** ISO 4217 currency code (case-insensitive); lowercased before sending to Stripe */
   currency: string;
   description: string;
-  dueDate?: Date;
+  dueDate: Date;
   draftOnly?: boolean;
   /** Purchase order / reference shown on the invoice as a visible custom field */
   reference?: string | null;
@@ -43,9 +43,7 @@ export async function createStripeInvoice({
       customer: stripeCustomerId,
       currency: stripeCurrency,
       collection_method: "send_invoice",
-      due_date: dueDate
-        ? Math.floor(dueDate.getTime() / 1000)
-        : Math.floor(Date.now() / 1000) + 30 * 24 * 60 * 60,
+      due_date: Math.floor(dueDate.getTime() / 1000),
       // Keep Stripe from auto-finalizing/sending the draft on its own. We drive
       // finalize + send explicitly below (and via finalizeAndSendStripeInvoice),
       // so a draftOnly invoice must stay a draft until an admin acts on it.
@@ -70,14 +68,11 @@ export async function createStripeInvoice({
     return invoice;
   }
 
-  const finalized = await stripe.invoices.finalizeInvoice(
+  return await finalizeAndSendStripeInvoice(
     invoice.id,
-    {},
-    reqOpts("finalize"),
+    dueDate,
+    idempotencyKey,
   );
-  await stripe.invoices.sendInvoice(finalized.id, {}, reqOpts("send"));
-
-  return finalized;
 }
 
 export async function updateStripeDraftInvoice({
@@ -107,12 +102,19 @@ export async function updateStripeDraftInvoice({
 
 export async function finalizeAndSendStripeInvoice(
   stripeInvoiceId: string,
+  dueDate: Date,
   idempotencyKey?: string,
 ) {
   const reqOpts = (suffix: string) =>
     idempotencyKey
       ? { idempotencyKey: `${idempotencyKey}-${suffix}` }
       : undefined;
+
+  await stripe.invoices.update(
+    stripeInvoiceId,
+    { due_date: Math.floor(dueDate.getTime() / 1000) },
+    reqOpts("due-date"),
+  );
 
   const finalized = await stripe.invoices.finalizeInvoice(
     stripeInvoiceId,

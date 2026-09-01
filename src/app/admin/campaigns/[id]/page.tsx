@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { BreadcrumbOverride } from "@/components/shared/navigation/breadcrumb-context";
+import { DEFAULT_PAYMENT_TERMS_DAYS } from "@/config/money";
 import { stripeDashboardUrl } from "@/config/stripe";
 import { getAllBrands } from "@/features/brands/db";
 import { buildCampaignActivity } from "@/features/campaigns/components/admin/campaign-settlement/activity";
@@ -52,7 +53,8 @@ export default async function CampaignDetailPage({
 
   const isDraft = campaign.status === "draft";
   const brandName = campaign.brand.organization.name;
-  const paymentTerms = campaign.brand.paymentTerms ?? 30;
+  const paymentTerms =
+    campaign.brand.paymentTerms ?? DEFAULT_PAYMENT_TERMS_DAYS;
 
   const campaignSummary = {
     id: campaign.id,

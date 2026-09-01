@@ -1,10 +1,12 @@
 "use server";
 
 import { z } from "zod";
+import { getBrandPaymentSettings } from "@/features/brands/db";
 import {
   getInvoiceById,
   updateInvoiceStripeFields,
 } from "@/features/invoices/db";
+import { dueDateForBrand } from "@/features/invoices/payment-terms";
 import {
   extractStripeInvoiceFields,
   finalizeAndSendStripeInvoice,
@@ -28,11 +30,15 @@ export const adminFinalizeInvoiceAction = adminActionClient
       throw new ActionError("Invoice is already finalized");
     }
 
+    const brand = await getBrandPaymentSettings(invoice.brandId);
+    const dueDate = dueDateForBrand(brand);
+
     const idem = stripeIdempotencyKey("invoice", invoiceId, {
       step: "admin-finalize",
     });
     const fresh = await finalizeAndSendStripeInvoice(
       invoice.stripeInvoiceId,
+      dueDate,
       idem,
     );
     await updateInvoiceStripeFields(

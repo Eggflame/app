@@ -2,6 +2,7 @@
 
 import { getAdminCampaignWithRelations } from "@/features/campaigns/db";
 import { createInvoiceRecord } from "@/features/invoices/db";
+import { dueDateForBrand } from "@/features/invoices/payment-terms";
 import { createInvoiceSchema } from "@/features/invoices/schema";
 import {
   createStripeInvoice,
@@ -37,7 +38,7 @@ export const adminCreateInvoiceAction = adminActionClient
       amountCents,
       currency: campaign.currency,
       description: invoiceDescription,
-      dueDate,
+      dueDate: dueDate ?? dueDateForBrand(campaign.brand),
       reference: campaign.referenceId,
       idempotencyKey: stripeIdempotencyKey("campaign", campaignId, {
         step: "manual-invoice",

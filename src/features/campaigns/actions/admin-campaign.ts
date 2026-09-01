@@ -1,8 +1,6 @@
 "use server";
 
-import { addDays } from "date-fns";
 import { z } from "zod";
-import { DEFAULT_PAYMENT_TERMS_DAYS } from "@/config/money";
 import { getBrandPaymentSettings } from "@/features/brands/db";
 import { activateCampaign } from "@/features/campaigns/activate";
 import { cancelCampaign } from "@/features/campaigns/cancel";
@@ -23,6 +21,7 @@ import {
   type CampaignStatus,
   canTransition,
 } from "@/features/campaigns/status";
+import { dueDateForBrand } from "@/features/invoices/payment-terms";
 import { ActionError, adminActionClient } from "@/lib/safe-action";
 
 export const adminCreateCampaignAction = adminActionClient
@@ -43,12 +42,10 @@ export const adminCreateCampaignAction = adminActionClient
 
     if (shouldActivate) {
       const brand = await getBrandPaymentSettings(brandId);
-      const paymentTerms = brand?.paymentTerms ?? DEFAULT_PAYMENT_TERMS_DAYS;
-      const dueDate = addDays(new Date(), paymentTerms);
 
       const result = await activateCampaign(campaign.id, {
         autoFinalize: brand?.autoFinalizeInvoices ?? false,
-        dueDate,
+        dueDate: dueDateForBrand(brand),
       });
 
       if (result.kind === "failed") {
@@ -139,12 +136,9 @@ export const adminTransitionCampaignStatusAction = adminActionClient
 
     // Activation owns its own atomic flip; for other transitions, fall through.
     if (parsedInput.newStatus === "active") {
-      const paymentTerms = existing.brand.paymentTerms ?? 30;
-      const dueDate = addDays(new Date(), paymentTerms);
-
       const result = await activateCampaign(parsedInput.campaignId, {
         autoFinalize: existing.brand.autoFinalizeInvoices,
-        dueDate,
+        dueDate: dueDateForBrand(existing.brand),
       });
 
       if (result.kind === "failed") {

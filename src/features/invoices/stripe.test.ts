@@ -1,6 +1,14 @@
 import type Stripe from "stripe";
-import { describe, expect, it } from "vitest";
-import { extractStripeInvoiceFields } from "./stripe";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+vi.mock("@/lib/stripe");
+
+import { stripe } from "@/lib/stripe";
+import {
+  createStripeInvoice,
+  extractStripeInvoiceFields,
+  finalizeAndSendStripeInvoice,
+} from "./stripe";
 
 function buildInvoice(overrides: Record<string, unknown>): Stripe.Invoice {
   return {
@@ -272,5 +280,122 @@ describe("extractStripeInvoiceFields", () => {
       expect(out.stripeInvoiceAmountPaid).toBeUndefined();
       expect(out.stripeInvoiceCurrency).toBeUndefined();
     });
+  });
+});
+
+describe("finalizeAndSendStripeInvoice", () => {
+  const dueDate = new Date("2026-09-15T00:00:00.000Z");
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    vi.mocked(stripe.invoices.update).mockResolvedValue(
+      buildInvoice({ id: "in_1" }) as never,
+    );
+    vi.mocked(stripe.invoices.finalizeInvoice).mockResolvedValue(
+      buildInvoice({ id: "in_1", status: "open" }) as never,
+    );
+    vi.mocked(stripe.invoices.sendInvoice).mockResolvedValue(
+      buildInvoice({ id: "in_1", status: "open" }) as never,
+    );
+    vi.mocked(stripe.invoices.retrieve).mockResolvedValue(
+      buildInvoice({ id: "in_1", status: "open" }) as never,
+    );
+  });
+
+  it("updates the due date before finalizing and sending", async () => {
+    await finalizeAndSendStripeInvoice("in_1", dueDate, "idem");
+
+    expect(stripe.invoices.update).toHaveBeenCalledWith(
+      "in_1",
+      { due_date: Math.floor(dueDate.getTime() / 1000) },
+      { idempotencyKey: "idem-due-date" },
+    );
+    expect(stripe.invoices.finalizeInvoice).toHaveBeenCalledWith(
+      "in_1",
+      {},
+      { idempotencyKey: "idem-finalize" },
+    );
+    expect(stripe.invoices.sendInvoice).toHaveBeenCalledWith(
+      "in_1",
+      {},
+      { idempotencyKey: "idem-send" },
+    );
+  });
+
+  it("updates the due date strictly before finalizing", async () => {
+    await finalizeAndSendStripeInvoice("in_1", dueDate);
+
+    const updateOrder = vi.mocked(stripe.invoices.update).mock
+      .invocationCallOrder[0];
+    const finalizeOrder = vi.mocked(stripe.invoices.finalizeInvoice).mock
+      .invocationCallOrder[0];
+    expect(updateOrder).toBeLessThan(finalizeOrder);
+  });
+
+  it("omits idempotency options when no key is given", async () => {
+    await finalizeAndSendStripeInvoice("in_1", dueDate);
+
+    expect(stripe.invoices.update).toHaveBeenCalledWith(
+      "in_1",
+      { due_date: Math.floor(dueDate.getTime() / 1000) },
+      undefined,
+    );
+  });
+});
+
+describe("createStripeInvoice", () => {
+  const dueDate = new Date("2026-10-01T00:00:00.000Z");
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    vi.mocked(stripe.invoices.create).mockResolvedValue(
+      buildInvoice({ id: "in_1", status: "draft" }) as never,
+    );
+    vi.mocked(stripe.invoiceItems.create).mockResolvedValue({} as never);
+    vi.mocked(stripe.invoices.update).mockResolvedValue(
+      buildInvoice({ id: "in_1" }) as never,
+    );
+    vi.mocked(stripe.invoices.finalizeInvoice).mockResolvedValue(
+      buildInvoice({ id: "in_1", status: "open" }) as never,
+    );
+    vi.mocked(stripe.invoices.sendInvoice).mockResolvedValue(
+      buildInvoice({ id: "in_1", status: "open" }) as never,
+    );
+    vi.mocked(stripe.invoices.retrieve).mockResolvedValue(
+      buildInvoice({ id: "in_1", status: "open" }) as never,
+    );
+  });
+
+  it("re-applies the due date at finalize time on the non-draft path", async () => {
+    await createStripeInvoice({
+      stripeCustomerId: "cus_1",
+      amountCents: 1000,
+      currency: "eur",
+      description: "Campaign",
+      dueDate,
+      idempotencyKey: "campaign-1",
+    });
+
+    expect(stripe.invoices.update).toHaveBeenCalledWith(
+      "in_1",
+      { due_date: Math.floor(dueDate.getTime() / 1000) },
+      { idempotencyKey: "campaign-1-due-date" },
+    );
+  });
+
+  it("leaves a draftOnly invoice untouched by finalize/send/update", async () => {
+    const result = await createStripeInvoice({
+      stripeCustomerId: "cus_1",
+      amountCents: 1000,
+      currency: "eur",
+      description: "Campaign",
+      dueDate,
+      draftOnly: true,
+    });
+
+    expect(result.status).toBe("draft");
+    expect(stripe.invoices.update).not.toHaveBeenCalled();
+    expect(stripe.invoices.finalizeInvoice).not.toHaveBeenCalled();
+    expect(stripe.invoices.sendInvoice).not.toHaveBeenCalled();
   });
 });

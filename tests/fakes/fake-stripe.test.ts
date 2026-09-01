@@ -147,6 +147,21 @@ describe("brand invoices", () => {
     expect(voided.status_transitions.voided_at).toBeTruthy();
   });
 
+  it("updates the due date of a draft but refuses a finalized invoice", async () => {
+    const draft = await draftInvoice(1000);
+    const newDueDate = Math.floor(Date.now() / 1000) + 45 * 86400;
+
+    const updated = await stripe.invoices.update(draft.id, {
+      due_date: newDueDate,
+    });
+    expect(updated.due_date).toBe(newDueDate);
+
+    await stripe.invoices.finalizeInvoice(draft.id);
+    await expect(
+      stripe.invoices.update(draft.id, { due_date: newDueDate + 86400 }),
+    ).rejects.toMatchObject({ statusCode: 400 });
+  });
+
   it("deletes drafts and refuses finalized invoices", async () => {
     const draft = await draftInvoice(1000);
     const deleted = await stripe.invoices.del(draft.id);
