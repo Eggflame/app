@@ -20,6 +20,8 @@ export {
   finalizeDraft,
   type PaidInvoiceRefs,
   type PayInvoiceOptions,
+  type StripeInvoiceSeed,
+  seedInvoice,
   settleInvoice,
 } from "./invoices";
 export { type BalanceAmount, setBalance } from "./payments";

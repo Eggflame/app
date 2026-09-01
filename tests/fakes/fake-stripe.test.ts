@@ -195,6 +195,40 @@ describe("brand invoices", () => {
       expect(transaction.exchange_rate).toBe(1.08);
     }
   });
+
+  it("seeds an open invoice retrievable through the API", async () => {
+    const customerId = await client.seedCustomer();
+    const invoiceId = await client.seedInvoice({
+      customer: customerId,
+      amountCents: 30_000,
+    });
+
+    const invoice = await stripe.invoices.retrieve(invoiceId);
+    expect(invoice.status).toBe("open");
+    expect(invoice.amount_due).toBe(30_000);
+    expect(invoice.currency).toBe("eur");
+    expect(invoice.number).toBeTruthy();
+  });
+
+  it("seeds a paid invoice with its settlement chain", async () => {
+    const customerId = await client.seedCustomer();
+    const invoiceId = await client.seedInvoice({
+      customer: customerId,
+      amountCents: 30_000,
+      status: "paid",
+    });
+
+    const invoice = await stripe.invoices.retrieve(invoiceId);
+    expect(invoice.status).toBe("paid");
+    expect(invoice.amount_paid).toBe(30_000);
+    expect(invoice.status_transitions.paid_at).toBeTruthy();
+  });
+
+  it("refuses to seed an invoice for an unknown customer", async () => {
+    await expect(
+      client.seedInvoice({ customer: "cus_missing" }),
+    ).rejects.toThrow(/No such customer/);
+  });
 });
 
 describe("self-billed invoices", () => {

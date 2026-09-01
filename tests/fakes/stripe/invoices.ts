@@ -266,6 +266,67 @@ export function settleInvoice(
   return { chargeId, paymentIntentId, balanceTransactionId };
 }
 
+export interface StripeInvoiceSeed {
+  customer: string;
+  amountCents?: number;
+  currency?: string;
+  status?: "open" | "paid";
+  description?: string | null;
+}
+
+/**
+ * Plants a finalized invoice (with one line item) directly in the store, the
+ * way `activateCampaign` would have created it through the API. Scenario seeds
+ * that write app rows straight to the database use this so the Stripe id on
+ * the row resolves against the fake; `status: "paid"` settles it too.
+ */
+export function seedInvoice(
+  store: StripeStore,
+  seed: StripeInvoiceSeed,
+): string {
+  const created = nowInSeconds();
+  const invoice: InvoiceRecord = {
+    id: store.nextId("in"),
+    customer: seed.customer,
+    currency: (seed.currency ?? "eur").toLowerCase(),
+    status: "draft",
+    number: null,
+    metadata: {},
+    collection_method: "send_invoice",
+    due_date: created + 30 * 24 * 60 * 60,
+    auto_advance: false,
+    custom_fields: [],
+    footer: null,
+    amount_paid: 0,
+    paid_out_of_band: false,
+    payments: [],
+    created,
+    finalized_at: null,
+    sent_at: null,
+    paid_at: null,
+    voided_at: null,
+  };
+  store.invoices.set(invoice.id, invoice);
+
+  const item: InvoiceItemRecord = {
+    id: store.nextId("ii"),
+    customer: seed.customer,
+    invoice: invoice.id,
+    amount: seed.amountCents ?? 50_000,
+    currency: invoice.currency,
+    description: seed.description ?? null,
+    created,
+  };
+  store.invoiceItems.set(item.id, item);
+
+  finalizeDraft(invoice);
+  if (seed.status === "paid") {
+    settleInvoice(store, invoice);
+  }
+
+  return invoice.id;
+}
+
 /**
  * The settlement options the control plane sets are also readable off the wire,
  * so a spec paying through the SDK can express a converted settlement without

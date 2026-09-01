@@ -8,8 +8,10 @@ import {
   type PayInvoiceOptions,
   type StripeCustomerSeed,
   type StripeFake,
+  type StripeInvoiceSeed,
   seedAccount,
   seedCustomer,
+  seedInvoice,
   setAccountVerified,
   setBalance,
   settleInvoice,
@@ -75,6 +77,13 @@ export function controlOperations(fake: StripeFake, traffic: TrafficControl) {
     seedConnectAccount: (input: ConnectAccountSeed) => ({
       id: seedAccount(fake.store, input),
     }),
+
+    seedInvoice: (input: StripeInvoiceSeed) => {
+      if (!fake.store.customers.has(input.customer)) {
+        throw new ControlError(404, `No such customer: ${input.customer}.`);
+      }
+      return { id: seedInvoice(fake.store, input) };
+    },
 
     setAccountVerified: (input: { id: string; verified: boolean }) => {
       if (!setAccountVerified(fake.store, input.id, input.verified)) {

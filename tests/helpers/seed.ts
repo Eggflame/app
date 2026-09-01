@@ -266,6 +266,9 @@ export interface SeededPayoutScenario {
 
 /**
  * A pending payout on an active campaign, written straight to the database.
+ * The brand invoice is also planted in the fake Stripe, because the platform
+ * webhook and the admin invoice surfaces re-fetch the invoice by its Stripe id
+ * rather than trusting stored state.
  *
  * `activatedAt` is set because `activateCampaign` always writes it; an active
  * campaign without it is a state no production path can produce.
@@ -275,7 +278,8 @@ export async function seedPayoutScenario(
   options: SeedPayoutScenarioOptions = {},
 ): Promise<SeededPayoutScenario> {
   const amountCents = options.amountCents ?? 50_000;
-  const brand = await seedBrand();
+  const customerId = await stripe.seedCustomer();
+  const brand = await seedBrand({ stripeCustomerId: customerId });
   const creator =
     options.creator ?? (await seedCreatorWithVerifiedConnect(stripe));
   const campaign = await seedCampaign(brand.brandId, [
@@ -286,8 +290,12 @@ export async function seedPayoutScenario(
     data: { status: "active", activatedAt: new Date() },
   });
 
-  const stripeInvoiceId = `in_seed_${uniqueSuffix()}`;
   const invoiceStatus = options.invoiceStatus ?? "open";
+  const stripeInvoiceId = await stripe.seedInvoice({
+    customer: customerId,
+    amountCents,
+    status: invoiceStatus,
+  });
   await prisma.invoice.create({
     data: {
       stripeInvoiceId,

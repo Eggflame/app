@@ -1,5 +1,5 @@
-import type { Page } from "@playwright/test";
-import { STRIPE_ROUTES } from "../fakes";
+import type { APIRequestContext, APIResponse, Page } from "@playwright/test";
+import { type FakeStripeClient, STRIPE_ROUTES } from "../fakes";
 import { expect, test } from "../fixtures";
 import { prisma } from "../helpers/db";
 import { seedCreator, seedPayoutScenario } from "../helpers/seed";
@@ -11,21 +11,16 @@ import {
   stripeEvent,
 } from "../helpers/webhooks";
 
-function paidInvoiceObject(stripeInvoiceId: string): Record<string, unknown> {
-  const paidAt = Math.floor(Date.now() / 1000);
-  return {
-    id: stripeInvoiceId,
-    object: "invoice",
-    status: "paid",
-    amount_due: 50_000,
-    amount_paid: 50_000,
-    currency: "eur",
-    status_transitions: { paid_at: paidAt },
-    due_date: null,
-    hosted_invoice_url: `https://stripe.test/hosted/${stripeInvoiceId}`,
-    invoice_pdf: `https://stripe.test/pdf/${stripeInvoiceId}`,
-    lines: { data: [] },
-  };
+async function payInvoiceAndDeliverWebhook(
+  request: APIRequestContext,
+  stripe: FakeStripeClient,
+  stripeInvoiceId: string,
+): Promise<APIResponse> {
+  await stripe.payInvoice(stripeInvoiceId);
+  return deliverPlatformWebhook(
+    request,
+    stripeEvent("invoice.paid", { id: stripeInvoiceId, object: "invoice" }),
+  );
 }
 
 async function approveDeliverableViaCampaignPage(
@@ -90,9 +85,10 @@ test.describe("payout release", () => {
     ).toBeVisible();
     await expect(page.getByRole("button", { name: /^Release/ })).toBeDisabled();
 
-    const response = await deliverPlatformWebhook(
+    const response = await payInvoiceAndDeliverWebhook(
       request,
-      stripeEvent("invoice.paid", paidInvoiceObject(scenario.stripeInvoiceId)),
+      stripe,
+      scenario.stripeInvoiceId,
     );
     expect(response.ok()).toBeTruthy();
 
@@ -120,9 +116,10 @@ test.describe("payout release", () => {
   }) => {
     const scenario = await seedPayoutScenario(stripe);
 
-    const response = await deliverPlatformWebhook(
+    const response = await payInvoiceAndDeliverWebhook(
       request,
-      stripeEvent("invoice.paid", paidInvoiceObject(scenario.stripeInvoiceId)),
+      stripe,
+      scenario.stripeInvoiceId,
     );
     expect(response.ok()).toBeTruthy();
 

@@ -8,6 +8,7 @@ import type {
   PaidInvoiceRefs,
   PayInvoiceOptions,
   StripeCustomerSeed,
+  StripeInvoiceSeed,
 } from "./stripe";
 
 /**
@@ -75,6 +76,11 @@ export class FakeStripeClient {
 
   async seedConnectAccount(seed: ConnectAccountSeed = {}): Promise<string> {
     const { id } = await this.call("seedConnectAccount", seed);
+    return id;
+  }
+
+  async seedInvoice(seed: StripeInvoiceSeed): Promise<string> {
+    const { id } = await this.call("seedInvoice", seed);
     return id;
   }
 
