@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { EntityHeader } from "@/components/shared/admin/shared/entity-header";
 import { BreadcrumbOverride } from "@/components/shared/navigation/breadcrumb-context";
 import { DEFAULT_PAYMENT_TERMS_DAYS } from "@/config/money";
 import { stripeDashboardUrl } from "@/config/stripe";
@@ -10,7 +11,6 @@ import { buildSettlementRow } from "@/features/campaigns/components/admin/campai
 import { BulkSettlementProvider } from "@/features/campaigns/components/admin/campaign-settlement/bulk-settlement-provider";
 import { CampaignBriefNotesForm } from "@/features/campaigns/components/admin/campaign-settlement/campaign-brief-notes-form";
 import { CampaignDetailTabs } from "@/features/campaigns/components/admin/campaign-settlement/campaign-detail-tabs";
-import { CampaignHeader } from "@/features/campaigns/components/admin/campaign-settlement/campaign-header";
 import { CampaignHeaderActions } from "@/features/campaigns/components/admin/campaign-settlement/campaign-header-actions";
 import { CampaignSettings } from "@/features/campaigns/components/admin/campaign-settlement/campaign-settings";
 import { DeliverablesTable } from "@/features/campaigns/components/admin/campaign-settlement/deliverables-table";
@@ -80,12 +80,9 @@ export default async function CampaignDetailPage({
       stripeDashboardUrl: string;
     } | null = null,
   ) => (
-    <CampaignHeader
-      campaignId={campaign.id}
-      brandId={campaign.brandId}
+    <EntityHeader
       name={campaign.name}
       status={campaign.status}
-      canRename={!isDraft}
       fact={
         <Link
           href={`/admin/brands/${campaign.brand.organizationId}`}
@@ -269,7 +266,16 @@ export default async function CampaignDetailPage({
   return (
     <div className="container mx-auto space-y-6">
       <BreadcrumbOverride segment={id} label={campaign.name} />
-      {header(invoice)}
+      <div className="space-y-4">
+        {header(invoice)}
+        <LifecycleBar
+          stages={deriveLifecycleStages({
+            campaignStatus: campaign.status,
+            invoice,
+            rows,
+          })}
+        />
+      </div>
       <BulkSettlementProvider>
         <CampaignDetailTabs
           deliverableCount={rows.length}
@@ -283,22 +289,18 @@ export default async function CampaignDetailPage({
                 platformFeeAmount={campaign.platformFeeAmount}
                 invoice={invoice}
                 invoiceTotal={invoiceTotal}
-              />
-              <LifecycleBar
-                stages={deriveLifecycleStages({
-                  campaignStatus: campaign.status,
-                  invoice,
-                  rows,
-                })}
-              />
-              <NextActionCard
-                campaign={campaignSummary}
-                brandName={brandName}
-                paymentTerms={paymentTerms}
-                invoice={invoice}
-                subtotal={subtotal}
-                invoiceTotal={invoiceTotal}
-                rows={rows}
+                footer={
+                  <NextActionCard
+                    placement="strip-footer"
+                    campaign={campaignSummary}
+                    brandName={brandName}
+                    paymentTerms={paymentTerms}
+                    invoice={invoice}
+                    subtotal={subtotal}
+                    invoiceTotal={invoiceTotal}
+                    rows={rows}
+                  />
+                }
               />
               <CampaignBriefNotesForm
                 campaignId={campaign.id}

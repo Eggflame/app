@@ -5,8 +5,7 @@ export type LifecycleStageKey =
   | "activated"
   | "invoice-sent"
   | "invoice-paid"
-  | "deliverables-approved"
-  | "payouts-released";
+  | "settled";
 
 /** `stopped` marks where a cancelled campaign left the happy path. */
 export type LifecycleStageState = "done" | "current" | "pending" | "stopped";
@@ -15,23 +14,23 @@ export type LifecycleStage = {
   key: LifecycleStageKey;
   label: string;
   state: LifecycleStageState;
-  fact: string | null;
+  /** Share of the stage that is complete, 0 to 1. Binary stages are 0 or 1. */
+  fraction: number;
+  /** Progress lines for the tooltip, empty for binary stages. */
+  details: string[];
 };
 
 const LABELS: Record<LifecycleStageKey, string> = {
   activated: "Activated",
   "invoice-sent": "Invoice sent",
   "invoice-paid": "Invoice paid",
-  "deliverables-approved": "Deliverables approved",
-  "payouts-released": "Payouts released",
+  settled: "Settled",
 };
 
 /**
- * Each stage is judged on its own facts rather than on the stage before it,
- * because sign-off and payment run independently: a campaign can have every
- * deliverable approved while the invoice is still open, and vice versa. The
- * earliest stage that is not done is the one still in play, so it becomes
- * `current` (or `stopped` on a cancelled campaign, which is where it halted).
+ * The bar only shows the money spine, which is strictly ordered: releases are
+ * gated on the paid invoice, so the one fractional stage is always the last.
+ * Sign-off runs on its own clock and lives in the settled stage's details.
  */
 export function deriveLifecycleStages({
   campaignStatus,
@@ -46,41 +45,37 @@ export function deriveLifecycleStages({
   const approved = rows.filter(
     (r) => r.deliverable?.status === "approved",
   ).length;
-  const released = rows.filter((r) => r.payout?.transferId).length;
+  const paidOut = rows.filter((r) => r.payout?.transferId).length;
+  const settledFraction = rows.length === 0 ? 0 : paidOut / rows.length;
 
-  const done: Record<LifecycleStageKey, boolean> = {
-    activated: campaignStatus !== "draft",
-    "invoice-sent": invoice != null && invoiceStatus !== "draft",
-    "invoice-paid": invoiceStatus === "paid",
-    "deliverables-approved": rows.length > 0 && approved === rows.length,
-    "payouts-released": rows.length > 0 && released === rows.length,
-  };
-
-  const facts: Record<LifecycleStageKey, string | null> = {
-    activated: null,
-    "invoice-sent": null,
-    "invoice-paid": null,
-    "deliverables-approved": done["deliverables-approved"]
-      ? null
-      : `${approved} of ${rows.length}`,
-    "payouts-released": done["payouts-released"]
-      ? null
-      : `${released} of ${rows.length}`,
+  const fractions: Record<LifecycleStageKey, number> = {
+    activated: campaignStatus === "draft" ? 0 : 1,
+    "invoice-sent": invoice != null && invoiceStatus !== "draft" ? 1 : 0,
+    "invoice-paid": invoiceStatus === "paid" ? 1 : 0,
+    settled: settledFraction,
   };
 
   const keys = Object.keys(LABELS) as LifecycleStageKey[];
-  const firstOpen = keys.find((key) => !done[key]);
+  const firstOpen = keys.find((key) => fractions[key] < 1);
 
   return keys.map((key) => ({
     key,
     label: LABELS[key],
-    state: done[key]
-      ? "done"
-      : key === firstOpen
-        ? campaignStatus === "cancelled"
-          ? "stopped"
-          : "current"
-        : "pending",
-    fact: facts[key],
+    state:
+      fractions[key] === 1
+        ? "done"
+        : key === firstOpen
+          ? campaignStatus === "cancelled"
+            ? "stopped"
+            : "current"
+          : "pending",
+    fraction: fractions[key],
+    details:
+      key === "settled"
+        ? [
+            `${approved} of ${rows.length} approved`,
+            `${paidOut} of ${rows.length} paid out`,
+          ]
+        : [],
   }));
 }

@@ -16,6 +16,15 @@ function states(
   >;
 }
 
+function stage(
+  key: LifecycleStageKey,
+  ...args: Parameters<typeof deriveLifecycleStages>
+) {
+  const found = deriveLifecycleStages(...args).find((s) => s.key === key);
+  if (!found) throw new Error(`missing stage ${key}`);
+  return found;
+}
+
 const pendingDeliverable = { id: "del_1", status: "pending" } as const;
 const releasedPayout = { ...basePayout, transferId: "tr_1" };
 
@@ -31,8 +40,7 @@ describe("deriveLifecycleStages", () => {
       activated: "done",
       "invoice-sent": "done",
       "invoice-paid": "current",
-      "deliverables-approved": "pending",
-      "payouts-released": "pending",
+      settled: "pending",
     });
   });
 
@@ -46,7 +54,7 @@ describe("deriveLifecycleStages", () => {
     expect(stages["invoice-paid"]).toBe("pending");
   });
 
-  it("keeps invoice paid done and moves to payouts when funds are still clearing", () => {
+  it("moves to settled once the invoice is paid, even while funds clear", () => {
     expect(
       states({
         campaignStatus: "active",
@@ -60,23 +68,12 @@ describe("deriveLifecycleStages", () => {
       activated: "done",
       "invoice-sent": "done",
       "invoice-paid": "done",
-      "deliverables-approved": "done",
-      "payouts-released": "current",
+      settled: "current",
     });
   });
 
-  it("judges approval independently of payment", () => {
-    const stages = states({
-      campaignStatus: "active",
-      invoice: makeInvoice({ stripeInvoiceStatus: "open" }),
-      rows: [makeSettlementRow()],
-    });
-    expect(stages["invoice-paid"]).toBe("current");
-    expect(stages["deliverables-approved"]).toBe("done");
-  });
-
-  it("needs every deliverable approved and every payout released", () => {
-    const stages = states({
+  it("fills settled by paid-out rows and needs every payout released", () => {
+    const settled = stage("settled", {
       campaignStatus: "active",
       invoice: makeInvoice({ stripeInvoiceStatus: "paid" }),
       rows: [
@@ -87,8 +84,19 @@ describe("deriveLifecycleStages", () => {
         }),
       ],
     });
-    expect(stages["deliverables-approved"]).toBe("current");
-    expect(stages["payouts-released"]).toBe("pending");
+    expect(settled.state).toBe("current");
+    expect(settled.fraction).toBe(0.5);
+    expect(settled.details).toEqual(["1 of 2 approved", "1 of 2 paid out"]);
+  });
+
+  it("keeps binary stages at 0 or 1 with no details", () => {
+    const stages = deriveLifecycleStages({
+      campaignStatus: "active",
+      invoice: makeInvoice({ stripeInvoiceStatus: "open" }),
+      rows: [makeSettlementRow()],
+    });
+    expect(stages.map((s) => s.fraction)).toEqual([1, 1, 0, 0]);
+    expect(stages.slice(0, 3).every((s) => s.details.length === 0)).toBe(true);
   });
 
   it("marks a fully settled campaign done end to end", () => {
@@ -102,8 +110,7 @@ describe("deriveLifecycleStages", () => {
       activated: "done",
       "invoice-sent": "done",
       "invoice-paid": "done",
-      "deliverables-approved": "done",
-      "payouts-released": "done",
+      settled: "done",
     });
   });
 
@@ -118,29 +125,17 @@ describe("deriveLifecycleStages", () => {
       activated: "done",
       "invoice-sent": "done",
       "invoice-paid": "stopped",
-      "deliverables-approved": "pending",
-      "payouts-released": "pending",
+      settled: "pending",
     });
   });
 
-  it("reports progress counts on the stages that are still open", () => {
-    const stages = deriveLifecycleStages({
-      campaignStatus: "active",
-      invoice: makeInvoice({ stripeInvoiceStatus: "paid" }),
-      rows: [
-        makeSettlementRow({ payout: releasedPayout }),
-        makeSettlementRow({
-          lineItemId: "li_2",
-          deliverable: pendingDeliverable,
-        }),
-      ],
-    });
-    expect(stages.find((s) => s.key === "deliverables-approved")?.fact).toBe(
-      "1 of 2",
-    );
-    expect(stages.find((s) => s.key === "payouts-released")?.fact).toBe(
-      "1 of 2",
-    );
-    expect(stages.find((s) => s.key === "invoice-paid")?.fact).toBeNull();
+  it("never divides by zero on a campaign without rows", () => {
+    expect(
+      stage("settled", {
+        campaignStatus: "active",
+        invoice: makeInvoice({ stripeInvoiceStatus: "paid" }),
+        rows: [],
+      }).fraction,
+    ).toBe(0);
   });
 });

@@ -29,6 +29,8 @@ interface NextActionCardProps {
   rows: SettlementRow[];
   /** The invoice a void-revert left behind, so a re-drafted campaign explains itself. */
   voidedInvoice?: { id: string; number: string | null } | null;
+  /** `strip-footer` docks the card under the money strip instead of standing alone. */
+  placement?: "card" | "strip-footer";
 }
 
 type Tone = "action" | "error" | "waiting" | "success";
@@ -49,6 +51,7 @@ export function NextActionCard({
   invoiceTotal,
   rows,
   voidedInvoice = null,
+  placement = "card",
 }: NextActionCardProps) {
   const action = deriveNextAction({
     campaignStatus: campaign.status,
@@ -75,7 +78,14 @@ export function NextActionCard({
   });
 
   return (
-    <section className="flex flex-wrap items-center gap-x-6 gap-y-3 rounded-lg border px-4 py-3.5">
+    <section
+      className={cn(
+        "flex flex-wrap items-center gap-x-6 gap-y-3 px-4",
+        placement === "card"
+          ? "rounded-lg border py-3.5"
+          : "border-t bg-muted/20 py-3",
+      )}
+    >
       <div className="min-w-0 flex-1">
         <p
           className={cn(

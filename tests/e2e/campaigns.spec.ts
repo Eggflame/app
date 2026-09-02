@@ -314,8 +314,9 @@ test.describe("campaign detail tabs", () => {
     });
 
     await page.goto(`/admin/campaigns/${campaign.campaignId}`);
+    await expect(page.getByLabel("Campaign lifecycle")).toBeVisible();
     await expect(
-      tabPanel(page, "overview").getByText("Deliverables approved").first(),
+      tabPanel(page, "overview").getByText("Money in").first(),
     ).toBeVisible();
 
     await page.getByRole("tab", { name: "Deliverables 1" }).click();
