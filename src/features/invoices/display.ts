@@ -105,10 +105,7 @@ export function projectInvoiceForDisplay(
 }
 
 export type InvoiceActionAvailabilityMap = {
-  finalize: boolean;
-  edit: boolean;
   voidInvoice: boolean;
-  deleteInvoice: boolean;
 };
 
 /**
@@ -121,15 +118,7 @@ export type InvoiceActionAvailabilityMap = {
 export function invoiceActionAvailability(
   status: string,
 ): InvoiceActionAvailabilityMap {
-  const isDraft = status === "draft";
-  const canVoid = status === "open" || status === "uncollectible";
-
-  return {
-    finalize: isDraft,
-    edit: isDraft,
-    deleteInvoice: isDraft,
-    voidInvoice: canVoid,
-  };
+  return { voidInvoice: status === "open" || status === "uncollectible" };
 }
 
 /** True when an open invoice's due date has passed. */

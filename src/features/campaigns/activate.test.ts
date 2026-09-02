@@ -17,7 +17,7 @@ vi.mock("@/features/invoices/db", () => ({
 vi.mock("@/features/invoices/stripe", () => ({
   createStripeInvoice: vi.fn(),
   extractStripeInvoiceFields: vi.fn(() => ({
-    stripeInvoiceStatus: "draft",
+    stripeInvoiceStatus: "open",
     stripeInvoiceAmountDue: 0,
     stripeInvoiceFinalizedAt: null,
   })),
@@ -42,7 +42,6 @@ function buildBrand(overrides: Record<string, unknown> = {}) {
     id: "br_1",
     stripeCustomerId: "cus_1",
     paymentTerms: 30,
-    autoFinalizeInvoices: false,
     organization: { name: "Acme" },
     ...overrides,
   };
@@ -88,7 +87,7 @@ function happyPath() {
   });
   resolve(createStripeInvoice, {
     id: "in_1",
-    status: "draft",
+    status: "open",
   });
   resolve(createInvoiceRecord, {
     id: "inv_1",
@@ -99,7 +98,7 @@ function happyPath() {
   resolve(ensureDeliverablesForCampaign, 0);
 }
 
-const opts = { autoFinalize: false, dueDate: new Date("2026-06-20") };
+const opts = { dueDate: new Date("2026-06-20") };
 
 describe("activateCampaign", () => {
   beforeEach(() => {

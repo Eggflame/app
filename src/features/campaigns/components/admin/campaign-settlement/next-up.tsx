@@ -1,13 +1,10 @@
 "use client";
 
-import { Check, FileText, Loader2, RotateCcw, Send } from "lucide-react";
+import { Check, Loader2, RotateCcw, Send } from "lucide-react";
 import { useAction } from "next-safe-action/hooks";
-import { useState } from "react";
 import { toast } from "sonner";
-import { ConfirmDialog } from "@/components/shared/confirm-dialog";
 import { Button } from "@/components/ui/button";
 import type { CampaignStatus } from "@/features/campaigns/status";
-import { adminFinalizeInvoiceAction } from "@/features/invoices/actions";
 import { adminRetrySelfBilledInvoiceAction } from "@/features/self-billed-invoices/actions";
 import { formatCurrency } from "@/lib/format";
 import { cn } from "@/lib/utils";
@@ -37,17 +34,11 @@ export function SettlementNextUp({
 }) {
   const { confirmApprove, approvePending, confirmRelease, releasePending } =
     useBulkSettlement();
-  const [finalizeConfirming, setFinalizeConfirming] = useState(false);
 
   const retry = useAction(adminRetrySelfBilledInvoiceAction, {
     onSuccess: () => toast.success("Self-billed invoice issued"),
     onError: ({ error }) =>
       toast.error(error.serverError ?? "Failed to retry self-billed invoice"),
-  });
-  const finalize = useAction(adminFinalizeInvoiceAction, {
-    onSuccess: () => toast.success("Invoice finalized and sent to brand"),
-    onError: ({ error }) =>
-      toast.error(error.serverError ?? "Failed to finalize invoice"),
   });
 
   const action = deriveNextAction({ campaignStatus, invoice, rows });
@@ -80,42 +71,6 @@ export function SettlementNextUp({
           )}
           Retry invoice
         </Button>
-      );
-      break;
-    case "finalize-invoice":
-      tone = "action";
-      eyebrow = "Next up";
-      title = "Finalize the invoice";
-      description =
-        "The draft invoice will be finalized on Stripe and emailed to the brand.";
-      cta = (
-        <>
-          <Button
-            variant="outline"
-            size="sm"
-            disabled={finalize.isPending}
-            onClick={() => setFinalizeConfirming(true)}
-          >
-            {finalize.isPending ? (
-              <Loader2 className="size-3.5 animate-spin" />
-            ) : (
-              <FileText className="size-3.5" />
-            )}
-            Finalize invoice
-          </Button>
-          <ConfirmDialog
-            open={finalizeConfirming}
-            onOpenChange={setFinalizeConfirming}
-            title="Finalize and send the invoice?"
-            description="The draft invoice will be finalized on Stripe and emailed to the brand. This cannot be undone."
-            confirmLabel="Finalize & send"
-            onConfirm={() => {
-              finalize.execute({ invoiceId: action.invoiceId });
-              setFinalizeConfirming(false);
-            }}
-            isPending={finalize.isPending}
-          />
-        </>
       );
       break;
     case "release-payouts": {

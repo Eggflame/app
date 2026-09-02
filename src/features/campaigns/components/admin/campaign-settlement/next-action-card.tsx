@@ -10,10 +10,7 @@ import {
   adminDeleteCampaignAction,
   adminTransitionCampaignStatusAction,
 } from "@/features/campaigns/actions";
-import {
-  adminFinalizeInvoiceAction,
-  adminRetryCampaignInvoiceAction,
-} from "@/features/invoices/actions";
+import { adminRetryCampaignInvoiceAction } from "@/features/invoices/actions";
 import { RetrySelfBilledInvoiceButton } from "@/features/self-billed-invoices/components/admin/retry-button";
 import { formatCurrency, formatDate } from "@/lib/format";
 import { cn } from "@/lib/utils";
@@ -195,7 +192,7 @@ function renderContent(
             Add at least one line item first
           </span>
         ) : (
-          `Creates a ${formatCurrency(invoiceTotal, currency)} draft invoice for ${brandName} and seeds ${rowCount} payout${rowCount === 1 ? "" : "s"}.`
+          `Creates and sends a ${formatCurrency(invoiceTotal, currency)} invoice to ${brandName} and seeds ${rowCount} payout${rowCount === 1 ? "" : "s"}.`
         ),
         cta: (
           <DraftCampaignControls
@@ -254,19 +251,6 @@ function renderContent(
             size="default"
           />
         ),
-      };
-
-    case "finalize-invoice":
-      return {
-        tone: "action",
-        eyebrow: "Next up",
-        title: "Finalize & send the invoice",
-        description: `${totalLabel} to ${brandName}${
-          invoice?.stripeInvoiceDueDate
-            ? ` · due ${formatDate(invoice.stripeInvoiceDueDate)}`
-            : ""
-        }. Stripe emails it to the brand.`,
-        cta: <FinalizeInvoiceButton invoiceId={action.invoiceId} />,
       };
 
     case "release-payouts": {
@@ -386,7 +370,7 @@ function DraftCampaignControls({
       ) : (
         <ConfirmDialog
           title="Activate campaign?"
-          description={`This creates a ${formatCurrency(invoiceTotal, currency)} draft Stripe invoice for ${brandName} (${paymentTerms}-day terms) and pending payouts for each creator. The invoice stays a draft until you finalize it.`}
+          description={`This creates and sends a ${formatCurrency(invoiceTotal, currency)} Stripe invoice to ${brandName} (${paymentTerms}-day terms) and seeds pending payouts for each creator.`}
           confirmLabel="Activate"
           onConfirm={() =>
             transition.execute({
@@ -430,31 +414,6 @@ function RetryInvoiceCreationButton({ campaignId }: { campaignId: string }) {
             <RotateCcw className="size-3.5" />
           )}
           Retry invoice creation
-        </Button>
-      }
-    />
-  );
-}
-
-function FinalizeInvoiceButton({ invoiceId }: { invoiceId: string }) {
-  const finalize = useAction(adminFinalizeInvoiceAction, {
-    onSuccess: () => toast.success("Invoice finalized and sent to brand"),
-    onError: ({ error }) =>
-      toast.error(error.serverError ?? "Failed to finalize invoice"),
-  });
-  const pending = finalize.isPending;
-
-  return (
-    <ConfirmDialog
-      title="Finalize and send this invoice?"
-      description="The draft invoice will be finalized on Stripe and emailed to the brand. This cannot be undone."
-      confirmLabel="Finalize & send"
-      onConfirm={() => finalize.execute({ invoiceId })}
-      isPending={pending}
-      trigger={
-        <Button>
-          {pending && <Loader2 className="size-4 animate-spin" />}
-          Finalize & send
         </Button>
       }
     />

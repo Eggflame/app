@@ -32,9 +32,7 @@ Idempotency: the Stripe invoice create call uses key `campaign-${id}-activation-
 
 Result shape: precondition failures the user can fix (no line items, unverified creator) return a tagged `{ kind: "failed" }` result; mid-flow infrastructure failures (Stripe/network) throw instead, since those aren't user-actionable in the same way.
 
-### Draft-invoice display gotcha
-
-When the invoice is left as a Stripe draft (brand doesn't have `autoFinalizeInvoices`), Stripe reports `amount_due: 0` until finalization. The UI must show the computed campaign total (line items + platform fee) instead of trusting `amount_due` for draft invoices.
+Activation always finalizes and sends the Stripe invoice as part of the same step; a campaign invoice is never left as a Stripe draft.
 
 ## Cancellation (`cancelCampaign`, `src/features/campaigns/cancel.ts`)
 
@@ -42,7 +40,7 @@ Only reachable from `active` (drafts are deleted, never cancelled here).
 
 Refuses up front if the brand invoice is already `paid` (needs a refund first) or if any payout already has a Stripe transfer (needs a reversal first). By the lifecycle rules these conditions only arise on `completed` campaigns, which can't be cancelled anyway, so the payout guard is defensive rather than reachable in practice.
 
-Unwind steps: Stripe draft invoices are deleted (drafts can't be voided); `open`/`uncollectible` invoices are voided instead. Pending (not-yet-transferred) `Payout` rows are deleted. The status flip to `cancelled` is an atomic update guarded by current status, preventing a concurrent double-cancel. The whole sequence is retry-safe: a partial failure leaves state the next run can skip or re-handle idempotently.
+Unwind steps: `open`/`uncollectible` invoices are voided. Pending (not-yet-transferred) `Payout` rows are deleted. The status flip to `cancelled` is an atomic update guarded by current status, preventing a concurrent double-cancel. The whole sequence is retry-safe: a partial failure leaves state the next run can skip or re-handle idempotently.
 
 ## Deliverable sign-off model
 

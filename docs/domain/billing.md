@@ -15,7 +15,7 @@ sequenceDiagram
     participant Stripe
 
     Admin->>App: Activate campaign
-    App->>Stripe: Create Invoice (draft or auto-finalized)
+    App->>Stripe: Create, finalize, and send Invoice
     App->>App: Store Invoice + pending Payout rows
 
     note over Admin,Stripe: Gate 1 (deliverable approved) + Gate 2 (invoice paid), either order
@@ -52,7 +52,7 @@ Because the two gates can land in either order, `reconcileCampaign` (`src/featur
 
 ## Invoice finalization
 
-`Brand.autoFinalizeInvoices` defaults to `false`: invoices land as Stripe drafts for admin review before anything is sent to the brand. There is no in-app pay-invoice surface - brands pay through the Stripe-hosted invoice page (`invoice.hosted_invoice_url`).
+Activation always creates, finalizes, and sends the Stripe invoice in one step; a campaign invoice is never left as a Stripe draft. There is no in-app pay-invoice surface - brands pay through the Stripe-hosted invoice page (`invoice.hosted_invoice_url`).
 
 ## Settlement math
 

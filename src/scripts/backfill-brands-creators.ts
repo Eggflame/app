@@ -19,7 +19,6 @@ type LegacyOrgDoc = {
   billingAddress?: unknown;
   taxId?: string | null;
   paymentTerms?: number | null;
-  autoFinalizeInvoices?: boolean | null;
   payoutMode?: string | null;
   stripeVerified?: boolean | null;
   platformMetadata?: unknown;
@@ -91,7 +90,6 @@ async function backfill() {
             stripeCustomerId: org.stripeCustomerId ?? null,
             taxId: org.taxId ?? null,
             paymentTerms: org.paymentTerms ?? null,
-            autoFinalizeInvoices: org.autoFinalizeInvoices ?? false,
             billingAddress:
               org.billingAddress && typeof org.billingAddress === "object"
                 ? (org.billingAddress as Record<string, unknown>)
@@ -153,7 +151,6 @@ async function backfill() {
                 billingAddress: "",
                 taxId: "",
                 paymentTerms: "",
-                autoFinalizeInvoices: "",
                 payoutMode: "",
                 stripeVerified: "",
                 platformMetadata: "",

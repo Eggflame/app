@@ -8,7 +8,6 @@ export type NextAction =
   | { kind: "invoice-missing" }
   | { kind: "invoice-unresolvable" }
   | { kind: "self-billed-failed"; payoutId: string; creatorName: string }
-  | { kind: "finalize-invoice"; invoiceId: string }
   | {
       kind: "release-payouts";
       payoutIds: string[];
@@ -31,9 +30,7 @@ export type NextAction =
  *
  * `approve-deliverables` ranks above `self-billed-failed` and
  * `release-payouts`: sign-off blocks settlement the longest, so remaining
- * approvals surface ahead of self-billing cleanup and releases. It still
- * ranks below `finalize-invoice`, since nothing else (including collecting
- * payment) can proceed until the invoice is sent.
+ * approvals surface ahead of self-billing cleanup and releases.
  */
 export function deriveNextAction({
   campaignStatus,
@@ -56,10 +53,6 @@ export function deriveNextAction({
 
   if (invoiceStatus === "uncollectible" || invoiceStatus === "void") {
     return { kind: "invoice-unresolvable" };
-  }
-
-  if (invoiceStatus === "draft") {
-    return { kind: "finalize-invoice", invoiceId: invoice.id };
   }
 
   const pendingDeliverables = rows.filter(

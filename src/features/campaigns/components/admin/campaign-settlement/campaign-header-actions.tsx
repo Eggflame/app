@@ -138,9 +138,9 @@ export function CampaignHeaderActions({
           <AlertDialogHeader>
             <AlertDialogTitle>Cancel this campaign?</AlertDialogTitle>
             <AlertDialogDescription>
-              The brand invoice will be voided (or deleted if still a draft) and
-              any pending creator payouts removed. A paid invoice must be
-              refunded in Stripe first. This action cannot be undone.
+              The brand invoice will be voided and any pending creator payouts
+              removed. A paid invoice must be refunded in Stripe first. This
+              action cannot be undone.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>

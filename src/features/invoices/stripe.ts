@@ -8,7 +8,6 @@ export async function createStripeInvoice({
   currency,
   description,
   dueDate,
-  draftOnly,
   reference,
   idempotencyKey,
 }: {
@@ -18,7 +17,6 @@ export async function createStripeInvoice({
   currency: string;
   description: string;
   dueDate: Date;
-  draftOnly?: boolean;
   /** Purchase order / reference shown on the invoice as a visible custom field */
   reference?: string | null;
   idempotencyKey?: string;
@@ -44,9 +42,8 @@ export async function createStripeInvoice({
       currency: stripeCurrency,
       collection_method: "send_invoice",
       due_date: Math.floor(dueDate.getTime() / 1000),
-      // Keep Stripe from auto-finalizing/sending the draft on its own. We drive
-      // finalize + send explicitly below (and via finalizeAndSendStripeInvoice),
-      // so a draftOnly invoice must stay a draft until an admin acts on it.
+      // Keep Stripe from auto-finalizing/sending on its own; we drive finalize
+      // + send explicitly below via finalizeAndSendStripeInvoice.
       auto_advance: false,
       ...(customFields && { custom_fields: customFields }),
     },
@@ -64,40 +61,11 @@ export async function createStripeInvoice({
     reqOpts("item"),
   );
 
-  if (draftOnly) {
-    return invoice;
-  }
-
   return await finalizeAndSendStripeInvoice(
     invoice.id,
     dueDate,
     idempotencyKey,
   );
-}
-
-export async function updateStripeDraftInvoice({
-  stripeInvoiceId,
-  description,
-  dueDate,
-}: {
-  stripeInvoiceId: string;
-  description: string;
-  dueDate: Date;
-}) {
-  const invoice = await stripe.invoices.retrieve(stripeInvoiceId);
-
-  await stripe.invoices.update(stripeInvoiceId, {
-    due_date: Math.floor(dueDate.getTime() / 1000),
-  });
-
-  const lineId = invoice.lines?.data?.[0]?.id;
-  if (lineId) {
-    await stripe.invoices.updateLineItem(stripeInvoiceId, lineId, {
-      description,
-    });
-  }
-
-  return await stripe.invoices.retrieve(stripeInvoiceId);
 }
 
 export async function finalizeAndSendStripeInvoice(
@@ -134,10 +102,6 @@ export async function voidStripeInvoice(
     {},
     idempotencyKey ? { idempotencyKey } : undefined,
   );
-}
-
-export async function deleteStripeInvoice(stripeInvoiceId: string) {
-  await stripe.invoices.del(stripeInvoiceId);
 }
 
 export async function getStripeInvoice(stripeInvoiceId: string) {

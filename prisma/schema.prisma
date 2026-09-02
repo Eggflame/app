@@ -171,15 +171,14 @@ model Brand {
   organizationId String       @unique @db.ObjectId
   organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
 
-  stripeCustomerId     String?
-  billingEmail         String?
-  billingAddress       Address?
-  taxId                String?
-  taxIdType            String?
-  currency             String   @default("EUR")
-  paymentTerms         Int?
-  autoFinalizeInvoices Boolean  @default(false)
-  platformMetadata     Json?
+  stripeCustomerId String?
+  billingEmail     String?
+  billingAddress   Address?
+  taxId            String?
+  taxIdType        String?
+  currency         String   @default("EUR")
+  paymentTerms     Int?
+  platformMetadata Json?
 
   createdAt DateTime   @default(now())
   updatedAt DateTime   @updatedAt

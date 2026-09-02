@@ -44,7 +44,7 @@ export const adminRetryCampaignInvoiceAction = adminActionClient
         stripeCustomerId: preconditions.stripeCustomerId,
         amountCents: preconditions.totalAmountCents,
       },
-      { dueDate, autoFinalize: campaign.brand.autoFinalizeInvoices },
+      { dueDate },
     );
 
     logger.info(

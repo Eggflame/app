@@ -69,7 +69,7 @@ async function seedActivatedCampaign(
 }
 
 test.describe("brand invoices", () => {
-  test("shows the draft invoice after activation and finalizes it from the invoice page", async ({
+  test("sends the invoice to the brand as part of activation", async ({
     page,
     stripe,
   }) => {
@@ -80,25 +80,7 @@ test.describe("brand invoices", () => {
     );
 
     await page.goto(`/admin/invoices/${invoice.id}`);
-    await expect(statusBadge(page)).toHaveText("draft");
-    await expect(
-      page.getByRole("main").getByText("Pending finalization"),
-    ).toBeVisible();
-    await expect(
-      page.getByRole("main").getByText(/Expected: .*750/),
-    ).toBeVisible();
-    await expect(
-      page.getByRole("main").getByText("Draft, not yet sent to the brand."),
-    ).toBeVisible();
-
-    await confirm(page, {
-      trigger: page.getByRole("button", { name: "Finalize & send" }),
-      confirm: "Finalize",
-      exact: true,
-    });
-    await expectToast(page, "Invoice finalized");
-
-    await page.goto(`/admin/invoices/${invoice.id}`);
+    await expect(statusBadge(page)).toHaveText("open");
     await expect(
       page.getByRole("main").getByText("Awaiting payment").first(),
     ).toBeVisible();
@@ -135,10 +117,10 @@ test.describe("brand invoices", () => {
     expect(dueDateSeconds).toBeGreaterThan(expectedDueDate - 60);
     expect(dueDateSeconds).toBeLessThan(expectedDueDate + 60);
 
-    const campaignAfterFinalize = await prisma.campaign.findUniqueOrThrow({
+    const campaignAfterActivation = await prisma.campaign.findUniqueOrThrow({
       where: { id: campaign.campaignId },
     });
-    expect(campaignAfterFinalize.status).toBe("active");
+    expect(campaignAfterActivation.status).toBe("active");
   });
 
   test("invoice.paid webhook marks the invoice paid and completes the campaign", async ({

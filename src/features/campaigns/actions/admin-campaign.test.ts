@@ -57,7 +57,6 @@ describe("adminCreateCampaignAction", () => {
     resolve(db.campaign.create, createdCampaign());
     resolve(db.brand.findUnique, {
       paymentTerms: 45,
-      autoFinalizeInvoices: true,
     });
     resolve(activateCampaign, {
       kind: "activated",
@@ -123,7 +122,7 @@ describe("adminCreateCampaignAction", () => {
     expect(createOrder).toBeLessThan(activateOrder);
   });
 
-  it("derives dueDate from the brand's payment terms and forwards autoFinalize", async () => {
+  it("derives dueDate from the brand's payment terms", async () => {
     await adminCreateCampaignAction({
       brandId: "brd_1",
       name: "Spring Drop",
@@ -131,12 +130,11 @@ describe("adminCreateCampaignAction", () => {
     });
 
     expect(activateCampaign).toHaveBeenCalledWith("cmp_1", {
-      autoFinalize: true,
       dueDate: addDays(NOW, 45),
     });
   });
 
-  it("falls back to 30-day terms and autoFinalize false when the brand row is missing", async () => {
+  it("falls back to 30-day terms when the brand row is missing", async () => {
     resolve(db.brand.findUnique, null);
 
     await adminCreateCampaignAction({
@@ -146,7 +144,6 @@ describe("adminCreateCampaignAction", () => {
     });
 
     expect(activateCampaign).toHaveBeenCalledWith("cmp_1", {
-      autoFinalize: false,
       dueDate: addDays(NOW, 30),
     });
   });
@@ -154,7 +151,6 @@ describe("adminCreateCampaignAction", () => {
   it("falls back to 30-day terms when paymentTerms is null", async () => {
     resolve(db.brand.findUnique, {
       paymentTerms: null,
-      autoFinalizeInvoices: false,
     });
 
     await adminCreateCampaignAction({
@@ -164,7 +160,6 @@ describe("adminCreateCampaignAction", () => {
     });
 
     expect(activateCampaign).toHaveBeenCalledWith("cmp_1", {
-      autoFinalize: false,
       dueDate: addDays(NOW, 30),
     });
   });
@@ -427,7 +422,6 @@ describe("adminTransitionCampaignStatusAction", () => {
     status: string,
     brand: Record<string, unknown> = {
       paymentTerms: 45,
-      autoFinalizeInvoices: true,
     },
   ) {
     resolve(db.campaign.findUnique, {
@@ -480,7 +474,6 @@ describe("adminTransitionCampaignStatusAction", () => {
     });
 
     expect(activateCampaign).toHaveBeenCalledWith("cmp_1", {
-      autoFinalize: true,
       dueDate: addDays(NOW, 45),
     });
     expect(result).toMatchObject({ data: { status: "active" } });
@@ -488,7 +481,7 @@ describe("adminTransitionCampaignStatusAction", () => {
   });
 
   it("defaults to 30-day terms when the brand has no paymentTerms", async () => {
-    setCampaign("draft", { paymentTerms: null, autoFinalizeInvoices: false });
+    setCampaign("draft", { paymentTerms: null });
 
     await adminTransitionCampaignStatusAction({
       campaignId: "cmp_1",
@@ -496,7 +489,6 @@ describe("adminTransitionCampaignStatusAction", () => {
     });
 
     expect(activateCampaign).toHaveBeenCalledWith("cmp_1", {
-      autoFinalize: false,
       dueDate: addDays(NOW, 30),
     });
   });

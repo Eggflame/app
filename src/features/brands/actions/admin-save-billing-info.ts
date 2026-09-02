@@ -26,7 +26,6 @@ const adminBillingInfoSchema = z
       .int()
       .min(1, "Must be at least 1 day")
       .max(365, "Must be at most 365 days"),
-    autoFinalizeInvoices: z.boolean(),
   })
   .superRefine((val, ctx) => {
     if (isEuTaxCountry(val.billingAddress.country) && !val.taxId.trim()) {
@@ -49,7 +48,6 @@ export const adminSaveBillingInfoAction = adminActionClient
       taxIdType,
       currency,
       paymentTerms,
-      autoFinalizeInvoices,
     } = parsedInput;
 
     const brand = await getBrandByOrganizationId(organizationId);
@@ -106,7 +104,6 @@ export const adminSaveBillingInfoAction = adminActionClient
         taxIdType: taxIdType || null,
         currency,
         paymentTerms,
-        autoFinalizeInvoices,
       });
     } catch (error) {
       failStep("Billing info save", error, { organizationId });

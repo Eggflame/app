@@ -50,22 +50,6 @@ describe("deriveNextAction", () => {
     ).toEqual({ kind: "invoice-unresolvable" });
   });
 
-  it("prioritizes finalizing the brand invoice over a failed self-billed invoice", () => {
-    const rows = [
-      makeRow({
-        creatorName: "Creator Two",
-        payout: { ...basePayout, id: "po_2", selfBilling: "failed" },
-      }),
-    ];
-    expect(
-      deriveNextAction({
-        campaignStatus: "active",
-        invoice: makeInvoice({ stripeInvoiceStatus: "draft" }),
-        rows,
-      }),
-    ).toEqual({ kind: "finalize-invoice", invoiceId: "inv_1" });
-  });
-
   it("prioritizes a failed self-billed invoice over releasing eligible payouts", () => {
     const rows = [
       makeRow({
@@ -90,16 +74,6 @@ describe("deriveNextAction", () => {
       payoutId: "po_2",
       creatorName: "Creator Two",
     });
-  });
-
-  it("returns finalize-invoice for a draft invoice with no failures", () => {
-    expect(
-      deriveNextAction({
-        campaignStatus: "active",
-        invoice: makeInvoice({ stripeInvoiceStatus: "draft" }),
-        rows: [],
-      }),
-    ).toEqual({ kind: "finalize-invoice", invoiceId: "inv_1" });
   });
 
   it("prioritizes approving pending deliverables over releasing eligible payouts", () => {
@@ -149,17 +123,6 @@ describe("deriveNextAction", () => {
       awaitingPayment: true,
       autoRelease: false,
     });
-  });
-
-  it("keeps finalize-invoice ahead of approving pending deliverables", () => {
-    const rows = [makeRow({ deliverable: { id: "del_1", status: "pending" } })];
-    expect(
-      deriveNextAction({
-        campaignStatus: "active",
-        invoice: makeInvoice({ stripeInvoiceStatus: "draft" }),
-        rows,
-      }),
-    ).toEqual({ kind: "finalize-invoice", invoiceId: "inv_1" });
   });
 
   it("falls back to self-billed-failed on a non-active campaign, even with unapproved deliverables", () => {

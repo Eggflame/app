@@ -35,7 +35,7 @@ export type ActivationResult =
  */
 export async function activateCampaign(
   campaignId: string,
-  opts: { autoFinalize: boolean; dueDate: Date },
+  opts: { dueDate: Date },
 ): Promise<ActivationResult> {
   const campaign = await getCampaignForActivation(campaignId);
 
@@ -63,7 +63,7 @@ export async function activateCampaign(
       stripeCustomerId: preconditions.stripeCustomerId,
       amountCents: preconditions.totalAmountCents,
     },
-    { dueDate: opts.dueDate, autoFinalize: opts.autoFinalize },
+    { dueDate: opts.dueDate },
   );
 
   await Promise.all(
@@ -105,7 +105,6 @@ export async function activateCampaign(
       brandId: campaign.brandId,
       totalAmountCents: preconditions.totalAmountCents,
       lineItemCount: campaign.lineItems.length,
-      autoFinalize: opts.autoFinalize,
     },
     "Campaign activated: invoice and payouts created",
   );
@@ -130,7 +129,7 @@ export async function createCampaignActivationInvoice(
     stripeCustomerId: string;
     amountCents: number;
   },
-  opts: { dueDate: Date; autoFinalize: boolean },
+  opts: { dueDate: Date },
 ): Promise<Invoice> {
   const stripeInvoice = await createStripeInvoice({
     stripeCustomerId: campaign.stripeCustomerId,
@@ -138,7 +137,6 @@ export async function createCampaignActivationInvoice(
     currency: campaign.currency,
     description: campaign.name,
     dueDate: opts.dueDate,
-    draftOnly: !opts.autoFinalize,
     reference: campaign.referenceId,
     idempotencyKey: stripeIdempotencyKey("campaign", campaign.id, {
       step: "activation-invoice",

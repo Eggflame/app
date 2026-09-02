@@ -44,7 +44,6 @@ export const adminCreateCampaignAction = adminActionClient
       const brand = await getBrandPaymentSettings(brandId);
 
       const result = await activateCampaign(campaign.id, {
-        autoFinalize: brand?.autoFinalizeInvoices ?? false,
         dueDate: dueDateForBrand(brand),
       });
 
@@ -137,7 +136,6 @@ export const adminTransitionCampaignStatusAction = adminActionClient
     // Activation owns its own atomic flip; for other transitions, fall through.
     if (parsedInput.newStatus === "active") {
       const result = await activateCampaign(parsedInput.campaignId, {
-        autoFinalize: existing.brand.autoFinalizeInvoices,
         dueDate: dueDateForBrand(existing.brand),
       });
 

@@ -1,7 +1,7 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
-import { ExternalLink, Info } from "lucide-react";
+import { ExternalLink } from "lucide-react";
 import { useAction } from "next-safe-action/hooks";
 import { Controller, useForm } from "react-hook-form";
 import { toast } from "sonner";
@@ -21,13 +21,7 @@ import {
 } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Separator } from "@/components/ui/separator";
-import { Switch } from "@/components/ui/switch";
 import { TaxIdTypeCombobox } from "@/components/ui/tax-id-type-combobox";
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipTrigger,
-} from "@/components/ui/tooltip";
 import { DEFAULT_PAYMENT_TERMS_DAYS } from "@/config/money";
 import { stripeDashboardUrl } from "@/config/stripe";
 import { adminUpdateOrganizationAction } from "@/features/admins/actions";
@@ -56,7 +50,6 @@ const schema = z
       .int()
       .min(1, "Must be at least 1 day")
       .max(365, "Must be at most 365 days"),
-    autoFinalizeInvoices: z.boolean(),
   })
   .superRefine((val, ctx) => {
     // Tax ID is required for EU brands (VAT obligation); for non-EU brands
@@ -90,7 +83,6 @@ interface BrandOverviewFormProps {
   currency: string;
   currencyLocked: boolean;
   paymentTerms: number | null;
-  autoFinalizeInvoices: boolean;
 }
 
 export function BrandOverviewForm({
@@ -104,7 +96,6 @@ export function BrandOverviewForm({
   currency,
   currencyLocked,
   paymentTerms,
-  autoFinalizeInvoices,
 }: BrandOverviewFormProps) {
   const defaultValues: FormValues = {
     name,
@@ -119,7 +110,6 @@ export function BrandOverviewForm({
     taxIdType: taxIdType ?? "",
     currency,
     paymentTerms: paymentTerms ?? DEFAULT_PAYMENT_TERMS_DAYS,
-    autoFinalizeInvoices,
   };
 
   const form = useForm<FormValues>({
@@ -166,7 +156,6 @@ export function BrandOverviewForm({
           taxIdType: values.taxIdType,
           currency: values.currency,
           paymentTerms: values.paymentTerms,
-          autoFinalizeInvoices: values.autoFinalizeInvoices,
         });
       }
     },
@@ -348,40 +337,6 @@ export function BrandOverviewForm({
                 )}
               />
             </div>
-            <Controller
-              control={form.control}
-              name="autoFinalizeInvoices"
-              render={({ field }) => (
-                <div className="flex items-center justify-between rounded-lg border bg-card p-4">
-                  <div className="space-y-0.5">
-                    <div className="flex items-center gap-1.5">
-                      <span className="text-sm font-medium">
-                        Auto-finalize invoices
-                      </span>
-                      <Tooltip>
-                        <TooltipTrigger asChild>
-                          <Info className="size-3.5 text-muted-foreground" />
-                        </TooltipTrigger>
-                        <TooltipContent side="right" className="max-w-64">
-                          When enabled, invoices are automatically finalized and
-                          sent to the brand upon campaign activation. When
-                          disabled, invoices are created as drafts for admin
-                          review.
-                        </TooltipContent>
-                      </Tooltip>
-                    </div>
-                    <p className="text-sm text-muted-foreground">
-                      Send invoices automatically when campaigns activate.
-                    </p>
-                  </div>
-                  <Switch
-                    checked={field.value}
-                    onCheckedChange={field.onChange}
-                    aria-label="Auto-finalize invoices"
-                  />
-                </div>
-              )}
-            />
           </FieldGroup>
         </FieldSet>
       </SectionShell>

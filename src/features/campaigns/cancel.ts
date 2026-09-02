@@ -3,12 +3,8 @@ import {
   getCampaignWithInvoicesAndPayouts,
 } from "@/features/campaigns/db";
 import type { CampaignStatus } from "@/features/campaigns/status";
+import { updateInvoiceStripeFields } from "@/features/invoices/db";
 import {
-  deleteInvoiceById,
-  updateInvoiceStripeFields,
-} from "@/features/invoices/db";
-import {
-  deleteStripeInvoice,
   extractStripeInvoiceFields,
   voidStripeInvoice,
 } from "@/features/invoices/stripe";
@@ -23,8 +19,8 @@ export type CancelResult =
 
 /**
  * Cancels an active campaign and unwinds its billing side effects: the
- * brand-side Stripe invoice is voided (or deleted if still a draft), and the
- * seeded — but not-yet-transferred — payout rows are removed.
+ * brand-side Stripe invoice is voided, and the seeded but not-yet-transferred
+ * payout rows are removed.
  *
  * Draft campaigns are never cancelled; they are deleted outright
  * (`adminDeleteCampaignAction`), since they carry no invoice, no payouts, and
@@ -103,21 +99,6 @@ export async function cancelCampaign(
 
 async function unwindInvoice(invoice: Invoice): Promise<void> {
   const status = invoice.stripeInvoiceStatus;
-
-  if (status === "draft") {
-    // Stripe drafts can't be voided — they're deleted. A retry after a partial
-    // failure re-hits a missing invoice, which we treat as already gone.
-    try {
-      await deleteStripeInvoice(invoice.stripeInvoiceId);
-    } catch (error) {
-      logger.warn(
-        { error, stripeInvoiceId: invoice.stripeInvoiceId },
-        "Stripe draft invoice delete failed; assuming already deleted",
-      );
-    }
-    await deleteInvoiceById(invoice.id);
-    return;
-  }
 
   if (status === "open" || status === "uncollectible") {
     const voided = await voidStripeInvoice(

@@ -23,9 +23,8 @@ export async function handleInvoicePaid(stripeInvoiceId: string) {
 
 /**
  * Handle Stripe `invoice.deleted`. A draft deleted in Stripe can't be
- * re-fetched, so the app row is removed outright rather than synced, matching
- * what `adminDeleteInvoiceAction` does when the delete originates in the app.
- * The campaign falls back to the "retry campaign invoice" state, which already
+ * re-fetched, so the app row is removed outright rather than synced. The
+ * campaign falls back to the "retry campaign invoice" state, which already
  * recovers from an activated campaign with no persisted invoice.
  */
 export async function handleInvoiceDeleted(stripeInvoiceId: string) {

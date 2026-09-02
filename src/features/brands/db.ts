@@ -83,7 +83,7 @@ export const getBrandByOrganizationId = async (organizationId: string) => {
 export const getBrandPaymentSettings = async (brandId: string) => {
   return await db.brand.findUnique({
     where: { id: brandId },
-    select: { paymentTerms: true, autoFinalizeInvoices: true },
+    select: { paymentTerms: true },
   });
 };
 

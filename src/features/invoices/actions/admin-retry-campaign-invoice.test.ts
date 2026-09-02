@@ -22,7 +22,6 @@ function setCampaign(
     brand: {
       stripeCustomerId: string | null;
       paymentTerms: number | null;
-      autoFinalizeInvoices: boolean;
     };
   }> = {},
 ) {
@@ -38,7 +37,6 @@ function setCampaign(
     brand: {
       stripeCustomerId: "cus_1",
       paymentTerms: null,
-      autoFinalizeInvoices: false,
     },
     ...overrides,
   });
@@ -149,7 +147,6 @@ describe("adminRetryCampaignInvoiceAction", () => {
       brand: {
         stripeCustomerId: null,
         paymentTerms: null,
-        autoFinalizeInvoices: false,
       },
     });
 
@@ -172,7 +169,7 @@ describe("adminRetryCampaignInvoiceAction", () => {
     expect(result?.serverError).toBe("Total amount must be greater than 0");
   });
 
-  it("recreates a draft-only invoice under the activation idempotency key", async () => {
+  it("creates, finalizes, and sends the invoice under the activation idempotency key", async () => {
     const result = await adminRetryCampaignInvoiceAction({
       campaignId: "cmp_1",
     });
@@ -198,30 +195,6 @@ describe("adminRetryCampaignInvoiceAction", () => {
       },
       { idempotencyKey: "campaign-cmp_1-activation-invoice-item" },
     );
-    expect(stripe.invoices.finalizeInvoice).not.toHaveBeenCalled();
-    expect(stripe.invoices.sendInvoice).not.toHaveBeenCalled();
-    expect(db.invoice.create).toHaveBeenCalledWith({
-      data: expect.objectContaining({
-        stripeInvoiceId: "in_draft",
-        brandId: "brand_1",
-        campaignId: "cmp_1",
-        currency: "EUR",
-        stripeInvoiceStatus: "draft",
-      }),
-    });
-  });
-
-  it("finalizes and sends when the brand auto-finalizes invoices", async () => {
-    setCampaign({
-      brand: {
-        stripeCustomerId: "cus_1",
-        paymentTerms: null,
-        autoFinalizeInvoices: true,
-      },
-    });
-
-    await adminRetryCampaignInvoiceAction({ campaignId: "cmp_1" });
-
     expect(stripe.invoices.finalizeInvoice).toHaveBeenCalledWith(
       "in_draft",
       {},
@@ -235,6 +208,9 @@ describe("adminRetryCampaignInvoiceAction", () => {
     expect(db.invoice.create).toHaveBeenCalledWith({
       data: expect.objectContaining({
         stripeInvoiceId: "in_fin",
+        brandId: "brand_1",
+        campaignId: "cmp_1",
+        currency: "EUR",
         stripeInvoiceStatus: "open",
       }),
     });
@@ -245,7 +221,6 @@ describe("adminRetryCampaignInvoiceAction", () => {
       brand: {
         stripeCustomerId: "cus_1",
         paymentTerms: 14,
-        autoFinalizeInvoices: false,
       },
     });
 

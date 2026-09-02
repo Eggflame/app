@@ -47,7 +47,7 @@ Stripe is the source of truth for a brand invoice: the `Invoice.stripeInvoice*` 
 | `invoice.updated` | Syncs. Carries draft edits, partial payments and due-date changes; noisy (fires on every field change) but the only event that carries these. |
 | `invoice.deleted` | Deletes the `Invoice` row outright (a row pointing at a dead Stripe id is worse than no row); the campaign falls back to the "retry campaign invoice" state. |
 
-Admin actions (finalize, edit draft, delete, void) call `syncInvoiceFromStripe` before checking status, so a stale row is corrected even if a webhook was missed. The admin invoice detail page does the same refresh-on-load as a backstop; list views don't, to avoid a Stripe call per row. There is no periodic reconciliation job: webhooks, refresh-on-read and `pnpm tsx src/scripts/resync-invoice.ts <id> <id>` cover the gaps found so far.
+The admin void action calls `syncInvoiceFromStripe` before checking status, so a stale row is corrected even if a webhook was missed. The admin invoice detail page does the same refresh-on-load as a backstop; list views don't, to avoid a Stripe call per row. There is no periodic reconciliation job: webhooks, refresh-on-read and `pnpm tsx src/scripts/resync-invoice.ts <id> <id>` cover the gaps found so far.
 
 ### Connect endpoint
 

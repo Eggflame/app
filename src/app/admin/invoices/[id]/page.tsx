@@ -88,8 +88,6 @@ export default async function AdminInvoiceDetailPage({
           stripeInvoiceId={enriched.stripeInvoiceId}
           status={enriched.status}
           hostedInvoiceUrl={enriched.hostedInvoiceUrl ?? null}
-          description={enriched.description}
-          dueDate={enriched.dueDate}
         />
       </StickyFooter>
     </div>

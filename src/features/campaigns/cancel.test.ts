@@ -6,7 +6,6 @@ vi.mock("@/lib/stripe");
 vi.mock("@/lib/logger");
 
 import { cancelCampaign } from "@/features/campaigns/cancel";
-import { logger } from "@/lib/logger";
 import { db } from "@/lib/prisma";
 import { stripe } from "@/lib/stripe";
 import { resolve } from "@/test/helpers";
@@ -139,54 +138,6 @@ describe("cancelCampaign", () => {
     expect(db.campaign.updateMany).not.toHaveBeenCalled();
   });
 
-  it("deletes a draft Stripe invoice and its DB row", async () => {
-    setCampaign({
-      invoices: [
-        buildInvoice({
-          id: "inv_draft",
-          stripeInvoiceId: "in_draft",
-          stripeInvoiceStatus: "draft",
-        }),
-      ],
-    });
-
-    const result = await cancelCampaign("cmp_1");
-
-    expect(result).toEqual({ kind: "cancelled" });
-    expect(stripe.invoices.del).toHaveBeenCalledWith("in_draft");
-    expect(db.invoice.delete).toHaveBeenCalledWith({
-      where: { id: "inv_draft" },
-    });
-    expect(stripe.invoices.voidInvoice).not.toHaveBeenCalled();
-  });
-
-  it("swallows a Stripe draft-delete failure and still cancels", async () => {
-    setCampaign({
-      invoices: [
-        buildInvoice({
-          id: "inv_draft",
-          stripeInvoiceId: "in_draft",
-          stripeInvoiceStatus: "draft",
-        }),
-      ],
-    });
-    vi.mocked(stripe.invoices.del).mockRejectedValue(
-      new Error("No such invoice"),
-    );
-
-    const result = await cancelCampaign("cmp_1");
-
-    expect(result).toEqual({ kind: "cancelled" });
-    expect(logger.warn).toHaveBeenCalledWith(
-      expect.objectContaining({ stripeInvoiceId: "in_draft" }),
-      expect.stringContaining("already deleted"),
-    );
-    expect(db.invoice.delete).toHaveBeenCalledWith({
-      where: { id: "inv_draft" },
-    });
-    expect(db.campaign.updateMany).toHaveBeenCalledOnce();
-  });
-
   it.each([
     "open",
     "uncollectible",
@@ -251,14 +202,14 @@ describe("cancelCampaign", () => {
     setCampaign({
       invoices: [
         buildInvoice({
-          id: "inv_draft",
-          stripeInvoiceId: "in_draft",
-          stripeInvoiceStatus: "draft",
-        }),
-        buildInvoice({
           id: "inv_open",
           stripeInvoiceId: "in_open",
           stripeInvoiceStatus: "open",
+        }),
+        buildInvoice({
+          id: "inv_uncollectible",
+          stripeInvoiceId: "in_uncollectible",
+          stripeInvoiceStatus: "uncollectible",
         }),
       ],
     });
@@ -266,11 +217,15 @@ describe("cancelCampaign", () => {
     const result = await cancelCampaign("cmp_1");
 
     expect(result).toEqual({ kind: "cancelled" });
-    expect(stripe.invoices.del).toHaveBeenCalledWith("in_draft");
     expect(stripe.invoices.voidInvoice).toHaveBeenCalledWith(
       "in_open",
       {},
       { idempotencyKey: "invoice-inv_open-campaign-cancel-void" },
+    );
+    expect(stripe.invoices.voidInvoice).toHaveBeenCalledWith(
+      "in_uncollectible",
+      {},
+      { idempotencyKey: "invoice-inv_uncollectible-campaign-cancel-void" },
     );
   });
 

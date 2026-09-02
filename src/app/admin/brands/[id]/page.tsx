@@ -70,7 +70,6 @@ export default async function BrandDetailPage({
           currency={brand.currency}
           currencyLocked={currencyLocked}
           paymentTerms={brand.paymentTerms}
-          autoFinalizeInvoices={brand.autoFinalizeInvoices}
         />
       }
       campaigns={

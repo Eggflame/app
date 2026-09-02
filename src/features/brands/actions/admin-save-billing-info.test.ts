@@ -23,7 +23,6 @@ const VALID_INPUT = {
   taxIdType: "eu_vat",
   currency: "EUR",
   paymentTerms: 30,
-  autoFinalizeInvoices: false,
 };
 
 function setBrand(overrides: Record<string, unknown> = {}) {
@@ -258,7 +257,6 @@ describe("adminSaveBillingInfoAction", () => {
         state: "BE",
       },
       paymentTerms: 45,
-      autoFinalizeInvoices: true,
     });
 
     expect(db.brand.update).toHaveBeenCalledWith({
@@ -277,7 +275,6 @@ describe("adminSaveBillingInfoAction", () => {
         taxIdType: "eu_vat",
         currency: "EUR",
         paymentTerms: 45,
-        autoFinalizeInvoices: true,
       },
     });
   });

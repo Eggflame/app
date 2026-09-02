@@ -24,7 +24,7 @@ async function activateThroughUi(
 }
 
 test.describe("campaign lifecycle", () => {
-  test("activates a draft campaign, creating the draft Stripe invoice and payouts", async ({
+  test("activates a draft campaign, creating and sending the Stripe invoice and seeding payouts", async ({
     page,
     stripe,
   }) => {
@@ -37,12 +37,6 @@ test.describe("campaign lifecycle", () => {
 
     await page.goto(`/admin/campaigns/${campaign.campaignId}`);
     await expect(statusBadge(page)).toHaveText("active");
-    await expect(
-      page.getByRole("main").getByText("Draft invoice").first(),
-    ).toBeVisible();
-    await expect(
-      page.getByRole("main").getByText("Finalize the invoice"),
-    ).toBeVisible();
 
     const updated = await prisma.campaign.findUniqueOrThrow({
       where: { id: campaign.campaignId },
@@ -54,8 +48,9 @@ test.describe("campaign lifecycle", () => {
     });
     expect(invoice.brandId).toBe(brand.brandId);
     expect(invoice.currency).toBe("EUR");
-    expect(invoice.stripeInvoiceStatus).toBe("draft");
+    expect(invoice.stripeInvoiceStatus).toBe("open");
     expect(invoice.stripeInvoiceId).toMatch(/^in/);
+    expect(invoice.stripeInvoiceHostedUrl).toBeTruthy();
 
     const payouts = await prisma.payout.findMany({
       where: { campaignId: campaign.campaignId },
@@ -87,7 +82,8 @@ test.describe("campaign lifecycle", () => {
       },
     });
 
-    expect(await stripe.requestCount(STRIPE_ROUTES.finalizeInvoice)).toBe(0);
+    expect(await stripe.requestCount(STRIPE_ROUTES.finalizeInvoice)).toBe(1);
+    expect(await stripe.requestCount(STRIPE_ROUTES.sendInvoice)).toBe(1);
   });
 
   test("blocks activation when the brand has no Stripe customer", async ({
@@ -149,12 +145,8 @@ test.describe("campaign lifecycle", () => {
     page,
     stripe,
   }) => {
-    const { brand, campaign } = await seedBillableCampaign(stripe, {
+    const { campaign } = await seedBillableCampaign(stripe, {
       amounts: [30_000],
-    });
-    await prisma.brand.update({
-      where: { id: brand.brandId },
-      data: { autoFinalizeInvoices: true },
     });
 
     await activateThroughUi(page, campaign.campaignId);

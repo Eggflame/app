@@ -382,20 +382,4 @@ describe("createStripeInvoice", () => {
       { idempotencyKey: "campaign-1-due-date" },
     );
   });
-
-  it("leaves a draftOnly invoice untouched by finalize/send/update", async () => {
-    const result = await createStripeInvoice({
-      stripeCustomerId: "cus_1",
-      amountCents: 1000,
-      currency: "eur",
-      description: "Campaign",
-      dueDate,
-      draftOnly: true,
-    });
-
-    expect(result.status).toBe("draft");
-    expect(stripe.invoices.update).not.toHaveBeenCalled();
-    expect(stripe.invoices.finalizeInvoice).not.toHaveBeenCalled();
-    expect(stripe.invoices.sendInvoice).not.toHaveBeenCalled();
-  });
 });
