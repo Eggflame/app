@@ -11,6 +11,11 @@ import {
 } from "../helpers/seed";
 import { confirm, expectToast, statusBadge } from "../helpers/ui";
 
+async function openRowMenu(page: Page, rowText: string): Promise<void> {
+  const row = page.getByRole("row").filter({ hasText: rowText });
+  await row.getByRole("button", { name: "Open menu" }).click();
+}
+
 async function activateThroughUi(
   page: Page,
   campaignId: string,
@@ -192,5 +197,143 @@ test.describe("campaign lifecycle", () => {
       path: `/v1/invoices/${invoice.stripeInvoiceId}/void`,
       injectedFailure: false,
     });
+  });
+});
+
+test.describe("campaign row menu", () => {
+  test("duplicates a campaign from the table row menu", async ({ page }) => {
+    const brand = await seedBrand();
+    const creatorA = await seedCreator({ name: "Duplicate Creator A" });
+    const creatorB = await seedCreator({ name: "Duplicate Creator B" });
+    const campaign = await seedCampaign(
+      brand.brandId,
+      [
+        {
+          creatorId: creatorA.creatorId,
+          description: "Launch reel",
+          amountCents: 40_000,
+        },
+        {
+          creatorId: creatorB.creatorId,
+          description: "Launch story",
+          amountCents: 15_000,
+        },
+      ],
+      { brief: "Promote the launch" },
+    );
+    await prisma.campaign.update({
+      where: { id: campaign.campaignId },
+      data: { referenceId: "PO-123", platformFeeAmount: 2_500 },
+    });
+
+    await page.goto("/admin/campaigns");
+    await openRowMenu(page, campaign.name);
+    await page.getByRole("menuitem", { name: "Duplicate" }).click();
+    await expectToast(page, "Campaign duplicated");
+
+    await page.waitForURL(/\/admin\/campaigns\/[^/]+$/);
+    const newCampaignId = new URL(page.url()).pathname.split("/").pop();
+    if (!newCampaignId) throw new Error("Missing new campaign id in URL");
+    expect(newCampaignId).not.toBe(campaign.campaignId);
+
+    await expect(
+      page.getByRole("main").getByRole("heading", {
+        name: `${campaign.name} (copy)`,
+      }),
+    ).toBeVisible();
+    await expect(statusBadge(page)).toHaveText("draft");
+
+    const duplicated = await prisma.campaign.findUniqueOrThrow({
+      where: { id: newCampaignId },
+      include: {
+        lineItems: {
+          include: { deliverable: true },
+          orderBy: { amount: "desc" },
+        },
+      },
+    });
+
+    expect(duplicated.name).toBe(`${campaign.name} (copy)`);
+    expect(duplicated.brief).toBe("Promote the launch");
+    expect(duplicated.status).toBe("draft");
+    expect(duplicated.brandId).toBe(brand.brandId);
+    expect(duplicated.referenceId).toBeNull();
+    expect(duplicated.internalNotes).toBeNull();
+    expect(duplicated.platformFeeAmount).toBe(2_500);
+
+    expect(duplicated.lineItems).toHaveLength(2);
+    expect(duplicated.lineItems[0]).toMatchObject({
+      description: "Launch reel",
+      amount: 40_000,
+      creatorId: creatorA.creatorId,
+    });
+    expect(duplicated.lineItems[1]).toMatchObject({
+      description: "Launch story",
+      amount: 15_000,
+      creatorId: creatorB.creatorId,
+    });
+    for (const lineItem of duplicated.lineItems) {
+      expect(lineItem.deliverable?.status).toBe("pending");
+      expect(lineItem.deliverable?.publishedUrl).toBeNull();
+    }
+
+    expect(
+      await prisma.invoice.count({ where: { campaignId: newCampaignId } }),
+    ).toBe(0);
+    expect(
+      await prisma.payout.count({ where: { campaignId: newCampaignId } }),
+    ).toBe(0);
+    expect(
+      await prisma.trackedLink.count({
+        where: { deliverable: { lineItem: { campaignId: newCampaignId } } },
+      }),
+    ).toBe(0);
+
+    const original = await prisma.campaign.findUniqueOrThrow({
+      where: { id: campaign.campaignId },
+    });
+    expect(original.referenceId).toBe("PO-123");
+  });
+
+  test("deletes a draft campaign from the row menu, but hides delete on active campaigns", async ({
+    page,
+    stripe,
+  }) => {
+    const { campaign: activeCampaign } = await seedBillableCampaign(stripe, {
+      amounts: [30_000],
+    });
+    await activateThroughUi(page, activeCampaign.campaignId);
+    await expectToast(page, "Campaign activated");
+
+    const brand = await seedBrand();
+    const creator = await seedCreatorWithVerifiedConnect(stripe);
+    const draftCampaign = await seedCampaign(brand.brandId, [
+      { creatorId: creator.creatorId },
+    ]);
+
+    await page.goto("/admin/campaigns");
+
+    await openRowMenu(page, activeCampaign.name);
+    await expect(
+      page.getByRole("menuitem", { name: "Duplicate" }),
+    ).toBeVisible();
+    await expect(
+      page.getByRole("menuitem", { name: "Delete" }),
+    ).not.toBeVisible();
+    await page.keyboard.press("Escape");
+
+    await openRowMenu(page, draftCampaign.name);
+    await confirm(page, {
+      trigger: page.getByRole("menuitem", { name: "Delete" }),
+      title: "Delete this campaign?",
+      confirm: "Delete campaign",
+    });
+    await expectToast(page, "Campaign deleted successfully");
+
+    expect(
+      await prisma.campaign.findUnique({
+        where: { id: draftCampaign.campaignId },
+      }),
+    ).toBeNull();
   });
 });

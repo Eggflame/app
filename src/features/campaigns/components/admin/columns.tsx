@@ -1,33 +1,18 @@
 "use client";
 
 import type { ColumnDef } from "@tanstack/react-table";
-import { AlertTriangle, Text, Trash2 } from "lucide-react";
-import { useAction } from "next-safe-action/hooks";
-import { useState } from "react";
-import { toast } from "sonner";
+import { Text } from "lucide-react";
 import { DataTableColumnHeader } from "@/components/data-table/data-table-column-header";
 import { DateCell } from "@/components/shared/date-cell";
 import { StatusBadge } from "@/components/shared/status-badge";
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogMedia,
-  AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
-import { Button } from "@/components/ui/button";
-import { adminDeleteCampaignAction } from "@/features/campaigns/actions";
+import { CampaignRowMenu } from "@/features/campaigns/components/admin/campaign-row-menu";
 import type { Campaign } from "@/generated/prisma/client";
-import { cn } from "@/lib/utils";
 
 const CAMPAIGN_STATUS_PRIORITY: Record<string, number> = {
   draft: 0,
   active: 1,
   completed: 2,
+  cancelled: 3,
 };
 
 export type CampaignWithRelations = Campaign & {
@@ -70,6 +55,7 @@ export const columns: ColumnDef<CampaignWithRelations>[] = [
         { label: "Draft", value: "draft" },
         { label: "Active", value: "active" },
         { label: "Completed", value: "completed" },
+        { label: "Cancelled", value: "cancelled" },
       ],
     },
     enableColumnFilter: true,
@@ -105,69 +91,16 @@ export const columns: ColumnDef<CampaignWithRelations>[] = [
   },
   {
     id: "actions",
-    cell: ({ row }) => <CellAction row={row} />,
+    cell: ({ row }) => (
+      <CampaignRowMenu
+        campaignId={row.original.id}
+        brandId={row.original.brandId}
+        campaignName={row.original.name}
+        isDraft={row.original.status === "draft"}
+      />
+    ),
     enableSorting: false,
     enableHiding: false,
     size: 56,
   },
 ];
-
-function CellAction({ row }: { row: { original: CampaignWithRelations } }) {
-  const [deleteOpen, setDeleteOpen] = useState(false);
-
-  const { execute, isPending } = useAction(adminDeleteCampaignAction, {
-    onSuccess: () => toast.success("Campaign deleted successfully"),
-    onError: ({ error }) => {
-      toast.error(error.serverError ?? "Failed to delete campaign");
-    },
-  });
-
-  return (
-    <div
-      className={cn(
-        "flex justify-end opacity-0 transition-opacity group-hover/row:opacity-100 focus-within:opacity-100",
-        (deleteOpen || isPending) && "opacity-100",
-      )}
-    >
-      <AlertDialog open={deleteOpen} onOpenChange={setDeleteOpen}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogMedia className="bg-destructive/10 text-destructive">
-              <AlertTriangle />
-            </AlertDialogMedia>
-            <AlertDialogTitle>Delete this campaign?</AlertDialogTitle>
-            <AlertDialogDescription>
-              This will permanently delete <strong>{row.original.name}</strong>.
-              This action cannot be undone.
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>Cancel</AlertDialogCancel>
-            <AlertDialogAction
-              variant="destructive"
-              onClick={() =>
-                execute({
-                  id: row.original.id,
-                  brandId: row.original.brandId,
-                })
-              }
-            >
-              Delete campaign
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
-
-      <Button
-        variant="ghost"
-        size="icon-sm"
-        aria-label="Delete campaign"
-        className="text-muted-foreground hover:text-destructive hover:bg-destructive/10"
-        onClick={() => setDeleteOpen(true)}
-        disabled={isPending}
-      >
-        <Trash2 />
-      </Button>
-    </div>
-  );
-}

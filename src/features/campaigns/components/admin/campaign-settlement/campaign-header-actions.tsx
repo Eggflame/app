@@ -3,10 +3,12 @@
 import {
   ArrowUpRight,
   Copy,
+  CopyPlus,
   FileText,
   MoreVertical,
   XCircle,
 } from "lucide-react";
+import { useRouter } from "next/navigation";
 import { useAction } from "next-safe-action/hooks";
 import { useState } from "react";
 import { toast } from "sonner";
@@ -28,10 +30,14 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { adminTransitionCampaignStatusAction } from "@/features/campaigns/actions";
+import {
+  adminDuplicateCampaignAction,
+  adminTransitionCampaignStatusAction,
+} from "@/features/campaigns/actions";
 import type { CampaignStatus } from "@/features/campaigns/status";
 
 export type CampaignHeaderActionAvailability = {
+  duplicate: boolean;
   viewStripeInvoice: boolean;
   copyLink: boolean;
   cancel: boolean;
@@ -49,6 +55,7 @@ export function campaignHeaderActionAvailability(
   stripeInvoiceUrl: string | null,
 ): CampaignHeaderActionAvailability {
   return {
+    duplicate: true,
     viewStripeInvoice: stripeInvoiceUrl != null,
     copyLink: true,
     cancel: status === "active",
@@ -64,6 +71,7 @@ export function CampaignHeaderActions({
   campaignStatus: CampaignStatus;
   stripeInvoiceUrl?: string | null;
 }) {
+  const router = useRouter();
   const [cancelOpen, setCancelOpen] = useState(false);
 
   const transition = useAction(adminTransitionCampaignStatusAction, {
@@ -72,28 +80,46 @@ export function CampaignHeaderActions({
       toast.error(error.serverError ?? "Failed to cancel campaign"),
   });
 
+  const duplicate = useAction(adminDuplicateCampaignAction, {
+    onSuccess: ({ data }) => {
+      toast.success("Campaign duplicated");
+      if (data) router.push(`/admin/campaigns/${data.campaign.id}`);
+    },
+    onError: ({ error }) =>
+      toast.error(error.serverError ?? "Failed to duplicate campaign"),
+  });
+
   const availability = campaignHeaderActionAvailability(
     campaignStatus,
     stripeInvoiceUrl,
   );
 
-  if (
-    !availability.viewStripeInvoice &&
-    !availability.copyLink &&
-    !availability.cancel
-  ) {
-    return null;
-  }
-
   return (
     <>
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
-          <Button variant="ghost" size="icon-sm" aria-label="Campaign actions">
+          <Button
+            variant="ghost"
+            size="icon-sm"
+            aria-label="Campaign actions"
+            disabled={duplicate.isPending}
+          >
             <MoreVertical className="size-4" />
           </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" className="min-w-44">
+          {availability.duplicate && (
+            <DropdownMenuItem
+              onSelect={() => duplicate.execute({ id: campaignId })}
+            >
+              <CopyPlus />
+              Duplicate
+            </DropdownMenuItem>
+          )}
+          {availability.duplicate &&
+            (availability.viewStripeInvoice || availability.copyLink) && (
+              <DropdownMenuSeparator />
+            )}
           {availability.viewStripeInvoice && stripeInvoiceUrl && (
             <DropdownMenuItem asChild>
               <a href={stripeInvoiceUrl} target="_blank" rel="noreferrer">

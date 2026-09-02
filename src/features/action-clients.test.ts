@@ -23,6 +23,7 @@ const EXPECTED: Record<string, Client> = {
   "brands/actions/admin-create-brand.ts": "adminActionClient",
   "brands/actions/admin-save-billing-info.ts": "adminActionClient",
   "campaigns/actions/admin-campaign.ts": "adminActionClient",
+  "campaigns/actions/admin-duplicate-campaign.ts": "adminActionClient",
   "campaigns/actions/get-fx-rates.ts": "adminActionClient",
   "creators/actions/admin-create-creator.ts": "adminActionClient",
   "creators/actions/admin-create-onboarding-link.ts": "adminActionClient",

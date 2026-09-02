@@ -8,45 +8,50 @@ describe("campaignHeaderActionAvailability", () => {
       "https://dashboard.stripe.com/invoices/in_123",
     );
     expect(availability).toEqual({
+      duplicate: true,
       viewStripeInvoice: true,
       copyLink: true,
       cancel: true,
     });
   });
 
-  it("active campaign with no invoice yet: cancel and copy link only", () => {
+  it("active campaign with no invoice yet: duplicate, cancel and copy link only", () => {
     const availability = campaignHeaderActionAvailability("active", null);
     expect(availability).toEqual({
+      duplicate: true,
       viewStripeInvoice: false,
       copyLink: true,
       cancel: true,
     });
   });
 
-  it("draft campaign: only copy link, since the detail page already exists", () => {
+  it("draft campaign: duplicate and copy link only, since the detail page already exists", () => {
     const availability = campaignHeaderActionAvailability("draft", null);
     expect(availability).toEqual({
+      duplicate: true,
       viewStripeInvoice: false,
       copyLink: true,
       cancel: false,
     });
   });
 
-  it("completed campaign with an invoice: view invoice and copy link, no cancel", () => {
+  it("completed campaign with an invoice: duplicate, view invoice and copy link, no cancel", () => {
     const availability = campaignHeaderActionAvailability(
       "completed",
       "https://dashboard.stripe.com/invoices/in_123",
     );
     expect(availability).toEqual({
+      duplicate: true,
       viewStripeInvoice: true,
       copyLink: true,
       cancel: false,
     });
   });
 
-  it("cancelled campaign: copy link only", () => {
+  it("cancelled campaign: duplicate and copy link only", () => {
     const availability = campaignHeaderActionAvailability("cancelled", null);
     expect(availability).toEqual({
+      duplicate: true,
       viewStripeInvoice: false,
       copyLink: true,
       cancel: false,
