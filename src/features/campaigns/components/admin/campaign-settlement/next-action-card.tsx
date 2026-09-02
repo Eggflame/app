@@ -299,6 +299,14 @@ function renderContent(
         }. Everything else is ready.`,
       };
 
+    case "waiting-on-funds":
+      return {
+        tone: "waiting",
+        eyebrow: "Waiting on Stripe",
+        title: action.reason,
+        description: `${totalLabel} received. Stripe is still clearing the payment; payouts unlock once it lands.`,
+      };
+
     case "settled":
       return {
         tone: "success",

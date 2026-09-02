@@ -320,7 +320,7 @@ describe("buildCampaignActivity", () => {
     expect(events[1]).toEqual({
       id: "completed",
       at: COMPLETED_AT,
-      label: "Campaign completed · all payouts released",
+      label: "Campaign completed · invoice paid, deliverables approved",
     });
   });
 

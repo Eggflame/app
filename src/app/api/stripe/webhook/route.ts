@@ -8,7 +8,10 @@ import {
   handleInvoiceDeleted,
   handleInvoicePaid,
 } from "@/features/invoices/webhooks";
-import { handleTransferUpdate } from "@/features/payouts/webhooks";
+import {
+  handleBalanceAvailable,
+  handleTransferUpdate,
+} from "@/features/payouts/webhooks";
 import { handleStripeWebhook } from "@/lib/stripe-webhook";
 
 /**
@@ -34,6 +37,7 @@ export async function POST(req: Request) {
         handleInvoicePaid((event.data.object as Stripe.Invoice).id),
       "invoice.deleted": (event) =>
         handleInvoiceDeleted((event.data.object as Stripe.Invoice).id),
+      "balance.available": () => handleBalanceAvailable(),
       "transfer.created": (event) =>
         handleTransferUpdate(event.data.object as Stripe.Transfer),
       "transfer.updated": (event) =>

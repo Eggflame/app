@@ -77,6 +77,8 @@ export interface PayInvoiceOptions {
   settledAmountCents?: number;
   settledCurrency?: string;
   exchangeRate?: number;
+  /** Days until the payment clears onto the platform balance; 0 (the default) settles immediately. */
+  fundsAvailableInDays?: number;
 }
 
 export interface PaidInvoiceRefs {
@@ -252,6 +254,7 @@ export function settleInvoice(
     settledAmount: options.settledAmountCents,
     settledCurrency: options.settledCurrency,
     exchangeRate: options.exchangeRate,
+    fundsAvailableInDays: options.fundsAvailableInDays,
   });
   const paymentIntentId = store.nextId("pi");
 
@@ -339,6 +342,7 @@ function payOptions(request: FakeRequest): PayInvoiceOptions {
     settledAmountCents: asNumber(request.input.settled_amount),
     settledCurrency: asString(request.input.settled_currency),
     exchangeRate: asNumber(request.input.exchange_rate),
+    fundsAvailableInDays: asNumber(request.input.funds_available_in_days),
   };
 }
 

@@ -194,6 +194,41 @@ describe("deriveNextAction", () => {
     ).toEqual({ kind: "waiting-on-payment" });
   });
 
+  it("returns waiting-on-funds while the paid invoice is still clearing and a payout is unreleased", () => {
+    const fundsAvailableAt = new Date(Date.now() + 3 * 24 * 60 * 60 * 1000);
+    expect(
+      deriveNextAction({
+        campaignStatus: "active",
+        invoice: makeInvoice({ stripeInvoiceStatus: "paid", fundsAvailableAt }),
+        rows: [makeRow({ invoicePaid: true, fundsAvailableAt })],
+      }),
+    ).toEqual({
+      kind: "waiting-on-funds",
+      reason: expect.stringMatching(/^Funds available on /),
+    });
+  });
+
+  it("skips waiting-on-funds once every payout has transferred", () => {
+    const fundsAvailableAt = new Date(Date.now() + 3 * 24 * 60 * 60 * 1000);
+    expect(
+      deriveNextAction({
+        campaignStatus: "active",
+        invoice: makeInvoice({ stripeInvoiceStatus: "paid", fundsAvailableAt }),
+        rows: [
+          makeRow({
+            invoicePaid: true,
+            fundsAvailableAt,
+            payout: {
+              ...basePayout,
+              transferId: "tr_1",
+              selfBilling: "issued",
+            },
+          }),
+        ],
+      }),
+    ).toEqual({ kind: "settled", pendingSelfBilled: 0 });
+  });
+
   it("returns settled once paid, approved, and released with no pending self-billed invoices", () => {
     expect(
       deriveNextAction({

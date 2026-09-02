@@ -49,6 +49,20 @@ describe("deriveRowAction", () => {
     });
   });
 
+  it("does not flag autoRelease while the paid invoice's funds are still clearing", () => {
+    const row = makeRow({
+      deliverable: { id: "del_1", status: "pending" },
+      payoutMode: "auto",
+      invoicePaid: true,
+      fundsAvailableAt: new Date(Date.now() + 3 * 24 * 60 * 60 * 1000),
+    });
+    expect(deriveRowAction(row, true)).toEqual({
+      kind: "approve",
+      deliverableId: "del_1",
+      autoRelease: false,
+    });
+  });
+
   it("returns release when approved and eligible", () => {
     const row = makeRow({
       deliverable: { id: "del_1", status: "approved" },

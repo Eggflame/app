@@ -95,6 +95,7 @@ const adminPayoutCampaignSelect = {
     invoices: {
       select: {
         id: true,
+        fundsAvailableAt: true,
         stripeInvoiceStatus: true,
         stripeInvoicePaidAt: true,
         stripeInvoiceAmountDue: true,
@@ -204,7 +205,15 @@ export async function getPayoutForRelease(payoutId: string) {
           deliverable: { select: { status: true } },
         },
       },
-      campaign: true,
+      campaign: {
+        include: {
+          invoices: {
+            select: { stripeInvoiceStatus: true, fundsAvailableAt: true },
+            orderBy: { createdAt: "desc" },
+            take: 1,
+          },
+        },
+      },
       selfBilledInvoice: true,
     },
   });
@@ -220,6 +229,34 @@ export async function getPayoutForIssuance(payoutId: string) {
       campaign: true,
     },
   });
+}
+
+/**
+ * Campaigns holding an unreleased auto-mode payout whose brand-invoice funds
+ * have landed on the platform balance. Drives the `balance.available` sweep,
+ * which carries no invoice reference of its own.
+ */
+export async function getCampaignIdsWithAvailableFunds(now: Date) {
+  const payouts = await db.payout.findMany({
+    where: {
+      // A payout that never carried a transfer has no `stripeTransferId` field
+      // at all, and MongoDB tells missing apart from null.
+      OR: [{ stripeTransferId: null }, { stripeTransferId: { isSet: false } }],
+      lineItem: { is: { creator: { is: { payoutMode: "auto" } } } },
+      campaign: {
+        is: {
+          invoices: {
+            some: {
+              stripeInvoiceStatus: "paid",
+              fundsAvailableAt: { lte: now },
+            },
+          },
+        },
+      },
+    },
+    select: { campaignId: true },
+  });
+  return [...new Set(payouts.map((p) => p.campaignId))];
 }
 
 export async function deletePayoutsByCampaignId(campaignId: string) {

@@ -1,6 +1,8 @@
 import type Stripe from "stripe";
+import { reconcileCampaign } from "@/features/campaigns/reconcile";
 import { logger } from "@/lib/logger";
 import {
+  getCampaignIdsWithAvailableFunds,
   getPayoutById,
   getPayoutByTransferId,
   updatePayoutStripeFields,
@@ -50,4 +52,23 @@ export async function handleTransferUpdate(transfer: Stripe.Transfer) {
     },
     "Transfer updated",
   );
+}
+
+/**
+ * Handle Stripe `balance.available`. The event carries no invoice reference, so
+ * this sweeps every campaign whose stored funds-available date has passed and
+ * lets `reconcileCampaign` re-run the release gate for its auto-mode payouts.
+ */
+export async function handleBalanceAvailable() {
+  const campaignIds = await getCampaignIdsWithAvailableFunds(new Date());
+  if (campaignIds.length === 0) return;
+
+  logger.info(
+    { campaignIds },
+    "Balance available, reconciling campaigns waiting on funds",
+  );
+
+  for (const campaignId of campaignIds) {
+    await reconcileCampaign(campaignId);
+  }
 }

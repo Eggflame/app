@@ -32,16 +32,17 @@ sequenceDiagram
 
 ## Release gates
 
-A payout is releasable only when **both** hold, in either order:
+A payout is releasable only when **all three** hold. The first two can land in either order:
 
 1. Deliverable approved (see [`./campaigns.md`](./campaigns.md)) - unapproval is forbidden once a payout transfer has fired for that line item; money moving freezes sign-off.
 2. Brand invoice paid.
+3. The brand payment has landed on the platform balance. `invoice.paid` stores `Invoice.fundsAvailableAt` from the charge's platform `BalanceTransaction.available_on`; until that date passes, the gate reports "Funds available on {date}" and release is refused. A null date means there is nothing to wait for (an out-of-band payment has no charge), so it counts as available.
 
-Completion is not a separate gate - `isCampaignComplete` is the rollup of these two facts across every line item. A campaign with no deliverables never auto-completes. `releasePayout` returns a `deferred` result (not an error) when a gate isn't met yet, so a premature trigger is a no-op that a later trigger retries safely.
+Completion is not a separate gate - `isCampaignComplete` is the rollup of the first two facts across every line item. A campaign with no deliverables never auto-completes. `releasePayout` returns a `deferred` result (not an error) when a gate isn't met yet, so a premature trigger is a no-op that a later trigger retries safely.
 
 ### `reconcileCampaign` coordinator
 
-Because the two gates can land in either order, `reconcileCampaign` (`src/features/campaigns/reconcile.ts`) is invoked on both triggers (deliverable approval, `invoice.paid` webhook) and re-reads campaign/deliverable/invoice state fresh on every call rather than trusting the event that fired it. This is what makes approve-then-pay and pay-then-approve converge to the same end state. It skips any payout that already has a `stripeTransferId`, so redelivery of a webhook or a re-approval never double-pays.
+Because approval and payment can land in either order, and funds availability lands later still, `reconcileCampaign` (`src/features/campaigns/reconcile.ts`) is invoked on all three triggers (deliverable approval, `invoice.paid` webhook, `balance.available` webhook) and re-reads campaign/deliverable/invoice state fresh on every call rather than trusting the event that fired it. This is what makes approve-then-pay and pay-then-approve converge to the same end state. It skips any payout that already has a `stripeTransferId`, so redelivery of a webhook or a re-approval never double-pays.
 
 ## Brand currency
 

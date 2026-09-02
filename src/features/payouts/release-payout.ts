@@ -5,7 +5,10 @@ import {
   setPayoutSelfBillingStatus,
   updatePayoutTransfer,
 } from "@/features/payouts/db";
-import { creatorPayoutEligibility } from "@/features/payouts/eligibility";
+import {
+  creatorPayoutEligibility,
+  pendingFundsReason,
+} from "@/features/payouts/eligibility";
 import {
   readCreatorSettlement,
   resolveBrandSideSettlement,
@@ -169,6 +172,16 @@ function checkPreconditions(loaded: Loaded): Eligible | ReleasePayoutResult {
       kind: "deferred",
       payoutId: payout.id,
       reason: "Deliverable must be approved before this payout can be released",
+    };
+  }
+  const pendingFunds = payout.stripeTransferId
+    ? null
+    : pendingFundsReason(payout.campaign.invoices[0]?.fundsAvailableAt);
+  if (pendingFunds) {
+    return {
+      kind: "deferred",
+      payoutId: payout.id,
+      reason: pendingFunds,
     };
   }
   if (!payout.lineItem.creator?.stripeAccountId) {

@@ -136,6 +136,13 @@ export function SettlementNextUp({
       title = "Waiting on the brand";
       description = "Invoice sent. Everything else is ready.";
       break;
+    case "waiting-on-funds":
+      tone = "waiting";
+      eyebrow = "Waiting on Stripe";
+      title = action.reason;
+      description =
+        "Payment received. Payouts unlock once Stripe clears it onto the balance.";
+      break;
     case "settled":
       tone = "success";
       eyebrow = "Settled";

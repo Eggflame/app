@@ -52,7 +52,10 @@ export default async function AdminPayoutDetailPage({
   const gate = releasablePayoutGate({
     payout: { stripeTransferId: payout.stripeTransferId },
     invoice: invoice
-      ? { stripeInvoiceStatus: invoice.stripeInvoiceStatus }
+      ? {
+          stripeInvoiceStatus: invoice.stripeInvoiceStatus,
+          fundsAvailableAt: invoice.fundsAvailableAt,
+        }
       : null,
     deliverable: payout.lineItem?.deliverable ?? null,
     lineItem: { amount: lineItemAmount },

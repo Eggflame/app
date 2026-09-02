@@ -130,6 +130,7 @@ export default async function AdminPayoutsPage() {
             amountDueCents: invoice.stripeInvoiceAmountDue ?? 0,
             amountPaidCents: invoice.stripeInvoiceAmountPaid ?? 0,
             paidAt: invoice.stripeInvoicePaidAt,
+            fundsAvailableAt: invoice.fundsAvailableAt,
           }
         : null,
       payout: {

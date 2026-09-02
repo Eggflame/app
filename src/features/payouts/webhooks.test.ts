@@ -1,11 +1,19 @@
 import type Stripe from "stripe";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("@/lib/prisma");
 vi.mock("@/lib/stripe");
 vi.mock("@/lib/logger");
 
-import { handleTransferUpdate } from "@/features/payouts/webhooks";
+vi.mock("@/features/campaigns/reconcile", () => ({
+  reconcileCampaign: vi.fn(),
+}));
+
+import { reconcileCampaign } from "@/features/campaigns/reconcile";
+import {
+  handleBalanceAvailable,
+  handleTransferUpdate,
+} from "@/features/payouts/webhooks";
 import { logger } from "@/lib/logger";
 import { db } from "@/lib/prisma";
 import { resolve } from "@/test/helpers";
@@ -190,5 +198,70 @@ describe("handleTransferUpdate", () => {
     await expect(handleTransferUpdate(transfer())).rejects.toThrow(
       "link failed",
     );
+  });
+});
+
+describe("handleBalanceAvailable", () => {
+  const now = new Date("2026-09-02T10:00:00.000Z");
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    vi.useFakeTimers();
+    vi.setSystemTime(now);
+    resolve(reconcileCampaign, undefined);
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it("reconciles every campaign whose funds have landed, once each", async () => {
+    resolve(db.payout.findMany, [
+      { campaignId: "cmp_1" },
+      { campaignId: "cmp_2" },
+      { campaignId: "cmp_1" },
+    ]);
+
+    await handleBalanceAvailable();
+
+    expect(db.payout.findMany).toHaveBeenCalledWith({
+      where: {
+        OR: [
+          { stripeTransferId: null },
+          { stripeTransferId: { isSet: false } },
+        ],
+        lineItem: { is: { creator: { is: { payoutMode: "auto" } } } },
+        campaign: {
+          is: {
+            invoices: {
+              some: {
+                stripeInvoiceStatus: "paid",
+                fundsAvailableAt: { lte: now },
+              },
+            },
+          },
+        },
+      },
+      select: { campaignId: true },
+    });
+    expect(reconcileCampaign).toHaveBeenCalledTimes(2);
+    expect(reconcileCampaign).toHaveBeenNthCalledWith(1, "cmp_1");
+    expect(reconcileCampaign).toHaveBeenNthCalledWith(2, "cmp_2");
+  });
+
+  it("does nothing when no payout is waiting on funds", async () => {
+    resolve(db.payout.findMany, []);
+
+    await handleBalanceAvailable();
+
+    expect(reconcileCampaign).not.toHaveBeenCalled();
+    expect(logger.info).not.toHaveBeenCalled();
+  });
+
+  it("propagates a reconciliation failure", async () => {
+    resolve(db.payout.findMany, [{ campaignId: "cmp_1" }]);
+    vi.mocked(reconcileCampaign).mockRejectedValue(new Error("reconcile boom"));
+
+    await expect(handleBalanceAvailable()).rejects.toThrow("reconcile boom");
   });
 });

@@ -16,6 +16,7 @@ export interface BalanceTransactionRecord {
   currency: string;
   exchange_rate: number | null;
   created: number;
+  available_on: number;
   type: string;
   source: string;
 }
@@ -49,6 +50,8 @@ export interface ChargeDraft {
   settledAmount?: number;
   settledCurrency?: string;
   exchangeRate?: number | null;
+  /** Days until the funds clear onto the balance; 0 (the default) settles immediately. */
+  fundsAvailableInDays?: number;
 }
 
 /**
@@ -71,6 +74,7 @@ export function recordCharge(
     currency: (draft.settledCurrency ?? draft.currency).toLowerCase(),
     exchange_rate: draft.exchangeRate ?? null,
     created,
+    available_on: created + (draft.fundsAvailableInDays ?? 0) * 24 * 60 * 60,
     type: draft.transactionType,
     source: chargeId,
   });
@@ -107,11 +111,11 @@ export function serializeBalanceTransaction(
     currency: transaction.currency,
     exchange_rate: transaction.exchange_rate,
     created: transaction.created,
-    available_on: transaction.created,
+    available_on: transaction.available_on,
     fee: 0,
     fee_details: [],
     net: transaction.amount,
-    status: "available",
+    status: transaction.available_on > nowInSeconds() ? "pending" : "available",
     type: transaction.type,
     reporting_category: transaction.type,
     source: transaction.source,

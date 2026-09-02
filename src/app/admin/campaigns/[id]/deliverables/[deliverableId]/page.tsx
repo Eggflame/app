@@ -81,6 +81,7 @@ export default async function AdminDeliverableDetailPage({
         }
       : null,
     invoiceStatus,
+    invoiceFundsAvailableAt: invoiceRaw?.fundsAvailableAt ?? null,
   });
 
   const publication = toDeliverablePublication(deliverable);

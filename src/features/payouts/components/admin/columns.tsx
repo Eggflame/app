@@ -55,6 +55,7 @@ export type AdminPayoutRow = {
     amountDueCents: number;
     amountPaidCents: number;
     paidAt: Date | null;
+    fundsAvailableAt: Date | null;
   } | null;
   payout: {
     stripeTransferId: string | null;
@@ -98,7 +99,10 @@ export function rowReleasableGate(row: AdminPayoutRow): PayoutEligibility {
   return releasablePayoutGate({
     payout: { stripeTransferId: row.payout.stripeTransferId },
     invoice: row.invoice
-      ? { stripeInvoiceStatus: row.invoice.statusKey }
+      ? {
+          stripeInvoiceStatus: row.invoice.statusKey,
+          fundsAvailableAt: row.invoice.fundsAvailableAt,
+        }
       : null,
     deliverable: row.deliverable,
     lineItem: { amount: row.lineItemAmountCents },

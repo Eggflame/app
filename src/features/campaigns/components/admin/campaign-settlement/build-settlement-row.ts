@@ -38,6 +38,7 @@ export interface BuildSettlementRowInput {
     selfBilledNumber: string | null;
   } | null;
   invoiceStatus: string | null;
+  invoiceFundsAvailableAt: Date | null;
 }
 
 /**
@@ -60,6 +61,7 @@ export function buildSettlementRow({
   trackedLink,
   payout,
   invoiceStatus,
+  invoiceFundsAvailableAt,
 }: BuildSettlementRowInput): SettlementRow {
   const payoutShape = payout
     ? {
@@ -106,12 +108,16 @@ export function buildSettlementRow({
       ? releasablePayoutGate({
           payout: { stripeTransferId: payout.stripeTransferId },
           invoice: invoiceStatus
-            ? { stripeInvoiceStatus: invoiceStatus }
+            ? {
+                stripeInvoiceStatus: invoiceStatus,
+                fundsAvailableAt: invoiceFundsAvailableAt,
+              }
             : null,
           deliverable,
           lineItem: { amount: amountCents },
         }).eligible
       : false,
     invoicePaid: invoiceStatus === "paid",
+    fundsAvailableAt: invoiceFundsAvailableAt,
   };
 }

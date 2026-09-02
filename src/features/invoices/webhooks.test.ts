@@ -8,6 +8,10 @@ vi.mock("@/features/campaigns/reconcile", () => ({
   reconcileCampaign: vi.fn(),
 }));
 
+vi.mock("@/features/payouts/settlement", () => ({
+  readInvoiceFundsAvailableAt: vi.fn(),
+}));
+
 vi.mock("@/lib/logger");
 
 import { reconcileCampaign } from "@/features/campaigns/reconcile";
@@ -15,6 +19,7 @@ import {
   handleInvoiceDeleted,
   handleInvoicePaid,
 } from "@/features/invoices/webhooks";
+import { readInvoiceFundsAvailableAt } from "@/features/payouts/settlement";
 import { logger } from "@/lib/logger";
 import { db } from "@/lib/prisma";
 import { stripe } from "@/lib/stripe";
@@ -49,6 +54,7 @@ beforeEach(() => {
   resolve(db.invoice.update, { id: "inv_1" });
   resolve(db.invoice.delete, {});
   resolve(reconcileCampaign, undefined);
+  resolve(readInvoiceFundsAvailableAt, null);
   vi.mocked(stripe.invoices.retrieve).mockResolvedValue(
     freshStripeInvoice() as never,
   );
@@ -79,6 +85,52 @@ describe("handleInvoicePaid", () => {
     await handleInvoicePaid("in_1");
 
     expect(order).toEqual(["update", "reconcile"]);
+  });
+
+  it("stores when the funds land on the platform balance", async () => {
+    setInvoiceRow({ id: "inv_1", campaignId: "cmp_1" });
+    resolve(db.invoice.update, { id: "inv_1", campaignId: "cmp_1" });
+    const fundsAvailableAt = new Date("2026-09-09T00:00:00.000Z");
+    resolve(readInvoiceFundsAvailableAt, fundsAvailableAt);
+
+    await handleInvoicePaid("in_1");
+
+    expect(readInvoiceFundsAvailableAt).toHaveBeenCalledWith("in_1");
+    expect(db.invoice.update).toHaveBeenCalledWith({
+      where: { id: "inv_1" },
+      data: { fundsAvailableAt },
+    });
+    expect(
+      vi.mocked(db.invoice.update).mock.invocationCallOrder.at(-1),
+    ).toBeLessThan(
+      vi.mocked(reconcileCampaign).mock.invocationCallOrder[0] ?? 0,
+    );
+  });
+
+  it("leaves the field alone when the payment never hit the balance", async () => {
+    setInvoiceRow({ id: "inv_1", campaignId: "cmp_1" });
+    resolve(db.invoice.update, { id: "inv_1", campaignId: "cmp_1" });
+
+    await handleInvoicePaid("in_1");
+
+    expect(db.invoice.update).toHaveBeenCalledTimes(1);
+    expect(reconcileCampaign).toHaveBeenCalledWith("cmp_1");
+  });
+
+  it("warns but still reconciles when the availability read fails", async () => {
+    setInvoiceRow({ id: "inv_1", campaignId: "cmp_1" });
+    resolve(db.invoice.update, { id: "inv_1", campaignId: "cmp_1" });
+    vi.mocked(readInvoiceFundsAvailableAt).mockRejectedValue(
+      new Error("stripe down"),
+    );
+
+    await handleInvoicePaid("in_1");
+
+    expect(logger.warn).toHaveBeenCalledWith(
+      expect.objectContaining({ invoiceId: "inv_1", stripeInvoiceId: "in_1" }),
+      "Could not read funds availability for paid invoice",
+    );
+    expect(reconcileCampaign).toHaveBeenCalledWith("cmp_1");
   });
 
   it("does nothing when no invoice row matches", async () => {

@@ -1,6 +1,11 @@
 import { reconcileCampaign } from "@/features/campaigns/reconcile";
+import { readInvoiceFundsAvailableAt } from "@/features/payouts/settlement";
 import { logger } from "@/lib/logger";
-import { deleteInvoiceById, getInvoiceByStripeId } from "./db";
+import {
+  deleteInvoiceById,
+  getInvoiceByStripeId,
+  setInvoiceFundsAvailableAt,
+} from "./db";
 import { syncInvoiceFromStripe } from "./sync";
 
 /**
@@ -13,12 +18,35 @@ export async function handleInvoicePaid(stripeInvoiceId: string) {
   const invoice = await syncInvoiceFromStripe(stripeInvoiceId);
   if (!invoice) return;
 
+  await captureFundsAvailability(invoice.id, stripeInvoiceId);
+
   logger.info(
     { invoiceId: invoice.id, campaignId: invoice.campaignId },
     "Invoice paid, reconciling campaign",
   );
 
   await reconcileCampaign(invoice.campaignId);
+}
+
+/**
+ * Stores when the payment lands on the platform balance so the release gate can
+ * wait for it. A read failure leaves the field null, which keeps the previous
+ * behaviour of releasing as soon as the invoice is paid.
+ */
+async function captureFundsAvailability(
+  invoiceId: string,
+  stripeInvoiceId: string,
+) {
+  try {
+    const fundsAvailableAt = await readInvoiceFundsAvailableAt(stripeInvoiceId);
+    if (!fundsAvailableAt) return;
+    await setInvoiceFundsAvailableAt(invoiceId, fundsAvailableAt);
+  } catch (error) {
+    logger.warn(
+      { error, invoiceId, stripeInvoiceId },
+      "Could not read funds availability for paid invoice",
+    );
+  }
 }
 
 /**

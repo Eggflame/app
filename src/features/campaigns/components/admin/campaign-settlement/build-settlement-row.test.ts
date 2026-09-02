@@ -19,6 +19,7 @@ const baseInput = {
   trackedLink: null,
   payout: null,
   invoiceStatus: null,
+  invoiceFundsAvailableAt: null,
 } as const;
 
 describe("buildSettlementRow", () => {
@@ -41,7 +42,31 @@ describe("buildSettlementRow", () => {
       payout: null,
       eligible: false,
       invoicePaid: false,
+      fundsAvailableAt: null,
     });
+  });
+
+  it("blocks the gate and carries the date while the invoice funds are pending", () => {
+    const fundsAvailableAt = new Date("2999-01-01T00:00:00.000Z");
+    const row = buildSettlementRow({
+      ...baseInput,
+      deliverable: { id: "del_1", status: "approved" },
+      payout: {
+        id: "po_1",
+        stripeTransferId: null,
+        transferAmount: null,
+        transferCurrency: null,
+        selfBilling: "pending",
+        selfBilledUrl: null,
+        selfBilledNumber: null,
+      },
+      invoiceStatus: "paid",
+      invoiceFundsAvailableAt: fundsAvailableAt,
+    });
+
+    expect(row.eligible).toBe(false);
+    expect(row.invoicePaid).toBe(true);
+    expect(row.fundsAvailableAt).toEqual(fundsAvailableAt);
   });
 
   it("normalizes payoutMode to auto only when the raw value is exactly auto", () => {

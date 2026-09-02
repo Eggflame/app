@@ -137,6 +137,13 @@ export async function getPaidInvoiceForCampaign(campaignId: string) {
   });
 }
 
+export async function setInvoiceFundsAvailableAt(
+  id: string,
+  fundsAvailableAt: Date,
+) {
+  await db.invoice.update({ where: { id }, data: { fundsAvailableAt } });
+}
+
 export async function getLatestInvoiceForCampaign(campaignId: string) {
   return await db.invoice.findFirst({
     where: { campaignId },
@@ -157,6 +164,7 @@ export async function getInvoiceSummaryByCampaignId(campaignId: string) {
       stripeInvoiceAmountDue: true,
       currency: true,
       createdAt: true,
+      fundsAvailableAt: true,
     },
   });
 }

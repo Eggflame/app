@@ -10,6 +10,7 @@ import { resolve } from "@/test/helpers";
 import {
   proportionalSplit,
   readCreatorSettlement,
+  readInvoiceFundsAvailableAt,
   resolveBrandSideSettlement,
 } from "./settlement";
 
@@ -317,5 +318,71 @@ describe("resolveBrandSideSettlement", () => {
       lineItemBrandAmountCents: 0,
     });
     expect(result.kind).toBe("ineligible");
+  });
+});
+
+describe("readInvoiceFundsAvailableAt", () => {
+  function mockInvoiceCharge(
+    balance_transaction: Stripe.BalanceTransaction | string | null,
+  ) {
+    const charge = {
+      id: "ch_test",
+      payment_method_details: { type: "card" },
+      balance_transaction,
+    } as unknown as Stripe.Charge;
+    vi.mocked(stripe.invoices.retrieve).mockResolvedValue({
+      payments: {
+        data: [
+          {
+            is_default: true,
+            status: "paid",
+            payment: {
+              type: "payment_intent",
+              payment_intent: { latest_charge: charge },
+            },
+          },
+        ],
+      },
+    } as never);
+    vi.mocked(stripe.charges.retrieve).mockResolvedValue(charge as never);
+  }
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  it("converts the balance transaction's available_on to a Date", async () => {
+    mockInvoiceCharge({
+      available_on: 1_757_376_000,
+    } as unknown as Stripe.BalanceTransaction);
+
+    await expect(readInvoiceFundsAvailableAt("in_1")).resolves.toEqual(
+      new Date(1_757_376_000 * 1000),
+    );
+  });
+
+  it("retrieves the balance transaction by id when it is not expanded", async () => {
+    mockInvoiceCharge("txn_abc");
+    vi.mocked(stripe.balanceTransactions.retrieve).mockResolvedValueOnce({
+      available_on: 1_757_376_000,
+    } as unknown as Stripe.Response<Stripe.BalanceTransaction>);
+
+    await expect(readInvoiceFundsAvailableAt("in_1")).resolves.toEqual(
+      new Date(1_757_376_000 * 1000),
+    );
+    expect(stripe.balanceTransactions.retrieve).toHaveBeenCalledWith(
+      "txn_abc",
+      undefined,
+      undefined,
+    );
+  });
+
+  it("returns null for an out-of-band payment with no charge", async () => {
+    vi.mocked(stripe.invoices.retrieve).mockResolvedValue({
+      payments: { data: [] },
+    } as never);
+
+    await expect(readInvoiceFundsAvailableAt("in_1")).resolves.toBeNull();
+    expect(stripe.charges.retrieve).not.toHaveBeenCalled();
   });
 });

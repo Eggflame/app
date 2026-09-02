@@ -12,6 +12,8 @@ export type InvoiceSummary = {
   stripeDashboardUrl: string;
   currency: string;
   createdAt: Date;
+  /** When the paid invoice's funds land on the platform balance; null when there is nothing to wait for. */
+  fundsAvailableAt: Date | null;
 };
 
 /** One settlement row = one line item with its deliverable and payout. */
@@ -46,6 +48,8 @@ export type SettlementRow = {
   eligible: boolean;
   /** Whether the brand invoice was paid; used for dialog copy. */
   invoicePaid: boolean;
+  /** When the paid invoice's funds land on the platform balance; null when there is nothing to wait for. */
+  fundsAvailableAt: Date | null;
 };
 
 export type ActivityEvent = {

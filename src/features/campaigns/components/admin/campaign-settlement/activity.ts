@@ -117,7 +117,7 @@ export function buildCampaignActivity({
     events.push({
       id: "completed",
       at: campaign.completedAt,
-      label: "Campaign completed · all payouts released",
+      label: "Campaign completed · invoice paid, deliverables approved",
     });
   }
 

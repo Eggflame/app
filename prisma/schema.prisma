@@ -393,6 +393,10 @@ model Invoice {
   stripeInvoicePdf         String?
   stripeInvoiceDescription String?
 
+  /// When the platform balance transaction behind the paid invoice becomes
+  /// available for transfers. Null means nothing to wait for (out-of-band payments).
+  fundsAvailableAt DateTime?
+
   @@index([brandId])
   @@index([campaignId])
   @@map("invoice")

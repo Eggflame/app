@@ -211,6 +211,34 @@ describe("brand invoices", () => {
     }
   });
 
+  it("settles onto the balance immediately by default", async () => {
+    const invoice = await draftInvoice(5000);
+    await stripe.invoices.finalizeInvoice(invoice.id);
+    const refs = await client.payInvoice(invoice.id);
+
+    const transaction = await stripe.balanceTransactions.retrieve(
+      refs.balanceTransactionId,
+    );
+    expect(transaction.available_on).toBe(transaction.created);
+    expect(transaction.status).toBe("available");
+  });
+
+  it("holds the funds pending until the requested availability date", async () => {
+    const invoice = await draftInvoice(5000);
+    await stripe.invoices.finalizeInvoice(invoice.id);
+    const refs = await client.payInvoice(invoice.id, {
+      fundsAvailableInDays: 5,
+    });
+
+    const transaction = await stripe.balanceTransactions.retrieve(
+      refs.balanceTransactionId,
+    );
+    expect(transaction.available_on).toBe(
+      transaction.created + 5 * 24 * 60 * 60,
+    );
+    expect(transaction.status).toBe("pending");
+  });
+
   it("seeds an open invoice retrievable through the API", async () => {
     const customerId = await client.seedCustomer();
     const invoiceId = await client.seedInvoice({

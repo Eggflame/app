@@ -114,6 +114,7 @@ export default async function CampaignDetailPage({
         trackedLink: null,
         payout: null,
         invoiceStatus: null,
+        invoiceFundsAvailableAt: null,
       }),
     );
 
@@ -204,6 +205,7 @@ export default async function CampaignDetailPage({
           }
         : null,
       invoiceStatus,
+      invoiceFundsAvailableAt: invoice?.fundsAvailableAt ?? null,
     });
   });
 

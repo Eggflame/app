@@ -12,6 +12,7 @@ export function makeInvoice(
     stripeDashboardUrl: "https://dashboard.stripe.com/invoices/inv_1",
     currency: "usd",
     createdAt: new Date("2026-01-01T00:00:00.000Z"),
+    fundsAvailableAt: null,
     ...overrides,
   };
 }
@@ -45,6 +46,7 @@ export function makeSettlementRow(
     payout: basePayout,
     eligible: false,
     invoicePaid: false,
+    fundsAvailableAt: null,
     ...overrides,
   };
 }

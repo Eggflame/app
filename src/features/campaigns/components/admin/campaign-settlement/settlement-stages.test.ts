@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { formatDate } from "@/lib/format";
 import { basePayout, makeSettlementRow } from "./fixtures";
 import { deriveSettlementStages } from "./settlement-stages";
 
@@ -127,6 +128,22 @@ describe("deriveSettlementStages: released", () => {
       fact: "$100.00 · invoice paid",
       releasable: true,
       ineligibleReason: null,
+    });
+  });
+
+  it("names the funds-available date while the payment has not landed", () => {
+    const fundsAvailableAt = new Date("2999-01-01T00:00:00.000Z");
+    const row = makeSettlementRow({
+      deliverable: { id: "del_1", status: "approved" },
+      invoicePaid: true,
+      eligible: false,
+      fundsAvailableAt,
+    });
+    expect(deriveSettlementStages(row, params()).released).toEqual({
+      state: "current",
+      fact: `$100.00 · Funds available on ${formatDate(fundsAvailableAt)}`,
+      releasable: false,
+      ineligibleReason: `Funds available on ${formatDate(fundsAvailableAt)}`,
     });
   });
 

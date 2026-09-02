@@ -51,6 +51,33 @@ async function confirmReleaseFromDetailPage(
   });
 }
 
+async function seedAutoPayoutWithPendingFunds(
+  request: APIRequestContext,
+  stripe: FakeStripeClient,
+) {
+  const scenario = await seedPayoutScenario(stripe, {
+    deliverableApproved: true,
+  });
+  await prisma.creator.update({
+    where: { id: scenario.creator.creatorId },
+    data: { payoutMode: "auto" },
+  });
+
+  await stripe.payInvoice(scenario.stripeInvoiceId, {
+    fundsAvailableInDays: 5,
+  });
+  const response = await deliverPlatformWebhook(
+    request,
+    stripeEvent("invoice.paid", {
+      id: scenario.stripeInvoiceId,
+      object: "invoice",
+    }),
+  );
+  expect(response.ok()).toBeTruthy();
+
+  return scenario;
+}
+
 test.describe("payout release", () => {
   test("gates release until approval and payment, approving first", async ({
     page,
@@ -299,5 +326,63 @@ test.describe("payout release", () => {
 
     await page.goto(`/admin/creators/${creator.organizationId}`);
     await expect(panel.getByText("Active", { exact: true })).toBeVisible();
+  });
+
+  test("holds an approved payout while the invoice funds are still pending", async ({
+    page,
+    request,
+    stripe,
+  }) => {
+    const scenario = await seedAutoPayoutWithPendingFunds(request, stripe);
+
+    const invoice = await prisma.invoice.findUniqueOrThrow({
+      where: { stripeInvoiceId: scenario.stripeInvoiceId },
+    });
+    expect(invoice.stripeInvoiceStatus).toBe("paid");
+    expect(invoice.fundsAvailableAt?.getTime() ?? 0).toBeGreaterThan(
+      Date.now(),
+    );
+
+    const payout = await prisma.payout.findUniqueOrThrow({
+      where: { id: scenario.payoutId },
+    });
+    expect(payout.stripeTransferId).toBeNull();
+    expect(await stripe.requestCount(STRIPE_ROUTES.createTransfer)).toBe(0);
+
+    await page.goto(`/admin/payouts/${scenario.payoutId}`);
+    await expect(
+      page.getByRole("main").getByText(/Funds available on/),
+    ).toBeVisible();
+    await expect(page.getByRole("button", { name: /^Release/ })).toBeDisabled();
+  });
+
+  test("releases the waiting auto payout once the balance becomes available", async ({
+    request,
+    stripe,
+  }) => {
+    const scenario = await seedAutoPayoutWithPendingFunds(request, stripe);
+
+    await prisma.invoice.update({
+      where: { stripeInvoiceId: scenario.stripeInvoiceId },
+      data: { fundsAvailableAt: new Date(Date.now() - 60_000) },
+    });
+
+    const response = await deliverPlatformWebhook(
+      request,
+      stripeEvent("balance.available", { object: "balance" }),
+    );
+    expect(response.ok()).toBeTruthy();
+
+    await expect
+      .poll(
+        async () => {
+          const payout = await prisma.payout.findUniqueOrThrow({
+            where: { id: scenario.payoutId },
+          });
+          return payout.stripeTransferId;
+        },
+        { timeout: 30_000 },
+      )
+      .toMatch(/^tr/);
   });
 });

@@ -277,21 +277,37 @@ async function readBrandInvoiceSettlement(
   stripeInvoiceId: string,
 ): Promise<{ receivedCents: number; currency: string } | null> {
   const charge = await readInvoiceCharge(stripeInvoiceId);
+  const balanceTransaction = await resolveChargeBalanceTransaction(charge);
+  if (!balanceTransaction) return null;
+  return {
+    receivedCents: balanceTransaction.amount,
+    currency: balanceTransaction.currency.toUpperCase(),
+  };
+}
+
+async function resolveChargeBalanceTransaction(
+  charge: Stripe.Charge | null,
+): Promise<Stripe.BalanceTransaction | null> {
   if (!charge) return null;
   const bt = (
     charge as unknown as {
       balance_transaction?: Stripe.BalanceTransaction | string | null;
     }
   ).balance_transaction;
-  let balanceTransaction: Stripe.BalanceTransaction | null = null;
-  if (typeof bt === "string") {
-    balanceTransaction = await getStripeBalanceTransaction(bt);
-  } else if (bt) {
-    balanceTransaction = bt;
-  }
+  if (typeof bt === "string") return await getStripeBalanceTransaction(bt);
+  return bt ?? null;
+}
+
+/**
+ * When the funds behind a paid brand invoice become available on the platform
+ * balance. Null when the invoice was paid out of band: there is no charge, so
+ * there is nothing to wait for.
+ */
+export async function readInvoiceFundsAvailableAt(
+  stripeInvoiceId: string,
+): Promise<Date | null> {
+  const charge = await readInvoiceCharge(stripeInvoiceId);
+  const balanceTransaction = await resolveChargeBalanceTransaction(charge);
   if (!balanceTransaction) return null;
-  return {
-    receivedCents: balanceTransaction.amount,
-    currency: balanceTransaction.currency.toUpperCase(),
-  };
+  return new Date(balanceTransaction.available_on * 1000);
 }

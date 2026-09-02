@@ -73,6 +73,7 @@ function buildPayout(overrides: Record<string, unknown> = {}) {
       name: "Spring Drop",
       status: "completed",
       currency: "EUR",
+      invoices: [],
     },
     lineItem: {
       id: "li_1",
@@ -179,6 +180,56 @@ describe("releasePayout", () => {
       expect(result.reason).toMatch(/deliverable/i);
     }
     expect(createStripeTransfer).not.toHaveBeenCalled();
+  });
+
+  it("defers while the brand-invoice funds are still pending on the balance", async () => {
+    resolve(
+      getPayoutForRelease,
+      buildPayout({
+        campaign: {
+          ...buildPayout().campaign,
+          invoices: [
+            {
+              stripeInvoiceStatus: "paid",
+              fundsAvailableAt: new Date("2999-01-01T00:00:00.000Z"),
+            },
+          ],
+        },
+      }),
+    );
+    happyPathSetup();
+
+    const result = await releasePayout({ payoutId: "po_1" });
+
+    expect(result.kind).toBe("deferred");
+    if (result.kind === "deferred") {
+      expect(result.reason).toMatch(/funds available on/i);
+    }
+    expect(getCreatorStripeAccount).not.toHaveBeenCalled();
+    expect(createStripeTransfer).not.toHaveBeenCalled();
+  });
+
+  it("releases once the funds-available date has passed", async () => {
+    resolve(
+      getPayoutForRelease,
+      buildPayout({
+        campaign: {
+          ...buildPayout().campaign,
+          invoices: [
+            {
+              stripeInvoiceStatus: "paid",
+              fundsAvailableAt: new Date("2020-01-01T00:00:00.000Z"),
+            },
+          ],
+        },
+      }),
+    );
+    happyPathSetup();
+
+    const result = await releasePayout({ payoutId: "po_1" });
+
+    expect(result.kind).toBe("released");
+    expect(createStripeTransfer).toHaveBeenCalledTimes(1);
   });
 
   it("marks ineligible when the creator is not Stripe-verified", async () => {
