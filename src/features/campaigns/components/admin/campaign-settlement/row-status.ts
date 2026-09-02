@@ -38,3 +38,14 @@ export function statusToneClass(tone: StatusTone) {
   if (tone === "ready") return "text-foreground";
   return "text-muted-foreground";
 }
+
+/** Sign-off state only: the payouts view owns the money half of the story. */
+export function deliverableStatusPhrase(row: SettlementRow): {
+  label: string;
+  tone: StatusTone;
+} {
+  if (!row.deliverable) return { label: "No deliverable", tone: "muted" };
+  if (row.deliverable.status === "approved")
+    return { label: "Approved", tone: "muted" };
+  return { label: "Awaiting sign-off", tone: "ready" };
+}

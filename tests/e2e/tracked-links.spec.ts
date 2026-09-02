@@ -8,7 +8,7 @@ import {
   seedPayoutScenario,
   uniqueSuffix,
 } from "../helpers/seed";
-import { expectToast, settle } from "../helpers/ui";
+import { expectToast, settle, tabPanel } from "../helpers/ui";
 import { SHORT_LINK_BASE_URL } from "../setup/sandbox";
 
 const SLUG_PATTERN = /^[0-9bcdfghjklmnpqrstvwxyz]{8}$/;
@@ -139,9 +139,9 @@ test.describe("tracked links", () => {
       },
     });
 
-    await page.goto(`/admin/campaigns/${campaign.campaignId}`);
+    await page.goto(`/admin/campaigns/${campaign.campaignId}?tab=deliverables`);
 
-    const rows = page.getByRole("main").getByRole("link");
+    const rows = tabPanel(page, "deliverables").getByRole("link");
     const badge = rows
       .filter({ hasText: "Tracked reel" })
       .getByText("412 clicks");

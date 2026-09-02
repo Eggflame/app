@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { formatDate } from "@/lib/format";
 import { makeSettlementRow } from "./fixtures";
-import { statusPhrase } from "./row-status";
+import { deliverableStatusPhrase, statusPhrase } from "./row-status";
 
 describe("statusPhrase", () => {
   it("waits on the funds-available date once the invoice is paid", () => {
@@ -32,5 +32,26 @@ describe("statusPhrase", () => {
         }),
       ),
     ).toEqual({ label: "Awaiting payout", tone: "muted" });
+  });
+});
+
+describe("deliverableStatusPhrase", () => {
+  it("reads as needing attention while the deliverable is pending", () => {
+    expect(
+      deliverableStatusPhrase(
+        makeSettlementRow({ deliverable: { id: "del_1", status: "pending" } }),
+      ),
+    ).toEqual({ label: "Awaiting sign-off", tone: "ready" });
+  });
+
+  it("ignores payout state once the deliverable is approved", () => {
+    expect(
+      deliverableStatusPhrase(
+        makeSettlementRow({
+          deliverable: { id: "del_1", status: "approved" },
+          eligible: true,
+        }),
+      ),
+    ).toEqual({ label: "Approved", tone: "muted" });
   });
 });

@@ -41,7 +41,6 @@ export function MoneyStrip({
   platformFeeAmount,
   invoice,
   invoiceTotal,
-  footer,
 }: {
   rows: SettlementRow[];
   subtotal: number;
@@ -49,7 +48,6 @@ export function MoneyStrip({
   platformFeeAmount: number;
   invoice: InvoiceSummary | null;
   invoiceTotal: number;
-  footer?: React.ReactNode;
 }) {
   const releasedTotal = rows
     .filter((r) => r.payout?.transferId)
@@ -155,8 +153,6 @@ export function MoneyStrip({
           </p>
         </div>
       </div>
-
-      {footer}
     </section>
   );
 }

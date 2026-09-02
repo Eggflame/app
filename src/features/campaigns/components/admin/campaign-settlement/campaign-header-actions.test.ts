@@ -13,7 +13,6 @@ describe("campaignHeaderActionAvailability", () => {
       viewStripeInvoice: true,
       copyLink: true,
       voidInvoice: true,
-      cancel: true,
     });
   });
 
@@ -26,14 +25,13 @@ describe("campaignHeaderActionAvailability", () => {
     expect(availability.voidInvoice).toBe(false);
   });
 
-  it("active campaign with no invoice yet: duplicate, cancel and copy link only", () => {
+  it("active campaign with no invoice yet: duplicate and copy link only", () => {
     const availability = campaignHeaderActionAvailability("active", null);
     expect(availability).toEqual({
       duplicate: true,
       viewStripeInvoice: false,
       copyLink: true,
       voidInvoice: false,
-      cancel: true,
     });
   });
 
@@ -44,11 +42,10 @@ describe("campaignHeaderActionAvailability", () => {
       viewStripeInvoice: false,
       copyLink: true,
       voidInvoice: false,
-      cancel: false,
     });
   });
 
-  it("completed campaign with an invoice: duplicate, view invoice and copy link, no cancel", () => {
+  it("completed campaign with an invoice: duplicate, view invoice and copy link", () => {
     const availability = campaignHeaderActionAvailability(
       "completed",
       "https://dashboard.stripe.com/invoices/in_123",
@@ -58,7 +55,6 @@ describe("campaignHeaderActionAvailability", () => {
       viewStripeInvoice: true,
       copyLink: true,
       voidInvoice: false,
-      cancel: false,
     });
   });
 
@@ -69,7 +65,6 @@ describe("campaignHeaderActionAvailability", () => {
       viewStripeInvoice: false,
       copyLink: true,
       voidInvoice: false,
-      cancel: false,
     });
   });
 });

@@ -29,7 +29,6 @@ interface NextActionCardProps {
   rows: SettlementRow[];
   /** The invoice a void-revert left behind, so a re-drafted campaign explains itself. */
   voidedInvoice?: { id: string; number: string | null } | null;
-  embedded?: boolean;
 }
 
 type Tone = "action" | "error" | "waiting" | "success";
@@ -50,7 +49,6 @@ export function NextActionCard({
   invoiceTotal,
   rows,
   voidedInvoice = null,
-  embedded = false,
 }: NextActionCardProps) {
   const action = deriveNextAction({
     campaignStatus: campaign.status,
@@ -75,39 +73,6 @@ export function NextActionCard({
     rowCount: rows.length,
     voidedInvoice,
   });
-
-  if (embedded) {
-    return (
-      <div className="flex flex-wrap items-center gap-x-6 gap-y-2 border-t bg-muted/20 px-4 py-3">
-        <div className="min-w-0 flex-1">
-          <p
-            className={cn(
-              "flex items-center gap-2 text-xs",
-              content.tone === "error"
-                ? "text-destructive"
-                : "text-muted-foreground",
-            )}
-          >
-            <span
-              className={cn("size-1.5 rounded-full", toneDot[content.tone])}
-            />
-            <span className="text-[11px] font-semibold uppercase tracking-[0.18em]">
-              {content.eyebrow}
-            </span>
-            <span className="text-sm font-medium text-foreground">
-              {content.title}
-            </span>
-          </p>
-          {content.description && (
-            <p className="mt-0.5 pl-3.5 text-[13px] text-muted-foreground">
-              {content.description}
-            </p>
-          )}
-        </div>
-        {content.cta && <div className="shrink-0">{content.cta}</div>}
-      </div>
-    );
-  }
 
   return (
     <section className="flex flex-wrap items-center gap-x-6 gap-y-3 rounded-lg border px-4 py-3.5">

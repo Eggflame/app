@@ -156,6 +156,28 @@ export async function getVoidedInvoicesForCampaign(campaignId: string) {
   });
 }
 
+/** Every invoice ever raised for a campaign, newest first, voided ones included. */
+export async function getInvoiceHistoryForCampaign(campaignId: string) {
+  return await db.invoice.findMany({
+    where: { campaignId },
+    select: {
+      id: true,
+      stripeInvoiceId: true,
+      stripeInvoiceNumber: true,
+      stripeInvoiceStatus: true,
+      stripeInvoiceAmountDue: true,
+      stripeInvoiceAmountPaid: true,
+      stripeInvoicePaidAt: true,
+      stripeInvoiceVoidedAt: true,
+      stripeInvoiceDueDate: true,
+      currency: true,
+      createdAt: true,
+      updatedAt: true,
+    },
+    orderBy: { createdAt: "desc" },
+  });
+}
+
 export async function setInvoiceFundsAvailableAt(
   id: string,
   fundsAvailableAt: Date,

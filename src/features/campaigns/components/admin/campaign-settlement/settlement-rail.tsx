@@ -13,7 +13,7 @@ import {
 import { cn } from "@/lib/utils";
 import type { SettlementStages } from "./settlement-stages";
 
-type StageDotState =
+export type StageDotState =
   | "done"
   | "current"
   | "waiting"
@@ -189,7 +189,7 @@ function RailStage({
   return (
     <div className="flex gap-3">
       <div className="flex flex-col items-center">
-        <Dot state={state} />
+        <StageDot state={state} />
         {!isLast && (
           <span className="my-1 min-h-4 w-px flex-1">
             <span
@@ -209,7 +209,7 @@ function RailStage({
   );
 }
 
-function Dot({ state }: { state: StageDotState }) {
+export function StageDot({ state }: { state: StageDotState }) {
   return (
     <span
       className={cn(

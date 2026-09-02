@@ -87,6 +87,14 @@ The one-off backfill script assigns status by campaign state, not a blanket defa
 | `completed` | `approved` | Keeps historical records self-consistent with the new gate |
 | everything else (`active`, `draft`, `cancelled`) | `pending` | No surprise payouts firing on deploy |
 
+## Detail page layout
+
+A non-draft campaign detail page is split into four tabs (`?tab=` in the URL, Overview by default): Overview (money strip, lifecycle bar, the single next-action card, brief and internal notes, activity log), Deliverables (review, approve-all and tracked-link controls, count on the tab), Payouts (per-creator amounts, single and bulk release, self-billing state, releasable count on the tab) and Settings (read-only campaign facts, the full invoice history including voided rows, and the cancel-campaign danger zone). Draft campaigns keep the single-column page: there is no settlement to review yet, so tabs would only add a click.
+
+Cancelling moved out of the header overflow menu into the Settings danger zone, matching how organizations are deleted. The header menu keeps the actions that are useful from anywhere (duplicate, view Stripe invoice, copy link, void invoice).
+
+The lifecycle bar (`lifecycle-stages.ts`) derives Activated, Invoice sent, Invoice paid, Deliverables approved and Payouts released from campaign status, the invoice mirror and the settlement rows. Each stage is judged on its own fact, and the earliest unfinished one is marked current, so a campaign whose invoice is paid while deliverables are still pending reads correctly instead of stalling at the first gap. A paid invoice whose funds have not landed yet counts as Invoice paid done with Payouts released current. A cancelled campaign marks the stage it stopped at rather than showing the rest as pending.
+
 ## Cross-reference
 
 See [`./billing.md`](./billing.md) for what activation creates (the brand invoice and pending payouts) and how the release gates work.

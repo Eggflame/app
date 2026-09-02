@@ -9,12 +9,16 @@ import { ActivityLog } from "@/features/campaigns/components/admin/campaign-sett
 import { buildSettlementRow } from "@/features/campaigns/components/admin/campaign-settlement/build-settlement-row";
 import { BulkSettlementProvider } from "@/features/campaigns/components/admin/campaign-settlement/bulk-settlement-provider";
 import { CampaignBriefNotesForm } from "@/features/campaigns/components/admin/campaign-settlement/campaign-brief-notes-form";
+import { CampaignDetailTabs } from "@/features/campaigns/components/admin/campaign-settlement/campaign-detail-tabs";
 import { CampaignHeader } from "@/features/campaigns/components/admin/campaign-settlement/campaign-header";
 import { CampaignHeaderActions } from "@/features/campaigns/components/admin/campaign-settlement/campaign-header-actions";
+import { CampaignSettings } from "@/features/campaigns/components/admin/campaign-settlement/campaign-settings";
+import { DeliverablesTable } from "@/features/campaigns/components/admin/campaign-settlement/deliverables-table";
+import { LifecycleBar } from "@/features/campaigns/components/admin/campaign-settlement/lifecycle-bar";
+import { deriveLifecycleStages } from "@/features/campaigns/components/admin/campaign-settlement/lifecycle-stages";
 import { MoneyStrip } from "@/features/campaigns/components/admin/campaign-settlement/money-strip";
 import { NextActionCard } from "@/features/campaigns/components/admin/campaign-settlement/next-action-card";
-import { SettlementNextUp } from "@/features/campaigns/components/admin/campaign-settlement/next-up";
-import { SettlementTable } from "@/features/campaigns/components/admin/campaign-settlement/settlement-table";
+import { PayoutsTable } from "@/features/campaigns/components/admin/campaign-settlement/payouts-table";
 import { buildSettlementTotals } from "@/features/campaigns/components/admin/campaign-settlement/totals";
 import type { SettlementRow } from "@/features/campaigns/components/admin/campaign-settlement/types";
 import { EditCampaignForm } from "@/features/campaigns/components/admin/edit-campaign-form";
@@ -24,6 +28,7 @@ import {
   verifiedCreatorsOnly,
 } from "@/features/creators/db";
 import {
+  getInvoiceHistoryForCampaign,
   getInvoiceSummaryByCampaignId,
   getVoidedInvoicesForCampaign,
 } from "@/features/invoices/db";
@@ -186,11 +191,11 @@ export default async function CampaignDetailPage({
     );
   }
 
-  const [rawPayouts, invoiceRaw, fxRates, voidedInvoices] = await Promise.all([
+  const [rawPayouts, invoiceRaw, fxRates, invoiceHistory] = await Promise.all([
     getPayoutsByCampaignId(id),
     getInvoiceSummaryByCampaignId(id),
     getRatesForBase(campaign.currency.toUpperCase()),
-    getVoidedInvoicesForCampaign(id),
+    getInvoiceHistoryForCampaign(id),
   ]);
   const payouts = rawPayouts.length > 0 ? toEnrichedPayouts(rawPayouts) : [];
   const invoice = invoiceRaw
@@ -254,48 +259,82 @@ export default async function CampaignDetailPage({
     invoice,
     payouts,
     invoiceTotal,
-    voidedInvoices: voidedInvoices.filter((v) => v.id !== invoice?.id),
+    voidedInvoices: invoiceHistory.filter(
+      (i) => i.stripeInvoiceStatus === "void" && i.id !== invoice?.id,
+    ),
   });
+
+  const releasableCount = rows.filter((r) => r.eligible && r.payout).length;
 
   return (
     <div className="container mx-auto space-y-6">
       <BreadcrumbOverride segment={id} label={campaign.name} />
       {header(invoice)}
       <BulkSettlementProvider>
-        {campaign.referenceId && (
-          <p className="text-xs text-muted-foreground">
-            Reference <span className="font-mono">{campaign.referenceId}</span>
-          </p>
-        )}
-        <MoneyStrip
-          rows={rows}
-          subtotal={subtotal}
-          currency={campaign.currency}
-          platformFeeAmount={campaign.platformFeeAmount}
-          invoice={invoice}
-          invoiceTotal={invoiceTotal}
-          footer={
-            <SettlementNextUp
+        <CampaignDetailTabs
+          deliverableCount={rows.length}
+          releasableCount={releasableCount}
+          overview={
+            <div className="space-y-6">
+              <MoneyStrip
+                rows={rows}
+                subtotal={subtotal}
+                currency={campaign.currency}
+                platformFeeAmount={campaign.platformFeeAmount}
+                invoice={invoice}
+                invoiceTotal={invoiceTotal}
+              />
+              <LifecycleBar
+                stages={deriveLifecycleStages({
+                  campaignStatus: campaign.status,
+                  invoice,
+                  rows,
+                })}
+              />
+              <NextActionCard
+                campaign={campaignSummary}
+                brandName={brandName}
+                paymentTerms={paymentTerms}
+                invoice={invoice}
+                subtotal={subtotal}
+                invoiceTotal={invoiceTotal}
+                rows={rows}
+              />
+              <CampaignBriefNotesForm
+                campaignId={campaign.id}
+                brandId={campaign.brandId}
+                brief={campaign.brief}
+                internalNotes={campaign.internalNotes}
+              />
+              <ActivityLog events={events} />
+            </div>
+          }
+          deliverables={
+            <DeliverablesTable
               rows={rows}
-              currency={campaign.currency}
-              invoice={invoice}
+              campaignId={campaign.id}
               campaignStatus={campaign.status}
             />
           }
+          payouts={<PayoutsTable rows={rows} currency={campaign.currency} />}
+          settings={
+            <CampaignSettings
+              campaignId={campaign.id}
+              status={campaign.status}
+              currency={campaign.currency}
+              referenceId={campaign.referenceId}
+              paymentTerms={paymentTerms}
+              activatedAt={campaign.activatedAt}
+              completedAt={campaign.completedAt}
+              brand={{
+                organizationId: campaign.brand.organizationId,
+                name: brandName,
+              }}
+              invoices={invoiceHistory}
+              locale={locale}
+            />
+          }
         />
-        <SettlementTable
-          rows={rows}
-          currency={campaign.currency}
-          campaignId={campaign.id}
-          campaignStatus={campaign.status}
-        />
-        <CampaignBriefNotesForm
-          campaignId={campaign.id}
-          brandId={campaign.brandId}
-          brief={campaign.brief}
-          internalNotes={campaign.internalNotes}
-        />
-        <ActivityLog events={events} />
       </BulkSettlementProvider>
     </div>
   );

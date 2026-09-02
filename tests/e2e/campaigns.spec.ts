@@ -8,8 +8,15 @@ import {
   seedCampaign,
   seedCreator,
   seedCreatorWithVerifiedConnect,
+  seedPayoutScenario,
 } from "../helpers/seed";
-import { confirm, expectToast, settle, statusBadge } from "../helpers/ui";
+import {
+  confirm,
+  expectToast,
+  settle,
+  statusBadge,
+  tabPanel,
+} from "../helpers/ui";
 import { deliverPlatformWebhook, stripeEvent } from "../helpers/webhooks";
 
 async function openRowMenu(page: Page, rowText: string): Promise<void> {
@@ -163,10 +170,12 @@ test.describe("campaign lifecycle", () => {
     });
     expect(invoice.stripeInvoiceStatus).toBe("open");
 
-    await page.goto(`/admin/campaigns/${campaign.campaignId}`);
-    await page.getByRole("button", { name: "Campaign actions" }).click();
+    await page.goto(`/admin/campaigns/${campaign.campaignId}?tab=settings`);
     await confirm(page, {
-      trigger: page.getByRole("menuitem", { name: "Cancel campaign" }),
+      trigger: tabPanel(page, "settings").getByRole("button", {
+        name: "Cancel campaign",
+      }),
+      title: "Cancel this campaign?",
       confirm: "Cancel campaign",
     });
     await expectToast(page, "Campaign cancelled");
@@ -291,6 +300,76 @@ test.describe("campaign lifecycle", () => {
     expect(
       await prisma.payout.count({ where: { campaignId: campaign.campaignId } }),
     ).toBe(1);
+  });
+});
+
+test.describe("campaign detail tabs", () => {
+  test("keeps the open tab in the URL, across a reload", async ({
+    page,
+    stripe,
+  }) => {
+    const { campaign, creator } = await seedPayoutScenario(stripe, {
+      invoiceStatus: "paid",
+      deliverableApproved: true,
+    });
+
+    await page.goto(`/admin/campaigns/${campaign.campaignId}`);
+    await expect(
+      tabPanel(page, "overview").getByText("Deliverables approved").first(),
+    ).toBeVisible();
+
+    await page.getByRole("tab", { name: "Deliverables 1" }).click();
+    await expect(page).toHaveURL(/tab=deliverables/);
+    await expect(tabPanel(page, "overview")).toBeHidden();
+    await expect(
+      tabPanel(page, "deliverables").getByText("Approved", { exact: true }),
+    ).toBeVisible();
+
+    await page.getByRole("tab", { name: "Payouts 1" }).click();
+    await expect(page).toHaveURL(/tab=payouts/);
+    await expect(
+      tabPanel(page, "payouts").getByText("Ready to release"),
+    ).toBeVisible();
+
+    await page.reload();
+    await expect(
+      tabPanel(page, "payouts").getByText(creator.name).first(),
+    ).toBeVisible();
+
+    await page.getByRole("tab", { name: "Settings" }).click();
+    await expect(page).toHaveURL(/tab=settings/);
+    const settings = tabPanel(page, "settings");
+    await expect(settings.getByText("Invoice history")).toBeVisible();
+    await expect(
+      settings.getByRole("button", { name: "Cancel campaign" }),
+    ).toBeVisible();
+  });
+
+  test("releases a payout from the payouts tab", async ({ page, stripe }) => {
+    const { campaign, payoutId } = await seedPayoutScenario(stripe, {
+      invoiceStatus: "paid",
+      deliverableApproved: true,
+    });
+
+    await page.goto(`/admin/campaigns/${campaign.campaignId}?tab=payouts`);
+    await confirm(page, {
+      trigger: tabPanel(page, "payouts").getByRole("button", {
+        name: /^Release /,
+      }),
+      title: "Release 1 payout?",
+      confirm: "Release now",
+    });
+    await expectToast(page, "Released 1 payout");
+
+    const released = await prisma.payout.findUniqueOrThrow({
+      where: { id: payoutId },
+    });
+    expect(released.stripeTransferId).toMatch(/^tr/);
+
+    await page.reload();
+    await expect(
+      tabPanel(page, "payouts").getByRole("button", { name: /^Release / }),
+    ).toHaveCount(0);
   });
 });
 

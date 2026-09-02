@@ -28,9 +28,8 @@ async function approveDeliverableViaCampaignPage(
   campaignId: string,
   creatorName: string,
 ): Promise<void> {
-  await page.goto(`/admin/campaigns/${campaignId}`);
-  const row = page
-    .getByRole("main")
+  await page.goto(`/admin/campaigns/${campaignId}?tab=deliverables`);
+  const row = tabPanel(page, "deliverables")
     .locator("li")
     .filter({ hasText: creatorName });
   await row.getByRole("button", { name: "Row actions" }).click();

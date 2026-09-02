@@ -3,7 +3,7 @@ import { STRIPE_ROUTES } from "../fakes";
 import { expect, test } from "../fixtures";
 import { prisma } from "../helpers/db";
 import { seedCreator, seedPayoutScenario } from "../helpers/seed";
-import { confirm, expectToast } from "../helpers/ui";
+import { confirm, expectToast, tabPanel } from "../helpers/ui";
 
 async function releaseThroughUi(
   page: Page,
@@ -20,11 +20,15 @@ async function releaseThroughUi(
 }
 
 /**
- * Settlement rows are `<li role="link">` and navigate to the deliverable
- * detail page on click. Selecting by `li` targets the row itself.
+ * Payout rows live in the campaign detail page's Payouts tab, which every
+ * spec here opens through `?tab=payouts`. Inactive tab panels stay mounted,
+ * so scoping to the panel keeps the creator name from also matching the
+ * deliverable row carrying it.
  */
 function creatorRow(page: Page, creatorName: string): Locator {
-  return page.getByRole("main").locator("li").filter({ hasText: creatorName });
+  return tabPanel(page, "payouts")
+    .locator("li")
+    .filter({ hasText: creatorName });
 }
 
 test.describe("self-billed invoices", () => {
@@ -38,7 +42,9 @@ test.describe("self-billed invoices", () => {
     });
     const { creator } = scenario;
 
-    await page.goto(`/admin/campaigns/${scenario.campaign.campaignId}`);
+    await page.goto(
+      `/admin/campaigns/${scenario.campaign.campaignId}?tab=payouts`,
+    );
     await releaseThroughUi(page, creator.name);
     await expectToast(page, `Released payout to ${creator.name}`, {
       timeout: 30_000,
@@ -91,7 +97,7 @@ test.describe("self-billed invoices", () => {
 
     await page.reload();
     await expect(
-      page.getByRole("main").getByText("Released · self-billed", {
+      tabPanel(page, "payouts").getByText("Released · self-billed", {
         exact: true,
       }),
     ).toBeVisible();
@@ -108,7 +114,9 @@ test.describe("self-billed invoices", () => {
 
     await stripe.failNext(STRIPE_ROUTES.createInvoiceItem);
 
-    await page.goto(`/admin/campaigns/${scenario.campaign.campaignId}`);
+    await page.goto(
+      `/admin/campaigns/${scenario.campaign.campaignId}?tab=payouts`,
+    );
     await releaseThroughUi(page, scenario.creator.name);
     await expectToast(
       page,
@@ -162,7 +170,9 @@ test.describe("self-billed invoices", () => {
       creator: { ...creator, stripeAccountId: null },
     });
 
-    await page.goto(`/admin/campaigns/${scenario.campaign.campaignId}`);
+    await page.goto(
+      `/admin/campaigns/${scenario.campaign.campaignId}?tab=payouts`,
+    );
 
     const row = creatorRow(page, creator.name);
     await expect(row).toContainText("≈");
@@ -178,7 +188,9 @@ test.describe("self-billed invoices", () => {
       creator: { ...creator, stripeAccountId: null },
     });
 
-    await page.goto(`/admin/campaigns/${scenario.campaign.campaignId}`);
+    await page.goto(
+      `/admin/campaigns/${scenario.campaign.campaignId}?tab=payouts`,
+    );
 
     const row = creatorRow(page, creator.name);
     await expect(row).toBeVisible();
