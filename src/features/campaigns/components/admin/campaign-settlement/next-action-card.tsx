@@ -1,6 +1,7 @@
 "use client";
 
 import { ArrowUpRight, Check, Loader2, RotateCcw } from "lucide-react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useAction } from "next-safe-action/hooks";
 import { toast } from "sonner";
@@ -26,6 +27,8 @@ interface NextActionCardProps {
   subtotal: number;
   invoiceTotal: number;
   rows: SettlementRow[];
+  /** The invoice a void-revert left behind, so a re-drafted campaign explains itself. */
+  voidedInvoice?: { id: string; number: string | null } | null;
   embedded?: boolean;
 }
 
@@ -46,6 +49,7 @@ export function NextActionCard({
   subtotal,
   invoiceTotal,
   rows,
+  voidedInvoice = null,
   embedded = false,
 }: NextActionCardProps) {
   const action = deriveNextAction({
@@ -69,6 +73,7 @@ export function NextActionCard({
     subtotal,
     invoiceTotal,
     rowCount: rows.length,
+    voidedInvoice,
   });
 
   if (embedded) {
@@ -150,6 +155,7 @@ type RenderContext = {
   subtotal: number;
   invoiceTotal: number;
   rowCount: number;
+  voidedInvoice: { id: string; number: string | null } | null;
 };
 
 /** Maps the priority-ladder result from `deriveNextAction` to card copy and its CTA. */
@@ -165,6 +171,7 @@ function renderContent(
     subtotal,
     invoiceTotal,
     rowCount,
+    voidedInvoice,
   }: RenderContext,
 ): Content {
   switch (action.kind) {
@@ -192,7 +199,23 @@ function renderContent(
             Add at least one line item first
           </span>
         ) : (
-          `Creates and sends a ${formatCurrency(invoiceTotal, currency)} invoice to ${brandName} and seeds ${rowCount} payout${rowCount === 1 ? "" : "s"}.`
+          <>
+            {`Creates and sends a ${formatCurrency(invoiceTotal, currency)} invoice to ${brandName} and seeds ${rowCount} payout${rowCount === 1 ? "" : "s"}.`}
+            {voidedInvoice && (
+              <>
+                {" "}
+                <Link
+                  href={`/admin/invoices/${voidedInvoice.id}`}
+                  className="underline underline-offset-4 hover:text-foreground"
+                >
+                  {voidedInvoice.number
+                    ? `Invoice ${voidedInvoice.number}`
+                    : "The previous invoice"}
+                </Link>{" "}
+                was voided.
+              </>
+            )}
+          </>
         ),
         cta: (
           <DraftCampaignControls

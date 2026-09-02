@@ -23,7 +23,10 @@ import {
   getCreatorsForCampaignCreate,
   verifiedCreatorsOnly,
 } from "@/features/creators/db";
-import { getInvoiceSummaryByCampaignId } from "@/features/invoices/db";
+import {
+  getInvoiceSummaryByCampaignId,
+  getVoidedInvoicesForCampaign,
+} from "@/features/invoices/db";
 import {
   getPayoutsByCampaignId,
   toEnrichedPayouts,
@@ -65,7 +68,13 @@ export default async function CampaignDetailPage({
     platformFeeAmount: campaign.platformFeeAmount,
   };
 
-  const header = (stripeInvoiceUrl: string | null = null) => (
+  const header = (
+    invoice: {
+      id: string;
+      stripeInvoiceStatus: string | null;
+      stripeDashboardUrl: string;
+    } | null = null,
+  ) => (
     <CampaignHeader
       campaignId={campaign.id}
       brandId={campaign.brandId}
@@ -85,17 +94,23 @@ export default async function CampaignDetailPage({
         <CampaignHeaderActions
           campaignId={campaign.id}
           campaignStatus={campaign.status}
-          stripeInvoiceUrl={stripeInvoiceUrl}
+          stripeInvoiceUrl={invoice?.stripeDashboardUrl ?? null}
+          invoice={
+            invoice
+              ? { id: invoice.id, status: invoice.stripeInvoiceStatus }
+              : null
+          }
         />
       }
     />
   );
 
   if (isDraft) {
-    const [brands, allCreators, fxRates] = await Promise.all([
+    const [brands, allCreators, fxRates, voidedInvoices] = await Promise.all([
       getAllBrands(),
       getCreatorsForCampaignCreate(),
       getRatesForBase(campaign.currency.toUpperCase()),
+      getVoidedInvoicesForCampaign(id),
     ]);
     const creators = verifiedCreatorsOnly(allCreators);
 
@@ -124,6 +139,8 @@ export default async function CampaignDetailPage({
       null,
     );
 
+    const lastVoided = voidedInvoices[0] ?? null;
+
     return (
       <div className="container mx-auto space-y-6">
         <BreadcrumbOverride segment={id} label={campaign.name} />
@@ -136,6 +153,11 @@ export default async function CampaignDetailPage({
           subtotal={draftTotals.subtotal}
           invoiceTotal={draftTotals.invoiceTotal}
           rows={draftRows}
+          voidedInvoice={
+            lastVoided
+              ? { id: lastVoided.id, number: lastVoided.stripeInvoiceNumber }
+              : null
+          }
         />
         <EditCampaignForm
           initialData={campaign}
@@ -149,14 +171,26 @@ export default async function CampaignDetailPage({
           }))}
           fxRates={fxRates}
         />
+        {voidedInvoices.length > 0 && (
+          <ActivityLog
+            events={buildCampaignActivity({
+              campaign,
+              invoice: null,
+              payouts: [],
+              invoiceTotal: draftTotals.invoiceTotal,
+              voidedInvoices,
+            })}
+          />
+        )}
       </div>
     );
   }
 
-  const [rawPayouts, invoiceRaw, fxRates] = await Promise.all([
+  const [rawPayouts, invoiceRaw, fxRates, voidedInvoices] = await Promise.all([
     getPayoutsByCampaignId(id),
     getInvoiceSummaryByCampaignId(id),
     getRatesForBase(campaign.currency.toUpperCase()),
+    getVoidedInvoicesForCampaign(id),
   ]);
   const payouts = rawPayouts.length > 0 ? toEnrichedPayouts(rawPayouts) : [];
   const invoice = invoiceRaw
@@ -220,12 +254,13 @@ export default async function CampaignDetailPage({
     invoice,
     payouts,
     invoiceTotal,
+    voidedInvoices: voidedInvoices.filter((v) => v.id !== invoice?.id),
   });
 
   return (
     <div className="container mx-auto space-y-6">
       <BreadcrumbOverride segment={id} label={campaign.name} />
-      {header(invoice?.stripeDashboardUrl ?? null)}
+      {header(invoice)}
       <BulkSettlementProvider>
         {campaign.referenceId && (
           <p className="text-xs text-muted-foreground">

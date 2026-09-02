@@ -1,0 +1,76 @@
+import {
+  flipCampaignStatus,
+  getCampaignWithInvoicesAndPayouts,
+} from "@/features/campaigns/db";
+import { deletePayoutsByCampaignId } from "@/features/payouts/db";
+import { logger } from "@/lib/logger";
+
+export type VoidRevertResult =
+  | { kind: "reverted" }
+  | { kind: "skipped"; reason: string }
+  | { kind: "failed"; reason: string };
+
+/**
+ * Returns an active campaign to draft once its brand invoice is voided, so the
+ * lock message ("void the invoice to edit line items, fees, or reference ID")
+ * is true. Called from both the `invoice.voided` webhook and the in-app void
+ * action, always after the invoice mirror has been synced from Stripe.
+ *
+ * The voided Invoice row is kept as history; only the pending payouts are
+ * removed, since re-activation seeds fresh ones from the edited line items.
+ * Deliverables, approvals, published URLs and tracked links are untouched.
+ *
+ * Idempotent by design: a campaign that is not active, or one that already has
+ * a live (non-void) invoice, is a no-op. That second guard is what makes a
+ * webhook redelivery safe after the campaign has been re-activated.
+ */
+export async function voidRevertCampaign(
+  campaignId: string,
+): Promise<VoidRevertResult> {
+  const campaign = await getCampaignWithInvoicesAndPayouts(campaignId);
+
+  if (!campaign) return { kind: "failed", reason: "Campaign not found" };
+
+  if (campaign.status !== "active") {
+    return {
+      kind: "skipped",
+      reason: `Campaign is ${campaign.status}, nothing to revert`,
+    };
+  }
+
+  if (campaign.payouts.some((payout) => payout.stripeTransferId)) {
+    return {
+      kind: "failed",
+      reason:
+        "A payout has already been released to a creator. Reverse the transfer in Stripe before returning this campaign to draft.",
+    };
+  }
+
+  if (
+    campaign.invoices.some((invoice) => invoice.stripeInvoiceStatus !== "void")
+  ) {
+    return {
+      kind: "skipped",
+      reason: "Campaign still has a live invoice",
+    };
+  }
+
+  if (campaign.payouts.length > 0) {
+    await deletePayoutsByCampaignId(campaignId);
+  }
+
+  const flipped = await flipCampaignStatus(campaignId, "active", "draft");
+  if (flipped === 0) {
+    return {
+      kind: "failed",
+      reason:
+        "Campaign status was changed by another request. Refresh and try again.",
+    };
+  }
+
+  logger.info(
+    { campaignId, payoutCount: campaign.payouts.length },
+    "Campaign reverted to draft after its invoice was voided",
+  );
+  return { kind: "reverted" };
+}

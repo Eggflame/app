@@ -388,6 +388,7 @@ model Invoice {
   stripeInvoiceAmountPaid  Int?
   stripeInvoiceCurrency    String?
   stripeInvoicePaidAt      DateTime?
+  stripeInvoiceVoidedAt    DateTime?
   stripeInvoiceDueDate     DateTime?
   stripeInvoiceHostedUrl   String?
   stripeInvoicePdf         String?

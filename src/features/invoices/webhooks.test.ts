@@ -12,12 +12,18 @@ vi.mock("@/features/payouts/settlement", () => ({
   readInvoiceFundsAvailableAt: vi.fn(),
 }));
 
+vi.mock("@/features/campaigns/void-revert", () => ({
+  voidRevertCampaign: vi.fn(),
+}));
+
 vi.mock("@/lib/logger");
 
 import { reconcileCampaign } from "@/features/campaigns/reconcile";
+import { voidRevertCampaign } from "@/features/campaigns/void-revert";
 import {
   handleInvoiceDeleted,
   handleInvoicePaid,
+  handleInvoiceVoided,
 } from "@/features/invoices/webhooks";
 import { readInvoiceFundsAvailableAt } from "@/features/payouts/settlement";
 import { logger } from "@/lib/logger";
@@ -54,6 +60,7 @@ beforeEach(() => {
   resolve(db.invoice.update, { id: "inv_1" });
   resolve(db.invoice.delete, {});
   resolve(reconcileCampaign, undefined);
+  resolve(voidRevertCampaign, { kind: "reverted" });
   resolve(readInvoiceFundsAvailableAt, null);
   vi.mocked(stripe.invoices.retrieve).mockResolvedValue(
     freshStripeInvoice() as never,
@@ -167,6 +174,69 @@ describe("handleInvoicePaid", () => {
 
     await expect(handleInvoicePaid("in_1")).rejects.toThrow("reconcile boom");
     expect(db.invoice.update).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("handleInvoiceVoided", () => {
+  it("mirrors the void from Stripe before reverting the campaign", async () => {
+    setInvoiceRow({ id: "inv_1", campaignId: "cmp_1" });
+    resolve(db.invoice.update, { id: "inv_1", campaignId: "cmp_1" });
+
+    await handleInvoiceVoided("in_1");
+
+    expect(stripe.invoices.retrieve).toHaveBeenCalledWith("in_1");
+    expect(voidRevertCampaign).toHaveBeenCalledWith("cmp_1");
+    expect(
+      vi.mocked(db.invoice.update).mock.invocationCallOrder[0],
+    ).toBeLessThan(vi.mocked(voidRevertCampaign).mock.invocationCallOrder[0]);
+  });
+
+  it("does nothing when no invoice row matches", async () => {
+    setInvoiceRow(null);
+
+    await handleInvoiceVoided("in_1");
+
+    expect(db.invoice.update).not.toHaveBeenCalled();
+    expect(voidRevertCampaign).not.toHaveBeenCalled();
+  });
+
+  it("swallows a redelivery, since the routine reports it as skipped", async () => {
+    setInvoiceRow({ id: "inv_1", campaignId: "cmp_1" });
+    resolve(db.invoice.update, { id: "inv_1", campaignId: "cmp_1" });
+    resolve(voidRevertCampaign, {
+      kind: "skipped",
+      reason: "Campaign still has a live invoice",
+    });
+
+    await expect(handleInvoiceVoided("in_1")).resolves.toBeUndefined();
+    expect(logger.error).not.toHaveBeenCalled();
+  });
+
+  it("logs an error instead of failing the webhook when the revert is refused", async () => {
+    setInvoiceRow({ id: "inv_1", campaignId: "cmp_1" });
+    resolve(db.invoice.update, { id: "inv_1", campaignId: "cmp_1" });
+    resolve(voidRevertCampaign, {
+      kind: "failed",
+      reason: "A payout has already been released to a creator.",
+    });
+
+    await expect(handleInvoiceVoided("in_1")).resolves.toBeUndefined();
+    expect(logger.error).toHaveBeenCalledWith(
+      expect.objectContaining({
+        invoiceId: "inv_1",
+        campaignId: "cmp_1",
+        reason: "A payout has already been released to a creator.",
+      }),
+      "Invoice voided but campaign could not return to draft",
+    );
+  });
+
+  it("propagates a sync failure and never touches the campaign", async () => {
+    setInvoiceRow({ id: "inv_1", campaignId: "cmp_1" });
+    vi.mocked(db.invoice.update).mockRejectedValue(new Error("write failed"));
+
+    await expect(handleInvoiceVoided("in_1")).rejects.toThrow("write failed");
+    expect(voidRevertCampaign).not.toHaveBeenCalled();
   });
 });
 

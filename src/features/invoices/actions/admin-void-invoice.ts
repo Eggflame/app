@@ -1,6 +1,7 @@
 "use server";
 
 import { z } from "zod";
+import { voidRevertCampaign } from "@/features/campaigns/void-revert";
 import {
   getInvoiceById,
   updateInvoiceStripeFields,
@@ -47,6 +48,16 @@ export const adminVoidInvoiceAction = adminActionClient
       extractStripeInvoiceFields(voided),
     );
 
-    logger.info({ invoiceId }, "Invoice voided by admin");
-    return { ok: true };
+    const revert = await voidRevertCampaign(invoice.campaignId);
+    if (revert.kind === "failed") {
+      throw new ActionError(
+        `Invoice voided, but the campaign could not return to draft. ${revert.reason}`,
+      );
+    }
+
+    logger.info(
+      { invoiceId, campaignId: invoice.campaignId, revert: revert.kind },
+      "Invoice voided by admin",
+    );
+    return { ok: true, reverted: revert.kind === "reverted" };
   });

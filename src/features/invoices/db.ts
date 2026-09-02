@@ -75,6 +75,7 @@ export type CreateInvoiceRecordInput = {
   stripeInvoiceAmountPaid?: number | null;
   stripeInvoiceCurrency?: string | null;
   stripeInvoicePaidAt?: Date | null;
+  stripeInvoiceVoidedAt?: Date | null;
   stripeInvoiceDueDate?: Date | null;
   stripeInvoiceHostedUrl?: string | null;
   stripeInvoicePdf?: string | null;
@@ -96,6 +97,7 @@ export async function updateInvoiceStripeFields(
     stripeInvoiceAmountPaid?: number | null;
     stripeInvoiceCurrency?: string | null;
     stripeInvoicePaidAt?: Date | null;
+    stripeInvoiceVoidedAt?: Date | null;
     stripeInvoiceDueDate?: Date | null;
     stripeInvoiceHostedUrl?: string | null;
     stripeInvoicePdf?: string | null;
@@ -137,6 +139,23 @@ export async function getPaidInvoiceForCampaign(campaignId: string) {
   });
 }
 
+export async function countInvoicesForCampaign(campaignId: string) {
+  return await db.invoice.count({ where: { campaignId } });
+}
+
+export async function getVoidedInvoicesForCampaign(campaignId: string) {
+  return await db.invoice.findMany({
+    where: { campaignId, stripeInvoiceStatus: "void" },
+    select: {
+      id: true,
+      stripeInvoiceNumber: true,
+      stripeInvoiceVoidedAt: true,
+      updatedAt: true,
+    },
+    orderBy: { createdAt: "desc" },
+  });
+}
+
 export async function setInvoiceFundsAvailableAt(
   id: string,
   fundsAvailableAt: Date,
@@ -166,6 +185,7 @@ export async function getInvoiceSummaryByCampaignId(campaignId: string) {
       createdAt: true,
       fundsAvailableAt: true,
     },
+    orderBy: { createdAt: "desc" },
   });
 }
 

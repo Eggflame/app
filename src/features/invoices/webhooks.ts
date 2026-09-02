@@ -1,4 +1,5 @@
 import { reconcileCampaign } from "@/features/campaigns/reconcile";
+import { voidRevertCampaign } from "@/features/campaigns/void-revert";
 import { readInvoiceFundsAvailableAt } from "@/features/payouts/settlement";
 import { logger } from "@/lib/logger";
 import {
@@ -47,6 +48,37 @@ async function captureFundsAvailability(
       "Could not read funds availability for paid invoice",
     );
   }
+}
+
+/**
+ * Handle Stripe `invoice.voided`, from either Stripe itself or our own void
+ * action. The mirror is synced first so the campaign is judged on what Stripe
+ * currently says, then the campaign is returned to draft so its line items,
+ * fees and reference ID become editable again. Both steps are idempotent, so a
+ * redelivery after the campaign was re-activated changes nothing.
+ */
+export async function handleInvoiceVoided(stripeInvoiceId: string) {
+  const invoice = await syncInvoiceFromStripe(stripeInvoiceId);
+  if (!invoice) return;
+
+  const result = await voidRevertCampaign(invoice.campaignId);
+
+  if (result.kind === "failed") {
+    logger.error(
+      {
+        invoiceId: invoice.id,
+        campaignId: invoice.campaignId,
+        reason: result.reason,
+      },
+      "Invoice voided but campaign could not return to draft",
+    );
+    return;
+  }
+
+  logger.info(
+    { invoiceId: invoice.id, campaignId: invoice.campaignId, ...result },
+    "Processed invoice.voided",
+  );
 }
 
 /**

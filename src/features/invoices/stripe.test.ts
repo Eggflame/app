@@ -35,7 +35,7 @@ describe("extractStripeInvoiceFields", () => {
         amount_due: 500_000,
         amount_paid: 500_000,
         currency: "usd",
-        status_transitions: { paid_at: 1_700_000_000 },
+        status_transitions: { paid_at: 1_700_000_000, voided_at: null },
         due_date: 1_700_086_400,
         hosted_invoice_url: "https://invoice.stripe.com/i/abc",
         invoice_pdf: "https://invoice.stripe.com/i/abc.pdf",
@@ -50,6 +50,7 @@ describe("extractStripeInvoiceFields", () => {
       stripeInvoiceAmountPaid: 500_000,
       stripeInvoiceCurrency: "usd",
       stripeInvoicePaidAt: new Date(1_700_000_000_000),
+      stripeInvoiceVoidedAt: null,
       stripeInvoiceDueDate: new Date(1_700_086_400_000),
       stripeInvoiceHostedUrl: "https://invoice.stripe.com/i/abc",
       stripeInvoicePdf: "https://invoice.stripe.com/i/abc.pdf",
@@ -57,7 +58,7 @@ describe("extractStripeInvoiceFields", () => {
     });
   });
 
-  it("returns exactly the ten mirror columns", () => {
+  it("returns exactly the eleven mirror columns", () => {
     expect(
       Object.keys(extractStripeInvoiceFields(buildInvoice({}))).sort(),
     ).toEqual(
@@ -71,6 +72,7 @@ describe("extractStripeInvoiceFields", () => {
         "stripeInvoiceHostedUrl",
         "stripeInvoicePdf",
         "stripeInvoicePaidAt",
+        "stripeInvoiceVoidedAt",
         "stripeInvoiceStatus",
       ].sort(),
     );

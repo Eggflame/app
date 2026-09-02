@@ -11,6 +11,7 @@ vi.mock("@/features/invoices/sync", () => ({
 vi.mock("@/features/invoices/webhooks", () => ({
   handleInvoicePaid: vi.fn(),
   handleInvoiceDeleted: vi.fn(),
+  handleInvoiceVoided: vi.fn(),
 }));
 
 vi.mock("@/features/payouts/webhooks", () => ({
@@ -27,17 +28,18 @@ import { syncInvoiceFromStripe } from "@/features/invoices/sync";
 import {
   handleInvoiceDeleted,
   handleInvoicePaid,
+  handleInvoiceVoided,
 } from "@/features/invoices/webhooks";
 import { handleTransferUpdate } from "@/features/payouts/webhooks";
 import { stripe } from "@/lib/stripe";
 import { POST } from "./route";
 
 // The platform endpoint should be subscribed to exactly these invoice event
-// types (invoice.deleted routes to its own handler, not the shared sync).
+// types (invoice.deleted, invoice.paid and invoice.voided route to their own
+// handlers, not the shared sync).
 const SYNCED_INVOICE_TYPES = [
   "invoice.finalized",
   "invoice.sent",
-  "invoice.voided",
   "invoice.marked_uncollectible",
   "invoice.updated",
 ];
@@ -93,6 +95,20 @@ describe("POST /api/stripe/webhook", () => {
     await expect(res.json()).resolves.toEqual({ received: true });
     expect(handleInvoicePaid).toHaveBeenCalledTimes(1);
     expect(handleInvoicePaid).toHaveBeenCalledWith("in_2");
+    expect(syncInvoiceFromStripe).not.toHaveBeenCalled();
+  });
+
+  it("routes invoice.voided to handleInvoiceVoided with the invoice id, not the sync handler", async () => {
+    vi.mocked(stripe.webhooks.constructEvent).mockReturnValue(
+      eventOf("invoice.voided", { id: "in_5" }) as never,
+    );
+
+    const res = await POST(makeRequest());
+
+    expect(res.status).toBe(200);
+    await expect(res.json()).resolves.toEqual({ received: true });
+    expect(handleInvoiceVoided).toHaveBeenCalledTimes(1);
+    expect(handleInvoiceVoided).toHaveBeenCalledWith("in_5");
     expect(syncInvoiceFromStripe).not.toHaveBeenCalled();
   });
 

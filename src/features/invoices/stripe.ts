@@ -128,6 +128,7 @@ export function extractStripeInvoiceFields(inv: Stripe.Invoice) {
     stripeInvoiceAmountPaid: inv.amount_paid,
     stripeInvoiceCurrency: inv.currency,
     stripeInvoicePaidAt: stripeEpochToDate(inv.status_transitions?.paid_at),
+    stripeInvoiceVoidedAt: stripeEpochToDate(inv.status_transitions?.voided_at),
     stripeInvoiceDueDate: stripeEpochToDate(inv.due_date),
     stripeInvoiceHostedUrl: inv.hosted_invoice_url ?? null,
     stripeInvoicePdf: inv.invoice_pdf ?? null,

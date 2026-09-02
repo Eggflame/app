@@ -7,6 +7,7 @@ import { syncInvoiceFromStripe } from "@/features/invoices/sync";
 import {
   handleInvoiceDeleted,
   handleInvoicePaid,
+  handleInvoiceVoided,
 } from "@/features/invoices/webhooks";
 import {
   handleBalanceAvailable,
@@ -30,7 +31,8 @@ export async function POST(req: Request) {
     handlers: {
       "invoice.finalized": syncInvoice,
       "invoice.sent": syncInvoice,
-      "invoice.voided": syncInvoice,
+      "invoice.voided": (event) =>
+        handleInvoiceVoided((event.data.object as Stripe.Invoice).id),
       "invoice.marked_uncollectible": syncInvoice,
       "invoice.updated": syncInvoice,
       "invoice.paid": (event) =>

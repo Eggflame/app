@@ -2,9 +2,11 @@
 
 import {
   ArrowUpRight,
+  Ban,
   Copy,
   CopyPlus,
   FileText,
+  Loader2,
   MoreVertical,
   XCircle,
 } from "lucide-react";
@@ -35,11 +37,13 @@ import {
   adminTransitionCampaignStatusAction,
 } from "@/features/campaigns/actions";
 import type { CampaignStatus } from "@/features/campaigns/status";
+import { adminVoidInvoiceAction } from "@/features/invoices/actions";
 
 export type CampaignHeaderActionAvailability = {
   duplicate: boolean;
   viewStripeInvoice: boolean;
   copyLink: boolean;
+  voidInvoice: boolean;
   cancel: boolean;
 };
 
@@ -53,11 +57,13 @@ export type CampaignHeaderActionAvailability = {
 export function campaignHeaderActionAvailability(
   status: CampaignStatus,
   stripeInvoiceUrl: string | null,
+  invoiceStatus: string | null = null,
 ): CampaignHeaderActionAvailability {
   return {
     duplicate: true,
     viewStripeInvoice: stripeInvoiceUrl != null,
     copyLink: true,
+    voidInvoice: status === "active" && invoiceStatus === "open",
     cancel: status === "active",
   };
 }
@@ -66,13 +72,16 @@ export function CampaignHeaderActions({
   campaignId,
   campaignStatus,
   stripeInvoiceUrl = null,
+  invoice = null,
 }: {
   campaignId: string;
   campaignStatus: CampaignStatus;
   stripeInvoiceUrl?: string | null;
+  invoice?: { id: string; status: string | null } | null;
 }) {
   const router = useRouter();
   const [cancelOpen, setCancelOpen] = useState(false);
+  const [voidOpen, setVoidOpen] = useState(false);
 
   const transition = useAction(adminTransitionCampaignStatusAction, {
     onSuccess: () => toast.success("Campaign cancelled"),
@@ -89,9 +98,19 @@ export function CampaignHeaderActions({
       toast.error(error.serverError ?? "Failed to duplicate campaign"),
   });
 
+  const voidInvoice = useAction(adminVoidInvoiceAction, {
+    onSuccess: () => {
+      toast.success("Invoice voided, campaign back in draft");
+      setVoidOpen(false);
+    },
+    onError: ({ error }) =>
+      toast.error(error.serverError ?? "Failed to void invoice"),
+  });
+
   const availability = campaignHeaderActionAvailability(
     campaignStatus,
     stripeInvoiceUrl,
+    invoice?.status ?? null,
   );
 
   return (
@@ -142,22 +161,64 @@ export function CampaignHeaderActions({
               Copy campaign link
             </DropdownMenuItem>
           )}
-          {availability.cancel && (
+          {(availability.voidInvoice || availability.cancel) && (
             <>
               {(availability.viewStripeInvoice || availability.copyLink) && (
                 <DropdownMenuSeparator />
               )}
-              <DropdownMenuItem
-                variant="destructive"
-                onSelect={() => setCancelOpen(true)}
-              >
-                <XCircle />
-                Cancel campaign
-              </DropdownMenuItem>
+              {availability.voidInvoice && invoice && (
+                <DropdownMenuItem
+                  variant="destructive"
+                  onSelect={() => setVoidOpen(true)}
+                >
+                  <Ban />
+                  Void invoice
+                </DropdownMenuItem>
+              )}
+              {availability.cancel && (
+                <DropdownMenuItem
+                  variant="destructive"
+                  onSelect={() => setCancelOpen(true)}
+                >
+                  <XCircle />
+                  Cancel campaign
+                </DropdownMenuItem>
+              )}
             </>
           )}
         </DropdownMenuContent>
       </DropdownMenu>
+
+      <AlertDialog open={voidOpen} onOpenChange={setVoidOpen}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Void the brand invoice?</AlertDialogTitle>
+            <AlertDialogDescription>
+              The campaign returns to draft so line items, fees and the
+              reference ID become editable again, and its pending creator
+              payouts are removed. The voided invoice stays on record.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={voidInvoice.isPending}>
+              Keep invoice
+            </AlertDialogCancel>
+            <AlertDialogAction
+              variant="destructive"
+              disabled={voidInvoice.isPending}
+              onClick={(e) => {
+                e.preventDefault();
+                if (invoice) voidInvoice.execute({ invoiceId: invoice.id });
+              }}
+            >
+              {voidInvoice.isPending && (
+                <Loader2 className="size-4 animate-spin" />
+              )}
+              Void invoice
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
 
       <AlertDialog open={cancelOpen} onOpenChange={setCancelOpen}>
         <AlertDialogContent>

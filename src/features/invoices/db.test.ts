@@ -1,5 +1,16 @@
-import { describe, expect, it } from "vitest";
-import { toEnrichedInvoice, toEnrichedInvoices } from "./db";
+import { describe, expect, it, vi } from "vitest";
+
+vi.mock("@/lib/prisma");
+
+import { db } from "@/lib/prisma";
+import { resolve } from "@/test/helpers";
+import {
+  countInvoicesForCampaign,
+  getInvoiceSummaryByCampaignId,
+  getVoidedInvoicesForCampaign,
+  toEnrichedInvoice,
+  toEnrichedInvoices,
+} from "./db";
 
 type InvoiceRow = Parameters<typeof toEnrichedInvoice>[0];
 
@@ -347,5 +358,42 @@ describe("toEnrichedInvoices", () => {
     expect(first.campaign.totalCents).toBe(1_000);
     expect(second.campaign.totalCents).toBe(0);
     expect(second.status).toBe("unknown");
+  });
+});
+
+describe("campaign invoice reads", () => {
+  it("takes the newest invoice for the campaign summary, not the first ever issued", async () => {
+    resolve(db.invoice.findFirst, { id: "inv_2" });
+
+    await getInvoiceSummaryByCampaignId("cmp_1");
+
+    expect(db.invoice.findFirst).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: { campaignId: "cmp_1" },
+        orderBy: { createdAt: "desc" },
+      }),
+    );
+  });
+
+  it("counts every invoice row on the campaign, so re-activation keys a fresh one", async () => {
+    resolve(db.invoice.count, 2);
+
+    await expect(countInvoicesForCampaign("cmp_1")).resolves.toBe(2);
+    expect(db.invoice.count).toHaveBeenCalledWith({
+      where: { campaignId: "cmp_1" },
+    });
+  });
+
+  it("lists only the void rows, newest first", async () => {
+    resolve(db.invoice.findMany, []);
+
+    await getVoidedInvoicesForCampaign("cmp_1");
+
+    expect(db.invoice.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: { campaignId: "cmp_1", stripeInvoiceStatus: "void" },
+        orderBy: { createdAt: "desc" },
+      }),
+    );
   });
 });

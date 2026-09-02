@@ -6,6 +6,11 @@ vi.mock("@/lib/prisma");
 vi.mock("@/lib/stripe");
 vi.mock("@/lib/logger");
 
+vi.mock("@/features/campaigns/void-revert", () => ({
+  voidRevertCampaign: vi.fn(),
+}));
+
+import { voidRevertCampaign } from "@/features/campaigns/void-revert";
 import { adminVoidInvoiceAction } from "@/features/invoices/actions/admin-void-invoice";
 import { db } from "@/lib/prisma";
 import { stripe } from "@/lib/stripe";
@@ -14,6 +19,7 @@ import { resolve } from "@/test/helpers";
 function setInvoice(overrides: { stripeInvoiceId?: string } = {}) {
   resolve(db.invoice.findUnique, {
     id: "inv_1",
+    campaignId: "cmp_1",
     stripeInvoiceId: overrides.stripeInvoiceId ?? "in_1",
     stripeInvoiceStatus: "open",
   });
@@ -42,6 +48,7 @@ function voidedStripeInvoice(overrides: Record<string, unknown> = {}) {
 beforeEach(() => {
   vi.clearAllMocks();
   setInvoice();
+  resolve(voidRevertCampaign, { kind: "reverted" });
   // The pre-guard sync's retrieve() sees the current ("open") status; the
   // void mutation's own retrieve/result then reflects "void".
   vi.mocked(stripe.invoices.retrieve).mockResolvedValue(
@@ -121,7 +128,7 @@ describe("adminVoidInvoiceAction", () => {
 
     const result = await adminVoidInvoiceAction({ invoiceId: "inv_1" });
 
-    expect(result?.data).toEqual({ ok: true });
+    expect(result?.data).toEqual({ ok: true, reverted: true });
     expect(stripe.invoices.voidInvoice).toHaveBeenCalledWith(
       "in_42",
       {},
@@ -145,12 +152,48 @@ describe("adminVoidInvoiceAction", () => {
         stripeInvoiceAmountPaid: 0,
         stripeInvoiceCurrency: "usd",
         stripeInvoicePaidAt: null,
+        stripeInvoiceVoidedAt: null,
         stripeInvoiceDueDate: null,
         stripeInvoiceHostedUrl: "https://invoice.stripe.com/i/abc",
         stripeInvoicePdf: null,
         stripeInvoiceDescription: "Spring Drop",
       },
     });
+  });
+
+  it("returns the campaign to draft through the shared void-revert routine", async () => {
+    await adminVoidInvoiceAction({ invoiceId: "inv_1" });
+
+    expect(voidRevertCampaign).toHaveBeenCalledWith("cmp_1");
+    const voidOrder = vi.mocked(stripe.invoices.voidInvoice).mock
+      .invocationCallOrder[0];
+    const revertOrder =
+      vi.mocked(voidRevertCampaign).mock.invocationCallOrder[0];
+    expect(voidOrder).toBeLessThan(revertOrder);
+  });
+
+  it("reports the campaign was left alone when the revert is a no-op", async () => {
+    resolve(voidRevertCampaign, {
+      kind: "skipped",
+      reason: "Campaign is cancelled",
+    });
+
+    const result = await adminVoidInvoiceAction({ invoiceId: "inv_1" });
+
+    expect(result?.data).toEqual({ ok: true, reverted: false });
+  });
+
+  it("surfaces why the campaign could not return to draft", async () => {
+    resolve(voidRevertCampaign, {
+      kind: "failed",
+      reason: "A payout has already been released to a creator.",
+    });
+
+    const result = await adminVoidInvoiceAction({ invoiceId: "inv_1" });
+
+    expect(result?.serverError).toBe(
+      "Invoice voided, but the campaign could not return to draft. A payout has already been released to a creator.",
+    );
   });
 
   it("writes to the DB only after Stripe has voided", async () => {

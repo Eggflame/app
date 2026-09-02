@@ -42,14 +42,14 @@ Stripe is the source of truth for a brand invoice: the `Invoice.stripeInvoice*` 
 | `invoice.finalized` | Syncs. Draft → open, with number, hosted URL, PDF and due date populated. |
 | `invoice.sent` | Syncs. No status change; confirms delivery and refreshes the snapshot. |
 | `invoice.paid` | Syncs, stores `Invoice.fundsAvailableAt` from the charge's platform `BalanceTransaction`, then triggers `reconcileCampaign` (releases auto-mode payouts whose deliverable is approved and whose funds have landed). Idempotent, so redelivery never double-releases. |
-| `invoice.voided` | Syncs. Open/uncollectible → void. |
+| `invoice.voided` | Syncs (open/uncollectible → void), then runs `voidRevertCampaign`: an active campaign drops its pending payouts and returns to draft so its line items, fees and reference ID become editable again. Idempotent, so a redelivery after re-activation changes nothing. See [`./campaigns.md`](./campaigns.md). |
 | `invoice.marked_uncollectible` | Syncs. Open → uncollectible. |
 | `invoice.updated` | Syncs. Carries draft edits, partial payments and due-date changes; noisy (fires on every field change) but the only event that carries these. |
 | `invoice.deleted` | Deletes the `Invoice` row outright (a row pointing at a dead Stripe id is worse than no row); the campaign falls back to the "retry campaign invoice" state. |
 
 `balance.available` fires when Stripe moves funds from pending to available on the platform balance. The event carries no invoice reference, so `handleBalanceAvailable` sweeps every campaign holding an unreleased auto-mode payout whose `Invoice.fundsAvailableAt` has passed and runs `reconcileCampaign` for each. Campaigns whose funds are still pending are left alone, and a redelivered event is a no-op because released payouts already carry a `stripeTransferId`.
 
-The admin void action calls `syncInvoiceFromStripe` before checking status, so a stale row is corrected even if a webhook was missed. The admin invoice detail page does the same refresh-on-load as a backstop; list views don't, to avoid a Stripe call per row. There is no periodic reconciliation job: webhooks, refresh-on-read and `pnpm tsx src/scripts/resync-invoice.ts <id> <id>` cover the gaps found so far.
+The admin void action calls `syncInvoiceFromStripe` before checking status, so a stale row is corrected even if a webhook was missed, and runs the same `voidRevertCampaign` routine as the webhook afterwards, so the campaign returns to draft without waiting for Stripe to call back. The admin invoice detail page does the same refresh-on-load as a backstop; list views don't, to avoid a Stripe call per row. There is no periodic reconciliation job: webhooks, refresh-on-read and `pnpm tsx src/scripts/resync-invoice.ts <id> <id>` cover the gaps found so far.
 
 ### Connect endpoint
 

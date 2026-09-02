@@ -35,8 +35,12 @@ export function InvoiceDetailActions({
   const [confirmVoid, setConfirmVoid] = useState(false);
 
   const voidInv = useAction(adminVoidInvoiceAction, {
-    onSuccess: () => {
-      toast.success("Invoice voided");
+    onSuccess: ({ data }) => {
+      toast.success(
+        data?.reverted
+          ? "Invoice voided, campaign back in draft"
+          : "Invoice voided",
+      );
       setConfirmVoid(false);
     },
     onError: ({ error }) =>
@@ -82,7 +86,8 @@ export function InvoiceDetailActions({
             <AlertDialogTitle>Void invoice?</AlertDialogTitle>
             <AlertDialogDescription>
               This voids the invoice on Stripe. It will no longer be
-              collectible.
+              collectible. An active campaign returns to draft and its pending
+              creator payouts are removed.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>

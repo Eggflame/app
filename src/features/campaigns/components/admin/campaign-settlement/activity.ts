@@ -4,6 +4,13 @@ import type { EnrichedPayout } from "@/features/payouts/db";
 import { formatCurrency } from "@/lib/format";
 import type { ActivityEvent, InvoiceSummary } from "./types";
 
+type VoidedInvoice = {
+  id: string;
+  stripeInvoiceNumber: string | null;
+  stripeInvoiceVoidedAt: Date | null;
+  updatedAt: Date;
+};
+
 type ActivityCampaign = {
   status: CampaignStatus;
   currency: string;
@@ -35,11 +42,13 @@ export function buildCampaignActivity({
   invoice,
   payouts,
   invoiceTotal,
+  voidedInvoices = [],
 }: {
   campaign: ActivityCampaign;
   invoice: InvoiceSummary | null;
   payouts: EnrichedPayout[];
   invoiceTotal: number;
+  voidedInvoices?: VoidedInvoice[];
 }): ActivityEvent[] {
   const events: ActivityEvent[] = [
     {
@@ -72,6 +81,16 @@ export function buildCampaignActivity({
         action: { label: "Stripe invoice", href: invoice.stripeDashboardUrl },
       });
     }
+  }
+
+  for (const voided of voidedInvoices) {
+    events.push({
+      id: `invoice-voided-${voided.id}`,
+      at: voided.stripeInvoiceVoidedAt ?? voided.updatedAt,
+      label: voided.stripeInvoiceNumber
+        ? `Invoice ${voided.stripeInvoiceNumber} voided`
+        : "Invoice voided",
+    });
   }
 
   campaign.lineItems.forEach((li, index) => {

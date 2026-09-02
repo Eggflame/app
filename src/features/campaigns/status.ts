@@ -16,6 +16,11 @@ export const VALID_TRANSITIONS: Record<
   // there is no invoice or payout to unwind and no audit trail worth keeping.
   [CampaignStatus.draft]: [CampaignStatus.active],
   // `completed` is auto-derived by reconcileCampaign, never a manual transition.
+  // `active -> draft` is deliberately absent: it is not an admin-chosen
+  // transition but a consequence of voiding the invoice, driven by
+  // voidRevertCampaign through the guarded flip (which does not consult this
+  // map). Listing it here would let the generic transition action accept a
+  // status change it cannot carry out.
   [CampaignStatus.active]: [CampaignStatus.cancelled],
   [CampaignStatus.completed]: [],
   [CampaignStatus.cancelled]: [],

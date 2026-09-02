@@ -9,7 +9,8 @@ import {
   seedCreator,
   seedCreatorWithVerifiedConnect,
 } from "../helpers/seed";
-import { confirm, expectToast, statusBadge } from "../helpers/ui";
+import { confirm, expectToast, settle, statusBadge } from "../helpers/ui";
+import { deliverPlatformWebhook, stripeEvent } from "../helpers/webhooks";
 
 async function openRowMenu(page: Page, rowText: string): Promise<void> {
   const row = page.getByRole("row").filter({ hasText: rowText });
@@ -197,6 +198,99 @@ test.describe("campaign lifecycle", () => {
       path: `/v1/invoices/${invoice.stripeInvoiceId}/void`,
       injectedFailure: false,
     });
+  });
+
+  test("voids the invoice on an active campaign, returning it to draft for a second round", async ({
+    page,
+    request,
+    stripe,
+  }) => {
+    const { campaign } = await seedBillableCampaign(stripe, {
+      amounts: [30_000],
+    });
+
+    await activateThroughUi(page, campaign.campaignId);
+    await expectToast(page, "Campaign activated");
+
+    const firstInvoice = await prisma.invoice.findFirstOrThrow({
+      where: { campaignId: campaign.campaignId },
+    });
+
+    await page.goto(`/admin/campaigns/${campaign.campaignId}`);
+    await page.getByRole("button", { name: "Campaign actions" }).click();
+    await confirm(page, {
+      trigger: page.getByRole("menuitem", { name: "Void invoice" }),
+      title: "Void the brand invoice?",
+      confirm: "Void invoice",
+    });
+    await expectToast(page, "Invoice voided, campaign back in draft");
+
+    const reverted = await prisma.campaign.findUniqueOrThrow({
+      where: { id: campaign.campaignId },
+    });
+    expect(reverted.status).toBe("draft");
+    expect(
+      await prisma.payout.count({ where: { campaignId: campaign.campaignId } }),
+    ).toBe(0);
+
+    const voided = await prisma.invoice.findUniqueOrThrow({
+      where: { id: firstInvoice.id },
+    });
+    expect(voided.stripeInvoiceStatus).toBe("void");
+    expect(voided.stripeInvoiceVoidedAt).not.toBeNull();
+
+    await page.goto(`/admin/campaigns/${campaign.campaignId}`);
+    await expect(statusBadge(page)).toHaveText("draft");
+    await expect(
+      page.getByRole("link", {
+        name: `Invoice ${firstInvoice.stripeInvoiceNumber}`,
+      }),
+    ).toBeVisible();
+
+    await settle(async () => {
+      const description = page.getByPlaceholder("e.g. reel + 2 stories");
+      await description.fill("Second round reel");
+      await expect(description).toHaveValue("Second round reel");
+    });
+    await page.getByRole("button", { name: "Save changes" }).click();
+    await expectToast(page, "Campaign updated successfully");
+
+    await activateThroughUi(page, campaign.campaignId);
+    await expectToast(page, "Campaign activated");
+
+    const invoices = await prisma.invoice.findMany({
+      where: { campaignId: campaign.campaignId },
+      orderBy: { createdAt: "asc" },
+    });
+    expect(invoices).toHaveLength(2);
+    expect(invoices[0].stripeInvoiceStatus).toBe("void");
+    expect(invoices[1].stripeInvoiceStatus).toBe("open");
+    expect(invoices[1].stripeInvoiceId).not.toBe(firstInvoice.stripeInvoiceId);
+
+    const lineItems = await prisma.campaignLineItem.findMany({
+      where: { campaignId: campaign.campaignId },
+    });
+    expect(lineItems.map((li) => li.description)).toEqual([
+      "Second round reel",
+    ]);
+
+    const redelivery = await deliverPlatformWebhook(
+      request,
+      stripeEvent("invoice.voided", {
+        id: firstInvoice.stripeInvoiceId,
+        object: "invoice",
+        status: "void",
+      }),
+    );
+    expect(redelivery.status()).toBe(200);
+
+    const stillActive = await prisma.campaign.findUniqueOrThrow({
+      where: { id: campaign.campaignId },
+    });
+    expect(stillActive.status).toBe("active");
+    expect(
+      await prisma.payout.count({ where: { campaignId: campaign.campaignId } }),
+    ).toBe(1);
   });
 });
 

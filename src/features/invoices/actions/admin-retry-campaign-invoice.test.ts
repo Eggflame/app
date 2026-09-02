@@ -63,6 +63,7 @@ beforeEach(() => {
   vi.useFakeTimers({ now: NOW });
   setCampaign();
   resolve(db.invoice.findFirst, null);
+  resolve(db.invoice.count, 0);
   resolve(db.invoice.create, { id: "inv_1" });
   vi.mocked(stripe.invoices.create).mockResolvedValue(stripeInvoice() as never);
   resolve(stripe.invoiceItems.create, {});
@@ -183,7 +184,7 @@ describe("adminRetryCampaignInvoiceAction", () => {
         due_date: Math.floor(addDays(NOW, 30).getTime() / 1000),
         auto_advance: false,
       },
-      { idempotencyKey: "campaign-cmp_1-activation-invoice" },
+      { idempotencyKey: "campaign-cmp_1-activation-invoice-0" },
     );
     expect(stripe.invoiceItems.create).toHaveBeenCalledWith(
       {
@@ -193,17 +194,17 @@ describe("adminRetryCampaignInvoiceAction", () => {
         currency: "eur",
         description: "Spring Drop",
       },
-      { idempotencyKey: "campaign-cmp_1-activation-invoice-item" },
+      { idempotencyKey: "campaign-cmp_1-activation-invoice-0-item" },
     );
     expect(stripe.invoices.finalizeInvoice).toHaveBeenCalledWith(
       "in_draft",
       {},
-      { idempotencyKey: "campaign-cmp_1-activation-invoice-finalize" },
+      { idempotencyKey: "campaign-cmp_1-activation-invoice-0-finalize" },
     );
     expect(stripe.invoices.sendInvoice).toHaveBeenCalledWith(
       "in_fin",
       {},
-      { idempotencyKey: "campaign-cmp_1-activation-invoice-send" },
+      { idempotencyKey: "campaign-cmp_1-activation-invoice-0-send" },
     );
     expect(db.invoice.create).toHaveBeenCalledWith({
       data: expect.objectContaining({

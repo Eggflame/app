@@ -380,6 +380,45 @@ describe("buildCampaignActivity", () => {
     ]);
   });
 
+  it("emits a voided event per void invoice, stamped with the Stripe void time", () => {
+    const voidedAt = new Date("2026-01-09T10:00:00.000Z");
+    const events = build({
+      voidedInvoices: [
+        {
+          id: "inv_1",
+          stripeInvoiceNumber: "FAKE-0001",
+          stripeInvoiceVoidedAt: voidedAt,
+          updatedAt: UPDATED_AT,
+        },
+      ],
+    });
+
+    expect(events[1]).toEqual({
+      id: "invoice-voided-inv_1",
+      at: voidedAt,
+      label: "Invoice FAKE-0001 voided",
+    });
+  });
+
+  it("falls back to updatedAt and drops the number when Stripe never sent one", () => {
+    const events = build({
+      voidedInvoices: [
+        {
+          id: "inv_1",
+          stripeInvoiceNumber: null,
+          stripeInvoiceVoidedAt: null,
+          updatedAt: UPDATED_AT,
+        },
+      ],
+    });
+
+    expect(events[1]).toEqual({
+      id: "invoice-voided-inv_1",
+      at: UPDATED_AT,
+      label: "Invoice voided",
+    });
+  });
+
   it("does not sort by timestamp - events come out in insertion order", () => {
     const events = build({
       campaign: makeCampaign({

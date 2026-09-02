@@ -2,17 +2,28 @@ import { describe, expect, it } from "vitest";
 import { campaignHeaderActionAvailability } from "./campaign-header-actions";
 
 describe("campaignHeaderActionAvailability", () => {
-  it("active campaign with an invoice: every action available", () => {
+  it("active campaign with an open invoice: every action available", () => {
     const availability = campaignHeaderActionAvailability(
       "active",
       "https://dashboard.stripe.com/invoices/in_123",
+      "open",
     );
     expect(availability).toEqual({
       duplicate: true,
       viewStripeInvoice: true,
       copyLink: true,
+      voidInvoice: true,
       cancel: true,
     });
+  });
+
+  it("active campaign with a paid invoice: no void, since Stripe refuses it", () => {
+    const availability = campaignHeaderActionAvailability(
+      "active",
+      "https://dashboard.stripe.com/invoices/in_123",
+      "paid",
+    );
+    expect(availability.voidInvoice).toBe(false);
   });
 
   it("active campaign with no invoice yet: duplicate, cancel and copy link only", () => {
@@ -21,6 +32,7 @@ describe("campaignHeaderActionAvailability", () => {
       duplicate: true,
       viewStripeInvoice: false,
       copyLink: true,
+      voidInvoice: false,
       cancel: true,
     });
   });
@@ -31,6 +43,7 @@ describe("campaignHeaderActionAvailability", () => {
       duplicate: true,
       viewStripeInvoice: false,
       copyLink: true,
+      voidInvoice: false,
       cancel: false,
     });
   });
@@ -44,6 +57,7 @@ describe("campaignHeaderActionAvailability", () => {
       duplicate: true,
       viewStripeInvoice: true,
       copyLink: true,
+      voidInvoice: false,
       cancel: false,
     });
   });
@@ -54,6 +68,7 @@ describe("campaignHeaderActionAvailability", () => {
       duplicate: true,
       viewStripeInvoice: false,
       copyLink: true,
+      voidInvoice: false,
       cancel: false,
     });
   });

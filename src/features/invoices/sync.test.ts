@@ -79,6 +79,7 @@ describe("syncInvoiceFromStripe", () => {
         stripeInvoiceAmountPaid: 120_000,
         stripeInvoiceCurrency: "eur",
         stripeInvoicePaidAt: new Date(1_700_000_000 * 1000),
+        stripeInvoiceVoidedAt: null,
         stripeInvoiceDueDate: new Date(1_699_000_000 * 1000),
         stripeInvoiceHostedUrl: "https://invoice.stripe.com/i/abc",
         stripeInvoicePdf: "https://invoice.stripe.com/i/abc.pdf",

@@ -4,7 +4,7 @@ Decision-only notes. For the payout/invoice mechanics activation sets up, see [`
 
 ## Status lifecycle
 
-`draft -> active -> completed`, with `cancelled` reachable only from `active`.
+`draft -> active -> completed`, with `cancelled` reachable only from `active`. `active -> draft` also exists, but only as the effect of voiding the brand invoice (see [Void-revert](#void-revert-void-revertts)); it is not offered as a status change of its own.
 
 Only two transitions are manual: `draft -> active` (activate) and `active -> cancelled` (cancel). `active -> completed` is never manual: `reconcileCampaign` auto-derives it once every deliverable is `approved` and the brand invoice is `paid`. `adminTransitionCampaignStatusAction` rejects any attempt to set `completed` directly, and `VALID_TRANSITIONS[active]` only lists `cancelled`.
 
@@ -28,7 +28,7 @@ Preconditions:
 - At least one line item, with total > 0.
 - Every creator-linked line item points at a Stripe-verified creator.
 
-Idempotency: the Stripe invoice create call uses key `campaign-${id}-activation-invoice`, so retrying a failed activation reuses the same invoice instead of double-billing.
+Idempotency: the Stripe invoice create call uses key `campaign-${id}-activation-invoice-${n}`, where `n` is the number of invoice rows the campaign already has. Retrying a failed activation reuses the same invoice instead of double-billing, while re-activating after a void-revert (one row already on file) asks Stripe for a genuinely new invoice instead of replaying the voided one.
 
 Result shape: precondition failures the user can fix (no line items, unverified creator) return a tagged `{ kind: "failed" }` result; mid-flow infrastructure failures (Stripe/network) throw instead, since those aren't user-actionable in the same way.
 
@@ -41,6 +41,22 @@ Only reachable from `active` (drafts are deleted, never cancelled here).
 Refuses up front if the brand invoice is already `paid` (needs a refund first) or if any payout already has a Stripe transfer (needs a reversal first). By the lifecycle rules these conditions only arise on `completed` campaigns, which can't be cancelled anyway, so the payout guard is defensive rather than reachable in practice.
 
 Unwind steps: `open`/`uncollectible` invoices are voided. Pending (not-yet-transferred) `Payout` rows are deleted. The status flip to `cancelled` is an atomic update guarded by current status, preventing a concurrent double-cancel. The whole sequence is retry-safe: a partial failure leaves state the next run can skip or re-handle idempotently.
+
+## Void-revert (`voidRevertCampaign`, `src/features/campaigns/void-revert.ts`)
+
+Voiding the brand invoice is how an active campaign is unlocked, which is what makes the edit lock message ("void the invoice to edit line items, fees, or reference ID") true.
+
+One routine serves both entry points: the `invoice.voided` webhook (from Stripe itself or from our own void call) and the in-app void action on the campaign header and the invoice detail page. Both sync the invoice mirror from Stripe first, so the campaign is judged on what Stripe currently says, and only then revert.
+
+Revert steps on an active campaign: pending (not-yet-transferred) `Payout` rows are deleted, then the status flips `active -> draft` through the same guarded atomic update cancellation uses. Re-activation seeds fresh payouts from the edited line items. Deliverables, approvals, published URLs and tracked links are untouched, so work already delivered survives a re-invoice.
+
+The voided `Invoice` row is kept as history: it stays visible on the invoices list, is linked from the draft next-action card, and produces an "Invoice ... voided" activity event. That is why the campaign's invoice reads take the most recent row rather than the first, and why paid-invoice lookups filter on status instead of picking `invoices[0]`.
+
+Refusal: if any payout already carries a `stripeTransferId`, the routine refuses rather than reverting. Unreachable in practice (a released payout implies a paid invoice, and Stripe will not void a paid invoice), so it is a guard against money moving under a stale page, not a normal path.
+
+Idempotent by design, which is what makes webhook redelivery safe: a campaign that is not active is a no-op, and so is one that already has a live (non-void) invoice, which is the state after re-activation.
+
+`VALID_TRANSITIONS[active]` deliberately still lists only `cancelled`. `active -> draft` is not something `adminTransitionCampaignStatusAction` can carry out, since it has no invoice to void, so listing the edge would let the generic action accept a change it cannot honour.
 
 ## Deliverable sign-off model
 

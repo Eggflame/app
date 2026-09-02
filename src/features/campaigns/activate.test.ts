@@ -11,6 +11,7 @@ vi.mock("@/features/deliverables/db", () => ({
 }));
 
 vi.mock("@/features/invoices/db", () => ({
+  countInvoicesForCampaign: vi.fn(),
   createInvoiceRecord: vi.fn(),
 }));
 
@@ -32,7 +33,10 @@ import {
 } from "@/features/campaigns/activate";
 import { getCreatorStripeAccount } from "@/features/creators/stripe-account";
 import { ensureDeliverablesForCampaign } from "@/features/deliverables/db";
-import { createInvoiceRecord } from "@/features/invoices/db";
+import {
+  countInvoicesForCampaign,
+  createInvoiceRecord,
+} from "@/features/invoices/db";
 import { createStripeInvoice } from "@/features/invoices/stripe";
 import { db } from "@/lib/prisma";
 import { resolve } from "@/test/helpers";
@@ -78,6 +82,7 @@ function buildCampaign(
 }
 
 function happyPath() {
+  resolve(countInvoicesForCampaign, 0);
   resolve(getCreatorStripeAccount, {
     isVerified: true,
     isMerchantActive: true,
@@ -173,7 +178,7 @@ describe("activateCampaign", () => {
     expect(result.kind).toBe("activated");
     expect(createStripeInvoice).toHaveBeenCalledWith(
       expect.objectContaining({
-        idempotencyKey: "campaign-cmp_1-activation-invoice",
+        idempotencyKey: "campaign-cmp_1-activation-invoice-0",
         amountCents: 50_000,
       }),
     );
@@ -184,6 +189,22 @@ describe("activateCampaign", () => {
       where: { id: "cmp_1", status: "draft" },
       data: { status: "active", activatedAt: expect.any(Date) },
     });
+  });
+
+  it("keys the Stripe invoice on the number of invoices the campaign already has", async () => {
+    vi.mocked(db.campaign.findUnique)
+      .mockResolvedValueOnce(buildCampaign() as never)
+      .mockResolvedValueOnce(buildCampaign({ status: "active" }) as never);
+    happyPath();
+    resolve(countInvoicesForCampaign, 1);
+
+    await activateCampaign("cmp_1", opts);
+
+    expect(createStripeInvoice).toHaveBeenCalledWith(
+      expect.objectContaining({
+        idempotencyKey: "campaign-cmp_1-activation-invoice-1",
+      }),
+    );
   });
 
   it("runs the deliverable safety net before flipping status", async () => {

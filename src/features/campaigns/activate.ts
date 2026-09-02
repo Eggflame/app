@@ -5,7 +5,10 @@ import {
 } from "@/features/campaigns/db";
 import { getCreatorStripeAccount } from "@/features/creators/stripe-account";
 import { ensureDeliverablesForCampaign } from "@/features/deliverables/db";
-import { createInvoiceRecord } from "@/features/invoices/db";
+import {
+  countInvoicesForCampaign,
+  createInvoiceRecord,
+} from "@/features/invoices/db";
 import {
   createStripeInvoice,
   extractStripeInvoiceFields,
@@ -29,7 +32,7 @@ export type ActivationResult =
  * brand-side Stripe invoice + DB record, seeds payout rows, and flips status
  * `draft → active`. Recovery contract: if the Stripe invoice succeeds but the
  * DB persist fails, the function throws — the Stripe invoice's idempotency key
- * (`campaign-${id}-activation-invoice`) makes a retry reuse the same invoice.
+ * makes a retry reuse the same invoice.
  * User-fixable preconditions (no line items, brand without Stripe customer,
  * creator not verified) return `{ kind: "failed", reason }` instead.
  */
@@ -113,11 +116,15 @@ export async function activateCampaign(
 }
 
 /**
- * Creates the brand-side Stripe invoice + DB record for a campaign, keyed on the
- * `activation-invoice` idempotency key so a retry after a partial failure reuses
- * the same Stripe invoice instead of duplicating it. Shared by activation and by
- * the retry action that recovers an activated campaign whose invoice was never
- * persisted.
+ * Creates the brand-side Stripe invoice + DB record for a campaign, keyed on an
+ * `activation-invoice-${attempt}` idempotency key so a retry after a partial
+ * failure reuses the same Stripe invoice instead of duplicating it. Shared by
+ * activation and by the retry action that recovers an activated campaign whose
+ * invoice was never persisted.
+ *
+ * The attempt counter is the number of invoice rows the campaign already has,
+ * so a campaign re-activated after its invoice was voided asks Stripe for a
+ * genuinely new invoice instead of replaying the voided one.
  */
 export async function createCampaignActivationInvoice(
   campaign: {
@@ -131,6 +138,7 @@ export async function createCampaignActivationInvoice(
   },
   opts: { dueDate: Date },
 ): Promise<Invoice> {
+  const attempt = await countInvoicesForCampaign(campaign.id);
   const stripeInvoice = await createStripeInvoice({
     stripeCustomerId: campaign.stripeCustomerId,
     amountCents: campaign.amountCents,
@@ -139,7 +147,7 @@ export async function createCampaignActivationInvoice(
     dueDate: opts.dueDate,
     reference: campaign.referenceId,
     idempotencyKey: stripeIdempotencyKey("campaign", campaign.id, {
-      step: "activation-invoice",
+      step: `activation-invoice-${attempt}`,
     }),
   });
 
