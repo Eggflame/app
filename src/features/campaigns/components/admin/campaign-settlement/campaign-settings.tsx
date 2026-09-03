@@ -7,6 +7,7 @@ import { StatusBadge } from "@/components/shared/status-badge";
 import { stripeDashboardUrl } from "@/config/stripe";
 import type { CampaignStatus } from "@/features/campaigns/status";
 import { formatCurrency, formatDate } from "@/lib/format";
+import { CampaignBriefNotesForm } from "./campaign-brief-notes-form";
 import { CancelCampaignSection } from "./cancel-campaign-section";
 
 export type CampaignInvoiceHistoryEntry = {
@@ -25,29 +26,42 @@ export type CampaignInvoiceHistoryEntry = {
 
 export function CampaignSettings({
   campaignId,
+  brandId,
   status,
   currency,
   referenceId,
   paymentTerms,
   activatedAt,
   completedAt,
+  brief,
+  internalNotes,
   brand,
   invoices,
   locale,
 }: {
   campaignId: string;
+  brandId: string;
   status: CampaignStatus;
   currency: string;
   referenceId: string | null;
   paymentTerms: number;
   activatedAt: Date | null;
   completedAt: Date | null;
+  brief: string | null;
+  internalNotes: string | null;
   brand: { organizationId: string; name: string };
   invoices: CampaignInvoiceHistoryEntry[];
   locale: string;
 }) {
   return (
     <div className="space-y-10">
+      <CampaignBriefNotesForm
+        campaignId={campaignId}
+        brandId={brandId}
+        brief={brief}
+        internalNotes={internalNotes}
+      />
+
       <SectionShell
         title="Campaign facts"
         description="Set at activation and fixed from then on."

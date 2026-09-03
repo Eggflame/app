@@ -27,7 +27,7 @@ async function releaseThroughUi(
  */
 function creatorRow(page: Page, creatorName: string): Locator {
   return tabPanel(page, "payouts")
-    .locator("li")
+    .getByRole("row")
     .filter({ hasText: creatorName });
 }
 

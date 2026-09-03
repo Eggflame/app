@@ -24,19 +24,17 @@ export function DataTableToolbar<TData>({
   searchPlaceholder = "Search...",
   ...props
 }: DataTableToolbarProps<TData>) {
-  const canGlobalFilter = React.useMemo(
-    () => table.getAllColumns().some((column) => column.getCanGlobalFilter()),
-    [table],
-  );
+  const canGlobalFilter = table
+    .getAllColumns()
+    .some((column) => column.getCanGlobalFilter());
 
   const isFiltered =
     table.getState().columnFilters.length > 0 ||
     (canGlobalFilter && table.getState().globalFilter?.length > 0);
 
-  const columns = React.useMemo(
-    () => table.getAllColumns().filter((column) => column.getCanFilter()),
-    [table],
-  );
+  const columns = table
+    .getAllColumns()
+    .filter((column) => column.getCanFilter());
 
   const onReset = React.useCallback(() => {
     table.resetColumnFilters();

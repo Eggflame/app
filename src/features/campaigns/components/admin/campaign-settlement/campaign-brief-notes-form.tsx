@@ -5,10 +5,10 @@ import { useState } from "react";
 import { Controller, useForm } from "react-hook-form";
 import { toast } from "sonner";
 import { RichTextEditor } from "@/components/rich-text/rich-text-editor";
+import { SectionShell } from "@/components/shared/admin/shared/section-shell";
 import { FormShell } from "@/components/shared/form-shell";
 import { adminUpdateCampaignAction } from "@/features/campaigns/actions";
 import { useEditFormShell } from "@/hooks/use-edit-form-shell";
-import { SectionLabel } from "./section-label";
 
 const EDITOR_CONTAINER_CLASS = "border-transparent hover:border-input";
 
@@ -63,43 +63,43 @@ export function CampaignBriefNotesForm({
 
   return (
     <form onSubmit={handleSubmit}>
-      <div className="space-y-6">
-        <div>
-          <SectionLabel>Brief</SectionLabel>
-          <div className="mt-3">
-            <Controller
-              control={form.control}
-              name="brief"
-              render={({ field }) => (
-                <RichTextEditor
-                  key={`brief-${editorResetKey}`}
-                  defaultMarkdown={field.value}
-                  onMarkdownChange={field.onChange}
-                  placeholder="Add a brief"
-                  containerClassName={EDITOR_CONTAINER_CLASS}
-                />
-              )}
-            />
-          </div>
-        </div>
-        <div>
-          <SectionLabel>Internal notes</SectionLabel>
-          <div className="mt-3">
-            <Controller
-              control={form.control}
-              name="internalNotes"
-              render={({ field }) => (
-                <RichTextEditor
-                  key={`notes-${editorResetKey}`}
-                  defaultMarkdown={field.value}
-                  onMarkdownChange={field.onChange}
-                  placeholder="Add a note (only visible to admins)"
-                  containerClassName={EDITOR_CONTAINER_CLASS}
-                />
-              )}
-            />
-          </div>
-        </div>
+      <div className="space-y-10">
+        <SectionShell
+          title="Brief"
+          description="What the creators are asked to make. Visible to them."
+        >
+          <Controller
+            control={form.control}
+            name="brief"
+            render={({ field }) => (
+              <RichTextEditor
+                key={`brief-${editorResetKey}`}
+                defaultMarkdown={field.value}
+                onMarkdownChange={field.onChange}
+                placeholder="Add a brief"
+                containerClassName={EDITOR_CONTAINER_CLASS}
+              />
+            )}
+          />
+        </SectionShell>
+        <SectionShell
+          title="Internal notes"
+          description="Only visible to admins."
+        >
+          <Controller
+            control={form.control}
+            name="internalNotes"
+            render={({ field }) => (
+              <RichTextEditor
+                key={`notes-${editorResetKey}`}
+                defaultMarkdown={field.value}
+                onMarkdownChange={field.onChange}
+                placeholder="Add a note"
+                containerClassName={EDITOR_CONTAINER_CLASS}
+              />
+            )}
+          />
+        </SectionShell>
       </div>
 
       <FormShell

@@ -10,6 +10,7 @@ import { enterExitVariants } from "@/lib/motion-tokens";
 import { cn } from "@/lib/utils";
 
 const ActiveTabContext = createContext("");
+const TabPanelActiveContext = createContext(true);
 
 type AnimatedTabsProps = React.ComponentProps<typeof Tabs> & {
   defaultValue: string;
@@ -127,10 +128,17 @@ function AnimatedTabsContent({
         animate={isActive ? "animate" : "initial"}
         transition={transition}
       >
-        {children}
+        <TabPanelActiveContext value={isActive}>
+          {children}
+        </TabPanelActiveContext>
       </motion.div>
     </TabsContent>
   );
 }
 
-export { AnimatedTabs, AnimatedTabsContent };
+/** True outside any tab panel; inside one, whether that panel is the active tab. */
+function useTabPanelActive() {
+  return use(TabPanelActiveContext);
+}
+
+export { AnimatedTabs, AnimatedTabsContent, useTabPanelActive };

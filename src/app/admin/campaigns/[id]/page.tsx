@@ -8,8 +8,6 @@ import { getAllBrands } from "@/features/brands/db";
 import { buildCampaignActivity } from "@/features/campaigns/components/admin/campaign-settlement/activity";
 import { ActivityLog } from "@/features/campaigns/components/admin/campaign-settlement/activity-log";
 import { buildSettlementRow } from "@/features/campaigns/components/admin/campaign-settlement/build-settlement-row";
-import { BulkSettlementProvider } from "@/features/campaigns/components/admin/campaign-settlement/bulk-settlement-provider";
-import { CampaignBriefNotesForm } from "@/features/campaigns/components/admin/campaign-settlement/campaign-brief-notes-form";
 import { CampaignDetailTabs } from "@/features/campaigns/components/admin/campaign-settlement/campaign-detail-tabs";
 import { CampaignHeaderActions } from "@/features/campaigns/components/admin/campaign-settlement/campaign-header-actions";
 import { CampaignSettings } from "@/features/campaigns/components/admin/campaign-settlement/campaign-settings";
@@ -19,6 +17,7 @@ import { deriveLifecycleStages } from "@/features/campaigns/components/admin/cam
 import { MoneyStrip } from "@/features/campaigns/components/admin/campaign-settlement/money-strip";
 import { NextActionCard } from "@/features/campaigns/components/admin/campaign-settlement/next-action-card";
 import { PayoutsTable } from "@/features/campaigns/components/admin/campaign-settlement/payouts-table";
+import { SettlementActionsProvider } from "@/features/campaigns/components/admin/campaign-settlement/settlement-actions-provider";
 import { buildSettlementTotals } from "@/features/campaigns/components/admin/campaign-settlement/totals";
 import type { SettlementRow } from "@/features/campaigns/components/admin/campaign-settlement/types";
 import { EditCampaignForm } from "@/features/campaigns/components/admin/edit-campaign-form";
@@ -261,7 +260,7 @@ export default async function CampaignDetailPage({
     ),
   });
 
-  const releasableCount = rows.filter((r) => r.eligible && r.payout).length;
+  const payoutCount = rows.filter((r) => r.payout).length;
 
   return (
     <div className="container mx-auto space-y-6">
@@ -276,41 +275,30 @@ export default async function CampaignDetailPage({
           })}
         />
       </div>
-      <BulkSettlementProvider>
+      <SettlementActionsProvider>
+        <MoneyStrip
+          rows={rows}
+          subtotal={subtotal}
+          currency={campaign.currency}
+          platformFeeAmount={campaign.platformFeeAmount}
+          invoice={invoice}
+          invoiceTotal={invoiceTotal}
+          footer={
+            <NextActionCard
+              placement="strip-footer"
+              campaign={campaignSummary}
+              brandName={brandName}
+              paymentTerms={paymentTerms}
+              invoice={invoice}
+              subtotal={subtotal}
+              invoiceTotal={invoiceTotal}
+              rows={rows}
+            />
+          }
+        />
         <CampaignDetailTabs
           deliverableCount={rows.length}
-          releasableCount={releasableCount}
-          overview={
-            <div className="space-y-6">
-              <MoneyStrip
-                rows={rows}
-                subtotal={subtotal}
-                currency={campaign.currency}
-                platformFeeAmount={campaign.platformFeeAmount}
-                invoice={invoice}
-                invoiceTotal={invoiceTotal}
-                footer={
-                  <NextActionCard
-                    placement="strip-footer"
-                    campaign={campaignSummary}
-                    brandName={brandName}
-                    paymentTerms={paymentTerms}
-                    invoice={invoice}
-                    subtotal={subtotal}
-                    invoiceTotal={invoiceTotal}
-                    rows={rows}
-                  />
-                }
-              />
-              <CampaignBriefNotesForm
-                campaignId={campaign.id}
-                brandId={campaign.brandId}
-                brief={campaign.brief}
-                internalNotes={campaign.internalNotes}
-              />
-              <ActivityLog events={events} />
-            </div>
-          }
+          payoutCount={payoutCount}
           deliverables={
             <DeliverablesTable
               rows={rows}
@@ -322,12 +310,15 @@ export default async function CampaignDetailPage({
           settings={
             <CampaignSettings
               campaignId={campaign.id}
+              brandId={campaign.brandId}
               status={campaign.status}
               currency={campaign.currency}
               referenceId={campaign.referenceId}
               paymentTerms={paymentTerms}
               activatedAt={campaign.activatedAt}
               completedAt={campaign.completedAt}
+              brief={campaign.brief}
+              internalNotes={campaign.internalNotes}
               brand={{
                 organizationId: campaign.brand.organizationId,
                 name: brandName,
@@ -337,7 +328,8 @@ export default async function CampaignDetailPage({
             />
           }
         />
-      </BulkSettlementProvider>
+      </SettlementActionsProvider>
+      <ActivityLog events={events} />
     </div>
   );
 }

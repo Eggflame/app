@@ -141,7 +141,7 @@ test.describe("tracked links", () => {
 
     await page.goto(`/admin/campaigns/${campaign.campaignId}?tab=deliverables`);
 
-    const rows = tabPanel(page, "deliverables").getByRole("link");
+    const rows = tabPanel(page, "deliverables").getByRole("row");
     const badge = rows
       .filter({ hasText: "Tracked reel" })
       .getByText("412 clicks");

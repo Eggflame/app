@@ -152,11 +152,6 @@ export const CANON_EXCEPTIONS: Record<string, string[]> = {
   "features/campaigns/components/admin/campaign-line-items-table.tsx": [
     "em-dash-placeholder",
   ],
-  "features/campaigns/components/admin/campaign-settlement/deliverables-table.tsx":
-    ["hand-rolled-empty-state"],
-  "features/campaigns/components/admin/campaign-settlement/payouts-table.tsx": [
-    "hand-rolled-empty-state",
-  ],
   "features/campaigns/components/admin/campaigns-sub-columns.tsx": [
     "em-dash-placeholder",
     "adhoc-date-in-columns",

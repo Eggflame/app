@@ -35,7 +35,7 @@ export function LifecycleBar({ stages }: { stages: LifecycleStage[] }) {
           <TooltipContent>
             <p className="font-medium">{stageLabel(stage)}</p>
             {stage.details.map((line) => (
-              <p key={line} className="text-muted-foreground">
+              <p key={line} className="text-background/70">
                 {line}
               </p>
             ))}

@@ -304,6 +304,50 @@ test.describe("campaign lifecycle", () => {
 });
 
 test.describe("campaign detail tabs", () => {
+  test("offers a status filter once deliverables diverge, without a reload", async ({
+    page,
+    stripe,
+  }) => {
+    const brand = await seedBrand();
+    const first = await seedCreatorWithVerifiedConnect(stripe);
+    const second = await seedCreatorWithVerifiedConnect(stripe);
+    const campaign = await seedCampaign(brand.brandId, [
+      { creatorId: first.creatorId },
+      { creatorId: second.creatorId },
+    ]);
+    await prisma.campaign.update({
+      where: { id: campaign.campaignId },
+      data: { status: "active", activatedAt: new Date() },
+    });
+
+    await page.goto(`/admin/campaigns/${campaign.campaignId}?tab=deliverables`);
+    const panel = tabPanel(page, "deliverables");
+    const statusFilter = panel
+      .getByRole("toolbar")
+      .getByRole("button", { name: "Status" });
+    await expect(
+      panel.getByRole("row").filter({ hasText: first.name }),
+    ).toBeVisible();
+    await expect(statusFilter).toHaveCount(0);
+
+    await panel
+      .getByRole("row")
+      .filter({ hasText: first.name })
+      .getByRole("button", { name: "Row actions" })
+      .click();
+    await page.getByRole("menuitem", { name: "Approve", exact: true }).click();
+    await expectToast(page, `Approved ${first.name}'s deliverable`);
+
+    await statusFilter.click();
+    await page.getByRole("option", { name: /Approved/ }).click();
+    await expect(
+      panel.getByRole("row").filter({ hasText: first.name }),
+    ).toBeVisible();
+    await expect(
+      panel.getByRole("row").filter({ hasText: second.name }),
+    ).toHaveCount(0);
+  });
+
   test("keeps the open tab in the URL, across a reload", async ({
     page,
     stripe,
@@ -315,19 +359,14 @@ test.describe("campaign detail tabs", () => {
 
     await page.goto(`/admin/campaigns/${campaign.campaignId}`);
     await expect(page.getByLabel("Campaign lifecycle")).toBeVisible();
-    await expect(
-      tabPanel(page, "overview").getByText("Money in").first(),
-    ).toBeVisible();
-
-    await page.getByRole("tab", { name: "Deliverables 1" }).click();
-    await expect(page).toHaveURL(/tab=deliverables/);
-    await expect(tabPanel(page, "overview")).toBeHidden();
+    await expect(page.getByText("Money in").first()).toBeVisible();
     await expect(
       tabPanel(page, "deliverables").getByText("Approved", { exact: true }),
     ).toBeVisible();
 
     await page.getByRole("tab", { name: "Payouts 1" }).click();
     await expect(page).toHaveURL(/tab=payouts/);
+    await expect(tabPanel(page, "deliverables")).toBeHidden();
     await expect(
       tabPanel(page, "payouts").getByText("Ready to release"),
     ).toBeVisible();
@@ -340,6 +379,7 @@ test.describe("campaign detail tabs", () => {
     await page.getByRole("tab", { name: "Settings" }).click();
     await expect(page).toHaveURL(/tab=settings/);
     const settings = tabPanel(page, "settings");
+    await expect(settings.getByText("Internal notes")).toBeVisible();
     await expect(settings.getByText("Invoice history")).toBeVisible();
     await expect(
       settings.getByRole("button", { name: "Cancel campaign" }),
@@ -353,10 +393,15 @@ test.describe("campaign detail tabs", () => {
     });
 
     await page.goto(`/admin/campaigns/${campaign.campaignId}?tab=payouts`);
+    const selectPayout = tabPanel(page, "payouts").getByRole("checkbox", {
+      name: "Select payout",
+    });
+    await selectPayout.check();
     await confirm(page, {
-      trigger: tabPanel(page, "payouts").getByRole("button", {
-        name: /^Release /,
-      }),
+      trigger: page
+        .getByRole("toolbar")
+        .filter({ hasText: "1 selected" })
+        .getByRole("button", { name: /^Release / }),
       title: "Release 1 payout?",
       confirm: "Release now",
     });
@@ -368,9 +413,7 @@ test.describe("campaign detail tabs", () => {
     expect(released.stripeTransferId).toMatch(/^tr/);
 
     await page.reload();
-    await expect(
-      tabPanel(page, "payouts").getByRole("button", { name: /^Release / }),
-    ).toHaveCount(0);
+    await expect(selectPayout).toBeDisabled();
   });
 });
 

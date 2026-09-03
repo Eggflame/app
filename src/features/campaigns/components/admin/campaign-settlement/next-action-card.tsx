@@ -15,8 +15,8 @@ import { adminRetryCampaignInvoiceAction } from "@/features/invoices/actions";
 import { RetrySelfBilledInvoiceButton } from "@/features/self-billed-invoices/components/admin/retry-button";
 import { formatCurrency, formatDate } from "@/lib/format";
 import { cn } from "@/lib/utils";
-import { useBulkSettlement } from "./bulk-settlement-provider";
 import { deriveNextAction } from "./derive-next-action";
+import { useSettlementActions } from "./settlement-actions-provider";
 import type { CampaignSummary, InvoiceSummary, SettlementRow } from "./types";
 
 interface NextActionCardProps {
@@ -435,7 +435,7 @@ function ReleasePayoutsButton({
   creatorNames: string[];
   sumLabel: string;
 }) {
-  const { confirmRelease, releasePending } = useBulkSettlement();
+  const { confirmRelease, releasePending } = useSettlementActions();
 
   return (
     <Button
@@ -455,7 +455,7 @@ function ApproveDeliverablesButton({
   deliverableIds: string[];
   autoRelease: boolean;
 }) {
-  const { confirmApprove, approvePending } = useBulkSettlement();
+  const { confirmApprove, approvePending } = useSettlementActions();
 
   return (
     <Button

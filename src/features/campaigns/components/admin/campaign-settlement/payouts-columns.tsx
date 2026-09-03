@@ -1,0 +1,255 @@
+"use client";
+
+import type { ColumnDef } from "@tanstack/react-table";
+import {
+  ArrowUpRight,
+  Banknote,
+  FileText,
+  MoreVertical,
+  RotateCcw,
+  Send,
+  User,
+} from "lucide-react";
+import Link from "next/link";
+import { useAction } from "next-safe-action/hooks";
+import { useState } from "react";
+import { toast } from "sonner";
+import { DataTableColumnHeader } from "@/components/data-table/data-table-column-header";
+import { ConfirmDialog } from "@/components/shared/confirm-dialog";
+import { formatMoneyCellText, MoneyCell } from "@/components/shared/money-cell";
+import { Button } from "@/components/ui/button";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import { adminReleaseSinglePayoutAction } from "@/features/payouts/actions";
+import { adminRetrySelfBilledInvoiceAction } from "@/features/self-billed-invoices/actions";
+import { cn } from "@/lib/utils";
+import type { Option } from "@/types/data-table";
+import { statusPhrase, statusToneClass } from "./row-status";
+import {
+  includesFilter,
+  type SelectionGate,
+  selectColumn,
+  TitleCell,
+} from "./settlement-table";
+import type { SettlementRow } from "./types";
+
+export function releaseGate(row: SettlementRow): SelectionGate {
+  if (row.eligible && row.payout) return { eligible: true };
+  if (row.payout?.transferId) {
+    return { eligible: false, reason: "Already released" };
+  }
+  return { eligible: false, reason: "Not ready to release" };
+}
+
+/** Ready to release first, then still-waiting rows, then everything settled. */
+export function releaseRank(row: SettlementRow) {
+  if (row.eligible) return 0;
+  return row.payout?.transferId ? 2 : 1;
+}
+
+export function createPayoutColumns({
+  currency,
+  statusOptions,
+}: {
+  currency: string;
+  statusOptions: Option[];
+}): ColumnDef<SettlementRow>[] {
+  return [
+    selectColumn({
+      gate: releaseGate,
+      allLabel: "Select all releasable payouts",
+      rowLabel: "Select payout",
+    }),
+    {
+      id: "creator",
+      accessorFn: (row) => row.creatorName,
+      header: ({ column }) => (
+        <DataTableColumnHeader column={column} label="Creator" />
+      ),
+      cell: ({ row }) => (
+        <TitleCell
+          title={row.original.creatorName}
+          subtitle={row.original.brief}
+        />
+      ),
+      enableHiding: false,
+    },
+    {
+      id: "amount",
+      accessorFn: (row) => row.amountCents,
+      header: ({ column }) => (
+        <DataTableColumnHeader column={column} label="Amount" align="right" />
+      ),
+      cell: ({ row }) => <AmountCell row={row.original} currency={currency} />,
+      size: 140,
+    },
+    {
+      id: "payoutStatus",
+      accessorFn: (row) => statusPhrase(row).label,
+      header: ({ column }) => (
+        <DataTableColumnHeader column={column} label="Status" align="right" />
+      ),
+      cell: ({ row }) => {
+        const phrase = statusPhrase(row.original);
+        return (
+          <p
+            className={cn(
+              "text-right text-xs leading-tight",
+              statusToneClass(phrase.tone),
+            )}
+          >
+            {phrase.label}
+          </p>
+        );
+      },
+      sortingFn: (a, b) => releaseRank(a.original) - releaseRank(b.original),
+      filterFn: includesFilter,
+      enableColumnFilter: statusOptions.length > 1,
+      meta: { label: "Status", variant: "multiSelect", options: statusOptions },
+      size: 200,
+    },
+    {
+      id: "actions",
+      cell: ({ row }) => (
+        <PayoutRowMenu row={row.original} currency={currency} />
+      ),
+      enableSorting: false,
+      enableHiding: false,
+      size: 48,
+    },
+  ];
+}
+
+function AmountCell({
+  row,
+  currency,
+}: {
+  row: SettlementRow;
+  currency: string;
+}) {
+  const payout = row.payout;
+  const approx =
+    row.creatorCurrency.toUpperCase() !== currency.toUpperCase()
+      ? payout?.transferAmount != null && payout.transferCurrency != null
+        ? formatMoneyCellText(payout.transferAmount, payout.transferCurrency)
+        : row.estimatedCents != null
+          ? formatMoneyCellText(row.estimatedCents, row.creatorCurrency)
+          : null
+      : null;
+
+  return (
+    <div>
+      <MoneyCell amountCents={row.amountCents} currency={currency} />
+      {approx && (
+        <p className="mt-0.5 text-right font-mono text-muted-foreground text-xs tabular-nums">
+          ≈ {approx}
+        </p>
+      )}
+    </div>
+  );
+}
+
+function PayoutRowMenu({
+  row,
+  currency,
+}: {
+  row: SettlementRow;
+  currency: string;
+}) {
+  const [confirming, setConfirming] = useState(false);
+
+  const release = useAction(adminReleaseSinglePayoutAction, {
+    onSuccess: () => toast.success(`Released payout to ${row.creatorName}`),
+    onError: ({ error }) =>
+      toast.error(error.serverError ?? "Failed to release payout"),
+  });
+  const retry = useAction(adminRetrySelfBilledInvoiceAction, {
+    onSuccess: () => toast.success("Self-billed invoice issued"),
+    onError: ({ error }) =>
+      toast.error(error.serverError ?? "Failed to retry self-billed invoice"),
+  });
+
+  const amountLabel = formatMoneyCellText(row.amountCents, currency);
+  const payout = row.payout;
+  const selfBilledUrl = payout?.selfBilledUrl ?? null;
+  const showRelease = releaseGate(row).eligible;
+  const showRetry =
+    payout?.selfBilling === "failed" && payout.transferId != null;
+
+  return (
+    <div className="flex justify-end">
+      <DropdownMenu>
+        <DropdownMenuTrigger asChild>
+          <Button
+            variant="ghost"
+            size="icon-sm"
+            aria-label="Row actions"
+            className="text-muted-foreground"
+            disabled={release.isPending || retry.isPending}
+          >
+            <MoreVertical className="size-4" />
+          </Button>
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align="end" className="min-w-48">
+          {showRelease && (
+            <DropdownMenuItem onSelect={() => setConfirming(true)}>
+              <Send />
+              Release payout
+            </DropdownMenuItem>
+          )}
+          {showRetry && payout && (
+            <DropdownMenuItem
+              onSelect={() => retry.execute({ payoutId: payout.id })}
+            >
+              <RotateCcw />
+              Retry self-billed invoice
+            </DropdownMenuItem>
+          )}
+          {(showRelease || showRetry) && <DropdownMenuSeparator />}
+          <DropdownMenuItem asChild>
+            <Link href={`/admin/creators/${row.creatorOrganizationId}`}>
+              <User />
+              View creator
+            </Link>
+          </DropdownMenuItem>
+          {payout && (
+            <DropdownMenuItem asChild>
+              <Link href={`/admin/payouts/${payout.id}`}>
+                <Banknote />
+                View payout
+              </Link>
+            </DropdownMenuItem>
+          )}
+          {selfBilledUrl && (
+            <DropdownMenuItem asChild>
+              <a href={selfBilledUrl} target="_blank" rel="noreferrer">
+                <FileText />
+                View self-billed invoice
+                <ArrowUpRight className="ml-auto size-3.5 text-muted-foreground" />
+              </a>
+            </DropdownMenuItem>
+          )}
+        </DropdownMenuContent>
+      </DropdownMenu>
+      {confirming && payout && (
+        <ConfirmDialog
+          open
+          onOpenChange={setConfirming}
+          title={`Release ${row.creatorName}'s payout?`}
+          description={`This transfers ${amountLabel} to ${row.creatorName} via Stripe. This action cannot be undone.`}
+          confirmLabel="Release now"
+          onConfirm={() => {
+            release.execute({ payoutId: payout.id });
+            setConfirming(false);
+          }}
+          isPending={release.isPending}
+        />
+      )}
+    </div>
+  );
+}
