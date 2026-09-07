@@ -71,7 +71,7 @@ function BriefEditor({
 
   return (
     <form onSubmit={handleSubmit}>
-      <div className="-mx-3 mt-1">
+      <div className="mt-2">
         <Controller
           control={form.control}
           name="description"

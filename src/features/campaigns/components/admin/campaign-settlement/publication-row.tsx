@@ -115,6 +115,14 @@ export function PublicationRow({
             });
           }}
         >
+          <Input
+            type="url"
+            value={url}
+            onChange={(event) => setUrl(event.target.value)}
+            placeholder="Post URL"
+            aria-label="Post URL"
+            className="h-8 max-w-sm flex-1 text-xs"
+          />
           {needsChannel && (
             <Select value={channelDraft} onValueChange={setChannelDraft}>
               <SelectTrigger aria-label="Channel" className="h-8 w-44 text-xs">
@@ -135,14 +143,6 @@ export function PublicationRow({
               </SelectContent>
             </Select>
           )}
-          <Input
-            type="url"
-            value={url}
-            onChange={(event) => setUrl(event.target.value)}
-            placeholder="Post URL"
-            aria-label="Post URL"
-            className="h-8 max-w-sm flex-1 text-xs"
-          />
           <Button
             type="submit"
             variant="outline"
@@ -154,9 +154,6 @@ export function PublicationRow({
             Mark published
           </Button>
         </form>
-        <p className="mt-1.5 text-xs text-muted-foreground">
-          Recorded separately from sign-off. Nothing waits on it.
-        </p>
       </LabeledRow>
     );
   }

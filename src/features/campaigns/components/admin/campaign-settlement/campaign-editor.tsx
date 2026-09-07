@@ -19,7 +19,7 @@ import { cn } from "@/lib/utils";
 import { SectionLabel } from "./section-label";
 
 export const EDITOR_CONTAINER_CLASS =
-  "border-transparent bg-transparent hover:border-input hover:bg-muted/40 dark:bg-transparent dark:hover:bg-input/30";
+  "border-input/50 bg-transparent hover:border-input hover:bg-muted/40 dark:hover:bg-input/30";
 const COLLAPSED_BRIEF_PX = 128;
 
 type FormValues = {
@@ -127,7 +127,7 @@ export function CampaignBriefField() {
   const collapsed = overflowing && !expanded;
 
   return (
-    <section className="max-w-3xl">
+    <section>
       <div className="flex items-center justify-between">
         <SectionLabel>Brief</SectionLabel>
         {overflowing && (
@@ -141,10 +141,7 @@ export function CampaignBriefField() {
         )}
       </div>
       <div
-        className={cn(
-          "relative -mx-3 mt-1",
-          collapsed && "max-h-32 overflow-hidden",
-        )}
+        className={cn("relative mt-2", collapsed && "max-h-32 overflow-hidden")}
         onFocusCapture={() => setExpanded(true)}
       >
         <div ref={contentRef}>
@@ -177,7 +174,7 @@ export function CampaignNotesField() {
   return (
     <section>
       <SectionLabel>Internal notes</SectionLabel>
-      <div className="-mx-3 mt-1">
+      <div className="mt-2">
         <Controller
           control={control}
           name="internalNotes"

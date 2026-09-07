@@ -148,8 +148,7 @@ export function TrackedLink({
           </Button>
         </form>
         <p className="mt-1.5 text-xs text-muted-foreground">
-          Entering the destination mints the link. It can be repointed later,
-          never re-minted.
+          Minted once. The destination can be changed later.
         </p>
       </LabeledRow>
     );

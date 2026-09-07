@@ -11,7 +11,7 @@ export function LabeledRow({
   return (
     <div
       className={cn(
-        "grid items-start gap-2 border-t py-3.5 first:border-t-0 first:pt-0 sm:grid-cols-[7.5rem_minmax(0,1fr)] sm:gap-4",
+        "grid items-start gap-2 px-4 py-3 sm:grid-cols-[7.5rem_minmax(0,1fr)] sm:gap-4",
         className,
       )}
       {...rest}

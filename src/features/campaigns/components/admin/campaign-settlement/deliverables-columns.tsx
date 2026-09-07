@@ -16,9 +16,17 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from "@/components/ui/tooltip";
 import type { CampaignStatus } from "@/features/campaigns/status";
+import {
+  clicksCountLabel,
+  deliverableClicksLabel,
+} from "@/features/deliverables/tracked-link-clicks";
 import { cn } from "@/lib/utils";
-import { ClicksBadge } from "./clicks-badge";
 import { deriveOptimisticStatus, willAutoRelease } from "./derive-row-action";
 import { deliverableStatusPhrase, statusToneClass } from "./row-status";
 import { useSettlementActions } from "./settlement-actions-provider";
@@ -150,11 +158,20 @@ function LinkCell({ row }: { row: SettlementRow }) {
     return <span className="text-xs text-muted-foreground">not tracked</span>;
   }
   return (
-    <div className="flex items-center justify-between gap-2">
-      <span className="min-w-0">
-        <CopyLink shortUrl={row.trackedLink.shortUrl} />
-      </span>
-      {row.clicks.tracked && <ClicksBadge clicks={row.clicks} />}
+    <div className="min-w-0">
+      <p className="truncate font-mono text-xs">
+        {row.trackedLink.shortUrl.replace(/^https?:\/\//, "")}
+      </p>
+      {row.clicks.tracked && (
+        <Tooltip>
+          <TooltipTrigger asChild>
+            <p className="truncate text-xs text-muted-foreground">
+              {clicksCountLabel(row.clicks.clicks)}
+            </p>
+          </TooltipTrigger>
+          <TooltipContent>{deliverableClicksLabel(row.clicks)}</TooltipContent>
+        </Tooltip>
+      )}
     </div>
   );
 }
@@ -280,33 +297,5 @@ function DeliverableRowMenu({
         />
       )}
     </div>
-  );
-}
-
-function CopyLink({ shortUrl }: { shortUrl: string }) {
-  const [copied, setCopied] = useState(false);
-  return (
-    <button
-      type="button"
-      aria-label="Copy short link"
-      onClick={async () => {
-        try {
-          await navigator.clipboard.writeText(shortUrl);
-          setCopied(true);
-          setTimeout(() => setCopied(false), 1200);
-          toast.success("Short link copied to clipboard");
-        } catch {
-          toast.error("Failed to copy the short link");
-        }
-      }}
-      className="flex max-w-full items-center gap-1.5 text-left font-mono text-xs"
-    >
-      <span className="truncate">{shortUrl.replace(/^https?:\/\//, "")}</span>
-      {copied ? (
-        <Check className="size-3 shrink-0 text-success" />
-      ) : (
-        <Copy className="size-3 shrink-0 text-muted-foreground" />
-      )}
-    </button>
   );
 }

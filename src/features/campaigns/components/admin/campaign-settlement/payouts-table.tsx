@@ -1,6 +1,7 @@
 "use client";
 
 import { Send } from "lucide-react";
+import { useRouter } from "next/navigation";
 import { useMemo } from "react";
 import { DataTable } from "@/components/data-table/data-table";
 import {
@@ -31,6 +32,7 @@ export function PayoutsTable({
   rows: SettlementRow[];
   currency: string;
 }) {
+  const router = useRouter();
   const { confirmRelease, releasePending } = useSettlementActions();
   const panelActive = useTabPanelActive();
 
@@ -64,6 +66,10 @@ export function PayoutsTable({
     <>
       <DataTable
         table={table}
+        onRowClick={(row) => {
+          if (!row.original.payout) return;
+          router.push(`/admin/payouts/${row.original.payout.id}`);
+        }}
         emptyState={{ message: "No payouts on this campaign yet" }}
         pagination="when-needed"
       />

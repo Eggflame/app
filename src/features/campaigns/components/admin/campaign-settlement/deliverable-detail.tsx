@@ -268,7 +268,7 @@ export function DeliverableDetail({
 
           <section>
             <SectionLabel>Distribution</SectionLabel>
-            <div className="mt-3">
+            <div className="mt-3 rounded-lg border divide-y">
               <TrackedLink
                 deliverableId={deliverableId}
                 creatorName={row.creatorName}
