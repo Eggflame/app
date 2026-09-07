@@ -6,10 +6,18 @@
  * runs as a production build, so `useSecureCookies` is on and the session
  * cookie arrives as `__Secure-egflm.session_token`. Chromium treats 127.0.0.1
  * as a trustworthy origin, so Secure cookies still flow over http.
+ *
+ * The browser's timezone cookie is seeded alongside the session. Without it
+ * the admin layout's TimezoneSync writes the cookie on first paint and calls
+ * `router.refresh()`, and on a slow runner that refresh lands mid-test and
+ * remounts whatever the spec is interacting with.
  */
 
 import type { BrowserContext } from "@playwright/test";
+import { TIMEZONE_COOKIE_NAME } from "@/config/app";
 import { ADMIN_EMAIL, ADMIN_PASSWORD, BASE_URL } from "../setup/sandbox";
+
+const BROWSER_TIMEZONE = Intl.DateTimeFormat().resolvedOptions().timeZone;
 
 export interface SessionCookie {
   name: string;
@@ -59,8 +67,8 @@ export async function applySessionCookies(
   context: BrowserContext,
   cookies: SessionCookie[],
 ): Promise<void> {
-  await context.addCookies(
-    cookies.map(({ name, value }) => ({
+  await context.addCookies([
+    ...cookies.map(({ name, value }) => ({
       name,
       value,
       domain: "127.0.0.1",
@@ -69,7 +77,14 @@ export async function applySessionCookies(
       secure: name.startsWith("__Secure-"),
       sameSite: "Lax" as const,
     })),
-  );
+    {
+      name: TIMEZONE_COOKIE_NAME,
+      value: BROWSER_TIMEZONE,
+      domain: "127.0.0.1",
+      path: "/",
+      sameSite: "Lax" as const,
+    },
+  ]);
 }
 
 /** Serializes session cookies into a `Cookie` header, for API-project specs. */
