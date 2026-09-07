@@ -1,13 +1,12 @@
 "use client";
 
-import { ArrowLeft, Check, Loader2, MoreVertical, Undo2 } from "lucide-react";
+import { Check, Loader2, MoreVertical, Undo2 } from "lucide-react";
 import Link from "next/link";
-import { useAction, useOptimisticAction } from "next-safe-action/hooks";
+import { useAction } from "next-safe-action/hooks";
 import { useRef, useState } from "react";
 import { toast } from "sonner";
 import { EntityHeader } from "@/components/shared/admin/shared/entity-header";
 import { ConfirmDialog } from "@/components/shared/confirm-dialog";
-import { InlineEditPopover } from "@/components/shared/inline-edit-popover";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -18,10 +17,8 @@ import {
 import type { CampaignStatus } from "@/features/campaigns/status";
 import {
   adminApproveDeliverableAction,
-  adminEditDeliverableBriefAction,
   adminUnapproveDeliverableAction,
 } from "@/features/deliverables/actions";
-import { DeliverablePublicationCell } from "@/features/deliverables/components/deliverable-publication-cell";
 import type {
   DeliverablePublication,
   PublicationChannel,
@@ -31,7 +28,11 @@ import { adminReleaseSinglePayoutAction } from "@/features/payouts/actions";
 import { adminRetrySelfBilledInvoiceAction } from "@/features/self-billed-invoices/actions";
 import { formatCurrency, formatDate } from "@/lib/format";
 import { ActivityLog } from "./activity-log";
+import { DeliverableBrief } from "./deliverable-brief";
+import { deriveDeliverableNextAction } from "./derive-deliverable-next-action";
 import { deriveOptimisticStatus, willAutoRelease } from "./derive-row-action";
+import { PublicationRow } from "./publication-row";
+import { RailCard, RailFact, RailFacts } from "./rail-card";
 import { SectionLabel } from "./section-label";
 import { SettlementRail } from "./settlement-rail";
 import { deriveSettlementStages } from "./settlement-stages";
@@ -39,18 +40,25 @@ import { TrackedLink } from "./tracked-link";
 import type { ActivityEvent, SettlementRow } from "./types";
 
 export function DeliverableDetail({
+  deliverableId,
+  title,
+  description,
   row,
   currency,
   campaignStatus,
+  brandName,
   locale,
   publication,
   events,
   invoiceHref,
-  backHref,
 }: {
+  deliverableId: string;
+  title: string;
+  description: string;
   row: SettlementRow;
   currency: string;
   campaignStatus: CampaignStatus;
+  brandName: string;
   locale: string;
   publication: {
     current: DeliverablePublication | null;
@@ -59,7 +67,6 @@ export function DeliverableDetail({
   };
   events: ActivityEvent[];
   invoiceHref: string | null;
-  backHref: string;
 }) {
   const [confirming, setConfirming] = useState<"approve" | "release" | null>(
     null,
@@ -108,20 +115,13 @@ export function DeliverableDetail({
     onError: ({ error }) =>
       toast.error(error.serverError ?? "Failed to retry self-billed invoice"),
   });
-  const editBrief = useOptimisticAction(adminEditDeliverableBriefAction, {
-    currentState: { brief: row.brief },
-    updateFn: (_state, input) => ({ brief: input.description }),
-    onSuccess: () => toast.success("Deliverable updated"),
-    onError: ({ error }) =>
-      toast.error(error.serverError ?? "Failed to update deliverable"),
-  });
+
   const optimisticStatus = deriveOptimisticStatus(
     row.deliverable?.status ?? null,
     { approving: approve.isPending, reverting: unapprove.isPending },
   );
   const optimisticRow: SettlementRow = {
     ...row,
-    brief: editBrief.optimisticState.brief,
     deliverable:
       row.deliverable && optimisticStatus
         ? { ...row.deliverable, status: optimisticStatus }
@@ -130,7 +130,6 @@ export function DeliverableDetail({
   const active = campaignStatus === "active";
   const approved = optimisticStatus === "approved";
   const released = Boolean(row.payout?.transferId);
-  const canEdit = active && row.deliverable != null && !approved;
   const autoRelease = willAutoRelease(row);
   const amountLabel = formatCurrency(row.amountCents, currency);
   const approx =
@@ -150,46 +149,55 @@ export function DeliverableDetail({
     amountFragment,
     invoiceHref,
   });
+  const next = deriveDeliverableNextAction(optimisticRow, {
+    campaignStatus,
+    brandName,
+    amountLabel,
+  });
 
-  const runApprove = () => {
-    if (!row.deliverable) return;
-    approve.execute({ deliverableId: row.deliverable.id });
-  };
-
-  const showApprove = active && row.deliverable != null && !approved;
+  const runApprove = () => approve.execute({ deliverableId });
   const showUndo = active && approved && !released;
-  const showCaption = showApprove && autoRelease;
+
+  const cta =
+    next.cta === "approve" ? (
+      <Button
+        disabled={approve.isPending}
+        onClick={() => (autoRelease ? setConfirming("approve") : runApprove())}
+      >
+        {approve.isPending ? (
+          <Loader2 className="size-4 animate-spin" />
+        ) : (
+          <Check className="size-3.5" />
+        )}
+        Approve deliverable
+      </Button>
+    ) : next.cta === "release" ? (
+      <Button
+        disabled={release.isPending}
+        onClick={() => setConfirming("release")}
+      >
+        {release.isPending && <Loader2 className="size-4 animate-spin" />}
+        Release {amountLabel}
+      </Button>
+    ) : next.cta === "retry" ? (
+      <Button
+        variant="outline"
+        className="border-destructive/40 text-destructive hover:bg-destructive/10 hover:text-destructive"
+        disabled={retry.isPending}
+        onClick={() => {
+          if (row.payout) retry.execute({ payoutId: row.payout.id });
+        }}
+      >
+        {retry.isPending && <Loader2 className="size-4 animate-spin" />}
+        Retry invoice
+      </Button>
+    ) : undefined;
 
   return (
-    <div className="container mx-auto max-w-4xl space-y-6">
-      <Link
-        href={backHref}
-        className="inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground"
-      >
-        <ArrowLeft className="size-4" />
-        Back to campaign
-      </Link>
+    <div className="container mx-auto space-y-6">
       <EntityHeader
-        name={optimisticRow.brief}
+        name={title}
         status={released ? undefined : (optimisticStatus ?? undefined)}
-        titleAction={
-          canEdit &&
-          row.deliverable && (
-            <InlineEditPopover
-              title="Edit deliverable"
-              ariaLabel="Edit deliverable"
-              value={optimisticRow.brief}
-              multiline
-              onSave={(description) => {
-                if (row.deliverable)
-                  editBrief.execute({
-                    deliverableId: row.deliverable.id,
-                    description,
-                  });
-              }}
-            />
-          )
-        }
         fact={
           <Link
             href={`/admin/creators/${row.creatorOrganizationId}`}
@@ -202,103 +210,85 @@ export function DeliverableDetail({
           row.createdAt ? formatDate(row.createdAt, { locale }) : undefined
         }
         actions={
-          (showApprove || showUndo) && (
-            <div className="flex flex-col items-end gap-1">
-              <div className="flex items-center gap-1.5">
-                {showApprove && (
-                  <Button
-                    size="sm"
-                    disabled={approve.isPending}
-                    onClick={() =>
-                      autoRelease ? setConfirming("approve") : runApprove()
-                    }
-                  >
-                    {approve.isPending ? (
-                      <Loader2 className="size-3.5 animate-spin" />
-                    ) : (
-                      <Check className="size-3.5" />
-                    )}
-                    Approve deliverable
-                  </Button>
-                )}
-                {showUndo && (
-                  <DropdownMenu>
-                    <DropdownMenuTrigger asChild>
-                      <Button
-                        variant="ghost"
-                        size="icon-sm"
-                        aria-label="More actions"
-                        className="text-muted-foreground"
-                        disabled={unapprove.isPending}
-                      >
-                        <MoreVertical className="size-4" />
-                      </Button>
-                    </DropdownMenuTrigger>
-                    <DropdownMenuContent align="end">
-                      <DropdownMenuItem
-                        onSelect={() => {
-                          if (row.deliverable)
-                            unapprove.execute({
-                              deliverableId: row.deliverable.id,
-                            });
-                        }}
-                      >
-                        <Undo2 />
-                        Undo approval
-                      </DropdownMenuItem>
-                    </DropdownMenuContent>
-                  </DropdownMenu>
-                )}
-              </div>
-              {showCaption && (
-                <p className="text-xs text-warning">
-                  Approving releases {amountLabel} immediately
-                </p>
-              )}
-            </div>
+          showUndo && (
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button
+                  variant="ghost"
+                  size="icon-sm"
+                  aria-label="More actions"
+                  className="text-muted-foreground"
+                  disabled={unapprove.isPending}
+                >
+                  <MoreVertical className="size-4" />
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end">
+                <DropdownMenuItem
+                  onSelect={() => unapprove.execute({ deliverableId })}
+                >
+                  <Undo2 />
+                  Undo approval
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
           )
         }
       />
 
-      {row.deliverable && (
-        <section className="rounded-lg border p-4">
-          <SectionLabel>Distribution</SectionLabel>
-          <div className="mt-3">
-            <DeliverablePublicationCell
-              deliverableId={row.deliverable.id}
-              creatorName={row.creatorName}
-              publication={publication.current}
-              channels={publication.channels}
-              channelId={publication.channelId}
-              interactive={canMarkPublished({ campaignStatus })}
-            />
-            <TrackedLink
-              deliverableId={row.deliverable.id}
-              creatorName={row.creatorName}
-              link={row.trackedLink}
-              clicks={row.clicks}
-            />
-          </div>
-        </section>
-      )}
-
-      <section className="rounded-lg border p-4">
-        <SectionLabel>Settlement</SectionLabel>
-        <div className="mt-4">
-          <SettlementRail
-            stages={stages}
-            amountLabel={amountLabel}
-            releasing={release.isPending}
-            retrying={retry.isPending}
-            onRelease={() => setConfirming("release")}
-            onRetry={() => {
-              if (row.payout) retry.execute({ payoutId: row.payout.id });
-            }}
+      <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_19rem] lg:items-start">
+        <aside className="order-first lg:sticky lg:top-20 lg:order-last">
+          <RailCard
+            stages={<SettlementRail stages={stages} />}
+            next={{ ...next, cta }}
+            facts={
+              <RailFacts>
+                <RailFact label="Amount">{amountLabel}</RailFact>
+                {approx && (
+                  <RailFact label={`In ${row.creatorCurrency.toUpperCase()}`}>
+                    <span className="text-muted-foreground">≈ {approx}</span>
+                  </RailFact>
+                )}
+                <RailFact label="Payout">
+                  {row.payoutMode === "auto"
+                    ? "Auto on release"
+                    : "Manual release"}
+                </RailFact>
+              </RailFacts>
+            }
           />
-        </div>
-      </section>
+        </aside>
 
-      <ActivityLog events={timeline} />
+        <div className="min-w-0 space-y-8">
+          <DeliverableBrief
+            deliverableId={deliverableId}
+            description={description}
+            editable={active && !approved && !released}
+          />
+
+          <section>
+            <SectionLabel>Distribution</SectionLabel>
+            <div className="mt-3">
+              <TrackedLink
+                deliverableId={deliverableId}
+                creatorName={row.creatorName}
+                link={row.trackedLink}
+                clicks={row.clicks}
+              />
+              <PublicationRow
+                deliverableId={deliverableId}
+                creatorName={row.creatorName}
+                publication={publication.current}
+                channels={publication.channels}
+                channelId={publication.channelId}
+                interactive={canMarkPublished({ campaignStatus })}
+              />
+            </div>
+          </section>
+
+          <ActivityLog events={timeline} />
+        </div>
+      </div>
 
       {confirming === "approve" && (
         <ConfirmDialog

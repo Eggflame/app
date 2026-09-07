@@ -13,9 +13,9 @@ import {
 } from "@/features/campaigns/actions";
 import { adminRetryCampaignInvoiceAction } from "@/features/invoices/actions";
 import { RetrySelfBilledInvoiceButton } from "@/features/self-billed-invoices/components/admin/retry-button";
-import { formatCurrency, formatDate } from "@/lib/format";
-import { cn } from "@/lib/utils";
+import { formatCurrency } from "@/lib/format";
 import { deriveNextAction } from "./derive-next-action";
+import { RailCard, type Tone, ToneEyebrow } from "./rail-card";
 import { useSettlementActions } from "./settlement-actions-provider";
 import type { CampaignSummary, InvoiceSummary, SettlementRow } from "./types";
 
@@ -29,18 +29,9 @@ interface NextActionCardProps {
   rows: SettlementRow[];
   /** The invoice a void-revert left behind, so a re-drafted campaign explains itself. */
   voidedInvoice?: { id: string; number: string | null } | null;
-  /** `strip-footer` docks the card under the money strip instead of standing alone. */
-  placement?: "card" | "strip-footer";
+  /** Stacks the card as a side rail: timeline above, money below, full-width CTA. */
+  rail?: { lifecycle: React.ReactNode; money: React.ReactNode };
 }
-
-type Tone = "action" | "error" | "waiting" | "success";
-
-const toneDot: Record<Tone, string> = {
-  action: "bg-primary",
-  error: "bg-destructive",
-  waiting: "bg-muted-foreground/40",
-  success: "bg-success",
-};
 
 export function NextActionCard({
   campaign,
@@ -51,7 +42,7 @@ export function NextActionCard({
   invoiceTotal,
   rows,
   voidedInvoice = null,
-  placement = "card",
+  rail,
 }: NextActionCardProps) {
   const action = deriveNextAction({
     campaignStatus: campaign.status,
@@ -77,37 +68,26 @@ export function NextActionCard({
     voidedInvoice,
   });
 
+  if (rail) {
+    return (
+      <RailCard stages={rail.lifecycle} next={content} facts={rail.money} />
+    );
+  }
+
   return (
-    <section
-      className={cn(
-        "flex flex-wrap items-center gap-x-6 gap-y-3 px-4",
-        placement === "card"
-          ? "rounded-lg border py-3.5"
-          : "border-t bg-muted/20 py-3",
-      )}
-    >
-      <div className="min-w-0 flex-1">
-        <p
-          className={cn(
-            "flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.18em]",
-            content.tone === "error"
-              ? "text-destructive"
-              : "text-muted-foreground",
+    <section className="rounded-lg border bg-card">
+      <div className="flex flex-wrap items-center gap-x-6 gap-y-3 px-4 py-3.5">
+        <div className="min-w-0 flex-1">
+          <ToneEyebrow tone={content.tone}>{content.eyebrow}</ToneEyebrow>
+          <p className="mt-1 text-sm font-medium">{content.title}</p>
+          {content.description && (
+            <p className="mt-0.5 text-[13px] text-muted-foreground">
+              {content.description}
+            </p>
           )}
-        >
-          <span
-            className={cn("size-1.5 rounded-full", toneDot[content.tone])}
-          />
-          {content.eyebrow}
-        </p>
-        <p className="mt-1 text-sm font-medium">{content.title}</p>
-        {content.description && (
-          <p className="mt-0.5 text-[13px] text-muted-foreground">
-            {content.description}
-          </p>
-        )}
+        </div>
+        {content.cta && <div className="shrink-0">{content.cta}</div>}
       </div>
-      {content.cta && <div className="shrink-0">{content.cta}</div>}
     </section>
   );
 }
@@ -290,11 +270,8 @@ function renderContent(
         tone: "waiting",
         eyebrow: "Waiting on payment",
         title: `Waiting on ${brandName}`,
-        description: `Invoice sent · ${totalLabel}${
-          invoice?.stripeInvoiceDueDate
-            ? ` due ${formatDate(invoice.stripeInvoiceDueDate)}`
-            : ""
-        }. Everything else is ready.`,
+        description:
+          "All deliverables are signed off. Payouts release as soon as the invoice is paid.",
       };
 
     case "waiting-on-funds":
@@ -337,10 +314,16 @@ function DraftCampaignControls({
   const router = useRouter();
 
   const transition = useAction(adminTransitionCampaignStatusAction, {
-    onSuccess: () => toast.success("Campaign activated"),
     onError: ({ error }) =>
       toast.error(error.serverError ?? "Failed to update campaign status"),
   });
+  const activate = async () => {
+    const result = await transition.executeAsync({
+      campaignId: campaign.id,
+      newStatus: "active",
+    });
+    if (result.data) toast.success("Campaign activated");
+  };
   const deleteDraft = useAction(adminDeleteCampaignAction, {
     onSuccess: () => {
       toast.success("Draft campaign deleted");
@@ -378,12 +361,7 @@ function DraftCampaignControls({
           title="Activate campaign?"
           description={`This creates and sends a ${formatCurrency(invoiceTotal, currency)} Stripe invoice to ${brandName} (${paymentTerms}-day terms) and seeds pending payouts for each creator.`}
           confirmLabel="Activate"
-          onConfirm={() =>
-            transition.execute({
-              campaignId: campaign.id,
-              newStatus: "active",
-            })
-          }
+          onConfirm={activate}
           isPending={pending}
           trigger={
             <Button>
@@ -459,7 +437,6 @@ function ApproveDeliverablesButton({
 
   return (
     <Button
-      variant="outline"
       disabled={approvePending}
       onClick={() => confirmApprove({ deliverableIds, autoRelease })}
     >

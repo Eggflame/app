@@ -7,6 +7,7 @@ import { useState } from "react";
 import { toast } from "sonner";
 import { DataTableColumnHeader } from "@/components/data-table/data-table-column-header";
 import { ConfirmDialog } from "@/components/shared/confirm-dialog";
+import { MoneyCell } from "@/components/shared/money-cell";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -17,13 +18,11 @@ import {
 } from "@/components/ui/dropdown-menu";
 import type { CampaignStatus } from "@/features/campaigns/status";
 import { cn } from "@/lib/utils";
-import type { Option } from "@/types/data-table";
 import { ClicksBadge } from "./clicks-badge";
 import { deriveOptimisticStatus, willAutoRelease } from "./derive-row-action";
 import { deliverableStatusPhrase, statusToneClass } from "./row-status";
 import { useSettlementActions } from "./settlement-actions-provider";
 import {
-  includesFilter,
   type SelectionGate,
   selectColumn,
   TitleCell,
@@ -69,17 +68,23 @@ function useOptimisticRow(row: SettlementRow): SettlementRow {
 
 export function createDeliverableColumns({
   campaignStatus,
-  statusOptions,
+  currency,
+  selectable,
 }: {
   campaignStatus: CampaignStatus;
-  statusOptions: Option[];
+  currency: string;
+  selectable: boolean;
 }): ColumnDef<SettlementRow>[] {
   return [
-    selectColumn({
-      gate: (row) => approvalGate(row, campaignStatus),
-      allLabel: "Select all deliverables awaiting sign-off",
-      rowLabel: "Select deliverable",
-    }),
+    ...(selectable
+      ? [
+          selectColumn({
+            gate: (row) => approvalGate(row, campaignStatus),
+            allLabel: "Select all deliverables awaiting sign-off",
+            rowLabel: "Select deliverable",
+          }),
+        ]
+      : []),
     {
       id: "deliverable",
       accessorFn: (row) => row.brief,
@@ -105,6 +110,17 @@ export function createDeliverableColumns({
       size: 220,
     },
     {
+      id: "amount",
+      accessorFn: (row) => row.amountCents,
+      header: ({ column }) => (
+        <DataTableColumnHeader column={column} label="Amount" align="right" />
+      ),
+      cell: ({ row }) => (
+        <MoneyCell amountCents={row.original.amountCents} currency={currency} />
+      ),
+      size: 120,
+    },
+    {
       id: "deliverableStatus",
       accessorFn: (row) => deliverableStatusPhrase(row).label,
       header: ({ column }) => (
@@ -112,9 +128,6 @@ export function createDeliverableColumns({
       ),
       cell: ({ row }) => <StatusCell row={row.original} />,
       sortingFn: (a, b) => signOffRank(a.original) - signOffRank(b.original),
-      filterFn: includesFilter,
-      enableColumnFilter: statusOptions.length > 1,
-      meta: { label: "Status", variant: "multiSelect", options: statusOptions },
       size: 160,
     },
     {

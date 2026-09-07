@@ -9,12 +9,17 @@ import { buildCampaignActivity } from "@/features/campaigns/components/admin/cam
 import { ActivityLog } from "@/features/campaigns/components/admin/campaign-settlement/activity-log";
 import { buildSettlementRow } from "@/features/campaigns/components/admin/campaign-settlement/build-settlement-row";
 import { CampaignDetailTabs } from "@/features/campaigns/components/admin/campaign-settlement/campaign-detail-tabs";
+import {
+  CampaignBriefField,
+  CampaignEditor,
+  CampaignNotesField,
+} from "@/features/campaigns/components/admin/campaign-settlement/campaign-editor";
 import { CampaignHeaderActions } from "@/features/campaigns/components/admin/campaign-settlement/campaign-header-actions";
 import { CampaignSettings } from "@/features/campaigns/components/admin/campaign-settlement/campaign-settings";
 import { DeliverablesTable } from "@/features/campaigns/components/admin/campaign-settlement/deliverables-table";
-import { LifecycleBar } from "@/features/campaigns/components/admin/campaign-settlement/lifecycle-bar";
 import { deriveLifecycleStages } from "@/features/campaigns/components/admin/campaign-settlement/lifecycle-stages";
-import { MoneyStrip } from "@/features/campaigns/components/admin/campaign-settlement/money-strip";
+import { LifecycleTimeline } from "@/features/campaigns/components/admin/campaign-settlement/lifecycle-timeline";
+import { MoneyRows } from "@/features/campaigns/components/admin/campaign-settlement/money-rows";
 import { NextActionCard } from "@/features/campaigns/components/admin/campaign-settlement/next-action-card";
 import { PayoutsTable } from "@/features/campaigns/components/admin/campaign-settlement/payouts-table";
 import { SettlementActionsProvider } from "@/features/campaigns/components/admin/campaign-settlement/settlement-actions-provider";
@@ -215,7 +220,7 @@ export default async function CampaignDetailPage({
     const payout = payoutByLineItem.get(li.id);
     return buildSettlementRow({
       lineItemId: li.id,
-      brief: li.deliverable?.description ?? li.description,
+      brief: li.description,
       createdAt: li.deliverable?.createdAt,
       amountCents: li.amount,
       campaignCurrency: campaign.currency,
@@ -261,75 +266,100 @@ export default async function CampaignDetailPage({
   });
 
   const payoutCount = rows.filter((r) => r.payout).length;
+  const releasedTotal = rows
+    .filter((r) => r.payout?.transferId)
+    .reduce((acc, r) => acc + r.amountCents, 0);
 
   return (
     <div className="container mx-auto space-y-6">
       <BreadcrumbOverride segment={id} label={campaign.name} />
-      <div className="space-y-4">
-        {header(invoice)}
-        <LifecycleBar
-          stages={deriveLifecycleStages({
-            campaignStatus: campaign.status,
-            invoice,
-            rows,
-          })}
-        />
-      </div>
+      {header(invoice)}
       <SettlementActionsProvider>
-        <MoneyStrip
-          rows={rows}
-          subtotal={subtotal}
-          currency={campaign.currency}
-          platformFeeAmount={campaign.platformFeeAmount}
-          invoice={invoice}
-          invoiceTotal={invoiceTotal}
-          footer={
-            <NextActionCard
-              placement="strip-footer"
-              campaign={campaignSummary}
-              brandName={brandName}
-              paymentTerms={paymentTerms}
-              invoice={invoice}
-              subtotal={subtotal}
-              invoiceTotal={invoiceTotal}
-              rows={rows}
-            />
-          }
-        />
-        <CampaignDetailTabs
-          deliverableCount={rows.length}
-          payoutCount={payoutCount}
-          deliverables={
-            <DeliverablesTable
-              rows={rows}
-              campaignId={campaign.id}
-              campaignStatus={campaign.status}
-            />
-          }
-          payouts={<PayoutsTable rows={rows} currency={campaign.currency} />}
-          settings={
-            <CampaignSettings
-              campaignId={campaign.id}
-              brandId={campaign.brandId}
-              status={campaign.status}
-              currency={campaign.currency}
-              referenceId={campaign.referenceId}
-              paymentTerms={paymentTerms}
-              activatedAt={campaign.activatedAt}
-              completedAt={campaign.completedAt}
-              brief={campaign.brief}
-              internalNotes={campaign.internalNotes}
-              brand={{
-                organizationId: campaign.brand.organizationId,
-                name: brandName,
-              }}
-              invoices={invoiceHistory}
-              locale={locale}
-            />
-          }
-        />
+        <CampaignEditor
+          campaignId={campaign.id}
+          brandId={campaign.brandId}
+          brief={campaign.brief}
+          internalNotes={campaign.internalNotes}
+        >
+          <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_19rem] lg:items-start">
+            <aside className="order-first lg:sticky lg:top-20 lg:order-last">
+              <NextActionCard
+                campaign={campaignSummary}
+                brandName={brandName}
+                paymentTerms={paymentTerms}
+                invoice={invoice}
+                subtotal={subtotal}
+                invoiceTotal={invoiceTotal}
+                rows={rows}
+                rail={{
+                  lifecycle: (
+                    <LifecycleTimeline
+                      stages={deriveLifecycleStages({
+                        campaignStatus: campaign.status,
+                        brandName,
+                        activatedAt: campaign.activatedAt,
+                        invoice,
+                        invoiceTotal,
+                        rows,
+                        locale,
+                      })}
+                    />
+                  ),
+                  money: (
+                    <MoneyRows
+                      currency={campaign.currency}
+                      moneyIn={invoiceTotal}
+                      moneyOut={releasedTotal}
+                      ourShare={campaign.platformFeeAmount}
+                    />
+                  ),
+                }}
+              />
+            </aside>
+            <div className="min-w-0 space-y-8">
+              <CampaignDetailTabs
+                deliverableCount={rows.length}
+                payoutCount={payoutCount}
+                deliverables={
+                  <div className="space-y-6">
+                    <CampaignBriefField />
+                    <DeliverablesTable
+                      rows={rows}
+                      campaignId={campaign.id}
+                      campaignStatus={campaign.status}
+                      currency={campaign.currency}
+                    />
+                  </div>
+                }
+                payouts={
+                  <PayoutsTable rows={rows} currency={campaign.currency} />
+                }
+                settings={
+                  <CampaignSettings
+                    campaignId={campaign.id}
+                    status={campaign.status}
+                    currency={campaign.currency}
+                    referenceId={campaign.referenceId}
+                    paymentTerms={paymentTerms}
+                    activatedAt={
+                      campaign.activatedAt ?? invoice?.createdAt ?? null
+                    }
+                    completedAt={campaign.completedAt}
+                    brand={{
+                      organizationId: campaign.brand.organizationId,
+                      name: brandName,
+                    }}
+                    invoices={invoiceHistory}
+                    locale={locale}
+                  />
+                }
+              />
+              <CampaignNotesField />
+            </div>
+          </div>
+          <ActivityLog events={events} />
+        </CampaignEditor>
       </SettlementActionsProvider>
-      <ActivityLog events={events} />
     </div>
   );
 }

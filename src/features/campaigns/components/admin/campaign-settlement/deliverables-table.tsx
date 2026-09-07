@@ -4,7 +4,6 @@ import { Check } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useMemo } from "react";
 import { DataTable } from "@/components/data-table/data-table";
-import { DataTableToolbar } from "@/components/data-table/data-table-toolbar";
 import {
   ActionBar,
   ActionBarGroup,
@@ -15,11 +14,10 @@ import { useTabPanelActive } from "@/components/ui/animated-tabs";
 import type { CampaignStatus } from "@/features/campaigns/status";
 import { useDataTable } from "@/hooks/use-data-table";
 import type { ExtendedColumnSort } from "@/types/data-table";
-import { createDeliverableColumns, signOffRank } from "./deliverables-columns";
+import { approvalGate, createDeliverableColumns } from "./deliverables-columns";
 import { willAutoRelease } from "./derive-row-action";
-import { deliverableStatusPhrase } from "./row-status";
 import { useSettlementActions } from "./settlement-actions-provider";
-import { statusOptions } from "./settlement-table";
+import { warrantsBulkSelect } from "./settlement-table";
 import type { SettlementRow } from "./types";
 
 const QUERY_KEYS = {
@@ -32,24 +30,26 @@ export function DeliverablesTable({
   rows,
   campaignId,
   campaignStatus,
+  currency,
 }: {
   rows: SettlementRow[];
   campaignId: string;
   campaignStatus: CampaignStatus;
+  currency: string;
 }) {
   const router = useRouter();
   const { confirmApprove, approvePending } = useSettlementActions();
   const panelActive = useTabPanelActive();
 
   const columns = useMemo(() => {
-    const ranked = [...rows].sort((a, b) => signOffRank(a) - signOffRank(b));
     return createDeliverableColumns({
       campaignStatus,
-      statusOptions: statusOptions(
-        ranked.map((row) => deliverableStatusPhrase(row).label),
+      currency,
+      selectable: warrantsBulkSelect(rows, (row) =>
+        approvalGate(row, campaignStatus),
       ),
     });
-  }, [rows, campaignStatus]);
+  }, [rows, campaignStatus, currency]);
 
   const { table } = useDataTable({
     data: rows,
@@ -80,9 +80,8 @@ export function DeliverablesTable({
           );
         }}
         emptyState={{ message: "No deliverables on this campaign yet" }}
-      >
-        <DataTableToolbar table={table} />
-      </DataTable>
+        pagination="when-needed"
+      />
 
       <ActionBar
         open={panelActive && selected.length > 0}

@@ -6,14 +6,14 @@ import { db } from "@/lib/prisma";
 export const ensureDeliverablesForCampaign = async (campaignId: string) => {
   const missing = await db.campaignLineItem.findMany({
     where: { campaignId, deliverable: { is: null } },
-    select: { id: true, description: true },
+    select: { id: true },
   });
   if (missing.length === 0) return 0;
 
   await db.$transaction(
     missing.map((lineItem) =>
       db.deliverable.create({
-        data: { lineItemId: lineItem.id, description: lineItem.description },
+        data: { lineItemId: lineItem.id, description: "" },
       }),
     ),
   );
@@ -89,7 +89,13 @@ export const getAdminDeliverableDetail = async (deliverableId: string) => {
       lineItem: {
         include: {
           campaign: {
-            select: { id: true, name: true, currency: true, status: true },
+            select: {
+              id: true,
+              name: true,
+              currency: true,
+              status: true,
+              brand: { select: { organization: { select: { name: true } } } },
+            },
           },
           creator: {
             select: {

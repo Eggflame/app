@@ -212,7 +212,7 @@ describe("adminCreateCampaignAction", () => {
                 description: "Reel",
                 amount: 10_000,
                 creatorId: "crt_1",
-                deliverable: { create: { description: "Reel" } },
+                deliverable: { create: { description: "" } },
               },
             ],
           },

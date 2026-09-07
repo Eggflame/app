@@ -6,7 +6,6 @@ import { useAction, useOptimisticAction } from "next-safe-action/hooks";
 import { useState } from "react";
 import { toast } from "sonner";
 import { InlineEditPopover } from "@/components/shared/inline-edit-popover";
-import { MediaRow } from "@/components/shared/media-row";
 import { Button } from "@/components/ui/button";
 import { Calendar } from "@/components/ui/calendar";
 import { Input } from "@/components/ui/input";
@@ -32,13 +31,14 @@ import {
   deliverableClicksLabel,
 } from "@/features/deliverables/tracked-link-clicks";
 import { formatDate } from "@/lib/format";
+import { LabeledRow } from "./labeled-row";
 
 /**
  * next-safe-action fires `onError` for validation failures too, with
  * `serverError` undefined, so a rejected destination would otherwise surface as
  * the generic fallback toast instead of the schema's own message.
  */
-function firstValidationMessage(errors: unknown): string | null {
+export function firstValidationMessage(errors: unknown): string | null {
   if (typeof errors !== "object" || errors === null) return null;
   for (const value of Object.values(errors as Record<string, unknown>)) {
     if (Array.isArray(value)) {
@@ -114,9 +114,9 @@ export function TrackedLink({
   if (!current) {
     const trimmed = draft.trim();
     return (
-      <MediaRow icon={<Link2 className="size-4" />}>
+      <LabeledRow label="Short link">
         <form
-          className="flex items-center gap-1.5"
+          className="flex items-center gap-2"
           onSubmit={(event) => {
             event.preventDefault();
             if (!trimmed) return;
@@ -127,48 +127,52 @@ export function TrackedLink({
             type="url"
             value={draft}
             onChange={(event) => setDraft(event.target.value)}
-            placeholder="https://example.com/landing"
+            placeholder="Destination URL"
             aria-label={`Short link destination for ${creatorName}`}
-            className="h-8 text-xs"
+            className="h-8 max-w-sm text-xs"
           />
           <Button
             type="submit"
             variant="outline"
-            size="icon"
-            className="size-8 shrink-0"
+            size="sm"
+            className="h-8 shrink-0"
             disabled={trimmed === "" || create.isPending}
             aria-label={`Mint short link for ${creatorName}`}
-            title="Entering a destination mints the link. It can be repointed later, but never re-minted."
           >
             {create.isPending ? (
               <Loader2 className="size-3.5 animate-spin" />
             ) : (
               <Link2 className="size-3.5" />
             )}
+            Mint short link
           </Button>
         </form>
-      </MediaRow>
+        <p className="mt-1.5 text-xs text-muted-foreground">
+          Entering the destination mints the link. It can be repointed later,
+          never re-minted.
+        </p>
+      </LabeledRow>
     );
   }
 
   return (
-    <MediaRow
-      icon={<Link2 className="size-4" />}
+    <LabeledRow
+      label="Short link"
       end={
         <>
+          <ExpiryControl
+            creatorName={creatorName}
+            expiresAt={expiresAt}
+            onChange={(next) =>
+              setExpiry.execute({ deliverableId, expiresAt: next })
+            }
+          />
           <InlineEditPopover
             title="Edit destination URL"
             ariaLabel={`Edit short link destination for ${creatorName}`}
             value={destination}
             onSave={(destinationUrl) =>
               edit.execute({ deliverableId, destinationUrl })
-            }
-          />
-          <ExpiryControl
-            creatorName={creatorName}
-            expiresAt={expiresAt}
-            onChange={(next) =>
-              setExpiry.execute({ deliverableId, expiresAt: next })
             }
           />
         </>
@@ -227,7 +231,7 @@ export function TrackedLink({
           {destination}
         </a>
       </div>
-    </MediaRow>
+    </LabeledRow>
   );
 }
 

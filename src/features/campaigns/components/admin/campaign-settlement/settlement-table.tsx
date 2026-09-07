@@ -7,7 +7,6 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
-import type { Option } from "@/types/data-table";
 import type { SettlementRow } from "./types";
 
 export type SelectionGate =
@@ -79,19 +78,12 @@ export function selectColumn({
   };
 }
 
-/** Distinct labels in first-seen order, counted, for a faceted Status filter. */
-export function statusOptions(labels: string[]): Option[] {
-  const counts = new Map<string, number>();
-  for (const label of labels) counts.set(label, (counts.get(label) ?? 0) + 1);
-  return [...counts].map(([label, count]) => ({ label, value: label, count }));
-}
-
-export function includesFilter(
-  row: { getValue: (id: string) => unknown },
-  id: string,
-  value: string[],
-) {
-  return value.includes(String(row.getValue(id)));
+/** A checkbox column only earns its place once two rows could share a bulk action. */
+export function warrantsBulkSelect(
+  rows: SettlementRow[],
+  gate: (row: SettlementRow) => SelectionGate,
+): boolean {
+  return rows.filter((row) => gate(row).eligible).length >= 2;
 }
 
 export function TitleCell({

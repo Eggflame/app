@@ -3,7 +3,6 @@
 import { Send } from "lucide-react";
 import { useMemo } from "react";
 import { DataTable } from "@/components/data-table/data-table";
-import { DataTableToolbar } from "@/components/data-table/data-table-toolbar";
 import {
   ActionBar,
   ActionBarGroup,
@@ -14,10 +13,9 @@ import { useTabPanelActive } from "@/components/ui/animated-tabs";
 import { useDataTable } from "@/hooks/use-data-table";
 import { formatCurrency } from "@/lib/format";
 import type { ExtendedColumnSort } from "@/types/data-table";
-import { createPayoutColumns, releaseRank } from "./payouts-columns";
-import { statusPhrase } from "./row-status";
+import { createPayoutColumns, releaseGate } from "./payouts-columns";
 import { useSettlementActions } from "./settlement-actions-provider";
-import { statusOptions } from "./settlement-table";
+import { warrantsBulkSelect } from "./settlement-table";
 import type { SettlementRow } from "./types";
 
 const QUERY_KEYS = {
@@ -37,12 +35,9 @@ export function PayoutsTable({
   const panelActive = useTabPanelActive();
 
   const columns = useMemo(() => {
-    const ranked = [...rows].sort((a, b) => releaseRank(a) - releaseRank(b));
     return createPayoutColumns({
       currency,
-      statusOptions: statusOptions(
-        ranked.map((row) => statusPhrase(row).label),
-      ),
+      selectable: warrantsBulkSelect(rows, releaseGate),
     });
   }, [rows, currency]);
 
@@ -70,9 +65,8 @@ export function PayoutsTable({
       <DataTable
         table={table}
         emptyState={{ message: "No payouts on this campaign yet" }}
-      >
-        <DataTableToolbar table={table} />
-      </DataTable>
+        pagination="when-needed"
+      />
 
       <ActionBar
         open={panelActive && selected.length > 0}

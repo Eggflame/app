@@ -132,7 +132,7 @@ describe("createCampaign", () => {
               description: "Reel",
               amount: 150_050,
               creatorId: "cr_1",
-              deliverable: { create: { description: "Reel" } },
+              deliverable: { create: { description: "" } },
             },
             {
               description: "",
@@ -271,7 +271,7 @@ describe("updateCampaign", () => {
             description: "Brand new",
             amount: 550,
             creatorId: "cr_2",
-            deliverable: { create: { description: "Brand new" } },
+            deliverable: { create: { description: "" } },
           },
         },
       },

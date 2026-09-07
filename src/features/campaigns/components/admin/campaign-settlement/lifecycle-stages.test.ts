@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { formatCurrency } from "@/lib/format";
 import { basePayout, makeInvoice, makeSettlementRow } from "./fixtures";
 import {
   deriveLifecycleStages,
@@ -6,10 +7,22 @@ import {
   type LifecycleStageState,
 } from "./lifecycle-stages";
 
+type Input = Parameters<typeof deriveLifecycleStages>[0];
+
+const base: Pick<
+  Input,
+  "activatedAt" | "brandName" | "invoiceTotal" | "locale"
+> = {
+  activatedAt: new Date("2026-01-02T00:00:00.000Z"),
+  brandName: "Northwind Labs",
+  invoiceTotal: 12_000,
+  locale: "en-US",
+};
+
 function states(
-  ...args: Parameters<typeof deriveLifecycleStages>
+  input: Omit<Input, keyof typeof base> & Partial<typeof base>,
 ): Record<LifecycleStageKey, LifecycleStageState> {
-  const stages = deriveLifecycleStages(...args);
+  const stages = deriveLifecycleStages({ ...base, ...input });
   return Object.fromEntries(stages.map((s) => [s.key, s.state])) as Record<
     LifecycleStageKey,
     LifecycleStageState
@@ -18,9 +31,11 @@ function states(
 
 function stage(
   key: LifecycleStageKey,
-  ...args: Parameters<typeof deriveLifecycleStages>
+  input: Omit<Input, keyof typeof base> & Partial<typeof base>,
 ) {
-  const found = deriveLifecycleStages(...args).find((s) => s.key === key);
+  const found = deriveLifecycleStages({ ...base, ...input }).find(
+    (s) => s.key === key,
+  );
   if (!found) throw new Error(`missing stage ${key}`);
   return found;
 }
@@ -39,7 +54,7 @@ describe("deriveLifecycleStages", () => {
     ).toEqual({
       activated: "done",
       "invoice-sent": "done",
-      "invoice-paid": "current",
+      "invoice-paid": "waiting",
       settled: "pending",
     });
   });
@@ -54,7 +69,7 @@ describe("deriveLifecycleStages", () => {
     expect(stages["invoice-paid"]).toBe("pending");
   });
 
-  it("moves to settled once the invoice is paid, even while funds clear", () => {
+  it("moves to payouts once the invoice is paid, even while funds clear", () => {
     expect(
       states({
         campaignStatus: "active",
@@ -72,7 +87,7 @@ describe("deriveLifecycleStages", () => {
     });
   });
 
-  it("fills settled by paid-out rows and needs every payout released", () => {
+  it("fills the payouts stage by released rows and needs every one released", () => {
     const settled = stage("settled", {
       campaignStatus: "active",
       invoice: makeInvoice({ stripeInvoiceStatus: "paid" }),
@@ -86,17 +101,17 @@ describe("deriveLifecycleStages", () => {
     });
     expect(settled.state).toBe("current");
     expect(settled.fraction).toBe(0.5);
-    expect(settled.details).toEqual(["1 of 2 approved", "1 of 2 paid out"]);
+    expect(settled.caption).toBe("1 of 2");
   });
 
-  it("keeps binary stages at 0 or 1 with no details", () => {
+  it("keeps binary stages at 0 or 1", () => {
     const stages = deriveLifecycleStages({
+      ...base,
       campaignStatus: "active",
       invoice: makeInvoice({ stripeInvoiceStatus: "open" }),
       rows: [makeSettlementRow()],
     });
     expect(stages.map((s) => s.fraction)).toEqual([1, 1, 0, 0]);
-    expect(stages.slice(0, 3).every((s) => s.details.length === 0)).toBe(true);
   });
 
   it("marks a fully settled campaign done end to end", () => {
@@ -115,18 +130,24 @@ describe("deriveLifecycleStages", () => {
   });
 
   it("stops a cancelled campaign at the stage it never reached", () => {
-    expect(
-      states({
-        campaignStatus: "cancelled",
-        invoice: makeInvoice({ stripeInvoiceStatus: "void" }),
-        rows: [makeSettlementRow({ deliverable: pendingDeliverable })],
+    const input = {
+      campaignStatus: "cancelled" as const,
+      invoice: makeInvoice({
+        stripeInvoiceStatus: "void",
+        stripeInvoiceDueDate: new Date("2026-01-31T00:00:00.000Z"),
       }),
-    ).toEqual({
+      rows: [makeSettlementRow({ deliverable: pendingDeliverable })],
+    };
+    expect(states(input)).toEqual({
       activated: "done",
       "invoice-sent": "done",
       "invoice-paid": "stopped",
       settled: "pending",
     });
+    expect(stage("invoice-sent", input).caption).toBe(
+      formatCurrency(12_000, "usd"),
+    );
+    expect(stage("invoice-paid", input).caption).toBe("Cancelled here");
   });
 
   it("never divides by zero on a campaign without rows", () => {
@@ -137,5 +158,79 @@ describe("deriveLifecycleStages", () => {
         rows: [],
       }).fraction,
     ).toBe(0);
+  });
+
+  describe("captions", () => {
+    const openInvoice = makeInvoice({
+      stripeInvoiceStatus: "open",
+      stripeInvoiceDueDate: new Date("2026-01-31T00:00:00.000Z"),
+    });
+    const rows = [makeSettlementRow({ deliverable: pendingDeliverable })];
+
+    it("dates activation and prices the sent invoice with its due date", () => {
+      const stages = deriveLifecycleStages({
+        ...base,
+        campaignStatus: "active",
+        invoice: openInvoice,
+        rows,
+      });
+      expect(stages.map((s) => s.caption)).toEqual([
+        "Jan 2, 2026",
+        `${formatCurrency(12_000, "usd")} · due Jan 31, 2026`,
+        "Waiting on Northwind Labs",
+        "0 of 1",
+      ]);
+    });
+
+    it("falls back to the invoice date when a legacy campaign has no activatedAt", () => {
+      expect(
+        stage("activated", {
+          campaignStatus: "active",
+          activatedAt: null,
+          invoice: openInvoice,
+          rows,
+        }).caption,
+      ).toBe("Jan 1, 2026");
+    });
+
+    it("drops the due date and dates the payment once the invoice is paid", () => {
+      const stages = deriveLifecycleStages({
+        ...base,
+        campaignStatus: "active",
+        invoice: makeInvoice({
+          stripeInvoiceStatus: "paid",
+          stripeInvoiceDueDate: new Date("2026-01-31T00:00:00.000Z"),
+          stripeInvoicePaidAt: new Date("2026-01-20T00:00:00.000Z"),
+        }),
+        rows,
+      });
+      expect(stages[1].caption).toBe(formatCurrency(12_000, "usd"));
+      expect(stages[2].caption).toBe("Jan 20, 2026");
+      expect(stages[3].caption).toBe("0 of 1");
+    });
+
+    it("explains a missing or draft invoice", () => {
+      expect(
+        stage("invoice-sent", { campaignStatus: "active", invoice: null, rows })
+          .caption,
+      ).toBe("Not created yet");
+      expect(
+        stage("invoice-sent", {
+          campaignStatus: "active",
+          invoice: makeInvoice({ stripeInvoiceStatus: "draft" }),
+          rows,
+        }).caption,
+      ).toBe("Draft in Stripe");
+    });
+
+    it("names an unresolvable invoice status", () => {
+      expect(
+        stage("invoice-paid", {
+          campaignStatus: "active",
+          invoice: makeInvoice({ stripeInvoiceStatus: "uncollectible" }),
+          rows,
+        }).caption,
+      ).toBe("Invoice uncollectible");
+    });
   });
 });

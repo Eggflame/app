@@ -30,9 +30,6 @@ export function ActivityLog({ events }: { events: ActivityEvent[] }) {
           >
             <span className="absolute top-[11px] -left-[4.5px] size-2 rounded-full border border-border bg-background" />
             <span className="min-w-0 text-[13px]">{event.label}</span>
-            <span className="shrink-0 whitespace-nowrap text-xs tabular-nums text-muted-foreground">
-              {formatDateTime(event.at)}
-            </span>
             {event.action && (
               <a
                 href={event.action.href}
@@ -44,6 +41,9 @@ export function ActivityLog({ events }: { events: ActivityEvent[] }) {
                 <ArrowUpRight className="size-3" />
               </a>
             )}
+            <span className="ml-auto shrink-0 whitespace-nowrap pl-3 text-xs tabular-nums text-muted-foreground">
+              {formatDateTime(event.at)}
+            </span>
           </li>
         ))}
       </ol>

@@ -51,7 +51,7 @@ describe("ensureDeliverablesForCampaign", () => {
 
     expect(db.campaignLineItem.findMany).toHaveBeenCalledWith({
       where: { campaignId: "cmp_1", deliverable: { is: null } },
-      select: { id: true, description: true },
+      select: { id: true },
     });
   });
 
@@ -64,10 +64,7 @@ describe("ensureDeliverablesForCampaign", () => {
   });
 
   it("creates one deliverable per missing line item in a single batch", async () => {
-    resolve(db.campaignLineItem.findMany, [
-      { id: "li_1", description: "Reel" },
-      { id: "li_2", description: "" },
-    ]);
+    resolve(db.campaignLineItem.findMany, [{ id: "li_1" }, { id: "li_2" }]);
 
     const created = await ensureDeliverablesForCampaign("cmp_1");
 
@@ -76,23 +73,13 @@ describe("ensureDeliverablesForCampaign", () => {
     expect(batchOps()).toEqual([
       {
         op: "deliverable.create",
-        args: { data: { lineItemId: "li_1", description: "Reel" } },
+        args: { data: { lineItemId: "li_1", description: "" } },
       },
       {
         op: "deliverable.create",
         args: { data: { lineItemId: "li_2", description: "" } },
       },
     ]);
-  });
-
-  it("copies the line item description verbatim onto the deliverable", async () => {
-    resolve(db.campaignLineItem.findMany, [{ id: "li_1", description: null }]);
-
-    await ensureDeliverablesForCampaign("cmp_1");
-
-    expect(batchOps()[0].args).toEqual({
-      data: { lineItemId: "li_1", description: null },
-    });
   });
 });
 

@@ -28,10 +28,8 @@ import {
 import { adminReleaseSinglePayoutAction } from "@/features/payouts/actions";
 import { adminRetrySelfBilledInvoiceAction } from "@/features/self-billed-invoices/actions";
 import { cn } from "@/lib/utils";
-import type { Option } from "@/types/data-table";
 import { statusPhrase, statusToneClass } from "./row-status";
 import {
-  includesFilter,
   type SelectionGate,
   selectColumn,
   TitleCell,
@@ -54,17 +52,21 @@ export function releaseRank(row: SettlementRow) {
 
 export function createPayoutColumns({
   currency,
-  statusOptions,
+  selectable,
 }: {
   currency: string;
-  statusOptions: Option[];
+  selectable: boolean;
 }): ColumnDef<SettlementRow>[] {
   return [
-    selectColumn({
-      gate: releaseGate,
-      allLabel: "Select all releasable payouts",
-      rowLabel: "Select payout",
-    }),
+    ...(selectable
+      ? [
+          selectColumn({
+            gate: releaseGate,
+            allLabel: "Select all releasable payouts",
+            rowLabel: "Select payout",
+          }),
+        ]
+      : []),
     {
       id: "creator",
       accessorFn: (row) => row.creatorName,
@@ -108,9 +110,6 @@ export function createPayoutColumns({
         );
       },
       sortingFn: (a, b) => releaseRank(a.original) - releaseRank(b.original),
-      filterFn: includesFilter,
-      enableColumnFilter: statusOptions.length > 1,
-      meta: { label: "Status", variant: "multiSelect", options: statusOptions },
       size: 200,
     },
     {

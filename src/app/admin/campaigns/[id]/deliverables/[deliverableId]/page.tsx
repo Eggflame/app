@@ -30,6 +30,10 @@ export default async function AdminDeliverableDetailPage({
   const campaign = lineItem.campaign;
   const creator = lineItem.creator;
   const creatorName = creator.organization.name;
+  const title = lineItem.description;
+  // Older deliverables were seeded with the line item name as their brief.
+  const description =
+    deliverable.description === title ? "" : deliverable.description;
 
   const [invoiceRaw, fxRates, locale] = await Promise.all([
     getInvoiceSummaryByCampaignId(id),
@@ -56,7 +60,7 @@ export default async function AdminDeliverableDetailPage({
 
   const row = buildSettlementRow({
     lineItemId: lineItem.id,
-    brief: deliverable.description,
+    brief: title,
     createdAt: deliverable.createdAt,
     amountCents: lineItem.amount,
     campaignCurrency: campaign.currency,
@@ -149,11 +153,15 @@ export default async function AdminDeliverableDetailPage({
   return (
     <>
       <BreadcrumbOverride segment={id} label={campaign.name} />
-      <BreadcrumbOverride segment={deliverableId} label={row.brief} />
+      <BreadcrumbOverride segment={deliverableId} label={title} />
       <DeliverableDetail
+        deliverableId={deliverable.id}
+        title={title}
+        description={description}
         row={row}
         currency={campaign.currency}
         campaignStatus={campaign.status}
+        brandName={campaign.brand.organization.name}
         locale={locale}
         publication={{
           current: publication,
@@ -162,7 +170,6 @@ export default async function AdminDeliverableDetailPage({
         }}
         events={events}
         invoiceHref={invoiceHref}
-        backHref={`/admin/campaigns/${id}`}
       />
     </>
   );

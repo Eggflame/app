@@ -304,7 +304,7 @@ test.describe("campaign lifecycle", () => {
 });
 
 test.describe("campaign detail tabs", () => {
-  test("offers a status filter once deliverables diverge, without a reload", async ({
+  test("approves a deliverable from its row menu and updates the status in place", async ({
     page,
     stripe,
   }) => {
@@ -322,30 +322,20 @@ test.describe("campaign detail tabs", () => {
 
     await page.goto(`/admin/campaigns/${campaign.campaignId}?tab=deliverables`);
     const panel = tabPanel(page, "deliverables");
-    const statusFilter = panel
-      .getByRole("toolbar")
-      .getByRole("button", { name: "Status" });
-    await expect(
-      panel.getByRole("row").filter({ hasText: first.name }),
-    ).toBeVisible();
-    await expect(statusFilter).toHaveCount(0);
+    const firstRow = panel.getByRole("row").filter({ hasText: first.name });
+    const secondRow = panel.getByRole("row").filter({ hasText: second.name });
+    await expect(firstRow.getByText("Awaiting sign-off")).toBeVisible();
+    await expect(secondRow.getByText("Awaiting sign-off")).toBeVisible();
 
-    await panel
-      .getByRole("row")
-      .filter({ hasText: first.name })
-      .getByRole("button", { name: "Row actions" })
-      .click();
+    await firstRow.getByRole("button", { name: "Row actions" }).click();
     await page.getByRole("menuitem", { name: "Approve", exact: true }).click();
     await expectToast(page, `Approved ${first.name}'s deliverable`);
 
-    await statusFilter.click();
-    await page.getByRole("option", { name: /Approved/ }).click();
-    await expect(
-      panel.getByRole("row").filter({ hasText: first.name }),
-    ).toBeVisible();
-    await expect(
-      panel.getByRole("row").filter({ hasText: second.name }),
-    ).toHaveCount(0);
+    await expect(firstRow.getByText("Approved", { exact: true })).toBeVisible();
+    await expect(secondRow.getByText("Awaiting sign-off")).toBeVisible();
+
+    await page.reload();
+    await expect(firstRow.getByText("Approved", { exact: true })).toBeVisible();
   });
 
   test("keeps the open tab in the URL, across a reload", async ({
@@ -358,10 +348,18 @@ test.describe("campaign detail tabs", () => {
     });
 
     await page.goto(`/admin/campaigns/${campaign.campaignId}`);
-    await expect(page.getByLabel("Campaign lifecycle")).toBeVisible();
-    await expect(page.getByText("Money in").first()).toBeVisible();
     await expect(
-      tabPanel(page, "deliverables").getByText("Approved", { exact: true }),
+      page
+        .getByRole("main")
+        .getByLabel("Campaign lifecycle")
+        .getByText("Payouts released"),
+    ).toBeVisible();
+    const deliverables = tabPanel(page, "deliverables");
+    await expect(
+      deliverables.getByText("Brief", { exact: true }),
+    ).toBeVisible();
+    await expect(
+      deliverables.getByText("Approved", { exact: true }),
     ).toBeVisible();
 
     await page.getByRole("tab", { name: "Payouts 1" }).click();
@@ -379,8 +377,10 @@ test.describe("campaign detail tabs", () => {
     await page.getByRole("tab", { name: "Settings" }).click();
     await expect(page).toHaveURL(/tab=settings/);
     const settings = tabPanel(page, "settings");
-    await expect(settings.getByText("Internal notes")).toBeVisible();
     await expect(settings.getByText("Invoice history")).toBeVisible();
+    await expect(
+      page.getByText("Internal notes", { exact: true }),
+    ).toBeVisible();
     await expect(
       settings.getByRole("button", { name: "Cancel campaign" }),
     ).toBeVisible();
@@ -393,19 +393,12 @@ test.describe("campaign detail tabs", () => {
     });
 
     await page.goto(`/admin/campaigns/${campaign.campaignId}?tab=payouts`);
-    const selectPayout = tabPanel(page, "payouts").getByRole("checkbox", {
-      name: "Select payout",
-    });
-    await selectPayout.check();
-    await confirm(page, {
-      trigger: page
-        .getByRole("toolbar")
-        .filter({ hasText: "1 selected" })
-        .getByRole("button", { name: /^Release / }),
-      title: "Release 1 payout?",
-      confirm: "Release now",
-    });
-    await expectToast(page, "Released 1 payout");
+    const payouts = tabPanel(page, "payouts");
+    await expect(payouts.getByRole("checkbox")).toHaveCount(0);
+    await payouts.getByRole("button", { name: "Row actions" }).click();
+    await page.getByRole("menuitem", { name: "Release payout" }).click();
+    await page.getByRole("button", { name: "Release now" }).click();
+    await expectToast(page, /Released payout to/);
 
     const released = await prisma.payout.findUniqueOrThrow({
       where: { id: payoutId },
@@ -413,7 +406,10 @@ test.describe("campaign detail tabs", () => {
     expect(released.stripeTransferId).toMatch(/^tr/);
 
     await page.reload();
-    await expect(selectPayout).toBeDisabled();
+    await payouts.getByRole("button", { name: "Row actions" }).click();
+    await expect(
+      page.getByRole("menuitem", { name: "Release payout" }),
+    ).toHaveCount(0);
   });
 });
 

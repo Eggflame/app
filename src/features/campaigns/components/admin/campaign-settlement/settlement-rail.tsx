@@ -4,12 +4,6 @@ import { AlertTriangle, ArrowUpRight, Clock, Loader2 } from "lucide-react";
 import { motion } from "motion/react";
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { Button } from "@/components/ui/button";
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipTrigger,
-} from "@/components/ui/tooltip";
 import { cn } from "@/lib/utils";
 import type { SettlementStages } from "./settlement-stages";
 
@@ -21,56 +15,23 @@ export type StageDotState =
   | "error"
   | "loading";
 
-export function SettlementRail({
-  stages,
-  amountLabel,
-  releasing,
-  retrying,
-  onRelease,
-  onRetry,
-}: {
-  stages: SettlementStages;
-  amountLabel: string;
-  releasing: boolean;
-  retrying: boolean;
-  onRelease: () => void;
-  onRetry: () => void;
-}) {
+export function SettlementRail({ stages }: { stages: SettlementStages }) {
   return (
     <div className="flex flex-col">
       <RailStage state={stages.approved.state} label="Approved">
         {stages.approved.fact && <Fact>{stages.approved.fact}</Fact>}
       </RailStage>
       <RailStage state={stages.released.state} label="Released">
-        <ReleasedFact
-          stage={stages.released}
-          amountLabel={amountLabel}
-          releasing={releasing}
-          onRelease={onRelease}
-        />
+        <ReleasedFact stage={stages.released} />
       </RailStage>
       <RailStage state={stages.selfBilled.state} label="Self-billed" isLast>
-        <SelfBilledFact
-          stage={stages.selfBilled}
-          retrying={retrying}
-          onRetry={onRetry}
-        />
+        <SelfBilledFact stage={stages.selfBilled} />
       </RailStage>
     </div>
   );
 }
 
-function ReleasedFact({
-  stage,
-  amountLabel,
-  releasing,
-  onRelease,
-}: {
-  stage: SettlementStages["released"];
-  amountLabel: string;
-  releasing: boolean;
-  onRelease: () => void;
-}) {
+function ReleasedFact({ stage }: { stage: SettlementStages["released"] }) {
   if (stage.state === "done") {
     return (
       <>
@@ -98,53 +59,10 @@ function ReleasedFact({
       </p>
     );
   }
-  if (stage.state === "current") {
-    return (
-      <>
-        <Fact>{stage.fact}</Fact>
-        {stage.releasable ? (
-          <Button
-            variant="outline"
-            size="sm"
-            className="mt-1.5 h-7 text-xs"
-            disabled={releasing}
-            onClick={onRelease}
-          >
-            {releasing && <Loader2 className="size-3 animate-spin" />}
-            Release {amountLabel}
-          </Button>
-        ) : (
-          <Tooltip>
-            <TooltipTrigger asChild>
-              <span className="mt-1.5 inline-block">
-                <Button
-                  variant="outline"
-                  size="sm"
-                  className="h-7 text-xs"
-                  disabled
-                >
-                  Release {amountLabel}
-                </Button>
-              </span>
-            </TooltipTrigger>
-            <TooltipContent>{stage.ineligibleReason}</TooltipContent>
-          </Tooltip>
-        )}
-      </>
-    );
-  }
   return <Fact>{stage.fact}</Fact>;
 }
 
-function SelfBilledFact({
-  stage,
-  retrying,
-  onRetry,
-}: {
-  stage: SettlementStages["selfBilled"];
-  retrying: boolean;
-  onRetry: () => void;
-}) {
+function SelfBilledFact({ stage }: { stage: SettlementStages["selfBilled"] }) {
   if (stage.state === "done") {
     const label = stage.invoiceNumber
       ? `Invoice ${stage.invoiceNumber}`
@@ -156,33 +74,21 @@ function SelfBilledFact({
     );
   }
   if (stage.state === "error") {
-    return (
-      <>
-        <Fact tone="destructive">{stage.fact}</Fact>
-        <Button
-          variant="outline"
-          size="sm"
-          className="mt-1.5 h-7 border-destructive/40 text-xs text-destructive hover:bg-destructive/10 hover:text-destructive"
-          disabled={retrying}
-          onClick={onRetry}
-        >
-          {retrying && <Loader2 className="size-3 animate-spin" />}
-          Retry invoice
-        </Button>
-      </>
-    );
+    return <Fact tone="destructive">{stage.fact}</Fact>;
   }
   return <Fact>{stage.fact}</Fact>;
 }
 
-function RailStage({
+export function RailStage({
   state,
   label,
+  muted,
   isLast,
   children,
 }: {
   state: StageDotState;
   label: string;
+  muted?: boolean;
   isLast?: boolean;
   children?: ReactNode;
 }) {
@@ -202,8 +108,15 @@ function RailStage({
         )}
       </div>
       <div className={cn("min-w-0 flex-1", !isLast && "pb-4")}>
-        <p className="text-[13px] leading-none font-medium">{label}</p>
-        <div className="mt-1.5">{children}</div>
+        <p
+          className={cn(
+            "text-[13px] leading-none font-medium",
+            muted && "text-muted-foreground",
+          )}
+        >
+          {label}
+        </p>
+        {children && <div className="mt-1.5">{children}</div>}
       </div>
     </div>
   );

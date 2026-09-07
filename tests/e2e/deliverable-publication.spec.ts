@@ -38,23 +38,17 @@ test.describe("deliverable publication facts", () => {
     await page.goto(
       `/admin/campaigns/${scenario.campaign.campaignId}/deliverables/${deliverableId}`,
     );
-    await expect(publicationCell(page)).toContainText("Not published");
+    const form = publicationCell(page);
+    const submit = form.getByRole("button", { name: "Mark published" });
+    const urlField = form.getByLabel("Post URL");
+    await expect(urlField).toBeVisible();
     await expect(approveButton(page)).toBeVisible();
 
-    await publicationCell(page)
-      .getByRole("button", { name: "Mark published" })
-      .click();
-
-    const dialog = page.getByRole("dialog");
-    await expect(dialog.getByText("Mark deliverable published")).toBeVisible();
-
-    const submit = dialog.getByRole("button", { name: "Mark published" });
-    const urlField = dialog.getByLabel("Published URL");
     await urlField.fill(url);
     await expect(urlField).toHaveValue(url);
     await expect(submit).toBeDisabled();
 
-    await dialog.getByRole("combobox", { name: "Channel" }).click();
+    await form.getByRole("combobox", { name: "Channel" }).click();
     await page
       .getByRole("option", { name: new RegExp(channel.handle) })
       .click();
