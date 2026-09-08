@@ -41,15 +41,13 @@ export function DeliverablesTable({
   const { confirmApprove, approvePending } = useSettlementActions();
   const panelActive = useTabPanelActive();
 
-  const columns = useMemo(() => {
-    return createDeliverableColumns({
-      campaignStatus,
-      currency,
-      selectable: warrantsBulkSelect(rows, (row) =>
-        approvalGate(row, campaignStatus),
-      ),
-    });
-  }, [rows, campaignStatus, currency]);
+  const selectable = warrantsBulkSelect(rows, (row) =>
+    approvalGate(row, campaignStatus),
+  );
+  const columns = useMemo(
+    () => createDeliverableColumns({ campaignStatus, currency, selectable }),
+    [campaignStatus, currency, selectable],
+  );
 
   const { table } = useDataTable({
     data: rows,

@@ -36,12 +36,11 @@ export function PayoutsTable({
   const { confirmRelease, releasePending } = useSettlementActions();
   const panelActive = useTabPanelActive();
 
-  const columns = useMemo(() => {
-    return createPayoutColumns({
-      currency,
-      selectable: warrantsBulkSelect(rows, releaseGate),
-    });
-  }, [rows, currency]);
+  const selectable = warrantsBulkSelect(rows, releaseGate);
+  const columns = useMemo(
+    () => createPayoutColumns({ currency, selectable }),
+    [currency, selectable],
+  );
 
   const { table } = useDataTable({
     data: rows,
