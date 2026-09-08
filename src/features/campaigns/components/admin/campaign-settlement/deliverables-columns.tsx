@@ -152,8 +152,8 @@ function LinkCell({ row }: { row: SettlementRow }) {
   }
   const { shortUrl } = row.trackedLink;
   return (
-    <div className="flex items-center justify-between gap-2">
-      <span className="flex min-w-0 items-center gap-1">
+    <div className="flex min-w-0 flex-col items-start gap-1">
+      <span className="flex min-w-0 max-w-full items-center gap-1">
         <span className="truncate font-mono text-xs">
           {shortUrl.replace(/^https?:\/\//, "")}
         </span>
