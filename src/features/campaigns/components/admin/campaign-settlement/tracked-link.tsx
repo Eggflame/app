@@ -1,10 +1,11 @@
 "use client";
 
 import { endOfDay } from "date-fns";
-import { Check, Copy, Link2, Loader2 } from "lucide-react";
+import { Link2, Loader2 } from "lucide-react";
 import { useAction, useOptimisticAction } from "next-safe-action/hooks";
 import { useState } from "react";
 import { toast } from "sonner";
+import { CopyButton } from "@/components/shared/copy-button";
 import { InlineEditPopover } from "@/components/shared/inline-edit-popover";
 import { Button } from "@/components/ui/button";
 import { Calendar } from "@/components/ui/calendar";
@@ -73,7 +74,6 @@ export function TrackedLink({
 }) {
   const [draft, setDraft] = useState("");
   const [draftError, setDraftError] = useState<string | null>(null);
-  const [copied, setCopied] = useState(false);
 
   const create = useAction(adminCreateTrackedLinkAction, {
     onSuccess: () => {
@@ -207,40 +207,31 @@ export function TrackedLink({
         <span title={current.shortUrl} className="truncate font-mono text-sm">
           {current.shortUrl.replace(/^https?:\/\//, "")}
         </span>
-        <Button
-          type="button"
-          variant="ghost"
-          size="icon-xs"
-          className="-my-1 shrink-0 text-muted-foreground hover:text-foreground"
-          aria-label={`Copy short link for ${creatorName}`}
-          onClick={async () => {
-            try {
-              await navigator.clipboard.writeText(current.shortUrl);
-              setCopied(true);
-              toast.success("Short link copied to clipboard");
-            } catch {
-              toast.error("Failed to copy the short link");
-            }
-          }}
-        >
-          {copied ? (
-            <Check className="size-3.5 text-success" />
-          ) : (
-            <Copy className="size-3.5" />
-          )}
-        </Button>
+        <CopyButton
+          text={current.shortUrl}
+          label={`Copy short link for ${creatorName}`}
+          className="-my-1"
+        />
       </div>
       <div className="mt-0.5 flex min-w-0 items-center gap-1 text-xs text-muted-foreground">
         {clicks.tracked && (
           <>
-            <Tooltip>
-              <TooltipTrigger asChild>
-                <span className="shrink-0">
-                  {clicksCountLabel(clicks.clicks)}
-                </span>
-              </TooltipTrigger>
-              <TooltipContent>{deliverableClicksLabel(clicks)}</TooltipContent>
-            </Tooltip>
+            {clicks.excluded > 0 ? (
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <span className="shrink-0 underline decoration-dotted underline-offset-4">
+                    {clicksCountLabel(clicks.clicks)}
+                  </span>
+                </TooltipTrigger>
+                <TooltipContent>
+                  {deliverableClicksLabel(clicks)}
+                </TooltipContent>
+              </Tooltip>
+            ) : (
+              <span className="shrink-0">
+                {clicksCountLabel(clicks.clicks)}
+              </span>
+            )}
             <span aria-hidden className="shrink-0">
               ·
             </span>

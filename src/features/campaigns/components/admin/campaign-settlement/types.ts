@@ -57,6 +57,7 @@ export type ActivityEvent = {
   at: Date;
   label: string;
   action?: { label: string; href: string };
+  copy?: { text: string; label: string };
 };
 
 export type CampaignSummary = {

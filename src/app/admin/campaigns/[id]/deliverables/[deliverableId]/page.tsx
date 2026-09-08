@@ -104,10 +104,12 @@ export default async function AdminDeliverableDetailPage({
     });
   }
   if (deliverable.trackedLink) {
+    const shortUrl = trackedLinkUrl(deliverable.trackedLink.slug);
     events.push({
       id: "link-minted",
       at: deliverable.trackedLink.createdAt,
-      label: `Short link minted · ${trackedLinkUrl(deliverable.trackedLink.slug).replace(/^https?:\/\//, "")}`,
+      label: `Short link minted · ${shortUrl.replace(/^https?:\/\//, "")}`,
+      copy: { text: shortUrl, label: "Copy short link" },
     });
   }
   if (deliverable.status === "approved") {

@@ -73,7 +73,7 @@ test.describe("tracked links", () => {
     ).toBeVisible();
 
     await copyButton(page, creatorName).click();
-    await expectToast(page, "Short link copied to clipboard");
+    await expectToast(page, "Copied to clipboard");
     await expect
       .poll(() => page.evaluate(() => navigator.clipboard.readText()))
       .toBe(shortUrl);

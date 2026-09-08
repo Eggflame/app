@@ -13,8 +13,8 @@ interface MetricChipProps {
   icon: LucideIcon;
   /** Tabular-numeral text shown in the chip, e.g. "5 clicks". */
   label: ReactNode;
-  /** Detail shown in the tooltip on hover. */
-  tooltip: ReactNode;
+  /** Detail shown in the tooltip on hover; omit when the label says it all. */
+  tooltip?: ReactNode;
   /** Tints the icon with the brand color, e.g. when the metric is non-zero. */
   active?: boolean;
   className?: string;
@@ -32,19 +32,21 @@ export function MetricChip({
   active = false,
   className,
 }: MetricChipProps) {
+  const chip = (
+    <span
+      className={cn(
+        "inline-flex shrink-0 cursor-default items-center gap-1 rounded-md border bg-muted/50 px-1.5 py-0.5 text-muted-foreground text-xs",
+        className,
+      )}
+    >
+      <Icon className={cn("size-3.5", active && "text-primary")} />
+      <span className="tabular-nums">{label}</span>
+    </span>
+  );
+  if (tooltip === undefined) return chip;
   return (
     <Tooltip>
-      <TooltipTrigger asChild>
-        <span
-          className={cn(
-            "inline-flex shrink-0 cursor-default items-center gap-1 rounded-md border bg-muted/50 px-1.5 py-0.5 text-muted-foreground text-xs",
-            className,
-          )}
-        >
-          <Icon className={cn("size-3.5", active && "text-primary")} />
-          <span className="tabular-nums">{label}</span>
-        </span>
-      </TooltipTrigger>
+      <TooltipTrigger asChild>{chip}</TooltipTrigger>
       <TooltipContent>{tooltip}</TooltipContent>
     </Tooltip>
   );
