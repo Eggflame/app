@@ -8,6 +8,7 @@ import { toast } from "sonner";
 import { InlineEditPopover } from "@/components/shared/inline-edit-popover";
 import { Button } from "@/components/ui/button";
 import { Calendar } from "@/components/ui/calendar";
+import { FieldError } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import {
   Popover,
@@ -24,6 +25,7 @@ import {
   adminEditTrackedLinkDestinationAction,
   adminSetTrackedLinkExpiryAction,
 } from "@/features/deliverables/actions";
+import { trackedLinkDestinationSchema } from "@/features/deliverables/schema";
 import type { TrackedLinkSummary } from "@/features/deliverables/tracked-link";
 import {
   clicksCountLabel,
@@ -38,6 +40,12 @@ import { LabeledRow } from "./labeled-row";
  * `serverError` undefined, so a rejected destination would otherwise surface as
  * the generic fallback toast instead of the schema's own message.
  */
+function validateDestination(value: string): string | null {
+  const result =
+    trackedLinkDestinationSchema.shape.destinationUrl.safeParse(value);
+  return result.success ? null : (result.error.issues[0]?.message ?? null);
+}
+
 export function firstValidationMessage(errors: unknown): string | null {
   if (typeof errors !== "object" || errors === null) return null;
   for (const value of Object.values(errors as Record<string, unknown>)) {
@@ -64,6 +72,7 @@ export function TrackedLink({
   clicks: DeliverableClicks;
 }) {
   const [draft, setDraft] = useState("");
+  const [draftError, setDraftError] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
 
   const create = useAction(adminCreateTrackedLinkAction, {
@@ -71,12 +80,14 @@ export function TrackedLink({
       setDraft("");
       toast.success("Short link minted");
     },
-    onError: ({ error }) =>
-      toast.error(
-        error.serverError ??
-          firstValidationMessage(error.validationErrors) ??
-          "Failed to mint the short link",
-      ),
+    onError: ({ error }) => {
+      const message = firstValidationMessage(error.validationErrors);
+      if (message) {
+        setDraftError(message);
+        return;
+      }
+      toast.error(error.serverError ?? "Failed to mint the short link");
+    },
   });
 
   // The minted link is kept from the action result so the row flips over
@@ -120,15 +131,25 @@ export function TrackedLink({
           onSubmit={(event) => {
             event.preventDefault();
             if (!trimmed) return;
+            const message = validateDestination(trimmed);
+            if (message) {
+              setDraftError(message);
+              return;
+            }
             create.execute({ deliverableId, destinationUrl: trimmed });
           }}
         >
           <Input
-            type="url"
+            type="text"
+            inputMode="url"
             value={draft}
-            onChange={(event) => setDraft(event.target.value)}
+            onChange={(event) => {
+              setDraft(event.target.value);
+              setDraftError(null);
+            }}
             placeholder="Destination URL"
             aria-label={`Short link destination for ${creatorName}`}
+            aria-invalid={draftError !== null}
             className="h-8 max-w-sm text-xs"
           />
           <Button
@@ -147,9 +168,13 @@ export function TrackedLink({
             Mint short link
           </Button>
         </form>
-        <p className="mt-1.5 text-xs text-muted-foreground">
-          Minted once. The destination can be changed later.
-        </p>
+        {draftError ? (
+          <FieldError className="mt-1.5 text-xs">{draftError}</FieldError>
+        ) : (
+          <p className="mt-1.5 text-xs text-muted-foreground">
+            Minted once. The destination can be changed later.
+          </p>
+        )}
       </LabeledRow>
     );
   }
@@ -170,6 +195,7 @@ export function TrackedLink({
             title="Edit destination URL"
             ariaLabel={`Edit short link destination for ${creatorName}`}
             value={destination}
+            validate={validateDestination}
             onSave={(destinationUrl) =>
               edit.execute({ deliverableId, destinationUrl })
             }

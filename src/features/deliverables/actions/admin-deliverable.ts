@@ -11,11 +11,7 @@ import {
   deliverableIdSchema,
   editDeliverableBriefSchema,
 } from "@/features/deliverables/schema";
-import {
-  canApprove,
-  canEditDescription,
-  canUnapprove,
-} from "@/features/deliverables/status";
+import { canApprove, canUnapprove } from "@/features/deliverables/status";
 import { logger } from "@/lib/logger";
 import { ActionError, adminActionClient } from "@/lib/safe-action";
 
@@ -79,19 +75,11 @@ export const adminUnapproveDeliverableAction = adminActionClient
 export const adminEditDeliverableBriefAction = adminActionClient
   .inputSchema(editDeliverableBriefSchema)
   .action(async ({ parsedInput }) => {
-    const ctx = await getDeliverableLegalityContext(parsedInput.deliverableId);
-    if (!ctx) throw new ActionError("Deliverable not found");
-    if (!canEditDescription({ status: ctx.status })) {
-      throw new ActionError(
-        "An approved deliverable's brief can no longer be edited.",
-      );
-    }
-
     const count = await updateDeliverableDescription(
       parsedInput.deliverableId,
       parsedInput.description,
     );
-    if (count === 0) throw new ActionError(RACE_MESSAGE);
+    if (count === 0) throw new ActionError("Deliverable not found");
     return {
       deliverableId: parsedInput.deliverableId,
       description: parsedInput.description,

@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { webUrlSchema } from "@/lib/web-url";
 
 export const deliverableIdSchema = z.object({
   deliverableId: z.string().min(1, "Deliverable is required"),
@@ -13,10 +14,7 @@ export type EditDeliverableBriefInput = z.infer<
 >;
 
 export const trackedLinkDestinationSchema = deliverableIdSchema.extend({
-  destinationUrl: z.url({
-    protocol: /^https?$/,
-    error: "Enter a valid http(s) destination URL",
-  }),
+  destinationUrl: webUrlSchema("Enter a valid destination URL"),
 });
 
 export type TrackedLinkDestinationInput = z.infer<
@@ -30,7 +28,7 @@ export const trackedLinkExpirySchema = deliverableIdSchema.extend({
 export type TrackedLinkExpiryInput = z.infer<typeof trackedLinkExpirySchema>;
 
 export const markDeliverablePublishedSchema = deliverableIdSchema.extend({
-  publishedUrl: z.url({ protocol: /^https?$/, error: "Enter a valid URL" }),
+  publishedUrl: webUrlSchema("Enter a valid post URL"),
   channelId: z.string().min(1).optional(),
 });
 

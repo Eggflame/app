@@ -10,6 +10,7 @@ import {
   PlatformIcon,
 } from "@/components/shared/platform-icon";
 import { Button } from "@/components/ui/button";
+import { FieldError } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import {
   Select,
@@ -23,6 +24,7 @@ import type {
   DeliverablePublication,
   PublicationChannel,
 } from "@/features/deliverables/publication";
+import { markDeliverablePublishedSchema } from "@/features/deliverables/schema";
 import { formatDate } from "@/lib/format";
 import { LabeledRow } from "./labeled-row";
 import { firstValidationMessage } from "./tracked-link";
@@ -54,6 +56,7 @@ export function PublicationRow({
   const [current, setCurrent] = useState(publication);
   const [currentChannelId, setCurrentChannelId] = useState(channelId);
   const [url, setUrl] = useState("");
+  const [urlError, setUrlError] = useState<string | null>(null);
   const [channelDraft, setChannelDraft] = useState("");
 
   const publish = useAction(adminMarkDeliverablePublishedAction, {
@@ -74,12 +77,14 @@ export function PublicationRow({
       setCurrentChannelId(data.channelId ?? currentChannelId);
       setUrl("");
     },
-    onError: ({ error }) =>
-      toast.error(
-        error.serverError ??
-          firstValidationMessage(error.validationErrors) ??
-          "Failed to mark as published",
-      ),
+    onError: ({ error }) => {
+      const message = firstValidationMessage(error.validationErrors);
+      if (message) {
+        setUrlError(message);
+        return;
+      }
+      toast.error(error.serverError ?? "Failed to mark as published");
+    },
   });
 
   if (!current) {
@@ -108,6 +113,14 @@ export function PublicationRow({
           onSubmit={(event) => {
             event.preventDefault();
             if (!canSubmit) return;
+            const parsed =
+              markDeliverablePublishedSchema.shape.publishedUrl.safeParse(
+                trimmed,
+              );
+            if (!parsed.success) {
+              setUrlError(parsed.error.issues[0]?.message ?? null);
+              return;
+            }
             publish.execute({
               deliverableId,
               publishedUrl: trimmed,
@@ -116,11 +129,16 @@ export function PublicationRow({
           }}
         >
           <Input
-            type="url"
+            type="text"
+            inputMode="url"
             value={url}
-            onChange={(event) => setUrl(event.target.value)}
+            onChange={(event) => {
+              setUrl(event.target.value);
+              setUrlError(null);
+            }}
             placeholder="Post URL"
             aria-label="Post URL"
+            aria-invalid={urlError !== null}
             className="h-8 max-w-sm flex-1 text-xs"
           />
           {needsChannel && (
@@ -154,6 +172,9 @@ export function PublicationRow({
             Mark published
           </Button>
         </form>
+        {urlError && (
+          <FieldError className="mt-1.5 text-xs">{urlError}</FieldError>
+        )}
       </LabeledRow>
     );
   }

@@ -1,10 +1,5 @@
 import { describe, expect, it } from "vitest";
-import {
-  backfillDeliverableStatus,
-  canApprove,
-  canEditDescription,
-  canUnapprove,
-} from "./status";
+import { backfillDeliverableStatus, canApprove, canUnapprove } from "./status";
 
 describe("canApprove", () => {
   it.each([
@@ -24,15 +19,6 @@ describe("canUnapprove", () => {
 
   it("freezes once a payout transfer has fired", () => {
     expect(canUnapprove({ payoutTransferId: "tr_123" })).toBe(false);
-  });
-});
-
-describe("canEditDescription", () => {
-  it.each([
-    ["pending", true],
-    ["approved", false],
-  ])("deliverable %s -> editable: %s", (status, expected) => {
-    expect(canEditDescription({ status })).toBe(expected);
   });
 });
 

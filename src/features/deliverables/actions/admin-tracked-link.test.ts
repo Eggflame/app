@@ -70,7 +70,6 @@ describe("adminCreateTrackedLinkAction", () => {
   it.each([
     "",
     "not a url",
-    "brand.test/launch",
     "javascript:alert(1)",
     "ftp://brand.test/launch",
   ])("rejects %o as a destination at the schema boundary", async (input) => {
@@ -129,6 +128,21 @@ describe("adminCreateTrackedLinkAction", () => {
       },
       select: { slug: true, destinationUrl: true },
     });
+  });
+
+  it("stores a bare domain with the https scheme added", async () => {
+    await adminCreateTrackedLinkAction({
+      deliverableId: "del_1",
+      destinationUrl: "brand.test/launch",
+    });
+
+    expect(db.trackedLink.create).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({
+          destinationUrl: "https://brand.test/launch",
+        }),
+      }),
+    );
   });
 
   it("refuses to mint a second link for an already-linked deliverable", async () => {

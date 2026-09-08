@@ -182,17 +182,17 @@ describe("unapproveDeliverable", () => {
 });
 
 describe("updateDeliverableDescription", () => {
-  it("only rewrites the description while the deliverable is pending", async () => {
+  it("rewrites the description regardless of status", async () => {
     const count = await updateDeliverableDescription("d_1", "New brief");
 
     expect(db.deliverable.updateMany).toHaveBeenCalledWith({
-      where: { id: "d_1", status: "pending" },
+      where: { id: "d_1" },
       data: { description: "New brief" },
     });
     expect(count).toBe(1);
   });
 
-  it("returns 0 when the deliverable is already approved", async () => {
+  it("returns 0 when the deliverable does not exist", async () => {
     resolve(db.deliverable.updateMany, {
       count: 0,
     });
@@ -204,7 +204,7 @@ describe("updateDeliverableDescription", () => {
     await updateDeliverableDescription("d_1", "");
 
     expect(db.deliverable.updateMany).toHaveBeenCalledWith({
-      where: { id: "d_1", status: "pending" },
+      where: { id: "d_1" },
       data: { description: "" },
     });
   });

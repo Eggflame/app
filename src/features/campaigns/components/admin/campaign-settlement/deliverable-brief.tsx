@@ -4,7 +4,6 @@ import { useAction } from "next-safe-action/hooks";
 import { useState } from "react";
 import { Controller, useForm } from "react-hook-form";
 import { toast } from "sonner";
-import { RichTextContent } from "@/components/rich-text/rich-text-content";
 import { RichTextEditor } from "@/components/rich-text/rich-text-editor";
 import { FormShell } from "@/components/shared/form-shell";
 import { adminEditDeliverableBriefAction } from "@/features/deliverables/actions";
@@ -15,29 +14,14 @@ import { SectionLabel } from "./section-label";
 export function DeliverableBrief({
   deliverableId,
   description,
-  editable,
 }: {
   deliverableId: string;
   description: string;
-  editable: boolean;
 }) {
   return (
     <section>
-      <div className="flex items-center justify-between">
-        <SectionLabel>Brief</SectionLabel>
-        {editable && (
-          <span className="text-xs text-muted-foreground">
-            Editable until approved
-          </span>
-        )}
-      </div>
-      {editable ? (
-        <BriefEditor deliverableId={deliverableId} description={description} />
-      ) : description.trim() ? (
-        <RichTextContent className="mt-3" markdown={description} />
-      ) : (
-        <p className="mt-3 text-sm text-muted-foreground">No brief</p>
-      )}
+      <SectionLabel>Brief</SectionLabel>
+      <BriefEditor deliverableId={deliverableId} description={description} />
     </section>
   );
 }

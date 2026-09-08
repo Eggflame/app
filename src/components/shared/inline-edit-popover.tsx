@@ -3,6 +3,7 @@
 import { Pencil } from "lucide-react";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
+import { FieldError } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import {
   Popover,
@@ -24,6 +25,7 @@ export function InlineEditPopover({
   multiline = false,
   placeholder,
   trigger,
+  validate,
   onSave,
 }: {
   title: string;
@@ -32,15 +34,28 @@ export function InlineEditPopover({
   multiline?: boolean;
   placeholder?: string;
   trigger?: React.ReactNode;
+  validate?: (value: string) => string | null;
   onSave: (value: string) => void;
 }) {
   const [open, setOpen] = useState(false);
   const [draft, setDraft] = useState(value);
+  const [error, setError] = useState<string | null>(null);
   const canSave = canSaveInlineEdit(value, draft);
+
+  const updateDraft = (next: string) => {
+    setDraft(next);
+    setError(null);
+  };
 
   const save = () => {
     if (!canSave) return;
-    onSave(draft.trim());
+    const trimmed = draft.trim();
+    const message = validate?.(trimmed) ?? null;
+    if (message) {
+      setError(message);
+      return;
+    }
+    onSave(trimmed);
     setOpen(false);
   };
 
@@ -49,7 +64,7 @@ export function InlineEditPopover({
       open={open}
       onOpenChange={(next) => {
         setOpen(next);
-        if (next) setDraft(value);
+        if (next) updateDraft(value);
       }}
     >
       <PopoverTrigger asChild>
@@ -78,7 +93,7 @@ export function InlineEditPopover({
           {multiline ? (
             <Textarea
               value={draft}
-              onChange={(event) => setDraft(event.target.value)}
+              onChange={(event) => updateDraft(event.target.value)}
               rows={3}
               autoFocus
               onFocus={(event) => event.currentTarget.select()}
@@ -93,12 +108,14 @@ export function InlineEditPopover({
           ) : (
             <Input
               value={draft}
-              onChange={(event) => setDraft(event.target.value)}
+              onChange={(event) => updateDraft(event.target.value)}
               placeholder={placeholder}
+              aria-invalid={error !== null}
               autoFocus
               onFocus={(event) => event.currentTarget.select()}
             />
           )}
+          {error && <FieldError className="-mt-1 text-xs">{error}</FieldError>}
           <div className="flex items-center justify-end gap-2">
             <Button
               type="button"

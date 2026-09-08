@@ -263,7 +263,6 @@ export function DeliverableDetail({
           <DeliverableBrief
             deliverableId={deliverableId}
             description={description}
-            editable={active && !approved && !released}
           />
 
           <section>

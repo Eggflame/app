@@ -170,7 +170,7 @@ export const updateDeliverableDescription = async (
   description: string,
 ) => {
   const result = await db.deliverable.updateMany({
-    where: { id: deliverableId, status: "pending" },
+    where: { id: deliverableId },
     data: { description },
   });
   return result.count;

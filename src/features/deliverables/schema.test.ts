@@ -3,6 +3,8 @@ import {
   bulkDeliverableIdsSchema,
   deliverableIdSchema,
   editDeliverableBriefSchema,
+  markDeliverablePublishedSchema,
+  trackedLinkDestinationSchema,
 } from "./schema";
 
 function ids(n: number): string[] {
@@ -71,5 +73,51 @@ describe("bulkDeliverableIdsSchema", () => {
     });
     expect(result.success).toBe(false);
     expect(result.error?.issues[0]?.path).toEqual(["deliverableIds", 1]);
+  });
+});
+
+describe("trackedLinkDestinationSchema", () => {
+  const parse = (destinationUrl: string) =>
+    trackedLinkDestinationSchema.safeParse({
+      deliverableId: "del_1",
+      destinationUrl,
+    });
+
+  it("prepends https to a bare domain", () => {
+    const result = parse("example.com/launch");
+    expect(result.success).toBe(true);
+    expect(result.data?.destinationUrl).toBe("https://example.com/launch");
+  });
+
+  it("keeps an explicit scheme and trims whitespace", () => {
+    expect(parse("  http://brand.test/x ").data?.destinationUrl).toBe(
+      "http://brand.test/x",
+    );
+  });
+
+  it("rejects a non-web scheme", () => {
+    expect(parse("ftp://example.com").success).toBe(false);
+  });
+
+  it("rejects a value without a dotted host", () => {
+    const result = parse("asd");
+    expect(result.success).toBe(false);
+    expect(result.error?.issues[0]?.message).toBe(
+      "Enter a valid destination URL",
+    );
+  });
+
+  it("rejects an empty value", () => {
+    expect(parse("").success).toBe(false);
+  });
+});
+
+describe("markDeliverablePublishedSchema", () => {
+  it("normalizes the post URL", () => {
+    const result = markDeliverablePublishedSchema.safeParse({
+      deliverableId: "del_1",
+      publishedUrl: "youtube.com/watch?v=abc",
+    });
+    expect(result.data?.publishedUrl).toBe("https://youtube.com/watch?v=abc");
   });
 });

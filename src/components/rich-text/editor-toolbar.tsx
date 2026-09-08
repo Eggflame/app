@@ -50,7 +50,7 @@ function BlockToolbarButton({
     <ToolbarButton
       pressed={current === type}
       tooltip={tooltip}
-      onClick={() => setBlockType(editor, type)}
+      onClick={() => setBlockType(editor, current === type ? KEYS.p : type)}
     >
       {children}
     </ToolbarButton>

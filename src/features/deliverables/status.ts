@@ -26,10 +26,6 @@ export function canUnapprove(input: {
   return input.payoutTransferId === null;
 }
 
-export function canEditDescription(input: { status: string }): boolean {
-  return input.status === DeliverableStatus.pending;
-}
-
 /**
  * Backfill rule for line items created before the Deliverable model. Completed
  * campaigns inherit `approved` so historical records stay self-consistent; every

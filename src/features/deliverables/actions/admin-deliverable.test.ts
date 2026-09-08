@@ -236,7 +236,7 @@ describe("adminUnapproveDeliverableAction", () => {
 
 describe("adminEditDeliverableBriefAction", () => {
   it("rejects an unknown deliverable", async () => {
-    setMissingDeliverable();
+    setUpdateCount(0);
 
     const result = await adminEditDeliverableBriefAction({
       deliverableId: "del_missing",
@@ -246,7 +246,7 @@ describe("adminEditDeliverableBriefAction", () => {
     expect(result?.serverError).toBe("Deliverable not found");
   });
 
-  it("refuses to edit the brief of an approved deliverable", async () => {
+  it("edits the brief of an approved deliverable", async () => {
     setDeliverable({ status: "approved" });
 
     const result = await adminEditDeliverableBriefAction({
@@ -254,24 +254,13 @@ describe("adminEditDeliverableBriefAction", () => {
       description: "New brief",
     });
 
-    expect(result?.serverError).toBe(
-      "An approved deliverable's brief can no longer be edited.",
-    );
-    expect(db.deliverable.updateMany).not.toHaveBeenCalled();
-  });
-
-  it("returns the race error when the guarded update touches zero rows", async () => {
-    setUpdateCount(0);
-
-    const result = await adminEditDeliverableBriefAction({
+    expect(result?.data).toEqual({
       deliverableId: "del_1",
       description: "New brief",
     });
-
-    expect(result?.serverError).toBe(RACE_MESSAGE);
   });
 
-  it("writes the new description guarded on the pending status", async () => {
+  it("writes the new description", async () => {
     const result = await adminEditDeliverableBriefAction({
       deliverableId: "del_1",
       description: "One TikTok, 30s",
@@ -282,7 +271,7 @@ describe("adminEditDeliverableBriefAction", () => {
       description: "One TikTok, 30s",
     });
     expect(db.deliverable.updateMany).toHaveBeenCalledWith({
-      where: { id: "del_1", status: "pending" },
+      where: { id: "del_1" },
       data: { description: "One TikTok, 30s" },
     });
   });
@@ -295,7 +284,7 @@ describe("adminEditDeliverableBriefAction", () => {
 
     expect(result?.data).toEqual({ deliverableId: "del_1", description: "" });
     expect(db.deliverable.updateMany).toHaveBeenCalledWith({
-      where: { id: "del_1", status: "pending" },
+      where: { id: "del_1" },
       data: { description: "" },
     });
   });

@@ -132,3 +132,25 @@ describe("empty normalization", () => {
     expect(serialized).not.toBe("");
   });
 });
+
+describe("serializeToMarkdown with a link at the end of a block", () => {
+  const link = {
+    children: [{ text: "https://eggflame.com" }],
+    type: "a",
+    url: "https://eggflame.com",
+  };
+
+  it.each([
+    ["a trailing space", " "],
+    ["an empty trailing text", ""],
+  ])("keeps the link clean after %s", (_label, tail) => {
+    const markdown = serializeToMarkdown([
+      { children: [{ text: "see " }, link, { text: tail }], type: "p" },
+    ]);
+
+    expect(markdown).toBe("see https://eggflame.com");
+    expect(deserializeMarkdown(markdown)).toEqual([
+      { children: [{ text: "see " }, link], type: "p" },
+    ]);
+  });
+});
