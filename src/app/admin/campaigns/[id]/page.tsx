@@ -266,9 +266,6 @@ export default async function CampaignDetailPage({
   });
 
   const payoutCount = rows.filter((r) => r.payout).length;
-  const releasedTotal = rows
-    .filter((r) => r.payout?.transferId)
-    .reduce((acc, r) => acc + r.amountCents, 0);
 
   return (
     <div className="container mx-auto space-y-6">
@@ -309,7 +306,7 @@ export default async function CampaignDetailPage({
                     <MoneyRows
                       currency={campaign.currency}
                       moneyIn={invoiceTotal}
-                      moneyOut={releasedTotal}
+                      moneyOut={subtotal}
                       ourShare={campaign.platformFeeAmount}
                     />
                   ),
