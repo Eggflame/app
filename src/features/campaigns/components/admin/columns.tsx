@@ -117,7 +117,7 @@ export const columns: ColumnDef<CampaignRow>[] = [
       </div>
     ),
     meta: { label: "Brand" },
-    size: 140,
+    size: 160,
   },
   {
     id: "creators",
@@ -128,7 +128,7 @@ export const columns: ColumnDef<CampaignRow>[] = [
     cell: ({ row }) => <CreatorsCell names={row.original.creatorNames} />,
     enableSorting: false,
     meta: { label: "Creators" },
-    size: 170,
+    size: 150,
   },
   {
     id: "lastActivity",
