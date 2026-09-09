@@ -34,9 +34,11 @@ export default async function CreatorsPage() {
       channels: platforms,
       stripeVerified: creator.stripeVerified,
       payoutMode: creator.payoutMode,
-      activeCampaignCount: creator.campaignLineItems.filter(
-        (li) => li.campaign.status === "active",
-      ).length,
+      activeCampaignCount: new Set(
+        creator.campaignLineItems
+          .filter((li) => li.campaign.status === "active")
+          .map((li) => li.campaignId),
+      ).size,
       lastActivity: deriveCreatorLastActivity(creator.campaignLineItems),
     };
   });

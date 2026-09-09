@@ -124,6 +124,7 @@ describe("getCreatorsForAdminTable", () => {
         campaignLineItems: {
           select: {
             createdAt: true,
+            campaignId: true,
             campaign: { select: { status: true } },
             deliverable: { select: { approvedAt: true, publishedAt: true } },
             payouts: { select: { createdAt: true } },
