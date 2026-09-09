@@ -44,7 +44,9 @@ export const columns: ColumnDef<CampaignRow>[] = [
     header: ({ column }) => (
       <DataTableColumnHeader column={column} label="Name" />
     ),
-    cell: ({ row }) => <div className="font-medium">{row.original.name}</div>,
+    cell: ({ row }) => (
+      <div className="truncate font-medium">{row.original.name}</div>
+    ),
     meta: {
       label: "Name",
       placeholder: "Search campaigns...",
@@ -52,6 +54,7 @@ export const columns: ColumnDef<CampaignRow>[] = [
       icon: Text,
     },
     enableColumnFilter: true,
+    size: 240,
   },
   {
     id: "waitingOn",
@@ -109,10 +112,12 @@ export const columns: ColumnDef<CampaignRow>[] = [
       <DataTableColumnHeader column={column} label="Brand" />
     ),
     cell: ({ row }) => (
-      <div className="text-muted-foreground">{row.original.brandName}</div>
+      <div className="truncate text-muted-foreground">
+        {row.original.brandName}
+      </div>
     ),
     meta: { label: "Brand" },
-    size: 170,
+    size: 150,
   },
   {
     id: "creators",
@@ -123,7 +128,7 @@ export const columns: ColumnDef<CampaignRow>[] = [
     cell: ({ row }) => <CreatorsCell names={row.original.creatorNames} />,
     enableSorting: false,
     meta: { label: "Creators" },
-    size: 200,
+    size: 180,
   },
   {
     id: "lastActivity",
