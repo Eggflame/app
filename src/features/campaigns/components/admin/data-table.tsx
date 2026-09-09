@@ -7,10 +7,10 @@ import { DataTable } from "@/components/data-table/data-table";
 import { DataTableToolbar } from "@/components/data-table/data-table-toolbar";
 import { Button } from "@/components/ui/button";
 import { useDataTable } from "@/hooks/use-data-table";
-import { type CampaignWithRelations, columns } from "./columns";
+import { type CampaignRow, columns } from "./columns";
 
 interface DataTableProps {
-  data: CampaignWithRelations[];
+  data: CampaignRow[];
 }
 
 export function CampaignsDataTable({ data }: DataTableProps) {
@@ -20,11 +20,14 @@ export function CampaignsDataTable({ data }: DataTableProps) {
     columns,
     initialState: {
       sorting: [
-        { id: "status", desc: false },
-        { id: "createdAt", desc: true },
+        { id: "waitingOn", desc: false },
+        { id: "lastActivity", desc: true },
       ],
+      columnVisibility: { createdAt: false },
+      columnFilters: [{ id: "status", value: ["draft", "active"] }],
       pagination: { pageSize: 10, pageIndex: 0 },
     },
+    clearOnDefault: true,
     getRowId: (row) => row.id,
   });
 

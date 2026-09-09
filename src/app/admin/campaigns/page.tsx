@@ -1,12 +1,50 @@
 import { Heading } from "@/components/shared/navigation/heading";
 import { CampaignsDataTable as DataTable } from "@/features/campaigns/components/admin/data-table";
-import { getAllCampaignsWithRelations } from "@/features/campaigns/db";
+import {
+  deriveCampaignLastActivity,
+  getCampaignsForAdminTable,
+} from "@/features/campaigns/db";
+import { deriveWaitingOn } from "@/features/campaigns/waiting-on";
 import { requireAdmin } from "@/lib/auth-helpers";
 
 export default async function CampaignsPage() {
   await requireAdmin();
 
-  const campaigns = await getAllCampaignsWithRelations();
+  const campaigns = await getCampaignsForAdminTable();
+
+  const rows = campaigns.map((campaign) => {
+    const invoice = campaign.invoices[0] ?? null;
+    const lineItems = campaign.lineItems.map((li) => ({
+      amount: li.amount,
+      deliverable: li.deliverable ? { status: li.deliverable.status } : null,
+      payout:
+        li.payouts.find((p) => p.stripeTransferId) ?? li.payouts[0] ?? null,
+    }));
+
+    return {
+      id: campaign.id,
+      name: campaign.name,
+      status: campaign.status,
+      brandId: campaign.brandId,
+      brandName: campaign.brand?.organization.name ?? null,
+      creatorNames: [
+        ...new Set(
+          campaign.lineItems.map((li) => li.creator.organization.name),
+        ),
+      ],
+      waitingOn: deriveWaitingOn({
+        status: campaign.status,
+        invoice,
+        lineItems,
+      }),
+      lastActivity: deriveCampaignLastActivity(campaign),
+      createdAt: campaign.createdAt,
+      totalCents:
+        campaign.lineItems.reduce((sum, li) => sum + li.amount, 0) +
+        campaign.platformFeeAmount,
+      currency: campaign.currency,
+    };
+  });
 
   return (
     <div className="container mx-auto space-y-6">
@@ -15,7 +53,7 @@ export default async function CampaignsPage() {
         description="Manage marketing campaigns across creators and brands."
       />
 
-      <DataTable data={campaigns} />
+      <DataTable data={rows} />
     </div>
   );
 }

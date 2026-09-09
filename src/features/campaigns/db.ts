@@ -33,20 +33,69 @@ export const getRecentCampaigns = async (
   });
 };
 
-export const getAllCampaignsWithRelations = async (searchQuery?: string) => {
+/** Admin campaigns table: everything needed to derive waiting-on, last activity, and total. */
+export const getCampaignsForAdminTable = async () => {
   return await db.campaign.findMany({
-    ...(searchQuery?.trim()
-      ? {
-          where: {
-            name: { contains: searchQuery, mode: "insensitive" as const },
+    select: {
+      id: true,
+      name: true,
+      status: true,
+      currency: true,
+      platformFeeAmount: true,
+      createdAt: true,
+      updatedAt: true,
+      brandId: true,
+      brand: { select: { organization: { select: { name: true } } } },
+      lineItems: {
+        select: {
+          amount: true,
+          updatedAt: true,
+          creator: { select: { organization: { select: { name: true } } } },
+          deliverable: { select: { status: true, updatedAt: true } },
+          payouts: {
+            select: { stripeTransferId: true, updatedAt: true },
+            orderBy: { createdAt: "desc" },
           },
-        }
-      : {}),
-    include: { brand: { include: { organization: true } } },
+        },
+      },
+      invoices: {
+        select: {
+          stripeInvoiceStatus: true,
+          fundsAvailableAt: true,
+          updatedAt: true,
+        },
+        orderBy: { createdAt: "desc" },
+        take: 1,
+      },
+    },
     orderBy: { createdAt: "desc" },
     take: 1000,
   });
 };
+
+type LastActivityInput = {
+  updatedAt: Date;
+  lineItems: {
+    updatedAt: Date;
+    deliverable: { updatedAt: Date } | null;
+    payouts: { updatedAt: Date }[];
+  }[];
+  invoices: { updatedAt: Date }[];
+};
+
+/** Most recent touch across the campaign, its line items, deliverables, payouts, and latest invoice. */
+export function deriveCampaignLastActivity(campaign: LastActivityInput): Date {
+  const timestamps = [
+    campaign.updatedAt,
+    ...campaign.lineItems.flatMap((li) => [
+      li.updatedAt,
+      ...(li.deliverable ? [li.deliverable.updatedAt] : []),
+      ...li.payouts.map((p) => p.updatedAt),
+    ]),
+    ...campaign.invoices.map((invoice) => invoice.updatedAt),
+  ];
+  return new Date(Math.max(...timestamps.map((t) => t.getTime())));
+}
 
 export const getAdminCampaignById = async (id: string) => {
   return await db.campaign.findUnique({ where: { id } });
