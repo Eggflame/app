@@ -1,7 +1,7 @@
 "use client";
 
 import type { ColumnDef } from "@tanstack/react-table";
-import { Check, Copy, MoreVertical, Undo2, User } from "lucide-react";
+import { Check, Copy, Loader2, MoreVertical, Undo2, User } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
 import { toast } from "sonner";
@@ -127,7 +127,9 @@ export function createDeliverableColumns({
       header: ({ column }) => (
         <DataTableColumnHeader column={column} label="Status" align="right" />
       ),
-      cell: ({ row }) => <StatusCell row={row.original} />,
+      cell: ({ row }) => (
+        <StatusCell row={row.original} campaignStatus={campaignStatus} />
+      ),
       sortingFn: (a, b) => signOffRank(a.original) - signOffRank(b.original),
       size: 160,
     },
@@ -164,8 +166,64 @@ function LinkCell({ row }: { row: SettlementRow }) {
   );
 }
 
-function StatusCell({ row }: { row: SettlementRow }) {
-  const phrase = deliverableStatusPhrase(useOptimisticRow(row));
+function StatusCell({
+  row,
+  campaignStatus,
+}: {
+  row: SettlementRow;
+  campaignStatus: CampaignStatus;
+}) {
+  const { approveOne, approvingIds } = useSettlementActions();
+  const [confirmingApprove, setConfirmingApprove] = useState(false);
+  const optimistic = useOptimisticRow(row);
+  const deliverable = row.deliverable;
+
+  const showApprove =
+    campaignStatus === "active" && optimistic.deliverable?.status === "pending";
+
+  if (showApprove && deliverable) {
+    const pending = approvingIds.has(deliverable.id);
+    const runApprove = () =>
+      approveOne({
+        deliverableId: deliverable.id,
+        creatorName: row.creatorName,
+      });
+
+    return (
+      <div className="flex justify-end">
+        <Button
+          variant="outline"
+          size="sm"
+          disabled={pending}
+          onClick={() =>
+            willAutoRelease(row) ? setConfirmingApprove(true) : runApprove()
+          }
+        >
+          {pending ? (
+            <Loader2 className="size-3.5 animate-spin" />
+          ) : (
+            <Check className="size-3.5" />
+          )}
+          Approve
+        </Button>
+        {confirmingApprove && (
+          <ConfirmDialog
+            open
+            onOpenChange={setConfirmingApprove}
+            title={`Release ${row.creatorName}'s payout now?`}
+            description={`The invoice is paid and ${row.creatorName} is on auto-payout, so approving transfers the payout immediately. This can't be undone once the transfer fires.`}
+            confirmLabel="Approve & release"
+            onConfirm={() => {
+              runApprove();
+              setConfirmingApprove(false);
+            }}
+          />
+        )}
+      </div>
+    );
+  }
+
+  const phrase = deliverableStatusPhrase(optimistic);
   return (
     <p
       className={cn(
@@ -185,29 +243,20 @@ function DeliverableRowMenu({
   row: SettlementRow;
   campaignStatus: CampaignStatus;
 }) {
-  const { approveOne, undoApproval, approvingIds, revertingIds } =
-    useSettlementActions();
-  const [confirmingApprove, setConfirmingApprove] = useState(false);
+  const { undoApproval, approvingIds, revertingIds } = useSettlementActions();
   const optimistic = useOptimisticRow(row);
 
   const deliverable = row.deliverable;
   const active = campaignStatus === "active";
-  const autoRelease = willAutoRelease(row);
   const trackedLink = row.trackedLink;
   const inFlight =
     deliverable != null &&
     (approvingIds.has(deliverable.id) || revertingIds.has(deliverable.id));
 
-  const showApprove = active && optimistic.deliverable?.status === "pending";
   const showUndo =
     active &&
     optimistic.deliverable?.status === "approved" &&
     !row.payout?.transferId;
-
-  const runApprove = () => {
-    if (!deliverable) return;
-    approveOne({ deliverableId: deliverable.id, creatorName: row.creatorName });
-  };
 
   return (
     <div className="flex justify-end">
@@ -224,16 +273,6 @@ function DeliverableRowMenu({
           </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" className="min-w-48">
-          {showApprove && (
-            <DropdownMenuItem
-              onSelect={() =>
-                autoRelease ? setConfirmingApprove(true) : runApprove()
-              }
-            >
-              <Check />
-              Approve
-            </DropdownMenuItem>
-          )}
           {showUndo && deliverable && (
             <DropdownMenuItem
               onSelect={() =>
@@ -247,7 +286,7 @@ function DeliverableRowMenu({
               Undo approval
             </DropdownMenuItem>
           )}
-          {(showApprove || showUndo) && <DropdownMenuSeparator />}
+          {showUndo && <DropdownMenuSeparator />}
           {trackedLink && (
             <DropdownMenuItem
               onSelect={async () => {
@@ -271,19 +310,6 @@ function DeliverableRowMenu({
           </DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>
-      {confirmingApprove && (
-        <ConfirmDialog
-          open
-          onOpenChange={setConfirmingApprove}
-          title={`Release ${row.creatorName}'s payout now?`}
-          description={`The invoice is paid and ${row.creatorName} is on auto-payout, so approving transfers the payout immediately. This can't be undone once the transfer fires.`}
-          confirmLabel="Approve & release"
-          onConfirm={() => {
-            runApprove();
-            setConfirmingApprove(false);
-          }}
-        />
-      )}
     </div>
   );
 }

@@ -304,7 +304,7 @@ test.describe("campaign lifecycle", () => {
 });
 
 test.describe("campaign detail tabs", () => {
-  test("approves a deliverable from its row menu and updates the status in place", async ({
+  test("approves a deliverable inline and updates the status in place", async ({
     page,
     stripe,
   }) => {
@@ -324,15 +324,22 @@ test.describe("campaign detail tabs", () => {
     const panel = tabPanel(page, "deliverables");
     const firstRow = panel.getByRole("row").filter({ hasText: first.name });
     const secondRow = panel.getByRole("row").filter({ hasText: second.name });
-    await expect(firstRow.getByText("Awaiting sign-off")).toBeVisible();
-    await expect(secondRow.getByText("Awaiting sign-off")).toBeVisible();
+    await expect(
+      firstRow.getByRole("button", { name: "Approve", exact: true }),
+    ).toBeVisible();
+    await expect(
+      secondRow.getByRole("button", { name: "Approve", exact: true }),
+    ).toBeVisible();
 
-    await firstRow.getByRole("button", { name: "Row actions" }).click();
-    await page.getByRole("menuitem", { name: "Approve", exact: true }).click();
+    await firstRow
+      .getByRole("button", { name: "Approve", exact: true })
+      .click();
     await expectToast(page, `Approved ${first.name}'s deliverable`);
 
     await expect(firstRow.getByText("Approved", { exact: true })).toBeVisible();
-    await expect(secondRow.getByText("Awaiting sign-off")).toBeVisible();
+    await expect(
+      secondRow.getByRole("button", { name: "Approve", exact: true }),
+    ).toBeVisible();
 
     await page.reload();
     await expect(firstRow.getByText("Approved", { exact: true })).toBeVisible();
