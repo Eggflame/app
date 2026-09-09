@@ -1,6 +1,7 @@
 "use client";
 
 import type { ColumnDef } from "@tanstack/react-table";
+import Link from "next/link";
 import { Checkbox } from "@/components/ui/checkbox";
 import {
   Tooltip,
@@ -89,16 +90,27 @@ export function warrantsBulkSelect(
 export function TitleCell({
   title,
   subtitle,
+  subtitleHref,
 }: {
   title: string;
   subtitle: string;
+  subtitleHref?: string;
 }) {
   return (
     <div className="min-w-0">
       <p className="truncate text-sm font-medium text-foreground/80">{title}</p>
-      <p className="mt-0.5 truncate text-xs text-muted-foreground">
-        {subtitle}
-      </p>
+      {subtitleHref ? (
+        <Link
+          href={subtitleHref}
+          className="mt-0.5 block truncate text-xs text-muted-foreground hover:text-foreground hover:underline"
+        >
+          {subtitle}
+        </Link>
+      ) : (
+        <p className="mt-0.5 truncate text-xs text-muted-foreground">
+          {subtitle}
+        </p>
+      )}
     </div>
   );
 }

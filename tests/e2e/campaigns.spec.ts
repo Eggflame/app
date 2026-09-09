@@ -327,6 +327,10 @@ test.describe("campaign detail tabs", () => {
     await expect(firstRow.getByText("Awaiting sign-off")).toBeVisible();
     await expect(secondRow.getByText("Awaiting sign-off")).toBeVisible();
 
+    await expect(
+      firstRow.getByRole("link", { name: first.name }),
+    ).toHaveAttribute("href", `/admin/creators/${first.organizationId}`);
+
     await firstRow
       .getByRole("button", { name: "Approve", exact: true })
       .click();

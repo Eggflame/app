@@ -1,22 +1,13 @@
 "use client";
 
 import type { ColumnDef } from "@tanstack/react-table";
-import { Check, Copy, Loader2, MoreVertical, Undo2, User } from "lucide-react";
-import Link from "next/link";
+import { Check, Loader2 } from "lucide-react";
 import { useState } from "react";
-import { toast } from "sonner";
 import { DataTableColumnHeader } from "@/components/data-table/data-table-column-header";
 import { ConfirmDialog } from "@/components/shared/confirm-dialog";
 import { CopyButton } from "@/components/shared/copy-button";
 import { MoneyCell } from "@/components/shared/money-cell";
 import { Button } from "@/components/ui/button";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
 import type { CampaignStatus } from "@/features/campaigns/status";
 import { ClicksCount } from "@/features/deliverables/components/clicks-count";
 import { cn } from "@/lib/utils";
@@ -96,6 +87,7 @@ export function createDeliverableColumns({
         <TitleCell
           title={row.original.brief}
           subtitle={row.original.creatorName}
+          subtitleHref={`/admin/creators/${row.original.creatorOrganizationId}`}
         />
       ),
       enableHiding: false,
@@ -108,7 +100,7 @@ export function createDeliverableColumns({
       ),
       cell: ({ row }) => <LinkCell row={row.original} />,
       enableSorting: false,
-      size: 200,
+      size: 220,
     },
     {
       id: "amount",
@@ -131,15 +123,17 @@ export function createDeliverableColumns({
       sortingFn: (a, b) => signOffRank(a.original) - signOffRank(b.original),
       size: 116,
     },
-    {
-      id: "actions",
-      cell: ({ row }) => (
-        <RowActions row={row.original} campaignStatus={campaignStatus} />
-      ),
-      enableSorting: false,
-      enableHiding: false,
-      size: 132,
-    },
+    ...(campaignStatus === "active"
+      ? [
+          {
+            id: "actions",
+            cell: ({ row }) => <RowActions row={row.original} />,
+            enableSorting: false,
+            enableHiding: false,
+            size: 100,
+          } satisfies ColumnDef<SettlementRow>,
+        ]
+      : []),
   ];
 }
 
@@ -175,22 +169,13 @@ function StatusCell({ row }: { row: SettlementRow }) {
   );
 }
 
-function RowActions({
-  row,
-  campaignStatus,
-}: {
-  row: SettlementRow;
-  campaignStatus: CampaignStatus;
-}) {
+function RowActions({ row }: { row: SettlementRow }) {
   const optimistic = useOptimisticRow(row);
-  const showApprove =
-    campaignStatus === "active" && optimistic.deliverable?.status === "pending";
+  const showApprove = optimistic.deliverable?.status === "pending";
+  if (!showApprove || !row.deliverable) return null;
   return (
-    <div className="flex items-center justify-end gap-1">
-      {showApprove && row.deliverable && (
-        <ApproveButton row={row} deliverableId={row.deliverable.id} />
-      )}
-      <DeliverableRowMenu row={row} campaignStatus={campaignStatus} />
+    <div className="flex items-center justify-end">
+      <ApproveButton row={row} deliverableId={row.deliverable.id} />
     </div>
   );
 }
@@ -235,81 +220,5 @@ function ApproveButton({
         />
       )}
     </>
-  );
-}
-
-function DeliverableRowMenu({
-  row,
-  campaignStatus,
-}: {
-  row: SettlementRow;
-  campaignStatus: CampaignStatus;
-}) {
-  const { undoApproval, approvingIds, revertingIds } = useSettlementActions();
-  const optimistic = useOptimisticRow(row);
-
-  const deliverable = row.deliverable;
-  const active = campaignStatus === "active";
-  const trackedLink = row.trackedLink;
-  const inFlight =
-    deliverable != null &&
-    (approvingIds.has(deliverable.id) || revertingIds.has(deliverable.id));
-
-  const showUndo =
-    active &&
-    optimistic.deliverable?.status === "approved" &&
-    !row.payout?.transferId;
-
-  return (
-    <DropdownMenu>
-      <DropdownMenuTrigger asChild>
-        <Button
-          variant="ghost"
-          size="icon-sm"
-          aria-label="Row actions"
-          className="text-muted-foreground"
-          disabled={inFlight}
-        >
-          <MoreVertical className="size-4" />
-        </Button>
-      </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" className="min-w-48">
-        {showUndo && deliverable && (
-          <DropdownMenuItem
-            onSelect={() =>
-              undoApproval({
-                deliverableId: deliverable.id,
-                creatorName: row.creatorName,
-              })
-            }
-          >
-            <Undo2 />
-            Undo approval
-          </DropdownMenuItem>
-        )}
-        {showUndo && <DropdownMenuSeparator />}
-        {trackedLink && (
-          <DropdownMenuItem
-            onSelect={async () => {
-              try {
-                await navigator.clipboard.writeText(trackedLink.shortUrl);
-                toast.success("Copied to clipboard");
-              } catch {
-                toast.error("Failed to copy");
-              }
-            }}
-          >
-            <Copy />
-            Copy tracked link
-          </DropdownMenuItem>
-        )}
-        <DropdownMenuItem asChild>
-          <Link href={`/admin/creators/${row.creatorOrganizationId}`}>
-            <User />
-            View creator
-          </Link>
-        </DropdownMenuItem>
-      </DropdownMenuContent>
-    </DropdownMenu>
   );
 }
