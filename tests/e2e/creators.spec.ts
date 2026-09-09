@@ -1,8 +1,15 @@
+import type { Page } from "@playwright/test";
 import { STRIPE_ROUTES } from "../fakes";
 import { expect, test } from "../fixtures";
 import { prisma } from "../helpers/db";
 import { seedCreator, uniqueSuffix } from "../helpers/seed";
 import { expectToast, selectComboboxOption, settle } from "../helpers/ui";
+
+/** Clears the focused editor so a `settle` retry starts from a blank slate. */
+async function clearFocusedEditor(page: Page): Promise<void> {
+  await page.keyboard.press("ControlOrMeta+a");
+  await page.keyboard.press("Backspace");
+}
 
 test.describe("creator creation and onboarding", () => {
   test("creates a creator with a channel and a v2 core account", async ({
@@ -94,15 +101,13 @@ test.describe("creator internal notes", () => {
 
     await page.goto(`/admin/creators/${creator.organizationId}`);
 
-    const notesSection = page.locator("section", {
-      has: page.getByRole("heading", { name: "Internal notes" }),
-    });
-    const editor = notesSection.locator("[data-slate-editor]");
+    const editor = page.locator("[data-slate-editor]:visible");
     const saveButton = page.getByRole("button", { name: "Save changes" });
     await settle(async () => {
       await editor.click();
+      await clearFocusedEditor(page);
       await page.keyboard.type(noteText);
-      await expect(saveButton).toBeVisible({ timeout: 2_000 });
+      await expect(saveButton).toBeEnabled({ timeout: 2_000 });
     });
 
     await saveButton.click();
@@ -114,6 +119,6 @@ test.describe("creator internal notes", () => {
     expect(organization.internalNotes).toBe(noteText);
 
     await page.reload();
-    await expect(notesSection.getByText(noteText)).toBeVisible();
+    await expect(editor).toContainText(noteText);
   });
 });

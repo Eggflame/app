@@ -5,6 +5,12 @@ import { prisma } from "../helpers/db";
 import { seedBrand, uniqueSuffix } from "../helpers/seed";
 import { expectToast, selectComboboxOption, settle } from "../helpers/ui";
 
+/** Clears the focused editor so a `settle` retry starts from a blank slate. */
+async function clearFocusedEditor(page: Page): Promise<void> {
+  await page.keyboard.press("ControlOrMeta+a");
+  await page.keyboard.press("Backspace");
+}
+
 async function createBrandThroughForm(
   page: Page,
   name: string,
@@ -107,15 +113,25 @@ test.describe("brand internal notes", () => {
 
     await page.goto(`/admin/brands/${brand.organizationId}`);
 
-    const notesSection = page.locator("section", {
-      has: page.getByRole("heading", { name: "Internal notes" }),
-    });
-    const editor = notesSection.locator("[data-slate-editor]");
+    const newName = `${brand.name} Renamed ${uniqueSuffix()}`;
+    const editor = page.locator("[data-slate-editor]:visible");
     const saveButton = page.getByRole("button", { name: "Save changes" });
     await settle(async () => {
+      await page.getByPlaceholder("Brand name").fill(newName);
+      await page.getByPlaceholder("ap@brand.com").fill(brand.billingEmail);
+      await page.getByPlaceholder("Street address").fill("1 Test Street");
+      await page.getByPlaceholder("City").fill("San Francisco");
+      await page.getByPlaceholder("Postal code").fill("94107");
+      await selectComboboxOption(
+        page,
+        "Country",
+        "United States",
+        /United States \(US\)/,
+      );
       await editor.click();
+      await clearFocusedEditor(page);
       await page.keyboard.type(noteText);
-      await expect(saveButton).toBeVisible({ timeout: 2_000 });
+      await expect(saveButton).toBeEnabled({ timeout: 2_000 });
     });
 
     await saveButton.click();
@@ -125,8 +141,9 @@ test.describe("brand internal notes", () => {
       where: { id: brand.organizationId },
     });
     expect(organization.internalNotes).toBe(noteText);
+    expect(organization.name).toBe(newName);
 
     await page.reload();
-    await expect(notesSection.getByText(noteText)).toBeVisible();
+    await expect(editor).toContainText(noteText);
   });
 });

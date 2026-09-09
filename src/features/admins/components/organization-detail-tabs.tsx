@@ -11,7 +11,6 @@ import { formatDate } from "@/lib/format";
 import { DeleteOrganizationSection } from "./delete-organization-section";
 import type { Invitation } from "./invitations-columns";
 import type { Member } from "./members-columns";
-import { OrganizationNotesForm } from "./organization-notes-form";
 import { PeopleDataTable } from "./people-data-table";
 
 interface OrganizationDetailTabsProps {
@@ -24,8 +23,6 @@ interface OrganizationDetailTabsProps {
   campaignsCount: number;
   /** Reason deletion is blocked, or null when the organization is deletable. */
   deleteBlocker: string | null;
-  /** Admin-only notes, never surfaced on invoices, emails, or brand/creator pages. */
-  internalNotes: string | null;
   /** Contents of the Overview tab (the type-specific settings form). */
   overview: ReactNode;
   /** Contents of the Campaigns tab (the type-specific campaigns table). */
@@ -43,7 +40,6 @@ export function OrganizationDetailTabs({
   invitations,
   campaignsCount,
   deleteBlocker,
-  internalNotes,
   overview,
   campaigns,
   fact,
@@ -101,11 +97,6 @@ export function OrganizationDetailTabs({
           />
         </AnimatedTabsContent>
       </AnimatedTabs>
-
-      <OrganizationNotesForm
-        organizationId={organizationId}
-        internalNotes={internalNotes}
-      />
     </div>
   );
 }

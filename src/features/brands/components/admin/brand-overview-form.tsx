@@ -3,6 +3,7 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { ExternalLink } from "lucide-react";
 import { useAction } from "next-safe-action/hooks";
+import { useState } from "react";
 import { Controller, useForm } from "react-hook-form";
 import { toast } from "sonner";
 import { z } from "zod";
@@ -25,6 +26,7 @@ import { TaxIdTypeCombobox } from "@/components/ui/tax-id-type-combobox";
 import { DEFAULT_PAYMENT_TERMS_DAYS } from "@/config/money";
 import { stripeDashboardUrl } from "@/config/stripe";
 import { adminUpdateOrganizationAction } from "@/features/admins/actions";
+import { InternalNotesField } from "@/features/admins/components/internal-notes-field";
 import { adminSaveBillingInfoAction } from "@/features/brands/actions";
 import { isEuTaxCountry } from "@/features/brands/eu-tax";
 import { useEditFormShell } from "@/hooks/use-edit-form-shell";
@@ -33,6 +35,7 @@ import { cn } from "@/lib/utils";
 const schema = z
   .object({
     name: z.string().min(2, "Name must be at least 2 characters"),
+    internalNotes: z.string(),
     billingEmail: z.email("Invalid email address"),
     line1: z.string().min(1, "Address line 1 is required"),
     line2: z.string().optional(),
@@ -68,6 +71,7 @@ type FormValues = z.infer<typeof schema>;
 interface BrandOverviewFormProps {
   organizationId: string;
   name: string;
+  internalNotes: string | null;
   stripeCustomerId: string | null;
   billingEmail: string | null;
   billingAddress: {
@@ -88,6 +92,7 @@ interface BrandOverviewFormProps {
 export function BrandOverviewForm({
   organizationId,
   name,
+  internalNotes,
   stripeCustomerId,
   billingEmail,
   billingAddress,
@@ -99,6 +104,7 @@ export function BrandOverviewForm({
 }: BrandOverviewFormProps) {
   const defaultValues: FormValues = {
     name,
+    internalNotes: internalNotes ?? "",
     billingEmail: billingEmail ?? "",
     line1: billingAddress?.line1 ?? "",
     line2: billingAddress?.line2 ?? "",
@@ -117,6 +123,7 @@ export function BrandOverviewForm({
     defaultValues,
     mode: "onBlur",
   });
+  const [resetKey, setResetKey] = useState(0);
 
   const { executeAsync: updateOrg } = useAction(adminUpdateOrganizationAction, {
     onError: ({ error }) => {
@@ -136,10 +143,16 @@ export function BrandOverviewForm({
     form,
     defaultValues,
     save: async (values, dirty) => {
-      if (dirty.name) {
-        await updateOrg({ id: organizationId, name: values.name });
+      if (dirty.name || dirty.internalNotes) {
+        await updateOrg({
+          id: organizationId,
+          name: values.name,
+          internalNotes: values.internalNotes,
+        });
       }
-      const billingDirty = Object.keys(dirty).some((k) => k !== "name");
+      const billingDirty = Object.keys(dirty).some(
+        (k) => k !== "name" && k !== "internalNotes",
+      );
       if (billingDirty) {
         await saveBilling({
           organizationId,
@@ -163,7 +176,10 @@ export function BrandOverviewForm({
 
   return (
     <form onSubmit={handleSubmit} className="space-y-8">
-      <SectionShell title="Details" description="Update brand name.">
+      <SectionShell
+        title="Details"
+        description="Name and notes only admins see."
+      >
         <FieldSet>
           <FieldGroup>
             <Controller
@@ -175,6 +191,17 @@ export function BrandOverviewForm({
                   <Input {...field} placeholder="Brand name" />
                   <FieldError errors={[fieldState.error]} />
                 </Field>
+              )}
+            />
+            <Controller
+              control={form.control}
+              name="internalNotes"
+              render={({ field }) => (
+                <InternalNotesField
+                  value={field.value}
+                  onChange={field.onChange}
+                  resetKey={resetKey}
+                />
               )}
             />
           </FieldGroup>
@@ -341,7 +368,14 @@ export function BrandOverviewForm({
         </FieldSet>
       </SectionShell>
 
-      <FormShell {...formShellProps} visible={formShellProps.isDirty} />
+      <FormShell
+        {...formShellProps}
+        visible={formShellProps.isDirty}
+        onDiscard={() => {
+          formShellProps.onDiscard();
+          setResetKey((key) => key + 1);
+        }}
+      />
     </form>
   );
 }

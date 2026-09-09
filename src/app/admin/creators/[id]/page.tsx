@@ -56,7 +56,6 @@ export default async function CreatorDetailPage({
       invitations={org.invitations}
       campaignsCount={org.campaigns.length}
       deleteBlocker={deletable.success ? null : deletable.message}
-      internalNotes={org.internalNotes}
       fact={
         <Link
           href={payoutsHref}
@@ -72,6 +71,7 @@ export default async function CreatorDetailPage({
           organizationId={org.id}
           creatorId={creator.id}
           name={org.name}
+          internalNotes={org.internalNotes}
           payoutMode={creator.payoutMode}
           stripeAccountId={creator.stripeAccountId}
           stripeStatus={stripeStatus}

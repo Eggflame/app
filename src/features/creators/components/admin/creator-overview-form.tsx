@@ -2,6 +2,7 @@
 
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useAction } from "next-safe-action/hooks";
+import { useState } from "react";
 import { Controller, useForm } from "react-hook-form";
 import { toast } from "sonner";
 import { z } from "zod";
@@ -24,6 +25,7 @@ import {
 } from "@/components/ui/select";
 import { Separator } from "@/components/ui/separator";
 import { adminUpdateOrganizationAction } from "@/features/admins/actions";
+import { InternalNotesField } from "@/features/admins/components/internal-notes-field";
 import {
   adminUpdateCreatorChannelsAction,
   adminUpdateCreatorSettingsAction,
@@ -38,6 +40,7 @@ import { StripeConnectSection } from "./stripe-connect-section";
 const schema = z.object({
   id: z.string(),
   name: z.string().min(2, "Name must be at least 2 characters"),
+  internalNotes: z.string(),
   payoutMode: z.enum(["auto", "manual"]),
   channels: z.array(channelEntrySchema),
 });
@@ -48,6 +51,7 @@ interface CreatorOverviewFormProps {
   organizationId: string;
   creatorId: string;
   name: string;
+  internalNotes: string | null;
   payoutMode: string;
   stripeAccountId: string | null;
   stripeStatus: CreatorStripeAccount | null;
@@ -64,6 +68,7 @@ export function CreatorOverviewForm({
   organizationId,
   creatorId,
   name,
+  internalNotes,
   payoutMode,
   stripeAccountId,
   stripeStatus,
@@ -72,6 +77,7 @@ export function CreatorOverviewForm({
   const defaultValues: FormValues = {
     id: organizationId,
     name,
+    internalNotes: internalNotes ?? "",
     payoutMode: payoutMode === "auto" ? "auto" : "manual",
     channels: channels.map((c) => ({
       id: c.id,
@@ -86,6 +92,7 @@ export function CreatorOverviewForm({
     defaultValues,
     mode: "onBlur",
   });
+  const [resetKey, setResetKey] = useState(0);
 
   const { executeAsync: updateOrg } = useAction(adminUpdateOrganizationAction, {
     onError: ({ error }) => {
@@ -113,8 +120,12 @@ export function CreatorOverviewForm({
     form,
     defaultValues,
     save: async (values, dirty) => {
-      if (dirty.name) {
-        await updateOrg({ id: values.id, name: values.name });
+      if (dirty.name || dirty.internalNotes) {
+        await updateOrg({
+          id: values.id,
+          name: values.name,
+          internalNotes: values.internalNotes,
+        });
       }
       if (dirty.channels) {
         await updateChannels({
@@ -133,7 +144,10 @@ export function CreatorOverviewForm({
 
   return (
     <form onSubmit={handleSubmit} className="space-y-8">
-      <SectionShell title="Details" description="Update creator name.">
+      <SectionShell
+        title="Details"
+        description="Name and notes only admins see."
+      >
         <FieldSet>
           <FieldGroup>
             <Controller
@@ -145,6 +159,17 @@ export function CreatorOverviewForm({
                   <Input {...field} placeholder="Creator name" />
                   <FieldError errors={[fieldState.error]} />
                 </Field>
+              )}
+            />
+            <Controller
+              control={form.control}
+              name="internalNotes"
+              render={({ field }) => (
+                <InternalNotesField
+                  value={field.value}
+                  onChange={field.onChange}
+                  resetKey={resetKey}
+                />
               )}
             />
           </FieldGroup>
@@ -206,7 +231,14 @@ export function CreatorOverviewForm({
         stripeStatus={stripeStatus}
       />
 
-      <FormShell {...formShellProps} visible={formShellProps.isDirty} />
+      <FormShell
+        {...formShellProps}
+        visible={formShellProps.isDirty}
+        onDiscard={() => {
+          formShellProps.onDiscard();
+          setResetKey((key) => key + 1);
+        }}
+      />
     </form>
   );
 }

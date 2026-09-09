@@ -48,7 +48,6 @@ export default async function BrandDetailPage({
       invitations={org.invitations}
       campaignsCount={brand.campaigns.length}
       deleteBlocker={deletable.success ? null : deletable.message}
-      internalNotes={org.internalNotes}
       fact={
         <Link
           href={invoicesHref}
@@ -63,6 +62,7 @@ export default async function BrandDetailPage({
         <BrandOverviewForm
           organizationId={org.id}
           name={org.name}
+          internalNotes={org.internalNotes}
           stripeCustomerId={brand.stripeCustomerId}
           billingEmail={brand.billingEmail}
           billingAddress={brand.billingAddress}
