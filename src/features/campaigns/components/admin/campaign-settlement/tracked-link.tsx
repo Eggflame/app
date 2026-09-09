@@ -17,22 +17,14 @@ import {
   PopoverTrigger,
 } from "@/components/ui/popover";
 import {
-  Tooltip,
-  TooltipContent,
-  TooltipTrigger,
-} from "@/components/ui/tooltip";
-import {
   adminCreateTrackedLinkAction,
   adminEditTrackedLinkDestinationAction,
   adminSetTrackedLinkExpiryAction,
 } from "@/features/deliverables/actions";
+import { ClicksCount } from "@/features/deliverables/components/clicks-count";
 import { trackedLinkDestinationSchema } from "@/features/deliverables/schema";
 import type { TrackedLinkSummary } from "@/features/deliverables/tracked-link";
-import {
-  clicksCountLabel,
-  type DeliverableClicks,
-  deliverableClicksLabel,
-} from "@/features/deliverables/tracked-link-clicks";
+import type { DeliverableClicks } from "@/features/deliverables/tracked-link-clicks";
 import { formatDate } from "@/lib/format";
 import { LabeledRow } from "./labeled-row";
 
@@ -216,22 +208,7 @@ export function TrackedLink({
       <div className="mt-0.5 flex min-w-0 items-center gap-1 text-xs text-muted-foreground">
         {clicks.tracked && (
           <>
-            {clicks.excluded > 0 ? (
-              <Tooltip>
-                <TooltipTrigger asChild>
-                  <span className="shrink-0 underline decoration-dotted underline-offset-4">
-                    {clicksCountLabel(clicks.clicks)}
-                  </span>
-                </TooltipTrigger>
-                <TooltipContent>
-                  {deliverableClicksLabel(clicks)}
-                </TooltipContent>
-              </Tooltip>
-            ) : (
-              <span className="shrink-0">
-                {clicksCountLabel(clicks.clicks)}
-              </span>
-            )}
+            <ClicksCount clicks={clicks} className="shrink-0" />
             <span aria-hidden className="shrink-0">
               ·
             </span>

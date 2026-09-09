@@ -44,11 +44,6 @@ export const CANON_COMPONENTS: CanonComponent[] = [
     sourceFile: "components/shared/date-cell.tsx",
   },
   {
-    name: "MetricChip",
-    importPath: "@/components/shared/metric-chip",
-    sourceFile: "components/shared/metric-chip.tsx",
-  },
-  {
     name: "EmptyState",
     importPath: "@/components/shared/empty-state",
     sourceFile: "components/shared/empty-state.tsx",

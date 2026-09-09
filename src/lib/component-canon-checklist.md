@@ -38,7 +38,6 @@ exception list in `src/lib/component-canon.ts`.
 - [ ] Date columns use `DateCell`, not ad-hoc `formatDate` in a cell
 - [ ] Missing scalars render `Placeholder` (en dash), never a hand-typed
       em dash or bare hyphen
-- [ ] Inline counts use `MetricChip`, not a hand-rolled tinted pill
 
 ## Empty states
 

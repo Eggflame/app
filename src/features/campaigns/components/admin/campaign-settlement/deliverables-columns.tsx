@@ -18,8 +18,8 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import type { CampaignStatus } from "@/features/campaigns/status";
+import { ClicksCount } from "@/features/deliverables/components/clicks-count";
 import { cn } from "@/lib/utils";
-import { ClicksBadge } from "./clicks-badge";
 import { deriveOptimisticStatus, willAutoRelease } from "./derive-row-action";
 import { deliverableStatusPhrase, statusToneClass } from "./row-status";
 import { useSettlementActions } from "./settlement-actions-provider";
@@ -159,7 +159,7 @@ function LinkCell({ row }: { row: SettlementRow }) {
         </span>
         <CopyButton text={shortUrl} label="Copy short link" className="-my-1" />
       </span>
-      {row.clicks.tracked && <ClicksBadge clicks={row.clicks} />}
+      {row.clicks.tracked && <ClicksCount clicks={row.clicks} />}
     </div>
   );
 }

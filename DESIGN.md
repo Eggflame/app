@@ -422,11 +422,10 @@ per column.
   `MoneyCell` and `DateCell` fall back to it automatically; use it directly
   for any other absent scalar (missing creator, missing self-billed invoice,
   and so on).
-- **Metric chips (`MetricChip`):** the bordered `bg-muted/50` pill pattern for
-  inline counts: icon (tinted `text-primary` when the metric is non-zero),
-  `tabular-nums` label, and a `Tooltip` for the detail behind the number (for
-  example excluded-as-bots clicks). `ClicksBadge` is a thin consumer; new
-  inline metrics should be too rather than re-implementing the chip.
+- **Inline click counts (`ClicksCount`):** muted icon plus text, not a
+  bordered chip, for the tracked-link click count (deliverables table and the
+  deliverable detail page). A dotted underline and `Tooltip` appear only when
+  bot-excluded clicks exist; otherwise it is plain text.
 - **Empty states (`EmptyState`):** a thin page/panel wrapper around shadcn's
   `Empty` primitive (`Empty`, `EmptyHeader`, `EmptyMedia`, `EmptyTitle`,
   `EmptyDescription`, `EmptyContent` in `src/components/ui/empty.tsx`), not a
