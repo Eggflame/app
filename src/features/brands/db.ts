@@ -15,22 +15,16 @@ export const isBrandCurrencyLocked = async (brandId: string) => {
   return finalized !== null;
 };
 
-/** Brands list page: currency, billing status, open-invoice balances, and last activity. */
-export const getBrandsWithBillingSummary = async () => {
+/** Brands list page: billing status, region, active campaigns, and last activity. */
+export const getBrandsForAdminTable = async () => {
   return await db.brand.findMany({
     select: {
       stripeCustomerId: true,
       currency: true,
+      billingAddress: true,
       organization: { select: { id: true, name: true, createdAt: true } },
-      campaigns: { select: { createdAt: true } },
-      invoices: {
-        select: {
-          stripeInvoiceStatus: true,
-          stripeInvoiceAmountDue: true,
-          stripeInvoiceAmountPaid: true,
-          createdAt: true,
-        },
-      },
+      campaigns: { select: { status: true, createdAt: true } },
+      invoices: { select: { createdAt: true } },
     },
   });
 };

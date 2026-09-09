@@ -1,34 +1,32 @@
 "use client";
 
 import type { ColumnDef } from "@tanstack/react-table";
-import { Plus, Text } from "lucide-react";
+import { Plus, Text, TriangleAlert } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { DataTable } from "@/components/data-table/data-table";
 import { DataTableColumnHeader } from "@/components/data-table/data-table-column-header";
 import { DataTableToolbar } from "@/components/data-table/data-table-toolbar";
+import { ActiveCampaignsCell } from "@/components/shared/active-campaigns-cell";
 import { DateCell } from "@/components/shared/date-cell";
-import { MoneyCell } from "@/components/shared/money-cell";
-import { StatusBadge } from "@/components/shared/status-badge";
+import { RegionCell } from "@/components/shared/region-cell";
 import { Button } from "@/components/ui/button";
 import {
   Tooltip,
   TooltipContent,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
-import { getCurrencySymbol } from "@/config/currencies";
 import { AdminDeleteOrgCell } from "@/features/admins/components/admin-delete-org-cell";
 import { useDataTable } from "@/hooks/use-data-table";
-import { formatDate } from "@/lib/format";
 
 export type BrandRow = {
   id: string;
   name: string;
   createdAt: Date | string;
   currency: string;
-  billingActive: boolean;
-  openInvoiceCount: number;
-  outstandingCents: number;
+  country: string | null;
+  hasStripeCustomer: boolean;
+  activeCampaignCount: number;
   lastActivity: Date | null;
 };
 
@@ -39,7 +37,25 @@ const brandColumns: ColumnDef<BrandRow>[] = [
     header: ({ column }) => (
       <DataTableColumnHeader column={column} label="Name" />
     ),
-    cell: ({ row }) => <div className="font-medium">{row.original.name}</div>,
+    cell: ({ row }) => (
+      <div className="inline-flex items-center gap-1.5 font-medium">
+        {row.original.name}
+        {!row.original.hasStripeCustomer && (
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <TriangleAlert
+                aria-label="No Stripe customer. Campaigns can't be created until billing is fixed."
+                className="size-3.5 text-warning"
+              />
+            </TooltipTrigger>
+            <TooltipContent>
+              No Stripe customer. Campaigns can&apos;t be created until billing
+              is fixed.
+            </TooltipContent>
+          </Tooltip>
+        )}
+      </div>
+    ),
     meta: {
       label: "Name",
       placeholder: "Search brands...",
@@ -47,51 +63,34 @@ const brandColumns: ColumnDef<BrandRow>[] = [
       icon: Text,
     },
     enableColumnFilter: true,
+    size: 260,
   },
   {
-    id: "currency",
-    accessorKey: "currency",
+    id: "region",
+    accessorFn: (row) => `${row.country ?? ""} ${row.currency}`,
     header: ({ column }) => (
-      <DataTableColumnHeader column={column} label="Currency" />
+      <DataTableColumnHeader column={column} label="Region" />
     ),
     cell: ({ row }) => (
-      <div className="tabular-nums">
-        <span className="text-muted-foreground">
-          {getCurrencySymbol(row.original.currency)}
-        </span>{" "}
-        <span>{row.original.currency}</span>
-      </div>
-    ),
-    meta: { label: "Currency" },
-    size: 110,
-  },
-  {
-    id: "createdAt",
-    accessorKey: "createdAt",
-    header: ({ column }) => (
-      <DataTableColumnHeader column={column} label="Joined" />
-    ),
-    cell: ({ row }) => (
-      <div className="text-muted-foreground">
-        {formatDate(row.original.createdAt)}
-      </div>
-    ),
-    meta: { label: "Joined" },
-    size: 130,
-  },
-  {
-    id: "billing",
-    accessorKey: "billingActive",
-    header: ({ column }) => (
-      <DataTableColumnHeader column={column} label="Billing" />
-    ),
-    cell: ({ row }) => (
-      <StatusBadge
-        status={row.original.billingActive ? "set_up" : "not_set_up"}
+      <RegionCell
+        country={row.original.country}
+        currency={row.original.currency}
       />
     ),
-    meta: { label: "Billing" },
-    size: 130,
+    meta: { label: "Region" },
+    size: 120,
+  },
+  {
+    id: "campaigns",
+    accessorKey: "activeCampaignCount",
+    header: ({ column }) => (
+      <DataTableColumnHeader column={column} label="Campaigns" />
+    ),
+    cell: ({ row }) => (
+      <ActiveCampaignsCell count={row.original.activeCampaignCount} />
+    ),
+    meta: { label: "Campaigns" },
+    size: 120,
   },
   {
     id: "lastActivity",
@@ -104,34 +103,14 @@ const brandColumns: ColumnDef<BrandRow>[] = [
     size: 140,
   },
   {
-    id: "outstanding",
-    accessorKey: "outstandingCents",
+    id: "createdAt",
+    accessorKey: "createdAt",
     header: ({ column }) => (
-      <DataTableColumnHeader
-        column={column}
-        label="Outstanding"
-        align="right"
-      />
+      <DataTableColumnHeader column={column} label="Joined" />
     ),
-    cell: ({ row }) => {
-      const { outstandingCents, openInvoiceCount, currency } = row.original;
-      const money = (
-        <MoneyCell amountCents={outstandingCents} currency={currency} />
-      );
-      if (openInvoiceCount === 0) return money;
-      return (
-        <Tooltip>
-          <TooltipTrigger asChild>
-            <div>{money}</div>
-          </TooltipTrigger>
-          <TooltipContent>
-            {openInvoiceCount} open invoice{openInvoiceCount === 1 ? "" : "s"}
-          </TooltipContent>
-        </Tooltip>
-      );
-    },
-    meta: { label: "Outstanding" },
-    size: 140,
+    cell: ({ row }) => <DateCell date={row.original.createdAt} />,
+    meta: { label: "Joined" },
+    size: 130,
   },
   {
     id: "actions",
@@ -155,7 +134,7 @@ export function BrandsDataTable({ data }: { data: BrandRow[] }) {
     columns: brandColumns,
     initialState: {
       sorting: [{ id: "lastActivity", desc: true }],
-      columnVisibility: { currency: false, createdAt: false },
+      columnVisibility: { createdAt: false },
       pagination: { pageSize: 10, pageIndex: 0 },
     },
     getRowId: (row) => row.id,

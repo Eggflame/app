@@ -7,8 +7,8 @@ import {
   deriveOpenInvoicesSummary,
   getAllBrands,
   getBrandDetail,
+  getBrandsForAdminTable,
   getBrandsForCampaignCreate,
-  getBrandsWithBillingSummary,
   isBrandCurrencyLocked,
 } from "@/features/brands/db";
 import { db } from "@/lib/prisma";
@@ -45,23 +45,17 @@ describe("isBrandCurrencyLocked", () => {
   });
 });
 
-describe("getBrandsWithBillingSummary", () => {
-  it("selects billing status, campaign activity, and every invoice", async () => {
-    await getBrandsWithBillingSummary();
+describe("getBrandsForAdminTable", () => {
+  it("selects billing status, region, campaign activity, and invoices", async () => {
+    await getBrandsForAdminTable();
 
     expect(vi.mocked(db.brand.findMany).mock.calls[0][0]).toMatchObject({
       select: {
         stripeCustomerId: true,
         currency: true,
-        campaigns: { select: { createdAt: true } },
-        invoices: {
-          select: {
-            stripeInvoiceStatus: true,
-            stripeInvoiceAmountDue: true,
-            stripeInvoiceAmountPaid: true,
-            createdAt: true,
-          },
-        },
+        billingAddress: true,
+        campaigns: { select: { status: true, createdAt: true } },
+        invoices: { select: { createdAt: true } },
       },
     });
   });
@@ -70,7 +64,7 @@ describe("getBrandsWithBillingSummary", () => {
     const rows = [{ currency: "EUR", invoices: [] }];
     resolve(db.brand.findMany, rows);
 
-    expect(await getBrandsWithBillingSummary()).toBe(rows);
+    expect(await getBrandsForAdminTable()).toBe(rows);
   });
 });
 
