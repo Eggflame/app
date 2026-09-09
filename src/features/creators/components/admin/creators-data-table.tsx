@@ -7,16 +7,16 @@ import { useRouter } from "next/navigation";
 import { DataTable } from "@/components/data-table/data-table";
 import { DataTableColumnHeader } from "@/components/data-table/data-table-column-header";
 import { DataTableToolbar } from "@/components/data-table/data-table-toolbar";
-import { MoneyCell } from "@/components/shared/money-cell";
+import { ActiveCampaignsCell } from "@/components/shared/active-campaigns-cell";
+import { DateCell } from "@/components/shared/date-cell";
 import { Placeholder } from "@/components/shared/placeholder";
 import { PlatformIcon } from "@/components/shared/platform-icon";
+import { RegionCell } from "@/components/shared/region-cell";
 import { StatusBadge } from "@/components/shared/status-badge";
 import { Button } from "@/components/ui/button";
-import { getCurrencySymbol } from "@/config/currencies";
 import { AdminDeleteOrgCell } from "@/features/admins/components/admin-delete-org-cell";
 import type { ChannelPlatform } from "@/generated/prisma/enums";
 import { useDataTable } from "@/hooks/use-data-table";
-import { formatDate } from "@/lib/format";
 
 export type CreatorRow = {
   id: string;
@@ -27,18 +27,9 @@ export type CreatorRow = {
   channels: string[];
   stripeVerified: boolean;
   payoutMode: string;
-  owedCents: number;
-  owedCurrency: string;
+  activeCampaignCount: number;
+  lastActivity: Date | null;
 };
-
-function countryFlag(iso: string) {
-  if (iso.length !== 2) return "";
-  const codePoints = iso
-    .toUpperCase()
-    .split("")
-    .map((c) => 127397 + c.charCodeAt(0));
-  return String.fromCodePoint(...codePoints);
-}
 
 const creatorColumns: ColumnDef<CreatorRow>[] = [
   {
@@ -55,6 +46,7 @@ const creatorColumns: ColumnDef<CreatorRow>[] = [
       icon: Text,
     },
     enableColumnFilter: true,
+    size: 260,
   },
   {
     id: "channels",
@@ -77,59 +69,36 @@ const creatorColumns: ColumnDef<CreatorRow>[] = [
     },
     enableSorting: false,
     meta: { label: "Channels" },
-    size: 120,
-  },
-  {
-    id: "country",
-    accessorKey: "taxCountry",
-    header: ({ column }) => (
-      <DataTableColumnHeader column={column} label="Country" />
-    ),
-    cell: ({ row }) => {
-      const country = row.original.taxCountry;
-      if (!country) {
-        return <div className="text-muted-foreground tabular-nums">-</div>;
-      }
-      return (
-        <div className="tabular-nums">
-          <span aria-hidden>{countryFlag(country)}</span>{" "}
-          <span>{country.toUpperCase()}</span>
-        </div>
-      );
-    },
-    meta: { label: "Country" },
     size: 110,
   },
   {
-    id: "currency",
-    accessorKey: "currency",
+    id: "region",
+    accessorFn: (row) => `${row.taxCountry ?? ""} ${row.currency}`,
     header: ({ column }) => (
-      <DataTableColumnHeader column={column} label="Currency" />
+      <DataTableColumnHeader column={column} label="Region" />
     ),
     cell: ({ row }) => (
-      <div className="tabular-nums">
-        <span className="text-muted-foreground">
-          {getCurrencySymbol(row.original.currency)}
-        </span>{" "}
-        <span>{row.original.currency}</span>
-      </div>
+      <RegionCell
+        country={row.original.taxCountry}
+        currency={row.original.currency}
+      />
     ),
-    meta: { label: "Currency" },
-    size: 110,
+    meta: { label: "Region" },
+    size: 120,
   },
   {
     id: "stripeVerified",
     accessorKey: "stripeVerified",
     header: ({ column }) => (
-      <DataTableColumnHeader column={column} label="Stripe Account" />
+      <DataTableColumnHeader column={column} label="Stripe" />
     ),
     cell: ({ row }) => (
       <StatusBadge
         status={row.original.stripeVerified ? "verified" : "unverified"}
       />
     ),
-    meta: { label: "Stripe Account" },
-    size: 150,
+    meta: { label: "Stripe" },
+    size: 130,
   },
   {
     id: "payoutMode",
@@ -146,19 +115,26 @@ const creatorColumns: ColumnDef<CreatorRow>[] = [
     size: 120,
   },
   {
-    id: "owedCents",
-    accessorKey: "owedCents",
+    id: "campaigns",
+    accessorKey: "activeCampaignCount",
     header: ({ column }) => (
-      <DataTableColumnHeader column={column} label="Owed" align="right" />
+      <DataTableColumnHeader column={column} label="Campaigns" />
     ),
     cell: ({ row }) => (
-      <MoneyCell
-        amountCents={row.original.owedCents}
-        currency={row.original.owedCurrency}
-      />
+      <ActiveCampaignsCell count={row.original.activeCampaignCount} />
     ),
-    meta: { label: "Owed" },
+    meta: { label: "Campaigns" },
     size: 120,
+  },
+  {
+    id: "lastActivity",
+    accessorFn: (row) => row.lastActivity ?? new Date(0),
+    header: ({ column }) => (
+      <DataTableColumnHeader column={column} label="Last activity" />
+    ),
+    cell: ({ row }) => <DateCell date={row.original.lastActivity} />,
+    meta: { label: "Last activity" },
+    size: 140,
   },
   {
     id: "createdAt",
@@ -166,11 +142,7 @@ const creatorColumns: ColumnDef<CreatorRow>[] = [
     header: ({ column }) => (
       <DataTableColumnHeader column={column} label="Joined" />
     ),
-    cell: ({ row }) => (
-      <div className="text-muted-foreground">
-        {formatDate(row.original.createdAt)}
-      </div>
-    ),
+    cell: ({ row }) => <DateCell date={row.original.createdAt} />,
     meta: { label: "Joined" },
     size: 130,
   },
@@ -195,8 +167,8 @@ export function CreatorsDataTable({ data }: { data: CreatorRow[] }) {
     data,
     columns: creatorColumns,
     initialState: {
-      sorting: [{ id: "owedCents", desc: true }],
-      columnVisibility: { country: false, currency: false, createdAt: false },
+      sorting: [{ id: "lastActivity", desc: true }],
+      columnVisibility: { payoutMode: false, createdAt: false },
       pagination: { pageSize: 10, pageIndex: 0 },
     },
     getRowId: (row) => row.id,

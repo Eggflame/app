@@ -69,38 +69,55 @@ export function deriveOwedByCreator(
   return result;
 }
 
-/** Creators list page: verification, currency, channels, payout mode, and owed payouts. */
-export const getCreatorsWithChannelsAndCampaigns = async () => {
-  const [creators, owedPayouts] = await Promise.all([
-    db.creator.findMany({
-      select: {
-        id: true,
-        stripeVerified: true,
-        currency: true,
-        taxCountry: true,
-        payoutMode: true,
-        organization: { select: { id: true, name: true, createdAt: true } },
-        channels: { select: { platform: true } },
-      },
-    }),
-    db.payout.findMany({
-      where: {
-        stripeTransferId: null,
-        campaign: { invoices: { some: { stripeInvoiceStatus: "paid" } } },
-      },
-      select: {
-        currency: true,
-        lineItem: { select: { amount: true, creatorId: true } },
-      },
-    }),
-  ]);
+type LastActivityLineItemInput = {
+  createdAt: Date;
+  campaign: { status: string };
+  deliverable: { approvedAt: Date | null; publishedAt: Date | null } | null;
+  payouts: { createdAt: Date }[];
+};
 
-  const owedByCreator = deriveOwedByCreator(owedPayouts);
+/** Most recent line item, deliverable, or payout activity for the "Last activity" column. */
+export function deriveCreatorLastActivity(
+  lineItems: LastActivityLineItemInput[],
+): Date | null {
+  const timestamps: number[] = [];
+  for (const lineItem of lineItems) {
+    timestamps.push(lineItem.createdAt.getTime());
+    if (lineItem.deliverable?.approvedAt) {
+      timestamps.push(lineItem.deliverable.approvedAt.getTime());
+    }
+    if (lineItem.deliverable?.publishedAt) {
+      timestamps.push(lineItem.deliverable.publishedAt.getTime());
+    }
+    for (const payout of lineItem.payouts) {
+      timestamps.push(payout.createdAt.getTime());
+    }
+  }
+  if (timestamps.length === 0) return null;
+  return new Date(Math.max(...timestamps));
+}
 
-  return creators.map((creator) => ({
-    ...creator,
-    owed: owedByCreator.get(creator.id) ?? null,
-  }));
+/** Creators list page: verification, region, channels, payout mode, active campaigns, and last activity. */
+export const getCreatorsForAdminTable = async () => {
+  return await db.creator.findMany({
+    select: {
+      id: true,
+      stripeVerified: true,
+      currency: true,
+      taxCountry: true,
+      payoutMode: true,
+      organization: { select: { id: true, name: true, createdAt: true } },
+      channels: { select: { platform: true } },
+      campaignLineItems: {
+        select: {
+          createdAt: true,
+          campaign: { select: { status: true } },
+          deliverable: { select: { approvedAt: true, publishedAt: true } },
+          payouts: { select: { createdAt: true } },
+        },
+      },
+    },
+  });
 };
 
 export const getCreatorById = async (id: string) => {

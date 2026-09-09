@@ -1,6 +1,9 @@
 import { Heading } from "@/components/shared/navigation/heading";
 import { CreatorsDataTable } from "@/features/creators/components/admin/creators-data-table";
-import { getCreatorsWithChannelsAndCampaigns } from "@/features/creators/db";
+import {
+  deriveCreatorLastActivity,
+  getCreatorsForAdminTable,
+} from "@/features/creators/db";
 import { requireAdmin } from "@/lib/auth-helpers";
 
 const PLATFORM_ORDER: Record<string, number> = {
@@ -16,7 +19,7 @@ const PLATFORM_ORDER: Record<string, number> = {
 export default async function CreatorsPage() {
   await requireAdmin();
 
-  const creators = await getCreatorsWithChannelsAndCampaigns();
+  const creators = await getCreatorsForAdminTable();
 
   const rows = creators.map((creator) => {
     const platforms = Array.from(
@@ -25,15 +28,16 @@ export default async function CreatorsPage() {
     return {
       id: creator.organization.id,
       name: creator.organization.name,
-      type: "creator" as const,
       createdAt: creator.organization.createdAt,
       currency: creator.currency,
       taxCountry: creator.taxCountry,
       channels: platforms,
       stripeVerified: creator.stripeVerified,
       payoutMode: creator.payoutMode,
-      owedCents: creator.owed?.totalCents ?? 0,
-      owedCurrency: creator.owed?.currency ?? creator.currency,
+      activeCampaignCount: creator.campaignLineItems.filter(
+        (li) => li.campaign.status === "active",
+      ).length,
+      lastActivity: deriveCreatorLastActivity(creator.campaignLineItems),
     };
   });
 

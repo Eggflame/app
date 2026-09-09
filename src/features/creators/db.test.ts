@@ -3,8 +3,9 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 vi.mock("@/lib/prisma");
 
 import {
+  deriveCreatorLastActivity,
   deriveOwedByCreator,
-  getCreatorsWithChannelsAndCampaigns,
+  getCreatorsForAdminTable,
   getOwedPayoutsForCreator,
   verifiedCreatorsOnly,
 } from "@/features/creators/db";
@@ -74,59 +75,69 @@ describe("deriveOwedByCreator", () => {
   });
 });
 
-describe("getCreatorsWithChannelsAndCampaigns", () => {
-  it("queries pending-release payouts the same way getPendingPayoutsSummary does", async () => {
-    await getCreatorsWithChannelsAndCampaigns();
-
-    expect(vi.mocked(db.payout.findMany).mock.calls[0][0]).toMatchObject({
-      where: {
-        stripeTransferId: null,
-        campaign: { invoices: { some: { stripeInvoiceStatus: "paid" } } },
+describe("deriveCreatorLastActivity", () => {
+  it("returns the latest timestamp across line items, deliverables, and payouts", () => {
+    const result = deriveCreatorLastActivity([
+      {
+        createdAt: new Date("2026-01-01"),
+        campaign: { status: "active" },
+        deliverable: {
+          approvedAt: new Date("2026-02-01"),
+          publishedAt: new Date("2026-03-01"),
+        },
+        payouts: [{ createdAt: new Date("2026-04-01") }],
       },
+    ]);
+
+    expect(result).toEqual(new Date("2026-04-01"));
+  });
+
+  it("handles line items with no deliverable or payouts", () => {
+    const result = deriveCreatorLastActivity([
+      {
+        createdAt: new Date("2026-01-01"),
+        campaign: { status: "draft" },
+        deliverable: null,
+        payouts: [],
+      },
+    ]);
+
+    expect(result).toEqual(new Date("2026-01-01"));
+  });
+
+  it("returns null when there are no line items", () => {
+    expect(deriveCreatorLastActivity([])).toBeNull();
+  });
+});
+
+describe("getCreatorsForAdminTable", () => {
+  it("selects verification, region, channels, and line item activity", async () => {
+    await getCreatorsForAdminTable();
+
+    expect(vi.mocked(db.creator.findMany).mock.calls[0][0]).toMatchObject({
       select: {
+        stripeVerified: true,
         currency: true,
-        lineItem: { select: { amount: true, creatorId: true } },
+        taxCountry: true,
+        payoutMode: true,
+        channels: { select: { platform: true } },
+        campaignLineItems: {
+          select: {
+            createdAt: true,
+            campaign: { select: { status: true } },
+            deliverable: { select: { approvedAt: true, publishedAt: true } },
+            payouts: { select: { createdAt: true } },
+          },
+        },
       },
     });
   });
 
-  it("attaches each creator's owed total by id", async () => {
-    resolve(db.creator.findMany, [
-      {
-        id: "cr_1",
-        stripeVerified: true,
-        currency: "EUR",
-        taxCountry: "DE",
-        payoutMode: "manual",
-        organization: { id: "org_1", name: "Ada", createdAt: new Date() },
-        channels: [],
-      },
-    ]);
-    resolve(db.payout.findMany, [
-      { currency: "EUR", lineItem: { amount: 4200, creatorId: "cr_1" } },
-    ]);
+  it("returns the rows untouched", async () => {
+    const rows = [{ id: "cr_1", currency: "EUR", campaignLineItems: [] }];
+    resolve(db.creator.findMany, rows);
 
-    const [creator] = await getCreatorsWithChannelsAndCampaigns();
-
-    expect(creator.owed).toEqual({ totalCents: 4200, currency: "EUR" });
-  });
-
-  it("leaves owed null for a creator with no pending-release payouts", async () => {
-    resolve(db.creator.findMany, [
-      {
-        id: "cr_1",
-        stripeVerified: false,
-        currency: "EUR",
-        taxCountry: null,
-        payoutMode: "auto",
-        organization: { id: "org_1", name: "Ada", createdAt: new Date() },
-        channels: [],
-      },
-    ]);
-
-    const [creator] = await getCreatorsWithChannelsAndCampaigns();
-
-    expect(creator.owed).toBeNull();
+    expect(await getCreatorsForAdminTable()).toBe(rows);
   });
 });
 
