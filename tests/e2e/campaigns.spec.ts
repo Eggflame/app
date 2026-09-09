@@ -324,12 +324,8 @@ test.describe("campaign detail tabs", () => {
     const panel = tabPanel(page, "deliverables");
     const firstRow = panel.getByRole("row").filter({ hasText: first.name });
     const secondRow = panel.getByRole("row").filter({ hasText: second.name });
-    await expect(
-      firstRow.getByRole("button", { name: "Approve", exact: true }),
-    ).toBeVisible();
-    await expect(
-      secondRow.getByRole("button", { name: "Approve", exact: true }),
-    ).toBeVisible();
+    await expect(firstRow.getByText("Awaiting sign-off")).toBeVisible();
+    await expect(secondRow.getByText("Awaiting sign-off")).toBeVisible();
 
     await firstRow
       .getByRole("button", { name: "Approve", exact: true })
@@ -337,9 +333,7 @@ test.describe("campaign detail tabs", () => {
     await expectToast(page, `Approved ${first.name}'s deliverable`);
 
     await expect(firstRow.getByText("Approved", { exact: true })).toBeVisible();
-    await expect(
-      secondRow.getByRole("button", { name: "Approve", exact: true }),
-    ).toBeVisible();
+    await expect(secondRow.getByText("Awaiting sign-off")).toBeVisible();
 
     await page.reload();
     await expect(firstRow.getByText("Approved", { exact: true })).toBeVisible();

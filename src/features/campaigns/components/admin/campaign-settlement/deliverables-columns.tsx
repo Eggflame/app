@@ -108,7 +108,7 @@ export function createDeliverableColumns({
       ),
       cell: ({ row }) => <LinkCell row={row.original} />,
       enableSorting: false,
-      size: 220,
+      size: 180,
     },
     {
       id: "amount",
@@ -127,23 +127,18 @@ export function createDeliverableColumns({
       header: ({ column }) => (
         <DataTableColumnHeader column={column} label="Status" align="right" />
       ),
-      cell: ({ row }) => (
-        <StatusCell row={row.original} campaignStatus={campaignStatus} />
-      ),
+      cell: ({ row }) => <StatusCell row={row.original} />,
       sortingFn: (a, b) => signOffRank(a.original) - signOffRank(b.original),
-      size: 160,
+      size: 128,
     },
     {
       id: "actions",
       cell: ({ row }) => (
-        <DeliverableRowMenu
-          row={row.original}
-          campaignStatus={campaignStatus}
-        />
+        <RowActions row={row.original} campaignStatus={campaignStatus} />
       ),
       enableSorting: false,
       enableHiding: false,
-      size: 48,
+      size: 132,
     },
   ];
 }
@@ -166,64 +161,8 @@ function LinkCell({ row }: { row: SettlementRow }) {
   );
 }
 
-function StatusCell({
-  row,
-  campaignStatus,
-}: {
-  row: SettlementRow;
-  campaignStatus: CampaignStatus;
-}) {
-  const { approveOne, approvingIds } = useSettlementActions();
-  const [confirmingApprove, setConfirmingApprove] = useState(false);
-  const optimistic = useOptimisticRow(row);
-  const deliverable = row.deliverable;
-
-  const showApprove =
-    campaignStatus === "active" && optimistic.deliverable?.status === "pending";
-
-  if (showApprove && deliverable) {
-    const pending = approvingIds.has(deliverable.id);
-    const runApprove = () =>
-      approveOne({
-        deliverableId: deliverable.id,
-        creatorName: row.creatorName,
-      });
-
-    return (
-      <div className="flex justify-end">
-        <Button
-          variant="outline"
-          size="sm"
-          disabled={pending}
-          onClick={() =>
-            willAutoRelease(row) ? setConfirmingApprove(true) : runApprove()
-          }
-        >
-          {pending ? (
-            <Loader2 className="size-3.5 animate-spin" />
-          ) : (
-            <Check className="size-3.5" />
-          )}
-          Approve
-        </Button>
-        {confirmingApprove && (
-          <ConfirmDialog
-            open
-            onOpenChange={setConfirmingApprove}
-            title={`Release ${row.creatorName}'s payout now?`}
-            description={`The invoice is paid and ${row.creatorName} is on auto-payout, so approving transfers the payout immediately. This can't be undone once the transfer fires.`}
-            confirmLabel="Approve & release"
-            onConfirm={() => {
-              runApprove();
-              setConfirmingApprove(false);
-            }}
-          />
-        )}
-      </div>
-    );
-  }
-
-  const phrase = deliverableStatusPhrase(optimistic);
+function StatusCell({ row }: { row: SettlementRow }) {
+  const phrase = deliverableStatusPhrase(useOptimisticRow(row));
   return (
     <p
       className={cn(
@@ -233,6 +172,69 @@ function StatusCell({
     >
       {phrase.label}
     </p>
+  );
+}
+
+function RowActions({
+  row,
+  campaignStatus,
+}: {
+  row: SettlementRow;
+  campaignStatus: CampaignStatus;
+}) {
+  const optimistic = useOptimisticRow(row);
+  const showApprove =
+    campaignStatus === "active" && optimistic.deliverable?.status === "pending";
+  return (
+    <div className="flex items-center justify-end gap-1">
+      {showApprove && row.deliverable && (
+        <ApproveButton row={row} deliverableId={row.deliverable.id} />
+      )}
+      <DeliverableRowMenu row={row} campaignStatus={campaignStatus} />
+    </div>
+  );
+}
+
+function ApproveButton({
+  row,
+  deliverableId,
+}: {
+  row: SettlementRow;
+  deliverableId: string;
+}) {
+  const { approveOne, approvingIds } = useSettlementActions();
+  const [confirmingApprove, setConfirmingApprove] = useState(false);
+  const pending = approvingIds.has(deliverableId);
+  const runApprove = () =>
+    approveOne({ deliverableId, creatorName: row.creatorName });
+
+  return (
+    <>
+      <Button
+        variant="outline"
+        size="xs"
+        disabled={pending}
+        onClick={() =>
+          willAutoRelease(row) ? setConfirmingApprove(true) : runApprove()
+        }
+      >
+        {pending ? <Loader2 className="animate-spin" /> : <Check />}
+        Approve
+      </Button>
+      {confirmingApprove && (
+        <ConfirmDialog
+          open
+          onOpenChange={setConfirmingApprove}
+          title={`Release ${row.creatorName}'s payout now?`}
+          description={`The invoice is paid and ${row.creatorName} is on auto-payout, so approving transfers the payout immediately. This can't be undone once the transfer fires.`}
+          confirmLabel="Approve & release"
+          onConfirm={() => {
+            runApprove();
+            setConfirmingApprove(false);
+          }}
+        />
+      )}
+    </>
   );
 }
 
@@ -259,57 +261,55 @@ function DeliverableRowMenu({
     !row.payout?.transferId;
 
   return (
-    <div className="flex justify-end">
-      <DropdownMenu>
-        <DropdownMenuTrigger asChild>
-          <Button
-            variant="ghost"
-            size="icon-sm"
-            aria-label="Row actions"
-            className="text-muted-foreground"
-            disabled={inFlight}
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <Button
+          variant="ghost"
+          size="icon-sm"
+          aria-label="Row actions"
+          className="text-muted-foreground"
+          disabled={inFlight}
+        >
+          <MoreVertical className="size-4" />
+        </Button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end" className="min-w-48">
+        {showUndo && deliverable && (
+          <DropdownMenuItem
+            onSelect={() =>
+              undoApproval({
+                deliverableId: deliverable.id,
+                creatorName: row.creatorName,
+              })
+            }
           >
-            <MoreVertical className="size-4" />
-          </Button>
-        </DropdownMenuTrigger>
-        <DropdownMenuContent align="end" className="min-w-48">
-          {showUndo && deliverable && (
-            <DropdownMenuItem
-              onSelect={() =>
-                undoApproval({
-                  deliverableId: deliverable.id,
-                  creatorName: row.creatorName,
-                })
-              }
-            >
-              <Undo2 />
-              Undo approval
-            </DropdownMenuItem>
-          )}
-          {showUndo && <DropdownMenuSeparator />}
-          {trackedLink && (
-            <DropdownMenuItem
-              onSelect={async () => {
-                try {
-                  await navigator.clipboard.writeText(trackedLink.shortUrl);
-                  toast.success("Copied to clipboard");
-                } catch {
-                  toast.error("Failed to copy");
-                }
-              }}
-            >
-              <Copy />
-              Copy tracked link
-            </DropdownMenuItem>
-          )}
-          <DropdownMenuItem asChild>
-            <Link href={`/admin/creators/${row.creatorOrganizationId}`}>
-              <User />
-              View creator
-            </Link>
+            <Undo2 />
+            Undo approval
           </DropdownMenuItem>
-        </DropdownMenuContent>
-      </DropdownMenu>
-    </div>
+        )}
+        {showUndo && <DropdownMenuSeparator />}
+        {trackedLink && (
+          <DropdownMenuItem
+            onSelect={async () => {
+              try {
+                await navigator.clipboard.writeText(trackedLink.shortUrl);
+                toast.success("Copied to clipboard");
+              } catch {
+                toast.error("Failed to copy");
+              }
+            }}
+          >
+            <Copy />
+            Copy tracked link
+          </DropdownMenuItem>
+        )}
+        <DropdownMenuItem asChild>
+          <Link href={`/admin/creators/${row.creatorOrganizationId}`}>
+            <User />
+            View creator
+          </Link>
+        </DropdownMenuItem>
+      </DropdownMenuContent>
+    </DropdownMenu>
   );
 }
