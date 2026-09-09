@@ -173,21 +173,37 @@ export function useDataTable<TData>(props: UseDataTableProps<TData>) {
     return columns.filter((column) => column.enableColumnFilter);
   }, [columns]);
 
+  const initialFilterValues = React.useMemo(() => {
+    const map = new Map<string, string | string[]>();
+    for (const filter of initialState?.columnFilters ?? []) {
+      map.set(filter.id, filter.value as string | string[]);
+    }
+    return map;
+  }, [initialState?.columnFilters]);
+
   const filterParsers = React.useMemo(() => {
     return filterableColumns.reduce<
       Record<string, SingleParser<string> | SingleParser<string[]>>
     >((acc, column) => {
+      const columnId = column.id ?? "";
+      const defaultValue = initialFilterValues.get(columnId);
       if (column.meta?.options) {
-        acc[column.id ?? ""] = parseAsArrayOf(
+        const parser = parseAsArrayOf(
           parseAsString,
           ARRAY_SEPARATOR,
         ).withOptions(queryStateOptions);
+        acc[columnId] = defaultValue
+          ? parser.withDefault(defaultValue as string[])
+          : parser;
       } else {
-        acc[column.id ?? ""] = parseAsString.withOptions(queryStateOptions);
+        const parser = parseAsString.withOptions(queryStateOptions);
+        acc[columnId] = defaultValue
+          ? parser.withDefault(defaultValue as string)
+          : parser;
       }
       return acc;
     }, {});
-  }, [filterableColumns, queryStateOptions]);
+  }, [filterableColumns, queryStateOptions, initialFilterValues]);
 
   const [filterValues, setFilterValues] = useQueryStates(filterParsers);
 

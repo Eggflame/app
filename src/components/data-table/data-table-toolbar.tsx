@@ -1,6 +1,6 @@
 "use client";
 
-import type { Column, Table } from "@tanstack/react-table";
+import type { Column, ColumnFiltersState, Table } from "@tanstack/react-table";
 import { X } from "lucide-react";
 import * as React from "react";
 
@@ -17,6 +17,28 @@ interface DataTableToolbarProps<TData> extends React.ComponentProps<"div"> {
   searchPlaceholder?: string;
 }
 
+function normalizeFilterValue(value: unknown): string | string[] {
+  return Array.isArray(value) ? [...value].sort() : (value as string);
+}
+
+/** Order-insensitive equality, so a reordered multiSelect filter still counts as "unchanged". */
+function areColumnFiltersEqual(
+  a: ColumnFiltersState,
+  b: ColumnFiltersState,
+): boolean {
+  if (a.length !== b.length) return false;
+  const bById = new Map(b.map((filter) => [filter.id, filter.value]));
+  return a.every((filter) => {
+    if (!bById.has(filter.id)) return false;
+    const left = normalizeFilterValue(filter.value);
+    const right = normalizeFilterValue(bById.get(filter.id));
+    if (Array.isArray(left) || Array.isArray(right)) {
+      return JSON.stringify(left) === JSON.stringify(right);
+    }
+    return left === right;
+  });
+}
+
 export function DataTableToolbar<TData>({
   table,
   children,
@@ -29,7 +51,10 @@ export function DataTableToolbar<TData>({
     .some((column) => column.getCanGlobalFilter());
 
   const isFiltered =
-    table.getState().columnFilters.length > 0 ||
+    !areColumnFiltersEqual(
+      table.getState().columnFilters,
+      table.initialState.columnFilters,
+    ) ||
     (canGlobalFilter && table.getState().globalFilter?.length > 0);
 
   const columns = table
