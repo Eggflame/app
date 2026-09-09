@@ -54,7 +54,7 @@ export const columns: ColumnDef<CampaignRow>[] = [
       icon: Text,
     },
     enableColumnFilter: true,
-    size: 240,
+    size: 220,
   },
   {
     id: "waitingOn",
@@ -79,7 +79,7 @@ export const columns: ColumnDef<CampaignRow>[] = [
       options: WAITING_ON_OPTIONS,
     },
     enableColumnFilter: true,
-    size: 150,
+    size: 140,
   },
   {
     id: "status",
@@ -103,7 +103,7 @@ export const columns: ColumnDef<CampaignRow>[] = [
       ],
     },
     enableColumnFilter: true,
-    size: 120,
+    size: 110,
   },
   {
     id: "brand",
@@ -117,7 +117,7 @@ export const columns: ColumnDef<CampaignRow>[] = [
       </div>
     ),
     meta: { label: "Brand" },
-    size: 150,
+    size: 140,
   },
   {
     id: "creators",
@@ -128,7 +128,7 @@ export const columns: ColumnDef<CampaignRow>[] = [
     cell: ({ row }) => <CreatorsCell names={row.original.creatorNames} />,
     enableSorting: false,
     meta: { label: "Creators" },
-    size: 180,
+    size: 170,
   },
   {
     id: "lastActivity",
@@ -138,7 +138,7 @@ export const columns: ColumnDef<CampaignRow>[] = [
     ),
     cell: ({ row }) => <DateCell date={row.original.lastActivity} />,
     meta: { label: "Last activity" },
-    size: 130,
+    size: 120,
   },
   {
     id: "createdAt",
@@ -148,7 +148,7 @@ export const columns: ColumnDef<CampaignRow>[] = [
     ),
     cell: ({ row }) => <DateCell date={row.original.createdAt} />,
     meta: { label: "Created" },
-    size: 130,
+    size: 120,
   },
   {
     id: "total",
@@ -163,7 +163,7 @@ export const columns: ColumnDef<CampaignRow>[] = [
       />
     ),
     meta: { label: "Total" },
-    size: 130,
+    size: 120,
   },
   {
     id: "actions",
