@@ -108,7 +108,7 @@ export function createDeliverableColumns({
       ),
       cell: ({ row }) => <LinkCell row={row.original} />,
       enableSorting: false,
-      size: 180,
+      size: 200,
     },
     {
       id: "amount",
@@ -119,7 +119,7 @@ export function createDeliverableColumns({
       cell: ({ row }) => (
         <MoneyCell amountCents={row.original.amountCents} currency={currency} />
       ),
-      size: 120,
+      size: 104,
     },
     {
       id: "deliverableStatus",
@@ -129,7 +129,7 @@ export function createDeliverableColumns({
       ),
       cell: ({ row }) => <StatusCell row={row.original} />,
       sortingFn: (a, b) => signOffRank(a.original) - signOffRank(b.original),
-      size: 128,
+      size: 116,
     },
     {
       id: "actions",
