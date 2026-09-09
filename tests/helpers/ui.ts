@@ -31,6 +31,32 @@ export async function settle(block: () => Promise<void>): Promise<void> {
 }
 
 /**
+ * Clears a Slate rich-text editor before retyping into it. A single
+ * `ControlOrMeta+a` + `Backspace` pass can leave content behind: Slate does
+ * not always select the whole document on the first press, especially right
+ * after a page just hydrated. Repeating the pass until the editor is empty
+ * keeps this safe to call from inside a `settle` retry, where a partial
+ * clear would otherwise leave stale text for the next attempt to type after.
+ *
+ * "Empty" is read off the `[data-slate-placeholder]` node Slate renders in
+ * place of an empty document, not `innerText()`: the placeholder copy (e.g.
+ * "Add a note…") lives in the editor's own DOM, so `innerText()` never
+ * actually goes blank, empty or not.
+ */
+export async function clearEditor(page: Page, editor: Locator): Promise<void> {
+  await editor.click();
+  const placeholder = editor.locator("[data-slate-placeholder]");
+  await expect(async () => {
+    await page.keyboard.press("ControlOrMeta+a");
+    await page.keyboard.press("Backspace");
+    // A short per-attempt timeout keeps a failed clear cheap, so the outer
+    // toPass can press ControlOrMeta+a/Backspace again well within its own
+    // budget instead of spending it all waiting out one attempt.
+    await expect(placeholder).toBeVisible({ timeout: 300 });
+  }).toPass({ timeout: 5_000 });
+}
+
+/**
  * Types into a combobox and picks an option. The listbox is portalled out of
  * `scope`, so only the input honours it. Clearing before typing and the short
  * option timeout keep the helper re-runnable inside `settle`: a pre-hydration
