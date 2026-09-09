@@ -2,8 +2,8 @@ import type { Page } from "@playwright/test";
 import { STRIPE_ROUTES } from "../fakes";
 import { expect, test } from "../fixtures";
 import { prisma } from "../helpers/db";
-import { uniqueSuffix } from "../helpers/seed";
-import { selectComboboxOption, settle } from "../helpers/ui";
+import { seedBrand, uniqueSuffix } from "../helpers/seed";
+import { expectToast, selectComboboxOption, settle } from "../helpers/ui";
 
 async function createBrandThroughForm(
   page: Page,
@@ -97,5 +97,36 @@ test.describe("brand creation", () => {
     const attempts = await stripe.requests(STRIPE_ROUTES.createCustomer);
     expect(attempts.length).toBeGreaterThan(0);
     expect(attempts.every((request) => request.injectedFailure)).toBe(true);
+  });
+});
+
+test.describe("brand internal notes", () => {
+  test("edits and persists internal notes", async ({ page }) => {
+    const brand = await seedBrand();
+    const noteText = `Prefers quarterly invoices ${uniqueSuffix()}`;
+
+    await page.goto(`/admin/brands/${brand.organizationId}`);
+
+    const notesSection = page.locator("section", {
+      has: page.getByRole("heading", { name: "Internal notes" }),
+    });
+    const editor = notesSection.locator("[data-slate-editor]");
+    const saveButton = page.getByRole("button", { name: "Save changes" });
+    await settle(async () => {
+      await editor.click();
+      await page.keyboard.type(noteText);
+      await expect(saveButton).toBeVisible({ timeout: 2_000 });
+    });
+
+    await saveButton.click();
+    await expectToast(page, "Changes saved");
+
+    const organization = await prisma.organization.findUniqueOrThrow({
+      where: { id: brand.organizationId },
+    });
+    expect(organization.internalNotes).toBe(noteText);
+
+    await page.reload();
+    await expect(notesSection.getByText(noteText)).toBeVisible();
   });
 });

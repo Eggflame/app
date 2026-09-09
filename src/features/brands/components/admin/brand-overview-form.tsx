@@ -162,7 +162,7 @@ export function BrandOverviewForm({
   });
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-8 pb-32">
+    <form onSubmit={handleSubmit} className="space-y-8">
       <SectionShell title="Details" description="Update brand name.">
         <FieldSet>
           <FieldGroup>
@@ -341,7 +341,7 @@ export function BrandOverviewForm({
         </FieldSet>
       </SectionShell>
 
-      <FormShell {...formShellProps} />
+      <FormShell {...formShellProps} visible={formShellProps.isDirty} />
     </form>
   );
 }

@@ -55,6 +55,56 @@ describe("adminUpdateOrganizationAction", () => {
     });
   });
 
+  it("persists trimmed internal notes", async () => {
+    resolve(db.organization.update, {
+      id: "org_1",
+      name: "New Name",
+      internalNotes: "hello",
+    });
+
+    const result = await adminUpdateOrganizationAction({
+      id: "org_1",
+      name: "New Name",
+      internalNotes: "  hello  ",
+    });
+
+    expect(result).toEqual({
+      data: { id: "org_1", name: "New Name", internalNotes: "hello" },
+    });
+    expect(db.organization.update).toHaveBeenCalledWith({
+      where: { id: "org_1" },
+      data: { name: "New Name", internalNotes: "hello" },
+    });
+  });
+
+  it("clears internal notes when the note is blank", async () => {
+    const result = await adminUpdateOrganizationAction({
+      id: "org_1",
+      name: "New Name",
+      internalNotes: "   ",
+    });
+
+    expect(result).toHaveProperty("data");
+    expect(db.organization.update).toHaveBeenCalledWith({
+      where: { id: "org_1" },
+      data: { name: "New Name", internalNotes: null },
+    });
+  });
+
+  it("clears internal notes when the note is null", async () => {
+    const result = await adminUpdateOrganizationAction({
+      id: "org_1",
+      name: "New Name",
+      internalNotes: null,
+    });
+
+    expect(result).toHaveProperty("data");
+    expect(db.organization.update).toHaveBeenCalledWith({
+      where: { id: "org_1" },
+      data: { name: "New Name", internalNotes: null },
+    });
+  });
+
   it("lets a database failure escape unmapped", async () => {
     vi.mocked(db.organization.update).mockRejectedValue(
       new Error("write conflict"),

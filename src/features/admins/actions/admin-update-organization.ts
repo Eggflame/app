@@ -2,12 +2,19 @@
 
 import { z } from "zod";
 import { getOrganizationById, updateOrganization } from "@/features/admins/db";
+import type { Organization } from "@/generated/prisma/client";
 import { ActionError, adminActionClient } from "@/lib/safe-action";
 
 const updateOrganizationSchema = z.object({
   id: z.string(),
-  name: z.string().min(2, "Name must be at least 2 characters"),
+  name: z.string().min(2, "Name must be at least 2 characters").optional(),
+  internalNotes: z.string().max(50_000).nullable().optional(),
 });
+
+function toNullable(value: string): string | null {
+  const trimmed = value.trim();
+  return trimmed === "" ? null : trimmed;
+}
 
 export const adminUpdateOrganizationAction = adminActionClient
   .inputSchema(updateOrganizationSchema)
@@ -18,9 +25,15 @@ export const adminUpdateOrganizationAction = adminActionClient
       throw new ActionError("Organization not found");
     }
 
-    const updated = await updateOrganization(parsedInput.id, {
-      name: parsedInput.name,
-    });
+    const data: Partial<Omit<Organization, "id" | "createdAt">> = {};
+    if (parsedInput.name !== undefined) {
+      data.name = parsedInput.name;
+    }
+    if (parsedInput.internalNotes !== undefined) {
+      data.internalNotes = toNullable(parsedInput.internalNotes ?? "");
+    }
+
+    const updated = await updateOrganization(parsedInput.id, data);
 
     return updated;
   });

@@ -56,6 +56,7 @@ export default async function CreatorDetailPage({
       invitations={org.invitations}
       campaignsCount={org.campaigns.length}
       deleteBlocker={deletable.success ? null : deletable.message}
+      internalNotes={org.internalNotes}
       fact={
         <Link
           href={payoutsHref}

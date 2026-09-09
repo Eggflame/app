@@ -8,8 +8,6 @@ datasource db {
   url      = env("DATABASE_URL")
 }
 
-
-
 enum CampaignStatus {
   draft
   active
@@ -150,17 +148,18 @@ model Verification {
 }
 
 model Organization {
-  id          String       @id @default(auto()) @map("_id") @db.ObjectId
-  name        String
-  slug        String
-  logo        String?
-  createdAt   DateTime
-  metadata    String?
-  members     Member[]
-  invitations Invitation[]
-  brand       Brand?
-  creator     Creator?
-  platform    Platform?
+  id            String       @id @default(auto()) @map("_id") @db.ObjectId
+  name          String
+  slug          String
+  logo          String?
+  createdAt     DateTime
+  metadata      String?
+  internalNotes String? // admin-only, never surfaced on invoices or emails
+  members       Member[]
+  invitations   Invitation[]
+  brand         Brand?
+  creator       Creator?
+  platform      Platform?
 
   @@unique([slug])
   @@map("organization")
@@ -439,8 +438,8 @@ model Payout {
   creatorCurrencyAmount Int?
   creatorCurrency       String?
 
-  selfBillingStatus  SelfBillingStatus  @default(pending)
-  selfBilledInvoice  SelfBilledInvoice?
+  selfBillingStatus SelfBillingStatus  @default(pending)
+  selfBilledInvoice SelfBilledInvoice?
 
   @@index([campaignId])
   @@index([lineItemId])

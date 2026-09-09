@@ -48,6 +48,7 @@ export default async function BrandDetailPage({
       invitations={org.invitations}
       campaignsCount={brand.campaigns.length}
       deleteBlocker={deletable.success ? null : deletable.message}
+      internalNotes={org.internalNotes}
       fact={
         <Link
           href={invoicesHref}
