@@ -3,13 +3,12 @@ import { STRIPE_ROUTES } from "../fakes";
 import { expect, test } from "../fixtures";
 import { prisma } from "../helpers/db";
 import { seedBrand, uniqueSuffix } from "../helpers/seed";
-import { expectToast, selectComboboxOption, settle } from "../helpers/ui";
-
-/** Clears the focused editor so a `settle` retry starts from a blank slate. */
-async function clearFocusedEditor(page: Page): Promise<void> {
-  await page.keyboard.press("ControlOrMeta+a");
-  await page.keyboard.press("Backspace");
-}
+import {
+  clearEditor,
+  expectToast,
+  selectComboboxOption,
+  settle,
+} from "../helpers/ui";
 
 async function createBrandThroughForm(
   page: Page,
@@ -128,8 +127,7 @@ test.describe("brand internal notes", () => {
         "United States",
         /United States \(US\)/,
       );
-      await editor.click();
-      await clearFocusedEditor(page);
+      await clearEditor(page, editor);
       await page.keyboard.type(noteText);
       await expect(saveButton).toBeEnabled({ timeout: 2_000 });
     });
