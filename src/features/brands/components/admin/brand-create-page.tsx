@@ -201,7 +201,7 @@ export function BrandCreatePage() {
                 name="billingEmail"
                 render={({ field, fieldState }) => (
                   <Field data-invalid={fieldState.invalid || undefined}>
-                    <FieldLabel htmlFor="billingEmail" required>
+                    <FieldLabel htmlFor="billingEmail">
                       Billing email
                     </FieldLabel>
                     <Input
