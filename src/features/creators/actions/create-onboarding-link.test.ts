@@ -128,14 +128,14 @@ describe("createOnboardingLinkAction", () => {
         type: "account_onboarding",
         account_onboarding: {
           configurations: ["merchant", "recipient"],
-          return_url: `https://app.eggflame.test/stripe/onboarding/${token}`,
+          return_url: "https://app.eggflame.test/stripe/return",
           refresh_url: `https://app.eggflame.test/stripe/onboarding/${token}`,
         },
       },
     });
   });
 
-  it("points the refresh url back at the same tokenized page", async () => {
+  it("sends the return url to the static return page and the refresh url back to the tokenized page", async () => {
     const token = signOnboardingToken("crt_refresh");
 
     await createOnboardingLinkAction({ token });
@@ -146,8 +146,11 @@ describe("createOnboardingLinkAction", () => {
         account_onboarding: { return_url: string; refresh_url: string };
       };
     };
+    expect(params.use_case.account_onboarding.return_url).toBe(
+      "https://app.eggflame.test/stripe/return",
+    );
     expect(params.use_case.account_onboarding.refresh_url).toBe(
-      params.use_case.account_onboarding.return_url,
+      `https://app.eggflame.test/stripe/onboarding/${token}`,
     );
   });
 
