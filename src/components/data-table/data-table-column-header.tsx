@@ -22,7 +22,7 @@ interface DataTableColumnHeaderProps<TData, TValue>
   extends React.ComponentProps<typeof DropdownMenuTrigger> {
   column: Column<TData, TValue>;
   label: string;
-  align?: "left" | "right";
+  align?: "left" | "center" | "right";
 }
 
 export function DataTableColumnHeader<TData, TValue>({
@@ -34,7 +34,13 @@ export function DataTableColumnHeader<TData, TValue>({
 }: DataTableColumnHeaderProps<TData, TValue>) {
   if (!column.getCanSort() && !column.getCanHide()) {
     return (
-      <div className={cn(align === "right" && "text-right", className)}>
+      <div
+        className={cn(
+          align === "right" && "text-right",
+          align === "center" && "text-center",
+          className,
+        )}
+      >
         {label}
       </div>
     );
@@ -43,12 +49,15 @@ export function DataTableColumnHeader<TData, TValue>({
   // The trigger has 8px inner padding (px-2); the matching -8px outer margin
   // keeps the label flush with the cell content on the aligned edge. For
   // right-aligned columns the chevron flips to the label's left so the label
-  // itself sits on the right edge, lining up with the numbers below.
+  // itself sits on the right edge, lining up with the numbers below. Centered
+  // columns need no offsetting margin since the trigger is centered as a
+  // whole rather than pinned to an edge.
   const trigger = (
     <DropdownMenuTrigger
       className={cn(
         "group flex h-8 items-center gap-1.5 rounded-md px-2 py-1.5 hover:bg-accent focus:outline-none focus:ring-1 focus:ring-ring data-[state=open]:bg-accent [&_svg]:size-3.5 [&_svg]:shrink-0 [&_svg]:text-muted-foreground",
-        align === "right" ? "-mr-2 flex-row-reverse" : "-ml-2",
+        align === "right" && "-mr-2 flex-row-reverse",
+        align === "left" && "-ml-2",
         className,
       )}
       {...props}
@@ -69,6 +78,8 @@ export function DataTableColumnHeader<TData, TValue>({
     <DropdownMenu>
       {align === "right" ? (
         <div className="flex justify-end">{trigger}</div>
+      ) : align === "center" ? (
+        <div className="flex justify-center">{trigger}</div>
       ) : (
         trigger
       )}

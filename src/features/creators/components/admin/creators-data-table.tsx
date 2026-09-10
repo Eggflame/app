@@ -52,15 +52,19 @@ const creatorColumns: ColumnDef<CreatorRow>[] = [
     id: "channels",
     accessorFn: (row) => row.channels.join(","),
     header: ({ column }) => (
-      <DataTableColumnHeader column={column} label="Channels" />
+      <DataTableColumnHeader column={column} label="Channels" align="center" />
     ),
     cell: ({ row }) => {
       const channels = row.original.channels;
       if (channels.length === 0) {
-        return <Placeholder tone="muted" />;
+        return (
+          <div className="flex justify-center">
+            <Placeholder tone="muted" />
+          </div>
+        );
       }
       return (
-        <div className="flex items-center gap-1.5">
+        <div className="flex items-center justify-center gap-1.5">
           {channels.map((p) => (
             <PlatformIcon key={p} platform={p as ChannelPlatform} size={16} />
           ))}
@@ -90,14 +94,20 @@ const creatorColumns: ColumnDef<CreatorRow>[] = [
     id: "stripeVerified",
     accessorKey: "stripeVerified",
     header: ({ column }) => (
-      <DataTableColumnHeader column={column} label="Stripe" />
-    ),
-    cell: ({ row }) => (
-      <StatusBadge
-        status={row.original.stripeVerified ? "verified" : "unverified"}
+      <DataTableColumnHeader
+        column={column}
+        label="Stripe Connect"
+        align="center"
       />
     ),
-    meta: { label: "Stripe" },
+    cell: ({ row }) => (
+      <div className="flex justify-center">
+        <StatusBadge
+          status={row.original.stripeVerified ? "verified" : "unverified"}
+        />
+      </div>
+    ),
+    meta: { label: "Stripe Connect" },
     size: 130,
   },
   {
