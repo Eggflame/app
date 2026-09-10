@@ -7,11 +7,17 @@ import { useAction } from "next-safe-action/hooks";
 import { toast } from "sonner";
 import { ConfirmDialog } from "@/components/shared/confirm-dialog";
 import { Button } from "@/components/ui/button";
+import { stripeDashboardUrl } from "@/config/stripe";
 import {
   adminDeleteCampaignAction,
   adminTransitionCampaignStatusAction,
 } from "@/features/campaigns/actions";
 import { adminRetryCampaignInvoiceAction } from "@/features/invoices/actions";
+import {
+  type BalanceShortfall,
+  balanceShortfallParts,
+  computeBalanceShortfall,
+} from "@/features/payouts/balance-shortfall";
 import { RetrySelfBilledInvoiceButton } from "@/features/self-billed-invoices/components/admin/retry-button";
 import { formatCurrency } from "@/lib/format";
 import { deriveNextAction } from "./derive-next-action";
@@ -31,6 +37,8 @@ interface NextActionCardProps {
   voidedInvoice?: { id: string; number: string | null } | null;
   /** Stacks the card as a side rail: timeline above, money below, full-width CTA. */
   rail?: { lifecycle: React.ReactNode; money: React.ReactNode };
+  /** Platform available balance in the invoice currency, or null when not read. */
+  availableBalanceCents: number | null;
 }
 
 export function NextActionCard({
@@ -43,6 +51,7 @@ export function NextActionCard({
   rows,
   voidedInvoice = null,
   rail,
+  availableBalanceCents,
 }: NextActionCardProps) {
   const action = deriveNextAction({
     campaignStatus: campaign.status,
@@ -66,6 +75,7 @@ export function NextActionCard({
     invoiceTotal,
     rowCount: rows.length,
     voidedInvoice,
+    availableBalanceCents,
   });
 
   if (rail) {
@@ -111,6 +121,7 @@ type RenderContext = {
   invoiceTotal: number;
   rowCount: number;
   voidedInvoice: { id: string; number: string | null } | null;
+  availableBalanceCents: number | null;
 };
 
 /** Maps the priority-ladder result from `deriveNextAction` to card copy and its CTA. */
@@ -127,6 +138,7 @@ function renderContent(
     invoiceTotal,
     rowCount,
     voidedInvoice,
+    availableBalanceCents,
   }: RenderContext,
 ): Content {
   switch (action.kind) {
@@ -233,12 +245,29 @@ function renderContent(
 
     case "release-payouts": {
       const sumLabel = formatCurrency(action.sumCents, currency);
+      const shortfall =
+        availableBalanceCents != null
+          ? computeBalanceShortfall({
+              availableCents: availableBalanceCents,
+              neededCents: action.sumCents,
+              currency,
+            })
+          : null;
       return {
         tone: "action",
         eyebrow: "Next up",
         title: `Release ${action.payoutIds.length} payout${action.payoutIds.length === 1 ? "" : "s"} · ${sumLabel}`,
-        description:
-          "Deliverables approved and the invoice is paid. Ready to transfer.",
+        description: (
+          <>
+            Deliverables approved and the invoice is paid. Ready to transfer.
+            {shortfall && (
+              <BalanceShortfallLine
+                shortfall={shortfall}
+                fundsAvailableAt={invoice?.fundsAvailableAt ?? null}
+              />
+            )}
+          </>
+        ),
         cta: (
           <ReleasePayoutsButton
             payoutIds={action.payoutIds}
@@ -274,14 +303,6 @@ function renderContent(
           "All deliverables are signed off. Payouts release as soon as the invoice is paid.",
       };
 
-    case "waiting-on-funds":
-      return {
-        tone: "waiting",
-        eyebrow: "Waiting on Stripe",
-        title: action.reason,
-        description: `${totalLabel} received. Stripe is still clearing the payment; payouts unlock once it lands.`,
-      };
-
     case "settled":
       return {
         tone: "success",
@@ -294,6 +315,33 @@ function renderContent(
         }.`,
       };
   }
+}
+
+function BalanceShortfallLine({
+  shortfall,
+  fundsAvailableAt,
+}: {
+  shortfall: BalanceShortfall;
+  fundsAvailableAt: Date | null;
+}) {
+  const { prefix, linkLabel, suffix } = balanceShortfallParts(
+    shortfall,
+    fundsAvailableAt,
+  );
+  return (
+    <span className="mt-1 block">
+      {prefix}
+      <a
+        href={stripeDashboardUrl("balance")}
+        target="_blank"
+        rel="noreferrer"
+        className="underline underline-offset-4 hover:text-foreground"
+      >
+        {linkLabel}
+      </a>
+      {suffix}
+    </span>
+  );
 }
 
 function DraftCampaignControls({

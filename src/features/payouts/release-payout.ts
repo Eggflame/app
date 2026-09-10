@@ -1,14 +1,15 @@
 import { getCreatorStripeAccount } from "@/features/creators/stripe-account";
 import { emitAdminEvent } from "@/features/notifications/admin";
 import {
+  balanceShortfallText,
+  computeBalanceShortfall,
+} from "@/features/payouts/balance-shortfall";
+import {
   getPayoutForRelease,
   setPayoutSelfBillingStatus,
   updatePayoutTransfer,
 } from "@/features/payouts/db";
-import {
-  creatorPayoutEligibility,
-  pendingFundsReason,
-} from "@/features/payouts/eligibility";
+import { creatorPayoutEligibility } from "@/features/payouts/eligibility";
 import {
   readCreatorSettlement,
   resolveBrandSideSettlement,
@@ -16,6 +17,7 @@ import {
 import {
   createStripeTransfer,
   extractStripeTransferFields,
+  getStripeAvailableBalance,
 } from "@/features/payouts/stripe";
 import { issueForPayout } from "@/features/self-billed-invoices/issue-for-payout";
 import { describeStripeFailureOrRef, isStripeError } from "@/lib/action-errors";
@@ -174,16 +176,6 @@ function checkPreconditions(loaded: Loaded): Eligible | ReleasePayoutResult {
       reason: "Deliverable must be approved before this payout can be released",
     };
   }
-  const pendingFunds = payout.stripeTransferId
-    ? null
-    : pendingFundsReason(payout.campaign.invoices[0]?.fundsAvailableAt);
-  if (pendingFunds) {
-    return {
-      kind: "deferred",
-      payoutId: payout.id,
-      reason: pendingFunds,
-    };
-  }
   if (!payout.lineItem.creator?.stripeAccountId) {
     return {
       kind: "ineligible",
@@ -267,7 +259,8 @@ async function prepareTransfer(
 async function executeTransfer(
   prepared: Prepared,
 ): Promise<
-  Transferred | Extract<ReleasePayoutResult, { kind: "transfer_failed" }>
+  | Transferred
+  | Extract<ReleasePayoutResult, { kind: "transfer_failed" | "deferred" }>
 > {
   const { payout, amountCents, currency, sourceTransactionId } = prepared;
   const creator = payout.lineItem.creator;
@@ -286,6 +279,29 @@ async function executeTransfer(
     });
   } catch (error) {
     if (!isStripeError(error)) throw error;
+    if (error.code === "balance_insufficient") {
+      const availableCents = await getStripeAvailableBalance(currency);
+      const shortfall = computeBalanceShortfall({
+        availableCents,
+        neededCents: amountCents,
+        currency,
+      }) ?? { availableCents, shortfallCents: amountCents, currency };
+      const reason = balanceShortfallText(
+        shortfall,
+        payout.campaign.invoices[0]?.fundsAvailableAt ?? null,
+      );
+      logger.warn(
+        {
+          error,
+          payoutId: payout.id,
+          amountCents,
+          currency,
+          stripeAccountId,
+        },
+        "Stripe Transfer deferred: platform balance insufficient",
+      );
+      return { kind: "deferred", payoutId: payout.id, reason };
+    }
     const { ref, message } = describeStripeFailureOrRef(
       error,
       "Stripe Transfer creation failed",

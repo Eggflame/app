@@ -32,17 +32,18 @@ sequenceDiagram
 
 ## Release gates
 
-A payout is releasable only when **all three** hold. The first two can land in either order:
+A payout is releasable once **both** hold, in either order:
 
 1. Deliverable approved (see [`./campaigns.md`](./campaigns.md)) - unapproval is forbidden once a payout transfer has fired for that line item; money moving freezes sign-off.
 2. Brand invoice paid.
-3. The brand payment has landed on the platform balance. `invoice.paid` stores `Invoice.fundsAvailableAt` from the charge's platform `BalanceTransaction.available_on`; until that date passes, the gate reports "Funds available on {date}" and release is refused. A null date means there is nothing to wait for (an out-of-band payment has no charge), so it counts as available.
+
+Creators are paid as soon as the platform's Stripe balance can cover the payout, even if this brand's own payment hasn't settled yet - pooled-fund fronting is accepted. `invoice.paid` still stores `Invoice.fundsAvailableAt` from the charge's platform `BalanceTransaction.available_on`, but it's informational only and no longer gates release. If the platform balance is genuinely short, Stripe's Transfer call itself rejects with `balance_insufficient`; `releasePayout` turns that into a `deferred` result with a shortfall message (current balance, amount short) rather than a generic failure, and the payout stays releasable. Admin then chooses to top up the Stripe balance or wait for this invoice's funds to land, both of which land back at the same release action once the balance is sufficient.
 
 Completion is not a separate gate - `isCampaignComplete` is the rollup of the first two facts across every line item. A campaign with no deliverables never auto-completes. `releasePayout` returns a `deferred` result (not an error) when a gate isn't met yet, so a premature trigger is a no-op that a later trigger retries safely.
 
 ### `reconcileCampaign` coordinator
 
-Because approval and payment can land in either order, and funds availability lands later still, `reconcileCampaign` (`src/features/campaigns/reconcile.ts`) is invoked on all three triggers (deliverable approval, `invoice.paid` webhook, `balance.available` webhook) and re-reads campaign/deliverable/invoice state fresh on every call rather than trusting the event that fired it. This is what makes approve-then-pay and pay-then-approve converge to the same end state. It skips any payout that already has a `stripeTransferId`, so redelivery of a webhook or a re-approval never double-pays.
+Because approval and payment can land in either order, `reconcileCampaign` (`src/features/campaigns/reconcile.ts`) is invoked on three triggers (deliverable approval, `invoice.paid` webhook, `balance.available` webhook) and re-reads campaign/deliverable/invoice state fresh on every call rather than trusting the event that fired it. This is what makes approve-then-pay and pay-then-approve converge to the same end state. It skips any payout that already has a `stripeTransferId`, so redelivery of a webhook or a re-approval never double-pays. The `balance.available` trigger re-runs reconciliation for every campaign holding an unreleased auto-mode payout on a paid invoice, with no funds-available date filter, so a balance top-up releases every payout it now covers.
 
 ## Brand currency
 

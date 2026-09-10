@@ -11,7 +11,11 @@ import { getRecentCampaigns } from "@/features/campaigns/db";
 import { getAllInvoices, toEnrichedInvoices } from "@/features/invoices/db";
 import { getAdminNotificationsForUser } from "@/features/notifications/db";
 import { getPendingPayoutsSummary } from "@/features/payouts/db";
-import { getStripeUsdResidualCents } from "@/features/payouts/stripe";
+import { isStripeHeldSettlementCurrency } from "@/features/payouts/settlement";
+import {
+  getStripeAvailableBalance,
+  getStripeUsdResidualCents,
+} from "@/features/payouts/stripe";
 import { requireAdmin } from "@/lib/auth-helpers";
 import { getLocale, getTimeZone } from "@/lib/locale";
 
@@ -31,6 +35,12 @@ export default async function AdminPage() {
       getStripeUsdResidualCents(),
     ]);
 
+  const payoutAvailableBalanceCents =
+    pendingSummary.count > 0 &&
+    isStripeHeldSettlementCurrency(pendingSummary.currency)
+      ? await getStripeAvailableBalance(pendingSummary.currency)
+      : null;
+
   const unpaidInvoices = invoices.filter(
     (inv) => inv.status !== "paid" && inv.status !== "void",
   );
@@ -47,6 +57,7 @@ export default async function AdminPage() {
     pendingPayoutTotal: pendingSummary.total,
     payoutCurrency: pendingSummary.currency,
     payoutOtherCurrencies: pendingSummary.otherCurrencies,
+    payoutAvailableBalanceCents,
     usdResidualCents: usdBalance,
   });
 

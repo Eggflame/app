@@ -1,4 +1,3 @@
-import { pendingFundsReason } from "@/features/payouts/eligibility";
 import { formatCurrency } from "@/lib/format";
 import type { SettlementRow } from "./types";
 
@@ -78,16 +77,13 @@ export function deriveSettlementStages(
   } else if (!row.invoicePaid) {
     releasedStage = { state: "waiting", amountFragment, invoiceHref };
   } else {
-    const pendingFunds = pendingFundsReason(row.fundsAvailableAt);
     releasedStage = {
       state: "current",
-      fact: pendingFunds
-        ? `${amountFragment} · ${pendingFunds}`
-        : `${amountFragment} · invoice paid`,
+      fact: `${amountFragment} · invoice paid`,
       releasable: row.eligible,
       ineligibleReason: row.eligible
         ? null
-        : (pendingFunds ?? "Payout amount must be greater than 0"),
+        : "Payout amount must be greater than 0",
     };
   }
 

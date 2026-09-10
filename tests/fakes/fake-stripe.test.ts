@@ -404,6 +404,41 @@ describe("transfers and balance", () => {
       expect.objectContaining({ amount: 250000, currency: "eur" }),
     ]);
   });
+
+  it("rejects a transfer that exceeds the platform's available balance", async () => {
+    const account = await client.seedConnectAccount({
+      verified: true,
+      country: "de",
+    });
+    await client.setBalance([{ amount: 1000, currency: "eur" }]);
+
+    await expect(
+      stripe.transfers.create({
+        amount: 4000,
+        currency: "eur",
+        destination: account,
+      }),
+    ).rejects.toMatchObject({
+      statusCode: 400,
+      code: "balance_insufficient",
+    });
+  });
+
+  it("allows a transfer once the balance is topped up", async () => {
+    const account = await client.seedConnectAccount({
+      verified: true,
+      country: "de",
+    });
+    await client.setBalance([{ amount: 1000, currency: "eur" }]);
+    await client.setBalance([{ amount: 10000, currency: "eur" }]);
+
+    const transfer = await stripe.transfers.create({
+      amount: 4000,
+      currency: "eur",
+      destination: account,
+    });
+    expect(transfer.id).toMatch(/^tr_/);
+  });
 });
 
 describe("v2 core accounts", () => {

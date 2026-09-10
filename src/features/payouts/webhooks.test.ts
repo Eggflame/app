@@ -1,5 +1,5 @@
 import type Stripe from "stripe";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("@/lib/prisma");
 vi.mock("@/lib/stripe");
@@ -202,20 +202,12 @@ describe("handleTransferUpdate", () => {
 });
 
 describe("handleBalanceAvailable", () => {
-  const now = new Date("2026-09-02T10:00:00.000Z");
-
   beforeEach(() => {
     vi.clearAllMocks();
-    vi.useFakeTimers();
-    vi.setSystemTime(now);
     resolve(reconcileCampaign, undefined);
   });
 
-  afterEach(() => {
-    vi.useRealTimers();
-  });
-
-  it("reconciles every campaign whose funds have landed, once each", async () => {
+  it("reconciles every campaign with an unreleased auto-mode payout on a paid invoice, once each", async () => {
     resolve(db.payout.findMany, [
       { campaignId: "cmp_1" },
       { campaignId: "cmp_2" },
@@ -236,7 +228,6 @@ describe("handleBalanceAvailable", () => {
             invoices: {
               some: {
                 stripeInvoiceStatus: "paid",
-                fundsAvailableAt: { lte: now },
               },
             },
           },

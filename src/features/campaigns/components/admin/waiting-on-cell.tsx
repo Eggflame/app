@@ -3,11 +3,9 @@
 import {
   Banknote,
   ClipboardCheck,
-  Hourglass,
   type LucideIcon,
   Receipt,
 } from "lucide-react";
-import { DateCell } from "@/components/shared/date-cell";
 import { Placeholder } from "@/components/shared/placeholder";
 import type { WaitingOn } from "@/features/campaigns/waiting-on";
 import { cn } from "@/lib/utils";
@@ -18,15 +16,13 @@ export const WAITING_ON_PRIORITY: Record<
 > = {
   release: 0,
   review: 1,
-  funds: 2,
-  invoice: 3,
+  invoice: 2,
 };
 
 export const WAITING_ON_OPTIONS = [
   { label: "Release payouts", value: "release" },
   { label: "Approve deliverables", value: "review" },
   { label: "Brand payment", value: "invoice" },
-  { label: "Funds pending", value: "funds" },
 ];
 
 function waitingOnMeta(w: NonNullable<WaitingOn>): {
@@ -38,8 +34,6 @@ function waitingOnMeta(w: NonNullable<WaitingOn>): {
       return { icon: Banknote, own: true };
     case "review":
       return { icon: ClipboardCheck, own: true };
-    case "funds":
-      return { icon: Hourglass, own: false };
     case "invoice":
       return { icon: Receipt, own: false };
   }
@@ -61,16 +55,6 @@ function WaitingOnText({ value }: { value: NonNullable<WaitingOn> }) {
       );
     case "invoice":
       return <>Brand payment</>;
-    case "funds":
-      return (
-        <>
-          Funds{" "}
-          <DateCell
-            date={value.availableAt}
-            options={{ month: "short", day: "numeric" }}
-          />
-        </>
-      );
   }
 }
 

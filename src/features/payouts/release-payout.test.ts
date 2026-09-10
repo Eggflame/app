@@ -32,6 +32,7 @@ vi.mock("@/features/payouts/stripe", () => ({
     stripeTransferCreatedAt: new Date(0),
   })),
   tagTransferWithSelfBilledInvoice: vi.fn(),
+  getStripeAvailableBalance: vi.fn(),
 }));
 
 vi.mock("@/features/platform/db", () => ({
@@ -52,7 +53,10 @@ import {
   readCreatorSettlement,
   resolveBrandSideSettlement,
 } from "@/features/payouts/settlement";
-import { createStripeTransfer } from "@/features/payouts/stripe";
+import {
+  createStripeTransfer,
+  getStripeAvailableBalance,
+} from "@/features/payouts/stripe";
 import { getPlatform } from "@/features/platform/db";
 import { issueForPayout } from "@/features/self-billed-invoices/issue-for-payout";
 import { resolve } from "@/test/helpers";
@@ -182,7 +186,7 @@ describe("releasePayout", () => {
     expect(createStripeTransfer).not.toHaveBeenCalled();
   });
 
-  it("defers while the brand-invoice funds are still pending on the balance", async () => {
+  it("releases even while the brand-invoice funds are still pending on the platform balance", async () => {
     resolve(
       getPayoutForRelease,
       buildPayout({
@@ -192,33 +196,6 @@ describe("releasePayout", () => {
             {
               stripeInvoiceStatus: "paid",
               fundsAvailableAt: new Date("2999-01-01T00:00:00.000Z"),
-            },
-          ],
-        },
-      }),
-    );
-    happyPathSetup();
-
-    const result = await releasePayout({ payoutId: "po_1" });
-
-    expect(result.kind).toBe("deferred");
-    if (result.kind === "deferred") {
-      expect(result.reason).toMatch(/funds available on/i);
-    }
-    expect(getCreatorStripeAccount).not.toHaveBeenCalled();
-    expect(createStripeTransfer).not.toHaveBeenCalled();
-  });
-
-  it("releases once the funds-available date has passed", async () => {
-    resolve(
-      getPayoutForRelease,
-      buildPayout({
-        campaign: {
-          ...buildPayout().campaign,
-          invoices: [
-            {
-              stripeInvoiceStatus: "paid",
-              fundsAvailableAt: new Date("2020-01-01T00:00:00.000Z"),
             },
           ],
         },
@@ -288,13 +265,13 @@ describe("releasePayout", () => {
     expect(issueForPayout).toHaveBeenCalledOnce();
   });
 
-  it("returns transfer_failed when Stripe Transfer creation throws a StripeError", async () => {
+  it("returns transfer_failed when Stripe Transfer creation throws a non-balance StripeError", async () => {
     resolve(getPayoutForRelease, buildPayout());
     happyPathSetup();
     vi.mocked(createStripeTransfer).mockRejectedValue({
       type: "StripeInvalidRequestError",
-      code: "balance_insufficient",
-      message: "Insufficient funds in your platform account",
+      code: "account_invalid",
+      message: "The destination account is invalid",
       requestId: "req_xyz",
     });
 
@@ -303,6 +280,29 @@ describe("releasePayout", () => {
     expect(result.kind).toBe("transfer_failed");
     if (result.kind === "transfer_failed") {
       expect(result.reason).toContain("req_xyz");
+    }
+    expect(updatePayoutTransfer).not.toHaveBeenCalled();
+    expect(issueForPayout).not.toHaveBeenCalled();
+    expect(emitAdminEvent).not.toHaveBeenCalled();
+  });
+
+  it("returns deferred with the shortfall reason when Stripe rejects the transfer as balance_insufficient", async () => {
+    resolve(getPayoutForRelease, buildPayout());
+    happyPathSetup();
+    vi.mocked(createStripeTransfer).mockRejectedValue({
+      type: "StripeInvalidRequestError",
+      code: "balance_insufficient",
+      message: "Insufficient funds in your platform account",
+      requestId: "req_xyz",
+    });
+    vi.mocked(getStripeAvailableBalance).mockResolvedValue(20_000);
+
+    const result = await releasePayout({ payoutId: "po_1" });
+
+    expect(result.kind).toBe("deferred");
+    if (result.kind === "deferred") {
+      expect(result.reason).toMatch(/stripe balance is/i);
+      expect(result.reason).toContain("Top up in Stripe");
     }
     expect(updatePayoutTransfer).not.toHaveBeenCalled();
     expect(issueForPayout).not.toHaveBeenCalled();

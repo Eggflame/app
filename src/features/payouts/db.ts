@@ -236,7 +236,7 @@ export async function getPayoutForIssuance(payoutId: string) {
  * have landed on the platform balance. Drives the `balance.available` sweep,
  * which carries no invoice reference of its own.
  */
-export async function getCampaignIdsWithAvailableFunds(now: Date) {
+export async function getCampaignIdsWithAvailableFunds() {
   const payouts = await db.payout.findMany({
     where: {
       // A payout that never carried a transfer has no `stripeTransferId` field
@@ -246,10 +246,7 @@ export async function getCampaignIdsWithAvailableFunds(now: Date) {
       campaign: {
         is: {
           invoices: {
-            some: {
-              stripeInvoiceStatus: "paid",
-              fundsAvailableAt: { lte: now },
-            },
+            some: { stripeInvoiceStatus: "paid" },
           },
         },
       },

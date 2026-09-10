@@ -1,4 +1,3 @@
-import { pendingFundsReason } from "@/features/payouts/eligibility";
 import type { SettlementRow } from "./types";
 
 /** 0-2 need admin action, 3 is waiting on someone else, 4 is settled. */
@@ -28,8 +27,6 @@ export function statusPhrase(row: SettlementRow): {
     return { label: "Awaiting sign-off", tone: "muted" };
   if (!row.invoicePaid)
     return { label: "Awaiting invoice payment", tone: "muted" };
-  const pendingFunds = pendingFundsReason(row.fundsAvailableAt);
-  if (pendingFunds) return { label: pendingFunds, tone: "muted" };
   return { label: "Awaiting payout", tone: "muted" };
 }
 

@@ -1,5 +1,4 @@
 import { DeliverableStatus } from "@/features/deliverables/status";
-import { pendingFundsReason } from "@/features/payouts/eligibility";
 import type { SettlementRow } from "./types";
 
 export type RowAction =
@@ -10,17 +9,13 @@ export type RowAction =
 
 /**
  * Approving this row fires the Stripe transfer immediately: the creator is on
- * auto-payout, the brand invoice is already paid and its funds have landed, so
- * `reconcileCampaign` releases the instant every gate holds.
+ * auto-payout and the brand invoice is already paid, so `reconcileCampaign`
+ * releases the instant every gate holds.
  */
 export function willAutoRelease(
-  row: Pick<SettlementRow, "payoutMode" | "invoicePaid" | "fundsAvailableAt">,
+  row: Pick<SettlementRow, "payoutMode" | "invoicePaid">,
 ): boolean {
-  return (
-    row.payoutMode === "auto" &&
-    row.invoicePaid &&
-    pendingFundsReason(row.fundsAvailableAt) === null
-  );
+  return row.payoutMode === "auto" && row.invoicePaid;
 }
 
 /**

@@ -1,5 +1,4 @@
 import type { CampaignStatus } from "@/features/campaigns/status";
-import { pendingFundsReason } from "@/features/payouts/eligibility";
 import { willAutoRelease } from "./derive-row-action";
 import type { Tone } from "./rail-card";
 import type { SettlementRow } from "./types";
@@ -85,9 +84,7 @@ export function deriveDeliverableNextAction(
       description: willAutoRelease(row)
         ? `Approving releases ${amountLabel} to ${row.creatorName} immediately.`
         : row.invoicePaid
-          ? row.payoutMode === "auto"
-            ? "The invoice is paid. The payout releases once Stripe clears the funds."
-            : "The invoice is paid. Release the payout by hand after approving."
+          ? "The invoice is paid. Release the payout by hand after approving."
           : `The payout stays queued until ${brandName} pays the invoice.`,
       cta: "approve",
     };
@@ -105,14 +102,11 @@ export function deriveDeliverableNextAction(
     };
   }
   if (!row.eligible) {
-    const pendingFunds = pendingFundsReason(row.fundsAvailableAt);
     return {
       tone: "waiting",
-      eyebrow: "Waiting on Stripe",
-      title: pendingFunds ?? "Payout can't be released",
-      description: pendingFunds
-        ? "Stripe is still clearing the payment. The payout unlocks once it lands."
-        : "The payout amount must be greater than 0.",
+      eyebrow: "Action needed",
+      title: "Payout can't be released",
+      description: "The payout amount must be greater than 0.",
       cta: null,
     };
   }

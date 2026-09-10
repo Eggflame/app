@@ -56,11 +56,12 @@ export async function handleTransferUpdate(transfer: Stripe.Transfer) {
 
 /**
  * Handle Stripe `balance.available`. The event carries no invoice reference, so
- * this sweeps every campaign whose stored funds-available date has passed and
- * lets `reconcileCampaign` re-run the release gate for its auto-mode payouts.
+ * this sweeps every campaign with an unreleased auto-mode payout on a paid
+ * invoice and lets `reconcileCampaign` retry the transfer now that the
+ * platform balance moved.
  */
 export async function handleBalanceAvailable() {
-  const campaignIds = await getCampaignIdsWithAvailableFunds(new Date());
+  const campaignIds = await getCampaignIdsWithAvailableFunds();
   if (campaignIds.length === 0) return;
 
   logger.info(

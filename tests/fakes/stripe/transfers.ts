@@ -8,6 +8,7 @@ import {
   list,
   nowInSeconds,
   ok,
+  stripeError,
   withRecord,
 } from "./shared";
 import type { StripeStore } from "./store";
@@ -103,6 +104,18 @@ export function transferRoutes(store: StripeStore): TransferRoutes {
       const account = store.accounts.get(destination);
       if (!account) {
         return invalidRequest(`No such destination: '${destination}'`);
+      }
+
+      const balanceEntry = store.balanceAvailable.find(
+        (b) => b.currency === currency.toLowerCase(),
+      );
+      if ((balanceEntry?.amount ?? 0) < amount) {
+        return stripeError(
+          400,
+          "invalid_request_error",
+          "You have insufficient available funds in your Stripe account for this transfer.",
+          "balance_insufficient",
+        );
       }
 
       const converted = account.currency !== currency.toLowerCase();

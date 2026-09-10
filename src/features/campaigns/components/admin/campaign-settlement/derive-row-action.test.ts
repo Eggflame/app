@@ -49,7 +49,7 @@ describe("deriveRowAction", () => {
     });
   });
 
-  it("does not flag autoRelease while the paid invoice's funds are still clearing", () => {
+  it("flags autoRelease even while the paid invoice's funds are still clearing", () => {
     const row = makeRow({
       deliverable: { id: "del_1", status: "pending" },
       payoutMode: "auto",
@@ -59,7 +59,7 @@ describe("deriveRowAction", () => {
     expect(deriveRowAction(row, true)).toEqual({
       kind: "approve",
       deliverableId: "del_1",
-      autoRelease: false,
+      autoRelease: true,
     });
   });
 

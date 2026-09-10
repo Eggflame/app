@@ -1,11 +1,13 @@
 import type { CreatorStripeAccount } from "@/features/creators/stripe-account";
-import { formatDate } from "@/lib/format";
 
 /**
  * UI gate mirroring server-side preconditions in `releasePayout`. Order
  * matches the server so the first failing gate surfaces the most actionable
  * tooltip. Stripe-verified and self-billing checks need live Stripe state
- * and run server-side only — see `creatorPayoutEligibility`.
+ * and run server-side only — see `creatorPayoutEligibility`. The invoice's
+ * `fundsAvailableAt` is informational only: a payout is releasable as soon as
+ * the platform balance can cover it, even if this invoice's own payment
+ * hasn't settled yet.
  */
 export type ReleasablePayoutGateInput = {
   payout: { stripeTransferId: string | null };
@@ -16,20 +18,6 @@ export type ReleasablePayoutGateInput = {
   deliverable: { status: string } | null;
   lineItem: { amount: number } | null;
 };
-
-/**
- * Reason to keep waiting when Stripe has not made the brand-invoice funds
- * available on the platform balance yet, or null when there is nothing to wait
- * for. A missing date means the payment never hit the balance (out of band).
- */
-export function pendingFundsReason(
-  fundsAvailableAt: Date | null | undefined,
-  now: Date = new Date(),
-): string | null {
-  if (!fundsAvailableAt) return null;
-  if (fundsAvailableAt.getTime() <= now.getTime()) return null;
-  return `Funds available on ${formatDate(fundsAvailableAt)}`;
-}
 
 export type PayoutEligibility =
   | { eligible: true }
@@ -49,10 +37,6 @@ export function releasablePayoutGate(
   }
   if (input.invoice?.stripeInvoiceStatus !== "paid") {
     return { eligible: false, reason: "Invoice must be paid first" };
-  }
-  const pendingFunds = pendingFundsReason(input.invoice.fundsAvailableAt);
-  if (pendingFunds) {
-    return { eligible: false, reason: pendingFunds };
   }
   const amount = input.lineItem?.amount ?? 0;
   if (amount <= 0) {

@@ -72,16 +72,25 @@ export async function getStripeTransfer(stripeTransferId: string) {
   }
 }
 
-/** Platform USD available balance in cents (0 on failure). */
-export async function getStripeUsdResidualCents(): Promise<number> {
+/** Platform available balance for one currency, in cents (0 on failure). */
+export async function getStripeAvailableBalance(
+  currency: string,
+): Promise<number> {
   try {
     const balance = await stripe.balance.retrieve();
-    const usd = balance.available.find((b) => b.currency === "usd");
-    return usd?.amount ?? 0;
+    const entry = balance.available.find(
+      (b) => b.currency === currency.toLowerCase(),
+    );
+    return entry?.amount ?? 0;
   } catch (error) {
-    logger.warn({ error }, "Failed to read Stripe balance for USD residual");
+    logger.warn({ error, currency }, "Failed to read Stripe balance");
     return 0;
   }
+}
+
+/** Platform USD available balance in cents (0 on failure). */
+export async function getStripeUsdResidualCents(): Promise<number> {
+  return getStripeAvailableBalance("usd");
 }
 
 export async function getStripeBalanceTransaction(

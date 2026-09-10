@@ -2,7 +2,6 @@ import { describe, expect, it } from "vitest";
 import type { CampaignStatus } from "@/features/campaigns/status";
 import { deriveWaitingOn } from "./waiting-on";
 
-const NOW = new Date("2026-09-09T00:00:00Z");
 const PAST = new Date("2026-09-01T00:00:00Z");
 const FUTURE = new Date("2026-09-12T00:00:00Z");
 
@@ -30,20 +29,17 @@ describe("deriveWaitingOn", () => {
   });
 
   it("waits on release when a payout is eligible", () => {
-    const result = deriveWaitingOn(
-      {
-        status: "active",
-        invoice: { stripeInvoiceStatus: "paid", fundsAvailableAt: PAST },
-        lineItems: [
-          {
-            amount: 5000,
-            deliverable: { status: "approved" },
-            payout: { stripeTransferId: null },
-          },
-        ],
-      },
-      NOW,
-    );
+    const result = deriveWaitingOn({
+      status: "active",
+      invoice: { stripeInvoiceStatus: "paid", fundsAvailableAt: PAST },
+      lineItems: [
+        {
+          amount: 5000,
+          deliverable: { status: "approved" },
+          payout: { stripeTransferId: null },
+        },
+      ],
+    });
     expect(result).toEqual({ kind: "release", count: 1 });
   });
 
@@ -69,57 +65,48 @@ describe("deriveWaitingOn", () => {
     expect(result).toEqual({ kind: "invoice" });
   });
 
-  it("waits on funds when the invoice's funds are not yet available", () => {
-    const result = deriveWaitingOn(
-      {
-        status: "active",
-        invoice: { stripeInvoiceStatus: "paid", fundsAvailableAt: FUTURE },
-        lineItems: [
-          {
-            amount: 5000,
-            deliverable: { status: "approved" },
-            payout: { stripeTransferId: null },
-          },
-        ],
-      },
-      NOW,
-    );
-    expect(result).toEqual({ kind: "funds", availableAt: FUTURE });
+  it("waits on release even when the invoice's funds are not yet available", () => {
+    const result = deriveWaitingOn({
+      status: "active",
+      invoice: { stripeInvoiceStatus: "paid", fundsAvailableAt: FUTURE },
+      lineItems: [
+        {
+          amount: 5000,
+          deliverable: { status: "approved" },
+          payout: { stripeTransferId: null },
+        },
+      ],
+    });
+    expect(result).toEqual({ kind: "release", count: 1 });
   });
 
-  it("does not wait on funds once the funds-available date has passed", () => {
-    const result = deriveWaitingOn(
-      {
-        status: "active",
-        invoice: { stripeInvoiceStatus: "paid", fundsAvailableAt: PAST },
-        lineItems: [
-          {
-            amount: 0,
-            deliverable: { status: "approved" },
-            payout: { stripeTransferId: null },
-          },
-        ],
-      },
-      NOW,
-    );
+  it("is null when the only unreleased payout has no positive amount", () => {
+    const result = deriveWaitingOn({
+      status: "active",
+      invoice: { stripeInvoiceStatus: "paid", fundsAvailableAt: PAST },
+      lineItems: [
+        {
+          amount: 0,
+          deliverable: { status: "approved" },
+          payout: { stripeTransferId: null },
+        },
+      ],
+    });
     expect(result).toBeNull();
   });
 
   it("is null once everything is settled", () => {
-    const result = deriveWaitingOn(
-      {
-        status: "active",
-        invoice: { stripeInvoiceStatus: "paid", fundsAvailableAt: PAST },
-        lineItems: [
-          {
-            amount: 1000,
-            deliverable: { status: "approved" },
-            payout: { stripeTransferId: "tr_123" },
-          },
-        ],
-      },
-      NOW,
-    );
+    const result = deriveWaitingOn({
+      status: "active",
+      invoice: { stripeInvoiceStatus: "paid", fundsAvailableAt: PAST },
+      lineItems: [
+        {
+          amount: 1000,
+          deliverable: { status: "approved" },
+          payout: { stripeTransferId: "tr_123" },
+        },
+      ],
+    });
     expect(result).toBeNull();
   });
 });

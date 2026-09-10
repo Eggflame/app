@@ -20,6 +20,14 @@ import { logger } from "@/lib/logger";
 const STRIPE_HELD_SETTLEMENT_CURRENCIES = new Set(["EUR", "USD"]);
 
 /**
+ * Whether the platform Stripe balance holds this currency directly. Used to
+ * decide when a live balance read is meaningful for the balance-short check.
+ */
+export function isStripeHeldSettlementCurrency(currency: string): boolean {
+  return STRIPE_HELD_SETTLEMENT_CURRENCIES.has(currency.toUpperCase());
+}
+
+/**
  * Brand-side settlement: everything we need to know *before* creating the
  * Stripe Transfer. Resolves the per-payout amount in the settlement currency
  * and whether we can pin the Transfer to a card charge via `source_transaction`.

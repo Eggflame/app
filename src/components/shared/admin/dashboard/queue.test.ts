@@ -14,6 +14,7 @@ const baseQueueInput = {
   pendingPayoutTotal: 0,
   payoutCurrency: "EUR",
   payoutOtherCurrencies: 0,
+  payoutAvailableBalanceCents: null,
   usdResidualCents: 0,
 };
 
@@ -144,6 +145,31 @@ describe("buildQueue", () => {
       payoutOtherCurrencies: 3,
     });
     expect(payouts.meta).toBe("Across 1 pending payout (+3 other currencies)");
+  });
+
+  it("shows no shortfall line when the balance covers the total", () => {
+    const payouts = row("payouts", {
+      pendingPayoutCount: 2,
+      pendingPayoutTotal: 10_000,
+      payoutAvailableBalanceCents: 10_000,
+    });
+    expect(payouts.meta).toBe("Across 2 pending payouts");
+    expect(payouts.href).toBe("/admin/payouts?payoutStatus=pending");
+    expect(payouts.tone).toBe("info");
+  });
+
+  it("warns with the shortfall and links to the Stripe balance page when short", () => {
+    const payouts = row("payouts", {
+      pendingPayoutCount: 2,
+      pendingPayoutTotal: 10_000,
+      payoutCurrency: "USD",
+      payoutAvailableBalanceCents: 4_000,
+    });
+    expect(payouts.meta).toBe(
+      "Across 2 pending payouts. Stripe balance is $40.00, $60.00 short.",
+    );
+    expect(payouts.href).toBe(stripeDashboardUrl("balance"));
+    expect(payouts.tone).toBe("warning");
   });
 
   it("shows an empty, unlinked USD residual row at zero", () => {

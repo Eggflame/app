@@ -48,23 +48,27 @@ describe("deriveDeliverableNextAction", () => {
     );
   });
 
-  it("waits on Stripe while funds clear", () => {
+  it("flags the payout as blocked when the eligibility gate fails", () => {
     const action = deriveDeliverableNextAction(
-      makeSettlementRow({
-        invoicePaid: true,
-        fundsAvailableAt: new Date("2099-01-02T00:00:00.000Z"),
-      }),
+      makeSettlementRow({ invoicePaid: true, eligible: false }),
       ctx,
     );
-    expect(action.eyebrow).toBe("Waiting on Stripe");
-    expect(action.title).toMatch(/^Funds available on /);
-    expect(action.cta).toBeNull();
+    expect(action).toMatchObject({
+      tone: "waiting",
+      eyebrow: "Action needed",
+      title: "Payout can't be released",
+      cta: null,
+    });
   });
 
-  it("offers release once approved, paid and eligible", () => {
+  it("offers release once approved, paid and eligible, even while funds are still clearing", () => {
     expect(
       deriveDeliverableNextAction(
-        makeSettlementRow({ invoicePaid: true, eligible: true }),
+        makeSettlementRow({
+          invoicePaid: true,
+          eligible: true,
+          fundsAvailableAt: new Date("2099-01-02T00:00:00.000Z"),
+        }),
         ctx,
       ),
     ).toMatchObject({

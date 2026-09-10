@@ -1,5 +1,4 @@
 import type { CampaignStatus } from "@/features/campaigns/status";
-import { pendingFundsReason } from "@/features/payouts/eligibility";
 import { willAutoRelease } from "./derive-row-action";
 import type { InvoiceSummary, SettlementRow } from "./types";
 
@@ -22,7 +21,6 @@ export type NextAction =
       autoRelease: boolean;
     }
   | { kind: "waiting-on-payment" }
-  | { kind: "waiting-on-funds"; reason: string }
   | { kind: "settled"; pendingSelfBilled: number };
 
 /**
@@ -98,11 +96,6 @@ export function deriveNextAction({
   }
 
   if (invoiceStatus !== "paid") return { kind: "waiting-on-payment" };
-
-  const pendingFunds = pendingFundsReason(invoice.fundsAvailableAt);
-  if (pendingFunds && rows.some((r) => r.payout && !r.payout.transferId)) {
-    return { kind: "waiting-on-funds", reason: pendingFunds };
-  }
 
   const pendingSelfBilled = rows.filter(
     (r) => r.payout?.transferId && r.payout.selfBilling === "pending",

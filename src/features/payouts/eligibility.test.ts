@@ -1,16 +1,10 @@
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
 import type { CreatorStripeAccount } from "@/features/creators/stripe-account";
-import { formatDate } from "@/lib/format";
 import {
   creatorPayoutEligibility,
-  pendingFundsReason,
   type ReleasablePayoutGateInput,
   releasablePayoutGate,
 } from "./eligibility";
-
-afterEach(() => {
-  vi.useRealTimers();
-});
 
 describe("releasablePayoutGate", () => {
   const happy: ReleasablePayoutGateInput = {
@@ -70,32 +64,13 @@ describe("releasablePayoutGate", () => {
     if (!out.eligible) expect(out.reason).toMatch(/paid/i);
   });
 
-  it("blocks while the invoice funds are still pending on the platform balance", () => {
-    vi.useFakeTimers();
-    vi.setSystemTime(new Date("2026-09-02T10:00:00.000Z"));
-    const fundsAvailableAt = new Date("2026-09-09T00:00:00.000Z");
-
-    expect(
-      releasablePayoutGate({
-        ...happy,
-        invoice: { stripeInvoiceStatus: "paid", fundsAvailableAt },
-      }),
-    ).toEqual({
-      eligible: false,
-      reason: `Funds available on ${formatDate(fundsAvailableAt)}`,
-    });
-  });
-
-  it("allows once the funds-available date has passed", () => {
-    vi.useFakeTimers();
-    vi.setSystemTime(new Date("2026-09-09T00:00:00.000Z"));
-
+  it("allows even while the invoice funds are still pending on the platform balance", () => {
     expect(
       releasablePayoutGate({
         ...happy,
         invoice: {
           stripeInvoiceStatus: "paid",
-          fundsAvailableAt: new Date("2026-09-09T00:00:00.000Z"),
+          fundsAvailableAt: new Date("2999-01-01T00:00:00.000Z"),
         },
       }),
     ).toEqual({ eligible: true });
@@ -159,19 +134,15 @@ describe("releasablePayoutGate", () => {
       expected: { eligible: false, reason: "Invoice must be paid first" },
     },
     {
-      name: "pending funds block once the invoice is paid",
+      name: "pending funds do not block once the invoice is paid",
       input: {
         ...happy,
         invoice: {
           stripeInvoiceStatus: "paid",
           fundsAvailableAt: new Date("2999-01-01T00:00:00.000Z"),
         },
-        lineItem: { amount: 0 },
       },
-      expected: {
-        eligible: false,
-        reason: `Funds available on ${formatDate(new Date("2999-01-01T00:00:00.000Z"))}`,
-      },
+      expected: { eligible: true },
     },
     {
       name: "amount non-positive blocks once deliverable and invoice pass",
@@ -193,29 +164,6 @@ describe("releasablePayoutGate", () => {
     },
   ])("matrix: $name", ({ input, expected }) => {
     expect(releasablePayoutGate(input)).toEqual(expected);
-  });
-});
-
-describe("pendingFundsReason", () => {
-  const now = new Date("2026-09-02T10:00:00.000Z");
-
-  it("returns null when there is no date to wait for", () => {
-    expect(pendingFundsReason(null, now)).toBeNull();
-    expect(pendingFundsReason(undefined, now)).toBeNull();
-  });
-
-  it("returns null once the date has arrived", () => {
-    expect(pendingFundsReason(now, now)).toBeNull();
-    expect(
-      pendingFundsReason(new Date("2026-09-01T10:00:00.000Z"), now),
-    ).toBeNull();
-  });
-
-  it("names the date while the funds are still pending", () => {
-    const later = new Date("2026-09-09T00:00:00.000Z");
-    expect(pendingFundsReason(later, now)).toBe(
-      `Funds available on ${formatDate(later)}`,
-    );
   });
 });
 

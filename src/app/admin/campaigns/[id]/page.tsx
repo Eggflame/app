@@ -40,6 +40,8 @@ import {
   getPayoutsByCampaignId,
   toEnrichedPayouts,
 } from "@/features/payouts/db";
+import { isStripeHeldSettlementCurrency } from "@/features/payouts/settlement";
+import { getStripeAvailableBalance } from "@/features/payouts/stripe";
 import { requireAdmin } from "@/lib/auth-helpers";
 import { formatDate } from "@/lib/format";
 import { getRatesForBase } from "@/lib/fx";
@@ -164,6 +166,7 @@ export default async function CampaignDetailPage({
               ? { id: lastVoided.id, number: lastVoided.stripeInvoiceNumber }
               : null
           }
+          availableBalanceCents={null}
         />
         <EditCampaignForm
           initialData={campaign}
@@ -267,6 +270,12 @@ export default async function CampaignDetailPage({
 
   const payoutCount = rows.filter((r) => r.payout).length;
 
+  const availableBalanceCents =
+    invoice?.stripeInvoiceStatus === "paid" &&
+    isStripeHeldSettlementCurrency(campaign.currency)
+      ? await getStripeAvailableBalance(campaign.currency)
+      : null;
+
   return (
     <div className="container mx-auto space-y-6">
       <BreadcrumbOverride segment={id} label={campaign.name} />
@@ -288,6 +297,7 @@ export default async function CampaignDetailPage({
                 subtotal={subtotal}
                 invoiceTotal={invoiceTotal}
                 rows={rows}
+                availableBalanceCents={availableBalanceCents}
                 rail={{
                   lifecycle: (
                     <LifecycleTimeline

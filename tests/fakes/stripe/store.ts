@@ -38,9 +38,11 @@ export interface StripeStore {
   clear(): void;
 }
 
+// Comfortably above any amount a test releases, so a transfer only hits
+// `balance_insufficient` when a test explicitly lowers it via `setBalance`.
 const DEFAULT_BALANCE: BalanceAmount[] = [
-  { amount: 0, currency: "eur" },
-  { amount: 0, currency: "usd" },
+  { amount: 100_000_000, currency: "eur" },
+  { amount: 100_000_000, currency: "usd" },
 ];
 
 export function createStore(): StripeStore {

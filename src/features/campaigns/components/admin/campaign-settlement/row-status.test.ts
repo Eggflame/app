@@ -1,34 +1,28 @@
 import { describe, expect, it } from "vitest";
-import { formatDate } from "@/lib/format";
 import { makeSettlementRow } from "./fixtures";
 import { deliverableStatusPhrase, statusPhrase } from "./row-status";
 
 describe("statusPhrase", () => {
-  it("waits on the funds-available date once the invoice is paid", () => {
-    const fundsAvailableAt = new Date("2999-01-01T00:00:00.000Z");
+  it("reads ready to release once the invoice is paid, regardless of the funds-available date", () => {
     expect(
       statusPhrase(
         makeSettlementRow({
           deliverable: { id: "del_1", status: "approved" },
           invoicePaid: true,
-          eligible: false,
-          fundsAvailableAt,
+          eligible: true,
+          fundsAvailableAt: new Date("2999-01-01T00:00:00.000Z"),
         }),
       ),
-    ).toEqual({
-      label: `Funds available on ${formatDate(fundsAvailableAt)}`,
-      tone: "muted",
-    });
+    ).toEqual({ label: "Ready to release", tone: "ready" });
   });
 
-  it("falls back to awaiting payout once the funds have landed", () => {
+  it("falls back to awaiting payout when the invoice is paid but the payout is not eligible", () => {
     expect(
       statusPhrase(
         makeSettlementRow({
           deliverable: { id: "del_1", status: "approved" },
           invoicePaid: true,
           eligible: false,
-          fundsAvailableAt: new Date("2020-01-01T00:00:00.000Z"),
         }),
       ),
     ).toEqual({ label: "Awaiting payout", tone: "muted" });

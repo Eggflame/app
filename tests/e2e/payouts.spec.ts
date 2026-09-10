@@ -326,7 +326,7 @@ test.describe("payout release", () => {
     await expect(panel.getByText("Active", { exact: true })).toBeVisible();
   });
 
-  test("holds an approved payout while the invoice funds are still pending", async ({
+  test("auto-releases an approved payout once the invoice is paid, even before its funds have landed", async ({
     page,
     request,
     stripe,
@@ -344,27 +344,28 @@ test.describe("payout release", () => {
     const payout = await prisma.payout.findUniqueOrThrow({
       where: { id: scenario.payoutId },
     });
-    expect(payout.stripeTransferId).toBeNull();
-    expect(await stripe.requestCount(STRIPE_ROUTES.createTransfer)).toBe(0);
+    expect(payout.stripeTransferId).toMatch(/^tr/);
+    expect(await stripe.requestCount(STRIPE_ROUTES.createTransfer)).toBe(1);
 
     await page.goto(`/admin/payouts/${scenario.payoutId}`);
     await expect(
       page.getByRole("main").getByText(/Funds available on/),
-    ).toBeVisible();
-    await expect(page.getByRole("button", { name: /^Release/ })).toBeDisabled();
+    ).not.toBeVisible();
   });
 
-  test("releases the waiting auto payout once the balance becomes available", async ({
+  test("sweeps and releases a balance-short auto payout once balance.available fires, without waiting for the funds date", async ({
     request,
     stripe,
   }) => {
+    await stripe.setBalance([{ amount: 0, currency: "eur" }]);
     const scenario = await seedAutoPayoutWithPendingFunds(request, stripe);
 
-    await prisma.invoice.update({
-      where: { stripeInvoiceId: scenario.stripeInvoiceId },
-      data: { fundsAvailableAt: new Date(Date.now() - 60_000) },
+    const held = await prisma.payout.findUniqueOrThrow({
+      where: { id: scenario.payoutId },
     });
+    expect(held.stripeTransferId).toBeNull();
 
+    await stripe.setBalance([{ amount: 100_000_000, currency: "eur" }]);
     const response = await deliverPlatformWebhook(
       request,
       stripeEvent("balance.available", { object: "balance" }),

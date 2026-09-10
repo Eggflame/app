@@ -1,14 +1,10 @@
 import type { CampaignStatus } from "@/features/campaigns/status";
 import type { DeliverableStatus } from "@/features/deliverables/status";
-import {
-  pendingFundsReason,
-  releasablePayoutGate,
-} from "@/features/payouts/eligibility";
+import { releasablePayoutGate } from "@/features/payouts/eligibility";
 
 export type WaitingOn =
   | { kind: "release"; count: number }
   | { kind: "review"; count: number }
-  | { kind: "funds"; availableAt: Date }
   | { kind: "invoice" }
   | null;
 
@@ -32,10 +28,7 @@ export type DeriveWaitingOnInput = {
  * ladder in `deriveNextAction` (the campaign detail page's "Next up" card)
  * so both surfaces agree on what a campaign is waiting on.
  */
-export function deriveWaitingOn(
-  input: DeriveWaitingOnInput,
-  now: Date = new Date(),
-): WaitingOn {
+export function deriveWaitingOn(input: DeriveWaitingOnInput): WaitingOn {
   if (input.status !== "active") return null;
 
   const pendingReview = input.lineItems.filter(
@@ -60,15 +53,6 @@ export function deriveWaitingOn(
 
   if (!input.invoice || input.invoice.stripeInvoiceStatus !== "paid") {
     return { kind: "invoice" };
-  }
-
-  const fundsAvailableAt = input.invoice.fundsAvailableAt;
-  const fundsReason = pendingFundsReason(fundsAvailableAt, now);
-  const hasUnpaidPayout = input.lineItems.some(
-    (li) => li.payout && !li.payout.stripeTransferId,
-  );
-  if (fundsReason && fundsAvailableAt && hasUnpaidPayout) {
-    return { kind: "funds", availableAt: fundsAvailableAt };
   }
 
   return null;

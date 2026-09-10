@@ -46,7 +46,7 @@ describe("buildSettlementRow", () => {
     });
   });
 
-  it("blocks the gate and carries the date while the invoice funds are pending", () => {
+  it("passes the gate and still carries the date while the invoice funds are pending", () => {
     const fundsAvailableAt = new Date("2999-01-01T00:00:00.000Z");
     const row = buildSettlementRow({
       ...baseInput,
@@ -64,7 +64,7 @@ describe("buildSettlementRow", () => {
       invoiceFundsAvailableAt: fundsAvailableAt,
     });
 
-    expect(row.eligible).toBe(false);
+    expect(row.eligible).toBe(true);
     expect(row.invoicePaid).toBe(true);
     expect(row.fundsAvailableAt).toEqual(fundsAvailableAt);
   });
