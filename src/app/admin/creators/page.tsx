@@ -1,9 +1,6 @@
 import { Heading } from "@/components/shared/navigation/heading";
 import { CreatorsDataTable } from "@/features/creators/components/admin/creators-data-table";
-import {
-  deriveCreatorLastActivity,
-  getCreatorsForAdminTable,
-} from "@/features/creators/db";
+import { getCreatorsForAdminTable } from "@/features/creators/db";
 import { requireAdmin } from "@/lib/auth-helpers";
 
 const PLATFORM_ORDER: Record<string, number> = {
@@ -39,7 +36,6 @@ export default async function CreatorsPage() {
           .filter((li) => li.campaign.status === "active")
           .map((li) => li.campaignId),
       ).size,
-      lastActivity: deriveCreatorLastActivity(creator.campaignLineItems),
     };
   });
 

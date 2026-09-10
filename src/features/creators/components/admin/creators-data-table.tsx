@@ -28,7 +28,6 @@ export type CreatorRow = {
   stripeVerified: boolean;
   payoutMode: string;
   activeCampaignCount: number;
-  lastActivity: Date | null;
 };
 
 const creatorColumns: ColumnDef<CreatorRow>[] = [
@@ -137,16 +136,6 @@ const creatorColumns: ColumnDef<CreatorRow>[] = [
     size: 120,
   },
   {
-    id: "lastActivity",
-    accessorFn: (row) => row.lastActivity ?? new Date(0),
-    header: ({ column }) => (
-      <DataTableColumnHeader column={column} label="Last activity" />
-    ),
-    cell: ({ row }) => <DateCell date={row.original.lastActivity} />,
-    meta: { label: "Last activity" },
-    size: 140,
-  },
-  {
     id: "createdAt",
     accessorKey: "createdAt",
     header: ({ column }) => (
@@ -177,7 +166,7 @@ export function CreatorsDataTable({ data }: { data: CreatorRow[] }) {
     data,
     columns: creatorColumns,
     initialState: {
-      sorting: [{ id: "lastActivity", desc: true }],
+      sorting: [{ id: "name", desc: false }],
       columnVisibility: { payoutMode: false, createdAt: false },
       pagination: { pageSize: 10, pageIndex: 0 },
     },
