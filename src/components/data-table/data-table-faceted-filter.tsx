@@ -23,6 +23,8 @@ import { Separator } from "@/components/ui/separator";
 import { cn } from "@/lib/utils";
 import type { Option } from "@/types/data-table";
 
+const SEARCH_THRESHOLD = 8;
+
 interface DataTableFacetedFilterProps<TData, TValue> {
   column?: Column<TData, TValue>;
   title?: string;
@@ -37,6 +39,7 @@ export function DataTableFacetedFilter<TData, TValue>({
   multiple,
 }: DataTableFacetedFilterProps<TData, TValue>) {
   const [open, setOpen] = React.useState(false);
+  const showSearch = options.length > SEARCH_THRESHOLD;
 
   const columnFilterValue = column?.getFilterValue();
   const selectedValues = new Set(
@@ -132,11 +135,11 @@ export function DataTableFacetedFilter<TData, TValue>({
           )}
         </Button>
       </PopoverTrigger>
-      <PopoverContent className="w-50 p-0" align="start">
+      <PopoverContent className="w-56 min-w-fit p-0" align="start">
         <Command>
-          <CommandInput placeholder={title} />
+          {showSearch && <CommandInput placeholder={title} />}
           <CommandList className="max-h-full">
-            <CommandEmpty>No results found.</CommandEmpty>
+            {showSearch && <CommandEmpty>No results found.</CommandEmpty>}
             <CommandGroup className="max-h-[300px] scroll-py-1 overflow-y-auto overflow-x-hidden">
               {options.map((option) => {
                 const isSelected = selectedValues.has(option.value);
@@ -157,7 +160,7 @@ export function DataTableFacetedFilter<TData, TValue>({
                       <Check />
                     </div>
                     {option.icon && <option.icon />}
-                    <span className="truncate">{option.label}</span>
+                    <span>{option.label}</span>
                     {option.count && (
                       <span className="ml-auto font-mono text-xs">
                         {option.count}
