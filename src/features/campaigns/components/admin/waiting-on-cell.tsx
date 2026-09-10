@@ -26,7 +26,7 @@ export const WAITING_ON_OPTIONS = [
   { label: "Release payouts", value: "release" },
   { label: "Approve deliverables", value: "review" },
   { label: "Brand payment", value: "invoice" },
-  { label: "Stripe clearing", value: "funds" },
+  { label: "Funds pending", value: "funds" },
 ];
 
 function waitingOnMeta(w: NonNullable<WaitingOn>): {
@@ -64,7 +64,7 @@ function WaitingOnText({ value }: { value: NonNullable<WaitingOn> }) {
     case "funds":
       return (
         <>
-          Clears{" "}
+          Funds{" "}
           <DateCell
             date={value.availableAt}
             options={{ month: "short", day: "numeric" }}
