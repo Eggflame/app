@@ -34,15 +34,12 @@ interface DataTableProps<TData> extends React.ComponentProps<"div"> {
   table: TanstackTable<TData>;
   onRowClick?: (row: Row<TData>) => void;
   emptyState?: DataTableEmptyState;
-  /** `when-needed` drops the pager while every row fits on one page. */
-  pagination?: "always" | "when-needed";
 }
 
 export function DataTable<TData>({
   table,
   onRowClick,
   emptyState,
-  pagination = "always",
   children,
   className,
   ...props
@@ -55,7 +52,7 @@ export function DataTable<TData>({
   }
 
   const isFiltered = table.getState().columnFilters.length > 0;
-  const showPagination = pagination === "always" || table.getPageCount() > 1;
+  const showPagination = table.getPageCount() > 1;
 
   return (
     <div

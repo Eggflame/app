@@ -70,7 +70,6 @@ export function PayoutsTable({
           router.push(`/admin/payouts/${row.original.payout.id}`);
         }}
         emptyState={{ message: "No payouts on this campaign yet" }}
-        pagination="when-needed"
       />
 
       <ActionBar

@@ -78,7 +78,6 @@ export function DeliverablesTable({
           );
         }}
         emptyState={{ message: "No deliverables on this campaign yet" }}
-        pagination="when-needed"
       />
 
       <ActionBar
