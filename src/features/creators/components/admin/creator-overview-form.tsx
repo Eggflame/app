@@ -202,7 +202,7 @@ export function CreatorOverviewForm({
               name="payoutMode"
               render={({ field }) => (
                 <Field>
-                  <FieldLabel>Mode</FieldLabel>
+                  <FieldLabel required>Mode</FieldLabel>
                   <Select value={field.value} onValueChange={field.onChange}>
                     <SelectTrigger className="max-w-sm">
                       <SelectValue />
