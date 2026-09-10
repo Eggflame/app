@@ -54,7 +54,7 @@ export const columns: ColumnDef<CampaignRow>[] = [
       icon: Text,
     },
     enableColumnFilter: true,
-    size: 160,
+    size: 190,
   },
   {
     id: "waitingOn",
@@ -82,7 +82,7 @@ export const columns: ColumnDef<CampaignRow>[] = [
       options: WAITING_ON_OPTIONS,
     },
     enableColumnFilter: true,
-    size: 220,
+    size: 190,
   },
   {
     id: "status",
