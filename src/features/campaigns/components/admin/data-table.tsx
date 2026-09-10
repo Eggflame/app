@@ -19,10 +19,7 @@ export function CampaignsDataTable({ data }: DataTableProps) {
     data,
     columns,
     initialState: {
-      sorting: [
-        { id: "waitingOn", desc: false },
-        { id: "lastActivity", desc: true },
-      ],
+      sorting: [{ id: "waitingOn", desc: false }],
       columnVisibility: { createdAt: false },
       columnFilters: [{ id: "status", value: ["draft", "active"] }],
       pagination: { pageSize: 10, pageIndex: 0 },

@@ -54,22 +54,27 @@ export const columns: ColumnDef<CampaignRow>[] = [
       icon: Text,
     },
     enableColumnFilter: true,
-    size: 220,
+    size: 160,
   },
   {
     id: "waitingOn",
-    accessorFn: (row) => row.waitingOn?.kind ?? "",
-    header: () => <span className="normal-case tracking-normal">Next up</span>,
+    accessorFn: (row) => row.waitingOn?.kind,
+    header: ({ column }) => (
+      <DataTableColumnHeader column={column} label="Next up" />
+    ),
     cell: ({ row }) => <WaitingOnCell value={row.original.waitingOn} />,
     sortingFn: (a, b) => {
-      const ap = a.original.waitingOn
-        ? WAITING_ON_PRIORITY[a.original.waitingOn.kind]
-        : 99;
-      const bp = b.original.waitingOn
-        ? WAITING_ON_PRIORITY[b.original.waitingOn.kind]
-        : 99;
-      return ap - bp;
+      const aKind = a.original.waitingOn?.kind;
+      const bKind = b.original.waitingOn?.kind;
+      if (!aKind || !bKind) return 0;
+      const priorityDiff =
+        WAITING_ON_PRIORITY[aKind] - WAITING_ON_PRIORITY[bKind];
+      if (priorityDiff !== 0) return priorityDiff;
+      const aTime = a.original.lastActivity?.getTime() ?? 0;
+      const bTime = b.original.lastActivity?.getTime() ?? 0;
+      return bTime - aTime;
     },
+    sortUndefined: "last",
     filterFn: (row, id, value: string[]) => value.includes(row.getValue(id)),
     meta: {
       label: "Next up",
@@ -77,7 +82,7 @@ export const columns: ColumnDef<CampaignRow>[] = [
       options: WAITING_ON_OPTIONS,
     },
     enableColumnFilter: true,
-    size: 140,
+    size: 220,
   },
   {
     id: "status",
