@@ -158,7 +158,7 @@ describe("buildQueue", () => {
     expect(payouts.tone).toBe("info");
   });
 
-  it("warns with the shortfall and links to the Stripe balance page when short", () => {
+  it("warns with the shortfall but still links to the payouts list when short", () => {
     const payouts = row("payouts", {
       pendingPayoutCount: 2,
       pendingPayoutTotal: 10_000,
@@ -168,7 +168,7 @@ describe("buildQueue", () => {
     expect(payouts.meta).toBe(
       "Across 2 pending payouts. Stripe balance is $40.00, $60.00 short.",
     );
-    expect(payouts.href).toBe(stripeDashboardUrl("balance"));
+    expect(payouts.href).toBe("/admin/payouts?payoutStatus=pending");
     expect(payouts.tone).toBe("warning");
   });
 

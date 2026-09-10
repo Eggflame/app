@@ -270,9 +270,14 @@ export default async function CampaignDetailPage({
 
   const payoutCount = rows.filter((r) => r.payout).length;
 
+  const hasUnreleasedPayout = rows.some(
+    (r) => r.payout && !r.payout.transferId,
+  );
+
   const availableBalanceCents =
     invoice?.stripeInvoiceStatus === "paid" &&
-    isStripeHeldSettlementCurrency(campaign.currency)
+    isStripeHeldSettlementCurrency(campaign.currency) &&
+    hasUnreleasedPayout
       ? await getStripeAvailableBalance(campaign.currency)
       : null;
 

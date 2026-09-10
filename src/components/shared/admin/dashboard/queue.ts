@@ -16,7 +16,6 @@ const USD_CONVERT_THRESHOLD_USD_CENTS = 200_000;
 const STRIPE_BALANCE_DASHBOARD_URL = stripeDashboardUrl(
   "/balance/overview?currency=usd&action=currency-conversion",
 );
-const STRIPE_BALANCE_TOP_UP_URL = stripeDashboardUrl("balance");
 
 export function getGreeting(date: Date, timeZone: string): string {
   const hour = Number(
@@ -129,9 +128,7 @@ function buildPayoutsRow({
     meta: shortfall
       ? `${countMeta}. Stripe balance is ${available}, ${short} short.`
       : countMeta,
-    href: shortfall
-      ? STRIPE_BALANCE_TOP_UP_URL
-      : "/admin/payouts?payoutStatus=pending",
+    href: "/admin/payouts?payoutStatus=pending",
     icon: Banknote,
     tone: shortfall ? "warning" : "info",
   };
