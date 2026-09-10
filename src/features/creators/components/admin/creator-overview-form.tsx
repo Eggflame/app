@@ -155,7 +155,7 @@ export function CreatorOverviewForm({
               name="name"
               render={({ field, fieldState }) => (
                 <Field data-invalid={fieldState.invalid}>
-                  <FieldLabel>Name</FieldLabel>
+                  <FieldLabel required>Name</FieldLabel>
                   <Input {...field} placeholder="Creator name" />
                   <FieldError errors={[fieldState.error]} />
                 </Field>

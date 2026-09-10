@@ -186,7 +186,7 @@ export function BrandOverviewForm({
               name="name"
               render={({ field, fieldState }) => (
                 <Field data-invalid={fieldState.invalid}>
-                  <FieldLabel>Name</FieldLabel>
+                  <FieldLabel required>Name</FieldLabel>
                   <Input {...field} placeholder="Brand name" />
                   <FieldError errors={[fieldState.error]} />
                 </Field>
@@ -288,7 +288,7 @@ export function BrandOverviewForm({
                 name="taxId"
                 render={({ field, fieldState }) => (
                   <Field data-invalid={fieldState.invalid}>
-                    <FieldLabel required>Tax ID</FieldLabel>
+                    <FieldLabel required={taxRequired}>Tax ID</FieldLabel>
                     <Input
                       {...field}
                       placeholder={
