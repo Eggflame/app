@@ -23,10 +23,10 @@ export const WAITING_ON_PRIORITY: Record<
 };
 
 export const WAITING_ON_OPTIONS = [
-  { label: "To release", value: "release" },
-  { label: "To review", value: "review" },
-  { label: "Funds", value: "funds" },
-  { label: "Invoice", value: "invoice" },
+  { label: "Release payouts", value: "release" },
+  { label: "Approve deliverables", value: "review" },
+  { label: "Brand payment", value: "invoice" },
+  { label: "Stripe clearing", value: "funds" },
 ];
 
 function waitingOnMeta(w: NonNullable<WaitingOn>): {
@@ -48,15 +48,23 @@ function waitingOnMeta(w: NonNullable<WaitingOn>): {
 function WaitingOnText({ value }: { value: NonNullable<WaitingOn> }) {
   switch (value.kind) {
     case "release":
-      return <>{value.count} to release</>;
+      return (
+        <>
+          Release {value.count} payout{value.count !== 1 ? "s" : ""}
+        </>
+      );
     case "review":
-      return <>{value.count} to review</>;
+      return (
+        <>
+          Approve {value.count} deliverable{value.count !== 1 ? "s" : ""}
+        </>
+      );
     case "invoice":
-      return <>Invoice</>;
+      return <>Brand payment</>;
     case "funds":
       return (
         <>
-          Funds on{" "}
+          Clears{" "}
           <DateCell
             date={value.availableAt}
             options={{ month: "short", day: "numeric" }}

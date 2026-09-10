@@ -59,9 +59,7 @@ export const columns: ColumnDef<CampaignRow>[] = [
   {
     id: "waitingOn",
     accessorFn: (row) => row.waitingOn?.kind ?? "",
-    header: () => (
-      <span className="normal-case tracking-normal">Waiting on</span>
-    ),
+    header: () => <span className="normal-case tracking-normal">Next up</span>,
     cell: ({ row }) => <WaitingOnCell value={row.original.waitingOn} />,
     sortingFn: (a, b) => {
       const ap = a.original.waitingOn
@@ -74,7 +72,7 @@ export const columns: ColumnDef<CampaignRow>[] = [
     },
     filterFn: (row, id, value: string[]) => value.includes(row.getValue(id)),
     meta: {
-      label: "Waiting on",
+      label: "Next up",
       variant: "multiSelect",
       options: WAITING_ON_OPTIONS,
     },
