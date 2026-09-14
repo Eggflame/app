@@ -369,7 +369,9 @@ function ActivateCampaignFooter({
               <Button disabled>Activate campaign</Button>
             </span>
           </TooltipTrigger>
-          <TooltipContent>Add a platform fee or a line item first</TooltipContent>
+          <TooltipContent>
+            Add a platform fee or a line item first
+          </TooltipContent>
         </Tooltip>
       )}
     </StickyFooter>
