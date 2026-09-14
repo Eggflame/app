@@ -88,7 +88,6 @@ export function createDeliverableColumns({
       ),
       cell: ({ row }) => <NameCell>{row.original.creatorName}</NameCell>,
       enableHiding: false,
-      size: 80,
     },
     {
       id: "deliverable",
@@ -98,7 +97,6 @@ export function createDeliverableColumns({
       ),
       cell: ({ row }) => <NameCell>{row.original.brief}</NameCell>,
       enableHiding: false,
-      size: 100,
     },
     {
       id: "link",
@@ -108,7 +106,7 @@ export function createDeliverableColumns({
       ),
       cell: ({ row }) => <LinkCell row={row.original} />,
       enableSorting: false,
-      size: 100,
+      size: 160,
     },
     {
       id: "amount",
@@ -225,7 +223,7 @@ function AddLinkCell({
 
   return (
     <form
-      className="flex items-start gap-1"
+      className="flex w-full items-start gap-1"
       onClickCapture={(event) => event.stopPropagation()}
       onSubmit={(event) => {
         event.preventDefault();
@@ -257,10 +255,10 @@ function AddLinkCell({
             }
           }}
           disabled={create.isPending}
-          placeholder="Destination URL"
+          placeholder="URL"
           aria-label={`Short link destination for ${creatorName}`}
           aria-invalid={draftError !== null}
-          className="h-8 text-xs"
+          className="text-xs"
         />
         {draftError && (
           <FieldError className="mt-1 text-xs">{draftError}</FieldError>
