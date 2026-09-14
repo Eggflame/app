@@ -37,6 +37,7 @@ export type PayoutEligibility =
 
 export function releasablePayoutGate(
   input: ReleasablePayoutGateInput,
+  now: Date = new Date(),
 ): PayoutEligibility {
   if (input.payout.stripeTransferId) {
     return { eligible: false, reason: "Payout already released" };
@@ -50,7 +51,7 @@ export function releasablePayoutGate(
   if (input.invoice?.stripeInvoiceStatus !== "paid") {
     return { eligible: false, reason: "Invoice must be paid first" };
   }
-  const pendingFunds = pendingFundsReason(input.invoice.fundsAvailableAt);
+  const pendingFunds = pendingFundsReason(input.invoice.fundsAvailableAt, now);
   if (pendingFunds) {
     return { eligible: false, reason: pendingFunds };
   }
