@@ -101,6 +101,16 @@ export function setBalance(
   }));
 }
 
+export function setBalancePending(
+  store: StripeStore,
+  pending: BalanceAmount[],
+): void {
+  store.balancePending = pending.map((entry) => ({
+    amount: entry.amount,
+    currency: entry.currency.toLowerCase(),
+  }));
+}
+
 export function serializeBalanceTransaction(
   transaction: BalanceTransactionRecord,
 ): Record<string, unknown> {
@@ -133,7 +143,11 @@ export function paymentRoutes(store: StripeStore): PaymentRoutes {
           currency: entry.currency,
           source_types: { card: entry.amount },
         })),
-        pending: [],
+        pending: store.balancePending.map((entry) => ({
+          amount: entry.amount,
+          currency: entry.currency,
+          source_types: { card: entry.amount },
+        })),
         livemode: false,
       }),
 

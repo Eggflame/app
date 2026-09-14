@@ -151,9 +151,6 @@ export const CANON_EXCEPTIONS: Record<string, string[]> = {
   "features/notifications/components/notification-bell-popover.tsx": [
     "hand-rolled-empty-state",
   ],
-  "features/notifications/components/notifications-list.tsx": [
-    "hand-rolled-empty-state",
-  ],
   "features/platform/components/members-columns.tsx": ["adhoc-date-in-columns"],
 };
 

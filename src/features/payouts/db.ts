@@ -298,16 +298,19 @@ export async function getPayoutById(id: string) {
 
 /**
  * "Pending release" matches the data-table's `Pending` status: no transfer yet
- * AND the brand-side invoice is paid. Awaiting-payment payouts are excluded —
- * they aren't actually ready to release until the brand pays.
+ * AND the brand-side invoice is paid. Awaiting-payment payouts are excluded,
+ * since they aren't actually ready to release until the brand pays.
  *
- * Totals are bucketed by currency since payouts span EUR/USD/etc.; the dashboard
- * picks the largest bucket for display and notes "+N more in other currencies".
+ * Totals are bucketed by currency since payouts span EUR/USD/etc.; the queue
+ * row picks the largest bucket and notes "+N more in other currencies", and
+ * the balance section below it uses the full per-currency breakdown.
  */
 export async function getPendingPayoutsSummary() {
   const pending = await db.payout.findMany({
     where: {
-      stripeTransferId: null,
+      // A payout that never carried a transfer has no `stripeTransferId` field
+      // at all, and MongoDB tells missing apart from null.
+      OR: [{ stripeTransferId: null }, { stripeTransferId: { isSet: false } }],
       campaign: {
         invoices: { some: { stripeInvoiceStatus: "paid" } },
       },
@@ -339,6 +342,8 @@ export async function getPendingPayoutsSummary() {
     total: primaryTotal,
     currency: primaryCurrency,
     otherCurrencies: totalsByCurrency.size > 1 ? totalsByCurrency.size - 1 : 0,
+    /** Same totals, keyed by currency, for the home page's balance section. */
+    totalsByCurrency: Object.fromEntries(totalsByCurrency),
   };
 }
 

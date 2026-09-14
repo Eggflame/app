@@ -1,5 +1,4 @@
-import { Banknote, FileText, type LucideIcon, Wallet } from "lucide-react";
-import { stripeDashboardUrl } from "@/config/stripe";
+import { Banknote, FileText, type LucideIcon } from "lucide-react";
 import { computeBalanceShortfall } from "@/features/payouts/balance-shortfall";
 import { formatCurrency } from "@/lib/format";
 
@@ -11,11 +10,6 @@ export type QueueRow = {
   icon: LucideIcon;
   tone: "warning" | "info" | "muted";
 };
-
-const USD_CONVERT_THRESHOLD_USD_CENTS = 200_000;
-const STRIPE_BALANCE_DASHBOARD_URL = stripeDashboardUrl(
-  "/balance/overview?currency=usd&action=currency-conversion",
-);
 
 export function getGreeting(date: Date, timeZone: string): string {
   const hour = Number(
@@ -39,7 +33,6 @@ export function buildQueue({
   payoutCurrency,
   payoutOtherCurrencies,
   payoutAvailableBalanceCents,
-  usdResidualCents,
 }: {
   unpaidCount: number;
   unpaidTotal: number;
@@ -50,7 +43,6 @@ export function buildQueue({
   payoutOtherCurrencies: number;
   /** Platform available balance in `payoutCurrency`, or null when not read. */
   payoutAvailableBalanceCents: number | null;
-  usdResidualCents: number;
 }): QueueRow[] {
   return [
     unpaidCount === 0
@@ -77,7 +69,6 @@ export function buildQueue({
       payoutOtherCurrencies,
       payoutAvailableBalanceCents,
     }),
-    buildUsdResidualRow(usdResidualCents),
   ];
 }
 
@@ -131,30 +122,5 @@ function buildPayoutsRow({
     href: "/admin/payouts?payoutStatus=pending",
     icon: Banknote,
     tone: shortfall ? "warning" : "info",
-  };
-}
-
-function buildUsdResidualRow(usdCents: number): QueueRow {
-  if (usdCents === 0) {
-    return {
-      key: "usd-residual",
-      title: "USD balance is empty",
-      meta: "No residual to convert.",
-      href: null,
-      icon: Wallet,
-      tone: "muted",
-    };
-  }
-  const amountLabel = formatCurrency(usdCents, "USD");
-  const aboveThreshold = usdCents >= USD_CONVERT_THRESHOLD_USD_CENTS;
-  return {
-    key: "usd-residual",
-    title: `USD balance: ${amountLabel}`,
-    meta: aboveThreshold
-      ? "Above the convert threshold."
-      : "Below the convert threshold.",
-    href: STRIPE_BALANCE_DASHBOARD_URL,
-    icon: Wallet,
-    tone: aboveThreshold ? "info" : "muted",
   };
 }

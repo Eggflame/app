@@ -98,4 +98,8 @@ export class FakeStripeClient {
   async setBalance(available: BalanceAmount[]): Promise<void> {
     await this.call("setBalance", { available });
   }
+
+  async setBalancePending(pending: BalanceAmount[]): Promise<void> {
+    await this.call("setBalancePending", { pending });
+  }
 }

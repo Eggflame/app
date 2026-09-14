@@ -30,6 +30,15 @@ test.describe("login form", () => {
 
     // The form pushes to "/", which forwards admins to /admin.
     await expect(page).toHaveURL(/\/admin$/);
+    await expect(
+      page.getByRole("heading", { name: /your queue/i }),
+    ).toBeVisible();
+    await expect(
+      page.getByRole("heading", { name: /^balance$/i }),
+    ).toBeVisible();
+    await expect(
+      page.getByRole("heading", { name: /notifications/i }),
+    ).not.toBeVisible();
 
     await page.goto("/admin/brands");
     await expect(page.getByRole("heading", { name: "Brands" })).toBeVisible();

@@ -1,6 +1,6 @@
 import { ActiveCampaignsCard } from "@/components/shared/admin/dashboard/active-campaigns-card";
+import { BalanceSection } from "@/components/shared/admin/dashboard/balance-section";
 import { DashboardSection } from "@/components/shared/admin/dashboard/dashboard-section";
-import { NotificationsCard } from "@/components/shared/admin/dashboard/notifications-card";
 import {
   buildQueue,
   getGreeting,
@@ -9,13 +9,10 @@ import { QueueList } from "@/components/shared/admin/dashboard/queue-list";
 import { Heading } from "@/components/shared/navigation/heading";
 import { getRecentCampaigns } from "@/features/campaigns/db";
 import { getAllInvoices, toEnrichedInvoices } from "@/features/invoices/db";
-import { getAdminNotificationsForUser } from "@/features/notifications/db";
+import { buildBalanceRows } from "@/features/payouts/balance-segments";
 import { getPendingPayoutsSummary } from "@/features/payouts/db";
 import { isStripeHeldSettlementCurrency } from "@/features/payouts/settlement";
-import {
-  getStripeAvailableBalance,
-  getStripeUsdResidualCents,
-} from "@/features/payouts/stripe";
+import { getStripeBalanceSummary } from "@/features/payouts/stripe";
 import { requireAdmin } from "@/lib/auth-helpers";
 import { getLocale, getTimeZone } from "@/lib/locale";
 
@@ -26,19 +23,18 @@ export default async function AdminPage() {
     getTimeZone(),
   ]);
 
-  const [invoices, pendingSummary, recentCampaigns, notifications, usdBalance] =
+  const [invoices, pendingSummary, recentCampaigns, balanceSummary] =
     await Promise.all([
       getAllInvoices().then(toEnrichedInvoices),
       getPendingPayoutsSummary(),
       getRecentCampaigns(5, ["draft", "active"]),
-      getAdminNotificationsForUser(auth.user.id),
-      getStripeUsdResidualCents(),
+      getStripeBalanceSummary(),
     ]);
 
   const payoutAvailableBalanceCents =
     pendingSummary.count > 0 &&
     isStripeHeldSettlementCurrency(pendingSummary.currency)
-      ? await getStripeAvailableBalance(pendingSummary.currency)
+      ? (balanceSummary?.available[pendingSummary.currency.toUpperCase()] ?? 0)
       : null;
 
   const unpaidInvoices = invoices.filter(
@@ -58,7 +54,12 @@ export default async function AdminPage() {
     payoutCurrency: pendingSummary.currency,
     payoutOtherCurrencies: pendingSummary.otherCurrencies,
     payoutAvailableBalanceCents,
-    usdResidualCents: usdBalance,
+  });
+
+  const balanceRows = buildBalanceRows({
+    availableByCurrency: balanceSummary?.available ?? {},
+    pendingByCurrency: balanceSummary?.pending ?? {},
+    readyByCurrency: pendingSummary.totalsByCurrency,
   });
 
   const firstName = auth.user.name?.split(" ")[0] || "there";
@@ -82,10 +83,12 @@ export default async function AdminPage() {
         <QueueList rows={queue} />
       </DashboardSection>
 
-      <div className="flex flex-col gap-6 md:flex-row md:items-stretch">
-        <ActiveCampaignsCard campaigns={recentCampaigns} />
-        <NotificationsCard items={notifications.items.slice(0, 5)} />
-      </div>
+      <BalanceSection
+        rows={balanceRows}
+        unavailable={balanceSummary === null}
+      />
+
+      <ActiveCampaignsCard campaigns={recentCampaigns} />
     </div>
   );
 }

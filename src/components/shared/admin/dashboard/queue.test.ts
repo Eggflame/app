@@ -1,10 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { stripeDashboardUrl } from "@/config/stripe";
 import { buildQueue, getGreeting, type QueueRow } from "./queue";
-
-const BALANCE_URL = stripeDashboardUrl(
-  "/balance/overview?currency=usd&action=currency-conversion",
-);
 
 const baseQueueInput = {
   unpaidCount: 0,
@@ -15,7 +10,6 @@ const baseQueueInput = {
   payoutCurrency: "EUR",
   payoutOtherCurrencies: 0,
   payoutAvailableBalanceCents: null,
-  usdResidualCents: 0,
 };
 
 function row(
@@ -71,13 +65,9 @@ describe("getGreeting", () => {
 });
 
 describe("buildQueue", () => {
-  it("always returns the three rows in a stable order", () => {
+  it("always returns the two rows in a stable order", () => {
     const rows = buildQueue(baseQueueInput);
-    expect(rows.map((r) => r.key)).toEqual([
-      "invoices",
-      "payouts",
-      "usd-residual",
-    ]);
+    expect(rows.map((r) => r.key)).toEqual(["invoices", "payouts"]);
   });
 
   it("shows a muted, unlinked invoices row when nothing is unpaid", () => {
@@ -170,40 +160,5 @@ describe("buildQueue", () => {
     );
     expect(payouts.href).toBe("/admin/payouts?payoutStatus=pending");
     expect(payouts.tone).toBe("warning");
-  });
-
-  it("shows an empty, unlinked USD residual row at zero", () => {
-    const usd = row("usd-residual");
-    expect(usd.title).toBe("USD balance is empty");
-    expect(usd.meta).toBe("No residual to convert.");
-    expect(usd.href).toBeNull();
-    expect(usd.tone).toBe("muted");
-  });
-
-  it("stays below the convert threshold one cent under 200_000", () => {
-    const usd = row("usd-residual", { usdResidualCents: 199_999 });
-    expect(usd.meta).toBe("Below the convert threshold.");
-    expect(usd.tone).toBe("muted");
-    expect(usd.href).toBe(BALANCE_URL);
-  });
-
-  it("crosses the convert threshold at exactly 200_000 cents", () => {
-    const usd = row("usd-residual", { usdResidualCents: 200_000 });
-    expect(usd.meta).toBe("Above the convert threshold.");
-    expect(usd.tone).toBe("info");
-    expect(usd.title).toMatch(/^USD balance: /);
-    expect(usd.href).toBe(BALANCE_URL);
-  });
-
-  it("stays above the threshold well past it", () => {
-    const usd = row("usd-residual", { usdResidualCents: 500_000 });
-    expect(usd.meta).toBe("Above the convert threshold.");
-    expect(usd.tone).toBe("info");
-  });
-
-  it("links a non-zero residual to the Stripe balance conversion page", () => {
-    const usd = row("usd-residual", { usdResidualCents: 1 });
-    expect(usd.href).toContain("balance/overview");
-    expect(usd.href).toContain("action=currency-conversion");
   });
 });

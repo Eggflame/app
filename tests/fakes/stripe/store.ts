@@ -27,6 +27,8 @@ export interface StripeStore {
   readonly accounts: Map<string, AccountRecord>;
   /** Platform balance, per currency, served by `GET /v1/balance`. */
   balanceAvailable: BalanceAmount[];
+  /** Not-yet-settled balance, per currency, served by `GET /v1/balance`. */
+  balancePending: BalanceAmount[];
   /**
    * Stripe object ids: a prefix, then a long alphanumeric body. The body pairs
    * a per-test counter with a random segment, because the counter restarts with
@@ -62,6 +64,7 @@ export function createStore(): StripeStore {
   return {
     ...records,
     balanceAvailable: [...DEFAULT_BALANCE],
+    balancePending: [],
     nextId(prefix) {
       const unique = randomUUID().replace(/-/g, "").slice(0, 16);
       return `${prefix}_test${String(count(prefix)).padStart(4, "0")}${unique}`;
@@ -71,6 +74,7 @@ export function createStore(): StripeStore {
         map.clear();
       }
       this.balanceAvailable = [...DEFAULT_BALANCE];
+      this.balancePending = [];
       count = createCounter();
     },
   };

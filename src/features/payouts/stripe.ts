@@ -88,9 +88,36 @@ export async function getStripeAvailableBalance(
   }
 }
 
-/** Platform USD available balance in cents (0 on failure). */
-export async function getStripeUsdResidualCents(): Promise<number> {
-  return getStripeAvailableBalance("usd");
+export type StripeBalanceSummary = {
+  /** Available cents per currency (uppercase ISO 4217 code). */
+  available: Record<string, number>;
+  /** Pending (not yet settled) cents per currency. */
+  pending: Record<string, number>;
+};
+
+/** The whole platform balance, every currency Stripe holds, in one call. Null on failure. */
+export async function getStripeBalanceSummary(): Promise<StripeBalanceSummary | null> {
+  try {
+    const balance = await stripe.balance.retrieve();
+    return {
+      available: toCurrencyRecord(balance.available),
+      pending: toCurrencyRecord(balance.pending),
+    };
+  } catch (error) {
+    logger.warn({ error }, "Failed to read Stripe balance");
+    return null;
+  }
+}
+
+function toCurrencyRecord(
+  amounts: { amount: number; currency: string }[],
+): Record<string, number> {
+  const record: Record<string, number> = {};
+  for (const entry of amounts) {
+    const currency = entry.currency.toUpperCase();
+    record[currency] = (record[currency] ?? 0) + entry.amount;
+  }
+  return record;
 }
 
 export async function getStripeBalanceTransaction(

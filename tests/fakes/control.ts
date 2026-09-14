@@ -14,6 +14,7 @@ import {
   seedInvoice,
   setAccountVerified,
   setBalance,
+  setBalancePending,
   settleInvoice,
 } from "./stripe";
 
@@ -114,6 +115,11 @@ export function controlOperations(fake: StripeFake, traffic: TrafficControl) {
 
     setBalance: (input: { available: BalanceAmount[] }) => {
       setBalance(fake.store, input.available);
+      return OK;
+    },
+
+    setBalancePending: (input: { pending: BalanceAmount[] }) => {
+      setBalancePending(fake.store, input.pending);
       return OK;
     },
   };

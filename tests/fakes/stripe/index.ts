@@ -24,7 +24,7 @@ export {
   seedInvoice,
   settleInvoice,
 } from "./invoices";
-export { type BalanceAmount, setBalance } from "./payments";
+export { type BalanceAmount, setBalance, setBalancePending } from "./payments";
 export type { StripeStore } from "./store";
 
 /**
