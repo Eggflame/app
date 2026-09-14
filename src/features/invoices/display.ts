@@ -109,11 +109,9 @@ export type InvoiceActionAvailabilityMap = {
 };
 
 /**
- * Per-action availability for the invoice detail footer (#199): an action
- * that's impossible in the invoice's current status is hidden from the
- * footer entirely rather than shown disabled. The footer's status caption
- * (`invoiceFooterStatus`) already explains the record's state, so a disabled
- * control repeating that reason is redundant, not helpful.
+ * Per-action availability for the invoice detail header actions (#199, #274):
+ * an action that's impossible in the invoice's current status is hidden
+ * entirely rather than shown disabled.
  */
 export function invoiceActionAvailability(
   status: string,
@@ -132,12 +130,41 @@ export function invoiceIsOverdue(
   );
 }
 
-/** Sticky-footer status caption keyed off the invoice status. */
-export function invoiceFooterStatus(status: string): string {
-  if (status === "draft") return "Draft, not yet sent to the brand.";
-  if (status === "open") return "Awaiting brand payment.";
-  if (status === "uncollectible") return "Marked uncollectible.";
-  if (status === "paid") return "Paid in full.";
-  if (status === "void") return "Voided.";
-  return "";
+export type InvoiceDatesLineInput = {
+  status: string;
+  createdAt: Date;
+  dueDate: Date | null;
+  paidAt: Date | null;
+};
+
+/**
+ * The facts card's single dates line (#274), replacing separate Created,
+ * Due and Paid rows with one sentence keyed off status.
+ */
+export function invoiceDatesLine(
+  input: InvoiceDatesLineInput,
+  locale?: string,
+): string {
+  const { status, createdAt, dueDate, paidAt } = input;
+
+  if (dueDate && invoiceIsOverdue(status, dueDate)) {
+    return `Overdue since ${formatDate(dueDate, { locale })}`;
+  }
+
+  switch (status) {
+    case "draft":
+      return "Not sent yet";
+    case "open":
+      return dueDate
+        ? `Sent ${formatDate(createdAt, { locale })}, due ${formatDate(dueDate, { locale })}`
+        : `Sent ${formatDate(createdAt, { locale })}`;
+    case "paid":
+      return paidAt ? `Paid ${formatDate(paidAt, { locale })}` : "Paid";
+    case "void":
+      return "Voided";
+    case "uncollectible":
+      return "Marked uncollectible";
+    default:
+      return "";
+  }
 }

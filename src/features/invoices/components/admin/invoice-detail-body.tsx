@@ -1,14 +1,13 @@
-import { ArrowUpRight } from "lucide-react";
 import Link from "next/link";
 import { DetailRow } from "@/components/shared/admin/shared/detail-row";
 import { SectionShell } from "@/components/shared/admin/shared/section-shell";
 import type { toEnrichedInvoice } from "@/features/invoices/db";
 import {
   type InvoiceDisplay,
-  invoiceIsOverdue,
+  invoiceDatesLine,
 } from "@/features/invoices/display";
 import type { EnrichedPayout } from "@/features/payouts/db";
-import { formatCurrency, formatDate, formatDateTime } from "@/lib/format";
+import { formatCurrency } from "@/lib/format";
 
 type EnrichedInvoice = Awaited<ReturnType<typeof toEnrichedInvoice>>;
 
@@ -23,12 +22,16 @@ export function InvoiceDetailBody({
   payouts: EnrichedPayout[];
   locale: string;
 }) {
-  const overdue = invoiceIsOverdue(invoice.status, invoice.dueDate);
-  const pendingPayouts = payouts.filter((p) => !p.stripeTransferId);
-  const pendingTotal = pendingPayouts.reduce(
-    (sum, p) => sum + (p.lineItem?.amount ?? 0),
-    0,
+  const datesLine = invoiceDatesLine(
+    {
+      status: invoice.status,
+      createdAt: invoice.createdAt,
+      dueDate: invoice.dueDate,
+      paidAt: invoice.paidAt,
+    },
+    locale,
   );
+  const releasedPayouts = payouts.filter((p) => p.stripeTransferId).length;
 
   return (
     <div className="space-y-8">
@@ -62,28 +65,9 @@ export function InvoiceDetailBody({
               <span className="font-mono text-xs">{invoice.invoiceNumber}</span>
             </DetailRow>
           )}
-          <DetailRow label="Created">
-            <span>{formatDate(invoice.createdAt, { locale })}</span>
-          </DetailRow>
-          {invoice.dueDate && (
-            <DetailRow label="Due">
-              {overdue ? (
-                <span className="font-medium text-destructive">
-                  Overdue since {formatDate(invoice.dueDate, { locale })}
-                </span>
-              ) : (
-                <span>{formatDate(invoice.dueDate, { locale })}</span>
-              )}
-            </DetailRow>
-          )}
-          {invoice.paidAt && (
-            <DetailRow label="Paid">
-              <span>{formatDateTime(invoice.paidAt, { locale })}</span>
-            </DetailRow>
-          )}
-          {invoice.invoicePdf && (
-            <DetailRow label="PDF">
-              <CardLink href={invoice.invoicePdf}>Download PDF</CardLink>
+          {datesLine && (
+            <DetailRow label="Dates">
+              <span>{datesLine}</span>
             </DetailRow>
           )}
         </dl>
@@ -131,80 +115,19 @@ export function InvoiceDetailBody({
             </tfoot>
           </table>
         </div>
-      </SectionShell>
 
-      <SectionShell
-        title="Creator payouts"
-        description="Per-creator payouts released from this invoice."
-      >
-        {payouts.length === 0 ? (
-          <div className="rounded-lg border bg-card/50 px-4 py-3 text-sm text-muted-foreground">
-            No payouts linked to this campaign.
-          </div>
-        ) : (
-          <div className="space-y-2">
-            <div className="divide-y divide-border/60 rounded-lg border bg-card/50">
-              {payouts.map((p) => {
-                const released = Boolean(p.stripeTransferId);
-                return (
-                  <Link
-                    key={p.id}
-                    href={`/admin/payouts/${p.id}`}
-                    className="flex items-center justify-between gap-4 px-4 py-3 text-sm transition-colors hover:bg-muted/40"
-                  >
-                    <span className="font-medium">{p.creator.name}</span>
-                    <div className="flex items-center gap-3">
-                      <span className="font-mono tabular-nums">
-                        {formatCurrency(
-                          p.lineItem?.amount ?? 0,
-                          invoice.currency,
-                        )}
-                      </span>
-                      <span className="text-muted-foreground">
-                        {released ? "Released" : "Pending"}
-                      </span>
-                    </div>
-                  </Link>
-                );
-              })}
-            </div>
-            {pendingPayouts.length > 0 && (
-              <div className="flex items-center justify-between gap-4 px-1 text-xs text-muted-foreground">
-                <span>
-                  {pendingPayouts.length} pending ·{" "}
-                  {formatCurrency(pendingTotal, invoice.currency)}
-                </span>
-                <Link
-                  href={`/admin/payouts?q=${encodeURIComponent(invoice.campaign.name)}`}
-                  className="hover:text-foreground hover:underline"
-                >
-                  Manage in Payouts
-                </Link>
-              </div>
-            )}
+        {payouts.length > 0 && (
+          <div className="flex justify-end px-1 text-xs text-muted-foreground">
+            <Link
+              href={`/admin/campaigns/${invoice.campaign.id}`}
+              className="hover:text-foreground hover:underline"
+            >
+              {payouts.length} {payouts.length === 1 ? "payout" : "payouts"},{" "}
+              {releasedPayouts} released
+            </Link>
           </div>
         )}
       </SectionShell>
     </div>
-  );
-}
-
-function CardLink({
-  href,
-  children,
-}: {
-  href: string;
-  children: React.ReactNode;
-}) {
-  return (
-    <a
-      href={href}
-      target="_blank"
-      rel="noreferrer"
-      className="inline-flex items-center gap-0.5 text-xs text-muted-foreground underline-offset-4 transition-colors hover:text-foreground hover:underline"
-    >
-      {children}
-      <ArrowUpRight className="size-3" />
-    </a>
   );
 }

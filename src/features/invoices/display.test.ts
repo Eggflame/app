@@ -1,7 +1,7 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   invoiceActionAvailability,
-  invoiceFooterStatus,
+  invoiceDatesLine,
   invoiceIsOverdue,
   projectInvoiceForDisplay,
 } from "./display";
@@ -163,23 +163,97 @@ describe("invoiceIsOverdue", () => {
   });
 });
 
-describe("invoiceFooterStatus", () => {
-  it.each([
-    ["draft", "Draft, not yet sent to the brand."],
-    ["open", "Awaiting brand payment."],
-    ["uncollectible", "Marked uncollectible."],
-    ["paid", "Paid in full."],
-    ["void", "Voided."],
-  ])("captions %s", (status, expected) => {
-    expect(invoiceFooterStatus(status)).toBe(expected);
+describe("invoiceDatesLine", () => {
+  const createdAt = new Date("2026-03-01T00:00:00Z");
+  const dueDate = new Date("2026-03-31T00:00:00Z");
+  const paidAt = new Date("2026-03-14T10:00:00Z");
+  const now = new Date("2026-03-15T00:00:00Z");
+
+  beforeEach(() => {
+    vi.useFakeTimers({ now });
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it("draft: not yet sent, no dates to show", () => {
+    expect(
+      invoiceDatesLine({ status: "draft", createdAt, dueDate, paidAt: null }),
+    ).toBe("Not sent yet");
+  });
+
+  it("open with a due date: sent + due sentence", () => {
+    const line = invoiceDatesLine({
+      status: "open",
+      createdAt,
+      dueDate,
+      paidAt: null,
+    });
+    expect(line).toMatch(/^Sent .+, due .+$/);
+  });
+
+  it("open without a due date: falls back to just 'Sent'", () => {
+    const line = invoiceDatesLine({
+      status: "open",
+      createdAt,
+      dueDate: null,
+      paidAt: null,
+    });
+    expect(line).toMatch(/^Sent .+$/);
+    expect(line).not.toContain("due");
+  });
+
+  it("open with a due date in the past: overdue sentence overrides", () => {
+    const pastDue = new Date("2026-03-01T00:00:00Z");
+    const line = invoiceDatesLine(
+      { status: "open", createdAt, dueDate: pastDue, paidAt: null },
+      undefined,
+    );
+    expect(invoiceIsOverdue("open", pastDue, now)).toBe(true);
+    expect(line).toMatch(/^Overdue since .+$/);
+  });
+
+  it("paid with a paid date: paid sentence", () => {
+    const line = invoiceDatesLine({
+      status: "paid",
+      createdAt,
+      dueDate,
+      paidAt,
+    });
+    expect(line).toMatch(/^Paid .+$/);
+  });
+
+  it("paid without a paid date: falls back to bare 'Paid'", () => {
+    expect(
+      invoiceDatesLine({ status: "paid", createdAt, dueDate, paidAt: null }),
+    ).toBe("Paid");
+  });
+
+  it("void: bare 'Voided'", () => {
+    expect(
+      invoiceDatesLine({ status: "void", createdAt, dueDate, paidAt: null }),
+    ).toBe("Voided");
+  });
+
+  it("uncollectible: bare 'Marked uncollectible'", () => {
+    expect(
+      invoiceDatesLine({
+        status: "uncollectible",
+        createdAt,
+        dueDate,
+        paidAt: null,
+      }),
+    ).toBe("Marked uncollectible");
   });
 
   it.each([
     "",
     "unknown",
     "deleted",
-    "DRAFT",
-  ])("returns an empty caption for unrecognised status %s", (status) => {
-    expect(invoiceFooterStatus(status)).toBe("");
+  ])("unrecognised status (%s): empty line", (status) => {
+    expect(invoiceDatesLine({ status, createdAt, dueDate, paidAt: null })).toBe(
+      "",
+    );
   });
 });

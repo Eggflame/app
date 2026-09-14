@@ -1,6 +1,12 @@
 "use client";
 
-import { ExternalLink, Loader2, XCircle } from "lucide-react";
+import {
+  Ban,
+  Download,
+  ExternalLink,
+  Loader2,
+  MoreVertical,
+} from "lucide-react";
 import { useAction } from "next-safe-action/hooks";
 import { useState } from "react";
 import { toast } from "sonner";
@@ -15,22 +21,28 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
-import { stripeDashboardUrl } from "@/config/stripe";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { adminVoidInvoiceAction } from "@/features/invoices/actions";
 import { invoiceActionAvailability } from "@/features/invoices/display";
 
 interface InvoiceDetailActionsProps {
   invoiceId: string;
-  stripeInvoiceId: string;
   status: string;
-  hostedInvoiceUrl: string | null;
+  stripeUrl: string;
+  invoicePdf: string | null;
 }
 
 export function InvoiceDetailActions({
   invoiceId,
-  stripeInvoiceId,
   status,
-  hostedInvoiceUrl,
+  stripeUrl,
+  invoicePdf,
 }: InvoiceDetailActionsProps) {
   const [confirmVoid, setConfirmVoid] = useState(false);
 
@@ -48,34 +60,49 @@ export function InvoiceDetailActions({
   });
 
   const availability = invoiceActionAvailability(status);
-  const stripeUrl =
-    hostedInvoiceUrl ?? stripeDashboardUrl(`invoices/${stripeInvoiceId}`);
 
   return (
-    <div className="flex items-center gap-1">
-      <Button
-        variant="link"
-        size="sm"
-        asChild
-        className="text-muted-foreground hover:text-foreground"
-      >
-        <a href={stripeUrl} target="_blank" rel="noopener noreferrer">
-          <ExternalLink />
-          View on Stripe
-        </a>
-      </Button>
-
-      {availability.voidInvoice && (
-        <Button
-          variant="ghost"
-          size="sm"
-          className="text-destructive hover:text-destructive"
-          onClick={() => setConfirmVoid(true)}
-        >
-          <XCircle />
-          Void invoice
-        </Button>
-      )}
+    <>
+      <DropdownMenu>
+        <DropdownMenuTrigger asChild>
+          <Button
+            variant="ghost"
+            size="icon-sm"
+            aria-label="Invoice actions"
+            className="text-muted-foreground"
+          >
+            <MoreVertical className="size-4" />
+          </Button>
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align="end" className="min-w-44">
+          <DropdownMenuItem asChild>
+            <a href={stripeUrl} target="_blank" rel="noopener noreferrer">
+              <ExternalLink />
+              View on Stripe
+            </a>
+          </DropdownMenuItem>
+          {invoicePdf && (
+            <DropdownMenuItem asChild>
+              <a href={invoicePdf} target="_blank" rel="noreferrer">
+                <Download />
+                Download PDF
+              </a>
+            </DropdownMenuItem>
+          )}
+          {availability.voidInvoice && (
+            <>
+              <DropdownMenuSeparator />
+              <DropdownMenuItem
+                variant="destructive"
+                onSelect={() => setConfirmVoid(true)}
+              >
+                <Ban />
+                Void invoice
+              </DropdownMenuItem>
+            </>
+          )}
+        </DropdownMenuContent>
+      </DropdownMenu>
 
       <AlertDialog
         open={confirmVoid}
@@ -110,6 +137,6 @@ export function InvoiceDetailActions({
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
-    </div>
+    </>
   );
 }

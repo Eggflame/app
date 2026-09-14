@@ -585,9 +585,10 @@ information. The slot set is title plus four optional pieces:
 - **`actions`:** a single right-aligned slot for the record-scoped
   controls described under "Editing & Actions": buttons (e.g.
   deliverable's "Approve deliverable") or an overflow trigger (e.g.
-  campaign's `MoreVertical` cancel/copy-link menu). Optional, empty on
-  pages with no header-level actions (invoice, payout use the sticky
-  footer instead).
+  campaign's `MoreVertical` cancel/copy-link menu, or invoice's
+  `MoreVertical` View on Stripe / Download PDF / Void invoice menu).
+  Optional, empty on pages with no header-level actions (payout uses the
+  sticky footer instead).
 
 ## Do's and Don'ts
 

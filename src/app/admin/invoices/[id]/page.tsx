@@ -2,17 +2,11 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { EntityHeader } from "@/components/shared/admin/shared/entity-header";
 import { BreadcrumbOverride } from "@/components/shared/navigation/breadcrumb-context";
-import {
-  StickyFooter,
-  StickyFooterStatus,
-} from "@/components/ui/sticky-footer";
+import { stripeDashboardUrl } from "@/config/stripe";
 import { InvoiceDetailActions } from "@/features/invoices/components/admin/invoice-detail-actions";
 import { InvoiceDetailBody } from "@/features/invoices/components/admin/invoice-detail-body";
 import { getInvoiceById, toEnrichedInvoice } from "@/features/invoices/db";
-import {
-  invoiceFooterStatus,
-  projectInvoiceForDisplay,
-} from "@/features/invoices/display";
+import { projectInvoiceForDisplay } from "@/features/invoices/display";
 import { syncInvoiceFromStripeQuietly } from "@/features/invoices/sync";
 import {
   getPayoutsByCampaignId,
@@ -72,6 +66,17 @@ export default async function AdminInvoiceDetailPage({
           </Link>
         }
         createdAt={formatDate(enriched.createdAt, { locale })}
+        actions={
+          <InvoiceDetailActions
+            invoiceId={enriched.id}
+            status={enriched.status}
+            stripeUrl={
+              enriched.hostedInvoiceUrl ??
+              stripeDashboardUrl(`invoices/${enriched.stripeInvoiceId}`)
+            }
+            invoicePdf={enriched.invoicePdf ?? null}
+          />
+        }
       />
 
       <InvoiceDetailBody
@@ -80,16 +85,6 @@ export default async function AdminInvoiceDetailPage({
         payouts={payouts}
         locale={locale}
       />
-
-      <StickyFooter variant="actions">
-        <StickyFooterStatus message={invoiceFooterStatus(enriched.status)} />
-        <InvoiceDetailActions
-          invoiceId={enriched.id}
-          stripeInvoiceId={enriched.stripeInvoiceId}
-          status={enriched.status}
-          hostedInvoiceUrl={enriched.hostedInvoiceUrl ?? null}
-        />
-      </StickyFooter>
     </div>
   );
 }
