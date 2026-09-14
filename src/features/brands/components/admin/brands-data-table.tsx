@@ -27,7 +27,6 @@ export type BrandRow = {
   country: string | null;
   hasStripeCustomer: boolean;
   activeCampaignCount: number;
-  lastActivity: Date | null;
 };
 
 const brandColumns: ColumnDef<BrandRow>[] = [
@@ -93,23 +92,13 @@ const brandColumns: ColumnDef<BrandRow>[] = [
     size: 120,
   },
   {
-    id: "lastActivity",
-    accessorFn: (row) => row.lastActivity ?? new Date(0),
-    header: ({ column }) => (
-      <DataTableColumnHeader column={column} label="Last activity" />
-    ),
-    cell: ({ row }) => <DateCell date={row.original.lastActivity} />,
-    meta: { label: "Last activity" },
-    size: 140,
-  },
-  {
     id: "createdAt",
     accessorKey: "createdAt",
     header: ({ column }) => (
-      <DataTableColumnHeader column={column} label="Joined" />
+      <DataTableColumnHeader column={column} label="Created" />
     ),
     cell: ({ row }) => <DateCell date={row.original.createdAt} />,
-    meta: { label: "Joined" },
+    meta: { label: "Created" },
     size: 130,
   },
   {
@@ -133,8 +122,7 @@ export function BrandsDataTable({ data }: { data: BrandRow[] }) {
     data,
     columns: brandColumns,
     initialState: {
-      sorting: [{ id: "lastActivity", desc: true }],
-      columnVisibility: { createdAt: false },
+      sorting: [{ id: "name", desc: false }],
       pagination: { pageSize: 10, pageIndex: 0 },
     },
     getRowId: (row) => row.id,

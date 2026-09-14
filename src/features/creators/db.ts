@@ -69,35 +69,7 @@ export function deriveOwedByCreator(
   return result;
 }
 
-type LastActivityLineItemInput = {
-  createdAt: Date;
-  campaign: { status: string };
-  deliverable: { approvedAt: Date | null; publishedAt: Date | null } | null;
-  payouts: { createdAt: Date }[];
-};
-
-/** Most recent line item, deliverable, or payout activity for the "Last activity" column. */
-export function deriveCreatorLastActivity(
-  lineItems: LastActivityLineItemInput[],
-): Date | null {
-  const timestamps: number[] = [];
-  for (const lineItem of lineItems) {
-    timestamps.push(lineItem.createdAt.getTime());
-    if (lineItem.deliverable?.approvedAt) {
-      timestamps.push(lineItem.deliverable.approvedAt.getTime());
-    }
-    if (lineItem.deliverable?.publishedAt) {
-      timestamps.push(lineItem.deliverable.publishedAt.getTime());
-    }
-    for (const payout of lineItem.payouts) {
-      timestamps.push(payout.createdAt.getTime());
-    }
-  }
-  if (timestamps.length === 0) return null;
-  return new Date(Math.max(...timestamps));
-}
-
-/** Creators list page: verification, region, channels, payout mode, active campaigns, and last activity. */
+/** Creators list page: verification, region, channels, payout mode, and active campaigns. */
 export const getCreatorsForAdminTable = async () => {
   return await db.creator.findMany({
     select: {
@@ -110,11 +82,8 @@ export const getCreatorsForAdminTable = async () => {
       channels: { select: { platform: true } },
       campaignLineItems: {
         select: {
-          createdAt: true,
           campaignId: true,
           campaign: { select: { status: true } },
-          deliverable: { select: { approvedAt: true, publishedAt: true } },
-          payouts: { select: { createdAt: true } },
         },
       },
     },

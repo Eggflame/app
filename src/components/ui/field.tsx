@@ -114,17 +114,6 @@ function FieldLabel({
   );
 }
 
-function FieldOptional() {
-  return (
-    <span
-      data-slot="field-optional"
-      className="font-normal text-[11px] text-muted-foreground/70"
-    >
-      (optional)
-    </span>
-  );
-}
-
 function FieldTitle({ className, ...props }: React.ComponentProps<"div">) {
   return (
     <div
@@ -242,7 +231,6 @@ export {
   FieldGroup,
   FieldLabel,
   FieldLegend,
-  FieldOptional,
   FieldSeparator,
   FieldSet,
   FieldTitle,

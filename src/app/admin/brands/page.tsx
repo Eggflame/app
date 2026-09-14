@@ -1,9 +1,6 @@
 import { Heading } from "@/components/shared/navigation/heading";
 import { BrandsDataTable } from "@/features/brands/components/admin/brands-data-table";
-import {
-  deriveLastActivity,
-  getBrandsForAdminTable,
-} from "@/features/brands/db";
+import { getBrandsForAdminTable } from "@/features/brands/db";
 import { requireAdmin } from "@/lib/auth-helpers";
 
 export default async function BrandsPage() {
@@ -20,7 +17,6 @@ export default async function BrandsPage() {
     hasStripeCustomer: brand.stripeCustomerId != null,
     activeCampaignCount: brand.campaigns.filter((c) => c.status === "active")
       .length,
-    lastActivity: deriveLastActivity(brand.campaigns, brand.invoices),
   }));
 
   return (

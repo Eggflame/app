@@ -3,7 +3,6 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 vi.mock("@/lib/prisma");
 
 import {
-  deriveLastActivity,
   deriveOpenInvoicesSummary,
   getAllBrands,
   getBrandDetail,
@@ -46,7 +45,7 @@ describe("isBrandCurrencyLocked", () => {
 });
 
 describe("getBrandsForAdminTable", () => {
-  it("selects billing status, region, campaign activity, and invoices", async () => {
+  it("selects billing status, region, and campaign activity", async () => {
     await getBrandsForAdminTable();
 
     expect(vi.mocked(db.brand.findMany).mock.calls[0][0]).toMatchObject({
@@ -54,14 +53,13 @@ describe("getBrandsForAdminTable", () => {
         stripeCustomerId: true,
         currency: true,
         billingAddress: true,
-        campaigns: { select: { status: true, createdAt: true } },
-        invoices: { select: { createdAt: true } },
+        campaigns: { select: { status: true } },
       },
     });
   });
 
   it("returns the rows untouched", async () => {
-    const rows = [{ currency: "EUR", invoices: [] }];
+    const rows = [{ currency: "EUR" }];
     resolve(db.brand.findMany, rows);
 
     expect(await getBrandsForAdminTable()).toBe(rows);
@@ -110,24 +108,6 @@ describe("deriveOpenInvoicesSummary", () => {
 
   it("returns a zero summary when there are no invoices", () => {
     expect(deriveOpenInvoicesSummary([])).toEqual({ count: 0, totalCents: 0 });
-  });
-});
-
-describe("deriveLastActivity", () => {
-  it("returns the latest createdAt across campaigns and invoices", () => {
-    const result = deriveLastActivity(
-      [{ createdAt: new Date("2026-01-01") }],
-      [
-        { createdAt: new Date("2026-03-01") },
-        { createdAt: new Date("2026-02-01") },
-      ],
-    );
-
-    expect(result).toEqual(new Date("2026-03-01"));
-  });
-
-  it("returns null when the brand has neither campaigns nor invoices", () => {
-    expect(deriveLastActivity([], [])).toBeNull();
   });
 });
 

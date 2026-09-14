@@ -41,7 +41,6 @@ import {
   FieldError,
   FieldGroup,
   FieldLabel,
-  FieldOptional,
 } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
@@ -327,7 +326,9 @@ export function CampaignCreatePage({
               name="name"
               render={({ field, fieldState }) => (
                 <Field data-invalid={fieldState.invalid || undefined}>
-                  <FieldLabel htmlFor="name">Campaign name</FieldLabel>
+                  <FieldLabel htmlFor="name" required>
+                    Campaign name
+                  </FieldLabel>
                   <Input
                     id="name"
                     {...field}
@@ -345,10 +346,7 @@ export function CampaignCreatePage({
               name="brief"
               render={({ field }) => (
                 <Field>
-                  <FieldLabel>
-                    Brief
-                    <FieldOptional />
-                  </FieldLabel>
+                  <FieldLabel>Brief</FieldLabel>
                   <RichTextEditor
                     defaultMarkdown={field.value ?? ""}
                     onMarkdownChange={field.onChange}
@@ -363,10 +361,7 @@ export function CampaignCreatePage({
               name="referenceId"
               render={({ field }) => (
                 <Field>
-                  <FieldLabel htmlFor="referenceId">
-                    Reference
-                    <FieldOptional />
-                  </FieldLabel>
+                  <FieldLabel htmlFor="referenceId">Reference</FieldLabel>
                   <Input
                     id="referenceId"
                     {...field}

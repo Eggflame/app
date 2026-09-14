@@ -106,7 +106,9 @@ export function CreatorCreatePage() {
               name="name"
               render={({ field, fieldState }) => (
                 <Field data-invalid={fieldState.invalid || undefined}>
-                  <FieldLabel htmlFor="name">Creator name</FieldLabel>
+                  <FieldLabel htmlFor="name" required>
+                    Creator name
+                  </FieldLabel>
                   <Input
                     id="name"
                     {...field}
@@ -136,7 +138,9 @@ export function CreatorCreatePage() {
                 name="ownerName"
                 render={({ field, fieldState }) => (
                   <Field data-invalid={fieldState.invalid || undefined}>
-                    <FieldLabel htmlFor="ownerName">Owner name</FieldLabel>
+                    <FieldLabel htmlFor="ownerName" required>
+                      Owner name
+                    </FieldLabel>
                     <Input
                       id="ownerName"
                       {...field}
@@ -157,7 +161,9 @@ export function CreatorCreatePage() {
                 name="ownerEmail"
                 render={({ field, fieldState }) => (
                   <Field data-invalid={fieldState.invalid || undefined}>
-                    <FieldLabel htmlFor="ownerEmail">Owner email</FieldLabel>
+                    <FieldLabel htmlFor="ownerEmail" required>
+                      Owner email
+                    </FieldLabel>
                     <Input
                       id="ownerEmail"
                       type="email"
@@ -185,7 +191,7 @@ export function CreatorCreatePage() {
                 name="country"
                 render={({ field, fieldState }) => (
                   <Field data-invalid={fieldState.invalid || undefined}>
-                    <FieldLabel>Country</FieldLabel>
+                    <FieldLabel required>Country</FieldLabel>
                     <CountryCombobox
                       value={field.value}
                       onChange={field.onChange}

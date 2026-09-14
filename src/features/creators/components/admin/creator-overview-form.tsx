@@ -155,7 +155,7 @@ export function CreatorOverviewForm({
               name="name"
               render={({ field, fieldState }) => (
                 <Field data-invalid={fieldState.invalid}>
-                  <FieldLabel>Name</FieldLabel>
+                  <FieldLabel required>Name</FieldLabel>
                   <Input {...field} placeholder="Creator name" />
                   <FieldError errors={[fieldState.error]} />
                 </Field>
@@ -202,7 +202,7 @@ export function CreatorOverviewForm({
               name="payoutMode"
               render={({ field }) => (
                 <Field>
-                  <FieldLabel>Mode</FieldLabel>
+                  <FieldLabel required>Mode</FieldLabel>
                   <Select value={field.value} onValueChange={field.onChange}>
                     <SelectTrigger className="max-w-sm">
                       <SelectValue />

@@ -3,7 +3,6 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 vi.mock("@/lib/prisma");
 
 import {
-  deriveCreatorLastActivity,
   deriveOwedByCreator,
   getCreatorsForAdminTable,
   getOwedPayoutsForCreator,
@@ -75,43 +74,8 @@ describe("deriveOwedByCreator", () => {
   });
 });
 
-describe("deriveCreatorLastActivity", () => {
-  it("returns the latest timestamp across line items, deliverables, and payouts", () => {
-    const result = deriveCreatorLastActivity([
-      {
-        createdAt: new Date("2026-01-01"),
-        campaign: { status: "active" },
-        deliverable: {
-          approvedAt: new Date("2026-02-01"),
-          publishedAt: new Date("2026-03-01"),
-        },
-        payouts: [{ createdAt: new Date("2026-04-01") }],
-      },
-    ]);
-
-    expect(result).toEqual(new Date("2026-04-01"));
-  });
-
-  it("handles line items with no deliverable or payouts", () => {
-    const result = deriveCreatorLastActivity([
-      {
-        createdAt: new Date("2026-01-01"),
-        campaign: { status: "draft" },
-        deliverable: null,
-        payouts: [],
-      },
-    ]);
-
-    expect(result).toEqual(new Date("2026-01-01"));
-  });
-
-  it("returns null when there are no line items", () => {
-    expect(deriveCreatorLastActivity([])).toBeNull();
-  });
-});
-
 describe("getCreatorsForAdminTable", () => {
-  it("selects verification, region, channels, and line item activity", async () => {
+  it("selects verification, region, channels, and active campaign line items", async () => {
     await getCreatorsForAdminTable();
 
     expect(vi.mocked(db.creator.findMany).mock.calls[0][0]).toMatchObject({
@@ -123,11 +87,8 @@ describe("getCreatorsForAdminTable", () => {
         channels: { select: { platform: true } },
         campaignLineItems: {
           select: {
-            createdAt: true,
             campaignId: true,
             campaign: { select: { status: true } },
-            deliverable: { select: { approvedAt: true, publishedAt: true } },
-            payouts: { select: { createdAt: true } },
           },
         },
       },

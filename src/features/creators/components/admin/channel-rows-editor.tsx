@@ -17,6 +17,7 @@ import {
 } from "@/components/shared/platform-icon";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import {
   Select,
   SelectContent,
@@ -68,7 +69,12 @@ export function ChannelRowsEditor<T extends FieldValues>({
         )}
       >
         <span>PLATFORM</span>
-        <span>HANDLE</span>
+        <Label
+          required
+          className="text-[11px] font-semibold tracking-[0.18em] text-muted-foreground"
+        >
+          HANDLE
+        </Label>
         {showFollowers ? <span className="text-right">FOLLOWERS</span> : null}
         <span />
       </div>

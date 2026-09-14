@@ -161,7 +161,7 @@ export function EditCampaignForm({
                 name="brandId"
                 render={({ field, fieldState }) => (
                   <Field data-invalid={fieldState.invalid}>
-                    <FieldLabel>Brand</FieldLabel>
+                    <FieldLabel required>Brand</FieldLabel>
                     <Select
                       onValueChange={field.onChange}
                       defaultValue={field.value}

@@ -15,7 +15,7 @@ export const isBrandCurrencyLocked = async (brandId: string) => {
   return finalized !== null;
 };
 
-/** Brands list page: billing status, region, active campaigns, and last activity. */
+/** Brands list page: billing status, region, and active campaigns. */
 export const getBrandsForAdminTable = async () => {
   return await db.brand.findMany({
     select: {
@@ -23,8 +23,7 @@ export const getBrandsForAdminTable = async () => {
       currency: true,
       billingAddress: true,
       organization: { select: { id: true, name: true, createdAt: true } },
-      campaigns: { select: { status: true, createdAt: true } },
-      invoices: { select: { createdAt: true } },
+      campaigns: { select: { status: true } },
     },
   });
 };
@@ -50,24 +49,6 @@ export function deriveOpenInvoicesSummary(invoices: OpenInvoiceInput[]) {
     0,
   );
   return { count: open.length, totalCents };
-}
-
-type CreatedAtInput = { createdAt: Date };
-
-/**
- * Most recent campaign or invoice creation, for the "Last activity" column.
- * Deliberately ignores updatedAt: background syncs touch records without any
- * real brand activity, which would make every brand look recently active.
- */
-export function deriveLastActivity(
-  campaigns: CreatedAtInput[],
-  invoices: CreatedAtInput[],
-): Date | null {
-  const timestamps = [...campaigns, ...invoices].map((record) =>
-    record.createdAt.getTime(),
-  );
-  if (timestamps.length === 0) return null;
-  return new Date(Math.max(...timestamps));
 }
 
 export const getBrandByOrganizationId = async (organizationId: string) => {
