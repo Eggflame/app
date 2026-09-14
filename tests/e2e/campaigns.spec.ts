@@ -9,10 +9,12 @@ import {
   seedCreator,
   seedCreatorWithVerifiedConnect,
   seedPayoutScenario,
+  uniqueSuffix,
 } from "../helpers/seed";
 import {
   confirm,
   expectToast,
+  selectComboboxOption,
   settle,
   statusBadge,
   tabPanel,
@@ -97,6 +99,75 @@ test.describe("campaign lifecycle", () => {
 
     expect(await stripe.requestCount(STRIPE_ROUTES.finalizeInvoice)).toBe(1);
     expect(await stripe.requestCount(STRIPE_ROUTES.sendInvoice)).toBe(1);
+  });
+
+  test("saves and activates a fee-only draft with no line items", async ({
+    page,
+    stripe,
+  }) => {
+    const customerId = await stripe.seedCustomer();
+    const brand = await seedBrand({ stripeCustomerId: customerId });
+    const name = `E2E Fee Only ${uniqueSuffix()}`;
+
+    await page.goto("/admin/campaigns/new");
+    await page.getByLabel("Campaign name").fill(name);
+    await selectComboboxOption(
+      page,
+      "Select a brand…",
+      brand.name,
+      new RegExp(brand.name),
+    );
+
+    await expect(page.getByText("No creators yet")).toBeVisible();
+
+    const feeInput = page.getByPlaceholder("0.00");
+    await settle(async () => {
+      await feeInput.fill("100");
+      await expect(feeInput).toHaveValue("100");
+    });
+
+    const saveDraft = page.getByRole("button", { name: "Save draft" });
+    await expect(saveDraft).toBeEnabled();
+    await saveDraft.click();
+    await expect(page).toHaveURL(/\/admin\/campaigns\/[0-9a-f]{24}$/, {
+      timeout: 30_000,
+    });
+
+    const campaignId = new URL(page.url()).pathname.split("/").pop();
+    if (!campaignId) throw new Error("Missing campaign id in URL");
+
+    const draft = await prisma.campaign.findUniqueOrThrow({
+      where: { id: campaignId },
+    });
+    expect(draft.status).toBe("draft");
+    expect(draft.platformFeeAmount).toBe(10_000);
+
+    await activateThroughUi(page, campaignId);
+    await expectToast(page, "Campaign activated");
+
+    await page.goto(`/admin/campaigns/${campaignId}`);
+    await expect(statusBadge(page)).toHaveText("active");
+
+    const activated = await prisma.campaign.findUniqueOrThrow({
+      where: { id: campaignId },
+    });
+    expect(activated.status).toBe("active");
+
+    const invoice = await prisma.invoice.findFirstOrThrow({
+      where: { campaignId },
+    });
+    expect(invoice.stripeInvoiceStatus).toBe("open");
+
+    expect(
+      await stripe.lastRequest(STRIPE_ROUTES.createInvoiceItem),
+    ).toMatchObject({
+      input: {
+        customer: customerId,
+        amount: "10000",
+      },
+    });
+
+    expect(await prisma.payout.count({ where: { campaignId } })).toBe(0);
   });
 
   test("blocks activation when the brand has no Stripe customer", async ({

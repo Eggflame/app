@@ -36,17 +36,20 @@ export function deriveNextAction({
   campaignStatus,
   invoice,
   rows,
+  invoiceTotal = 0,
 }: {
   campaignStatus: CampaignStatus;
   invoice: InvoiceSummary | null;
   rows: SettlementRow[];
+  /** Subtotal plus platform fee. Only consulted for a draft campaign, to gate activation on a positive total rather than on row count. */
+  invoiceTotal?: number;
 }): NextAction {
   const invoiceStatus = invoice?.stripeInvoiceStatus ?? null;
 
   if (campaignStatus === "cancelled") return { kind: "cancelled" };
 
   if (campaignStatus === "draft") {
-    return { kind: "activate-draft", disabled: rows.length === 0 };
+    return { kind: "activate-draft", disabled: invoiceTotal <= 0 };
   }
 
   if (!invoice) return { kind: "invoice-missing" };

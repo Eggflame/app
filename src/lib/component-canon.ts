@@ -138,12 +138,6 @@ export const CANON_RULES: CanonRule[] = [
 // written after the canon landed.
 export const CANON_EXCEPTIONS: Record<string, string[]> = {
   "features/admins/components/people-columns.tsx": ["adhoc-date-in-columns"],
-  "features/campaigns/components/admin/campaign-create-page.tsx": [
-    "em-dash-placeholder",
-  ],
-  "features/campaigns/components/admin/campaign-line-items-table.tsx": [
-    "em-dash-placeholder",
-  ],
   "features/campaigns/components/admin/campaigns-sub-columns.tsx": [
     "em-dash-placeholder",
     "adhoc-date-in-columns",

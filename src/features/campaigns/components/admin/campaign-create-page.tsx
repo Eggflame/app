@@ -220,14 +220,12 @@ export function CampaignCreatePage({
 
   const isPending = actionStatus === "executing";
 
-  // Validation gates: draft = name + brand; activate adds ≥1 valid line item.
+  // Validation gates: draft = name + brand; activate adds a positive total.
   const draftReady = nameValue.length >= 1 && Boolean(brandId);
-  const allLineItemsValid =
-    lineItemsValue.length > 0 &&
-    lineItemsValue.every(
-      (li) => li.description.trim() !== "" && li.amount > 0 && li.creatorId,
-    );
-  const activateReady = draftReady && allLineItemsValid;
+  const allLineItemsValid = lineItemsValue.every(
+    (li) => li.description.trim() !== "" && li.amount > 0 && li.creatorId,
+  );
+  const activateReady = draftReady && allLineItemsValid && total > 0;
   const ready = status === "active" ? activateReady : draftReady;
 
   const readinessMessage = (() => {
@@ -237,15 +235,14 @@ export function CampaignCreatePage({
         : "Add a name and pick a brand to save as draft.";
     }
     if (!brandId) return "Pick a brand to activate.";
-    if (lineItemsValue.length === 0)
-      return "Add at least one line item to activate.";
     if (!allLineItemsValid) {
       const broken = lineItemsValue.filter(
         (li) => !li.description.trim() || li.amount <= 0 || !li.creatorId,
       ).length;
       return `Resolve ${broken} line item issue${broken === 1 ? "" : "s"} to activate.`;
     }
-    return `Will create a draft Stripe invoice for ${selectedBrand?.name ?? "—"} for ${formatCurrency(
+    if (total <= 0) return "Add a platform fee or a line item to activate.";
+    return `Will create a draft Stripe invoice for ${selectedBrand?.name ?? "this brand"} for ${formatCurrency(
       toCents(total),
       currency,
     )}.`;

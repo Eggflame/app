@@ -15,9 +15,14 @@ describe("deriveNextAction", () => {
     ).toEqual({ kind: "cancelled" });
   });
 
-  it("returns activate-draft, disabled without line items", () => {
+  it("returns activate-draft, disabled with a zero total", () => {
     expect(
-      deriveNextAction({ campaignStatus: "draft", invoice: null, rows: [] }),
+      deriveNextAction({
+        campaignStatus: "draft",
+        invoice: null,
+        rows: [],
+        invoiceTotal: 0,
+      }),
     ).toEqual({ kind: "activate-draft", disabled: true });
   });
 
@@ -27,6 +32,18 @@ describe("deriveNextAction", () => {
         campaignStatus: "draft",
         invoice: null,
         rows: [makeRow()],
+        invoiceTotal: makeRow().amountCents,
+      }),
+    ).toEqual({ kind: "activate-draft", disabled: false });
+  });
+
+  it("returns activate-draft, enabled for a fee-only draft with no line items", () => {
+    expect(
+      deriveNextAction({
+        campaignStatus: "draft",
+        invoice: null,
+        rows: [],
+        invoiceTotal: 5_000,
       }),
     ).toEqual({ kind: "activate-draft", disabled: false });
   });
