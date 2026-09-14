@@ -9,7 +9,6 @@ import {
   getFilteredRowModel,
   getPaginationRowModel,
   getSortedRowModel,
-  type PaginationState,
   type RowSelectionState,
   type SortingState,
   type TableOptions,
@@ -19,10 +18,9 @@ import {
   type VisibilityState,
 } from "@tanstack/react-table";
 import { useSearchParams } from "next/navigation";
-import { parseAsInteger, parseAsString, useQueryState } from "nuqs";
 import * as React from "react";
 
-import { useDebouncedCallback } from "@/hooks/use-debounced-callback";
+import { useTableQueryState } from "@/hooks/use-table-query-state";
 import {
   clearStoredTableState,
   mergeColumnFilters,
@@ -82,61 +80,15 @@ export function usePersistedDataTable<TData>(
     [clearOnDefault],
   );
 
-  const [page, setPage] = useQueryState(
-    PAGE_KEY,
-    parseAsInteger.withOptions(queryStateOptions).withDefault(1),
-  );
-  const [perPage, setPerPage] = useQueryState(
-    PER_PAGE_KEY,
-    parseAsInteger
-      .withOptions(queryStateOptions)
-      .withDefault(initialState?.pagination?.pageSize ?? 10),
-  );
-
-  const pagination: PaginationState = React.useMemo(
-    () => ({ pageIndex: page - 1, pageSize: perPage }),
-    [page, perPage],
-  );
-
-  const onPaginationChange = React.useCallback(
-    (updaterOrValue: Updater<PaginationState>) => {
-      const next =
-        typeof updaterOrValue === "function"
-          ? updaterOrValue(pagination)
-          : updaterOrValue;
-      void setPage(next.pageIndex + 1);
-      void setPerPage(next.pageSize);
-    },
-    [pagination, setPage, setPerPage],
-  );
-
-  const [searchValue, setSearchValue] = useQueryState(
-    SEARCH_KEY,
-    parseAsString.withOptions(queryStateOptions),
-  );
-
-  const [globalFilter, setGlobalFilterState] = React.useState<string>(
-    searchValue ?? "",
-  );
-
-  const debouncedSetSearchValue = useDebouncedCallback((value: string) => {
-    void setPage(1);
-    void setSearchValue(value.length > 0 ? value : null);
-  }, DEBOUNCE_MS);
-
-  const onGlobalFilterChange = React.useCallback(
-    (updaterOrValue: Updater<string>) => {
-      setGlobalFilterState((prev) => {
-        const next =
-          typeof updaterOrValue === "function"
-            ? (updaterOrValue as (old: string) => string)(prev)
-            : (updaterOrValue ?? "");
-        debouncedSetSearchValue(next);
-        return next;
-      });
-    },
-    [debouncedSetSearchValue],
-  );
+  const { pagination, onPaginationChange, globalFilter, onGlobalFilterChange } =
+    useTableQueryState({
+      pageKey: PAGE_KEY,
+      perPageKey: PER_PAGE_KEY,
+      searchKey: SEARCH_KEY,
+      queryStateOptions,
+      debounceMs: DEBOUNCE_MS,
+      initialPageSize: initialState?.pagination?.pageSize,
+    });
 
   const [rowSelection, setRowSelection] = React.useState<RowSelectionState>(
     initialState?.rowSelection ?? {},
