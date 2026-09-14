@@ -530,10 +530,7 @@ export function CampaignCreatePage({
           )}
         </SectionShell>
 
-        <SectionShell
-          title="Internal notes"
-          description="Optional. Only visible to admins."
-        >
+        <SectionShell title="Internal notes">
           <Controller
             control={form.control}
             name="internalNotes"
@@ -543,7 +540,6 @@ export function CampaignCreatePage({
                   defaultMarkdown={field.value ?? ""}
                   onMarkdownChange={field.onChange}
                   draftKey={NOTES_DRAFT_KEY}
-                  placeholder="Add a note"
                 />
               </Field>
             )}

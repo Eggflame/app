@@ -269,10 +269,7 @@ export function EditCampaignForm({
           />
         </SectionShell>
 
-        <SectionShell
-          title="Internal notes"
-          description="Optional. Only visible to admins."
-        >
+        <SectionShell title="Internal notes">
           <FieldSet>
             <FieldGroup>
               <Controller
@@ -286,7 +283,6 @@ export function EditCampaignForm({
                       onMarkdownChange={field.onChange}
                       draftKey={notesDraftKey}
                       draftBaseline={draftBaseline}
-                      placeholder="Add a note"
                     />
                     <FieldError errors={[fieldState.error]} />
                   </Field>

@@ -63,6 +63,44 @@ test.describe("creator creation and onboarding", () => {
     );
   });
 
+  test("saves internal notes entered on create and shows them on the overview", async ({
+    page,
+  }) => {
+    const suffix = uniqueSuffix();
+    const name = `E2E Creator ${suffix}`;
+    const ownerEmail = `creator-owner-${suffix}@example.com`;
+    const handle = `@handle-${suffix}`;
+    const noteText = `Introduced via referral ${suffix}`;
+
+    await page.goto("/admin/creators/new");
+
+    const submit = page.getByRole("button", { name: "Create creator" });
+    await settle(async () => {
+      await page.getByLabel("Creator name").fill(name);
+      await page.getByLabel("Owner name").fill("E2E Creator Owner");
+      await page.getByLabel("Owner email").fill(ownerEmail);
+      await selectComboboxOption(page, "Country", "Germany", /Germany/);
+      await page.getByPlaceholder("@handle").fill(handle);
+      await page.locator("[data-slate-editor]").click();
+      await page.keyboard.type(noteText);
+      await expect(submit).toBeEnabled({ timeout: 2_000 });
+    });
+    await submit.click();
+
+    await expect(page).toHaveURL(/\/admin\/creators\/[0-9a-f]{24}$/, {
+      timeout: 30_000,
+    });
+
+    await expect(page.locator("[data-slate-editor]:visible")).toContainText(
+      noteText,
+    );
+
+    const organization = await prisma.organization.findFirstOrThrow({
+      where: { name },
+    });
+    expect(organization.internalNotes).toBe(noteText);
+  });
+
   test("generates an onboarding link that opens the onboarding page", async ({
     page,
     stripe,
@@ -102,7 +140,7 @@ test.describe("creator internal notes", () => {
     const editor = page.locator("[data-slate-editor]:visible");
     const saveButton = page.getByRole("button", { name: "Save changes" });
     await settle(async () => {
-      await clearEditor(page, editor);
+      await clearEditor(page, editor, { hasPlaceholder: false });
       await page.keyboard.type(noteText);
       await expect(saveButton).toBeEnabled({ timeout: 2_000 });
     });

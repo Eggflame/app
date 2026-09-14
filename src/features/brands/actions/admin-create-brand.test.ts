@@ -169,6 +169,30 @@ describe("adminCreateBrandAction", () => {
     });
   });
 
+  it("saves internal notes on the organization when provided", async () => {
+    await adminCreateBrandAction({
+      ...VALID_INPUT,
+      internalNotes: "  Prefers quarterly invoices  ",
+    });
+
+    expect(db.organization.update).toHaveBeenCalledWith({
+      where: { id: "org_1" },
+      data: { internalNotes: "Prefers quarterly invoices" },
+    });
+  });
+
+  it("does not update the organization when no internal notes are given", async () => {
+    await adminCreateBrandAction(VALID_INPUT);
+
+    expect(db.organization.update).not.toHaveBeenCalled();
+  });
+
+  it("does not update the organization when internal notes are blank", async () => {
+    await adminCreateBrandAction({ ...VALID_INPUT, internalNotes: "   " });
+
+    expect(db.organization.update).not.toHaveBeenCalled();
+  });
+
   it("still creates the brand with a null Stripe customer when Stripe fails", async () => {
     vi.mocked(stripe.customers.create).mockRejectedValue(
       new Error("Stripe is down"),

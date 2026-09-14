@@ -134,7 +134,7 @@ test.describe("rich text editor", () => {
 
       const noteText = `Great creator, low overhead ${uniqueSuffix()}`;
       await settle(async () => {
-        await clearEditor(page, notesEditor(page));
+        await clearEditor(page, notesEditor(page), { hasPlaceholder: false });
         await page.keyboard.type(noteText);
         await expect(saveButton).toBeVisible({ timeout: 2_000 });
       });
@@ -175,7 +175,7 @@ test.describe("rich text editor", () => {
       const saveButton = page.getByRole("button", { name: "Save changes" });
       const discardedText = `Draft thought that should not persist ${uniqueSuffix()}`;
       await settle(async () => {
-        await clearEditor(page, notesEditor(page));
+        await clearEditor(page, notesEditor(page), { hasPlaceholder: false });
         await page.keyboard.type(discardedText);
         await expect(saveButton).toBeVisible({ timeout: 2_000 });
       });

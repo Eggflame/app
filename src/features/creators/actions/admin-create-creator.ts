@@ -2,7 +2,10 @@
 
 import { isAPIError } from "better-auth/api";
 import { headers } from "next/headers";
-import { getOrganizationBySlug } from "@/features/admins/db";
+import {
+  getOrganizationBySlug,
+  updateOrganization,
+} from "@/features/admins/db";
 import { buildChannelUrl } from "@/features/creators/channel-url";
 import { createCreator } from "@/features/creators/db";
 import { createCreatorSchema } from "@/features/creators/schema";
@@ -17,7 +20,14 @@ export const adminCreateCreatorAction = adminActionClient
   .inputSchema(createCreatorSchema)
   .action(
     async ({
-      parsedInput: { name, ownerEmail, ownerName, country, channels },
+      parsedInput: {
+        name,
+        ownerEmail,
+        ownerName,
+        country,
+        channels,
+        internalNotes,
+      },
     }) => {
       const slug = await resolveUniqueSlug(
         name,
@@ -66,6 +76,13 @@ export const adminCreateCreatorAction = adminActionClient
       if (!organization) {
         failStep("Organization creation", new Error("empty response"), {
           userId: result.user.id,
+        });
+      }
+
+      const trimmedNotes = internalNotes?.trim();
+      if (trimmedNotes) {
+        await updateOrganization(organization.id, {
+          internalNotes: trimmedNotes,
         });
       }
 

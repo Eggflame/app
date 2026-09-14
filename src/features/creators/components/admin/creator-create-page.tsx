@@ -8,6 +8,7 @@ import { useAction } from "next-safe-action/hooks";
 import * as React from "react";
 import { Controller, useForm } from "react-hook-form";
 import { toast } from "sonner";
+import { RichTextEditor } from "@/components/rich-text/rich-text-editor";
 import { SectionShell } from "@/components/shared/admin/shared/section-shell";
 import { FormShell } from "@/components/shared/form-shell";
 import { CountryCombobox } from "@/components/ui/country-combobox";
@@ -37,6 +38,7 @@ function emptyDefaults(): FormValues {
     ownerEmail: "",
     country: "" as FormValues["country"],
     channels: [{ platform: "youtube", handle: "" }],
+    internalNotes: "",
   };
 }
 
@@ -218,6 +220,21 @@ export function CreatorCreatePage() {
           description="At least one channel is required. Follower counts are pulled later via API."
         >
           <ChannelRowsEditor control={form.control} name="channels" />
+        </SectionShell>
+
+        <SectionShell title="Internal notes">
+          <Controller
+            control={form.control}
+            name="internalNotes"
+            render={({ field }) => (
+              <Field>
+                <RichTextEditor
+                  defaultMarkdown={field.value ?? ""}
+                  onMarkdownChange={field.onChange}
+                />
+              </Field>
+            )}
+          />
         </SectionShell>
 
         <FormShell

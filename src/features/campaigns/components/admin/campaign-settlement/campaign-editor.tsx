@@ -183,7 +183,6 @@ export function CampaignNotesField() {
               key={`notes-${resetKey}`}
               defaultMarkdown={field.value}
               onMarkdownChange={field.onChange}
-              placeholder="Add a note. Only admins see this."
               className="min-h-12"
               containerClassName={EDITOR_CONTAINER_CLASS}
             />

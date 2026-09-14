@@ -173,6 +173,30 @@ describe("adminCreateCreatorAction", () => {
     });
   });
 
+  it("saves internal notes on the organization when provided", async () => {
+    await adminCreateCreatorAction({
+      ...VALID_INPUT,
+      internalNotes: "  Slow to respond to emails  ",
+    });
+
+    expect(db.organization.update).toHaveBeenCalledWith({
+      where: { id: "org_1" },
+      data: { internalNotes: "Slow to respond to emails" },
+    });
+  });
+
+  it("does not update the organization when no internal notes are given", async () => {
+    await adminCreateCreatorAction(VALID_INPUT);
+
+    expect(db.organization.update).not.toHaveBeenCalled();
+  });
+
+  it("does not update the organization when internal notes are blank", async () => {
+    await adminCreateCreatorAction({ ...VALID_INPUT, internalNotes: "   " });
+
+    expect(db.organization.update).not.toHaveBeenCalled();
+  });
+
   it("maps a duplicate-user API error to a friendly message", async () => {
     vi.mocked(auth.api.createUser).mockRejectedValue(
       new APIError("BAD_REQUEST", { message: "User already exists" }),

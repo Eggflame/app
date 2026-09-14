@@ -165,6 +165,31 @@ describe("createCreatorSchema channels", () => {
   });
 });
 
+describe("createCreatorSchema internalNotes", () => {
+  it("leaves internalNotes optional", () => {
+    const result = createCreatorSchema.safeParse(validCreator);
+    expect(result.success).toBe(true);
+    expect(result.data?.internalNotes).toBeUndefined();
+  });
+
+  it("accepts internalNotes when provided", () => {
+    const result = createCreatorSchema.safeParse({
+      ...validCreator,
+      internalNotes: "Slow to respond to emails",
+    });
+    expect(result.success).toBe(true);
+    expect(result.data?.internalNotes).toBe("Slow to respond to emails");
+  });
+
+  it("rejects internalNotes over 50,000 characters", () => {
+    const result = createCreatorSchema.safeParse({
+      ...validCreator,
+      internalNotes: "a".repeat(50_001),
+    });
+    expect(result.success).toBe(false);
+  });
+});
+
 describe("creatorProfileSchema", () => {
   const base = { organizationId: "org_1", name: "Arjan", slug: "arjan" };
 
