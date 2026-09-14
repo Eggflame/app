@@ -151,7 +151,9 @@ test.describe("tracked links", () => {
       "412 clicks, 87 excluded as bots",
     );
     await expect(
-      rows.filter({ hasText: "Untracked short" }).getByText("not tracked"),
+      rows
+        .filter({ hasText: "Untracked short" })
+        .getByRole("button", { name: "Add link" }),
     ).toBeVisible();
 
     await page.goto(
@@ -160,6 +162,53 @@ test.describe("tracked links", () => {
     await expect(
       page.getByRole("main").getByText("412 clicks", { exact: true }),
     ).toBeVisible();
+  });
+
+  test("adds a link inline from the deliverables tab", async ({
+    page,
+    stripe,
+  }) => {
+    const scenario = await seedPayoutScenario(stripe);
+    const creatorName = scenario.creator.name;
+
+    await page.goto(
+      `/admin/campaigns/${scenario.campaign.campaignId}?tab=deliverables`,
+    );
+
+    const row = tabPanel(page, "deliverables")
+      .getByRole("row")
+      .filter({ hasText: creatorName });
+    const addLink = row.getByRole("button", { name: "Add link" });
+    await expect(addLink).toBeVisible();
+    await addLink.click();
+
+    const destinationInput = row.getByLabel(
+      `Short link destination for ${creatorName}`,
+      { exact: true },
+    );
+    await expect(destinationInput).toBeFocused();
+
+    await destinationInput.fill("not a url");
+    await destinationInput.press("Enter");
+    await expect(row.getByText("Enter a valid destination URL")).toBeVisible();
+
+    await destinationInput.press("Escape");
+    await expect(destinationInput).toHaveCount(0);
+    await expect(addLink).toBeVisible();
+
+    await addLink.click();
+    const reopenedInput = row.getByLabel(
+      `Short link destination for ${creatorName}`,
+      { exact: true },
+    );
+    await reopenedInput.fill("brand.test/launch");
+    await reopenedInput.press("Enter");
+
+    await expect(addLink).toHaveCount(0);
+    const link = await prisma.trackedLink.findFirstOrThrow({
+      where: { destinationUrl: "https://brand.test/launch" },
+    });
+    await expect(row.getByText(link.slug)).toBeVisible();
   });
 
   test("offers no way to mint a second link or delete the existing one", async ({

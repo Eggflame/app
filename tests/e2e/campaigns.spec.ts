@@ -327,9 +327,9 @@ test.describe("campaign detail tabs", () => {
     await expect(firstRow.getByText("Awaiting sign-off")).toBeVisible();
     await expect(secondRow.getByText("Awaiting sign-off")).toBeVisible();
 
-    await expect(
-      firstRow.getByRole("link", { name: first.name }),
-    ).toHaveAttribute("href", `/admin/creators/${first.organizationId}`);
+    await expect(firstRow.getByRole("link", { name: first.name })).toHaveCount(
+      0,
+    );
 
     await firstRow
       .getByRole("button", { name: "Approve", exact: true })
@@ -415,6 +415,27 @@ test.describe("campaign detail tabs", () => {
     await expect(
       page.getByRole("menuitem", { name: "Release payout" }),
     ).toHaveCount(0);
+  });
+
+  test("opens the deliverable detail page when a deliverables row is clicked", async ({
+    page,
+    stripe,
+  }) => {
+    const { campaign, creator, lineItemId } = await seedPayoutScenario(stripe);
+    const deliverable = await prisma.deliverable.findUniqueOrThrow({
+      where: { lineItemId },
+      select: { id: true },
+    });
+
+    await page.goto(`/admin/campaigns/${campaign.campaignId}?tab=deliverables`);
+    const row = tabPanel(page, "deliverables")
+      .getByRole("row")
+      .filter({ hasText: creator.name });
+    await row.click();
+
+    await expect(page).toHaveURL(
+      `/admin/campaigns/${campaign.campaignId}/deliverables/${deliverable.id}`,
+    );
   });
 });
 
