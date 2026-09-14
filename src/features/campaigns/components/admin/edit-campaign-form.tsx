@@ -229,6 +229,8 @@ export function EditCampaignForm({
                       onMarkdownChange={field.onChange}
                       draftKey={briefDraftKey}
                       draftBaseline={draftBaseline}
+                      placeholder="What is this campaign about?"
+                      collapsible
                     />
                     <FieldError errors={[fieldState.error]} />
                   </Field>

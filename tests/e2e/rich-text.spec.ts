@@ -2,7 +2,13 @@ import type { Locator, Page } from "@playwright/test";
 import type { FakeStripeClient } from "../fakes";
 import { expect, test } from "../fixtures";
 import { prisma } from "../helpers/db";
-import { seedBrand, seedPayoutScenario, uniqueSuffix } from "../helpers/seed";
+import {
+  seedBrand,
+  seedCampaign,
+  seedCreator,
+  seedPayoutScenario,
+  uniqueSuffix,
+} from "../helpers/seed";
 import {
   clearEditor,
   expectToast,
@@ -11,6 +17,12 @@ import {
 } from "../helpers/ui";
 
 const BRIEF_DRAFT_KEY = "eggflame:draft:campaign:new:brief";
+
+const LONG_BRIEF = Array.from(
+  { length: 14 },
+  (_, index) =>
+    `Paragraph ${index + 1} carries enough copy to push the rendered brief well past the collapsed height so the toggle has to appear.`,
+).join("\n\n");
 
 function readBriefDraft(page: Page): Promise<string | null> {
   return page.evaluate(
@@ -48,6 +60,27 @@ function draftBanner(page: Page): Locator {
   return page
     .getByText("You have an unsaved draft from earlier.", { exact: true })
     .locator("xpath=../..");
+}
+
+function showToggle(scope: Locator): Locator {
+  return scope.getByRole("button", { name: /^Show (more|less)$/ });
+}
+
+/**
+ * The rich-text editor's collapse wrapper is always rendered (collapsed or
+ * not), tagged with `data-slot` so the clipped-vs-full height assertions
+ * below have a stable element to measure.
+ */
+function collapseContainer(scope: Locator): Locator {
+  return scope.locator('[data-slot="rich-text-collapse"]');
+}
+
+async function deliverableIdFor(lineItemId: string): Promise<string> {
+  const deliverable = await prisma.deliverable.findUniqueOrThrow({
+    where: { lineItemId },
+    select: { id: true },
+  });
+  return deliverable.id;
 }
 
 /**
@@ -253,6 +286,112 @@ test.describe("rich text editor", () => {
       await expect(
         page.getByText("You have an unsaved draft from earlier."),
       ).toBeHidden();
+    });
+  });
+
+  test.describe("collapsible brief", () => {
+    test("collapses a long draft brief, expands on focus and toggle, and collapses again", async ({
+      page,
+    }) => {
+      const brand = await seedBrand();
+      const creator = await seedCreator();
+      const campaign = await seedCampaign(
+        brand.brandId,
+        [{ creatorId: creator.creatorId }],
+        { brief: LONG_BRIEF },
+      );
+
+      await page.goto(`/admin/campaigns/${campaign.campaignId}`);
+
+      const group = page.getByRole("group").filter({ hasText: "Brief" });
+      const brief = group.locator("[data-slate-editor]");
+      const toggle = showToggle(group);
+      const container = collapseContainer(group);
+      await expect(brief).toBeVisible();
+
+      await expect(toggle).toHaveText("Show more");
+      const collapsedHeight = (await container.boundingBox())?.height ?? 0;
+      expect(collapsedHeight).toBeLessThan(140);
+
+      // Focusing the (still collapsed) editor expands it without a toggle click.
+      await brief.click();
+      await expect(toggle).toHaveText("Show less");
+      const expandedHeight = (await container.boundingBox())?.height ?? 0;
+      expect(expandedHeight).toBeGreaterThan(collapsedHeight);
+      await expect(brief.getByText("Paragraph 14")).toBeVisible();
+
+      await toggle.click();
+      await expect(toggle).toHaveText("Show more");
+      const collapsedAgainHeight = (await container.boundingBox())?.height ?? 0;
+      expect(collapsedAgainHeight).toBeLessThan(140);
+    });
+
+    test("shows no toggle for a short draft brief", async ({ page }) => {
+      const brand = await seedBrand();
+      const creator = await seedCreator();
+      const campaign = await seedCampaign(
+        brand.brandId,
+        [{ creatorId: creator.creatorId }],
+        { brief: "A short brief that fits without collapsing." },
+      );
+
+      await page.goto(`/admin/campaigns/${campaign.campaignId}`);
+
+      const group = page.getByRole("group").filter({ hasText: "Brief" });
+      await expect(group.locator("[data-slate-editor]")).toBeVisible();
+      await expect(showToggle(group)).toHaveCount(0);
+    });
+
+    test("shows the campaign placeholder on an empty draft brief", async ({
+      page,
+    }) => {
+      const brand = await seedBrand();
+      const creator = await seedCreator();
+      const campaign = await seedCampaign(brand.brandId, [
+        { creatorId: creator.creatorId },
+      ]);
+
+      await page.goto(`/admin/campaigns/${campaign.campaignId}`);
+
+      const brief = fieldEditor(page, "Brief");
+      await expect(brief.locator("[data-slate-placeholder]")).toHaveText(
+        "What is this campaign about?",
+      );
+    });
+
+    test("collapses a long deliverable brief with a Show more toggle and collapses again", async ({
+      page,
+      stripe,
+    }) => {
+      const scenario = await seedPayoutScenario(stripe);
+      const deliverableId = await deliverableIdFor(scenario.lineItemId);
+      await prisma.deliverable.update({
+        where: { id: deliverableId },
+        data: { description: LONG_BRIEF },
+      });
+
+      await page.goto(
+        `/admin/campaigns/${scenario.campaign.campaignId}/deliverables/${deliverableId}`,
+      );
+
+      const main = page.getByRole("main");
+      const brief = main.locator("[data-slate-editor]");
+      const toggle = showToggle(main);
+      const container = collapseContainer(main);
+      await expect(brief).toBeVisible();
+
+      await expect(toggle).toHaveText("Show more");
+      const collapsedHeight = (await container.boundingBox())?.height ?? 0;
+      expect(collapsedHeight).toBeLessThan(140);
+
+      await toggle.click();
+      await expect(toggle).toHaveText("Show less");
+      const expandedHeight = (await container.boundingBox())?.height ?? 0;
+      expect(expandedHeight).toBeGreaterThan(collapsedHeight);
+      await expect(brief.getByText("Paragraph 14")).toBeVisible();
+
+      await toggle.click();
+      await expect(toggle).toHaveText("Show more");
     });
   });
 });
