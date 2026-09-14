@@ -1,5 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { Separator } from "@/components/ui/separator";
+import { DeleteOrganizationSection } from "@/features/admins/components/delete-organization-section";
 import { OrganizationDetailTabs } from "@/features/admins/components/organization-detail-tabs";
 import { canDeleteOrganization } from "@/features/admins/db";
 import { CampaignsSubDataTable } from "@/features/campaigns/components/admin/campaigns-sub-data-table";
@@ -51,11 +53,9 @@ export default async function CreatorDetailPage({
       organizationId={org.id}
       name={org.name}
       createdAt={org.createdAt}
-      type="creator"
       members={org.members}
       invitations={org.invitations}
       campaignsCount={org.campaigns.length}
-      deleteBlocker={deletable.success ? null : deletable.message}
       fact={
         <Link
           href={payoutsHref}
@@ -67,16 +67,25 @@ export default async function CreatorDetailPage({
         </Link>
       }
       overview={
-        <CreatorOverviewForm
-          organizationId={org.id}
-          creatorId={creator.id}
-          name={org.name}
-          internalNotes={org.internalNotes}
-          payoutMode={creator.payoutMode}
-          stripeAccountId={creator.stripeAccountId}
-          stripeStatus={stripeStatus}
-          channels={creator.channels}
-        />
+        <div className="space-y-8">
+          <CreatorOverviewForm
+            organizationId={org.id}
+            creatorId={creator.id}
+            name={org.name}
+            internalNotes={org.internalNotes}
+            payoutMode={creator.payoutMode}
+            stripeAccountId={creator.stripeAccountId}
+            stripeStatus={stripeStatus}
+            channels={creator.channels}
+          />
+          <Separator />
+          <DeleteOrganizationSection
+            organizationId={org.id}
+            organizationName={org.name}
+            type="creator"
+            blocker={deletable.success ? null : deletable.message}
+          />
+        </div>
       }
       campaigns={
         <CampaignsSubDataTable campaigns={org.campaigns} relatedLabel="Brand" />

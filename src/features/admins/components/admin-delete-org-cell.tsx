@@ -22,16 +22,23 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from "@/components/ui/tooltip";
 import { adminDeleteOrganizationAction } from "@/features/admins/actions";
 
 export function AdminDeleteOrgCell({
   id,
   name,
   type,
+  deleteBlocker,
 }: {
   id: string;
   name: string;
   type: "brand" | "creator";
+  deleteBlocker: string | null;
 }) {
   const [deleteOpen, setDeleteOpen] = useState(false);
   const typeLabel = type === "brand" ? "Brand" : "Creator";
@@ -86,16 +93,30 @@ export function AdminDeleteOrgCell({
           </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end">
-          <DropdownMenuItem
-            variant="destructive"
-            onSelect={(e) => {
-              e.preventDefault();
-              setDeleteOpen(true);
-            }}
-          >
-            <Trash2 />
-            Delete {type}
-          </DropdownMenuItem>
+          {deleteBlocker ? (
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <span>
+                  <DropdownMenuItem variant="destructive" disabled>
+                    <Trash2 />
+                    Delete {type}
+                  </DropdownMenuItem>
+                </span>
+              </TooltipTrigger>
+              <TooltipContent>{deleteBlocker}</TooltipContent>
+            </Tooltip>
+          ) : (
+            <DropdownMenuItem
+              variant="destructive"
+              onSelect={(e) => {
+                e.preventDefault();
+                setDeleteOpen(true);
+              }}
+            >
+              <Trash2 />
+              Delete {type}
+            </DropdownMenuItem>
+          )}
         </DropdownMenuContent>
       </DropdownMenu>
     </div>

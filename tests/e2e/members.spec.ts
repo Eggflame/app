@@ -95,8 +95,8 @@ test.describe("members and organization deletion", () => {
       data: { status: "active", activatedAt: new Date() },
     });
 
-    await page.goto(`/admin/brands/${brand.organizationId}?tab=danger`);
-    const deleteButton = tabPanel(page, "danger").getByRole("button", {
+    await page.goto(`/admin/brands/${brand.organizationId}?tab=overview`);
+    const deleteButton = tabPanel(page, "overview").getByRole("button", {
       name: "Delete organization",
     });
     await expect(deleteButton).toBeDisabled();
@@ -114,9 +114,9 @@ test.describe("members and organization deletion", () => {
   test("deletes an empty creator organization", async ({ page }) => {
     const creator = await seedCreator();
 
-    await page.goto(`/admin/creators/${creator.organizationId}?tab=danger`);
+    await page.goto(`/admin/creators/${creator.organizationId}?tab=overview`);
     await confirm(page, {
-      trigger: tabPanel(page, "danger").getByRole("button", {
+      trigger: tabPanel(page, "overview").getByRole("button", {
         name: "Delete organization",
       }),
       confirm: "Delete organization",
@@ -133,5 +133,33 @@ test.describe("members and organization deletion", () => {
     expect(
       await prisma.creator.findUnique({ where: { id: creator.creatorId } }),
     ).toBeNull();
+  });
+
+  test("disables Delete in the brands row menu for a blocked brand", async ({
+    page,
+  }) => {
+    const brand = await seedBrand();
+    const creator = await seedCreator();
+    const campaign = await seedCampaign(brand.brandId, [
+      { creatorId: creator.creatorId },
+    ]);
+    await prisma.campaign.update({
+      where: { id: campaign.campaignId },
+      data: { status: "active", activatedAt: new Date() },
+    });
+
+    await page.goto("/admin/brands");
+    const row = page.getByRole("row").filter({ hasText: brand.name });
+    await row.getByRole("button", { name: "Open menu" }).click();
+
+    const deleteItem = page.getByRole("menuitem", { name: "Delete brand" });
+    await expect(deleteItem).toHaveAttribute("aria-disabled", "true");
+
+    await deleteItem.locator("..").hover();
+    await expect(
+      page
+        .getByRole("tooltip")
+        .filter({ hasText: "Has 1 active/completed campaign" }),
+    ).toBeVisible();
   });
 });

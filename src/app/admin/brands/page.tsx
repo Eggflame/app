@@ -1,4 +1,5 @@
 import { Heading } from "@/components/shared/navigation/heading";
+import { deriveDeleteBlocker } from "@/features/admins/db";
 import { BrandsDataTable } from "@/features/brands/components/admin/brands-data-table";
 import { getBrandsForAdminTable } from "@/features/brands/db";
 import { requireAdmin } from "@/lib/auth-helpers";
@@ -17,6 +18,12 @@ export default async function BrandsPage() {
     hasStripeCustomer: brand.stripeCustomerId != null,
     activeCampaignCount: brand.campaigns.filter((c) => c.status === "active")
       .length,
+    deleteBlocker: deriveDeleteBlocker("brand", {
+      activeOrCompletedCampaigns: brand.campaigns.filter((c) =>
+        ["active", "completed"].includes(c.status),
+      ).length,
+      documents: brand._count.invoices,
+    }),
   }));
 
   return (

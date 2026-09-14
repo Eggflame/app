@@ -69,7 +69,7 @@ export function deriveOwedByCreator(
   return result;
 }
 
-/** Creators list page: verification, region, channels, payout mode, and active campaigns. */
+/** Creators list page: verification, region, channels, payout mode, active campaigns, and delete blocker. */
 export const getCreatorsForAdminTable = async () => {
   return await db.creator.findMany({
     select: {
@@ -84,6 +84,7 @@ export const getCreatorsForAdminTable = async () => {
         select: {
           campaignId: true,
           campaign: { select: { status: true } },
+          _count: { select: { payouts: true } },
         },
       },
     },

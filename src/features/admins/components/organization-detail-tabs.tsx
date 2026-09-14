@@ -8,7 +8,6 @@ import {
 } from "@/components/ui/animated-tabs";
 import { TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { formatDate } from "@/lib/format";
-import { DeleteOrganizationSection } from "./delete-organization-section";
 import type { Invitation } from "./invitations-columns";
 import type { Member } from "./members-columns";
 import { PeopleDataTable } from "./people-data-table";
@@ -17,13 +16,10 @@ interface OrganizationDetailTabsProps {
   organizationId: string;
   name: string;
   createdAt: Date | string;
-  type: "brand" | "creator";
   members: Member[];
   invitations: Invitation[];
   campaignsCount: number;
-  /** Reason deletion is blocked, or null when the organization is deletable. */
-  deleteBlocker: string | null;
-  /** Contents of the Overview tab (the type-specific settings form). */
+  /** Contents of the Overview tab: the type-specific settings form followed by the delete section. */
   overview: ReactNode;
   /** Contents of the Campaigns tab (the type-specific campaigns table). */
   campaigns: ReactNode;
@@ -35,11 +31,9 @@ export function OrganizationDetailTabs({
   organizationId,
   name,
   createdAt,
-  type,
   members,
   invitations,
   campaignsCount,
-  deleteBlocker,
   overview,
   campaigns,
   fact,
@@ -58,7 +52,7 @@ export function OrganizationDetailTabs({
       <AnimatedTabs
         defaultValue="overview"
         urlParam="tab"
-        tabs={["overview", "people", "campaigns", "danger"]}
+        tabs={["overview", "people", "campaigns"]}
         className="w-full space-y-6"
       >
         <div className="border-b border-border/60">
@@ -72,7 +66,6 @@ export function OrganizationDetailTabs({
               Campaigns
               <TabCount>{campaignsCount}</TabCount>
             </TabsTrigger>
-            <TabsTrigger value="danger">Danger Zone</TabsTrigger>
           </TabsList>
         </div>
 
@@ -87,15 +80,6 @@ export function OrganizationDetailTabs({
         </AnimatedTabsContent>
 
         <AnimatedTabsContent value="campaigns">{campaigns}</AnimatedTabsContent>
-
-        <AnimatedTabsContent value="danger">
-          <DeleteOrganizationSection
-            organizationId={organizationId}
-            organizationName={name}
-            type={type}
-            blocker={deleteBlocker}
-          />
-        </AnimatedTabsContent>
       </AnimatedTabs>
     </div>
   );

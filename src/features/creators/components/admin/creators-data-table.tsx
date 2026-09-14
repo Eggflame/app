@@ -28,6 +28,7 @@ export type CreatorRow = {
   stripeVerified: boolean;
   payoutMode: string;
   activeCampaignCount: number;
+  deleteBlocker: string | null;
 };
 
 const creatorColumns: ColumnDef<CreatorRow>[] = [
@@ -152,6 +153,7 @@ const creatorColumns: ColumnDef<CreatorRow>[] = [
         id={row.original.id}
         name={row.original.name}
         type="creator"
+        deleteBlocker={row.original.deleteBlocker}
       />
     ),
     enableSorting: false,

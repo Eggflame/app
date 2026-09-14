@@ -27,6 +27,7 @@ export type BrandRow = {
   country: string | null;
   hasStripeCustomer: boolean;
   activeCampaignCount: number;
+  deleteBlocker: string | null;
 };
 
 const brandColumns: ColumnDef<BrandRow>[] = [
@@ -108,6 +109,7 @@ const brandColumns: ColumnDef<BrandRow>[] = [
         id={row.original.id}
         name={row.original.name}
         type="brand"
+        deleteBlocker={row.original.deleteBlocker}
       />
     ),
     enableSorting: false,

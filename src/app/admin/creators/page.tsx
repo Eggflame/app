@@ -1,4 +1,5 @@
 import { Heading } from "@/components/shared/navigation/heading";
+import { deriveDeleteBlocker } from "@/features/admins/db";
 import { CreatorsDataTable } from "@/features/creators/components/admin/creators-data-table";
 import { getCreatorsForAdminTable } from "@/features/creators/db";
 import { requireAdmin } from "@/lib/auth-helpers";
@@ -22,6 +23,11 @@ export default async function CreatorsPage() {
     const platforms = Array.from(
       new Set(creator.channels.map((c) => c.platform)),
     ).toSorted((a, b) => (PLATFORM_ORDER[a] ?? 99) - (PLATFORM_ORDER[b] ?? 99));
+    const activeOrCompletedCampaignIds = new Set(
+      creator.campaignLineItems
+        .filter((li) => ["active", "completed"].includes(li.campaign.status))
+        .map((li) => li.campaignId),
+    );
     return {
       id: creator.organization.id,
       name: creator.organization.name,
@@ -36,6 +42,13 @@ export default async function CreatorsPage() {
           .filter((li) => li.campaign.status === "active")
           .map((li) => li.campaignId),
       ).size,
+      deleteBlocker: deriveDeleteBlocker("creator", {
+        activeOrCompletedCampaigns: activeOrCompletedCampaignIds.size,
+        documents: creator.campaignLineItems.reduce(
+          (sum, li) => sum + li._count.payouts,
+          0,
+        ),
+      }),
     };
   });
 

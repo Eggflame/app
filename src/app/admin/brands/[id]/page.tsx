@@ -1,5 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { Separator } from "@/components/ui/separator";
+import { DeleteOrganizationSection } from "@/features/admins/components/delete-organization-section";
 import { OrganizationDetailTabs } from "@/features/admins/components/organization-detail-tabs";
 import { canDeleteOrganization } from "@/features/admins/db";
 import { BrandOverviewForm } from "@/features/brands/components/admin/brand-overview-form";
@@ -43,11 +45,9 @@ export default async function BrandDetailPage({
       organizationId={org.id}
       name={org.name}
       createdAt={org.createdAt}
-      type="brand"
       members={org.members}
       invitations={org.invitations}
       campaignsCount={brand.campaigns.length}
-      deleteBlocker={deletable.success ? null : deletable.message}
       fact={
         <Link
           href={invoicesHref}
@@ -59,19 +59,28 @@ export default async function BrandDetailPage({
         </Link>
       }
       overview={
-        <BrandOverviewForm
-          organizationId={org.id}
-          name={org.name}
-          internalNotes={org.internalNotes}
-          stripeCustomerId={brand.stripeCustomerId}
-          billingEmail={brand.billingEmail}
-          billingAddress={brand.billingAddress}
-          taxId={brand.taxId}
-          taxIdType={brand.taxIdType}
-          currency={brand.currency}
-          currencyLocked={currencyLocked}
-          paymentTerms={brand.paymentTerms}
-        />
+        <div className="space-y-8">
+          <BrandOverviewForm
+            organizationId={org.id}
+            name={org.name}
+            internalNotes={org.internalNotes}
+            stripeCustomerId={brand.stripeCustomerId}
+            billingEmail={brand.billingEmail}
+            billingAddress={brand.billingAddress}
+            taxId={brand.taxId}
+            taxIdType={brand.taxIdType}
+            currency={brand.currency}
+            currencyLocked={currencyLocked}
+            paymentTerms={brand.paymentTerms}
+          />
+          <Separator />
+          <DeleteOrganizationSection
+            organizationId={org.id}
+            organizationName={org.name}
+            type="brand"
+            blocker={deletable.success ? null : deletable.message}
+          />
+        </div>
       }
       campaigns={
         <CampaignsSubDataTable

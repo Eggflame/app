@@ -15,7 +15,7 @@ export const isBrandCurrencyLocked = async (brandId: string) => {
   return finalized !== null;
 };
 
-/** Brands list page: billing status, region, and active campaigns. */
+/** Brands list page: billing status, region, active campaigns, and delete blocker. */
 export const getBrandsForAdminTable = async () => {
   return await db.brand.findMany({
     select: {
@@ -24,6 +24,7 @@ export const getBrandsForAdminTable = async () => {
       billingAddress: true,
       organization: { select: { id: true, name: true, createdAt: true } },
       campaigns: { select: { status: true } },
+      _count: { select: { invoices: true } },
     },
   });
 };

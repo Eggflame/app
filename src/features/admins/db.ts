@@ -52,6 +52,22 @@ export const deleteOrganizationCascade = async (params: {
   });
 };
 
+export const deriveDeleteBlocker = (
+  kind: "brand" | "creator",
+  counts: { activeOrCompletedCampaigns: number; documents: number },
+): string | null => {
+  const { activeOrCompletedCampaigns, documents } = counts;
+  if (activeOrCompletedCampaigns > 0) {
+    const suffix = kind === "creator" ? " as creator" : "";
+    return `Has ${activeOrCompletedCampaigns} active/completed campaign${activeOrCompletedCampaigns !== 1 ? "s" : ""}${suffix}`;
+  }
+  if (documents > 0) {
+    const noun = kind === "creator" ? "payout" : "invoice";
+    return `Has ${documents} ${noun}${documents !== 1 ? "s" : ""}`;
+  }
+  return null;
+};
+
 export const canDeleteOrganization = async (
   id: string,
 ): Promise<{ success: boolean; message: string }> => {
@@ -67,21 +83,16 @@ export const canDeleteOrganization = async (
         status: { in: ["active", "completed"] },
       },
     });
-    if (activeCampaigns > 0) {
-      return {
-        success: false,
-        message: `Has ${activeCampaigns} active/completed campaign${activeCampaigns !== 1 ? "s" : ""}`,
-      };
-    }
-
-    const invoiceCount = await db.invoice.count({
-      where: { brandId: brand.id },
+    const invoiceCount =
+      activeCampaigns > 0
+        ? 0
+        : await db.invoice.count({ where: { brandId: brand.id } });
+    const message = deriveDeleteBlocker("brand", {
+      activeOrCompletedCampaigns: activeCampaigns,
+      documents: invoiceCount,
     });
-    if (invoiceCount > 0) {
-      return {
-        success: false,
-        message: `Has ${invoiceCount} invoice${invoiceCount !== 1 ? "s" : ""}`,
-      };
+    if (message) {
+      return { success: false, message };
     }
   }
 
@@ -92,21 +103,18 @@ export const canDeleteOrganization = async (
         status: { in: ["active", "completed"] },
       },
     });
-    if (creatorActiveCampaigns > 0) {
-      return {
-        success: false,
-        message: `Has ${creatorActiveCampaigns} active/completed campaign${creatorActiveCampaigns !== 1 ? "s" : ""} as creator`,
-      };
-    }
-
-    const payoutCount = await db.payout.count({
-      where: { lineItem: { creatorId: creator.id } },
+    const payoutCount =
+      creatorActiveCampaigns > 0
+        ? 0
+        : await db.payout.count({
+            where: { lineItem: { creatorId: creator.id } },
+          });
+    const message = deriveDeleteBlocker("creator", {
+      activeOrCompletedCampaigns: creatorActiveCampaigns,
+      documents: payoutCount,
     });
-    if (payoutCount > 0) {
-      return {
-        success: false,
-        message: `Has ${payoutCount} payout${payoutCount !== 1 ? "s" : ""}`,
-      };
+    if (message) {
+      return { success: false, message };
     }
   }
 
