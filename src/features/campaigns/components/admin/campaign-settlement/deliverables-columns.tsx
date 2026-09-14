@@ -88,7 +88,7 @@ export function createDeliverableColumns({
       ),
       cell: ({ row }) => <NameCell>{row.original.creatorName}</NameCell>,
       enableHiding: false,
-      size: 140,
+      size: 80,
     },
     {
       id: "deliverable",
@@ -98,7 +98,7 @@ export function createDeliverableColumns({
       ),
       cell: ({ row }) => <NameCell>{row.original.brief}</NameCell>,
       enableHiding: false,
-      size: 200,
+      size: 100,
     },
     {
       id: "link",
@@ -108,7 +108,7 @@ export function createDeliverableColumns({
       ),
       cell: ({ row }) => <LinkCell row={row.original} />,
       enableSorting: false,
-      size: 220,
+      size: 100,
     },
     {
       id: "amount",
@@ -226,6 +226,7 @@ function AddLinkCell({
   return (
     <form
       className="flex items-start gap-1"
+      onClickCapture={(event) => event.stopPropagation()}
       onSubmit={(event) => {
         event.preventDefault();
         if (!trimmed) return;
