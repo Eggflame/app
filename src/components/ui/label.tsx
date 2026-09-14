@@ -7,8 +7,12 @@ import { cn } from "@/lib/utils";
 
 function Label({
   className,
+  children,
+  required,
   ...props
-}: React.ComponentProps<typeof LabelPrimitive.Root>) {
+}: React.ComponentProps<typeof LabelPrimitive.Root> & {
+  required?: boolean;
+}) {
   return (
     <LabelPrimitive.Root
       data-slot="label"
@@ -17,7 +21,14 @@ function Label({
         className,
       )}
       {...props}
-    />
+    >
+      {children}
+      {required ? (
+        <span aria-hidden="true" className="-ml-1.5 text-muted-foreground/70">
+          *
+        </span>
+      ) : null}
+    </LabelPrimitive.Root>
   );
 }
 

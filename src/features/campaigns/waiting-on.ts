@@ -47,12 +47,15 @@ export function deriveWaitingOn(
 
   const releasable = input.lineItems.filter((li) => {
     if (!li.payout) return false;
-    return releasablePayoutGate({
-      payout: li.payout,
-      invoice: input.invoice,
-      deliverable: li.deliverable,
-      lineItem: { amount: li.amount },
-    }).eligible;
+    return releasablePayoutGate(
+      {
+        payout: li.payout,
+        invoice: input.invoice,
+        deliverable: li.deliverable,
+        lineItem: { amount: li.amount },
+      },
+      now,
+    ).eligible;
   });
   if (releasable.length > 0) {
     return { kind: "release", count: releasable.length };

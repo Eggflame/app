@@ -17,7 +17,6 @@ import {
   FieldError,
   FieldGroup,
   FieldLabel,
-  FieldOptional,
   FieldSet,
 } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
@@ -187,7 +186,7 @@ export function BrandOverviewForm({
               name="name"
               render={({ field, fieldState }) => (
                 <Field data-invalid={fieldState.invalid}>
-                  <FieldLabel>Name</FieldLabel>
+                  <FieldLabel required>Name</FieldLabel>
                   <Input {...field} placeholder="Brand name" />
                   <FieldError errors={[fieldState.error]} />
                 </Field>
@@ -253,7 +252,7 @@ export function BrandOverviewForm({
               name="billingEmail"
               render={({ field, fieldState }) => (
                 <Field data-invalid={fieldState.invalid}>
-                  <FieldLabel>Billing email</FieldLabel>
+                  <FieldLabel required>Billing email</FieldLabel>
                   <Input {...field} type="email" placeholder="ap@brand.com" />
                   <FieldError errors={[fieldState.error]} />
                 </Field>
@@ -269,6 +268,7 @@ export function BrandOverviewForm({
                 postalCode: "postalCode",
                 country: "country",
               }}
+              required={["line1", "city", "postalCode", "country"]}
             />
           </FieldGroup>
         </FieldSet>
@@ -288,10 +288,7 @@ export function BrandOverviewForm({
                 name="taxId"
                 render={({ field, fieldState }) => (
                   <Field data-invalid={fieldState.invalid}>
-                    <FieldLabel>
-                      Tax ID
-                      {!taxRequired && <FieldOptional />}
-                    </FieldLabel>
+                    <FieldLabel required={taxRequired}>Tax ID</FieldLabel>
                     <Input
                       {...field}
                       placeholder={
@@ -309,10 +306,7 @@ export function BrandOverviewForm({
                 name="taxIdType"
                 render={({ field, fieldState }) => (
                   <Field data-invalid={fieldState.invalid}>
-                    <FieldLabel>
-                      Tax ID type
-                      {!taxRequired && <FieldOptional />}
-                    </FieldLabel>
+                    <FieldLabel>Tax ID type</FieldLabel>
                     <TaxIdTypeCombobox
                       value={field.value ?? ""}
                       onChange={field.onChange}
@@ -327,7 +321,7 @@ export function BrandOverviewForm({
                 name="currency"
                 render={({ field, fieldState }) => (
                   <Field data-invalid={fieldState.invalid}>
-                    <FieldLabel>Currency</FieldLabel>
+                    <FieldLabel required>Currency</FieldLabel>
                     <CurrencyCombobox
                       value={field.value}
                       onChange={field.onChange}
@@ -348,7 +342,7 @@ export function BrandOverviewForm({
                 name="paymentTerms"
                 render={({ field, fieldState }) => (
                   <Field data-invalid={fieldState.invalid}>
-                    <FieldLabel>Payment terms (days)</FieldLabel>
+                    <FieldLabel required>Payment terms (days)</FieldLabel>
                     <Input
                       type="number"
                       value={field.value}

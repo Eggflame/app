@@ -25,22 +25,18 @@ export interface AddressFieldNames<T extends FieldValues> {
   country: FieldPath<T>;
 }
 
+type AddressFieldKey = keyof AddressFieldNames<FieldValues>;
+
 interface BillingAddressFieldsProps<T extends FieldValues> {
   control: Control<T>;
   names: AddressFieldNames<T>;
-}
-
-function OptionalHint() {
-  return (
-    <span className="ml-1.5 text-xs font-normal text-muted-foreground">
-      · optional
-    </span>
-  );
+  required?: AddressFieldKey[];
 }
 
 export function BillingAddressFields<T extends FieldValues>({
   control,
   names,
+  required = [],
 }: BillingAddressFieldsProps<T>) {
   return (
     <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
@@ -49,7 +45,9 @@ export function BillingAddressFields<T extends FieldValues>({
         name={names.line1}
         render={({ field, fieldState }) => (
           <Field data-invalid={fieldState.invalid || undefined}>
-            <FieldLabel>Address line 1</FieldLabel>
+            <FieldLabel required={required.includes("line1")}>
+              Address line 1
+            </FieldLabel>
             <Input
               name={field.name}
               ref={field.ref}
@@ -68,9 +66,8 @@ export function BillingAddressFields<T extends FieldValues>({
         name={names.line2}
         render={({ field, fieldState }) => (
           <Field data-invalid={fieldState.invalid || undefined}>
-            <FieldLabel>
+            <FieldLabel required={required.includes("line2")}>
               Address line 2
-              <OptionalHint />
             </FieldLabel>
             <Input
               name={field.name}
@@ -90,7 +87,7 @@ export function BillingAddressFields<T extends FieldValues>({
         name={names.city}
         render={({ field, fieldState }) => (
           <Field data-invalid={fieldState.invalid || undefined}>
-            <FieldLabel>City</FieldLabel>
+            <FieldLabel required={required.includes("city")}>City</FieldLabel>
             <Input
               name={field.name}
               ref={field.ref}
@@ -109,9 +106,8 @@ export function BillingAddressFields<T extends FieldValues>({
         name={names.state}
         render={({ field, fieldState }) => (
           <Field data-invalid={fieldState.invalid || undefined}>
-            <FieldLabel>
+            <FieldLabel required={required.includes("state")}>
               State / Province
-              <OptionalHint />
             </FieldLabel>
             <Input
               name={field.name}
@@ -131,7 +127,9 @@ export function BillingAddressFields<T extends FieldValues>({
         name={names.postalCode}
         render={({ field, fieldState }) => (
           <Field data-invalid={fieldState.invalid || undefined}>
-            <FieldLabel>Postal code</FieldLabel>
+            <FieldLabel required={required.includes("postalCode")}>
+              Postal code
+            </FieldLabel>
             <Input
               name={field.name}
               ref={field.ref}
@@ -150,7 +148,9 @@ export function BillingAddressFields<T extends FieldValues>({
         name={names.country}
         render={({ field, fieldState }) => (
           <Field data-invalid={fieldState.invalid || undefined}>
-            <FieldLabel>Country</FieldLabel>
+            <FieldLabel required={required.includes("country")}>
+              Country
+            </FieldLabel>
             <CountryCombobox
               value={String(field.value ?? "")}
               onChange={field.onChange}

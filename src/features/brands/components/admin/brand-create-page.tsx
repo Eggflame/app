@@ -18,7 +18,6 @@ import {
   FieldError,
   FieldGroup,
   FieldLabel,
-  FieldOptional,
 } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { TaxIdTypeCombobox } from "@/components/ui/tax-id-type-combobox";
@@ -56,15 +55,6 @@ function emptyDefaults(): FormValues {
 function withBillingEmailDefault(values: FormValues): FormValues {
   if (values.billingEmail) return values;
   return { ...values, billingEmail: values.ownerEmail };
-}
-
-function OptionalLabel({ children }: { children: React.ReactNode }) {
-  return (
-    <FieldLabel>
-      {children}
-      <FieldOptional />
-    </FieldLabel>
-  );
 }
 
 export function BrandCreatePage() {
@@ -141,7 +131,9 @@ export function BrandCreatePage() {
               name="name"
               render={({ field, fieldState }) => (
                 <Field data-invalid={fieldState.invalid || undefined}>
-                  <FieldLabel htmlFor="name">Brand name</FieldLabel>
+                  <FieldLabel htmlFor="name" required>
+                    Brand name
+                  </FieldLabel>
                   <Input
                     id="name"
                     {...field}
@@ -160,7 +152,9 @@ export function BrandCreatePage() {
                 name="ownerName"
                 render={({ field, fieldState }) => (
                   <Field data-invalid={fieldState.invalid || undefined}>
-                    <FieldLabel htmlFor="ownerName">Contact name</FieldLabel>
+                    <FieldLabel htmlFor="ownerName" required>
+                      Contact name
+                    </FieldLabel>
                     <Input
                       id="ownerName"
                       {...field}
@@ -177,7 +171,9 @@ export function BrandCreatePage() {
                 name="ownerEmail"
                 render={({ field, fieldState }) => (
                   <Field data-invalid={fieldState.invalid || undefined}>
-                    <FieldLabel htmlFor="ownerEmail">Contact email</FieldLabel>
+                    <FieldLabel htmlFor="ownerEmail" required>
+                      Contact email
+                    </FieldLabel>
                     <Input
                       id="ownerEmail"
                       type="email"
@@ -230,7 +226,7 @@ export function BrandCreatePage() {
                 name="currency"
                 render={({ field, fieldState }) => (
                   <Field data-invalid={fieldState.invalid || undefined}>
-                    <FieldLabel>Currency</FieldLabel>
+                    <FieldLabel required>Currency</FieldLabel>
                     <CurrencyCombobox
                       value={field.value}
                       onChange={field.onChange}
@@ -254,6 +250,7 @@ export function BrandCreatePage() {
                 postalCode: "billingAddress.postalCode",
                 country: "billingAddress.country",
               }}
+              required={["line1", "city", "postalCode", "country"]}
             />
           </FieldGroup>
         </SectionShell>
@@ -269,7 +266,7 @@ export function BrandCreatePage() {
                 name="taxId"
                 render={({ field }) => (
                   <Field>
-                    <OptionalLabel>Tax ID</OptionalLabel>
+                    <FieldLabel>Tax ID</FieldLabel>
                     <Input {...field} value={field.value ?? ""} />
                   </Field>
                 )}
@@ -279,7 +276,7 @@ export function BrandCreatePage() {
                 name="taxIdType"
                 render={({ field, fieldState }) => (
                   <Field data-invalid={fieldState.invalid || undefined}>
-                    <OptionalLabel>Tax ID type</OptionalLabel>
+                    <FieldLabel>Tax ID type</FieldLabel>
                     <TaxIdTypeCombobox
                       value={field.value ?? ""}
                       onChange={field.onChange}
@@ -301,7 +298,7 @@ export function BrandCreatePage() {
               name="paymentTerms"
               render={({ field, fieldState }) => (
                 <Field data-invalid={fieldState.invalid || undefined}>
-                  <FieldLabel htmlFor="paymentTerms">
+                  <FieldLabel htmlFor="paymentTerms" required>
                     Payment terms (days)
                   </FieldLabel>
                   <Input

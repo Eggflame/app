@@ -58,7 +58,7 @@ export const createOnboardingLinkAction = actionClient
       const baseUrl = requireAppUrl();
       const accountLink = await createStripeAccountOnboardingLink({
         stripeAccountId: creator.stripeAccountId,
-        returnUrl: `${baseUrl}/stripe/onboarding/${token}`,
+        returnUrl: `${baseUrl}/stripe/return`,
         refreshUrl: `${baseUrl}/stripe/onboarding/${token}`,
       });
 
