@@ -170,11 +170,10 @@ test.describe("campaign lifecycle", () => {
     });
     expect(invoice.stripeInvoiceStatus).toBe("open");
 
-    await page.goto(`/admin/campaigns/${campaign.campaignId}?tab=settings`);
+    await page.goto(`/admin/campaigns/${campaign.campaignId}`);
+    await page.getByRole("button", { name: "Campaign actions" }).click();
     await confirm(page, {
-      trigger: tabPanel(page, "settings").getByRole("button", {
-        name: "Cancel campaign",
-      }),
+      trigger: page.getByRole("menuitem", { name: "Cancel campaign" }),
       title: "Cancel this campaign?",
       confirm: "Cancel campaign",
     });
@@ -302,6 +301,55 @@ test.describe("campaign lifecycle", () => {
       await prisma.payout.count({ where: { campaignId: campaign.campaignId } }),
     ).toBe(1);
   });
+
+  test("shows the voided invoice under Previous invoices after a void", async ({
+    page,
+    stripe,
+  }) => {
+    const { campaign } = await seedBillableCampaign(stripe, {
+      amounts: [30_000],
+    });
+
+    await activateThroughUi(page, campaign.campaignId);
+    await expectToast(page, "Campaign activated");
+
+    const firstInvoice = await prisma.invoice.findFirstOrThrow({
+      where: { campaignId: campaign.campaignId },
+    });
+
+    await page.goto(`/admin/campaigns/${campaign.campaignId}`);
+    await page.getByRole("button", { name: "Campaign actions" }).click();
+    await confirm(page, {
+      trigger: page.getByRole("menuitem", { name: "Void invoice" }),
+      title: "Void the brand invoice?",
+      confirm: "Void invoice",
+    });
+    await expectToast(page, "Invoice voided, campaign back in draft");
+
+    // Reactivating creates a second, current invoice, which is the only way
+    // a voided invoice becomes a genuinely *previous* one on a non-draft
+    // campaign (a cancelled campaign's sole invoice stays "current").
+    await activateThroughUi(page, campaign.campaignId);
+    await expectToast(page, "Campaign activated");
+
+    await page.goto(`/admin/campaigns/${campaign.campaignId}`);
+    const trigger = page.getByRole("button", {
+      name: "Previous invoices (1)",
+    });
+    await expect(trigger).toBeVisible();
+
+    const invoiceLink = page.getByRole("link", {
+      name: new RegExp(firstInvoice.stripeInvoiceNumber ?? ""),
+    });
+    await expect(invoiceLink).toBeHidden();
+
+    await trigger.click();
+    await expect(invoiceLink).toBeVisible();
+    await expect(invoiceLink).toHaveAttribute(
+      "href",
+      `/admin/invoices/${firstInvoice.id}`,
+    );
+  });
 });
 
 test.describe("campaign detail tabs", () => {
@@ -380,15 +428,10 @@ test.describe("campaign detail tabs", () => {
       tabPanel(page, "payouts").getByText(creator.name).first(),
     ).toBeVisible();
 
-    await page.getByRole("tab", { name: "Settings" }).click();
-    await expect(page).toHaveURL(/tab=settings/);
-    const settings = tabPanel(page, "settings");
-    await expect(settings.getByText("Invoice history")).toBeVisible();
+    await page.getByRole("tab", { name: "Notes" }).click();
+    await expect(page).toHaveURL(/tab=notes/);
     await expect(
-      page.getByText("Internal notes", { exact: true }),
-    ).toBeVisible();
-    await expect(
-      settings.getByRole("button", { name: "Cancel campaign" }),
+      tabPanel(page, "notes").getByText("Internal notes", { exact: true }),
     ).toBeVisible();
   });
 

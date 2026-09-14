@@ -9,6 +9,7 @@ import {
   Loader2,
   MoreVertical,
   Trash2,
+  XCircle,
 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useAction } from "next-safe-action/hooks";
@@ -36,6 +37,7 @@ import {
 import {
   adminDeleteCampaignAction,
   adminDuplicateCampaignAction,
+  adminTransitionCampaignStatusAction,
 } from "@/features/campaigns/actions";
 import type { CampaignStatus } from "@/features/campaigns/status";
 import { adminVoidInvoiceAction } from "@/features/invoices/actions";
@@ -45,6 +47,7 @@ export type CampaignHeaderActionAvailability = {
   viewStripeInvoice: boolean;
   copyLink: boolean;
   voidInvoice: boolean;
+  cancelCampaign: boolean;
   deleteDraft: boolean;
 };
 
@@ -65,6 +68,7 @@ export function campaignHeaderActionAvailability(
     viewStripeInvoice: stripeInvoiceUrl != null,
     copyLink: true,
     voidInvoice: status === "active" && invoiceStatus === "open",
+    cancelCampaign: status === "active",
     deleteDraft: status === "draft",
   };
 }
@@ -84,6 +88,7 @@ export function CampaignHeaderActions({
 }) {
   const router = useRouter();
   const [voidOpen, setVoidOpen] = useState(false);
+  const [cancelOpen, setCancelOpen] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
 
   const duplicate = useAction(adminDuplicateCampaignAction, {
@@ -102,6 +107,15 @@ export function CampaignHeaderActions({
     },
     onError: ({ error }) =>
       toast.error(error.serverError ?? "Failed to void invoice"),
+  });
+
+  const cancelCampaign = useAction(adminTransitionCampaignStatusAction, {
+    onSuccess: () => {
+      toast.success("Campaign cancelled");
+      setCancelOpen(false);
+    },
+    onError: ({ error }) =>
+      toast.error(error.serverError ?? "Failed to cancel campaign"),
   });
 
   const deleteDraft = useAction(adminDeleteCampaignAction, {
@@ -167,18 +181,29 @@ export function CampaignHeaderActions({
               Copy campaign link
             </DropdownMenuItem>
           )}
-          {availability.voidInvoice && invoice && (
+          {(availability.voidInvoice || availability.cancelCampaign) && (
             <>
               {(availability.viewStripeInvoice || availability.copyLink) && (
                 <DropdownMenuSeparator />
               )}
-              <DropdownMenuItem
-                variant="destructive"
-                onSelect={() => setVoidOpen(true)}
-              >
-                <Ban />
-                Void invoice
-              </DropdownMenuItem>
+              {availability.voidInvoice && invoice && (
+                <DropdownMenuItem
+                  variant="destructive"
+                  onSelect={() => setVoidOpen(true)}
+                >
+                  <Ban />
+                  Void invoice
+                </DropdownMenuItem>
+              )}
+              {availability.cancelCampaign && (
+                <DropdownMenuItem
+                  variant="destructive"
+                  onSelect={() => setCancelOpen(true)}
+                >
+                  <XCircle />
+                  Cancel campaign
+                </DropdownMenuItem>
+              )}
             </>
           )}
           {availability.deleteDraft && (
@@ -233,6 +258,37 @@ export function CampaignHeaderActions({
                 <Loader2 className="size-4 animate-spin" />
               )}
               Void invoice
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+
+      <AlertDialog open={cancelOpen} onOpenChange={setCancelOpen}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Cancel this campaign?</AlertDialogTitle>
+            <AlertDialogDescription>
+              The brand invoice will be voided and any pending creator payouts
+              removed. A paid invoice must be refunded in Stripe first. This
+              action cannot be undone.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={cancelCampaign.isPending}>
+              Keep campaign
+            </AlertDialogCancel>
+            <AlertDialogAction
+              variant="destructive"
+              disabled={cancelCampaign.isPending}
+              onClick={(e) => {
+                e.preventDefault();
+                cancelCampaign.execute({ campaignId, newStatus: "cancelled" });
+              }}
+            >
+              {cancelCampaign.isPending && (
+                <Loader2 className="size-4 animate-spin" />
+              )}
+              Cancel campaign
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

@@ -52,6 +52,15 @@ export type SettlementRow = {
   fundsAvailableAt: Date | null;
 };
 
+/** A voided invoice shown in the "Previous invoices" list under the current one. */
+export type PreviousInvoiceSummary = {
+  id: string;
+  stripeInvoiceNumber: string | null;
+  stripeInvoiceAmountDue: number | null;
+  stripeInvoiceVoidedAt: Date | null;
+  currency: string;
+};
+
 export type ActivityEvent = {
   id: string;
   at: Date;

@@ -119,7 +119,7 @@ test.describe("rich text editor", () => {
       stripe,
     }) => {
       const campaign = await seedNotesCampaign(stripe);
-      await page.goto(`/admin/campaigns/${campaign.campaignId}`);
+      await page.goto(`/admin/campaigns/${campaign.campaignId}?tab=notes`);
       await expect(
         page.getByRole("heading", { name: "Internal notes", exact: true }),
       ).toBeVisible();
@@ -163,7 +163,7 @@ test.describe("rich text editor", () => {
       stripe,
     }) => {
       const campaign = await seedNotesCampaign(stripe);
-      await page.goto(`/admin/campaigns/${campaign.campaignId}`);
+      await page.goto(`/admin/campaigns/${campaign.campaignId}?tab=notes`);
       await expect(
         page.getByRole("heading", { name: "Internal notes", exact: true }),
       ).toBeVisible();

@@ -13,6 +13,7 @@ describe("campaignHeaderActionAvailability", () => {
       viewStripeInvoice: true,
       copyLink: true,
       voidInvoice: true,
+      cancelCampaign: true,
       deleteDraft: false,
     });
   });
@@ -33,6 +34,7 @@ describe("campaignHeaderActionAvailability", () => {
       viewStripeInvoice: false,
       copyLink: true,
       voidInvoice: false,
+      cancelCampaign: true,
       deleteDraft: false,
     });
   });
@@ -44,6 +46,7 @@ describe("campaignHeaderActionAvailability", () => {
       viewStripeInvoice: false,
       copyLink: true,
       voidInvoice: false,
+      cancelCampaign: false,
       deleteDraft: true,
     });
   });
@@ -58,6 +61,7 @@ describe("campaignHeaderActionAvailability", () => {
       viewStripeInvoice: true,
       copyLink: true,
       voidInvoice: false,
+      cancelCampaign: false,
       deleteDraft: false,
     });
   });
@@ -69,6 +73,7 @@ describe("campaignHeaderActionAvailability", () => {
       viewStripeInvoice: false,
       copyLink: true,
       voidInvoice: false,
+      cancelCampaign: false,
       deleteDraft: false,
     });
   });

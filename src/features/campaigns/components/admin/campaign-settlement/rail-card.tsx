@@ -42,10 +42,12 @@ export function RailCard({
   stages,
   next,
   facts,
+  previousInvoices,
 }: {
   stages: ReactNode;
   next: NextUp;
   facts: ReactNode;
+  previousInvoices?: ReactNode;
 }) {
   return (
     <section className="rounded-lg border bg-card">
@@ -60,6 +62,9 @@ export function RailCard({
         )}
         {next.cta && <div className="mt-3.5 *:w-full">{next.cta}</div>}
       </div>
+      {previousInvoices && (
+        <div className="border-t px-5 py-3">{previousInvoices}</div>
+      )}
       <div className="border-t px-5 py-3">{facts}</div>
     </section>
   );

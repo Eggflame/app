@@ -15,7 +15,6 @@ import {
   CampaignNotesField,
 } from "@/features/campaigns/components/admin/campaign-settlement/campaign-editor";
 import { CampaignHeaderActions } from "@/features/campaigns/components/admin/campaign-settlement/campaign-header-actions";
-import { CampaignSettings } from "@/features/campaigns/components/admin/campaign-settlement/campaign-settings";
 import { DeliverablesTable } from "@/features/campaigns/components/admin/campaign-settlement/deliverables-table";
 import { deriveLifecycleStages } from "@/features/campaigns/components/admin/campaign-settlement/lifecycle-stages";
 import { LifecycleTimeline } from "@/features/campaigns/components/admin/campaign-settlement/lifecycle-timeline";
@@ -79,6 +78,29 @@ export default async function CampaignDetailPage({
     platformFeeAmount: campaign.platformFeeAmount,
   };
 
+  const facts = [
+    <Link
+      key="brand"
+      href={`/admin/brands/${campaign.brand.organizationId}`}
+      className="underline-offset-4 hover:text-foreground hover:underline"
+    >
+      {brandName}
+    </Link>,
+    campaign.currency.toUpperCase(),
+    campaign.referenceId ? (
+      <span key="reference" className="font-mono text-xs">
+        {campaign.referenceId}
+      </span>
+    ) : null,
+    `${paymentTerms}-day terms`,
+    campaign.activatedAt
+      ? `Activated ${formatDate(campaign.activatedAt, { locale })}`
+      : null,
+    campaign.completedAt
+      ? `Completed ${formatDate(campaign.completedAt, { locale })}`
+      : null,
+  ];
+
   const header = (
     invoice: {
       id: string;
@@ -89,15 +111,7 @@ export default async function CampaignDetailPage({
     <EntityHeader
       name={campaign.name}
       status={campaign.status}
-      fact={
-        <Link
-          href={`/admin/brands/${campaign.brand.organizationId}`}
-          className="underline-offset-4 hover:text-foreground hover:underline"
-        >
-          {brandName}
-        </Link>
-      }
-      createdAt={formatDate(campaign.createdAt, { locale })}
+      fact={facts}
       actions={
         <CampaignHeaderActions
           campaignId={campaign.id}
@@ -245,14 +259,16 @@ export default async function CampaignDetailPage({
     invoice,
   );
 
+  const voidedInvoices = invoiceHistory.filter(
+    (i) => i.stripeInvoiceStatus === "void" && i.id !== invoice?.id,
+  );
+
   const events = buildCampaignActivity({
     campaign,
     invoice,
     payouts,
     invoiceTotal,
-    voidedInvoices: invoiceHistory.filter(
-      (i) => i.stripeInvoiceStatus === "void" && i.id !== invoice?.id,
-    ),
+    voidedInvoices,
   });
 
   const payoutCount = rows.filter((r) => r.payout).length;
@@ -267,6 +283,8 @@ export default async function CampaignDetailPage({
     hasUnreleasedPayout
       ? await getStripeAvailableBalance(campaign.currency)
       : null;
+
+  const stripeBalanceUrl = stripeDashboardUrl("balance");
 
   return (
     <div className="container mx-auto space-y-6">
@@ -289,6 +307,8 @@ export default async function CampaignDetailPage({
                 invoiceTotal={invoiceTotal}
                 rows={rows}
                 availableBalanceCents={availableBalanceCents}
+                stripeBalanceUrl={stripeBalanceUrl}
+                previousInvoices={voidedInvoices}
                 rail={{
                   lifecycle: (
                     <LifecycleTimeline
@@ -332,27 +352,8 @@ export default async function CampaignDetailPage({
                 payouts={
                   <PayoutsTable rows={rows} currency={campaign.currency} />
                 }
-                settings={
-                  <CampaignSettings
-                    campaignId={campaign.id}
-                    status={campaign.status}
-                    currency={campaign.currency}
-                    referenceId={campaign.referenceId}
-                    paymentTerms={paymentTerms}
-                    activatedAt={
-                      campaign.activatedAt ?? invoice?.createdAt ?? null
-                    }
-                    completedAt={campaign.completedAt}
-                    brand={{
-                      organizationId: campaign.brand.organizationId,
-                      name: brandName,
-                    }}
-                    invoices={invoiceHistory}
-                    locale={locale}
-                  />
-                }
+                notes={<CampaignNotesField />}
               />
-              <CampaignNotesField />
             </div>
           </div>
           <ActivityLog events={events} />

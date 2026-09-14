@@ -568,15 +568,20 @@ information. The slot set is title plus four optional pieces:
   answer a question navigation had already answered.
 - **Subtitle row:** built from two typed props, never a free-form
   `ReactNode`, so a consumer cannot hand it more than the design allows.
-  `fact?: ReactNode` is the one fact that disambiguates this record from
-  its siblings (the brand on a campaign, the creator on a deliverable or
-  payout, the campaign on an invoice), never a second fact, never amounts,
-  FX estimates, or payout method (those belong to the cards/panels below,
-  not the header). `createdAt?: string` is the preformatted creation date
-  (callers format with `formatDate` before passing it, keeping locale
-  handling out of the header). When both are present the header renders
-  `<fact> · Created <date>`; when only `createdAt` is present (brand,
-  creator) it renders `Created <date>` alone.
+  `fact?: ReactNode | ReactNode[]` is the fact (or ordered facts) that
+  disambiguate this record from its siblings, never amounts, FX
+  estimates, or payout method (those belong to the cards/panels below,
+  not the header). The single-fact form stays the norm: the brand on a
+  deliverable or payout, the campaign on an invoice. Campaign is the one
+  page whose identity is a composite (brand, currency, reference ID,
+  payment terms, activation and completion dates once set), so it passes
+  the array form; each item renders in order, separated by `·`.
+  `createdAt?: string` is the preformatted creation date (callers format
+  with `formatDate` before passing it, keeping locale handling out of the
+  header). When both are present the header renders `<fact(s)> · Created
+  <date>`; when only `createdAt` is present (brand, creator) it renders
+  `Created <date>` alone. Keep the array short enough to stay on one line
+  at 1280px: trim or drop `createdAt` before letting it wrap.
 - **`titleAction`:** sits directly after the title, before the badge.
   Optional. The one live example is the inline-rename pencil
   (`InlineEditPopover`) on campaign and deliverable, the two entities an
