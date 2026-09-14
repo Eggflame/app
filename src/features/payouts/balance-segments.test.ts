@@ -86,17 +86,16 @@ describe("buildBalanceRows", () => {
     expect(rows.map((r) => r.currency)).toEqual(["EUR"]);
   });
 
-  it("draws segments proportional to the row total", () => {
+  it("reports each segment's amount in cents", () => {
     const rows = buildBalanceRows({
       availableByCurrency: { EUR: 8_000 },
       pendingByCurrency: { EUR: 2_000 },
       readyByCurrency: { EUR: 3_000 },
     });
     const [row] = rows;
-    expect(row.ready.pct).toBeCloseTo(30);
-    expect(row.free.pct).toBeCloseTo(50);
-    expect(row.pending.pct).toBeCloseTo(20);
-    expect(row.ready.pct + row.free.pct + row.pending.pct).toBeCloseTo(100);
+    expect(row.ready.amountCents).toBe(3_000);
+    expect(row.free.amountCents).toBe(5_000);
+    expect(row.pending.amountCents).toBe(2_000);
   });
 
   it("labels each segment with a formatted amount", () => {

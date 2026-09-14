@@ -1,5 +1,21 @@
+"use client";
+
+import { Bar, BarChart, XAxis, YAxis } from "recharts";
 import { DashboardSection } from "@/components/shared/admin/dashboard/dashboard-section";
+import {
+  type ChartConfig,
+  ChartContainer,
+  ChartTooltip,
+  ChartTooltipContent,
+} from "@/components/ui/chart";
 import type { BalanceRow } from "@/features/payouts/balance-segments";
+import { formatCurrency } from "@/lib/format";
+
+const chartConfig = {
+  ready: { label: "Ready to release", color: "var(--info)" },
+  free: { label: "Free", color: "var(--success)" },
+  pending: { label: "Pending", color: "var(--muted-foreground)" },
+} satisfies ChartConfig;
 
 export function BalanceSection({
   rows,
@@ -28,6 +44,15 @@ export function BalanceSection({
 }
 
 function BalanceRowView({ row }: { row: BalanceRow }) {
+  const data = [
+    {
+      currency: row.currency,
+      ready: row.ready.amountCents,
+      free: row.free.amountCents,
+      pending: row.pending.amountCents,
+    },
+  ];
+
   return (
     <div className="space-y-2">
       <div className="flex items-baseline justify-between">
@@ -44,20 +69,55 @@ function BalanceRowView({ row }: { row: BalanceRow }) {
         ) : null}
       </div>
 
-      <div className="flex h-2 w-full overflow-hidden rounded-full bg-muted">
-        {row.ready.pct > 0 ? (
-          <div className="bg-info" style={{ width: `${row.ready.pct}%` }} />
-        ) : null}
-        {row.free.pct > 0 ? (
-          <div className="bg-success" style={{ width: `${row.free.pct}%` }} />
-        ) : null}
-        {row.pending.pct > 0 ? (
-          <div
-            className="bg-muted-foreground/30"
-            style={{ width: `${row.pending.pct}%` }}
+      <ChartContainer config={chartConfig} className="aspect-auto h-4 w-full">
+        <BarChart
+          layout="vertical"
+          data={data}
+          margin={{ top: 0, right: 0, bottom: 0, left: 0 }}
+          barSize={12}
+        >
+          <XAxis type="number" hide />
+          <YAxis type="category" dataKey="currency" hide />
+          <ChartTooltip
+            cursor={false}
+            content={
+              <ChartTooltipContent
+                hideLabel
+                formatter={(value, name) => (
+                  <div className="flex w-full items-center gap-1.5">
+                    <span
+                      className="size-1.5 shrink-0 rounded-full"
+                      style={{
+                        backgroundColor: `var(--color-${name})`,
+                      }}
+                    />
+                    <span className="text-muted-foreground">
+                      {chartConfig[name as keyof typeof chartConfig]?.label}
+                    </span>
+                    <span className="ml-auto font-medium text-foreground tabular-nums">
+                      {formatCurrency(Number(value), row.currency)}
+                    </span>
+                  </div>
+                )}
+              />
+            }
           />
-        ) : null}
-      </div>
+          <Bar
+            dataKey="ready"
+            stackId="balance"
+            fill="var(--color-ready)"
+            radius={[4, 0, 0, 4]}
+          />
+          <Bar dataKey="free" stackId="balance" fill="var(--color-free)" />
+          <Bar
+            dataKey="pending"
+            stackId="balance"
+            fill="var(--color-pending)"
+            fillOpacity={0.3}
+            radius={[0, 4, 4, 0]}
+          />
+        </BarChart>
+      </ChartContainer>
 
       <dl className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground">
         <BalanceLegendItem

@@ -48,9 +48,8 @@ export function computeCurrencySegments({
 }
 
 export type BalanceSegment = {
+  amountCents: number;
   amountLabel: string;
-  /** Share of the row's width, 0-100. */
-  pct: number;
 };
 
 export type BalanceRow = {
@@ -99,22 +98,19 @@ export function buildBalanceRows({
 }
 
 function toBalanceRow(segments: CurrencySegments): BalanceRow {
-  const pct = (cents: number) =>
-    segments.totalCents > 0 ? (cents / segments.totalCents) * 100 : 0;
-
   return {
     currency: segments.currency,
     ready: {
+      amountCents: segments.readyCents,
       amountLabel: formatCurrency(segments.readyCents, segments.currency),
-      pct: pct(segments.readyCents),
     },
     free: {
+      amountCents: segments.freeCents,
       amountLabel: formatCurrency(segments.freeCents, segments.currency),
-      pct: pct(segments.freeCents),
     },
     pending: {
+      amountCents: segments.pendingCents,
       amountLabel: formatCurrency(segments.pendingCents, segments.currency),
-      pct: pct(segments.pendingCents),
     },
     shortfallLabel:
       segments.shortfallCents > 0
