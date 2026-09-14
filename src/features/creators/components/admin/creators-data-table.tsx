@@ -139,10 +139,10 @@ const creatorColumns: ColumnDef<CreatorRow>[] = [
     id: "createdAt",
     accessorKey: "createdAt",
     header: ({ column }) => (
-      <DataTableColumnHeader column={column} label="Joined" />
+      <DataTableColumnHeader column={column} label="Created" />
     ),
     cell: ({ row }) => <DateCell date={row.original.createdAt} />,
-    meta: { label: "Joined" },
+    meta: { label: "Created" },
     size: 130,
   },
   {
@@ -167,7 +167,7 @@ export function CreatorsDataTable({ data }: { data: CreatorRow[] }) {
     columns: creatorColumns,
     initialState: {
       sorting: [{ id: "name", desc: false }],
-      columnVisibility: { payoutMode: false, createdAt: false },
+      columnVisibility: { payoutMode: false },
       pagination: { pageSize: 10, pageIndex: 0 },
     },
     getRowId: (row) => row.id,
