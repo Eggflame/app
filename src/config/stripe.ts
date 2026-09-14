@@ -5,8 +5,6 @@ export const STRIPE_PLATFORM_ACCOUNT_IDS = {
   live: "acct_1Sx5V8GqTKOoHWbv",
 } as const;
 
-export const STRIPE_API_VERSION = "2026-03-25.dahlia" as const;
-
 /**
  * Whether the configured Stripe secret key is a test key, derived from its
  * `sk_test_` / `sk_live_` prefix rather than `NODE_ENV`. A production build

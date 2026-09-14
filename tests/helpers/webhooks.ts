@@ -14,7 +14,7 @@
 
 import { createHmac, randomUUID } from "node:crypto";
 import type { APIRequestContext, APIResponse } from "@playwright/test";
-import { STRIPE_API_VERSION } from "../../src/config/stripe";
+import { STRIPE_API_VERSION } from "../../src/config/stripe-api-version";
 import { sandboxEnv } from "../setup/sandbox";
 
 /** Platform endpoint (`src/app/api/stripe/webhook/route.ts`). */
