@@ -43,7 +43,7 @@ Why: one predictable ladder keeps dense views legible. How to apply: reach for `
 
 ## Data tables
 
-One canonical `<DataTable>` component (`src/components/data-table/data-table.tsx`) on top of TanStack Table v8 via the `useDataTable` hook (`src/hooks/use-data-table.ts`). Table state (sort, filters, pagination) is URL-synced via nuqs.
+One canonical `<DataTable>` component (`src/components/data-table/data-table.tsx`) on top of TanStack Table v8. Pagination and global search are URL-synced via nuqs in both table hooks. Detail-page sub-tables use `useDataTable` (`src/hooks/use-data-table.ts`), where sorting, column filters and column visibility also live in the URL with no persistence. The five top-level admin tables and the notifications table use `usePersistedDataTable` (`src/hooks/use-persisted-data-table.ts`) instead, which persists sorting, column filters and column visibility to localStorage under a per-table key (`src/lib/table-persistence.ts`), applied after mount to avoid a hydration mismatch; a filter value present in the URL query string overrides the stored value for that visit, and the toolbar's Reset clears the stored entry.
 
 Every list view follows the same per-feature layout: `columns.tsx` (column defs) + a feature-level `data-table.tsx` wrapper that calls `useDataTable` and renders the shared `<DataTable>`.
 

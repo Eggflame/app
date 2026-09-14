@@ -9,6 +9,7 @@ import {
   seedCreator,
   seedCreatorWithVerifiedConnect,
   seedPayoutScenario,
+  uniqueSuffix,
 } from "../helpers/seed";
 import {
   confirm,
@@ -575,5 +576,97 @@ test.describe("campaign row menu", () => {
         where: { id: draftCampaign.campaignId },
       }),
     ).toBeNull();
+  });
+});
+
+// Same hydration remount hazard as the invoices toolbar's search input: the
+// table state hook applies its post-mount merge right around when this fills,
+// so retry until the value sticks.
+async function fillNameFilter(page: Page, value: string) {
+  await expect(async () => {
+    const input = page.getByPlaceholder("Search campaigns...").first();
+    await input.fill(value);
+    await expect(input).toHaveValue(value, { timeout: 1_000 });
+  }).toPass();
+}
+
+test.describe("campaigns table state persistence", () => {
+  test("persists sort, filter and column visibility across navigation and reload, and Reset clears them", async ({
+    page,
+  }) => {
+    const suffix = uniqueSuffix();
+    const brand = await seedBrand();
+    const creator = await seedCreator();
+    const low = await seedCampaign(
+      brand.brandId,
+      [{ creatorId: creator.creatorId, amountCents: 10_000 }],
+      { name: `Alpha Low ${suffix}` },
+    );
+    const high = await seedCampaign(
+      brand.brandId,
+      [{ creatorId: creator.creatorId, amountCents: 90_000 }],
+      { name: `Beta High ${suffix}` },
+    );
+
+    await page.goto("/admin/campaigns");
+    const table = page.getByRole("table");
+    const nameFilter = page.getByPlaceholder("Search campaigns...").first();
+
+    await fillNameFilter(page, suffix);
+    await expect(table.getByText(low.name)).toBeVisible();
+    await expect(table.getByText(high.name)).toBeVisible();
+
+    await table.getByRole("button", { name: "Total", exact: true }).click();
+    await page.getByRole("menuitemcheckbox", { name: "Desc" }).click();
+
+    const dataRows = table.getByRole("row").filter({ hasNotText: "Name" });
+    await expect(dataRows.nth(0)).toContainText(high.name);
+    await expect(dataRows.nth(1)).toContainText(low.name);
+
+    await table.getByRole("button", { name: "Brand", exact: true }).click();
+    await page.getByRole("menuitemcheckbox", { name: "Hide" }).click();
+    await expect(
+      page.getByRole("columnheader", { name: "Brand", exact: true }),
+    ).not.toBeVisible();
+
+    async function assertPersisted() {
+      await expect(nameFilter).toHaveValue(suffix);
+      await expect(table.getByText(low.name)).toBeVisible();
+      await expect(table.getByText(high.name)).toBeVisible();
+      const rows = table.getByRole("row").filter({ hasNotText: "Name" });
+      await expect(rows.nth(0)).toContainText(high.name);
+      await expect(rows.nth(1)).toContainText(low.name);
+      await expect(
+        page.getByRole("columnheader", { name: "Brand", exact: true }),
+      ).not.toBeVisible();
+    }
+
+    await page.getByRole("row").filter({ hasText: high.name }).click();
+    await expect(page).toHaveURL(`/admin/campaigns/${high.campaignId}`);
+    await page.goBack();
+    await expect(page).toHaveURL("/admin/campaigns");
+    await assertPersisted();
+
+    await page.reload();
+    await assertPersisted();
+
+    await page
+      .getByRole("button", { name: "Reset filters", exact: true })
+      .click();
+    await expect(nameFilter).toHaveValue("");
+    await expect(
+      page.getByRole("columnheader", { name: "Brand", exact: true }),
+    ).toBeVisible();
+
+    await table.getByRole("button", { name: "Total", exact: true }).click();
+    await expect(
+      page.getByRole("menuitemcheckbox", { name: "Desc" }),
+    ).toHaveAttribute("aria-checked", "false");
+    await page.keyboard.press("Escape");
+
+    const storedState = await page.evaluate(() =>
+      window.localStorage.getItem("admin-table:campaigns"),
+    );
+    expect(storedState).toBeNull();
   });
 });

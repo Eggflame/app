@@ -246,7 +246,7 @@ test.describe("invoices list toolbar", () => {
     await expect(page).toHaveURL(/q=/);
   });
 
-  test("filtering by status narrows the list and round-trips through the URL", async ({
+  test("filtering by status narrows the list and persists across a reload", async ({
     page,
   }) => {
     const suffix = uniqueSuffix();
@@ -278,9 +278,45 @@ test.describe("invoices list toolbar", () => {
 
     await expect(table.getByText(draftBrand)).toBeVisible();
     await expect(table.getByText(paidBrand)).not.toBeVisible();
-    await expect(page).toHaveURL(/status=draft/);
 
+    // The status filter is persisted to local storage, not the URL: the
+    // query string is untouched by it, and reloading the same URL (still
+    // scoped by the earlier search) comes back filtered from storage alone.
+    await expect(page).not.toHaveURL(/status=/);
     await page.goto(page.url());
+    await expect(table.getByText(draftBrand)).toBeVisible();
+    await expect(table.getByText(paidBrand)).not.toBeVisible();
+  });
+
+  test("the home queue's outstanding link filters to draft/open regardless of a stored filter", async ({
+    page,
+  }) => {
+    const suffix = uniqueSuffix();
+    const draftBrand = `Queue Draft Brand ${suffix}`;
+    const paidBrand = `Queue Paid Brand ${suffix}`;
+    await seedListedInvoice({
+      brandName: draftBrand,
+      status: "draft",
+      amountDueCents: 0,
+    });
+    await seedListedInvoice({ brandName: paidBrand, status: "paid" });
+
+    // Simulates a prior visit that left the invoices table filtered to paid
+    // invoices; the deep link below must still win for this visit.
+    await page.addInitScript(
+      ([key, value]) => window.localStorage.setItem(key, value),
+      [
+        "admin-table:invoices",
+        JSON.stringify({ columnFilters: [{ id: "status", value: ["paid"] }] }),
+      ] as [string, string],
+    );
+
+    await page.goto("/admin");
+    await page.getByRole("link", { name: /outstanding/ }).click();
+    await expect(page).toHaveURL(/\/admin\/invoices\?status=draft,open/);
+
+    const table = page.getByRole("table");
+    await fillSearch(page, "Search invoices...", suffix);
     await expect(table.getByText(draftBrand)).toBeVisible();
     await expect(table.getByText(paidBrand)).not.toBeVisible();
   });

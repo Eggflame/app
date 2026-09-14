@@ -7,7 +7,7 @@ import { DataTable } from "@/components/data-table/data-table";
 import { DataTableToolbar } from "@/components/data-table/data-table-toolbar";
 import { EmptyState } from "@/components/shared/empty-state";
 import { Button } from "@/components/ui/button";
-import { useDataTable } from "@/hooks/use-data-table";
+import { usePersistedDataTable } from "@/hooks/use-persisted-data-table";
 import { type CampaignRow, columns } from "./columns";
 
 interface DataTableProps {
@@ -16,9 +16,10 @@ interface DataTableProps {
 
 export function CampaignsDataTable({ data }: DataTableProps) {
   const router = useRouter();
-  const { table } = useDataTable({
+  const { table } = usePersistedDataTable({
     data,
     columns,
+    storageKey: "admin-table:campaigns",
     initialState: {
       sorting: [{ id: "waitingOn", desc: false }],
       columnVisibility: { createdAt: false },

@@ -30,7 +30,7 @@ import {
 } from "@/features/notifications/actions";
 import type { AdminNotificationItem } from "@/features/notifications/db";
 import { notificationHref } from "@/features/notifications/routing";
-import { useDataTable } from "@/hooks/use-data-table";
+import { usePersistedDataTable } from "@/hooks/use-persisted-data-table";
 import { columns } from "./columns";
 
 interface Props {
@@ -39,9 +39,10 @@ interface Props {
 
 export function NotificationsDataTable({ data }: Props) {
   const router = useRouter();
-  const { table } = useDataTable({
+  const { table } = usePersistedDataTable({
     data,
     columns,
+    storageKey: "admin-table:notifications",
     initialState: {
       sorting: [{ id: "createdAt", desc: true }],
       pagination: { pageSize: 20, pageIndex: 0 },
