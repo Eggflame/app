@@ -82,7 +82,6 @@ export function RichTextEditor({
 }: {
   autoFocus?: boolean;
   className?: string;
-  /** Collapses to a fixed height with a gradient and a Show more / Show less toggle, expanding on focus. */
   collapsible?: boolean;
   containerClassName?: string;
   defaultMarkdown: string;
