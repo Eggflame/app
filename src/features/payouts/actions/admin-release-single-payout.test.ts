@@ -5,6 +5,10 @@ vi.mock("@/lib/logger");
 
 vi.mock("@/features/payouts/release-payout", () => ({
   releasePayout: vi.fn(),
+  hasTransfer: (result: { kind: string }) =>
+    result.kind === "released" ||
+    result.kind === "already_released" ||
+    result.kind === "issuance_failed",
 }));
 
 vi.mock("@/features/payouts/db", () => ({

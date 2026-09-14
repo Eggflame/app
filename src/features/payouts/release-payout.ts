@@ -64,6 +64,16 @@ export type ReleasePayoutResult =
       reason: string;
     };
 
+export function hasTransfer(
+  result: ReleasePayoutResult,
+): result is Extract<ReleasePayoutResult, { transferId: string }> {
+  return (
+    result.kind === "released" ||
+    result.kind === "already_released" ||
+    result.kind === "issuance_failed"
+  );
+}
+
 type LoadedPayout = Awaited<ReturnType<typeof loadPayoutRow>>;
 type RawPayout = NonNullable<LoadedPayout>;
 type RawLineItem = NonNullable<RawPayout["lineItem"]>;

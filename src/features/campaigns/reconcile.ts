@@ -5,6 +5,7 @@ import {
 import { isCampaignComplete } from "@/features/campaigns/status";
 import { getPaidInvoiceForCampaign } from "@/features/invoices/db";
 import {
+  hasTransfer,
   logReleaseResult,
   releasePayout,
 } from "@/features/payouts/release-payout";
@@ -72,11 +73,7 @@ async function releaseReadyAutoPayouts(lineItem: LineItem, campaignId: string) {
     try {
       const result = await releasePayout({ payoutId: payout.id });
       logReleaseResult(result, campaignId);
-      if (
-        result.kind === "released" ||
-        result.kind === "already_released" ||
-        result.kind === "issuance_failed"
-      ) {
+      if (hasTransfer(result)) {
         payout.stripeTransferId = result.transferId;
       }
     } catch (error) {
