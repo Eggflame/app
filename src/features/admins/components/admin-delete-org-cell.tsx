@@ -22,11 +22,6 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipTrigger,
-} from "@/components/ui/tooltip";
 import { adminDeleteOrganizationAction } from "@/features/admins/actions";
 
 export function AdminDeleteOrgCell({
@@ -94,17 +89,15 @@ export function AdminDeleteOrgCell({
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end">
           {deleteBlocker ? (
-            <Tooltip>
-              <TooltipTrigger asChild>
-                <span>
-                  <DropdownMenuItem variant="destructive" disabled>
-                    <Trash2 />
-                    Delete {type}
-                  </DropdownMenuItem>
+            <DropdownMenuItem variant="destructive" disabled>
+              <Trash2 />
+              <div className="flex flex-col">
+                <span>Delete {type}</span>
+                <span className="text-xs text-muted-foreground">
+                  {deleteBlocker}
                 </span>
-              </TooltipTrigger>
-              <TooltipContent>{deleteBlocker}</TooltipContent>
-            </Tooltip>
+              </div>
+            </DropdownMenuItem>
           ) : (
             <DropdownMenuItem
               variant="destructive"

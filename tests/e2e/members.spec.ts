@@ -160,12 +160,8 @@ test.describe("members and organization deletion", () => {
 
     const deleteItem = page.getByRole("menuitem", { name: "Delete brand" });
     await expect(deleteItem).toHaveAttribute("aria-disabled", "true");
-
-    await deleteItem.locator("..").hover();
     await expect(
-      page
-        .getByRole("tooltip")
-        .filter({ hasText: "Has 1 active/completed campaign" }),
+      deleteItem.getByText("Has 1 active/completed campaign"),
     ).toBeVisible();
   });
 });
