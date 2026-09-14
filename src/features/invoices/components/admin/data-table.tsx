@@ -1,9 +1,12 @@
 "use client";
 
+import { Receipt } from "lucide-react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useMemo } from "react";
 import { DataTable } from "@/components/data-table/data-table";
 import { DataTableToolbar } from "@/components/data-table/data-table-toolbar";
+import { EmptyState } from "@/components/shared/empty-state";
 import { hasAmbiguousCurrencySymbols } from "@/components/shared/money-cell";
 import type { EnrichedInvoice } from "@/features/invoices/db";
 import { useDataTable } from "@/hooks/use-data-table";
@@ -32,6 +35,21 @@ export function InvoiceTable({ data }: InvoiceTableProps) {
     getRowId: (row) => row.id,
     meta: { showCurrencyCode },
   });
+
+  if (data.length === 0) {
+    return (
+      <EmptyState
+        icon={Receipt}
+        message="No invoices yet"
+        description={
+          <>
+            Invoices are created when a campaign is activated.{" "}
+            <Link href="/admin/campaigns/new">Create a campaign</Link>.
+          </>
+        }
+      />
+    );
+  }
 
   return (
     <DataTable

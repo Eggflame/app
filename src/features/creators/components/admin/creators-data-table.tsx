@@ -1,7 +1,7 @@
 "use client";
 
 import type { ColumnDef } from "@tanstack/react-table";
-import { Plus, Text } from "lucide-react";
+import { Plus, Text, Users } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { DataTable } from "@/components/data-table/data-table";
@@ -9,6 +9,7 @@ import { DataTableColumnHeader } from "@/components/data-table/data-table-column
 import { DataTableToolbar } from "@/components/data-table/data-table-toolbar";
 import { ActiveCampaignsCell } from "@/components/shared/active-campaigns-cell";
 import { DateCell } from "@/components/shared/date-cell";
+import { EmptyState } from "@/components/shared/empty-state";
 import { Placeholder } from "@/components/shared/placeholder";
 import { PlatformIcon } from "@/components/shared/platform-icon";
 import { RegionCell } from "@/components/shared/region-cell";
@@ -173,19 +174,31 @@ export function CreatorsDataTable({ data }: { data: CreatorRow[] }) {
     getRowId: (row) => row.id,
   });
 
+  const addCreatorButton = (
+    <Button size="sm" asChild>
+      <Link href="/admin/creators/new">
+        <Plus data-icon="inline-start" />
+        Add creator
+      </Link>
+    </Button>
+  );
+
+  if (data.length === 0) {
+    return (
+      <EmptyState
+        icon={Users}
+        message="No creators yet"
+        action={addCreatorButton}
+      />
+    );
+  }
+
   return (
     <DataTable
       table={table}
       onRowClick={(row) => router.push(`/admin/creators/${row.original.id}`)}
     >
-      <DataTableToolbar table={table}>
-        <Button size="sm" asChild>
-          <Link href="/admin/creators/new">
-            <Plus data-icon="inline-start" />
-            Add creator
-          </Link>
-        </Button>
-      </DataTableToolbar>
+      <DataTableToolbar table={table}>{addCreatorButton}</DataTableToolbar>
     </DataTable>
   );
 }

@@ -1,12 +1,14 @@
 "use client";
 
-import { Loader2 } from "lucide-react";
+import { HandCoins, Loader2 } from "lucide-react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useAction } from "next-safe-action/hooks";
 import { useMemo, useState } from "react";
 import { toast } from "sonner";
 import { DataTable } from "@/components/data-table/data-table";
 import { DataTableToolbar } from "@/components/data-table/data-table-toolbar";
+import { EmptyState } from "@/components/shared/empty-state";
 import { hasAmbiguousCurrencySymbols } from "@/components/shared/money-cell";
 import {
   ActionBar,
@@ -88,6 +90,21 @@ export function PayoutsDataTable({ data }: PayoutsDataTableProps) {
       toast.error(error.serverError ?? "Bulk release failed");
     },
   });
+
+  if (data.length === 0) {
+    return (
+      <EmptyState
+        icon={HandCoins}
+        message="No payouts yet"
+        description={
+          <>
+            Payouts are created when a campaign is activated.{" "}
+            <Link href="/admin/campaigns/new">Create a campaign</Link>.
+          </>
+        }
+      />
+    );
+  }
 
   return (
     <>

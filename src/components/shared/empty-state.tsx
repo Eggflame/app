@@ -12,7 +12,7 @@ import { cn } from "@/lib/utils";
 interface EmptyStateProps {
   icon?: LucideIcon;
   message: string;
-  description?: string;
+  description?: React.ReactNode;
   action?: React.ReactNode;
   /**
    * "page" is the full-height treatment for a page or tab's sole content

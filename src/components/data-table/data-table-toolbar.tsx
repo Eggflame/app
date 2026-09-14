@@ -1,6 +1,6 @@
 "use client";
 
-import type { Column, ColumnFiltersState, Table } from "@tanstack/react-table";
+import type { Column, Table } from "@tanstack/react-table";
 import { X } from "lucide-react";
 import * as React from "react";
 
@@ -10,33 +10,12 @@ import { DataTableSliderFilter } from "@/components/data-table/data-table-slider
 import { DataTableViewOptions } from "@/components/data-table/data-table-view-options";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { isTableFiltered } from "@/lib/data-table";
 import { cn } from "@/lib/utils";
 
 interface DataTableToolbarProps<TData> extends React.ComponentProps<"div"> {
   table: Table<TData>;
   searchPlaceholder?: string;
-}
-
-function normalizeFilterValue(value: unknown): string | string[] {
-  return Array.isArray(value) ? [...value].sort() : (value as string);
-}
-
-/** Order-insensitive equality, so a reordered multiSelect filter still counts as "unchanged". */
-function areColumnFiltersEqual(
-  a: ColumnFiltersState,
-  b: ColumnFiltersState,
-): boolean {
-  if (a.length !== b.length) return false;
-  const bById = new Map(b.map((filter) => [filter.id, filter.value]));
-  return a.every((filter) => {
-    if (!bById.has(filter.id)) return false;
-    const left = normalizeFilterValue(filter.value);
-    const right = normalizeFilterValue(bById.get(filter.id));
-    if (Array.isArray(left) || Array.isArray(right)) {
-      return JSON.stringify(left) === JSON.stringify(right);
-    }
-    return left === right;
-  });
 }
 
 export function DataTableToolbar<TData>({
@@ -50,12 +29,12 @@ export function DataTableToolbar<TData>({
     .getAllColumns()
     .some((column) => column.getCanGlobalFilter());
 
-  const isFiltered =
-    !areColumnFiltersEqual(
-      table.getState().columnFilters,
-      table.initialState.columnFilters,
-    ) ||
-    (canGlobalFilter && table.getState().globalFilter?.length > 0);
+  const isFiltered = isTableFiltered({
+    columnFilters: table.getState().columnFilters,
+    initialColumnFilters: table.initialState.columnFilters,
+    globalFilter: table.getState().globalFilter,
+    canGlobalFilter,
+  });
 
   const columns = table
     .getAllColumns()
