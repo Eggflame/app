@@ -1,6 +1,7 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
+import { Loader2 } from "lucide-react";
 import { useAction } from "next-safe-action/hooks";
 import * as React from "react";
 import {
@@ -17,7 +18,9 @@ import {
   RichTextEditor,
 } from "@/components/rich-text/rich-text-editor";
 import { SectionShell } from "@/components/shared/admin/shared/section-shell";
+import { ConfirmDialog } from "@/components/shared/confirm-dialog";
 import { FormShell } from "@/components/shared/form-shell";
+import { Button } from "@/components/ui/button";
 import {
   Field,
   FieldError,
@@ -33,7 +36,19 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { adminUpdateCampaignAction } from "@/features/campaigns/actions";
+import {
+  StickyFooter,
+  StickyFooterStatus,
+} from "@/components/ui/sticky-footer";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from "@/components/ui/tooltip";
+import {
+  adminTransitionCampaignStatusAction,
+  adminUpdateCampaignAction,
+} from "@/features/campaigns/actions";
 import {
   CampaignLineItemsTableEditable,
   type CampaignTableCreator,
@@ -41,6 +56,7 @@ import {
 import { updateCampaignSchema } from "@/features/campaigns/schema";
 import type { Campaign } from "@/generated/prisma/client";
 import { useDirtyGuard } from "@/hooks/use-dirty-guard";
+import { formatCurrency } from "@/lib/format";
 import { toMajor } from "@/lib/money";
 
 type BrandWithOrg = {
@@ -66,6 +82,9 @@ interface EditCampaignFormProps {
     creatorId: string;
   }[];
   fxRates: Record<string, number> | null;
+  brandName: string;
+  paymentTerms: number;
+  invoiceTotal: number;
 }
 
 const FORM_ID = "edit-campaign-form";
@@ -76,6 +95,9 @@ export function EditCampaignForm({
   creators,
   lineItems,
   fxRates,
+  brandName,
+  paymentTerms,
+  invoiceTotal,
 }: EditCampaignFormProps) {
   const defaultValues: FormValues = React.useMemo(
     () => ({
@@ -275,25 +297,93 @@ export function EditCampaignForm({
         </SectionShell>
       </form>
 
-      <FormShell
-        statusMessage={
-          isDirty ? "You have unsaved changes" : "No unsaved changes"
-        }
-        isDirty={isDirty}
-        discardTitle="Discard changes?"
-        discardDescription="Your changes haven't been saved. This will revert the form to the last saved state."
-        onDiscard={() => {
-          clearRichTextDraft(briefDraftKey);
-          clearRichTextDraft(notesDraftKey);
-          form.reset(defaultValues);
-          setEditorResetKey((key) => key + 1);
-        }}
-        discardDisabled={!isDirty || isSubmitting}
-        submitLabel="Save changes"
-        submitDisabled={!isDirty || !isValid || isSubmitting}
-        submitPending={isSubmitting}
-        submitFormId={FORM_ID}
-      />
+      {isDirty ? (
+        <FormShell
+          isDirty={isDirty}
+          discardTitle="Discard changes?"
+          discardDescription="Your changes haven't been saved. This will revert the form to the last saved state."
+          onDiscard={() => {
+            clearRichTextDraft(briefDraftKey);
+            clearRichTextDraft(notesDraftKey);
+            form.reset(defaultValues);
+            setEditorResetKey((key) => key + 1);
+          }}
+          discardDisabled={isSubmitting}
+          submitLabel="Save changes"
+          submitDisabled={!isValid || isSubmitting}
+          submitPending={isSubmitting}
+          submitFormId={FORM_ID}
+        />
+      ) : (
+        <ActivateCampaignFooter
+          campaignId={initialData.id}
+          brandName={brandName}
+          paymentTerms={paymentTerms}
+          invoiceTotal={invoiceTotal}
+          currency={initialData.currency}
+          hasLineItems={fields.length > 0}
+        />
+      )}
     </div>
+  );
+}
+
+function ActivateCampaignFooter({
+  campaignId,
+  brandName,
+  paymentTerms,
+  invoiceTotal,
+  currency,
+  hasLineItems,
+}: {
+  campaignId: string;
+  brandName: string;
+  paymentTerms: number;
+  invoiceTotal: number;
+  currency: string;
+  hasLineItems: boolean;
+}) {
+  const transition = useAction(adminTransitionCampaignStatusAction, {
+    onError: ({ error }) =>
+      toast.error(error.serverError ?? "Failed to update campaign status"),
+  });
+  const pending = transition.isPending;
+
+  async function activate() {
+    const result = await transition.executeAsync({
+      campaignId,
+      newStatus: "active",
+    });
+    if (result.data) toast.success("Campaign activated");
+  }
+
+  return (
+    <StickyFooter variant="actions">
+      <StickyFooterStatus />
+      {hasLineItems ? (
+        <ConfirmDialog
+          title="Activate campaign?"
+          description={`This creates and sends a ${formatCurrency(invoiceTotal, currency)} Stripe invoice to ${brandName} (${paymentTerms}-day terms) and seeds pending payouts for each creator.`}
+          confirmLabel="Activate"
+          onConfirm={activate}
+          isPending={pending}
+          trigger={
+            <Button disabled={pending}>
+              {pending && <Loader2 className="size-4 animate-spin" />}
+              Activate campaign
+            </Button>
+          }
+        />
+      ) : (
+        <Tooltip>
+          <TooltipTrigger asChild>
+            <span>
+              <Button disabled>Activate campaign</Button>
+            </span>
+          </TooltipTrigger>
+          <TooltipContent>Add at least one line item first</TooltipContent>
+        </Tooltip>
+      )}
+    </StickyFooter>
   );
 }

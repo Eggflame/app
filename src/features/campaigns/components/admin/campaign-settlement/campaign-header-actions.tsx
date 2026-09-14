@@ -8,11 +8,13 @@ import {
   FileText,
   Loader2,
   MoreVertical,
+  Trash2,
 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useAction } from "next-safe-action/hooks";
 import { useState } from "react";
 import { toast } from "sonner";
+import { ConfirmDialog } from "@/components/shared/confirm-dialog";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -31,7 +33,10 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { adminDuplicateCampaignAction } from "@/features/campaigns/actions";
+import {
+  adminDeleteCampaignAction,
+  adminDuplicateCampaignAction,
+} from "@/features/campaigns/actions";
 import type { CampaignStatus } from "@/features/campaigns/status";
 import { adminVoidInvoiceAction } from "@/features/invoices/actions";
 
@@ -40,6 +45,7 @@ export type CampaignHeaderActionAvailability = {
   viewStripeInvoice: boolean;
   copyLink: boolean;
   voidInvoice: boolean;
+  deleteDraft: boolean;
 };
 
 /**
@@ -59,22 +65,26 @@ export function campaignHeaderActionAvailability(
     viewStripeInvoice: stripeInvoiceUrl != null,
     copyLink: true,
     voidInvoice: status === "active" && invoiceStatus === "open",
+    deleteDraft: status === "draft",
   };
 }
 
 export function CampaignHeaderActions({
   campaignId,
   campaignStatus,
+  brandId,
   stripeInvoiceUrl = null,
   invoice = null,
 }: {
   campaignId: string;
   campaignStatus: CampaignStatus;
+  brandId: string;
   stripeInvoiceUrl?: string | null;
   invoice?: { id: string; status: string | null } | null;
 }) {
   const router = useRouter();
   const [voidOpen, setVoidOpen] = useState(false);
+  const [deleteOpen, setDeleteOpen] = useState(false);
 
   const duplicate = useAction(adminDuplicateCampaignAction, {
     onSuccess: ({ data }) => {
@@ -94,6 +104,15 @@ export function CampaignHeaderActions({
       toast.error(error.serverError ?? "Failed to void invoice"),
   });
 
+  const deleteDraft = useAction(adminDeleteCampaignAction, {
+    onSuccess: () => {
+      toast.success("Draft campaign deleted");
+      router.push("/admin/campaigns");
+    },
+    onError: ({ error }) =>
+      toast.error(error.serverError ?? "Failed to delete campaign"),
+  });
+
   const availability = campaignHeaderActionAvailability(
     campaignStatus,
     stripeInvoiceUrl,
@@ -108,7 +127,7 @@ export function CampaignHeaderActions({
             variant="ghost"
             size="icon-sm"
             aria-label="Campaign actions"
-            disabled={duplicate.isPending}
+            disabled={duplicate.isPending || deleteDraft.isPending}
           >
             <MoreVertical className="size-4" />
           </Button>
@@ -162,8 +181,31 @@ export function CampaignHeaderActions({
               </DropdownMenuItem>
             </>
           )}
+          {availability.deleteDraft && (
+            <>
+              <DropdownMenuSeparator />
+              <DropdownMenuItem
+                variant="destructive"
+                onSelect={() => setDeleteOpen(true)}
+              >
+                <Trash2 />
+                Delete draft
+              </DropdownMenuItem>
+            </>
+          )}
         </DropdownMenuContent>
       </DropdownMenu>
+
+      <ConfirmDialog
+        open={deleteOpen}
+        onOpenChange={setDeleteOpen}
+        title="Delete this draft?"
+        description="This draft campaign will be permanently deleted. This action cannot be undone."
+        confirmLabel="Delete draft"
+        variant="destructive"
+        onConfirm={() => deleteDraft.execute({ id: campaignId, brandId })}
+        isPending={deleteDraft.isPending}
+      />
 
       <AlertDialog open={voidOpen} onOpenChange={setVoidOpen}>
         <AlertDialogContent>

@@ -102,6 +102,7 @@ export default async function CampaignDetailPage({
         <CampaignHeaderActions
           campaignId={campaign.id}
           campaignStatus={campaign.status}
+          brandId={campaign.brandId}
           stripeInvoiceUrl={invoice?.stripeDashboardUrl ?? null}
           invoice={
             invoice
@@ -147,27 +148,10 @@ export default async function CampaignDetailPage({
       null,
     );
 
-    const lastVoided = voidedInvoices[0] ?? null;
-
     return (
       <div className="container mx-auto space-y-6">
         <BreadcrumbOverride segment={id} label={campaign.name} />
         {header()}
-        <NextActionCard
-          campaign={campaignSummary}
-          brandName={brandName}
-          paymentTerms={paymentTerms}
-          invoice={null}
-          subtotal={draftTotals.subtotal}
-          invoiceTotal={draftTotals.invoiceTotal}
-          rows={draftRows}
-          voidedInvoice={
-            lastVoided
-              ? { id: lastVoided.id, number: lastVoided.stripeInvoiceNumber }
-              : null
-          }
-          availableBalanceCents={null}
-        />
         <EditCampaignForm
           initialData={campaign}
           brands={brands}
@@ -179,6 +163,9 @@ export default async function CampaignDetailPage({
             creatorId: li.creatorId,
           }))}
           fxRates={fxRates}
+          brandName={brandName}
+          paymentTerms={paymentTerms}
+          invoiceTotal={draftTotals.invoiceTotal}
         />
         {voidedInvoices.length > 0 && (
           <ActivityLog
@@ -297,7 +284,6 @@ export default async function CampaignDetailPage({
               <NextActionCard
                 campaign={campaignSummary}
                 brandName={brandName}
-                paymentTerms={paymentTerms}
                 invoice={invoice}
                 subtotal={subtotal}
                 invoiceTotal={invoiceTotal}

@@ -13,6 +13,7 @@ describe("campaignHeaderActionAvailability", () => {
       viewStripeInvoice: true,
       copyLink: true,
       voidInvoice: true,
+      deleteDraft: false,
     });
   });
 
@@ -32,16 +33,18 @@ describe("campaignHeaderActionAvailability", () => {
       viewStripeInvoice: false,
       copyLink: true,
       voidInvoice: false,
+      deleteDraft: false,
     });
   });
 
-  it("draft campaign: duplicate and copy link only, since the detail page already exists", () => {
+  it("draft campaign: duplicate, copy link and delete draft only", () => {
     const availability = campaignHeaderActionAvailability("draft", null);
     expect(availability).toEqual({
       duplicate: true,
       viewStripeInvoice: false,
       copyLink: true,
       voidInvoice: false,
+      deleteDraft: true,
     });
   });
 
@@ -55,6 +58,7 @@ describe("campaignHeaderActionAvailability", () => {
       viewStripeInvoice: true,
       copyLink: true,
       voidInvoice: false,
+      deleteDraft: false,
     });
   });
 
@@ -65,6 +69,7 @@ describe("campaignHeaderActionAvailability", () => {
       viewStripeInvoice: false,
       copyLink: true,
       voidInvoice: false,
+      deleteDraft: false,
     });
   });
 });

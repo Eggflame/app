@@ -251,9 +251,10 @@ test.describe("campaign lifecycle", () => {
     await page.goto(`/admin/campaigns/${campaign.campaignId}`);
     await expect(statusBadge(page)).toHaveText("draft");
     await expect(
-      page.getByRole("link", {
-        name: `Invoice ${firstInvoice.stripeInvoiceNumber}`,
-      }),
+      page
+        .getByRole("main")
+        .getByText(`Invoice ${firstInvoice.stripeInvoiceNumber} voided`)
+        .first(),
     ).toBeVisible();
 
     await settle(async () => {
