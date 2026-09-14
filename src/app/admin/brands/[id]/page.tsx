@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Separator } from "@/components/ui/separator";
+import { stripeDashboardUrl } from "@/config/stripe";
 import { DeleteOrganizationSection } from "@/features/admins/components/delete-organization-section";
 import { OrganizationDetailTabs } from "@/features/admins/components/organization-detail-tabs";
 import { canDeleteOrganization } from "@/features/admins/db";
@@ -65,6 +66,11 @@ export default async function BrandDetailPage({
             name={org.name}
             internalNotes={org.internalNotes}
             stripeCustomerId={brand.stripeCustomerId}
+            stripeCustomerUrl={
+              brand.stripeCustomerId
+                ? stripeDashboardUrl(`/customers/${brand.stripeCustomerId}`)
+                : null
+            }
             billingEmail={brand.billingEmail}
             billingAddress={brand.billingAddress}
             taxId={brand.taxId}

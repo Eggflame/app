@@ -7,7 +7,6 @@ import { toast } from "sonner";
 import { SectionShell } from "@/components/shared/admin/shared/section-shell";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { stripeDashboardUrl } from "@/config/stripe";
 import { adminCreateOnboardingLinkAction } from "@/features/creators/actions";
 import type { CreatorStripeAccount } from "@/features/creators/stripe-account";
 import { cn } from "@/lib/utils";
@@ -15,10 +14,12 @@ import { cn } from "@/lib/utils";
 export function StripeConnectSection({
   creatorId,
   stripeAccountId,
+  stripeAccountUrl,
   stripeStatus,
 }: {
   creatorId: string;
   stripeAccountId: string | null;
+  stripeAccountUrl: string | null;
   stripeStatus: CreatorStripeAccount | null;
 }) {
   const [onboardingUrl, setOnboardingUrl] = useState<string | null>(null);
@@ -79,9 +80,9 @@ export function StripeConnectSection({
             <StatusDot tone={overall.tone} />
             <span className="text-sm font-medium">{overall.label}</span>
           </div>
-          {stripeAccountId ? (
+          {stripeAccountId && stripeAccountUrl ? (
             <a
-              href={stripeDashboardUrl(`/connect/accounts/${stripeAccountId}`)}
+              href={stripeAccountUrl}
               target="_blank"
               rel="noopener noreferrer"
               className="inline-flex items-center gap-1.5 font-mono text-xs text-muted-foreground hover:text-foreground transition-colors"

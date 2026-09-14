@@ -1,3 +1,5 @@
+import "server-only";
+
 export const STRIPE_PLATFORM_ACCOUNT_IDS = {
   test: "acct_1Sx5VFGzFOq7QAvF",
   live: "acct_1Sx5V8GqTKOoHWbv",

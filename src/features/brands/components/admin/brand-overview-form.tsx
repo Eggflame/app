@@ -23,7 +23,6 @@ import { Input } from "@/components/ui/input";
 import { Separator } from "@/components/ui/separator";
 import { TaxIdTypeCombobox } from "@/components/ui/tax-id-type-combobox";
 import { DEFAULT_PAYMENT_TERMS_DAYS } from "@/config/money";
-import { stripeDashboardUrl } from "@/config/stripe";
 import { adminUpdateOrganizationAction } from "@/features/admins/actions";
 import { InternalNotesField } from "@/features/admins/components/internal-notes-field";
 import { adminSaveBillingInfoAction } from "@/features/brands/actions";
@@ -72,6 +71,7 @@ interface BrandOverviewFormProps {
   name: string;
   internalNotes: string | null;
   stripeCustomerId: string | null;
+  stripeCustomerUrl: string | null;
   billingEmail: string | null;
   billingAddress: {
     line1: string;
@@ -93,6 +93,7 @@ export function BrandOverviewForm({
   name,
   internalNotes,
   stripeCustomerId,
+  stripeCustomerUrl,
   billingEmail,
   billingAddress,
   taxId,
@@ -225,9 +226,9 @@ export function BrandOverviewForm({
               {stripeCustomerId ? "Connected" : "Not connected"}
             </span>
           </div>
-          {stripeCustomerId ? (
+          {stripeCustomerId && stripeCustomerUrl ? (
             <a
-              href={stripeDashboardUrl(`/customers/${stripeCustomerId}`)}
+              href={stripeCustomerUrl}
               target="_blank"
               rel="noopener noreferrer"
               className="inline-flex items-center gap-1.5 font-mono text-xs text-muted-foreground transition-colors hover:text-foreground"

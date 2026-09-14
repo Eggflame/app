@@ -79,6 +79,8 @@ export default async function CampaignDetailPage({
     platformFeeAmount: campaign.platformFeeAmount,
   };
 
+  const stripeBalanceUrl = stripeDashboardUrl("balance");
+
   const header = (
     invoice: {
       id: string;
@@ -289,6 +291,7 @@ export default async function CampaignDetailPage({
                 invoiceTotal={invoiceTotal}
                 rows={rows}
                 availableBalanceCents={availableBalanceCents}
+                stripeBalanceUrl={stripeBalanceUrl}
                 rail={{
                   lifecycle: (
                     <LifecycleTimeline

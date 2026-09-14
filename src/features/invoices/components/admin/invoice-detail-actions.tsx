@@ -15,22 +15,21 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
-import { stripeDashboardUrl } from "@/config/stripe";
 import { adminVoidInvoiceAction } from "@/features/invoices/actions";
 import { invoiceActionAvailability } from "@/features/invoices/display";
 
 interface InvoiceDetailActionsProps {
   invoiceId: string;
-  stripeInvoiceId: string;
   status: string;
   hostedInvoiceUrl: string | null;
+  stripeDashboardUrl: string;
 }
 
 export function InvoiceDetailActions({
   invoiceId,
-  stripeInvoiceId,
   status,
   hostedInvoiceUrl,
+  stripeDashboardUrl,
 }: InvoiceDetailActionsProps) {
   const [confirmVoid, setConfirmVoid] = useState(false);
 
@@ -48,8 +47,7 @@ export function InvoiceDetailActions({
   });
 
   const availability = invoiceActionAvailability(status);
-  const stripeUrl =
-    hostedInvoiceUrl ?? stripeDashboardUrl(`invoices/${stripeInvoiceId}`);
+  const stripeUrl = hostedInvoiceUrl ?? stripeDashboardUrl;
 
   return (
     <div className="flex items-center gap-1">

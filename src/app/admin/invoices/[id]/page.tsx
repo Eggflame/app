@@ -6,6 +6,7 @@ import {
   StickyFooter,
   StickyFooterStatus,
 } from "@/components/ui/sticky-footer";
+import { stripeDashboardUrl } from "@/config/stripe";
 import { InvoiceDetailActions } from "@/features/invoices/components/admin/invoice-detail-actions";
 import { InvoiceDetailBody } from "@/features/invoices/components/admin/invoice-detail-body";
 import { getInvoiceById, toEnrichedInvoice } from "@/features/invoices/db";
@@ -85,9 +86,11 @@ export default async function AdminInvoiceDetailPage({
         <StickyFooterStatus message={invoiceFooterStatus(enriched.status)} />
         <InvoiceDetailActions
           invoiceId={enriched.id}
-          stripeInvoiceId={enriched.stripeInvoiceId}
           status={enriched.status}
           hostedInvoiceUrl={enriched.hostedInvoiceUrl ?? null}
+          stripeDashboardUrl={stripeDashboardUrl(
+            `invoices/${enriched.stripeInvoiceId}`,
+          )}
         />
       </StickyFooter>
     </div>

@@ -5,7 +5,6 @@ import { useAction } from "next-safe-action/hooks";
 import { toast } from "sonner";
 import { ConfirmDialog } from "@/components/shared/confirm-dialog";
 import { Button } from "@/components/ui/button";
-import { stripeDashboardUrl } from "@/config/stripe";
 import { adminRetryCampaignInvoiceAction } from "@/features/invoices/actions";
 import {
   type BalanceShortfall,
@@ -30,6 +29,8 @@ interface NextActionCardProps {
   rail?: { lifecycle: React.ReactNode; money: React.ReactNode };
   /** Platform available balance in the invoice currency, or null when not read. */
   availableBalanceCents: number | null;
+  /** Stripe dashboard balance URL, computed server-side from the configured key's mode. */
+  stripeBalanceUrl: string;
 }
 
 export function NextActionCard({
@@ -41,6 +42,7 @@ export function NextActionCard({
   rows,
   rail,
   availableBalanceCents,
+  stripeBalanceUrl,
 }: NextActionCardProps) {
   const action = deriveNextAction({
     campaignStatus: campaign.status,
@@ -62,6 +64,7 @@ export function NextActionCard({
     subtotal,
     rowCount: rows.length,
     availableBalanceCents,
+    stripeBalanceUrl,
   });
 
   if (rail) {
@@ -105,6 +108,7 @@ type RenderContext = {
   subtotal: number;
   rowCount: number;
   availableBalanceCents: number | null;
+  stripeBalanceUrl: string;
 };
 
 /**
@@ -125,6 +129,7 @@ function renderContent(
     subtotal,
     rowCount,
     availableBalanceCents,
+    stripeBalanceUrl,
   }: RenderContext,
 ): Content {
   switch (action.kind) {
@@ -217,6 +222,7 @@ function renderContent(
               <BalanceShortfallLine
                 shortfall={shortfall}
                 fundsAvailableAt={invoice?.fundsAvailableAt ?? null}
+                stripeBalanceUrl={stripeBalanceUrl}
               />
             )}
           </>
@@ -273,9 +279,11 @@ function renderContent(
 function BalanceShortfallLine({
   shortfall,
   fundsAvailableAt,
+  stripeBalanceUrl,
 }: {
   shortfall: BalanceShortfall;
   fundsAvailableAt: Date | null;
+  stripeBalanceUrl: string;
 }) {
   const { prefix, linkLabel, suffix } = balanceShortfallParts(
     shortfall,
@@ -285,7 +293,7 @@ function BalanceShortfallLine({
     <span className="mt-1 block">
       {prefix}
       <a
-        href={stripeDashboardUrl("balance")}
+        href={stripeBalanceUrl}
         target="_blank"
         rel="noreferrer"
         className="underline underline-offset-4 hover:text-foreground"
