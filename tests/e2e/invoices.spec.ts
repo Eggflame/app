@@ -123,7 +123,7 @@ test.describe("brand invoices", () => {
     expect(campaignAfterActivation.status).toBe("active");
   });
 
-  test("invoice.paid webhook marks the invoice paid and completes the campaign", async ({
+  test("invoice.paid webhook marks the invoice paid, but the campaign only completes once its payout releases", async ({
     page,
     request,
     stripe,
@@ -168,19 +168,30 @@ test.describe("brand invoices", () => {
     expect(paid.stripeInvoiceAmountPaid).toBe(50_000);
     expect(paid.stripeInvoicePaidAt).not.toBeNull();
 
+    const stillActive = await prisma.campaign.findUniqueOrThrow({
+      where: { id: campaign.campaignId },
+    });
+    expect(stillActive.status).toBe("active");
+
+    await page.goto(`/admin/campaigns/${campaign.campaignId}`);
+    await expect(statusBadge(page)).toHaveText("active");
+    await expect(
+      page.getByRole("main").getByText(/Release 1 payout/),
+    ).toBeVisible();
+
+    await confirm(page, {
+      trigger: page.getByRole("button", { name: /^Release/ }),
+      title: "Release 1 payout?",
+      confirm: "Release now",
+    });
+    await expectToast(page, "Released 1 payout");
+
     const completed = await prisma.campaign.findUniqueOrThrow({
       where: { id: campaign.campaignId },
     });
     expect(completed.status).toBe("completed");
 
-    await page.goto(`/admin/campaigns/${campaign.campaignId}`);
     await expect(statusBadge(page)).toHaveText("completed");
-    await expect(
-      page
-        .getByRole("main")
-        .getByText(/Invoice paid/)
-        .first(),
-    ).toBeVisible();
   });
 });
 

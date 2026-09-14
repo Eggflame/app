@@ -7,8 +7,13 @@ vi.mock("@/features/payouts/release-payout", () => ({
   releasePayout: vi.fn(),
 }));
 
+vi.mock("@/features/campaigns/reconcile", () => ({
+  reconcileCampaign: vi.fn(),
+}));
+
 vi.mock("@/lib/logger");
 
+import { reconcileCampaign } from "@/features/campaigns/reconcile";
 import { adminBulkReleasePayoutsAction } from "@/features/payouts/actions/admin-bulk-release-payouts";
 import type { ReleasePayoutResult } from "@/features/payouts/release-payout";
 import { releasePayout } from "@/features/payouts/release-payout";
@@ -17,11 +22,15 @@ import { db } from "@/lib/prisma";
 import { setActor } from "@/test/actor";
 import { resolve } from "@/test/helpers";
 
-function setLabels(entries: Record<string, string | null>) {
+function setLabels(
+  entries: Record<string, string | null>,
+  campaignIds: Record<string, string> = {},
+) {
   resolve(
     db.payout.findMany,
     Object.entries(entries).map(([id, name]) => ({
       id,
+      campaignId: campaignIds[id] ?? "cmp_1",
       lineItem: name === null ? null : { creator: { organization: { name } } },
     })),
   );
@@ -236,5 +245,54 @@ describe("adminBulkReleasePayoutsAction", () => {
 
     expect(result).toEqual({ serverError: "Unauthorized" });
     expect(releasePayout).not.toHaveBeenCalled();
+  });
+
+  it("reconciles each distinct campaign touched by a released payout", async () => {
+    setLabels(
+      { po_1: "Acme", po_2: "Globex" },
+      { po_1: "cmp_1", po_2: "cmp_2" },
+    );
+
+    await adminBulkReleasePayoutsAction({ payoutIds: ["po_1", "po_2"] });
+
+    expect(reconcileCampaign).toHaveBeenCalledTimes(2);
+    expect(reconcileCampaign).toHaveBeenCalledWith("cmp_1");
+    expect(reconcileCampaign).toHaveBeenCalledWith("cmp_2");
+  });
+
+  it("reconciles a campaign only once even when several of its payouts release", async () => {
+    setLabels({ po_1: "Acme", po_2: "Acme" }, { po_1: "cmp_1", po_2: "cmp_1" });
+
+    await adminBulkReleasePayoutsAction({ payoutIds: ["po_1", "po_2"] });
+
+    expect(reconcileCampaign).toHaveBeenCalledOnce();
+    expect(reconcileCampaign).toHaveBeenCalledWith("cmp_1");
+  });
+
+  it("reconciles after an issuance_failed outcome since the transfer still fired", async () => {
+    setLabels({ po_1: "Acme" });
+    setResults({
+      po_1: {
+        kind: "issuance_failed",
+        payoutId: "po_1",
+        transferId: "tr_1",
+        reason: "Self-billed invoice could not be issued",
+      },
+    });
+
+    await adminBulkReleasePayoutsAction({ payoutIds: ["po_1"] });
+
+    expect(reconcileCampaign).toHaveBeenCalledWith("cmp_1");
+  });
+
+  it("does not reconcile when every release fails without a transfer", async () => {
+    setLabels({ po_1: "Acme" });
+    setResults({
+      po_1: { kind: "deferred", payoutId: "po_1", reason: "Invoice unpaid" },
+    });
+
+    await adminBulkReleasePayoutsAction({ payoutIds: ["po_1"] });
+
+    expect(reconcileCampaign).not.toHaveBeenCalled();
   });
 });

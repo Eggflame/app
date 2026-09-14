@@ -1,5 +1,6 @@
 "use server";
 
+import { reconcileCampaign } from "@/features/campaigns/reconcile";
 import { getPayoutCreatorLabels } from "@/features/payouts/db";
 import { releasePayout } from "@/features/payouts/release-payout";
 import { bulkReleasePayoutIdsSchema } from "@/features/payouts/schema";
@@ -20,7 +21,10 @@ export type BulkReleaseResult = {
 
 /**
  * Releases each payout via `releasePayout`. Failures are aggregated rather
- * than thrown so one bad row doesn't abort the batch.
+ * than thrown so one bad row doesn't abort the batch. Every campaign touched
+ * by a fired transfer (`released` / `already_released` / `issuance_failed`)
+ * reconciles once afterward, since one of these may be the last payout
+ * blocking completion.
  */
 export const adminBulkReleasePayoutsAction = adminActionClient
   .inputSchema(bulkReleasePayoutIdsSchema)
@@ -34,8 +38,10 @@ export const adminBulkReleasePayoutsAction = adminActionClient
         p.lineItem?.creator.organization.name ?? "Unknown creator",
       ]),
     );
+    const campaignIdById = new Map(labels.map((p) => [p.id, p.campaignId]));
 
     const failures: BulkReleaseFailure[] = [];
+    const reconcileCampaignIds = new Set<string>();
     let succeeded = 0;
 
     for (const payoutId of ids) {
@@ -57,6 +63,14 @@ export const adminBulkReleasePayoutsAction = adminActionClient
             });
             break;
         }
+        if (
+          result.kind === "released" ||
+          result.kind === "already_released" ||
+          result.kind === "issuance_failed"
+        ) {
+          const campaignId = campaignIdById.get(payoutId);
+          if (campaignId) reconcileCampaignIds.add(campaignId);
+        }
       } catch (error) {
         logger.error(
           { error, payoutId },
@@ -67,6 +81,17 @@ export const adminBulkReleasePayoutsAction = adminActionClient
           creatorName: nameById.get(payoutId) ?? "Unknown creator",
           reason: error instanceof Error ? error.message : "Unexpected failure",
         });
+      }
+    }
+
+    for (const campaignId of reconcileCampaignIds) {
+      try {
+        await reconcileCampaign(campaignId);
+      } catch (error) {
+        logger.error(
+          { error, campaignId },
+          "reconcileCampaign after bulk payout release threw",
+        );
       }
     }
 

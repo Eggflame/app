@@ -156,8 +156,9 @@ export const adminTransitionCampaignStatusAction = adminActionClient
     }
 
     // `completed` is auto-derived by reconcileCampaign (all deliverables
-    // approved + invoice paid); it is never a manual transition. Activation and
-    // cancellation are handled above, so any other target is unreachable.
+    // approved, invoice paid, and every payout released); it is never a
+    // manual transition. Activation and cancellation are handled above, so
+    // any other target is unreachable.
     throw new ActionError(
       `Cannot transition campaign to "${parsedInput.newStatus}"`,
     );

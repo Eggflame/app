@@ -11,6 +11,7 @@ vi.mock("@/features/invoices/db", () => ({
 
 vi.mock("@/features/payouts/release-payout", () => ({
   releasePayout: vi.fn(),
+  logReleaseResult: vi.fn(),
 }));
 
 vi.mock("@/lib/logger");
@@ -34,11 +35,13 @@ function context(lineItems: LineItem[], status = "active") {
   return { status, lineItems };
 }
 
-const autoApproved: LineItem = {
-  deliverable: { status: "approved" },
-  creator: { payoutMode: "auto" },
-  payouts: [{ id: "po_1", stripeTransferId: null }],
-};
+function autoApproved(): LineItem {
+  return {
+    deliverable: { status: "approved" },
+    creator: { payoutMode: "auto" },
+    payouts: [{ id: "po_1", stripeTransferId: null }],
+  };
+}
 
 function setContext(ctx: ReturnType<typeof context>) {
   resolve(getCampaignReconciliationContext, ctx);
@@ -69,7 +72,7 @@ describe("reconcileCampaign", () => {
   });
 
   it("releases an auto-mode payout when deliverable approved and invoice paid", async () => {
-    setContext(context([autoApproved]));
+    setContext(context([autoApproved()]));
     setInvoicePaid(true);
 
     await reconcileCampaign("cmp_1");
@@ -83,7 +86,7 @@ describe("reconcileCampaign", () => {
   });
 
   it("does not release any payout while the invoice is unpaid", async () => {
-    setContext(context([autoApproved]));
+    setContext(context([autoApproved()]));
     setInvoicePaid(false);
 
     await reconcileCampaign("cmp_1");
@@ -92,7 +95,7 @@ describe("reconcileCampaign", () => {
     expect(flipCampaignStatus).not.toHaveBeenCalled();
   });
 
-  it("never auto-releases manual-mode payouts", async () => {
+  it("never auto-releases manual-mode payouts, and does not complete while one is pending", async () => {
     setContext(
       context([
         {
@@ -107,7 +110,47 @@ describe("reconcileCampaign", () => {
     await reconcileCampaign("cmp_1");
 
     expect(releasePayout).not.toHaveBeenCalled();
-    // All deliverables approved + paid still rolls the campaign up to completed.
+    expect(flipCampaignStatus).not.toHaveBeenCalled();
+  });
+
+  it("completes once a manual-mode payout is released outside of reconcile", async () => {
+    setContext(
+      context([
+        {
+          deliverable: { status: "approved" },
+          creator: { payoutMode: "manual" },
+          payouts: [{ id: "po_manual", stripeTransferId: "tr_manual" }],
+        },
+      ]),
+    );
+    setInvoicePaid(true);
+
+    await reconcileCampaign("cmp_1");
+
+    expect(releasePayout).not.toHaveBeenCalled();
+    expect(flipCampaignStatus).toHaveBeenCalledWith(
+      "cmp_1",
+      "active",
+      "completed",
+    );
+  });
+
+  it("flips on the same call that releases the last pending payout (auto-release completes in one pass)", async () => {
+    setContext(
+      context([
+        autoApproved(),
+        {
+          deliverable: { status: "approved" },
+          creator: { payoutMode: "manual" },
+          payouts: [{ id: "po_manual", stripeTransferId: "tr_manual" }],
+        },
+      ]),
+    );
+    setInvoicePaid(true);
+
+    await reconcileCampaign("cmp_1");
+
+    expect(releasePayout).toHaveBeenCalledWith({ payoutId: "po_1" });
     expect(flipCampaignStatus).toHaveBeenCalledWith(
       "cmp_1",
       "active",
@@ -135,7 +178,7 @@ describe("reconcileCampaign", () => {
   it("does not auto-complete while any deliverable is still pending", async () => {
     setContext(
       context([
-        autoApproved,
+        autoApproved(),
         {
           deliverable: { status: "pending" },
           creator: { payoutMode: "auto" },
@@ -154,7 +197,7 @@ describe("reconcileCampaign", () => {
   });
 
   it("does not flip when the campaign is no longer active", async () => {
-    setContext(context([autoApproved], "completed"));
+    setContext(context([autoApproved()], "completed"));
     setInvoicePaid(true);
 
     await reconcileCampaign("cmp_1");
@@ -164,7 +207,7 @@ describe("reconcileCampaign", () => {
 
   it("reaches the same end-state whether approval or payment arrives last", async () => {
     // Sequence A: approve first (unpaid), then invoice paid.
-    setContext(context([autoApproved]));
+    setContext(context([autoApproved()]));
     setInvoicePaid(false);
     await reconcileCampaign("cmp_1");
     expect(releasePayout).not.toHaveBeenCalled();
@@ -193,7 +236,7 @@ describe("reconcileCampaign", () => {
     expect(releasePayout).not.toHaveBeenCalled();
     expect(flipCampaignStatus).not.toHaveBeenCalled();
 
-    setContext(context([autoApproved]));
+    setContext(context([autoApproved()]));
     await reconcileCampaign("cmp_1");
     expect(releasePayout).toHaveBeenCalledWith({ payoutId: "po_1" });
     expect(flipCampaignStatus).toHaveBeenCalledWith(

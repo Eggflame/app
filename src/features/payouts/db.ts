@@ -180,12 +180,16 @@ export async function getPayoutSelfBillingState(payoutId: string) {
   });
 }
 
-/** Creator display names keyed by payout id, for bulk-release result messages. */
+/**
+ * Creator display names and campaign id keyed by payout id, for bulk-release
+ * result messages and the post-release reconcile.
+ */
 export async function getPayoutCreatorLabels(ids: string[]) {
   return await db.payout.findMany({
     where: { id: { in: ids } },
     select: {
       id: true,
+      campaignId: true,
       lineItem: {
         select: {
           creator: { select: { organization: { select: { name: true } } } },
@@ -193,6 +197,15 @@ export async function getPayoutCreatorLabels(ids: string[]) {
       },
     },
   });
+}
+
+/** Campaign id for a payout, so a manual release can trigger a reconcile. */
+export async function getPayoutCampaignId(payoutId: string) {
+  const payout = await db.payout.findUnique({
+    where: { id: payoutId },
+    select: { campaignId: true },
+  });
+  return payout?.campaignId ?? null;
 }
 
 export async function getPayoutForRelease(payoutId: string) {

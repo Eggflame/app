@@ -6,11 +6,11 @@ Decision-only notes. For the payout/invoice mechanics activation sets up, see [`
 
 `draft -> active -> completed`, with `cancelled` reachable only from `active`. `active -> draft` also exists, but only as the effect of voiding the brand invoice (see [Void-revert](#void-revert-void-revertts)); it is not offered as a status change of its own.
 
-Only two transitions are manual: `draft -> active` (activate) and `active -> cancelled` (cancel). `active -> completed` is never manual: `reconcileCampaign` auto-derives it once every deliverable is `approved` and the brand invoice is `paid`. `adminTransitionCampaignStatusAction` rejects any attempt to set `completed` directly, and `VALID_TRANSITIONS[active]` only lists `cancelled`.
+Only two transitions are manual: `draft -> active` (activate) and `active -> cancelled` (cancel). `active -> completed` is never manual: `reconcileCampaign` auto-derives it once every deliverable is `approved`, the brand invoice is `paid`, and every payout on the campaign has a Stripe transfer id. `adminTransitionCampaignStatusAction` rejects any attempt to set `completed` directly, and `VALID_TRANSITIONS[active]` only lists `cancelled`.
 
 `draft -> cancelled` is not a valid transition. A draft has no invoice or payout to unwind, so cancelling a draft just deletes the row (`adminDeleteCampaignAction`) instead of flipping status.
 
-Completion is decoupled from payout release: release is gated independently on deliverable-approved + invoice-paid, and completion is just the rollup of those same two facts across every line item. Activation does not wait on payment either: the invoice and pending payouts are created up front, and payment is what later unblocks release.
+Completion requires payout release: a campaign with everything else done still stays `active` while any payout, manual or auto, is unreleased. Activation does not wait on payment either: the invoice and pending payouts are created up front, and payment is what later unblocks release.
 
 ## Currency snapshot
 

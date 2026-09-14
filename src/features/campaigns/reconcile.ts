@@ -21,8 +21,10 @@ type LineItem = ReconciliationContext["lineItems"][number];
  * of which event arrives last. Re-reads current state on every call, releases
  * each ready auto-mode payout through the idempotent `releasePayout` (a no-op on
  * already-released payouts), then flips `active → completed` once every
- * deliverable is approved and the invoice is paid. Manual-mode payouts are left
- * releasable but never auto-released.
+ * deliverable is approved, the invoice is paid, and every payout (auto or
+ * manual) has a Stripe transfer id. A release just made in this same call
+ * counts immediately, so the last payout to release also completes the
+ * campaign. Manual-mode payouts are left releasable but never auto-released.
  */
 export async function reconcileCampaign(campaignId: string): Promise<void> {
   const context = await getCampaignReconciliationContext(campaignId);
@@ -42,16 +44,19 @@ export async function reconcileCampaign(campaignId: string): Promise<void> {
   const deliverableStatuses = context.lineItems.map(
     (lineItem) => lineItem.deliverable?.status ?? "pending",
   );
+  const payoutTransferIds = context.lineItems.flatMap((lineItem) =>
+    lineItem.payouts.map((payout) => payout.stripeTransferId),
+  );
 
   if (
     context.status === "active" &&
-    isCampaignComplete({ deliverableStatuses, invoicePaid })
+    isCampaignComplete({ deliverableStatuses, invoicePaid, payoutTransferIds })
   ) {
     const flipped = await flipCampaignStatus(campaignId, "active", "completed");
     if (flipped > 0) {
       logger.info(
         { campaignId },
-        "Campaign auto-completed: all deliverables approved and invoice paid",
+        "Campaign auto-completed: all deliverables approved, invoice paid, and every payout released",
       );
     }
   }
@@ -67,6 +72,13 @@ async function releaseReadyAutoPayouts(lineItem: LineItem, campaignId: string) {
     try {
       const result = await releasePayout({ payoutId: payout.id });
       logReleaseResult(result, campaignId);
+      if (
+        result.kind === "released" ||
+        result.kind === "already_released" ||
+        result.kind === "issuance_failed"
+      ) {
+        payout.stripeTransferId = result.transferId;
+      }
     } catch (error) {
       logger.error(
         { error, payoutId: payout.id, campaignId },

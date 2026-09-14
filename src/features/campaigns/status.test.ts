@@ -76,11 +76,12 @@ describe("invoiceableCampaigns", () => {
 });
 
 describe("isCampaignComplete", () => {
-  it("is true when every deliverable is approved and the invoice is paid", () => {
+  it("is true when every deliverable is approved, the invoice is paid, and every payout is released", () => {
     expect(
       isCampaignComplete({
         deliverableStatuses: ["approved", "approved"],
         invoicePaid: true,
+        payoutTransferIds: ["tr_1", "tr_2"],
       }),
     ).toBe(true);
   });
@@ -90,6 +91,7 @@ describe("isCampaignComplete", () => {
       isCampaignComplete({
         deliverableStatuses: ["approved", "pending"],
         invoicePaid: true,
+        payoutTransferIds: ["tr_1", "tr_2"],
       }),
     ).toBe(false);
   });
@@ -99,13 +101,18 @@ describe("isCampaignComplete", () => {
       isCampaignComplete({
         deliverableStatuses: ["approved", "approved"],
         invoicePaid: false,
+        payoutTransferIds: ["tr_1", "tr_2"],
       }),
     ).toBe(false);
   });
 
   it("is false for an empty deliverable list even when paid", () => {
     expect(
-      isCampaignComplete({ deliverableStatuses: [], invoicePaid: true }),
+      isCampaignComplete({
+        deliverableStatuses: [],
+        invoicePaid: true,
+        payoutTransferIds: [],
+      }),
     ).toBe(false);
   });
 
@@ -114,6 +121,27 @@ describe("isCampaignComplete", () => {
       isCampaignComplete({
         deliverableStatuses: ["pending"],
         invoicePaid: false,
+        payoutTransferIds: [null],
+      }),
+    ).toBe(false);
+  });
+
+  it("is false when a payout is still pending release", () => {
+    expect(
+      isCampaignComplete({
+        deliverableStatuses: ["approved", "approved"],
+        invoicePaid: true,
+        payoutTransferIds: ["tr_1", null],
+      }),
+    ).toBe(false);
+  });
+
+  it("is false when there are no payouts even though everything else is done", () => {
+    expect(
+      isCampaignComplete({
+        deliverableStatuses: ["approved"],
+        invoicePaid: true,
+        payoutTransferIds: [],
       }),
     ).toBe(false);
   });

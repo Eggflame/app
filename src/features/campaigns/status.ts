@@ -41,17 +41,23 @@ export function getNextStatuses(
 
 /**
  * Auto-completion rollup: a campaign is `completed` only once every deliverable
- * is approved AND the brand invoice is paid. A campaign with no deliverables
- * never completes (line items — and therefore deliverables — are required to
- * activate, so the empty case only arises for malformed data).
+ * is approved, the brand invoice is paid, AND every payout has a Stripe
+ * transfer id. A campaign with no deliverables never completes (line items,
+ * and therefore deliverables and payouts, are required to activate, so the
+ * empty case only arises for malformed data).
  */
 export function isCampaignComplete(input: {
   deliverableStatuses: string[];
   invoicePaid: boolean;
+  payoutTransferIds: (string | null)[];
 }): boolean {
   if (!input.invoicePaid) return false;
   if (input.deliverableStatuses.length === 0) return false;
-  return input.deliverableStatuses.every((status) => status === "approved");
+  if (!input.deliverableStatuses.every((status) => status === "approved")) {
+    return false;
+  }
+  if (input.payoutTransferIds.length === 0) return false;
+  return input.payoutTransferIds.every((id) => id !== null);
 }
 
 const INVOICEABLE_STATUSES = new Set<string>([

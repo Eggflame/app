@@ -1,12 +1,23 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("@/lib/safe-action");
+vi.mock("@/lib/logger");
 
 vi.mock("@/features/payouts/release-payout", () => ({
   releasePayout: vi.fn(),
 }));
 
+vi.mock("@/features/payouts/db", () => ({
+  getPayoutCampaignId: vi.fn(),
+}));
+
+vi.mock("@/features/campaigns/reconcile", () => ({
+  reconcileCampaign: vi.fn(),
+}));
+
+import { reconcileCampaign } from "@/features/campaigns/reconcile";
 import { adminReleaseSinglePayoutAction } from "@/features/payouts/actions/admin-release-single-payout";
+import { getPayoutCampaignId } from "@/features/payouts/db";
 import type { ReleasePayoutResult } from "@/features/payouts/release-payout";
 import { releasePayout } from "@/features/payouts/release-payout";
 import { resolve } from "@/test/helpers";
@@ -17,6 +28,7 @@ function setResult(result: ReleasePayoutResult) {
 
 beforeEach(() => {
   vi.clearAllMocks();
+  resolve(getPayoutCampaignId, "cmp_1");
 });
 
 describe("adminReleaseSinglePayoutAction", () => {
@@ -106,5 +118,51 @@ describe("adminReleaseSinglePayoutAction", () => {
     await expect(
       adminReleaseSinglePayoutAction({ payoutId: "po_1" }),
     ).rejects.toThrow("stripe exploded");
+  });
+
+  it.each([
+    "released",
+    "already_released",
+    "issuance_failed",
+  ] as const)("reconciles the payout's campaign after a %s outcome", async (kind) => {
+    setResult({
+      kind,
+      payoutId: "po_1",
+      transferId: "tr_1",
+      ...(kind === "already_released" ? {} : { amountCents: 5000 }),
+      ...(kind === "issuance_failed"
+        ? { reason: "Self-billed invoice could not be issued" }
+        : {}),
+    } as ReleasePayoutResult);
+
+    await adminReleaseSinglePayoutAction({ payoutId: "po_1" });
+
+    expect(reconcileCampaign).toHaveBeenCalledWith("cmp_1");
+  });
+
+  it.each([
+    "deferred",
+    "ineligible",
+    "transfer_failed",
+  ] as const)("does not reconcile after a %s outcome", async (kind) => {
+    setResult({ kind, payoutId: "po_1", reason: "nope" });
+
+    await adminReleaseSinglePayoutAction({ payoutId: "po_1" });
+
+    expect(reconcileCampaign).not.toHaveBeenCalled();
+  });
+
+  it("does not reconcile when the payout has no campaign id", async () => {
+    resolve(getPayoutCampaignId, null);
+    setResult({
+      kind: "released",
+      payoutId: "po_1",
+      transferId: "tr_1",
+      amountCents: 5000,
+    });
+
+    await adminReleaseSinglePayoutAction({ payoutId: "po_1" });
+
+    expect(reconcileCampaign).not.toHaveBeenCalled();
   });
 });
