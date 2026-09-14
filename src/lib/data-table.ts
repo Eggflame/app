@@ -79,11 +79,6 @@ function areColumnFiltersEqual(
   });
 }
 
-/**
- * Whether a table's search box or column filters differ from where the
- * table started, shared by the toolbar (Reset button, "No results") and the
- * table body (which empty state to show).
- */
 export function isTableFiltered({
   columnFilters,
   initialColumnFilters,
