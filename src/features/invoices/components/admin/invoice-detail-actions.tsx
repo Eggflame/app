@@ -60,49 +60,55 @@ export function InvoiceDetailActions({
   });
 
   const availability = invoiceActionAvailability(status);
+  const hasOverflowItems = Boolean(invoicePdf) || availability.voidInvoice;
 
   return (
     <>
-      <DropdownMenu>
-        <DropdownMenuTrigger asChild>
-          <Button
-            variant="ghost"
-            size="icon-sm"
-            aria-label="Invoice actions"
-            className="text-muted-foreground"
-          >
-            <MoreVertical className="size-4" />
-          </Button>
-        </DropdownMenuTrigger>
-        <DropdownMenuContent align="end" className="min-w-44">
-          <DropdownMenuItem asChild>
-            <a href={stripeUrl} target="_blank" rel="noopener noreferrer">
-              <ExternalLink />
-              View on Stripe
-            </a>
-          </DropdownMenuItem>
-          {invoicePdf && (
-            <DropdownMenuItem asChild>
-              <a href={invoicePdf} target="_blank" rel="noreferrer">
-                <Download />
-                Download PDF
-              </a>
-            </DropdownMenuItem>
-          )}
-          {availability.voidInvoice && (
-            <>
-              <DropdownMenuSeparator />
-              <DropdownMenuItem
-                variant="destructive"
-                onSelect={() => setConfirmVoid(true)}
+      <div className="flex items-center gap-2">
+        <Button variant="outline" size="sm" asChild>
+          <a href={stripeUrl} target="_blank" rel="noopener noreferrer">
+            <ExternalLink />
+            View on Stripe
+          </a>
+        </Button>
+
+        {hasOverflowItems && (
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button
+                variant="ghost"
+                size="icon-sm"
+                aria-label="Invoice actions"
+                className="text-muted-foreground"
               >
-                <Ban />
-                Void invoice
-              </DropdownMenuItem>
-            </>
-          )}
-        </DropdownMenuContent>
-      </DropdownMenu>
+                <MoreVertical className="size-4" />
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end" className="min-w-44">
+              {invoicePdf && (
+                <DropdownMenuItem asChild>
+                  <a href={invoicePdf} target="_blank" rel="noreferrer">
+                    <Download />
+                    Download PDF
+                  </a>
+                </DropdownMenuItem>
+              )}
+              {availability.voidInvoice && (
+                <>
+                  {invoicePdf && <DropdownMenuSeparator />}
+                  <DropdownMenuItem
+                    variant="destructive"
+                    onSelect={() => setConfirmVoid(true)}
+                  >
+                    <Ban />
+                    Void invoice
+                  </DropdownMenuItem>
+                </>
+              )}
+            </DropdownMenuContent>
+          </DropdownMenu>
+        )}
+      </div>
 
       <AlertDialog
         open={confirmVoid}
