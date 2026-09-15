@@ -44,7 +44,11 @@ interface NextActionCardProps {
   invoiceTotal: number;
   rows: SettlementRow[];
   /** Stacks the card as a side rail: timeline above, money below, full-width CTA. */
-  rail?: { lifecycle: React.ReactNode; money: React.ReactNode };
+  rail?: {
+    lifecycle: React.ReactNode;
+    money: React.ReactNode;
+    details?: React.ReactNode;
+  };
   /** Platform available balance in the invoice currency, or null when not read. */
   availableBalanceCents: number | null;
   /** Dashboard URL for the platform balance, computed server-side. */
@@ -95,6 +99,7 @@ export function NextActionCard({
         stages={rail.lifecycle}
         next={content}
         facts={rail.money}
+        details={rail.details}
         previousInvoices={
           previousInvoices.length > 0 ? (
             <PreviousInvoicesList invoices={previousInvoices} />

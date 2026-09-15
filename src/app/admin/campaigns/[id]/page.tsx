@@ -16,6 +16,7 @@ import {
 } from "@/features/campaigns/components/admin/campaign-settlement/campaign-editor";
 import { CampaignHeaderActions } from "@/features/campaigns/components/admin/campaign-settlement/campaign-header-actions";
 import { DeliverablesTable } from "@/features/campaigns/components/admin/campaign-settlement/deliverables-table";
+import { InvoiceFacts } from "@/features/campaigns/components/admin/campaign-settlement/invoice-facts";
 import { deriveLifecycleStages } from "@/features/campaigns/components/admin/campaign-settlement/lifecycle-stages";
 import { LifecycleTimeline } from "@/features/campaigns/components/admin/campaign-settlement/lifecycle-timeline";
 import { MoneyRows } from "@/features/campaigns/components/admin/campaign-settlement/money-rows";
@@ -78,29 +79,6 @@ export default async function CampaignDetailPage({
     platformFeeAmount: campaign.platformFeeAmount,
   };
 
-  const facts = [
-    <Link
-      key="brand"
-      href={`/admin/brands/${campaign.brand.organizationId}`}
-      className="underline-offset-4 hover:text-foreground hover:underline"
-    >
-      {brandName}
-    </Link>,
-    campaign.currency.toUpperCase(),
-    campaign.referenceId ? (
-      <span key="reference" className="font-mono text-xs">
-        {campaign.referenceId}
-      </span>
-    ) : null,
-    `${paymentTerms}-day terms`,
-    campaign.activatedAt
-      ? `Activated ${formatDate(campaign.activatedAt, { locale })}`
-      : null,
-    campaign.completedAt
-      ? `Completed ${formatDate(campaign.completedAt, { locale })}`
-      : null,
-  ];
-
   const header = (
     invoice: {
       id: string;
@@ -111,7 +89,15 @@ export default async function CampaignDetailPage({
     <EntityHeader
       name={campaign.name}
       status={campaign.status}
-      fact={facts}
+      fact={
+        <Link
+          href={`/admin/brands/${campaign.brand.organizationId}`}
+          className="underline-offset-4 hover:text-foreground hover:underline"
+        >
+          {brandName}
+        </Link>
+      }
+      createdAt={formatDate(campaign.createdAt, { locale })}
       actions={
         <CampaignHeaderActions
           campaignId={campaign.id}
@@ -331,6 +317,12 @@ export default async function CampaignDetailPage({
                       ourShare={campaign.platformFeeAmount}
                     />
                   ),
+                  details: (
+                    <InvoiceFacts
+                      referenceId={campaign.referenceId}
+                      paymentTermsDays={paymentTerms}
+                    />
+                  ),
                 }}
               />
             </aside>
@@ -352,11 +344,11 @@ export default async function CampaignDetailPage({
                 payouts={
                   <PayoutsTable rows={rows} currency={campaign.currency} />
                 }
-                notes={<CampaignNotesField />}
               />
+              <CampaignNotesField />
+              <ActivityLog events={events} />
             </div>
           </div>
-          <ActivityLog events={events} />
         </CampaignEditor>
       </SettlementActionsProvider>
     </div>

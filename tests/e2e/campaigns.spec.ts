@@ -499,11 +499,10 @@ test.describe("campaign detail tabs", () => {
       tabPanel(page, "payouts").getByText(creator.name).first(),
     ).toBeVisible();
 
-    await page.getByRole("tab", { name: "Notes" }).click();
-    await expect(page).toHaveURL(/tab=notes/);
     await expect(
-      tabPanel(page, "notes").getByText("Internal notes", { exact: true }),
+      page.getByRole("heading", { name: "Internal notes", exact: true }),
     ).toBeVisible();
+    await expect(page.getByRole("tab", { name: "Notes" })).toHaveCount(0);
   });
 
   test("releases a payout from the payouts tab", async ({ page, stripe }) => {

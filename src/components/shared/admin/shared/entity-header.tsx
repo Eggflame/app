@@ -1,11 +1,6 @@
 import Link from "next/link";
-import { isValidElement, type ReactNode } from "react";
+import type { ReactNode } from "react";
 import { StatusBadge } from "@/components/shared/status-badge";
-
-function factKey(item: ReactNode): string {
-  if (isValidElement(item) && item.key != null) return String(item.key);
-  return String(item);
-}
 
 export function EntityHeader({
   name,
@@ -19,14 +14,11 @@ export function EntityHeader({
   name: string;
   nameHref?: string;
   status?: string;
-  fact?: ReactNode | ReactNode[];
+  fact?: ReactNode;
   createdAt?: string;
   titleAction?: ReactNode;
   actions?: ReactNode;
 }) {
-  const facts = (Array.isArray(fact) ? fact : [fact]).filter(
-    (item): item is ReactNode => item != null && item !== false,
-  );
   return (
     <div className="flex items-center gap-4">
       <div className="min-w-0 flex-1">
@@ -47,17 +39,10 @@ export function EntityHeader({
             </span>
           )}
         </div>
-        {(facts.length > 0 || createdAt) && (
-          <div className="mt-1 flex flex-wrap items-center gap-2 text-[13px] text-muted-foreground">
-            {facts.map((item, position) => (
-              <span key={factKey(item)} className="flex items-center gap-2">
-                {position > 0 && (
-                  <span className="text-muted-foreground">·</span>
-                )}
-                {item}
-              </span>
-            ))}
-            {facts.length > 0 && createdAt && (
+        {(fact || createdAt) && (
+          <div className="mt-1 flex items-center gap-2 text-[13px] text-muted-foreground">
+            {fact}
+            {fact && createdAt && (
               <span className="text-muted-foreground">·</span>
             )}
             {createdAt && <span>Created {createdAt}</span>}
