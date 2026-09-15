@@ -1,12 +1,14 @@
 "use client";
 
-import { Loader2 } from "lucide-react";
+import { HandCoins, Loader2 } from "lucide-react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useAction } from "next-safe-action/hooks";
 import { useMemo, useState } from "react";
 import { toast } from "sonner";
 import { DataTable } from "@/components/data-table/data-table";
 import { DataTableToolbar } from "@/components/data-table/data-table-toolbar";
+import { EmptyState } from "@/components/shared/empty-state";
 import { hasAmbiguousCurrencySymbols } from "@/components/shared/money-cell";
 import {
   ActionBar,
@@ -25,7 +27,7 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { adminBulkReleasePayoutsAction } from "@/features/payouts/actions";
-import { useDataTable } from "@/hooks/use-data-table";
+import { usePersistedDataTable } from "@/hooks/use-persisted-data-table";
 import type { ExtendedColumnSort } from "@/types/data-table";
 import { type AdminPayoutRow, columns } from "./columns";
 
@@ -39,9 +41,10 @@ export function PayoutsDataTable({ data }: PayoutsDataTableProps) {
     () => hasAmbiguousCurrencySymbols(data.map((row) => row.currency)),
     [data],
   );
-  const { table } = useDataTable({
+  const { table } = usePersistedDataTable({
     data,
     columns,
+    storageKey: "admin-table:payouts",
     initialState: {
       sorting: [
         { id: "payoutStatus", desc: false },
@@ -88,6 +91,21 @@ export function PayoutsDataTable({ data }: PayoutsDataTableProps) {
       toast.error(error.serverError ?? "Bulk release failed");
     },
   });
+
+  if (data.length === 0) {
+    return (
+      <EmptyState
+        icon={HandCoins}
+        message="No payouts yet"
+        description={
+          <>
+            Payouts are created when a campaign is activated.{" "}
+            <Link href="/admin/campaigns/new">Create a campaign</Link>.
+          </>
+        }
+      />
+    );
+  }
 
   return (
     <>

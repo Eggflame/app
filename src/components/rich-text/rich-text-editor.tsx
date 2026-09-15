@@ -56,6 +56,7 @@ const FRAME_CLASS =
   "overflow-hidden rounded-lg border border-input bg-muted/40 transition-colors focus-within:border-ring focus-within:ring-2 focus-within:ring-ring/50 dark:bg-input/30";
 
 const DRAFT_WRITE_DELAY_MS = 500;
+const COLLAPSED_HEIGHT_PX = 128;
 
 const draftStore = createDraftStore();
 
@@ -71,6 +72,7 @@ function resolveValue(markdown: string): Value {
 export function RichTextEditor({
   autoFocus,
   className,
+  collapsible,
   containerClassName,
   defaultMarkdown,
   draftBaseline,
@@ -80,6 +82,7 @@ export function RichTextEditor({
 }: {
   autoFocus?: boolean;
   className?: string;
+  collapsible?: boolean;
   containerClassName?: string;
   defaultMarkdown: string;
   draftBaseline?: number;
@@ -91,6 +94,23 @@ export function RichTextEditor({
     plugins: [...BaseKit, FocusToolbarPlugin],
     value: () => resolveValue(defaultMarkdown),
   });
+
+  const [expanded, setExpanded] = React.useState(false);
+  const [overflowing, setOverflowing] = React.useState(false);
+  const contentRef = React.useRef<HTMLDivElement>(null);
+
+  React.useEffect(() => {
+    if (!collapsible) return;
+    const element = contentRef.current;
+    if (!element) return;
+    const observer = new ResizeObserver(([entry]) => {
+      setOverflowing(entry.contentRect.height > COLLAPSED_HEIGHT_PX);
+    });
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, [collapsible]);
+
+  const collapsed = collapsible === true && overflowing && !expanded;
 
   const [draft, setDraft] = React.useState<Draft | null>(null);
   const [showDraftBanner, setShowDraftBanner] = React.useState(false);
@@ -159,6 +179,21 @@ export function RichTextEditor({
     draftBaseline !== undefined &&
     isDraftStale(draft, draftBaseline);
 
+  const editorTree = (
+    <Plate editor={editor} onChange={handleChange}>
+      <EditorContainer
+        className={cn(FRAME_CLASS, "group/rich-text", containerClassName)}
+      >
+        <Editor
+          autoFocus={autoFocus}
+          className={cn("min-h-28 px-3 py-2.5 text-base md:text-sm", className)}
+          placeholder={placeholder}
+          variant="none"
+        />
+      </EditorContainer>
+    </Plate>
+  );
+
   return (
     <div>
       {showDraftBanner && draft && (
@@ -186,21 +221,31 @@ export function RichTextEditor({
           </div>
         </div>
       )}
-      <Plate editor={editor} onChange={handleChange}>
-        <EditorContainer
-          className={cn(FRAME_CLASS, "group/rich-text", containerClassName)}
+      {collapsible ? (
+        <div
+          data-slot="rich-text-collapse"
+          className={cn("relative", collapsed && "max-h-32 overflow-hidden")}
+          onFocusCapture={() => setExpanded(true)}
         >
-          <Editor
-            autoFocus={autoFocus}
-            className={cn(
-              "min-h-28 px-3 py-2.5 text-base md:text-sm",
-              className,
-            )}
-            placeholder={placeholder}
-            variant="none"
-          />
-        </EditorContainer>
-      </Plate>
+          <div ref={contentRef}>{editorTree}</div>
+          {collapsed && (
+            <div className="pointer-events-none absolute inset-x-0 bottom-0 h-12 bg-gradient-to-t from-background to-transparent" />
+          )}
+        </div>
+      ) : (
+        editorTree
+      )}
+      {collapsible && overflowing && (
+        <div className="mt-1.5 flex justify-end">
+          <button
+            type="button"
+            onClick={() => setExpanded((value) => !value)}
+            className="text-xs text-muted-foreground underline-offset-4 transition-colors hover:text-foreground hover:underline"
+          >
+            {expanded ? "Show less" : "Show more"}
+          </button>
+        </div>
+      )}
     </div>
   );
 }

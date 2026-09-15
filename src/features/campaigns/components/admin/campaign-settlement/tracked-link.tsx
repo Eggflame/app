@@ -33,7 +33,7 @@ import { LabeledRow } from "./labeled-row";
  * `serverError` undefined, so a rejected destination would otherwise surface as
  * the generic fallback toast instead of the schema's own message.
  */
-function validateDestination(value: string): string | null {
+export function validateDestination(value: string): string | null {
   const result =
     trackedLinkDestinationSchema.shape.destinationUrl.safeParse(value);
   return result.success ? null : (result.error.issues[0]?.message ?? null);

@@ -150,6 +150,29 @@ describe("createBrandSchema other fields", () => {
     expect(result.data?.taxId).toBeUndefined();
     expect(result.data?.taxIdType).toBeUndefined();
   });
+
+  it("leaves internalNotes optional", () => {
+    const result = createBrandSchema.safeParse(validBrand);
+    expect(result.success).toBe(true);
+    expect(result.data?.internalNotes).toBeUndefined();
+  });
+
+  it("accepts internalNotes when provided", () => {
+    const result = createBrandSchema.safeParse({
+      ...validBrand,
+      internalNotes: "Prefers quarterly invoices",
+    });
+    expect(result.success).toBe(true);
+    expect(result.data?.internalNotes).toBe("Prefers quarterly invoices");
+  });
+
+  it("rejects internalNotes over 50,000 characters", () => {
+    const result = createBrandSchema.safeParse({
+      ...validBrand,
+      internalNotes: "a".repeat(50_001),
+    });
+    expect(result.success).toBe(false);
+  });
 });
 
 describe("brandProfileSchema", () => {

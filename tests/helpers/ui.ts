@@ -38,12 +38,18 @@ export async function settle(block: () => Promise<void>): Promise<void> {
  * keeps this safe to call from inside a `settle` retry, where a partial
  * clear would otherwise leave stale text for the next attempt to type after.
  *
- * "Empty" is read off the `[data-slate-placeholder]` node Slate renders in
- * place of an empty document, not `innerText()`: the placeholder copy (e.g.
- * "Add a note…") lives in the editor's own DOM, so `innerText()` never
- * actually goes blank, empty or not.
+ * A field with a placeholder renders a `[data-slate-placeholder]` node in
+ * place of an empty document, and its copy lives in the editor's own DOM, so
+ * `innerText()` never actually goes blank there, empty or not; "empty" is
+ * read off that node's visibility instead. A field with no placeholder never
+ * renders that node at all, so "empty" is read off the editor's own text.
  */
-export async function clearEditor(page: Page, editor: Locator): Promise<void> {
+export async function clearEditor(
+  page: Page,
+  editor: Locator,
+  options: { hasPlaceholder?: boolean } = {},
+): Promise<void> {
+  const { hasPlaceholder = true } = options;
   await editor.click();
   const placeholder = editor.locator("[data-slate-placeholder]");
   await expect(async () => {
@@ -52,7 +58,11 @@ export async function clearEditor(page: Page, editor: Locator): Promise<void> {
     // A short per-attempt timeout keeps a failed clear cheap, so the outer
     // toPass can press ControlOrMeta+a/Backspace again well within its own
     // budget instead of spending it all waiting out one attempt.
-    await expect(placeholder).toBeVisible({ timeout: 300 });
+    if (hasPlaceholder) {
+      await expect(placeholder).toBeVisible({ timeout: 300 });
+    } else {
+      await expect(editor).toHaveText("", { timeout: 300 });
+    }
   }).toPass({ timeout: 5_000 });
 }
 

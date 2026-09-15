@@ -1,5 +1,5 @@
 import Stripe from "stripe";
-import { STRIPE_API_VERSION } from "@/config/stripe";
+import { STRIPE_API_VERSION } from "@/config/stripe-api-version";
 
 /**
  * Optional redirect of the SDK to another origin, used by the e2e sandbox to

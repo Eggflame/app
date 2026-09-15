@@ -64,9 +64,10 @@ function BriefEditor({
               key={resetKey}
               defaultMarkdown={field.value}
               onMarkdownChange={field.onChange}
-              placeholder="Add a brief for this deliverable"
+              placeholder="What should the creator deliver?"
               className="min-h-12"
               containerClassName={EDITOR_CONTAINER_CLASS}
+              collapsible
             />
           )}
         />

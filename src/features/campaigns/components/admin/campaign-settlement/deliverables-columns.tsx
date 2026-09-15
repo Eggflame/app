@@ -1,24 +1,27 @@
 "use client";
 
 import type { ColumnDef } from "@tanstack/react-table";
-import { Check, Loader2 } from "lucide-react";
+import { Check, Link2, Loader2 } from "lucide-react";
+import { useAction } from "next-safe-action/hooks";
 import { useState } from "react";
+import { toast } from "sonner";
 import { DataTableColumnHeader } from "@/components/data-table/data-table-column-header";
 import { ConfirmDialog } from "@/components/shared/confirm-dialog";
 import { CopyButton } from "@/components/shared/copy-button";
 import { MoneyCell } from "@/components/shared/money-cell";
 import { Button } from "@/components/ui/button";
+import { FieldError } from "@/components/ui/field";
+import { Input } from "@/components/ui/input";
 import type { CampaignStatus } from "@/features/campaigns/status";
+import { adminCreateTrackedLinkAction } from "@/features/deliverables/actions";
 import { ClicksCount } from "@/features/deliverables/components/clicks-count";
+import type { TrackedLinkSummary } from "@/features/deliverables/tracked-link";
 import { cn } from "@/lib/utils";
 import { deriveOptimisticStatus, willAutoRelease } from "./derive-row-action";
 import { deliverableStatusPhrase, statusToneClass } from "./row-status";
 import { useSettlementActions } from "./settlement-actions-provider";
-import {
-  type SelectionGate,
-  selectColumn,
-  TitleCell,
-} from "./settlement-table";
+import { NameCell, type SelectionGate, selectColumn } from "./settlement-table";
+import { firstValidationMessage, validateDestination } from "./tracked-link";
 import type { SettlementRow } from "./types";
 
 export function approvalGate(
@@ -78,18 +81,21 @@ export function createDeliverableColumns({
         ]
       : []),
     {
+      id: "creator",
+      accessorFn: (row) => row.creatorName,
+      header: ({ column }) => (
+        <DataTableColumnHeader column={column} label="Creator" />
+      ),
+      cell: ({ row }) => <NameCell>{row.original.creatorName}</NameCell>,
+      enableHiding: false,
+    },
+    {
       id: "deliverable",
       accessorFn: (row) => row.brief,
       header: ({ column }) => (
         <DataTableColumnHeader column={column} label="Deliverable" />
       ),
-      cell: ({ row }) => (
-        <TitleCell
-          title={row.original.brief}
-          subtitle={row.original.creatorName}
-          subtitleHref={`/admin/creators/${row.original.creatorOrganizationId}`}
-        />
-      ),
+      cell: ({ row }) => <NameCell>{row.original.brief}</NameCell>,
       enableHiding: false,
     },
     {
@@ -100,7 +106,7 @@ export function createDeliverableColumns({
       ),
       cell: ({ row }) => <LinkCell row={row.original} />,
       enableSorting: false,
-      size: 220,
+      size: 160,
     },
     {
       id: "amount",
@@ -138,20 +144,141 @@ export function createDeliverableColumns({
 }
 
 function LinkCell({ row }: { row: SettlementRow }) {
-  if (!row.trackedLink) {
-    return <span className="text-xs text-muted-foreground">not tracked</span>;
-  }
-  const { shortUrl } = row.trackedLink;
-  return (
-    <div className="flex min-w-0 flex-col items-start gap-1">
-      <span className="flex min-w-0 max-w-full items-center gap-1">
-        <span className="truncate font-mono text-xs">
-          {shortUrl.replace(/^https?:\/\//, "")}
+  const [minted, setMinted] = useState<TrackedLinkSummary | null>(null);
+  const link = row.trackedLink ?? minted;
+
+  if (link) {
+    return (
+      <div className="flex min-w-0 flex-col items-start gap-1">
+        <span className="flex min-w-0 max-w-full items-center gap-1">
+          <span className="truncate font-mono text-xs">
+            {link.shortUrl.replace(/^https?:\/\//, "")}
+          </span>
+          <CopyButton
+            text={link.shortUrl}
+            label="Copy short link"
+            className="-my-1"
+          />
         </span>
-        <CopyButton text={shortUrl} label="Copy short link" className="-my-1" />
-      </span>
-      {row.clicks.tracked && <ClicksCount clicks={row.clicks} />}
-    </div>
+        {row.clicks.tracked && <ClicksCount clicks={row.clicks} />}
+      </div>
+    );
+  }
+
+  if (!row.deliverable) return null;
+
+  return (
+    <AddLinkCell
+      deliverableId={row.deliverable.id}
+      creatorName={row.creatorName}
+      onMinted={setMinted}
+    />
+  );
+}
+
+function AddLinkCell({
+  deliverableId,
+  creatorName,
+  onMinted,
+}: {
+  deliverableId: string;
+  creatorName: string;
+  onMinted: (link: TrackedLinkSummary) => void;
+}) {
+  const [editing, setEditing] = useState(false);
+  const [draft, setDraft] = useState("");
+  const [draftError, setDraftError] = useState<string | null>(null);
+
+  const create = useAction(adminCreateTrackedLinkAction, {
+    onSuccess: ({ data }) => {
+      if (data) onMinted(data);
+    },
+    onError: ({ error }) => {
+      const message = firstValidationMessage(error.validationErrors);
+      if (message) {
+        setDraftError(message);
+        return;
+      }
+      setEditing(false);
+      toast.error(error.serverError ?? "Failed to add the link");
+    },
+  });
+
+  if (!editing) {
+    return (
+      <Button
+        type="button"
+        variant="ghost"
+        size="xs"
+        className="text-muted-foreground"
+        onClick={() => setEditing(true)}
+      >
+        <Link2 className="size-3.5" />
+        Add link
+      </Button>
+    );
+  }
+
+  const trimmed = draft.trim();
+
+  return (
+    <form
+      className="flex w-full items-start gap-1"
+      onClickCapture={(event) => event.stopPropagation()}
+      onSubmit={(event) => {
+        event.preventDefault();
+        if (!trimmed) return;
+        const message = validateDestination(trimmed);
+        if (message) {
+          setDraftError(message);
+          return;
+        }
+        create.execute({ deliverableId, destinationUrl: trimmed });
+      }}
+    >
+      <div className="min-w-0 flex-1">
+        <Input
+          autoFocus
+          type="text"
+          inputMode="url"
+          value={draft}
+          onChange={(event) => {
+            setDraft(event.target.value);
+            setDraftError(null);
+          }}
+          onKeyDown={(event) => {
+            if (event.key === "Escape") {
+              event.preventDefault();
+              setEditing(false);
+              setDraft("");
+              setDraftError(null);
+            }
+          }}
+          disabled={create.isPending}
+          placeholder="URL"
+          aria-label={`Short link destination for ${creatorName}`}
+          aria-invalid={draftError !== null}
+          className="text-xs"
+        />
+        {draftError && (
+          <FieldError className="mt-1 text-xs">{draftError}</FieldError>
+        )}
+      </div>
+      <Button
+        type="submit"
+        variant="ghost"
+        size="icon-xs"
+        className="mt-0.5 shrink-0 text-muted-foreground"
+        disabled={trimmed === "" || create.isPending}
+        aria-label={`Add link for ${creatorName}`}
+      >
+        {create.isPending ? (
+          <Loader2 className="size-3.5 animate-spin" />
+        ) : (
+          <Link2 className="size-3.5" />
+        )}
+      </Button>
+    </form>
   );
 }
 

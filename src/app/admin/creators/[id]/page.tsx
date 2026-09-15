@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Separator } from "@/components/ui/separator";
+import { stripeDashboardUrl } from "@/config/stripe";
 import { DeleteOrganizationSection } from "@/features/admins/components/delete-organization-section";
 import { OrganizationDetailTabs } from "@/features/admins/components/organization-detail-tabs";
 import { canDeleteOrganization } from "@/features/admins/db";
@@ -75,6 +76,13 @@ export default async function CreatorDetailPage({
             internalNotes={org.internalNotes}
             payoutMode={creator.payoutMode}
             stripeAccountId={creator.stripeAccountId}
+            stripeAccountUrl={
+              creator.stripeAccountId
+                ? stripeDashboardUrl(
+                    `/connect/accounts/${creator.stripeAccountId}`,
+                  )
+                : null
+            }
             stripeStatus={stripeStatus}
             channels={creator.channels}
           />

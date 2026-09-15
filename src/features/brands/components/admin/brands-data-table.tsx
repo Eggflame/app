@@ -1,7 +1,7 @@
 "use client";
 
 import type { ColumnDef } from "@tanstack/react-table";
-import { Plus, Text, TriangleAlert } from "lucide-react";
+import { Building2, Plus, Text, TriangleAlert } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { DataTable } from "@/components/data-table/data-table";
@@ -9,6 +9,7 @@ import { DataTableColumnHeader } from "@/components/data-table/data-table-column
 import { DataTableToolbar } from "@/components/data-table/data-table-toolbar";
 import { ActiveCampaignsCell } from "@/components/shared/active-campaigns-cell";
 import { DateCell } from "@/components/shared/date-cell";
+import { EmptyState } from "@/components/shared/empty-state";
 import { RegionCell } from "@/components/shared/region-cell";
 import { Button } from "@/components/ui/button";
 import {
@@ -17,7 +18,7 @@ import {
   TooltipTrigger,
 } from "@/components/ui/tooltip";
 import { AdminDeleteOrgCell } from "@/features/admins/components/admin-delete-org-cell";
-import { useDataTable } from "@/hooks/use-data-table";
+import { usePersistedDataTable } from "@/hooks/use-persisted-data-table";
 
 export type BrandRow = {
   id: string;
@@ -120,9 +121,10 @@ const brandColumns: ColumnDef<BrandRow>[] = [
 
 export function BrandsDataTable({ data }: { data: BrandRow[] }) {
   const router = useRouter();
-  const { table } = useDataTable({
+  const { table } = usePersistedDataTable({
     data,
     columns: brandColumns,
+    storageKey: "admin-table:brands",
     initialState: {
       sorting: [{ id: "name", desc: false }],
       pagination: { pageSize: 10, pageIndex: 0 },
@@ -130,19 +132,31 @@ export function BrandsDataTable({ data }: { data: BrandRow[] }) {
     getRowId: (row) => row.id,
   });
 
+  const addBrandButton = (
+    <Button size="sm" asChild>
+      <Link href="/admin/brands/new">
+        <Plus data-icon="inline-start" />
+        Add brand
+      </Link>
+    </Button>
+  );
+
+  if (data.length === 0) {
+    return (
+      <EmptyState
+        icon={Building2}
+        message="No brands yet"
+        action={addBrandButton}
+      />
+    );
+  }
+
   return (
     <DataTable
       table={table}
       onRowClick={(row) => router.push(`/admin/brands/${row.original.id}`)}
     >
-      <DataTableToolbar table={table}>
-        <Button size="sm" asChild>
-          <Link href="/admin/brands/new">
-            <Plus data-icon="inline-start" />
-            Add brand
-          </Link>
-        </Button>
-      </DataTableToolbar>
+      <DataTableToolbar table={table}>{addBrandButton}</DataTableToolbar>
     </DataTable>
   );
 }

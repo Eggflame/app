@@ -14,6 +14,7 @@ async function createBrandThroughForm(
   page: Page,
   name: string,
   ownerEmail: string,
+  internalNotes?: string,
 ): Promise<void> {
   await page.goto("/admin/brands/new");
 
@@ -31,6 +32,10 @@ async function createBrandThroughForm(
       "United States",
       /United States \(US\)/,
     );
+    if (internalNotes) {
+      await page.locator("[data-slate-editor]").click();
+      await page.keyboard.type(internalNotes);
+    }
     await expect(submit).toBeEnabled({ timeout: 2_000 });
   });
   await submit.click();
@@ -103,6 +108,27 @@ test.describe("brand creation", () => {
     expect(attempts.length).toBeGreaterThan(0);
     expect(attempts.every((request) => request.injectedFailure)).toBe(true);
   });
+
+  test("saves internal notes entered on create and shows them on the overview", async ({
+    page,
+  }) => {
+    const suffix = uniqueSuffix();
+    const name = `E2E Brand ${suffix}`;
+    const ownerEmail = `brand-owner-${suffix}@example.com`;
+    const noteText = `Introduced via referral ${suffix}`;
+
+    await createBrandThroughForm(page, name, ownerEmail, noteText);
+
+    await expect(page.locator("[data-slate-editor]:visible")).toContainText(
+      noteText,
+    );
+
+    const brand = await findSeededBrand(name);
+    const organization = await prisma.organization.findUniqueOrThrow({
+      where: { id: brand.organizationId },
+    });
+    expect(organization.internalNotes).toBe(noteText);
+  });
 });
 
 test.describe("brand internal notes", () => {
@@ -127,7 +153,7 @@ test.describe("brand internal notes", () => {
         "United States",
         /United States \(US\)/,
       );
-      await clearEditor(page, editor);
+      await clearEditor(page, editor, { hasPlaceholder: false });
       await page.keyboard.type(noteText);
       await expect(saveButton).toBeEnabled({ timeout: 2_000 });
     });

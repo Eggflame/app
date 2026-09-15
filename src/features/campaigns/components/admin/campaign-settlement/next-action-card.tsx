@@ -1,17 +1,10 @@
 "use client";
 
 import { ArrowUpRight, Check, Loader2, RotateCcw } from "lucide-react";
-import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { useAction } from "next-safe-action/hooks";
 import { toast } from "sonner";
 import { ConfirmDialog } from "@/components/shared/confirm-dialog";
 import { Button } from "@/components/ui/button";
-import { stripeDashboardUrl } from "@/config/stripe";
-import {
-  adminDeleteCampaignAction,
-  adminTransitionCampaignStatusAction,
-} from "@/features/campaigns/actions";
 import { adminRetryCampaignInvoiceAction } from "@/features/invoices/actions";
 import {
   type BalanceShortfall,
@@ -28,35 +21,34 @@ import type { CampaignSummary, InvoiceSummary, SettlementRow } from "./types";
 interface NextActionCardProps {
   campaign: CampaignSummary;
   brandName: string;
-  paymentTerms: number;
   invoice: InvoiceSummary | null;
   subtotal: number;
   invoiceTotal: number;
   rows: SettlementRow[];
-  /** The invoice a void-revert left behind, so a re-drafted campaign explains itself. */
-  voidedInvoice?: { id: string; number: string | null } | null;
   /** Stacks the card as a side rail: timeline above, money below, full-width CTA. */
   rail?: { lifecycle: React.ReactNode; money: React.ReactNode };
   /** Platform available balance in the invoice currency, or null when not read. */
   availableBalanceCents: number | null;
+  /** Stripe dashboard balance URL, computed server-side from the configured key's mode. */
+  stripeBalanceUrl: string;
 }
 
 export function NextActionCard({
   campaign,
   brandName,
-  paymentTerms,
   invoice,
   subtotal,
   invoiceTotal,
   rows,
-  voidedInvoice = null,
   rail,
   availableBalanceCents,
+  stripeBalanceUrl,
 }: NextActionCardProps) {
   const action = deriveNextAction({
     campaignStatus: campaign.status,
     invoice,
     rows,
+    invoiceTotal,
   });
   const currency = campaign.currency;
   const totalLabel = formatCurrency(
@@ -67,15 +59,13 @@ export function NextActionCard({
   const content = renderContent(action, {
     campaign,
     brandName,
-    paymentTerms,
     invoice,
     currency,
     totalLabel,
     subtotal,
-    invoiceTotal,
     rowCount: rows.length,
-    voidedInvoice,
     availableBalanceCents,
+    stripeBalanceUrl,
   });
 
   if (rail) {
@@ -113,32 +103,34 @@ type Content = {
 type RenderContext = {
   campaign: CampaignSummary;
   brandName: string;
-  paymentTerms: number;
   invoice: InvoiceSummary | null;
   currency: string;
   totalLabel: string;
   subtotal: number;
-  invoiceTotal: number;
   rowCount: number;
-  voidedInvoice: { id: string; number: string | null } | null;
   availableBalanceCents: number | null;
+  stripeBalanceUrl: string;
 };
 
-/** Maps the priority-ladder result from `deriveNextAction` to card copy and its CTA. */
+/**
+ * Maps the priority-ladder result from `deriveNextAction` to card copy and
+ * its CTA. `activate-draft` never actually reaches this card: draft
+ * campaigns render their own footer instead (#264), and `deriveNextAction`
+ * is shared with the admin campaigns table's "Waiting on" column, so the
+ * branch stays for that caller's sake.
+ */
 function renderContent(
   action: ReturnType<typeof deriveNextAction>,
   {
     campaign,
     brandName,
-    paymentTerms,
     invoice,
     currency,
     totalLabel,
     subtotal,
-    invoiceTotal,
     rowCount,
-    voidedInvoice,
     availableBalanceCents,
+    stripeBalanceUrl,
   }: RenderContext,
 ): Content {
   switch (action.kind) {
@@ -161,39 +153,6 @@ function renderContent(
         tone: "action",
         eyebrow: "Next up",
         title: "Activate this campaign",
-        description: action.disabled ? (
-          <span className="text-destructive">
-            Add at least one line item first
-          </span>
-        ) : (
-          <>
-            {`Creates and sends a ${formatCurrency(invoiceTotal, currency)} invoice to ${brandName} and seeds ${rowCount} payout${rowCount === 1 ? "" : "s"}.`}
-            {voidedInvoice && (
-              <>
-                {" "}
-                <Link
-                  href={`/admin/invoices/${voidedInvoice.id}`}
-                  className="underline underline-offset-4 hover:text-foreground"
-                >
-                  {voidedInvoice.number
-                    ? `Invoice ${voidedInvoice.number}`
-                    : "The previous invoice"}
-                </Link>{" "}
-                was voided.
-              </>
-            )}
-          </>
-        ),
-        cta: (
-          <DraftCampaignControls
-            campaign={campaign}
-            brandName={brandName}
-            paymentTerms={paymentTerms}
-            disabled={action.disabled}
-            invoiceTotal={invoiceTotal}
-            currency={currency}
-          />
-        ),
       };
 
     case "invoice-missing":
@@ -264,6 +223,7 @@ function renderContent(
               <BalanceShortfallLine
                 shortfall={shortfall}
                 fundsAvailableAt={invoice?.fundsAvailableAt ?? null}
+                stripeBalanceUrl={stripeBalanceUrl}
               />
             )}
           </>
@@ -320,9 +280,11 @@ function renderContent(
 function BalanceShortfallLine({
   shortfall,
   fundsAvailableAt,
+  stripeBalanceUrl,
 }: {
   shortfall: BalanceShortfall;
   fundsAvailableAt: Date | null;
+  stripeBalanceUrl: string;
 }) {
   const { prefix, linkLabel, suffix } = balanceShortfallParts(
     shortfall,
@@ -332,7 +294,7 @@ function BalanceShortfallLine({
     <span className="mt-1 block">
       {prefix}
       <a
-        href={stripeDashboardUrl("balance")}
+        href={stripeBalanceUrl}
         target="_blank"
         rel="noreferrer"
         className="underline underline-offset-4 hover:text-foreground"
@@ -341,85 +303,6 @@ function BalanceShortfallLine({
       </a>
       {suffix}
     </span>
-  );
-}
-
-function DraftCampaignControls({
-  campaign,
-  brandName,
-  paymentTerms,
-  disabled,
-  invoiceTotal,
-  currency,
-}: {
-  campaign: CampaignSummary;
-  brandName: string;
-  paymentTerms: number;
-  disabled: boolean;
-  invoiceTotal: number;
-  currency: string;
-}) {
-  const router = useRouter();
-
-  const transition = useAction(adminTransitionCampaignStatusAction, {
-    onError: ({ error }) =>
-      toast.error(error.serverError ?? "Failed to update campaign status"),
-  });
-  const activate = async () => {
-    const result = await transition.executeAsync({
-      campaignId: campaign.id,
-      newStatus: "active",
-    });
-    if (result.data) toast.success("Campaign activated");
-  };
-  const deleteDraft = useAction(adminDeleteCampaignAction, {
-    onSuccess: () => {
-      toast.success("Draft campaign deleted");
-      router.push("/admin/campaigns");
-    },
-    onError: ({ error }) =>
-      toast.error(error.serverError ?? "Failed to delete campaign"),
-  });
-  const pending = transition.isPending;
-
-  return (
-    <div className="flex items-center gap-2">
-      <ConfirmDialog
-        title="Delete this draft?"
-        description="This draft campaign will be permanently deleted. This action cannot be undone."
-        confirmLabel="Delete draft"
-        variant="destructive"
-        onConfirm={() =>
-          deleteDraft.execute({ id: campaign.id, brandId: campaign.brandId })
-        }
-        isPending={deleteDraft.isPending}
-        trigger={
-          <Button
-            variant="ghost"
-            className="text-muted-foreground hover:text-destructive"
-          >
-            Delete draft
-          </Button>
-        }
-      />
-      {disabled ? (
-        <Button disabled>Activate campaign</Button>
-      ) : (
-        <ConfirmDialog
-          title="Activate campaign?"
-          description={`This creates and sends a ${formatCurrency(invoiceTotal, currency)} Stripe invoice to ${brandName} (${paymentTerms}-day terms) and seeds pending payouts for each creator.`}
-          confirmLabel="Activate"
-          onConfirm={activate}
-          isPending={pending}
-          trigger={
-            <Button>
-              {pending && <Loader2 className="size-4 animate-spin" />}
-              Activate campaign
-            </Button>
-          }
-        />
-      )}
-    </div>
   );
 }
 

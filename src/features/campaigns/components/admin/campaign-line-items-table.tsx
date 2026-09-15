@@ -1,6 +1,6 @@
 "use client";
 
-import { Plus, Trash2, Users } from "lucide-react";
+import { Plus, Trash2 } from "lucide-react";
 import {
   type Control,
   Controller,
@@ -11,6 +11,7 @@ import {
   useWatch,
 } from "react-hook-form";
 import { MoneyInputController } from "@/components/shared/money-input";
+import { Placeholder } from "@/components/shared/placeholder";
 import {
   PLATFORM_LABELS,
   PlatformIcon,
@@ -69,7 +70,7 @@ interface EditableProps<T extends FieldValues> {
 
 function ChannelCell({ creator }: { creator: CampaignTableCreator | null }) {
   if (!creator?.primaryChannel) {
-    return <span className="text-muted-foreground">—</span>;
+    return <Placeholder tone="muted" />;
   }
   const ch = creator.primaryChannel;
   return (
@@ -103,7 +104,7 @@ function EstimateCell({
     fxRates?.[targetCurrency.toUpperCase()] ?? null,
   );
   if (estimateCents === null) {
-    return <span className="text-muted-foreground/60">—</span>;
+    return <Placeholder tone="faint" />;
   }
   return (
     <span className="text-muted-foreground tabular-nums">
@@ -182,128 +183,117 @@ export function CampaignLineItemsTableEditable<T extends FieldValues>(
   const total = subtotal + (Number(platformFeeValue) || 0);
   const currencySymbol = getCurrencySymbol(campaignCurrency);
 
-  if (fields.length === 0) {
-    return (
-      <div className="rounded-lg border py-12 text-center">
-        <Users className="mx-auto size-5 text-muted-foreground" />
-        <p className="mt-3 text-sm font-medium">
-          No creators on this campaign yet
-        </p>
-        <p className="mt-1 text-xs text-muted-foreground">
-          Add a creator to set their channel and payout.
-        </p>
-        <Button
-          type="button"
-          size="sm"
-          variant="outline"
-          className="mt-4"
-          onClick={() => append({ description: "", amount: 0, creatorId: "" })}
-        >
-          <Plus className="size-3.5" />
-          Add first creator
-        </Button>
-      </div>
-    );
-  }
-
   return (
     <div className="overflow-hidden rounded-lg border">
       <table className="w-full table-fixed border-collapse text-sm">
         {COL_GROUP}
         {TABLE_HEAD}
         <tbody>
-          {fields.map((row, index) => {
-            const liCreatorId = lineItemsValue[index]?.creatorId;
-            const liAmount = lineItemsValue[index]?.amount ?? 0;
-            const liCreator =
-              creators.find((c) => c.id === liCreatorId) ?? null;
-            return (
-              <tr key={row.id} className="border-b last:border-b-0">
-                <td className="px-3 py-2 align-middle">
-                  <Controller
-                    control={control}
-                    name={`lineItems.${index}.creatorId`}
-                    render={({ field }) => (
-                      <Combobox
-                        items={creators}
-                        itemToStringValue={(c: CampaignTableCreator) => c.id}
-                        itemToStringLabel={(c: CampaignTableCreator) => c.name}
-                        value={
-                          creators.find((c) => c.id === field.value) ?? null
-                        }
-                        onValueChange={(v) =>
-                          field.onChange(
-                            v ? (v as CampaignTableCreator).id : "",
-                          )
-                        }
-                      >
-                        <ComboboxInput placeholder="Select creator" />
-                        <ComboboxContent>
-                          <ComboboxList>
-                            {(c: CampaignTableCreator) => (
-                              <ComboboxItem key={c.id} value={c}>
-                                {c.name}
-                              </ComboboxItem>
-                            )}
-                          </ComboboxList>
-                          <ComboboxEmpty>No creators match.</ComboboxEmpty>
-                        </ComboboxContent>
-                      </Combobox>
-                    )}
-                  />
-                </td>
-                <td className="px-3 py-2 align-middle">
-                  <Controller
-                    control={control}
-                    name={`lineItems.${index}.description`}
-                    render={({ field }) => (
-                      <Input
-                        {...field}
-                        value={field.value ?? ""}
-                        placeholder="e.g. reel + 2 stories"
-                        className="h-9 text-sm"
-                      />
-                    )}
-                  />
-                </td>
-                <td className="px-3 py-2 align-middle">
-                  <ChannelCell creator={liCreator} />
-                </td>
-                <td className="py-2 pr-3 align-middle">
-                  <div className="flex justify-end">
-                    <MoneyInputController
+          {fields.length === 0 ? (
+            <tr>
+              <td
+                colSpan={6}
+                className="px-3 py-6 text-center text-sm text-muted-foreground"
+              >
+                No creators yet
+              </td>
+            </tr>
+          ) : (
+            fields.map((row, index) => {
+              const liCreatorId = lineItemsValue[index]?.creatorId;
+              const liAmount = lineItemsValue[index]?.amount ?? 0;
+              const liCreator =
+                creators.find((c) => c.id === liCreatorId) ?? null;
+              return (
+                <tr key={row.id} className="border-b last:border-b-0">
+                  <td className="px-3 py-2 align-middle">
+                    <Controller
                       control={control}
-                      name={`lineItems.${index}.amount`}
-                      currencySymbol={currencySymbol}
+                      name={`lineItems.${index}.creatorId`}
+                      render={({ field }) => (
+                        <Combobox
+                          items={creators}
+                          itemToStringValue={(c: CampaignTableCreator) => c.id}
+                          itemToStringLabel={(c: CampaignTableCreator) =>
+                            c.name
+                          }
+                          value={
+                            creators.find((c) => c.id === field.value) ?? null
+                          }
+                          onValueChange={(v) =>
+                            field.onChange(
+                              v ? (v as CampaignTableCreator).id : "",
+                            )
+                          }
+                        >
+                          <ComboboxInput placeholder="Select creator" />
+                          <ComboboxContent>
+                            <ComboboxList>
+                              {(c: CampaignTableCreator) => (
+                                <ComboboxItem key={c.id} value={c}>
+                                  {c.name}
+                                </ComboboxItem>
+                              )}
+                            </ComboboxList>
+                            <ComboboxEmpty>No creators match.</ComboboxEmpty>
+                          </ComboboxContent>
+                        </Combobox>
+                      )}
                     />
-                  </div>
-                </td>
-                <td className="px-3 py-2 text-right align-middle text-xs">
-                  {liCreator ? (
-                    <EstimateCell
-                      amount={liAmount}
-                      targetCurrency={liCreator.currency}
-                      baseCurrency={campaignCurrency}
-                      fxRates={fxRates}
+                  </td>
+                  <td className="px-3 py-2 align-middle">
+                    <Controller
+                      control={control}
+                      name={`lineItems.${index}.description`}
+                      render={({ field }) => (
+                        <Input
+                          {...field}
+                          value={field.value ?? ""}
+                          placeholder="e.g. reel + 2 stories"
+                          className="h-9 text-sm"
+                        />
+                      )}
                     />
-                  ) : (
-                    <span className="text-muted-foreground/60">—</span>
-                  )}
-                </td>
-                <td className="pr-2 align-middle">
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="icon-sm"
-                    onClick={() => remove(index)}
-                    aria-label="Remove line item"
-                  >
-                    <Trash2 className="size-3.5" />
-                  </Button>
-                </td>
-              </tr>
-            );
-          })}
+                  </td>
+                  <td className="px-3 py-2 align-middle">
+                    <ChannelCell creator={liCreator} />
+                  </td>
+                  <td className="py-2 pr-3 align-middle">
+                    <div className="flex justify-end">
+                      <MoneyInputController
+                        control={control}
+                        name={`lineItems.${index}.amount`}
+                        currencySymbol={currencySymbol}
+                      />
+                    </div>
+                  </td>
+                  <td className="px-3 py-2 text-right align-middle text-xs">
+                    {liCreator ? (
+                      <EstimateCell
+                        amount={liAmount}
+                        targetCurrency={liCreator.currency}
+                        baseCurrency={campaignCurrency}
+                        fxRates={fxRates}
+                      />
+                    ) : (
+                      <Placeholder tone="faint" />
+                    )}
+                  </td>
+                  <td className="pr-2 align-middle">
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="icon-sm"
+                      onClick={() => remove(index)}
+                      aria-label="Remove line item"
+                    >
+                      <Trash2 className="size-3.5" />
+                    </Button>
+                  </td>
+                </tr>
+              );
+            })
+          )}
           <tr>
             <td colSpan={6} className="border-t">
               <Button
@@ -316,7 +306,7 @@ export function CampaignLineItemsTableEditable<T extends FieldValues>(
                 }
               >
                 <Plus className="size-3.5" />
-                Add line item
+                Add creator
               </Button>
             </td>
           </tr>

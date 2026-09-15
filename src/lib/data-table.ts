@@ -1,4 +1,4 @@
-import type { Column } from "@tanstack/react-table";
+import type { Column, ColumnFiltersState } from "@tanstack/react-table";
 import { dataTableConfig } from "@/config/data-table";
 import type { FilterOperator, FilterVariant } from "@/types/data-table";
 
@@ -55,4 +55,43 @@ export function getDefaultFilterOperator(filterVariant: FilterVariant) {
   const operators = getFilterOperators(filterVariant);
 
   return operators[0]?.value ?? (filterVariant === "text" ? "iLike" : "eq");
+}
+
+function normalizeFilterValue(value: unknown): string | string[] {
+  return Array.isArray(value) ? [...value].sort() : (value as string);
+}
+
+/** Order-insensitive equality, so a reordered multiSelect filter still counts as "unchanged". */
+function areColumnFiltersEqual(
+  a: ColumnFiltersState,
+  b: ColumnFiltersState,
+): boolean {
+  if (a.length !== b.length) return false;
+  const bById = new Map(b.map((filter) => [filter.id, filter.value]));
+  return a.every((filter) => {
+    if (!bById.has(filter.id)) return false;
+    const left = normalizeFilterValue(filter.value);
+    const right = normalizeFilterValue(bById.get(filter.id));
+    if (Array.isArray(left) || Array.isArray(right)) {
+      return JSON.stringify(left) === JSON.stringify(right);
+    }
+    return left === right;
+  });
+}
+
+export function isTableFiltered({
+  columnFilters,
+  initialColumnFilters,
+  globalFilter,
+  canGlobalFilter,
+}: {
+  columnFilters: ColumnFiltersState;
+  initialColumnFilters: ColumnFiltersState;
+  globalFilter?: string;
+  canGlobalFilter: boolean;
+}): boolean {
+  return (
+    !areColumnFiltersEqual(columnFilters, initialColumnFilters) ||
+    (canGlobalFilter && (globalFilter?.length ?? 0) > 0)
+  );
 }

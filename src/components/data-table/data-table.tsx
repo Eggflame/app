@@ -17,7 +17,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { getColumnPinningStyle } from "@/lib/data-table";
+import { getColumnPinningStyle, isTableFiltered } from "@/lib/data-table";
 import { cn } from "@/lib/utils";
 
 const INTERACTIVE_SELECTORS =
@@ -51,7 +51,15 @@ export function DataTable<TData>({
     if (id != null && def.size != null) explicitSizes.set(id, def.size);
   }
 
-  const isFiltered = table.getState().columnFilters.length > 0;
+  const canGlobalFilter = table
+    .getAllColumns()
+    .some((column) => column.getCanGlobalFilter());
+  const isFiltered = isTableFiltered({
+    columnFilters: table.getState().columnFilters,
+    initialColumnFilters: table.initialState.columnFilters,
+    globalFilter: table.getState().globalFilter,
+    canGlobalFilter,
+  });
   const showPagination = table.getPageCount() > 1;
 
   return (

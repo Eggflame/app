@@ -29,11 +29,7 @@ import { adminReleaseSinglePayoutAction } from "@/features/payouts/actions";
 import { adminRetrySelfBilledInvoiceAction } from "@/features/self-billed-invoices/actions";
 import { cn } from "@/lib/utils";
 import { statusPhrase, statusToneClass } from "./row-status";
-import {
-  type SelectionGate,
-  selectColumn,
-  TitleCell,
-} from "./settlement-table";
+import { NameCell, type SelectionGate, selectColumn } from "./settlement-table";
 import type { SettlementRow } from "./types";
 
 export function releaseGate(row: SettlementRow): SelectionGate {
@@ -73,12 +69,7 @@ export function createPayoutColumns({
       header: ({ column }) => (
         <DataTableColumnHeader column={column} label="Creator" />
       ),
-      cell: ({ row }) => (
-        <TitleCell
-          title={row.original.creatorName}
-          subtitle={row.original.brief}
-        />
-      ),
+      cell: ({ row }) => <NameCell>{row.original.creatorName}</NameCell>,
       enableHiding: false,
     },
     {

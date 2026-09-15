@@ -1,7 +1,12 @@
+import type { ColumnFiltersState } from "@tanstack/react-table";
 import { describe, expect, it } from "vitest";
 import { dataTableConfig } from "@/config/data-table";
 import type { FilterVariant } from "@/types/data-table";
-import { getDefaultFilterOperator, getFilterOperators } from "./data-table";
+import {
+  getDefaultFilterOperator,
+  getFilterOperators,
+  isTableFiltered,
+} from "./data-table";
 
 describe("getFilterOperators", () => {
   const cases: [FilterVariant, { label: string; value: string }[]][] = [
@@ -64,5 +69,88 @@ describe("getDefaultFilterOperator", () => {
 
   it("returns iLike for an unknown variant - the text fallback list wins", () => {
     expect(getDefaultFilterOperator("bogus" as FilterVariant)).toBe("iLike");
+  });
+});
+
+describe("isTableFiltered", () => {
+  const noFilters: ColumnFiltersState = [];
+  const defaultStatusFilter: ColumnFiltersState = [
+    { id: "status", value: ["draft", "active"] },
+  ];
+
+  it("is not filtered with no initial filters and no search", () => {
+    expect(
+      isTableFiltered({
+        columnFilters: noFilters,
+        initialColumnFilters: noFilters,
+        globalFilter: "",
+        canGlobalFilter: true,
+      }),
+    ).toBe(false);
+  });
+
+  it("is not filtered when the column filters still match the default (campaigns' draft/active)", () => {
+    expect(
+      isTableFiltered({
+        columnFilters: [{ id: "status", value: ["active", "draft"] }],
+        initialColumnFilters: defaultStatusFilter,
+        globalFilter: "",
+        canGlobalFilter: true,
+      }),
+    ).toBe(false);
+  });
+
+  it("is filtered once the column filters diverge from the default", () => {
+    expect(
+      isTableFiltered({
+        columnFilters: [{ id: "status", value: ["completed"] }],
+        initialColumnFilters: defaultStatusFilter,
+        globalFilter: "",
+        canGlobalFilter: true,
+      }),
+    ).toBe(true);
+  });
+
+  it("is filtered when a filter is added on top of no initial filters", () => {
+    expect(
+      isTableFiltered({
+        columnFilters: [{ id: "name", value: "Acme" }],
+        initialColumnFilters: noFilters,
+        globalFilter: "",
+        canGlobalFilter: true,
+      }),
+    ).toBe(true);
+  });
+
+  it("is filtered by a search box miss even with unchanged column filters", () => {
+    expect(
+      isTableFiltered({
+        columnFilters: defaultStatusFilter,
+        initialColumnFilters: defaultStatusFilter,
+        globalFilter: "no matches",
+        canGlobalFilter: true,
+      }),
+    ).toBe(true);
+  });
+
+  it("ignores a global filter value when the table has no search box", () => {
+    expect(
+      isTableFiltered({
+        columnFilters: noFilters,
+        initialColumnFilters: noFilters,
+        globalFilter: "leftover",
+        canGlobalFilter: false,
+      }),
+    ).toBe(false);
+  });
+
+  it("treats a missing global filter the same as an empty one", () => {
+    expect(
+      isTableFiltered({
+        columnFilters: noFilters,
+        initialColumnFilters: noFilters,
+        canGlobalFilter: true,
+      }),
+    ).toBe(false);
   });
 });
