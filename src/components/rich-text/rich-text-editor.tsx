@@ -56,7 +56,7 @@ const FRAME_CLASS =
   "overflow-hidden rounded-lg border border-input bg-muted/40 transition-colors focus-within:border-ring focus-within:ring-2 focus-within:ring-ring/50 dark:bg-input/30";
 
 const DRAFT_WRITE_DELAY_MS = 500;
-const COLLAPSED_HEIGHT_PX = 128;
+const COLLAPSED_HEIGHT_PX = 160;
 
 const draftStore = createDraftStore();
 
@@ -111,6 +111,7 @@ export function RichTextEditor({
   }, [collapsible]);
 
   const collapsed = collapsible === true && overflowing && !expanded;
+  const showToggle = collapsible === true && overflowing;
 
   const [draft, setDraft] = React.useState<Draft | null>(null);
   const [showDraftBanner, setShowDraftBanner] = React.useState(false);
@@ -186,7 +187,11 @@ export function RichTextEditor({
       >
         <Editor
           autoFocus={autoFocus}
-          className={cn("min-h-28 px-3 py-2.5 text-base md:text-sm", className)}
+          className={cn(
+            "min-h-28 px-3 py-2.5 text-base md:text-sm",
+            className,
+            showToggle && expanded && "pb-12",
+          )}
           placeholder={placeholder}
           variant="none"
         />
@@ -224,27 +229,33 @@ export function RichTextEditor({
       {collapsible ? (
         <div
           data-slot="rich-text-collapse"
-          className={cn("relative", collapsed && "max-h-32 overflow-hidden")}
+          className={cn("relative", collapsed && "max-h-40 overflow-hidden")}
           onFocusCapture={() => setExpanded(true)}
         >
           <div ref={contentRef}>{editorTree}</div>
-          {collapsed && (
-            <div className="pointer-events-none absolute inset-x-0 bottom-0 h-12 bg-gradient-to-t from-background to-transparent" />
+          {showToggle && (
+            <div
+              className={cn(
+                "pointer-events-none flex justify-center pb-2",
+                collapsed
+                  ? "absolute inset-x-px bottom-px h-16 items-end rounded-b-lg bg-gradient-to-t from-background via-background/80 to-transparent"
+                  : "sticky bottom-16 z-10 -mt-10",
+              )}
+            >
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                onClick={() => setExpanded((value) => !value)}
+                className="pointer-events-auto h-7 rounded-full bg-background px-3 text-xs shadow-sm"
+              >
+                {expanded ? "Show less" : "Show more"}
+              </Button>
+            </div>
           )}
         </div>
       ) : (
         editorTree
-      )}
-      {collapsible && overflowing && (
-        <div className="mt-1.5 flex justify-end">
-          <button
-            type="button"
-            onClick={() => setExpanded((value) => !value)}
-            className="text-xs text-muted-foreground underline-offset-4 transition-colors hover:text-foreground hover:underline"
-          >
-            {expanded ? "Show less" : "Show more"}
-          </button>
-        </div>
       )}
     </div>
   );

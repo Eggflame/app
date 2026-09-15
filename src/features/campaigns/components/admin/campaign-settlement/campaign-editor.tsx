@@ -78,6 +78,7 @@ export function CampaignEditor({
           internalNotes: toNullable(values.internalNotes),
         },
       });
+      setResetKey((key) => key + 1);
     },
   });
 

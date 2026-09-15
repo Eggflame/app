@@ -50,6 +50,7 @@ function BriefEditor({
         deliverableId,
         description: values.description.trim(),
       });
+      setResetKey((key) => key + 1);
     },
   });
 

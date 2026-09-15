@@ -28,6 +28,14 @@ Legacy compatibility, exercised in `codec.test.ts`:
 
 Callers should expect a saved value's Markdown to differ slightly from what a legacy row originally contained, but always in this same direction, and never on the second save.
 
+## Collapsible fields
+
+`collapsible` on `RichTextEditor` clips long content to a fixed height (160px) behind a gradient fade, with a Show more / Show less pill floating at the bottom centre of the frame (the shadcn "View Code" pattern). It only kicks in once the rendered content actually overflows, measured with a `ResizeObserver`, so short content renders a plain frame with no toggle.
+
+- Expanding happens on a toggle click or on focusing the editor, so a click into clipped text never leaves the caret hidden.
+- While expanded the pill is `position: sticky`, so it stays reachable near the bottom of the viewport on a long brief. It sits above the sticky save footer rather than at the very bottom, since the footer is visible exactly when the field is being edited.
+- Collapsing again is explicit (Show less) or happens on save: the three call sites (active campaign brief, draft campaign brief, deliverable brief) bump the editor's `key` after a successful save, the same remount they already use for Discard, which brings the field back to its collapsed state with the saved content. Blur deliberately does not collapse: it would shift the layout under the pointer when reaching for the save bar and lose the reader's place when clicking elsewhere on the page.
+
 ## Draft restore
 
 `src/components/rich-text/draft-store.ts` and the `draftKey`/`draftBaseline` props on `RichTextEditor` implement a `localStorage` safety net, not an autosave feature:

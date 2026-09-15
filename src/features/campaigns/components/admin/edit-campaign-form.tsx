@@ -143,6 +143,7 @@ export function EditCampaignForm({
       form.reset(form.getValues());
       clearRichTextDraft(briefDraftKey);
       clearRichTextDraft(notesDraftKey);
+      setEditorResetKey((key) => key + 1);
       toast.success("Campaign updated successfully");
     },
     onError: ({ error }) => {

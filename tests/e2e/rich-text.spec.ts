@@ -311,7 +311,7 @@ test.describe("rich text editor", () => {
 
       await expect(toggle).toHaveText("Show more");
       const collapsedHeight = (await container.boundingBox())?.height ?? 0;
-      expect(collapsedHeight).toBeLessThan(140);
+      expect(collapsedHeight).toBeLessThan(180);
 
       // Focusing the (still collapsed) editor expands it without a toggle click.
       await brief.click();
@@ -323,7 +323,7 @@ test.describe("rich text editor", () => {
       await toggle.click();
       await expect(toggle).toHaveText("Show more");
       const collapsedAgainHeight = (await container.boundingBox())?.height ?? 0;
-      expect(collapsedAgainHeight).toBeLessThan(140);
+      expect(collapsedAgainHeight).toBeLessThan(180);
     });
 
     test("shows no toggle for a short draft brief", async ({ page }) => {
@@ -382,7 +382,7 @@ test.describe("rich text editor", () => {
 
       await expect(toggle).toHaveText("Show more");
       const collapsedHeight = (await container.boundingBox())?.height ?? 0;
-      expect(collapsedHeight).toBeLessThan(140);
+      expect(collapsedHeight).toBeLessThan(180);
 
       await toggle.click();
       await expect(toggle).toHaveText("Show less");
@@ -392,6 +392,16 @@ test.describe("rich text editor", () => {
 
       await toggle.click();
       await expect(toggle).toHaveText("Show more");
+
+      // Saving collapses the brief again without a toggle click.
+      await brief.getByText("Paragraph 14").click();
+      await expect(toggle).toHaveText("Show less");
+      await page.keyboard.press("End");
+      await page.keyboard.type(" Edited.");
+      await page.getByRole("button", { name: "Save changes" }).click();
+      await expectToast(page, "Changes saved");
+      await expect(toggle).toHaveText("Show more");
+      await expect(brief).toContainText("Edited.");
     });
   });
 });
