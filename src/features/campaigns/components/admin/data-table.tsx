@@ -1,6 +1,6 @@
 "use client";
 
-import { CircleCheck, Megaphone, Plus } from "lucide-react";
+import { Megaphone, Plus } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { DataTable } from "@/components/data-table/data-table";
@@ -23,7 +23,6 @@ export function CampaignsDataTable({ data }: DataTableProps) {
     initialState: {
       sorting: [{ id: "waitingOn", desc: false }],
       columnVisibility: { createdAt: false },
-      columnFilters: [{ id: "status", value: ["draft", "active"] }],
       pagination: { pageSize: 10, pageIndex: 0 },
     },
     clearOnDefault: true,
@@ -53,19 +52,6 @@ export function CampaignsDataTable({ data }: DataTableProps) {
     <DataTable
       table={table}
       onRowClick={(row) => router.push(`/admin/campaigns/${row.original.id}`)}
-      emptyState={{
-        icon: CircleCheck,
-        message: "No campaigns in progress",
-        action: (
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() => table.getColumn("status")?.setFilterValue(undefined)}
-          >
-            Show completed
-          </Button>
-        ),
-      }}
     >
       <DataTableToolbar table={table}>{addCampaignButton}</DataTableToolbar>
     </DataTable>

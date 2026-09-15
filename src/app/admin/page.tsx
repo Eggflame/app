@@ -1,6 +1,6 @@
-import { ActiveCampaignsCard } from "@/components/shared/admin/dashboard/active-campaigns-card";
 import { BalanceSection } from "@/components/shared/admin/dashboard/balance-section";
 import { DashboardSection } from "@/components/shared/admin/dashboard/dashboard-section";
+import { OpenCampaignsCard } from "@/components/shared/admin/dashboard/open-campaigns-card";
 import {
   buildQueue,
   getGreeting,
@@ -90,7 +90,7 @@ export default async function AdminPage() {
           rows={balanceRows}
           unavailable={balanceSummary === null}
         />
-        <ActiveCampaignsCard
+        <OpenCampaignsCard
           campaigns={recentCampaigns}
           className={showBalance ? undefined : "lg:col-span-2"}
         />

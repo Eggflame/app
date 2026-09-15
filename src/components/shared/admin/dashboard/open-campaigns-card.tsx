@@ -9,7 +9,7 @@ import { cn } from "@/lib/utils";
 
 type RecentCampaign = Awaited<ReturnType<typeof getRecentCampaigns>>[number];
 
-export function ActiveCampaignsCard({
+export function OpenCampaignsCard({
   campaigns,
   className,
 }: {
@@ -19,7 +19,7 @@ export function ActiveCampaignsCard({
   return (
     <DashboardSection
       className={cn("flex flex-1 flex-col", className)}
-      title="Active campaigns"
+      title="Open campaigns"
       action={
         <Link
           href="/admin/campaigns"
@@ -34,7 +34,7 @@ export function ActiveCampaignsCard({
         <EmptyState
           variant="panel"
           icon={Megaphone}
-          message="No active campaigns."
+          message="No open campaigns."
           className="flex-1"
         />
       ) : (
