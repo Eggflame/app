@@ -232,7 +232,7 @@ export function RichTextEditor({
         <div
           ref={clipRef}
           className={cn(
-            "overflow-hidden transition-[mask-position] duration-(--duration-slow) ease-(--ease-out) motion-reduce:transition-none",
+            "overflow-hidden transition-[mask-position] duration-(--duration-slower) ease-(--ease-in-out) motion-reduce:transition-none",
             showToggle &&
               "mask-[linear-gradient(to_bottom,black_calc(100%-4rem),transparent)] mask-size-[100%_calc(100%+4rem)] mask-no-repeat",
             collapsed ? "h-40 mask-position-[0_-4rem]" : "mask-position-[0_0]",
