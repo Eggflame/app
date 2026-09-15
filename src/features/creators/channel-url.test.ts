@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   buildChannelUrl,
+  detectPlatformFromUrl,
   parseChannelHandleInput,
   resolveChannelUrl,
 } from "./channel-url";
@@ -78,6 +79,24 @@ describe("buildChannelUrl", () => {
   it("returns null for 'other' even when the handle is empty", () => {
     expect(buildChannelUrl("other", "")).toBeNull();
   });
+
+  it("returns null when the handle contains a slash, colon, or whitespace", () => {
+    expect(
+      buildChannelUrl("substack", "https://substack.com/@arjancodes"),
+    ).toBeNull();
+    expect(buildChannelUrl("youtube", "arjan:codes")).toBeNull();
+    expect(buildChannelUrl("instagram", "arjan codes")).toBeNull();
+  });
+
+  it("returns null for a substack handle containing a dot", () => {
+    expect(buildChannelUrl("substack", "open.substack.com")).toBeNull();
+  });
+
+  it("allows a dot in a handle for other platforms", () => {
+    expect(buildChannelUrl("instagram", "arjan.codes")).toBe(
+      "https://instagram.com/arjan.codes",
+    );
+  });
 });
 
 describe("parseChannelHandleInput", () => {
@@ -145,12 +164,57 @@ describe("parseChannelHandleInput", () => {
     });
   });
 
-  it("extracts a substack handle from the subdomain", () => {
+  it("extracts a substack handle from the subdomain, any path", () => {
     expect(
       parseChannelHandleInput("substack", "https://arjancodes.substack.com"),
     ).toEqual({
       handle: "arjancodes",
       url: "https://arjancodes.substack.com",
+    });
+    expect(
+      parseChannelHandleInput(
+        "substack",
+        "https://arjancodes.substack.com/p/some-post",
+      ),
+    ).toEqual({
+      handle: "arjancodes",
+      url: "https://arjancodes.substack.com",
+    });
+  });
+
+  it("extracts a substack handle from substack.com/@name", () => {
+    expect(
+      parseChannelHandleInput("substack", "https://substack.com/@arjancodes"),
+    ).toEqual({
+      handle: "arjancodes",
+      url: "https://arjancodes.substack.com",
+    });
+  });
+
+  it("extracts a substack handle from open.substack.com/pub/name", () => {
+    expect(
+      parseChannelHandleInput(
+        "substack",
+        "https://open.substack.com/pub/arjancodes",
+      ),
+    ).toEqual({
+      handle: "arjancodes",
+      url: "https://arjancodes.substack.com",
+    });
+  });
+
+  it("never treats 'www' or 'open' as a substack handle on their own", () => {
+    expect(
+      parseChannelHandleInput("substack", "https://www.substack.com"),
+    ).toEqual({
+      handle: "https://www.substack.com",
+      url: null,
+    });
+    expect(
+      parseChannelHandleInput("substack", "https://open.substack.com"),
+    ).toEqual({
+      handle: "https://open.substack.com",
+      url: null,
     });
   });
 
@@ -205,6 +269,25 @@ describe("parseChannelHandleInput", () => {
       handle: "",
       url: null,
     });
+  });
+});
+
+describe("detectPlatformFromUrl", () => {
+  it("detects a known platform other than the one asked for", () => {
+    expect(
+      detectPlatformFromUrl("https://www.youtube.com/@arjancodes"),
+    ).toEqual({ platform: "youtube", handle: "@arjancodes" });
+    expect(
+      detectPlatformFromUrl("https://open.substack.com/pub/arjancodes"),
+    ).toEqual({ platform: "substack", handle: "arjancodes" });
+  });
+
+  it("returns null for a value that matches no known platform", () => {
+    expect(detectPlatformFromUrl("https://example.com/arjancodes")).toBeNull();
+  });
+
+  it("returns null for a plain typed handle", () => {
+    expect(detectPlatformFromUrl("arjancodes")).toBeNull();
   });
 });
 

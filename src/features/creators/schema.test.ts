@@ -102,6 +102,58 @@ describe("createChannelSchema", () => {
   });
 });
 
+describe("channel entry handle refinement", () => {
+  it("rejects a handle containing a slash for a known platform", () => {
+    const result = channelEntrySchema.safeParse({
+      platform: "substack",
+      handle: "https://open.substack.com/pub/arjancodes",
+    });
+    expect(result.success).toBe(false);
+    expect(result.error?.issues[0]?.message).toBe(
+      "Enter a handle or a URL for this platform",
+    );
+    expect(result.error?.issues[0]?.path).toEqual(["handle"]);
+  });
+
+  it("rejects a handle containing a scheme colon for a known platform", () => {
+    expect(
+      channelEntrySchema.safeParse({
+        platform: "youtube",
+        handle: "https:arjancodes",
+      }).success,
+    ).toBe(false);
+  });
+
+  it("allows a url-shaped handle for the 'other' platform", () => {
+    expect(
+      channelEntrySchema.safeParse({
+        platform: "other",
+        handle: "example.com/arjan",
+      }).success,
+    ).toBe(true);
+  });
+
+  it("allows a plain handle for a known platform", () => {
+    expect(
+      channelEntrySchema.safeParse({
+        platform: "substack",
+        handle: "arjancodes",
+      }).success,
+    ).toBe(true);
+  });
+
+  it("applies the same refinement to createChannelSchema", () => {
+    const result = createChannelSchema.safeParse({
+      platform: "twitter",
+      handle: "https://x.com/arjancodes",
+    });
+    expect(result.success).toBe(false);
+    expect(result.error?.issues[0]?.message).toBe(
+      "Enter a handle or a URL for this platform",
+    );
+  });
+});
+
 describe("createCreatorSchema country", () => {
   it("accepts a Stripe Connect supported country", () => {
     expect(createCreatorSchema.safeParse(validCreator).success).toBe(true);

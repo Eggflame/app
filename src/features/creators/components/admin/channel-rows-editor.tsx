@@ -18,6 +18,7 @@ import {
   PlatformIcon,
 } from "@/components/shared/platform-icon";
 import { Button } from "@/components/ui/button";
+import { FieldError } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
@@ -34,6 +35,9 @@ import {
 } from "@/components/ui/tooltip";
 import { canDeleteChannel } from "@/features/creators/channel-rules";
 import {
+  buildChannelUrl,
+  detectPlatformFromUrl,
+  isUrlShaped,
   parseChannelHandleInput,
   resolveChannelUrl,
 } from "@/features/creators/channel-url";
@@ -199,34 +203,67 @@ function ChannelRow<T extends FieldValues>({
           ))}
         </SelectContent>
       </Select>
-      <Input
-        name={handleField.name}
-        ref={handleField.ref}
-        value={handleValue}
-        onChange={handleField.onChange}
-        onBlur={() => {
-          const parsed = parseChannelHandleInput(platform, handleField.value);
-          handleField.onChange(parsed.handle);
-          urlField.onChange(parsed.url ?? "");
-          handleField.onBlur();
-        }}
-        placeholder={PLATFORM_URL_PLACEHOLDERS[platform]}
-        aria-invalid={handleFieldState.invalid || undefined}
-        className="h-9 text-sm"
-        endAdornment={
-          resolvedUrl ? (
-            <a
-              href={resolvedUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              aria-label="Open channel"
-              className="flex items-center text-muted-foreground transition-colors hover:text-foreground"
-            >
-              <ExternalLink className="size-3.5" />
-            </a>
-          ) : undefined
-        }
-      />
+      <div className="min-w-0">
+        <Input
+          name={handleField.name}
+          ref={handleField.ref}
+          value={handleValue}
+          onChange={handleField.onChange}
+          onBlur={() => {
+            const raw = handleField.value;
+            const parsed = parseChannelHandleInput(platform, raw);
+
+            if (parsed.url) {
+              handleField.onChange(parsed.handle);
+              urlField.onChange(parsed.url);
+              handleField.onBlur();
+              return;
+            }
+
+            const detected = detectPlatformFromUrl(raw);
+            if (detected && detected.platform !== platform) {
+              platformField.onChange(detected.platform);
+              handleField.onChange(detected.handle);
+              urlField.onChange(
+                buildChannelUrl(detected.platform, detected.handle) ?? "",
+              );
+              handleField.onBlur();
+              return;
+            }
+
+            if (platform !== "other" && isUrlShaped(raw)) {
+              // A URL matching no known platform: keep the field as-is so
+              // the schema refinement flags it, instead of saving it as a
+              // handle that would build a garbage link.
+              handleField.onBlur();
+              return;
+            }
+
+            handleField.onChange(parsed.handle);
+            urlField.onChange(parsed.url ?? "");
+            handleField.onBlur();
+          }}
+          placeholder={PLATFORM_URL_PLACEHOLDERS[platform]}
+          aria-invalid={handleFieldState.invalid || undefined}
+          className="h-9 text-sm"
+          endAdornment={
+            resolvedUrl ? (
+              <a
+                href={resolvedUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label="Open channel"
+                className="flex items-center text-muted-foreground transition-colors hover:text-foreground"
+              >
+                <ExternalLink className="size-3.5" />
+              </a>
+            ) : undefined
+          }
+        />
+        {handleFieldState.error?.message ? (
+          <FieldError>{handleFieldState.error.message}</FieldError>
+        ) : null}
+      </div>
       {showFollowers ? (
         <Controller
           control={control}
