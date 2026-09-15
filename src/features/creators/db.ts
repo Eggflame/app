@@ -202,6 +202,7 @@ export const getCreatorsForCampaignCreate = async () => {
         select: {
           platform: true,
           handle: true,
+          url: true,
           followerCount: true,
         },
         orderBy: [{ followerCount: "desc" }, { createdAt: "asc" }],

@@ -1,4 +1,5 @@
 import { notFound } from "next/navigation";
+import { ChannelHandleLink } from "@/components/shared/channel-handle-link";
 import { BreadcrumbOverride } from "@/components/shared/navigation/breadcrumb-context";
 import { buildSettlementRow } from "@/features/campaigns/components/admin/campaign-settlement/build-settlement-row";
 import { DeliverableDetail } from "@/features/campaigns/components/admin/campaign-settlement/deliverable-detail";
@@ -97,9 +98,18 @@ export default async function AdminDeliverableDetailPage({
     events.push({
       id: "published",
       at: publication.publishedAt,
-      label: publication.channel
-        ? `Published on ${publication.channel.handle}`
-        : "Published",
+      label: publication.channel ? (
+        <>
+          Published on{" "}
+          <ChannelHandleLink
+            platform={publication.channel.platform}
+            handle={publication.channel.handle}
+            url={publication.channel.url}
+          />
+        </>
+      ) : (
+        "Published"
+      ),
       action: { label: "View post", href: publication.url },
     });
   }

@@ -1,6 +1,6 @@
 "use client";
 
-import { Plus, Trash2 } from "lucide-react";
+import { ExternalLink, Plus, Trash2 } from "lucide-react";
 import {
   type Control,
   Controller,
@@ -8,11 +8,13 @@ import {
   type FieldArrayPath,
   type FieldPath,
   type FieldValues,
+  useController,
   useFieldArray,
 } from "react-hook-form";
 import {
   PLATFORM_LABELS,
   PLATFORM_OPTIONS,
+  PLATFORM_URL_PLACEHOLDERS,
   PlatformIcon,
 } from "@/components/shared/platform-icon";
 import { Button } from "@/components/ui/button";
@@ -31,6 +33,11 @@ import {
   TooltipTrigger,
 } from "@/components/ui/tooltip";
 import { canDeleteChannel } from "@/features/creators/channel-rules";
+import {
+  parseChannelHandleInput,
+  resolveChannelUrl,
+} from "@/features/creators/channel-url";
+import type { ChannelPlatform } from "@/generated/prisma/enums";
 import { cn } from "@/lib/utils";
 
 /**
@@ -73,7 +80,7 @@ export function ChannelRowsEditor<T extends FieldValues>({
           required
           className="text-[11px] font-semibold tracking-[0.18em] text-muted-foreground"
         >
-          HANDLE
+          HANDLE OR URL
         </Label>
         {showFollowers ? <span className="text-right">FOLLOWERS</span> : null}
         <span />
@@ -81,101 +88,18 @@ export function ChannelRowsEditor<T extends FieldValues>({
 
       {fields.map((row, index) => {
         const gate = canDeleteChannel(fields.length);
-        const trashButton = (
-          <Button
-            type="button"
-            variant="ghost"
-            size="icon-sm"
-            onClick={() => remove(index)}
-            disabled={!gate.allowed}
-            aria-label="Remove channel"
-          >
-            <Trash2 className="size-3.5" />
-          </Button>
-        );
         return (
-          <div
+          <ChannelRow
             key={row.id}
-            className={cn(
-              "grid items-center gap-3 border-b px-3 py-2 last:border-b-0",
-              gridCols,
-            )}
-          >
-            <Controller
-              control={control}
-              name={rowPath(index, "platform")}
-              render={({ field }) => (
-                <Select
-                  value={String(field.value)}
-                  onValueChange={field.onChange}
-                >
-                  <SelectTrigger className="h-9 text-sm">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {PLATFORM_OPTIONS.map((p) => (
-                      <SelectItem key={p} value={p}>
-                        <span className="inline-flex items-center gap-2">
-                          <PlatformIcon platform={p} size={14} />
-                          {PLATFORM_LABELS[p]}
-                        </span>
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              )}
-            />
-            <Controller
-              control={control}
-              name={rowPath(index, "handle")}
-              render={({ field, fieldState }) => (
-                <Input
-                  name={field.name}
-                  ref={field.ref}
-                  value={String(field.value ?? "")}
-                  onChange={field.onChange}
-                  onBlur={field.onBlur}
-                  placeholder="@handle"
-                  aria-invalid={fieldState.invalid || undefined}
-                  className="h-9 text-sm"
-                />
-              )}
-            />
-            {showFollowers ? (
-              <Controller
-                control={control}
-                name={rowPath(index, "followerCount")}
-                render={({ field }) => (
-                  <Input
-                    type="number"
-                    value={(field.value as number | undefined) ?? ""}
-                    onChange={(e) =>
-                      field.onChange(
-                        e.target.value === ""
-                          ? undefined
-                          : Number(e.target.value),
-                      )
-                    }
-                    onBlur={field.onBlur}
-                    name={field.name}
-                    ref={field.ref}
-                    placeholder="0"
-                    className="h-9 text-right text-sm"
-                  />
-                )}
-              />
-            ) : null}
-            {gate.allowed ? (
-              trashButton
-            ) : (
-              <Tooltip>
-                <TooltipTrigger asChild>
-                  <span>{trashButton}</span>
-                </TooltipTrigger>
-                <TooltipContent>{gate.reason}</TooltipContent>
-              </Tooltip>
-            )}
-          </div>
+            control={control}
+            rowPath={rowPath}
+            index={index}
+            gridCols={gridCols}
+            showFollowers={showFollowers}
+            canRemove={gate.allowed}
+            removeReason={gate.allowed ? undefined : gate.reason}
+            onRemove={() => remove(index)}
+          />
         );
       })}
 
@@ -194,6 +118,147 @@ export function ChannelRowsEditor<T extends FieldValues>({
         <Plus className="size-3.5" />
         Add channel
       </Button>
+    </div>
+  );
+}
+
+interface ChannelRowProps<T extends FieldValues> {
+  control: Control<T>;
+  rowPath: (index: number, key: string) => FieldPath<T>;
+  index: number;
+  gridCols: string;
+  showFollowers: boolean;
+  canRemove: boolean;
+  removeReason?: string;
+  onRemove: () => void;
+}
+
+function ChannelRow<T extends FieldValues>({
+  control,
+  rowPath,
+  index,
+  gridCols,
+  showFollowers,
+  canRemove,
+  removeReason,
+  onRemove,
+}: ChannelRowProps<T>) {
+  const { field: platformField } = useController({
+    control,
+    name: rowPath(index, "platform"),
+  });
+  const { field: handleField, fieldState: handleFieldState } = useController({
+    control,
+    name: rowPath(index, "handle"),
+  });
+  const { field: urlField } = useController({
+    control,
+    name: rowPath(index, "url"),
+  });
+
+  const platform = platformField.value as ChannelPlatform;
+  const handleValue = String(handleField.value ?? "");
+  const urlValue = urlField.value ? String(urlField.value) : "";
+  const resolvedUrl = resolveChannelUrl(platform, handleValue, urlValue);
+
+  const trashButton = (
+    <Button
+      type="button"
+      variant="ghost"
+      size="icon-sm"
+      onClick={onRemove}
+      disabled={!canRemove}
+      aria-label="Remove channel"
+    >
+      <Trash2 className="size-3.5" />
+    </Button>
+  );
+
+  return (
+    <div
+      className={cn(
+        "grid items-center gap-3 border-b px-3 py-2 last:border-b-0",
+        gridCols,
+      )}
+    >
+      <Select
+        value={String(platformField.value)}
+        onValueChange={platformField.onChange}
+      >
+        <SelectTrigger className="h-9 text-sm">
+          <SelectValue />
+        </SelectTrigger>
+        <SelectContent>
+          {PLATFORM_OPTIONS.map((p) => (
+            <SelectItem key={p} value={p}>
+              <span className="inline-flex items-center gap-2">
+                <PlatformIcon platform={p} size={14} />
+                {PLATFORM_LABELS[p]}
+              </span>
+            </SelectItem>
+          ))}
+        </SelectContent>
+      </Select>
+      <Input
+        name={handleField.name}
+        ref={handleField.ref}
+        value={handleValue}
+        onChange={handleField.onChange}
+        onBlur={() => {
+          const parsed = parseChannelHandleInput(platform, handleField.value);
+          handleField.onChange(parsed.handle);
+          urlField.onChange(parsed.url ?? "");
+          handleField.onBlur();
+        }}
+        placeholder={PLATFORM_URL_PLACEHOLDERS[platform]}
+        aria-invalid={handleFieldState.invalid || undefined}
+        className="h-9 text-sm"
+        endAdornment={
+          resolvedUrl ? (
+            <a
+              href={resolvedUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label="Open channel"
+              className="flex items-center text-muted-foreground transition-colors hover:text-foreground"
+            >
+              <ExternalLink className="size-3.5" />
+            </a>
+          ) : undefined
+        }
+      />
+      {showFollowers ? (
+        <Controller
+          control={control}
+          name={rowPath(index, "followerCount")}
+          render={({ field }) => (
+            <Input
+              type="number"
+              value={(field.value as number | undefined) ?? ""}
+              onChange={(e) =>
+                field.onChange(
+                  e.target.value === "" ? undefined : Number(e.target.value),
+                )
+              }
+              onBlur={field.onBlur}
+              name={field.name}
+              ref={field.ref}
+              placeholder="0"
+              className="h-9 text-right text-sm"
+            />
+          )}
+        />
+      ) : null}
+      {canRemove ? (
+        trashButton
+      ) : (
+        <Tooltip>
+          <TooltipTrigger asChild>
+            <span>{trashButton}</span>
+          </TooltipTrigger>
+          <TooltipContent>{removeReason}</TooltipContent>
+        </Tooltip>
+      )}
     </div>
   );
 }

@@ -53,7 +53,7 @@ export const PLATFORM_URL_PLACEHOLDERS: Record<ChannelPlatform, string> = {
   twitter: "x.com/handle",
   substack: "handle.substack.com",
   linkedin: "linkedin.com/in/handle",
-  other: "https://…",
+  other: "https://",
 };
 
 // Re-export Facebook even though it's not in the schema enum. Keeps callers

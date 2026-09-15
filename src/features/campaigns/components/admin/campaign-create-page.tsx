@@ -87,6 +87,7 @@ export interface CampaignCreateCreator {
   primaryChannel: {
     platform: ChannelPlatform;
     handle: string;
+    url: string | null;
     followerCount: number | null;
   } | null;
 }

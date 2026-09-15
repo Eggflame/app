@@ -4,6 +4,7 @@ import { ArrowUpRight, Loader2 } from "lucide-react";
 import { useAction } from "next-safe-action/hooks";
 import { useState } from "react";
 import { toast } from "sonner";
+import { ChannelHandleLink } from "@/components/shared/channel-handle-link";
 import { InlineEditPopover } from "@/components/shared/inline-edit-popover";
 import {
   PLATFORM_LABELS,
@@ -180,9 +181,6 @@ export function PublicationRow({
   }
 
   const { channel } = current;
-  const title = channel
-    ? `${channel.handle} · ${PLATFORM_LABELS[channel.platform]} · ${formatDate(current.publishedAt)}`
-    : formatDate(current.publishedAt);
 
   return (
     <LabeledRow
@@ -214,7 +212,21 @@ export function PublicationRow({
     >
       <div className="flex items-center gap-2">
         {channel && <PlatformIcon platform={channel.platform} size={14} />}
-        <p className="truncate text-sm font-medium">{title}</p>
+        <p className="truncate text-sm font-medium">
+          {channel ? (
+            <>
+              <ChannelHandleLink
+                platform={channel.platform}
+                handle={channel.handle}
+                url={channel.url}
+              />{" "}
+              · {PLATFORM_LABELS[channel.platform]} ·{" "}
+              {formatDate(current.publishedAt)}
+            </>
+          ) : (
+            formatDate(current.publishedAt)
+          )}
+        </p>
       </div>
       <p className="mt-0.5 truncate text-xs text-muted-foreground">
         {shortenUrl(current.url)}

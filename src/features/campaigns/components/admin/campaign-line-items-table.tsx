@@ -10,6 +10,7 @@ import {
   type UseFieldArrayRemove,
   useWatch,
 } from "react-hook-form";
+import { ChannelHandleLink } from "@/components/shared/channel-handle-link";
 import { MoneyInputController } from "@/components/shared/money-input";
 import { Placeholder } from "@/components/shared/placeholder";
 import {
@@ -39,6 +40,7 @@ export interface CampaignTableCreator {
   primaryChannel: {
     platform: ChannelPlatform;
     handle: string;
+    url: string | null;
     followerCount: number | null;
   } | null;
 }
@@ -76,12 +78,13 @@ function ChannelCell({ creator }: { creator: CampaignTableCreator | null }) {
   return (
     <div className="flex min-w-0 items-center gap-2 text-muted-foreground">
       <PlatformIcon platform={ch.platform} size={14} />
-      <span
+      <ChannelHandleLink
+        platform={ch.platform}
+        handle={ch.handle}
+        url={ch.url}
         className="truncate text-foreground"
         title={`${ch.handle} . ${PLATFORM_LABELS[ch.platform]}`}
-      >
-        {ch.handle}
-      </span>
+      />
     </div>
   );
 }

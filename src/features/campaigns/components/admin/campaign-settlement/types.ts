@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import type { CampaignStatus } from "@/features/campaigns/status";
 import type { DeliverableStatus } from "@/features/deliverables/status";
 import type { TrackedLinkSummary } from "@/features/deliverables/tracked-link";
@@ -64,7 +65,7 @@ export type PreviousInvoiceSummary = {
 export type ActivityEvent = {
   id: string;
   at: Date;
-  label: string;
+  label: ReactNode;
   action?: { label: string; href: string };
   copy?: { text: string; label: string };
 };

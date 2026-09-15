@@ -6,7 +6,7 @@ import {
   getOrganizationBySlug,
   updateOrganization,
 } from "@/features/admins/db";
-import { buildChannelUrl } from "@/features/creators/channel-url";
+import { resolveChannelUrl } from "@/features/creators/channel-url";
 import { createCreator } from "@/features/creators/db";
 import { createCreatorSchema } from "@/features/creators/schema";
 import { createStripeAccount } from "@/features/creators/stripe";
@@ -116,8 +116,7 @@ export const adminCreateCreatorAction = adminActionClient
             create: channels.map((c) => ({
               platform: c.platform,
               handle: c.handle,
-              url:
-                buildChannelUrl(c.platform, c.handle) ?? (c.url ? c.url : null),
+              url: resolveChannelUrl(c.platform, c.handle, c.url),
               followerCount:
                 typeof c.followerCount === "number" ? c.followerCount : null,
             })),

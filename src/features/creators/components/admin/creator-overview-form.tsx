@@ -85,6 +85,7 @@ export function CreatorOverviewForm({
       id: c.id,
       platform: c.platform,
       handle: c.handle,
+      url: c.url ?? undefined,
       followerCount: c.followerCount ?? undefined,
     })),
   };

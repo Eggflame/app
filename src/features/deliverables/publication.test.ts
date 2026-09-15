@@ -4,6 +4,7 @@ import { toDeliverablePublication } from "@/features/deliverables/publication";
 const channel = {
   platform: "youtube" as const,
   handle: "@creator",
+  url: "https://youtube.com/@creator",
 };
 
 describe("toDeliverablePublication", () => {

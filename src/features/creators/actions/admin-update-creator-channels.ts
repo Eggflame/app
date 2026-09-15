@@ -1,7 +1,7 @@
 "use server";
 
 import { z } from "zod";
-import { buildChannelUrl } from "@/features/creators/channel-url";
+import { resolveChannelUrl } from "@/features/creators/channel-url";
 import {
   createChannels,
   deleteChannelsByIds,
@@ -39,11 +39,8 @@ export const adminUpdateCreatorChannelsAction = adminActionClient
     if (toDelete.length) {
       await deleteChannelsByIds(toDelete);
     }
-    // URL is derived from platform + handle for all platforms with a known
-    // pattern. Only "other" allows the client-supplied URL through, since
-    // there's nothing canonical to derive.
     const resolveUrl = (c: z.infer<typeof channelEntrySchema>) =>
-      buildChannelUrl(c.platform, c.handle) ?? (c.url ? c.url : null);
+      resolveChannelUrl(c.platform, c.handle, c.url);
 
     await Promise.all(
       toUpdate.map((c) =>

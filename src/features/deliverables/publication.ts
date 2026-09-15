@@ -4,9 +4,13 @@ export type PublicationChannel = {
   id: string;
   platform: ChannelPlatform;
   handle: string;
+  url: string | null;
 };
 
-export type PublishedChannel = Pick<PublicationChannel, "platform" | "handle">;
+export type PublishedChannel = Pick<
+  PublicationChannel,
+  "platform" | "handle" | "url"
+>;
 
 export type DeliverablePublication = {
   url: string;
