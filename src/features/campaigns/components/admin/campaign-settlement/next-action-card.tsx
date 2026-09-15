@@ -69,6 +69,7 @@ export function NextActionCard({
     campaignStatus: campaign.status,
     invoice,
     rows,
+    invoiceTotal,
   });
   const currency = campaign.currency;
   const totalLabel = formatCurrency(

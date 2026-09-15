@@ -17,7 +17,7 @@ import { StatusBadge } from "@/components/shared/status-badge";
 import { Button } from "@/components/ui/button";
 import { AdminDeleteOrgCell } from "@/features/admins/components/admin-delete-org-cell";
 import type { ChannelPlatform } from "@/generated/prisma/enums";
-import { useDataTable } from "@/hooks/use-data-table";
+import { usePersistedDataTable } from "@/hooks/use-persisted-data-table";
 
 export type CreatorRow = {
   id: string;
@@ -165,9 +165,10 @@ const creatorColumns: ColumnDef<CreatorRow>[] = [
 
 export function CreatorsDataTable({ data }: { data: CreatorRow[] }) {
   const router = useRouter();
-  const { table } = useDataTable({
+  const { table } = usePersistedDataTable({
     data,
     columns: creatorColumns,
+    storageKey: "admin-table:creators",
     initialState: {
       sorting: [{ id: "name", desc: false }],
       columnVisibility: { payoutMode: false },

@@ -18,7 +18,7 @@ import {
   TooltipTrigger,
 } from "@/components/ui/tooltip";
 import { AdminDeleteOrgCell } from "@/features/admins/components/admin-delete-org-cell";
-import { useDataTable } from "@/hooks/use-data-table";
+import { usePersistedDataTable } from "@/hooks/use-persisted-data-table";
 
 export type BrandRow = {
   id: string;
@@ -121,9 +121,10 @@ const brandColumns: ColumnDef<BrandRow>[] = [
 
 export function BrandsDataTable({ data }: { data: BrandRow[] }) {
   const router = useRouter();
-  const { table } = useDataTable({
+  const { table } = usePersistedDataTable({
     data,
     columns: brandColumns,
+    storageKey: "admin-table:brands",
     initialState: {
       sorting: [{ id: "name", desc: false }],
       pagination: { pageSize: 10, pageIndex: 0 },

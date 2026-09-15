@@ -54,6 +54,7 @@ interface CreatorOverviewFormProps {
   internalNotes: string | null;
   payoutMode: string;
   stripeAccountId: string | null;
+  stripeAccountUrl: string | null;
   stripeStatus: CreatorStripeAccount | null;
   channels: Array<{
     id: string;
@@ -71,6 +72,7 @@ export function CreatorOverviewForm({
   internalNotes,
   payoutMode,
   stripeAccountId,
+  stripeAccountUrl,
   stripeStatus,
   channels,
 }: CreatorOverviewFormProps) {
@@ -228,6 +230,7 @@ export function CreatorOverviewForm({
       <StripeConnectSection
         creatorId={creatorId}
         stripeAccountId={stripeAccountId}
+        stripeAccountUrl={stripeAccountUrl}
         stripeStatus={stripeStatus}
       />
 

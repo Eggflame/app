@@ -41,7 +41,12 @@ export function DataTableToolbar<TData>({
     .filter((column) => column.getCanFilter());
 
   const onReset = React.useCallback(() => {
-    table.resetColumnFilters();
+    const resetPersistedState = table.options.meta?.resetPersistedState;
+    if (resetPersistedState) {
+      resetPersistedState();
+    } else {
+      table.resetColumnFilters();
+    }
     table.resetGlobalFilter();
   }, [table]);
 

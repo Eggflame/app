@@ -30,6 +30,7 @@ export const createBrandSchema = z.object({
     .int()
     .min(1, "Must be at least 1 day")
     .max(365, "Must be at most 365 days"),
+  internalNotes: z.string().max(50_000).optional(),
 });
 
 export type CreateBrandInput = z.infer<typeof createBrandSchema>;

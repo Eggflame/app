@@ -27,7 +27,7 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { adminBulkReleasePayoutsAction } from "@/features/payouts/actions";
-import { useDataTable } from "@/hooks/use-data-table";
+import { usePersistedDataTable } from "@/hooks/use-persisted-data-table";
 import type { ExtendedColumnSort } from "@/types/data-table";
 import { type AdminPayoutRow, columns } from "./columns";
 
@@ -41,9 +41,10 @@ export function PayoutsDataTable({ data }: PayoutsDataTableProps) {
     () => hasAmbiguousCurrencySymbols(data.map((row) => row.currency)),
     [data],
   );
-  const { table } = useDataTable({
+  const { table } = usePersistedDataTable({
     data,
     columns,
+    storageKey: "admin-table:payouts",
     initialState: {
       sorting: [
         { id: "payoutStatus", desc: false },

@@ -5,6 +5,7 @@ declare module "@tanstack/react-table" {
   interface TableMeta<TData extends RowData> {
     queryKeys?: QueryKeys;
     showCurrencyCode?: boolean;
+    resetPersistedState?: () => void;
   }
 
   interface ColumnMeta<TData extends RowData, TValue> {

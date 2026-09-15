@@ -1,6 +1,6 @@
 import "dotenv/config";
 import Stripe from "stripe";
-import { STRIPE_API_VERSION } from "@/config/stripe";
+import { STRIPE_API_VERSION } from "@/config/stripe-api-version";
 
 /**
  * Read-only audit: scans all platform (brand) invoices on Stripe and reports

@@ -127,13 +127,27 @@ describe("activateCampaign", () => {
     expect(createStripeInvoice).not.toHaveBeenCalled();
   });
 
-  it("fails when no line items are attached", async () => {
-    resolve(db.campaign.findUnique, buildCampaign({ lineItems: [] }));
+  it("activates a fee-only campaign with zero line items", async () => {
+    vi.mocked(db.campaign.findUnique)
+      .mockResolvedValueOnce(
+        buildCampaign({ lineItems: [], platformFeeAmount: 10_000 }) as never,
+      )
+      .mockResolvedValueOnce(
+        buildCampaign({
+          lineItems: [],
+          platformFeeAmount: 10_000,
+          status: "active",
+        }) as never,
+      );
+    happyPath();
+
     const result = await activateCampaign("cmp_1", opts);
-    expect(result).toMatchObject({ kind: "failed" });
-    if (result.kind === "failed") {
-      expect(result.reason).toContain("line item");
-    }
+
+    expect(result.kind).toBe("activated");
+    expect(createStripeInvoice).toHaveBeenCalledWith(
+      expect.objectContaining({ amountCents: 10_000 }),
+    );
+    expect(db.payout.create).not.toHaveBeenCalled();
   });
 
   it("fails when the brand has no Stripe customer set up", async () => {
@@ -256,22 +270,15 @@ describe("checkPreconditions", () => {
     });
   });
 
-  it("requires at least one line item", () => {
-    expect(checkPreconditions(buildCampaign({ lineItems: [] }))).toEqual({
-      kind: "failed",
-      reason: "Campaign needs at least one creator line item before activation",
-    });
-  });
-
-  it("checks the line item count before the Stripe customer", () => {
-    const result = checkPreconditions(
-      buildCampaign({
-        lineItems: [],
-        brand: buildBrand({ stripeCustomerId: null }),
-      }),
-    );
-    expect(result).toMatchObject({
-      reason: expect.stringContaining("line item"),
+  it("passes with zero line items and a positive platform fee", () => {
+    expect(
+      checkPreconditions(
+        buildCampaign({ lineItems: [], platformFeeAmount: 5_000 }),
+      ),
+    ).toEqual({
+      kind: "continue",
+      totalAmountCents: 5_000,
+      stripeCustomerId: "cus_1",
     });
   });
 
@@ -336,6 +343,17 @@ describe("checkPreconditions", () => {
     expect(
       checkPreconditions(
         buildCampaign({ lineItems: [buildLineItem(0)], platformFeeAmount: 0 }),
+      ),
+    ).toEqual({
+      kind: "failed",
+      reason: "Total amount must be greater than 0",
+    });
+  });
+
+  it("rejects an entirely empty campaign via the total check, not a line item count", () => {
+    expect(
+      checkPreconditions(
+        buildCampaign({ lineItems: [], platformFeeAmount: 0 }),
       ),
     ).toEqual({
       kind: "failed",

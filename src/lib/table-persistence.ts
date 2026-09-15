@@ -1,0 +1,165 @@
+import type {
+  ColumnFiltersState,
+  SortingState,
+  VisibilityState,
+} from "@tanstack/react-table";
+import { z } from "zod";
+
+export interface StoredTableState {
+  sorting?: SortingState;
+  columnFilters?: ColumnFiltersState;
+  columnVisibility?: VisibilityState;
+}
+
+export interface TableDefaults {
+  sorting: SortingState;
+  columnFilters: ColumnFiltersState;
+  columnVisibility: VisibilityState;
+}
+
+export interface MultiSelectColumn {
+  id: string;
+  multiSelect: boolean;
+}
+
+type StorageLike = Pick<Storage, "getItem" | "setItem" | "removeItem">;
+
+const storedStateSchema = z.object({
+  sorting: z.array(z.object({ id: z.string(), desc: z.boolean() })).optional(),
+  columnFilters: z
+    .array(
+      z.object({
+        id: z.string(),
+        value: z.union([z.string(), z.array(z.string())]),
+      }),
+    )
+    .optional(),
+  columnVisibility: z.record(z.string(), z.boolean()).optional(),
+});
+
+export function mergeSorting(
+  defaultSorting: SortingState,
+  stored: SortingState | undefined,
+  columnIds: ReadonlySet<string>,
+): SortingState {
+  if (stored === undefined) return defaultSorting;
+  const valid = stored.filter((sort) => columnIds.has(sort.id));
+  if (valid.length === 0 && stored.length > 0) return defaultSorting;
+  return valid;
+}
+
+export function mergeColumnVisibility(
+  defaultVisibility: VisibilityState,
+  stored: VisibilityState | undefined,
+  columnIds: ReadonlySet<string>,
+): VisibilityState {
+  if (stored === undefined) return defaultVisibility;
+  return Object.fromEntries(
+    Object.entries(stored).filter(([id]) => columnIds.has(id)),
+  );
+}
+
+export function mergeColumnFilters(
+  defaultFilters: ColumnFiltersState,
+  stored: ColumnFiltersState | undefined,
+  urlFilters: ColumnFiltersState,
+  columnIds: ReadonlySet<string>,
+): ColumnFiltersState {
+  const base =
+    stored === undefined
+      ? defaultFilters
+      : stored.filter((filter) => columnIds.has(filter.id));
+  if (urlFilters.length === 0) return base;
+  const overriddenIds = new Set(urlFilters.map((filter) => filter.id));
+  const kept = base.filter((filter) => !overriddenIds.has(filter.id));
+  const applied = urlFilters.filter((filter) => columnIds.has(filter.id));
+  return [...kept, ...applied];
+}
+
+export function mergePersistedTableState(
+  defaults: TableDefaults,
+  stored: StoredTableState | null,
+  urlColumnFilters: ColumnFiltersState,
+  columnIds: ReadonlySet<string>,
+): TableDefaults {
+  return {
+    sorting: mergeSorting(defaults.sorting, stored?.sorting, columnIds),
+    columnFilters: mergeColumnFilters(
+      defaults.columnFilters,
+      stored?.columnFilters,
+      urlColumnFilters,
+      columnIds,
+    ),
+    columnVisibility: mergeColumnVisibility(
+      defaults.columnVisibility,
+      stored?.columnVisibility,
+      columnIds,
+    ),
+  };
+}
+
+export function parseUrlColumnFilters(
+  searchParams: URLSearchParams,
+  columns: MultiSelectColumn[],
+): ColumnFiltersState {
+  const filters: ColumnFiltersState = [];
+  for (const column of columns) {
+    const raw = searchParams.get(column.id);
+    if (raw === null || raw === "") continue;
+    filters.push({
+      id: column.id,
+      value: column.multiSelect ? raw.split(",").filter(Boolean) : raw,
+    });
+  }
+  return filters;
+}
+
+function resolveStorage(storage?: StorageLike): StorageLike | null {
+  if (storage) return storage;
+  if (typeof window === "undefined") return null;
+  return window.localStorage;
+}
+
+export function readStoredTableState(
+  key: string,
+  storage?: StorageLike,
+): StoredTableState | null {
+  const resolved = resolveStorage(storage);
+  if (!resolved) return null;
+  let raw: string | null;
+  try {
+    raw = resolved.getItem(key);
+  } catch {
+    return null;
+  }
+  if (raw === null) return null;
+  try {
+    const parsed = storedStateSchema.safeParse(JSON.parse(raw));
+    return parsed.success ? parsed.data : null;
+  } catch {
+    return null;
+  }
+}
+
+export function writeStoredTableState(
+  key: string,
+  state: StoredTableState,
+  storage?: StorageLike,
+): void {
+  const resolved = resolveStorage(storage);
+  if (!resolved) return;
+  try {
+    resolved.setItem(key, JSON.stringify(state));
+  } catch {}
+}
+
+export function clearStoredTableState(
+  key: string,
+  storage?: StorageLike,
+): void {
+  const resolved = resolveStorage(storage);
+  if (!resolved) return;
+  try {
+    resolved.removeItem(key);
+  } catch {}
+}

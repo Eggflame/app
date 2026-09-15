@@ -2,7 +2,10 @@
 
 import { isAPIError } from "better-auth/api";
 import { headers } from "next/headers";
-import { getOrganizationBySlug } from "@/features/admins/db";
+import {
+  getOrganizationBySlug,
+  updateOrganization,
+} from "@/features/admins/db";
 import { createBrand } from "@/features/brands/db";
 import { createBrandSchema } from "@/features/brands/schema";
 import { createStripeCustomer } from "@/features/brands/stripe";
@@ -25,6 +28,7 @@ export const adminCreateBrandAction = adminActionClient
         taxId,
         taxIdType,
         paymentTerms,
+        internalNotes,
       },
     }) => {
       const slug = await resolveUniqueSlug(
@@ -71,6 +75,13 @@ export const adminCreateBrandAction = adminActionClient
 
       if (!organization) {
         throw new ActionError("Failed to create organization");
+      }
+
+      const trimmedNotes = internalNotes?.trim();
+      if (trimmedNotes) {
+        await updateOrganization(organization.id, {
+          internalNotes: trimmedNotes,
+        });
       }
 
       let stripeCustomerId: string | null = null;

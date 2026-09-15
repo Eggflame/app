@@ -9,7 +9,7 @@ import { DataTableToolbar } from "@/components/data-table/data-table-toolbar";
 import { EmptyState } from "@/components/shared/empty-state";
 import { hasAmbiguousCurrencySymbols } from "@/components/shared/money-cell";
 import type { EnrichedInvoice } from "@/features/invoices/db";
-import { useDataTable } from "@/hooks/use-data-table";
+import { usePersistedDataTable } from "@/hooks/use-persisted-data-table";
 import { columns } from "./columns";
 
 interface InvoiceTableProps {
@@ -22,9 +22,10 @@ export function InvoiceTable({ data }: InvoiceTableProps) {
     () => hasAmbiguousCurrencySymbols(data.map((row) => row.currency)),
     [data],
   );
-  const { table } = useDataTable({
+  const { table } = usePersistedDataTable({
     data,
     columns,
+    storageKey: "admin-table:invoices",
     initialState: {
       sorting: [
         { id: "status", desc: false },

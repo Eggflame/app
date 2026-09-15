@@ -130,16 +130,14 @@ describe("adminRetryCampaignInvoiceAction", () => {
     expect(stripe.invoices.create).not.toHaveBeenCalled();
   });
 
-  it("surfaces the no-line-items precondition", async () => {
-    setCampaign({ lineItems: [] });
+  it("surfaces the zero-total precondition", async () => {
+    setCampaign({ lineItems: [], platformFeeAmount: 0 });
 
     const result = await adminRetryCampaignInvoiceAction({
       campaignId: "cmp_1",
     });
 
-    expect(result?.serverError).toBe(
-      "Campaign needs at least one creator line item before activation",
-    );
+    expect(result?.serverError).toBe("Total amount must be greater than 0");
     expect(stripe.invoices.create).not.toHaveBeenCalled();
   });
 

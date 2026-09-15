@@ -9,10 +9,12 @@ import {
   seedCreator,
   seedCreatorWithVerifiedConnect,
   seedPayoutScenario,
+  uniqueSuffix,
 } from "../helpers/seed";
 import {
   confirm,
   expectToast,
+  selectComboboxOption,
   settle,
   statusBadge,
   tabPanel,
@@ -97,6 +99,75 @@ test.describe("campaign lifecycle", () => {
 
     expect(await stripe.requestCount(STRIPE_ROUTES.finalizeInvoice)).toBe(1);
     expect(await stripe.requestCount(STRIPE_ROUTES.sendInvoice)).toBe(1);
+  });
+
+  test("saves and activates a fee-only draft with no line items", async ({
+    page,
+    stripe,
+  }) => {
+    const customerId = await stripe.seedCustomer();
+    const brand = await seedBrand({ stripeCustomerId: customerId });
+    const name = `E2E Fee Only ${uniqueSuffix()}`;
+
+    await page.goto("/admin/campaigns/new");
+    await page.getByLabel("Campaign name").fill(name);
+    await selectComboboxOption(
+      page,
+      "Select a brand…",
+      brand.name,
+      new RegExp(brand.name),
+    );
+
+    await expect(page.getByText("No creators yet")).toBeVisible();
+
+    const feeInput = page.getByPlaceholder("0.00");
+    await settle(async () => {
+      await feeInput.fill("100");
+      await expect(feeInput).toHaveValue("100");
+    });
+
+    const saveDraft = page.getByRole("button", { name: "Save draft" });
+    await expect(saveDraft).toBeEnabled();
+    await saveDraft.click();
+    await expect(page).toHaveURL(/\/admin\/campaigns\/[0-9a-f]{24}$/, {
+      timeout: 30_000,
+    });
+
+    const campaignId = new URL(page.url()).pathname.split("/").pop();
+    if (!campaignId) throw new Error("Missing campaign id in URL");
+
+    const draft = await prisma.campaign.findUniqueOrThrow({
+      where: { id: campaignId },
+    });
+    expect(draft.status).toBe("draft");
+    expect(draft.platformFeeAmount).toBe(10_000);
+
+    await activateThroughUi(page, campaignId);
+    await expectToast(page, "Campaign activated");
+
+    await page.goto(`/admin/campaigns/${campaignId}`);
+    await expect(statusBadge(page)).toHaveText("active");
+
+    const activated = await prisma.campaign.findUniqueOrThrow({
+      where: { id: campaignId },
+    });
+    expect(activated.status).toBe("active");
+
+    const invoice = await prisma.invoice.findFirstOrThrow({
+      where: { campaignId },
+    });
+    expect(invoice.stripeInvoiceStatus).toBe("open");
+
+    expect(
+      await stripe.lastRequest(STRIPE_ROUTES.createInvoiceItem),
+    ).toMatchObject({
+      input: {
+        customer: customerId,
+        amount: "10000",
+      },
+    });
+
+    expect(await prisma.payout.count({ where: { campaignId } })).toBe(0);
   });
 
   test("blocks activation when the brand has no Stripe customer", async ({
@@ -618,5 +689,97 @@ test.describe("campaign row menu", () => {
         where: { id: draftCampaign.campaignId },
       }),
     ).toBeNull();
+  });
+});
+
+// Same hydration remount hazard as the invoices toolbar's search input: the
+// table state hook applies its post-mount merge right around when this fills,
+// so retry until the value sticks.
+async function fillNameFilter(page: Page, value: string) {
+  await expect(async () => {
+    const input = page.getByPlaceholder("Search campaigns...").first();
+    await input.fill(value);
+    await expect(input).toHaveValue(value, { timeout: 1_000 });
+  }).toPass();
+}
+
+test.describe("campaigns table state persistence", () => {
+  test("persists sort, filter and column visibility across navigation and reload, and Reset clears them", async ({
+    page,
+  }) => {
+    const suffix = uniqueSuffix();
+    const brand = await seedBrand();
+    const creator = await seedCreator();
+    const low = await seedCampaign(
+      brand.brandId,
+      [{ creatorId: creator.creatorId, amountCents: 10_000 }],
+      { name: `Alpha Low ${suffix}` },
+    );
+    const high = await seedCampaign(
+      brand.brandId,
+      [{ creatorId: creator.creatorId, amountCents: 90_000 }],
+      { name: `Beta High ${suffix}` },
+    );
+
+    await page.goto("/admin/campaigns");
+    const table = page.getByRole("table");
+    const nameFilter = page.getByPlaceholder("Search campaigns...").first();
+
+    await fillNameFilter(page, suffix);
+    await expect(table.getByText(low.name)).toBeVisible();
+    await expect(table.getByText(high.name)).toBeVisible();
+
+    await table.getByRole("button", { name: "Total", exact: true }).click();
+    await page.getByRole("menuitemcheckbox", { name: "Desc" }).click();
+
+    const dataRows = table.getByRole("row").filter({ hasNotText: "Name" });
+    await expect(dataRows.nth(0)).toContainText(high.name);
+    await expect(dataRows.nth(1)).toContainText(low.name);
+
+    await table.getByRole("button", { name: "Brand", exact: true }).click();
+    await page.getByRole("menuitemcheckbox", { name: "Hide" }).click();
+    await expect(
+      page.getByRole("columnheader", { name: "Brand", exact: true }),
+    ).not.toBeVisible();
+
+    async function assertPersisted() {
+      await expect(nameFilter).toHaveValue(suffix);
+      await expect(table.getByText(low.name)).toBeVisible();
+      await expect(table.getByText(high.name)).toBeVisible();
+      const rows = table.getByRole("row").filter({ hasNotText: "Name" });
+      await expect(rows.nth(0)).toContainText(high.name);
+      await expect(rows.nth(1)).toContainText(low.name);
+      await expect(
+        page.getByRole("columnheader", { name: "Brand", exact: true }),
+      ).not.toBeVisible();
+    }
+
+    await page.getByRole("row").filter({ hasText: high.name }).click();
+    await expect(page).toHaveURL(`/admin/campaigns/${high.campaignId}`);
+    await page.goBack();
+    await expect(page).toHaveURL("/admin/campaigns");
+    await assertPersisted();
+
+    await page.reload();
+    await assertPersisted();
+
+    await page
+      .getByRole("button", { name: "Reset filters", exact: true })
+      .click();
+    await expect(nameFilter).toHaveValue("");
+    await expect(
+      page.getByRole("columnheader", { name: "Brand", exact: true }),
+    ).toBeVisible();
+
+    await table.getByRole("button", { name: "Total", exact: true }).click();
+    await expect(
+      page.getByRole("menuitemcheckbox", { name: "Desc" }),
+    ).toHaveAttribute("aria-checked", "false");
+    await page.keyboard.press("Escape");
+
+    const storedState = await page.evaluate(() =>
+      window.localStorage.getItem("admin-table:campaigns"),
+    );
+    expect(storedState).toBeNull();
   });
 });

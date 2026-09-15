@@ -8,6 +8,7 @@ import { useAction } from "next-safe-action/hooks";
 import * as React from "react";
 import { Controller, useForm } from "react-hook-form";
 import { toast } from "sonner";
+import { RichTextEditor } from "@/components/rich-text/rich-text-editor";
 import { SectionShell } from "@/components/shared/admin/shared/section-shell";
 import { BillingAddressFields } from "@/components/shared/billing-address-fields";
 import { FormShell } from "@/components/shared/form-shell";
@@ -49,6 +50,7 @@ function emptyDefaults(): FormValues {
       postalCode: "",
       country: "",
     },
+    internalNotes: "",
   };
 }
 
@@ -324,6 +326,21 @@ export function BrandCreatePage() {
               )}
             />
           </FieldGroup>
+        </SectionShell>
+
+        <SectionShell title="Internal notes">
+          <Controller
+            control={form.control}
+            name="internalNotes"
+            render={({ field }) => (
+              <Field>
+                <RichTextEditor
+                  defaultMarkdown={field.value ?? ""}
+                  onMarkdownChange={field.onChange}
+                />
+              </Field>
+            )}
+          />
         </SectionShell>
 
         <FormShell

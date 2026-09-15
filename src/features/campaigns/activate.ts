@@ -33,8 +33,8 @@ export type ActivationResult =
  * `draft → active`. Recovery contract: if the Stripe invoice succeeds but the
  * DB persist fails, the function throws — the Stripe invoice's idempotency key
  * makes a retry reuse the same invoice.
- * User-fixable preconditions (no line items, brand without Stripe customer,
- * creator not verified) return `{ kind: "failed", reason }` instead.
+ * User-fixable preconditions (brand without Stripe customer, zero total
+ * amount, creator not verified) return `{ kind: "failed", reason }` instead.
  */
 export async function activateCampaign(
   campaignId: string,
@@ -185,12 +185,6 @@ export function checkPreconditions(
 ):
   | { kind: "continue"; totalAmountCents: number; stripeCustomerId: string }
   | { kind: "failed"; reason: string } {
-  if (campaign.lineItems.length === 0) {
-    return {
-      kind: "failed",
-      reason: "Campaign needs at least one creator line item before activation",
-    };
-  }
   const stripeCustomerId = campaign.brand.stripeCustomerId;
   if (!stripeCustomerId) {
     return {

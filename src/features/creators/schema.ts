@@ -49,6 +49,7 @@ export const createCreatorSchema = z.object({
   channels: z
     .array(createChannelSchema)
     .min(1, "At least one channel is required"),
+  internalNotes: z.string().max(50_000).optional(),
 });
 
 export type CreateCreatorInput = z.infer<typeof createCreatorSchema>;

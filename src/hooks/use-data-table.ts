@@ -7,7 +7,6 @@ import {
   getFilteredRowModel,
   getPaginationRowModel,
   getSortedRowModel,
-  type PaginationState,
   type RowSelectionState,
   type SortingState,
   type TableOptions,
@@ -18,7 +17,6 @@ import {
 } from "@tanstack/react-table";
 import {
   parseAsArrayOf,
-  parseAsInteger,
   parseAsString,
   type SingleParser,
   type UseQueryStateOptions,
@@ -28,6 +26,7 @@ import {
 import * as React from "react";
 
 import { useDebouncedCallback } from "@/hooks/use-debounced-callback";
+import { useTableQueryState } from "@/hooks/use-table-query-state";
 import { getSortingStateParser } from "@/lib/parsers";
 import type { ExtendedColumnSort, QueryKeys } from "@/types/data-table";
 
@@ -114,37 +113,20 @@ export function useDataTable<TData>(props: UseDataTableProps<TData>) {
   const [columnVisibility, setColumnVisibility] =
     React.useState<VisibilityState>(initialState?.columnVisibility ?? {});
 
-  const [page, setPage] = useQueryState(
+  const {
+    pagination,
+    onPaginationChange,
+    globalFilter,
+    onGlobalFilterChange,
+    setPage,
+  } = useTableQueryState({
     pageKey,
-    parseAsInteger.withOptions(queryStateOptions).withDefault(1),
-  );
-  const [perPage, setPerPage] = useQueryState(
     perPageKey,
-    parseAsInteger
-      .withOptions(queryStateOptions)
-      .withDefault(initialState?.pagination?.pageSize ?? 10),
-  );
-
-  const pagination: PaginationState = React.useMemo(() => {
-    return {
-      pageIndex: page - 1, // zero-based index -> one-based index
-      pageSize: perPage,
-    };
-  }, [page, perPage]);
-
-  const onPaginationChange = React.useCallback(
-    (updaterOrValue: Updater<PaginationState>) => {
-      if (typeof updaterOrValue === "function") {
-        const newPagination = updaterOrValue(pagination);
-        void setPage(newPagination.pageIndex + 1);
-        void setPerPage(newPagination.pageSize);
-      } else {
-        void setPage(updaterOrValue.pageIndex + 1);
-        void setPerPage(updaterOrValue.pageSize);
-      }
-    },
-    [pagination, setPage, setPerPage],
-  );
+    searchKey,
+    queryStateOptions,
+    debounceMs,
+    initialPageSize: initialState?.pagination?.pageSize,
+  });
 
   const columnIds = React.useMemo(() => {
     return new Set(columns.flatMap((column) => (column.id ? [column.id] : [])));
@@ -263,36 +245,6 @@ export function useDataTable<TData>(props: UseDataTableProps<TData>) {
       });
     },
     [debouncedSetFilterValues, filterableColumns],
-  );
-
-  const [searchValue, setSearchValue] = useQueryState(
-    searchKey,
-    parseAsString.withOptions(queryStateOptions),
-  );
-
-  const debouncedSetSearchValue = useDebouncedCallback((value: string) => {
-    void setPage(1);
-    void setSearchValue(value.length > 0 ? value : null);
-  }, debounceMs);
-
-  const [globalFilter, setGlobalFilterState] = React.useState<string>(
-    searchValue ?? "",
-  );
-
-  const onGlobalFilterChange = React.useCallback(
-    (updaterOrValue: Updater<string>) => {
-      setGlobalFilterState((prev) => {
-        const raw =
-          typeof updaterOrValue === "function"
-            ? (updaterOrValue as (old: string) => string)(prev)
-            : updaterOrValue;
-        const next = raw ?? "";
-
-        debouncedSetSearchValue(next);
-        return next;
-      });
-    },
-    [debouncedSetSearchValue],
   );
 
   const table = useReactTable({
