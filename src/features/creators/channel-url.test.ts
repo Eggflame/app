@@ -80,20 +80,26 @@ describe("buildChannelUrl", () => {
     expect(buildChannelUrl("other", "")).toBeNull();
   });
 
-  it("returns null when the handle contains a slash, colon, or whitespace", () => {
-    expect(
-      buildChannelUrl("substack", "https://substack.com/@arjancodes"),
-    ).toBeNull();
+  it("returns null for a plain handle containing a slash, colon, or whitespace", () => {
     expect(buildChannelUrl("youtube", "arjan:codes")).toBeNull();
     expect(buildChannelUrl("instagram", "arjan codes")).toBeNull();
+    expect(buildChannelUrl("substack", "@foo/bar")).toBeNull();
   });
 
-  it("returns null for a substack handle containing a dot", () => {
-    expect(buildChannelUrl("substack", "open.substack.com")).toBeNull();
+  it("links a URL-shaped handle as-is, without the platform prefix", () => {
+    expect(buildChannelUrl("substack", "arjancodes.com")).toBe(
+      "https://arjancodes.com",
+    );
+    expect(
+      buildChannelUrl("substack", "https://substack.com/@arjancodes"),
+    ).toBe("https://substack.com/@arjancodes");
+    expect(buildChannelUrl("other", "www.example.com/blog")).toBe(
+      "https://www.example.com/blog",
+    );
   });
 
-  it("allows a dot in a handle for other platforms", () => {
-    expect(buildChannelUrl("instagram", "arjan.codes")).toBe(
+  it("keeps a dotted handle a handle when it starts with @", () => {
+    expect(buildChannelUrl("instagram", "@arjan.codes")).toBe(
       "https://instagram.com/arjan.codes",
     );
   });
@@ -207,14 +213,27 @@ describe("parseChannelHandleInput", () => {
     expect(
       parseChannelHandleInput("substack", "https://www.substack.com"),
     ).toEqual({
-      handle: "https://www.substack.com",
-      url: null,
+      handle: "substack.com",
+      url: "https://substack.com",
     });
     expect(
       parseChannelHandleInput("substack", "https://open.substack.com"),
     ).toEqual({
-      handle: "https://open.substack.com",
-      url: null,
+      handle: "open.substack.com",
+      url: "https://open.substack.com",
+    });
+  });
+
+  it("keeps a custom domain as the link for a known platform", () => {
+    expect(parseChannelHandleInput("substack", "arjancodes.com")).toEqual({
+      handle: "arjancodes.com",
+      url: "https://arjancodes.com",
+    });
+    expect(
+      parseChannelHandleInput("substack", "https://arjancodes.com/newsletter"),
+    ).toEqual({
+      handle: "arjancodes.com",
+      url: "https://arjancodes.com/newsletter",
     });
   });
 
@@ -230,21 +249,21 @@ describe("parseChannelHandleInput", () => {
     });
   });
 
-  it("leaves an unrecognized URL for a known platform as a plain handle", () => {
+  it("stores an unrecognized URL for a known platform with the host as handle", () => {
     expect(
       parseChannelHandleInput("youtube", "https://example.com/arjancodes"),
     ).toEqual({
-      handle: "https://example.com/arjancodes",
-      url: null,
+      handle: "example.com",
+      url: "https://example.com/arjancodes",
     });
   });
 
-  it("leaves a URL for a different known platform unchanged, without misparsing it", () => {
+  it("does not misparse a URL for a different known platform", () => {
     expect(
       parseChannelHandleInput("youtube", "https://instagram.com/arjancodes"),
     ).toEqual({
-      handle: "https://instagram.com/arjancodes",
-      url: null,
+      handle: "instagram.com",
+      url: "https://instagram.com/arjancodes",
     });
   });
 
@@ -304,8 +323,30 @@ describe("resolveChannelUrl", () => {
     ).toBe("https://example.com");
   });
 
-  it("returns null when there is no canonical URL and no stored URL", () => {
-    expect(resolveChannelUrl("other", "example.com", null)).toBeNull();
-    expect(resolveChannelUrl("other", "example.com")).toBeNull();
+  it("prefers the stored URL for a URL-shaped handle, keeping its path", () => {
+    expect(
+      resolveChannelUrl("other", "example.com", "https://example.com/blog"),
+    ).toBe("https://example.com/blog");
+    expect(
+      resolveChannelUrl(
+        "substack",
+        "arjancodes.com",
+        "https://arjancodes.com/newsletter",
+      ),
+    ).toBe("https://arjancodes.com/newsletter");
+  });
+
+  it("links a URL-shaped handle directly when nothing is stored", () => {
+    expect(resolveChannelUrl("other", "example.com", null)).toBe(
+      "https://example.com",
+    );
+    expect(resolveChannelUrl("substack", "arjancodes.com")).toBe(
+      "https://arjancodes.com",
+    );
+  });
+
+  it("returns null for a plain handle on 'other' with no stored URL", () => {
+    expect(resolveChannelUrl("other", "ArjanCodes", null)).toBeNull();
+    expect(resolveChannelUrl("other", "ArjanCodes")).toBeNull();
   });
 });

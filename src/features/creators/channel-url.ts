@@ -1,34 +1,56 @@
 import type { ChannelPlatform } from "@/generated/prisma/enums";
 
-// Strip an optional leading "@" so callers can write either `@arjancodes` or
-// `arjancodes` in the handle field.
-function bareHandle(handle: string): string {
-  return handle.trim().replace(/^@/, "");
-}
-
-// A handle that itself looks like a URL (contains a path separator, a scheme
-// colon, or whitespace) can never be turned into a valid channel link. For
-// substack specifically, the handle also becomes a DNS subdomain label, so a
-// dot (legitimate on other platforms, e.g. instagram's "arjan.codes") isn't
-// allowed there either.
-function isValidHandle(platform: ChannelPlatform, handle: string): boolean {
-  if (/[/:\s]/.test(handle)) return false;
-  if (platform === "substack" && handle.includes(".")) return false;
-  return true;
+function withScheme(value: string): string {
+  return /^https?:\/\//i.test(value) ? value : `https://${value}`;
 }
 
 /**
- * Derive the canonical channel URL from a platform + handle. Returns null when
- * the handle is empty, URL-shaped, or the platform is `other` (no known URL
- * pattern, so the caller should let the user enter a URL manually).
+ * Whether a typed or pasted value is shaped like a URL: a scheme, or a dotted
+ * host with or without a path. A leading "@" always marks a handle, so
+ * instagram's "@arjan.codes" stays a handle while "arjancodes.com" is a URL.
+ */
+export function isUrlShaped(value: string): boolean {
+  const trimmed = value.trim();
+  if (trimmed.startsWith("@")) return false;
+  if (/^https?:\/\//i.test(trimmed)) return true;
+  const host = trimmed.split(/[/?#]/)[0];
+  return /^[a-z0-9-]+(\.[a-z0-9-]+)+$/i.test(host);
+}
+
+function parseUrl(value: string): URL | null {
+  if (!isUrlShaped(value)) return null;
+  try {
+    return new URL(withScheme(value.trim()));
+  } catch {
+    return null;
+  }
+}
+
+function stripWww(hostname: string): string {
+  return hostname.replace(/^www\./i, "");
+}
+
+function hrefOf(url: URL): string {
+  const bare = url.pathname === "/" && !url.search && !url.hash;
+  return bare ? url.origin : url.toString();
+}
+
+/**
+ * The URL a channel links to. A URL-shaped handle is used as-is (with a
+ * scheme added when missing); a plain handle gets the platform's URL pattern.
+ * Returns null for an empty handle, a handle that can't form a path segment,
+ * or a plain handle on `other`, which has no known pattern.
  */
 export function buildChannelUrl(
   platform: ChannelPlatform,
   handle: string,
 ): string | null {
-  const h = bareHandle(handle);
-  if (!h) return null;
-  if (!isValidHandle(platform, h)) return null;
+  const trimmed = handle.trim();
+  if (!trimmed) return null;
+  if (isUrlShaped(trimmed)) return withScheme(trimmed);
+
+  const h = trimmed.replace(/^@/, "");
+  if (!h || /[/:\s]/.test(h)) return null;
   switch (platform) {
     case "youtube":
       return `https://youtube.com/@${h}`;
@@ -45,31 +67,6 @@ export function buildChannelUrl(
     case "other":
       return null;
   }
-}
-
-function withScheme(value: string): string {
-  return /^https?:\/\//i.test(value) ? value : `https://${value}`;
-}
-
-/** Whether a typed or pasted value is shaped like a URL, with or without a scheme. */
-export function isUrlShaped(value: string): boolean {
-  const trimmed = value.trim();
-  if (/^https?:\/\//i.test(trimmed)) return true;
-  const host = trimmed.split(/[/?#]/)[0];
-  return /^[a-z0-9-]+(\.[a-z0-9-]+)+$/i.test(host);
-}
-
-function parseUrl(value: string): URL | null {
-  if (!isUrlShaped(value)) return null;
-  try {
-    return new URL(withScheme(value));
-  } catch {
-    return null;
-  }
-}
-
-function stripWww(hostname: string): string {
-  return hostname.replace(/^www\./i, "");
 }
 
 const KNOWN_PLATFORM_HOSTS: Record<
@@ -148,7 +145,7 @@ function parseKnownPlatformUrl(
 export function detectPlatformFromUrl(
   value: string,
 ): { platform: Exclude<ChannelPlatform, "other">; handle: string } | null {
-  const url = parseUrl(value.trim());
+  const url = parseUrl(value);
   if (!url) return null;
   for (const platform of KNOWN_PLATFORMS) {
     const handle = parseKnownPlatformUrl(platform, url);
@@ -158,43 +155,38 @@ export function detectPlatformFromUrl(
 }
 
 /**
- * Parse a value pasted or typed into the handle field. For known platforms,
- * a recognizable channel URL is turned into a bare handle; anything else
- * (including a plain typed handle) passes through unchanged. For `other`, a
- * pasted URL is kept as-is and the host is returned as the display handle.
+ * Parse a value pasted or typed into the handle field. A plain handle passes
+ * through unchanged. A URL matching the platform's own pattern is reduced to
+ * its bare handle. Any other URL (a custom domain, an unknown site) is kept
+ * as the link, with its host shown as the handle.
  */
 export function parseChannelHandleInput(
   platform: ChannelPlatform,
   value: string,
 ): { handle: string; url: string | null } {
   const trimmed = value.trim();
-  if (!trimmed) return { handle: trimmed, url: null };
-
-  if (platform === "other") {
-    const url = parseUrl(trimmed);
-    if (!url) return { handle: trimmed, url: null };
-    url.hostname = stripWww(url.hostname);
-    return { handle: url.hostname, url: url.toString() };
-  }
-
   const url = parseUrl(trimmed);
   if (!url) return { handle: trimmed, url: null };
 
-  const handle = parseKnownPlatformUrl(platform, url);
-  if (!handle) return { handle: trimmed, url: null };
+  if (platform !== "other") {
+    const handle = parseKnownPlatformUrl(platform, url);
+    if (handle) return { handle, url: buildChannelUrl(platform, handle) };
+  }
 
-  return { handle, url: buildChannelUrl(platform, handle) };
+  url.hostname = stripWww(url.hostname);
+  return { handle: url.hostname, url: hrefOf(url) };
 }
 
 /**
- * Resolve the URL a channel should link to: the canonical URL built from
- * platform + handle when one exists, otherwise a manually stored URL (used
- * by the `other` platform, which has no known URL pattern).
+ * Resolve the URL a channel links to. A URL-shaped handle prefers the stored
+ * URL (which keeps the full path) over the handle itself; a plain handle
+ * builds the platform URL and only falls back to the stored one for `other`.
  */
 export function resolveChannelUrl(
   platform: ChannelPlatform,
   handle: string,
   url?: string | null,
 ): string | null {
+  if (isUrlShaped(handle)) return url || buildChannelUrl(platform, handle);
   return buildChannelUrl(platform, handle) ?? (url || null);
 }

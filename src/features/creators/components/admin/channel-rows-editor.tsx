@@ -37,7 +37,6 @@ import { canDeleteChannel } from "@/features/creators/channel-rules";
 import {
   buildChannelUrl,
   detectPlatformFromUrl,
-  isUrlShaped,
   parseChannelHandleInput,
   resolveChannelUrl,
 } from "@/features/creators/channel-url";
@@ -211,15 +210,6 @@ function ChannelRow<T extends FieldValues>({
           onChange={handleField.onChange}
           onBlur={() => {
             const raw = handleField.value;
-            const parsed = parseChannelHandleInput(platform, raw);
-
-            if (parsed.url) {
-              handleField.onChange(parsed.handle);
-              urlField.onChange(parsed.url);
-              handleField.onBlur();
-              return;
-            }
-
             const detected = detectPlatformFromUrl(raw);
             if (detected && detected.platform !== platform) {
               platformField.onChange(detected.platform);
@@ -231,14 +221,7 @@ function ChannelRow<T extends FieldValues>({
               return;
             }
 
-            if (platform !== "other" && isUrlShaped(raw)) {
-              // A URL matching no known platform: keep the field as-is so
-              // the schema refinement flags it, instead of saving it as a
-              // handle that would build a garbage link.
-              handleField.onBlur();
-              return;
-            }
-
+            const parsed = parseChannelHandleInput(platform, raw);
             handleField.onChange(parsed.handle);
             urlField.onChange(parsed.url ?? "");
             handleField.onBlur();
