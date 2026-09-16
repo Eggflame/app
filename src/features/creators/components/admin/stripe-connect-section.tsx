@@ -15,6 +15,7 @@ import { cn } from "@/lib/utils";
 
 const VAT_TREATMENT_LABEL: Record<VatTreatment, string> = {
   nl_vat: "21% VAT",
+  nl_vat_inclusive: "21% VAT",
   reverse_charge: "Reverse charge",
   none: "No VAT",
 };
