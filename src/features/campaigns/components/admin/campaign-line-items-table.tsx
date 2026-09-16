@@ -31,6 +31,7 @@ import { getCurrencySymbol } from "@/config/currencies";
 import type { BrandVatTreatment } from "@/features/brands/vat-treatment";
 import {
   campaignInvoiceTotals,
+  grossCents,
   NL_VAT_RATE_PERCENT,
   vatCents,
 } from "@/features/campaigns/invoice-totals";
@@ -284,7 +285,7 @@ export function CampaignLineItemsTableEditable<T extends FieldValues>(
                       />
                       {liCreator?.vatTreatment === "nl_vat" && (
                         <span className="text-xs text-muted-foreground">
-                          + 21% VAT
+                          + {NL_VAT_RATE_PERCENT}% VAT
                         </span>
                       )}
                     </div>
@@ -393,7 +394,10 @@ export function CampaignLineItemsTableEditable<T extends FieldValues>(
               colSpan={3}
               className="py-2.5 pr-3 text-right font-semibold tabular-nums"
             >
-              {formatCurrency(totals.total + brandVat, campaignCurrency)}
+              {formatCurrency(
+                grossCents(totals.total, brandVatTreatment),
+                campaignCurrency,
+              )}
             </td>
           </tr>
         </tfoot>

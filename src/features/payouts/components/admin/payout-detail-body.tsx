@@ -46,12 +46,14 @@ export function PayoutDetailBody({
     lines: payout.campaign.lineItems.map(invoiceLineFromLineItem),
     platformFeeAmount: payout.campaign.platformFeeAmount,
   }).total;
-  const expectedInvoiceTotal =
-    preTaxInvoiceTotal + vatCents(preTaxInvoiceTotal, brandVatTreatment);
-  const stripeAmountKnown = (invoice?.stripeInvoiceAmountDue ?? 0) > 0;
-  const shownInvoiceTotal = stripeAmountKnown
-    ? (invoice?.stripeInvoiceAmountDue ?? expectedInvoiceTotal)
-    : expectedInvoiceTotal;
+  const expectedInvoiceTotal = grossCents(
+    preTaxInvoiceTotal,
+    brandVatTreatment,
+  );
+  const shownInvoiceTotal =
+    invoice?.stripeInvoiceAmountDue || expectedInvoiceTotal;
+  const stripeAmountKnown =
+    shownInvoiceTotal === invoice?.stripeInvoiceAmountDue;
   const shownInvoiceIncludesVat = stripeAmountKnown
     ? invoice != null && invoiceIncludesVat(invoice)
     : brandVatTreatment === "nl_vat";

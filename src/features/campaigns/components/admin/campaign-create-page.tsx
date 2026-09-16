@@ -52,7 +52,7 @@ import {
 } from "@/features/campaigns/components/admin/campaign-line-items-table";
 import {
   campaignInvoiceTotals,
-  vatCents,
+  grossCents,
 } from "@/features/campaigns/invoice-totals";
 import { createCampaignSchema } from "@/features/campaigns/schema";
 import { useCampaignFxRates } from "@/features/campaigns/use-campaign-fx-rates";
@@ -210,7 +210,7 @@ export function CampaignCreatePage({
     })),
     platformFeeAmount: toCents(Number(platformFeeValue) || 0),
   });
-  const totalCents = totals.total + vatCents(totals.total, brandVatTreatment);
+  const totalCents = grossCents(totals.total, brandVatTreatment);
 
   const { execute, status: actionStatus } = useAction(
     adminCreateCampaignAction,

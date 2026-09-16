@@ -1,7 +1,7 @@
 import type { BrandVatTreatment } from "@/features/brands/vat-treatment";
 import {
   campaignInvoiceTotals,
-  vatCents,
+  grossCents,
 } from "@/features/campaigns/invoice-totals";
 import type { InvoiceSummary, SettlementRow } from "./types";
 
@@ -25,8 +25,7 @@ export function buildSettlementTotals(
     })),
     platformFeeAmount,
   });
-  const totalWithBrandVat =
-    totals.total + vatCents(totals.total, brandVatTreatment);
+  const totalWithBrandVat = grossCents(totals.total, brandVatTreatment);
   const invoiceTotal =
     invoice?.stripeInvoiceAmountDue && invoice.stripeInvoiceAmountDue > 0
       ? invoice.stripeInvoiceAmountDue
