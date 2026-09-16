@@ -8,7 +8,9 @@ import { deriveBrandVatTreatment } from "@/features/brands/vat-treatment";
 import {
   campaignInvoiceTotals,
   grossCents,
+  invoiceIncludesVat,
   invoiceLineFromLineItem,
+  NL_VAT_INCLUSIVE_LABEL,
   vatCents,
 } from "@/features/campaigns/invoice-totals";
 import type { getPayoutById } from "@/features/payouts/db";
@@ -46,11 +48,13 @@ export function PayoutDetailBody({
   }).total;
   const expectedInvoiceTotal =
     preTaxInvoiceTotal + vatCents(preTaxInvoiceTotal, brandVatTreatment);
-  const invoiceHasVat =
-    (invoice?.stripeInvoiceTax ?? 0) > 0 ||
-    ((invoice?.stripeInvoiceStatus ?? "draft") === "draft" &&
-      (invoice?.stripeInvoiceAmountDue ?? 0) === 0 &&
-      brandVatTreatment === "nl_vat");
+  const stripeAmountKnown = (invoice?.stripeInvoiceAmountDue ?? 0) > 0;
+  const shownInvoiceTotal = stripeAmountKnown
+    ? (invoice?.stripeInvoiceAmountDue ?? expectedInvoiceTotal)
+    : expectedInvoiceTotal;
+  const shownInvoiceIncludesVat = stripeAmountKnown
+    ? invoice != null && invoiceIncludesVat(invoice)
+    : brandVatTreatment === "nl_vat";
 
   const creditedToCreator = released
     ? payout.creatorCurrencyAmount != null && payout.creatorCurrency
@@ -149,16 +153,12 @@ export function PayoutDetailBody({
               <span className="flex flex-col items-end leading-tight">
                 <span className="font-mono tabular-nums">
                   {formatCurrency(
-                    (invoice.stripeInvoiceStatus ?? "draft") === "draft" &&
-                      (invoice.stripeInvoiceAmountDue ?? 0) === 0
-                      ? expectedInvoiceTotal
-                      : (invoice.stripeInvoiceAmountDue ??
-                          expectedInvoiceTotal),
+                    shownInvoiceTotal,
                     invoice.currency ?? currency,
                   )}
                 </span>
-                {invoiceHasVat && (
-                  <span className="text-xs">incl. 21% VAT</span>
+                {shownInvoiceIncludesVat && (
+                  <span className="text-xs">{NL_VAT_INCLUSIVE_LABEL}</span>
                 )}
               </span>
               {invoice.stripeInvoicePaidAt && (
