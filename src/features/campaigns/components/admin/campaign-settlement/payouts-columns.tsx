@@ -25,7 +25,10 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { grossCents } from "@/features/campaigns/invoice-totals";
+import {
+  grossCents,
+  NL_VAT_INCLUSIVE_LABEL,
+} from "@/features/campaigns/invoice-totals";
 import { adminReleaseSinglePayoutAction } from "@/features/payouts/actions";
 import { adminRetrySelfBilledInvoiceAction } from "@/features/self-billed-invoices/actions";
 import { cn } from "@/lib/utils";
@@ -139,7 +142,7 @@ function AmountCell({
       <MoneyCell amountCents={grossAmountCents} currency={currency} />
       {row.vatTreatment === "nl_vat" && (
         <p className="mt-0.5 text-right text-muted-foreground text-xs">
-          incl. 21% VAT
+          {NL_VAT_INCLUSIVE_LABEL}
         </p>
       )}
       {approx && (

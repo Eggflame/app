@@ -8,14 +8,15 @@ import { SectionShell } from "@/components/shared/admin/shared/section-shell";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { NL_VAT_RATE_PERCENT } from "@/features/campaigns/invoice-totals";
 import { adminCreateOnboardingLinkAction } from "@/features/creators/actions";
 import type { CreatorStripeAccount } from "@/features/creators/stripe-account";
 import type { VatTreatment } from "@/features/self-billed-invoices/vat-treatment";
 import { cn } from "@/lib/utils";
 
 const VAT_TREATMENT_LABEL: Record<VatTreatment, string> = {
-  nl_vat: "21% VAT",
-  nl_vat_inclusive: "21% VAT",
+  nl_vat: `${NL_VAT_RATE_PERCENT}% VAT`,
+  nl_vat_inclusive: `${NL_VAT_RATE_PERCENT}% VAT`,
   reverse_charge: "Reverse charge",
   none: "No VAT",
 };

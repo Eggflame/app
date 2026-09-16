@@ -242,30 +242,28 @@ export function PayoutDetailBody({
                 )}
               </DetailRow>
             )}
-            {sbi.stripeInvoiceTax != null &&
-              sbi.stripeInvoiceTax > 0 &&
-              sbi.stripeInvoiceAmount != null && (
-                <>
-                  <DetailRow label="Net">
-                    <span className="font-mono tabular-nums">
-                      {formatCurrency(
-                        sbi.stripeInvoiceAmount - sbi.stripeInvoiceTax,
-                        sbiCurrency,
-                      )}
-                    </span>
-                  </DetailRow>
-                  <DetailRow label="VAT">
-                    <span className="font-mono tabular-nums">
-                      {formatCurrency(sbi.stripeInvoiceTax, sbiCurrency)}
-                    </span>
-                  </DetailRow>
-                  <DetailRow label="Total">
-                    <span className="font-mono tabular-nums font-medium">
-                      {formatCurrency(sbi.stripeInvoiceAmount, sbiCurrency)}
-                    </span>
-                  </DetailRow>
-                </>
-              )}
+            {invoiceIncludesVat(sbi) && sbi.stripeInvoiceAmount != null && (
+              <>
+                <DetailRow label="Net">
+                  <span className="font-mono tabular-nums">
+                    {formatCurrency(
+                      sbi.stripeInvoiceAmount - (sbi.stripeInvoiceTax ?? 0),
+                      sbiCurrency,
+                    )}
+                  </span>
+                </DetailRow>
+                <DetailRow label="VAT">
+                  <span className="font-mono tabular-nums">
+                    {formatCurrency(sbi.stripeInvoiceTax ?? 0, sbiCurrency)}
+                  </span>
+                </DetailRow>
+                <DetailRow label="Total">
+                  <span className="font-mono tabular-nums font-medium">
+                    {formatCurrency(sbi.stripeInvoiceAmount, sbiCurrency)}
+                  </span>
+                </DetailRow>
+              </>
+            )}
             <DetailRow label="Status">
               <StatusBadge status={sbi.stripeInvoiceStatus ?? "draft"} />
             </DetailRow>
