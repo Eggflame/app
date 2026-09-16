@@ -25,6 +25,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { vatCents } from "@/features/campaigns/invoice-totals";
 import { adminReleaseSinglePayoutAction } from "@/features/payouts/actions";
 import { adminRetrySelfBilledInvoiceAction } from "@/features/self-billed-invoices/actions";
 import { cn } from "@/lib/utils";
@@ -123,6 +124,8 @@ function AmountCell({
   currency: string;
 }) {
   const payout = row.payout;
+  const grossCents =
+    row.amountCents + vatCents(row.amountCents, row.vatTreatment);
   const approx =
     row.creatorCurrency.toUpperCase() !== currency.toUpperCase()
       ? payout?.transferAmount != null && payout.transferCurrency != null
@@ -134,7 +137,12 @@ function AmountCell({
 
   return (
     <div>
-      <MoneyCell amountCents={row.amountCents} currency={currency} />
+      <MoneyCell amountCents={grossCents} currency={currency} />
+      {row.vatTreatment === "nl_vat" && (
+        <p className="mt-0.5 text-right text-muted-foreground text-xs">
+          incl. 21% VAT
+        </p>
+      )}
       {approx && (
         <p className="mt-0.5 text-right font-mono text-muted-foreground text-xs tabular-nums">
           ≈ {approx}
@@ -164,7 +172,10 @@ function PayoutRowMenu({
       toast.error(error.serverError ?? "Failed to retry self-billed invoice"),
   });
 
-  const amountLabel = formatMoneyCellText(row.amountCents, currency);
+  const amountLabel = formatMoneyCellText(
+    row.amountCents + vatCents(row.amountCents, row.vatTreatment),
+    currency,
+  );
   const payout = row.payout;
   const selfBilledUrl = payout?.selfBilledUrl ?? null;
   const showRelease = releaseGate(row).eligible;

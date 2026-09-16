@@ -268,12 +268,17 @@ export function CampaignLineItemsTableEditable<T extends FieldValues>(
                     <ChannelCell creator={liCreator} />
                   </td>
                   <td className="py-2 pr-3 align-middle">
-                    <div className="flex justify-end">
+                    <div className="flex flex-col items-end gap-1">
                       <MoneyInputController
                         control={control}
                         name={`lineItems.${index}.amount`}
                         currencySymbol={currencySymbol}
                       />
+                      {liCreator?.vatTreatment === "nl_vat" && (
+                        <span className="text-xs text-muted-foreground">
+                          + 21% VAT
+                        </span>
+                      )}
                     </div>
                   </td>
                   <td className="px-3 py-2 text-right align-middle text-xs">
@@ -332,6 +337,19 @@ export function CampaignLineItemsTableEditable<T extends FieldValues>(
               {formatCurrency(totals.subtotal, campaignCurrency)}
             </td>
           </tr>
+          {totals.creatorVat > 0 && (
+            <tr className="border-b">
+              <td colSpan={3} className="px-3 py-2.5 text-muted-foreground">
+                Creator VAT
+              </td>
+              <td
+                colSpan={3}
+                className="py-2.5 pr-3 text-right font-medium tabular-nums"
+              >
+                {formatCurrency(totals.creatorVat, campaignCurrency)}
+              </td>
+            </tr>
+          )}
           <tr className="border-b">
             <td colSpan={3} className="px-3 py-2.5">
               Platform fee
