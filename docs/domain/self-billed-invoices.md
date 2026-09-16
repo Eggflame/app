@@ -35,6 +35,8 @@ See `src/features/self-billed-invoices/stripe.ts` for the wrapper calls this all
 - **EU VAT-registered creators** (creator has a `taxId` and `taxCountry` is an EU member state): the legal "Self-billing" mention plus reverse-charge text citing Article 196 of Council Directive 2006/112/EC.
 - **Everyone else** (non-EU, or no tax id): "Outside scope of EU VAT".
 
+`issueSelfBilledInvoice` accepts a `footer` override and `taxRateIds` for the line item. The `--nl-vat` flag on `pnpm script:link-transfer` uses both for a Dutch VAT-registered business creator whose transfer already includes 21% VAT: `ensureNlVatTaxRate` finds or creates the inclusive 21% BTW rate on the creator's connected account (tagged `metadata.role = "nl_vat"`, inclusive and exclusive are separate rates), the item carries it, and the footer is just the self-billing statement. Tax rates are always created by the app through the API, never in the Stripe dashboard.
+
 The line item description is prefixed with the campaign's `referenceId`, falling back to the campaign id when no reference is set, so the bracket prefix (`[<ref>] <description>`) is never empty.
 
 ## Idempotency design

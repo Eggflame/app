@@ -157,6 +157,42 @@ describe("issueSelfBilledInvoice", () => {
     );
   });
 
+  it("passes tax rates to the item and uses the footer override when given", async () => {
+    resolve(findSelfBilledInvoiceByPayoutId, null);
+    resolve(createDraftSelfBilledInvoice, { id: "in_vat" });
+    resolve(finalizeSelfBilledInvoice, { id: "in_vat", status: "paid" });
+    resolve(createSelfBilledInvoice, { id: "sbi_vat" });
+
+    await issueSelfBilledInvoice({
+      ...baseInput(),
+      taxRateIds: ["txr_nl"],
+      footer: "Self-billing only.",
+    });
+
+    expect(createBuyerInvoiceItem).toHaveBeenCalledWith(
+      expect.objectContaining({ taxRateIds: ["txr_nl"] }),
+    );
+    expect(createDraftSelfBilledInvoice).toHaveBeenCalledWith(
+      expect.objectContaining({ footer: "Self-billing only." }),
+    );
+  });
+
+  it("derives the footer from the creator's tax data when no override is given", async () => {
+    resolve(findSelfBilledInvoiceByPayoutId, null);
+    resolve(createDraftSelfBilledInvoice, { id: "in_1" });
+    resolve(finalizeSelfBilledInvoice, { id: "in_1", status: "paid" });
+    resolve(createSelfBilledInvoice, { id: "sbi_1" });
+
+    await issueSelfBilledInvoice(baseInput());
+
+    expect(createBuyerInvoiceItem).toHaveBeenCalledWith(
+      expect.objectContaining({ taxRateIds: undefined }),
+    );
+    expect(createDraftSelfBilledInvoice).toHaveBeenCalledWith(
+      expect.objectContaining({ footer: "Outside scope of EU VAT." }),
+    );
+  });
+
   it("throws if Stripe returns an invoice without an id", async () => {
     resolve(findSelfBilledInvoiceByPayoutId, null);
     resolve(createDraftSelfBilledInvoice, {

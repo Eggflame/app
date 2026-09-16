@@ -92,6 +92,21 @@ describe("issueForPayout", () => {
     expect(result.stripeInvoiceId).toBe("in_1");
   });
 
+  it("forwards tax rates and footer override to the issuer", async () => {
+    await issueForPayout({
+      payoutId: "po_1",
+      taxRateIds: ["txr_nl"],
+      footer: "Self-billing only.",
+    });
+
+    expect(issueSelfBilledInvoice).toHaveBeenCalledWith(
+      expect.objectContaining({
+        taxRateIds: ["txr_nl"],
+        footer: "Self-billing only.",
+      }),
+    );
+  });
+
   it("throws and does no work if the payout has no stripeTransferId", async () => {
     resolve(getPayoutForIssuance, loadedPayout({ stripeTransferId: null }));
 

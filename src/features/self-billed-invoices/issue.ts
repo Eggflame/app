@@ -57,12 +57,17 @@ export type IssueSelfBilledInvoiceInput = {
   creator: Creator;
   lineItem: LineItem;
   buyerCustomerId: string;
+  /** Stripe tax rate ids applied to the line item; omitted means no tax line. */
+  taxRateIds?: string[];
+  /** Replaces the footer derived from the creator's tax data. */
+  footer?: string;
 };
 
 export async function issueSelfBilledInvoice(
   input: IssueSelfBilledInvoiceInput,
 ): Promise<IssueSelfBilledInvoiceResult> {
-  const { payout, campaign, creator, lineItem, buyerCustomerId } = input;
+  const { payout, campaign, creator, lineItem, buyerCustomerId, taxRateIds } =
+    input;
 
   // Idempotency at the persistence layer: if we already have a row for
   // this payout, return it. The Stripe-side idempotency keys protect the
@@ -78,10 +83,12 @@ export async function issueSelfBilledInvoice(
   const stripeAccountId = creator.stripeAccountId;
   const currency = lineItem.currency.toLowerCase();
   const description = formatSelfBilledLineDescription(campaign, lineItem);
-  const footer = selfBilledInvoiceFooter({
-    taxId: creator.taxId,
-    taxCountry: creator.taxCountry,
-  });
+  const footer =
+    input.footer ??
+    selfBilledInvoiceFooter({
+      taxId: creator.taxId,
+      taxCountry: creator.taxCountry,
+    });
 
   await createBuyerInvoiceItem({
     stripeAccountId,
@@ -89,6 +96,7 @@ export async function issueSelfBilledInvoice(
     amountCents: lineItem.amountCents,
     currency,
     description,
+    taxRateIds,
     idempotencyKey: stripeIdempotencyKey("payout", payout.id, {
       step: "invoice-item",
     }),

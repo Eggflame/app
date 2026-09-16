@@ -7,6 +7,7 @@ import { resolve } from "@/test/helpers";
 import {
   createBuyerInvoiceItem,
   createDraftSelfBilledInvoice,
+  ensureNlVatTaxRate,
   finalizeSelfBilledInvoice,
   paySelfBilledInvoiceOutOfBand,
 } from "./stripe";
@@ -39,6 +40,44 @@ describe("createBuyerInvoiceItem", () => {
         stripeAccount: "acct_1",
         idempotencyKey: "payout-po_1-invoice-item",
       },
+    );
+  });
+
+  it("applies the given tax rates to the item", async () => {
+    resolve(stripe.invoiceItems.create, {});
+
+    await createBuyerInvoiceItem({
+      stripeAccountId: "acct_1",
+      customerId: "cus_1",
+      amountCents: 151_506,
+      currency: "eur",
+      description: "Reel post",
+      taxRateIds: ["txr_nl"],
+      idempotencyKey: "k",
+    });
+
+    expect(stripe.invoiceItems.create).toHaveBeenCalledWith(
+      expect.objectContaining({ tax_rates: ["txr_nl"] }),
+      expect.anything(),
+    );
+  });
+
+  it("sends no tax_rates when the list is empty", async () => {
+    resolve(stripe.invoiceItems.create, {});
+
+    await createBuyerInvoiceItem({
+      stripeAccountId: "acct_1",
+      customerId: "cus_1",
+      amountCents: 1,
+      currency: "eur",
+      description: "x",
+      taxRateIds: [],
+      idempotencyKey: "k",
+    });
+
+    expect(stripe.invoiceItems.create).toHaveBeenCalledWith(
+      expect.not.objectContaining({ tax_rates: expect.anything() }),
+      expect.anything(),
     );
   });
 
@@ -160,5 +199,56 @@ describe("paySelfBilledInvoiceOutOfBand", () => {
       },
     );
     expect(result).toEqual({ id: "in_1", status: "paid" });
+  });
+});
+
+describe("ensureNlVatTaxRate", () => {
+  it("returns the existing rate tagged nl_vat with the matching inclusive flag", async () => {
+    resolve(stripe.taxRates.list, {
+      data: [
+        { id: "txr_theirs", metadata: {} },
+        { id: "txr_ours", metadata: { role: "nl_vat" } },
+      ],
+    });
+
+    const id = await ensureNlVatTaxRate({
+      stripeAccountId: "acct_1",
+      inclusive: true,
+    });
+
+    expect(id).toBe("txr_ours");
+    expect(stripe.taxRates.list).toHaveBeenCalledWith(
+      { active: true, inclusive: true, limit: 100 },
+      { stripeAccount: "acct_1" },
+    );
+    expect(stripe.taxRates.create).not.toHaveBeenCalled();
+  });
+
+  it("creates the 21% BTW rate on the connected account when none is tagged", async () => {
+    resolve(stripe.taxRates.list, {
+      data: [{ id: "txr_theirs", metadata: {} }],
+    });
+    resolve(stripe.taxRates.create, { id: "txr_new" });
+
+    const id = await ensureNlVatTaxRate({
+      stripeAccountId: "acct_1",
+      inclusive: false,
+    });
+
+    expect(id).toBe("txr_new");
+    expect(stripe.taxRates.create).toHaveBeenCalledWith(
+      {
+        display_name: "BTW",
+        percentage: 21,
+        inclusive: false,
+        country: "NL",
+        tax_type: "vat",
+        metadata: { role: "nl_vat" },
+      },
+      {
+        stripeAccount: "acct_1",
+        idempotencyKey: "tax-rate-acct_1-nl-vat-exclusive",
+      },
+    );
   });
 });

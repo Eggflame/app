@@ -27,8 +27,12 @@ export type IssueForPayoutResult = {
  */
 export async function issueForPayout({
   payoutId,
+  taxRateIds,
+  footer,
 }: {
   payoutId: string;
+  taxRateIds?: string[];
+  footer?: string;
 }): Promise<IssueForPayoutResult> {
   const payout = await getPayoutForIssuance(payoutId);
   if (!payout) {
@@ -95,6 +99,8 @@ export async function issueForPayout({
       currency: payout.creatorCurrency,
     },
     buyerCustomerId,
+    taxRateIds,
+    footer,
   });
 
   await setPayoutSelfBillingStatus(payout.id, "issued");
