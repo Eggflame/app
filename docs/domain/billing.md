@@ -73,6 +73,7 @@ The math lives in [`../src/features/payouts/settlement.ts`](../../src/features/p
 - `source_transaction` is set on the Stripe Transfer only for card-paid brand invoices; ACH/SEPA-paid invoices settle later, so it's left unset and reconciled via webhook.
 - If the brand-invoice `BalanceTransaction` isn't available yet, release defers rather than guessing at the conversion.
 - Idempotency key is `payout-{payoutId}`, reused across every Stripe call in the flow so retries after a partial failure are safe.
+- A Transfer created outside the app (by hand in the Stripe dashboard, e.g. to fund a payout from a different currency balance) is not linked automatically: the `transfer.*` webhook only matches on `metadata.payout_id`. `pnpm script:link-transfer <payoutId> <transferId>` attaches it, records the creator-side landed amount, tags the Transfer, issues the self-billed invoice and reconciles the campaign. Pass `--dry-run` to preview.
 - `readCreatorSettlement` is the one place that inspects Stripe's post-conversion shape (expanded `destination_payment` + connected-account `BalanceTransaction`). Keeping that knowledge isolated there means a future locked-rate strategy slots in without touching the rest of the release flow.
 
 ## FX display estimates

@@ -60,6 +60,20 @@ export async function tagTransferWithSelfBilledInvoice({
   });
 }
 
+export async function tagTransferWithPayout({
+  transferId,
+  campaignId,
+  payoutId,
+}: {
+  transferId: string;
+  campaignId: string;
+  payoutId: string;
+}): Promise<void> {
+  await stripe.transfers.update(transferId, {
+    metadata: { campaign_id: campaignId, payout_id: payoutId },
+  });
+}
+
 export async function getStripeTransfer(stripeTransferId: string) {
   try {
     return await stripe.transfers.retrieve(stripeTransferId);

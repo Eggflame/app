@@ -26,7 +26,8 @@
     "script:backfill-live-brands": "tsx src/scripts/backfill-live-brands.ts",
     "script:backfill-deliverables": "tsx src/scripts/backfill-deliverables.ts",
     "script:migrate-admin-org-to-platform": "tsx src/scripts/migrate-admin-org-to-platform.ts",
-    "script:rename-creator-invoice-collection": "tsx src/scripts/rename-creator-invoice-collection.ts"
+    "script:rename-creator-invoice-collection": "tsx src/scripts/rename-creator-invoice-collection.ts",
+    "script:link-transfer": "tsx src/scripts/link-transfer.ts"
   },
   "dependencies": {
     "@ariakit/react": "^0.4.35",
