@@ -65,10 +65,8 @@ export function stripeEpochToDate(
   return typeof seconds === "number" ? new Date(seconds * 1000) : null;
 }
 
-/** Sums a finalized invoice's total taxes. 0 when there are none, e.g. reverse charge. */
 export function stripeInvoiceTaxCents(invoice: {
   total_taxes?: { amount: number }[] | null;
 }): number {
-  if (!invoice.total_taxes) return 0;
-  return invoice.total_taxes.reduce((sum, tax) => sum + tax.amount, 0);
+  return (invoice.total_taxes ?? []).reduce((sum, tax) => sum + tax.amount, 0);
 }
