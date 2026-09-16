@@ -1,5 +1,9 @@
 import type { APIRequestContext, Locator, Page } from "@playwright/test";
-import { type FakeStripeClient, STRIPE_ROUTES } from "../fakes";
+import {
+  type FakeStripeClient,
+  type RecordedRequest,
+  STRIPE_ROUTES,
+} from "../fakes";
 import { expect, test } from "../fixtures";
 import { prisma } from "../helpers/db";
 import { seedCreator, seedPayoutScenario } from "../helpers/seed";
@@ -244,6 +248,25 @@ test.describe("self-billed invoice VAT treatment", () => {
     return { ...creator, stripeAccountId: accountId };
   }
 
+  async function releaseAndCaptureInvoiceRequests(
+    page: Page,
+    stripe: FakeStripeClient,
+    { campaignId, creatorName }: { campaignId: string; creatorName: string },
+  ): Promise<{
+    invoice: RecordedRequest["input"];
+    item: RecordedRequest["input"];
+  }> {
+    await page.goto(`/admin/campaigns/${campaignId}?tab=payouts`);
+    await releaseThroughUi(page, creatorName);
+    await expectToast(page, `Released payout to ${creatorName}`, {
+      timeout: 30_000,
+    });
+
+    const invoice = await stripe.lastRequest(STRIPE_ROUTES.createInvoice);
+    const item = await stripe.lastRequest(STRIPE_ROUTES.createInvoiceItem);
+    return { invoice: invoice?.input ?? {}, item: item?.input ?? {} };
+  }
+
   test("charges 21% VAT for a Dutch business creator with a VAT registration", async ({
     page,
     request,
@@ -259,27 +282,18 @@ test.describe("self-billed invoice VAT treatment", () => {
       creator,
     });
 
-    await page.goto(
-      `/admin/campaigns/${scenario.campaign.campaignId}?tab=payouts`,
+    const { invoice, item } = await releaseAndCaptureInvoiceRequests(
+      page,
+      stripe,
+      { campaignId: scenario.campaign.campaignId, creatorName: creator.name },
     );
-    await releaseThroughUi(page, creator.name);
-    await expectToast(page, `Released payout to ${creator.name}`, {
-      timeout: 30_000,
-    });
 
-    expect(
-      (await stripe.lastRequest(STRIPE_ROUTES.createInvoice))?.input,
-    ).toMatchObject({
+    expect(invoice).toMatchObject({
       footer:
         "Self-billing. Invoice issued by the customer on behalf of the supplier.",
       metadata: { vat_treatment: "nl_vat" },
     });
-
-    const itemRequest = await stripe.lastRequest(
-      STRIPE_ROUTES.createInvoiceItem,
-    );
-    const taxRates = itemRequest?.input.tax_rates;
-    expect(Array.isArray(taxRates) ? taxRates[0] : undefined).toMatch(/^txr_/);
+    expect(item.tax_rates).toEqual([expect.stringMatching(/^txr_/)]);
   });
 
   test("reverse-charges a German business creator with a VAT registration", async ({
@@ -297,26 +311,18 @@ test.describe("self-billed invoice VAT treatment", () => {
       creator,
     });
 
-    await page.goto(
-      `/admin/campaigns/${scenario.campaign.campaignId}?tab=payouts`,
+    const { invoice, item } = await releaseAndCaptureInvoiceRequests(
+      page,
+      stripe,
+      { campaignId: scenario.campaign.campaignId, creatorName: creator.name },
     );
-    await releaseThroughUi(page, creator.name);
-    await expectToast(page, `Released payout to ${creator.name}`, {
-      timeout: 30_000,
-    });
 
-    expect(
-      (await stripe.lastRequest(STRIPE_ROUTES.createInvoice))?.input,
-    ).toMatchObject({
+    expect(invoice).toMatchObject({
       footer:
         "Self-billing. Invoice issued by the customer on behalf of the supplier. VAT reverse charge: VAT to be accounted for by the recipient.",
       metadata: { vat_treatment: "reverse_charge" },
     });
-
-    const itemRequest = await stripe.lastRequest(
-      STRIPE_ROUTES.createInvoiceItem,
-    );
-    expect(itemRequest?.input.tax_rates).toBeUndefined();
+    expect(item.tax_rates).toBeUndefined();
   });
 
   test("charges no VAT for a Dutch individual creator", async ({
@@ -334,25 +340,17 @@ test.describe("self-billed invoice VAT treatment", () => {
       creator,
     });
 
-    await page.goto(
-      `/admin/campaigns/${scenario.campaign.campaignId}?tab=payouts`,
+    const { invoice, item } = await releaseAndCaptureInvoiceRequests(
+      page,
+      stripe,
+      { campaignId: scenario.campaign.campaignId, creatorName: creator.name },
     );
-    await releaseThroughUi(page, creator.name);
-    await expectToast(page, `Released payout to ${creator.name}`, {
-      timeout: 30_000,
-    });
 
-    expect(
-      (await stripe.lastRequest(STRIPE_ROUTES.createInvoice))?.input,
-    ).toMatchObject({
+    expect(invoice).toMatchObject({
       footer:
         "Self-billing. Invoice issued by the customer on behalf of the supplier.",
       metadata: { vat_treatment: "none" },
     });
-
-    const itemRequest = await stripe.lastRequest(
-      STRIPE_ROUTES.createInvoiceItem,
-    );
-    expect(itemRequest?.input.tax_rates).toBeUndefined();
+    expect(item.tax_rates).toBeUndefined();
   });
 });
