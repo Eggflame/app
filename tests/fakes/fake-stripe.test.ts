@@ -520,6 +520,280 @@ describe("v2 core accounts", () => {
   });
 });
 
+describe("tax rates", () => {
+  it("creates and lists tax rates on the platform account", async () => {
+    const created = await stripe.taxRates.create({
+      display_name: "BTW",
+      percentage: 21,
+      inclusive: true,
+      country: "NL",
+      tax_type: "vat",
+      metadata: { role: "nl_vat" },
+    });
+    expect(created.id).toMatch(/^txr_/);
+    expect(created.inclusive).toBe(true);
+    expect(created.percentage).toBe(21);
+    expect(created.metadata).toEqual({ role: "nl_vat" });
+
+    const rates = await stripe.taxRates.list({ active: true, inclusive: true });
+    expect(rates.data.map((rate) => rate.id)).toEqual([created.id]);
+  });
+
+  it("scopes tax rates to the connected account that created them", async () => {
+    const account = await client.seedConnectAccount({ verified: true });
+
+    const platformRate = await stripe.taxRates.create({
+      display_name: "BTW",
+      percentage: 21,
+      inclusive: true,
+      country: "NL",
+      tax_type: "vat",
+    });
+    const connectedRate = await stripe.taxRates.create(
+      {
+        display_name: "BTW",
+        percentage: 21,
+        inclusive: true,
+        country: "NL",
+        tax_type: "vat",
+      },
+      { stripeAccount: account },
+    );
+
+    const platformRates = await stripe.taxRates.list({});
+    expect(platformRates.data.map((rate) => rate.id)).toEqual([
+      platformRate.id,
+    ]);
+
+    const connectedRates = await stripe.taxRates.list(
+      {},
+      { stripeAccount: account },
+    );
+    expect(connectedRates.data.map((rate) => rate.id)).toEqual([
+      connectedRate.id,
+    ]);
+  });
+
+  it("filters listed tax rates by active and inclusive", async () => {
+    const inclusiveRate = await stripe.taxRates.create({
+      display_name: "BTW",
+      percentage: 21,
+      inclusive: true,
+      country: "NL",
+      tax_type: "vat",
+    });
+    const exclusiveRate = await stripe.taxRates.create({
+      display_name: "BTW",
+      percentage: 21,
+      inclusive: false,
+      country: "NL",
+      tax_type: "vat",
+      active: false,
+    });
+
+    const activeOnly = await stripe.taxRates.list({ active: true });
+    expect(activeOnly.data.map((rate) => rate.id)).toEqual([inclusiveRate.id]);
+
+    const exclusiveOnly = await stripe.taxRates.list({ inclusive: false });
+    expect(exclusiveOnly.data.map((rate) => rate.id)).toEqual([
+      exclusiveRate.id,
+    ]);
+  });
+});
+
+describe("invoice tax computation", () => {
+  async function draftInvoiceWithRate(
+    amount: number,
+    rate: { id: string },
+    options: { onItem: boolean },
+  ) {
+    const customer = await stripe.customers.create({ name: "Brand" });
+    const invoice = await stripe.invoices.create({
+      customer: customer.id,
+      currency: "eur",
+      collection_method: "send_invoice",
+      auto_advance: false,
+      default_tax_rates: options.onItem ? undefined : [rate.id],
+    });
+    await stripe.invoiceItems.create({
+      customer: customer.id,
+      invoice: invoice.id,
+      amount,
+      currency: "eur",
+      description: "Campaign fee",
+      tax_rates: options.onItem ? [rate.id] : undefined,
+    });
+    return stripe.invoices.retrieve(invoice.id);
+  }
+
+  it("adds exclusive tax on top of the line and invoice totals", async () => {
+    const rate = await stripe.taxRates.create({
+      display_name: "BTW",
+      percentage: 21,
+      inclusive: false,
+      country: "NL",
+      tax_type: "vat",
+    });
+
+    const invoice = await draftInvoiceWithRate(10_000, rate, {
+      onItem: true,
+    });
+
+    const line = invoice.lines.data[0];
+    expect(line?.amount).toBe(10_000);
+    expect(line?.taxes).toEqual([
+      expect.objectContaining({
+        amount: 2100,
+        taxable_amount: 10_000,
+        tax_behavior: "exclusive",
+        taxability_reason: "standard_rated",
+        type: "tax_rate_details",
+        tax_rate_details: { tax_rate: rate.id },
+      }),
+    ]);
+
+    expect(invoice.subtotal).toBe(10_000);
+    expect(invoice.subtotal_excluding_tax).toBe(10_000);
+    expect(invoice.total).toBe(12_100);
+    expect(invoice.total_excluding_tax).toBe(10_000);
+    expect(invoice.amount_due).toBe(12_100);
+    expect(invoice.total_taxes).toEqual([
+      expect.objectContaining({ amount: 2100, taxable_amount: 10_000 }),
+    ]);
+  });
+
+  it("extracts inclusive tax from the line and invoice totals", async () => {
+    const rate = await stripe.taxRates.create({
+      display_name: "BTW",
+      percentage: 21,
+      inclusive: true,
+      country: "NL",
+      tax_type: "vat",
+    });
+
+    const invoice = await draftInvoiceWithRate(12_100, rate, {
+      onItem: true,
+    });
+
+    const line = invoice.lines.data[0];
+    expect(line?.amount).toBe(12_100);
+    expect(line?.taxes).toEqual([
+      expect.objectContaining({
+        amount: 2100,
+        taxable_amount: 10_000,
+        tax_behavior: "inclusive",
+      }),
+    ]);
+
+    expect(invoice.subtotal).toBe(12_100);
+    expect(invoice.subtotal_excluding_tax).toBe(10_000);
+    expect(invoice.total).toBe(12_100);
+    expect(invoice.total_excluding_tax).toBe(10_000);
+    expect(invoice.amount_due).toBe(12_100);
+  });
+
+  it("falls back to the invoice's default_tax_rates when the item has none", async () => {
+    const rate = await stripe.taxRates.create({
+      display_name: "BTW",
+      percentage: 21,
+      inclusive: false,
+      country: "NL",
+      tax_type: "vat",
+    });
+
+    const invoice = await draftInvoiceWithRate(10_000, rate, {
+      onItem: false,
+    });
+
+    expect(invoice.lines.data[0]?.taxes).toEqual([
+      expect.objectContaining({ amount: 2100 }),
+    ]);
+    expect(invoice.total).toBe(12_100);
+    expect(invoice.default_tax_rates.map((rate) => rate.id)).toEqual([rate.id]);
+  });
+
+  it("leaves invoices without tax rates unchanged", async () => {
+    const customer = await stripe.customers.create({ name: "Brand" });
+    const invoice = await stripe.invoices.create({
+      customer: customer.id,
+      currency: "eur",
+      collection_method: "send_invoice",
+      auto_advance: false,
+    });
+    await stripe.invoiceItems.create({
+      customer: customer.id,
+      invoice: invoice.id,
+      amount: 5000,
+      currency: "eur",
+    });
+
+    const retrieved = await stripe.invoices.retrieve(invoice.id);
+    expect(retrieved.lines.data[0]?.taxes).toEqual([]);
+    expect(retrieved.subtotal).toBe(5000);
+    expect(retrieved.total).toBe(5000);
+    expect(retrieved.total_excluding_tax).toBe(5000);
+    expect(retrieved.total_taxes).toEqual([]);
+    expect(retrieved.default_tax_rates).toEqual([]);
+  });
+
+  it("uses the tax-inclusive total once an invoice with exclusive tax is paid", async () => {
+    const rate = await stripe.taxRates.create({
+      display_name: "BTW",
+      percentage: 21,
+      inclusive: false,
+      country: "NL",
+      tax_type: "vat",
+    });
+    const customer = await stripe.customers.create({ name: "Brand" });
+    const invoice = await stripe.invoices.create({
+      customer: customer.id,
+      currency: "eur",
+      collection_method: "send_invoice",
+      auto_advance: false,
+      default_tax_rates: [rate.id],
+    });
+    await stripe.invoiceItems.create({
+      customer: customer.id,
+      invoice: invoice.id,
+      amount: 10_000,
+      currency: "eur",
+    });
+    await stripe.invoices.finalizeInvoice(invoice.id);
+
+    const refs = await client.payInvoice(invoice.id);
+    const paid = await stripe.invoices.retrieve(invoice.id);
+    expect(paid.status).toBe("paid");
+    expect(paid.amount_paid).toBe(12_100);
+
+    const charge = await stripe.charges.retrieve(refs.chargeId);
+    expect(charge.amount).toBe(12_100);
+  });
+
+  it("rejects an unknown tax rate on an invoice's default_tax_rates", async () => {
+    const customer = await stripe.customers.create({ name: "Brand" });
+    await expect(
+      stripe.invoices.create({
+        customer: customer.id,
+        currency: "eur",
+        collection_method: "send_invoice",
+        default_tax_rates: ["txr_missing"],
+      }),
+    ).rejects.toMatchObject({ statusCode: 400 });
+  });
+
+  it("rejects an unknown tax rate on an invoice item", async () => {
+    const customer = await stripe.customers.create({ name: "Brand" });
+    await expect(
+      stripe.invoiceItems.create({
+        customer: customer.id,
+        amount: 1000,
+        currency: "eur",
+        tax_rates: ["txr_missing"],
+      }),
+    ).rejects.toMatchObject({ statusCode: 400 });
+  });
+});
+
 describe("fault injection and recorded traffic", () => {
   it("fails the next request then recovers", async () => {
     services.failNext(STRIPE_ROUTES.getBalance);

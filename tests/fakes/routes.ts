@@ -21,6 +21,8 @@ export const STRIPE_ROUTES = {
   voidInvoice: "POST /v1/invoices/:id/void",
   payInvoice: "POST /v1/invoices/:id/pay",
   createInvoiceItem: "POST /v1/invoiceitems",
+  listTaxRates: "GET /v1/tax_rates",
+  createTaxRate: "POST /v1/tax_rates",
   createTransfer: "POST /v1/transfers",
   getTransfer: "GET /v1/transfers/:id",
   updateTransfer: "POST /v1/transfers/:id",

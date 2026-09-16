@@ -6,6 +6,7 @@ import { invoiceRoutes } from "./invoices";
 import { paymentRoutes } from "./payments";
 import { stripeError } from "./shared";
 import { createStore, type StripeStore } from "./store";
+import { taxRateRoutes } from "./tax-rates";
 import { transferRoutes } from "./transfers";
 
 export {
@@ -26,6 +27,7 @@ export {
 } from "./invoices";
 export { type BalanceAmount, setBalance, setBalancePending } from "./payments";
 export type { StripeStore } from "./store";
+export { serializeTaxRate, type TaxRateRecord } from "./tax-rates";
 
 /**
  * The Stripe fake: its route table, its authentication rule, its error shape
@@ -48,6 +50,7 @@ export class StripeFake {
       ...paymentRoutes(this.store),
       ...transferRoutes(this.store),
       ...accountRoutes(this.store),
+      ...taxRateRoutes(this.store),
     };
   }
 

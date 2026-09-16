@@ -8,6 +8,7 @@ import type {
   BalanceTransactionRecord,
   ChargeRecord,
 } from "./payments";
+import type { TaxRateRecord } from "./tax-rates";
 import type { TransferRecord } from "./transfers";
 
 /**
@@ -25,6 +26,7 @@ export interface StripeStore {
   readonly charges: Map<string, ChargeRecord>;
   readonly balanceTransactions: Map<string, BalanceTransactionRecord>;
   readonly accounts: Map<string, AccountRecord>;
+  readonly taxRates: Map<string, TaxRateRecord>;
   /** Platform balance, per currency, served by `GET /v1/balance`. */
   balanceAvailable: BalanceAmount[];
   /** Not-yet-settled balance, per currency, served by `GET /v1/balance`. */
@@ -57,6 +59,7 @@ export function createStore(): StripeStore {
     charges: new Map<string, ChargeRecord>(),
     balanceTransactions: new Map<string, BalanceTransactionRecord>(),
     accounts: new Map<string, AccountRecord>(),
+    taxRates: new Map<string, TaxRateRecord>(),
   };
 
   let count = createCounter();
