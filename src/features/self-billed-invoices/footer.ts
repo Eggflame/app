@@ -4,7 +4,7 @@ export const SELF_BILLING_STATEMENT =
   "Self-billing. Invoice issued by the customer on behalf of the supplier.";
 
 const REVERSE_CHARGE_STATEMENT =
-  "VAT reverse charge: VAT to be accounted for by the recipient (Article 196 of Council Directive 2006/112/EC).";
+  "VAT reverse charge: VAT to be accounted for by the recipient.";
 
 /**
  * Footer text for self-billed invoices. EU VAT-registered businesses get the

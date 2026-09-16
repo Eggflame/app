@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { selfBilledInvoiceFooter } from "./footer";
 
 const REVERSE_CHARGE =
-  "Self-billing. Invoice issued by the customer on behalf of the supplier. VAT reverse charge: VAT to be accounted for by the recipient (Article 196 of Council Directive 2006/112/EC).";
+  "Self-billing. Invoice issued by the customer on behalf of the supplier. VAT reverse charge: VAT to be accounted for by the recipient.";
 const OUT_OF_SCOPE = "Outside scope of EU VAT.";
 
 describe("selfBilledInvoiceFooter", () => {
