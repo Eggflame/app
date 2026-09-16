@@ -1,9 +1,13 @@
-import type { Locator, Page } from "@playwright/test";
-import { STRIPE_ROUTES } from "../fakes";
+import type { APIRequestContext, Locator, Page } from "@playwright/test";
+import { type FakeStripeClient, STRIPE_ROUTES } from "../fakes";
 import { expect, test } from "../fixtures";
 import { prisma } from "../helpers/db";
 import { seedCreator, seedPayoutScenario } from "../helpers/seed";
 import { confirm, expectToast, tabPanel } from "../helpers/ui";
+import {
+  connectAccountNotification,
+  deliverConnectWebhook,
+} from "../helpers/webhooks";
 
 async function releaseThroughUi(
   page: Page,
@@ -195,5 +199,160 @@ test.describe("self-billed invoices", () => {
     const row = creatorRow(page, creator.name);
     await expect(row).toBeVisible();
     await expect(row).not.toContainText("≈");
+  });
+});
+
+test.describe("self-billed invoice VAT treatment", () => {
+  async function seedAndSyncCreator(
+    stripe: FakeStripeClient,
+    request: APIRequestContext,
+    options: {
+      country: string;
+      businessIdNumberTypes?: string[];
+      individualIdNumberTypes?: string[];
+    },
+  ) {
+    const accountId = await stripe.seedConnectAccount({
+      verified: true,
+      country: options.country,
+      businessIdNumberTypes: options.businessIdNumberTypes,
+      individualIdNumberTypes: options.individualIdNumberTypes,
+    });
+    const creator = await seedCreator({ stripeAccountId: accountId });
+
+    const response = await deliverConnectWebhook(
+      request,
+      connectAccountNotification("v2.core.account.updated", accountId),
+    );
+    expect(response.ok()).toBeTruthy();
+
+    await expect
+      .poll(async () => {
+        const row = await prisma.creator.findUniqueOrThrow({
+          where: { id: creator.creatorId },
+        });
+        return { taxCountry: row.taxCountry, taxIdTypes: row.taxIdTypes };
+      })
+      .toEqual({
+        taxCountry: options.country.toUpperCase(),
+        taxIdTypes: [
+          ...(options.businessIdNumberTypes ?? []),
+          ...(options.individualIdNumberTypes ?? []),
+        ],
+      });
+
+    return { ...creator, stripeAccountId: accountId };
+  }
+
+  test("charges 21% VAT for a Dutch business creator with a VAT registration", async ({
+    page,
+    request,
+    stripe,
+  }) => {
+    const creator = await seedAndSyncCreator(stripe, request, {
+      country: "nl",
+      businessIdNumberTypes: ["nl_kvk", "nl_vat"],
+    });
+    const scenario = await seedPayoutScenario(stripe, {
+      invoiceStatus: "paid",
+      deliverableApproved: true,
+      creator,
+    });
+
+    await page.goto(
+      `/admin/campaigns/${scenario.campaign.campaignId}?tab=payouts`,
+    );
+    await releaseThroughUi(page, creator.name);
+    await expectToast(page, `Released payout to ${creator.name}`, {
+      timeout: 30_000,
+    });
+
+    expect(
+      (await stripe.lastRequest(STRIPE_ROUTES.createInvoice))?.input,
+    ).toMatchObject({
+      footer:
+        "Self-billing. Invoice issued by the customer on behalf of the supplier.",
+      metadata: { vat_treatment: "nl_vat" },
+    });
+
+    const itemRequest = await stripe.lastRequest(
+      STRIPE_ROUTES.createInvoiceItem,
+    );
+    const taxRates = itemRequest?.input.tax_rates;
+    expect(Array.isArray(taxRates) ? taxRates[0] : undefined).toMatch(/^txr_/);
+  });
+
+  test("reverse-charges a German business creator with a VAT registration", async ({
+    page,
+    request,
+    stripe,
+  }) => {
+    const creator = await seedAndSyncCreator(stripe, request, {
+      country: "de",
+      businessIdNumberTypes: ["de_vat"],
+    });
+    const scenario = await seedPayoutScenario(stripe, {
+      invoiceStatus: "paid",
+      deliverableApproved: true,
+      creator,
+    });
+
+    await page.goto(
+      `/admin/campaigns/${scenario.campaign.campaignId}?tab=payouts`,
+    );
+    await releaseThroughUi(page, creator.name);
+    await expectToast(page, `Released payout to ${creator.name}`, {
+      timeout: 30_000,
+    });
+
+    expect(
+      (await stripe.lastRequest(STRIPE_ROUTES.createInvoice))?.input,
+    ).toMatchObject({
+      footer:
+        "Self-billing. Invoice issued by the customer on behalf of the supplier. VAT reverse charge: VAT to be accounted for by the recipient.",
+      metadata: { vat_treatment: "reverse_charge" },
+    });
+
+    const itemRequest = await stripe.lastRequest(
+      STRIPE_ROUTES.createInvoiceItem,
+    );
+    expect(itemRequest?.input.tax_rates).toBeUndefined();
+  });
+
+  test("charges no VAT for a Dutch individual creator", async ({
+    page,
+    request,
+    stripe,
+  }) => {
+    const creator = await seedAndSyncCreator(stripe, request, {
+      country: "nl",
+      individualIdNumberTypes: ["nl_bsn"],
+    });
+    const scenario = await seedPayoutScenario(stripe, {
+      invoiceStatus: "paid",
+      deliverableApproved: true,
+      creator,
+    });
+
+    await page.goto(
+      `/admin/campaigns/${scenario.campaign.campaignId}?tab=payouts`,
+    );
+    await releaseThroughUi(page, creator.name);
+    await expectToast(page, `Released payout to ${creator.name}`, {
+      timeout: 30_000,
+    });
+
+    expect(
+      (await stripe.lastRequest(STRIPE_ROUTES.createInvoice))?.input,
+    ).toMatchObject({
+      footer:
+        "Self-billing. Invoice issued by the customer on behalf of the supplier.",
+      metadata: { vat_treatment: "none" },
+    });
+
+    const itemRequest = await stripe.lastRequest(
+      STRIPE_ROUTES.createInvoiceItem,
+    );
+    expect(itemRequest?.input.tax_rates).toBeUndefined();
   });
 });
