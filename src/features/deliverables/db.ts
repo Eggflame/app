@@ -1,4 +1,5 @@
 import { generateTrackedLinkSlug } from "@/features/deliverables/tracked-link";
+import { creatorVatSelect } from "@/features/self-billed-invoices/vat-treatment";
 import { logger } from "@/lib/logger";
 import { db } from "@/lib/prisma";
 
@@ -107,6 +108,7 @@ export const getAdminDeliverableDetail = async (deliverableId: string) => {
                 select: { id: true, platform: true, handle: true, url: true },
                 orderBy: { createdAt: "asc" },
               },
+              ...creatorVatSelect,
             },
           },
           payouts: {

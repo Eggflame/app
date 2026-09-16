@@ -1,0 +1,43 @@
+import { describe, expect, it } from "vitest";
+import { campaignInvoiceTotals, vatCents } from "./invoice-totals";
+
+describe("vatCents", () => {
+  it("charges 21% on nl_vat, rounded to the nearest cent", () => {
+    expect(vatCents(1, "nl_vat")).toBe(0);
+    expect(vatCents(33, "nl_vat")).toBe(7);
+    expect(vatCents(100_000, "nl_vat")).toBe(21_000);
+  });
+
+  it("is zero for every other treatment", () => {
+    expect(vatCents(100_000, "none")).toBe(0);
+    expect(vatCents(100_000, "reverse_charge")).toBe(0);
+  });
+});
+
+describe("campaignInvoiceTotals", () => {
+  it("sums subtotal, per-line VAT, and platform fee for mixed treatments", () => {
+    const totals = campaignInvoiceTotals({
+      lines: [
+        { amountCents: 10_000, vatTreatment: "nl_vat" },
+        { amountCents: 5_000, vatTreatment: "none" },
+      ],
+      platformFeeAmount: 1_500,
+    });
+
+    expect(totals).toEqual({
+      subtotal: 15_000,
+      creatorVat: 2_100,
+      platformFee: 1_500,
+      total: 18_600,
+    });
+  });
+
+  it("returns zeroes for an empty line list", () => {
+    expect(campaignInvoiceTotals({ lines: [], platformFeeAmount: 0 })).toEqual({
+      subtotal: 0,
+      creatorVat: 0,
+      platformFee: 0,
+      total: 0,
+    });
+  });
+});

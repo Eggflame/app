@@ -6,7 +6,10 @@ describe("buildSettlementTotals", () => {
   it("sums line item amounts into the subtotal", () => {
     expect(
       buildSettlementTotals(
-        [{ amountCents: 10_000 }, { amountCents: 2_500 }],
+        [
+          { amountCents: 10_000, vatTreatment: "none" },
+          { amountCents: 2_500, vatTreatment: "none" },
+        ],
         0,
         null,
       ).subtotal,
@@ -22,14 +25,18 @@ describe("buildSettlementTotals", () => {
 
   it("adds the platform fee to the subtotal when there is no invoice", () => {
     expect(
-      buildSettlementTotals([{ amountCents: 10_000 }], 1_500, null),
+      buildSettlementTotals(
+        [{ amountCents: 10_000, vatTreatment: "none" }],
+        1_500,
+        null,
+      ),
     ).toEqual({ subtotal: 10_000, invoiceTotal: 11_500 });
   });
 
   it("prefers Stripe's amount_due once it is positive", () => {
     expect(
       buildSettlementTotals(
-        [{ amountCents: 10_000 }],
+        [{ amountCents: 10_000, vatTreatment: "none" }],
         1_500,
         makeInvoice({ stripeInvoiceAmountDue: 99_999 }),
       ),
@@ -39,7 +46,7 @@ describe("buildSettlementTotals", () => {
   it("falls back to subtotal + fee when amount_due is 0 (unfinalized draft)", () => {
     expect(
       buildSettlementTotals(
-        [{ amountCents: 10_000 }],
+        [{ amountCents: 10_000, vatTreatment: "none" }],
         1_500,
         makeInvoice({ stripeInvoiceAmountDue: 0 }),
       ),
@@ -49,7 +56,7 @@ describe("buildSettlementTotals", () => {
   it("falls back to subtotal + fee when amount_due is null", () => {
     expect(
       buildSettlementTotals(
-        [{ amountCents: 10_000 }],
+        [{ amountCents: 10_000, vatTreatment: "none" }],
         1_500,
         makeInvoice({ stripeInvoiceAmountDue: null }),
       ),
@@ -59,7 +66,7 @@ describe("buildSettlementTotals", () => {
   it("falls back to subtotal + fee for a negative amount_due", () => {
     expect(
       buildSettlementTotals(
-        [{ amountCents: 10_000 }],
+        [{ amountCents: 10_000, vatTreatment: "none" }],
         0,
         makeInvoice({ stripeInvoiceAmountDue: -500 }),
       ),
@@ -68,7 +75,11 @@ describe("buildSettlementTotals", () => {
 
   it("keeps the subtotal independent of the invoice amount", () => {
     const totals = buildSettlementTotals(
-      [{ amountCents: 1 }, { amountCents: 2 }, { amountCents: 3 }],
+      [
+        { amountCents: 1, vatTreatment: "none" },
+        { amountCents: 2, vatTreatment: "none" },
+        { amountCents: 3, vatTreatment: "none" },
+      ],
       0,
       makeInvoice({ stripeInvoiceAmountDue: 50_000 }),
     );

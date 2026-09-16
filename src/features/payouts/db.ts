@@ -1,3 +1,4 @@
+import { creatorVatSelect } from "@/features/self-billed-invoices/vat-treatment";
 import { db } from "@/lib/prisma";
 
 export type EnrichedPayout = {
@@ -91,7 +92,13 @@ const adminPayoutCampaignSelect = {
         organization: { select: { name: true, slug: true } },
       },
     },
-    lineItems: { select: { id: true, amount: true } },
+    lineItems: {
+      select: {
+        id: true,
+        amount: true,
+        creator: { select: creatorVatSelect },
+      },
+    },
     invoices: {
       select: {
         id: true,

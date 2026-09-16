@@ -8,6 +8,7 @@ import { getAdminDeliverableDetail } from "@/features/deliverables/db";
 import { toDeliverablePublication } from "@/features/deliverables/publication";
 import { trackedLinkUrl } from "@/features/deliverables/tracked-link";
 import { getInvoiceSummaryByCampaignId } from "@/features/invoices/db";
+import { deriveVatTreatment } from "@/features/self-billed-invoices/vat-treatment";
 import { requireAdmin } from "@/lib/auth-helpers";
 import { formatCurrency } from "@/lib/format";
 import { getRatesForBase } from "@/lib/fx";
@@ -64,6 +65,7 @@ export default async function AdminDeliverableDetailPage({
     brief: title,
     createdAt: deliverable.createdAt,
     amountCents: lineItem.amount,
+    vatTreatment: deriveVatTreatment(creator),
     campaignCurrency: campaign.currency,
     creatorOrganizationId: creator.organizationId,
     creatorName,

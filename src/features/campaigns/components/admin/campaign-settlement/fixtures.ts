@@ -35,6 +35,7 @@ export function makeSettlementRow(
     lineItemId: "li_1",
     brief: "Post a reel",
     amountCents: 10_000,
+    vatTreatment: "none",
     estimatedCents: null,
     creatorOrganizationId: "org_cr_1",
     creatorName: "Creator One",

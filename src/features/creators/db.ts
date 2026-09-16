@@ -1,3 +1,7 @@
+import {
+  creatorVatSelect,
+  deriveVatTreatment,
+} from "@/features/self-billed-invoices/vat-treatment";
 import type { Prisma } from "@/generated/prisma/client";
 import { db } from "@/lib/prisma";
 
@@ -208,6 +212,7 @@ export const getCreatorsForCampaignCreate = async () => {
         orderBy: [{ followerCount: "desc" }, { createdAt: "asc" }],
         take: 1,
       },
+      ...creatorVatSelect,
     },
     orderBy: { organization: { name: "asc" } },
   });
@@ -217,6 +222,7 @@ export const getCreatorsForCampaignCreate = async () => {
     stripeVerified: c.stripeVerified,
     currency: c.currency,
     primaryChannel: c.channels[0] ?? null,
+    vatTreatment: deriveVatTreatment(c),
   }));
 };
 

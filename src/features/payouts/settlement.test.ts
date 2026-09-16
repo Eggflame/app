@@ -223,11 +223,17 @@ describe("resolveBrandSideSettlement", () => {
     resolve(db.invoice.findFirst, {
       stripeInvoiceId: "in_brand_1",
     });
-    resolve(db.campaignLineItem.aggregate, {
-      _sum: { amount: lineItemTotal },
-    });
     resolve(db.campaign.findUnique, {
       platformFeeAmount,
+      lineItems:
+        lineItemTotal > 0
+          ? [
+              {
+                amount: lineItemTotal,
+                creator: { taxId: null, taxCountry: null },
+              },
+            ]
+          : [],
     });
     const charge = {
       id: "ch_test",

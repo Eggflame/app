@@ -1,3 +1,4 @@
+import { campaignInvoiceTotals } from "@/features/campaigns/invoice-totals";
 import type { InvoiceSummary, SettlementRow } from "./types";
 
 export type SettlementTotals = {
@@ -8,14 +9,20 @@ export type SettlementTotals = {
 };
 
 export function buildSettlementTotals(
-  rows: Pick<SettlementRow, "amountCents">[],
+  rows: Pick<SettlementRow, "amountCents" | "vatTreatment">[],
   platformFeeAmount: number,
   invoice: InvoiceSummary | null,
 ): SettlementTotals {
-  const subtotal = rows.reduce((sum, r) => sum + r.amountCents, 0);
+  const totals = campaignInvoiceTotals({
+    lines: rows.map((r) => ({
+      amountCents: r.amountCents,
+      vatTreatment: r.vatTreatment,
+    })),
+    platformFeeAmount,
+  });
   const invoiceTotal =
     invoice?.stripeInvoiceAmountDue && invoice.stripeInvoiceAmountDue > 0
       ? invoice.stripeInvoiceAmountDue
-      : subtotal + platformFeeAmount;
-  return { subtotal, invoiceTotal };
+      : totals.total;
+  return { subtotal: totals.subtotal, invoiceTotal };
 }

@@ -42,6 +42,7 @@ import {
 } from "@/features/payouts/db";
 import { isStripeHeldSettlementCurrency } from "@/features/payouts/settlement";
 import { getStripeAvailableBalance } from "@/features/payouts/stripe";
+import { deriveVatTreatment } from "@/features/self-billed-invoices/vat-treatment";
 import { requireAdmin } from "@/lib/auth-helpers";
 import { formatDate } from "@/lib/format";
 import { getRatesForBase } from "@/lib/fx";
@@ -128,6 +129,7 @@ export default async function CampaignDetailPage({
         lineItemId: li.id,
         brief: li.description,
         amountCents: li.amount,
+        vatTreatment: deriveVatTreatment(li.creator),
         campaignCurrency: campaign.currency,
         creatorOrganizationId: li.creator.organizationId,
         creatorName: li.creator.organization.name,
@@ -213,6 +215,7 @@ export default async function CampaignDetailPage({
       brief: li.description,
       createdAt: li.deliverable?.createdAt,
       amountCents: li.amount,
+      vatTreatment: deriveVatTreatment(li.creator),
       campaignCurrency: campaign.currency,
       creatorOrganizationId: li.creator.organizationId,
       creatorName: li.creator.organization.name,

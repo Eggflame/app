@@ -6,6 +6,7 @@ import {
   type TrackedLinkCounters,
 } from "@/features/deliverables/tracked-link-clicks";
 import { releasablePayoutGate } from "@/features/payouts/eligibility";
+import type { VatTreatment } from "@/features/self-billed-invoices/vat-treatment";
 import { estimateInCreatorCurrency } from "@/lib/fx-estimate";
 import type { SettlementRow } from "./types";
 
@@ -14,6 +15,7 @@ export interface BuildSettlementRowInput {
   brief: string;
   createdAt?: Date;
   amountCents: number;
+  vatTreatment: VatTreatment;
   campaignCurrency: string;
   creatorOrganizationId: string;
   creatorName: string;
@@ -51,6 +53,7 @@ export function buildSettlementRow({
   brief,
   createdAt,
   amountCents,
+  vatTreatment,
   campaignCurrency,
   creatorOrganizationId,
   creatorName,
@@ -83,6 +86,7 @@ export function buildSettlementRow({
     brief,
     createdAt,
     amountCents,
+    vatTreatment,
     estimatedCents: estimateInCreatorCurrency(
       amountCents,
       campaignCurrency,

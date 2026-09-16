@@ -49,8 +49,10 @@ import {
   CampaignLineItemsTableEditable,
   type CampaignTableCreator,
 } from "@/features/campaigns/components/admin/campaign-line-items-table";
+import { campaignInvoiceTotals } from "@/features/campaigns/invoice-totals";
 import { createCampaignSchema } from "@/features/campaigns/schema";
 import { useCampaignFxRates } from "@/features/campaigns/use-campaign-fx-rates";
+import type { VatTreatment } from "@/features/self-billed-invoices/vat-treatment";
 import type { ChannelPlatform } from "@/generated/prisma/enums";
 import { useDirtyGuard } from "@/hooks/use-dirty-guard";
 import { formatCurrency } from "@/lib/format";
@@ -84,6 +86,7 @@ export interface CampaignCreateCreator {
   id: string;
   name: string;
   currency: string;
+  vatTreatment: VatTreatment;
   primaryChannel: {
     platform: ChannelPlatform;
     handle: string;
@@ -188,11 +191,15 @@ export function CampaignCreatePage({
   const currency = selectedBrand?.currency ?? "USD";
   const fxRates = useCampaignFxRates(selectedBrand ? currency : null);
 
-  const subtotal = lineItemsValue.reduce(
-    (sum, li) => sum + (Number(li.amount) || 0),
-    0,
-  );
-  const total = subtotal + (Number(platformFeeValue) || 0);
+  const totals = campaignInvoiceTotals({
+    lines: lineItemsValue.map((li) => ({
+      amountCents: toCents(Number(li.amount) || 0),
+      vatTreatment:
+        creators.find((c) => c.id === li.creatorId)?.vatTreatment ?? "none",
+    })),
+    platformFeeAmount: toCents(Number(platformFeeValue) || 0),
+  });
+  const totalCents = totals.total;
 
   const { execute, status: actionStatus } = useAction(
     adminCreateCampaignAction,
@@ -226,7 +233,7 @@ export function CampaignCreatePage({
   const allLineItemsValid = lineItemsValue.every(
     (li) => li.description.trim() !== "" && li.amount > 0 && li.creatorId,
   );
-  const activateReady = draftReady && allLineItemsValid && total > 0;
+  const activateReady = draftReady && allLineItemsValid && totalCents > 0;
   const ready = status === "active" ? activateReady : draftReady;
 
   const readinessMessage = (() => {
@@ -242,9 +249,10 @@ export function CampaignCreatePage({
       ).length;
       return `Resolve ${broken} line item issue${broken === 1 ? "" : "s"} to activate.`;
     }
-    if (total <= 0) return "Add a platform fee or a line item to activate.";
+    if (totalCents <= 0)
+      return "Add a platform fee or a line item to activate.";
     return `Will create a draft Stripe invoice for ${selectedBrand?.name ?? "this brand"} for ${formatCurrency(
-      toCents(total),
+      totalCents,
       currency,
     )}.`;
   })();

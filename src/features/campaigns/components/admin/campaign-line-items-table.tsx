@@ -28,6 +28,8 @@ import {
 } from "@/components/ui/combobox";
 import { Input } from "@/components/ui/input";
 import { getCurrencySymbol } from "@/config/currencies";
+import { campaignInvoiceTotals } from "@/features/campaigns/invoice-totals";
+import type { VatTreatment } from "@/features/self-billed-invoices/vat-treatment";
 import type { ChannelPlatform } from "@/generated/prisma/enums";
 import { formatCurrency } from "@/lib/format";
 import { estimateInCreatorCurrency } from "@/lib/fx-estimate";
@@ -37,6 +39,7 @@ export interface CampaignTableCreator {
   id: string;
   name: string;
   currency: string;
+  vatTreatment: VatTreatment;
   primaryChannel: {
     platform: ChannelPlatform;
     handle: string;
@@ -179,11 +182,14 @@ export function CampaignLineItemsTableEditable<T extends FieldValues>(
     (useWatch({ control, name: "platformFeeAmount" }) as number | undefined) ??
     0;
 
-  const subtotal = lineItemsValue.reduce(
-    (sum, li) => sum + (Number(li.amount) || 0),
-    0,
-  );
-  const total = subtotal + (Number(platformFeeValue) || 0);
+  const totals = campaignInvoiceTotals({
+    lines: lineItemsValue.map((li) => ({
+      amountCents: toCents(Number(li.amount) || 0),
+      vatTreatment:
+        creators.find((c) => c.id === li.creatorId)?.vatTreatment ?? "none",
+    })),
+    platformFeeAmount: toCents(Number(platformFeeValue) || 0),
+  });
   const currencySymbol = getCurrencySymbol(campaignCurrency);
 
   return (
@@ -323,7 +329,7 @@ export function CampaignLineItemsTableEditable<T extends FieldValues>(
               colSpan={3}
               className="py-2.5 pr-3 text-right font-medium tabular-nums"
             >
-              {formatCurrency(toCents(subtotal), campaignCurrency)}
+              {formatCurrency(totals.subtotal, campaignCurrency)}
             </td>
           </tr>
           <tr className="border-b">
@@ -348,7 +354,7 @@ export function CampaignLineItemsTableEditable<T extends FieldValues>(
               colSpan={3}
               className="py-2.5 pr-3 text-right font-semibold tabular-nums"
             >
-              {formatCurrency(toCents(total), campaignCurrency)}
+              {formatCurrency(totals.total, campaignCurrency)}
             </td>
           </tr>
         </tfoot>

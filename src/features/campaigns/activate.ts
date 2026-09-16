@@ -3,6 +3,7 @@ import {
   getCampaignForActivation,
   getCampaignWithBrandAndLineItems,
 } from "@/features/campaigns/db";
+import { campaignInvoiceTotals } from "@/features/campaigns/invoice-totals";
 import { getCreatorStripeAccount } from "@/features/creators/stripe-account";
 import { ensureDeliverablesForCampaign } from "@/features/deliverables/db";
 import {
@@ -15,6 +16,7 @@ import {
 } from "@/features/invoices/stripe";
 import { snapshotPayoutCurrency } from "@/features/payouts/currency-snapshot";
 import { createPayoutRecord } from "@/features/payouts/db";
+import { deriveVatTreatment } from "@/features/self-billed-invoices/vat-treatment";
 import { logger } from "@/lib/logger";
 import { stripeIdempotencyKey } from "@/lib/stripe-idempotency";
 
@@ -192,11 +194,16 @@ export function checkPreconditions(
       reason: "Brand does not have a Stripe customer set up",
     };
   }
-  const lineItemsTotal = campaign.lineItems.reduce(
-    (sum, item) => sum + item.amount,
-    0,
-  );
-  const totalAmountCents = lineItemsTotal + campaign.platformFeeAmount;
+  const totalAmountCents = campaignInvoiceTotals({
+    lines: campaign.lineItems.map((item) => ({
+      amountCents: item.amount,
+      vatTreatment: deriveVatTreatment({
+        taxId: item.creator?.taxId,
+        taxCountry: item.creator?.taxCountry,
+      }),
+    })),
+    platformFeeAmount: campaign.platformFeeAmount,
+  }).total;
   if (totalAmountCents <= 0) {
     return { kind: "failed", reason: "Total amount must be greater than 0" };
   }

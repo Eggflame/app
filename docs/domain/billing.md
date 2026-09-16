@@ -62,7 +62,9 @@ The platform balance holds funds in whatever settlement currencies Stripe suppor
 
 There is **no rate lock**: the estimate shown to the creator at campaign-creation time is display-only and non-binding, and the creator's landed amount floats with Stripe's spot conversion at transfer time.
 
-The platform fee (`Campaign.platformFeeAmount`) is a flat cents amount with no rate field. At release time the received amount is split proportionally against the **full brand-invoice total** (line items + platform fee), so the fee's share of any conversion loss/gain stays with Eggflame rather than the creator: `round(received * lineItemBrandAmount / brandInvoiceTotal)`. Under matched-currency settlement `received == brandInvoiceTotal`, so this degenerates to the exact line amount.
+The platform fee (`Campaign.platformFeeAmount`) is a flat cents amount with no rate field. At release time the received amount is split proportionally against the **full brand-invoice total** (line items + creator VAT + platform fee), so the fee's share of any conversion loss/gain stays with Eggflame rather than the creator: `round(received * lineItemBrandAmount / brandInvoiceTotal)`. Under matched-currency settlement `received == brandInvoiceTotal`, so this degenerates to the exact line amount.
+
+The brand invoice total is computed by `campaignInvoiceTotals` (`src/features/campaigns/invoice-totals.ts`): sum of line-item amounts, plus each line's VAT (`vatCents`, derived server-side from the creator's `VatTreatment`), plus the platform fee. Campaign activation, brand-side settlement resolution, and every admin totals display call this one function rather than recomputing the sum locally.
 
 The math lives in [`../src/features/payouts/settlement.ts`](../../src/features/payouts/settlement.ts) (denominator/currency resolution, `resolveBrandSideSettlement`) and [`../src/features/payouts/transfer-math.ts`](../../src/features/payouts/transfer-math.ts) (the proportional split itself).
 

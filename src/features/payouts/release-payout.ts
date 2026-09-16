@@ -1,3 +1,4 @@
+import { vatCents } from "@/features/campaigns/invoice-totals";
 import { getCreatorStripeAccount } from "@/features/creators/stripe-account";
 import { emitAdminEvent } from "@/features/notifications/admin";
 import {
@@ -20,6 +21,7 @@ import {
   getStripeAvailableBalance,
 } from "@/features/payouts/stripe";
 import { issueForPayout } from "@/features/self-billed-invoices/issue-for-payout";
+import { deriveVatTreatment } from "@/features/self-billed-invoices/vat-treatment";
 import { describeStripeFailureOrRef, isStripeError } from "@/lib/action-errors";
 import { logger } from "@/lib/logger";
 import { stripeIdempotencyKey } from "@/lib/stripe-idempotency";
@@ -247,7 +249,12 @@ async function prepareTransfer(
     payoutId: payout.id,
     campaignId: payout.campaignId,
     brandCurrency,
-    lineItemBrandAmountCents: payout.lineItem.amount,
+    lineItemBrandAmountCents:
+      payout.lineItem.amount +
+      vatCents(
+        payout.lineItem.amount,
+        deriveVatTreatment(payout.lineItem.creator),
+      ),
   });
   if (settlement.kind !== "resolved") {
     return {
