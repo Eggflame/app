@@ -4,11 +4,7 @@ vi.mock("@/lib/stripe");
 
 import { stripe } from "@/lib/stripe";
 import { resolve } from "@/test/helpers";
-import {
-  ensureNlVatTaxRate,
-  NL_VAT_TAX_RATE_EXCLUSIVE_ROLE,
-  NL_VAT_TAX_RATE_ROLE,
-} from "./nl-vat-tax-rate";
+import { ensureNlVatTaxRate } from "./nl-vat-tax-rate";
 
 function buildRate(overrides: { id: string; metadata?: { role: string } }) {
   return { metadata: {}, ...overrides };
@@ -21,7 +17,7 @@ describe("ensureNlVatTaxRate", () => {
         buildRate({ id: "txr_other", metadata: { role: "something_else" } }),
         buildRate({
           id: "txr_match",
-          metadata: { role: NL_VAT_TAX_RATE_ROLE },
+          metadata: { role: "nl_vat" },
         }),
       ],
     });
@@ -54,7 +50,7 @@ describe("ensureNlVatTaxRate", () => {
         inclusive: true,
         country: "NL",
         tax_type: "vat",
-        metadata: { role: NL_VAT_TAX_RATE_ROLE },
+        metadata: { role: "nl_vat" },
       },
       {
         stripeAccount: "acct_1",
@@ -72,11 +68,10 @@ describe("ensureNlVatTaxRate", () => {
       idempotencyKey: "platform-nl-vat-tax-rate",
     });
 
-    expect(stripe.taxRates.list).toHaveBeenCalledWith({
-      active: true,
-      inclusive: true,
-      limit: 100,
-    });
+    expect(stripe.taxRates.list).toHaveBeenCalledWith(
+      { active: true, inclusive: true, limit: 100 },
+      {},
+    );
     expect(stripe.taxRates.create).toHaveBeenCalledWith(
       {
         display_name: "BTW",
@@ -84,7 +79,7 @@ describe("ensureNlVatTaxRate", () => {
         inclusive: true,
         country: "NL",
         tax_type: "vat",
-        metadata: { role: NL_VAT_TAX_RATE_ROLE },
+        metadata: { role: "nl_vat" },
       },
       { idempotencyKey: "platform-nl-vat-tax-rate" },
     );
@@ -123,7 +118,7 @@ describe("ensureNlVatTaxRate", () => {
     expect(stripe.taxRates.create).toHaveBeenCalledWith(
       expect.objectContaining({
         inclusive: false,
-        metadata: { role: NL_VAT_TAX_RATE_EXCLUSIVE_ROLE },
+        metadata: { role: "nl_vat_exclusive" },
       }),
       {
         stripeAccount: "acct_1",
