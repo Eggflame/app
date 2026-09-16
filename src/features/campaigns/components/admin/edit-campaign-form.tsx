@@ -45,6 +45,7 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
+import type { BrandVatTreatment } from "@/features/brands/vat-treatment";
 import {
   adminTransitionCampaignStatusAction,
   adminUpdateCampaignAction,
@@ -85,6 +86,7 @@ interface EditCampaignFormProps {
   brandName: string;
   paymentTerms: number;
   invoiceTotal: number;
+  brandVatTreatment: BrandVatTreatment;
 }
 
 const FORM_ID = "edit-campaign-form";
@@ -98,6 +100,7 @@ export function EditCampaignForm({
   brandName,
   paymentTerms,
   invoiceTotal,
+  brandVatTreatment,
 }: EditCampaignFormProps) {
   const defaultValues: FormValues = React.useMemo(
     () => ({
@@ -263,6 +266,7 @@ export function EditCampaignForm({
             creators={creators}
             campaignCurrency={initialData.currency}
             fxRates={fxRates}
+            brandVatTreatment={brandVatTreatment}
           />
         </SectionShell>
 

@@ -44,12 +44,16 @@ import {
 } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
+import { deriveBrandVatTreatment } from "@/features/brands/vat-treatment";
 import { adminCreateCampaignAction } from "@/features/campaigns/actions";
 import {
   CampaignLineItemsTableEditable,
   type CampaignTableCreator,
 } from "@/features/campaigns/components/admin/campaign-line-items-table";
-import { campaignInvoiceTotals } from "@/features/campaigns/invoice-totals";
+import {
+  campaignInvoiceTotals,
+  vatCents,
+} from "@/features/campaigns/invoice-totals";
 import { createCampaignSchema } from "@/features/campaigns/schema";
 import { useCampaignFxRates } from "@/features/campaigns/use-campaign-fx-rates";
 import type { VatTreatment } from "@/features/self-billed-invoices/vat-treatment";
@@ -190,6 +194,13 @@ export function CampaignCreatePage({
   );
   const currency = selectedBrand?.currency ?? "USD";
   const fxRates = useCampaignFxRates(selectedBrand ? currency : null);
+  const brandVatTreatment = React.useMemo(
+    () =>
+      deriveBrandVatTreatment({
+        billingAddress: selectedBrand?.billingAddress ?? null,
+      }),
+    [selectedBrand],
+  );
 
   const totals = campaignInvoiceTotals({
     lines: lineItemsValue.map((li) => ({
@@ -199,7 +210,7 @@ export function CampaignCreatePage({
     })),
     platformFeeAmount: toCents(Number(platformFeeValue) || 0),
   });
-  const totalCents = totals.total;
+  const totalCents = totals.total + vatCents(totals.total, brandVatTreatment);
 
   const { execute, status: actionStatus } = useAction(
     adminCreateCampaignAction,
@@ -532,6 +543,7 @@ export function CampaignCreatePage({
               creators={creators satisfies CampaignTableCreator[]}
               campaignCurrency={currency}
               fxRates={fxRates}
+              brandVatTreatment={brandVatTreatment}
             />
           )}
         </SectionShell>

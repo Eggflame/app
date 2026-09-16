@@ -12,12 +12,13 @@ describe("buildSettlementTotals", () => {
         ],
         0,
         null,
+        "none",
       ).subtotal,
     ).toBe(12_500);
   });
 
   it("returns zeroes for an empty campaign with no fee and no invoice", () => {
-    expect(buildSettlementTotals([], 0, null)).toEqual({
+    expect(buildSettlementTotals([], 0, null, "none")).toEqual({
       subtotal: 0,
       invoiceTotal: 0,
     });
@@ -29,6 +30,7 @@ describe("buildSettlementTotals", () => {
         [{ amountCents: 10_000, vatTreatment: "none" }],
         1_500,
         null,
+        "none",
       ),
     ).toEqual({ subtotal: 10_000, invoiceTotal: 11_500 });
   });
@@ -39,6 +41,7 @@ describe("buildSettlementTotals", () => {
         [{ amountCents: 10_000, vatTreatment: "none" }],
         1_500,
         makeInvoice({ stripeInvoiceAmountDue: 99_999 }),
+        "none",
       ),
     ).toEqual({ subtotal: 10_000, invoiceTotal: 99_999 });
   });
@@ -49,6 +52,7 @@ describe("buildSettlementTotals", () => {
         [{ amountCents: 10_000, vatTreatment: "none" }],
         1_500,
         makeInvoice({ stripeInvoiceAmountDue: 0 }),
+        "none",
       ),
     ).toEqual({ subtotal: 10_000, invoiceTotal: 11_500 });
   });
@@ -59,6 +63,7 @@ describe("buildSettlementTotals", () => {
         [{ amountCents: 10_000, vatTreatment: "none" }],
         1_500,
         makeInvoice({ stripeInvoiceAmountDue: null }),
+        "none",
       ),
     ).toEqual({ subtotal: 10_000, invoiceTotal: 11_500 });
   });
@@ -69,6 +74,7 @@ describe("buildSettlementTotals", () => {
         [{ amountCents: 10_000, vatTreatment: "none" }],
         0,
         makeInvoice({ stripeInvoiceAmountDue: -500 }),
+        "none",
       ),
     ).toEqual({ subtotal: 10_000, invoiceTotal: 10_000 });
   });
@@ -82,8 +88,31 @@ describe("buildSettlementTotals", () => {
       ],
       0,
       makeInvoice({ stripeInvoiceAmountDue: 50_000 }),
+      "none",
     );
     expect(totals.subtotal).toBe(6);
     expect(totals.invoiceTotal).toBe(50_000);
+  });
+
+  it("adds 21% brand VAT to the fallback total for a Dutch brand", () => {
+    expect(
+      buildSettlementTotals(
+        [{ amountCents: 10_000, vatTreatment: "none" }],
+        1_500,
+        null,
+        "nl_vat",
+      ),
+    ).toEqual({ subtotal: 10_000, invoiceTotal: 13_915 });
+  });
+
+  it("prefers Stripe's amount_due over the brand-VAT fallback once it is positive", () => {
+    expect(
+      buildSettlementTotals(
+        [{ amountCents: 10_000, vatTreatment: "none" }],
+        1_500,
+        makeInvoice({ stripeInvoiceAmountDue: 99_999 }),
+        "nl_vat",
+      ),
+    ).toEqual({ subtotal: 10_000, invoiceTotal: 99_999 });
   });
 });

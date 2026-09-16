@@ -9,6 +9,7 @@ export function makeInvoice(
     stripeInvoicePaidAt: null,
     stripeInvoiceDueDate: null,
     stripeInvoiceAmountDue: 10_000,
+    stripeInvoiceTax: null,
     stripeDashboardUrl: "https://dashboard.stripe.com/invoices/inv_1",
     currency: "usd",
     createdAt: new Date("2026-01-01T00:00:00.000Z"),

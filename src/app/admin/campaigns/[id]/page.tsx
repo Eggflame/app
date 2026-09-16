@@ -5,6 +5,7 @@ import { BreadcrumbOverride } from "@/components/shared/navigation/breadcrumb-co
 import { DEFAULT_PAYMENT_TERMS_DAYS } from "@/config/money";
 import { stripeDashboardUrl } from "@/config/stripe";
 import { getAllBrands } from "@/features/brands/db";
+import { deriveBrandVatTreatment } from "@/features/brands/vat-treatment";
 import { buildCampaignActivity } from "@/features/campaigns/components/admin/campaign-settlement/activity";
 import { ActivityLog } from "@/features/campaigns/components/admin/campaign-settlement/activity-log";
 import { buildSettlementRow } from "@/features/campaigns/components/admin/campaign-settlement/build-settlement-row";
@@ -70,6 +71,7 @@ export default async function CampaignDetailPage({
   const brandName = campaign.brand.organization.name;
   const paymentTerms =
     campaign.brand.paymentTerms ?? DEFAULT_PAYMENT_TERMS_DAYS;
+  const brandVatTreatment = deriveBrandVatTreatment(campaign.brand);
 
   const campaignSummary = {
     id: campaign.id,
@@ -148,6 +150,7 @@ export default async function CampaignDetailPage({
       draftRows,
       campaign.platformFeeAmount,
       null,
+      brandVatTreatment,
     );
 
     return (
@@ -168,6 +171,7 @@ export default async function CampaignDetailPage({
           brandName={brandName}
           paymentTerms={paymentTerms}
           invoiceTotal={draftTotals.invoiceTotal}
+          brandVatTreatment={brandVatTreatment}
         />
         {voidedInvoices.length > 0 && (
           <ActivityLog
@@ -246,6 +250,7 @@ export default async function CampaignDetailPage({
     rows,
     campaign.platformFeeAmount,
     invoice,
+    brandVatTreatment,
   );
 
   const voidedInvoices = invoiceHistory.filter(
