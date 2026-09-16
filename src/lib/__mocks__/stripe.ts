@@ -5,6 +5,7 @@ const actual =
   await vi.importActual<typeof import("@/lib/stripe")>("@/lib/stripe");
 
 export const stripeEpochToDate = actual.stripeEpochToDate;
+export const stripeInvoiceTaxCents = actual.stripeInvoiceTaxCents;
 
 function node(): unknown {
   const fn = vi.fn();

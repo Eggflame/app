@@ -55,10 +55,11 @@ describe("extractStripeInvoiceFields", () => {
       stripeInvoiceHostedUrl: "https://invoice.stripe.com/i/abc",
       stripeInvoicePdf: "https://invoice.stripe.com/i/abc.pdf",
       stripeInvoiceDescription: "Campaign: Summer launch",
+      stripeInvoiceTax: 0,
     });
   });
 
-  it("returns exactly the eleven mirror columns", () => {
+  it("returns exactly the twelve mirror columns", () => {
     expect(
       Object.keys(extractStripeInvoiceFields(buildInvoice({}))).sort(),
     ).toEqual(
@@ -74,8 +75,25 @@ describe("extractStripeInvoiceFields", () => {
         "stripeInvoicePaidAt",
         "stripeInvoiceVoidedAt",
         "stripeInvoiceStatus",
+        "stripeInvoiceTax",
       ].sort(),
     );
+  });
+
+  describe("stripeInvoiceTax", () => {
+    it("sums total_taxes into cents", () => {
+      expect(
+        extractStripeInvoiceFields(
+          buildInvoice({ total_taxes: [{ amount: 2_100 }] }),
+        ).stripeInvoiceTax,
+      ).toBe(2_100);
+    });
+
+    it("defaults to 0 when there are no taxes", () => {
+      expect(
+        extractStripeInvoiceFields(buildInvoice({})).stripeInvoiceTax,
+      ).toBe(0);
+    });
   });
 
   describe("number", () => {
@@ -383,5 +401,34 @@ describe("createStripeInvoice", () => {
       { due_date: Math.floor(dueDate.getTime() / 1000) },
       { idempotencyKey: "campaign-1-due-date" },
     );
+  });
+
+  it("applies the given tax rate to the invoice", async () => {
+    await createStripeInvoice({
+      stripeCustomerId: "cus_1",
+      amountCents: 1000,
+      currency: "eur",
+      description: "Campaign",
+      dueDate,
+      taxRateId: "txr_nl_vat",
+    });
+
+    expect(stripe.invoices.create).toHaveBeenCalledWith(
+      expect.objectContaining({ default_tax_rates: ["txr_nl_vat"] }),
+      undefined,
+    );
+  });
+
+  it("omits default_tax_rates when no tax rate is given", async () => {
+    await createStripeInvoice({
+      stripeCustomerId: "cus_1",
+      amountCents: 1000,
+      currency: "eur",
+      description: "Campaign",
+      dueDate,
+    });
+
+    const [params] = vi.mocked(stripe.invoices.create).mock.calls[0];
+    expect(params).not.toHaveProperty("default_tax_rates");
   });
 });
