@@ -4,6 +4,7 @@ import { DetailRow } from "@/components/shared/admin/shared/detail-row";
 import { SectionShell } from "@/components/shared/admin/shared/section-shell";
 import { StatusBadge } from "@/components/shared/status-badge";
 import { stripeDashboardUrl } from "@/config/stripe";
+import { deriveBrandVatTreatment } from "@/features/brands/vat-treatment";
 import {
   campaignInvoiceTotals,
   grossCents,
@@ -38,10 +39,18 @@ export function PayoutDetailBody({
   const sbiCurrency = sbi?.stripeInvoiceCurrency ?? currency;
   const selfBillingFailed = payout.selfBillingStatus === "failed" && released;
 
-  const expectedInvoiceTotal = campaignInvoiceTotals({
+  const brandVatTreatment = deriveBrandVatTreatment(payout.campaign.brand);
+  const preTaxInvoiceTotal = campaignInvoiceTotals({
     lines: payout.campaign.lineItems.map(invoiceLineFromLineItem),
     platformFeeAmount: payout.campaign.platformFeeAmount,
   }).total;
+  const expectedInvoiceTotal =
+    preTaxInvoiceTotal + vatCents(preTaxInvoiceTotal, brandVatTreatment);
+  const invoiceHasVat =
+    (invoice?.stripeInvoiceTax ?? 0) > 0 ||
+    ((invoice?.stripeInvoiceStatus ?? "draft") === "draft" &&
+      (invoice?.stripeInvoiceAmountDue ?? 0) === 0 &&
+      brandVatTreatment === "nl_vat");
 
   const creditedToCreator = released
     ? payout.creatorCurrencyAmount != null && payout.creatorCurrency
@@ -137,13 +146,19 @@ export function PayoutDetailBody({
               <StatusBadge status={invoice.stripeInvoiceStatus ?? "draft"} />
             </div>
             <div className="flex items-center gap-3 text-muted-foreground">
-              <span className="font-mono tabular-nums">
-                {formatCurrency(
-                  (invoice.stripeInvoiceStatus ?? "draft") === "draft" &&
-                    (invoice.stripeInvoiceAmountDue ?? 0) === 0
-                    ? expectedInvoiceTotal
-                    : (invoice.stripeInvoiceAmountDue ?? expectedInvoiceTotal),
-                  invoice.currency ?? currency,
+              <span className="flex flex-col items-end leading-tight">
+                <span className="font-mono tabular-nums">
+                  {formatCurrency(
+                    (invoice.stripeInvoiceStatus ?? "draft") === "draft" &&
+                      (invoice.stripeInvoiceAmountDue ?? 0) === 0
+                      ? expectedInvoiceTotal
+                      : (invoice.stripeInvoiceAmountDue ??
+                          expectedInvoiceTotal),
+                    invoice.currency ?? currency,
+                  )}
+                </span>
+                {invoiceHasVat && (
+                  <span className="text-xs">incl. 21% VAT</span>
                 )}
               </span>
               {invoice.stripeInvoicePaidAt && (

@@ -278,6 +278,32 @@ describe("resolveBrandSideSettlement", () => {
     expect(stripe.balanceTransactions.retrieve).not.toHaveBeenCalled();
   });
 
+  it("Dutch brand: settlement denominator ignores the invoice's 21% VAT", async () => {
+    // Line items sum to 444_800 + platform fee 123_400 = 568_200 pre-tax total.
+    // A Dutch brand's real Stripe invoice would carry 21% VAT on top of that
+    // (119_322), but resolveBrandSideSettlement recomputes the total from line
+    // items and never reads the invoice's stored amount or tax, so the payout
+    // split must land on the same pre-tax numbers as a non-Dutch brand.
+    mockBrandInvoice(444_800, 123_400, null);
+    resolve(db.invoice.findFirst, {
+      stripeInvoiceId: "in_brand_nl",
+      stripeInvoiceAmountDue: 687_522,
+      stripeInvoiceTax: 119_322,
+    });
+
+    const result = await resolveBrandSideSettlement({
+      payoutId: "po_nl",
+      campaignId: "camp_nl",
+      brandCurrency: "EUR",
+      lineItemBrandAmountCents: 321_400,
+    });
+
+    expect(result.kind).toBe("resolved");
+    if (result.kind !== "resolved") return;
+    expect(result.amountCents).toBe(321_400);
+    expect(result.currency).toBe("EUR");
+  });
+
   it("USD brand: skips BalanceTransaction read, transfer in USD, line-item exactly", async () => {
     mockBrandInvoice(444_800, 123_400, null);
 

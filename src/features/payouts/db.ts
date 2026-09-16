@@ -89,6 +89,7 @@ const adminPayoutCampaignSelect = {
     brand: {
       select: {
         id: true,
+        billingAddress: true,
         organization: { select: { name: true, slug: true } },
       },
     },
@@ -107,6 +108,7 @@ const adminPayoutCampaignSelect = {
         stripeInvoicePaidAt: true,
         stripeInvoiceAmountDue: true,
         stripeInvoiceAmountPaid: true,
+        stripeInvoiceTax: true,
         currency: true,
       },
       orderBy: { createdAt: "desc" },
