@@ -13,6 +13,7 @@ import {
   getOwedPayoutsForCreator,
 } from "@/features/creators/db";
 import { getCreatorStripeAccount } from "@/features/creators/stripe-account";
+import { deriveVatTreatment } from "@/features/self-billed-invoices/vat-treatment";
 import { requireAdmin } from "@/lib/auth-helpers";
 import { formatCurrency } from "@/lib/format";
 
@@ -38,6 +39,7 @@ export default async function CreatorDetailPage({
   ]);
 
   const owed = deriveOwedByCreator(owedPayouts).get(creator.id) ?? null;
+  const vatTreatment = deriveVatTreatment(creator);
   const payoutsHref = `/admin/payouts?q=${encodeURIComponent(org.name)}`;
 
   let stripeStatus = null;
@@ -84,6 +86,8 @@ export default async function CreatorDetailPage({
                 : null
             }
             stripeStatus={stripeStatus}
+            vatTreatment={vatTreatment}
+            taxIdTypes={creator.taxIdTypes}
             channels={creator.channels}
           />
           <Separator />

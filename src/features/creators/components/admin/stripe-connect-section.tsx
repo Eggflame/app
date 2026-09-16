@@ -5,22 +5,34 @@ import { useAction } from "next-safe-action/hooks";
 import { useState } from "react";
 import { toast } from "sonner";
 import { SectionShell } from "@/components/shared/admin/shared/section-shell";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { adminCreateOnboardingLinkAction } from "@/features/creators/actions";
 import type { CreatorStripeAccount } from "@/features/creators/stripe-account";
+import type { VatTreatment } from "@/features/self-billed-invoices/vat-treatment";
 import { cn } from "@/lib/utils";
+
+const VAT_TREATMENT_LABEL: Record<VatTreatment, string> = {
+  nl_vat: "21% VAT",
+  reverse_charge: "Reverse charge",
+  none: "No VAT",
+};
 
 export function StripeConnectSection({
   creatorId,
   stripeAccountId,
   stripeAccountUrl,
   stripeStatus,
+  vatTreatment,
+  taxIdTypes,
 }: {
   creatorId: string;
   stripeAccountId: string | null;
   stripeAccountUrl: string | null;
   stripeStatus: CreatorStripeAccount | null;
+  vatTreatment: VatTreatment;
+  taxIdTypes: string[];
 }) {
   const [onboardingUrl, setOnboardingUrl] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
@@ -110,6 +122,18 @@ export function StripeConnectSection({
             disabled={!isConnected}
           />
         </ul>
+        {taxIdTypes.length > 0 ? (
+          <div className="flex flex-wrap items-center gap-2 border-t border-border/60 px-4 py-3 text-sm">
+            <span className="text-muted-foreground">
+              {VAT_TREATMENT_LABEL[vatTreatment]}
+            </span>
+            {taxIdTypes.map((type) => (
+              <Badge key={type} variant="outline">
+                {type}
+              </Badge>
+            ))}
+          </div>
+        ) : null}
       </div>
       {onboardingUrl ? (
         <div className="mt-3 space-y-1.5">

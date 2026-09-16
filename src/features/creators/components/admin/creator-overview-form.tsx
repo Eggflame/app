@@ -32,6 +32,7 @@ import {
 } from "@/features/creators/actions";
 import { channelEntrySchema } from "@/features/creators/schema";
 import type { CreatorStripeAccount } from "@/features/creators/stripe-account";
+import type { VatTreatment } from "@/features/self-billed-invoices/vat-treatment";
 import type { ChannelPlatform } from "@/generated/prisma/enums";
 import { useEditFormShell } from "@/hooks/use-edit-form-shell";
 import { ChannelRowsEditor } from "./channel-rows-editor";
@@ -56,6 +57,8 @@ interface CreatorOverviewFormProps {
   stripeAccountId: string | null;
   stripeAccountUrl: string | null;
   stripeStatus: CreatorStripeAccount | null;
+  vatTreatment: VatTreatment;
+  taxIdTypes: string[];
   channels: Array<{
     id: string;
     platform: ChannelPlatform;
@@ -74,6 +77,8 @@ export function CreatorOverviewForm({
   stripeAccountId,
   stripeAccountUrl,
   stripeStatus,
+  vatTreatment,
+  taxIdTypes,
   channels,
 }: CreatorOverviewFormProps) {
   const defaultValues: FormValues = {
@@ -233,6 +238,8 @@ export function CreatorOverviewForm({
         stripeAccountId={stripeAccountId}
         stripeAccountUrl={stripeAccountUrl}
         stripeStatus={stripeStatus}
+        vatTreatment={vatTreatment}
+        taxIdTypes={taxIdTypes}
       />
 
       <FormShell
