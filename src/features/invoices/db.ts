@@ -267,7 +267,7 @@ export function toEnrichedInvoice(
     })),
     amountDue: invoice.stripeInvoiceAmountDue ?? 0,
     amountPaid: invoice.stripeInvoiceAmountPaid ?? 0,
-    taxCents: invoice.stripeInvoiceTax ?? null,
+    taxCents: invoice.stripeInvoiceTax,
     currency: invoice.currency,
     status: invoice.stripeInvoiceStatus ?? "unknown",
     hostedInvoiceUrl: invoice.stripeInvoiceHostedUrl ?? null,

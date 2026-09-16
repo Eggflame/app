@@ -18,6 +18,10 @@ import {
   CollapsibleContent,
   CollapsibleTrigger,
 } from "@/components/ui/collapsible";
+import {
+  invoiceIncludesVat,
+  NL_VAT_INCLUSIVE_LABEL,
+} from "@/features/campaigns/invoice-totals";
 import { adminRetryCampaignInvoiceAction } from "@/features/invoices/actions";
 import {
   type BalanceShortfall,
@@ -298,17 +302,22 @@ function renderContent(
           "All deliverables are signed off. Payouts release as soon as the invoice is paid.",
       };
 
-    case "settled":
+    case "settled": {
+      const vatSuffix =
+        invoice && invoiceIncludesVat(invoice)
+          ? ` (${NL_VAT_INCLUSIVE_LABEL})`
+          : "";
       return {
         tone: "success",
         eyebrow: "Settled",
         title: "Fully settled",
-        description: `${totalLabel} collected${(invoice?.stripeInvoiceTax ?? 0) > 0 ? " (incl. 21% VAT)" : ""} · ${formatCurrency(subtotal, currency)} paid to ${rowCount} creator${rowCount === 1 ? "" : "s"}${
+        description: `${totalLabel} collected${vatSuffix} · ${formatCurrency(subtotal, currency)} paid to ${rowCount} creator${rowCount === 1 ? "" : "s"}${
           action.pendingSelfBilled > 0
             ? ` · ${action.pendingSelfBilled} self-billed invoice${action.pendingSelfBilled === 1 ? "" : "s"} pending`
             : ""
         }.`,
       };
+    }
   }
 }
 

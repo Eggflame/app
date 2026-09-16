@@ -1,3 +1,7 @@
+import {
+  invoiceIncludesVat,
+  NL_VAT_INCLUSIVE_LABEL,
+} from "@/features/campaigns/invoice-totals";
 import type { CampaignStatus } from "@/features/campaigns/status";
 import { formatCurrency, formatDate } from "@/lib/format";
 import type { InvoiceSummary, SettlementRow } from "./types";
@@ -98,7 +102,7 @@ export function deriveLifecycleStages({
         ? "Draft in Stripe"
         : [
             formatCurrency(invoiceTotal, invoice.currency),
-            (invoice.stripeInvoiceTax ?? 0) > 0 ? "incl. 21% VAT" : null,
+            invoiceIncludesVat(invoice) ? NL_VAT_INCLUSIVE_LABEL : null,
             !invoicePaid &&
             campaignStatus !== "cancelled" &&
             invoice.stripeInvoiceDueDate

@@ -1,3 +1,7 @@
+import {
+  invoiceIncludesVat,
+  NL_VAT_INCLUSIVE_LABEL,
+} from "@/features/campaigns/invoice-totals";
 import { formatCurrency, formatDate } from "@/lib/format";
 
 /** Canonical Stripe invoice statuses we model; anything else falls into "unknown". */
@@ -45,10 +49,6 @@ function normaliseStatus(status: string | null): InvoiceStatusKey {
   return "unknown";
 }
 
-function hasVat(taxCents: number | null): boolean {
-  return (taxCents ?? 0) > 0;
-}
-
 /**
  * Single projection used by every Invoice-rendering surface.
  * Stripe only populates `amount_due` / `amount_paid` after finalize/payment, so
@@ -60,6 +60,9 @@ export function projectInvoiceForDisplay(
   const statusKey = normaliseStatus(input.status);
   const amountDue = input.amountDueCents ?? 0;
   const amountPaid = input.amountPaidCents ?? 0;
+  const vatSuffix = invoiceIncludesVat({ stripeInvoiceTax: input.taxCents })
+    ? ` (${NL_VAT_INCLUSIVE_LABEL})`
+    : "";
 
   switch (statusKey) {
     case "draft":
@@ -73,23 +76,14 @@ export function projectInvoiceForDisplay(
       return {
         statusKey,
         primary: formatCurrency(amountDue, input.currency),
-        secondary: hasVat(input.taxCents)
-          ? "Awaiting payment (incl. 21% VAT)"
-          : "Awaiting payment",
+        secondary: `Awaiting payment${vatSuffix}`,
         isMoneyPrimary: true,
       };
     case "paid":
       return {
         statusKey,
         primary: formatCurrency(amountPaid, input.currency),
-        secondary: (() => {
-          const paidLabel = input.paidAt
-            ? `Paid on ${formatDate(input.paidAt)}`
-            : "Paid";
-          return hasVat(input.taxCents)
-            ? `${paidLabel} (incl. 21% VAT)`
-            : paidLabel;
-        })(),
+        secondary: `${input.paidAt ? `Paid on ${formatDate(input.paidAt)}` : "Paid"}${vatSuffix}`,
         isMoneyPrimary: true,
       };
     case "void":
