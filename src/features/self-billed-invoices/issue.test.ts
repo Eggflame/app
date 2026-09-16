@@ -1,14 +1,10 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-vi.mock("./db", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("./db")>();
-  return {
-    findSelfBilledInvoiceByPayoutId: vi.fn(),
-    createSelfBilledInvoice: vi.fn(),
-    updateSelfBilledInvoice: vi.fn(),
-    sumInvoiceTax: actual.sumInvoiceTax,
-  };
-});
+vi.mock("./db", () => ({
+  findSelfBilledInvoiceByPayoutId: vi.fn(),
+  createSelfBilledInvoice: vi.fn(),
+  updateSelfBilledInvoice: vi.fn(),
+}));
 
 vi.mock("./stripe", () => ({
   createBuyerInvoiceItem: vi.fn(),
@@ -164,7 +160,7 @@ describe("issueSelfBilledInvoice", () => {
       stripeInvoiceHostedUrl: "https://stripe/host",
       stripeInvoicePdf: "https://stripe/pdf",
       stripeInvoicePaidAt: new Date(1_700_000_000 * 1000),
-      stripeInvoiceTax: null,
+      stripeInvoiceTax: 0,
     });
     expect(result).toEqual({
       selfBilledInvoiceId: "sbi_1",
@@ -483,14 +479,14 @@ describe("finalizeSelfBilledInvoiceDraft", () => {
     );
   });
 
-  it("writes null to stripeInvoiceTax when the invoice has no tax", async () => {
+  it("writes 0 to stripeInvoiceTax when the invoice has no tax", async () => {
     resolve(finalizeSelfBilledInvoice, { id: "in_1", status: "paid" });
 
     await finalizeSelfBilledInvoiceDraft(draftRow("in_1"));
 
     expect(updateSelfBilledInvoice).toHaveBeenCalledWith(
       "sbi_1",
-      expect.objectContaining({ stripeInvoiceTax: null }),
+      expect.objectContaining({ stripeInvoiceTax: 0 }),
     );
   });
 });

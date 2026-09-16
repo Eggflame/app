@@ -1,5 +1,4 @@
 // See docs/domain/self-billed-invoices.md
-import type Stripe from "stripe";
 import { db } from "@/lib/prisma";
 
 export function findSelfBilledInvoiceByPayoutId(payoutId: string) {
@@ -16,14 +15,6 @@ export type SelfBilledInvoiceStripeFields = {
   stripeInvoicePaidAt: Date | null;
   stripeInvoiceTax: number | null;
 };
-
-/** Sums the finalized invoice's total taxes. Null while the invoice has none listed (drafts). */
-export function sumInvoiceTax(
-  invoice: Pick<Stripe.Invoice, "total_taxes">,
-): number | null {
-  if (!invoice.total_taxes || invoice.total_taxes.length === 0) return null;
-  return invoice.total_taxes.reduce((sum, tax) => sum + tax.amount, 0);
-}
 
 export type CreateSelfBilledInvoiceInput = SelfBilledInvoiceStripeFields & {
   stripeInvoiceId: string;

@@ -1,12 +1,12 @@
 // See docs/domain/self-billed-invoices.md
+import { netFromGrossCents } from "@/features/campaigns/invoice-totals";
 import { logger } from "@/lib/logger";
 import { ensureNlVatTaxRate } from "@/lib/nl-vat-tax-rate";
-import { stripeEpochToDate } from "@/lib/stripe";
+import { stripeEpochToDate, stripeInvoiceTaxCents } from "@/lib/stripe";
 import { stripeIdempotencyKey } from "@/lib/stripe-idempotency";
 import {
   createSelfBilledInvoice,
   findSelfBilledInvoiceByPayoutId,
-  sumInvoiceTax,
   updateSelfBilledInvoice,
 } from "./db";
 import { selfBilledInvoiceFooter } from "./footer";
@@ -86,27 +86,21 @@ async function resolveInvoiceLine(
   amountCents: number,
   creator: Creator,
 ): Promise<{ amountCents: number; taxRateId: string | undefined }> {
-  if (vatTreatment === "nl_vat") {
-    const taxRateId = await ensureNlVatTaxRate({
-      inclusive: false,
-      stripeAccountId: creator.stripeAccountId,
-      idempotencyKey: stripeIdempotencyKey("creator", creator.id, {
-        step: "nl-vat-exclusive-tax-rate",
-      }),
-    });
-    return { amountCents: Math.round(amountCents / 1.21), taxRateId };
+  if (vatTreatment !== "nl_vat" && vatTreatment !== "nl_vat_inclusive") {
+    return { amountCents, taxRateId: undefined };
   }
-  if (vatTreatment === "nl_vat_inclusive") {
-    const taxRateId = await ensureNlVatTaxRate({
-      inclusive: true,
-      stripeAccountId: creator.stripeAccountId,
-      idempotencyKey: stripeIdempotencyKey("creator", creator.id, {
-        step: "nl-vat-tax-rate",
-      }),
-    });
-    return { amountCents, taxRateId };
-  }
-  return { amountCents, taxRateId: undefined };
+  const inclusive = vatTreatment === "nl_vat_inclusive";
+  const taxRateId = await ensureNlVatTaxRate({
+    inclusive,
+    stripeAccountId: creator.stripeAccountId,
+    idempotencyKey: stripeIdempotencyKey("creator", creator.id, {
+      step: inclusive ? "nl-vat-tax-rate" : "nl-vat-exclusive-tax-rate",
+    }),
+  });
+  return {
+    amountCents: inclusive ? amountCents : netFromGrossCents(amountCents),
+    taxRateId,
+  };
 }
 
 export async function issueSelfBilledInvoice(
@@ -243,7 +237,7 @@ export async function finalizeSelfBilledInvoiceDraft(
       paid.hosted_invoice_url ?? finalized.hosted_invoice_url ?? null,
     stripeInvoicePdf: paid.invoice_pdf ?? finalized.invoice_pdf ?? null,
     stripeInvoicePaidAt: stripeEpochToDate(paid.status_transitions?.paid_at),
-    stripeInvoiceTax: sumInvoiceTax({
+    stripeInvoiceTax: stripeInvoiceTaxCents({
       total_taxes: paid.total_taxes ?? finalized.total_taxes,
     }),
   });

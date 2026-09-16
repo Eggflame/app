@@ -1,4 +1,3 @@
-import type Stripe from "stripe";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("@/lib/prisma");
@@ -9,7 +8,6 @@ import {
   type CreateSelfBilledInvoiceInput,
   createSelfBilledInvoice,
   findSelfBilledInvoiceByPayoutId,
-  sumInvoiceTax,
   updateSelfBilledInvoice,
 } from "./db";
 
@@ -87,24 +85,6 @@ describe("createSelfBilledInvoice", () => {
         stripeInvoiceTax: null,
       }),
     ).rejects.toThrow("Unique constraint failed on payoutId");
-  });
-});
-
-describe("sumInvoiceTax", () => {
-  it("sums every total_taxes amount", () => {
-    expect(
-      sumInvoiceTax({
-        total_taxes: [
-          { amount: 7_000 },
-          { amount: 3_500 },
-        ] as unknown as Stripe.Invoice["total_taxes"],
-      }),
-    ).toBe(10_500);
-  });
-
-  it("is null when there are no taxes", () => {
-    expect(sumInvoiceTax({ total_taxes: [] })).toBeNull();
-    expect(sumInvoiceTax({ total_taxes: null })).toBeNull();
   });
 });
 
