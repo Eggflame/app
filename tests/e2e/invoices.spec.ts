@@ -195,6 +195,161 @@ test.describe("brand invoices", () => {
   });
 });
 
+const nlBillingAddress = {
+  line1: "Keizersgracht 1",
+  line2: null,
+  city: "Amsterdam",
+  state: null,
+  postalCode: "1015 CJ",
+  country: "NL",
+};
+
+test.describe("brand VAT", () => {
+  test("Dutch brand: activation adds 21% VAT and it's shown on the invoice and campaign pages", async ({
+    page,
+    stripe,
+  }) => {
+    const seeded = await seedBillableCampaign(stripe, {
+      amounts: [50_000],
+      brand: { billingAddress: nlBillingAddress },
+    });
+
+    await page.goto(`/admin/campaigns/${seeded.campaign.campaignId}`);
+    await confirm(page, {
+      trigger: page.getByRole("button", { name: "Activate campaign" }),
+      confirm: "Activate",
+      exact: true,
+    });
+    await expectToast(page, "Campaign activated");
+
+    const invoice = await prisma.invoice.findFirstOrThrow({
+      where: { campaignId: seeded.campaign.campaignId },
+    });
+    expect(invoice.stripeInvoiceTax).toBe(10_500);
+    expect(invoice.stripeInvoiceAmountDue).toBe(60_500);
+
+    await page.goto(`/admin/invoices/${invoice.id}`);
+    await expect(
+      page.getByRole("main").getByText("Awaiting payment (incl. 21% VAT)"),
+    ).toBeVisible();
+    await expect(
+      page
+        .getByRole("main")
+        .getByText(/605[.,]00/)
+        .first(),
+    ).toBeVisible();
+
+    await page.goto(`/admin/campaigns/${seeded.campaign.campaignId}`);
+    await expect(
+      page
+        .getByRole("main")
+        .getByText(/incl\. 21% VAT/)
+        .first(),
+    ).toBeVisible();
+  });
+
+  test("non-Dutch brand: activation charges no VAT", async ({
+    page,
+    stripe,
+  }) => {
+    const seeded = await seedBillableCampaign(stripe, {
+      amounts: [50_000],
+      brand: {
+        billingAddress: { ...nlBillingAddress, country: "US" },
+      },
+    });
+
+    await page.goto(`/admin/campaigns/${seeded.campaign.campaignId}`);
+    await confirm(page, {
+      trigger: page.getByRole("button", { name: "Activate campaign" }),
+      confirm: "Activate",
+      exact: true,
+    });
+    await expectToast(page, "Campaign activated");
+
+    const invoice = await prisma.invoice.findFirstOrThrow({
+      where: { campaignId: seeded.campaign.campaignId },
+    });
+    expect(invoice.stripeInvoiceTax).toBeFalsy();
+    expect(invoice.stripeInvoiceAmountDue).toBe(50_000);
+
+    await page.goto(`/admin/invoices/${invoice.id}`);
+    await expect(
+      page.getByRole("main").getByText("Awaiting payment", { exact: true }),
+    ).toBeVisible();
+    await expect(page.getByRole("main").getByText(/VAT/)).not.toBeVisible();
+  });
+
+  test("Dutch brand: the creator payout is unaffected by the invoice's 21% VAT", async ({
+    page,
+    request,
+    stripe,
+  }) => {
+    const seeded = await seedBillableCampaign(stripe, {
+      amounts: [50_000],
+      brand: { billingAddress: nlBillingAddress },
+    });
+
+    await page.goto(`/admin/campaigns/${seeded.campaign.campaignId}`);
+    await confirm(page, {
+      trigger: page.getByRole("button", { name: "Activate campaign" }),
+      confirm: "Activate",
+      exact: true,
+    });
+    await expectToast(page, "Campaign activated");
+
+    const invoice = await prisma.invoice.findFirstOrThrow({
+      where: { campaignId: seeded.campaign.campaignId },
+    });
+    expect(invoice.stripeInvoiceTax).toBe(10_500);
+
+    await prisma.deliverable.updateMany({
+      where: { lineItemId: { in: seeded.campaign.lineItemIds } },
+      data: { status: "approved" },
+    });
+
+    await stripe.payInvoice(invoice.stripeInvoiceId);
+
+    const paidAt = Math.floor(Date.now() / 1000);
+    const response = await deliverPlatformWebhook(
+      request,
+      stripeEvent("invoice.paid", {
+        id: invoice.stripeInvoiceId,
+        object: "invoice",
+        status: "paid",
+        currency: "eur",
+        amount_due: 60_500,
+        amount_paid: 60_500,
+        due_date: paidAt + 30 * 24 * 60 * 60,
+        hosted_invoice_url: `https://fake.stripe.local/invoices/${invoice.stripeInvoiceId}`,
+        invoice_pdf: `https://fake.stripe.local/invoices/${invoice.stripeInvoiceId}.pdf`,
+        status_transitions: { paid_at: paidAt },
+        lines: { data: [{ description: seeded.campaign.name }] },
+      }),
+    );
+    expect(response.status()).toBe(200);
+
+    await page.goto(`/admin/campaigns/${seeded.campaign.campaignId}`);
+    await confirm(page, {
+      trigger: page.getByRole("button", { name: /^Release/ }),
+      title: "Release 1 payout?",
+      confirm: "Release now",
+    });
+    await expectToast(page, "Released 1 payout");
+
+    const payout = await prisma.payout.findFirstOrThrow({
+      where: { campaignId: seeded.campaign.campaignId },
+    });
+    expect(payout.stripeTransferAmount).toBe(50_000);
+
+    expect(
+      await stripe.lastRequest(STRIPE_ROUTES.createTransfer),
+    ).toMatchObject({
+      input: { amount: "50000" },
+    });
+  });
+});
+
 // Hydration can remount the table toolbar right after a fill, wiping the
 // value (and briefly double-mounting the input, tripping strict mode). The
 // inputs are controlled by table state, so retry until the value sticks.

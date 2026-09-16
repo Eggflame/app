@@ -1,3 +1,4 @@
+import type { Address } from "@/generated/prisma/client";
 import type { ChannelPlatform } from "../../generated/prisma/enums";
 import type { FakeStripeClient } from "../fakes";
 import { prisma } from "./db";
@@ -20,6 +21,7 @@ export interface SeedBrandOptions {
   stripeCustomerId?: string | null;
   billingEmail?: string;
   paymentTerms?: number;
+  billingAddress?: Address | null;
 }
 
 export interface SeededBrand extends SeededOrganization {
@@ -46,6 +48,7 @@ export async function seedBrand(
       stripeCustomerId: options.stripeCustomerId ?? null,
       billingEmail,
       paymentTerms: options.paymentTerms ?? 30,
+      billingAddress: options.billingAddress ?? undefined,
     },
   });
 
