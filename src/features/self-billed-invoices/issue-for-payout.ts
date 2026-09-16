@@ -8,6 +8,7 @@ import { tagTransferWithSelfBilledInvoice } from "@/features/payouts/stripe";
 import { getPlatform } from "@/features/platform/db";
 import { logger } from "@/lib/logger";
 import { issueSelfBilledInvoice } from "./issue";
+import type { VatTreatment } from "./vat-treatment";
 
 export type IssueForPayoutResult = {
   stripeInvoiceId: string;
@@ -27,12 +28,10 @@ export type IssueForPayoutResult = {
  */
 export async function issueForPayout({
   payoutId,
-  taxRateIds,
-  footer,
+  vatTreatment,
 }: {
   payoutId: string;
-  taxRateIds?: string[];
-  footer?: string;
+  vatTreatment?: VatTreatment;
 }): Promise<IssueForPayoutResult> {
   const payout = await getPayoutForIssuance(payoutId);
   if (!payout) {
@@ -99,8 +98,7 @@ export async function issueForPayout({
       currency: payout.creatorCurrency,
     },
     buyerCustomerId,
-    taxRateIds,
-    footer,
+    vatTreatment,
   });
 
   await setPayoutSelfBillingStatus(payout.id, "issued");

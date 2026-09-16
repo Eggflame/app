@@ -12,11 +12,16 @@ vi.mock("./stripe", () => ({
   paySelfBilledInvoiceOutOfBand: vi.fn(),
 }));
 
+vi.mock("./nl-vat-tax-rate", () => ({
+  ensureNlVatTaxRate: vi.fn(),
+}));
+
 vi.mock("@/lib/logger");
 
 import { resolve } from "@/test/helpers";
 import { createSelfBilledInvoice, findSelfBilledInvoiceByPayoutId } from "./db";
 import { issueSelfBilledInvoice } from "./issue";
+import { ensureNlVatTaxRate } from "./nl-vat-tax-rate";
 import {
   createBuyerInvoiceItem,
   createDraftSelfBilledInvoice,
@@ -78,18 +83,24 @@ describe("issueSelfBilledInvoice", () => {
       expect.objectContaining({
         stripeAccountId: "acct_1",
         customerId: "cus_buyer_1",
-        amountCents: 50_000,
-        currency: "eur",
+        lineItem: {
+          description: "[Spring Drop] Reel post",
+          amountCents: 50_000,
+          currency: "EUR",
+        },
+        taxRateId: undefined,
         idempotencyKey: "payout-po_1-invoice-item",
       }),
     );
     expect(createDraftSelfBilledInvoice).toHaveBeenCalledWith(
       expect.objectContaining({
         idempotencyKey: "payout-po_1-invoice",
+        footer: "Outside scope of EU VAT.",
         metadata: {
           payout_id: "po_1",
           campaign_id: "cmp_1",
           creator_id: "cr_1",
+          vat_treatment: "none",
         },
       }),
     );
@@ -157,39 +168,55 @@ describe("issueSelfBilledInvoice", () => {
     );
   });
 
-  it("passes tax rates to the item and uses the footer override when given", async () => {
+  it("ensures the Dutch VAT rate, taxes the item and uses the plain self-billing footer for nl_vat", async () => {
     resolve(findSelfBilledInvoiceByPayoutId, null);
+    resolve(ensureNlVatTaxRate, "txr_nl");
     resolve(createDraftSelfBilledInvoice, { id: "in_vat" });
     resolve(finalizeSelfBilledInvoice, { id: "in_vat", status: "paid" });
     resolve(createSelfBilledInvoice, { id: "sbi_vat" });
 
-    await issueSelfBilledInvoice({
-      ...baseInput(),
-      taxRateIds: ["txr_nl"],
-      footer: "Self-billing only.",
-    });
+    await issueSelfBilledInvoice({ ...baseInput(), vatTreatment: "nl_vat" });
 
+    expect(ensureNlVatTaxRate).toHaveBeenCalledWith({
+      creator: expect.objectContaining({
+        id: "cr_1",
+        stripeAccountId: "acct_1",
+      }),
+    });
     expect(createBuyerInvoiceItem).toHaveBeenCalledWith(
-      expect.objectContaining({ taxRateIds: ["txr_nl"] }),
+      expect.objectContaining({ taxRateId: "txr_nl" }),
     );
     expect(createDraftSelfBilledInvoice).toHaveBeenCalledWith(
-      expect.objectContaining({ footer: "Self-billing only." }),
+      expect.objectContaining({
+        footer:
+          "Self-billing. Invoice issued by the customer on behalf of the supplier.",
+        metadata: expect.objectContaining({ vat_treatment: "nl_vat" }),
+      }),
     );
   });
 
-  it("derives the footer from the creator's tax data when no override is given", async () => {
+  it("derives reverse_charge from the creator's tax data without touching tax rates", async () => {
     resolve(findSelfBilledInvoiceByPayoutId, null);
     resolve(createDraftSelfBilledInvoice, { id: "in_1" });
     resolve(finalizeSelfBilledInvoice, { id: "in_1", status: "paid" });
     resolve(createSelfBilledInvoice, { id: "sbi_1" });
 
-    await issueSelfBilledInvoice(baseInput());
+    await issueSelfBilledInvoice({
+      ...baseInput(),
+      creator: {
+        id: "cr_1",
+        stripeAccountId: "acct_1",
+        taxId: "DE123",
+        taxCountry: "DE",
+      },
+    });
 
-    expect(createBuyerInvoiceItem).toHaveBeenCalledWith(
-      expect.objectContaining({ taxRateIds: undefined }),
-    );
+    expect(ensureNlVatTaxRate).not.toHaveBeenCalled();
     expect(createDraftSelfBilledInvoice).toHaveBeenCalledWith(
-      expect.objectContaining({ footer: "Outside scope of EU VAT." }),
+      expect.objectContaining({
+        footer: expect.stringContaining("VAT reverse charge"),
+        metadata: expect.objectContaining({ vat_treatment: "reverse_charge" }),
+      }),
     );
   });
 

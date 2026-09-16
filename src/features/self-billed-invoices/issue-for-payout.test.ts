@@ -92,18 +92,11 @@ describe("issueForPayout", () => {
     expect(result.stripeInvoiceId).toBe("in_1");
   });
 
-  it("forwards tax rates and footer override to the issuer", async () => {
-    await issueForPayout({
-      payoutId: "po_1",
-      taxRateIds: ["txr_nl"],
-      footer: "Self-billing only.",
-    });
+  it("forwards the VAT treatment override to the issuer", async () => {
+    await issueForPayout({ payoutId: "po_1", vatTreatment: "nl_vat" });
 
     expect(issueSelfBilledInvoice).toHaveBeenCalledWith(
-      expect.objectContaining({
-        taxRateIds: ["txr_nl"],
-        footer: "Self-billing only.",
-      }),
+      expect.objectContaining({ vatTreatment: "nl_vat" }),
     );
   });
 

@@ -5,12 +5,14 @@ import { stripeIdempotencyKey } from "@/lib/stripe-idempotency";
 import { createSelfBilledInvoice, findSelfBilledInvoiceByPayoutId } from "./db";
 import { selfBilledInvoiceFooter } from "./footer";
 import { formatSelfBilledLineDescription } from "./line-description";
+import { ensureNlVatTaxRate } from "./nl-vat-tax-rate";
 import {
   createBuyerInvoiceItem,
   createDraftSelfBilledInvoice,
   finalizeSelfBilledInvoice,
   paySelfBilledInvoiceOutOfBand,
 } from "./stripe";
+import { deriveVatTreatment, type VatTreatment } from "./vat-treatment";
 
 /**
  * Issues a self-billed invoice on a creator's connected Stripe account for a single payout.
@@ -57,17 +59,14 @@ export type IssueSelfBilledInvoiceInput = {
   creator: Creator;
   lineItem: LineItem;
   buyerCustomerId: string;
-  /** Stripe tax rate ids applied to the line item; omitted means no tax line. */
-  taxRateIds?: string[];
-  /** Replaces the footer derived from the creator's tax data. */
-  footer?: string;
+  /** Overrides the treatment derived from the creator's tax data. */
+  vatTreatment?: VatTreatment;
 };
 
 export async function issueSelfBilledInvoice(
   input: IssueSelfBilledInvoiceInput,
 ): Promise<IssueSelfBilledInvoiceResult> {
-  const { payout, campaign, creator, lineItem, buyerCustomerId, taxRateIds } =
-    input;
+  const { payout, campaign, creator, lineItem, buyerCustomerId } = input;
 
   // Idempotency at the persistence layer: if we already have a row for
   // this payout, return it. The Stripe-side idempotency keys protect the
@@ -83,38 +82,34 @@ export async function issueSelfBilledInvoice(
   const stripeAccountId = creator.stripeAccountId;
   const currency = lineItem.currency.toLowerCase();
   const description = formatSelfBilledLineDescription(campaign, lineItem);
-  const footer =
-    input.footer ??
-    selfBilledInvoiceFooter({
-      taxId: creator.taxId,
-      taxCountry: creator.taxCountry,
-    });
+  const vatTreatment = input.vatTreatment ?? deriveVatTreatment(creator);
+  const taxRateId =
+    vatTreatment === "nl_vat"
+      ? await ensureNlVatTaxRate({ creator })
+      : undefined;
+  const key = (step: string) =>
+    stripeIdempotencyKey("payout", payout.id, { step });
 
   await createBuyerInvoiceItem({
     stripeAccountId,
     customerId: buyerCustomerId,
-    amountCents: lineItem.amountCents,
-    currency,
-    description,
-    taxRateIds,
-    idempotencyKey: stripeIdempotencyKey("payout", payout.id, {
-      step: "invoice-item",
-    }),
+    lineItem: { ...lineItem, description },
+    taxRateId,
+    idempotencyKey: key("invoice-item"),
   });
 
   const invoice = await createDraftSelfBilledInvoice({
     stripeAccountId,
     customerId: buyerCustomerId,
     currency,
-    footer,
+    footer: selfBilledInvoiceFooter(vatTreatment),
     metadata: {
       payout_id: payout.id,
       campaign_id: campaign.id,
       creator_id: creator.id,
+      vat_treatment: vatTreatment,
     },
-    idempotencyKey: stripeIdempotencyKey("payout", payout.id, {
-      step: "invoice",
-    }),
+    idempotencyKey: key("invoice"),
   });
 
   if (!invoice.id) {
@@ -125,9 +120,7 @@ export async function issueSelfBilledInvoice(
   const finalized = await finalizeSelfBilledInvoice({
     stripeAccountId,
     invoiceId,
-    idempotencyKey: stripeIdempotencyKey("payout", payout.id, {
-      step: "invoice-finalize",
-    }),
+    idempotencyKey: key("invoice-finalize"),
   });
 
   // Zero-amount invoices are auto-marked `paid` by Stripe on finalize;
@@ -139,9 +132,7 @@ export async function issueSelfBilledInvoice(
       : await paySelfBilledInvoiceOutOfBand({
           stripeAccountId,
           invoiceId,
-          idempotencyKey: stripeIdempotencyKey("payout", payout.id, {
-            step: "invoice-pay",
-          }),
+          idempotencyKey: key("invoice-pay"),
         });
 
   const created = await createSelfBilledInvoice({

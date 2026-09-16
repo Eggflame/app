@@ -11,9 +11,7 @@ import {
   extractStripeTransferFields,
   tagTransferWithPayout,
 } from "@/features/payouts/stripe";
-import { SELF_BILLING_STATEMENT } from "@/features/self-billed-invoices/footer";
 import { issueForPayout } from "@/features/self-billed-invoices/issue-for-payout";
-import { ensureNlVatTaxRate } from "@/features/self-billed-invoices/stripe";
 import { logger } from "@/lib/logger";
 import { db } from "@/lib/prisma";
 import { stripe } from "@/lib/stripe";
@@ -29,10 +27,9 @@ import { stripe } from "@/lib/stripe";
  * Run with:
  *   pnpm tsx src/scripts/link-transfer.ts <payoutId> <stripeTransferId> [--nl-vat] [--dry-run]
  *
- * `--nl-vat` is for Dutch VAT-registered business creators whose transfer
- * amount already includes 21% VAT: the invoice line gets the inclusive Dutch
- * VAT rate on the creator's account and the plain self-billing footer, so the
- * invoice shows the VAT split instead of the reverse charge text.
+ * `--nl-vat` forces the `nl_vat` treatment for a Dutch VAT-registered business
+ * creator whose transfer amount already includes 21% VAT, so the invoice shows
+ * the VAT split instead of the reverse charge text.
  *
  * Refuses to run when the payout already has a transfer, when the transfer is
  * already linked to another payout, when it was sent to a different connected
@@ -110,9 +107,7 @@ async function main() {
         currency: payout.currency ?? payout.campaign.currency,
       },
       creatorSettlement: settlement,
-      selfBilledInvoice: nlVat
-        ? { taxLine: "NL VAT 21% inclusive", footer: SELF_BILLING_STATEMENT }
-        : { taxLine: "none", footer: "derived from creator tax data" },
+      vatTreatment: nlVat ? "nl_vat" : "derived",
     },
     dryRun
       ? "[dry-run] Would link transfer to payout"
@@ -141,15 +136,10 @@ async function main() {
   });
 
   try {
-    const invoiceOverrides = nlVat
-      ? {
-          taxRateIds: [
-            await ensureNlVatTaxRate({ stripeAccountId, inclusive: true }),
-          ],
-          footer: SELF_BILLING_STATEMENT,
-        }
-      : {};
-    const issued = await issueForPayout({ payoutId, ...invoiceOverrides });
+    const issued = await issueForPayout({
+      payoutId,
+      vatTreatment: nlVat ? "nl_vat" : undefined,
+    });
     logger.info(
       { payoutId, stripeInvoiceId: issued.stripeInvoiceId },
       "Self-billed invoice issued",

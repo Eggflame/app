@@ -1,74 +1,60 @@
 import type Stripe from "stripe";
 import { stripe } from "@/lib/stripe";
-import { stripeIdempotencyKey } from "@/lib/stripe-idempotency";
 
-const NL_VAT_TAX_RATE_ROLE = "nl_vat";
+export const NL_VAT_TAX_RATE_ROLE = "nl_vat";
 
-/**
- * Finds or creates the 21% Dutch VAT tax rate on a connected account.
- * Inclusive and exclusive are separate Stripe objects, told apart by the
- * `inclusive` flag; both carry `metadata.role = "nl_vat"` so we never match
- * a rate the creator made themselves in their dashboard.
- */
-export async function ensureNlVatTaxRate({
+export async function listActiveInclusiveTaxRates({
   stripeAccountId,
-  inclusive,
 }: {
   stripeAccountId: string;
-  inclusive: boolean;
-}): Promise<string> {
-  const existing = await stripe.taxRates.list(
-    { active: true, inclusive, limit: 100 },
+}): Promise<Stripe.TaxRate[]> {
+  const page = await stripe.taxRates.list(
+    { active: true, inclusive: true, limit: 100 },
     { stripeAccount: stripeAccountId },
   );
-  const match = existing.data.find(
-    (rate) => rate.metadata?.role === NL_VAT_TAX_RATE_ROLE,
-  );
-  if (match) return match.id;
+  return page.data;
+}
 
-  const created = await stripe.taxRates.create(
+export async function createInclusiveNlVatTaxRate({
+  stripeAccountId,
+  idempotencyKey,
+}: {
+  stripeAccountId: string;
+  idempotencyKey: string;
+}): Promise<Stripe.TaxRate> {
+  return await stripe.taxRates.create(
     {
       display_name: "BTW",
       percentage: 21,
-      inclusive,
+      inclusive: true,
       country: "NL",
       tax_type: "vat",
       metadata: { role: NL_VAT_TAX_RATE_ROLE },
     },
-    {
-      stripeAccount: stripeAccountId,
-      idempotencyKey: stripeIdempotencyKey("tax-rate", stripeAccountId, {
-        step: inclusive ? "nl-vat-inclusive" : "nl-vat-exclusive",
-      }),
-    },
+    { stripeAccount: stripeAccountId, idempotencyKey },
   );
-  return created.id;
 }
 
 export async function createBuyerInvoiceItem({
   stripeAccountId,
   customerId,
-  amountCents,
-  currency,
-  description,
-  taxRateIds,
+  lineItem,
+  taxRateId,
   idempotencyKey,
 }: {
   stripeAccountId: string;
   customerId: string;
-  amountCents: number;
-  currency: string;
-  description: string;
-  taxRateIds?: string[];
+  lineItem: { description: string; amountCents: number; currency: string };
+  taxRateId?: string;
   idempotencyKey: string;
 }): Promise<void> {
   await stripe.invoiceItems.create(
     {
       customer: customerId,
-      currency,
-      amount: amountCents,
-      description,
-      ...(taxRateIds?.length && { tax_rates: taxRateIds }),
+      currency: lineItem.currency.toLowerCase(),
+      amount: lineItem.amountCents,
+      description: lineItem.description,
+      ...(taxRateId && { tax_rates: [taxRateId] }),
     },
     {
       stripeAccount: stripeAccountId,

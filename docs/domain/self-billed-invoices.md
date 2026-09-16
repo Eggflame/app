@@ -28,14 +28,13 @@ These are the parts that aren't obvious from reading the Stripe docs in isolatio
 
 See `src/features/self-billed-invoices/stripe.ts` for the wrapper calls this all lives in.
 
-## VAT footer
+## VAT treatment
 
-`selfBilledInvoiceFooter` picks the footer text:
+Every self-billed invoice carries one `VatTreatment` (`src/features/self-billed-invoices/vat-treatment.ts`), stamped on the Stripe invoice as `metadata.vat_treatment`. It decides the footer and whether the line item carries a tax rate:
 
-- **EU VAT-registered creators** (creator has a `taxId` and `taxCountry` is an EU member state): the legal "Self-billing" mention plus the reverse charge statement.
-- **Everyone else** (non-EU, or no tax id): "Outside scope of EU VAT".
-
-`issueSelfBilledInvoice` accepts a `footer` override and `taxRateIds` for the line item. The `--nl-vat` flag on `pnpm script:link-transfer` uses both for a Dutch VAT-registered business creator whose transfer already includes 21% VAT: `ensureNlVatTaxRate` finds or creates the inclusive 21% BTW rate on the creator's connected account (tagged `metadata.role = "nl_vat"`, inclusive and exclusive are separate rates), the item carries it, and the footer is just the self-billing statement. Tax rates are always created by the app through the API, never in the Stripe dashboard.
+- **`reverse_charge`**, derived when the creator has a `taxId` and `taxCountry` is an EU member state: the self-billing statement plus the reverse charge statement, no tax line.
+- **`none`**, derived for everyone else (non-EU, or no tax id): "Outside scope of EU VAT", no tax line.
+- **`nl_vat`**, not derived yet, only forced with `pnpm script:link-transfer <payoutId> <tr_...> --nl-vat` for a Dutch VAT-registered business creator whose transfer amount already includes 21% VAT: the self-billing statement alone, and the line item carries the inclusive 21% BTW rate on the creator's connected account. `ensureNlVatTaxRate` finds that rate by the `role: nl_vat` metadata the app stamps on creation, creating it on first use keyed on the creator id. Tax rates are always created by the app through the API, never in the Stripe dashboard.
 
 The line item description is prefixed with the campaign's `referenceId`, falling back to the campaign id when no reference is set, so the bracket prefix (`[<ref>] <description>`) is never empty.
 
