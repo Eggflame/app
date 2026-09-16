@@ -1,4 +1,4 @@
-import type { Address } from "@/generated/prisma/client";
+import type { Address } from "../../generated/prisma/client";
 import type { ChannelPlatform } from "../../generated/prisma/enums";
 import type { FakeStripeClient } from "../fakes";
 import { prisma } from "./db";
