@@ -5,8 +5,8 @@ import { SectionShell } from "@/components/shared/admin/shared/section-shell";
 import { StatusBadge } from "@/components/shared/status-badge";
 import { stripeDashboardUrl } from "@/config/stripe";
 import { deriveBrandVatTreatment } from "@/features/brands/vat-treatment";
+import { buildSettlementTotals } from "@/features/campaigns/components/admin/campaign-settlement/totals";
 import {
-  campaignInvoiceTotals,
   grossCents,
   invoiceIncludesVat,
   invoiceLineFromLineItem,
@@ -42,20 +42,14 @@ export function PayoutDetailBody({
   const selfBillingFailed = payout.selfBillingStatus === "failed" && released;
 
   const brandVatTreatment = deriveBrandVatTreatment(payout.campaign.brand);
-  const preTaxInvoiceTotal = campaignInvoiceTotals({
-    lines: payout.campaign.lineItems.map(invoiceLineFromLineItem),
-    platformFeeAmount: payout.campaign.platformFeeAmount,
-  }).total;
-  const expectedInvoiceTotal = grossCents(
-    preTaxInvoiceTotal,
+  const { invoiceTotal: shownInvoiceTotal } = buildSettlementTotals(
+    payout.campaign.lineItems.map(invoiceLineFromLineItem),
+    payout.campaign.platformFeeAmount,
+    invoice,
     brandVatTreatment,
   );
-  const shownInvoiceTotal =
-    invoice?.stripeInvoiceAmountDue || expectedInvoiceTotal;
-  const stripeAmountKnown =
-    shownInvoiceTotal === invoice?.stripeInvoiceAmountDue;
-  const shownInvoiceIncludesVat = stripeAmountKnown
-    ? invoice != null && invoiceIncludesVat(invoice)
+  const shownInvoiceIncludesVat = invoice?.stripeInvoiceAmountDue
+    ? invoiceIncludesVat(invoice)
     : brandVatTreatment === "nl_vat";
 
   const creditedToCreator = released

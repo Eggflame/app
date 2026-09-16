@@ -15,7 +15,7 @@ export type SettlementTotals = {
 export function buildSettlementTotals(
   rows: Pick<SettlementRow, "amountCents" | "vatTreatment">[],
   platformFeeAmount: number,
-  invoice: InvoiceSummary | null,
+  invoice: Pick<InvoiceSummary, "stripeInvoiceAmountDue"> | null,
   brandVatTreatment: BrandVatTreatment,
 ): SettlementTotals {
   const totals = campaignInvoiceTotals({
