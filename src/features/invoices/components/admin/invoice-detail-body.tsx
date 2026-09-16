@@ -1,6 +1,10 @@
 import Link from "next/link";
 import { DetailRow } from "@/components/shared/admin/shared/detail-row";
 import { SectionShell } from "@/components/shared/admin/shared/section-shell";
+import {
+  invoiceIncludesVat,
+  NL_VAT_RATE_PERCENT,
+} from "@/features/campaigns/invoice-totals";
 import type { toEnrichedInvoice } from "@/features/invoices/db";
 import {
   type InvoiceDisplay,
@@ -32,6 +36,7 @@ export function InvoiceDetailBody({
     locale,
   );
   const releasedPayouts = payouts.filter((p) => p.stripeTransferId).length;
+  const hasVat = invoiceIncludesVat({ stripeInvoiceTax: invoice.taxCents });
 
   return (
     <div className="space-y-8">
@@ -114,13 +119,23 @@ export function InvoiceDetailBody({
                   )}
                 </td>
               </tr>
+              {hasVat && (
+                <tr>
+                  <td className="px-4 py-2.5 text-muted-foreground">
+                    VAT {NL_VAT_RATE_PERCENT}%
+                  </td>
+                  <td className="px-4 py-2.5 text-right font-mono tabular-nums text-muted-foreground">
+                    {formatCurrency(invoice.taxCents ?? 0, invoice.currency)}
+                  </td>
+                </tr>
+              )}
             </tbody>
             <tfoot>
               <tr className="border-t">
                 <td className="px-4 py-2.5 font-medium">Total</td>
                 <td className="px-4 py-2.5 text-right font-mono tabular-nums font-medium">
                   {formatCurrency(
-                    invoice.campaign.totalCents,
+                    hasVat ? invoice.amountDue : invoice.campaign.totalCents,
                     invoice.currency,
                   )}
                 </td>
