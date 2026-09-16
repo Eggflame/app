@@ -150,6 +150,7 @@ describe("adminVoidInvoiceAction", () => {
         stripeInvoiceStatus: "void",
         stripeInvoiceAmountDue: 50_000,
         stripeInvoiceAmountPaid: 0,
+        stripeInvoiceTax: 0,
         stripeInvoiceCurrency: "usd",
         stripeInvoicePaidAt: null,
         stripeInvoiceVoidedAt: null,

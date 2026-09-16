@@ -77,6 +77,7 @@ describe("syncInvoiceFromStripe", () => {
         stripeInvoiceStatus: "paid",
         stripeInvoiceAmountDue: 120_000,
         stripeInvoiceAmountPaid: 120_000,
+        stripeInvoiceTax: 0,
         stripeInvoiceCurrency: "eur",
         stripeInvoicePaidAt: new Date(1_700_000_000 * 1000),
         stripeInvoiceVoidedAt: null,

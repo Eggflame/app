@@ -40,6 +40,7 @@ function buildInvoice(overrides: Record<string, unknown> = {}): InvoiceRow {
     stripeInvoiceStatus: "paid",
     stripeInvoiceAmountDue: 120_000,
     stripeInvoiceAmountPaid: 120_000,
+    stripeInvoiceTax: null,
     stripeInvoicePaidAt: new Date("2026-03-05T09:00:00.000Z"),
     stripeInvoiceDueDate: new Date("2026-03-31T09:00:00.000Z"),
     stripeInvoiceHostedUrl: "https://invoice.stripe.com/i/abc",
@@ -98,6 +99,7 @@ describe("toEnrichedInvoice", () => {
       ],
       amountDue: 120_000,
       amountPaid: 120_000,
+      taxCents: null,
       currency: "EUR",
       status: "paid",
       hostedInvoiceUrl: "https://invoice.stripe.com/i/abc",
@@ -308,6 +310,18 @@ describe("toEnrichedInvoice", () => {
       );
       expect(out.amountDue).toBe(0);
       expect(out.amountPaid).toBe(0);
+    });
+
+    it("coalesces a null tax to null, keeping a real zero as zero", () => {
+      expect(
+        toEnrichedInvoice(buildInvoice({ stripeInvoiceTax: null })).taxCents,
+      ).toBeNull();
+      expect(
+        toEnrichedInvoice(buildInvoice({ stripeInvoiceTax: 0 })).taxCents,
+      ).toBe(0);
+      expect(
+        toEnrichedInvoice(buildInvoice({ stripeInvoiceTax: 2_100 })).taxCents,
+      ).toBe(2_100);
     });
 
     it("coalesces a null status to 'unknown'", () => {

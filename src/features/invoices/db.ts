@@ -31,6 +31,7 @@ export type EnrichedInvoice = {
   }[];
   amountDue: number;
   amountPaid: number;
+  taxCents: number | null;
   currency: string;
   status: string;
   hostedInvoiceUrl: string | null;
@@ -80,6 +81,7 @@ export type CreateInvoiceRecordInput = {
   stripeInvoiceStatus?: string | null;
   stripeInvoiceAmountDue?: number | null;
   stripeInvoiceAmountPaid?: number | null;
+  stripeInvoiceTax?: number | null;
   stripeInvoiceCurrency?: string | null;
   stripeInvoicePaidAt?: Date | null;
   stripeInvoiceVoidedAt?: Date | null;
@@ -102,6 +104,7 @@ export async function updateInvoiceStripeFields(
     stripeInvoiceStatus?: string | null;
     stripeInvoiceAmountDue?: number | null;
     stripeInvoiceAmountPaid?: number | null;
+    stripeInvoiceTax?: number | null;
     stripeInvoiceCurrency?: string | null;
     stripeInvoicePaidAt?: Date | null;
     stripeInvoiceVoidedAt?: Date | null;
@@ -210,6 +213,7 @@ export async function getInvoiceSummaryByCampaignId(campaignId: string) {
       stripeInvoicePaidAt: true,
       stripeInvoiceDueDate: true,
       stripeInvoiceAmountDue: true,
+      stripeInvoiceTax: true,
       currency: true,
       createdAt: true,
       fundsAvailableAt: true,
@@ -263,6 +267,7 @@ export function toEnrichedInvoice(
     })),
     amountDue: invoice.stripeInvoiceAmountDue ?? 0,
     amountPaid: invoice.stripeInvoiceAmountPaid ?? 0,
+    taxCents: invoice.stripeInvoiceTax ?? null,
     currency: invoice.currency,
     status: invoice.stripeInvoiceStatus ?? "unknown",
     hostedInvoiceUrl: invoice.stripeInvoiceHostedUrl ?? null,
