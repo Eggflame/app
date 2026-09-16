@@ -3,6 +3,7 @@ import { type FakeStripeClient, STRIPE_ROUTES } from "../fakes";
 import { expect, test } from "../fixtures";
 import { prisma } from "../helpers/db";
 import {
+  type SeedBrandOptions,
   seedBillableCampaign,
   seedBrand,
   seedCampaign,
@@ -204,29 +205,55 @@ const nlBillingAddress = {
   country: "NL",
 };
 
+/** Activates a campaign through the UI, optionally with a platform fee, and returns its invoice. */
+async function activateBrandVatCampaign(
+  page: Page,
+  stripe: FakeStripeClient,
+  options: {
+    amounts?: number[];
+    billingAddress?: SeedBrandOptions["billingAddress"];
+    platformFeeAmount?: number;
+  } = {},
+) {
+  const seeded = await seedBillableCampaign(stripe, {
+    amounts: options.amounts ?? [50_000],
+    brand: { billingAddress: options.billingAddress ?? null },
+  });
+
+  if (options.platformFeeAmount) {
+    await prisma.campaign.update({
+      where: { id: seeded.campaign.campaignId },
+      data: { platformFeeAmount: options.platformFeeAmount },
+    });
+  }
+
+  await page.goto(`/admin/campaigns/${seeded.campaign.campaignId}`);
+  await confirm(page, {
+    trigger: page.getByRole("button", { name: "Activate campaign" }),
+    confirm: "Activate",
+    exact: true,
+  });
+  await expectToast(page, "Campaign activated");
+
+  const invoice = await prisma.invoice.findFirstOrThrow({
+    where: { campaignId: seeded.campaign.campaignId },
+  });
+  return { ...seeded, invoice };
+}
+
 test.describe("brand VAT", () => {
-  test("Dutch brand: activation adds 21% VAT and it's shown on the invoice and campaign pages", async ({
+  test("Dutch brand: activation taxes the line items and the platform fee, and it's shown on the invoice and campaign pages", async ({
     page,
     stripe,
   }) => {
-    const seeded = await seedBillableCampaign(stripe, {
+    const { campaign, invoice } = await activateBrandVatCampaign(page, stripe, {
       amounts: [50_000],
-      brand: { billingAddress: nlBillingAddress },
+      billingAddress: nlBillingAddress,
+      platformFeeAmount: 5_000,
     });
 
-    await page.goto(`/admin/campaigns/${seeded.campaign.campaignId}`);
-    await confirm(page, {
-      trigger: page.getByRole("button", { name: "Activate campaign" }),
-      confirm: "Activate",
-      exact: true,
-    });
-    await expectToast(page, "Campaign activated");
-
-    const invoice = await prisma.invoice.findFirstOrThrow({
-      where: { campaignId: seeded.campaign.campaignId },
-    });
-    expect(invoice.stripeInvoiceTax).toBe(10_500);
-    expect(invoice.stripeInvoiceAmountDue).toBe(60_500);
+    expect(invoice.stripeInvoiceTax).toBe(11_550);
+    expect(invoice.stripeInvoiceAmountDue).toBe(66_550);
 
     await page.goto(`/admin/invoices/${invoice.id}`);
     await expect(
@@ -235,11 +262,11 @@ test.describe("brand VAT", () => {
     await expect(
       page
         .getByRole("main")
-        .getByText(/605[.,]00/)
+        .getByText(/665[.,]50/)
         .first(),
     ).toBeVisible();
 
-    await page.goto(`/admin/campaigns/${seeded.campaign.campaignId}`);
+    await page.goto(`/admin/campaigns/${campaign.campaignId}`);
     await expect(
       page
         .getByRole("main")
@@ -248,63 +275,38 @@ test.describe("brand VAT", () => {
     ).toBeVisible();
   });
 
-  test("non-Dutch brand: activation charges no VAT", async ({
-    page,
-    stripe,
-  }) => {
-    const seeded = await seedBillableCampaign(stripe, {
-      amounts: [50_000],
-      brand: {
-        billingAddress: { ...nlBillingAddress, country: "US" },
-      },
-    });
+  for (const country of ["DE", "US"]) {
+    test(`non-Dutch brand (${country}): activation charges no VAT`, async ({
+      page,
+      stripe,
+    }) => {
+      const { invoice } = await activateBrandVatCampaign(page, stripe, {
+        billingAddress: { ...nlBillingAddress, country },
+      });
 
-    await page.goto(`/admin/campaigns/${seeded.campaign.campaignId}`);
-    await confirm(page, {
-      trigger: page.getByRole("button", { name: "Activate campaign" }),
-      confirm: "Activate",
-      exact: true,
-    });
-    await expectToast(page, "Campaign activated");
+      expect(invoice.stripeInvoiceTax).toBeFalsy();
+      expect(invoice.stripeInvoiceAmountDue).toBe(50_000);
 
-    const invoice = await prisma.invoice.findFirstOrThrow({
-      where: { campaignId: seeded.campaign.campaignId },
+      await page.goto(`/admin/invoices/${invoice.id}`);
+      await expect(
+        page.getByRole("main").getByText("Awaiting payment", { exact: true }),
+      ).toBeVisible();
+      await expect(page.getByRole("main").getByText(/VAT/)).not.toBeVisible();
     });
-    expect(invoice.stripeInvoiceTax).toBeFalsy();
-    expect(invoice.stripeInvoiceAmountDue).toBe(50_000);
-
-    await page.goto(`/admin/invoices/${invoice.id}`);
-    await expect(
-      page.getByRole("main").getByText("Awaiting payment", { exact: true }),
-    ).toBeVisible();
-    await expect(page.getByRole("main").getByText(/VAT/)).not.toBeVisible();
-  });
+  }
 
   test("Dutch brand: the creator payout is unaffected by the invoice's 21% VAT", async ({
     page,
     request,
     stripe,
   }) => {
-    const seeded = await seedBillableCampaign(stripe, {
-      amounts: [50_000],
-      brand: { billingAddress: nlBillingAddress },
-    });
-
-    await page.goto(`/admin/campaigns/${seeded.campaign.campaignId}`);
-    await confirm(page, {
-      trigger: page.getByRole("button", { name: "Activate campaign" }),
-      confirm: "Activate",
-      exact: true,
-    });
-    await expectToast(page, "Campaign activated");
-
-    const invoice = await prisma.invoice.findFirstOrThrow({
-      where: { campaignId: seeded.campaign.campaignId },
+    const { campaign, invoice } = await activateBrandVatCampaign(page, stripe, {
+      billingAddress: nlBillingAddress,
     });
     expect(invoice.stripeInvoiceTax).toBe(10_500);
 
     await prisma.deliverable.updateMany({
-      where: { lineItemId: { in: seeded.campaign.lineItemIds } },
+      where: { lineItemId: { in: campaign.lineItemIds } },
       data: { status: "approved" },
     });
 
@@ -324,12 +326,12 @@ test.describe("brand VAT", () => {
         hosted_invoice_url: `https://fake.stripe.local/invoices/${invoice.stripeInvoiceId}`,
         invoice_pdf: `https://fake.stripe.local/invoices/${invoice.stripeInvoiceId}.pdf`,
         status_transitions: { paid_at: paidAt },
-        lines: { data: [{ description: seeded.campaign.name }] },
+        lines: { data: [{ description: campaign.name }] },
       }),
     );
     expect(response.status()).toBe(200);
 
-    await page.goto(`/admin/campaigns/${seeded.campaign.campaignId}`);
+    await page.goto(`/admin/campaigns/${campaign.campaignId}`);
     await confirm(page, {
       trigger: page.getByRole("button", { name: /^Release/ }),
       title: "Release 1 payout?",
@@ -338,7 +340,7 @@ test.describe("brand VAT", () => {
     await expectToast(page, "Released 1 payout");
 
     const payout = await prisma.payout.findFirstOrThrow({
-      where: { campaignId: seeded.campaign.campaignId },
+      where: { campaignId: campaign.campaignId },
     });
     expect(payout.stripeTransferAmount).toBe(50_000);
 
