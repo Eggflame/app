@@ -44,6 +44,7 @@ export default async function AdminInvoiceDetailPage({
     currency: enriched.currency,
     paidAt: enriched.paidAt,
     campaignTotalCents: enriched.campaign.totalCents,
+    taxCents: enriched.taxCents,
   });
 
   const rawPayouts = await getPayoutsByCampaignId(invoice.campaignId);

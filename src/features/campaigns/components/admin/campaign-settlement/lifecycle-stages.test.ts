@@ -223,6 +223,22 @@ describe("deriveLifecycleStages", () => {
       ).toBe("Draft in Stripe");
     });
 
+    it("notes 21% VAT on the sent invoice caption for a Dutch brand", () => {
+      const stages = deriveLifecycleStages({
+        ...base,
+        campaignStatus: "active",
+        invoice: makeInvoice({
+          stripeInvoiceStatus: "open",
+          stripeInvoiceDueDate: new Date("2026-01-31T00:00:00.000Z"),
+          stripeInvoiceTax: 2_100,
+        }),
+        rows,
+      });
+      expect(stages[1].caption).toBe(
+        `${formatCurrency(12_000, "usd")} · incl. 21% VAT · due Jan 31, 2026`,
+      );
+    });
+
     it("names an unresolvable invoice status", () => {
       expect(
         stage("invoice-paid", {

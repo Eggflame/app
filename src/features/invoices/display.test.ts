@@ -12,6 +12,7 @@ const base = {
   amountPaidCents: 0,
   paidAt: null,
   campaignTotalCents: 120000,
+  taxCents: null,
 };
 
 describe("projectInvoiceForDisplay", () => {
@@ -98,6 +99,37 @@ describe("projectInvoiceForDisplay", () => {
       amountDueCents: 50000,
     });
     expect(out.primary).toMatch(/\$\s?500\.00|US\$\s?500\.00/);
+  });
+
+  it("open: notes 21% VAT in the secondary caption when tax was charged", () => {
+    const out = projectInvoiceForDisplay({
+      ...base,
+      status: "open",
+      taxCents: 21000,
+    });
+    expect(out.secondary).toBe("Awaiting payment (incl. 21% VAT)");
+  });
+
+  it("paid: notes 21% VAT alongside the paid date when tax was charged", () => {
+    const out = projectInvoiceForDisplay({
+      ...base,
+      status: "paid",
+      amountPaidCents: 120000,
+      paidAt: new Date("2026-03-14T10:00:00Z"),
+      taxCents: 21000,
+    });
+    expect(out.secondary).toMatch(/^Paid on .* \(incl\. 21% VAT\)$/);
+  });
+
+  it("does not mention VAT when tax is zero or null", () => {
+    expect(
+      projectInvoiceForDisplay({ ...base, status: "open", taxCents: 0 })
+        .secondary,
+    ).toBe("Awaiting payment");
+    expect(
+      projectInvoiceForDisplay({ ...base, status: "open", taxCents: null })
+        .secondary,
+    ).toBe("Awaiting payment");
   });
 });
 

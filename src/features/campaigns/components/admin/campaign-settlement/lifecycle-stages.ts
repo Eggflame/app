@@ -98,6 +98,7 @@ export function deriveLifecycleStages({
         ? "Draft in Stripe"
         : [
             formatCurrency(invoiceTotal, invoice.currency),
+            (invoice.stripeInvoiceTax ?? 0) > 0 ? "incl. 21% VAT" : null,
             !invoicePaid &&
             campaignStatus !== "cancelled" &&
             invoice.stripeInvoiceDueDate

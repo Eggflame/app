@@ -16,6 +16,7 @@ export type InvoiceDisplayInput = {
   currency: string;
   paidAt: Date | null;
   campaignTotalCents: number;
+  taxCents: number | null;
 };
 
 export type InvoiceDisplay = {
@@ -44,6 +45,10 @@ function normaliseStatus(status: string | null): InvoiceStatusKey {
   return "unknown";
 }
 
+function hasVat(taxCents: number | null): boolean {
+  return (taxCents ?? 0) > 0;
+}
+
 /**
  * Single projection used by every Invoice-rendering surface.
  * Stripe only populates `amount_due` / `amount_paid` after finalize/payment, so
@@ -68,16 +73,23 @@ export function projectInvoiceForDisplay(
       return {
         statusKey,
         primary: formatCurrency(amountDue, input.currency),
-        secondary: "Awaiting payment",
+        secondary: hasVat(input.taxCents)
+          ? "Awaiting payment (incl. 21% VAT)"
+          : "Awaiting payment",
         isMoneyPrimary: true,
       };
     case "paid":
       return {
         statusKey,
         primary: formatCurrency(amountPaid, input.currency),
-        secondary: input.paidAt
-          ? `Paid on ${formatDate(input.paidAt)}`
-          : "Paid",
+        secondary: (() => {
+          const paidLabel = input.paidAt
+            ? `Paid on ${formatDate(input.paidAt)}`
+            : "Paid";
+          return hasVat(input.taxCents)
+            ? `${paidLabel} (incl. 21% VAT)`
+            : paidLabel;
+        })(),
         isMoneyPrimary: true,
       };
     case "void":
