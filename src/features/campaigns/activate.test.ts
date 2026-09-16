@@ -26,6 +26,10 @@ vi.mock("@/features/invoices/stripe", () => ({
 
 vi.mock("@/lib/logger");
 
+vi.mock("@/lib/nl-vat-tax-rate", () => ({
+  ensureNlVatTaxRate: vi.fn(),
+}));
+
 import {
   activateCampaign,
   type CampaignWithRelations,
@@ -38,6 +42,7 @@ import {
   createInvoiceRecord,
 } from "@/features/invoices/db";
 import { createStripeInvoice } from "@/features/invoices/stripe";
+import { ensureNlVatTaxRate } from "@/lib/nl-vat-tax-rate";
 import { db } from "@/lib/prisma";
 import { resolve } from "@/test/helpers";
 
@@ -46,6 +51,7 @@ function buildBrand(overrides: Record<string, unknown> = {}) {
     id: "br_1",
     stripeCustomerId: "cus_1",
     paymentTerms: 30,
+    billingAddress: null,
     organization: { name: "Acme" },
     ...overrides,
   };
@@ -203,6 +209,49 @@ describe("activateCampaign", () => {
       where: { id: "cmp_1", status: "draft" },
       data: { status: "active", activatedAt: expect.any(Date) },
     });
+  });
+
+  it("applies the platform's NL VAT tax rate for a Dutch brand", async () => {
+    vi.mocked(db.campaign.findUnique)
+      .mockResolvedValueOnce(
+        buildCampaign({
+          brand: buildBrand({
+            billingAddress: {
+              line1: "Damrak 1",
+              city: "Amsterdam",
+              postalCode: "1012 LG",
+              country: "NL",
+            },
+          }),
+        }) as never,
+      )
+      .mockResolvedValueOnce(buildCampaign({ status: "active" }) as never);
+    happyPath();
+    resolve(ensureNlVatTaxRate, "txr_nl_vat");
+
+    await activateCampaign("cmp_1", opts);
+
+    expect(ensureNlVatTaxRate).toHaveBeenCalledWith({
+      inclusive: false,
+      idempotencyKey: "platform-nl-vat-tax-rate",
+    });
+    expect(createStripeInvoice).toHaveBeenCalledWith(
+      expect.objectContaining({ taxRateId: "txr_nl_vat" }),
+    );
+  });
+
+  it("omits a tax rate for a non-Dutch brand", async () => {
+    vi.mocked(db.campaign.findUnique)
+      .mockResolvedValueOnce(buildCampaign() as never)
+      .mockResolvedValueOnce(buildCampaign({ status: "active" }) as never);
+    happyPath();
+
+    await activateCampaign("cmp_1", opts);
+
+    expect(ensureNlVatTaxRate).not.toHaveBeenCalled();
+    expect(createStripeInvoice).toHaveBeenCalledWith(
+      expect.objectContaining({ taxRateId: undefined }),
+    );
   });
 
   it("keys the Stripe invoice on the number of invoices the campaign already has", async () => {

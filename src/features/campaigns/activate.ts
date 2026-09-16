@@ -1,4 +1,8 @@
 import {
+  type BrandVatTreatment,
+  deriveBrandVatTreatment,
+} from "@/features/brands/vat-treatment";
+import {
   flipCampaignStatus,
   getCampaignForActivation,
   getCampaignWithBrandAndLineItems,
@@ -20,6 +24,7 @@ import {
 import { snapshotPayoutCurrency } from "@/features/payouts/currency-snapshot";
 import { createPayoutRecord } from "@/features/payouts/db";
 import { logger } from "@/lib/logger";
+import { ensureNlVatTaxRate } from "@/lib/nl-vat-tax-rate";
 import { stripeIdempotencyKey } from "@/lib/stripe-idempotency";
 
 type Invoice = Awaited<ReturnType<typeof createInvoiceRecord>>;
@@ -70,7 +75,10 @@ export async function activateCampaign(
       stripeCustomerId: preconditions.stripeCustomerId,
       amountCents: preconditions.totalAmountCents,
     },
-    { dueDate: opts.dueDate },
+    {
+      dueDate: opts.dueDate,
+      brandVatTreatment: deriveBrandVatTreatment(campaign.brand),
+    },
   );
 
   await Promise.all(
@@ -140,9 +148,16 @@ export async function createCampaignActivationInvoice(
     stripeCustomerId: string;
     amountCents: number;
   },
-  opts: { dueDate: Date },
+  opts: { dueDate: Date; brandVatTreatment: BrandVatTreatment },
 ): Promise<Invoice> {
   const attempt = await countInvoicesForCampaign(campaign.id);
+  const taxRateId =
+    opts.brandVatTreatment === "nl_vat"
+      ? await ensureNlVatTaxRate({
+          inclusive: false,
+          idempotencyKey: "platform-nl-vat-tax-rate",
+        })
+      : undefined;
   const stripeInvoice = await createStripeInvoice({
     stripeCustomerId: campaign.stripeCustomerId,
     amountCents: campaign.amountCents,
@@ -150,6 +165,7 @@ export async function createCampaignActivationInvoice(
     description: campaign.name,
     dueDate: opts.dueDate,
     reference: campaign.referenceId,
+    taxRateId,
     idempotencyKey: stripeIdempotencyKey("campaign", campaign.id, {
       step: `activation-invoice-${attempt}`,
     }),

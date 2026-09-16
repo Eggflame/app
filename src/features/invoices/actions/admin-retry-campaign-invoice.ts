@@ -1,6 +1,7 @@
 "use server";
 
 import { z } from "zod";
+import { deriveBrandVatTreatment } from "@/features/brands/vat-treatment";
 import {
   checkPreconditions,
   createCampaignActivationInvoice,
@@ -44,7 +45,7 @@ export const adminRetryCampaignInvoiceAction = adminActionClient
         stripeCustomerId: preconditions.stripeCustomerId,
         amountCents: preconditions.totalAmountCents,
       },
-      { dueDate },
+      { dueDate, brandVatTreatment: deriveBrandVatTreatment(campaign.brand) },
     );
 
     logger.info(

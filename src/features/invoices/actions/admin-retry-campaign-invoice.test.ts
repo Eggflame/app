@@ -215,6 +215,30 @@ describe("adminRetryCampaignInvoiceAction", () => {
     });
   });
 
+  it("applies the platform's NL VAT tax rate for a Dutch brand", async () => {
+    setCampaign({
+      brand: {
+        stripeCustomerId: "cus_1",
+        paymentTerms: null,
+        billingAddress: {
+          line1: "Damrak 1",
+          city: "Amsterdam",
+          postalCode: "1012 LG",
+          country: "NL",
+        },
+      } as never,
+    });
+    resolve(stripe.taxRates.list, { data: [] });
+    resolve(stripe.taxRates.create, { id: "txr_nl_vat" });
+
+    await adminRetryCampaignInvoiceAction({ campaignId: "cmp_1" });
+
+    expect(stripe.invoices.create).toHaveBeenCalledWith(
+      expect.objectContaining({ default_tax_rates: ["txr_nl_vat"] }),
+      expect.anything(),
+    );
+  });
+
   it("uses the brand's payment terms for the due date", async () => {
     setCampaign({
       brand: {
