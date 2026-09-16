@@ -3,7 +3,9 @@ import {
   type VatTreatment,
 } from "@/features/self-billed-invoices/vat-treatment";
 
-const NL_VAT_RATE_PERCENT = 21;
+export const NL_VAT_RATE_PERCENT = 21;
+
+export const NL_VAT_INCLUSIVE_LABEL = `incl. ${NL_VAT_RATE_PERCENT}% VAT`;
 
 export function vatCents(netCents: number, treatment: VatTreatment): number {
   if (treatment !== "nl_vat") return 0;
@@ -16,6 +18,12 @@ export function grossCents(netCents: number, treatment: VatTreatment): number {
 
 export function netFromGrossCents(grossAmountCents: number): number {
   return Math.round((grossAmountCents * 100) / (100 + NL_VAT_RATE_PERCENT));
+}
+
+export function invoiceIncludesVat(invoice: {
+  stripeInvoiceTax: number | null;
+}): boolean {
+  return (invoice.stripeInvoiceTax ?? 0) > 0;
 }
 
 export type InvoiceLine = {
