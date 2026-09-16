@@ -66,6 +66,7 @@ export interface SeedCreatorOptions {
   name?: string;
   currency?: string;
   taxCountry?: string;
+  taxIdTypes?: string[];
   stripeAccountId?: string | null;
   stripeVerified?: boolean;
   channels?: SeedCreatorChannel[];
@@ -93,6 +94,7 @@ export async function seedCreator(
       organizationId: organization.id,
       currency: options.currency ?? "EUR",
       taxCountry: options.taxCountry ?? "DE",
+      taxIdTypes: options.taxIdTypes ?? [],
       stripeAccountId: options.stripeAccountId ?? null,
       stripeVerified: options.stripeVerified ?? false,
       channels: {

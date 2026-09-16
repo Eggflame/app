@@ -28,7 +28,8 @@
     "script:migrate-admin-org-to-platform": "tsx src/scripts/migrate-admin-org-to-platform.ts",
     "script:rename-creator-invoice-collection": "tsx src/scripts/rename-creator-invoice-collection.ts",
     "script:link-transfer": "tsx src/scripts/link-transfer.ts",
-    "script:finalize-self-billed": "tsx src/scripts/finalize-self-billed-invoice.ts"
+    "script:finalize-self-billed": "tsx src/scripts/finalize-self-billed-invoice.ts",
+    "script:resync-creators": "tsx src/scripts/resync-creators.ts"
   },
   "dependencies": {
     "@ariakit/react": "^0.4.35",

@@ -35,8 +35,8 @@ export interface AccountRecord {
   recipientStatus: CapabilityStatus;
   requirementEntries: RequirementEntry[];
   minimumDeadlineStatus: string | null;
-  businessIdNumberType: string | null;
-  individualIdNumberType: string | null;
+  businessIdNumberTypes: string[];
+  individualIdNumberTypes: string[];
   /** Destination-currency conversion applied by cross-currency transfers. */
   fxRate: number;
   created: string;
@@ -50,8 +50,8 @@ export interface ConnectAccountSeed {
   email?: string | null;
   displayName?: string | null;
   metadata?: Record<string, string>;
-  businessIdNumberType?: string | null;
-  individualIdNumberType?: string | null;
+  businessIdNumberTypes?: string[];
+  individualIdNumberTypes?: string[];
   fxRate?: number;
 }
 
@@ -96,8 +96,8 @@ export function seedAccount(
     recipientStatus: verified ? "active" : "pending",
     requirementEntries: verified ? [] : [ONBOARDING_ENTRY],
     minimumDeadlineStatus: verified ? null : "currently_due",
-    businessIdNumberType: seed.businessIdNumberType ?? null,
-    individualIdNumberType: seed.individualIdNumberType ?? null,
+    businessIdNumberTypes: seed.businessIdNumberTypes ?? [],
+    individualIdNumberTypes: seed.individualIdNumberTypes ?? [],
     fxRate: seed.fxRate ?? 1,
     created: nowIso(),
   });
@@ -126,11 +126,17 @@ export function setAccountVerified(
 function identitySection(account: AccountRecord): Record<string, unknown> {
   return {
     country: account.country,
-    business_details: account.businessIdNumberType
-      ? { id_numbers: [{ type: account.businessIdNumberType }] }
+    business_details: account.businessIdNumberTypes.length
+      ? {
+          id_numbers: account.businessIdNumberTypes.map((type) => ({ type })),
+        }
       : null,
-    individual: account.individualIdNumberType
-      ? { id_numbers: [{ type: account.individualIdNumberType }] }
+    individual: account.individualIdNumberTypes.length
+      ? {
+          id_numbers: account.individualIdNumberTypes.map((type) => ({
+            type,
+          })),
+        }
       : null,
   };
 }
