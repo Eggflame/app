@@ -30,9 +30,9 @@ import { stripe } from "@/lib/stripe";
  * Run with:
  *   pnpm tsx src/scripts/link-transfer.ts <payoutId> <stripeTransferId> [--nl-vat] [--draft] [--dry-run]
  *
- * `--nl-vat` forces the `nl_vat` treatment for a Dutch VAT-registered business
- * creator whose transfer amount already includes 21% VAT, so the invoice shows
- * the VAT split instead of the reverse charge text.
+ * `--nl-vat` forces the `nl_vat_inclusive` treatment for a Dutch VAT-registered
+ * business creator whose transfer amount already includes 21% VAT, so the
+ * invoice shows the VAT split instead of the reverse charge text.
  *
  * `--draft` stops once the self-billed invoice exists as a draft on the
  * creator's connected account, so it can be reviewed in the Stripe dashboard
@@ -115,7 +115,7 @@ async function main() {
         currency: payout.currency ?? payout.campaign.currency,
       },
       creatorSettlement: settlement,
-      vatTreatment: nlVat ? "nl_vat" : "derived",
+      vatTreatment: nlVat ? "nl_vat_inclusive" : "derived",
       draft,
     },
     dryRun
@@ -146,7 +146,7 @@ async function main() {
 
   const issuance = {
     payoutId,
-    vatTreatment: nlVat ? "nl_vat" : undefined,
+    vatTreatment: nlVat ? "nl_vat_inclusive" : undefined,
   } as const;
   try {
     const issued = draft

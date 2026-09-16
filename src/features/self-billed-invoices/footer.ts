@@ -8,6 +8,7 @@ const REVERSE_CHARGE_STATEMENT =
 
 const FOOTERS: Record<VatTreatment, string> = {
   nl_vat: SELF_BILLING_STATEMENT,
+  nl_vat_inclusive: SELF_BILLING_STATEMENT,
   reverse_charge: `${SELF_BILLING_STATEMENT} ${REVERSE_CHARGE_STATEMENT}`,
   none: SELF_BILLING_STATEMENT,
 };

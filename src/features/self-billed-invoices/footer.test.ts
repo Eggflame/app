@@ -15,6 +15,10 @@ describe("selfBilledInvoiceFooter", () => {
     expect(selfBilledInvoiceFooter("nl_vat")).toBe(SELF_BILLING);
   });
 
+  it("is only the self-billing statement for nl_vat_inclusive", () => {
+    expect(selfBilledInvoiceFooter("nl_vat_inclusive")).toBe(SELF_BILLING);
+  });
+
   it("is only the self-billing statement for none", () => {
     expect(selfBilledInvoiceFooter("none")).toBe(SELF_BILLING);
   });

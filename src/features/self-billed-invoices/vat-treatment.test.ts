@@ -49,4 +49,17 @@ describe("deriveVatTreatment", () => {
       deriveVatTreatment({ taxIdTypes: ["de_vat"], taxCountry: null }),
     ).toBe("none");
   });
+
+  it("never yields nl_vat_inclusive", () => {
+    const inputs = [
+      { taxIdTypes: ["nl_kvk", "nl_vat"], taxCountry: "NL" },
+      { taxIdTypes: ["de_vat"], taxCountry: "DE" },
+      { taxIdTypes: ["us_ein"], taxCountry: "US" },
+      { taxIdTypes: [], taxCountry: null },
+      {},
+    ];
+    for (const input of inputs) {
+      expect(deriveVatTreatment(input)).not.toBe("nl_vat_inclusive");
+    }
+  });
 });

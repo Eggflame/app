@@ -1,10 +1,14 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-vi.mock("./db", () => ({
-  findSelfBilledInvoiceByPayoutId: vi.fn(),
-  createSelfBilledInvoice: vi.fn(),
-  updateSelfBilledInvoice: vi.fn(),
-}));
+vi.mock("./db", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("./db")>();
+  return {
+    findSelfBilledInvoiceByPayoutId: vi.fn(),
+    createSelfBilledInvoice: vi.fn(),
+    updateSelfBilledInvoice: vi.fn(),
+    sumInvoiceTax: actual.sumInvoiceTax,
+  };
+});
 
 vi.mock("./stripe", () => ({
   createBuyerInvoiceItem: vi.fn(),
@@ -150,6 +154,7 @@ describe("issueSelfBilledInvoice", () => {
       stripeInvoiceHostedUrl: null,
       stripeInvoicePdf: null,
       stripeInvoicePaidAt: null,
+      stripeInvoiceTax: null,
     });
     expect(updateSelfBilledInvoice).toHaveBeenCalledWith("sbi_1", {
       stripeInvoiceNumber: "EFA-001",
@@ -159,6 +164,7 @@ describe("issueSelfBilledInvoice", () => {
       stripeInvoiceHostedUrl: "https://stripe/host",
       stripeInvoicePdf: "https://stripe/pdf",
       stripeInvoicePaidAt: new Date(1_700_000_000 * 1000),
+      stripeInvoiceTax: null,
     });
     expect(result).toEqual({
       selfBilledInvoiceId: "sbi_1",
@@ -231,9 +237,9 @@ describe("issueSelfBilledInvoice", () => {
     );
   });
 
-  it("ensures the Dutch VAT rate, taxes the item and uses the plain self-billing footer for nl_vat", async () => {
+  it("ensures the exclusive Dutch VAT rate and marks the item net of VAT for nl_vat", async () => {
     resolve(findSelfBilledInvoiceByPayoutId, null);
-    resolve(ensureNlVatTaxRate, "txr_nl");
+    resolve(ensureNlVatTaxRate, "txr_nl_exclusive");
     resolve(createDraftSelfBilledInvoice, { id: "in_vat" });
     resolve(finalizeSelfBilledInvoice, { id: "in_vat", status: "paid" });
     resolve(createSelfBilledInvoice, draftRow("in_vat", "sbi_vat"));
@@ -241,18 +247,61 @@ describe("issueSelfBilledInvoice", () => {
     await issueSelfBilledInvoice({ ...baseInput(), vatTreatment: "nl_vat" });
 
     expect(ensureNlVatTaxRate).toHaveBeenCalledWith({
-      inclusive: true,
+      inclusive: false,
       stripeAccountId: "acct_1",
-      idempotencyKey: "creator-cr_1-nl-vat-tax-rate",
+      idempotencyKey: "creator-cr_1-nl-vat-exclusive-tax-rate",
     });
     expect(createBuyerInvoiceItem).toHaveBeenCalledWith(
-      expect.objectContaining({ taxRateId: "txr_nl" }),
+      expect.objectContaining({
+        taxRateId: "txr_nl_exclusive",
+        lineItem: expect.objectContaining({ amountCents: 41_322 }),
+      }),
     );
     expect(createDraftSelfBilledInvoice).toHaveBeenCalledWith(
       expect.objectContaining({
         footer:
           "Self-billing. Invoice issued by the customer on behalf of the supplier.",
         metadata: expect.objectContaining({ vat_treatment: "nl_vat" }),
+      }),
+    );
+  });
+
+  it("ensures the inclusive Dutch VAT rate and keeps the landed amount for nl_vat_inclusive", async () => {
+    resolve(findSelfBilledInvoiceByPayoutId, null);
+    resolve(ensureNlVatTaxRate, "txr_nl_inclusive");
+    resolve(createDraftSelfBilledInvoice, { id: "in_vat_inclusive" });
+    resolve(finalizeSelfBilledInvoice, {
+      id: "in_vat_inclusive",
+      status: "paid",
+    });
+    resolve(
+      createSelfBilledInvoice,
+      draftRow("in_vat_inclusive", "sbi_vat_inclusive"),
+    );
+
+    await issueSelfBilledInvoice({
+      ...baseInput(),
+      vatTreatment: "nl_vat_inclusive",
+    });
+
+    expect(ensureNlVatTaxRate).toHaveBeenCalledWith({
+      inclusive: true,
+      stripeAccountId: "acct_1",
+      idempotencyKey: "creator-cr_1-nl-vat-tax-rate",
+    });
+    expect(createBuyerInvoiceItem).toHaveBeenCalledWith(
+      expect.objectContaining({
+        taxRateId: "txr_nl_inclusive",
+        lineItem: expect.objectContaining({ amountCents: 50_000 }),
+      }),
+    );
+    expect(createDraftSelfBilledInvoice).toHaveBeenCalledWith(
+      expect.objectContaining({
+        footer:
+          "Self-billing. Invoice issued by the customer on behalf of the supplier.",
+        metadata: expect.objectContaining({
+          vat_treatment: "nl_vat_inclusive",
+        }),
       }),
     );
   });
@@ -321,7 +370,7 @@ describe("createSelfBilledInvoiceDraft", () => {
     resolve(createDraftSelfBilledInvoice, {
       id: "in_draft",
       status: "draft",
-      amount_due: 50_000,
+      amount_due: 41_322,
       currency: "eur",
     });
     resolve(createSelfBilledInvoice, draftRow("in_draft"));
@@ -331,8 +380,16 @@ describe("createSelfBilledInvoiceDraft", () => {
       vatTreatment: "nl_vat",
     });
 
+    expect(ensureNlVatTaxRate).toHaveBeenCalledWith({
+      inclusive: false,
+      stripeAccountId: "acct_1",
+      idempotencyKey: "creator-cr_1-nl-vat-exclusive-tax-rate",
+    });
     expect(createBuyerInvoiceItem).toHaveBeenCalledWith(
-      expect.objectContaining({ taxRateId: "txr_nl" }),
+      expect.objectContaining({
+        taxRateId: "txr_nl",
+        lineItem: expect.objectContaining({ amountCents: 41_322 }),
+      }),
     );
     expect(createSelfBilledInvoice).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -346,6 +403,35 @@ describe("createSelfBilledInvoiceDraft", () => {
     expect(paySelfBilledInvoiceOutOfBand).not.toHaveBeenCalled();
     expect(updateSelfBilledInvoice).not.toHaveBeenCalled();
     expect(draft).toEqual(draftRow("in_draft"));
+  });
+
+  it("keeps the landed amount and the inclusive tax rate for nl_vat_inclusive", async () => {
+    resolve(findSelfBilledInvoiceByPayoutId, null);
+    resolve(ensureNlVatTaxRate, "txr_nl_inclusive");
+    resolve(createDraftSelfBilledInvoice, {
+      id: "in_draft_inclusive",
+      status: "draft",
+      amount_due: 50_000,
+      currency: "eur",
+    });
+    resolve(createSelfBilledInvoice, draftRow("in_draft_inclusive"));
+
+    await createSelfBilledInvoiceDraft({
+      ...baseInput(),
+      vatTreatment: "nl_vat_inclusive",
+    });
+
+    expect(ensureNlVatTaxRate).toHaveBeenCalledWith({
+      inclusive: true,
+      stripeAccountId: "acct_1",
+      idempotencyKey: "creator-cr_1-nl-vat-tax-rate",
+    });
+    expect(createBuyerInvoiceItem).toHaveBeenCalledWith(
+      expect.objectContaining({
+        taxRateId: "txr_nl_inclusive",
+        lineItem: expect.objectContaining({ amountCents: 50_000 }),
+      }),
+    );
   });
 
   it("returns the existing row without calling Stripe", async () => {
@@ -374,5 +460,37 @@ describe("finalizeSelfBilledInvoiceDraft", () => {
     expect(finalizeSelfBilledInvoice).not.toHaveBeenCalled();
     expect(paySelfBilledInvoiceOutOfBand).not.toHaveBeenCalled();
     expect(updateSelfBilledInvoice).not.toHaveBeenCalled();
+  });
+
+  it("writes the summed total_taxes to stripeInvoiceTax", async () => {
+    resolve(finalizeSelfBilledInvoice, {
+      id: "in_vat",
+      status: "open",
+      total_taxes: [{ amount: 10_500 }],
+    });
+    resolve(paySelfBilledInvoiceOutOfBand, {
+      id: "in_vat",
+      status: "paid",
+      number: "EFA-004",
+      total_taxes: [{ amount: 10_500 }],
+    });
+
+    await finalizeSelfBilledInvoiceDraft(draftRow("in_vat"));
+
+    expect(updateSelfBilledInvoice).toHaveBeenCalledWith(
+      "sbi_1",
+      expect.objectContaining({ stripeInvoiceTax: 10_500 }),
+    );
+  });
+
+  it("writes null to stripeInvoiceTax when the invoice has no tax", async () => {
+    resolve(finalizeSelfBilledInvoice, { id: "in_1", status: "paid" });
+
+    await finalizeSelfBilledInvoiceDraft(draftRow("in_1"));
+
+    expect(updateSelfBilledInvoice).toHaveBeenCalledWith(
+      "sbi_1",
+      expect.objectContaining({ stripeInvoiceTax: null }),
+    );
   });
 });

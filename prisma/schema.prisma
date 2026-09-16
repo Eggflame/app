@@ -469,6 +469,7 @@ model SelfBilledInvoice {
   stripeInvoiceHostedUrl String?
   stripeInvoicePdf       String?
   stripeInvoicePaidAt    DateTime?
+  stripeInvoiceTax       Int?
 
   @@index([campaignId])
   @@index([creatorId])
