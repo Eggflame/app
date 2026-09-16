@@ -20,7 +20,6 @@ export async function createStripeInvoice({
   dueDate: Date;
   /** Purchase order / reference shown on the invoice as a visible custom field */
   reference?: string | null;
-  /** Stripe tax rate id applied to the whole invoice, e.g. the platform's NL VAT rate */
   taxRateId?: string;
   idempotencyKey?: string;
 }) {

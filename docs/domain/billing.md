@@ -70,11 +70,11 @@ The math lives in [`../src/features/payouts/settlement.ts`](../../src/features/p
 
 ## Brand VAT
 
-Dutch brands owe 21% VAT on top of the invoice, separately from any creator-side VAT baked into `campaignInvoiceTotals`. `deriveBrandVatTreatment` (`src/features/brands/vat-treatment.ts`) reads `Brand.billingAddress.country`: `"NL"` (case-insensitive) maps to `"nl_vat"`, everything else (including a missing address) to `"none"`. This is a two-value subset of the creator-side `VatTreatment` type, reused rather than duplicated.
+`deriveBrandVatTreatment` (`src/features/brands/vat-treatment.ts`) reads `Brand.billingAddress.country`: `"NL"` (case-insensitive) maps to `"nl_vat"`, everything else (including a missing address) to `"none"`.
 
-Activation and invoice retry both call `deriveBrandVatTreatment` and, for a Dutch brand, resolve the platform's shared NL VAT tax rate (`ensureNlVatTaxRate`, idempotency key `platform-nl-vat-tax-rate`, `inclusive: false`) and pass it to Stripe as the invoice's `default_tax_rates`. Stripe computes and applies the tax at finalization; the resulting amount is read back via `stripeInvoiceTaxCents` (sum of `total_taxes[].amount`) and mirrored onto `Invoice.stripeInvoiceTax` alongside the other Stripe fields.
+For a Dutch brand, activation and invoice retry resolve the platform's shared NL VAT tax rate (`ensureNlVatTaxRate`, idempotency key `platform-nl-vat-tax-rate`, `inclusive: false`) and pass it to Stripe as the invoice's `default_tax_rates`. Stripe computes the tax at finalization; the amount is read back via `stripeInvoiceTaxCents` and mirrored onto `Invoice.stripeInvoiceTax`.
 
-Brand VAT is display-only everywhere in the admin UI ("VAT 21%" row in the line-items table footer, "incl. 21% VAT" captions on invoice and payout amounts) and is deliberately kept **outside** `campaignInvoiceTotals`: that function's `total` remains the settlement denominator used by `resolveBrandSideSettlement`, which recomputes the brand-invoice total from line items and platform fee and never reads the brand relation at all. A Dutch brand's VAT therefore cannot leak into what a creator is proportionally paid; every UI surface that needs the VAT-inclusive number adds it on top with `vatCents(campaignInvoiceTotals(...).total, brandVatTreatment)` rather than folding it into the shared total function.
+Brand VAT sits outside `campaignInvoiceTotals`: that function's `total` is the settlement denominator used by `resolveBrandSideSettlement`, and is unaffected by brand VAT.
 
 ## Release flow
 
