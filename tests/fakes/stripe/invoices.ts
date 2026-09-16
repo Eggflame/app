@@ -18,7 +18,12 @@ import {
   withRecord,
 } from "./shared";
 import type { StripeStore } from "./store";
-import { serializeTaxRate, type TaxRateRecord } from "./tax-rates";
+import {
+  serializeTaxRate,
+  type TaxRateRecord,
+  taxRatesById,
+  unknownTaxRateId,
+} from "./tax-rates";
 
 /**
  * Invoices, their items and their payments.
@@ -112,11 +117,7 @@ export function itemsFor(
   );
 }
 
-/**
- * Tax rates apply to a line either directly (the item's own `tax_rates`) or
- * through the invoice's `default_tax_rates`, never both: a line with its own
- * rates opts out of the invoice default the same way real Stripe does.
- */
+/** Never both, a line with its own rates opts out of the invoice default. */
 function effectiveRates(
   store: StripeStore,
   item: InvoiceItemRecord,
@@ -124,10 +125,7 @@ function effectiveRates(
 ): TaxRateRecord[] {
   const ids =
     item.tax_rates.length > 0 ? item.tax_rates : invoice.default_tax_rates;
-  return ids.flatMap((id) => {
-    const rate = store.taxRates.get(id);
-    return rate ? [rate] : [];
-  });
+  return taxRatesById(store, ids);
 }
 
 interface RateTaxAmount {
@@ -136,11 +134,7 @@ interface RateTaxAmount {
   taxableAmount: number;
 }
 
-/**
- * Exclusive tax adds on top of the line amount; inclusive tax is already
- * baked into it and gets extracted. Both round to the nearest cent, which is
- * what Stripe's own tax calculation does.
- */
+/** Both round to the nearest cent, which is what Stripe's own tax calculation does. */
 function lineTaxAmounts(
   amount: number,
   rates: TaxRateRecord[],
@@ -163,20 +157,14 @@ interface InvoiceTaxTotals {
   total: number;
   totalExcludingTax: number;
   totalTaxes: RateTaxAmount[];
-  lineTaxes: Map<string, RateTaxAmount[]>;
+  lines: { item: InvoiceItemRecord; taxes: RateTaxAmount[] }[];
 }
 
-/**
- * Exclusive tax sits on top of `subtotal` to produce `total`; inclusive tax is
- * already inside `subtotal` and only reduces `subtotal_excluding_tax`. That
- * makes `total - total_excluding_tax` equal the full tax content either way,
- * matching what real Stripe reports.
- */
 function computeInvoiceTaxTotals(
   store: StripeStore,
   invoice: InvoiceRecord,
 ): InvoiceTaxTotals {
-  const lineTaxes = new Map<string, RateTaxAmount[]>();
+  const lines: { item: InvoiceItemRecord; taxes: RateTaxAmount[] }[] = [];
   const totalsByRate = new Map<string, RateTaxAmount>();
 
   let subtotal = 0;
@@ -189,7 +177,7 @@ function computeInvoiceTaxTotals(
       item.amount,
       effectiveRates(store, item, invoice),
     );
-    lineTaxes.set(item.id, taxes);
+    lines.push({ item, taxes });
 
     for (const tax of taxes) {
       if (tax.rate.inclusive) {
@@ -216,7 +204,7 @@ function computeInvoiceTaxTotals(
     total: subtotal + exclusiveTaxTotal,
     totalExcludingTax: subtotalExcludingTax,
     totalTaxes: [...totalsByRate.values()],
-    lineTaxes,
+    lines,
   };
 }
 
@@ -314,10 +302,9 @@ export function serializeInvoice(
     auto_advance: invoice.auto_advance,
     custom_fields: invoice.custom_fields.length ? invoice.custom_fields : null,
     footer: invoice.footer,
-    default_tax_rates: invoice.default_tax_rates.flatMap((id) => {
-      const rate = store.taxRates.get(id);
-      return rate ? [serializeTaxRate(rate)] : [];
-    }),
+    default_tax_rates: taxRatesById(store, invoice.default_tax_rates).map(
+      serializeTaxRate,
+    ),
     subtotal: totals.subtotal,
     subtotal_excluding_tax: totals.subtotalExcludingTax,
     total: totals.total,
@@ -344,9 +331,7 @@ export function serializeInvoice(
       voided_at: invoice.voided_at,
     },
     lines: list(
-      itemsFor(store, invoice.id).map((item) =>
-        serializeLine(item, totals.lineTaxes.get(item.id) ?? []),
-      ),
+      totals.lines.map(({ item, taxes }) => serializeLine(item, taxes)),
       `/v1/invoices/${invoice.id}/lines`,
     ),
     payments: list(
@@ -490,9 +475,7 @@ export function invoiceRoutes(store: StripeStore): InvoiceRoutes {
     [STRIPE_ROUTES.createInvoice]: (request) => {
       const customerId = asString(request.input.customer);
       const defaultTaxRates = asStringArray(request.input.default_tax_rates);
-      const unknownTaxRate = defaultTaxRates.find(
-        (id) => !store.taxRates.has(id),
-      );
+      const unknownTaxRate = unknownTaxRateId(store, defaultTaxRates);
 
       if (!customerId) {
         return invalidRequest("Missing required param: customer.");
@@ -649,7 +632,7 @@ export function invoiceRoutes(store: StripeStore): InvoiceRoutes {
       const amount = asNumber(request.input.amount);
       const currency = asString(request.input.currency);
       const taxRates = asStringArray(request.input.tax_rates);
-      const unknownTaxRate = taxRates.find((id) => !store.taxRates.has(id));
+      const unknownTaxRate = unknownTaxRateId(store, taxRates);
 
       if (!customerId) {
         return invalidRequest("Missing required param: customer.");
@@ -700,10 +683,7 @@ export function invoiceRoutes(store: StripeStore): InvoiceRoutes {
           livemode: false,
           metadata: {},
           quantity: 1,
-          tax_rates: item.tax_rates.flatMap((id) => {
-            const rate = store.taxRates.get(id);
-            return rate ? [serializeTaxRate(rate)] : [];
-          }),
+          tax_rates: taxRatesById(store, item.tax_rates).map(serializeTaxRate),
         });
       });
     },

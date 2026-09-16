@@ -5,12 +5,7 @@ import { stripeAccountHeader } from "../service";
 import { invalidRequest, list, nowInSeconds, ok } from "./shared";
 import type { StripeStore } from "./store";
 
-/**
- * Tax rates, scoped to whichever account created them: `account: null` is the
- * platform, otherwise the connected account id from the `Stripe-Account`
- * header. Listing only ever sees rates for the requesting account, the same
- * isolation real Stripe applies.
- */
+/** Tax rates, scoped to `account: null` for the platform or a connected account id. */
 
 export interface TaxRateRecord {
   id: string;
@@ -29,6 +24,23 @@ export interface TaxRateRecord {
 type TaxRateRoutes = RouteHandlers<
   typeof STRIPE_ROUTES.listTaxRates | typeof STRIPE_ROUTES.createTaxRate
 >;
+
+export function taxRatesById(
+  store: StripeStore,
+  ids: string[],
+): TaxRateRecord[] {
+  return ids.flatMap((id) => {
+    const rate = store.taxRates.get(id);
+    return rate ? [rate] : [];
+  });
+}
+
+export function unknownTaxRateId(
+  store: StripeStore,
+  ids: string[],
+): string | undefined {
+  return ids.find((id) => !store.taxRates.has(id));
+}
 
 export function serializeTaxRate(rate: TaxRateRecord): Record<string, unknown> {
   return {

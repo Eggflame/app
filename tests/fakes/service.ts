@@ -60,7 +60,6 @@ export function bearerToken(request: FakeRequest): string | null {
   return match ? match[1] : null;
 }
 
-/** The connected account a request targets via `Stripe-Account`, or null for the platform. */
 export function stripeAccountHeader(request: FakeRequest): string | null {
   return request.headers["stripe-account"] ?? null;
 }
