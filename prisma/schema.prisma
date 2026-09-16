@@ -384,6 +384,7 @@ model Invoice {
   stripeInvoiceStatus      String?
   stripeInvoiceAmountDue   Int?
   stripeInvoiceAmountPaid  Int?
+  stripeInvoiceTax         Int?
   stripeInvoiceCurrency    String?
   stripeInvoicePaidAt      DateTime?
   stripeInvoiceVoidedAt    DateTime?
