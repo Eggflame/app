@@ -8,6 +8,7 @@ import {
   type CreateSelfBilledInvoiceInput,
   createSelfBilledInvoice,
   findSelfBilledInvoiceByPayoutId,
+  updateSelfBilledInvoice,
 } from "./db";
 
 beforeEach(() => {
@@ -82,5 +83,28 @@ describe("createSelfBilledInvoice", () => {
         stripeInvoicePaidAt: null,
       }),
     ).rejects.toThrow("Unique constraint failed on payoutId");
+  });
+});
+
+describe("updateSelfBilledInvoice", () => {
+  it("writes the Stripe mirror fields on the row by id", async () => {
+    const fields = {
+      stripeInvoiceNumber: "EFA-001",
+      stripeInvoiceStatus: "paid",
+      stripeInvoiceAmount: 50_000,
+      stripeInvoiceCurrency: "eur",
+      stripeInvoiceHostedUrl: "https://stripe/host",
+      stripeInvoicePdf: "https://stripe/pdf",
+      stripeInvoicePaidAt: new Date("2026-06-01T00:00:00.000Z"),
+    };
+    resolve(db.selfBilledInvoice.update, { id: "sbi_1", ...fields });
+
+    const result = await updateSelfBilledInvoice("sbi_1", fields);
+
+    expect(db.selfBilledInvoice.update).toHaveBeenCalledWith({
+      where: { id: "sbi_1" },
+      data: fields,
+    });
+    expect(result).toEqual({ id: "sbi_1", ...fields });
   });
 });

@@ -5,12 +5,7 @@ export function findSelfBilledInvoiceByPayoutId(payoutId: string) {
   return db.selfBilledInvoice.findUnique({ where: { payoutId } });
 }
 
-export type CreateSelfBilledInvoiceInput = {
-  stripeInvoiceId: string;
-  stripeAccountId: string;
-  payoutId: string;
-  campaignId: string;
-  creatorId: string;
+export type SelfBilledInvoiceStripeFields = {
   stripeInvoiceNumber: string | null;
   stripeInvoiceStatus: string | null;
   stripeInvoiceAmount: number | null;
@@ -20,6 +15,21 @@ export type CreateSelfBilledInvoiceInput = {
   stripeInvoicePaidAt: Date | null;
 };
 
+export type CreateSelfBilledInvoiceInput = SelfBilledInvoiceStripeFields & {
+  stripeInvoiceId: string;
+  stripeAccountId: string;
+  payoutId: string;
+  campaignId: string;
+  creatorId: string;
+};
+
 export function createSelfBilledInvoice(data: CreateSelfBilledInvoiceInput) {
   return db.selfBilledInvoice.create({ data });
+}
+
+export function updateSelfBilledInvoice(
+  id: string,
+  data: SelfBilledInvoiceStripeFields,
+) {
+  return db.selfBilledInvoice.update({ where: { id }, data });
 }

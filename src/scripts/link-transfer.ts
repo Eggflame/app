@@ -11,7 +11,10 @@ import {
   extractStripeTransferFields,
   tagTransferWithPayout,
 } from "@/features/payouts/stripe";
-import { issueForPayout } from "@/features/self-billed-invoices/issue-for-payout";
+import {
+  draftForPayout,
+  issueForPayout,
+} from "@/features/self-billed-invoices/issue-for-payout";
 import { logger } from "@/lib/logger";
 import { db } from "@/lib/prisma";
 import { stripe } from "@/lib/stripe";
@@ -25,11 +28,15 @@ import { stripe } from "@/lib/stripe";
  * can complete.
  *
  * Run with:
- *   pnpm tsx src/scripts/link-transfer.ts <payoutId> <stripeTransferId> [--nl-vat] [--dry-run]
+ *   pnpm tsx src/scripts/link-transfer.ts <payoutId> <stripeTransferId> [--nl-vat] [--draft] [--dry-run]
  *
  * `--nl-vat` forces the `nl_vat` treatment for a Dutch VAT-registered business
  * creator whose transfer amount already includes 21% VAT, so the invoice shows
  * the VAT split instead of the reverse charge text.
+ *
+ * `--draft` stops once the self-billed invoice exists as a draft on the
+ * creator's connected account, so it can be reviewed in the Stripe dashboard
+ * before `pnpm script:finalize-self-billed <payoutId>` finalizes it.
  *
  * Refuses to run when the payout already has a transfer, when the transfer is
  * already linked to another payout, when it was sent to a different connected
@@ -42,10 +49,11 @@ async function main() {
   const args = process.argv.slice(2);
   const dryRun = args.includes("--dry-run");
   const nlVat = args.includes("--nl-vat");
+  const draft = args.includes("--draft");
   const [payoutId, transferId] = args.filter((a) => !a.startsWith("--"));
   if (!payoutId || !transferId) {
     throw new Error(
-      "Usage: pnpm tsx src/scripts/link-transfer.ts <payoutId> <stripeTransferId> [--nl-vat] [--dry-run]",
+      "Usage: pnpm tsx src/scripts/link-transfer.ts <payoutId> <stripeTransferId> [--nl-vat] [--draft] [--dry-run]",
     );
   }
 
@@ -108,6 +116,7 @@ async function main() {
       },
       creatorSettlement: settlement,
       vatTreatment: nlVat ? "nl_vat" : "derived",
+      draft,
     },
     dryRun
       ? "[dry-run] Would link transfer to payout"
@@ -135,14 +144,19 @@ async function main() {
     payoutId,
   });
 
+  const issuance = {
+    payoutId,
+    vatTreatment: nlVat ? "nl_vat" : undefined,
+  } as const;
   try {
-    const issued = await issueForPayout({
-      payoutId,
-      vatTreatment: nlVat ? "nl_vat" : undefined,
-    });
+    const issued = draft
+      ? await draftForPayout(issuance)
+      : await issueForPayout(issuance);
     logger.info(
       { payoutId, stripeInvoiceId: issued.stripeInvoiceId },
-      "Self-billed invoice issued",
+      draft
+        ? "Self-billed invoice drafted; review it on the connected account, then run pnpm script:finalize-self-billed <payoutId>"
+        : "Self-billed invoice issued",
     );
   } catch (error) {
     await setPayoutSelfBillingStatus(payoutId, "failed");

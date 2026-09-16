@@ -17,7 +17,13 @@ vi.mock("@/features/platform/db", () => ({
   getPlatform: vi.fn(),
 }));
 
+vi.mock("./db", () => ({
+  findSelfBilledInvoiceByPayoutId: vi.fn(),
+}));
+
 vi.mock("./issue", () => ({
+  createSelfBilledInvoiceDraft: vi.fn(),
+  finalizeSelfBilledInvoiceDraft: vi.fn(),
   issueSelfBilledInvoice: vi.fn(),
 }));
 
@@ -31,8 +37,17 @@ import {
 import { tagTransferWithSelfBilledInvoice } from "@/features/payouts/stripe";
 import { getPlatform } from "@/features/platform/db";
 import { resolve } from "@/test/helpers";
-import { issueSelfBilledInvoice } from "./issue";
-import { issueForPayout } from "./issue-for-payout";
+import { findSelfBilledInvoiceByPayoutId } from "./db";
+import {
+  createSelfBilledInvoiceDraft,
+  finalizeSelfBilledInvoiceDraft,
+  issueSelfBilledInvoice,
+} from "./issue";
+import {
+  draftForPayout,
+  finalizeForPayout,
+  issueForPayout,
+} from "./issue-for-payout";
 
 function loadedPayout(overrides: Record<string, unknown> = {}) {
   return {
@@ -59,6 +74,16 @@ function loadedPayout(overrides: Record<string, unknown> = {}) {
   };
 }
 
+function draftRow() {
+  return {
+    id: "sbi_1",
+    payoutId: "po_1",
+    stripeInvoiceId: "in_1",
+    stripeAccountId: "acct_1",
+    stripeInvoiceStatus: "draft",
+  };
+}
+
 function loadedPlatform() {
   return {
     legalName: "Eggflame BV",
@@ -78,6 +103,12 @@ beforeEach(() => {
     selfBilledInvoiceId: "sbi_1",
     stripeInvoiceId: "in_1",
   });
+  resolve(createSelfBilledInvoiceDraft, draftRow());
+  resolve(finalizeSelfBilledInvoiceDraft, {
+    selfBilledInvoiceId: "sbi_1",
+    stripeInvoiceId: "in_1",
+  });
+  resolve(findSelfBilledInvoiceByPayoutId, draftRow());
 });
 
 describe("issueForPayout", () => {
@@ -168,5 +199,71 @@ describe("issueForPayout", () => {
       stripeInvoiceId: "in_1",
       transferId: "tr_1",
     });
+  });
+});
+
+describe("draftForPayout", () => {
+  it("creates the draft with the same preconditions and leaves the payout pending", async () => {
+    const result = await draftForPayout({
+      payoutId: "po_1",
+      vatTreatment: "nl_vat",
+    });
+
+    expect(ensurePlatformBuyerCustomer).toHaveBeenCalledOnce();
+    expect(createSelfBilledInvoiceDraft).toHaveBeenCalledWith(
+      expect.objectContaining({
+        payout: { id: "po_1" },
+        buyerCustomerId: "cus_buyer_1",
+        vatTreatment: "nl_vat",
+      }),
+    );
+    expect(issueSelfBilledInvoice).not.toHaveBeenCalled();
+    expect(setPayoutSelfBillingStatus).not.toHaveBeenCalled();
+    expect(tagTransferWithSelfBilledInvoice).not.toHaveBeenCalled();
+    expect(result).toEqual({ stripeInvoiceId: "in_1", transferId: "tr_1" });
+  });
+
+  it("throws and does no work if the payout has no stripeTransferId", async () => {
+    resolve(getPayoutForIssuance, loadedPayout({ stripeTransferId: null }));
+
+    await expect(draftForPayout({ payoutId: "po_1" })).rejects.toThrow(
+      /stripeTransferId/,
+    );
+    expect(createSelfBilledInvoiceDraft).not.toHaveBeenCalled();
+  });
+});
+
+describe("finalizeForPayout", () => {
+  it("finalizes the persisted draft, flips status to issued, and tags the transfer", async () => {
+    const result = await finalizeForPayout({ payoutId: "po_1" });
+
+    expect(finalizeSelfBilledInvoiceDraft).toHaveBeenCalledWith(draftRow());
+    expect(ensurePlatformBuyerCustomer).not.toHaveBeenCalled();
+    expect(setPayoutSelfBillingStatus).toHaveBeenCalledWith("po_1", "issued");
+    expect(tagTransferWithSelfBilledInvoice).toHaveBeenCalledWith({
+      transferId: "tr_1",
+      stripeInvoiceId: "in_1",
+      stripeAccountId: "acct_1",
+    });
+    expect(result).toEqual({ stripeInvoiceId: "in_1", transferId: "tr_1" });
+  });
+
+  it("throws when the payout has no self-billed invoice row", async () => {
+    resolve(findSelfBilledInvoiceByPayoutId, null);
+
+    await expect(finalizeForPayout({ payoutId: "po_1" })).rejects.toThrow(
+      /no self-billed invoice draft/,
+    );
+    expect(finalizeSelfBilledInvoiceDraft).not.toHaveBeenCalled();
+    expect(setPayoutSelfBillingStatus).not.toHaveBeenCalled();
+  });
+
+  it("throws when the payout has no stripeTransferId", async () => {
+    resolve(getPayoutForIssuance, loadedPayout({ stripeTransferId: null }));
+
+    await expect(finalizeForPayout({ payoutId: "po_1" })).rejects.toThrow(
+      /stripeTransferId/,
+    );
+    expect(finalizeSelfBilledInvoiceDraft).not.toHaveBeenCalled();
   });
 });

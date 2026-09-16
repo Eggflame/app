@@ -15,6 +15,18 @@ When the Stripe Transfer succeeds but the invoice step fails, `Payout.selfBillin
 
 Code comments in `admin-retry.ts` link back to this heading by name - keep it exactly "Failure recovery" if this file moves again.
 
+## Draft first (scripts only)
+
+The issue flow is two halves (`src/features/self-billed-invoices/issue.ts`): `createSelfBilledInvoiceDraft` creates the invoice item and the draft Stripe invoice and persists the `SelfBilledInvoice` row with `stripeInvoiceStatus = "draft"` (no number, no links yet); `finalizeSelfBilledInvoiceDraft` finalizes it, marks it paid out of band and fills in the number, status, hosted URL, PDF and paid date. `issueSelfBilledInvoice` runs both, and resumes a persisted draft instead of creating a second one.
+
+The admin UI always runs both. The scripts can stop in between so an invoice can be reviewed on the connected account before it gets a number:
+
+1. `pnpm script:link-transfer <payoutId> <tr_...> [--nl-vat] --draft` links the transfer and stops at the draft. The payout keeps `selfBillingStatus = "pending"`; the payout detail page shows the invoice card with a draft badge.
+2. Review the draft under the connected account's Invoices tab in the Stripe dashboard. A wrong draft can be deleted there; delete the `SelfBilledInvoice` row too before re-running the link step, which then creates a fresh draft.
+3. `pnpm script:finalize-self-billed <payoutId> [--dry-run]` finalizes and pays it, flips the payout to `issued` and tags the transfer, exactly what the single-shot path does after its draft step.
+
+`auto_advance` is off on every self-billed invoice, so Stripe never finalizes a draft on its own.
+
 ## Stripe API gotchas
 
 These are the parts that aren't obvious from reading the Stripe docs in isolation:

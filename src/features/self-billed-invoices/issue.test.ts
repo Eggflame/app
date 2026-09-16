@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 vi.mock("./db", () => ({
   findSelfBilledInvoiceByPayoutId: vi.fn(),
   createSelfBilledInvoice: vi.fn(),
+  updateSelfBilledInvoice: vi.fn(),
 }));
 
 vi.mock("./stripe", () => ({
@@ -19,8 +20,16 @@ vi.mock("./nl-vat-tax-rate", () => ({
 vi.mock("@/lib/logger");
 
 import { resolve } from "@/test/helpers";
-import { createSelfBilledInvoice, findSelfBilledInvoiceByPayoutId } from "./db";
-import { issueSelfBilledInvoice } from "./issue";
+import {
+  createSelfBilledInvoice,
+  findSelfBilledInvoiceByPayoutId,
+  updateSelfBilledInvoice,
+} from "./db";
+import {
+  createSelfBilledInvoiceDraft,
+  finalizeSelfBilledInvoiceDraft,
+  issueSelfBilledInvoice,
+} from "./issue";
 import { ensureNlVatTaxRate } from "./nl-vat-tax-rate";
 import {
   createBuyerInvoiceItem,
@@ -28,6 +37,16 @@ import {
   finalizeSelfBilledInvoice,
   paySelfBilledInvoiceOutOfBand,
 } from "./stripe";
+
+function draftRow(stripeInvoiceId: string, id = "sbi_1") {
+  return {
+    id,
+    payoutId: "po_1",
+    stripeInvoiceId,
+    stripeAccountId: "acct_1",
+    stripeInvoiceStatus: "draft",
+  };
+}
 
 function baseInput() {
   return {
@@ -57,6 +76,9 @@ describe("issueSelfBilledInvoice", () => {
     resolve(findSelfBilledInvoiceByPayoutId, null);
     resolve(createDraftSelfBilledInvoice, {
       id: "in_1",
+      status: "draft",
+      amount_due: 50_000,
+      currency: "eur",
     });
     resolve(finalizeSelfBilledInvoice, {
       id: "in_1",
@@ -73,9 +95,7 @@ describe("issueSelfBilledInvoice", () => {
       invoice_pdf: "https://stripe/pdf",
       status_transitions: { paid_at: 1_700_000_000 },
     });
-    resolve(createSelfBilledInvoice, {
-      id: "sbi_1",
-    });
+    resolve(createSelfBilledInvoice, draftRow("in_1"));
 
     const result = await issueSelfBilledInvoice(baseInput());
 
@@ -116,21 +136,64 @@ describe("issueSelfBilledInvoice", () => {
         idempotencyKey: "payout-po_1-invoice-pay",
       }),
     );
-    expect(createSelfBilledInvoice).toHaveBeenCalledWith(
+    expect(createSelfBilledInvoice).toHaveBeenCalledWith({
+      stripeInvoiceId: "in_1",
+      stripeAccountId: "acct_1",
+      payoutId: "po_1",
+      campaignId: "cmp_1",
+      creatorId: "cr_1",
+      stripeInvoiceNumber: null,
+      stripeInvoiceStatus: "draft",
+      stripeInvoiceAmount: 50_000,
+      stripeInvoiceCurrency: "eur",
+      stripeInvoiceHostedUrl: null,
+      stripeInvoicePdf: null,
+      stripeInvoicePaidAt: null,
+    });
+    expect(updateSelfBilledInvoice).toHaveBeenCalledWith("sbi_1", {
+      stripeInvoiceNumber: "EFA-001",
+      stripeInvoiceStatus: "paid",
+      stripeInvoiceAmount: 50_000,
+      stripeInvoiceCurrency: "eur",
+      stripeInvoiceHostedUrl: "https://stripe/host",
+      stripeInvoicePdf: "https://stripe/pdf",
+      stripeInvoicePaidAt: new Date(1_700_000_000 * 1000),
+    });
+    expect(result).toEqual({
+      selfBilledInvoiceId: "sbi_1",
+      stripeInvoiceId: "in_1",
+    });
+  });
+
+  it("resumes a persisted draft: skips the item and draft steps and finalizes it", async () => {
+    resolve(findSelfBilledInvoiceByPayoutId, draftRow("in_draft"));
+    resolve(finalizeSelfBilledInvoice, { id: "in_draft", status: "open" });
+    resolve(paySelfBilledInvoiceOutOfBand, {
+      id: "in_draft",
+      status: "paid",
+      number: "EFA-003",
+    });
+
+    const result = await issueSelfBilledInvoice(baseInput());
+
+    expect(createBuyerInvoiceItem).not.toHaveBeenCalled();
+    expect(createDraftSelfBilledInvoice).not.toHaveBeenCalled();
+    expect(createSelfBilledInvoice).not.toHaveBeenCalled();
+    expect(finalizeSelfBilledInvoice).toHaveBeenCalledWith({
+      stripeAccountId: "acct_1",
+      invoiceId: "in_draft",
+      idempotencyKey: "payout-po_1-invoice-finalize",
+    });
+    expect(updateSelfBilledInvoice).toHaveBeenCalledWith(
+      "sbi_1",
       expect.objectContaining({
-        stripeInvoiceId: "in_1",
-        payoutId: "po_1",
-        campaignId: "cmp_1",
-        creatorId: "cr_1",
+        stripeInvoiceNumber: "EFA-003",
         stripeInvoiceStatus: "paid",
-        stripeInvoiceAmount: 50_000,
-        stripeInvoiceHostedUrl: "https://stripe/host",
-        stripeInvoicePaidAt: new Date(1_700_000_000 * 1000),
       }),
     );
     expect(result).toEqual({
       selfBilledInvoiceId: "sbi_1",
-      stripeInvoiceId: "in_1",
+      stripeInvoiceId: "in_draft",
     });
   });
 
@@ -149,9 +212,7 @@ describe("issueSelfBilledInvoice", () => {
       invoice_pdf: "https://stripe/pdf-zero",
       status_transitions: { paid_at: 1_700_000_000 },
     });
-    resolve(createSelfBilledInvoice, {
-      id: "sbi_zero",
-    });
+    resolve(createSelfBilledInvoice, draftRow("in_zero", "sbi_zero"));
 
     await issueSelfBilledInvoice({
       ...baseInput(),
@@ -159,7 +220,8 @@ describe("issueSelfBilledInvoice", () => {
     });
 
     expect(paySelfBilledInvoiceOutOfBand).not.toHaveBeenCalled();
-    expect(createSelfBilledInvoice).toHaveBeenCalledWith(
+    expect(updateSelfBilledInvoice).toHaveBeenCalledWith(
+      "sbi_zero",
       expect.objectContaining({
         stripeInvoiceStatus: "paid",
         stripeInvoiceAmount: 0,
@@ -173,7 +235,7 @@ describe("issueSelfBilledInvoice", () => {
     resolve(ensureNlVatTaxRate, "txr_nl");
     resolve(createDraftSelfBilledInvoice, { id: "in_vat" });
     resolve(finalizeSelfBilledInvoice, { id: "in_vat", status: "paid" });
-    resolve(createSelfBilledInvoice, { id: "sbi_vat" });
+    resolve(createSelfBilledInvoice, draftRow("in_vat", "sbi_vat"));
 
     await issueSelfBilledInvoice({ ...baseInput(), vatTreatment: "nl_vat" });
 
@@ -199,7 +261,7 @@ describe("issueSelfBilledInvoice", () => {
     resolve(findSelfBilledInvoiceByPayoutId, null);
     resolve(createDraftSelfBilledInvoice, { id: "in_1" });
     resolve(finalizeSelfBilledInvoice, { id: "in_1", status: "paid" });
-    resolve(createSelfBilledInvoice, { id: "sbi_1" });
+    resolve(createSelfBilledInvoice, draftRow("in_1"));
 
     await issueSelfBilledInvoice({
       ...baseInput(),
@@ -248,5 +310,69 @@ describe("issueSelfBilledInvoice", () => {
     expect(finalizeSelfBilledInvoice).not.toHaveBeenCalled();
     expect(paySelfBilledInvoiceOutOfBand).not.toHaveBeenCalled();
     expect(createSelfBilledInvoice).not.toHaveBeenCalled();
+    expect(updateSelfBilledInvoice).not.toHaveBeenCalled();
+  });
+});
+
+describe("createSelfBilledInvoiceDraft", () => {
+  it("stops after persisting the draft row, leaving finalize and pay untouched", async () => {
+    resolve(findSelfBilledInvoiceByPayoutId, null);
+    resolve(ensureNlVatTaxRate, "txr_nl");
+    resolve(createDraftSelfBilledInvoice, {
+      id: "in_draft",
+      status: "draft",
+      amount_due: 50_000,
+      currency: "eur",
+    });
+    resolve(createSelfBilledInvoice, draftRow("in_draft"));
+
+    const draft = await createSelfBilledInvoiceDraft({
+      ...baseInput(),
+      vatTreatment: "nl_vat",
+    });
+
+    expect(createBuyerInvoiceItem).toHaveBeenCalledWith(
+      expect.objectContaining({ taxRateId: "txr_nl" }),
+    );
+    expect(createSelfBilledInvoice).toHaveBeenCalledWith(
+      expect.objectContaining({
+        stripeInvoiceId: "in_draft",
+        stripeInvoiceStatus: "draft",
+        stripeInvoiceNumber: null,
+        stripeInvoiceHostedUrl: null,
+      }),
+    );
+    expect(finalizeSelfBilledInvoice).not.toHaveBeenCalled();
+    expect(paySelfBilledInvoiceOutOfBand).not.toHaveBeenCalled();
+    expect(updateSelfBilledInvoice).not.toHaveBeenCalled();
+    expect(draft).toEqual(draftRow("in_draft"));
+  });
+
+  it("returns the existing row without calling Stripe", async () => {
+    resolve(findSelfBilledInvoiceByPayoutId, draftRow("in_existing"));
+
+    const draft = await createSelfBilledInvoiceDraft(baseInput());
+
+    expect(draft).toEqual(draftRow("in_existing"));
+    expect(createBuyerInvoiceItem).not.toHaveBeenCalled();
+    expect(createDraftSelfBilledInvoice).not.toHaveBeenCalled();
+    expect(createSelfBilledInvoice).not.toHaveBeenCalled();
+  });
+});
+
+describe("finalizeSelfBilledInvoiceDraft", () => {
+  it("returns the row as is when it is no longer a draft", async () => {
+    const result = await finalizeSelfBilledInvoiceDraft({
+      ...draftRow("in_paid"),
+      stripeInvoiceStatus: "paid",
+    });
+
+    expect(result).toEqual({
+      selfBilledInvoiceId: "sbi_1",
+      stripeInvoiceId: "in_paid",
+    });
+    expect(finalizeSelfBilledInvoice).not.toHaveBeenCalled();
+    expect(paySelfBilledInvoiceOutOfBand).not.toHaveBeenCalled();
+    expect(updateSelfBilledInvoice).not.toHaveBeenCalled();
   });
 });

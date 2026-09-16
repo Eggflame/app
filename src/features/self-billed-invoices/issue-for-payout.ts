@@ -7,12 +7,24 @@ import {
 import { tagTransferWithSelfBilledInvoice } from "@/features/payouts/stripe";
 import { getPlatform } from "@/features/platform/db";
 import { logger } from "@/lib/logger";
-import { issueSelfBilledInvoice } from "./issue";
+import { findSelfBilledInvoiceByPayoutId } from "./db";
+import {
+  createSelfBilledInvoiceDraft,
+  finalizeSelfBilledInvoiceDraft,
+  type IssueSelfBilledInvoiceInput,
+  issueSelfBilledInvoice,
+} from "./issue";
 import type { VatTreatment } from "./vat-treatment";
 
 export type IssueForPayoutResult = {
   stripeInvoiceId: string;
   transferId: string;
+};
+
+type IssuanceContext = {
+  input: IssueSelfBilledInvoiceInput;
+  transferId: string;
+  stripeAccountId: string;
 };
 
 /**
@@ -23,7 +35,7 @@ export type IssueForPayoutResult = {
  *
  * Throws on missing preconditions (no Transfer, no creator-side settlement,
  * no platform settings, etc.) and on Stripe failure. Callers translate to
- * their own error shape. Tagging failures are logged, not rethrown — they
+ * their own error shape. Tagging failures are logged, not rethrown, since they
  * are metadata-only and must not roll back an issued invoice.
  */
 export async function issueForPayout({
@@ -33,6 +45,64 @@ export async function issueForPayout({
   payoutId: string;
   vatTreatment?: VatTreatment;
 }): Promise<IssueForPayoutResult> {
+  const { input, transferId, stripeAccountId } =
+    await loadIssuanceContext(payoutId);
+  const { stripeInvoiceId } = await issueSelfBilledInvoice({
+    ...input,
+    vatTreatment,
+  });
+  await markIssued({ payoutId, transferId, stripeInvoiceId, stripeAccountId });
+  return { stripeInvoiceId, transferId };
+}
+
+/**
+ * Same preconditions as `issueForPayout`, but stops once the Stripe invoice
+ * exists as a draft so it can be reviewed on the connected account. The
+ * payout keeps `selfBillingStatus = "pending"` until `finalizeForPayout`.
+ */
+export async function draftForPayout({
+  payoutId,
+  vatTreatment,
+}: {
+  payoutId: string;
+  vatTreatment?: VatTreatment;
+}): Promise<IssueForPayoutResult> {
+  const { input, transferId } = await loadIssuanceContext(payoutId);
+  const draft = await createSelfBilledInvoiceDraft({ ...input, vatTreatment });
+  return { stripeInvoiceId: draft.stripeInvoiceId, transferId };
+}
+
+/** Finishes what `draftForPayout` left open: finalize, pay, flip status, tag. */
+export async function finalizeForPayout({
+  payoutId,
+}: {
+  payoutId: string;
+}): Promise<IssueForPayoutResult> {
+  const payout = await getPayoutForIssuance(payoutId);
+  if (!payout) {
+    throw new Error(`Payout ${payoutId} not found`);
+  }
+  if (!payout.stripeTransferId) {
+    throw new Error(
+      `Payout ${payoutId} has no stripeTransferId; cannot finalize self-billed invoice`,
+    );
+  }
+  const draft = await findSelfBilledInvoiceByPayoutId(payoutId);
+  if (!draft) {
+    throw new Error(`Payout ${payoutId} has no self-billed invoice draft`);
+  }
+  const transferId = payout.stripeTransferId;
+  const { stripeInvoiceId } = await finalizeSelfBilledInvoiceDraft(draft);
+  await markIssued({
+    payoutId,
+    transferId,
+    stripeInvoiceId,
+    stripeAccountId: draft.stripeAccountId,
+  });
+  return { stripeInvoiceId, transferId };
+}
+
+async function loadIssuanceContext(payoutId: string): Promise<IssuanceContext> {
   const payout = await getPayoutForIssuance(payoutId);
   if (!payout) {
     throw new Error(`Payout ${payoutId} not found`);
@@ -55,7 +125,6 @@ export async function issueForPayout({
   if (!lineItem) {
     throw new Error(`Payout ${payoutId} has no line item`);
   }
-  const transferId = payout.stripeTransferId;
 
   const platform = await getPlatform();
   if (!platform) {
@@ -79,42 +148,55 @@ export async function issueForPayout({
     },
   });
 
-  const { stripeInvoiceId } = await issueSelfBilledInvoice({
-    payout: { id: payout.id },
-    campaign: {
-      id: payout.campaign.id,
-      referenceId: payout.campaign.referenceId,
-      name: payout.campaign.name,
+  return {
+    transferId: payout.stripeTransferId,
+    stripeAccountId: creator.stripeAccountId,
+    input: {
+      payout: { id: payout.id },
+      campaign: {
+        id: payout.campaign.id,
+        referenceId: payout.campaign.referenceId,
+        name: payout.campaign.name,
+      },
+      creator: {
+        id: creator.id,
+        stripeAccountId: creator.stripeAccountId,
+        taxId: creator.taxId,
+        taxCountry: creator.taxCountry,
+      },
+      lineItem: {
+        description: lineItem.description,
+        amountCents: payout.creatorCurrencyAmount,
+        currency: payout.creatorCurrency,
+      },
+      buyerCustomerId,
     },
-    creator: {
-      id: creator.id,
-      stripeAccountId: creator.stripeAccountId,
-      taxId: creator.taxId,
-      taxCountry: creator.taxCountry,
-    },
-    lineItem: {
-      description: lineItem.description,
-      amountCents: payout.creatorCurrencyAmount,
-      currency: payout.creatorCurrency,
-    },
-    buyerCustomerId,
-    vatTreatment,
-  });
+  };
+}
 
-  await setPayoutSelfBillingStatus(payout.id, "issued");
+async function markIssued({
+  payoutId,
+  transferId,
+  stripeInvoiceId,
+  stripeAccountId,
+}: {
+  payoutId: string;
+  transferId: string;
+  stripeInvoiceId: string;
+  stripeAccountId: string;
+}): Promise<void> {
+  await setPayoutSelfBillingStatus(payoutId, "issued");
 
   try {
     await tagTransferWithSelfBilledInvoice({
       transferId,
       stripeInvoiceId,
-      stripeAccountId: creator.stripeAccountId,
+      stripeAccountId,
     });
   } catch (error) {
     logger.error(
-      { error, payoutId: payout.id, transferId, stripeInvoiceId },
+      { error, payoutId, transferId, stripeInvoiceId },
       "Failed to tag Stripe Transfer with self-billed invoice metadata",
     );
   }
-
-  return { stripeInvoiceId, transferId };
 }
