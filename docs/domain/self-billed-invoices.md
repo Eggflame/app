@@ -42,11 +42,17 @@ See `src/features/self-billed-invoices/stripe.ts` for the wrapper calls this all
 
 ## VAT treatment
 
-Every self-billed invoice carries one `VatTreatment` (`src/features/self-billed-invoices/vat-treatment.ts`), stamped on the Stripe invoice as `metadata.vat_treatment`. It decides the footer and whether the line item carries a tax rate:
+Every self-billed invoice carries one `VatTreatment` (`src/features/self-billed-invoices/vat-treatment.ts`), stamped on the Stripe invoice as `metadata.vat_treatment`. It decides the footer and whether the line item carries a tax rate.
 
-- **`reverse_charge`**, derived when the creator has a `taxId` and `taxCountry` is an EU member state: the self-billing statement plus the reverse charge statement, no tax line.
-- **`none`**, derived for everyone else (non-EU, or no tax id): "Outside scope of EU VAT", no tax line.
-- **`nl_vat`**, not derived yet, only forced with `pnpm script:link-transfer <payoutId> <tr_...> --nl-vat` for a Dutch VAT-registered business creator whose transfer amount already includes 21% VAT: the self-billing statement alone, and the line item carries the inclusive 21% BTW rate on the creator's connected account. `ensureNlVatTaxRate` finds that rate by the `role: nl_vat` metadata the app stamps on creation, creating it on first use keyed on the creator id. Tax rates are always created by the app through the API, never in the Stripe dashboard.
+`deriveVatTreatment` derives it from the creator's `taxIdTypes` and `taxCountry`, both denormalized onto `Creator` from the connected account's identity every time `handleAccountUpdated` runs (see [`stripe-connect.md`](./stripe-connect.md)). `taxIdTypes` holds every `type` from `business_details.id_numbers` followed by every `type` from `individual.id_numbers`, in that order - for a Dutch company this is typically `["nl_kvk", "nl_vat"]`, the chamber-of-commerce number and the VAT registration side by side. A creator counts as VAT-registered when at least one entry matches the `${country}_vat` suffix pattern Stripe uses across its business id number types (`VatIdNumberType`).
+
+- **`nl_vat`**, when the creator is VAT-registered and `taxCountry` is `NL`: the self-billing statement alone, and the line item carries the inclusive 21% BTW rate on the creator's connected account. `ensureNlVatTaxRate` finds that rate by the `role: nl_vat` metadata the app stamps on creation, creating it on first use keyed on the creator id. Tax rates are always created by the app through the API, never in the Stripe dashboard.
+- **`reverse_charge`**, when the creator is VAT-registered and `taxCountry` is an EU member state other than `NL`: the self-billing statement plus the reverse charge statement, no tax line.
+- **`none`**, for everyone else - individuals, non-EU creators, and EU businesses without a VAT registration: the self-billing statement alone, no tax line.
+
+`issueSelfBilledInvoice` accepts a `vatTreatment` override, still used by `pnpm script:link-transfer <payoutId> <tr_...> --nl-vat` for the rare transfer whose amount already includes VAT and needs `nl_vat` forced regardless of what's on file for the creator.
+
+After a change to what gets denormalized from the account's identity, `pnpm script:resync-creators [--dry-run]` re-derives `taxIdTypes` and `taxCountry` for every creator with a Stripe account, the same way a live webhook would.
 
 The line item description is prefixed with the campaign's `referenceId`, falling back to the campaign id when no reference is set, so the bracket prefix (`[<ref>] <description>`) is never empty.
 

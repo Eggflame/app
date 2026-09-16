@@ -66,7 +66,7 @@ Subscribed event types, all carrying the account as `related_object` and routed 
 | `...[configuration.merchant].capability_status_updated` | `card_payments` flipping `pending → active` (gates invoicing). |
 | `...[configuration.recipient].capability_status_updated` | `stripe_balance.stripe_transfers` flipping `pending → active` (gates payouts). |
 | `v2.core.account[requirements].updated` | Re-collected requirements should flip the creator back to unverified. |
-| `v2.core.account[identity].updated` | Reconciles `taxIdType` / `taxCountry`. |
+| `v2.core.account[identity].updated` | Reconciles `taxIdTypes` / `taxCountry`. |
 | `v2.core.account[defaults].updated` | Reconciles settlement `currency`. |
 | `v2.core.account.updated` | Catch-all account change. |
 
