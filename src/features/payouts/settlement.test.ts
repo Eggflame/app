@@ -3,7 +3,18 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("@/lib/prisma");
 vi.mock("@/lib/stripe");
+vi.mock("@/features/campaigns/invoice-totals", async (importOriginal) => {
+  const actual =
+    await importOriginal<
+      typeof import("@/features/campaigns/invoice-totals")
+    >();
+  return {
+    ...actual,
+    campaignInvoiceTotals: vi.fn(actual.campaignInvoiceTotals),
+  };
+});
 
+import { campaignInvoiceTotals } from "@/features/campaigns/invoice-totals";
 import { db } from "@/lib/prisma";
 import { stripe } from "@/lib/stripe";
 import { resolve } from "@/test/helpers";
@@ -312,6 +323,36 @@ describe("resolveBrandSideSettlement", () => {
     expect(result.kind).toBe("resolved");
     if (result.kind !== "resolved") return;
     expect(result.amountCents).toBe(276_615);
+    expect(result.currency).toBe("EUR");
+  });
+
+  it("splits against the gross total, including creator VAT", async () => {
+    // Brand invoice total is 342_000 (200_000 subtotal + 42_000 creator VAT + 100_000 fee).
+    // Stripe converts to EUR on the platform balance: BT.amount = 171_000 (half of the total).
+    // This creator's line item, gross of VAT, is 242_000 (200_000 + 42_000).
+    // round(171_000 * 242_000 / 342_000) = 121_000 EUR cents.
+    mockBrandInvoice(200_000, 100_000, {
+      amount: 171_000,
+      currency: "eur",
+      exchange_rate: 0.5,
+    });
+    vi.mocked(campaignInvoiceTotals).mockReturnValueOnce({
+      subtotal: 200_000,
+      creatorVat: 42_000,
+      platformFee: 100_000,
+      total: 342_000,
+    });
+
+    const result = await resolveBrandSideSettlement({
+      payoutId: "po_vat",
+      campaignId: "camp_vat",
+      brandCurrency: "GBP",
+      lineItemBrandAmountCents: 242_000,
+    });
+
+    expect(result.kind).toBe("resolved");
+    if (result.kind !== "resolved") return;
+    expect(result.amountCents).toBe(121_000);
     expect(result.currency).toBe("EUR");
   });
 

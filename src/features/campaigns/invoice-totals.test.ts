@@ -11,6 +11,7 @@ describe("vatCents", () => {
   it("is zero for every other treatment", () => {
     expect(vatCents(100_000, "none")).toBe(0);
     expect(vatCents(100_000, "reverse_charge")).toBe(0);
+    expect(vatCents(100_000, "nl_vat_inclusive")).toBe(0);
   });
 });
 
