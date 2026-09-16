@@ -14,9 +14,9 @@ vi.mock("@/features/creators/webhooks", () => ({
 }));
 
 vi.mock("@/lib/logger");
-vi.mock("@/lib/prisma");
 
 import { getCreatorsWithStripeAccounts } from "@/features/creators/db";
+import { resyncCreators } from "@/features/creators/resync";
 import { getStripeAccount } from "@/features/creators/stripe";
 import {
   deriveTaxFieldsFromAccount,
@@ -24,7 +24,6 @@ import {
 } from "@/features/creators/webhooks";
 import { logger } from "@/lib/logger";
 import { resolve } from "@/test/helpers";
-import { main } from "./resync-creators";
 
 function creators() {
   return [
@@ -43,7 +42,7 @@ function creators() {
   ];
 }
 
-describe("resync-creators script", () => {
+describe("resyncCreators", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     resolve(getCreatorsWithStripeAccounts, creators());
@@ -51,9 +50,7 @@ describe("resync-creators script", () => {
   });
 
   it("calls handleAccountUpdated for every creator with a Stripe account", async () => {
-    process.argv = ["node", "resync-creators.ts"];
-
-    await main();
+    await resyncCreators({ dryRun: false });
 
     expect(handleAccountUpdated).toHaveBeenCalledTimes(1);
     expect(handleAccountUpdated).toHaveBeenCalledWith("acct_1");
@@ -61,9 +58,7 @@ describe("resync-creators script", () => {
   });
 
   it("skips creators without a Stripe account", async () => {
-    process.argv = ["node", "resync-creators.ts"];
-
-    await main();
+    await resyncCreators({ dryRun: false });
 
     expect(handleAccountUpdated).not.toHaveBeenCalledWith(null);
   });
@@ -74,9 +69,8 @@ describe("resync-creators script", () => {
       taxIdTypes: ["nl_kvk", "nl_vat"],
       taxCountry: "NL",
     });
-    process.argv = ["node", "resync-creators.ts", "--dry-run"];
 
-    await main();
+    await resyncCreators({ dryRun: true });
 
     expect(getStripeAccount).toHaveBeenCalledWith("acct_1");
     expect(handleAccountUpdated).not.toHaveBeenCalled();
