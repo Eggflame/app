@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { stripeBaseUrlOverrides } from "./stripe";
+import { stripeBaseUrlOverrides, stripeInvoiceTaxCents } from "./stripe";
 
 describe("stripeBaseUrlOverrides", () => {
   it("returns no overrides when STRIPE_API_BASE_URL is unset", () => {
@@ -43,5 +43,20 @@ describe("stripeBaseUrlOverrides", () => {
     expect(
       stripeBaseUrlOverrides({ STRIPE_API_BASE_URL: "https://localhost" }),
     ).toEqual({ host: "localhost", port: 443, protocol: "https" });
+  });
+});
+
+describe("stripeInvoiceTaxCents", () => {
+  it("sums every total_taxes amount", () => {
+    expect(
+      stripeInvoiceTaxCents({
+        total_taxes: [{ amount: 7_000 }, { amount: 3_500 }],
+      }),
+    ).toBe(10_500);
+  });
+
+  it("is 0 when there are no taxes", () => {
+    expect(stripeInvoiceTaxCents({ total_taxes: [] })).toBe(0);
+    expect(stripeInvoiceTaxCents({ total_taxes: null })).toBe(0);
   });
 });
