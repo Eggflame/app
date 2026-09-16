@@ -1,40 +1,6 @@
 import type Stripe from "stripe";
 import { stripe } from "@/lib/stripe";
 
-export const NL_VAT_TAX_RATE_ROLE = "nl_vat";
-
-export async function listActiveInclusiveTaxRates({
-  stripeAccountId,
-}: {
-  stripeAccountId: string;
-}): Promise<Stripe.TaxRate[]> {
-  const page = await stripe.taxRates.list(
-    { active: true, inclusive: true, limit: 100 },
-    { stripeAccount: stripeAccountId },
-  );
-  return page.data;
-}
-
-export async function createInclusiveNlVatTaxRate({
-  stripeAccountId,
-  idempotencyKey,
-}: {
-  stripeAccountId: string;
-  idempotencyKey: string;
-}): Promise<Stripe.TaxRate> {
-  return await stripe.taxRates.create(
-    {
-      display_name: "BTW",
-      percentage: 21,
-      inclusive: true,
-      country: "NL",
-      tax_type: "vat",
-      metadata: { role: NL_VAT_TAX_RATE_ROLE },
-    },
-    { stripeAccount: stripeAccountId, idempotencyKey },
-  );
-}
-
 export async function createBuyerInvoiceItem({
   stripeAccountId,
   customerId,

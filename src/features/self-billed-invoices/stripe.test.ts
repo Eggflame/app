@@ -7,9 +7,7 @@ import { resolve } from "@/test/helpers";
 import {
   createBuyerInvoiceItem,
   createDraftSelfBilledInvoice,
-  createInclusiveNlVatTaxRate,
   finalizeSelfBilledInvoice,
-  listActiveInclusiveTaxRates,
   paySelfBilledInvoiceOutOfBand,
 } from "./stripe";
 
@@ -80,47 +78,6 @@ describe("createBuyerInvoiceItem", () => {
         idempotencyKey: "k",
       }),
     ).toBeUndefined();
-  });
-});
-
-describe("tax rate wrappers", () => {
-  it("lists active inclusive rates on the connected account", async () => {
-    resolve(stripe.taxRates.list, { data: [{ id: "txr_1" }] });
-
-    const rates = await listActiveInclusiveTaxRates({
-      stripeAccountId: "acct_1",
-    });
-
-    expect(rates).toEqual([{ id: "txr_1" }]);
-    expect(stripe.taxRates.list).toHaveBeenCalledWith(
-      { active: true, inclusive: true, limit: 100 },
-      { stripeAccount: "acct_1" },
-    );
-  });
-
-  it("creates the inclusive 21% BTW rate tagged with the nl_vat role", async () => {
-    resolve(stripe.taxRates.create, { id: "txr_new" });
-
-    const rate = await createInclusiveNlVatTaxRate({
-      stripeAccountId: "acct_1",
-      idempotencyKey: "creator-cr_1-nl-vat-tax-rate",
-    });
-
-    expect(rate.id).toBe("txr_new");
-    expect(stripe.taxRates.create).toHaveBeenCalledWith(
-      {
-        display_name: "BTW",
-        percentage: 21,
-        inclusive: true,
-        country: "NL",
-        tax_type: "vat",
-        metadata: { role: "nl_vat" },
-      },
-      {
-        stripeAccount: "acct_1",
-        idempotencyKey: "creator-cr_1-nl-vat-tax-rate",
-      },
-    );
   });
 });
 

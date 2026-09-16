@@ -1,5 +1,6 @@
 // See docs/domain/self-billed-invoices.md
 import { logger } from "@/lib/logger";
+import { ensureNlVatTaxRate } from "@/lib/nl-vat-tax-rate";
 import { stripeEpochToDate } from "@/lib/stripe";
 import { stripeIdempotencyKey } from "@/lib/stripe-idempotency";
 import {
@@ -9,7 +10,6 @@ import {
 } from "./db";
 import { selfBilledInvoiceFooter } from "./footer";
 import { formatSelfBilledLineDescription } from "./line-description";
-import { ensureNlVatTaxRate } from "./nl-vat-tax-rate";
 import {
   createBuyerInvoiceItem,
   createDraftSelfBilledInvoice,
@@ -109,7 +109,13 @@ export async function createSelfBilledInvoiceDraft(
   const vatTreatment = input.vatTreatment ?? deriveVatTreatment(creator);
   const taxRateId =
     vatTreatment === "nl_vat"
-      ? await ensureNlVatTaxRate({ creator })
+      ? await ensureNlVatTaxRate({
+          inclusive: true,
+          stripeAccountId: creator.stripeAccountId,
+          idempotencyKey: stripeIdempotencyKey("creator", creator.id, {
+            step: "nl-vat-tax-rate",
+          }),
+        })
       : undefined;
   const key = (step: string) =>
     stripeIdempotencyKey("payout", payout.id, { step });

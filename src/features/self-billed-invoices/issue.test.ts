@@ -13,12 +13,13 @@ vi.mock("./stripe", () => ({
   paySelfBilledInvoiceOutOfBand: vi.fn(),
 }));
 
-vi.mock("./nl-vat-tax-rate", () => ({
+vi.mock("@/lib/nl-vat-tax-rate", () => ({
   ensureNlVatTaxRate: vi.fn(),
 }));
 
 vi.mock("@/lib/logger");
 
+import { ensureNlVatTaxRate } from "@/lib/nl-vat-tax-rate";
 import { resolve } from "@/test/helpers";
 import {
   createSelfBilledInvoice,
@@ -30,7 +31,6 @@ import {
   finalizeSelfBilledInvoiceDraft,
   issueSelfBilledInvoice,
 } from "./issue";
-import { ensureNlVatTaxRate } from "./nl-vat-tax-rate";
 import {
   createBuyerInvoiceItem,
   createDraftSelfBilledInvoice,
@@ -240,10 +240,9 @@ describe("issueSelfBilledInvoice", () => {
     await issueSelfBilledInvoice({ ...baseInput(), vatTreatment: "nl_vat" });
 
     expect(ensureNlVatTaxRate).toHaveBeenCalledWith({
-      creator: expect.objectContaining({
-        id: "cr_1",
-        stripeAccountId: "acct_1",
-      }),
+      inclusive: true,
+      stripeAccountId: "acct_1",
+      idempotencyKey: "creator-cr_1-nl-vat-tax-rate",
     });
     expect(createBuyerInvoiceItem).toHaveBeenCalledWith(
       expect.objectContaining({ taxRateId: "txr_nl" }),
