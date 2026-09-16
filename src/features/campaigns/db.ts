@@ -180,11 +180,6 @@ export const getCampaignReconciliationContext = async (campaignId: string) => {
   });
 };
 
-/**
- * Line item amounts plus each line's creator VAT fields, and the platform
- * fee, for `resolveBrandSideSettlement`'s brand-invoice-total denominator.
- * See `campaignInvoiceTotals` (src/features/campaigns/invoice-totals.ts).
- */
 export const getCampaignLineItemsForInvoiceTotals = async (
   campaignId: string,
 ) => {

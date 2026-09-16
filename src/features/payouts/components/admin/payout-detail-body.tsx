@@ -4,10 +4,12 @@ import { DetailRow } from "@/components/shared/admin/shared/detail-row";
 import { SectionShell } from "@/components/shared/admin/shared/section-shell";
 import { StatusBadge } from "@/components/shared/status-badge";
 import { stripeDashboardUrl } from "@/config/stripe";
-import { campaignInvoiceTotals } from "@/features/campaigns/invoice-totals";
+import {
+  campaignInvoiceTotals,
+  invoiceLineFromLineItem,
+} from "@/features/campaigns/invoice-totals";
 import type { getPayoutById } from "@/features/payouts/db";
 import { RetrySelfBilledInvoiceButton } from "@/features/self-billed-invoices/components/admin/retry-button";
-import { deriveVatTreatment } from "@/features/self-billed-invoices/vat-treatment";
 import { formatCurrency, formatDate, formatDateTime } from "@/lib/format";
 
 type Payout = NonNullable<Awaited<ReturnType<typeof getPayoutById>>>;
@@ -29,10 +31,7 @@ export function PayoutDetailBody({
   const selfBillingFailed = payout.selfBillingStatus === "failed" && released;
 
   const expectedInvoiceTotal = campaignInvoiceTotals({
-    lines: payout.campaign.lineItems.map((li) => ({
-      amountCents: li.amount,
-      vatTreatment: deriveVatTreatment(li.creator),
-    })),
+    lines: payout.campaign.lineItems.map(invoiceLineFromLineItem),
     platformFeeAmount: payout.campaign.platformFeeAmount,
   }).total;
 

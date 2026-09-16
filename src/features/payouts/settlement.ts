@@ -1,14 +1,16 @@
 // See docs/domain/billing.md § Settlement math
 import type Stripe from "stripe";
 import { getCampaignLineItemsForInvoiceTotals } from "@/features/campaigns/db";
-import { campaignInvoiceTotals } from "@/features/campaigns/invoice-totals";
+import {
+  campaignInvoiceTotals,
+  invoiceLineFromLineItem,
+} from "@/features/campaigns/invoice-totals";
 import { getLatestInvoiceForCampaign } from "@/features/invoices/db";
 import {
   getStripeBalanceTransaction,
   getStripeChargeWithBalanceTransaction,
   getStripeInvoiceWithPayments,
 } from "@/features/payouts/stripe";
-import { deriveVatTreatment } from "@/features/self-billed-invoices/vat-treatment";
 import { logger } from "@/lib/logger";
 
 /**
@@ -74,16 +76,11 @@ export async function resolveBrandSideSettlement({
   }
 
   // Must match the brand-side Stripe invoice composition in
-  // `src/features/campaigns/activate.ts` (`campaignInvoiceTotals`). Using
-  // only the line-item sum as the denominator would attribute the
-  // platform-fee (and any creator VAT) portion of the received amount to
-  // creators.
+  // `checkPreconditions`, including creator VAT, or the platform-fee and VAT
+  // portion of the received amount would be misattributed to creators.
   const campaignData = await getCampaignLineItemsForInvoiceTotals(campaignId);
   const brandInvoiceTotal = campaignInvoiceTotals({
-    lines: (campaignData?.lineItems ?? []).map((lineItem) => ({
-      amountCents: lineItem.amount,
-      vatTreatment: deriveVatTreatment(lineItem.creator),
-    })),
+    lines: (campaignData?.lineItems ?? []).map(invoiceLineFromLineItem),
     platformFeeAmount: campaignData?.platformFeeAmount ?? 0,
   }).total;
 
