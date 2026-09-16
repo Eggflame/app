@@ -89,7 +89,7 @@ const adminPayoutCampaignSelect = {
     brand: {
       select: {
         id: true,
-        billingAddress: true,
+        billingAddress: { select: { country: true } },
         organization: { select: { name: true, slug: true } },
       },
     },
