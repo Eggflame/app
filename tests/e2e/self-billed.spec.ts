@@ -7,7 +7,7 @@ import {
 import { expect, test } from "../fixtures";
 import { prisma } from "../helpers/db";
 import { seedCreator, seedPayoutScenario } from "../helpers/seed";
-import { confirm, expectToast, tabPanel } from "../helpers/ui";
+import { confirm, detailRow, expectToast, tabPanel } from "../helpers/ui";
 import {
   connectAccountNotification,
   deliverConnectWebhook,
@@ -267,15 +267,6 @@ test.describe("self-billed invoice VAT treatment", () => {
     return { invoice: invoice?.input ?? {}, item: item?.input ?? {} };
   }
 
-  // The payout detail page streams in over a couple of renders, so a bare
-  // dt/dd sibling lookup can catch a moment with two matching labels still
-  // in the DOM. Wait for exactly one before reading its value.
-  async function detailRowValue(page: Page, label: string): Promise<Locator> {
-    const dt = page.locator("dt", { hasText: new RegExp(`^${label}$`) });
-    await expect.poll(() => dt.count()).toBe(1);
-    return dt.locator("xpath=following-sibling::dd[1]");
-  }
-
   test("charges 21% VAT for a Dutch business creator with a VAT registration", async ({
     page,
     request,
@@ -327,18 +318,12 @@ test.describe("self-billed invoice VAT treatment", () => {
     await expect(
       page.getByRole("heading", { name: "Payout", exact: true }),
     ).toBeVisible();
-    await expect(await detailRowValue(page, "Creator amount")).toContainText(
-      "500.00",
-    );
-    await expect(await detailRowValue(page, "Creator VAT")).toContainText(
-      "105.00",
-    );
-    await expect(await detailRowValue(page, "Gross amount")).toContainText(
-      "605.00",
-    );
-    await expect(await detailRowValue(page, "Net")).toContainText("500.00");
-    await expect(await detailRowValue(page, "VAT")).toContainText("105.00");
-    await expect(await detailRowValue(page, "Total")).toContainText("605.00");
+    await expect(detailRow(page, "Creator amount")).toContainText("500.00");
+    await expect(detailRow(page, "Creator VAT")).toContainText("105.00");
+    await expect(detailRow(page, "Gross amount")).toContainText("605.00");
+    await expect(detailRow(page, "Net")).toContainText("500.00");
+    await expect(detailRow(page, "VAT")).toContainText("105.00");
+    await expect(detailRow(page, "Total")).toContainText("605.00");
   });
 
   test("reverse-charges a German business creator with a VAT registration", async ({

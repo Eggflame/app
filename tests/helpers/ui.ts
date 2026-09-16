@@ -142,3 +142,16 @@ export async function expectToast(
 export function statusBadge(page: Page): Locator {
   return page.getByRole("main").getByTestId("detail-status");
 }
+
+/**
+ * A `DetailRow`'s value, by its label. Scoped to `main` for the same reason
+ * as `statusBadge`: the server-rendered copy of the page still exists
+ * outside it during hydration, and an unscoped `dt` lookup can resolve to
+ * two elements.
+ */
+export function detailRow(page: Page, label: string): Locator {
+  return page
+    .getByRole("main")
+    .locator("dt", { hasText: new RegExp(`^${label}$`) })
+    .locator("xpath=following-sibling::dd[1]");
+}
