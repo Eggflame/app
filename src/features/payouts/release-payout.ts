@@ -1,4 +1,4 @@
-import { vatCents } from "@/features/campaigns/invoice-totals";
+import { grossCents } from "@/features/campaigns/invoice-totals";
 import { getCreatorStripeAccount } from "@/features/creators/stripe-account";
 import { emitAdminEvent } from "@/features/notifications/admin";
 import {
@@ -249,12 +249,10 @@ async function prepareTransfer(
     payoutId: payout.id,
     campaignId: payout.campaignId,
     brandCurrency,
-    lineItemBrandAmountCents:
-      payout.lineItem.amount +
-      vatCents(
-        payout.lineItem.amount,
-        deriveVatTreatment(payout.lineItem.creator),
-      ),
+    lineItemBrandAmountCents: grossCents(
+      payout.lineItem.amount,
+      deriveVatTreatment(payout.lineItem.creator),
+    ),
   });
   if (settlement.kind !== "resolved") {
     return {
