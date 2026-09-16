@@ -1,3 +1,4 @@
+import type Stripe from "stripe";
 import { logger } from "@/lib/logger";
 import {
   getCreatorByStripeAccountId,
@@ -5,6 +6,19 @@ import {
 } from "./db";
 import { getStripeAccount } from "./stripe";
 import { deriveCreatorStripeAccount } from "./stripe-account";
+
+export function deriveTaxFieldsFromAccount(account: Stripe.V2.Core.Account) {
+  const identity = account.identity;
+  const taxCountry = identity?.country?.toUpperCase() ?? null;
+  const businessIdNumberTypes =
+    identity?.business_details?.id_numbers?.map((idNumber) => idNumber.type) ??
+    [];
+  const individualIdNumberTypes =
+    identity?.individual?.id_numbers?.map((idNumber) => idNumber.type) ?? [];
+  const taxIdTypes = [...businessIdNumberTypes, ...individualIdNumberTypes];
+
+  return { taxIdTypes, taxCountry };
+}
 
 export async function handleAccountUpdated(stripeAccountId: string) {
   const creator = await getCreatorByStripeAccountId(stripeAccountId);
@@ -20,22 +34,12 @@ export async function handleAccountUpdated(stripeAccountId: string) {
   const fullAccount = await getStripeAccount(stripeAccountId);
   const { isVerified } = deriveCreatorStripeAccount(fullAccount);
   const stripeCurrency = fullAccount.defaults?.currency?.toUpperCase();
-
-  // Stripe never returns the raw tax_id through the API (only existence/type),
-  // so we denormalize taxIdType and taxCountry only. Individuals without a tax
-  // ID leave these fields null.
-  const identity = fullAccount.identity;
-  const taxCountry = identity?.country?.toUpperCase() ?? null;
-  const businessIdNumberType =
-    identity?.business_details?.id_numbers?.[0]?.type ?? null;
-  const individualIdNumberType =
-    identity?.individual?.id_numbers?.[0]?.type ?? null;
-  const taxIdType = businessIdNumberType ?? individualIdNumberType ?? null;
+  const { taxIdTypes, taxCountry } = deriveTaxFieldsFromAccount(fullAccount);
 
   await updateCreatorStripeAccountFields(creator.id, {
     stripeVerified: isVerified,
     ...(stripeCurrency ? { currency: stripeCurrency } : {}),
-    taxIdType,
+    taxIdTypes,
     taxCountry,
   });
 
@@ -46,7 +50,7 @@ export async function handleAccountUpdated(stripeAccountId: string) {
       stripeAccountId,
       stripeVerified: isVerified,
       currency: stripeCurrency,
-      taxIdType,
+      taxIdTypes,
       taxCountry,
     },
     "Updated creator from Stripe account event",

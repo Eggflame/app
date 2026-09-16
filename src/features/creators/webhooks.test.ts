@@ -105,7 +105,7 @@ describe("handleAccountUpdated", () => {
     });
   });
 
-  it("writes verification, uppercased currency, tax type and tax country", async () => {
+  it("writes verification, uppercased currency, tax id types and tax country", async () => {
     await handleAccountUpdated("acct_1");
 
     expect(db.creator.update).toHaveBeenCalledWith({
@@ -113,7 +113,7 @@ describe("handleAccountUpdated", () => {
       data: {
         stripeVerified: true,
         currency: "EUR",
-        taxIdType: "de_vat",
+        taxIdTypes: ["de_vat"],
         taxCountry: "DE",
       },
     });
@@ -208,41 +208,51 @@ describe("handleAccountUpdated", () => {
     await handleAccountUpdated("acct_1");
 
     expect(updateData()).toMatchObject({
-      taxIdType: "fr_nir",
+      taxIdTypes: ["fr_nir"],
       taxCountry: "FR",
     });
   });
 
-  it("prefers the business id number type over the individual one", async () => {
+  it("puts every business id number type before the individual ones", async () => {
     setAccount(
       account({
         identity: {
-          country: "de",
-          business_details: { id_numbers: [{ type: "de_vat" }] },
-          individual: { id_numbers: [{ type: "de_stn" }] },
+          country: "nl",
+          business_details: {
+            id_numbers: [{ type: "nl_kvk" }, { type: "nl_vat" }],
+          },
+          individual: { id_numbers: [{ type: "nl_bsn" }] },
         },
       }),
     );
 
     await handleAccountUpdated("acct_1");
 
-    expect(updateData()).toMatchObject({ taxIdType: "de_vat" });
+    expect(updateData()).toMatchObject({
+      taxIdTypes: ["nl_kvk", "nl_vat", "nl_bsn"],
+    });
   });
 
-  it("nulls tax fields for an account with no identity block", async () => {
+  it("writes an empty array for an account with no identity block", async () => {
     setAccount(account({ identity: null }));
 
     await handleAccountUpdated("acct_1");
 
-    expect(updateData()).toMatchObject({ taxIdType: null, taxCountry: null });
+    expect(updateData()).toMatchObject({ taxIdTypes: [], taxCountry: null });
   });
 
-  it("nulls tax fields when identity carries no id numbers or country", async () => {
+  it("writes an empty array when identity carries no id numbers or country", async () => {
     setAccount(account({ identity: {} }));
 
     await handleAccountUpdated("acct_1");
 
-    expect(updateData()).toMatchObject({ taxIdType: null, taxCountry: null });
+    expect(updateData()).toMatchObject({ taxIdTypes: [], taxCountry: null });
+  });
+
+  it("never writes the old singular taxIdType field", async () => {
+    await handleAccountUpdated("acct_1");
+
+    expect("taxIdType" in updateData()).toBe(false);
   });
 
   it("treats an eventually_due deadline as still verified", async () => {

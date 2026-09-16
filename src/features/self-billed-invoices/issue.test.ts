@@ -55,7 +55,7 @@ function baseInput() {
     creator: {
       id: "cr_1",
       stripeAccountId: "acct_1",
-      taxId: null,
+      taxIdTypes: [],
       taxCountry: null,
     },
     lineItem: {
@@ -115,7 +115,8 @@ describe("issueSelfBilledInvoice", () => {
     expect(createDraftSelfBilledInvoice).toHaveBeenCalledWith(
       expect.objectContaining({
         idempotencyKey: "payout-po_1-invoice",
-        footer: "Outside scope of EU VAT.",
+        footer:
+          "Self-billing. Invoice issued by the customer on behalf of the supplier.",
         metadata: {
           payout_id: "po_1",
           campaign_id: "cmp_1",
@@ -267,7 +268,7 @@ describe("issueSelfBilledInvoice", () => {
       creator: {
         id: "cr_1",
         stripeAccountId: "acct_1",
-        taxId: "DE123",
+        taxIdTypes: ["de_vat"],
         taxCountry: "DE",
       },
     });

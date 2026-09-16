@@ -9,7 +9,7 @@ const REVERSE_CHARGE_STATEMENT =
 const FOOTERS: Record<VatTreatment, string> = {
   nl_vat: SELF_BILLING_STATEMENT,
   reverse_charge: `${SELF_BILLING_STATEMENT} ${REVERSE_CHARGE_STATEMENT}`,
-  none: "Outside scope of EU VAT.",
+  none: SELF_BILLING_STATEMENT,
 };
 
 export function selfBilledInvoiceFooter(vatTreatment: VatTreatment): string {

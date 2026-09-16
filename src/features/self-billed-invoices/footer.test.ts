@@ -15,7 +15,7 @@ describe("selfBilledInvoiceFooter", () => {
     expect(selfBilledInvoiceFooter("nl_vat")).toBe(SELF_BILLING);
   });
 
-  it("is out of scope for none", () => {
-    expect(selfBilledInvoiceFooter("none")).toBe("Outside scope of EU VAT.");
+  it("is only the self-billing statement for none", () => {
+    expect(selfBilledInvoiceFooter("none")).toBe(SELF_BILLING);
   });
 });

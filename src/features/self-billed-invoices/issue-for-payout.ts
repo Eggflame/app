@@ -161,7 +161,7 @@ async function loadIssuanceContext(payoutId: string): Promise<IssuanceContext> {
       creator: {
         id: creator.id,
         stripeAccountId: creator.stripeAccountId,
-        taxId: creator.taxId,
+        taxIdTypes: creator.taxIdTypes,
         taxCountry: creator.taxCountry,
       },
       lineItem: {

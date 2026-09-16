@@ -230,7 +230,7 @@ describe("resolveBrandSideSettlement", () => {
           ? [
               {
                 amount: lineItemTotal,
-                creator: { taxId: null, taxCountry: null },
+                creator: { taxIdTypes: [], taxCountry: null },
               },
             ]
           : [],

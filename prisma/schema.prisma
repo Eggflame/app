@@ -195,8 +195,7 @@ model Creator {
   stripeAccountId       String?
   stripeVerified        Boolean   @default(false)
   currency              String    @default("EUR")
-  taxId                 String?
-  taxIdType             String?
+  taxIdTypes            String[]
   taxCountry            String?
   selfBillingAgreedAt   DateTime? @default(now())
   stripeBuyerCustomerId String?

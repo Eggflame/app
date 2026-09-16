@@ -24,7 +24,7 @@ export type CampaignInvoiceTotals = {
 
 export function invoiceLineFromLineItem(item: {
   amount: number;
-  creator: { taxId: string | null; taxCountry: string | null } | null;
+  creator: { taxIdTypes: string[]; taxCountry: string | null } | null;
 }): InvoiceLine {
   return {
     amountCents: item.amount,

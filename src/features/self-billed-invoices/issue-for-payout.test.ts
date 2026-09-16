@@ -66,7 +66,7 @@ function loadedPayout(overrides: Record<string, unknown> = {}) {
         id: "cr_1",
         stripeAccountId: "acct_1",
         stripeBuyerCustomerId: "cus_buyer_1",
-        taxId: null,
+        taxIdTypes: [],
         taxCountry: null,
       },
     },

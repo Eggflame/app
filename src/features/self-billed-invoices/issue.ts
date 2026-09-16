@@ -40,7 +40,7 @@ export type IssueSelfBilledInvoiceResult = {
 type Creator = {
   id: string;
   stripeAccountId: string;
-  taxId: string | null;
+  taxIdTypes: string[];
   taxCountry: string | null;
 };
 

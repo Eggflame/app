@@ -88,7 +88,7 @@ function buildPayout(overrides: Record<string, unknown> = {}) {
         id: "cr_1",
         stripeAccountId: "acct_1",
         stripeBuyerCustomerId: "cus_1",
-        taxId: "TAX1",
+        taxIdTypes: ["nl_vat"],
         taxCountry: "NL",
         selfBillingAgreedAt: new Date("2026-01-01"),
         organization: { name: "Cool Creator" },
