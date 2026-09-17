@@ -232,6 +232,31 @@ describe("toEnrichedInvoice", () => {
       ).toBe(0);
     });
 
+    it("adds the creator VAT of a Dutch business creator", () => {
+      const out = toEnrichedInvoice(
+        buildInvoice({
+          campaign: {
+            id: "c",
+            name: "n",
+            platformFeeAmount: 1_000,
+            lineItems: [
+              lineItem("a", 10_000, {
+                creator: {
+                  id: "creator_a",
+                  organization: { name: "Creator a" },
+                  taxIdTypes: ["nl_kvk", "nl_vat"],
+                  taxCountry: "NL",
+                },
+              }),
+              lineItem("b", 5_000),
+            ],
+          },
+        }),
+      );
+      expect(out.campaign.creatorVatCents).toBe(2_100);
+      expect(out.campaign.totalCents).toBe(18_100);
+    });
+
     it("handles a negative (credit) line item", () => {
       expect(
         toEnrichedInvoice(

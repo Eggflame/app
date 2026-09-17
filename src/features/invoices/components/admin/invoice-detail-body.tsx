@@ -90,6 +90,19 @@ export function InvoiceDetailBody({
                   </td>
                 </tr>
               ))}
+              {invoice.campaign.creatorVatCents > 0 && (
+                <tr>
+                  <td className="px-4 py-2.5 text-muted-foreground">
+                    Creator VAT
+                  </td>
+                  <td className="px-4 py-2.5 text-right font-mono tabular-nums text-muted-foreground">
+                    {formatCurrency(
+                      invoice.campaign.creatorVatCents,
+                      invoice.currency,
+                    )}
+                  </td>
+                </tr>
+              )}
               <tr>
                 <td className="px-4 py-2.5 text-muted-foreground">
                   Platform fee
