@@ -1,3 +1,8 @@
+import {
+  campaignInvoiceTotals,
+  invoiceLineFromLineItem,
+} from "@/features/campaigns/invoice-totals";
+import { creatorVatSelect } from "@/features/self-billed-invoices/vat-treatment";
 import { db } from "@/lib/prisma";
 
 export type InvoiceWithRelations = Awaited<
@@ -14,6 +19,7 @@ export type EnrichedInvoice = {
     id: string;
     name: string;
     totalCents: number;
+    creatorVatCents: number;
     platformFeeCents: number;
   };
   lineItems: {
@@ -56,6 +62,7 @@ const invoiceInclude = {
             select: {
               id: true,
               organization: { select: { name: true } },
+              ...creatorVatSelect,
             },
           },
         },
@@ -225,6 +232,10 @@ export async function getAllInvoices() {
 export function toEnrichedInvoice(
   invoice: NonNullable<Awaited<ReturnType<typeof getInvoiceById>>>,
 ): EnrichedInvoice {
+  const totals = campaignInvoiceTotals({
+    lines: invoice.campaign.lineItems.map(invoiceLineFromLineItem),
+    platformFeeAmount: invoice.campaign.platformFeeAmount,
+  });
   return {
     id: invoice.id,
     stripeInvoiceId: invoice.stripeInvoiceId,
@@ -239,10 +250,9 @@ export function toEnrichedInvoice(
     campaign: {
       id: invoice.campaign.id,
       name: invoice.campaign.name,
-      totalCents:
-        invoice.campaign.lineItems.reduce((sum, li) => sum + li.amount, 0) +
-        invoice.campaign.platformFeeAmount,
-      platformFeeCents: invoice.campaign.platformFeeAmount,
+      totalCents: totals.total,
+      creatorVatCents: totals.creatorVat,
+      platformFeeCents: totals.platformFee,
     },
     lineItems: invoice.campaign.lineItems.map((li) => ({
       id: li.id,

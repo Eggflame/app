@@ -77,6 +77,7 @@ describe("toEnrichedInvoice", () => {
         id: "camp_1",
         name: "Spring",
         totalCents: 120_000,
+        creatorVatCents: 0,
         platformFeeCents: 20_000,
       },
       lineItems: [
