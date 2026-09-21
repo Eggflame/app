@@ -31,6 +31,7 @@ The sticky footer on the draft campaign page follows the form's validity and dir
 | Clean and activatable | "Activate campaign" (primary, with confirm dialog) + "Delete draft" (secondary, with confirm dialog) |
 
 "Activatable" mirrors the precondition activation itself checks: invoice total above zero, plus a valid form. A clean draft that is not yet activatable (no line items, no platform fee) has nothing useful to submit or activate, so both footer buttons stay disabled rather than showing a dead-end "Activate campaign" button with an explanatory tooltip. "Delete draft" is available from both the footer and the header overflow menu, since a draft can be abandoned at any point while it is being filled in; both share the same confirm dialog and delete action (`DeleteDraftDialog`).
+`brandId` follows the same draft-only rule: a draft can be moved to any other existing brand, but once a campaign has left draft its brand is locked, since it has already been invoiced to that brand. `updateCampaign` treats the incoming `brandId` as an editable field rather than a lookup scope: it looks the campaign up by id alone, and if the incoming brand differs from the stored one, it requires `status: "draft"` (`brand_locked` otherwise) and that the target brand exists (`brand_not_found` otherwise). Moving the brand does not touch `Campaign.currency` or line item amounts; see [Currency snapshot](#currency-snapshot) for why the currency deliberately does not follow the brand.
 
 ## Activation (`activateCampaign`, `src/features/campaigns/activate.ts`)
 

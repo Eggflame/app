@@ -243,7 +243,7 @@ describe("adminUpdateCampaignAction", () => {
   });
 
   it("maps not_found to a Campaign not found error", async () => {
-    resolve(db.campaign.findFirst, null);
+    resolve(db.campaign.findUnique, null);
 
     const result = await adminUpdateCampaignAction({
       id: "cmp_1",
@@ -256,8 +256,9 @@ describe("adminUpdateCampaignAction", () => {
   });
 
   it("maps locked to the void-the-invoice error", async () => {
-    resolve(db.campaign.findFirst, {
+    resolve(db.campaign.findUnique, {
       id: "cmp_1",
+      brandId: "brd_1",
       status: "active",
       lineItems: [],
     });
@@ -276,8 +277,9 @@ describe("adminUpdateCampaignAction", () => {
   });
 
   it("returns the updated campaign on the updated branch", async () => {
-    resolve(db.campaign.findFirst, {
+    resolve(db.campaign.findUnique, {
       id: "cmp_1",
+      brandId: "brd_1",
       status: "draft",
       lineItems: [],
     });
@@ -296,8 +298,9 @@ describe("adminUpdateCampaignAction", () => {
   });
 
   it("allows editing name on a locked campaign because it is not a locked field", async () => {
-    resolve(db.campaign.findFirst, {
+    resolve(db.campaign.findUnique, {
       id: "cmp_1",
+      brandId: "brd_1",
       status: "active",
       lineItems: [],
     });
@@ -309,6 +312,67 @@ describe("adminUpdateCampaignAction", () => {
     });
 
     expect(result).toHaveProperty("data");
+  });
+
+  it("moves a draft campaign to another brand", async () => {
+    resolve(db.campaign.findUnique, {
+      id: "cmp_1",
+      brandId: "brd_1",
+      status: "draft",
+      lineItems: [],
+    });
+    resolve(db.brand.findUnique, { id: "brd_2" });
+
+    const result = await adminUpdateCampaignAction({
+      id: "cmp_1",
+      brandId: "brd_2",
+      data: {},
+    });
+
+    expect(result).toHaveProperty("data");
+    expect(db.campaign.update).toHaveBeenCalledWith({
+      where: { id: "cmp_1" },
+      data: { brandId: "brd_2" },
+    });
+  });
+
+  it("maps brand_locked to a draft-only error on a non-draft campaign", async () => {
+    resolve(db.campaign.findUnique, {
+      id: "cmp_1",
+      brandId: "brd_1",
+      status: "active",
+      lineItems: [],
+    });
+
+    const result = await adminUpdateCampaignAction({
+      id: "cmp_1",
+      brandId: "brd_2",
+      data: {},
+    });
+
+    expect(result).toEqual({
+      serverError: "Brand can only be changed while the campaign is a draft.",
+    });
+    expect(db.$transaction).not.toHaveBeenCalled();
+  });
+
+  it("maps brand_not_found to a Brand not found error", async () => {
+    resolve(db.campaign.findUnique, {
+      id: "cmp_1",
+      brandId: "brd_1",
+      status: "draft",
+      lineItems: [],
+    });
+    resolve(db.brand.findUnique, null);
+
+    const result = await adminUpdateCampaignAction({
+      id: "cmp_1",
+      brandId: "brd_missing",
+      data: {},
+    });
+
+    expect(result).toEqual({ serverError: "Brand not found" });
+    expect(db.$transaction).not.toHaveBeenCalled();
   });
 });
 
