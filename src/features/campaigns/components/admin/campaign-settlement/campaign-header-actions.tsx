@@ -15,7 +15,6 @@ import { useRouter } from "next/navigation";
 import { useAction } from "next-safe-action/hooks";
 import { useState } from "react";
 import { toast } from "sonner";
-import { ConfirmDialog } from "@/components/shared/confirm-dialog";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -35,10 +34,10 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import {
-  adminDeleteCampaignAction,
   adminDuplicateCampaignAction,
   adminTransitionCampaignStatusAction,
 } from "@/features/campaigns/actions";
+import { DeleteDraftDialog } from "@/features/campaigns/components/admin/delete-draft-dialog";
 import type { CampaignStatus } from "@/features/campaigns/status";
 import { adminVoidInvoiceAction } from "@/features/invoices/actions";
 
@@ -118,15 +117,6 @@ export function CampaignHeaderActions({
       toast.error(error.serverError ?? "Failed to cancel campaign"),
   });
 
-  const deleteDraft = useAction(adminDeleteCampaignAction, {
-    onSuccess: () => {
-      toast.success("Draft campaign deleted");
-      router.push("/admin/campaigns");
-    },
-    onError: ({ error }) =>
-      toast.error(error.serverError ?? "Failed to delete campaign"),
-  });
-
   const availability = campaignHeaderActionAvailability(
     campaignStatus,
     stripeInvoiceUrl,
@@ -141,7 +131,7 @@ export function CampaignHeaderActions({
             variant="ghost"
             size="icon-sm"
             aria-label="Campaign actions"
-            disabled={duplicate.isPending || deleteDraft.isPending}
+            disabled={duplicate.isPending}
           >
             <MoreVertical className="size-4" />
           </Button>
@@ -221,15 +211,11 @@ export function CampaignHeaderActions({
         </DropdownMenuContent>
       </DropdownMenu>
 
-      <ConfirmDialog
+      <DeleteDraftDialog
+        campaignId={campaignId}
+        brandId={brandId}
         open={deleteOpen}
         onOpenChange={setDeleteOpen}
-        title="Delete this draft?"
-        description="This draft campaign will be permanently deleted. This action cannot be undone."
-        confirmLabel="Delete draft"
-        variant="destructive"
-        onConfirm={() => deleteDraft.execute({ id: campaignId, brandId })}
-        isPending={deleteDraft.isPending}
       />
 
       <AlertDialog open={voidOpen} onOpenChange={setVoidOpen}>

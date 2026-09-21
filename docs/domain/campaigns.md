@@ -20,6 +20,18 @@ Completion requires payout release: a campaign with everything else done still s
 
 Financial fields (line items, platform fee, `referenceId`) lock the moment a campaign leaves draft. `name`, `brief`, and internal notes stay editable in every status. Enforced twice: disabled inputs in the UI, and a draft-status check inside the server actions (`requireDraftCampaign()` for line items/fee, an equivalent check in `adminUpdateCampaignAction` for `referenceId`).
 
+## Draft footer
+
+The sticky footer on the draft campaign page follows the form's validity and dirtiness, not just dirtiness:
+
+| State | Footer |
+|---|---|
+| Dirty (any validity) | "Save changes" (primary, disabled while invalid or submitting) + "Discard" |
+| Clean and not activatable | "Save changes" (primary, disabled) + "Discard" (disabled) |
+| Clean and activatable | "Activate campaign" (primary, with confirm dialog) + "Delete draft" (secondary, with confirm dialog) |
+
+"Activatable" mirrors the precondition activation itself checks: invoice total above zero, plus a valid form. A clean draft that is not yet activatable (no line items, no platform fee) has nothing useful to submit or activate, so both footer buttons stay disabled rather than showing a dead-end "Activate campaign" button with an explanatory tooltip. "Delete draft" is available from both the footer and the header overflow menu, since a draft can be abandoned at any point while it is being filled in; both share the same confirm dialog and delete action (`DeleteDraftDialog`).
+
 ## Activation (`activateCampaign`, `src/features/campaigns/activate.ts`)
 
 Atomic: any failed step aborts activation with no partial state persisted.

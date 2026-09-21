@@ -691,6 +691,107 @@ test.describe("campaign row menu", () => {
   });
 });
 
+test.describe("draft footer", () => {
+  test("an empty clean draft shows disabled Save changes and Discard, and no Activate button", async ({
+    page,
+  }) => {
+    const brand = await seedBrand();
+    const draft = await seedCampaign(brand.brandId, []);
+
+    await page.goto(`/admin/campaigns/${draft.campaignId}`);
+
+    await expect(
+      page.getByRole("button", { name: "Save changes" }),
+    ).toBeDisabled();
+    await expect(page.getByRole("button", { name: "Discard" })).toBeDisabled();
+    await expect(
+      page.getByRole("button", { name: "Activate campaign" }),
+    ).toHaveCount(0);
+    await expect(
+      page.getByRole("button", { name: "Delete draft" }),
+    ).toHaveCount(0);
+  });
+
+  test("a priced clean draft shows Activate campaign and Delete draft", async ({
+    page,
+  }) => {
+    const brand = await seedBrand();
+    const creator = await seedCreator();
+    const draft = await seedCampaign(brand.brandId, [
+      { creatorId: creator.creatorId },
+    ]);
+
+    await page.goto(`/admin/campaigns/${draft.campaignId}`);
+
+    await expect(
+      page.getByRole("button", { name: "Activate campaign" }),
+    ).toBeEnabled();
+    await expect(
+      page.getByRole("button", { name: "Delete draft" }),
+    ).toBeVisible();
+    await expect(
+      page.getByRole("button", { name: "Save changes" }),
+    ).toHaveCount(0);
+    await expect(page.getByRole("button", { name: "Discard" })).toHaveCount(0);
+  });
+
+  test("footer Delete draft confirms, deletes and lands on the campaigns list", async ({
+    page,
+  }) => {
+    const brand = await seedBrand();
+    const creator = await seedCreator();
+    const draft = await seedCampaign(brand.brandId, [
+      { creatorId: creator.creatorId },
+    ]);
+
+    await page.goto(`/admin/campaigns/${draft.campaignId}`);
+
+    await confirm(page, {
+      trigger: page.getByRole("button", { name: "Delete draft" }),
+      title: "Delete this draft?",
+      confirm: "Delete draft",
+    });
+    await expectToast(page, "Draft campaign deleted");
+
+    await expect(page).toHaveURL(/\/admin\/campaigns$/);
+    expect(
+      await prisma.campaign.findUnique({ where: { id: draft.campaignId } }),
+    ).toBeNull();
+  });
+
+  test("editing a field switches the footer to Save changes and Discard", async ({
+    page,
+  }) => {
+    const brand = await seedBrand();
+    const creator = await seedCreator();
+    const draft = await seedCampaign(brand.brandId, [
+      { creatorId: creator.creatorId },
+    ]);
+
+    await page.goto(`/admin/campaigns/${draft.campaignId}`);
+    await expect(
+      page.getByRole("button", { name: "Activate campaign" }),
+    ).toBeVisible();
+
+    await settle(async () => {
+      const name = page.getByLabel("Campaign name");
+      await name.fill(`${draft.name} edited`);
+      await expect(name).toHaveValue(`${draft.name} edited`);
+    });
+
+    await expect(
+      page.getByRole("button", { name: "Save changes" }),
+    ).toBeVisible();
+    await expect(page.getByRole("button", { name: "Discard" })).toBeEnabled();
+    await expect(
+      page.getByRole("button", { name: "Activate campaign" }),
+    ).toHaveCount(0);
+    await expect(
+      page.getByRole("button", { name: "Delete draft" }),
+    ).toHaveCount(0);
+  });
+});
+
 // Same hydration remount hazard as the invoices toolbar's search input: the
 // table state hook applies its post-mount merge right around when this fills,
 // so retry until the value sticks.

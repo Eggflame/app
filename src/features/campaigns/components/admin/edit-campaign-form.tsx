@@ -40,11 +40,6 @@ import {
   StickyFooter,
   StickyFooterStatus,
 } from "@/components/ui/sticky-footer";
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipTrigger,
-} from "@/components/ui/tooltip";
 import type { BrandVatTreatment } from "@/features/brands/vat-treatment";
 import {
   adminTransitionCampaignStatusAction,
@@ -54,6 +49,7 @@ import {
   CampaignLineItemsTableEditable,
   type CampaignTableCreator,
 } from "@/features/campaigns/components/admin/campaign-line-items-table";
+import { DeleteDraftDialog } from "@/features/campaigns/components/admin/delete-draft-dialog";
 import { updateCampaignSchema } from "@/features/campaigns/schema";
 import type { Campaign } from "@/generated/prisma/client";
 import { useDirtyGuard } from "@/hooks/use-dirty-guard";
@@ -166,8 +162,16 @@ export function EditCampaignForm({
   const isDirty = form.formState.isDirty;
   const isValid = form.formState.isValid;
   const isSubmitting = status === "executing";
+  const activatable = invoiceTotal > 0 && isValid;
 
   useDirtyGuard(isDirty);
+
+  function discardChanges() {
+    clearRichTextDraft(briefDraftKey);
+    clearRichTextDraft(notesDraftKey);
+    form.reset(defaultValues);
+    setEditorResetKey((key) => key + 1);
+  }
 
   return (
     <div className="space-y-6 pb-32">
@@ -211,8 +215,8 @@ export function EditCampaignForm({
                 name="name"
                 render={({ field, fieldState }) => (
                   <Field data-invalid={fieldState.invalid}>
-                    <FieldLabel>Campaign name</FieldLabel>
-                    <Input {...field} />
+                    <FieldLabel htmlFor="name">Campaign name</FieldLabel>
+                    <Input id="name" {...field} />
                     <FieldError errors={[fieldState.error]} />
                   </Field>
                 )}
@@ -296,42 +300,50 @@ export function EditCampaignForm({
 
       {isDirty ? (
         <FormShell
-          isDirty={isDirty}
+          isDirty
           discardTitle="Discard changes?"
           discardDescription="Your changes haven't been saved. This will revert the form to the last saved state."
-          onDiscard={() => {
-            clearRichTextDraft(briefDraftKey);
-            clearRichTextDraft(notesDraftKey);
-            form.reset(defaultValues);
-            setEditorResetKey((key) => key + 1);
-          }}
+          onDiscard={discardChanges}
           discardDisabled={isSubmitting}
           submitLabel="Save changes"
           submitDisabled={!isValid || isSubmitting}
           submitPending={isSubmitting}
           submitFormId={FORM_ID}
         />
-      ) : (
-        <ActivateCampaignFooter
+      ) : activatable ? (
+        <ActivateOrDeleteFooter
           campaignId={initialData.id}
+          brandId={initialData.brandId}
           brandName={brandName}
           paymentTerms={paymentTerms}
           invoiceTotal={invoiceTotal}
           currency={initialData.currency}
+        />
+      ) : (
+        <FormShell
+          isDirty={false}
+          onDiscard={discardChanges}
+          discardDisabled
+          submitLabel="Save changes"
+          submitDisabled
+          submitPending={false}
+          submitFormId={FORM_ID}
         />
       )}
     </div>
   );
 }
 
-function ActivateCampaignFooter({
+function ActivateOrDeleteFooter({
   campaignId,
+  brandId,
   brandName,
   paymentTerms,
   invoiceTotal,
   currency,
 }: {
   campaignId: string;
+  brandId: string;
   brandName: string;
   paymentTerms: number;
   invoiceTotal: number;
@@ -354,7 +366,12 @@ function ActivateCampaignFooter({
   return (
     <StickyFooter variant="actions">
       <StickyFooterStatus />
-      {invoiceTotal > 0 ? (
+      <div className="flex items-center gap-2">
+        <DeleteDraftDialog
+          campaignId={campaignId}
+          brandId={brandId}
+          trigger={<Button variant="secondary">Delete draft</Button>}
+        />
         <ConfirmDialog
           title="Activate campaign?"
           description={`This creates and sends a ${formatCurrency(invoiceTotal, currency)} Stripe invoice to ${brandName} (${paymentTerms}-day terms) and seeds pending payouts for each creator.`}
@@ -368,18 +385,7 @@ function ActivateCampaignFooter({
             </Button>
           }
         />
-      ) : (
-        <Tooltip>
-          <TooltipTrigger asChild>
-            <span>
-              <Button disabled>Activate campaign</Button>
-            </span>
-          </TooltipTrigger>
-          <TooltipContent>
-            Add a platform fee or a line item first
-          </TooltipContent>
-        </Tooltip>
-      )}
+      </div>
     </StickyFooter>
   );
 }
