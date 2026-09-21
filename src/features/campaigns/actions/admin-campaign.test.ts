@@ -457,6 +457,65 @@ describe("adminUpdateCampaignAction", () => {
     });
   });
 
+  it("does not call Stripe when the full form state carries unchanged invoice values", async () => {
+    resolve(
+      db.campaign.findUnique,
+      existingDraftCampaign({
+        referenceId: null,
+        platformFeeAmount: 1_500,
+        lineItems: [
+          { amount: 10_000, creatorId: "crt_1", creator: {} },
+          { amount: 5_000, creatorId: "crt_2", creator: {} },
+        ],
+      }),
+    );
+
+    const result = await adminUpdateCampaignAction({
+      id: "cmp_1",
+      brandId: "brd_1",
+      data: {
+        name: "Spring Drop",
+        referenceId: "",
+        brief: "Edited brief",
+        internalNotes: "Edited notes",
+        platformFeeAmount: 15,
+        lineItems: [
+          { id: "li_2", creatorId: "crt_2", amount: 50, description: "Short" },
+          { id: "li_1", creatorId: "crt_1", amount: 100, description: "Reel" },
+        ],
+      },
+    });
+
+    expect(result).toHaveProperty("data");
+    expect(ensureDraftInvoice).not.toHaveBeenCalled();
+    expect(deleteDraftInvoicesForCampaign).not.toHaveBeenCalled();
+  });
+
+  it("syncs Stripe when a line item amount changes inside the full form state", async () => {
+    resolve(
+      db.campaign.findUnique,
+      existingDraftCampaign({
+        lineItems: [{ amount: 10_000, creatorId: "crt_1", creator: {} }],
+      }),
+    );
+    resolve(db.creator.findMany, [
+      { id: "crt_1", taxIdTypes: [], taxCountry: "DE" },
+    ]);
+
+    await adminUpdateCampaignAction({
+      id: "cmp_1",
+      brandId: "brd_1",
+      data: {
+        name: "Spring Drop",
+        referenceId: "REF-1",
+        platformFeeAmount: 0,
+        lineItems: [{ id: "li_1", creatorId: "crt_1", amount: 120 }],
+      },
+    });
+
+    expect(ensureDraftInvoice).toHaveBeenCalledTimes(1);
+  });
+
   it("rebuilds the line item snapshot with creator VAT fields before syncing", async () => {
     resolve(db.campaign.findUnique, existingDraftCampaign());
     resolve(db.creator.findMany, [
@@ -480,6 +539,7 @@ describe("adminUpdateCampaignAction", () => {
         lineItems: [
           {
             amount: 10_000,
+            creatorId: "crt_1",
             creator: { taxIdTypes: ["EU_VAT"], taxCountry: "NL" },
           },
         ],

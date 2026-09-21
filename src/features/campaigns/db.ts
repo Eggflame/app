@@ -212,6 +212,7 @@ export const getCampaignForDraftInvoice = async (id: string) => {
       lineItems: {
         select: {
           amount: true,
+          creatorId: true,
           creator: { select: creatorVatSelect },
         },
       },

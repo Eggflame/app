@@ -129,6 +129,7 @@ async function buildLineItemsForSnapshot(
     }
     return {
       amount: toCents(item.amount),
+      creatorId: item.creatorId,
       creator: {
         taxIdTypes: creator.taxIdTypes,
         taxCountry: creator.taxCountry,
@@ -171,11 +172,53 @@ async function buildDraftInvoiceSnapshot(
   };
 }
 
+function lineItemKeys(items: { creatorId: string; amount: number }[]) {
+  return items.map((item) => `${item.creatorId}:${item.amount}`).sort();
+}
+
+/**
+ * The edit form submits its whole state, so a defined field is not a changed
+ * one. Only a real difference in an invoice-affecting value counts, which
+ * keeps brief-only and internal-notes-only saves away from Stripe.
+ */
+function invoiceFieldsChanged(
+  existing: DraftInvoiceCampaign,
+  data: UpdateCampaignInput,
+): boolean {
+  if (data.name !== undefined && data.name !== existing.name) return true;
+  if (
+    data.referenceId !== undefined &&
+    (data.referenceId || null) !== (existing.referenceId || null)
+  ) {
+    return true;
+  }
+  if (
+    data.platformFeeAmount !== undefined &&
+    toCents(data.platformFeeAmount) !== existing.platformFeeAmount
+  ) {
+    return true;
+  }
+  if (data.lineItems !== undefined) {
+    const incoming = lineItemKeys(
+      data.lineItems.map((item) => ({
+        creatorId: item.creatorId,
+        amount: toCents(item.amount),
+      })),
+    );
+    const current = lineItemKeys(existing.lineItems);
+    return (
+      incoming.length !== current.length ||
+      incoming.some((key, index) => key !== current[index])
+    );
+  }
+  return false;
+}
+
 /**
  * Keeps a draft campaign's Stripe draft invoice in sync with an incoming
  * edit before the DB write lands, so a Stripe failure never leaves a saved
- * change unbilled. A no-op for edits that touch neither the brand nor any
- * invoice-affecting field (name, reference, line items, platform fee): a
+ * change unbilled. A no-op for edits that change neither the brand nor any
+ * invoice-affecting value (name, reference, line items, platform fee): a
  * brief-only or internal-notes-only save never calls Stripe.
  *
  * A brand switch onto a brand missing a Stripe customer, or a brand that no
@@ -188,14 +231,9 @@ async function syncDraftInvoiceForUpdate(
   parsedInput: { brandId: string; data: UpdateCampaignInput },
 ): Promise<void> {
   const brandChanged = parsedInput.brandId !== existing.brandId;
-  const stripeSyncNeeded =
-    brandChanged ||
-    parsedInput.data.name !== undefined ||
-    parsedInput.data.referenceId !== undefined ||
-    parsedInput.data.lineItems !== undefined ||
-    parsedInput.data.platformFeeAmount !== undefined;
-
-  if (!stripeSyncNeeded) return;
+  if (!brandChanged && !invoiceFieldsChanged(existing, parsedInput.data)) {
+    return;
+  }
 
   let newBrand: NonNullable<
     Awaited<ReturnType<typeof getBrandForDraftInvoice>>
