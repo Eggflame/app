@@ -794,6 +794,220 @@ describe("invoice tax computation", () => {
   });
 });
 
+describe("invoice item updates and deletes", () => {
+  async function draftWithItem(amount: number) {
+    const customer = await stripe.customers.create({ name: "Brand" });
+    const invoice = await stripe.invoices.create({
+      customer: customer.id,
+      currency: "eur",
+      collection_method: "send_invoice",
+    });
+    const item = await stripe.invoiceItems.create({
+      customer: customer.id,
+      invoice: invoice.id,
+      amount,
+      currency: "eur",
+      description: "Campaign fee",
+    });
+    return { customer, invoice, item };
+  }
+
+  it("updates an item's amount and description, reflected in the invoice", async () => {
+    const { invoice, item } = await draftWithItem(10_000);
+
+    const updated = await stripe.invoiceItems.update(item.id, {
+      amount: 15_000,
+      description: "Updated fee",
+    });
+    expect(updated.amount).toBe(15_000);
+    expect(updated.description).toBe("Updated fee");
+
+    const retrieved = await stripe.invoices.retrieve(invoice.id);
+    expect(retrieved.total).toBe(15_000);
+    expect(retrieved.lines.data[0]?.description).toBe("Updated fee");
+  });
+
+  it("accepts a zero amount on both create and update", async () => {
+    const customer = await stripe.customers.create({ name: "Brand" });
+    const zero = await stripe.invoiceItems.create({
+      customer: customer.id,
+      amount: 0,
+      currency: "eur",
+    });
+    expect(zero.amount).toBe(0);
+
+    const { item } = await draftWithItem(10_000);
+    const updated = await stripe.invoiceItems.update(item.id, { amount: 0 });
+    expect(updated.amount).toBe(0);
+  });
+
+  it("deletes an item, removing it from the invoice's totals", async () => {
+    const { customer, invoice, item } = await draftWithItem(10_000);
+    const second = await stripe.invoiceItems.create({
+      customer: customer.id,
+      invoice: invoice.id,
+      amount: 5_000,
+      currency: "eur",
+    });
+
+    const deleted = await stripe.invoiceItems.del(item.id);
+    expect(deleted.deleted).toBe(true);
+
+    const retrieved = await stripe.invoices.retrieve(invoice.id);
+    expect(retrieved.total).toBe(5_000);
+    expect(retrieved.lines.data).toHaveLength(1);
+    expect(retrieved.lines.data[0]?.id).toBe(second.id);
+  });
+
+  it("rejects updating or deleting an item once its invoice is finalized", async () => {
+    const { invoice, item } = await draftWithItem(10_000);
+    await stripe.invoices.finalizeInvoice(invoice.id);
+
+    await expect(
+      stripe.invoiceItems.update(item.id, { amount: 1 }),
+    ).rejects.toMatchObject({ statusCode: 400 });
+    await expect(stripe.invoiceItems.del(item.id)).rejects.toMatchObject({
+      statusCode: 400,
+    });
+  });
+
+  it("carries the real parent shape on a line item", async () => {
+    const { invoice, item } = await draftWithItem(10_000);
+    const retrieved = await stripe.invoices.retrieve(invoice.id);
+    const line = retrieved.lines.data[0];
+
+    expect(line?.parent).toEqual({
+      type: "invoice_item_details",
+      invoice_item_details: {
+        invoice_item: item.id,
+        proration: false,
+        proration_details: null,
+        subscription: null,
+      },
+      subscription_item_details: null,
+    });
+  });
+});
+
+describe("draft invoice updates", () => {
+  it("sets and clears custom_fields and default_tax_rates", async () => {
+    const customer = await stripe.customers.create({ name: "Brand" });
+    const rate = await stripe.taxRates.create({
+      display_name: "VAT",
+      percentage: 21,
+      inclusive: false,
+    });
+    const invoice = await stripe.invoices.create({
+      customer: customer.id,
+      currency: "eur",
+      collection_method: "send_invoice",
+    });
+
+    const updated = await stripe.invoices.update(invoice.id, {
+      custom_fields: [{ name: "Reference Number", value: "PO-1" }],
+      default_tax_rates: [rate.id],
+      description: "Campaign invoice",
+    });
+    expect(updated.custom_fields).toEqual([
+      { name: "Reference Number", value: "PO-1" },
+    ]);
+    expect(updated.default_tax_rates.map((entry) => entry.id)).toEqual([
+      rate.id,
+    ]);
+    expect(updated.description).toBe("Campaign invoice");
+
+    const cleared = await stripe.invoices.update(invoice.id, {
+      custom_fields: "",
+      default_tax_rates: "",
+    });
+    expect(cleared.custom_fields).toBeNull();
+    expect(cleared.default_tax_rates).toEqual([]);
+  });
+
+  it("rejects an unknown tax rate on a default_tax_rates update", async () => {
+    const customer = await stripe.customers.create({ name: "Brand" });
+    const invoice = await stripe.invoices.create({
+      customer: customer.id,
+      currency: "eur",
+      collection_method: "send_invoice",
+    });
+
+    await expect(
+      stripe.invoices.update(invoice.id, {
+        default_tax_rates: ["txr_missing"],
+      }),
+    ).rejects.toMatchObject({ statusCode: 400 });
+  });
+});
+
+describe("pending_invoice_items_behavior", () => {
+  it("exclude leaves a pending item unattached", async () => {
+    const account = await client.seedConnectAccount({ verified: true });
+    const buyer = await stripe.customers.create(
+      { name: "Eggflame Platform" },
+      { stripeAccount: account },
+    );
+    await stripe.invoiceItems.create(
+      {
+        customer: buyer.id,
+        amount: 8000,
+        currency: "eur",
+        description: "Creator services",
+      },
+      { stripeAccount: account },
+    );
+
+    const invoice = await stripe.invoices.create(
+      {
+        customer: buyer.id,
+        currency: "eur",
+        collection_method: "send_invoice",
+        pending_invoice_items_behavior: "exclude",
+      },
+      { stripeAccount: account },
+    );
+
+    expect(invoice.lines.data).toHaveLength(0);
+    expect(invoice.amount_due).toBe(0);
+  });
+
+  it("rejects an unknown behaviour value", async () => {
+    const customer = await stripe.customers.create({ name: "Brand" });
+
+    await expect(
+      stripe.invoices.create({
+        customer: customer.id,
+        currency: "eur",
+        collection_method: "send_invoice",
+        pending_invoice_items_behavior:
+          "bogus" as Stripe.InvoiceCreateParams.PendingInvoiceItemsBehavior,
+      }),
+    ).rejects.toMatchObject({ statusCode: 400 });
+  });
+});
+
+describe("getInvoice control op", () => {
+  it("returns the invoice, then null once it's deleted", async () => {
+    const customer = await stripe.customers.create({ name: "Brand" });
+    const invoice = await stripe.invoices.create({
+      customer: customer.id,
+      currency: "eur",
+      collection_method: "send_invoice",
+    });
+
+    const fetched = await client.getInvoice(invoice.id);
+    expect(fetched?.id).toBe(invoice.id);
+    expect(fetched?.status).toBe("draft");
+
+    await stripe.invoices.del(invoice.id);
+    expect(await client.getInvoice(invoice.id)).toBeNull();
+  });
+
+  it("returns null for an unknown id", async () => {
+    expect(await client.getInvoice("in_missing")).toBeNull();
+  });
+});
+
 describe("fault injection and recorded traffic", () => {
   it("fails the next request then recovers", async () => {
     services.failNext(STRIPE_ROUTES.getBalance);

@@ -20,10 +20,13 @@ import type {
 export class FakeStripeClient {
   constructor(private readonly baseUrl: string = FAKE_SERVICES_URL) {}
 
-  private async call<Name extends ControlName>(
+  private async request<Name extends ControlName>(
     operation: Name,
     input: ControlInput<Name>,
-  ): Promise<ControlResult<Name>> {
+  ): Promise<{
+    status: number;
+    payload: ControlResult<Name> & { error?: string };
+  }> {
     const response = await fetch(`${this.baseUrl}/__control/${operation}`, {
       method: "POST",
       headers: { "content-type": "application/json" },
@@ -33,10 +36,17 @@ export class FakeStripeClient {
     const payload = (await response.json()) as ControlResult<Name> & {
       error?: string;
     };
-    if (!response.ok) {
+    return { status: response.status, payload };
+  }
+
+  private async call<Name extends ControlName>(
+    operation: Name,
+    input: ControlInput<Name>,
+  ): Promise<ControlResult<Name>> {
+    const { status, payload } = await this.request(operation, input);
+    if (status < 200 || status >= 300) {
       throw new Error(
-        payload.error ??
-          `Control call ${operation} failed (${response.status}).`,
+        payload.error ?? `Control call ${operation} failed (${status}).`,
       );
     }
     return payload;
@@ -101,5 +111,19 @@ export class FakeStripeClient {
 
   async setBalancePending(pending: BalanceAmount[]): Promise<void> {
     await this.call("setBalancePending", { pending });
+  }
+
+  /** Null on a 404, so a spec can assert a draft is gone without catching. */
+  async getInvoice(id: string): Promise<Record<string, unknown> | null> {
+    const { status, payload } = await this.request("getInvoice", { id });
+    if (status === 404) {
+      return null;
+    }
+    if (status < 200 || status >= 300) {
+      throw new Error(
+        payload.error ?? `Control call getInvoice failed (${status}).`,
+      );
+    }
+    return payload;
   }
 }

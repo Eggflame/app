@@ -23,6 +23,7 @@ export {
   type PayInvoiceOptions,
   type StripeInvoiceSeed,
   seedInvoice,
+  serializeInvoice,
   settleInvoice,
 } from "./invoices";
 export { type BalanceAmount, setBalance, setBalancePending } from "./payments";

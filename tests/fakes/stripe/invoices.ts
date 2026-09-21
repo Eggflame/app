@@ -5,6 +5,7 @@ import {
   asString,
   asStringArray,
   asStringRecord,
+  type FormValue,
 } from "../encoding";
 import { STRIPE_ROUTES } from "../routes";
 import type { FakeReply, FakeRequest, RouteHandlers } from "../service";
@@ -68,6 +69,7 @@ export interface InvoiceRecord {
   auto_advance: boolean;
   custom_fields: CustomFieldRecord[];
   default_tax_rates: string[];
+  description: string | null;
   footer: string | null;
   amount_paid: number;
   paid_out_of_band: boolean;
@@ -106,6 +108,8 @@ type InvoiceRoutes = RouteHandlers<
   | typeof STRIPE_ROUTES.voidInvoice
   | typeof STRIPE_ROUTES.payInvoice
   | typeof STRIPE_ROUTES.createInvoiceItem
+  | typeof STRIPE_ROUTES.updateInvoiceItem
+  | typeof STRIPE_ROUTES.deleteInvoiceItem
 >;
 
 export function itemsFor(
@@ -247,6 +251,16 @@ function serializeLine(
     discountable: true,
     taxes: taxes.map(serializeTax),
     pricing: null,
+    parent: {
+      type: "invoice_item_details",
+      invoice_item_details: {
+        invoice_item: item.id,
+        proration: false,
+        proration_details: null,
+        subscription: null,
+      },
+      subscription_item_details: null,
+    },
   };
 }
 
@@ -301,6 +315,7 @@ export function serializeInvoice(
     due_date: invoice.due_date,
     auto_advance: invoice.auto_advance,
     custom_fields: invoice.custom_fields.length ? invoice.custom_fields : null,
+    description: invoice.description,
     footer: invoice.footer,
     default_tax_rates: taxRatesById(store, invoice.default_tax_rates).map(
       serializeTaxRate,
@@ -414,6 +429,7 @@ export function seedInvoice(
     due_date: created + 30 * 24 * 60 * 60,
     auto_advance: false,
     custom_fields: [],
+    description: null,
     footer: null,
     default_tax_rates: [],
     amount_paid: 0,
@@ -470,18 +486,74 @@ function withInvoice(
   return withRecord(store.invoices, id, "invoice", handle);
 }
 
+/**
+ * Shared between create and update. The SDK encodes an `Emptyable<Array<T>>`
+ * cleared with `""` as the literal string `""` once form-decoded, which is not
+ * an object `asArray` can iterate, so it collapses to an empty list the same
+ * as when the field is simply absent.
+ */
+function parseCustomFields(value: FormValue | undefined): CustomFieldRecord[] {
+  return asArray(value).flatMap((field) => {
+    const record = asRecord(field);
+    const name = asString(record.name);
+    const fieldValue = asString(record.value);
+    return name && fieldValue ? [{ name, value: fieldValue }] : [];
+  });
+}
+
+/**
+ * `default_tax_rates` and an item's `tax_rates` are `Emptyable<Array<string>>`
+ * too, but their cleared `""` would otherwise pass `asStringArray`'s type
+ * filter as a one-element array containing the empty string.
+ */
+function parseTaxRateIds(value: FormValue | undefined): string[] {
+  return value === "" ? [] : asStringArray(value);
+}
+
+function serializeInvoiceItem(
+  store: StripeStore,
+  item: InvoiceItemRecord,
+): Record<string, unknown> {
+  return {
+    id: item.id,
+    object: "invoiceitem",
+    customer: item.customer,
+    invoice: item.invoice,
+    amount: item.amount,
+    currency: item.currency,
+    description: item.description,
+    created: item.created,
+    livemode: false,
+    metadata: {},
+    quantity: 1,
+    tax_rates: taxRatesById(store, item.tax_rates).map(serializeTaxRate),
+  };
+}
+
 export function invoiceRoutes(store: StripeStore): InvoiceRoutes {
   return {
     [STRIPE_ROUTES.createInvoice]: (request) => {
       const customerId = asString(request.input.customer);
-      const defaultTaxRates = asStringArray(request.input.default_tax_rates);
+      const defaultTaxRates = parseTaxRateIds(request.input.default_tax_rates);
       const unknownTaxRate = unknownTaxRateId(store, defaultTaxRates);
+      const pendingBehavior = asString(
+        request.input.pending_invoice_items_behavior,
+      );
 
       if (!customerId) {
         return invalidRequest("Missing required param: customer.");
       }
       if (unknownTaxRate) {
         return invalidRequest(`No such tax rate: '${unknownTaxRate}'`);
+      }
+      if (
+        pendingBehavior !== undefined &&
+        pendingBehavior !== "include" &&
+        pendingBehavior !== "exclude"
+      ) {
+        return invalidRequest(
+          `Invalid pending_invoice_items_behavior: '${pendingBehavior}'`,
+        );
       }
 
       return withRecord(store.customers, customerId, "customer", (customer) => {
@@ -502,14 +574,8 @@ export function invoiceRoutes(store: StripeStore): InvoiceRoutes {
               ? created + daysUntilDue * 24 * 60 * 60
               : null),
           auto_advance: request.input.auto_advance === "true",
-          custom_fields: asArray(request.input.custom_fields).flatMap(
-            (field) => {
-              const record = asRecord(field);
-              const name = asString(record.name);
-              const value = asString(record.value);
-              return name && value ? [{ name, value }] : [];
-            },
-          ),
+          custom_fields: parseCustomFields(request.input.custom_fields),
+          description: asString(request.input.description) ?? null,
           footer: asString(request.input.footer) ?? null,
           default_tax_rates: defaultTaxRates,
           amount_paid: 0,
@@ -523,7 +589,7 @@ export function invoiceRoutes(store: StripeStore): InvoiceRoutes {
         };
         store.invoices.set(invoice.id, invoice);
 
-        if (request.input.pending_invoice_items_behavior === "include") {
+        if (pendingBehavior === "include") {
           for (const item of store.invoiceItems.values()) {
             if (item.customer === customer.id && item.invoice === null) {
               item.invoice = invoice.id;
@@ -546,6 +612,32 @@ export function invoiceRoutes(store: StripeStore): InvoiceRoutes {
           return invalidRequest(
             `Invoice ${invoice.id} is no longer a draft and cannot be modified.`,
           );
+        }
+
+        if (request.input.default_tax_rates !== undefined) {
+          const defaultTaxRates = parseTaxRateIds(
+            request.input.default_tax_rates,
+          );
+          const unknownTaxRate = unknownTaxRateId(store, defaultTaxRates);
+          if (unknownTaxRate) {
+            return invalidRequest(`No such tax rate: '${unknownTaxRate}'`);
+          }
+          invoice.default_tax_rates = defaultTaxRates;
+        }
+
+        if (request.input.custom_fields !== undefined) {
+          invoice.custom_fields = parseCustomFields(
+            request.input.custom_fields,
+          );
+        }
+
+        const description = asString(request.input.description);
+        if (description !== undefined) {
+          invoice.description = description;
+        }
+
+        if (request.input.metadata !== undefined) {
+          invoice.metadata = asStringRecord(request.input.metadata);
         }
 
         const dueDate = asNumber(request.input.due_date);
@@ -671,21 +763,69 @@ export function invoiceRoutes(store: StripeStore): InvoiceRoutes {
         };
         store.invoiceItems.set(item.id, item);
 
-        return ok({
-          id: item.id,
-          object: "invoiceitem",
-          customer: item.customer,
-          invoice: item.invoice,
-          amount: item.amount,
-          currency: item.currency,
-          description: item.description,
-          created: item.created,
-          livemode: false,
-          metadata: {},
-          quantity: 1,
-          tax_rates: taxRatesById(store, item.tax_rates).map(serializeTaxRate),
-        });
+        return ok(serializeInvoiceItem(store, item));
       });
     },
+
+    [STRIPE_ROUTES.updateInvoiceItem]: (request) =>
+      withRecord(
+        store.invoiceItems,
+        request.params.id,
+        "invoiceitem",
+        (item) => {
+          const invoice = item.invoice
+            ? store.invoices.get(item.invoice)
+            : undefined;
+          if (invoice && invoice.status !== "draft") {
+            return invalidRequest(
+              `Invoice ${invoice.id} is no longer a draft and cannot be modified.`,
+            );
+          }
+
+          const taxRates =
+            request.input.tax_rates !== undefined
+              ? parseTaxRateIds(request.input.tax_rates)
+              : item.tax_rates;
+          const unknownTaxRate = unknownTaxRateId(store, taxRates);
+          if (unknownTaxRate) {
+            return invalidRequest(`No such tax rate: '${unknownTaxRate}'`);
+          }
+
+          const amount = asNumber(request.input.amount);
+          if (amount !== undefined) {
+            item.amount = amount;
+          }
+
+          const description = asString(request.input.description);
+          if (description !== undefined) {
+            item.description = description;
+          }
+
+          item.tax_rates = taxRates;
+
+          return ok(serializeInvoiceItem(store, item));
+        },
+      ),
+
+    [STRIPE_ROUTES.deleteInvoiceItem]: (request) =>
+      withRecord(
+        store.invoiceItems,
+        request.params.id,
+        "invoiceitem",
+        (item) => {
+          const invoice = item.invoice
+            ? store.invoices.get(item.invoice)
+            : undefined;
+          if (invoice && invoice.status !== "draft") {
+            return invalidRequest(
+              `Invoice ${invoice.id} is no longer a draft and cannot be modified.`,
+            );
+          }
+
+          store.invoiceItems.delete(item.id);
+
+          return ok({ id: item.id, object: "invoiceitem", deleted: true });
+        },
+      ),
   };
 }

@@ -12,6 +12,7 @@ import {
   seedAccount,
   seedCustomer,
   seedInvoice,
+  serializeInvoice,
   setAccountVerified,
   setBalance,
   setBalancePending,
@@ -121,6 +122,14 @@ export function controlOperations(fake: StripeFake, traffic: TrafficControl) {
     setBalancePending: (input: { pending: BalanceAmount[] }) => {
       setBalancePending(fake.store, input.pending);
       return OK;
+    },
+
+    getInvoice: (input: { id: string }) => {
+      const invoice = fake.store.invoices.get(input.id);
+      if (invoice === undefined) {
+        throw new ControlError(404, `No such invoice: ${input.id}.`);
+      }
+      return serializeInvoice(fake.store, invoice);
     },
   };
 }
