@@ -51,6 +51,22 @@ describe("campaignHeaderActionAvailability", () => {
     });
   });
 
+  it("draft campaign with a Stripe draft invoice: view invoice joins the menu, still no void", () => {
+    const availability = campaignHeaderActionAvailability(
+      "draft",
+      "https://dashboard.stripe.com/invoices/in_123",
+      "draft",
+    );
+    expect(availability).toEqual({
+      duplicate: true,
+      viewStripeInvoice: true,
+      copyLink: true,
+      voidInvoice: false,
+      cancelCampaign: false,
+      deleteDraft: true,
+    });
+  });
+
   it("completed campaign with an invoice: duplicate, view invoice and copy link", () => {
     const availability = campaignHeaderActionAvailability(
       "completed",

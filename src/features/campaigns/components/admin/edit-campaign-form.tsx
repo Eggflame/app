@@ -45,12 +45,14 @@ import {
   adminTransitionCampaignStatusAction,
   adminUpdateCampaignAction,
 } from "@/features/campaigns/actions";
+import { BrandStripeCustomerError } from "@/features/campaigns/components/admin/brand-stripe-customer-error";
 import {
   CampaignLineItemsTableEditable,
   type CampaignTableCreator,
 } from "@/features/campaigns/components/admin/campaign-line-items-table";
 import { DeleteDraftDialog } from "@/features/campaigns/components/admin/delete-draft-dialog";
 import { updateCampaignSchema } from "@/features/campaigns/schema";
+import { brandHasStripeCustomer } from "@/features/campaigns/stripe-customer-gate";
 import type { Campaign } from "@/generated/prisma/client";
 import { useDirtyGuard } from "@/hooks/use-dirty-guard";
 import { formatCurrency } from "@/lib/format";
@@ -70,7 +72,12 @@ type FormValues = z.infer<typeof schema>;
 
 interface EditCampaignFormProps {
   initialData: Campaign & { brand: BrandWithOrg | null };
-  brands: { id: string; name: string }[];
+  brands: {
+    id: string;
+    name: string;
+    organizationId: string;
+    stripeCustomerId: string | null;
+  }[];
   creators: CampaignTableCreator[];
   lineItems: {
     id: string;
@@ -128,6 +135,15 @@ export function EditCampaignForm({
     name: "lineItems",
   });
 
+  const watchedBrandId = form.watch("brandId");
+  const selectedBrand = React.useMemo(
+    () => brands.find((brand) => brand.id === watchedBrandId),
+    [brands, watchedBrandId],
+  );
+  const brandBlocked =
+    initialData.status === "draft" &&
+    Boolean(selectedBrand && !brandHasStripeCustomer(selectedBrand));
+
   const briefDraftKey = draftStorageKey("campaign", initialData.id, "brief");
   const notesDraftKey = draftStorageKey(
     "campaign",
@@ -136,8 +152,12 @@ export function EditCampaignForm({
   );
   const draftBaseline = initialData.updatedAt.getTime();
   const [editorResetKey, setEditorResetKey] = React.useState(0);
+  const [formError, setFormError] = React.useState<string | null>(null);
 
   const { execute, status } = useAction(adminUpdateCampaignAction, {
+    onExecute: () => {
+      setFormError(null);
+    },
     onSuccess: () => {
       form.reset(form.getValues());
       clearRichTextDraft(briefDraftKey);
@@ -146,7 +166,7 @@ export function EditCampaignForm({
       toast.success("Campaign updated successfully");
     },
     onError: ({ error }) => {
-      toast.error(error.serverError ?? "Failed to update campaign");
+      setFormError(error.serverError ?? "Failed to update campaign");
     },
   });
 
@@ -162,7 +182,7 @@ export function EditCampaignForm({
   const isDirty = form.formState.isDirty;
   const isValid = form.formState.isValid;
   const isSubmitting = status === "executing";
-  const activatable = invoiceTotal > 0 && isValid;
+  const activatable = invoiceTotal > 0 && isValid && !brandBlocked;
 
   useDirtyGuard(isDirty);
 
@@ -206,6 +226,11 @@ export function EditCampaignForm({
                       </SelectContent>
                     </Select>
                     <FieldError errors={[fieldState.error]} />
+                    {brandBlocked && selectedBrand && (
+                      <BrandStripeCustomerError
+                        organizationId={selectedBrand.organizationId}
+                      />
+                    )}
                   </Field>
                 )}
               />
@@ -299,6 +324,8 @@ export function EditCampaignForm({
         </SectionShell>
       </form>
 
+      {formError && <FieldError>{formError}</FieldError>}
+
       {isDirty ? (
         <FormShell
           isDirty
@@ -307,7 +334,7 @@ export function EditCampaignForm({
           onDiscard={discardChanges}
           discardDisabled={isSubmitting}
           submitLabel="Save changes"
-          submitDisabled={!isValid || isSubmitting}
+          submitDisabled={!isValid || isSubmitting || brandBlocked}
           submitPending={isSubmitting}
           submitFormId={FORM_ID}
         />
@@ -375,7 +402,7 @@ function ActivateOrDeleteFooter({
         />
         <ConfirmDialog
           title="Activate campaign?"
-          description={`This creates and sends a ${formatCurrency(invoiceTotal, currency)} Stripe invoice to ${brandName} (${paymentTerms}-day terms) and seeds pending payouts for each creator.`}
+          description={`This finalizes and sends the existing ${formatCurrency(invoiceTotal, currency)} Stripe draft invoice to ${brandName} (${paymentTerms}-day terms) and seeds pending payouts for each creator.`}
           confirmLabel="Activate"
           onConfirm={activate}
           isPending={pending}

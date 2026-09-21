@@ -118,13 +118,23 @@ export default async function CampaignDetailPage({
   );
 
   if (isDraft) {
-    const [brands, allCreators, fxRates, voidedInvoices] = await Promise.all([
-      getAllBrands(),
-      getCreatorsForCampaignCreate(),
-      getRatesForBase(campaign.currency.toUpperCase()),
-      getVoidedInvoicesForCampaign(id),
-    ]);
+    const [brands, allCreators, fxRates, voidedInvoices, draftInvoiceRaw] =
+      await Promise.all([
+        getAllBrands(),
+        getCreatorsForCampaignCreate(),
+        getRatesForBase(campaign.currency.toUpperCase()),
+        getVoidedInvoicesForCampaign(id),
+        getInvoiceSummaryByCampaignId(id),
+      ]);
     const creators = verifiedCreatorsOnly(allCreators);
+    const draftInvoice = draftInvoiceRaw
+      ? {
+          ...draftInvoiceRaw,
+          stripeDashboardUrl: stripeDashboardUrl(
+            `invoices/${draftInvoiceRaw.stripeInvoiceId}`,
+          ),
+        }
+      : null;
 
     const draftRows: SettlementRow[] = campaign.lineItems.map((li) =>
       buildSettlementRow({
@@ -156,7 +166,7 @@ export default async function CampaignDetailPage({
     return (
       <div className="container mx-auto space-y-6">
         <BreadcrumbOverride segment={id} label={campaign.name} />
-        {header()}
+        {header(draftInvoice)}
         <EditCampaignForm
           initialData={campaign}
           brands={brands}

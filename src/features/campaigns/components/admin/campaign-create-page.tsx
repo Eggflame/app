@@ -46,6 +46,7 @@ import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
 import { deriveBrandVatTreatment } from "@/features/brands/vat-treatment";
 import { adminCreateCampaignAction } from "@/features/campaigns/actions";
+import { BrandStripeCustomerError } from "@/features/campaigns/components/admin/brand-stripe-customer-error";
 import {
   CampaignLineItemsTableEditable,
   type CampaignTableCreator,
@@ -55,6 +56,7 @@ import {
   grossCents,
 } from "@/features/campaigns/invoice-totals";
 import { createCampaignSchema } from "@/features/campaigns/schema";
+import { brandHasStripeCustomer } from "@/features/campaigns/stripe-customer-gate";
 import { useCampaignFxRates } from "@/features/campaigns/use-campaign-fx-rates";
 import type { VatTreatment } from "@/features/self-billed-invoices/vat-treatment";
 import type { ChannelPlatform } from "@/generated/prisma/enums";
@@ -192,6 +194,9 @@ export function CampaignCreatePage({
     () => brands.find((b) => b.id === brandId) ?? null,
     [brands, brandId],
   );
+  const brandBlocked = Boolean(
+    selectedBrand && !brandHasStripeCustomer(selectedBrand),
+  );
   const currency = selectedBrand?.currency ?? "USD";
   const fxRates = useCampaignFxRates(selectedBrand ? currency : null);
   const brandVatTreatment = React.useMemo(
@@ -212,9 +217,14 @@ export function CampaignCreatePage({
   });
   const totalCents = grossCents(totals.total, brandVatTreatment);
 
+  const [formError, setFormError] = React.useState<string | null>(null);
+
   const { execute, status: actionStatus } = useAction(
     adminCreateCampaignAction,
     {
+      onExecute: () => {
+        setFormError(null);
+      },
       onSuccess: ({ data }) => {
         hasSubmittedRef.current = true;
         clearRichTextDraft(BRIEF_DRAFT_KEY);
@@ -232,7 +242,7 @@ export function CampaignCreatePage({
         }
       },
       onError: ({ error }) => {
-        toast.error(error.serverError ?? "Failed to create campaign");
+        setFormError(error.serverError ?? "Failed to create campaign");
       },
     },
   );
@@ -245,12 +255,14 @@ export function CampaignCreatePage({
     (li) => li.description.trim() !== "" && li.amount > 0 && li.creatorId,
   );
   const activateReady = draftReady && allLineItemsValid && totalCents > 0;
-  const ready = status === "active" ? activateReady : draftReady;
+  const ready =
+    (status === "active" ? activateReady : draftReady) && !brandBlocked;
 
   const readinessMessage = (() => {
+    if (brandBlocked) return "Resolve the brand's billing setup to continue.";
     if (status !== "active") {
       return draftReady
-        ? "Saved as a draft. No invoice issued, no creator payouts."
+        ? "Saved as a draft. Its Stripe draft invoice stays unsent, no creator payouts."
         : "Add a name and pick a brand to save as draft.";
     }
     if (!brandId) return "Pick a brand to activate.";
@@ -515,6 +527,11 @@ export function CampaignCreatePage({
                   ) : null}
                 </div>
               </div>
+              {brandBlocked && (
+                <BrandStripeCustomerError
+                  organizationId={selectedBrand.organizationId}
+                />
+              )}
             </div>
           )}
         </SectionShell>
@@ -564,6 +581,8 @@ export function CampaignCreatePage({
             )}
           />
         </SectionShell>
+
+        {formError && <FieldError>{formError}</FieldError>}
 
         <FormShell
           statusMessage={readinessMessage}

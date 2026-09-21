@@ -39,7 +39,7 @@ export function DeleteDraftDialog({
       onOpenChange={onOpenChange}
       trigger={trigger}
       title="Delete this draft?"
-      description="This draft campaign will be permanently deleted. This action cannot be undone."
+      description="This draft campaign and its Stripe draft invoice will be permanently deleted. This action cannot be undone."
       confirmLabel="Delete draft"
       variant="destructive"
       onConfirm={() => deleteDraft.execute({ id: campaignId, brandId })}

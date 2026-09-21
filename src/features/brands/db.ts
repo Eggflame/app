@@ -95,10 +95,20 @@ export const updateBrand = async (
 
 export const getAllBrands = async () => {
   const rows = await db.brand.findMany({
-    select: { id: true, organization: { select: { name: true } } },
+    select: {
+      id: true,
+      organizationId: true,
+      stripeCustomerId: true,
+      organization: { select: { name: true } },
+    },
     orderBy: { organization: { name: "asc" } },
   });
-  return rows.map((r) => ({ id: r.id, name: r.organization.name }));
+  return rows.map((r) => ({
+    id: r.id,
+    organizationId: r.organizationId,
+    stripeCustomerId: r.stripeCustomerId,
+    name: r.organization.name,
+  }));
 };
 
 export const getBrandsForCampaignCreate = async () => {

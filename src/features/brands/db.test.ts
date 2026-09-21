@@ -114,13 +114,33 @@ describe("deriveOpenInvoicesSummary", () => {
 describe("getAllBrands", () => {
   it("flattens the organisation name onto the brand id", async () => {
     resolve(db.brand.findMany, [
-      { id: "b_1", organization: { name: "Acme" } },
-      { id: "b_2", organization: { name: "Zephyr" } },
+      {
+        id: "b_1",
+        organizationId: "org_1",
+        stripeCustomerId: "cus_1",
+        organization: { name: "Acme" },
+      },
+      {
+        id: "b_2",
+        organizationId: "org_2",
+        stripeCustomerId: null,
+        organization: { name: "Zephyr" },
+      },
     ]);
 
     expect(await getAllBrands()).toEqual([
-      { id: "b_1", name: "Acme" },
-      { id: "b_2", name: "Zephyr" },
+      {
+        id: "b_1",
+        organizationId: "org_1",
+        stripeCustomerId: "cus_1",
+        name: "Acme",
+      },
+      {
+        id: "b_2",
+        organizationId: "org_2",
+        stripeCustomerId: null,
+        name: "Zephyr",
+      },
     ]);
   });
 

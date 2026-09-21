@@ -153,7 +153,9 @@ export function CampaignHeaderActions({
             <DropdownMenuItem asChild>
               <a href={stripeInvoiceUrl} target="_blank" rel="noreferrer">
                 <FileText />
-                View Stripe invoice
+                {invoice?.status === "draft"
+                  ? "View Stripe draft"
+                  : "View Stripe invoice"}
                 <ArrowUpRight className="ml-auto size-3.5 text-muted-foreground" />
               </a>
             </DropdownMenuItem>
