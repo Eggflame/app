@@ -47,7 +47,7 @@ function fieldEditor(page: Page, label: string): Locator {
 function notesEditor(page: Page): Locator {
   return page
     .getByRole("heading", { name: "Internal notes", exact: true })
-    .locator("xpath=..")
+    .locator("xpath=ancestor::section[1]")
     .locator("[data-slate-editor]");
 }
 
@@ -234,6 +234,50 @@ test.describe("rich text editor", () => {
         where: { id: campaign.campaignId },
       });
       expect(unchanged.internalNotes).toBeNull();
+    });
+
+    test("shows the placeholder on an empty draft campaign's notes editor and hides it once typed", async ({
+      page,
+    }) => {
+      const brand = await seedBrand();
+      const creator = await seedCreator();
+      const campaign = await seedCampaign(brand.brandId, [
+        { creatorId: creator.creatorId },
+      ]);
+
+      await page.goto(`/admin/campaigns/${campaign.campaignId}`);
+
+      const notes = notesEditor(page);
+      await expect(notes.locator("[data-slate-placeholder]")).toHaveText(
+        "Notes for the team. Not shown to the brand or creators.",
+      );
+
+      await settle(async () => {
+        await notes.click();
+        await page.keyboard.type("Handle with care");
+        await expect(notes.locator("[data-slate-placeholder]")).toBeHidden({
+          timeout: 2_000,
+        });
+      });
+    });
+
+    test("shows the placeholder on the new campaign page's notes editor and hides it once typed", async ({
+      page,
+    }) => {
+      await page.goto("/admin/campaigns/new");
+
+      const notes = notesEditor(page);
+      await expect(notes.locator("[data-slate-placeholder]")).toHaveText(
+        "Notes for the team. Not shown to the brand or creators.",
+      );
+
+      await settle(async () => {
+        await notes.click();
+        await page.keyboard.type("Handle with care");
+        await expect(notes.locator("[data-slate-placeholder]")).toBeHidden({
+          timeout: 2_000,
+        });
+      });
     });
   });
 
