@@ -1,0 +1,132 @@
+import { deriveBrandVatTreatment } from "@/features/brands/vat-treatment";
+import type { DraftInvoiceCampaign } from "@/features/campaigns/db";
+import {
+  campaignInvoiceTotals,
+  invoiceLineFromLineItem,
+} from "@/features/campaigns/invoice-totals";
+import {
+  BRAND_WITHOUT_STRIPE_CUSTOMER_MESSAGE,
+  brandHasStripeCustomer,
+} from "@/features/campaigns/stripe-customer-gate";
+import {
+  createInvoiceRecord,
+  deleteInvoiceById,
+  getDraftInvoicesForCampaign,
+  getLiveInvoiceForCampaign,
+  updateInvoiceStripeFields,
+} from "@/features/invoices/db";
+import {
+  createStripeDraftInvoice,
+  deleteStripeDraftInvoice,
+  extractStripeInvoiceFields,
+  syncStripeDraftInvoice,
+} from "@/features/invoices/stripe";
+import type { Invoice } from "@/generated/prisma/client";
+import { ensureNlVatTaxRate } from "@/lib/nl-vat-tax-rate";
+
+/** Wraps a Stripe failure encountered while saving a draft invoice, so callers can tell it apart from a DB error. */
+export class StripeDraftInvoiceError extends Error {
+  constructor(cause: unknown) {
+    const underlyingMessage =
+      cause instanceof Error ? cause.message : String(cause);
+    super(`Stripe could not save the draft invoice: ${underlyingMessage}`);
+    this.name = "StripeDraftInvoiceError";
+    this.cause = cause;
+  }
+}
+
+export function isStripeDraftInvoiceError(
+  error: unknown,
+): error is StripeDraftInvoiceError {
+  return error instanceof StripeDraftInvoiceError;
+}
+
+export type EnsureDraftInvoiceResult =
+  | { kind: "synced"; invoice: Invoice }
+  | { kind: "failed"; reason: string };
+
+/**
+ * Keeps a campaign's draft invoice in sync with its current state: brand,
+ * total, and reference. Safe to call repeatedly (on every campaign save) and
+ * from activation retries, because a live invoice that has already left the
+ * draft state (open, paid, uncollectible) is never touched - a finalized
+ * invoice is never edited.
+ *
+ * The live-invoice lookup runs before the Stripe tax-rate lookup so a
+ * campaign with nothing to sync makes no Stripe calls at all.
+ */
+export async function ensureDraftInvoice(
+  campaign: DraftInvoiceCampaign,
+): Promise<EnsureDraftInvoiceResult> {
+  if (!brandHasStripeCustomer(campaign.brand)) {
+    return { kind: "failed", reason: BRAND_WITHOUT_STRIPE_CUSTOMER_MESSAGE };
+  }
+
+  const live = await getLiveInvoiceForCampaign(campaign.id);
+  if (live && live.stripeInvoiceStatus !== "draft") {
+    return { kind: "synced", invoice: live };
+  }
+
+  const total = campaignInvoiceTotals({
+    lines: campaign.lineItems.map(invoiceLineFromLineItem),
+    platformFeeAmount: campaign.platformFeeAmount,
+  }).total;
+
+  let fresh: Awaited<ReturnType<typeof createStripeDraftInvoice>>;
+  try {
+    const taxRateId =
+      deriveBrandVatTreatment(campaign.brand) === "nl_vat"
+        ? await ensureNlVatTaxRate({
+            inclusive: false,
+            idempotencyKey: "platform-nl-vat-tax-rate",
+          })
+        : undefined;
+
+    const spec = {
+      stripeCustomerId: campaign.brand.stripeCustomerId,
+      currency: campaign.currency,
+      description: campaign.name,
+      amountCents: total,
+      reference: campaign.referenceId,
+      taxRateId,
+    };
+
+    fresh = live
+      ? await syncStripeDraftInvoice(live.stripeInvoiceId, spec)
+      : await createStripeDraftInvoice(spec);
+  } catch (error) {
+    throw new StripeDraftInvoiceError(error);
+  }
+
+  if (live) {
+    const updated = await updateInvoiceStripeFields(
+      live.id,
+      extractStripeInvoiceFields(fresh),
+    );
+    return { kind: "synced", invoice: updated };
+  }
+
+  const created = await createInvoiceRecord({
+    stripeInvoiceId: fresh.id,
+    brandId: campaign.brandId,
+    campaignId: campaign.id,
+    currency: campaign.currency,
+    ...extractStripeInvoiceFields(fresh),
+  });
+  return { kind: "synced", invoice: created };
+}
+
+/** Deletes every draft invoice a campaign has, in Stripe first, then the mirror row - so a mid-way failure never leaves a DB row with no Stripe invoice behind it. */
+export async function deleteDraftInvoicesForCampaign(
+  campaignId: string,
+): Promise<void> {
+  const drafts = await getDraftInvoicesForCampaign(campaignId);
+  for (const draft of drafts) {
+    try {
+      await deleteStripeDraftInvoice(draft.stripeInvoiceId);
+    } catch (error) {
+      throw new StripeDraftInvoiceError(error);
+    }
+    await deleteInvoiceById(draft.id);
+  }
+}

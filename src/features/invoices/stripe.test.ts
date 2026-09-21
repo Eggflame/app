@@ -5,9 +5,12 @@ vi.mock("@/lib/stripe");
 
 import { stripe } from "@/lib/stripe";
 import {
+  createStripeDraftInvoice,
   createStripeInvoice,
+  deleteStripeDraftInvoice,
   extractStripeInvoiceFields,
   finalizeAndSendStripeInvoice,
+  syncStripeDraftInvoice,
 } from "./stripe";
 
 function buildInvoice(overrides: Record<string, unknown>): Stripe.Invoice {
@@ -24,6 +27,10 @@ function buildInvoice(overrides: Record<string, unknown>): Stripe.Invoice {
     lines: { data: [] },
     ...overrides,
   } as unknown as Stripe.Invoice;
+}
+
+function lineWithItem(invoiceItemId: string) {
+  return { parent: { invoice_item_details: { invoice_item: invoiceItemId } } };
 }
 
 describe("extractStripeInvoiceFields", () => {
@@ -430,5 +437,252 @@ describe("createStripeInvoice", () => {
 
     const [params] = vi.mocked(stripe.invoices.create).mock.calls[0];
     expect(params).not.toHaveProperty("default_tax_rates");
+  });
+});
+
+describe("createStripeDraftInvoice", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    vi.mocked(stripe.invoices.create).mockResolvedValue(
+      buildInvoice({ id: "in_1", status: "draft" }) as never,
+    );
+    vi.mocked(stripe.invoiceItems.create).mockResolvedValue({} as never);
+    vi.mocked(stripe.invoices.retrieve).mockResolvedValue(
+      buildInvoice({ id: "in_1", status: "draft" }) as never,
+    );
+  });
+
+  const spec = {
+    stripeCustomerId: "cus_1",
+    currency: "EUR",
+    description: "Spring Drop",
+    amountCents: 50_000,
+    reference: null as string | null,
+  };
+
+  it("creates a send_invoice draft with no due date and no idempotency options", async () => {
+    await createStripeDraftInvoice(spec);
+
+    expect(stripe.invoices.create).toHaveBeenCalledWith({
+      customer: "cus_1",
+      currency: "eur",
+      collection_method: "send_invoice",
+      auto_advance: false,
+      pending_invoice_items_behavior: "exclude",
+    });
+  });
+
+  it("creates the mirroring invoice item and retrieves the fresh invoice", async () => {
+    await createStripeDraftInvoice(spec);
+
+    expect(stripe.invoiceItems.create).toHaveBeenCalledWith({
+      customer: "cus_1",
+      invoice: "in_1",
+      amount: 50_000,
+      currency: "eur",
+      description: "Spring Drop",
+    });
+    expect(stripe.invoices.retrieve).toHaveBeenCalledWith("in_1");
+  });
+
+  it("attaches the reference as a custom field", async () => {
+    await createStripeDraftInvoice({ ...spec, reference: "REF-1" });
+
+    expect(stripe.invoices.create).toHaveBeenCalledWith(
+      expect.objectContaining({
+        custom_fields: [{ name: "Reference Number", value: "REF-1" }],
+      }),
+    );
+  });
+
+  it("omits custom_fields when the reference is null", async () => {
+    await createStripeDraftInvoice(spec);
+
+    const [params] = vi.mocked(stripe.invoices.create).mock.calls[0];
+    expect(params).not.toHaveProperty("custom_fields");
+  });
+
+  it("applies the given tax rate", async () => {
+    await createStripeDraftInvoice({ ...spec, taxRateId: "txr_nl_vat" });
+
+    expect(stripe.invoices.create).toHaveBeenCalledWith(
+      expect.objectContaining({ default_tax_rates: ["txr_nl_vat"] }),
+    );
+  });
+
+  it("omits default_tax_rates when no tax rate is given", async () => {
+    await createStripeDraftInvoice(spec);
+
+    const [params] = vi.mocked(stripe.invoices.create).mock.calls[0];
+    expect(params).not.toHaveProperty("default_tax_rates");
+  });
+});
+
+describe("syncStripeDraftInvoice", () => {
+  const spec = {
+    stripeCustomerId: "cus_1",
+    currency: "EUR",
+    description: "Spring Drop",
+    amountCents: 75_000,
+    reference: null as string | null,
+  };
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    vi.mocked(stripe.invoiceItems.create).mockResolvedValue({} as never);
+    vi.mocked(stripe.invoiceItems.update).mockResolvedValue({} as never);
+    vi.mocked(stripe.invoiceItems.del).mockResolvedValue({} as never);
+    vi.mocked(stripe.invoices.update).mockResolvedValue(
+      buildInvoice({ id: "in_1" }) as never,
+    );
+  });
+
+  it("creates an item when the invoice has none yet", async () => {
+    vi.mocked(stripe.invoices.retrieve).mockResolvedValue(
+      buildInvoice({ id: "in_1", lines: { data: [] } }) as never,
+    );
+
+    await syncStripeDraftInvoice("in_1", spec);
+
+    expect(stripe.invoiceItems.create).toHaveBeenCalledWith({
+      customer: "cus_1",
+      invoice: "in_1",
+      amount: 75_000,
+      currency: "eur",
+      description: "Spring Drop",
+    });
+    expect(stripe.invoiceItems.update).not.toHaveBeenCalled();
+    expect(stripe.invoiceItems.del).not.toHaveBeenCalled();
+  });
+
+  it("updates the sole existing item in place", async () => {
+    vi.mocked(stripe.invoices.retrieve).mockResolvedValue(
+      buildInvoice({
+        id: "in_1",
+        lines: { data: [lineWithItem("ii_1")] },
+      }) as never,
+    );
+
+    await syncStripeDraftInvoice("in_1", spec);
+
+    expect(stripe.invoiceItems.update).toHaveBeenCalledWith("ii_1", {
+      amount: 75_000,
+      description: "Spring Drop",
+    });
+    expect(stripe.invoiceItems.create).not.toHaveBeenCalled();
+    expect(stripe.invoiceItems.del).not.toHaveBeenCalled();
+  });
+
+  it("deletes every extra item beyond the first", async () => {
+    vi.mocked(stripe.invoices.retrieve).mockResolvedValue(
+      buildInvoice({
+        id: "in_1",
+        lines: {
+          data: [
+            lineWithItem("ii_1"),
+            lineWithItem("ii_2"),
+            lineWithItem("ii_3"),
+          ],
+        },
+      }) as never,
+    );
+
+    await syncStripeDraftInvoice("in_1", spec);
+
+    expect(stripe.invoiceItems.update).toHaveBeenCalledWith(
+      "ii_1",
+      expect.objectContaining({ amount: 75_000 }),
+    );
+    expect(stripe.invoiceItems.del).toHaveBeenNthCalledWith(1, "ii_2");
+    expect(stripe.invoiceItems.del).toHaveBeenNthCalledWith(2, "ii_3");
+  });
+
+  it("runs the item calls before the invoice update", async () => {
+    vi.mocked(stripe.invoices.retrieve).mockResolvedValue(
+      buildInvoice({
+        id: "in_1",
+        lines: { data: [lineWithItem("ii_1")] },
+      }) as never,
+    );
+
+    await syncStripeDraftInvoice("in_1", spec);
+
+    const updateItemOrder = vi.mocked(stripe.invoiceItems.update).mock
+      .invocationCallOrder[0];
+    const updateInvoiceOrder = vi.mocked(stripe.invoices.update).mock
+      .invocationCallOrder[0];
+    expect(updateItemOrder).toBeLessThan(updateInvoiceOrder);
+  });
+
+  it("clears custom_fields and default_tax_rates when there is no reference or tax rate", async () => {
+    vi.mocked(stripe.invoices.retrieve).mockResolvedValue(
+      buildInvoice({ id: "in_1", lines: { data: [] } }) as never,
+    );
+
+    await syncStripeDraftInvoice("in_1", spec);
+
+    expect(stripe.invoices.update).toHaveBeenCalledWith("in_1", {
+      custom_fields: "",
+      default_tax_rates: "",
+    });
+  });
+
+  it("sets custom_fields and default_tax_rates when a reference and tax rate are given", async () => {
+    vi.mocked(stripe.invoices.retrieve).mockResolvedValue(
+      buildInvoice({ id: "in_1", lines: { data: [] } }) as never,
+    );
+
+    await syncStripeDraftInvoice("in_1", {
+      ...spec,
+      reference: "REF-9",
+      taxRateId: "txr_nl_vat",
+    });
+
+    expect(stripe.invoices.update).toHaveBeenCalledWith("in_1", {
+      custom_fields: [{ name: "Reference Number", value: "REF-9" }],
+      default_tax_rates: ["txr_nl_vat"],
+    });
+  });
+});
+
+describe("deleteStripeDraftInvoice", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  it("deletes the invoice by id", async () => {
+    vi.mocked(stripe.invoices.del).mockResolvedValue({} as never);
+
+    await deleteStripeDraftInvoice("in_1");
+
+    expect(stripe.invoices.del).toHaveBeenCalledWith("in_1");
+  });
+
+  it("swallows a resource_missing error", async () => {
+    vi.mocked(stripe.invoices.del).mockRejectedValue({
+      type: "StripeInvalidRequestError",
+      code: "resource_missing",
+      message: "No such invoice",
+    });
+
+    await expect(deleteStripeDraftInvoice("in_1")).resolves.toBeUndefined();
+  });
+
+  it("rethrows a Stripe error that is not resource_missing", async () => {
+    const error = {
+      type: "StripeInvalidRequestError",
+      code: "invoice_not_editable",
+      message: "Invoice cannot be deleted",
+    };
+    vi.mocked(stripe.invoices.del).mockRejectedValue(error);
+
+    await expect(deleteStripeDraftInvoice("in_1")).rejects.toBe(error);
+  });
+
+  it("rethrows a non-Stripe error", async () => {
+    const error = new Error("network down");
+    vi.mocked(stripe.invoices.del).mockRejectedValue(error);
+
+    await expect(deleteStripeDraftInvoice("in_1")).rejects.toBe(error);
   });
 });

@@ -197,6 +197,32 @@ export const getCampaignLineItemsForInvoiceTotals = async (
   });
 };
 
+export const getCampaignForDraftInvoice = async (id: string) => {
+  return await db.campaign.findUnique({
+    where: { id },
+    select: {
+      id: true,
+      brandId: true,
+      currency: true,
+      name: true,
+      referenceId: true,
+      platformFeeAmount: true,
+      status: true,
+      brand: { select: { stripeCustomerId: true, billingAddress: true } },
+      lineItems: {
+        select: {
+          amount: true,
+          creator: { select: creatorVatSelect },
+        },
+      },
+    },
+  });
+};
+
+export type DraftInvoiceCampaign = NonNullable<
+  Awaited<ReturnType<typeof getCampaignForDraftInvoice>>
+>;
+
 export const getAdminCampaignWithRelations = async (id: string) => {
   return await db.campaign.findUnique({
     where: { id },
