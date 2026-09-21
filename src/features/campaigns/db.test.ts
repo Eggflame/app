@@ -23,7 +23,7 @@ function setExistingCampaign(overrides: {
   status?: string;
   lineItemIds?: string[];
 }) {
-  resolve(db.campaign.findFirst, {
+  resolve(db.campaign.findUnique, {
     id: "cmp_1",
     brandId: "brand_1",
     status: overrides.status ?? "draft",
@@ -174,14 +174,14 @@ describe("createCampaign", () => {
 });
 
 describe("updateCampaign", () => {
-  it("returns not_found when no campaign matches the id + brand pair", async () => {
-    resolve(db.campaign.findFirst, null);
+  it("returns not_found when no campaign matches the id", async () => {
+    resolve(db.campaign.findUnique, null);
 
     const result = await updateCampaign("cmp_1", "brand_1", { name: "New" });
 
     expect(result).toEqual({ kind: "not_found" });
-    expect(db.campaign.findFirst).toHaveBeenCalledWith({
-      where: { id: "cmp_1", brandId: "brand_1" },
+    expect(db.campaign.findUnique).toHaveBeenCalledWith({
+      where: { id: "cmp_1" },
       include: { lineItems: { select: { id: true } } },
     });
     expect(db.$transaction).not.toHaveBeenCalled();
@@ -366,6 +366,72 @@ describe("updateCampaign", () => {
       kind: "updated",
       campaign: { id: "cmp_1", brand: { organization: { name: "Acme" } } },
     });
+  });
+
+  it("moves a draft campaign to another existing brand", async () => {
+    setExistingCampaign({ status: "draft" });
+    resolve(db.brand.findUnique, { id: "brand_2" });
+
+    const result = await updateCampaign("cmp_1", "brand_2", {});
+
+    expect(db.brand.findUnique).toHaveBeenCalledWith({
+      where: { id: "brand_2" },
+      select: { id: true },
+    });
+    expect(batchOps()).toEqual([
+      {
+        op: "campaign.update",
+        args: { where: { id: "cmp_1" }, data: { brandId: "brand_2" } },
+      },
+    ]);
+    expect(result).toMatchObject({ kind: "updated" });
+  });
+
+  it("is a no-op when the incoming brandId matches the current one", async () => {
+    setExistingCampaign({ status: "draft" });
+
+    const result = await updateCampaign("cmp_1", "brand_1", {});
+
+    expect(db.brand.findUnique).not.toHaveBeenCalled();
+    expect(db.$transaction).not.toHaveBeenCalled();
+    expect(result).toEqual({ kind: "updated", campaign: { id: "cmp_1" } });
+  });
+
+  it("rejects a brand change on a non-draft campaign", async () => {
+    setExistingCampaign({ status: "active" });
+
+    const result = await updateCampaign("cmp_1", "brand_2", {});
+
+    expect(result).toEqual({ kind: "brand_locked" });
+    expect(db.brand.findUnique).not.toHaveBeenCalled();
+    expect(db.$transaction).not.toHaveBeenCalled();
+  });
+
+  it("rejects a move to a brand that does not exist", async () => {
+    setExistingCampaign({ status: "draft" });
+    resolve(db.brand.findUnique, null);
+
+    const result = await updateCampaign("cmp_1", "brand_missing", {});
+
+    expect(result).toEqual({ kind: "brand_not_found" });
+    expect(db.$transaction).not.toHaveBeenCalled();
+  });
+
+  it("leaves currency and line items untouched when only the brand moves", async () => {
+    setExistingCampaign({ status: "draft", lineItemIds: ["li_1"] });
+    resolve(db.brand.findUnique, { id: "brand_2" });
+
+    await updateCampaign("cmp_1", "brand_2", {});
+
+    expect(batchOps()).toEqual([
+      {
+        op: "campaign.update",
+        args: { where: { id: "cmp_1" }, data: { brandId: "brand_2" } },
+      },
+    ]);
+    expect(db.campaignLineItem.delete).not.toHaveBeenCalled();
+    expect(db.campaignLineItem.update).not.toHaveBeenCalled();
+    expect(db.campaignLineItem.create).not.toHaveBeenCalled();
   });
 });
 

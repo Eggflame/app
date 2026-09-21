@@ -187,10 +187,10 @@ export function EditCampaignForm({
                     <FieldLabel required>Brand</FieldLabel>
                     <Select
                       onValueChange={field.onChange}
-                      defaultValue={field.value}
-                      disabled
+                      value={field.value}
+                      disabled={initialData.status !== "draft"}
                     >
-                      <SelectTrigger>
+                      <SelectTrigger aria-label="Brand">
                         <SelectValue placeholder="Select brand" />
                       </SelectTrigger>
                       <SelectContent>

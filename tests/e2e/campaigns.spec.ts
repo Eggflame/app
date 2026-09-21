@@ -421,6 +421,65 @@ test.describe("campaign lifecycle", () => {
       `/admin/invoices/${firstInvoice.id}`,
     );
   });
+
+  test("moves a draft campaign to another brand, updating brand-derived values without a reload", async ({
+    page,
+  }) => {
+    const nlBrand = await seedBrand({
+      paymentTerms: 30,
+      billingAddress: {
+        line1: "Keizersgracht 1",
+        line2: null,
+        city: "Amsterdam",
+        state: null,
+        postalCode: "1015 CJ",
+        country: "NL",
+      },
+    });
+    const otherBrand = await seedBrand({ paymentTerms: 45 });
+    const creator = await seedCreator();
+    const campaign = await seedCampaign(nlBrand.brandId, [
+      { creatorId: creator.creatorId, amountCents: 50_000 },
+    ]);
+
+    await page.goto(`/admin/campaigns/${campaign.campaignId}`);
+
+    await expect(
+      page.getByRole("main").getByRole("link", { name: nlBrand.name }),
+    ).toBeVisible();
+    await expect(page.getByText("VAT 21%")).toBeVisible();
+
+    await page.getByRole("combobox", { name: "Brand" }).click();
+    await page.getByRole("option", { name: otherBrand.name }).click();
+    await page.getByRole("button", { name: "Save changes" }).click();
+    await expectToast(page, "Campaign updated successfully");
+
+    await expect(
+      page.getByRole("main").getByRole("link", { name: otherBrand.name }),
+    ).toBeVisible();
+    await expect(page.getByText("VAT 21%")).toHaveCount(0);
+
+    await page.getByRole("button", { name: "Activate campaign" }).click();
+    const dialog = page.getByRole("alertdialog");
+    await expect(dialog).toContainText(otherBrand.name);
+    await expect(dialog).toContainText("45-day terms");
+    await dialog.getByRole("button", { name: "Cancel" }).click();
+
+    const updated = await prisma.campaign.findUniqueOrThrow({
+      where: { id: campaign.campaignId },
+    });
+    expect(updated.brandId).toBe(otherBrand.brandId);
+    expect(updated.currency).toBe("EUR");
+
+    const lineItems = await prisma.campaignLineItem.findMany({
+      where: { campaignId: campaign.campaignId },
+    });
+    expect(lineItems.map((li) => li.amount)).toEqual([50_000]);
+
+    await page.goto("/admin/campaigns");
+    const row = page.getByRole("row").filter({ hasText: campaign.name });
+    await expect(row).toContainText(otherBrand.name);
+  });
 });
 
 test.describe("campaign detail tabs", () => {

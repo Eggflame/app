@@ -285,8 +285,8 @@ export const updateCampaign = async (
   brandId: string,
   data: UpdateCampaignInput,
 ) => {
-  const existing = await db.campaign.findFirst({
-    where: { id, brandId },
+  const existing = await db.campaign.findUnique({
+    where: { id },
     include: { lineItems: { select: { id: true } } },
   });
   if (!existing) return { kind: "not_found" as const };
@@ -303,10 +303,27 @@ export const updateCampaign = async (
     return { kind: "locked" as const };
   }
 
+  // The brand is only editable while the campaign is a draft: once invoiced,
+  // moving the campaign would detach it from the brand it was billed to.
+  const brandChanged = brandId !== existing.brandId;
+  if (brandChanged) {
+    if (existing.status !== "draft") {
+      return { kind: "brand_locked" as const };
+    }
+    const targetBrand = await db.brand.findUnique({
+      where: { id: brandId },
+      select: { id: true },
+    });
+    if (!targetBrand) {
+      return { kind: "brand_not_found" as const };
+    }
+  }
+
   const operations: Prisma.PrismaPromise<unknown>[] = [];
 
   // Scalar field updates on Campaign.
   const scalarData: Record<string, unknown> = {};
+  if (brandChanged) scalarData.brandId = brandId;
   if (data.name !== undefined) scalarData.name = data.name;
   if (data.brief !== undefined) scalarData.brief = data.brief;
   if (data.internalNotes !== undefined) {

@@ -20,6 +20,8 @@ Completion requires payout release: a campaign with everything else done still s
 
 Financial fields (line items, platform fee, `referenceId`) lock the moment a campaign leaves draft. `name`, `brief`, and internal notes stay editable in every status. Enforced twice: disabled inputs in the UI, and a draft-status check inside the server actions (`requireDraftCampaign()` for line items/fee, an equivalent check in `adminUpdateCampaignAction` for `referenceId`).
 
+`brandId` follows the same draft-only rule: a draft can be moved to any other existing brand, but once a campaign has left draft its brand is locked, since it has already been invoiced to that brand. `updateCampaign` treats the incoming `brandId` as an editable field rather than a lookup scope: it looks the campaign up by id alone, and if the incoming brand differs from the stored one, it requires `status: "draft"` (`brand_locked` otherwise) and that the target brand exists (`brand_not_found` otherwise). Moving the brand does not touch `Campaign.currency` or line item amounts; see [Currency snapshot](#currency-snapshot) for why the currency deliberately does not follow the brand.
+
 ## Activation (`activateCampaign`, `src/features/campaigns/activate.ts`)
 
 Atomic: any failed step aborts activation with no partial state persisted.
