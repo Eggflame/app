@@ -3,6 +3,8 @@ import { STRIPE_ROUTES } from "../fakes";
 import { expect, test } from "../fixtures";
 import { prisma } from "../helpers/db";
 import {
+  type SeededBrand,
+  type SeededCreator,
   seedBillableCampaign,
   seedBrand,
   seedCampaign,
@@ -12,6 +14,7 @@ import {
   uniqueSuffix,
 } from "../helpers/seed";
 import {
+  clearEditor,
   confirm,
   expectToast,
   selectComboboxOption,
@@ -36,6 +39,63 @@ async function activateThroughUi(
     confirm: "Activate",
     exact: true,
   });
+}
+
+/**
+ * Saves a draft campaign through the create form with one line item, which
+ * is the only way (seedCampaign never calls Stripe) to land a real Stripe
+ * draft invoice for a test to build on.
+ */
+async function createDraftWithStripeInvoiceThroughUi(
+  page: Page,
+  options: {
+    brand: SeededBrand;
+    creator: SeededCreator;
+    amountCents?: number;
+    name?: string;
+  },
+): Promise<{ campaignId: string; name: string }> {
+  const { brand, creator } = options;
+  const amountCents = options.amountCents ?? 50_000;
+  const name = options.name ?? `E2E Draft Invoice ${uniqueSuffix()}`;
+
+  await page.goto("/admin/campaigns/new");
+  await page.getByLabel("Campaign name").fill(name);
+  await selectComboboxOption(
+    page,
+    "Select a brand…",
+    brand.name,
+    new RegExp(brand.name),
+  );
+  await page.getByRole("button", { name: "Add creator" }).click();
+  await selectComboboxOption(
+    page,
+    "Select creator",
+    creator.name,
+    new RegExp(creator.name),
+  );
+
+  const row = page
+    .locator("tbody tr")
+    .filter({ has: page.getByRole("button", { name: "Remove line item" }) })
+    .first();
+  await settle(async () => {
+    await row.getByPlaceholder("e.g. reel + 2 stories").fill("Launch reel");
+    const amountInput = row.getByPlaceholder("0.00");
+    await amountInput.fill(String(amountCents / 100));
+    await expect(amountInput).toHaveValue(String(amountCents / 100));
+  });
+
+  const saveDraft = page.getByRole("button", { name: "Save draft" });
+  await expect(saveDraft).toBeEnabled();
+  await saveDraft.click();
+  await expect(page).toHaveURL(/\/admin\/campaigns\/[0-9a-f]{24}$/, {
+    timeout: 30_000,
+  });
+
+  const campaignId = new URL(page.url()).pathname.split("/").pop();
+  if (!campaignId) throw new Error("Missing campaign id in URL");
+  return { campaignId, name };
 }
 
 test.describe("campaign lifecycle", () => {
@@ -180,8 +240,13 @@ test.describe("campaign lifecycle", () => {
       { creatorId: creator.creatorId },
     ]);
 
-    await activateThroughUi(page, campaign.campaignId);
-    await expectToast(page, "Brand does not have a Stripe customer set up");
+    await page.goto(`/admin/campaigns/${campaign.campaignId}`);
+    await expect(
+      page.getByRole("alert").filter({ hasText: "Stripe" }),
+    ).toContainText("brand's billing settings");
+    await expect(
+      page.getByRole("button", { name: "Activate campaign" }),
+    ).toHaveCount(0);
 
     const unchanged = await prisma.campaign.findUniqueOrThrow({
       where: { id: campaign.campaignId },
@@ -424,9 +489,11 @@ test.describe("campaign lifecycle", () => {
 
   test("moves a draft campaign to another brand, updating brand-derived values without a reload", async ({
     page,
+    stripe,
   }) => {
     const nlBrand = await seedBrand({
       paymentTerms: 30,
+      stripeCustomerId: await stripe.seedCustomer(),
       billingAddress: {
         line1: "Keizersgracht 1",
         line2: null,
@@ -436,7 +503,10 @@ test.describe("campaign lifecycle", () => {
         country: "NL",
       },
     });
-    const otherBrand = await seedBrand({ paymentTerms: 45 });
+    const otherBrand = await seedBrand({
+      paymentTerms: 45,
+      stripeCustomerId: await stripe.seedCustomer(),
+    });
     const creator = await seedCreator();
     const campaign = await seedCampaign(nlBrand.brandId, [
       { creatorId: creator.creatorId, amountCents: 50_000 },
@@ -479,6 +549,323 @@ test.describe("campaign lifecycle", () => {
     await page.goto("/admin/campaigns");
     const row = page.getByRole("row").filter({ hasText: campaign.name });
     await expect(row).toContainText(otherBrand.name);
+  });
+});
+
+test.describe("draft invoice", () => {
+  // The sandbox always runs against a test-mode key (tests/setup/sandbox.ts
+  // sets STRIPE_API_KEY to "sk_test_sandbox"), so the dashboard URL always
+  // carries the test platform account id and a "/test" segment. Built here
+  // instead of importing src/config/stripe.ts, which is "server-only" and
+  // throws when required outside Next's RSC bundler.
+  function stripeTestDashboardInvoiceUrl(stripeInvoiceId: string): string {
+    return `https://dashboard.stripe.com/acct_1Sx5VFGzFOq7QAvF/test/invoices/${stripeInvoiceId}`;
+  }
+
+  test("1. creates a Stripe draft invoice when a draft campaign is saved", async ({
+    page,
+    stripe,
+  }) => {
+    const customerId = await stripe.seedCustomer();
+    const brand = await seedBrand({ stripeCustomerId: customerId });
+    const creator = await seedCreatorWithVerifiedConnect(stripe);
+
+    const { campaignId, name } = await createDraftWithStripeInvoiceThroughUi(
+      page,
+      { brand, creator, amountCents: 50_000 },
+    );
+
+    expect(await prisma.invoice.count({ where: { campaignId } })).toBe(1);
+    const invoice = await prisma.invoice.findFirstOrThrow({
+      where: { campaignId },
+    });
+    expect(invoice.stripeInvoiceStatus).toBe("draft");
+
+    const stripeInvoice = (await stripe.getInvoice(
+      invoice.stripeInvoiceId,
+    )) as {
+      status: string;
+      lines: { data: { amount: number; description: string }[] };
+    } | null;
+    expect(stripeInvoice?.status).toBe("draft");
+    expect(stripeInvoice?.lines.data).toHaveLength(1);
+    expect(stripeInvoice?.lines.data[0]).toMatchObject({
+      amount: 50_000,
+      description: name,
+    });
+
+    const createInvoiceReq = await stripe.lastRequest(
+      STRIPE_ROUTES.createInvoice,
+    );
+    expect(createInvoiceReq).toMatchObject({
+      input: {
+        customer: customerId,
+        currency: "eur",
+        collection_method: "send_invoice",
+      },
+    });
+    expect(createInvoiceReq?.input.due_date).toBeUndefined();
+
+    await page.getByRole("button", { name: "Campaign actions" }).click();
+    const menuItem = page.getByRole("menuitem", { name: "View Stripe draft" });
+    await expect(menuItem).toBeVisible();
+    await expect(menuItem).toHaveAttribute(
+      "href",
+      stripeTestDashboardInvoiceUrl(invoice.stripeInvoiceId),
+    );
+  });
+
+  test("2. editing a draft's line item amount updates the Stripe draft, a brief-only edit does not", async ({
+    page,
+    stripe,
+  }) => {
+    const customerId = await stripe.seedCustomer();
+    const brand = await seedBrand({ stripeCustomerId: customerId });
+    const creator = await seedCreatorWithVerifiedConnect(stripe);
+
+    const { campaignId } = await createDraftWithStripeInvoiceThroughUi(page, {
+      brand,
+      creator,
+      amountCents: 40_000,
+    });
+    const invoice = await prisma.invoice.findFirstOrThrow({
+      where: { campaignId },
+    });
+
+    await page.goto(`/admin/campaigns/${campaignId}`);
+    const row = page
+      .locator("tbody tr")
+      .filter({ has: page.getByRole("button", { name: "Remove line item" }) })
+      .first();
+    await settle(async () => {
+      const amountInput = row.getByPlaceholder("0.00");
+      await amountInput.fill("600");
+      await expect(amountInput).toHaveValue("600");
+    });
+    await page.getByRole("button", { name: "Save changes" }).click();
+    await expectToast(page, "Campaign updated successfully");
+
+    expect(
+      await stripe.lastRequest(STRIPE_ROUTES.updateInvoiceItem),
+    ).toMatchObject({ input: { amount: "60000" } });
+
+    const stripeInvoice = (await stripe.getInvoice(
+      invoice.stripeInvoiceId,
+    )) as {
+      lines: { data: { amount: number }[] };
+    } | null;
+    expect(stripeInvoice?.lines.data).toHaveLength(1);
+    expect(stripeInvoice?.lines.data[0].amount).toBe(60_000);
+
+    await page.reload();
+    await stripe.clearTraffic();
+
+    const briefEditor = page
+      .locator("section")
+      .filter({
+        has: page.getByRole("heading", { name: "Details", exact: true }),
+      })
+      .locator("[data-slate-editor]");
+    await settle(async () => {
+      await clearEditor(page, briefEditor);
+      await page.keyboard.type("Now with a brief.");
+      await expect(
+        page.getByRole("button", { name: "Save changes" }),
+      ).toBeEnabled();
+    });
+    await page.getByRole("button", { name: "Save changes" }).click();
+    await expectToast(page, "Campaign updated successfully");
+
+    expect(await stripe.requestCount(STRIPE_ROUTES.getInvoice)).toBe(0);
+    expect(await stripe.requestCount(STRIPE_ROUTES.updateInvoiceItem)).toBe(0);
+  });
+
+  test("3. a Stripe failure while saving an edit fails the save without touching the campaign", async ({
+    page,
+    stripe,
+  }) => {
+    const customerId = await stripe.seedCustomer();
+    const brand = await seedBrand({ stripeCustomerId: customerId });
+    const creator = await seedCreatorWithVerifiedConnect(stripe);
+
+    const { campaignId, name } = await createDraftWithStripeInvoiceThroughUi(
+      page,
+      { brand, creator, amountCents: 40_000 },
+    );
+
+    await page.goto(`/admin/campaigns/${campaignId}`);
+    const newName = `${name} edited`;
+    await stripe.failNext(STRIPE_ROUTES.getInvoice);
+    await settle(async () => {
+      const nameInput = page.getByLabel("Campaign name");
+      await nameInput.fill(newName);
+      await expect(nameInput).toHaveValue(newName);
+    });
+    await page.getByRole("button", { name: "Save changes" }).click();
+
+    const errorAlert = page.getByRole("alert").filter({ hasText: "Stripe" });
+    await expect(errorAlert).toBeVisible();
+
+    const unchanged = await prisma.campaign.findUniqueOrThrow({
+      where: { id: campaignId },
+    });
+    expect(unchanged.name).toBe(name);
+  });
+
+  test("4. switching a draft's brand deletes the old Stripe draft, creates a new one, and re-snapshots currency", async ({
+    page,
+    stripe,
+  }) => {
+    const oldCustomerId = await stripe.seedCustomer();
+    const newCustomerId = await stripe.seedCustomer();
+    const oldBrand = await seedBrand({
+      stripeCustomerId: oldCustomerId,
+      currency: "EUR",
+    });
+    const newBrand = await seedBrand({
+      stripeCustomerId: newCustomerId,
+      currency: "USD",
+    });
+    const creator = await seedCreatorWithVerifiedConnect(stripe);
+
+    const { campaignId } = await createDraftWithStripeInvoiceThroughUi(page, {
+      brand: oldBrand,
+      creator,
+      amountCents: 50_000,
+    });
+    const oldInvoice = await prisma.invoice.findFirstOrThrow({
+      where: { campaignId },
+    });
+
+    await page.goto(`/admin/campaigns/${campaignId}`);
+    await page.getByRole("combobox", { name: "Brand" }).click();
+    await page.getByRole("option", { name: newBrand.name }).click();
+    await page.getByRole("button", { name: "Save changes" }).click();
+    await expectToast(page, "Campaign updated successfully");
+
+    expect(await stripe.getInvoice(oldInvoice.stripeInvoiceId)).toBeNull();
+    expect(await stripe.lastRequest(STRIPE_ROUTES.deleteInvoice)).toMatchObject(
+      { path: `/v1/invoices/${oldInvoice.stripeInvoiceId}` },
+    );
+
+    expect(await prisma.invoice.count({ where: { campaignId } })).toBe(1);
+    const newInvoice = await prisma.invoice.findFirstOrThrow({
+      where: { campaignId },
+    });
+    expect(newInvoice.id).not.toBe(oldInvoice.id);
+    expect(newInvoice.stripeInvoiceId).not.toBe(oldInvoice.stripeInvoiceId);
+    expect(newInvoice.stripeInvoiceStatus).toBe("draft");
+
+    const newStripeInvoice = (await stripe.getInvoice(
+      newInvoice.stripeInvoiceId,
+    )) as { customer: string; currency: string } | null;
+    expect(newStripeInvoice).toMatchObject({
+      customer: newCustomerId,
+      currency: "usd",
+    });
+
+    const updatedCampaign = await prisma.campaign.findUniqueOrThrow({
+      where: { id: campaignId },
+    });
+    expect(updatedCampaign.currency).toBe("USD");
+  });
+
+  test("5. activating a draft with an existing Stripe draft reuses it instead of creating a new invoice", async ({
+    page,
+    stripe,
+  }) => {
+    const customerId = await stripe.seedCustomer();
+    const brand = await seedBrand({ stripeCustomerId: customerId });
+    const creator = await seedCreatorWithVerifiedConnect(stripe);
+
+    const { campaignId } = await createDraftWithStripeInvoiceThroughUi(page, {
+      brand,
+      creator,
+      amountCents: 50_000,
+    });
+    const draftInvoice = await prisma.invoice.findFirstOrThrow({
+      where: { campaignId },
+    });
+    expect(await stripe.requestCount(STRIPE_ROUTES.createInvoice)).toBe(1);
+
+    await activateThroughUi(page, campaignId);
+    await expectToast(page, "Campaign activated");
+
+    expect(await stripe.requestCount(STRIPE_ROUTES.createInvoice)).toBe(1);
+
+    const activatedInvoice = await prisma.invoice.findFirstOrThrow({
+      where: { campaignId },
+    });
+    expect(activatedInvoice.id).toBe(draftInvoice.id);
+    expect(activatedInvoice.stripeInvoiceId).toBe(draftInvoice.stripeInvoiceId);
+    expect(activatedInvoice.stripeInvoiceStatus).toBe("open");
+
+    expect(
+      await stripe.lastRequest(STRIPE_ROUTES.finalizeInvoice),
+    ).toMatchObject({
+      path: `/v1/invoices/${draftInvoice.stripeInvoiceId}/finalize`,
+    });
+    expect(await stripe.lastRequest(STRIPE_ROUTES.sendInvoice)).toMatchObject({
+      path: `/v1/invoices/${draftInvoice.stripeInvoiceId}/send`,
+    });
+  });
+
+  test("6. deleting a draft campaign deletes its Stripe draft invoice", async ({
+    page,
+    stripe,
+  }) => {
+    const customerId = await stripe.seedCustomer();
+    const brand = await seedBrand({ stripeCustomerId: customerId });
+    const creator = await seedCreatorWithVerifiedConnect(stripe);
+
+    const { campaignId } = await createDraftWithStripeInvoiceThroughUi(page, {
+      brand,
+      creator,
+      amountCents: 30_000,
+    });
+    const invoice = await prisma.invoice.findFirstOrThrow({
+      where: { campaignId },
+    });
+
+    await page.goto(`/admin/campaigns/${campaignId}`);
+    await confirm(page, {
+      trigger: page.getByRole("button", { name: "Delete draft" }),
+      title: "Delete this draft?",
+      confirm: "Delete draft",
+    });
+    await expectToast(page, "Draft campaign deleted");
+
+    expect(await stripe.getInvoice(invoice.stripeInvoiceId)).toBeNull();
+    expect(await stripe.lastRequest(STRIPE_ROUTES.deleteInvoice)).toMatchObject(
+      { path: `/v1/invoices/${invoice.stripeInvoiceId}` },
+    );
+    expect(await prisma.invoice.count({ where: { campaignId } })).toBe(0);
+    expect(
+      await prisma.campaign.findUnique({ where: { id: campaignId } }),
+    ).toBeNull();
+  });
+
+  test("7. create form blocks a brand without a Stripe customer", async ({
+    page,
+  }) => {
+    const brand = await seedBrand();
+    const name = `E2E Blocked Brand ${uniqueSuffix()}`;
+
+    await page.goto("/admin/campaigns/new");
+    await page.getByLabel("Campaign name").fill(name);
+    await selectComboboxOption(
+      page,
+      "Select a brand…",
+      brand.name,
+      new RegExp(brand.name),
+    );
+
+    await expect(
+      page.getByRole("alert").filter({ hasText: "Stripe" }),
+    ).toContainText("brand's billing settings");
+    await expect(
+      page.getByRole("button", { name: "Save draft" }),
+    ).toBeDisabled();
   });
 });
 
@@ -613,8 +1000,13 @@ test.describe("campaign detail tabs", () => {
 });
 
 test.describe("campaign row menu", () => {
-  test("duplicates a campaign from the table row menu", async ({ page }) => {
-    const brand = await seedBrand();
+  test("duplicates a campaign from the table row menu", async ({
+    page,
+    stripe,
+  }) => {
+    const brand = await seedBrand({
+      stripeCustomerId: await stripe.seedCustomer(),
+    });
     const creatorA = await seedCreator({ name: "Duplicate Creator A" });
     const creatorB = await seedCreator({ name: "Duplicate Creator B" });
     const campaign = await seedCampaign(
@@ -689,9 +1081,13 @@ test.describe("campaign row menu", () => {
       expect(lineItem.deliverable?.publishedUrl).toBeNull();
     }
 
+    const duplicatedInvoice = await prisma.invoice.findFirstOrThrow({
+      where: { campaignId: newCampaignId },
+    });
+    expect(duplicatedInvoice.stripeInvoiceStatus).toBe("draft");
     expect(
       await prisma.invoice.count({ where: { campaignId: newCampaignId } }),
-    ).toBe(0);
+    ).toBe(1);
     expect(
       await prisma.payout.count({ where: { campaignId: newCampaignId } }),
     ).toBe(0);
@@ -773,8 +1169,11 @@ test.describe("draft footer", () => {
 
   test("a priced clean draft shows Activate campaign and Delete draft", async ({
     page,
+    stripe,
   }) => {
-    const brand = await seedBrand();
+    const brand = await seedBrand({
+      stripeCustomerId: await stripe.seedCustomer(),
+    });
     const creator = await seedCreator();
     const draft = await seedCampaign(brand.brandId, [
       { creatorId: creator.creatorId },
@@ -796,8 +1195,11 @@ test.describe("draft footer", () => {
 
   test("footer Delete draft confirms, deletes and lands on the campaigns list", async ({
     page,
+    stripe,
   }) => {
-    const brand = await seedBrand();
+    const brand = await seedBrand({
+      stripeCustomerId: await stripe.seedCustomer(),
+    });
     const creator = await seedCreator();
     const draft = await seedCampaign(brand.brandId, [
       { creatorId: creator.creatorId },
@@ -820,8 +1222,11 @@ test.describe("draft footer", () => {
 
   test("editing a field switches the footer to Save changes and Discard", async ({
     page,
+    stripe,
   }) => {
-    const brand = await seedBrand();
+    const brand = await seedBrand({
+      stripeCustomerId: await stripe.seedCustomer(),
+    });
     const creator = await seedCreator();
     const draft = await seedCampaign(brand.brandId, [
       { creatorId: creator.creatorId },
