@@ -5,7 +5,7 @@ Two independent halves that share no entities and no money, linked only by `camp
 - **Invoices** (brand pays Eggflame): a thin mapping to a Stripe Invoice on the platform account.
 - **Payouts** (Eggflame pays creators): a thin mapping to Stripe Transfers, plus a creator-side self-billed invoice (see [`./self-billed-invoices.md`](./self-billed-invoices.md)).
 
-A campaign produces one `Invoice` and N `Payout` rows (one per creator-linked line item). The brand paying does not automatically move money to creators - release is gated separately. See [`./campaigns.md`](./campaigns.md) for the campaign status lifecycle.
+A campaign's `Invoice` row exists from the moment its draft is created (a void-revert adds another, keeping the voided one as history) and produces N `Payout` rows (one per creator-linked line item) at activation. The brand paying does not automatically move money to creators - release is gated separately. See [`./campaigns.md`](./campaigns.md) for the campaign status lifecycle.
 
 ```mermaid
 sequenceDiagram
@@ -14,9 +14,13 @@ sequenceDiagram
     participant App as Eggflame
     participant Stripe
 
+    Admin->>App: Create draft campaign
+    App->>Stripe: Create draft Invoice + item
+    App->>App: Store Invoice (status draft)
+
     Admin->>App: Activate campaign
-    App->>Stripe: Create, finalize, and send Invoice
-    App->>App: Store Invoice + pending Payout rows
+    App->>Stripe: Finalize and send Invoice
+    App->>App: Store Invoice (status open) + pending Payout rows
 
     note over Admin,Stripe: Gate 1 (deliverable approved) + Gate 2 (invoice paid), either order
 
@@ -50,11 +54,13 @@ Because approval, payment, and release can land in any order, `reconcileCampaign
 - `Brand.currency` is the negotiation source of truth. Stripe's `Customer.currency` is read-only downstream and locks automatically the first time an invoice in that currency is finalized.
 - We write the negotiated currency to the Stripe Customer's `metadata.currency` at creation so it round-trips to the Stripe dashboard (no reverse webhook sync exists for this).
 - `Brand.currency` stays editable until any of the brand's invoices is finalized; enforced server-side (`isBrandCurrencyLocked` in `src/features/brands/db.ts`), not just a disabled form field.
-- Campaign `referenceId`, when set, is rendered as a visible Stripe `custom_fields` entry labelled "Reference Number" on the hosted invoice page and PDF (`src/features/invoices/stripe.ts`). It is not written to invoice metadata.
+- Campaign `referenceId`, when set, is mirrored onto the invoice as the "Reference Number" custom field on every draft sync (re-derived each time, so a later edit is picked up on the next save) and rendered as a visible Stripe `custom_fields` entry on the hosted invoice page and PDF (`src/features/invoices/stripe.ts`). It is not written to invoice metadata.
 
 ## Invoice finalization
 
-Activation always creates, finalizes, and sends the Stripe invoice in one step; a campaign invoice is never left as a Stripe draft. There is no in-app pay-invoice surface - brands pay through the Stripe-hosted invoice page (`invoice.hosted_invoice_url`).
+A campaign's Stripe invoice is created up front, in status `draft`, by the ensure-draft-invoice routine (`ensureDraftInvoice`, see [`./campaigns.md`](./campaigns.md)) the moment the campaign is created, duplicated, or its brand is switched; every later draft save that touches name, reference, line items, platform fee or brand re-syncs that same draft before the campaign row is written. The draft holds exactly one invoice item at all times: amount equal to `campaignInvoiceTotals` (line items, creator VAT and platform fee), description the campaign name; a zero total is mirrored as a zero-amount item, so an empty draft still has a Stripe counterpart. Line items are not itemized on the Stripe invoice, only that one rolled-up amount.
+
+Activation runs the routine once more, then finalizes and sends the existing draft: same Stripe invoice id, no new invoice created. The local `Invoice` row moves `draft` to `open` in place. Due date is set from the brand's payment terms right before finalizing, since terms should count from when the brand is actually billed. There is no in-app pay-invoice surface - brands pay through the Stripe-hosted invoice page (`invoice.hosted_invoice_url`).
 
 ## Settlement math
 
@@ -72,7 +78,7 @@ The math lives in [`../src/features/payouts/settlement.ts`](../../src/features/p
 
 `deriveBrandVatTreatment` (`src/features/brands/vat-treatment.ts`) reads `Brand.billingAddress.country`: `"NL"` (case-insensitive) maps to `"nl_vat"`, everything else (including a missing address) to `"none"`.
 
-For a Dutch brand, activation and invoice retry resolve the platform's shared NL VAT tax rate (`ensureNlVatTaxRate`, idempotency key `platform-nl-vat-tax-rate`, `inclusive: false`) and pass it to Stripe as the invoice's `default_tax_rates`. Stripe computes the tax at finalization; the amount is read back via `stripeInvoiceTaxCents` and mirrored onto `Invoice.stripeInvoiceTax`.
+For a Dutch brand, the ensure-draft-invoice routine resolves the platform's shared NL VAT tax rate (`ensureNlVatTaxRate`, idempotency key `platform-nl-vat-tax-rate`, `inclusive: false`) and passes it to Stripe as the invoice's `default_tax_rates` on every sync, re-derived from `Brand.billingAddress` each time so a later address change is picked up on the next draft save, not just at activation. Stripe computes the tax at finalization; the amount is read back via `stripeInvoiceTaxCents` and mirrored onto `Invoice.stripeInvoiceTax`.
 
 Brand VAT sits outside `campaignInvoiceTotals`: that function's `total` is the settlement denominator used by `resolveBrandSideSettlement`, and is unaffected by brand VAT.
 
@@ -99,6 +105,8 @@ Payout status (`released` / `pending` / `awaiting_payment`) is derived at render
 ## Webhooks
 
 Two endpoints (platform account, Connect), each independently signature-verified. A verified event with no registered handler is acknowledged `200`, not rejected: once the signature checks out the event is authenticated, so a `400` buys no security, and Stripe retries any non-2xx delivery for ~3 days - rejecting unhandled-but-verified types would just pile up failed deliveries for nothing. Non-2xx is reserved for cases where a retry could actually succeed (bad/missing signature, missing webhook secret, a throwing handler).
+
+`invoice.deleted` on a campaign-linked draft removes the local `Invoice` row; the next draft save recreates it through the ensure-draft-invoice routine. `invoice.updated` on a draft only refreshes the mirror fields - the campaign stays the single writer of its own draft, so the next save overwrites whatever changed in the Stripe dashboard.
 
 Endpoint setup, subscribed event lists, and the Connect v2-vs-v1 rationale live in [`./stripe-connect.md`](./stripe-connect.md).
 

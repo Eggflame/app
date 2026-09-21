@@ -10,11 +10,11 @@ Only two transitions are manual: `draft -> active` (activate) and `active -> can
 
 `draft -> cancelled` is not a valid transition. A draft has no invoice or payout to unwind, so cancelling a draft just deletes the row (`adminDeleteCampaignAction`) instead of flipping status.
 
-Completion requires payout release: a campaign with everything else done still stays `active` while any payout, manual or auto, is unreleased. Activation does not wait on payment either: the invoice and pending payouts are created up front, and payment is what later unblocks release.
+Completion requires payout release: a campaign with everything else done still stays `active` while any payout, manual or auto, is unreleased. Activation does not wait on payment either: the invoice is finalized and sent (it already exists as a Stripe draft, see the Draft invoice section below) and pending payouts are seeded, both up front, and payment is what later unblocks release.
 
 ## Currency snapshot
 
-`Campaign.currency` is copied from `Brand.currency` at creation and never mutated afterward. This keeps historical campaigns readable if the brand later changes its currency preference. Line items carry no currency of their own; they inherit the campaign's.
+`Campaign.currency` is copied from `Brand.currency` at creation and stays fixed afterward, with one exception: switching a draft's brand (see [Editing rules](#editing-rules)) re-snapshots it from the new brand. Outside of that switch, this keeps historical campaigns readable if the brand later changes its currency preference. Line items carry no currency of their own; they inherit the campaign's.
 
 ## Editing rules
 
@@ -31,7 +31,19 @@ The sticky footer on the draft campaign page follows the form's validity and dir
 | Clean and activatable | "Activate campaign" (primary, with confirm dialog) + "Delete draft" (secondary, with confirm dialog) |
 
 "Activatable" mirrors the precondition activation itself checks: invoice total above zero, plus a valid form. A clean draft that is not yet activatable (no line items, no platform fee) has nothing useful to submit or activate, so both footer buttons stay disabled rather than showing a dead-end "Activate campaign" button with an explanatory tooltip. "Delete draft" is available from both the footer and the header overflow menu, since a draft can be abandoned at any point while it is being filled in; both share the same confirm dialog and delete action (`DeleteDraftDialog`).
-`brandId` follows the same draft-only rule: a draft can be moved to any other existing brand, but once a campaign has left draft its brand is locked, since it has already been invoiced to that brand. `updateCampaign` treats the incoming `brandId` as an editable field rather than a lookup scope: it looks the campaign up by id alone, and if the incoming brand differs from the stored one, it requires `status: "draft"` (`brand_locked` otherwise) and that the target brand exists (`brand_not_found` otherwise). Moving the brand does not touch `Campaign.currency` or line item amounts; see [Currency snapshot](#currency-snapshot) for why the currency deliberately does not follow the brand.
+`brandId` follows the same draft-only rule: a draft can be moved to any other existing brand, but once a campaign has left draft its brand is locked, since it has already been invoiced to that brand. `updateCampaign` treats the incoming `brandId` as an editable field rather than a lookup scope: it looks the campaign up by id alone, and if the incoming brand differs from the stored one, it requires `status: "draft"` (`brand_locked` otherwise) and that the target brand exists (`brand_not_found` otherwise). A brand with no Stripe customer is also refused, with the same message the create form shows (`BRAND_WITHOUT_STRIPE_CUSTOMER_MESSAGE`). Otherwise the switch deletes the current Stripe draft invoice (tolerating one already deleted in the dashboard), removes the local draft `Invoice` row, re-snapshots `Campaign.currency` from the new brand (see [Currency snapshot](#currency-snapshot)), then creates and syncs a fresh draft for the new customer. Line item amounts are untouched; only the currency label and the invoice they're billed on change.
+
+## Draft invoice (`ensureDraftInvoice`, `src/features/campaigns/draft-invoice.ts`)
+
+A draft campaign and a Stripe draft invoice are the same fact. Creating a draft campaign (the create form, create-and-activate, duplicate) creates a Stripe draft invoice on the brand's Stripe customer. Every draft save that touches `name`, `referenceId`, line items, platform fee or `brandId` syncs the Stripe draft first and only then writes the campaign; if the Stripe call fails, the save fails and nothing about the campaign, line items or invoice row is persisted. A save touching only `brief` or internal notes does not call Stripe at all.
+
+The draft holds exactly one invoice item at all times: amount equal to the campaign's invoice total (line items, creator VAT and platform fee, the same total activation bills), description the campaign name. A zero total is mirrored as a zero-amount item, so an empty draft still has a Stripe counterpart. `referenceId` is mirrored as the "Reference Number" custom field and the brand's VAT treatment as the invoice's default tax rates, both re-derived from current data on every sync (see [`./billing.md`](./billing.md) for the VAT derivation), so a brand billing-address change is picked up on the next save.
+
+A campaign cannot be created, duplicated, or moved onto a brand with no Stripe customer: the create form blocks inline and points at the brand's billing settings, and the server actions reject it the same way.
+
+Deleting a draft campaign deletes its Stripe draft invoice first (tolerating one already deleted in the dashboard), then the campaign's local `Invoice` rows, then the campaign.
+
+Legacy draft campaigns with no invoice row acquire one lazily the first time any of the above run for them (their next save, or activation); there is no backfill script.
 
 ## Activation (`activateCampaign`, `src/features/campaigns/activate.ts`)
 
@@ -41,11 +53,11 @@ Preconditions:
 - At least one line item, with total > 0.
 - Every creator-linked line item points at a Stripe-verified creator.
 
-Idempotency: the Stripe invoice create call uses key `campaign-${id}-activation-invoice-${n}`, where `n` is the number of invoice rows the campaign already has. Retrying a failed activation reuses the same invoice instead of double-billing, while re-activating after a void-revert (one row already on file) asks Stripe for a genuinely new invoice instead of replaying the voided one.
+Idempotency: finalize and send are keyed on the Stripe invoice id, same as void and delete. Draft creation itself carries no idempotency key (see the Draft invoice section above): a draft can legitimately be deleted and recreated within Stripe's 24h replay window, and a duplicate orphan draft from a partial failure is harmless and unbilled. Retrying a failed activation re-targets the same draft's finalize/send calls rather than creating a duplicate invoice, and re-activating after a void-revert finalizes the fresh draft that revert already minted.
 
 Result shape: precondition failures the user can fix (no line items, unverified creator) return a tagged `{ kind: "failed" }` result; mid-flow infrastructure failures (Stripe/network) throw instead, since those aren't user-actionable in the same way.
 
-Activation always finalizes and sends the Stripe invoice as part of the same step; a campaign invoice is never left as a Stripe draft.
+Activation runs the draft sync once more (adopting a legacy draft with no invoice row if one still exists), then finalizes and sends the existing Stripe draft: same invoice id, no new invoice created. The local `Invoice` row moves `draft` to `open` in place. Due date is set from the brand's payment terms right before finalizing, since terms should count from when the brand is actually billed.
 
 ## Cancellation (`cancelCampaign`, `src/features/campaigns/cancel.ts`)
 
@@ -61,7 +73,7 @@ Voiding the brand invoice is how an active campaign is unlocked, which is what m
 
 One routine serves both entry points: the `invoice.voided` webhook (from Stripe itself or from our own void call) and the in-app void action on the campaign header and the invoice detail page. Both sync the invoice mirror from Stripe first, so the campaign is judged on what Stripe currently says, and only then revert.
 
-Revert steps on an active campaign: pending (not-yet-transferred) `Payout` rows are deleted, then the status flips `active -> draft` through the same guarded atomic update cancellation uses. Re-activation seeds fresh payouts from the edited line items. Deliverables, approvals, published URLs and tracked links are untouched, so work already delivered survives a re-invoice.
+Revert steps on an active campaign: pending (not-yet-transferred) `Payout` rows are deleted, the status flips `active -> draft` through the same guarded atomic update cancellation uses, and a fresh Stripe draft invoice is minted for the campaign now back in draft (the voided `Invoice` row stays as history, it is not replaced). Re-activation seeds fresh payouts from the edited line items. Deliverables, approvals, published URLs and tracked links are untouched, so work already delivered survives a re-invoice.
 
 The voided `Invoice` row is kept as history: it stays visible on the invoices list, is linked from the draft next-action card, and produces an "Invoice ... voided" activity event. That is why the campaign's invoice reads take the most recent row rather than the first, and why paid-invoice lookups filter on status instead of picking `invoices[0]`.
 
@@ -110,4 +122,4 @@ The lifecycle bar (`lifecycle-stages.ts`) derives Activated, Invoice sent, Invoi
 
 ## Cross-reference
 
-See [`./billing.md`](./billing.md) for what activation creates (the brand invoice and pending payouts) and how the release gates work.
+See [`./billing.md`](./billing.md) for what activation finalizes (the brand invoice, created as a draft the moment the campaign was) and seeds (the pending payouts), and how the release gates work.
