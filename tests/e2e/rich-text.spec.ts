@@ -109,8 +109,11 @@ async function seedNotesCampaign(stripe: FakeStripeClient) {
 test.describe("rich text editor", () => {
   test("creates a campaign with a rich brief that renders as structured content", async ({
     page,
+    stripe,
   }) => {
-    const brand = await seedBrand();
+    const brand = await seedBrand({
+      stripeCustomerId: await stripe.seedCustomer(),
+    });
     const name = `E2E Rich Brief ${uniqueSuffix()}`;
 
     await page.goto("/admin/campaigns/new");
