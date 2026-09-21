@@ -10,17 +10,11 @@ import { adminDeleteCampaignAction } from "@/features/campaigns/actions";
 interface DeleteDraftDialogProps {
   campaignId: string;
   brandId: string;
-  /** Omit when controlling the dialog via `open`/`onOpenChange`. */
   trigger?: ReactNode;
   open?: boolean;
   onOpenChange?: (open: boolean) => void;
 }
 
-/**
- * Deletes a draft campaign, then returns to the campaigns list. Shared by the
- * header overflow menu and the draft footer so a draft can be deleted from
- * either place without duplicating the confirm copy or the action call.
- */
 export function DeleteDraftDialog({
   campaignId,
   brandId,
