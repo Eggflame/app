@@ -3,7 +3,17 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 vi.mock("@/lib/prisma");
 vi.mock("@/lib/logger");
 
+vi.mock("@/features/campaigns/draft-invoice", () => ({
+  ensureDraftInvoice: vi.fn(),
+  isStripeDraftInvoiceError: vi.fn(() => false),
+}));
+
+import {
+  ensureDraftInvoice,
+  isStripeDraftInvoiceError,
+} from "@/features/campaigns/draft-invoice";
 import { voidRevertCampaign } from "@/features/campaigns/void-revert";
+import { logger } from "@/lib/logger";
 import { db } from "@/lib/prisma";
 import { resolve } from "@/test/helpers";
 
@@ -32,6 +42,10 @@ beforeEach(() => {
   setCampaign();
   resolve(db.campaign.updateMany, { count: 1 });
   resolve(db.payout.deleteMany, { count: 1 });
+  resolve(ensureDraftInvoice, {
+    kind: "synced",
+    invoice: { id: "inv_1", stripeInvoiceId: "in_1" },
+  });
 });
 
 describe("voidRevertCampaign", () => {
@@ -134,5 +148,64 @@ describe("voidRevertCampaign", () => {
     const result = await voidRevertCampaign("cmp_1");
 
     expect(result).toEqual({ kind: "failed", reason: "Campaign not found" });
+  });
+
+  it("re-mints the draft invoice after flipping back to draft", async () => {
+    const result = await voidRevertCampaign("cmp_1");
+
+    expect(result).toEqual({ kind: "reverted" });
+    expect(ensureDraftInvoice).toHaveBeenCalledOnce();
+  });
+
+  it("swallows a failed re-mint: logs a warning but still reports reverted", async () => {
+    resolve(ensureDraftInvoice, {
+      kind: "failed",
+      reason: "This brand has no Stripe customer yet.",
+    });
+
+    const result = await voidRevertCampaign("cmp_1");
+
+    expect(result).toEqual({ kind: "reverted" });
+    expect(logger.warn).toHaveBeenCalledWith(
+      {
+        campaignId: "cmp_1",
+        reason: "This brand has no Stripe customer yet.",
+      },
+      "Could not re-mint the draft invoice after reverting a campaign to draft",
+    );
+  });
+
+  it("swallows a thrown Stripe error from the re-mint and still reports reverted", async () => {
+    vi.mocked(ensureDraftInvoice).mockRejectedValue(
+      new Error("Stripe could not save the draft invoice: Stripe is down"),
+    );
+    vi.mocked(isStripeDraftInvoiceError).mockReturnValue(true);
+
+    const result = await voidRevertCampaign("cmp_1");
+
+    expect(result).toEqual({ kind: "reverted" });
+    expect(logger.warn).toHaveBeenCalledWith(
+      {
+        campaignId: "cmp_1",
+        reason: "Stripe could not save the draft invoice: Stripe is down",
+      },
+      "Could not re-mint the draft invoice after reverting a campaign to draft",
+    );
+  });
+
+  it("does not call ensureDraftInvoice when the campaign vanished before the re-mint read", async () => {
+    vi.mocked(db.campaign.findUnique)
+      .mockResolvedValueOnce({
+        id: "cmp_1",
+        status: "active",
+        invoices: [{ stripeInvoiceStatus: "void" }],
+        payouts: [{ id: "pay_1" }],
+      } as never)
+      .mockResolvedValueOnce(null as never);
+
+    const result = await voidRevertCampaign("cmp_1");
+
+    expect(result).toEqual({ kind: "reverted" });
+    expect(ensureDraftInvoice).not.toHaveBeenCalled();
   });
 });

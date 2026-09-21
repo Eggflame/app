@@ -332,24 +332,33 @@ export const updateCampaign = async (
   // The brand is only editable while the campaign is a draft: once invoiced,
   // moving the campaign would detach it from the brand it was billed to.
   const brandChanged = brandId !== existing.brandId;
+  let targetBrandCurrency: string | undefined;
   if (brandChanged) {
     if (existing.status !== "draft") {
       return { kind: "brand_locked" as const };
     }
     const targetBrand = await db.brand.findUnique({
       where: { id: brandId },
-      select: { id: true },
+      select: { id: true, currency: true },
     });
     if (!targetBrand) {
       return { kind: "brand_not_found" as const };
     }
+    targetBrandCurrency = targetBrand.currency;
   }
 
   const operations: Prisma.PrismaPromise<unknown>[] = [];
 
   // Scalar field updates on Campaign.
   const scalarData: Record<string, unknown> = {};
-  if (brandChanged) scalarData.brandId = brandId;
+  if (brandChanged) {
+    scalarData.brandId = brandId;
+    // The campaign's currency is normally snapshotted once at creation and
+    // never mutated, but a brand switch must re-snapshot it: the new brand's
+    // Stripe draft invoice (created by the caller before this DB write) is
+    // already denominated in the new brand's currency.
+    scalarData.currency = targetBrandCurrency;
+  }
   if (data.name !== undefined) scalarData.name = data.name;
   if (data.brief !== undefined) scalarData.brief = data.brief;
   if (data.internalNotes !== undefined) {

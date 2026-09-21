@@ -99,6 +99,13 @@ export const getCreatorById = async (id: string) => {
   return await db.creator.findUnique({ where: { id } });
 };
 
+export const getCreatorsVatByIds = async (ids: string[]) => {
+  return await db.creator.findMany({
+    where: { id: { in: ids } },
+    select: { id: true, ...creatorVatSelect },
+  });
+};
+
 /**
  * Minimal projection for the public onboarding page (`/stripe/onboarding`).
  * Deliberately narrow — anyone holding the token can view it — so it exposes

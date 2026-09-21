@@ -3,8 +3,18 @@
 import { z } from "zod";
 import {
   createCampaign,
+  deleteCampaignById,
+  getCampaignForDraftInvoice,
   getCampaignWithBrandAndLineItems,
 } from "@/features/campaigns/db";
+import {
+  ensureDraftInvoice,
+  isStripeDraftInvoiceError,
+} from "@/features/campaigns/draft-invoice";
+import {
+  BRAND_WITHOUT_STRIPE_CUSTOMER_MESSAGE,
+  brandHasStripeCustomer,
+} from "@/features/campaigns/stripe-customer-gate";
 import { toMajor } from "@/lib/money";
 import { ActionError, adminActionClient } from "@/lib/safe-action";
 
@@ -15,6 +25,10 @@ export const adminDuplicateCampaignAction = adminActionClient
 
     if (!source) {
       throw new ActionError("Campaign not found");
+    }
+
+    if (!brandHasStripeCustomer(source.brand)) {
+      throw new ActionError(BRAND_WITHOUT_STRIPE_CUSTOMER_MESSAGE);
     }
 
     const campaign = await createCampaign(source.brandId, {
@@ -28,6 +42,23 @@ export const adminDuplicateCampaignAction = adminActionClient
         creatorId: item.creatorId,
       })),
     });
+
+    try {
+      const draftCampaign = await getCampaignForDraftInvoice(campaign.id);
+      if (!draftCampaign) {
+        throw new Error("Campaign vanished immediately after creation");
+      }
+      const ensured = await ensureDraftInvoice(draftCampaign);
+      if (ensured.kind === "failed") {
+        throw new ActionError(ensured.reason);
+      }
+    } catch (error) {
+      await deleteCampaignById(campaign.id);
+      if (isStripeDraftInvoiceError(error)) {
+        throw new ActionError(error.message);
+      }
+      throw error;
+    }
 
     return { campaign };
   });

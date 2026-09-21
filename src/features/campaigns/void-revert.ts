@@ -1,7 +1,12 @@
 import {
   flipCampaignStatus,
+  getCampaignForDraftInvoice,
   getCampaignWithInvoicesAndPayouts,
 } from "@/features/campaigns/db";
+import {
+  ensureDraftInvoice,
+  isStripeDraftInvoiceError,
+} from "@/features/campaigns/draft-invoice";
 import { deletePayoutsByCampaignId } from "@/features/payouts/db";
 import { logger } from "@/lib/logger";
 
@@ -66,6 +71,29 @@ export async function voidRevertCampaign(
       reason:
         "Campaign status was changed by another request. Refresh and try again.",
     };
+  }
+
+  try {
+    const draftCampaign = await getCampaignForDraftInvoice(campaignId);
+    if (draftCampaign) {
+      const ensured = await ensureDraftInvoice(draftCampaign);
+      if (ensured.kind === "failed") {
+        logger.warn(
+          { campaignId, reason: ensured.reason },
+          "Could not re-mint the draft invoice after reverting a campaign to draft",
+        );
+      }
+    }
+  } catch (error) {
+    logger.warn(
+      {
+        campaignId,
+        reason: isStripeDraftInvoiceError(error)
+          ? error.message
+          : String(error),
+      },
+      "Could not re-mint the draft invoice after reverting a campaign to draft",
+    );
   }
 
   logger.info(

@@ -3,7 +3,17 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 vi.mock("@/lib/safe-action");
 vi.mock("@/lib/prisma");
 
+vi.mock("@/features/campaigns/draft-invoice", () => ({
+  ensureDraftInvoice: vi.fn(),
+  isStripeDraftInvoiceError: vi.fn(() => false),
+}));
+
 import { adminDuplicateCampaignAction } from "@/features/campaigns/actions/admin-duplicate-campaign";
+import {
+  ensureDraftInvoice,
+  isStripeDraftInvoiceError,
+} from "@/features/campaigns/draft-invoice";
+import { BRAND_WITHOUT_STRIPE_CUSTOMER_MESSAGE } from "@/features/campaigns/stripe-customer-gate";
 import { db } from "@/lib/prisma";
 import { resolve } from "@/test/helpers";
 
@@ -18,6 +28,7 @@ function sourceCampaign(overrides: Record<string, unknown> = {}) {
     brandId: "brd_1",
     currency: "EUR",
     platformFeeAmount: 1_250,
+    brand: { stripeCustomerId: "cus_1" },
     lineItems: [
       {
         id: "li_1",
@@ -42,6 +53,11 @@ describe("adminDuplicateCampaignAction", () => {
     resolve(db.campaign.findUnique, sourceCampaign());
     resolve(db.brand.findUniqueOrThrow, { currency: "EUR" });
     resolve(db.campaign.create, { id: "cmp_2", name: "Spring Drop (copy)" });
+    resolve(db.campaign.delete, {});
+    resolve(ensureDraftInvoice, {
+      kind: "synced",
+      invoice: { id: "inv_1", stripeInvoiceId: "in_1" },
+    });
   });
 
   it("rejects a missing campaign", async () => {
@@ -51,6 +67,21 @@ describe("adminDuplicateCampaignAction", () => {
 
     expect(result).toEqual({ serverError: "Campaign not found" });
     expect(db.campaign.create).not.toHaveBeenCalled();
+  });
+
+  it("rejects a source brand without a Stripe customer, before creating anything", async () => {
+    resolve(
+      db.campaign.findUnique,
+      sourceCampaign({ brand: { stripeCustomerId: null } }),
+    );
+
+    const result = await adminDuplicateCampaignAction({ id: "cmp_1" });
+
+    expect(result).toEqual({
+      serverError: BRAND_WITHOUT_STRIPE_CUSTOMER_MESSAGE,
+    });
+    expect(db.campaign.create).not.toHaveBeenCalled();
+    expect(ensureDraftInvoice).not.toHaveBeenCalled();
   });
 
   it("creates a draft copy with a suffixed name, the line items, fee and brief", async () => {
@@ -85,6 +116,7 @@ describe("adminDuplicateCampaignAction", () => {
         }),
       }),
     );
+    expect(ensureDraftInvoice).toHaveBeenCalledOnce();
   });
 
   it("leaves referenceId and internalNotes empty on the copy", async () => {
@@ -111,5 +143,37 @@ describe("adminDuplicateCampaignAction", () => {
         }),
       }),
     );
+  });
+
+  it("rolls back the copy when ensureDraftInvoice reports a failure", async () => {
+    resolve(ensureDraftInvoice, {
+      kind: "failed",
+      reason: "Total amount must be greater than 0",
+    });
+
+    const result = await adminDuplicateCampaignAction({ id: "cmp_1" });
+
+    expect(result).toEqual({
+      serverError: "Total amount must be greater than 0",
+    });
+    expect(db.campaign.delete).toHaveBeenCalledWith({
+      where: { id: "cmp_2" },
+    });
+  });
+
+  it("rolls back the copy and maps the message when ensureDraftInvoice throws a Stripe error", async () => {
+    vi.mocked(ensureDraftInvoice).mockRejectedValue(
+      new Error("Stripe could not save the draft invoice: Stripe is down"),
+    );
+    vi.mocked(isStripeDraftInvoiceError).mockReturnValue(true);
+
+    const result = await adminDuplicateCampaignAction({ id: "cmp_1" });
+
+    expect(result).toEqual({
+      serverError: "Stripe could not save the draft invoice: Stripe is down",
+    });
+    expect(db.campaign.delete).toHaveBeenCalledWith({
+      where: { id: "cmp_2" },
+    });
   });
 });

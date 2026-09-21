@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("@/lib/safe-action");
 vi.mock("@/lib/prisma");
+vi.mock("@/lib/logger");
 
 vi.mock("@/features/campaigns/activate", () => ({
   activateCampaign: vi.fn(),
@@ -12,13 +13,17 @@ vi.mock("@/features/campaigns/cancel", () => ({
   cancelCampaign: vi.fn(),
 }));
 
+vi.mock("@/features/campaigns/draft-invoice", () => ({
+  ensureDraftInvoice: vi.fn(),
+  deleteDraftInvoicesForCampaign: vi.fn(),
+  isStripeDraftInvoiceError: vi.fn(() => false),
+}));
+
 vi.mock("@/features/campaigns/status", async (importOriginal) => {
   const actual =
     await importOriginal<typeof import("@/features/campaigns/status")>();
   return { ...actual, canTransition: vi.fn(actual.canTransition) };
 });
-
-vi.mock("@/lib/logger");
 
 import {
   adminCreateCampaignAction,
@@ -28,11 +33,19 @@ import {
 } from "@/features/campaigns/actions/admin-campaign";
 import { activateCampaign } from "@/features/campaigns/activate";
 import { cancelCampaign } from "@/features/campaigns/cancel";
+import {
+  deleteDraftInvoicesForCampaign,
+  ensureDraftInvoice,
+  isStripeDraftInvoiceError,
+} from "@/features/campaigns/draft-invoice";
 import { canTransition } from "@/features/campaigns/status";
+import { BRAND_WITHOUT_STRIPE_CUSTOMER_MESSAGE } from "@/features/campaigns/stripe-customer-gate";
 import { db } from "@/lib/prisma";
 import { resolve } from "@/test/helpers";
 
 const NOW = new Date("2026-07-28T09:00:00.000Z");
+
+const invoiceStub = { id: "inv_1", stripeInvoiceId: "in_1" };
 
 function createdCampaign(overrides: Record<string, unknown> = {}) {
   return {
@@ -46,6 +59,35 @@ function createdCampaign(overrides: Record<string, unknown> = {}) {
   };
 }
 
+/** Shape returned by `getBrandForDraftInvoice`, widened with `paymentTerms`
+ * so it also satisfies `getBrandPaymentSettings` since both go through the
+ * same mocked `db.brand.findUnique`. */
+function draftInvoiceBrand(overrides: Record<string, unknown> = {}) {
+  return {
+    id: "brd_1",
+    stripeCustomerId: "cus_1",
+    billingAddress: null,
+    currency: "EUR",
+    paymentTerms: 45,
+    ...overrides,
+  };
+}
+
+function existingDraftCampaign(overrides: Record<string, unknown> = {}) {
+  return {
+    id: "cmp_1",
+    brandId: "brd_1",
+    status: "draft",
+    name: "Spring Drop",
+    referenceId: "REF-1",
+    currency: "EUR",
+    platformFeeAmount: 0,
+    brand: { stripeCustomerId: "cus_1", billingAddress: null },
+    lineItems: [],
+    ...overrides,
+  };
+}
+
 describe("adminCreateCampaignAction", () => {
   beforeEach(() => {
     vi.clearAllMocks();
@@ -54,10 +96,11 @@ describe("adminCreateCampaignAction", () => {
     resolve(db.brand.findUniqueOrThrow, {
       currency: "EUR",
     });
+    resolve(db.brand.findUnique, draftInvoiceBrand());
     resolve(db.campaign.create, createdCampaign());
-    resolve(db.brand.findUnique, {
-      paymentTerms: 45,
-    });
+    resolve(db.campaign.findUnique, createdCampaign());
+    resolve(ensureDraftInvoice, { kind: "synced", invoice: invoiceStub });
+    resolve(deleteDraftInvoicesForCampaign, undefined);
     resolve(activateCampaign, {
       kind: "activated",
       campaign: createdCampaign({ status: "active" }),
@@ -89,7 +132,8 @@ describe("adminCreateCampaignAction", () => {
       }),
     );
     expect(activateCampaign).not.toHaveBeenCalled();
-    expect(db.brand.findUnique).not.toHaveBeenCalled();
+    expect(db.brand.findUnique).toHaveBeenCalled();
+    expect(ensureDraftInvoice).toHaveBeenCalledOnce();
   });
 
   it("omits status entirely and still creates a draft", async () => {
@@ -134,8 +178,10 @@ describe("adminCreateCampaignAction", () => {
     });
   });
 
-  it("falls back to 30-day terms when the brand row is missing", async () => {
-    resolve(db.brand.findUnique, null);
+  it("falls back to 30-day terms when the payment-settings row is missing", async () => {
+    vi.mocked(db.brand.findUnique)
+      .mockResolvedValueOnce(draftInvoiceBrand() as never)
+      .mockResolvedValueOnce(null as never);
 
     await adminCreateCampaignAction({
       brandId: "brd_1",
@@ -149,9 +195,9 @@ describe("adminCreateCampaignAction", () => {
   });
 
   it("falls back to 30-day terms when paymentTerms is null", async () => {
-    resolve(db.brand.findUnique, {
-      paymentTerms: null,
-    });
+    vi.mocked(db.brand.findUnique)
+      .mockResolvedValueOnce(draftInvoiceBrand() as never)
+      .mockResolvedValueOnce({ paymentTerms: null } as never);
 
     await adminCreateCampaignAction({
       brandId: "brd_1",
@@ -189,9 +235,15 @@ describe("adminCreateCampaignAction", () => {
     });
 
     expect(result).toEqual({ serverError: "Creator is not verified" });
+    expect(deleteDraftInvoicesForCampaign).toHaveBeenCalledWith("cmp_1");
     expect(db.campaign.delete).toHaveBeenCalledWith({
       where: { id: "cmp_1" },
     });
+    const deleteInvoiceOrder = vi.mocked(deleteDraftInvoicesForCampaign).mock
+      .invocationCallOrder[0];
+    const deleteCampaignOrder = vi.mocked(db.campaign.delete).mock
+      .invocationCallOrder[0];
+    expect(deleteInvoiceOrder).toBeLessThan(deleteCampaignOrder);
   });
 
   it("converts line items and the platform fee to cents on create", async () => {
@@ -229,6 +281,74 @@ describe("adminCreateCampaignAction", () => {
 
     expect(result).toHaveProperty("validationErrors");
     expect(db.campaign.create).not.toHaveBeenCalled();
+    expect(db.brand.findUnique).not.toHaveBeenCalled();
+  });
+
+  it("gates creation on the brand having a Stripe customer", async () => {
+    resolve(db.brand.findUnique, draftInvoiceBrand({ stripeCustomerId: null }));
+
+    const result = await adminCreateCampaignAction({
+      brandId: "brd_1",
+      name: "Spring Drop",
+    });
+
+    expect(result).toEqual({
+      serverError: BRAND_WITHOUT_STRIPE_CUSTOMER_MESSAGE,
+    });
+    expect(db.campaign.create).not.toHaveBeenCalled();
+  });
+
+  it("gates creation when the brand row is missing entirely", async () => {
+    resolve(db.brand.findUnique, null);
+
+    const result = await adminCreateCampaignAction({
+      brandId: "brd_1",
+      name: "Spring Drop",
+    });
+
+    expect(result).toEqual({
+      serverError: BRAND_WITHOUT_STRIPE_CUSTOMER_MESSAGE,
+    });
+    expect(db.campaign.create).not.toHaveBeenCalled();
+  });
+
+  it("rolls back the freshly created campaign when ensureDraftInvoice reports a failure", async () => {
+    resolve(ensureDraftInvoice, {
+      kind: "failed",
+      reason: "Total amount must be greater than 0",
+    });
+
+    const result = await adminCreateCampaignAction({
+      brandId: "brd_1",
+      name: "Spring Drop",
+    });
+
+    expect(result).toEqual({
+      serverError: "Total amount must be greater than 0",
+    });
+    expect(db.campaign.delete).toHaveBeenCalledWith({
+      where: { id: "cmp_1" },
+    });
+    expect(activateCampaign).not.toHaveBeenCalled();
+  });
+
+  it("rolls back and maps the message when ensureDraftInvoice throws a Stripe error", async () => {
+    vi.mocked(ensureDraftInvoice).mockRejectedValue(
+      new Error("Stripe could not save the draft invoice: Stripe is down"),
+    );
+    vi.mocked(isStripeDraftInvoiceError).mockReturnValue(true);
+
+    const result = await adminCreateCampaignAction({
+      brandId: "brd_1",
+      name: "Spring Drop",
+    });
+
+    expect(result).toEqual({
+      serverError: "Stripe could not save the draft invoice: Stripe is down",
+    });
+    expect(db.campaign.delete).toHaveBeenCalledWith({
+      where: { id: "cmp_1" },
+    });
   });
 });
 
@@ -240,6 +360,9 @@ describe("adminUpdateCampaignAction", () => {
       db.campaign.findUniqueOrThrow,
       createdCampaign({ name: "Renamed" }),
     );
+    resolve(ensureDraftInvoice, { kind: "synced", invoice: invoiceStub });
+    resolve(deleteDraftInvoicesForCampaign, undefined);
+    resolve(db.creator.findMany, []);
   });
 
   it("maps not_found to a Campaign not found error", async () => {
@@ -253,15 +376,14 @@ describe("adminUpdateCampaignAction", () => {
 
     expect(result).toEqual({ serverError: "Campaign not found" });
     expect(db.$transaction).not.toHaveBeenCalled();
+    expect(ensureDraftInvoice).not.toHaveBeenCalled();
   });
 
   it("maps locked to the void-the-invoice error", async () => {
-    resolve(db.campaign.findUnique, {
-      id: "cmp_1",
-      brandId: "brd_1",
-      status: "active",
-      lineItems: [],
-    });
+    resolve(
+      db.campaign.findUnique,
+      existingDraftCampaign({ status: "active" }),
+    );
 
     const result = await adminUpdateCampaignAction({
       id: "cmp_1",
@@ -274,15 +396,11 @@ describe("adminUpdateCampaignAction", () => {
         "Campaign is locked. Void the invoice to edit line items, fees, or reference ID.",
     });
     expect(db.$transaction).not.toHaveBeenCalled();
+    expect(ensureDraftInvoice).not.toHaveBeenCalled();
   });
 
-  it("returns the updated campaign on the updated branch", async () => {
-    resolve(db.campaign.findUnique, {
-      id: "cmp_1",
-      brandId: "brd_1",
-      status: "draft",
-      lineItems: [],
-    });
+  it("returns the updated campaign on the updated branch, syncing Stripe first", async () => {
+    resolve(db.campaign.findUnique, existingDraftCampaign());
 
     const result = await adminUpdateCampaignAction({
       id: "cmp_1",
@@ -291,19 +409,25 @@ describe("adminUpdateCampaignAction", () => {
     });
 
     expect(result).toEqual({ data: createdCampaign({ name: "Renamed" }) });
+    expect(ensureDraftInvoice).toHaveBeenCalledWith(
+      expect.objectContaining({ name: "Renamed" }),
+    );
     expect(db.campaign.update).toHaveBeenCalledWith({
       where: { id: "cmp_1" },
       data: { name: "Renamed" },
     });
+    const ensureOrder =
+      vi.mocked(ensureDraftInvoice).mock.invocationCallOrder[0];
+    const updateOrder = vi.mocked(db.campaign.update).mock
+      .invocationCallOrder[0];
+    expect(ensureOrder).toBeLessThan(updateOrder);
   });
 
   it("allows editing name on a locked campaign because it is not a locked field", async () => {
-    resolve(db.campaign.findUnique, {
-      id: "cmp_1",
-      brandId: "brd_1",
-      status: "active",
-      lineItems: [],
-    });
+    resolve(
+      db.campaign.findUnique,
+      existingDraftCampaign({ status: "active" }),
+    );
 
     const result = await adminUpdateCampaignAction({
       id: "cmp_1",
@@ -312,16 +436,123 @@ describe("adminUpdateCampaignAction", () => {
     });
 
     expect(result).toHaveProperty("data");
+    expect(ensureDraftInvoice).not.toHaveBeenCalled();
   });
 
-  it("moves a draft campaign to another brand", async () => {
-    resolve(db.campaign.findUnique, {
+  it("does not call Stripe when only the brief or internal notes change", async () => {
+    resolve(db.campaign.findUnique, existingDraftCampaign());
+
+    const result = await adminUpdateCampaignAction({
       id: "cmp_1",
       brandId: "brd_1",
-      status: "draft",
-      lineItems: [],
+      data: { brief: "New brief" },
     });
-    resolve(db.brand.findUnique, { id: "brd_2" });
+
+    expect(result).toHaveProperty("data");
+    expect(ensureDraftInvoice).not.toHaveBeenCalled();
+    expect(deleteDraftInvoicesForCampaign).not.toHaveBeenCalled();
+    expect(db.campaign.update).toHaveBeenCalledWith({
+      where: { id: "cmp_1" },
+      data: { brief: "New brief" },
+    });
+  });
+
+  it("rebuilds the line item snapshot with creator VAT fields before syncing", async () => {
+    resolve(db.campaign.findUnique, existingDraftCampaign());
+    resolve(db.creator.findMany, [
+      { id: "crt_1", taxIdTypes: ["EU_VAT"], taxCountry: "NL" },
+    ]);
+
+    await adminUpdateCampaignAction({
+      id: "cmp_1",
+      brandId: "brd_1",
+      data: {
+        lineItems: [{ creatorId: "crt_1", amount: 100, description: "Reel" }],
+      },
+    });
+
+    expect(db.creator.findMany).toHaveBeenCalledWith({
+      where: { id: { in: ["crt_1"] } },
+      select: { id: true, taxIdTypes: true, taxCountry: true },
+    });
+    expect(ensureDraftInvoice).toHaveBeenCalledWith(
+      expect.objectContaining({
+        lineItems: [
+          {
+            amount: 10_000,
+            creator: { taxIdTypes: ["EU_VAT"], taxCountry: "NL" },
+          },
+        ],
+      }),
+    );
+  });
+
+  it("rejects a line item referencing an unknown creator, before touching Stripe", async () => {
+    resolve(db.campaign.findUnique, existingDraftCampaign());
+    resolve(db.creator.findMany, []);
+
+    const result = await adminUpdateCampaignAction({
+      id: "cmp_1",
+      brandId: "brd_1",
+      data: {
+        lineItems: [{ creatorId: "crt_missing", amount: 100 }],
+      },
+    });
+
+    expect(result).toEqual({ serverError: "Creator crt_missing not found" });
+    expect(ensureDraftInvoice).not.toHaveBeenCalled();
+    expect(db.campaign.update).not.toHaveBeenCalled();
+  });
+
+  it("surfaces the reason when ensureDraftInvoice reports a failure, without writing anything", async () => {
+    resolve(db.campaign.findUnique, existingDraftCampaign());
+    resolve(ensureDraftInvoice, {
+      kind: "failed",
+      reason: "Total amount must be greater than 0",
+    });
+
+    const result = await adminUpdateCampaignAction({
+      id: "cmp_1",
+      brandId: "brd_1",
+      data: { name: "Renamed" },
+    });
+
+    expect(result).toEqual({
+      serverError: "Total amount must be greater than 0",
+    });
+    expect(db.campaign.update).not.toHaveBeenCalled();
+    expect(db.$transaction).not.toHaveBeenCalled();
+  });
+
+  it("maps a thrown Stripe error during sync to the campaign's own error message", async () => {
+    resolve(db.campaign.findUnique, existingDraftCampaign());
+    vi.mocked(ensureDraftInvoice).mockRejectedValue(
+      new Error("Stripe could not save the draft invoice: Stripe is down"),
+    );
+    vi.mocked(isStripeDraftInvoiceError).mockReturnValue(true);
+
+    const result = await adminUpdateCampaignAction({
+      id: "cmp_1",
+      brandId: "brd_1",
+      data: { name: "Renamed" },
+    });
+
+    expect(result).toEqual({
+      serverError: "Stripe could not save the draft invoice: Stripe is down",
+    });
+    expect(db.campaign.update).not.toHaveBeenCalled();
+  });
+
+  it("moves a draft campaign to another brand, deleting the old Stripe draft before creating the new one", async () => {
+    resolve(db.campaign.findUnique, existingDraftCampaign());
+    resolve(
+      db.brand.findUnique,
+      draftInvoiceBrand({
+        id: "brd_2",
+        stripeCustomerId: "cus_2",
+        currency: "USD",
+      }),
+    );
 
     const result = await adminUpdateCampaignAction({
       id: "cmp_1",
@@ -330,19 +561,55 @@ describe("adminUpdateCampaignAction", () => {
     });
 
     expect(result).toHaveProperty("data");
+    expect(deleteDraftInvoicesForCampaign).toHaveBeenCalledWith("cmp_1");
+    expect(ensureDraftInvoice).toHaveBeenCalledWith(
+      expect.objectContaining({ brandId: "brd_2", currency: "USD" }),
+    );
     expect(db.campaign.update).toHaveBeenCalledWith({
       where: { id: "cmp_1" },
-      data: { brandId: "brd_2" },
+      data: { brandId: "brd_2", currency: "USD" },
     });
+
+    const deleteOrder = vi.mocked(deleteDraftInvoicesForCampaign).mock
+      .invocationCallOrder[0];
+    const ensureOrder =
+      vi.mocked(ensureDraftInvoice).mock.invocationCallOrder[0];
+    const updateOrder = vi.mocked(db.campaign.update).mock
+      .invocationCallOrder[0];
+    expect(deleteOrder).toBeLessThan(ensureOrder);
+    expect(ensureOrder).toBeLessThan(updateOrder);
   });
 
-  it("maps brand_locked to a draft-only error on a non-draft campaign", async () => {
-    resolve(db.campaign.findUnique, {
+  it("gates a brand switch on the new brand having a Stripe customer, before any Stripe call", async () => {
+    resolve(db.campaign.findUnique, existingDraftCampaign());
+    resolve(
+      db.brand.findUnique,
+      draftInvoiceBrand({
+        id: "brd_2",
+        stripeCustomerId: null,
+        currency: "USD",
+      }),
+    );
+
+    const result = await adminUpdateCampaignAction({
       id: "cmp_1",
-      brandId: "brd_1",
-      status: "active",
-      lineItems: [],
+      brandId: "brd_2",
+      data: {},
     });
+
+    expect(result).toEqual({
+      serverError: BRAND_WITHOUT_STRIPE_CUSTOMER_MESSAGE,
+    });
+    expect(deleteDraftInvoicesForCampaign).not.toHaveBeenCalled();
+    expect(ensureDraftInvoice).not.toHaveBeenCalled();
+    expect(db.$transaction).not.toHaveBeenCalled();
+  });
+
+  it("maps brand_locked to a draft-only error on a non-draft campaign, without touching Stripe", async () => {
+    resolve(
+      db.campaign.findUnique,
+      existingDraftCampaign({ status: "active" }),
+    );
 
     const result = await adminUpdateCampaignAction({
       id: "cmp_1",
@@ -354,15 +621,12 @@ describe("adminUpdateCampaignAction", () => {
       serverError: "Brand can only be changed while the campaign is a draft.",
     });
     expect(db.$transaction).not.toHaveBeenCalled();
+    expect(ensureDraftInvoice).not.toHaveBeenCalled();
+    expect(deleteDraftInvoicesForCampaign).not.toHaveBeenCalled();
   });
 
   it("maps brand_not_found to a Brand not found error", async () => {
-    resolve(db.campaign.findUnique, {
-      id: "cmp_1",
-      brandId: "brd_1",
-      status: "draft",
-      lineItems: [],
-    });
+    resolve(db.campaign.findUnique, existingDraftCampaign());
     resolve(db.brand.findUnique, null);
 
     const result = await adminUpdateCampaignAction({
@@ -373,6 +637,7 @@ describe("adminUpdateCampaignAction", () => {
 
     expect(result).toEqual({ serverError: "Brand not found" });
     expect(db.$transaction).not.toHaveBeenCalled();
+    expect(ensureDraftInvoice).not.toHaveBeenCalled();
   });
 });
 
@@ -380,6 +645,7 @@ describe("adminDeleteCampaignAction", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     resolve(db.campaign.delete, {});
+    resolve(deleteDraftInvoicesForCampaign, undefined);
   });
 
   it("rejects a missing campaign", async () => {
@@ -392,6 +658,7 @@ describe("adminDeleteCampaignAction", () => {
 
     expect(result).toEqual({ serverError: "Campaign not found" });
     expect(db.campaign.delete).not.toHaveBeenCalled();
+    expect(deleteDraftInvoicesForCampaign).not.toHaveBeenCalled();
   });
 
   it("rejects a campaign owned by another brand", async () => {
@@ -431,6 +698,7 @@ describe("adminDeleteCampaignAction", () => {
         "Only draft campaigns can be deleted. Active or completed campaigns cannot be removed.",
     });
     expect(db.campaign.delete).not.toHaveBeenCalled();
+    expect(deleteDraftInvoicesForCampaign).not.toHaveBeenCalled();
   });
 
   it("deletes a draft campaign and returns the deleted row", async () => {
@@ -445,6 +713,50 @@ describe("adminDeleteCampaignAction", () => {
 
     expect(result).toEqual({ data: existing });
     expect(db.campaign.delete).toHaveBeenCalledWith({ where: { id: "cmp_1" } });
+  });
+
+  it("deletes the Stripe draft and invoices before deleting the campaign row, in order", async () => {
+    const existing = { id: "cmp_1", brandId: "brd_1", status: "draft" };
+    resolve(db.campaign.findUnique, existing);
+    resolve(db.campaign.findFirst, existing);
+    resolve(db.invoice.deleteMany, { count: 0 });
+
+    await adminDeleteCampaignAction({ id: "cmp_1", brandId: "brd_1" });
+
+    expect(deleteDraftInvoicesForCampaign).toHaveBeenCalledWith("cmp_1");
+    expect(db.invoice.deleteMany).toHaveBeenCalledWith({
+      where: { campaignId: "cmp_1" },
+    });
+
+    const deleteDraftOrder = vi.mocked(deleteDraftInvoicesForCampaign).mock
+      .invocationCallOrder[0];
+    const deleteInvoicesOrder = vi.mocked(db.invoice.deleteMany).mock
+      .invocationCallOrder[0];
+    const deleteCampaignOrder = vi.mocked(db.campaign.delete).mock
+      .invocationCallOrder[0];
+    expect(deleteDraftOrder).toBeLessThan(deleteInvoicesOrder);
+    expect(deleteInvoicesOrder).toBeLessThan(deleteCampaignOrder);
+  });
+
+  it("leaves the campaign in place when the Stripe draft delete fails", async () => {
+    const existing = { id: "cmp_1", brandId: "brd_1", status: "draft" };
+    resolve(db.campaign.findUnique, existing);
+    resolve(db.campaign.findFirst, existing);
+    vi.mocked(deleteDraftInvoicesForCampaign).mockRejectedValue(
+      new Error("Stripe could not delete the draft invoice: Stripe is down"),
+    );
+    vi.mocked(isStripeDraftInvoiceError).mockReturnValue(true);
+
+    const result = await adminDeleteCampaignAction({
+      id: "cmp_1",
+      brandId: "brd_1",
+    });
+
+    expect(result).toEqual({
+      serverError: "Stripe could not delete the draft invoice: Stripe is down",
+    });
+    expect(db.invoice.deleteMany).not.toHaveBeenCalled();
+    expect(db.campaign.delete).not.toHaveBeenCalled();
   });
 
   it("errors when the scoped delete finds nothing (race)", async () => {

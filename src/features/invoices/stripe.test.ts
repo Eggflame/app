@@ -6,7 +6,6 @@ vi.mock("@/lib/stripe");
 import { stripe } from "@/lib/stripe";
 import {
   createStripeDraftInvoice,
-  createStripeInvoice,
   deleteStripeDraftInvoice,
   extractStripeInvoiceFields,
   finalizeAndSendStripeInvoice,
@@ -367,76 +366,6 @@ describe("finalizeAndSendStripeInvoice", () => {
       { due_date: Math.floor(dueDate.getTime() / 1000) },
       undefined,
     );
-  });
-});
-
-describe("createStripeInvoice", () => {
-  const dueDate = new Date("2026-10-01T00:00:00.000Z");
-
-  beforeEach(() => {
-    vi.clearAllMocks();
-    vi.mocked(stripe.invoices.create).mockResolvedValue(
-      buildInvoice({ id: "in_1", status: "draft" }) as never,
-    );
-    vi.mocked(stripe.invoiceItems.create).mockResolvedValue({} as never);
-    vi.mocked(stripe.invoices.update).mockResolvedValue(
-      buildInvoice({ id: "in_1" }) as never,
-    );
-    vi.mocked(stripe.invoices.finalizeInvoice).mockResolvedValue(
-      buildInvoice({ id: "in_1", status: "open" }) as never,
-    );
-    vi.mocked(stripe.invoices.sendInvoice).mockResolvedValue(
-      buildInvoice({ id: "in_1", status: "open" }) as never,
-    );
-    vi.mocked(stripe.invoices.retrieve).mockResolvedValue(
-      buildInvoice({ id: "in_1", status: "open" }) as never,
-    );
-  });
-
-  it("re-applies the due date at finalize time on the non-draft path", async () => {
-    await createStripeInvoice({
-      stripeCustomerId: "cus_1",
-      amountCents: 1000,
-      currency: "eur",
-      description: "Campaign",
-      dueDate,
-      idempotencyKey: "campaign-1",
-    });
-
-    expect(stripe.invoices.update).toHaveBeenCalledWith(
-      "in_1",
-      { due_date: Math.floor(dueDate.getTime() / 1000) },
-      { idempotencyKey: "campaign-1-due-date" },
-    );
-  });
-
-  it("applies the given tax rate to the invoice", async () => {
-    await createStripeInvoice({
-      stripeCustomerId: "cus_1",
-      amountCents: 1000,
-      currency: "eur",
-      description: "Campaign",
-      dueDate,
-      taxRateId: "txr_nl_vat",
-    });
-
-    expect(stripe.invoices.create).toHaveBeenCalledWith(
-      expect.objectContaining({ default_tax_rates: ["txr_nl_vat"] }),
-      undefined,
-    );
-  });
-
-  it("omits default_tax_rates when no tax rate is given", async () => {
-    await createStripeInvoice({
-      stripeCustomerId: "cus_1",
-      amountCents: 1000,
-      currency: "eur",
-      description: "Campaign",
-      dueDate,
-    });
-
-    const [params] = vi.mocked(stripe.invoices.create).mock.calls[0];
-    expect(params).not.toHaveProperty("default_tax_rates");
   });
 });
 

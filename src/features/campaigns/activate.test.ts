@@ -10,13 +10,17 @@ vi.mock("@/features/deliverables/db", () => ({
   ensureDeliverablesForCampaign: vi.fn(),
 }));
 
+vi.mock("@/features/campaigns/draft-invoice", () => ({
+  ensureDraftInvoice: vi.fn(),
+  isStripeDraftInvoiceError: vi.fn(() => false),
+}));
+
 vi.mock("@/features/invoices/db", () => ({
-  countInvoicesForCampaign: vi.fn(),
-  createInvoiceRecord: vi.fn(),
+  updateInvoiceStripeFields: vi.fn(),
 }));
 
 vi.mock("@/features/invoices/stripe", () => ({
-  createStripeInvoice: vi.fn(),
+  finalizeAndSendStripeInvoice: vi.fn(),
   extractStripeInvoiceFields: vi.fn(() => ({
     stripeInvoiceStatus: "open",
     stripeInvoiceAmountDue: 0,
@@ -26,23 +30,23 @@ vi.mock("@/features/invoices/stripe", () => ({
 
 vi.mock("@/lib/logger");
 
-vi.mock("@/lib/nl-vat-tax-rate", () => ({
-  ensureNlVatTaxRate: vi.fn(),
-}));
-
 import {
   activateCampaign,
   type CampaignWithRelations,
   checkPreconditions,
+  issueCampaignInvoice,
 } from "@/features/campaigns/activate";
+import {
+  ensureDraftInvoice,
+  isStripeDraftInvoiceError,
+} from "@/features/campaigns/draft-invoice";
 import { getCreatorStripeAccount } from "@/features/creators/stripe-account";
 import { ensureDeliverablesForCampaign } from "@/features/deliverables/db";
+import { updateInvoiceStripeFields } from "@/features/invoices/db";
 import {
-  countInvoicesForCampaign,
-  createInvoiceRecord,
-} from "@/features/invoices/db";
-import { createStripeInvoice } from "@/features/invoices/stripe";
-import { ensureNlVatTaxRate } from "@/lib/nl-vat-tax-rate";
+  extractStripeInvoiceFields,
+  finalizeAndSendStripeInvoice,
+} from "@/features/invoices/stripe";
 import { db } from "@/lib/prisma";
 import { resolve } from "@/test/helpers";
 
@@ -87,8 +91,42 @@ function buildCampaign(
   } as unknown as CampaignWithRelations;
 }
 
+function buildDraftInvoiceCampaign(overrides: Record<string, unknown> = {}) {
+  return {
+    id: "cmp_1",
+    brandId: "br_1",
+    currency: "EUR",
+    name: "Spring Drop",
+    referenceId: "REF-1",
+    platformFeeAmount: 0,
+    status: "draft",
+    brand: { stripeCustomerId: "cus_1", billingAddress: null },
+    lineItems: [{ amount: 50_000, creator: null }],
+    ...overrides,
+  };
+}
+
+function buildInvoice(overrides: Record<string, unknown> = {}) {
+  return {
+    id: "inv_1",
+    stripeInvoiceId: "in_1",
+    stripeInvoiceStatus: "draft",
+    ...overrides,
+  };
+}
+
 function happyPath() {
-  resolve(countInvoicesForCampaign, 0);
+  resolve(db.campaign.findUnique, buildDraftInvoiceCampaign());
+  resolve(ensureDraftInvoice, {
+    kind: "synced",
+    invoice: buildInvoice(),
+  });
+  resolve(finalizeAndSendStripeInvoice, { id: "in_1", status: "open" });
+  resolve(updateInvoiceStripeFields, {
+    id: "inv_1",
+    stripeInvoiceId: "in_1",
+    stripeInvoiceStatus: "open",
+  });
   resolve(getCreatorStripeAccount, {
     isVerified: true,
     isMerchantActive: true,
@@ -96,20 +134,122 @@ function happyPath() {
     isDetailsSubmitted: true,
     currentlyDue: [],
   });
-  resolve(createStripeInvoice, {
-    id: "in_1",
-    status: "open",
-  });
-  resolve(createInvoiceRecord, {
-    id: "inv_1",
-    stripeInvoiceId: "in_1",
-  });
-  resolve(db.campaign.updateMany, { count: 1 });
   resolve(db.payout.create, {});
   resolve(ensureDeliverablesForCampaign, 0);
+  resolve(db.campaign.updateMany, { count: 1 });
 }
 
 const opts = { dueDate: new Date("2026-06-20") };
+
+describe("issueCampaignInvoice", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  it("fails when the campaign does not exist", async () => {
+    resolve(db.campaign.findUnique, null);
+    const result = await issueCampaignInvoice("missing", opts.dueDate);
+    expect(result).toEqual({ kind: "failed", reason: "Campaign not found" });
+    expect(ensureDraftInvoice).not.toHaveBeenCalled();
+  });
+
+  it("returns the failed result from ensureDraftInvoice without finalizing", async () => {
+    resolve(db.campaign.findUnique, buildDraftInvoiceCampaign());
+    resolve(ensureDraftInvoice, {
+      kind: "failed",
+      reason: "This brand has no Stripe customer yet.",
+    });
+
+    const result = await issueCampaignInvoice("cmp_1", opts.dueDate);
+
+    expect(result).toEqual({
+      kind: "failed",
+      reason: "This brand has no Stripe customer yet.",
+    });
+    expect(finalizeAndSendStripeInvoice).not.toHaveBeenCalled();
+  });
+
+  it("maps a thrown Stripe draft invoice error to a failed result", async () => {
+    resolve(db.campaign.findUnique, buildDraftInvoiceCampaign());
+    vi.mocked(ensureDraftInvoice).mockRejectedValue(
+      new Error("Stripe could not save the draft invoice: Stripe is down"),
+    );
+    vi.mocked(isStripeDraftInvoiceError).mockReturnValue(true);
+
+    const result = await issueCampaignInvoice("cmp_1", opts.dueDate);
+
+    expect(result).toEqual({
+      kind: "failed",
+      reason: "Stripe could not save the draft invoice: Stripe is down",
+    });
+    expect(finalizeAndSendStripeInvoice).not.toHaveBeenCalled();
+  });
+
+  it("rethrows a non-Stripe error from ensureDraftInvoice", async () => {
+    resolve(db.campaign.findUnique, buildDraftInvoiceCampaign());
+    vi.mocked(ensureDraftInvoice).mockRejectedValue(new Error("DB down"));
+    vi.mocked(isStripeDraftInvoiceError).mockReturnValue(false);
+
+    await expect(issueCampaignInvoice("cmp_1", opts.dueDate)).rejects.toThrow(
+      "DB down",
+    );
+  });
+
+  it("finalizes and sends a draft invoice, then persists the Stripe fields", async () => {
+    resolve(db.campaign.findUnique, buildDraftInvoiceCampaign());
+    resolve(ensureDraftInvoice, {
+      kind: "synced",
+      invoice: buildInvoice({ stripeInvoiceStatus: "draft" }),
+    });
+    resolve(finalizeAndSendStripeInvoice, { id: "in_1", status: "open" });
+    resolve(updateInvoiceStripeFields, {
+      id: "inv_1",
+      stripeInvoiceId: "in_1",
+      stripeInvoiceStatus: "open",
+    });
+
+    const result = await issueCampaignInvoice("cmp_1", opts.dueDate);
+
+    expect(finalizeAndSendStripeInvoice).toHaveBeenCalledWith(
+      "in_1",
+      opts.dueDate,
+      "invoice-inv_1-finalize",
+    );
+    expect(extractStripeInvoiceFields).toHaveBeenCalledWith({
+      id: "in_1",
+      status: "open",
+    });
+    expect(updateInvoiceStripeFields).toHaveBeenCalledWith(
+      "inv_1",
+      expect.objectContaining({ stripeInvoiceStatus: "open" }),
+    );
+    expect(result).toEqual({
+      kind: "issued",
+      invoice: {
+        id: "inv_1",
+        stripeInvoiceId: "in_1",
+        stripeInvoiceStatus: "open",
+      },
+    });
+  });
+
+  it("skips finalizing when the ensured invoice already left the draft state", async () => {
+    resolve(db.campaign.findUnique, buildDraftInvoiceCampaign());
+    resolve(ensureDraftInvoice, {
+      kind: "synced",
+      invoice: buildInvoice({ stripeInvoiceStatus: "open" }),
+    });
+
+    const result = await issueCampaignInvoice("cmp_1", opts.dueDate);
+
+    expect(finalizeAndSendStripeInvoice).not.toHaveBeenCalled();
+    expect(updateInvoiceStripeFields).not.toHaveBeenCalled();
+    expect(result).toEqual({
+      kind: "issued",
+      invoice: buildInvoice({ stripeInvoiceStatus: "open" }),
+    });
+  });
+});
 
 describe("activateCampaign", () => {
   beforeEach(() => {
@@ -120,7 +260,7 @@ describe("activateCampaign", () => {
     resolve(db.campaign.findUnique, null);
     const result = await activateCampaign("missing", opts);
     expect(result).toEqual({ kind: "failed", reason: "Campaign not found" });
-    expect(createStripeInvoice).not.toHaveBeenCalled();
+    expect(ensureDraftInvoice).not.toHaveBeenCalled();
   });
 
   it("fails when the campaign is not in draft status", async () => {
@@ -130,13 +270,19 @@ describe("activateCampaign", () => {
       kind: "failed",
       reason: expect.stringContaining("active"),
     });
-    expect(createStripeInvoice).not.toHaveBeenCalled();
+    expect(ensureDraftInvoice).not.toHaveBeenCalled();
   });
 
   it("activates a fee-only campaign with zero line items", async () => {
     vi.mocked(db.campaign.findUnique)
       .mockResolvedValueOnce(
         buildCampaign({ lineItems: [], platformFeeAmount: 10_000 }) as never,
+      )
+      .mockResolvedValueOnce(
+        buildDraftInvoiceCampaign({
+          lineItems: [],
+          platformFeeAmount: 10_000,
+        }) as never,
       )
       .mockResolvedValueOnce(
         buildCampaign({
@@ -150,9 +296,7 @@ describe("activateCampaign", () => {
     const result = await activateCampaign("cmp_1", opts);
 
     expect(result.kind).toBe("activated");
-    expect(createStripeInvoice).toHaveBeenCalledWith(
-      expect.objectContaining({ amountCents: 10_000 }),
-    );
+    expect(ensureDraftInvoice).toHaveBeenCalledOnce();
     expect(db.payout.create).not.toHaveBeenCalled();
   });
 
@@ -168,6 +312,7 @@ describe("activateCampaign", () => {
     if (result.kind === "failed") {
       expect(result.reason).toContain("Stripe customer");
     }
+    expect(ensureDraftInvoice).not.toHaveBeenCalled();
   });
 
   it("fails when a creator is not Stripe-verified", async () => {
@@ -184,25 +329,50 @@ describe("activateCampaign", () => {
     if (result.kind === "failed") {
       expect(result.reason).toContain("Cool Creator");
     }
-    expect(createStripeInvoice).not.toHaveBeenCalled();
+    expect(ensureDraftInvoice).not.toHaveBeenCalled();
   });
 
-  it("activates end-to-end: creates invoice, payouts, and flips status", async () => {
+  it("fails and does not flip status when issuing the invoice fails", async () => {
     vi.mocked(db.campaign.findUnique)
       .mockResolvedValueOnce(buildCampaign() as never)
+      .mockResolvedValueOnce(buildDraftInvoiceCampaign() as never);
+    resolve(getCreatorStripeAccount, {
+      isVerified: true,
+      isMerchantActive: true,
+      isRecipientActive: true,
+      isDetailsSubmitted: true,
+      currentlyDue: [],
+    });
+    resolve(ensureDraftInvoice, {
+      kind: "failed",
+      reason: "Stripe could not save the draft invoice",
+    });
+
+    const result = await activateCampaign("cmp_1", opts);
+
+    expect(result).toEqual({
+      kind: "failed",
+      reason: "Stripe could not save the draft invoice",
+    });
+    expect(db.campaign.updateMany).not.toHaveBeenCalled();
+  });
+
+  it("activates end-to-end: issues the invoice, seeds payouts, and flips status", async () => {
+    vi.mocked(db.campaign.findUnique)
+      .mockResolvedValueOnce(buildCampaign() as never)
+      .mockResolvedValueOnce(buildDraftInvoiceCampaign() as never)
       .mockResolvedValueOnce(buildCampaign({ status: "active" }) as never);
     happyPath();
 
     const result = await activateCampaign("cmp_1", opts);
 
     expect(result.kind).toBe("activated");
-    expect(createStripeInvoice).toHaveBeenCalledWith(
-      expect.objectContaining({
-        idempotencyKey: "campaign-cmp_1-activation-invoice-0",
-        amountCents: 50_000,
-      }),
+    expect(ensureDraftInvoice).toHaveBeenCalledOnce();
+    expect(finalizeAndSendStripeInvoice).toHaveBeenCalledWith(
+      "in_1",
+      opts.dueDate,
+      "invoice-inv_1-finalize",
     );
-    expect(createInvoiceRecord).toHaveBeenCalledOnce();
     expect(db.payout.create).toHaveBeenCalledOnce();
     expect(ensureDeliverablesForCampaign).toHaveBeenCalledWith("cmp_1");
     expect(db.campaign.updateMany).toHaveBeenCalledWith({
@@ -211,68 +381,27 @@ describe("activateCampaign", () => {
     });
   });
 
-  it("applies the platform's NL VAT tax rate for a Dutch brand", async () => {
+  it("reuses an already-open invoice without finalizing again", async () => {
     vi.mocked(db.campaign.findUnique)
-      .mockResolvedValueOnce(
-        buildCampaign({
-          brand: buildBrand({
-            billingAddress: {
-              line1: "Damrak 1",
-              city: "Amsterdam",
-              postalCode: "1012 LG",
-              country: "NL",
-            },
-          }),
-        }) as never,
-      )
+      .mockResolvedValueOnce(buildCampaign() as never)
+      .mockResolvedValueOnce(buildDraftInvoiceCampaign() as never)
       .mockResolvedValueOnce(buildCampaign({ status: "active" }) as never);
     happyPath();
-    resolve(ensureNlVatTaxRate, "txr_nl_vat");
-
-    await activateCampaign("cmp_1", opts);
-
-    expect(ensureNlVatTaxRate).toHaveBeenCalledWith({
-      inclusive: false,
-      idempotencyKey: "platform-nl-vat-tax-rate",
+    resolve(ensureDraftInvoice, {
+      kind: "synced",
+      invoice: buildInvoice({ stripeInvoiceStatus: "open" }),
     });
-    expect(createStripeInvoice).toHaveBeenCalledWith(
-      expect.objectContaining({ taxRateId: "txr_nl_vat" }),
-    );
-  });
 
-  it("omits a tax rate for a non-Dutch brand", async () => {
-    vi.mocked(db.campaign.findUnique)
-      .mockResolvedValueOnce(buildCampaign() as never)
-      .mockResolvedValueOnce(buildCampaign({ status: "active" }) as never);
-    happyPath();
+    const result = await activateCampaign("cmp_1", opts);
 
-    await activateCampaign("cmp_1", opts);
-
-    expect(ensureNlVatTaxRate).not.toHaveBeenCalled();
-    expect(createStripeInvoice).toHaveBeenCalledWith(
-      expect.objectContaining({ taxRateId: undefined }),
-    );
-  });
-
-  it("keys the Stripe invoice on the number of invoices the campaign already has", async () => {
-    vi.mocked(db.campaign.findUnique)
-      .mockResolvedValueOnce(buildCampaign() as never)
-      .mockResolvedValueOnce(buildCampaign({ status: "active" }) as never);
-    happyPath();
-    resolve(countInvoicesForCampaign, 1);
-
-    await activateCampaign("cmp_1", opts);
-
-    expect(createStripeInvoice).toHaveBeenCalledWith(
-      expect.objectContaining({
-        idempotencyKey: "campaign-cmp_1-activation-invoice-1",
-      }),
-    );
+    expect(result.kind).toBe("activated");
+    expect(finalizeAndSendStripeInvoice).not.toHaveBeenCalled();
   });
 
   it("runs the deliverable safety net before flipping status", async () => {
     vi.mocked(db.campaign.findUnique)
       .mockResolvedValueOnce(buildCampaign() as never)
+      .mockResolvedValueOnce(buildDraftInvoiceCampaign() as never)
       .mockResolvedValueOnce(buildCampaign({ status: "active" }) as never);
     happyPath();
     resolve(ensureDeliverablesForCampaign, 1);
@@ -289,7 +418,9 @@ describe("activateCampaign", () => {
   });
 
   it("fails when the atomic flip loses the race (another request activated first)", async () => {
-    resolve(db.campaign.findUnique, buildCampaign());
+    vi.mocked(db.campaign.findUnique)
+      .mockResolvedValueOnce(buildCampaign() as never)
+      .mockResolvedValueOnce(buildDraftInvoiceCampaign() as never);
     happyPath();
     resolve(db.campaign.updateMany, { count: 0 });
 
@@ -300,10 +431,14 @@ describe("activateCampaign", () => {
     });
   });
 
-  it("throws when the Stripe invoice succeeded but the DB record persist fails", async () => {
-    resolve(db.campaign.findUnique, buildCampaign());
+  it("throws when the invoice was finalized but the DB record persist fails", async () => {
+    vi.mocked(db.campaign.findUnique)
+      .mockResolvedValueOnce(buildCampaign() as never)
+      .mockResolvedValueOnce(buildDraftInvoiceCampaign() as never);
     happyPath();
-    vi.mocked(createInvoiceRecord).mockRejectedValue(new Error("DB down"));
+    vi.mocked(updateInvoiceStripeFields).mockRejectedValue(
+      new Error("DB down"),
+    );
 
     await expect(activateCampaign("cmp_1", opts)).rejects.toThrow("DB down");
     expect(db.campaign.updateMany).not.toHaveBeenCalled();

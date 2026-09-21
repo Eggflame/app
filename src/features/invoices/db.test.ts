@@ -5,7 +5,6 @@ vi.mock("@/lib/prisma");
 import { db } from "@/lib/prisma";
 import { resolve } from "@/test/helpers";
 import {
-  countInvoicesForCampaign,
   deleteInvoicesByCampaignId,
   getDraftInvoicesForCampaign,
   getInvoiceSummaryByCampaignId,
@@ -416,15 +415,6 @@ describe("campaign invoice reads", () => {
         orderBy: { createdAt: "desc" },
       }),
     );
-  });
-
-  it("counts every invoice row on the campaign, so re-activation keys a fresh one", async () => {
-    resolve(db.invoice.count, 2);
-
-    await expect(countInvoicesForCampaign("cmp_1")).resolves.toBe(2);
-    expect(db.invoice.count).toHaveBeenCalledWith({
-      where: { campaignId: "cmp_1" },
-    });
   });
 
   it("lists only the void rows, newest first", async () => {

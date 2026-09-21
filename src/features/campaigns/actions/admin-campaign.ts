@@ -1,27 +1,46 @@
 "use server";
 
 import { z } from "zod";
-import { getBrandPaymentSettings } from "@/features/brands/db";
+import {
+  getBrandForDraftInvoice,
+  getBrandPaymentSettings,
+} from "@/features/brands/db";
 import { activateCampaign } from "@/features/campaigns/activate";
 import { cancelCampaign } from "@/features/campaigns/cancel";
 import {
   createCampaign,
+  type DraftInvoiceCampaign,
   deleteCampaign,
   deleteCampaignById,
   getAdminCampaignById,
+  getCampaignForDraftInvoice,
   getCampaignWithBrand,
   updateCampaign,
 } from "@/features/campaigns/db";
 import {
+  deleteDraftInvoicesForCampaign,
+  ensureDraftInvoice,
+  isStripeDraftInvoiceError,
+} from "@/features/campaigns/draft-invoice";
+import {
   createCampaignSchema,
   transitionCampaignStatusSchema,
+  type UpdateCampaignInput,
   updateCampaignSchema,
 } from "@/features/campaigns/schema";
 import {
   type CampaignStatus,
   canTransition,
 } from "@/features/campaigns/status";
+import {
+  BRAND_WITHOUT_STRIPE_CUSTOMER_MESSAGE,
+  brandHasStripeCustomer,
+} from "@/features/campaigns/stripe-customer-gate";
+import { getCreatorsVatByIds } from "@/features/creators/db";
+import { deleteInvoicesByCampaignId } from "@/features/invoices/db";
 import { dueDateForBrand } from "@/features/invoices/payment-terms";
+import { logger } from "@/lib/logger";
+import { toCents } from "@/lib/money";
 import { ActionError, adminActionClient } from "@/lib/safe-action";
 
 export const adminCreateCampaignAction = adminActionClient
@@ -34,20 +53,50 @@ export const adminCreateCampaignAction = adminActionClient
     const { brandId, ...data } = parsedInput;
     const shouldActivate = data.status === "active";
 
+    const brand = await getBrandForDraftInvoice(brandId);
+    if (!brand || !brandHasStripeCustomer(brand)) {
+      throw new ActionError(BRAND_WITHOUT_STRIPE_CUSTOMER_MESSAGE);
+    }
+
     // Always create as draft first, then activate if requested
     const campaign = await createCampaign(brandId, {
       ...data,
       status: "draft",
     });
 
+    try {
+      const draftCampaign = await getCampaignForDraftInvoice(campaign.id);
+      if (!draftCampaign) {
+        throw new Error("Campaign vanished immediately after creation");
+      }
+      const ensured = await ensureDraftInvoice(draftCampaign);
+      if (ensured.kind === "failed") {
+        throw new ActionError(ensured.reason);
+      }
+    } catch (error) {
+      await deleteCampaignById(campaign.id);
+      if (isStripeDraftInvoiceError(error)) {
+        throw new ActionError(error.message);
+      }
+      throw error;
+    }
+
     if (shouldActivate) {
-      const brand = await getBrandPaymentSettings(brandId);
+      const paymentSettings = await getBrandPaymentSettings(brandId);
 
       const result = await activateCampaign(campaign.id, {
-        dueDate: dueDateForBrand(brand),
+        dueDate: dueDateForBrand(paymentSettings),
       });
 
       if (result.kind === "failed") {
+        try {
+          await deleteDraftInvoicesForCampaign(campaign.id);
+        } catch (error) {
+          logger.error(
+            { error, campaignId: campaign.id },
+            "Failed to delete the Stripe draft invoice while rolling back a failed create-and-activate",
+          );
+        }
         await deleteCampaignById(campaign.id);
         throw new ActionError(result.reason);
       }
@@ -58,6 +107,130 @@ export const adminCreateCampaignAction = adminActionClient
     return { campaign };
   });
 
+/**
+ * Rebuilds the campaign's incoming line items with each creator's VAT fields,
+ * so the draft invoice's VAT treatment stays correct without an extra round
+ * trip per line item.
+ */
+async function buildLineItemsForSnapshot(
+  incoming: NonNullable<UpdateCampaignInput["lineItems"]>,
+): Promise<DraftInvoiceCampaign["lineItems"]> {
+  const creators = await getCreatorsVatByIds(
+    incoming.map((item) => item.creatorId),
+  );
+  const creatorsById = new Map(
+    creators.map((creator) => [creator.id, creator]),
+  );
+
+  return incoming.map((item) => {
+    const creator = creatorsById.get(item.creatorId);
+    if (!creator) {
+      throw new ActionError(`Creator ${item.creatorId} not found`);
+    }
+    return {
+      amount: toCents(item.amount),
+      creator: {
+        taxIdTypes: creator.taxIdTypes,
+        taxCountry: creator.taxCountry,
+      },
+    };
+  });
+}
+
+/** The desired post-update campaign state, for syncing the draft invoice before the DB write lands. */
+async function buildDraftInvoiceSnapshot(
+  existing: DraftInvoiceCampaign,
+  data: UpdateCampaignInput,
+  newBrand: NonNullable<
+    Awaited<ReturnType<typeof getBrandForDraftInvoice>>
+  > | null,
+): Promise<DraftInvoiceCampaign> {
+  const lineItems =
+    data.lineItems === undefined
+      ? existing.lineItems
+      : await buildLineItemsForSnapshot(data.lineItems);
+
+  return {
+    ...existing,
+    name: data.name ?? existing.name,
+    referenceId:
+      data.referenceId === undefined ? existing.referenceId : data.referenceId,
+    platformFeeAmount:
+      typeof data.platformFeeAmount === "number"
+        ? toCents(data.platformFeeAmount)
+        : existing.platformFeeAmount,
+    lineItems,
+    ...(newBrand && {
+      brandId: newBrand.id,
+      currency: newBrand.currency,
+      brand: {
+        stripeCustomerId: newBrand.stripeCustomerId,
+        billingAddress: newBrand.billingAddress,
+      },
+    }),
+  };
+}
+
+/**
+ * Keeps a draft campaign's Stripe draft invoice in sync with an incoming
+ * edit before the DB write lands, so a Stripe failure never leaves a saved
+ * change unbilled. A no-op for edits that touch neither the brand nor any
+ * invoice-affecting field (name, reference, line items, platform fee): a
+ * brief-only or internal-notes-only save never calls Stripe.
+ *
+ * A brand switch onto a brand missing a Stripe customer, or a brand that no
+ * longer exists, is left for `updateCampaign`'s own lookup to report so the
+ * two error paths never drift; this only gates the case that would otherwise
+ * reach Stripe with no customer to bill.
+ */
+async function syncDraftInvoiceForUpdate(
+  existing: DraftInvoiceCampaign,
+  parsedInput: { brandId: string; data: UpdateCampaignInput },
+): Promise<void> {
+  const brandChanged = parsedInput.brandId !== existing.brandId;
+  const stripeSyncNeeded =
+    brandChanged ||
+    parsedInput.data.name !== undefined ||
+    parsedInput.data.referenceId !== undefined ||
+    parsedInput.data.lineItems !== undefined ||
+    parsedInput.data.platformFeeAmount !== undefined;
+
+  if (!stripeSyncNeeded) return;
+
+  let newBrand: NonNullable<
+    Awaited<ReturnType<typeof getBrandForDraftInvoice>>
+  > | null = null;
+  if (brandChanged) {
+    const brand = await getBrandForDraftInvoice(parsedInput.brandId);
+    if (!brand) return;
+    if (!brandHasStripeCustomer(brand)) {
+      throw new ActionError(BRAND_WITHOUT_STRIPE_CUSTOMER_MESSAGE);
+    }
+    newBrand = brand;
+  }
+
+  const snapshot = await buildDraftInvoiceSnapshot(
+    existing,
+    parsedInput.data,
+    newBrand,
+  );
+
+  try {
+    if (brandChanged) {
+      await deleteDraftInvoicesForCampaign(existing.id);
+    }
+    const ensured = await ensureDraftInvoice(snapshot);
+    if (ensured.kind === "failed") {
+      throw new ActionError(ensured.reason);
+    }
+  } catch (error) {
+    if (isStripeDraftInvoiceError(error)) {
+      throw new ActionError(error.message);
+    }
+    throw error;
+  }
+}
+
 export const adminUpdateCampaignAction = adminActionClient
   .inputSchema(
     z.object({
@@ -67,6 +240,15 @@ export const adminUpdateCampaignAction = adminActionClient
     }),
   )
   .action(async ({ parsedInput }) => {
+    const existing = await getCampaignForDraftInvoice(parsedInput.id);
+    if (!existing) {
+      throw new ActionError("Campaign not found");
+    }
+
+    if (existing.status === "draft") {
+      await syncDraftInvoiceForUpdate(existing, parsedInput);
+    }
+
     const result = await updateCampaign(
       parsedInput.id,
       parsedInput.brandId,
@@ -112,6 +294,16 @@ export const adminDeleteCampaignAction = adminActionClient
         "Only draft campaigns can be deleted. Active or completed campaigns cannot be removed.",
       );
     }
+
+    try {
+      await deleteDraftInvoicesForCampaign(parsedInput.id);
+    } catch (error) {
+      if (isStripeDraftInvoiceError(error)) {
+        throw new ActionError(error.message);
+      }
+      throw error;
+    }
+    await deleteInvoicesByCampaignId(parsedInput.id);
 
     const campaign = await deleteCampaign(parsedInput.id, parsedInput.brandId);
 

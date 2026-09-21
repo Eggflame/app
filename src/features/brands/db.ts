@@ -70,6 +70,18 @@ export const getBrandByStripeCustomerId = async (stripeCustomerId: string) => {
   });
 };
 
+export const getBrandForDraftInvoice = async (id: string) => {
+  return await db.brand.findUnique({
+    where: { id },
+    select: {
+      id: true,
+      stripeCustomerId: true,
+      billingAddress: true,
+      currency: true,
+    },
+  });
+};
+
 export const createBrand = async (data: Prisma.BrandUncheckedCreateInput) => {
   return await db.brand.create({ data });
 };

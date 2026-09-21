@@ -1,33 +1,30 @@
 import {
-  type BrandVatTreatment,
-  deriveBrandVatTreatment,
-} from "@/features/brands/vat-treatment";
-import {
   flipCampaignStatus,
   getCampaignForActivation,
+  getCampaignForDraftInvoice,
   getCampaignWithBrandAndLineItems,
 } from "@/features/campaigns/db";
+import {
+  ensureDraftInvoice,
+  isStripeDraftInvoiceError,
+} from "@/features/campaigns/draft-invoice";
 import {
   campaignInvoiceTotals,
   invoiceLineFromLineItem,
 } from "@/features/campaigns/invoice-totals";
 import { getCreatorStripeAccount } from "@/features/creators/stripe-account";
 import { ensureDeliverablesForCampaign } from "@/features/deliverables/db";
+import { updateInvoiceStripeFields } from "@/features/invoices/db";
 import {
-  countInvoicesForCampaign,
-  createInvoiceRecord,
-} from "@/features/invoices/db";
-import {
-  createStripeInvoice,
   extractStripeInvoiceFields,
+  finalizeAndSendStripeInvoice,
 } from "@/features/invoices/stripe";
 import { snapshotPayoutCurrency } from "@/features/payouts/currency-snapshot";
 import { createPayoutRecord } from "@/features/payouts/db";
+import type { Invoice } from "@/generated/prisma/client";
 import { logger } from "@/lib/logger";
-import { ensureNlVatTaxRate } from "@/lib/nl-vat-tax-rate";
 import { stripeIdempotencyKey } from "@/lib/stripe-idempotency";
 
-type Invoice = Awaited<ReturnType<typeof createInvoiceRecord>>;
 type ActivatedCampaign = NonNullable<
   Awaited<ReturnType<typeof loadActivatedCampaign>>
 >;
@@ -36,12 +33,58 @@ export type ActivationResult =
   | { kind: "activated"; campaign: ActivatedCampaign; invoice: Invoice }
   | { kind: "failed"; reason: string };
 
+export type IssueInvoiceResult =
+  | { kind: "issued"; invoice: Invoice }
+  | { kind: "failed"; reason: string };
+
 /**
- * Atomically activates a draft campaign: validates preconditions, creates the
- * brand-side Stripe invoice + DB record, seeds payout rows, and flips status
- * `draft → active`. Recovery contract: if the Stripe invoice succeeds but the
- * DB persist fails, the function throws — the Stripe invoice's idempotency key
- * makes a retry reuse the same invoice.
+ * Ensures a campaign's Stripe invoice exists (creating or syncing its draft),
+ * then finalizes and sends it if it is still a draft. A live invoice that has
+ * already left the draft state (open, paid, uncollectible) is returned as-is,
+ * so a retry after a partial activation never finalizes twice.
+ *
+ * Shared by activation and by the retry action that recovers an active
+ * campaign whose invoice never made it past the draft stage, so the two
+ * paths can't drift.
+ */
+export async function issueCampaignInvoice(
+  campaignId: string,
+  dueDate: Date,
+): Promise<IssueInvoiceResult> {
+  const campaign = await getCampaignForDraftInvoice(campaignId);
+  if (!campaign) return { kind: "failed", reason: "Campaign not found" };
+
+  let ensured: Awaited<ReturnType<typeof ensureDraftInvoice>>;
+  try {
+    ensured = await ensureDraftInvoice(campaign);
+  } catch (error) {
+    if (isStripeDraftInvoiceError(error)) {
+      return { kind: "failed", reason: error.message };
+    }
+    throw error;
+  }
+  if (ensured.kind === "failed") return ensured;
+
+  if (ensured.invoice.stripeInvoiceStatus !== "draft") {
+    return { kind: "issued", invoice: ensured.invoice };
+  }
+
+  const finalized = await finalizeAndSendStripeInvoice(
+    ensured.invoice.stripeInvoiceId,
+    dueDate,
+    stripeIdempotencyKey("invoice", ensured.invoice.id, { step: "finalize" }),
+  );
+  const updated = await updateInvoiceStripeFields(
+    ensured.invoice.id,
+    extractStripeInvoiceFields(finalized),
+  );
+  return { kind: "issued", invoice: updated };
+}
+
+/**
+ * Atomically activates a draft campaign: validates preconditions, issues the
+ * brand-side Stripe invoice (reusing its already-synced draft), seeds payout
+ * rows, and flips status `draft → active`.
  * User-fixable preconditions (brand without Stripe customer, zero total
  * amount, creator not verified) return `{ kind: "failed", reason }` instead.
  */
@@ -65,21 +108,8 @@ export async function activateCampaign(
   const verification = await verifyCreators(campaign.lineItems);
   if (verification.kind === "failed") return verification;
 
-  const invoice = await createCampaignActivationInvoice(
-    {
-      id: campaign.id,
-      brandId: campaign.brandId,
-      currency: campaign.currency,
-      name: campaign.name,
-      referenceId: campaign.referenceId,
-      stripeCustomerId: preconditions.stripeCustomerId,
-      amountCents: preconditions.totalAmountCents,
-    },
-    {
-      dueDate: opts.dueDate,
-      brandVatTreatment: deriveBrandVatTreatment(campaign.brand),
-    },
-  );
+  const issued = await issueCampaignInvoice(campaign.id, opts.dueDate);
+  if (issued.kind === "failed") return issued;
 
   await Promise.all(
     campaign.lineItems.map((lineItem) =>
@@ -114,8 +144,8 @@ export async function activateCampaign(
 
   logger.info(
     {
-      invoiceId: invoice.id,
-      stripeInvoiceId: invoice.stripeInvoiceId,
+      invoiceId: issued.invoice.id,
+      stripeInvoiceId: issued.invoice.stripeInvoiceId,
       campaignId: campaign.id,
       brandId: campaign.brandId,
       totalAmountCents: preconditions.totalAmountCents,
@@ -124,68 +154,7 @@ export async function activateCampaign(
     "Campaign activated: invoice and payouts created",
   );
 
-  return { kind: "activated", campaign: activated, invoice };
-}
-
-/**
- * Creates the brand-side Stripe invoice + DB record for a campaign, keyed on an
- * `activation-invoice-${attempt}` idempotency key so a retry after a partial
- * failure reuses the same Stripe invoice instead of duplicating it. Shared by
- * activation and by the retry action that recovers an activated campaign whose
- * invoice was never persisted.
- *
- * The attempt counter is the number of invoice rows the campaign already has,
- * so a campaign re-activated after its invoice was voided asks Stripe for a
- * genuinely new invoice instead of replaying the voided one.
- */
-export async function createCampaignActivationInvoice(
-  campaign: {
-    id: string;
-    brandId: string;
-    currency: string;
-    name: string;
-    referenceId: string | null;
-    stripeCustomerId: string;
-    amountCents: number;
-  },
-  opts: { dueDate: Date; brandVatTreatment: BrandVatTreatment },
-): Promise<Invoice> {
-  const attempt = await countInvoicesForCampaign(campaign.id);
-  const taxRateId =
-    opts.brandVatTreatment === "nl_vat"
-      ? await ensureNlVatTaxRate({
-          inclusive: false,
-          idempotencyKey: "platform-nl-vat-tax-rate",
-        })
-      : undefined;
-  const stripeInvoice = await createStripeInvoice({
-    stripeCustomerId: campaign.stripeCustomerId,
-    amountCents: campaign.amountCents,
-    currency: campaign.currency,
-    description: campaign.name,
-    dueDate: opts.dueDate,
-    reference: campaign.referenceId,
-    taxRateId,
-    idempotencyKey: stripeIdempotencyKey("campaign", campaign.id, {
-      step: `activation-invoice-${attempt}`,
-    }),
-  });
-
-  try {
-    return await createInvoiceRecord({
-      stripeInvoiceId: stripeInvoice.id,
-      brandId: campaign.brandId,
-      campaignId: campaign.id,
-      currency: campaign.currency,
-      ...extractStripeInvoiceFields(stripeInvoice),
-    });
-  } catch (error) {
-    logger.error(
-      { error, stripeInvoiceId: stripeInvoice.id, campaignId: campaign.id },
-      "Stripe invoice created but DB record creation failed. Retry is safe via idempotency key",
-    );
-    throw error;
-  }
+  return { kind: "activated", campaign: activated, invoice: issued.invoice };
 }
 
 function loadActivatedCampaign(id: string) {

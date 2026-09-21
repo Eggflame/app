@@ -149,10 +149,6 @@ export async function getPaidInvoiceForCampaign(campaignId: string) {
   });
 }
 
-export async function countInvoicesForCampaign(campaignId: string) {
-  return await db.invoice.count({ where: { campaignId } });
-}
-
 export async function getVoidedInvoicesForCampaign(campaignId: string) {
   return await db.invoice.findMany({
     where: { campaignId, stripeInvoiceStatus: "void" },

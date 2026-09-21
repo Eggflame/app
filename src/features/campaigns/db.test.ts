@@ -368,20 +368,23 @@ describe("updateCampaign", () => {
     });
   });
 
-  it("moves a draft campaign to another existing brand", async () => {
+  it("moves a draft campaign to another existing brand, re-snapshotting its currency", async () => {
     setExistingCampaign({ status: "draft" });
-    resolve(db.brand.findUnique, { id: "brand_2" });
+    resolve(db.brand.findUnique, { id: "brand_2", currency: "USD" });
 
     const result = await updateCampaign("cmp_1", "brand_2", {});
 
     expect(db.brand.findUnique).toHaveBeenCalledWith({
       where: { id: "brand_2" },
-      select: { id: true },
+      select: { id: true, currency: true },
     });
     expect(batchOps()).toEqual([
       {
         op: "campaign.update",
-        args: { where: { id: "cmp_1" }, data: { brandId: "brand_2" } },
+        args: {
+          where: { id: "cmp_1" },
+          data: { brandId: "brand_2", currency: "USD" },
+        },
       },
     ]);
     expect(result).toMatchObject({ kind: "updated" });

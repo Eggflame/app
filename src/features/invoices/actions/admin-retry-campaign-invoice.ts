@@ -1,11 +1,7 @@
 "use server";
 
 import { z } from "zod";
-import { deriveBrandVatTreatment } from "@/features/brands/vat-treatment";
-import {
-  checkPreconditions,
-  createCampaignActivationInvoice,
-} from "@/features/campaigns/activate";
+import { issueCampaignInvoice } from "@/features/campaigns/activate";
 import { getCampaignForActivation } from "@/features/campaigns/db";
 import { getLatestInvoiceForCampaign } from "@/features/invoices/db";
 import { dueDateForBrand } from "@/features/invoices/payment-terms";
@@ -28,29 +24,15 @@ export const adminRetryCampaignInvoiceAction = adminActionClient
       throw new ActionError("Campaign already has an invoice");
     }
 
-    const preconditions = checkPreconditions(campaign);
-    if (preconditions.kind === "failed") {
-      throw new ActionError(preconditions.reason);
+    const dueDate = dueDateForBrand(campaign.brand);
+    const result = await issueCampaignInvoice(campaignId, dueDate);
+    if (result.kind === "failed") {
+      throw new ActionError(result.reason);
     }
 
-    const dueDate = dueDateForBrand(campaign.brand);
-
-    const invoice = await createCampaignActivationInvoice(
-      {
-        id: campaign.id,
-        brandId: campaign.brandId,
-        currency: campaign.currency,
-        name: campaign.name,
-        referenceId: campaign.referenceId,
-        stripeCustomerId: preconditions.stripeCustomerId,
-        amountCents: preconditions.totalAmountCents,
-      },
-      { dueDate, brandVatTreatment: deriveBrandVatTreatment(campaign.brand) },
-    );
-
     logger.info(
-      { campaignId, invoiceId: invoice.id },
+      { campaignId, invoiceId: result.invoice.id },
       "Campaign invoice retried",
     );
-    return { id: invoice.id };
+    return { id: result.invoice.id };
   });
