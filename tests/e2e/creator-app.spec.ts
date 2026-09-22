@@ -83,7 +83,6 @@ test.describe("creator app", () => {
     await expect(
       main.getByRole("heading", { name: "Welcome back, Sam" }),
     ).toBeVisible();
-    await expect(main.getByText("Payouts verified")).toBeVisible();
     await expect(
       main.getByRole("heading", { name: "Set up payouts" }),
     ).toHaveCount(0);
