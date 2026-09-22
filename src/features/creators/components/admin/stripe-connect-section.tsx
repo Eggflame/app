@@ -1,15 +1,9 @@
 "use client";
 
-import { Check, Copy, ExternalLink, Loader2 } from "lucide-react";
-import { useAction } from "next-safe-action/hooks";
-import { useState } from "react";
-import { toast } from "sonner";
+import { Check, ExternalLink } from "lucide-react";
 import { SectionShell } from "@/components/shared/admin/shared/section-shell";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { NL_VAT_RATE_PERCENT } from "@/features/campaigns/invoice-totals";
-import { adminCreateOnboardingLinkAction } from "@/features/creators/actions";
 import type { CreatorStripeAccount } from "@/features/creators/stripe-account";
 import type { VatTreatment } from "@/features/self-billed-invoices/vat-treatment";
 import { cn } from "@/lib/utils";
@@ -22,38 +16,18 @@ const VAT_TREATMENT_LABEL: Record<VatTreatment, string> = {
 };
 
 export function StripeConnectSection({
-  creatorId,
   stripeAccountId,
   stripeAccountUrl,
   stripeStatus,
   vatTreatment,
   taxIdTypes,
 }: {
-  creatorId: string;
   stripeAccountId: string | null;
   stripeAccountUrl: string | null;
   stripeStatus: CreatorStripeAccount | null;
   vatTreatment: VatTreatment;
   taxIdTypes: string[];
 }) {
-  const [onboardingUrl, setOnboardingUrl] = useState<string | null>(null);
-  const [copied, setCopied] = useState(false);
-  const { execute: generateOnboardingLink, status: onboardingLinkStatus } =
-    useAction(adminCreateOnboardingLinkAction, {
-      onSuccess: ({ data }) => {
-        if (!data?.url) {
-          toast.error("Failed to create onboarding link");
-          return;
-        }
-        setCopied(false);
-        setOnboardingUrl(data.url);
-      },
-      onError: ({ error }) => {
-        toast.error(error.serverError ?? "Failed to create onboarding link");
-      },
-    });
-  const isGeneratingOnboardingLink = onboardingLinkStatus === "executing";
-
   const isConnected = !!stripeAccountId;
   const isOnboarded = !!stripeStatus?.isDetailsSubmitted;
   const isRecipientActive = !!stripeStatus?.isRecipientActive;
@@ -66,27 +40,10 @@ export function StripeConnectSection({
       ? { label: "Active", tone: "success" as const }
       : { label: "Onboarding incomplete", tone: "warning" as const };
 
-  const showOnboardingButton = isConnected && !isVerified;
-
   return (
     <SectionShell
       title="Stripe Connect"
       description="Account used to send payouts to this creator."
-      action={
-        showOnboardingButton ? (
-          <Button
-            type="button"
-            variant="outline"
-            disabled={isGeneratingOnboardingLink}
-            onClick={() => generateOnboardingLink({ creatorId })}
-          >
-            {isGeneratingOnboardingLink && (
-              <Loader2 className="size-4 animate-spin" />
-            )}
-            Get onboarding link
-          </Button>
-        ) : null
-      }
     >
       <div className="rounded-lg border bg-card/50">
         <div className="flex items-center justify-between gap-4 border-b border-border/60 px-4 py-3">
@@ -137,43 +94,6 @@ export function StripeConnectSection({
           </div>
         ) : null}
       </div>
-      {onboardingUrl ? (
-        <div className="mt-3 space-y-1.5">
-          <div className="flex items-center gap-2">
-            <Input
-              readOnly
-              value={onboardingUrl}
-              onFocus={(e) => e.currentTarget.select()}
-              className="flex-1 font-mono text-xs"
-            />
-            <Button
-              type="button"
-              variant="outline"
-              size="icon"
-              aria-label={copied ? "Copied" : "Copy onboarding link"}
-              onClick={async () => {
-                try {
-                  await navigator.clipboard.writeText(onboardingUrl);
-                  setCopied(true);
-                  toast.success("Onboarding link copied to clipboard");
-                } catch {
-                  toast.error("Failed to copy link to clipboard");
-                }
-              }}
-            >
-              {copied ? (
-                <Check className="size-3.5 text-success" />
-              ) : (
-                <Copy className="size-3.5" />
-              )}
-            </Button>
-          </div>
-          <p className="text-xs text-muted-foreground">
-            Send this link to the creator. It stays valid for about 30 days and
-            takes them straight into Stripe onboarding when they open it.
-          </p>
-        </div>
-      ) : null}
     </SectionShell>
   );
 }

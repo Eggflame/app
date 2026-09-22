@@ -98,7 +98,6 @@ export default async function CreatorDetailPage({
         <div className="space-y-8">
           <CreatorOverviewForm
             organizationId={org.id}
-            creatorId={creator.id}
             name={org.name}
             internalNotes={org.internalNotes}
             payoutMode={creator.payoutMode}

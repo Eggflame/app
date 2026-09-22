@@ -1,0 +1,38 @@
+import { type Browser, expect, type Page } from "@playwright/test";
+import { BASE_URL } from "../setup/sandbox";
+import { prisma } from "./db";
+
+const CREATOR_PASSWORD = "Creator-Pass1!";
+
+export async function setPasswordFromInvitation(
+  browser: Browser,
+  email: string,
+) {
+  const invitation = await prisma.verification.findFirstOrThrow({
+    where: { value: { contains: `"email":"${email}"` } },
+  });
+
+  const context = await browser.newContext({ baseURL: BASE_URL });
+  const creatorPage = await context.newPage();
+
+  await creatorPage.goto(
+    `/api/auth/magic-link/verify?token=${invitation.identifier}&callbackURL=${encodeURIComponent("/set-password")}&errorCallbackURL=${encodeURIComponent("/invitation-expired")}`,
+  );
+  await expect(creatorPage).toHaveURL(/\/set-password$/);
+  await expect(creatorPage.getByLabel("Email")).toHaveValue(email);
+  await expect(creatorPage.getByLabel("Email")).toBeDisabled();
+
+  await creatorPage
+    .getByLabel("Password", { exact: true })
+    .fill(CREATOR_PASSWORD);
+  await creatorPage.getByLabel("Confirm Password").fill(CREATOR_PASSWORD);
+  await creatorPage.getByRole("button", { name: "Set Password" }).click();
+
+  return { context, creatorPage };
+}
+
+export async function stubStripeHostedPages(creatorPage: Page) {
+  await creatorPage.route("https://fake.stripe.local/**", (route) =>
+    route.fulfill({ contentType: "text/html", body: "Stripe onboarding" }),
+  );
+}

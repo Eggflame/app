@@ -126,22 +126,6 @@ export const getCreatorsVatByIds = async (ids: string[]) => {
   });
 };
 
-/**
- * Minimal projection for the public onboarding page (`/stripe/onboarding`).
- * Deliberately narrow — anyone holding the token can view it — so it exposes
- * only the denormalized Stripe status and the organisation name.
- */
-export const getCreatorForOnboarding = async (id: string) => {
-  return await db.creator.findUnique({
-    where: { id },
-    select: {
-      stripeAccountId: true,
-      stripeVerified: true,
-      organization: { select: { name: true } },
-    },
-  });
-};
-
 export const getCreatorByOrganizationId = async (organizationId: string) => {
   return await db.creator.findUnique({ where: { organizationId } });
 };

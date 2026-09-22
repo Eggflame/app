@@ -146,24 +146,6 @@ function ChannelRow<T extends FieldValues>({
   removeReason,
   onRemove,
 }: ChannelRowProps<T>) {
-  const { field: platformField } = useController({
-    control,
-    name: rowPath(index, "platform"),
-  });
-  const { field: handleField, fieldState: handleFieldState } = useController({
-    control,
-    name: rowPath(index, "handle"),
-  });
-  const { field: urlField } = useController({
-    control,
-    name: rowPath(index, "url"),
-  });
-
-  const platform = platformField.value as ChannelPlatform;
-  const handleValue = String(handleField.value ?? "");
-  const urlValue = urlField.value ? String(urlField.value) : "";
-  const resolvedUrl = resolveChannelUrl(platform, handleValue, urlValue);
-
   const trashButton = (
     <Button
       type="button"
@@ -184,11 +166,77 @@ function ChannelRow<T extends FieldValues>({
         gridCols,
       )}
     >
+      <ChannelInputs control={control} rowPath={rowPath} index={index} />
+      {showFollowers ? (
+        <Controller
+          control={control}
+          name={rowPath(index, "followerCount")}
+          render={({ field }) => (
+            <Input
+              type="number"
+              value={(field.value as number | undefined) ?? ""}
+              onChange={(e) =>
+                field.onChange(
+                  e.target.value === "" ? undefined : Number(e.target.value),
+                )
+              }
+              onBlur={field.onBlur}
+              name={field.name}
+              ref={field.ref}
+              placeholder="0"
+              className="h-9 text-right text-sm"
+            />
+          )}
+        />
+      ) : null}
+      {canRemove ? (
+        trashButton
+      ) : (
+        <Tooltip>
+          <TooltipTrigger asChild>
+            <span>{trashButton}</span>
+          </TooltipTrigger>
+          <TooltipContent>{removeReason}</TooltipContent>
+        </Tooltip>
+      )}
+    </div>
+  );
+}
+
+export function ChannelInputs<T extends FieldValues>({
+  control,
+  rowPath,
+  index,
+}: {
+  control: Control<T>;
+  rowPath: (index: number, key: string) => FieldPath<T>;
+  index: number;
+}) {
+  const { field: platformField } = useController({
+    control,
+    name: rowPath(index, "platform"),
+  });
+  const { field: handleField, fieldState: handleFieldState } = useController({
+    control,
+    name: rowPath(index, "handle"),
+  });
+  const { field: urlField } = useController({
+    control,
+    name: rowPath(index, "url"),
+  });
+
+  const platform = platformField.value as ChannelPlatform;
+  const handleValue = String(handleField.value ?? "");
+  const urlValue = urlField.value ? String(urlField.value) : "";
+  const resolvedUrl = resolveChannelUrl(platform, handleValue, urlValue);
+
+  return (
+    <>
       <Select
         value={String(platformField.value)}
         onValueChange={platformField.onChange}
       >
-        <SelectTrigger className="h-9 text-sm">
+        <SelectTrigger className="h-9 w-full text-sm" aria-label="Platform">
           <SelectValue />
         </SelectTrigger>
         <SelectContent>
@@ -227,6 +275,7 @@ function ChannelRow<T extends FieldValues>({
             handleField.onBlur();
           }}
           placeholder={PLATFORM_URL_PLACEHOLDERS[platform]}
+          aria-label="Handle or URL"
           aria-invalid={handleFieldState.invalid || undefined}
           className="h-9 text-sm"
           endAdornment={
@@ -240,45 +289,18 @@ function ChannelRow<T extends FieldValues>({
               >
                 <ExternalLink className="size-3.5" />
               </a>
-            ) : undefined
+            ) : (
+              <ExternalLink
+                aria-hidden
+                className="size-3.5 text-muted-foreground/40"
+              />
+            )
           }
         />
         {handleFieldState.error?.message ? (
           <FieldError>{handleFieldState.error.message}</FieldError>
         ) : null}
       </div>
-      {showFollowers ? (
-        <Controller
-          control={control}
-          name={rowPath(index, "followerCount")}
-          render={({ field }) => (
-            <Input
-              type="number"
-              value={(field.value as number | undefined) ?? ""}
-              onChange={(e) =>
-                field.onChange(
-                  e.target.value === "" ? undefined : Number(e.target.value),
-                )
-              }
-              onBlur={field.onBlur}
-              name={field.name}
-              ref={field.ref}
-              placeholder="0"
-              className="h-9 text-right text-sm"
-            />
-          )}
-        />
-      ) : null}
-      {canRemove ? (
-        trashButton
-      ) : (
-        <Tooltip>
-          <TooltipTrigger asChild>
-            <span>{trashButton}</span>
-          </TooltipTrigger>
-          <TooltipContent>{removeReason}</TooltipContent>
-        </Tooltip>
-      )}
-    </div>
+    </>
   );
 }

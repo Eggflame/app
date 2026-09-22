@@ -50,7 +50,6 @@ type FormValues = z.infer<typeof schema>;
 
 interface CreatorOverviewFormProps {
   organizationId: string;
-  creatorId: string;
   name: string;
   internalNotes: string | null;
   payoutMode: string;
@@ -70,7 +69,6 @@ interface CreatorOverviewFormProps {
 
 export function CreatorOverviewForm({
   organizationId,
-  creatorId,
   name,
   internalNotes,
   payoutMode,
@@ -240,7 +238,6 @@ export function CreatorOverviewForm({
       <Separator />
 
       <StripeConnectSection
-        creatorId={creatorId}
         stripeAccountId={stripeAccountId}
         stripeAccountUrl={stripeAccountUrl}
         stripeStatus={stripeStatus}

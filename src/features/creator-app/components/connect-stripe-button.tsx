@@ -6,7 +6,13 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { connectStripeAction } from "@/features/creator-app/actions/connect-stripe";
 
-export function ConnectStripeButton({ label }: { label: string }) {
+export function ConnectStripeButton({
+  label,
+  className,
+}: {
+  label: string;
+  className?: string;
+}) {
   const { execute, isPending, hasSucceeded } = useAction(connectStripeAction, {
     onSuccess: ({ data }) => {
       if (data) window.location.assign(data.url);
@@ -18,7 +24,12 @@ export function ConnectStripeButton({ label }: { label: string }) {
   const isBusy = isPending || hasSucceeded;
 
   return (
-    <Button size="sm" onClick={() => execute()} disabled={isBusy}>
+    <Button
+      size="sm"
+      onClick={() => execute()}
+      disabled={isBusy}
+      className={className}
+    >
       {label}
       {isBusy ? <Loader2 className="animate-spin" /> : <ExternalLink />}
     </Button>

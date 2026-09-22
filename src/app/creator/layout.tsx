@@ -1,3 +1,4 @@
+import { redirect } from "next/navigation";
 import { MobileSidebarTrigger } from "@/components/shared/admin/navigation/mobile-sidebar-trigger";
 import Brand from "@/components/shared/navigation/brand";
 import { ModeToggle } from "@/components/shared/navigation/mode-toggle";
@@ -5,6 +6,7 @@ import { NavUserProvider } from "@/components/shared/navigation/nav-user-provide
 import { PageTransition } from "@/components/shared/page-transition";
 import { SidebarInset, SidebarProvider } from "@/components/ui/sidebar";
 import { CreatorSidebar } from "@/features/creator-app/components/creator-sidebar";
+import { creatorHasChannels } from "@/features/creator-app/db";
 import { requireCreator } from "@/lib/auth-helpers";
 
 type Props = {
@@ -12,7 +14,8 @@ type Props = {
 };
 
 async function Layout(props: Props) {
-  const { user } = await requireCreator();
+  const { user, creator } = await requireCreator();
+  if (!(await creatorHasChannels(creator.id))) redirect("/creator/onboarding");
 
   return (
     <NavUserProvider user={user}>

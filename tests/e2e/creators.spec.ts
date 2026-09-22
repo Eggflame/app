@@ -182,36 +182,6 @@ test.describe("expired invitation", () => {
   });
 });
 
-test.describe("creator onboarding link", () => {
-  test("generates an onboarding link that opens the onboarding page", async ({
-    page,
-    stripe,
-  }) => {
-    const accountId = await stripe.seedConnectAccount();
-    const creator = await seedCreator({ stripeAccountId: accountId });
-
-    await page.goto(`/admin/creators/${creator.organizationId}`);
-
-    const linkInput = page.locator("input[readonly]");
-    await settle(async () => {
-      await page.getByRole("button", { name: "Get onboarding link" }).click();
-      await expect(linkInput).toBeVisible({ timeout: 5_000 });
-    });
-    const url = await linkInput.inputValue();
-    expect(url).toContain("/stripe/onboarding/");
-
-    await page.goto(url);
-    await expect(
-      page.getByRole("button", { name: "Set up your payment account" }),
-    ).toBeVisible();
-
-    await page.goto(`${url}tampered`);
-    await expect(
-      page.getByRole("main").getByText("This link isn't valid"),
-    ).toBeVisible();
-  });
-});
-
 test.describe("creator channels", () => {
   test("renders the channel handle as a link to the channel", async ({
     page,

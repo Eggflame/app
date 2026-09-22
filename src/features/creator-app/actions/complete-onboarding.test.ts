@@ -1,0 +1,146 @@
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+vi.mock("@/lib/safe-action");
+vi.mock("@/lib/prisma");
+vi.mock("@/lib/auth", () => ({ auth: { api: { updateUser: vi.fn() } } }));
+vi.mock("next/headers", () => ({
+  headers: vi.fn(async () => new Headers({ cookie: "session=1" })),
+}));
+
+import { completeOnboardingAction } from "@/features/creator-app/actions/complete-onboarding";
+import type { CompleteOnboardingInput } from "@/features/creator-app/onboarding-schema";
+import { auth } from "@/lib/auth";
+import { db } from "@/lib/prisma";
+import { setActor } from "@/test/actor";
+
+const organization = { id: "org_creator", name: "sam@example.com" };
+const creator = { id: "crt_1", stripeAccountId: null, taxCountry: null };
+
+const input: CompleteOnboardingInput = {
+  creatorName: "Sam Streams",
+  yourName: "Sam Rivera",
+  country: "NL",
+  channels: [
+    { platform: "youtube", handle: "samstreams", url: "" },
+    { platform: "youtube", handle: "samshorts", url: "" },
+  ],
+};
+
+let storedChannels: { creatorId: string; handle: string; url: string | null }[];
+
+describe("completeOnboardingAction", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    setActor({
+      role: "user",
+      user: { id: "usr_sam", email: "sam@example.com" },
+      session: { activeOrganizationId: organization.id },
+      platform: null,
+    });
+    storedChannels = [];
+    vi.mocked(db.creator.findFirst).mockImplementation((async () => ({
+      ...creator,
+      organization,
+    })) as never);
+    vi.mocked(db.channel.deleteMany).mockImplementation((async () => {
+      storedChannels = [];
+    }) as never);
+    vi.mocked(db.channel.createMany).mockImplementation((async (args: {
+      data: typeof storedChannels;
+    }) => {
+      storedChannels.push(...args.data);
+    }) as never);
+  });
+
+  it("saves the creator name, country and channels in one transaction and renames the user", async () => {
+    const result = await completeOnboardingAction(input);
+
+    expect(result).toEqual({ data: undefined });
+    expect(db.$transaction).toHaveBeenCalledTimes(1);
+    expect(db.organization.update).toHaveBeenCalledWith({
+      where: { id: "org_creator" },
+      data: { name: "Sam Streams" },
+    });
+    expect(auth.api.updateUser).toHaveBeenCalledWith({
+      body: { name: "Sam Rivera" },
+      headers: expect.any(Headers),
+    });
+    expect(db.creator.update).toHaveBeenCalledWith({
+      where: { id: "crt_1" },
+      data: { taxCountry: "NL" },
+    });
+    expect(storedChannels).toEqual([
+      {
+        creatorId: "crt_1",
+        platform: "youtube",
+        handle: "samstreams",
+        url: "https://youtube.com/@samstreams",
+      },
+      {
+        creatorId: "crt_1",
+        platform: "youtube",
+        handle: "samshorts",
+        url: "https://youtube.com/@samshorts",
+      },
+    ]);
+  });
+
+  it("replaces the channels instead of duplicating them on a repeat", async () => {
+    await completeOnboardingAction(input);
+    await completeOnboardingAction(input);
+
+    expect(storedChannels).toHaveLength(2);
+  });
+
+  it("trims names before saving", async () => {
+    await completeOnboardingAction({
+      ...input,
+      creatorName: "  Sam Streams ",
+      yourName: " Sam Rivera  ",
+    });
+
+    expect(db.organization.update).toHaveBeenCalledWith(
+      expect.objectContaining({ data: { name: "Sam Streams" } }),
+    );
+    expect(auth.api.updateUser).toHaveBeenCalledWith(
+      expect.objectContaining({ body: { name: "Sam Rivera" } }),
+    );
+  });
+
+  it.each([
+    ["a blank creator name", { creatorName: "  " }],
+    ["a country Stripe does not support", { country: "XX" }],
+    ["no channels", { channels: [] }],
+    [
+      "a channel without a handle",
+      { channels: [{ platform: "youtube", handle: "", url: "" }] },
+    ],
+  ])("rejects %s without writing", async (_, override) => {
+    const result = await completeOnboardingAction({
+      ...input,
+      ...override,
+    } as CompleteOnboardingInput);
+
+    expect(result).toHaveProperty("validationErrors");
+    expect(db.$transaction).not.toHaveBeenCalled();
+    expect(auth.api.updateUser).not.toHaveBeenCalled();
+  });
+
+  it("rejects users whose organization owns no creator", async () => {
+    vi.mocked(db.creator.findFirst).mockResolvedValue(null);
+
+    const result = await completeOnboardingAction(input);
+
+    expect(result).toEqual({ serverError: "Unauthorized" });
+    expect(db.$transaction).not.toHaveBeenCalled();
+  });
+
+  it("rejects admins", async () => {
+    setActor({ role: "admin" });
+
+    const result = await completeOnboardingAction(input);
+
+    expect(result).toEqual({ serverError: "Unauthorized" });
+    expect(db.$transaction).not.toHaveBeenCalled();
+  });
+});

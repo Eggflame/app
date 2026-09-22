@@ -2,7 +2,7 @@
  * Tiny in-memory, per-process fixed-window rate limiter.
  *
  * Cheap insurance for public, unauthenticated endpoints (currently the
- * just-in-time Stripe onboarding-link mint). Because there is no Redis or
+ * invitation-link request). Because there is no Redis or
  * shared store configured, the limit is per-instance rather than global —
  * acceptable given tiny creator volume, to be revisited if deployed
  * multi-instance.
