@@ -36,6 +36,7 @@ export type SetPasswordInput = z.infer<typeof setPasswordSchema>;
 export const updateUserSchema = z.object({
   userId: z.string(),
   name: z.string().min(1, "Name is required"),
+  email: z.email("Invalid email address").trim(),
 });
 
 export type UpdateUserInput = z.infer<typeof updateUserSchema>;

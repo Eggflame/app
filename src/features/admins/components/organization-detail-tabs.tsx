@@ -27,6 +27,8 @@ interface OrganizationDetailTabsProps {
   fact?: ReactNode;
   status?: string;
   actions?: ReactNode;
+  /** Blocks editing a member's email once the organization can be paid out. */
+  emailLocked?: boolean;
 }
 
 export function OrganizationDetailTabs({
@@ -41,6 +43,7 @@ export function OrganizationDetailTabs({
   fact,
   status,
   actions,
+  emailLocked,
 }: OrganizationDetailTabsProps) {
   const pendingInvitations = invitations.filter(
     (i) => i.status === "pending",
@@ -86,6 +89,7 @@ export function OrganizationDetailTabs({
             members={members}
             invitations={invitations}
             organizationId={organizationId}
+            emailLocked={emailLocked}
           />
         </AnimatedTabsContent>
 

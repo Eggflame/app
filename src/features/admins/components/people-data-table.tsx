@@ -16,6 +16,7 @@ interface PeopleDataTableProps {
   members: Member[];
   invitations: Invitation[];
   organizationId: string;
+  emailLocked?: boolean;
 }
 
 function invitationStatusToPersonStatus(
@@ -37,6 +38,7 @@ export function PeopleDataTable({
   members,
   invitations,
   organizationId,
+  emailLocked,
 }: PeopleDataTableProps) {
   const [editTarget, setEditTarget] = useState<EditTarget | null>(null);
 
@@ -116,6 +118,7 @@ export function PeopleDataTable({
       </DataTable>
       <EditUserDialog
         user={editTarget}
+        emailLocked={emailLocked}
         open={editTarget !== null}
         onOpenChange={(open) => {
           if (!open) setEditTarget(null);

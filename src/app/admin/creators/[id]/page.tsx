@@ -72,6 +72,7 @@ export default async function CreatorDetailPage({
       invitations={org.invitations}
       campaignsCount={org.campaigns.length}
       status={stage}
+      emailLocked={!!creator.stripeAccountId}
       actions={
         owner && !hasPassword ? (
           <InviteButton email={owner.email} sentBefore={!!invitationSentAt} />

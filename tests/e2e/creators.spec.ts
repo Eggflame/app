@@ -8,23 +8,14 @@ import {
   seedCreatorWithVerifiedConnect,
   uniqueSuffix,
 } from "../helpers/seed";
-import { clearEditor, expectToast, settle, statusBadge } from "../helpers/ui";
+import {
+  addCreatorByEmail,
+  clearEditor,
+  expectToast,
+  settle,
+  statusBadge,
+} from "../helpers/ui";
 import { ADMIN_EMAIL } from "../setup/sandbox";
-
-async function addCreatorByEmail(page: Page, email: string) {
-  await page.goto("/admin/creators");
-  const dialog = page.getByRole("dialog");
-  await settle(async () => {
-    await page.getByRole("button", { name: "Add creator" }).first().click();
-    await expect(dialog).toBeVisible({ timeout: 2_000 });
-  });
-  await dialog.getByPlaceholder("creator@example.com").fill(email);
-  await dialog.getByRole("button", { name: "Send invite" }).click();
-  await expect(page).toHaveURL(/\/admin\/creators\/[0-9a-f]{24}$/, {
-    timeout: 30_000,
-  });
-  return page.url().split("/").pop() as string;
-}
 
 test.describe("adding a creator by email", () => {
   test("creates the owner, organization and creator, and sends the invite", async ({

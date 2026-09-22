@@ -31,6 +31,30 @@ export const updateOrganization = async (
 };
 
 /**
+ * An organisation created by the add-creator flow is named after the invite
+ * email, so a corrected email has to carry its organisation along. Only the
+ * ones whose name is still that old email are touched; a renamed
+ * organisation keeps the name an admin gave it.
+ */
+export const renameOwnedOrganizations = async ({
+  userId,
+  fromName,
+  toName,
+}: {
+  userId: string;
+  fromName: string;
+  toName: string;
+}) => {
+  return await db.organization.updateMany({
+    where: {
+      name: fromName,
+      members: { some: { userId, role: "owner" } },
+    },
+    data: { name: toName },
+  });
+};
+
+/**
  * Cascade-deletes an organisation and its domain subtype rows in one
  * transaction. Brands drop their campaigns first; the eligibility gate
  * (`canDeleteOrganization`) must have already cleared invoices/payouts.

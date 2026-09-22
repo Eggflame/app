@@ -16,6 +16,23 @@ export const hasPassword = async (userId: string) => {
   return !!account;
 };
 
+export const getUserById = async (id: string) => {
+  return await db.user.findUnique({ where: { id } });
+};
+
+export const belongsToOrganizationWithPaymentAccount = async (
+  userId: string,
+) => {
+  const member = await db.member.findFirst({
+    where: {
+      userId,
+      organization: { creator: { stripeAccountId: { not: null } } },
+    },
+    select: { id: true },
+  });
+  return !!member;
+};
+
 export const getUserByEmail = async (email: string) => {
   return await db.user.findUnique({ where: { email } });
 };

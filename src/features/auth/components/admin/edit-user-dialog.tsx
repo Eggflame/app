@@ -37,24 +37,31 @@ interface EditUserDialogProps {
   } | null;
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  emailLocked?: boolean;
 }
 
 export function EditUserDialog({
   user,
   open,
   onOpenChange,
+  emailLocked = false,
 }: EditUserDialogProps) {
   const form = useForm<FormValues>({
     resolver: zodResolver(updateUserSchema),
     defaultValues: {
       userId: user?.id ?? "",
       name: user?.name ?? "",
+      email: user?.email ?? "",
     },
   });
 
   useEffect(() => {
     if (user) {
-      form.reset({ userId: user.id, name: user.name ?? "" });
+      form.reset({
+        userId: user.id,
+        name: user.name ?? "",
+        email: user.email,
+      });
     }
   }, [user, form]);
 
@@ -65,8 +72,14 @@ export function EditUserDialog({
         toast.success("User updated");
         onOpenChange(false);
       },
-      onError: ({ error }) =>
-        toast.error(error.serverError ?? "Failed to update user"),
+      onError: ({ error }) => {
+        const emailError = error.validationErrors?.email?._errors?.[0];
+        if (emailError) {
+          form.setError("email", { message: emailError });
+          return;
+        }
+        toast.error(error.serverError ?? "Failed to update user");
+      },
     },
   );
 
@@ -81,11 +94,14 @@ export function EditUserDialog({
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
           <DialogTitle>Edit user</DialogTitle>
-          <DialogDescription>Update the name for this user.</DialogDescription>
+          <DialogDescription>
+            Update the name and email for this user.
+          </DialogDescription>
         </DialogHeader>
         <form
           onSubmit={form.handleSubmit(onSubmit)}
           className="flex flex-col gap-5"
+          noValidate
         >
           <FieldGroup>
             <Controller
@@ -93,21 +109,39 @@ export function EditUserDialog({
               name="name"
               render={({ field, fieldState }) => (
                 <Field data-invalid={fieldState.invalid}>
-                  <FieldLabel>Name</FieldLabel>
-                  <Input placeholder="Full name" {...field} />
+                  <FieldLabel htmlFor="edit-user-name">Name</FieldLabel>
+                  <Input
+                    {...field}
+                    id="edit-user-name"
+                    placeholder="Full name"
+                  />
                   <FieldError errors={[fieldState.error]} />
                 </Field>
               )}
             />
 
-            <Field>
-              <FieldLabel>Email</FieldLabel>
-              <Input
-                value={user.email}
-                readOnly
-                className="font-mono text-sm"
-              />
-            </Field>
+            <Controller
+              control={form.control}
+              name="email"
+              render={({ field, fieldState }) => (
+                <Field data-invalid={fieldState.invalid}>
+                  <FieldLabel htmlFor="edit-user-email">Email</FieldLabel>
+                  <Input
+                    {...field}
+                    id="edit-user-email"
+                    type="email"
+                    placeholder="name@example.com"
+                    disabled={emailLocked}
+                  />
+                  {emailLocked && (
+                    <p className="text-xs text-muted-foreground">
+                      Locked once a payment account exists.
+                    </p>
+                  )}
+                  <FieldError errors={[fieldState.error]} />
+                </Field>
+              )}
+            />
           </FieldGroup>
           <DialogFooter>
             <DialogClose asChild>

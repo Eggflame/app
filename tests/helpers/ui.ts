@@ -155,3 +155,26 @@ export function detailRow(page: Page, label: string): Locator {
     .locator("dt", { hasText: new RegExp(`^${label}$`) })
     .locator("xpath=following-sibling::dd[1]");
 }
+
+/**
+ * Invites a creator through the Add creator dialog and returns the
+ * organization id the app redirects to. Shared by the specs that need a
+ * creator in the invited stage, with the real invite behind it.
+ */
+export async function addCreatorByEmail(
+  page: Page,
+  email: string,
+): Promise<string> {
+  await page.goto("/admin/creators");
+  const dialog = page.getByRole("dialog");
+  await settle(async () => {
+    await page.getByRole("button", { name: "Add creator" }).first().click();
+    await expect(dialog).toBeVisible({ timeout: 2_000 });
+  });
+  await dialog.getByPlaceholder("creator@example.com").fill(email);
+  await dialog.getByRole("button", { name: "Send invite" }).click();
+  await expect(page).toHaveURL(/\/admin\/creators\/[0-9a-f]{24}$/, {
+    timeout: 30_000,
+  });
+  return page.url().split("/").pop() as string;
+}
