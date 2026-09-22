@@ -33,12 +33,14 @@ interface DataTableEmptyState {
 interface DataTableProps<TData> extends React.ComponentProps<"div"> {
   table: TanstackTable<TData>;
   onRowClick?: (row: Row<TData>) => void;
+  isRowClickable?: (row: Row<TData>) => boolean;
   emptyState?: DataTableEmptyState;
 }
 
 export function DataTable<TData>({
   table,
   onRowClick,
+  isRowClickable,
   emptyState,
   children,
   className,
@@ -98,13 +100,15 @@ export function DataTable<TData>({
           <TableBody>
             {table.getRowModel().rows?.length ? (
               table.getRowModel().rows.map((row) => {
+                const clickable =
+                  onRowClick != null && (isRowClickable?.(row) ?? true);
                 return (
                   <TableRow
                     key={row.id}
                     data-state={row.getIsSelected() && "selected"}
-                    className={cn("group/row", onRowClick && "cursor-pointer")}
+                    className={cn("group/row", clickable && "cursor-pointer")}
                     onClick={
-                      onRowClick
+                      clickable
                         ? (event) => {
                             const target = event.target as HTMLElement;
                             if (target.closest(INTERACTIVE_SELECTORS)) return;

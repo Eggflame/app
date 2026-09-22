@@ -36,7 +36,6 @@ export type SetPasswordInput = z.infer<typeof setPasswordSchema>;
 export const updateUserSchema = z.object({
   userId: z.string(),
   name: z.string().min(1, "Name is required"),
-  role: z.enum(["user", "admin"]),
 });
 
 export type UpdateUserInput = z.infer<typeof updateUserSchema>;

@@ -1,5 +1,4 @@
 import { z } from "zod";
-import { STRIPE_CONNECT_COUNTRY_CODES } from "./stripe-supported-countries";
 
 export const channelPlatformSchema = z.enum([
   "youtube",
@@ -68,9 +67,7 @@ export type AddCreatorInput = z.infer<typeof addCreatorSchema>;
 
 export const updateCreatorSettingsSchema = z.object({
   organizationId: z.string(),
-  payoutMode: z.enum(["auto", "manual"]).optional(),
-  taxCountry: z.enum(STRIPE_CONNECT_COUNTRY_CODES).nullable().optional(),
-  ownerName: z.string().trim().max(100).optional(),
+  payoutMode: z.enum(["auto", "manual"]),
 });
 
 export type UpdateCreatorSettingsInput = z.infer<

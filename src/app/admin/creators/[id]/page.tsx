@@ -100,8 +100,6 @@ export default async function CreatorDetailPage({
             creatorId={creator.id}
             name={org.name}
             internalNotes={org.internalNotes}
-            owner={owner ? { name: owner.name } : null}
-            taxCountry={creator.taxCountry}
             payoutMode={creator.payoutMode}
             stripeAccountId={creator.stripeAccountId}
             stripeAccountUrl={

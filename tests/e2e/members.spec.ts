@@ -4,9 +4,10 @@ import {
   seedBrand,
   seedCampaign,
   seedCreator,
+  seedCreatorOwner,
   uniqueSuffix,
 } from "../helpers/seed";
-import { confirm, expectToast, tabPanel } from "../helpers/ui";
+import { confirm, expectToast, settle, tabPanel } from "../helpers/ui";
 
 test.describe("members and organization deletion", () => {
   test("invites a platform member from settings", async ({ page }) => {
@@ -82,6 +83,69 @@ test.describe("members and organization deletion", () => {
       where: { id: invitation.id },
     });
     expect(unchanged.status).toBe("pending");
+  });
+
+  test("deletes a user from the people row menu", async ({ page }) => {
+    const creator = await seedCreator();
+    const owner = await seedCreatorOwner(creator.organizationId);
+
+    await page.goto(`/admin/creators/${creator.organizationId}?tab=people`);
+    const row = tabPanel(page, "people")
+      .getByRole("row")
+      .filter({ hasText: owner.email });
+    await expect(row).toBeVisible();
+
+    const menu = page.getByRole("menu");
+    await settle(async () => {
+      await row.getByRole("button", { name: "Member actions" }).click();
+      await expect(menu).toBeVisible({ timeout: 2_000 });
+    });
+
+    await confirm(page, {
+      trigger: page.getByRole("menuitem", { name: "Delete user" }),
+      title: "Delete this user?",
+      confirm: "Delete user",
+    });
+    await expectToast(page, "User deleted");
+
+    expect(
+      await prisma.user.findUnique({ where: { id: owner.userId } }),
+    ).toBeNull();
+
+    // No reload: the admin layout revalidation must drop the row in place.
+    await expect(row).toHaveCount(0);
+  });
+
+  test("opens the edit user dialog from a member row", async ({ page }) => {
+    const creator = await seedCreator();
+    const owner = await seedCreatorOwner(creator.organizationId);
+
+    await page.goto(`/admin/creators/${creator.organizationId}?tab=people`);
+    const row = tabPanel(page, "people")
+      .getByRole("row")
+      .filter({ hasText: owner.email });
+    await expect(row).toBeVisible();
+
+    const dialog = page.getByRole("dialog");
+    await settle(async () => {
+      await row.getByText(owner.email).click();
+      await expect(dialog).toBeVisible({ timeout: 2_000 });
+    });
+
+    await expect(
+      dialog.getByRole("heading", { name: "Edit user" }),
+    ).toBeVisible();
+    await expect(dialog.getByText("Name", { exact: true })).toBeVisible();
+    await expect(dialog.getByText("Email", { exact: true })).toBeVisible();
+    await expect(dialog.getByText("Role", { exact: true })).toHaveCount(0);
+
+    const renamed = `Renamed Owner ${uniqueSuffix()}`;
+    await dialog.getByPlaceholder("Full name").fill(renamed);
+    await dialog.getByRole("button", { name: "Save changes" }).click();
+    await expectToast(page, "User updated");
+
+    // No reload: the admin layout revalidation must refresh the row in place.
+    await expect(row.getByText(renamed)).toBeVisible();
   });
 
   test("blocks deleting a brand with an active campaign", async ({ page }) => {

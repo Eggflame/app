@@ -8,13 +8,7 @@ import {
   seedCreatorWithVerifiedConnect,
   uniqueSuffix,
 } from "../helpers/seed";
-import {
-  clearEditor,
-  expectToast,
-  selectComboboxOption,
-  settle,
-  statusBadge,
-} from "../helpers/ui";
+import { clearEditor, expectToast, settle, statusBadge } from "../helpers/ui";
 import { ADMIN_EMAIL } from "../setup/sandbox";
 
 async function addCreatorByEmail(page: Page, email: string) {
@@ -153,55 +147,6 @@ test.describe("creator stage", () => {
 
     await expect(verifiedRow).toBeVisible();
     await expect(invitedRow).toHaveCount(0);
-  });
-});
-
-test.describe("creator overview details", () => {
-  test("edits the owner's name and country before a Stripe account exists", async ({
-    page,
-  }) => {
-    const email = `creator-owner-${uniqueSuffix()}@example.com`;
-    const organizationId = await addCreatorByEmail(page, email);
-
-    const saveButton = page.getByRole("button", { name: "Save changes" });
-    await settle(async () => {
-      await page.getByPlaceholder("Full name").fill("Jo Devletters");
-      await selectComboboxOption(page, "Country", "Germany", /Germany/);
-      await expect(saveButton).toBeEnabled({ timeout: 2_000 });
-    });
-    await saveButton.click();
-    await expectToast(page, "Changes saved");
-
-    const user = await prisma.user.findUniqueOrThrow({ where: { email } });
-    expect(user.name).toBe("Jo Devletters");
-    const creator = await prisma.creator.findUniqueOrThrow({
-      where: { organizationId },
-    });
-    expect(creator.taxCountry).toBe("DE");
-
-    await page.reload();
-    const main = page.getByRole("main");
-    await expect(main.getByPlaceholder("Full name")).toHaveValue(
-      "Jo Devletters",
-    );
-    await expect(main.getByPlaceholder("Country")).toHaveValue(/Germany/);
-  });
-
-  test("locks the country once a Stripe account exists", async ({
-    page,
-    stripe,
-  }) => {
-    const creator = await seedCreator({
-      stripeAccountId: await stripe.seedConnectAccount(),
-    });
-
-    await page.goto(`/admin/creators/${creator.organizationId}`);
-
-    const main = page.getByRole("main");
-    await expect(main.getByPlaceholder("Country")).toBeDisabled();
-    await expect(
-      main.getByText("Stripe owns the country once an account exists."),
-    ).toBeVisible();
   });
 });
 

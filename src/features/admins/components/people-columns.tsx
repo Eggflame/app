@@ -19,7 +19,6 @@ export type Person =
       kind: "member";
       id: string;
       userId: string;
-      userRole: string | null;
       name: string | null;
       email: string;
       role: string;

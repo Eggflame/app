@@ -161,17 +161,9 @@ export const createCreator = async (
 
 export const updateCreatorSettings = async (
   id: string,
-  data: Pick<Prisma.CreatorUncheckedUpdateInput, "payoutMode" | "taxCountry">,
+  data: Pick<Prisma.CreatorUncheckedUpdateInput, "payoutMode">,
 ) => {
   return await db.creator.update({ where: { id }, data });
-};
-
-export const getCreatorOwner = async (organizationId: string) => {
-  const member = await db.member.findFirst({
-    where: { organizationId, role: "owner" },
-    select: { user: { select: { id: true, name: true, email: true } } },
-  });
-  return member?.user ?? null;
 };
 
 export const updateCreatorStripeAccountFields = async (

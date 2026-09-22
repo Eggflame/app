@@ -1,6 +1,6 @@
 "use client";
 
-import { MoreVertical, Pencil, Trash2 } from "lucide-react";
+import { MoreVertical, Pencil, Trash2, UserMinus } from "lucide-react";
 import { useAction } from "next-safe-action/hooks";
 import { useState } from "react";
 import { toast } from "sonner";
@@ -21,6 +21,7 @@ import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
+  DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import {
@@ -33,6 +34,7 @@ import {
   adminRemoveMemberAction,
 } from "@/features/admins/actions";
 import type { Person } from "@/features/admins/components/people-columns";
+import { DeleteUserDialog } from "@/features/auth/components/admin/delete-user-dialog";
 
 export function MemberActions({
   person,
@@ -44,6 +46,7 @@ export function MemberActions({
   onEdit: () => void;
 }) {
   const [removeOpen, setRemoveOpen] = useState(false);
+  const [deleteOpen, setDeleteOpen] = useState(false);
 
   const { execute: removeMember, isPending: isRemoving } = useAction(
     adminRemoveMemberAction,
@@ -111,12 +114,29 @@ export function MemberActions({
                 setRemoveOpen(true);
               }}
             >
-              <Trash2 />
+              <UserMinus />
               Remove from organization
+            </DropdownMenuItem>
+            <DropdownMenuSeparator />
+            <DropdownMenuItem
+              variant="destructive"
+              onSelect={(e) => {
+                e.preventDefault();
+                setDeleteOpen(true);
+              }}
+            >
+              <Trash2 />
+              Delete user
             </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>
       </AlertDialog>
+
+      <DeleteUserDialog
+        user={{ id: person.userId, name: person.name, email: person.email }}
+        open={deleteOpen}
+        onOpenChange={setDeleteOpen}
+      />
     </div>
   );
 }
