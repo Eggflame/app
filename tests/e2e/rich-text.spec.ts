@@ -175,7 +175,7 @@ test.describe("rich text editor", () => {
 
       const noteText = `Great creator, low overhead ${uniqueSuffix()}`;
       await settle(async () => {
-        await clearEditor(page, notesEditor(page), { hasPlaceholder: false });
+        await clearEditor(page, notesEditor(page));
         await page.keyboard.type(noteText);
         await expect(saveButton).toBeVisible({ timeout: 2_000 });
       });
@@ -216,7 +216,7 @@ test.describe("rich text editor", () => {
       const saveButton = page.getByRole("button", { name: "Save changes" });
       const discardedText = `Draft thought that should not persist ${uniqueSuffix()}`;
       await settle(async () => {
-        await clearEditor(page, notesEditor(page), { hasPlaceholder: false });
+        await clearEditor(page, notesEditor(page));
         await page.keyboard.type(discardedText);
         await expect(saveButton).toBeVisible({ timeout: 2_000 });
       });
@@ -252,7 +252,7 @@ test.describe("rich text editor", () => {
 
       const notes = notesEditor(page);
       await expect(notes.locator("[data-slate-placeholder]")).toHaveText(
-        "Notes for the team. Not shown to the brand or creators.",
+        "Notes for the team. Never shown to brands or creators.",
       );
 
       await settle(async () => {
@@ -271,7 +271,7 @@ test.describe("rich text editor", () => {
 
       const notes = notesEditor(page);
       await expect(notes.locator("[data-slate-placeholder]")).toHaveText(
-        "Notes for the team. Not shown to the brand or creators.",
+        "Notes for the team. Never shown to brands or creators.",
       );
 
       await settle(async () => {

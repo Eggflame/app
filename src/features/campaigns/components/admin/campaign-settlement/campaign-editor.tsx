@@ -142,6 +142,7 @@ export function CampaignNotesField() {
               key={`notes-${resetKey}`}
               defaultMarkdown={field.value}
               onMarkdownChange={field.onChange}
+              placeholder="Notes for the team. Never shown to brands or creators."
               className="min-h-12"
               containerClassName={EDITOR_CONTAINER_CLASS}
             />

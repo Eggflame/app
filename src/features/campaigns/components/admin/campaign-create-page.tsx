@@ -573,7 +573,7 @@ export function CampaignCreatePage({
                   defaultMarkdown={field.value ?? ""}
                   onMarkdownChange={field.onChange}
                   draftKey={NOTES_DRAFT_KEY}
-                  placeholder="Notes for the team. Not shown to the brand or creators."
+                  placeholder="Notes for the team. Never shown to brands or creators."
                 />
               </Field>
             )}

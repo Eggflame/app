@@ -21,6 +21,7 @@ export function InternalNotesField({
         key={resetKey}
         defaultMarkdown={value}
         onMarkdownChange={onChange}
+        placeholder="Notes for the team. Never shown to brands or creators."
         className="min-h-24"
       />
     </Field>

@@ -231,6 +231,7 @@ export function CreatorCreatePage() {
                 <RichTextEditor
                   defaultMarkdown={field.value ?? ""}
                   onMarkdownChange={field.onChange}
+                  placeholder="Notes for the team. Never shown to brands or creators."
                 />
               </Field>
             )}

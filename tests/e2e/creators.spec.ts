@@ -200,7 +200,7 @@ test.describe("creator internal notes", () => {
     const editor = page.locator("[data-slate-editor]:visible");
     const saveButton = page.getByRole("button", { name: "Save changes" });
     await settle(async () => {
-      await clearEditor(page, editor, { hasPlaceholder: false });
+      await clearEditor(page, editor);
       await page.keyboard.type(noteText);
       await expect(saveButton).toBeEnabled({ timeout: 2_000 });
     });

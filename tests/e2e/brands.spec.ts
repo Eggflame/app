@@ -153,7 +153,7 @@ test.describe("brand internal notes", () => {
         "United States",
         /United States \(US\)/,
       );
-      await clearEditor(page, editor, { hasPlaceholder: false });
+      await clearEditor(page, editor);
       await page.keyboard.type(noteText);
       await expect(saveButton).toBeEnabled({ timeout: 2_000 });
     });

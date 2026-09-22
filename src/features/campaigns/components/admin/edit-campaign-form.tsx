@@ -318,7 +318,7 @@ export function EditCampaignForm({
                       onMarkdownChange={field.onChange}
                       draftKey={notesDraftKey}
                       draftBaseline={draftBaseline}
-                      placeholder="Notes for the team. Not shown to the brand or creators."
+                      placeholder="Notes for the team. Never shown to brands or creators."
                     />
                     <FieldError errors={[fieldState.error]} />
                   </Field>
