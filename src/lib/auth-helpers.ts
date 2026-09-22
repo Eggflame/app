@@ -2,6 +2,7 @@ import { headers } from "next/headers";
 import { notFound, redirect } from "next/navigation";
 import { cache } from "react";
 import { hasPassword } from "@/features/auth/db";
+import { getCreatorByOrganizationId } from "@/features/creators/db";
 import { auth } from "@/lib/auth";
 
 export const isAuthenticated = cache(async () => {
@@ -87,3 +88,13 @@ export async function requireAdmin() {
   if (result.user.role !== "admin") notFound();
   return result;
 }
+
+export const requireCreator = cache(async () => {
+  const result = await requireAuth();
+  if (result.user.role === "admin") notFound();
+
+  const creator = await getCreatorByOrganizationId(result.organization.id);
+  if (!creator) notFound();
+
+  return { ...result, creator };
+});

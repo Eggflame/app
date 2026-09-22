@@ -30,47 +30,51 @@ function requireAdmin(actor: Actor) {
   }
 }
 
+const passThrough: Schema = { parse: (input) => input };
+
 function createClient(buildCtx: (actor: Actor) => unknown) {
+  const action =
+    (schema: Schema) =>
+    (handler: Handler) =>
+    async (input?: unknown): Promise<Result> => {
+      let ctx: unknown;
+      try {
+        ctx = await buildCtx(currentActor());
+      } catch (error) {
+        if (error instanceof ActionError) {
+          return { serverError: error.message };
+        }
+        throw error;
+      }
+
+      let parsedInput: unknown;
+      try {
+        parsedInput = schema.parse(input);
+      } catch (error) {
+        return { validationErrors: error };
+      }
+
+      try {
+        return {
+          data: await handler({
+            parsedInput: parsedInput as never,
+            ctx: ctx as never,
+          }),
+        };
+      } catch (error) {
+        if (error instanceof ActionError) {
+          return { serverError: error.message };
+        }
+        if (isServerValidationError(error)) {
+          return { validationErrors: error.validationErrors };
+        }
+        throw error;
+      }
+    };
+
   return {
-    inputSchema: (schema: Schema) => ({
-      action:
-        (handler: Handler) =>
-        async (input: unknown): Promise<Result> => {
-          let ctx: unknown;
-          try {
-            ctx = buildCtx(currentActor());
-          } catch (error) {
-            if (error instanceof ActionError) {
-              return { serverError: error.message };
-            }
-            throw error;
-          }
-
-          let parsedInput: unknown;
-          try {
-            parsedInput = schema.parse(input);
-          } catch (error) {
-            return { validationErrors: error };
-          }
-
-          try {
-            return {
-              data: await handler({
-                parsedInput: parsedInput as never,
-                ctx: ctx as never,
-              }),
-            };
-          } catch (error) {
-            if (error instanceof ActionError) {
-              return { serverError: error.message };
-            }
-            if (isServerValidationError(error)) {
-              return { validationErrors: error.validationErrors };
-            }
-            throw error;
-          }
-        },
-    }),
+    inputSchema: (schema: Schema) => ({ action: action(schema) }),
+    action: action(passThrough),
   };
 }
 
@@ -87,6 +91,28 @@ export const adminActionClient = createClient((actor) => {
     user: actor.user,
     session: actor.session,
     platform: actor.platform,
+  };
+});
+
+export const creatorActionClient = createClient(async (actor) => {
+  requireSession(actor);
+  if (actor.user.role === "admin") {
+    throw new ActionError("Unauthorized");
+  }
+  const { getCreatorForMember } = await import("@/features/creator-app/db");
+  const found = await getCreatorForMember(
+    actor.user.id,
+    actor.session.activeOrganizationId,
+  );
+  if (!found) {
+    throw new ActionError("Unauthorized");
+  }
+  const { organization, ...creator } = found;
+  return {
+    user: actor.user,
+    session: actor.session,
+    creator,
+    organization,
   };
 });
 

@@ -32,7 +32,8 @@ export async function handleAccountUpdated(stripeAccountId: string) {
   }
 
   const fullAccount = await getStripeAccount(stripeAccountId);
-  const { isVerified } = deriveCreatorStripeAccount(fullAccount);
+  const stripeAccount = deriveCreatorStripeAccount(fullAccount);
+  const { isVerified } = stripeAccount;
   const stripeCurrency = fullAccount.defaults?.currency?.toUpperCase();
   const { taxIdTypes, taxCountry } = deriveTaxFieldsFromAccount(fullAccount);
 
@@ -55,4 +56,6 @@ export async function handleAccountUpdated(stripeAccountId: string) {
     },
     "Updated creator from Stripe account event",
   );
+
+  return stripeAccount;
 }

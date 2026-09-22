@@ -112,7 +112,7 @@ export function NavUser() {
             </AlertDialogTitle>
             <AlertDialogDescription>
               This will end your current session and you will need to log in
-              again to access the admin dashboard.
+              again to access your dashboard.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>

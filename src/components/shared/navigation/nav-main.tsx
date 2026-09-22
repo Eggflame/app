@@ -34,7 +34,7 @@ export function NavMain({
   const pathname = usePathname();
 
   function checkIsActive(url: string) {
-    if (url === "/admin") return pathname === "/admin";
+    if (url === "/admin" || url === "/creator") return pathname === url;
     return pathname.startsWith(url);
   }
 

@@ -9,7 +9,6 @@ import { Controller, useForm } from "react-hook-form";
 import { toast } from "sonner";
 import { z } from "zod";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Field, FieldGroup, FieldLabel, FieldSet } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { setPasswordAction } from "@/features/auth/actions";
@@ -54,14 +53,20 @@ const createPasswordSchema = z
 
 type CreatePasswordValues = z.infer<typeof createPasswordSchema>;
 
-export function CreatePasswordForm() {
+export function CreatePasswordForm({
+  email,
+  homePath,
+}: {
+  email: string;
+  homePath: string;
+}) {
   const router = useRouter();
   const [showPassword, setShowPassword] = useState(false);
 
   const { executeAsync, isPending } = useAction(setPasswordAction, {
     onSuccess: () => {
       toast.success("Password set successfully");
-      router.push("/admin");
+      router.push(homePath);
     },
     onError: ({ error }) => {
       toast.error(error.serverError ?? "Something went wrong setting password");
@@ -85,112 +90,113 @@ export function CreatePasswordForm() {
   }
 
   return (
-    <Card className="w-full max-w-lg mx-auto space-y-6">
-      <CardHeader className="text-center">
-        <h1 className="text-2xl font-bold">Set your password</h1>
-        <p className="text-muted-foreground mt-2">
-          Your password must be at least 8 characters long and include a mix of
-          character types for maximum security.
-        </p>
-      </CardHeader>
-      <CardContent>
-        <form onSubmit={form.handleSubmit(onSubmit)}>
-          <FieldSet>
-            <FieldGroup>
-              <Controller
-                control={form.control}
-                name="password"
-                render={({ field, fieldState }) => (
-                  <Field data-invalid={fieldState.invalid}>
-                    <FieldLabel>Password</FieldLabel>
-                    <div className="relative">
-                      <Input
-                        {...field}
-                        id="password"
-                        type={showPassword ? "text" : "password"}
-                        placeholder="Enter your password"
-                        className="pr-10"
-                      />
-                      <button
-                        type="button"
-                        onClick={() => setShowPassword((prev) => !prev)}
-                        className="text-muted-foreground absolute top-1/2 right-3 -translate-y-1/2"
-                        aria-label={
-                          showPassword ? "Hide password" : "Show password"
-                        }
-                      >
-                        {showPassword ? (
-                          <EyeOff className="size-4" />
-                        ) : (
-                          <Eye className="size-4" />
-                        )}
-                      </button>
-                    </div>
-                  </Field>
-                )}
-              />
+    <div className="w-full max-w-[400px] mx-auto flex flex-col gap-7">
+      <h1 className="text-2xl font-semibold tracking-tight text-center">
+        Set your password
+      </h1>
+      <form onSubmit={form.handleSubmit(onSubmit)}>
+        <FieldSet>
+          <FieldGroup>
+            <Field>
+              <FieldLabel htmlFor="email">Email</FieldLabel>
+              <Input id="email" type="email" value={email} disabled readOnly />
+            </Field>
 
-              <Controller
-                control={form.control}
-                name="confirmPassword"
-                render={({ field, fieldState }) => (
-                  <Field data-invalid={fieldState.invalid}>
-                    <FieldLabel>Confirm Password</FieldLabel>
+            <Controller
+              control={form.control}
+              name="password"
+              render={({ field, fieldState }) => (
+                <Field data-invalid={fieldState.invalid}>
+                  <FieldLabel htmlFor="password">Password</FieldLabel>
+                  <div className="relative">
                     <Input
                       {...field}
-                      id="confirmPassword"
+                      id="password"
                       type={showPassword ? "text" : "password"}
-                      placeholder="Re-enter your password"
+                      placeholder="Enter your password"
+                      className="pr-10"
                     />
-                  </Field>
-                )}
-              />
+                    <button
+                      type="button"
+                      onClick={() => setShowPassword((prev) => !prev)}
+                      className="text-muted-foreground absolute top-1/2 right-3 -translate-y-1/2"
+                      aria-label={
+                        showPassword ? "Hide password" : "Show password"
+                      }
+                    >
+                      {showPassword ? (
+                        <EyeOff className="size-4" />
+                      ) : (
+                        <Eye className="size-4" />
+                      )}
+                    </button>
+                  </div>
+                </Field>
+              )}
+            />
 
-              <div>
-                <p className="text-muted-foreground mb-2 text-xs font-semibold uppercase tracking-wider">
-                  Security Checklist
-                </p>
-                <div className="flex flex-col gap-2 mb-4">
-                  {PASSWORD_CHECKS.map((check) => {
-                    const passed = check.test(
-                      passwordValue ?? "",
-                      confirmPasswordValue ?? "",
-                    );
-                    return (
+            <Controller
+              control={form.control}
+              name="confirmPassword"
+              render={({ field, fieldState }) => (
+                <Field data-invalid={fieldState.invalid}>
+                  <FieldLabel htmlFor="confirmPassword">
+                    Confirm Password
+                  </FieldLabel>
+                  <Input
+                    {...field}
+                    id="confirmPassword"
+                    type={showPassword ? "text" : "password"}
+                    placeholder="Re-enter your password"
+                  />
+                </Field>
+              )}
+            />
+
+            <div>
+              <p className="text-muted-foreground mb-2 text-xs font-semibold uppercase tracking-wider">
+                Security Checklist
+              </p>
+              <div className="flex flex-col gap-2 mb-4">
+                {PASSWORD_CHECKS.map((check) => {
+                  const passed = check.test(
+                    passwordValue ?? "",
+                    confirmPasswordValue ?? "",
+                  );
+                  return (
+                    <div
+                      key={check.label}
+                      className="bg-muted/50 flex items-center gap-3 rounded-md px-3 py-2"
+                    >
                       <div
-                        key={check.label}
-                        className="bg-muted/50 flex items-center gap-3 rounded-md px-3 py-2"
+                        className={`flex size-5 shrink-0 items-center justify-center rounded-full ${
+                          passed
+                            ? "bg-primary text-primary-foreground"
+                            : "bg-muted-foreground/20"
+                        }`}
                       >
-                        <div
-                          className={`flex size-5 shrink-0 items-center justify-center rounded-full ${
-                            passed
-                              ? "bg-primary text-primary-foreground"
-                              : "bg-muted-foreground/20"
-                          }`}
-                        >
-                          {passed && <Check className="size-3" />}
-                        </div>
-                        <span
-                          className={`text-sm ${passed ? "text-foreground" : "text-muted-foreground"}`}
-                        >
-                          {check.label}
-                        </span>
+                        {passed && <Check className="size-3" />}
                       </div>
-                    );
-                  })}
-                </div>
+                      <span
+                        className={`text-sm ${passed ? "text-foreground" : "text-muted-foreground"}`}
+                      >
+                        {check.label}
+                      </span>
+                    </div>
+                  );
+                })}
               </div>
+            </div>
 
-              <Button type="submit" className="w-full" disabled={isPending}>
-                {isPending ? (
-                  <Loader2 className="mr-2 size-4 animate-spin" />
-                ) : null}
-                Set Password
-              </Button>
-            </FieldGroup>
-          </FieldSet>
-        </form>
-      </CardContent>
-    </Card>
+            <Button type="submit" className="w-full" disabled={isPending}>
+              {isPending ? (
+                <Loader2 className="mr-2 size-4 animate-spin" />
+              ) : null}
+              Set Password
+            </Button>
+          </FieldGroup>
+        </FieldSet>
+      </form>
+    </div>
   );
 }

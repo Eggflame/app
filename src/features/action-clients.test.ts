@@ -4,7 +4,11 @@ import { describe, expect, it } from "vitest";
 
 const FEATURES_DIR = join(process.cwd(), "src/features");
 
-type Client = "actionClient" | "sessionActionClient" | "adminActionClient";
+type Client =
+  | "actionClient"
+  | "sessionActionClient"
+  | "adminActionClient"
+  | "creatorActionClient";
 
 const EXPECTED: Record<string, Client> = {
   "admins/actions/admin-cancel-invitation.ts": "adminActionClient",
@@ -26,6 +30,7 @@ const EXPECTED: Record<string, Client> = {
   "campaigns/actions/admin-campaign.ts": "adminActionClient",
   "campaigns/actions/admin-duplicate-campaign.ts": "adminActionClient",
   "campaigns/actions/get-fx-rates.ts": "adminActionClient",
+  "creator-app/actions/connect-stripe.ts": "creatorActionClient",
   "creators/actions/admin-add-creator.ts": "adminActionClient",
   "creators/actions/admin-create-onboarding-link.ts": "adminActionClient",
   "creators/actions/admin-update-creator-channels.ts": "adminActionClient",
@@ -56,6 +61,7 @@ const MATCHERS: Record<Client, RegExp> = {
   actionClient: /(?<![A-Za-z])actionClient\b/,
   sessionActionClient: /\bsessionActionClient\b/,
   adminActionClient: /\badminActionClient\b/,
+  creatorActionClient: /\bcreatorActionClient\b/,
 };
 
 function actionFiles(): string[] {

@@ -1,21 +1,17 @@
 import { redirect } from "next/navigation";
 import { CreatePasswordForm } from "@/features/auth/components/ui/create-password-form";
 import { hasPassword } from "@/features/auth/db";
+import { homePathFor } from "@/features/auth/home-path";
 import { isAuthenticated } from "@/lib/auth-helpers";
 
 async function SetPasswordPage() {
   const session = await isAuthenticated();
   if (!session?.user) redirect("/login");
 
-  if (session.user.role === "admin" && (await hasPassword(session.user.id))) {
-    redirect("/admin");
-  }
+  const homePath = homePathFor(session.user.role);
+  if (await hasPassword(session.user.id)) redirect(homePath);
 
-  return (
-    <div className="w-full max-w-lg">
-      <CreatePasswordForm />
-    </div>
-  );
+  return <CreatePasswordForm email={session.user.email} homePath={homePath} />;
 }
 
 export default SetPasswordPage;

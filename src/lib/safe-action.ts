@@ -4,6 +4,7 @@ import {
   createSafeActionClient,
   DEFAULT_SERVER_ERROR_MESSAGE,
 } from "next-safe-action";
+import { getCreatorForMember } from "@/features/creator-app/db";
 import { getPlatformByOrganizationId } from "@/features/platform/db";
 import { auth } from "@/lib/auth";
 import { logger } from "@/lib/logger";
@@ -48,6 +49,31 @@ export const adminActionClient = sessionActionClient
     const result = await next();
     if (result.success) {
       revalidatePath("/admin", "layout");
+    }
+    return result;
+  });
+
+export const creatorActionClient = sessionActionClient
+  .use(async ({ next, ctx }) => {
+    if (ctx.user.role === "admin") {
+      throw new ActionError("Unauthorized");
+    }
+
+    const found = await getCreatorForMember(
+      ctx.user.id,
+      ctx.session.activeOrganizationId,
+    );
+    if (!found) {
+      throw new ActionError("Unauthorized");
+    }
+
+    const { organization, ...creator } = found;
+    return next({ ctx: { creator, organization } });
+  })
+  .use(async ({ next }) => {
+    const result = await next();
+    if (result.success) {
+      revalidatePath("/creator", "layout");
     }
     return result;
   });

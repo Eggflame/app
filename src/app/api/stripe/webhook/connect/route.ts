@@ -26,7 +26,9 @@ import { handleStripeV2Webhook } from "@/lib/stripe-v2-webhook";
  * — including the always-sent `v2.core.event_destination.ping` — so Stripe
  * doesn't retry deliveries it can't act on.
  */
-const resyncAccount = (notification: Stripe.V2.Core.EventNotification) => {
+const resyncAccount = async (
+  notification: Stripe.V2.Core.EventNotification,
+) => {
   const accountId =
     "related_object" in notification ? notification.related_object?.id : null;
   if (!accountId) {
@@ -34,7 +36,7 @@ const resyncAccount = (notification: Stripe.V2.Core.EventNotification) => {
       `v2 account event ${notification.type} missing related_object.id`,
     );
   }
-  return handleAccountUpdated(accountId);
+  await handleAccountUpdated(accountId);
 };
 
 export async function POST(req: Request) {
