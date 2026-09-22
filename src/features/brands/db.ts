@@ -77,6 +77,7 @@ export const getBrandForDraftInvoice = async (id: string) => {
       id: true,
       stripeCustomerId: true,
       billingAddress: true,
+      paymentTerms: true,
       currency: true,
     },
   });

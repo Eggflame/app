@@ -556,9 +556,21 @@ export function invoiceRoutes(store: StripeStore): InvoiceRoutes {
         );
       }
 
+      const collectionMethod =
+        asString(request.input.collection_method) ?? "charge_automatically";
+      const daysUntilDue = asNumber(request.input.days_until_due);
+      if (
+        collectionMethod === "send_invoice" &&
+        asNumber(request.input.due_date) === undefined &&
+        daysUntilDue === undefined
+      ) {
+        return invalidRequest(
+          "If invoice collection method is 'send_invoice', you must specify 'due_date' or 'days_until_due'.",
+        );
+      }
+
       return withRecord(store.customers, customerId, "customer", (customer) => {
         const created = nowInSeconds();
-        const daysUntilDue = asNumber(request.input.days_until_due);
         const invoice: InvoiceRecord = {
           id: store.nextId("in"),
           customer: customer.id,
@@ -566,8 +578,7 @@ export function invoiceRoutes(store: StripeStore): InvoiceRoutes {
           status: "draft",
           number: null,
           metadata: asStringRecord(request.input.metadata),
-          collection_method:
-            asString(request.input.collection_method) ?? "charge_automatically",
+          collection_method: collectionMethod,
           due_date:
             asNumber(request.input.due_date) ??
             (daysUntilDue !== undefined

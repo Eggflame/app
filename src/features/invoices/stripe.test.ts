@@ -387,15 +387,17 @@ describe("createStripeDraftInvoice", () => {
     description: "Spring Drop",
     amountCents: 50_000,
     reference: null as string | null,
+    daysUntilDue: 30,
   };
 
-  it("creates a send_invoice draft with no due date and no idempotency options", async () => {
+  it("creates a send_invoice draft with a placeholder due window and no idempotency options", async () => {
     await createStripeDraftInvoice(spec);
 
     expect(stripe.invoices.create).toHaveBeenCalledWith({
       customer: "cus_1",
       currency: "eur",
       collection_method: "send_invoice",
+      days_until_due: 30,
       auto_advance: false,
       pending_invoice_items_behavior: "exclude",
     });
@@ -454,6 +456,7 @@ describe("syncStripeDraftInvoice", () => {
     description: "Spring Drop",
     amountCents: 75_000,
     reference: null as string | null,
+    daysUntilDue: 30,
   };
 
   beforeEach(() => {

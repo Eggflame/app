@@ -1,3 +1,4 @@
+import { DEFAULT_PAYMENT_TERMS_DAYS } from "@/config/money";
 import { deriveBrandVatTreatment } from "@/features/brands/vat-treatment";
 import type { DraftInvoiceCampaign } from "@/features/campaigns/db";
 import {
@@ -88,6 +89,7 @@ export async function ensureDraftInvoice(
       description: campaign.name,
       amountCents: total,
       reference: campaign.referenceId,
+      daysUntilDue: campaign.brand.paymentTerms ?? DEFAULT_PAYMENT_TERMS_DAYS,
       taxRateId,
     };
 

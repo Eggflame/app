@@ -612,6 +612,7 @@ describe("invoice tax computation", () => {
       customer: customer.id,
       currency: "eur",
       collection_method: "send_invoice",
+      days_until_due: 30,
       auto_advance: false,
       default_tax_rates: options.onItem ? undefined : [rate.id],
     });
@@ -718,6 +719,7 @@ describe("invoice tax computation", () => {
       customer: customer.id,
       currency: "eur",
       collection_method: "send_invoice",
+      days_until_due: 30,
       auto_advance: false,
     });
     await stripe.invoiceItems.create({
@@ -749,6 +751,7 @@ describe("invoice tax computation", () => {
       customer: customer.id,
       currency: "eur",
       collection_method: "send_invoice",
+      days_until_due: 30,
       auto_advance: false,
       default_tax_rates: [rate.id],
     });
@@ -776,6 +779,7 @@ describe("invoice tax computation", () => {
         customer: customer.id,
         currency: "eur",
         collection_method: "send_invoice",
+        days_until_due: 30,
         default_tax_rates: ["txr_missing"],
       }),
     ).rejects.toMatchObject({ statusCode: 400 });
@@ -801,6 +805,7 @@ describe("invoice item updates and deletes", () => {
       customer: customer.id,
       currency: "eur",
       collection_method: "send_invoice",
+      days_until_due: 30,
     });
     const item = await stripe.invoiceItems.create({
       customer: customer.id,
@@ -901,6 +906,7 @@ describe("draft invoice updates", () => {
       customer: customer.id,
       currency: "eur",
       collection_method: "send_invoice",
+      days_until_due: 30,
     });
 
     const updated = await stripe.invoices.update(invoice.id, {
@@ -930,6 +936,7 @@ describe("draft invoice updates", () => {
       customer: customer.id,
       currency: "eur",
       collection_method: "send_invoice",
+      days_until_due: 30,
     });
 
     await expect(
@@ -962,6 +969,7 @@ describe("pending_invoice_items_behavior", () => {
         customer: buyer.id,
         currency: "eur",
         collection_method: "send_invoice",
+        days_until_due: 30,
         pending_invoice_items_behavior: "exclude",
       },
       { stripeAccount: account },
@@ -979,10 +987,29 @@ describe("pending_invoice_items_behavior", () => {
         customer: customer.id,
         currency: "eur",
         collection_method: "send_invoice",
+        days_until_due: 30,
         pending_invoice_items_behavior:
           "bogus" as Stripe.InvoiceCreateParams.PendingInvoiceItemsBehavior,
       }),
     ).rejects.toMatchObject({ statusCode: 400 });
+  });
+});
+
+describe("send_invoice due date", () => {
+  it("rejects a send_invoice create without due_date or days_until_due", async () => {
+    const customer = await stripe.customers.create({ name: "Brand" });
+
+    await expect(
+      stripe.invoices.create({
+        customer: customer.id,
+        currency: "eur",
+        collection_method: "send_invoice",
+      }),
+    ).rejects.toMatchObject({
+      statusCode: 400,
+      message:
+        "If invoice collection method is 'send_invoice', you must specify 'due_date' or 'days_until_due'.",
+    });
   });
 });
 
@@ -993,6 +1020,7 @@ describe("getInvoice control op", () => {
       customer: customer.id,
       currency: "eur",
       collection_method: "send_invoice",
+      days_until_due: 30,
     });
 
     const fetched = await client.getInvoice(invoice.id);

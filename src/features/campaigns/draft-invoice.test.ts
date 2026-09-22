@@ -50,6 +50,7 @@ function buildBrand(overrides: Record<string, unknown> = {}) {
   return {
     stripeCustomerId: "cus_1",
     billingAddress: null,
+    paymentTerms: null,
     ...overrides,
   };
 }
@@ -84,12 +85,31 @@ const baseSpec = {
   description: "Spring Drop",
   amountCents: 50_000,
   reference: "REF-1",
+  daysUntilDue: 30,
   taxRateId: undefined,
 };
 
 describe("ensureDraftInvoice", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+  });
+
+  it("passes the brand's payment terms as the placeholder due window", async () => {
+    resolve(getLiveInvoiceForCampaign, null);
+    resolve(createStripeDraftInvoice, { id: "in_1", status: "draft" });
+    resolve(createInvoiceRecord, {
+      id: "inv_1",
+      stripeInvoiceId: "in_1",
+      stripeInvoiceStatus: "draft",
+    });
+
+    await ensureDraftInvoice(
+      buildCampaign({ brand: buildBrand({ paymentTerms: 14 }) }),
+    );
+
+    expect(createStripeDraftInvoice).toHaveBeenCalledWith(
+      expect.objectContaining({ daysUntilDue: 14 }),
+    );
   });
 
   it("creates a draft invoice when the campaign has no live invoice", async () => {

@@ -100,7 +100,11 @@ function buildDraftInvoiceCampaign(overrides: Record<string, unknown> = {}) {
     referenceId: "REF-1",
     platformFeeAmount: 0,
     status: "draft",
-    brand: { stripeCustomerId: "cus_1", billingAddress: null },
+    brand: {
+      stripeCustomerId: "cus_1",
+      billingAddress: null,
+      paymentTerms: 30,
+    },
     lineItems: [{ amount: 50_000, creator: null }],
     ...overrides,
   };

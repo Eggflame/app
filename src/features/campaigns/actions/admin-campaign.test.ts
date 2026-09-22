@@ -82,7 +82,11 @@ function existingDraftCampaign(overrides: Record<string, unknown> = {}) {
     referenceId: "REF-1",
     currency: "EUR",
     platformFeeAmount: 0,
-    brand: { stripeCustomerId: "cus_1", billingAddress: null },
+    brand: {
+      stripeCustomerId: "cus_1",
+      billingAddress: null,
+      paymentTerms: 45,
+    },
     lineItems: [],
     ...overrides,
   };
