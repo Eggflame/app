@@ -8,6 +8,7 @@ import { toast } from "sonner";
 import { z } from "zod";
 import { SectionShell } from "@/components/shared/admin/shared/section-shell";
 import { FormShell } from "@/components/shared/form-shell";
+import { CountryCombobox } from "@/components/ui/country-combobox";
 import {
   Field,
   FieldError,
@@ -32,6 +33,10 @@ import {
 } from "@/features/creators/actions";
 import { channelEntrySchema } from "@/features/creators/schema";
 import type { CreatorStripeAccount } from "@/features/creators/stripe-account";
+import {
+  STRIPE_CONNECT_COUNTRY_CODES,
+  STRIPE_CONNECT_COUNTRY_OPTIONS,
+} from "@/features/creators/stripe-supported-countries";
 import type { VatTreatment } from "@/features/self-billed-invoices/vat-treatment";
 import type { ChannelPlatform } from "@/generated/prisma/enums";
 import { useEditFormShell } from "@/hooks/use-edit-form-shell";
@@ -41,6 +46,8 @@ import { StripeConnectSection } from "./stripe-connect-section";
 const schema = z.object({
   id: z.string(),
   name: z.string().min(2, "Name must be at least 2 characters"),
+  ownerName: z.string().trim().max(100),
+  taxCountry: z.enum(STRIPE_CONNECT_COUNTRY_CODES).or(z.literal("")),
   internalNotes: z.string(),
   payoutMode: z.enum(["auto", "manual"]),
   channels: z.array(channelEntrySchema),
@@ -48,11 +55,22 @@ const schema = z.object({
 
 type FormValues = z.infer<typeof schema>;
 
+function isSupportedCountry(
+  value: string | null,
+): value is (typeof STRIPE_CONNECT_COUNTRY_CODES)[number] {
+  return (
+    !!value &&
+    (STRIPE_CONNECT_COUNTRY_CODES as readonly string[]).includes(value)
+  );
+}
+
 interface CreatorOverviewFormProps {
   organizationId: string;
   creatorId: string;
   name: string;
   internalNotes: string | null;
+  owner: { name: string } | null;
+  taxCountry: string | null;
   payoutMode: string;
   stripeAccountId: string | null;
   stripeAccountUrl: string | null;
@@ -73,6 +91,8 @@ export function CreatorOverviewForm({
   creatorId,
   name,
   internalNotes,
+  owner,
+  taxCountry,
   payoutMode,
   stripeAccountId,
   stripeAccountUrl,
@@ -84,6 +104,8 @@ export function CreatorOverviewForm({
   const defaultValues: FormValues = {
     id: organizationId,
     name,
+    ownerName: owner?.name ?? "",
+    taxCountry: isSupportedCountry(taxCountry) ? taxCountry : "",
     internalNotes: internalNotes ?? "",
     payoutMode: payoutMode === "auto" ? "auto" : "manual",
     channels: channels.map((c) => ({
@@ -119,7 +141,7 @@ export function CreatorOverviewForm({
     adminUpdateCreatorSettingsAction,
     {
       onError: ({ error }) => {
-        toast.error(error.serverError ?? "Failed to update payout mode");
+        toast.error(error.serverError ?? "Failed to update settings");
       },
     },
   );
@@ -141,10 +163,14 @@ export function CreatorOverviewForm({
           channels: values.channels,
         });
       }
-      if (dirty.payoutMode) {
+      if (dirty.payoutMode || dirty.taxCountry || dirty.ownerName) {
         await updateSettings({
           organizationId: values.id,
-          payoutMode: values.payoutMode,
+          ...(dirty.payoutMode ? { payoutMode: values.payoutMode } : {}),
+          ...(dirty.taxCountry
+            ? { taxCountry: values.taxCountry || null }
+            : {}),
+          ...(dirty.ownerName ? { ownerName: values.ownerName } : {}),
         });
       }
     },
@@ -154,7 +180,7 @@ export function CreatorOverviewForm({
     <form onSubmit={handleSubmit} className="space-y-8">
       <SectionShell
         title="Details"
-        description="Name and notes only admins see."
+        description="Anything you fill in here is prefilled for the creator. They can change it during onboarding. Notes stay internal."
       >
         <FieldSet>
           <FieldGroup>
@@ -163,8 +189,50 @@ export function CreatorOverviewForm({
               name="name"
               render={({ field, fieldState }) => (
                 <Field data-invalid={fieldState.invalid}>
-                  <FieldLabel required>Name</FieldLabel>
-                  <Input {...field} placeholder="Creator name" />
+                  <FieldLabel htmlFor="creator-name" required>
+                    Creator name
+                  </FieldLabel>
+                  <Input
+                    {...field}
+                    id="creator-name"
+                    placeholder="Creator name"
+                  />
+                  <FieldError errors={[fieldState.error]} />
+                </Field>
+              )}
+            />
+            {owner ? (
+              <Controller
+                control={form.control}
+                name="ownerName"
+                render={({ field, fieldState }) => (
+                  <Field data-invalid={fieldState.invalid}>
+                    <FieldLabel htmlFor="owner-name">Their name</FieldLabel>
+                    <Input {...field} id="owner-name" placeholder="Full name" />
+                    <FieldError errors={[fieldState.error]} />
+                  </Field>
+                )}
+              />
+            ) : null}
+            <Controller
+              control={form.control}
+              name="taxCountry"
+              render={({ field, fieldState }) => (
+                <Field data-invalid={fieldState.invalid}>
+                  <FieldLabel>Country</FieldLabel>
+                  <CountryCombobox
+                    value={field.value}
+                    onChange={field.onChange}
+                    disabled={!!stripeAccountId}
+                    invalid={fieldState.invalid}
+                    items={STRIPE_CONNECT_COUNTRY_OPTIONS}
+                    className="max-w-sm"
+                  />
+                  {stripeAccountId ? (
+                    <p className="text-xs text-muted-foreground">
+                      Stripe owns the country once an account exists.
+                    </p>
+                  ) : null}
                   <FieldError errors={[fieldState.error]} />
                 </Field>
               )}

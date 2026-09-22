@@ -3,18 +3,8 @@ import {
   channelEntrySchema,
   channelPlatformSchema,
   createChannelSchema,
-  createCreatorSchema,
   creatorProfileSchema,
 } from "./schema";
-import { STRIPE_CONNECT_COUNTRY_CODES } from "./stripe-supported-countries";
-
-const validCreator = {
-  name: "Arjan",
-  ownerEmail: "arjan@example.com",
-  ownerName: "Arjan Codes",
-  country: "NL",
-  channels: [{ platform: "youtube" as const, handle: "arjancodes" }],
-};
 
 describe("channelPlatformSchema", () => {
   it.each([
@@ -151,94 +141,6 @@ describe("channel entry handle refinement", () => {
     expect(result.error?.issues[0]?.message).toBe(
       "Enter a handle or a URL for this platform",
     );
-  });
-});
-
-describe("createCreatorSchema country", () => {
-  it("accepts a Stripe Connect supported country", () => {
-    expect(createCreatorSchema.safeParse(validCreator).success).toBe(true);
-    expect(STRIPE_CONNECT_COUNTRY_CODES).toContain("NL");
-  });
-
-  it("rejects a country Stripe Connect does not support", () => {
-    const result = createCreatorSchema.safeParse({
-      ...validCreator,
-      country: "IN",
-    });
-    expect(result.success).toBe(false);
-    expect(result.error?.issues[0]?.message).toBe("Select a supported country");
-    expect(STRIPE_CONNECT_COUNTRY_CODES).not.toContain("IN");
-  });
-
-  it("rejects a lowercase country code", () => {
-    expect(
-      createCreatorSchema.safeParse({ ...validCreator, country: "nl" }).success,
-    ).toBe(false);
-  });
-});
-
-describe("createCreatorSchema channels", () => {
-  it("requires at least one channel", () => {
-    const result = createCreatorSchema.safeParse({
-      ...validCreator,
-      channels: [],
-    });
-    expect(result.success).toBe(false);
-    expect(result.error?.issues[0]?.message).toBe(
-      "At least one channel is required",
-    );
-  });
-
-  it("accepts several channels", () => {
-    expect(
-      createCreatorSchema.safeParse({
-        ...validCreator,
-        channels: [
-          { platform: "youtube", handle: "arjancodes" },
-          { platform: "substack", handle: "arjancodes", followerCount: 1200 },
-        ],
-      }).success,
-    ).toBe(true);
-  });
-
-  it("propagates channel errors with an indexed path", () => {
-    const result = createCreatorSchema.safeParse({
-      ...validCreator,
-      channels: [{ platform: "youtube", handle: "" }],
-    });
-    expect(result.success).toBe(false);
-    expect(result.error?.issues[0]?.path).toEqual(["channels", 0, "handle"]);
-  });
-
-  it("rejects a one-character name", () => {
-    expect(
-      createCreatorSchema.safeParse({ ...validCreator, name: "A" }).success,
-    ).toBe(false);
-  });
-});
-
-describe("createCreatorSchema internalNotes", () => {
-  it("leaves internalNotes optional", () => {
-    const result = createCreatorSchema.safeParse(validCreator);
-    expect(result.success).toBe(true);
-    expect(result.data?.internalNotes).toBeUndefined();
-  });
-
-  it("accepts internalNotes when provided", () => {
-    const result = createCreatorSchema.safeParse({
-      ...validCreator,
-      internalNotes: "Slow to respond to emails",
-    });
-    expect(result.success).toBe(true);
-    expect(result.data?.internalNotes).toBe("Slow to respond to emails");
-  });
-
-  it("rejects internalNotes over 50,000 characters", () => {
-    const result = createCreatorSchema.safeParse({
-      ...validCreator,
-      internalNotes: "a".repeat(50_001),
-    });
-    expect(result.success).toBe(false);
   });
 });
 

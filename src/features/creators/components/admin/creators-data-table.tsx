@@ -1,8 +1,7 @@
 "use client";
 
 import type { ColumnDef } from "@tanstack/react-table";
-import { Plus, Text, Users } from "lucide-react";
-import Link from "next/link";
+import { Text, Users } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { DataTable } from "@/components/data-table/data-table";
 import { DataTableColumnHeader } from "@/components/data-table/data-table-column-header";
@@ -14,10 +13,15 @@ import { Placeholder } from "@/components/shared/placeholder";
 import { PlatformIcon } from "@/components/shared/platform-icon";
 import { RegionCell } from "@/components/shared/region-cell";
 import { StatusBadge } from "@/components/shared/status-badge";
-import { Button } from "@/components/ui/button";
 import { AdminDeleteOrgCell } from "@/features/admins/components/admin-delete-org-cell";
+import {
+  CREATOR_STAGE_LABELS,
+  CREATOR_STAGES,
+  type CreatorStage,
+} from "@/features/creators/stage";
 import type { ChannelPlatform } from "@/generated/prisma/enums";
 import { usePersistedDataTable } from "@/hooks/use-persisted-data-table";
+import { AddCreatorDialog } from "./add-creator-dialog";
 
 export type CreatorRow = {
   id: string;
@@ -26,7 +30,7 @@ export type CreatorRow = {
   currency: string;
   taxCountry: string | null;
   channels: string[];
-  stripeVerified: boolean;
+  stage: CreatorStage;
   payoutMode: string;
   activeCampaignCount: number;
   deleteBlocker: string | null;
@@ -92,24 +96,26 @@ const creatorColumns: ColumnDef<CreatorRow>[] = [
     size: 120,
   },
   {
-    id: "stripeVerified",
-    accessorKey: "stripeVerified",
+    id: "stage",
+    accessorKey: "stage",
     header: ({ column }) => (
-      <DataTableColumnHeader
-        column={column}
-        label="Stripe Connect"
-        align="center"
-      />
+      <DataTableColumnHeader column={column} label="Stage" />
     ),
-    cell: ({ row }) => (
-      <div className="flex justify-center">
-        <StatusBadge
-          status={row.original.stripeVerified ? "verified" : "unverified"}
-        />
-      </div>
-    ),
-    meta: { label: "Stripe Connect" },
-    size: 130,
+    cell: ({ row }) => <StatusBadge status={row.original.stage} />,
+    sortingFn: (a, b) =>
+      CREATOR_STAGES.indexOf(a.original.stage) -
+      CREATOR_STAGES.indexOf(b.original.stage),
+    filterFn: (row, id, value: string[]) => value.includes(row.getValue(id)),
+    meta: {
+      label: "Stage",
+      variant: "multiSelect",
+      options: CREATOR_STAGES.map((stage) => ({
+        label: CREATOR_STAGE_LABELS[stage],
+        value: stage,
+      })),
+    },
+    enableColumnFilter: true,
+    size: 140,
   },
   {
     id: "payoutMode",
@@ -177,21 +183,12 @@ export function CreatorsDataTable({ data }: { data: CreatorRow[] }) {
     getRowId: (row) => row.id,
   });
 
-  const addCreatorButton = (
-    <Button size="sm" asChild>
-      <Link href="/admin/creators/new">
-        <Plus data-icon="inline-start" />
-        Add creator
-      </Link>
-    </Button>
-  );
-
   if (data.length === 0) {
     return (
       <EmptyState
         icon={Users}
         message="No creators yet"
-        action={addCreatorButton}
+        action={<AddCreatorDialog />}
       />
     );
   }
@@ -201,7 +198,9 @@ export function CreatorsDataTable({ data }: { data: CreatorRow[] }) {
       table={table}
       onRowClick={(row) => router.push(`/admin/creators/${row.original.id}`)}
     >
-      <DataTableToolbar table={table}>{addCreatorButton}</DataTableToolbar>
+      <DataTableToolbar table={table}>
+        <AddCreatorDialog />
+      </DataTableToolbar>
     </DataTable>
   );
 }

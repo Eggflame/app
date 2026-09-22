@@ -73,16 +73,36 @@ export function deriveOwedByCreator(
   return result;
 }
 
-/** Creators list page: verification, region, channels, payout mode, active campaigns, and delete blocker. */
+/** Creators list page: stage facts, region, channels, payout mode, active campaigns, and delete blocker. */
 export const getCreatorsForAdminTable = async () => {
   return await db.creator.findMany({
     select: {
       id: true,
+      stripeAccountId: true,
       stripeVerified: true,
       currency: true,
       taxCountry: true,
       payoutMode: true,
-      organization: { select: { id: true, name: true, createdAt: true } },
+      organization: {
+        select: {
+          id: true,
+          name: true,
+          createdAt: true,
+          members: {
+            where: { role: "owner" },
+            select: {
+              user: {
+                select: {
+                  accounts: {
+                    where: { providerId: "credential" },
+                    select: { id: true },
+                  },
+                },
+              },
+            },
+          },
+        },
+      },
       channels: { select: { platform: true } },
       campaignLineItems: {
         select: {
@@ -139,11 +159,19 @@ export const createCreator = async (
   return await db.creator.create({ data });
 };
 
-export const updateCreatorPayoutMode = async (
+export const updateCreatorSettings = async (
   id: string,
-  payoutMode: "auto" | "manual",
+  data: Pick<Prisma.CreatorUncheckedUpdateInput, "payoutMode" | "taxCountry">,
 ) => {
-  return await db.creator.update({ where: { id }, data: { payoutMode } });
+  return await db.creator.update({ where: { id }, data });
+};
+
+export const getCreatorOwner = async (organizationId: string) => {
+  const member = await db.member.findFirst({
+    where: { organizationId, role: "owner" },
+    select: { user: { select: { id: true, name: true, email: true } } },
+  });
+  return member?.user ?? null;
 };
 
 export const updateCreatorStripeAccountFields = async (
@@ -261,7 +289,16 @@ export const getCreatorDetail = async (organizationId: string) => {
       members: {
         include: {
           user: {
-            select: { id: true, name: true, email: true, role: true },
+            select: {
+              id: true,
+              name: true,
+              email: true,
+              role: true,
+              accounts: {
+                where: { providerId: "credential" },
+                select: { id: true },
+              },
+            },
           },
         },
       },

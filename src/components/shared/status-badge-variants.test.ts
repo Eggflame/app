@@ -33,6 +33,7 @@ describe("resolveStatusVisual", () => {
       "submitted",
       "invited",
       "incomplete",
+      "onboarding",
     ]) {
       expect(resolveStatusVisual(status).variant).toBe("info");
     }
@@ -54,7 +55,7 @@ describe("resolveStatusVisual", () => {
   });
 
   it("groups needs-attention statuses under warning", () => {
-    for (const status of ["paused", "revision", "overdue"]) {
+    for (const status of ["paused", "revision", "overdue", "stripe_pending"]) {
       expect(resolveStatusVisual(status).variant).toBe("warning");
     }
   });

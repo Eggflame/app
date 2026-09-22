@@ -60,22 +60,22 @@ export const createChannelSchema = channelEntryObjectSchema
 
 export type CreateChannelInput = z.infer<typeof createChannelSchema>;
 
-// Slug is generated server-side from `name`. At least one channel is required
-// so a creator record always represents a reachable creator.
-export const createCreatorSchema = z.object({
-  name: z.string().min(2, "Name must be at least 2 characters"),
-  ownerEmail: z.email("Invalid email address"),
-  ownerName: z.string().min(2, "Owner name must be at least 2 characters"),
-  country: z.enum(STRIPE_CONNECT_COUNTRY_CODES, {
-    error: "Select a supported country",
-  }),
-  channels: z
-    .array(createChannelSchema)
-    .min(1, "At least one channel is required"),
-  internalNotes: z.string().max(50_000).optional(),
+export const addCreatorSchema = z.object({
+  email: z.email("Enter a valid email address"),
 });
 
-export type CreateCreatorInput = z.infer<typeof createCreatorSchema>;
+export type AddCreatorInput = z.infer<typeof addCreatorSchema>;
+
+export const updateCreatorSettingsSchema = z.object({
+  organizationId: z.string(),
+  payoutMode: z.enum(["auto", "manual"]).optional(),
+  taxCountry: z.enum(STRIPE_CONNECT_COUNTRY_CODES).nullable().optional(),
+  ownerName: z.string().trim().max(100).optional(),
+});
+
+export type UpdateCreatorSettingsInput = z.infer<
+  typeof updateCreatorSettingsSchema
+>;
 
 export const creatorProfileSchema = z.object({
   organizationId: z.string(),

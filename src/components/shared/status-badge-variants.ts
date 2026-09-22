@@ -42,6 +42,7 @@ const STATUS_VISUALS: Record<string, StatusVisual> = {
   submitted: INFO,
   invited: INFO,
   incomplete: INFO,
+  onboarding: INFO,
 
   completed: SUCCESS,
   paid: SUCCESS,
@@ -55,6 +56,7 @@ const STATUS_VISUALS: Record<string, StatusVisual> = {
   paused: WARNING,
   revision: WARNING,
   overdue: WARNING,
+  stripe_pending: WARNING,
 
   canceled: DESTRUCTIVE,
   cancelled: DESTRUCTIVE,

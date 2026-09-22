@@ -28,7 +28,11 @@ describe("resendInvitationAction", () => {
 
     expect(result).toEqual({ data: { success: true } });
     expect(auth.api.signInMagicLink).toHaveBeenCalledWith({
-      body: { email: "new@brand.test", callbackURL: "/set-password" },
+      body: {
+        email: "new@brand.test",
+        callbackURL: "/set-password",
+        errorCallbackURL: "/invitation-expired?email=new%40brand.test",
+      },
       headers: expect.any(Headers),
     });
     expect(logger.info).toHaveBeenCalledWith(

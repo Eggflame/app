@@ -88,7 +88,7 @@ export function CommandSearch() {
               <Plus className="mr-2 size-4 text-muted-foreground" />
               New Brand
             </CommandItem>
-            <CommandItem onSelect={() => navigate("/admin/creators/new")}>
+            <CommandItem onSelect={() => navigate("/admin/creators?new=1")}>
               <Plus className="mr-2 size-4 text-muted-foreground" />
               New Creator
             </CommandItem>

@@ -1,146 +1,252 @@
+import type { Page } from "@playwright/test";
 import { STRIPE_ROUTES } from "../fakes";
 import { expect, test } from "../fixtures";
 import { prisma } from "../helpers/db";
-import { seedCreator, uniqueSuffix } from "../helpers/seed";
+import {
+  seedCreator,
+  seedCreatorOwner,
+  seedCreatorWithVerifiedConnect,
+  uniqueSuffix,
+} from "../helpers/seed";
 import {
   clearEditor,
   expectToast,
   selectComboboxOption,
   settle,
+  statusBadge,
 } from "../helpers/ui";
+import { ADMIN_EMAIL } from "../setup/sandbox";
 
-test.describe("creator creation and onboarding", () => {
-  test("creates a creator with a channel and a v2 core account", async ({
+async function addCreatorByEmail(page: Page, email: string) {
+  await page.goto("/admin/creators");
+  const dialog = page.getByRole("dialog");
+  await settle(async () => {
+    await page.getByRole("button", { name: "Add creator" }).first().click();
+    await expect(dialog).toBeVisible({ timeout: 2_000 });
+  });
+  await dialog.getByPlaceholder("creator@example.com").fill(email);
+  await dialog.getByRole("button", { name: "Send invite" }).click();
+  await expect(page).toHaveURL(/\/admin\/creators\/[0-9a-f]{24}$/, {
+    timeout: 30_000,
+  });
+  return page.url().split("/").pop() as string;
+}
+
+test.describe("adding a creator by email", () => {
+  test("creates the owner, organization and creator, and sends the invite", async ({
+    page,
+    stripe,
+  }) => {
+    const email = `creator-owner-${uniqueSuffix()}@example.com`;
+    const createAccountCalls = await stripe.requestCount(
+      STRIPE_ROUTES.createAccount,
+    );
+
+    const organizationId = await addCreatorByEmail(page, email);
+
+    const user = await prisma.user.findUniqueOrThrow({
+      where: { email },
+      include: { accounts: { where: { providerId: "credential" } } },
+    });
+    expect(user.role).toBe("user");
+    expect(user.accounts).toHaveLength(0);
+
+    const organization = await prisma.organization.findUniqueOrThrow({
+      where: { id: organizationId },
+      include: { members: true },
+    });
+    expect(organization.name).toBe(email);
+    expect(organization.members).toContainEqual(
+      expect.objectContaining({ userId: user.id, role: "owner" }),
+    );
+
+    const creator = await prisma.creator.findUniqueOrThrow({
+      where: { organizationId },
+      include: { channels: true },
+    });
+    expect(creator.stripeAccountId).toBeNull();
+    expect(creator.channels).toHaveLength(0);
+    expect(await stripe.requestCount(STRIPE_ROUTES.createAccount)).toBe(
+      createAccountCalls,
+    );
+
+    const invitation = await prisma.verification.findFirst({
+      where: { value: { contains: `"email":"${email}"` } },
+    });
+    expect(invitation).not.toBeNull();
+
+    await expect(statusBadge(page)).toHaveText("invited");
+    await expect(
+      page.getByRole("button", { name: "Resend invite" }),
+    ).toBeVisible();
+    await expect(page.getByRole("main")).toContainText(email);
+  });
+
+  test("rejects an email that already has an account", async ({ page }) => {
+    await page.goto("/admin/creators");
+    const dialog = page.getByRole("dialog");
+    await settle(async () => {
+      await page.getByRole("button", { name: "Add creator" }).first().click();
+      await expect(dialog).toBeVisible({ timeout: 2_000 });
+    });
+    await dialog.getByPlaceholder("creator@example.com").fill(ADMIN_EMAIL);
+    await dialog.getByRole("button", { name: "Send invite" }).click();
+
+    await expect(
+      dialog.getByText("An account with this email already exists."),
+    ).toBeVisible();
+    await expect(dialog).toBeVisible();
+    await expect(page).toHaveURL(/\/admin\/creators$/);
+  });
+
+  test("resends the invite from the creator detail page", async ({ page }) => {
+    const email = `creator-owner-${uniqueSuffix()}@example.com`;
+    await addCreatorByEmail(page, email);
+
+    await page.getByRole("button", { name: "Resend invite" }).click();
+    await expectToast(page, `Invite sent to ${email}`);
+
+    const invitations = await prisma.verification.count({
+      where: { value: { contains: `"email":"${email}"` } },
+    });
+    expect(invitations).toBe(2);
+  });
+});
+
+// Hydration can remount the table toolbar right after a fill, wiping the
+// value (and briefly double-mounting the input, tripping strict mode). The
+// input is controlled by table state, so retry until the value sticks.
+async function fillCreatorSearch(page: Page, value: string) {
+  await expect(async () => {
+    const input = page.getByPlaceholder("Search creators...").first();
+    await input.fill(value);
+    await expect(input).toHaveValue(value, { timeout: 1_000 });
+  }).toPass();
+}
+
+test.describe("creator stage", () => {
+  test("shows each stage in the list and filters by it", async ({
     page,
     stripe,
   }) => {
     const suffix = uniqueSuffix();
-    const name = `E2E Creator ${suffix}`;
-    const ownerEmail = `creator-owner-${suffix}@example.com`;
-    const handle = `@handle-${suffix}`;
-
-    await page.goto("/admin/creators/new");
-
-    const submit = page.getByRole("button", { name: "Create creator" });
-    await settle(async () => {
-      await page.getByLabel("Creator name").fill(name);
-      await page.getByLabel("Owner name").fill("E2E Creator Owner");
-      await page.getByLabel("Owner email").fill(ownerEmail);
-      await selectComboboxOption(page, "Country", "Germany", /Germany/);
-      await page.getByPlaceholder("youtube.com/@handle").fill(handle);
-      await expect(submit).toBeEnabled({ timeout: 2_000 });
+    const invited = await seedCreator({ name: `Stage A ${suffix}` });
+    const verified = await seedCreatorWithVerifiedConnect(stripe, {
+      name: `Stage B ${suffix}`,
     });
-    await submit.click();
+    await seedCreatorOwner(verified.organizationId, { hasPassword: true });
 
-    await expect(page).toHaveURL(/\/admin\/creators\/[0-9a-f]{24}$/, {
-      timeout: 30_000,
-    });
+    await page.goto("/admin/creators");
+    await fillCreatorSearch(page, suffix);
 
-    const organization = await prisma.organization.findFirstOrThrow({
-      where: { name },
-    });
-    const creator = await prisma.creator.findUniqueOrThrow({
-      where: { organizationId: organization.id },
-      include: { channels: true },
-    });
-    expect(creator.stripeAccountId).toMatch(/^acct/);
-    expect(creator.taxCountry).toBe("DE");
-    expect(creator.channels).toHaveLength(1);
-    expect(creator.channels[0]).toMatchObject({
-      platform: "youtube",
-      handle,
-    });
+    const invitedRow = page.getByRole("row", { name: invited.name });
+    const verifiedRow = page.getByRole("row", { name: verified.name });
+    await expect(invitedRow).toContainText("invited");
+    await expect(verifiedRow).toContainText("verified");
 
-    expect(await stripe.lastRequest(STRIPE_ROUTES.createAccount)).toMatchObject(
-      {
-        json: {
-          contact_email: ownerEmail,
-          display_name: name,
-          identity: { country: "de" },
-          metadata: { organizationId: organization.id },
-        },
-      },
-    );
+    await page
+      .getByRole("toolbar")
+      .first()
+      .getByRole("button", { name: "Stage" })
+      .click();
+    await page.getByRole("option", { name: "Verified" }).click();
+
+    await expect(verifiedRow).toBeVisible();
+    await expect(invitedRow).toHaveCount(0);
   });
+});
 
-  test("saves internal notes entered on create and shows them on the overview", async ({
+test.describe("creator overview details", () => {
+  test("edits the owner's name and country before a Stripe account exists", async ({
     page,
   }) => {
-    const suffix = uniqueSuffix();
-    const name = `E2E Creator ${suffix}`;
-    const ownerEmail = `creator-owner-${suffix}@example.com`;
-    const handle = `@handle-${suffix}`;
-    const noteText = `Introduced via referral ${suffix}`;
+    const email = `creator-owner-${uniqueSuffix()}@example.com`;
+    const organizationId = await addCreatorByEmail(page, email);
 
-    await page.goto("/admin/creators/new");
-
-    const submit = page.getByRole("button", { name: "Create creator" });
+    const saveButton = page.getByRole("button", { name: "Save changes" });
     await settle(async () => {
-      await page.getByLabel("Creator name").fill(name);
-      await page.getByLabel("Owner name").fill("E2E Creator Owner");
-      await page.getByLabel("Owner email").fill(ownerEmail);
+      await page.getByPlaceholder("Full name").fill("Jo Devletters");
       await selectComboboxOption(page, "Country", "Germany", /Germany/);
-      await page.getByPlaceholder("youtube.com/@handle").fill(handle);
-      await page.locator("[data-slate-editor]").click();
-      await page.keyboard.type(noteText);
-      await expect(submit).toBeEnabled({ timeout: 2_000 });
+      await expect(saveButton).toBeEnabled({ timeout: 2_000 });
     });
-    await submit.click();
+    await saveButton.click();
+    await expectToast(page, "Changes saved");
 
-    await expect(page).toHaveURL(/\/admin\/creators\/[0-9a-f]{24}$/, {
-      timeout: 30_000,
+    const user = await prisma.user.findUniqueOrThrow({ where: { email } });
+    expect(user.name).toBe("Jo Devletters");
+    const creator = await prisma.creator.findUniqueOrThrow({
+      where: { organizationId },
+    });
+    expect(creator.taxCountry).toBe("DE");
+
+    await page.reload();
+    const main = page.getByRole("main");
+    await expect(main.getByPlaceholder("Full name")).toHaveValue(
+      "Jo Devletters",
+    );
+    await expect(main.getByPlaceholder("Country")).toHaveValue(/Germany/);
+  });
+
+  test("locks the country once a Stripe account exists", async ({
+    page,
+    stripe,
+  }) => {
+    const creator = await seedCreator({
+      stripeAccountId: await stripe.seedConnectAccount(),
     });
 
-    await expect(page.locator("[data-slate-editor]:visible")).toContainText(
-      noteText,
+    await page.goto(`/admin/creators/${creator.organizationId}`);
+
+    const main = page.getByRole("main");
+    await expect(main.getByPlaceholder("Country")).toBeDisabled();
+    await expect(
+      main.getByText("Stripe owns the country once an account exists."),
+    ).toBeVisible();
+  });
+});
+
+test.describe("expired invitation", () => {
+  test("a bad magic link lands on the expired page and can request a new link", async ({
+    page,
+  }) => {
+    const email = `expired-owner-${uniqueSuffix()}@example.com`;
+    await prisma.user.create({
+      data: {
+        email,
+        name: email,
+        role: "user",
+      },
+    });
+
+    const errorCallbackURL = `/invitation-expired?email=${encodeURIComponent(email)}`;
+    await page.goto(
+      `/api/auth/magic-link/verify?token=bogus&callbackURL=${encodeURIComponent("/set-password")}&errorCallbackURL=${encodeURIComponent(errorCallbackURL)}`,
     );
 
-    const organization = await prisma.organization.findFirstOrThrow({
-      where: { name },
-    });
-    expect(organization.internalNotes).toBe(noteText);
-  });
+    await expect(page).toHaveURL(/\/invitation-expired\?/);
+    await expect(page.getByText("This invitation has expired")).toBeVisible();
+    await expect(page.getByText(email)).toBeVisible();
 
-  test("extracts a handle from a pasted YouTube URL", async ({ page }) => {
-    const suffix = uniqueSuffix();
-    const name = `E2E Creator ${suffix}`;
-    const ownerEmail = `creator-owner-${suffix}@example.com`;
-    const handleField = page.getByPlaceholder("youtube.com/@handle");
-
-    await page.goto("/admin/creators/new");
-
-    const submit = page.getByRole("button", { name: "Create creator" });
     await settle(async () => {
-      await page.getByLabel("Creator name").fill(name);
-      await page.getByLabel("Owner name").fill("E2E Creator Owner");
-      await page.getByLabel("Owner email").fill(ownerEmail);
-      await selectComboboxOption(page, "Country", "Germany", /Germany/);
-      await handleField.fill(`https://www.youtube.com/@arjancodes-${suffix}`);
-      await handleField.blur();
-      await expect(handleField).toHaveValue(`@arjancodes-${suffix}`);
-      await expect(submit).toBeEnabled({ timeout: 2_000 });
-    });
-    await submit.click();
-
-    await expect(page).toHaveURL(/\/admin\/creators\/[0-9a-f]{24}$/, {
-      timeout: 30_000,
+      await page.getByRole("button", { name: "Email me a new link" }).click();
+      await expect(
+        page.getByText("New link sent. Check your email."),
+      ).toBeVisible({ timeout: 10_000 });
     });
 
-    const organization = await prisma.organization.findFirstOrThrow({
-      where: { name },
+    const invitation = await prisma.verification.findFirst({
+      where: { value: { contains: `"email":"${email}"` } },
     });
-    const creator = await prisma.creator.findUniqueOrThrow({
-      where: { organizationId: organization.id },
-      include: { channels: true },
-    });
-    expect(creator.channels).toHaveLength(1);
-    expect(creator.channels[0]).toMatchObject({
-      platform: "youtube",
-      handle: `@arjancodes-${suffix}`,
-      url: `https://youtube.com/@arjancodes-${suffix}`,
-    });
+    expect(invitation).not.toBeNull();
+
+    await expect(page.getByRole("link", { name: /Log in/ })).toHaveAttribute(
+      "href",
+      "/login",
+    );
   });
+});
 
+test.describe("creator onboarding link", () => {
   test("generates an onboarding link that opens the onboarding page", async ({
     page,
     stripe,

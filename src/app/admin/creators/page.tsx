@@ -2,6 +2,7 @@ import { Heading } from "@/components/shared/navigation/heading";
 import { deriveDeleteBlocker } from "@/features/admins/db";
 import { CreatorsDataTable } from "@/features/creators/components/admin/creators-data-table";
 import { getCreatorsForAdminTable } from "@/features/creators/db";
+import { deriveCreatorStage } from "@/features/creators/stage";
 import { requireAdmin } from "@/lib/auth-helpers";
 
 const PLATFORM_ORDER: Record<string, number> = {
@@ -35,7 +36,13 @@ export default async function CreatorsPage() {
       currency: creator.currency,
       taxCountry: creator.taxCountry,
       channels: platforms,
-      stripeVerified: creator.stripeVerified,
+      stage: deriveCreatorStage({
+        hasPassword: creator.organization.members.some(
+          (m) => m.user.accounts.length > 0,
+        ),
+        hasStripeAccount: !!creator.stripeAccountId,
+        stripeVerified: creator.stripeVerified,
+      }),
       payoutMode: creator.payoutMode,
       activeCampaignCount: new Set(
         creator.campaignLineItems

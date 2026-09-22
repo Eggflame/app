@@ -1,6 +1,7 @@
 "use server";
 
 import { headers } from "next/headers";
+import { invitationMagicLinkBody } from "@/features/auth/invitation-link";
 import { resendInvitationSchema } from "@/features/auth/schema";
 import { auth } from "@/lib/auth";
 import { logger } from "@/lib/logger";
@@ -13,10 +14,7 @@ export const resendInvitationAction = adminActionClient
 
     try {
       await auth.api.signInMagicLink({
-        body: {
-          email,
-          callbackURL: "/set-password",
-        },
+        body: invitationMagicLinkBody(email),
         headers: await headers(),
       });
     } catch (error: unknown) {

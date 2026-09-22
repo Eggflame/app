@@ -11,6 +11,12 @@ type Result = {
   validationErrors?: unknown;
 };
 
+function isServerValidationError(
+  error: unknown,
+): error is Error & { validationErrors: unknown } {
+  return error instanceof Error && "validationErrors" in error;
+}
+
 function requireSession(actor: Actor) {
   if (!actor.signedIn) {
     throw new ActionError("Unauthorized");
@@ -57,6 +63,9 @@ function createClient(buildCtx: (actor: Actor) => unknown) {
           } catch (error) {
             if (error instanceof ActionError) {
               return { serverError: error.message };
+            }
+            if (isServerValidationError(error)) {
+              return { validationErrors: error.validationErrors };
             }
             throw error;
           }

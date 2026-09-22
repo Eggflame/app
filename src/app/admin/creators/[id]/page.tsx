@@ -5,17 +5,20 @@ import { stripeDashboardUrl } from "@/config/stripe";
 import { DeleteOrganizationSection } from "@/features/admins/components/delete-organization-section";
 import { OrganizationDetailTabs } from "@/features/admins/components/organization-detail-tabs";
 import { canDeleteOrganization } from "@/features/admins/db";
+import { getLatestInvitationSentAt } from "@/features/auth/db";
 import { CampaignsSubDataTable } from "@/features/campaigns/components/admin/campaigns-sub-data-table";
 import { CreatorOverviewForm } from "@/features/creators/components/admin/creator-overview-form";
+import { InviteButton } from "@/features/creators/components/admin/invite-button";
 import {
   deriveOwedByCreator,
   getCreatorDetail,
   getOwedPayoutsForCreator,
 } from "@/features/creators/db";
+import { deriveCreatorStage } from "@/features/creators/stage";
 import { getCreatorStripeAccount } from "@/features/creators/stripe-account";
 import { deriveVatTreatment } from "@/features/self-billed-invoices/vat-treatment";
 import { requireAdmin } from "@/lib/auth-helpers";
-import { formatCurrency } from "@/lib/format";
+import { formatCurrency, formatDate } from "@/lib/format";
 
 export default async function CreatorDetailPage({
   params,
@@ -33,9 +36,18 @@ export default async function CreatorDetailPage({
   }
 
   const creator = org.creator;
-  const [deletable, owedPayouts] = await Promise.all([
+  const owner = org.members.find((m) => m.role === "owner")?.user ?? null;
+  const hasPassword = !!owner && owner.accounts.length > 0;
+  const stage = deriveCreatorStage({
+    hasPassword,
+    hasStripeAccount: !!creator.stripeAccountId,
+    stripeVerified: creator.stripeVerified,
+  });
+
+  const [deletable, owedPayouts, invitationSentAt] = await Promise.all([
     canDeleteOrganization(org.id),
     getOwedPayoutsForCreator(creator.id),
+    owner && !hasPassword ? getLatestInvitationSentAt(owner.email) : null,
   ]);
 
   const owed = deriveOwedByCreator(owedPayouts).get(creator.id) ?? null;
@@ -59,15 +71,27 @@ export default async function CreatorDetailPage({
       members={org.members}
       invitations={org.invitations}
       campaignsCount={org.campaigns.length}
+      status={stage}
+      actions={
+        owner && !hasPassword ? (
+          <InviteButton email={owner.email} sentBefore={!!invitationSentAt} />
+        ) : null
+      }
       fact={
-        <Link
-          href={payoutsHref}
-          className="hover:text-foreground hover:underline"
-        >
-          {owed
-            ? `${formatCurrency(owed.totalCents, owed.currency)} owed · ${owedPayouts.length} pending payout${owedPayouts.length === 1 ? "" : "s"}`
-            : "Nothing owed"}
-        </Link>
+        <>
+          {owner ? `${owner.email} · ` : null}
+          {invitationSentAt
+            ? `Invite sent ${formatDate(invitationSentAt)} · `
+            : null}
+          <Link
+            href={payoutsHref}
+            className="hover:text-foreground hover:underline"
+          >
+            {owed
+              ? `${formatCurrency(owed.totalCents, owed.currency)} owed · ${owedPayouts.length} pending payout${owedPayouts.length === 1 ? "" : "s"}`
+              : "Nothing owed"}
+          </Link>
+        </>
       }
       overview={
         <div className="space-y-8">
@@ -76,6 +100,8 @@ export default async function CreatorDetailPage({
             creatorId={creator.id}
             name={org.name}
             internalNotes={org.internalNotes}
+            owner={owner ? { name: owner.name } : null}
+            taxCountry={creator.taxCountry}
             payoutMode={creator.payoutMode}
             stripeAccountId={creator.stripeAccountId}
             stripeAccountUrl={

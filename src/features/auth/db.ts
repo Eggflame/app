@@ -15,3 +15,16 @@ export const hasPassword = async (userId: string) => {
   });
   return !!account;
 };
+
+export const getUserByEmail = async (email: string) => {
+  return await db.user.findUnique({ where: { email } });
+};
+
+export const getLatestInvitationSentAt = async (email: string) => {
+  const verification = await db.verification.findFirst({
+    where: { value: { contains: `"email":${JSON.stringify(email)}` } },
+    orderBy: { createdAt: "desc" },
+    select: { createdAt: true },
+  });
+  return verification?.createdAt ?? null;
+};

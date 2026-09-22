@@ -112,6 +112,39 @@ export async function seedCreator(
   return { creatorId: creator.id, organizationId: organization.id, name };
 }
 
+export interface SeedCreatorOwnerOptions {
+  hasPassword?: boolean;
+}
+
+export async function seedCreatorOwner(
+  organizationId: string,
+  options: SeedCreatorOwnerOptions = {},
+): Promise<{ userId: string; email: string }> {
+  const suffix = uniqueSuffix();
+  const email = `seed-owner-${suffix}@example.com`;
+  const user = await prisma.user.create({
+    data: {
+      email,
+      name: `Seed Owner ${suffix}`,
+      role: "user",
+      emailVerified: true,
+      members: {
+        create: { organizationId, role: "owner", createdAt: new Date() },
+      },
+      accounts: options.hasPassword
+        ? {
+            create: {
+              accountId: `seed-owner-${suffix}`,
+              providerId: "credential",
+              password: "seeded",
+            },
+          }
+        : undefined,
+    },
+  });
+  return { userId: user.id, email };
+}
+
 export interface SeededChannel {
   channelId: string;
   platform: ChannelPlatform;

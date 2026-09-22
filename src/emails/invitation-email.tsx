@@ -27,8 +27,8 @@ export const InvitationEmail = ({ url }: InvitationEmailProps) => {
         </Link>
       </Text>
       <Text className="text-[13px] leading-5 text-muted m-0 mt-6">
-        This link expires in 10 minutes. If you didn&apos;t request this link,
-        you can safely ignore this email.
+        This link works for 7 days and only once. If you didn&apos;t request
+        this link, you can safely ignore this email.
       </Text>
     </EmailLayout>
   );
