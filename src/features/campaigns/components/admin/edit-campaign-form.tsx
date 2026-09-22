@@ -182,7 +182,9 @@ export function EditCampaignForm({
   const isDirty = form.formState.isDirty;
   const isValid = form.formState.isValid;
   const isSubmitting = status === "executing";
-  const activatable = invoiceTotal > 0 && isValid && !brandBlocked;
+  const hasLineItems = fields.length > 0;
+  const activatable =
+    hasLineItems && invoiceTotal > 0 && isValid && !brandBlocked;
 
   useDirtyGuard(isDirty);
 
@@ -350,6 +352,11 @@ export function EditCampaignForm({
       ) : (
         <FormShell
           isDirty={false}
+          statusMessage={
+            hasLineItems
+              ? undefined
+              : "Add at least one creator line item to activate."
+          }
           onDiscard={discardChanges}
           discardDisabled
           submitLabel="Save changes"

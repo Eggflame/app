@@ -85,8 +85,9 @@ export async function issueCampaignInvoice(
  * Atomically activates a draft campaign: validates preconditions, issues the
  * brand-side Stripe invoice (reusing its already-synced draft), seeds payout
  * rows, and flips status `draft → active`.
- * User-fixable preconditions (brand without Stripe customer, zero total
- * amount, creator not verified) return `{ kind: "failed", reason }` instead.
+ * User-fixable preconditions (brand without Stripe customer, no creator line
+ * item, zero total amount, creator not verified) return
+ * `{ kind: "failed", reason }` instead.
  */
 export async function activateCampaign(
   campaignId: string,
@@ -179,6 +180,12 @@ export function checkPreconditions(
     return {
       kind: "failed",
       reason: "Brand does not have a Stripe customer set up",
+    };
+  }
+  if (campaign.lineItems.length === 0) {
+    return {
+      kind: "failed",
+      reason: "Add at least one creator line item to activate",
     };
   }
   const totalAmountCents = campaignInvoiceTotals({

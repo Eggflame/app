@@ -277,30 +277,19 @@ describe("activateCampaign", () => {
     expect(ensureDraftInvoice).not.toHaveBeenCalled();
   });
 
-  it("activates a fee-only campaign with zero line items", async () => {
-    vi.mocked(db.campaign.findUnique)
-      .mockResolvedValueOnce(
-        buildCampaign({ lineItems: [], platformFeeAmount: 10_000 }) as never,
-      )
-      .mockResolvedValueOnce(
-        buildDraftInvoiceCampaign({
-          lineItems: [],
-          platformFeeAmount: 10_000,
-        }) as never,
-      )
-      .mockResolvedValueOnce(
-        buildCampaign({
-          lineItems: [],
-          platformFeeAmount: 10_000,
-          status: "active",
-        }) as never,
-      );
-    happyPath();
+  it("refuses a fee-only campaign with zero line items before touching Stripe", async () => {
+    resolve(
+      db.campaign.findUnique,
+      buildCampaign({ lineItems: [], platformFeeAmount: 10_000 }),
+    );
 
     const result = await activateCampaign("cmp_1", opts);
 
-    expect(result.kind).toBe("activated");
-    expect(ensureDraftInvoice).toHaveBeenCalledOnce();
+    expect(result).toEqual({
+      kind: "failed",
+      reason: "Add at least one creator line item to activate",
+    });
+    expect(ensureDraftInvoice).not.toHaveBeenCalled();
     expect(db.payout.create).not.toHaveBeenCalled();
   });
 
@@ -458,15 +447,14 @@ describe("checkPreconditions", () => {
     });
   });
 
-  it("passes with zero line items and a positive platform fee", () => {
+  it("rejects zero line items even with a positive platform fee", () => {
     expect(
       checkPreconditions(
         buildCampaign({ lineItems: [], platformFeeAmount: 5_000 }),
       ),
     ).toEqual({
-      kind: "continue",
-      totalAmountCents: 5_000,
-      stripeCustomerId: "cus_1",
+      kind: "failed",
+      reason: "Add at least one creator line item to activate",
     });
   });
 
@@ -538,14 +526,14 @@ describe("checkPreconditions", () => {
     });
   });
 
-  it("rejects an entirely empty campaign via the total check, not a line item count", () => {
+  it("rejects an entirely empty campaign for its missing line item first", () => {
     expect(
       checkPreconditions(
         buildCampaign({ lineItems: [], platformFeeAmount: 0 }),
       ),
     ).toEqual({
       kind: "failed",
-      reason: "Total amount must be greater than 0",
+      reason: "Add at least one creator line item to activate",
     });
   });
 

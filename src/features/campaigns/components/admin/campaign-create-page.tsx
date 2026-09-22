@@ -249,12 +249,14 @@ export function CampaignCreatePage({
 
   const isPending = actionStatus === "executing";
 
-  // Validation gates: draft = name + brand; activate adds a positive total.
+  // Validation gates: draft = name + brand; activate adds a creator line item and a positive total.
   const draftReady = nameValue.length >= 1 && Boolean(brandId);
+  const hasLineItems = lineItemsValue.length > 0;
   const allLineItemsValid = lineItemsValue.every(
     (li) => li.description.trim() !== "" && li.amount > 0 && li.creatorId,
   );
-  const activateReady = draftReady && allLineItemsValid && totalCents > 0;
+  const activateReady =
+    draftReady && hasLineItems && allLineItemsValid && totalCents > 0;
   const ready =
     (status === "active" ? activateReady : draftReady) && !brandBlocked;
 
@@ -266,14 +268,14 @@ export function CampaignCreatePage({
         : "Add a name and pick a brand to save as draft.";
     }
     if (!brandId) return "Pick a brand to activate.";
+    if (!hasLineItems) return "Add at least one creator line item to activate.";
     if (!allLineItemsValid) {
       const broken = lineItemsValue.filter(
         (li) => !li.description.trim() || li.amount <= 0 || !li.creatorId,
       ).length;
       return `Resolve ${broken} line item issue${broken === 1 ? "" : "s"} to activate.`;
     }
-    if (totalCents <= 0)
-      return "Add a platform fee or a line item to activate.";
+    if (totalCents <= 0) return "Total must be above zero to activate.";
     return `Will create a draft Stripe invoice for ${selectedBrand?.name ?? "this brand"} for ${formatCurrency(
       totalCents,
       currency,

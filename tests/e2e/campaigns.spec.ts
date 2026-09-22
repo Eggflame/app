@@ -161,7 +161,7 @@ test.describe("campaign lifecycle", () => {
     expect(await stripe.requestCount(STRIPE_ROUTES.sendInvoice)).toBe(1);
   });
 
-  test("saves and activates a fee-only draft with no line items", async ({
+  test("saves a fee-only draft but refuses to activate it without a creator line item", async ({
     page,
     stripe,
   }) => {
@@ -202,31 +202,18 @@ test.describe("campaign lifecycle", () => {
     expect(draft.status).toBe("draft");
     expect(draft.platformFeeAmount).toBe(10_000);
 
-    await activateThroughUi(page, campaignId);
-    await expectToast(page, "Campaign activated");
-
-    await page.goto(`/admin/campaigns/${campaignId}`);
-    await expect(statusBadge(page)).toHaveText("active");
-
-    const activated = await prisma.campaign.findUniqueOrThrow({
-      where: { id: campaignId },
-    });
-    expect(activated.status).toBe("active");
+    await expect(
+      page.getByRole("button", { name: "Activate campaign" }),
+    ).toHaveCount(0);
+    await expect(
+      page.getByText("Add at least one creator line item to activate."),
+    ).toBeVisible();
 
     const invoice = await prisma.invoice.findFirstOrThrow({
       where: { campaignId },
     });
-    expect(invoice.stripeInvoiceStatus).toBe("open");
-
-    expect(
-      await stripe.lastRequest(STRIPE_ROUTES.createInvoiceItem),
-    ).toMatchObject({
-      input: {
-        customer: customerId,
-        amount: "10000",
-      },
-    });
-
+    expect(invoice.stripeInvoiceStatus).toBe("draft");
+    expect(await stripe.requestCount(STRIPE_ROUTES.finalizeInvoice)).toBe(0);
     expect(await prisma.payout.count({ where: { campaignId } })).toBe(0);
   });
 
