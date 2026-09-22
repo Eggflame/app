@@ -93,12 +93,8 @@ export interface CampaignCreateCreator {
   name: string;
   currency: string;
   vatTreatment: VatTreatment;
-  primaryChannel: {
-    platform: ChannelPlatform;
-    handle: string;
-    url: string | null;
-    followerCount: number | null;
-  } | null;
+  taxCountry: string | null;
+  channels: { platform: ChannelPlatform }[];
 }
 
 const formSchema = createCampaignSchema.extend({
@@ -542,7 +538,7 @@ export function CampaignCreatePage({
           title="Line items"
           description={
             selectedBrand
-              ? "One row per creator engagement. Currency and tax come from the brand."
+              ? `One row per creator engagement, billed in ${currency}. Tax comes from the brand.`
               : "Pick a brand first — currency and tax come from the brand record."
           }
         >

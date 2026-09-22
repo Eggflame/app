@@ -67,7 +67,7 @@ async function createDraftWithStripeInvoiceThroughUi(
     brand.name,
     new RegExp(brand.name),
   );
-  await page.getByRole("button", { name: "Add creator" }).click();
+  await page.getByRole("button", { name: "Add line" }).click();
   await selectComboboxOption(
     page,
     "Select creator",
@@ -77,10 +77,10 @@ async function createDraftWithStripeInvoiceThroughUi(
 
   const row = page
     .locator("tbody tr")
-    .filter({ has: page.getByRole("button", { name: "Remove line item" }) })
+    .filter({ has: page.getByPlaceholder("Select creator") })
     .first();
   await settle(async () => {
-    await row.getByPlaceholder("e.g. reel + 2 stories").fill("Launch reel");
+    await row.getByPlaceholder("e.g. YouTube integration").fill("Launch reel");
     const amountInput = row.getByPlaceholder("0.00");
     await amountInput.fill(String(amountCents / 100));
     await expect(amountInput).toHaveValue(String(amountCents / 100));
@@ -178,7 +178,7 @@ test.describe("campaign lifecycle", () => {
       new RegExp(brand.name),
     );
 
-    await expect(page.getByText("No creators yet")).toBeVisible();
+    await expect(page.getByRole("button", { name: "Add line" })).toBeVisible();
 
     const feeInput = page.getByPlaceholder("0.00");
     await settle(async () => {
@@ -380,7 +380,7 @@ test.describe("campaign lifecycle", () => {
     ).toBeVisible();
 
     await settle(async () => {
-      const description = page.getByPlaceholder("e.g. reel + 2 stories");
+      const description = page.getByPlaceholder("e.g. YouTube integration");
       await description.fill("Second round reel");
       await expect(description).toHaveValue("Second round reel");
     });
@@ -622,7 +622,7 @@ test.describe("draft invoice", () => {
     await page.goto(`/admin/campaigns/${campaignId}`);
     const row = page
       .locator("tbody tr")
-      .filter({ has: page.getByRole("button", { name: "Remove line item" }) })
+      .filter({ has: page.getByPlaceholder("Select creator") })
       .first();
     await settle(async () => {
       const amountInput = row.getByPlaceholder("0.00");

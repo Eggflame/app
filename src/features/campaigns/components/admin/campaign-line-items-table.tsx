@@ -1,6 +1,7 @@
 "use client";
 
-import { Plus, Trash2 } from "lucide-react";
+import { CornerDownRight, Plus, Trash2 } from "lucide-react";
+import { Fragment } from "react";
 import {
   type Control,
   Controller,
@@ -10,13 +11,8 @@ import {
   type UseFieldArrayRemove,
   useWatch,
 } from "react-hook-form";
-import { ChannelHandleLink } from "@/components/shared/channel-handle-link";
 import { MoneyInputController } from "@/components/shared/money-input";
-import { Placeholder } from "@/components/shared/placeholder";
-import {
-  PLATFORM_LABELS,
-  PlatformIcon,
-} from "@/components/shared/platform-icon";
+import { PlatformIcon } from "@/components/shared/platform-icon";
 import { Button } from "@/components/ui/button";
 import {
   Combobox,
@@ -25,8 +21,10 @@ import {
   ComboboxInput,
   ComboboxItem,
   ComboboxList,
+  ComboboxSeparator,
 } from "@/components/ui/combobox";
 import { Input } from "@/components/ui/input";
+import { InputGroupAddon } from "@/components/ui/input-group";
 import { getCurrencySymbol } from "@/config/currencies";
 import type { BrandVatTreatment } from "@/features/brands/vat-treatment";
 import {
@@ -40,18 +38,15 @@ import type { ChannelPlatform } from "@/generated/prisma/enums";
 import { formatCurrency } from "@/lib/format";
 import { estimateInCreatorCurrency } from "@/lib/fx-estimate";
 import { toCents } from "@/lib/money";
+import { cn } from "@/lib/utils";
 
 export interface CampaignTableCreator {
   id: string;
   name: string;
   currency: string;
   vatTreatment: VatTreatment;
-  primaryChannel: {
-    platform: ChannelPlatform;
-    handle: string;
-    url: string | null;
-    followerCount: number | null;
-  } | null;
+  taxCountry: string | null;
+  channels: { platform: ChannelPlatform }[];
 }
 
 export interface LineItemFormValue {
@@ -80,97 +75,200 @@ interface EditableProps<T extends FieldValues> {
   brandVatTreatment: BrandVatTreatment;
 }
 
-function ChannelCell({ creator }: { creator: CampaignTableCreator | null }) {
-  if (!creator?.primaryChannel) {
-    return <Placeholder tone="muted" />;
-  }
-  const ch = creator.primaryChannel;
+function AmountText({
+  cents,
+  currency,
+  className,
+}: {
+  cents: number;
+  currency: string;
+  className?: string;
+}) {
   return (
-    <div className="flex min-w-0 items-center gap-2 text-muted-foreground">
-      <PlatformIcon platform={ch.platform} size={14} />
-      <ChannelHandleLink
-        platform={ch.platform}
-        handle={ch.handle}
-        url={ch.url}
-        className="truncate text-foreground"
-        title={`${ch.handle} . ${PLATFORM_LABELS[ch.platform]}`}
-      />
-    </div>
+    <td className={cn("px-3 text-right tabular-nums", className)}>
+      <span className="inline-flex border border-transparent pl-2 pr-2.5">
+        <span>{getCurrencySymbol(currency)}</span>
+        <span className="pl-1.5">
+          {(cents / 100).toLocaleString(undefined, {
+            minimumFractionDigits: 2,
+            maximumFractionDigits: 2,
+          })}
+        </span>
+      </span>
+    </td>
   );
 }
 
-function EstimateCell({
-  amount,
-  targetCurrency,
-  baseCurrency,
-  fxRates,
-}: {
-  amount: number;
-  targetCurrency: string;
-  baseCurrency: string;
-  fxRates: Record<string, number> | null;
-}) {
-  const estimateCents = estimateInCreatorCurrency(
-    toCents(amount),
-    baseCurrency,
-    targetCurrency,
-    fxRates?.[targetCurrency.toUpperCase()] ?? null,
+function countryFlag(iso: string) {
+  return String.fromCodePoint(
+    ...iso
+      .toUpperCase()
+      .split("")
+      .map((c) => 127397 + c.charCodeAt(0)),
   );
-  if (estimateCents === null) {
-    return <Placeholder tone="faint" />;
-  }
+}
+
+function CreatorFlag({ creator }: { creator: CampaignTableCreator }) {
+  if (!creator.taxCountry) return null;
   return (
-    <span className="text-muted-foreground tabular-nums">
-      ~ {formatCurrency(estimateCents, targetCurrency)}
+    <span aria-hidden className="text-sm leading-none">
+      {countryFlag(creator.taxCountry)}
     </span>
   );
 }
 
-const COL_GROUP = (
-  <colgroup>
-    <col className="w-[22%]" />
-    <col className="w-[28%]" />
-    <col className="w-[18%]" />
-    <col className="w-[140px]" />
-    <col className="w-[140px]" />
-    <col className="w-10" />
-  </colgroup>
-);
+const VAT_SHORT: Record<VatTreatment, string | null> = {
+  nl_vat: `${NL_VAT_RATE_PERCENT}% VAT`,
+  nl_vat_inclusive: "incl. VAT",
+  reverse_charge: "reverse charge",
+  none: null,
+};
 
-const TABLE_HEAD = (
-  <thead className="border-b font-[family-name:var(--font-sans)] text-[11px] font-semibold tracking-[0.18em] text-muted-foreground">
-    <tr>
-      <th className="px-3 py-2 text-left font-semibold">
-        CREATOR
+function creatorMeta(creator: CampaignTableCreator) {
+  return [creator.currency.toUpperCase(), VAT_SHORT[creator.vatTreatment]]
+    .filter((x) => x !== null)
+    .join(" · ");
+}
+
+function CreatorChannels({ creator }: { creator: CampaignTableCreator }) {
+  const platforms = [...new Set(creator.channels.map((ch) => ch.platform))];
+  if (platforms.length === 0) return null;
+  return (
+    <InputGroupAddon
+      align="inline-end"
+      className="order-[9998] gap-1.5 pr-0 text-muted-foreground/70"
+    >
+      {platforms.slice(0, 3).map((platform) => (
+        <PlatformIcon key={platform} platform={platform} className="size-3" />
+      ))}
+    </InputGroupAddon>
+  );
+}
+
+function CreatorCombobox({
+  control,
+  index,
+  creators,
+  onRemove,
+}: {
+  control: Control<FieldValues>;
+  index: number;
+  creators: CampaignTableCreator[];
+  onRemove: () => void;
+}) {
+  return (
+    <Controller
+      control={control}
+      name={`lineItems.${index}.creatorId`}
+      render={({ field }) => {
+        const selected = creators.find((c) => c.id === field.value) ?? null;
+        return (
+          <Combobox
+            items={creators}
+            itemToStringValue={(c: CampaignTableCreator) => c.id}
+            itemToStringLabel={(c: CampaignTableCreator) => c.name}
+            value={selected}
+            onValueChange={(v) =>
+              field.onChange(v ? (v as CampaignTableCreator).id : "")
+            }
+          >
+            <ComboboxInput placeholder="Select creator">
+              {selected?.taxCountry && (
+                <InputGroupAddon align="inline-start">
+                  <CreatorFlag creator={selected} />
+                </InputGroupAddon>
+              )}
+              {selected && <CreatorChannels creator={selected} />}
+            </ComboboxInput>
+            <ComboboxContent className="min-w-72">
+              <ComboboxList>
+                {(c: CampaignTableCreator) => (
+                  <ComboboxItem key={c.id} value={c}>
+                    <span className="flex w-4 shrink-0 justify-center">
+                      <CreatorFlag creator={c} />
+                    </span>
+                    <span className="min-w-0 flex-1 truncate">{c.name}</span>
+                    <span className="shrink-0 text-xs text-muted-foreground">
+                      {creatorMeta(c)}
+                    </span>
+                  </ComboboxItem>
+                )}
+              </ComboboxList>
+              <ComboboxEmpty>No creators match.</ComboboxEmpty>
+              <div className="p-1">
+                <ComboboxSeparator className="mt-0" />
+                <button
+                  type="button"
+                  onClick={onRemove}
+                  className="flex w-full items-center gap-2 rounded-sm px-2 py-1.5 text-xs text-muted-foreground hover:bg-accent hover:text-destructive"
+                >
+                  <Trash2 className="size-3.5" />
+                  Remove row
+                </button>
+              </div>
+            </ComboboxContent>
+          </Combobox>
+        );
+      }}
+    />
+  );
+}
+
+function EstimateLine({
+  creator,
+  amount,
+  campaignCurrency,
+  fxRates,
+}: {
+  creator: CampaignTableCreator | null;
+  amount: number;
+  campaignCurrency: string;
+  fxRates: Record<string, number> | null;
+}) {
+  if (!creator || amount <= 0) return null;
+  const estimateCents = estimateInCreatorCurrency(
+    toCents(amount),
+    campaignCurrency,
+    creator.currency,
+    fxRates?.[creator.currency.toUpperCase()] ?? null,
+  );
+  if (estimateCents === null) return null;
+  return (
+    <span className="pr-[11px] text-xs text-muted-foreground tabular-nums">
+      ≈ {formatCurrency(estimateCents, creator.currency)} to creator
+    </span>
+  );
+}
+
+function Th({
+  children,
+  align = "left",
+  required,
+}: {
+  children?: React.ReactNode;
+  align?: "left" | "right";
+  required?: boolean;
+}) {
+  return (
+    <th
+      className={cn(
+        "px-3 py-2 font-semibold",
+        align === "right" ? "text-right" : "text-left",
+      )}
+    >
+      {children}
+      {required && (
         <span aria-hidden="true" className="text-muted-foreground/70">
           *
         </span>
-      </th>
-      <th className="px-3 py-2 text-left font-semibold">DELIVERABLE</th>
-      <th className="px-3 py-2 text-left font-semibold">PRIMARY CHANNEL</th>
-      <th className="px-3 py-2 text-right font-semibold">
-        PAYOUT
-        <span aria-hidden="true" className="text-muted-foreground/70">
-          *
-        </span>
-      </th>
-      <th className="px-3 py-2 text-right font-semibold">EST. PAYOUT</th>
-      <th>
-        <span className="sr-only">Actions</span>
-      </th>
-    </tr>
-  </thead>
-);
+      )}
+    </th>
+  );
+}
 
 export function CampaignLineItemsTableEditable<T extends FieldValues>(
   props: EditableProps<T>,
 ) {
-  // react-hook-form's `Control` and field-array types are invariant, so a table
-  // shared by the create + edit forms (which extend different schemas) can't
-  // stay generic internally without a cast. The generic props above keep every
-  // call site fully typed and cast-free; we erase to `FieldValues` exactly once
-  // here, and only ever touch the `lineItems` / `platformFeeAmount` paths both
-  // parent forms are responsible for declaring.
   const {
     control,
     fields,
@@ -199,67 +297,48 @@ export function CampaignLineItemsTableEditable<T extends FieldValues>(
     platformFeeAmount: toCents(Number(platformFeeValue) || 0),
   });
   const brandVat = vatCents(totals.total, brandVatTreatment);
+  const gross = grossCents(totals.total, brandVatTreatment);
   const currencySymbol = getCurrencySymbol(campaignCurrency);
 
   return (
-    <div className="overflow-hidden rounded-lg border">
+    <div className="rounded-lg border">
       <table className="w-full table-fixed border-collapse text-sm">
-        {COL_GROUP}
-        {TABLE_HEAD}
+        <colgroup>
+          <col className="w-[36%]" />
+          <col />
+          <col className="w-[200px]" />
+        </colgroup>
+        <thead className="border-b text-[11px] font-semibold tracking-[0.18em] text-muted-foreground">
+          <tr>
+            <Th required>CREATOR</Th>
+            <Th>DELIVERABLE</Th>
+            <Th align="right" required>
+              AMOUNT
+            </Th>
+          </tr>
+        </thead>
         <tbody>
-          {fields.length === 0 ? (
-            <tr>
-              <td
-                colSpan={6}
-                className="px-3 py-6 text-center text-sm text-muted-foreground"
-              >
-                No creators yet
-              </td>
-            </tr>
-          ) : (
-            fields.map((row, index) => {
-              const liCreatorId = lineItemsValue[index]?.creatorId;
-              const liAmount = lineItemsValue[index]?.amount ?? 0;
-              const liCreator =
-                creators.find((c) => c.id === liCreatorId) ?? null;
-              return (
-                <tr key={row.id} className="border-b last:border-b-0">
-                  <td className="px-3 py-2 align-middle">
-                    <Controller
+          {fields.map((row, index) => {
+            const amount = Number(lineItemsValue[index]?.amount) || 0;
+            const creator =
+              creators.find((c) => c.id === lineItemsValue[index]?.creatorId) ??
+              null;
+            const creatorVat =
+              creator?.vatTreatment === "nl_vat"
+                ? vatCents(toCents(amount), "nl_vat")
+                : null;
+            return (
+              <Fragment key={row.id}>
+                <tr>
+                  <td className="px-3 py-2 align-top">
+                    <CreatorCombobox
                       control={control}
-                      name={`lineItems.${index}.creatorId`}
-                      render={({ field }) => (
-                        <Combobox
-                          items={creators}
-                          itemToStringValue={(c: CampaignTableCreator) => c.id}
-                          itemToStringLabel={(c: CampaignTableCreator) =>
-                            c.name
-                          }
-                          value={
-                            creators.find((c) => c.id === field.value) ?? null
-                          }
-                          onValueChange={(v) =>
-                            field.onChange(
-                              v ? (v as CampaignTableCreator).id : "",
-                            )
-                          }
-                        >
-                          <ComboboxInput placeholder="Select creator" />
-                          <ComboboxContent>
-                            <ComboboxList>
-                              {(c: CampaignTableCreator) => (
-                                <ComboboxItem key={c.id} value={c}>
-                                  {c.name}
-                                </ComboboxItem>
-                              )}
-                            </ComboboxList>
-                            <ComboboxEmpty>No creators match.</ComboboxEmpty>
-                          </ComboboxContent>
-                        </Combobox>
-                      )}
+                      index={index}
+                      creators={creators}
+                      onRemove={() => remove(index)}
                     />
                   </td>
-                  <td className="px-3 py-2 align-middle">
+                  <td className="px-3 py-2 align-top">
                     <Controller
                       control={control}
                       name={`lineItems.${index}.description`}
@@ -267,103 +346,78 @@ export function CampaignLineItemsTableEditable<T extends FieldValues>(
                         <Input
                           {...field}
                           value={field.value ?? ""}
-                          placeholder="e.g. reel + 2 stories"
-                          className="h-9 text-sm"
+                          placeholder="e.g. YouTube integration"
                         />
                       )}
                     />
                   </td>
-                  <td className="px-3 py-2 align-middle">
-                    <ChannelCell creator={liCreator} />
-                  </td>
-                  <td className="py-2 pr-3 align-middle">
+                  <td className="px-3 py-2 align-top">
                     <div className="flex flex-col items-end gap-1">
                       <MoneyInputController
                         control={control}
                         name={`lineItems.${index}.amount`}
                         currencySymbol={currencySymbol}
                       />
-                      {liCreator?.vatTreatment === "nl_vat" && (
-                        <span className="text-xs text-muted-foreground">
-                          + {NL_VAT_RATE_PERCENT}% VAT
-                        </span>
-                      )}
-                    </div>
-                  </td>
-                  <td className="px-3 py-2 text-right align-middle text-xs">
-                    {liCreator ? (
-                      <EstimateCell
-                        amount={liAmount}
-                        targetCurrency={liCreator.currency}
-                        baseCurrency={campaignCurrency}
+                      <EstimateLine
+                        creator={creator}
+                        amount={amount}
+                        campaignCurrency={campaignCurrency}
                         fxRates={fxRates}
                       />
-                    ) : (
-                      <Placeholder tone="faint" />
-                    )}
-                  </td>
-                  <td className="pr-2 align-middle">
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="icon-sm"
-                      onClick={() => remove(index)}
-                      aria-label="Remove line item"
-                    >
-                      <Trash2 className="size-3.5" />
-                    </Button>
+                    </div>
                   </td>
                 </tr>
-              );
-            })
-          )}
+                {creator && creatorVat !== null && (
+                  <tr>
+                    <td
+                      colSpan={2}
+                      className="px-3 pb-2 text-xs text-muted-foreground"
+                    >
+                      <span className="flex items-center gap-2 pl-3">
+                        <CornerDownRight
+                          className="size-3 shrink-0"
+                          aria-hidden="true"
+                        />
+                        VAT {NL_VAT_RATE_PERCENT}% charged by {creator.name},
+                        passed through
+                      </span>
+                    </td>
+                    <AmountText
+                      cents={creatorVat}
+                      currency={campaignCurrency}
+                      className="pb-2 text-xs text-muted-foreground"
+                    />
+                  </tr>
+                )}
+              </Fragment>
+            );
+          })}
           <tr>
-            <td colSpan={6} className="border-t">
+            <td colSpan={3} className="px-3 pt-1 pb-2">
               <Button
                 type="button"
                 variant="ghost"
                 size="sm"
-                className="w-full justify-center rounded-none text-xs text-muted-foreground hover:bg-muted/50"
+                className="-ml-2.5 text-xs text-muted-foreground"
                 onClick={() =>
                   append({ description: "", amount: 0, creatorId: "" })
                 }
               >
                 <Plus className="size-3.5" />
-                Add creator
+                Add line
               </Button>
             </td>
           </tr>
         </tbody>
         <tfoot className="border-t">
-          <tr className="border-b">
-            <td colSpan={3} className="px-3 py-2.5 text-muted-foreground">
-              Subtotal
-            </td>
+          <tr>
             <td
-              colSpan={3}
-              className="py-2.5 pr-3 text-right font-medium tabular-nums"
+              colSpan={2}
+              className="px-3 pt-2 pb-1 text-right text-muted-foreground"
             >
-              {formatCurrency(totals.subtotal, campaignCurrency)}
-            </td>
-          </tr>
-          {totals.creatorVat > 0 && (
-            <tr className="border-b">
-              <td colSpan={3} className="px-3 py-2.5 text-muted-foreground">
-                Creator VAT
-              </td>
-              <td
-                colSpan={3}
-                className="py-2.5 pr-3 text-right font-medium tabular-nums"
-              >
-                {formatCurrency(totals.creatorVat, campaignCurrency)}
-              </td>
-            </tr>
-          )}
-          <tr className="border-b">
-            <td colSpan={3} className="px-3 py-2.5">
               Platform fee
             </td>
-            <td colSpan={3} className="py-2 pr-3 align-middle">
+            <td className="px-3 pt-2 pb-1 align-middle">
               <div className="flex justify-end">
                 <MoneyInputController
                   control={control}
@@ -373,32 +427,43 @@ export function CampaignLineItemsTableEditable<T extends FieldValues>(
               </div>
             </td>
           </tr>
+          <tr>
+            <td
+              colSpan={2}
+              className="px-3 pt-1 pb-1 text-right text-muted-foreground"
+            >
+              Subtotal
+            </td>
+            <AmountText
+              cents={totals.total}
+              currency={campaignCurrency}
+              className="pt-1 pb-1 text-muted-foreground"
+            />
+          </tr>
           {brandVatTreatment === "nl_vat" && (
-            <tr className="border-b">
-              <td colSpan={3} className="px-3 py-2.5 text-muted-foreground">
+            <tr>
+              <td
+                colSpan={2}
+                className="px-3 pt-1 pb-3 text-right text-muted-foreground"
+              >
                 VAT {NL_VAT_RATE_PERCENT}%
               </td>
-              <td
-                colSpan={3}
-                className="py-2.5 pr-3 text-right tabular-nums text-muted-foreground"
-              >
-                {formatCurrency(brandVat, campaignCurrency)}
-              </td>
+              <AmountText
+                cents={brandVat}
+                currency={campaignCurrency}
+                className="pt-1 pb-3 text-muted-foreground"
+              />
             </tr>
           )}
-          <tr>
-            <td colSpan={3} className="px-3 py-2.5 font-medium">
+          <tr className="border-t">
+            <td colSpan={2} className="px-3 py-3 text-right font-medium">
               Total
             </td>
-            <td
-              colSpan={3}
-              className="py-2.5 pr-3 text-right font-semibold tabular-nums"
-            >
-              {formatCurrency(
-                grossCents(totals.total, brandVatTreatment),
-                campaignCurrency,
-              )}
-            </td>
+            <AmountText
+              cents={gross}
+              currency={campaignCurrency}
+              className="py-3 text-base font-semibold"
+            />
           </tr>
         </tfoot>
       </table>

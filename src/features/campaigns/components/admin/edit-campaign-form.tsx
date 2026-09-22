@@ -288,7 +288,10 @@ export function EditCampaignForm({
           </FieldSet>
         </SectionShell>
 
-        <SectionShell title="Line items">
+        <SectionShell
+          title="Line items"
+          description={`One row per creator engagement, billed in ${initialData.currency}. Tax comes from the brand.`}
+        >
           <CampaignLineItemsTableEditable
             control={form.control}
             fields={fields}

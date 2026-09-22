@@ -217,7 +217,6 @@ export const getCreatorsForCampaignCreate = async () => {
           followerCount: true,
         },
         orderBy: [{ followerCount: "desc" }, { createdAt: "asc" }],
-        take: 1,
       },
       ...creatorVatSelect,
     },
@@ -228,7 +227,8 @@ export const getCreatorsForCampaignCreate = async () => {
     name: c.organization.name,
     stripeVerified: c.stripeVerified,
     currency: c.currency,
-    primaryChannel: c.channels[0] ?? null,
+    channels: c.channels,
+    taxCountry: c.taxCountry,
     vatTreatment: deriveVatTreatment(c),
   }));
 };

@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import {
   type Control,
   Controller,
@@ -13,6 +14,24 @@ import {
 } from "@/components/ui/input-group";
 import { cn } from "@/lib/utils";
 
+const MONEY_TEXT = /^\d*\.?\d{0,2}$/;
+
+function decimalsPadding(raw: string) {
+  if (raw === "") return "";
+  const dot = raw.indexOf(".");
+  if (dot === -1) return ".00";
+  return "0".repeat(2 - (raw.length - dot - 1));
+}
+
+function groupThousands(raw: string) {
+  const [int = "", frac] = raw.split(".");
+  const grouped =
+    int === ""
+      ? ""
+      : Number(int).toLocaleString(undefined, { useGrouping: true });
+  return frac === undefined ? grouped : `${grouped}.${frac}`;
+}
+
 interface MoneyInputProps {
   value: number;
   onChange: (value: number) => void;
@@ -20,7 +39,6 @@ interface MoneyInputProps {
   name?: string;
   ref?: React.Ref<HTMLInputElement>;
   currencySymbol: string;
-  placeholder?: string;
   className?: string;
 }
 
@@ -31,27 +49,50 @@ export function MoneyInput({
   name,
   ref,
   currencySymbol,
-  placeholder = "0.00",
   className,
 }: MoneyInputProps) {
+  const [raw, setRaw] = useState(() => (value ? String(value) : ""));
+  const [prevValue, setPrevValue] = useState(value);
+  const [focused, setFocused] = useState(false);
+  if (value !== prevValue) {
+    setPrevValue(value);
+    if ((Number(raw) || 0) !== value) setRaw(value ? String(value) : "");
+  }
+  const padding = decimalsPadding(raw);
   return (
-    <InputGroup className="w-auto">
+    <InputGroup className={cn("w-auto", className)}>
       <InputGroupAddon>{currencySymbol}</InputGroupAddon>
       <InputGroupInput
-        type="number"
-        value={value || ""}
-        onChange={(e) =>
-          onChange(e.target.value === "" ? 0 : Number(e.target.value))
-        }
-        onBlur={onBlur}
+        type="text"
+        inputMode="decimal"
+        value={focused ? raw : groupThousands(raw)}
+        onChange={(e) => {
+          const next = e.target.value.replace(",", ".");
+          if (!MONEY_TEXT.test(next)) return;
+          setRaw(next);
+          onChange(next === "" || next === "." ? 0 : Number(next));
+        }}
+        onFocus={() => setFocused(true)}
+        onBlur={() => {
+          setFocused(false);
+          onBlur?.();
+        }}
         name={name}
         ref={ref}
-        placeholder={placeholder}
+        placeholder="0.00"
         className={cn(
-          "min-w-12 text-right text-sm [field-sizing:content]",
-          className,
+          "w-auto flex-none field-sizing-content text-right text-sm tabular-nums",
+          padding && "pr-0!",
         )}
       />
+      {padding && (
+        <InputGroupAddon
+          align="inline-end"
+          className="pr-2.5 font-normal tabular-nums text-muted-foreground/60"
+        >
+          {padding}
+        </InputGroupAddon>
+      )}
     </InputGroup>
   );
 }
