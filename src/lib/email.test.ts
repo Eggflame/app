@@ -93,6 +93,16 @@ describe("email.send with no Scaleway credentials", () => {
     );
   });
 
+  it("logs the text line only when text is provided", async () => {
+    const email = await loadEmail();
+
+    await email.send(OPTIONS);
+    expect(loggerInfo.mock.calls.flat()).not.toContain("Sign in: url");
+
+    await email.send({ ...OPTIONS, text: "Sign in: url" });
+    expect(loggerInfo.mock.calls.flat()).toContain("Sign in: url");
+  });
+
   it("still uses the logger when only some credentials are set (project id missing)", async () => {
     const email = await loadEmail({
       SCW_ACCESS_KEY: FULL.SCW_ACCESS_KEY,
@@ -133,7 +143,7 @@ describe("email.send with Scaleway credentials", () => {
     });
   });
 
-  it("sends the exact Scaleway payload, mirroring html into the text body", async () => {
+  it("sends the exact Scaleway payload, falling back to html for the text body when text is omitted", async () => {
     const email = await loadEmail(FULL);
 
     await email.send(OPTIONS);
@@ -146,6 +156,19 @@ describe("email.send with Scaleway credentials", () => {
       html: "<h1>Hi</h1>",
     });
     expect(loggerInfo).not.toHaveBeenCalled();
+  });
+
+  it("sends the provided text as the plain-text body instead of the html", async () => {
+    const email = await loadEmail(FULL);
+
+    await email.send({ ...OPTIONS, text: "Hi there" });
+
+    expect(mocks.createEmail).toHaveBeenCalledWith(
+      expect.objectContaining({
+        text: "Hi there",
+        html: "<h1>Hi</h1>",
+      }),
+    );
   });
 
   it("adds a Reply-To additional header only when replyTo is provided", async () => {

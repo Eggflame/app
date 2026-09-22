@@ -9,6 +9,7 @@ interface SendEmailOptions {
   to: string;
   subject: string;
   html: string;
+  text?: string;
   replyTo?: string;
 }
 
@@ -17,11 +18,12 @@ interface EmailProvider {
 }
 
 const LoggerProvider: EmailProvider = {
-  async send({ to, subject, html, replyTo }) {
+  async send({ to, subject, html, text, replyTo }) {
     logger.info("----------------------------------------");
     logger.info(`📧 Sending Email to: ${to}`);
     logger.info(`Subject: ${subject}`);
     if (replyTo) logger.info(`Reply-To: ${replyTo}`);
+    if (text) logger.info(text);
     logger.info("Body follows:");
     logger.info(html);
     logger.info("----------------------------------------");
@@ -47,7 +49,7 @@ const getClient = () => {
 };
 
 const ScalewayProvider: EmailProvider = {
-  async send({ to, subject, html, replyTo }) {
+  async send({ to, subject, html, text, replyTo }) {
     try {
       const client = getClient();
 
@@ -58,7 +60,7 @@ const ScalewayProvider: EmailProvider = {
         },
         to: [{ email: to }],
         subject: subject,
-        text: html,
+        text: text ?? html,
         html: html,
         ...(replyTo && {
           additionalHeaders: [{ key: "Reply-To", value: replyTo }],

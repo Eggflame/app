@@ -58,6 +58,7 @@ const authSetup = () =>
             to,
             subject: "You have been invited to Eggflame",
             html,
+            text: `Sign in to Eggflame: ${url}`,
             replyTo: "support@eggflame.com",
           });
         },
