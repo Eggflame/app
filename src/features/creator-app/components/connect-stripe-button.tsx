@@ -13,23 +13,21 @@ export function ConnectStripeButton({
   label: string;
   className?: string;
 }) {
-  const { execute, isPending, hasSucceeded } = useAction(connectStripeAction, {
-    onSuccess: ({ data }) => {
-      if (data) window.location.assign(data.url);
-    },
-    onError: ({ error }) => {
-      toast.error(error.serverError ?? "Could not reach Stripe");
-    },
-  });
+  const { executeAsync, isPending, hasSucceeded } =
+    useAction(connectStripeAction);
   const isBusy = isPending || hasSucceeded;
 
+  async function connect() {
+    const result = await executeAsync();
+    if (!result.data) {
+      toast.error(result.serverError ?? "Could not reach Stripe");
+      return;
+    }
+    window.location.assign(result.data.url);
+  }
+
   return (
-    <Button
-      size="sm"
-      onClick={() => execute()}
-      disabled={isBusy}
-      className={className}
-    >
+    <Button size="sm" onClick={connect} disabled={isBusy} className={className}>
       {label}
       {isBusy ? <Loader2 className="animate-spin" /> : <ExternalLink />}
     </Button>

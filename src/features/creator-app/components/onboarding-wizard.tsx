@@ -10,6 +10,7 @@ import { Controller, useForm, useWatch } from "react-hook-form";
 import { toast } from "sonner";
 import { useMotionTransition } from "@/components/shared/motion";
 import Brand from "@/components/shared/navigation/brand";
+import { ModeToggle } from "@/components/shared/navigation/mode-toggle";
 import { Button } from "@/components/ui/button";
 import { CountryCombobox } from "@/components/ui/country-combobox";
 import {
@@ -88,9 +89,7 @@ export function OnboardingWizard({
       </div>
       <header className="flex h-[60px] items-center justify-between px-4 md:px-8">
         <Brand className="w-[108px]" />
-        <span className="font-mono text-xs text-muted-foreground tabular-nums">
-          {step} / {TOTAL_STEPS}
-        </span>
+        <ModeToggle />
       </header>
       <main className="mx-auto w-full max-w-[432px] px-4 pt-16 pb-16 md:pt-24">
         <AnimatePresence mode="wait" initial={false}>
@@ -174,8 +173,8 @@ function ProfileStep({
       noValidate
     >
       <StepLayout
-        title="Tell us who you are"
-        description="Brands see this on every campaign you join."
+        title="Welcome to Eggflame"
+        description="Three quick steps and you are ready for your first campaign."
       >
         <FieldGroup className="min-h-[260px] gap-[18px]">
           <Controller
@@ -197,6 +196,9 @@ function ProfileStep({
                   aria-invalid={fieldState.invalid || undefined}
                   autoFocus
                 />
+                <FieldHint>
+                  Brands see this on every campaign you join.
+                </FieldHint>
                 <FieldError errors={[fieldState.error]} />
               </Field>
             )}

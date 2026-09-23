@@ -53,8 +53,8 @@ export const adminActionClient = sessionActionClient
     return result;
   });
 
-export const creatorActionClient = sessionActionClient
-  .use(async ({ next, ctx }) => {
+export const creatorContextClient = sessionActionClient.use(
+  async ({ next, ctx }) => {
     if (ctx.user.role === "admin") {
       throw new ActionError("Unauthorized");
     }
@@ -69,11 +69,15 @@ export const creatorActionClient = sessionActionClient
 
     const { organization, ...creator } = found;
     return next({ ctx: { creator, organization } });
-  })
-  .use(async ({ next }) => {
+  },
+);
+
+export const creatorActionClient = creatorContextClient.use(
+  async ({ next }) => {
     const result = await next();
     if (result.success) {
       revalidatePath("/creator", "layout");
     }
     return result;
-  });
+  },
+);

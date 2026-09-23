@@ -49,9 +49,8 @@ test.describe("creator onboarding", () => {
 
     const wizard = creatorPage.getByRole("main");
     await expect(
-      wizard.getByRole("heading", { name: "Tell us who you are" }),
+      wizard.getByRole("heading", { name: "Welcome to Eggflame" }),
     ).toBeVisible();
-    await expect(creatorPage.getByText("1 / 3")).toBeVisible();
     const continueButton = wizard.getByRole("button", { name: "Continue" });
     await expect(continueButton).toBeDisabled();
 
@@ -73,7 +72,6 @@ test.describe("creator onboarding", () => {
     await expect(
       wizard.getByRole("heading", { name: "Where do you publish?" }),
     ).toBeVisible();
-    await expect(creatorPage.getByText("2 / 3")).toBeVisible();
     const handles = wizard.getByLabel("Handle or URL");
     const removeButtons = wizard.getByRole("button", {
       name: "Remove channel",
@@ -104,7 +102,6 @@ test.describe("creator onboarding", () => {
     await expect(
       wizard.getByRole("heading", { name: "Set up payouts" }),
     ).toBeVisible();
-    await expect(creatorPage.getByText("3 / 3")).toBeVisible();
 
     const organization = await prisma.organization.findUniqueOrThrow({
       where: { id: organizationId },

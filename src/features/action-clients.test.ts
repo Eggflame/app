@@ -8,6 +8,7 @@ type Client =
   | "actionClient"
   | "sessionActionClient"
   | "adminActionClient"
+  | "creatorContextClient"
   | "creatorActionClient";
 
 const EXPECTED: Record<string, Client> = {
@@ -31,7 +32,7 @@ const EXPECTED: Record<string, Client> = {
   "campaigns/actions/admin-duplicate-campaign.ts": "adminActionClient",
   "campaigns/actions/get-fx-rates.ts": "adminActionClient",
   "creator-app/actions/complete-onboarding.ts": "creatorActionClient",
-  "creator-app/actions/connect-stripe.ts": "creatorActionClient",
+  "creator-app/actions/connect-stripe.ts": "creatorContextClient",
   "creators/actions/admin-add-creator.ts": "adminActionClient",
   "creators/actions/admin-update-creator-channels.ts": "adminActionClient",
   "creators/actions/admin-update-creator-settings.ts": "adminActionClient",
@@ -60,6 +61,7 @@ const MATCHERS: Record<Client, RegExp> = {
   actionClient: /(?<![A-Za-z])actionClient\b/,
   sessionActionClient: /\bsessionActionClient\b/,
   adminActionClient: /\badminActionClient\b/,
+  creatorContextClient: /\bcreatorContextClient\b/,
   creatorActionClient: /\bcreatorActionClient\b/,
 };
 

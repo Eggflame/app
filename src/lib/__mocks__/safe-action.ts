@@ -94,7 +94,7 @@ export const adminActionClient = createClient((actor) => {
   };
 });
 
-export const creatorActionClient = createClient(async (actor) => {
+export const creatorContextClient = createClient(async (actor) => {
   requireSession(actor);
   if (actor.user.role === "admin") {
     throw new ActionError("Unauthorized");
@@ -115,5 +115,7 @@ export const creatorActionClient = createClient(async (actor) => {
     organization,
   };
 });
+
+export const creatorActionClient = creatorContextClient;
 
 beforeEach(resetActor);

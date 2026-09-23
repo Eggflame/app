@@ -7,11 +7,11 @@ import {
   createStripeAccountOnboardingLink,
 } from "@/features/creators/stripe";
 import { logger } from "@/lib/logger";
-import { ActionError, creatorActionClient } from "@/lib/safe-action";
+import { ActionError, creatorContextClient } from "@/lib/safe-action";
 
 const CONNECT_FAILED = "Could not reach Stripe. Please try again.";
 
-export const connectStripeAction = creatorActionClient.action(
+export const connectStripeAction = creatorContextClient.action(
   async ({ ctx: { creator, organization, user } }) => {
     let stripeAccountId = creator.stripeAccountId;
 
