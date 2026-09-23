@@ -29,6 +29,7 @@ export default defineConfig({
   // Server actions round-trip through a production build and revalidate, so
   // the default 5s is too tight for almost every assertion. Specs override
   // this only where a flow is genuinely slower (release, finalize).
+  timeout: 60_000,
   expect: { timeout: 15_000 },
 
   use: {

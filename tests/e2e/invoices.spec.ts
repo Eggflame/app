@@ -360,7 +360,7 @@ async function fillSearch(page: Page, placeholder: string, value: string) {
     const input = page.getByPlaceholder(placeholder).first();
     await input.fill(value);
     await expect(input).toHaveValue(value, { timeout: 1_000 });
-  }).toPass();
+  }).toPass({ timeout: 20_000 });
 }
 
 test.describe("invoices list toolbar", () => {

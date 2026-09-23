@@ -41,18 +41,17 @@ export function ReleaseSinglePayoutButton({
 }: ReleaseSinglePayoutButtonProps) {
   const [open, setOpen] = useState(false);
 
-  const { executeAsync, isPending } = useAction(
-    adminReleaseSinglePayoutAction,
-    {
-      onSuccess: () => {
-        toast.success(`Released ${amountFormatted} to ${creatorName}`);
-        setOpen(false);
-      },
-      onError: ({ error }) => {
-        toast.error(error.serverError ?? "Failed to release payout");
-      },
-    },
-  );
+  const { executeAsync, isPending } = useAction(adminReleaseSinglePayoutAction);
+
+  async function release() {
+    const result = await executeAsync({ payoutId });
+    if (!result.data) {
+      toast.error(result.serverError ?? "Failed to release payout");
+      return;
+    }
+    toast.success(`Released ${amountFormatted} to ${creatorName}`);
+    setOpen(false);
+  }
 
   return (
     <AlertDialog open={open} onOpenChange={setOpen}>
@@ -104,10 +103,7 @@ export function ReleaseSinglePayoutButton({
         </AlertDialogHeader>
         <AlertDialogFooter>
           <AlertDialogCancel disabled={isPending}>Cancel</AlertDialogCancel>
-          <AlertDialogAction
-            onClick={() => executeAsync({ payoutId })}
-            disabled={isPending}
-          >
+          <AlertDialogAction onClick={release} disabled={isPending}>
             {isPending && <Loader2 className="size-3.5 animate-spin" />}
             Release {amountFormatted}
           </AlertDialogAction>
