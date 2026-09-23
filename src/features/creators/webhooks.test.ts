@@ -64,8 +64,26 @@ function setAccount(value: ReturnType<typeof account>) {
   resolve(stripe.v2.core.accounts.retrieve, value);
 }
 
-function setCreator(row: { id: string; organizationId: string } | null) {
-  resolve(db.creator.findFirst, row);
+function setCreator(
+  row: {
+    id: string;
+    organizationId: string;
+    stripeVerified?: boolean;
+    currency?: string;
+    taxIdTypes?: string[];
+    taxCountry?: string | null;
+  } | null,
+) {
+  resolve(
+    db.creator.findFirst,
+    row && {
+      stripeVerified: false,
+      currency: "EUR",
+      taxIdTypes: [],
+      taxCountry: null,
+      ...row,
+    },
+  );
 }
 
 function updateData(): Record<string, unknown> {
@@ -117,6 +135,21 @@ describe("handleAccountUpdated", () => {
         taxCountry: "DE",
       },
     });
+  });
+
+  it("skips the write and the log when nothing changed", async () => {
+    setCreator({
+      id: "cr_1",
+      organizationId: "org_1",
+      stripeVerified: true,
+      currency: "EUR",
+      taxIdTypes: ["de_vat"],
+      taxCountry: "DE",
+    });
+    const result = await handleAccountUpdated("acct_1");
+    expect(result?.isVerified).toBe(true);
+    expect(db.creator.update).not.toHaveBeenCalled();
+    expect(logger.info).not.toHaveBeenCalled();
   });
 
   it("warns and skips the Stripe fetch when no creator matches", async () => {
