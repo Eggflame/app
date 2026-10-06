@@ -258,6 +258,8 @@ export interface SeedPayoutScenarioOptions {
   deliverableApproved?: boolean;
   creator?: ScenarioCreator;
   amountCents?: number;
+  brand?: Omit<SeedBrandOptions, "stripeCustomerId">;
+  campaign?: { name?: string; brief?: string };
 }
 
 export interface SeededPayoutScenario {
@@ -284,12 +286,17 @@ export async function seedPayoutScenario(
 ): Promise<SeededPayoutScenario> {
   const amountCents = options.amountCents ?? 50_000;
   const customerId = await stripe.seedCustomer();
-  const brand = await seedBrand({ stripeCustomerId: customerId });
+  const brand = await seedBrand({
+    ...options.brand,
+    stripeCustomerId: customerId,
+  });
   const creator =
     options.creator ?? (await seedCreatorWithVerifiedConnect(stripe));
-  const campaign = await seedCampaign(brand.brandId, [
-    { creatorId: creator.creatorId, amountCents },
-  ]);
+  const campaign = await seedCampaign(
+    brand.brandId,
+    [{ creatorId: creator.creatorId, amountCents }],
+    options.campaign,
+  );
   await prisma.campaign.update({
     where: { id: campaign.campaignId },
     data: { status: "active", activatedAt: new Date() },

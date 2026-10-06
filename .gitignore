@@ -58,3 +58,5 @@ skills-lock.json
 # local mock/design screenshots
 /.screenshots
 /auth.json
+# verification sandbox
+/.sandbox/

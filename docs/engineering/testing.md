@@ -132,3 +132,36 @@ Hard-won rules from flake-hunting. [`tests/helpers/ui.ts`](../../tests/helpers/u
 - **`selectComboboxOption(page, placeholder, query, optionName)` for comboboxes.** The listbox is portalled out of any scope, so only the input honours it. Anchor the option pattern: `/United States/` matches three countries, `/United States \(US\)/` matches one.
 - **Blur before asserting submit state.** Edit forms validate `onBlur` and gate the submit button on `isValid`. Playwright's `fill()` never blurs, so call `.blur()` on the last filled input before expecting the submit button to be enabled.
 - **Injected Stripe faults are consumed one per SDK call.** The fake replies with `stripe-should-retry: false`, so the SDK does not retry an injected failure, and `failNext(route, { times: n })` arms exactly `n` failing calls.
+
+## Sandbox
+
+The sandbox is a long-lived copy of the app for people and agents who want to look at a change. It uses the same fixture layer as the e2e suite: the env module, the fakes and the seed helpers under `tests/`. The code lives in [`tests/sandbox/`](../../tests/sandbox).
+
+```bash
+pnpm sandbox start            # boot it, or print demo.json if it already runs
+pnpm sandbox status           # print demo.json, or "not running" with exit 1
+pnpm sandbox reset [scenario] # empty the database, seed the scenario (default: default)
+pnpm sandbox stop             # stop everything and remove demo.json
+```
+
+`start` spawns one detached daemon. It runs an in-memory MongoDB replica set, the fake services, the redirect service and `next dev --turbo`, so file changes hot reload. A cold start takes about 20 seconds. The daemon pid is in `.sandbox/daemon.pid` and its output is in `.sandbox/sandbox.log`. Do not stop the sandbox at the end of a session, because other sessions share it.
+
+The ports are the e2e ports plus 100, and MongoDB is the e2e port plus 1. Override them with `SANDBOX_MONGO_PORT`, `SANDBOX_APP_PORT`, `SANDBOX_FAKE_PORT` and `SANDBOX_SHORT_LINK_PORT` to run a second sandbox from another worktree.
+
+| Port  | What                         |
+| ----- | ---------------------------- |
+| 27032 | MongoDB, db `eggflame_sandbox` |
+| 3210  | App (`next dev`)             |
+| 3212  | Fake external services       |
+| 3214  | Redirect service             |
+
+Read `.sandbox/demo.json` before you verify. It holds the URLs, the scenario name, the `admin` persona (email, password, session cookie and landing page) and the `seeded` ids of the brand, creator and campaign. `reset` rewrites it, because the session cookie changes.
+
+The `default` scenario in [`tests/sandbox/scenarios.ts`](../../tests/sandbox/scenarios.ts) seeds:
+
+- the admin `admin@eggflame.com` / `HelloWorld123!`, the only login persona
+- the brand "Acme Brand" with a fake Stripe customer
+- the creator "Sandbox Creator", verified on Connect
+- the active campaign "Acme Launch" that links them, with an open brand invoice and a pending payout
+
+Add a scenario only when a verification needs a starting state that `default` does not give. If it needs a seed that does not exist, add the seed to `tests/helpers` so the e2e suite can use it too.

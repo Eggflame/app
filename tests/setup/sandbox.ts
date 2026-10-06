@@ -7,7 +7,7 @@
  * derivable on both sides without passing state between processes.
  */
 
-const portFromEnv = (name: string, fallback: number): number => {
+export const portFromEnv = (name: string, fallback: number): number => {
   const raw = process.env[name];
   return raw ? Number.parseInt(raw, 10) : fallback;
 };
@@ -17,7 +17,7 @@ export const MONGO_PORT = portFromEnv("E2E_MONGO_PORT", 27031);
 
 export const MONGO_REPLICA_SET = "rs0";
 
-export const MONGO_DB_NAME = "eggflame_e2e";
+export const MONGO_DB_NAME = process.env.E2E_MONGO_DB_NAME ?? "eggflame_e2e";
 
 /** Away from `pnpm dev` on 3000 and the b2b-portal sandbox on 3100. */
 export const APP_PORT = portFromEnv("E2E_APP_PORT", 3110);
