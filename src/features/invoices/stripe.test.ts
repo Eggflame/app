@@ -398,7 +398,7 @@ describe("createStripeDraftInvoice", () => {
       currency: "eur",
       collection_method: "send_invoice",
       days_until_due: 30,
-      auto_advance: false,
+      auto_advance: true,
       pending_invoice_items_behavior: "exclude",
     });
   });

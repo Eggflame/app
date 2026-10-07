@@ -27,9 +27,8 @@ function customFieldsForReference(
 
 /**
  * Creates a Stripe draft invoice with a single invoice item mirroring the
- * campaign's current total. Left as a draft (`auto_advance: false`,
- * `collection_method: "send_invoice"`) so it can be synced repeatedly as the
- * campaign changes before it is ever finalized. The placeholder
+ * campaign's current total. Left as a draft so it can be synced repeatedly
+ * as the campaign changes before it is ever finalized. The placeholder
  * `days_until_due` only satisfies Stripe's validation for `send_invoice`;
  * `finalizeAndSendStripeInvoice` sets the real due date.
  *
@@ -51,7 +50,7 @@ export async function createStripeDraftInvoice(
     currency,
     collection_method: "send_invoice",
     days_until_due: spec.daysUntilDue,
-    auto_advance: false,
+    auto_advance: true,
     pending_invoice_items_behavior: "exclude",
     ...(customFields && { custom_fields: customFields }),
     ...(spec.taxRateId && { default_tax_rates: [spec.taxRateId] }),

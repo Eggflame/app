@@ -656,6 +656,10 @@ export function invoiceRoutes(store: StripeStore): InvoiceRoutes {
           invoice.due_date = dueDate;
         }
 
+        if (request.input.auto_advance !== undefined) {
+          invoice.auto_advance = request.input.auto_advance === "true";
+        }
+
         return ok(serializeInvoice(store, invoice, request));
       }),
 
