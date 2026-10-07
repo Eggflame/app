@@ -47,3 +47,79 @@ export const saveCreatorOnboarding = async ({
     }),
   ]);
 };
+
+const campaignSummary = {
+  select: {
+    id: true,
+    name: true,
+    status: true,
+    currency: true,
+    brand: { select: { organization: { select: { name: true } } } },
+  },
+} as const;
+
+export const getCreatorWorkItems = async (creatorId: string) => {
+  return await db.campaignLineItem.findMany({
+    where: {
+      creatorId,
+      campaign: { status: { notIn: ["draft", "cancelled"] } },
+    },
+    select: {
+      id: true,
+      description: true,
+      amount: true,
+      campaign: campaignSummary,
+      deliverable: { select: { description: true, status: true } },
+      payouts: {
+        select: {
+          stripeTransferId: true,
+          stripeTransferCreatedAt: true,
+          createdAt: true,
+          selfBilledInvoice: { select: { stripeInvoicePdf: true } },
+        },
+      },
+    },
+    orderBy: { createdAt: "desc" },
+  });
+};
+
+export const getReleasedPayouts = async (creatorId: string) => {
+  return await db.payout.findMany({
+    where: { lineItem: { is: { creatorId } }, stripeTransferId: { not: null } },
+    select: {
+      id: true,
+      createdAt: true,
+      currency: true,
+      stripeTransferAmount: true,
+      stripeTransferCurrency: true,
+      stripeTransferCreatedAt: true,
+      creatorCurrencyAmount: true,
+      creatorCurrency: true,
+      campaign: campaignSummary,
+      lineItem: { select: { amount: true } },
+      selfBilledInvoice: { select: { stripeInvoicePdf: true } },
+    },
+    orderBy: { createdAt: "desc" },
+  });
+};
+
+export const getCreatorChannels = async (creatorId: string) => {
+  const channels = await db.channel.findMany({
+    where: { creatorId },
+    select: {
+      id: true,
+      platform: true,
+      handle: true,
+      url: true,
+      followerCount: true,
+    },
+    orderBy: { createdAt: "asc" },
+  });
+  return channels.map((channel) => ({
+    id: channel.id,
+    platform: channel.platform,
+    handle: channel.handle,
+    url: channel.url ?? "",
+    followerCount: channel.followerCount ?? undefined,
+  }));
+};

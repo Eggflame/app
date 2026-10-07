@@ -1,0 +1,47 @@
+import { EmptyRows } from "@/features/creator-app/components/empty-rows";
+import { PayoutsTable } from "@/features/creator-app/components/payouts-table";
+import { formatTotals } from "@/features/creator-app/components/work-stats";
+import { getReleasedPayouts } from "@/features/creator-app/db";
+import {
+  paidThisYear,
+  sumByCurrency,
+  toPayoutRows,
+} from "@/features/creator-app/work";
+import { requireCreator } from "@/lib/auth-helpers";
+import { getLocale } from "@/lib/locale";
+
+export default async function CreatorPayoutsPage() {
+  const { creator } = await requireCreator();
+  const [payouts, locale] = await Promise.all([
+    getReleasedPayouts(creator.id),
+    getLocale(),
+  ]);
+  const rows = toPayoutRows(payouts);
+  const yearTotals = sumByCurrency(
+    paidThisYear(rows, new Date()).map((row) => row.amount),
+  );
+
+  return (
+    <div className="flex flex-col gap-6">
+      <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+        <h1 className="text-[22px] font-semibold tracking-tight">Payouts</h1>
+        {rows.length > 0 && (
+          <p className="text-xs text-muted-foreground">
+            Paid out this year{" "}
+            <span className="ml-1 font-mono text-sm font-semibold text-foreground tabular-nums">
+              {formatTotals(yearTotals, creator.currency, locale)}
+            </span>
+          </p>
+        )}
+      </div>
+      {rows.length > 0 ? (
+        <PayoutsTable rows={rows} locale={locale} />
+      ) : (
+        <EmptyRows
+          title="No payouts yet"
+          hint="Payouts appear here once your approved work is paid."
+        />
+      )}
+    </div>
+  );
+}

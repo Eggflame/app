@@ -97,7 +97,7 @@ describe("connectStripeAction", () => {
     const result = await connectStripeAction();
 
     expect(result).toEqual({
-      serverError: "Your country is missing. Ask the Eggflame team to add it.",
+      serverError: "Your country is missing. Add it in Settings first.",
     });
     expect(createStripeAccount).not.toHaveBeenCalled();
     expect(createStripeAccountOnboardingLink).not.toHaveBeenCalled();

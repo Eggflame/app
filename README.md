@@ -6,9 +6,9 @@ Eggflame is a marketing agency that organizes influencer marketing campaigns for
 
 ## What This App Does Today
 
-Eggflame today is an **admin-only ops console**. Brands and creators do not have portals or self-serve accounts — they are managed entities, not users of the app. Eggflame staff (admins) operate the platform on their behalf.
+Eggflame today is an **ops console for Eggflame staff** plus a **creator app**. Creators log in at `/creator` to set up payouts, follow their campaigns and payouts, and manage their settings. Brands do not have a portal; admins operate the platform on their behalf.
 
-The only logged-in user type is **Admin** (Eggflame staff). The root route redirects non-admins to `/login`.
+Logged-in users are **Admins** (Eggflame staff, `/admin`) and **Creators** (`/creator`).
 
 ### Implemented Workflows
 
@@ -22,7 +22,7 @@ The only logged-in user type is **Admin** (Eggflame staff). The root route redir
 
 5. **Notifications** — In-app notifications for admins covering invoice paid / past due, transfer failed, self-billing failed, creator verified.
 
-For what is planned but not built (content workflow, link tracking, contracts, creator/brand portals), see the [Roadmap](#roadmap) below.
+For what is planned but not built (content workflow, link tracking, contracts, the brand portal), see the [Roadmap](#roadmap) below.
 
 ---
 
@@ -73,12 +73,12 @@ For what is planned but not built (content workflow, link tracking, contracts, c
 
 ## Roadmap
 
-Merged from the original Q1 + Q2 2026 plan. Checked items are built; unchecked items are open. Several open items depend on brand/creator portals, which do not exist yet (the app is admin-only).
+Merged from the original Q1 + Q2 2026 plan. Checked items are built; unchecked items are open. Several open items depend on a brand portal, which does not exist yet.
 
 ### Foundation
 
 - [x] Tech stack: Next.js (RSC + server actions), Prisma, MongoDB, shadcn/ui, Tailwind, Stripe; Docker, deployed to Google Cloud Run
-- [x] Authentication (Better Auth): admin console for managing users, organizations, and campaigns. Creators are invite-only via magic link (plumbing exists; there is no portal to land in yet)
+- [x] Authentication (Better Auth): admin console for managing users, organizations, and campaigns. Creators are invite-only via magic link and land in the creator app
 - [x] Admin panel over the core data models:
   - **Campaign**: a marketing campaign with budget, brief, platform fee, an associated brand, and creator line items
   - **CampaignLineItem**: one creator's engagement within a campaign (description + amount)
@@ -86,7 +86,8 @@ Merged from the original Q1 + Q2 2026 plan. Checked items are built; unchecked i
   - **Organization**: brand, creator, or the Eggflame platform itself (sibling `Brand` / `Creator` / `Platform` rows)
   - **Channel**: a creator's social channel (LinkedIn, Substack, YouTube, ...), the future hook for metric collection
 - ~~REST API over the core data models~~ Dropped: all mutations go through server actions; there is no public API
-- [ ] Brand self-signup via a hidden URL shared by email, plus onboarding flows for brands and creators (depends on portals)
+- [x] Creator onboarding: invite by email, set a password, connect Stripe from the creator app
+- [ ] Brand self-signup via a hidden URL shared by email, plus an onboarding flow for brands (depends on the brand portal)
 - [ ] Map transactions and invoices to Moneybird for accounting
 
 ### Payments and billing
@@ -96,7 +97,7 @@ Merged from the original Q1 + Q2 2026 plan. Checked items are built; unchecked i
 - [x] Brand billing via Stripe invoices: one invoice per campaign, generated automatically from campaign data (line items + platform fee), paid through the Stripe-hosted invoice page
 - [x] Self-billed creator invoices issued automatically per released payout (proof of expense, EU reverse-charge aware)
 - [ ] Payment tracking in the portal for brands: invoice list and status, instead of only the Stripe-hosted page and email
-- [ ] Payout tracking in the portal for creators: when they will be paid and whether they have been, instead of only the payout email and their Stripe Express dashboard
+- [x] Payout tracking in the portal for creators: when they will be paid and whether they have been, instead of only the payout email and their Stripe Express dashboard
 
 ### Campaign processes in the portal
 

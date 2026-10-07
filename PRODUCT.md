@@ -8,9 +8,10 @@ web
 
 ## Users
 
-- **Eggflame admins (2 staff)** — the only logged-in users. They run the agency's day-to-day operations: creating campaigns, invoicing brands, signing off deliverables, releasing payouts. Desktop, long table-heavy work sessions.
+- **Eggflame admins (2 staff)**, the primary operators. They run the agency's day-to-day operations: creating campaigns, invoicing brands, signing off deliverables, releasing payouts. Desktop, long table-heavy work sessions.
 - **The developer** builds and maintains the app part-time but is not the primary operator.
-- **Brands and creators are managed entities, not users.** They have no portals or accounts; they touch the system only through Stripe-hosted surfaces (invoice page, Connect onboarding, Express dashboard) and transactional email.
+- **Creators** log in to the creator app at `/creator` (invited by email, magic link then password). They set up payouts through Stripe Connect, see their campaigns and the status of each deliverable (Pending, Processing, Paid), download self-billed invoices for released payouts, and edit their own profile, channels and password.
+- **Brands are managed entities, not users.** They have no portal or account; they touch the system only through the Stripe-hosted invoice page and transactional email.
 
 ## Product Purpose
 
@@ -29,13 +30,13 @@ Not a product for sale — an in-house tool encoding Eggflame's specific agency 
 
 ## Capabilities and Constraints
 
-- **Admin-only today**: only `/admin/*` routes are mounted; `requireBrand()`/`requireCreator()` intentionally don't exist yet (issues #163/#164).
+- **Admin console plus creator app**: `/admin/*` for staff (`requireAdmin()`), `/creator/*` for creators (`requireCreator()`, server actions on `creatorActionClient`). There is no brand portal yet.
 - `Organization` is polymorphic via sibling models (`Brand`/`Creator`/`Platform` by `organizationId`) — no `type` discriminator; Stripe/billing/tax fields live on the siblings.
 - `Campaign.platformFeeAmount` is a flat cents amount in campaign currency, never a percentage.
 - All mutations go through next-safe-action server actions; there is no public REST API (deliberately dropped).
 - MongoDB via Prisma with `db:push` — no migrations.
 - Terminology: brands and creators are "organizations", never "users".
-- **Confirmed trajectory (2026-08): deepen the admin console first** — links/tracking, contracts, content workflow land before any brand/creator portals. Portals are on the roadmap but explicitly later.
+- **Trajectory**: the creator app covers onboarding and payout visibility. A brand portal is on the roadmap but later.
 - Open product facts: Moneybird accounting integration, contracts scope, automated creator matching/pricing (roadmap, undecided timing).
 
 ## Brand Commitments

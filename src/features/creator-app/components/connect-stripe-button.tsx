@@ -9,9 +9,11 @@ import { connectStripeAction } from "@/features/creator-app/actions/connect-stri
 export function ConnectStripeButton({
   label,
   className,
+  variant = "default",
 }: {
   label: string;
   className?: string;
+  variant?: "default" | "outline";
 }) {
   const { executeAsync, isPending, hasSucceeded } =
     useAction(connectStripeAction);
@@ -27,7 +29,13 @@ export function ConnectStripeButton({
   }
 
   return (
-    <Button size="sm" onClick={connect} disabled={isBusy} className={className}>
+    <Button
+      size="sm"
+      variant={variant}
+      onClick={connect}
+      disabled={isBusy}
+      className={className}
+    >
       {label}
       {isBusy ? <Loader2 className="animate-spin" /> : <ExternalLink />}
     </Button>

@@ -1,6 +1,6 @@
 "use client";
 
-import { Home } from "lucide-react";
+import { HandCoins, Home, Settings, Workflow } from "lucide-react";
 import Link from "next/link";
 import { Suspense } from "react";
 import Brand from "@/components/shared/navigation/brand";
@@ -14,7 +14,12 @@ import {
   SidebarRail,
 } from "@/components/ui/sidebar";
 
-const navMain = [{ title: "Home", url: "/creator", icon: Home }];
+const navMain = [
+  { title: "Home", url: "/creator", icon: Home },
+  { title: "Campaigns", url: "/creator/campaigns", icon: Workflow },
+  { title: "Payouts", url: "/creator/payouts", icon: HandCoins },
+  { title: "Settings", url: "/creator/settings", icon: Settings },
+];
 
 export function CreatorSidebar() {
   return (

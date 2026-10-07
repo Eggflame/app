@@ -18,7 +18,7 @@ export const connectStripeAction = creatorContextClient.action(
     if (!stripeAccountId) {
       if (!creator.taxCountry) {
         throw new ActionError(
-          "Your country is missing. Ask the Eggflame team to add it.",
+          "Your country is missing. Add it in Settings first.",
         );
       }
 

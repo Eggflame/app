@@ -1,15 +1,46 @@
-export function WorkSection({ isVerified }: { isVerified: boolean }) {
+import { ArrowRight } from "lucide-react";
+import Link from "next/link";
+import { EmptyRows } from "@/features/creator-app/components/empty-rows";
+import { WorkTable } from "@/features/creator-app/components/work-table";
+import type { WorkRow } from "@/features/creator-app/work";
+
+const HOME_ROW_LIMIT = 5;
+
+export function WorkSection({
+  isVerified,
+  rows,
+  locale,
+}: {
+  isVerified: boolean;
+  rows: WorkRow[];
+  locale: string;
+}) {
   return (
     <section className="flex flex-col gap-3">
-      <h2 className="text-[15px] font-semibold">Your work</h2>
-      <div className="flex flex-col items-center gap-1 border-t py-10 text-center">
-        <p className="text-sm font-medium">Nothing booked yet</p>
-        <p className="text-xs text-muted-foreground">
-          {isVerified
-            ? "Campaigns you are booked on appear here."
-            : "Campaigns appear here once your Stripe account is verified."}
-        </p>
+      <div className="flex items-baseline justify-between gap-4">
+        <h2 className="text-[15px] font-semibold">Your work</h2>
+        {rows.length > HOME_ROW_LIMIT && (
+          <Link
+            href="/creator/campaigns"
+            className="inline-flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground"
+          >
+            All campaigns
+            <ArrowRight className="size-3" />
+          </Link>
+        )}
       </div>
+      {rows.length > 0 ? (
+        <WorkTable rows={rows.slice(0, HOME_ROW_LIMIT)} locale={locale} />
+      ) : (
+        <EmptyRows
+          title="Nothing booked yet"
+          hint={
+            isVerified
+              ? "Campaigns you are booked on appear here."
+              : "Campaigns appear here once your Stripe account is verified."
+          }
+        />
+      )}
     </section>
   );
 }

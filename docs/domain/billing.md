@@ -7,6 +7,8 @@ Two independent halves that share no entities and no money, linked only by `camp
 
 A campaign's `Invoice` row exists from the moment its draft is created (a void-revert adds another, keeping the voided one as history) and produces N `Payout` rows (one per creator-linked line item) at activation. The brand paying does not automatically move money to creators - release is gated separately. See [`./campaigns.md`](./campaigns.md) for the campaign status lifecycle.
 
+Creators follow this in the creator app (`/creator`). Each line item shows Pending until its deliverable is approved, Processing once approved but not yet transferred, and Paid with the transfer date once a Transfer exists (`deriveWorkStatus` in `src/features/creator-app/work-status.ts`). Draft and cancelled campaigns are hidden, and Processing never shows a reason or an expected date. Released payouts list the self-billed invoice PDF when Stripe has produced it.
+
 ```mermaid
 sequenceDiagram
     actor Admin
