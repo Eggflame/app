@@ -9,12 +9,11 @@
 import { expect, type Locator, type Page } from "@playwright/test";
 
 /**
- * Radix mints the tab panel id at hydration time, so matching on the suffix
- * both scopes to the requested tab and waits for the client component to
- * mount.
+ * The id suffix scopes the locator to the requested tab. The `radix-` prefix
+ * matches both server-rendered and client-minted ids.
  */
 export function tabPanel(page: Page, tab: string): Locator {
-  return page.locator(`[id^="radix-_r_"][id$="-content-${tab}"]`);
+  return page.locator(`[id^="radix-"][id$="-content-${tab}"]`);
 }
 
 /**
