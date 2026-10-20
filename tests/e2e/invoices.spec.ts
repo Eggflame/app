@@ -358,7 +358,7 @@ test.describe("brand VAT", () => {
 async function fillSearch(page: Page, placeholder: string, value: string) {
   await expect(async () => {
     const input = page.getByPlaceholder(placeholder).first();
-    await input.fill(value);
+    await input.fill(value, { timeout: 2_000 });
     await expect(input).toHaveValue(value, { timeout: 1_000 });
   }).toPass({ timeout: 20_000 });
 }
@@ -473,6 +473,7 @@ test.describe("invoices list toolbar", () => {
     await expect(page).toHaveURL(/\/admin\/invoices\?status=draft,open/);
 
     const table = page.getByRole("table");
+    await expect(table.getByText(draftBrand)).toBeVisible();
     await fillSearch(page, "Search invoices...", suffix);
     await expect(table.getByText(draftBrand)).toBeVisible();
     await expect(table.getByText(paidBrand)).not.toBeVisible();
