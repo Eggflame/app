@@ -17,6 +17,23 @@ export function tabPanel(page: Page, tab: string): Locator {
 }
 
 /**
+ * Waits until React has hydrated every shadcn component and button on the
+ * page. React attaches an own `__reactProps$<random>` property to each DOM
+ * node it hydrates, holding that node's event handlers, so its presence means
+ * clicks and hovers reach React.
+ */
+export async function waitForHydration(page: Page): Promise<void> {
+  await page.waitForFunction(
+    () =>
+      Array.from(document.querySelectorAll("[data-slot], button")).every((el) =>
+        Object.keys(el).some((key) => key.startsWith("__reactProps")),
+      ),
+    undefined,
+    { timeout: 15_000 },
+  );
+}
+
+/**
  * Retries a first-interaction block until its own assertions pass. On a cold
  * page Playwright can outrace hydration: values land in the server-rendered
  * DOM, then React mounts and replaces them with empty client state, so

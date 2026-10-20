@@ -6,7 +6,9 @@
  * log and any armed faults are cleared before each test, so assertions can use
  * `lastRequest` / `requestCount` without filtering by payload and a fault
  * armed by one test cannot leak into the next. Seeded records survive, which
- * is why this is `clearTraffic()` and not `reset()`.
+ * is why this is `clearTraffic()` and not `reset()`. `page.goto` and
+ * `page.reload` resolve only after React hydrates the page, so a spec can
+ * hover or click right after navigating without racing hydration.
  */
 
 import { test as base, expect } from "@playwright/test";
@@ -16,6 +18,7 @@ import {
   type SessionCookie,
   signInAsAdmin,
 } from "./helpers/auth";
+import { waitForHydration } from "./helpers/ui";
 
 interface TestFixtures {
   stripe: FakeStripeClient;
@@ -37,6 +40,22 @@ export const test = base.extend<TestFixtures, WorkerFixtures>({
   context: async ({ context, adminCookies }, use) => {
     await applySessionCookies(context, adminCookies);
     await use(context);
+  },
+
+  page: async ({ page }, use) => {
+    const goto = page.goto.bind(page);
+    const reload = page.reload.bind(page);
+    page.goto = async (url, options) => {
+      const response = await goto(url, options);
+      await waitForHydration(page);
+      return response;
+    };
+    page.reload = async (options) => {
+      const response = await reload(options);
+      await waitForHydration(page);
+      return response;
+    };
+    await use(page);
   },
 
   stripe: [
