@@ -85,7 +85,7 @@ Merged from the original Q1 + Q2 2026 plan. Checked items are built; unchecked i
   - **Deliverable**: the delivery sign-off per line item; gates the creator's payout
   - **Organization**: brand, creator, or the Eggflame platform itself (sibling `Brand` / `Creator` / `Platform` rows)
   - **Channel**: a creator's social channel (LinkedIn, Substack, YouTube, ...), the future hook for metric collection
-- ~~REST API over the core data models~~ Dropped: all mutations go through server actions; there is no public API
+- [ ] Read-only public API at `/api/v0` (in progress, see #341)
 - [ ] Brand self-signup via a hidden URL shared by email, plus onboarding flows for brands and creators (depends on portals)
 - [ ] Map transactions and invoices to Moneybird for accounting
 
