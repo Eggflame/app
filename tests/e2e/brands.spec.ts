@@ -3,13 +3,7 @@ import { STRIPE_ROUTES } from "../fakes";
 import { expect, test } from "../fixtures";
 import { prisma } from "../helpers/db";
 import { seedBrand, uniqueSuffix } from "../helpers/seed";
-import {
-  clearEditor,
-  expectToast,
-  gotoHydrated,
-  selectComboboxOption,
-  waitForHydration,
-} from "../helpers/ui";
+import { clearEditor, expectToast, selectComboboxOption } from "../helpers/ui";
 
 async function createBrandThroughForm(
   page: Page,
@@ -17,7 +11,7 @@ async function createBrandThroughForm(
   ownerEmail: string,
   internalNotes?: string,
 ): Promise<void> {
-  await gotoHydrated(page, "/admin/brands/new");
+  await page.goto("/admin/brands/new");
 
   const submit = page.getByRole("button", { name: "Create brand" });
   await selectComboboxOption(
@@ -137,7 +131,7 @@ test.describe("brand internal notes", () => {
     const brand = await seedBrand();
     const noteText = `Prefers quarterly invoices ${uniqueSuffix()}`;
 
-    await gotoHydrated(page, `/admin/brands/${brand.organizationId}`);
+    await page.goto(`/admin/brands/${brand.organizationId}`);
 
     const newName = `${brand.name} Renamed ${uniqueSuffix()}`;
     const editor = page.locator("[data-slate-editor]:visible");
@@ -169,7 +163,6 @@ test.describe("brand internal notes", () => {
     expect(organization.name).toBe(newName);
 
     await page.reload();
-    await waitForHydration(page);
     await expect(editor).toContainText(noteText);
   });
 });

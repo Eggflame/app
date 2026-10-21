@@ -18,24 +18,19 @@ import {
   confirm,
   expectToast,
   filterByName,
-  gotoHydrated,
+  openRowMenu,
+  searchInput,
   selectComboboxOption,
   statusBadge,
   tabPanel,
-  waitForHydration,
 } from "../helpers/ui";
 import { deliverPlatformWebhook, stripeEvent } from "../helpers/webhooks";
-
-async function openRowMenu(page: Page, rowText: string): Promise<void> {
-  const row = page.getByRole("row").filter({ hasText: rowText });
-  await row.getByRole("button", { name: "Open menu" }).click();
-}
 
 async function activateThroughUi(
   page: Page,
   campaignId: string,
 ): Promise<void> {
-  await gotoHydrated(page, `/admin/campaigns/${campaignId}`);
+  await page.goto(`/admin/campaigns/${campaignId}`);
   await confirm(page, {
     trigger: page.getByRole("button", { name: "Activate campaign" }),
     confirm: "Activate",
@@ -61,7 +56,7 @@ async function createDraftWithStripeInvoiceThroughUi(
   const amountCents = options.amountCents ?? 50_000;
   const name = options.name ?? `E2E Draft Invoice ${uniqueSuffix()}`;
 
-  await gotoHydrated(page, "/admin/campaigns/new");
+  await page.goto("/admin/campaigns/new");
   await page.getByLabel("Campaign name").fill(name);
   await selectComboboxOption(
     page,
@@ -110,7 +105,7 @@ test.describe("campaign lifecycle", () => {
     await activateThroughUi(page, campaign.campaignId);
     await expectToast(page, "Campaign activated");
 
-    await gotoHydrated(page, `/admin/campaigns/${campaign.campaignId}`);
+    await page.goto(`/admin/campaigns/${campaign.campaignId}`);
     await expect(statusBadge(page)).toHaveText("active");
 
     const updated = await prisma.campaign.findUniqueOrThrow({
@@ -169,7 +164,7 @@ test.describe("campaign lifecycle", () => {
     const brand = await seedBrand({ stripeCustomerId: customerId });
     const name = `E2E Fee Only ${uniqueSuffix()}`;
 
-    await gotoHydrated(page, "/admin/campaigns/new");
+    await page.goto("/admin/campaigns/new");
     await page.getByLabel("Campaign name").fill(name);
     await selectComboboxOption(
       page,
@@ -225,7 +220,7 @@ test.describe("campaign lifecycle", () => {
       { creatorId: creator.creatorId },
     ]);
 
-    await gotoHydrated(page, `/admin/campaigns/${campaign.campaignId}`);
+    await page.goto(`/admin/campaigns/${campaign.campaignId}`);
     await expect(
       page.getByRole("alert").filter({ hasText: "Stripe" }),
     ).toContainText("brand's billing settings");
@@ -291,7 +286,7 @@ test.describe("campaign lifecycle", () => {
     });
     expect(invoice.stripeInvoiceStatus).toBe("open");
 
-    await gotoHydrated(page, `/admin/campaigns/${campaign.campaignId}`);
+    await page.goto(`/admin/campaigns/${campaign.campaignId}`);
     await page.getByRole("button", { name: "Campaign actions" }).click();
     await confirm(page, {
       trigger: page.getByRole("menuitem", { name: "Cancel campaign" }),
@@ -300,7 +295,7 @@ test.describe("campaign lifecycle", () => {
     });
     await expectToast(page, "Campaign cancelled");
 
-    await gotoHydrated(page, `/admin/campaigns/${campaign.campaignId}`);
+    await page.goto(`/admin/campaigns/${campaign.campaignId}`);
     await expect(statusBadge(page)).toHaveText("cancelled");
     await expect(
       page
@@ -345,7 +340,7 @@ test.describe("campaign lifecycle", () => {
       where: { campaignId: campaign.campaignId },
     });
 
-    await gotoHydrated(page, `/admin/campaigns/${campaign.campaignId}`);
+    await page.goto(`/admin/campaigns/${campaign.campaignId}`);
     await page.getByRole("button", { name: "Campaign actions" }).click();
     await confirm(page, {
       trigger: page.getByRole("menuitem", { name: "Void invoice" }),
@@ -368,7 +363,7 @@ test.describe("campaign lifecycle", () => {
     expect(voided.stripeInvoiceStatus).toBe("void");
     expect(voided.stripeInvoiceVoidedAt).not.toBeNull();
 
-    await gotoHydrated(page, `/admin/campaigns/${campaign.campaignId}`);
+    await page.goto(`/admin/campaigns/${campaign.campaignId}`);
     await expect(statusBadge(page)).toHaveText("draft");
     await expect(
       page
@@ -436,7 +431,7 @@ test.describe("campaign lifecycle", () => {
       where: { campaignId: campaign.campaignId },
     });
 
-    await gotoHydrated(page, `/admin/campaigns/${campaign.campaignId}`);
+    await page.goto(`/admin/campaigns/${campaign.campaignId}`);
     await page.getByRole("button", { name: "Campaign actions" }).click();
     await confirm(page, {
       trigger: page.getByRole("menuitem", { name: "Void invoice" }),
@@ -451,7 +446,7 @@ test.describe("campaign lifecycle", () => {
     await activateThroughUi(page, campaign.campaignId);
     await expectToast(page, "Campaign activated");
 
-    await gotoHydrated(page, `/admin/campaigns/${campaign.campaignId}`);
+    await page.goto(`/admin/campaigns/${campaign.campaignId}`);
     const trigger = page.getByRole("button", {
       name: "Previous invoices (1)",
     });
@@ -495,7 +490,7 @@ test.describe("campaign lifecycle", () => {
       { creatorId: creator.creatorId, amountCents: 50_000 },
     ]);
 
-    await gotoHydrated(page, `/admin/campaigns/${campaign.campaignId}`);
+    await page.goto(`/admin/campaigns/${campaign.campaignId}`);
 
     await expect(
       page.getByRole("main").getByRole("link", { name: nlBrand.name }),
@@ -529,9 +524,8 @@ test.describe("campaign lifecycle", () => {
     });
     expect(lineItems.map((li) => li.amount)).toEqual([50_000]);
 
-    await gotoHydrated(page, "/admin/campaigns");
-    await filterByName(page, "Search campaigns...", campaign.name);
-    const row = page.getByRole("row").filter({ hasText: campaign.name });
+    await page.goto("/admin/campaigns");
+    const row = await filterByName(page, campaign.name);
     await expect(row).toContainText(otherBrand.name);
   });
 });
@@ -616,7 +610,7 @@ test.describe("draft invoice", () => {
       where: { campaignId },
     });
 
-    await gotoHydrated(page, `/admin/campaigns/${campaignId}`);
+    await page.goto(`/admin/campaigns/${campaignId}`);
     const row = page
       .locator("tbody tr")
       .filter({ has: page.getByPlaceholder("Select creator") })
@@ -640,7 +634,6 @@ test.describe("draft invoice", () => {
     expect(stripeInvoice?.lines.data[0].amount).toBe(60_000);
 
     await page.reload();
-    await waitForHydration(page);
     await stripe.clearTraffic();
 
     const briefEditor = page
@@ -674,7 +667,7 @@ test.describe("draft invoice", () => {
       { brand, creator, amountCents: 40_000 },
     );
 
-    await gotoHydrated(page, `/admin/campaigns/${campaignId}`);
+    await page.goto(`/admin/campaigns/${campaignId}`);
     const newName = `${name} edited`;
     await stripe.failNext(STRIPE_ROUTES.getInvoice);
     const nameInput = page.getByLabel("Campaign name");
@@ -716,7 +709,7 @@ test.describe("draft invoice", () => {
       where: { campaignId },
     });
 
-    await gotoHydrated(page, `/admin/campaigns/${campaignId}`);
+    await page.goto(`/admin/campaigns/${campaignId}`);
     await page.getByRole("combobox", { name: "Brand" }).click();
     await page.getByRole("option", { name: newBrand.name }).click();
     await page.getByRole("button", { name: "Save changes" }).click();
@@ -806,7 +799,7 @@ test.describe("draft invoice", () => {
       where: { campaignId },
     });
 
-    await gotoHydrated(page, `/admin/campaigns/${campaignId}`);
+    await page.goto(`/admin/campaigns/${campaignId}`);
     await confirm(page, {
       trigger: page.getByRole("button", { name: "Delete draft" }),
       title: "Delete this draft?",
@@ -830,7 +823,7 @@ test.describe("draft invoice", () => {
     const brand = await seedBrand();
     const name = `E2E Blocked Brand ${uniqueSuffix()}`;
 
-    await gotoHydrated(page, "/admin/campaigns/new");
+    await page.goto("/admin/campaigns/new");
     await page.getByLabel("Campaign name").fill(name);
     await selectComboboxOption(
       page,
@@ -865,10 +858,7 @@ test.describe("campaign detail tabs", () => {
       data: { status: "active", activatedAt: new Date() },
     });
 
-    await gotoHydrated(
-      page,
-      `/admin/campaigns/${campaign.campaignId}?tab=deliverables`,
-    );
+    await page.goto(`/admin/campaigns/${campaign.campaignId}?tab=deliverables`);
     const panel = tabPanel(page, "deliverables");
     const firstRow = panel.getByRole("row").filter({ hasText: first.name });
     const secondRow = panel.getByRole("row").filter({ hasText: second.name });
@@ -888,7 +878,6 @@ test.describe("campaign detail tabs", () => {
     await expect(secondRow.getByText("Awaiting sign-off")).toBeVisible();
 
     await page.reload();
-    await waitForHydration(page);
     await expect(firstRow.getByText("Approved", { exact: true })).toBeVisible();
   });
 
@@ -901,7 +890,7 @@ test.describe("campaign detail tabs", () => {
       deliverableApproved: true,
     });
 
-    await gotoHydrated(page, `/admin/campaigns/${campaign.campaignId}`);
+    await page.goto(`/admin/campaigns/${campaign.campaignId}`);
     await expect(
       page
         .getByRole("main")
@@ -924,7 +913,6 @@ test.describe("campaign detail tabs", () => {
     ).toBeVisible();
 
     await page.reload();
-    await waitForHydration(page);
     await expect(
       tabPanel(page, "payouts").getByText(creator.name).first(),
     ).toBeVisible();
@@ -941,10 +929,7 @@ test.describe("campaign detail tabs", () => {
       deliverableApproved: true,
     });
 
-    await gotoHydrated(
-      page,
-      `/admin/campaigns/${campaign.campaignId}?tab=payouts`,
-    );
+    await page.goto(`/admin/campaigns/${campaign.campaignId}?tab=payouts`);
     const payouts = tabPanel(page, "payouts");
     await expect(payouts.getByRole("checkbox")).toHaveCount(0);
     await payouts.getByRole("button", { name: "Row actions" }).click();
@@ -958,7 +943,6 @@ test.describe("campaign detail tabs", () => {
     expect(released.stripeTransferId).toMatch(/^tr/);
 
     await page.reload();
-    await waitForHydration(page);
     await payouts.getByRole("button", { name: "Row actions" }).click();
     await expect(
       page.getByRole("menuitem", { name: "Release payout" }),
@@ -975,10 +959,7 @@ test.describe("campaign detail tabs", () => {
       select: { id: true },
     });
 
-    await gotoHydrated(
-      page,
-      `/admin/campaigns/${campaign.campaignId}?tab=deliverables`,
-    );
+    await page.goto(`/admin/campaigns/${campaign.campaignId}?tab=deliverables`);
     const row = tabPanel(page, "deliverables")
       .getByRole("row")
       .filter({ hasText: creator.name });
@@ -1021,9 +1002,8 @@ test.describe("campaign row menu", () => {
       data: { referenceId: "PO-123", platformFeeAmount: 2_500 },
     });
 
-    await gotoHydrated(page, "/admin/campaigns");
-    await filterByName(page, "Search campaigns...", campaign.name);
-    await openRowMenu(page, campaign.name);
+    await page.goto("/admin/campaigns");
+    await openRowMenu(await filterByName(page, campaign.name));
     await page.getByRole("menuitem", { name: "Duplicate" }).click();
     await expectToast(page, "Campaign duplicated");
 
@@ -1111,10 +1091,9 @@ test.describe("campaign row menu", () => {
       { creatorId: creator.creatorId },
     ]);
 
-    await gotoHydrated(page, "/admin/campaigns");
+    await page.goto("/admin/campaigns");
 
-    await filterByName(page, "Search campaigns...", activeCampaign.name);
-    await openRowMenu(page, activeCampaign.name);
+    await openRowMenu(await filterByName(page, activeCampaign.name));
     await expect(
       page.getByRole("menuitem", { name: "Duplicate" }),
     ).toBeVisible();
@@ -1123,8 +1102,7 @@ test.describe("campaign row menu", () => {
     ).not.toBeVisible();
     await page.keyboard.press("Escape");
 
-    await filterByName(page, "Search campaigns...", draftCampaign.name);
-    await openRowMenu(page, draftCampaign.name);
+    await openRowMenu(await filterByName(page, draftCampaign.name));
     await confirm(page, {
       trigger: page.getByRole("menuitem", { name: "Delete" }),
       title: "Delete this campaign?",
@@ -1147,7 +1125,7 @@ test.describe("draft footer", () => {
     const brand = await seedBrand();
     const draft = await seedCampaign(brand.brandId, []);
 
-    await gotoHydrated(page, `/admin/campaigns/${draft.campaignId}`);
+    await page.goto(`/admin/campaigns/${draft.campaignId}`);
 
     await expect(
       page.getByRole("button", { name: "Save changes" }),
@@ -1173,7 +1151,7 @@ test.describe("draft footer", () => {
       { creatorId: creator.creatorId },
     ]);
 
-    await gotoHydrated(page, `/admin/campaigns/${draft.campaignId}`);
+    await page.goto(`/admin/campaigns/${draft.campaignId}`);
 
     await expect(
       page.getByRole("button", { name: "Activate campaign" }),
@@ -1199,7 +1177,7 @@ test.describe("draft footer", () => {
       { creatorId: creator.creatorId },
     ]);
 
-    await gotoHydrated(page, `/admin/campaigns/${draft.campaignId}`);
+    await page.goto(`/admin/campaigns/${draft.campaignId}`);
 
     await confirm(page, {
       trigger: page.getByRole("button", { name: "Delete draft" }),
@@ -1226,7 +1204,7 @@ test.describe("draft footer", () => {
       { creatorId: creator.creatorId },
     ]);
 
-    await gotoHydrated(page, `/admin/campaigns/${draft.campaignId}`);
+    await page.goto(`/admin/campaigns/${draft.campaignId}`);
     await expect(
       page.getByRole("button", { name: "Activate campaign" }),
     ).toBeVisible();
@@ -1266,13 +1244,11 @@ test.describe("campaigns table state persistence", () => {
       { name: `Beta High ${suffix}` },
     );
 
-    await gotoHydrated(page, "/admin/campaigns");
+    await page.goto("/admin/campaigns");
     const table = page.getByRole("table");
-    const nameFilter = page
-      .getByRole("main")
-      .getByPlaceholder("Search campaigns...");
+    const nameFilter = searchInput(page);
 
-    await filterByName(page, "Search campaigns...", suffix);
+    await filterByName(page, suffix);
     await expect(table.getByText(low.name)).toBeVisible();
     await expect(table.getByText(high.name)).toBeVisible();
 
@@ -1308,7 +1284,6 @@ test.describe("campaigns table state persistence", () => {
     await assertPersisted();
 
     await page.reload();
-    await waitForHydration(page);
     await assertPersisted();
 
     await page

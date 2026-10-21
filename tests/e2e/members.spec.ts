@@ -10,7 +10,7 @@ import {
   confirm,
   expectToast,
   filterByName,
-  gotoHydrated,
+  openRowMenu,
   tabPanel,
 } from "../helpers/ui";
 
@@ -20,7 +20,7 @@ test.describe("members and organization deletion", () => {
     const name = `Invited Member ${suffix}`;
     const email = `member-${suffix}@example.com`;
 
-    await gotoHydrated(page, "/admin/settings?tab=members");
+    await page.goto("/admin/settings?tab=members");
     await tabPanel(page, "members")
       .getByRole("button", { name: "Invite member" })
       .click();
@@ -71,10 +71,7 @@ test.describe("members and organization deletion", () => {
       },
     });
 
-    await gotoHydrated(
-      page,
-      `/admin/brands/${brand.organizationId}?tab=people`,
-    );
+    await page.goto(`/admin/brands/${brand.organizationId}?tab=people`);
     const row = tabPanel(page, "people")
       .getByRole("row")
       .filter({ hasText: email });
@@ -104,10 +101,7 @@ test.describe("members and organization deletion", () => {
       data: { status: "active", activatedAt: new Date() },
     });
 
-    await gotoHydrated(
-      page,
-      `/admin/brands/${brand.organizationId}?tab=overview`,
-    );
+    await page.goto(`/admin/brands/${brand.organizationId}?tab=overview`);
     const deleteButton = tabPanel(page, "overview").getByRole("button", {
       name: "Delete organization",
     });
@@ -126,10 +120,7 @@ test.describe("members and organization deletion", () => {
   test("deletes an empty creator organization", async ({ page }) => {
     const creator = await seedCreator();
 
-    await gotoHydrated(
-      page,
-      `/admin/creators/${creator.organizationId}?tab=overview`,
-    );
+    await page.goto(`/admin/creators/${creator.organizationId}?tab=overview`);
     await confirm(page, {
       trigger: tabPanel(page, "overview").getByRole("button", {
         name: "Delete organization",
@@ -163,11 +154,8 @@ test.describe("members and organization deletion", () => {
       data: { status: "active", activatedAt: new Date() },
     });
 
-    await gotoHydrated(page, "/admin/brands");
-    await filterByName(page, "Search brands...", brand.name);
-
-    const row = page.getByRole("row").filter({ hasText: brand.name });
-    await row.getByRole("button", { name: "Open menu" }).click();
+    await page.goto("/admin/brands");
+    await openRowMenu(await filterByName(page, brand.name));
 
     const deleteItem = page.getByRole("menuitem", { name: "Delete brand" });
     await expect(deleteItem).toHaveAttribute("aria-disabled", "true");

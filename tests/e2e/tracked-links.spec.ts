@@ -8,7 +8,7 @@ import {
   seedPayoutScenario,
   uniqueSuffix,
 } from "../helpers/seed";
-import { expectToast, gotoHydrated, tabPanel } from "../helpers/ui";
+import { expectToast, tabPanel } from "../helpers/ui";
 import { SHORT_LINK_BASE_URL } from "../setup/sandbox";
 
 const SLUG_PATTERN = /^[0-9bcdfghjklmnpqrstvwxyz]{8}$/;
@@ -39,8 +39,7 @@ test.describe("tracked links", () => {
       select: { id: true },
     });
 
-    await gotoHydrated(
-      page,
+    await page.goto(
       `/admin/campaigns/${scenario.campaign.campaignId}/deliverables/${deliverable.id}`,
     );
 
@@ -138,10 +137,7 @@ test.describe("tracked links", () => {
       },
     });
 
-    await gotoHydrated(
-      page,
-      `/admin/campaigns/${campaign.campaignId}?tab=deliverables`,
-    );
+    await page.goto(`/admin/campaigns/${campaign.campaignId}?tab=deliverables`);
 
     const rows = tabPanel(page, "deliverables").getByRole("row");
     const badge = rows
@@ -158,8 +154,7 @@ test.describe("tracked links", () => {
         .getByRole("button", { name: "Add link" }),
     ).toBeVisible();
 
-    await gotoHydrated(
-      page,
+    await page.goto(
       `/admin/campaigns/${campaign.campaignId}/deliverables/${tracked.id}`,
     );
     await expect(
@@ -174,8 +169,7 @@ test.describe("tracked links", () => {
     const scenario = await seedPayoutScenario(stripe);
     const creatorName = scenario.creator.name;
 
-    await gotoHydrated(
-      page,
+    await page.goto(
       `/admin/campaigns/${scenario.campaign.campaignId}?tab=deliverables`,
     );
 
@@ -234,8 +228,7 @@ test.describe("tracked links", () => {
       },
     });
 
-    await gotoHydrated(
-      page,
+    await page.goto(
       `/admin/campaigns/${scenario.campaign.campaignId}/deliverables/${deliverable.id}`,
     );
 

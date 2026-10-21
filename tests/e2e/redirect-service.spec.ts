@@ -2,7 +2,7 @@ import type { APIResponse } from "@playwright/test";
 import { expect, test } from "../fixtures";
 import { prisma } from "../helpers/db";
 import { seedPayoutScenario, uniqueSuffix } from "../helpers/seed";
-import { expectToast, gotoHydrated } from "../helpers/ui";
+import { expectToast } from "../helpers/ui";
 import { BASE_URL, SHORT_LINK_BASE_URL } from "../setup/sandbox";
 
 const SCRIPT_MARKERS = /<script|<html|javascript:/i;
@@ -26,8 +26,7 @@ test.describe("redirect service", () => {
       select: { id: true },
     });
 
-    await gotoHydrated(
-      page,
+    await page.goto(
       `/admin/campaigns/${scenario.campaign.campaignId}/deliverables/${deliverable.id}`,
     );
 
@@ -152,8 +151,7 @@ test.describe("redirect service", () => {
         select: { clickCount: true, filteredClickCount: true },
       });
 
-    await gotoHydrated(
-      page,
+    await page.goto(
       `/admin/campaigns/${scenario.campaign.campaignId}/deliverables/${deliverable.id}`,
     );
 

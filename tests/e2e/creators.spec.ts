@@ -2,13 +2,7 @@ import { STRIPE_ROUTES } from "../fakes";
 import { expect, test } from "../fixtures";
 import { prisma } from "../helpers/db";
 import { seedCreator, uniqueSuffix } from "../helpers/seed";
-import {
-  clearEditor,
-  expectToast,
-  gotoHydrated,
-  selectComboboxOption,
-  waitForHydration,
-} from "../helpers/ui";
+import { clearEditor, expectToast, selectComboboxOption } from "../helpers/ui";
 
 test.describe("creator creation and onboarding", () => {
   test("creates a creator with a channel and a v2 core account", async ({
@@ -20,7 +14,7 @@ test.describe("creator creation and onboarding", () => {
     const ownerEmail = `creator-owner-${suffix}@example.com`;
     const handle = `@handle-${suffix}`;
 
-    await gotoHydrated(page, "/admin/creators/new");
+    await page.goto("/admin/creators/new");
 
     const submit = page.getByRole("button", { name: "Create creator" });
     await page.getByLabel("Creator name").fill(name);
@@ -71,7 +65,7 @@ test.describe("creator creation and onboarding", () => {
     const handle = `@handle-${suffix}`;
     const noteText = `Introduced via referral ${suffix}`;
 
-    await gotoHydrated(page, "/admin/creators/new");
+    await page.goto("/admin/creators/new");
 
     const submit = page.getByRole("button", { name: "Create creator" });
     await page.getByLabel("Creator name").fill(name);
@@ -104,7 +98,7 @@ test.describe("creator creation and onboarding", () => {
     const ownerEmail = `creator-owner-${suffix}@example.com`;
     const handleField = page.getByPlaceholder("youtube.com/@handle");
 
-    await gotoHydrated(page, "/admin/creators/new");
+    await page.goto("/admin/creators/new");
 
     const submit = page.getByRole("button", { name: "Create creator" });
     await page.getByLabel("Creator name").fill(name);
@@ -144,7 +138,7 @@ test.describe("creator creation and onboarding", () => {
     const accountId = await stripe.seedConnectAccount();
     const creator = await seedCreator({ stripeAccountId: accountId });
 
-    await gotoHydrated(page, `/admin/creators/${creator.organizationId}`);
+    await page.goto(`/admin/creators/${creator.organizationId}`);
 
     const linkInput = page.locator("input[readonly]");
     await page.getByRole("button", { name: "Get onboarding link" }).click();
@@ -152,12 +146,12 @@ test.describe("creator creation and onboarding", () => {
     const url = await linkInput.inputValue();
     expect(url).toContain("/stripe/onboarding/");
 
-    await gotoHydrated(page, url);
+    await page.goto(url);
     await expect(
       page.getByRole("button", { name: "Set up your payment account" }),
     ).toBeVisible();
 
-    await gotoHydrated(page, `${url}tampered`);
+    await page.goto(`${url}tampered`);
     await expect(
       page.getByRole("main").getByText("This link isn't valid"),
     ).toBeVisible();
@@ -173,7 +167,7 @@ test.describe("creator channels", () => {
       channels: [{ platform: "youtube", handle: `@arjancodes-${suffix}` }],
     });
 
-    await gotoHydrated(page, `/admin/creators/${creator.organizationId}`);
+    await page.goto(`/admin/creators/${creator.organizationId}`);
 
     const channelLink = page.getByRole("link", { name: "Open channel" });
     await expect(channelLink).toHaveAttribute(
@@ -189,7 +183,7 @@ test.describe("creator internal notes", () => {
     const creator = await seedCreator();
     const noteText = `Slow to respond, ping twice ${uniqueSuffix()}`;
 
-    await gotoHydrated(page, `/admin/creators/${creator.organizationId}`);
+    await page.goto(`/admin/creators/${creator.organizationId}`);
 
     const editor = page.locator("[data-slate-editor]:visible");
     const saveButton = page.getByRole("button", { name: "Save changes" });
@@ -206,7 +200,6 @@ test.describe("creator internal notes", () => {
     expect(organization.internalNotes).toBe(noteText);
 
     await page.reload();
-    await waitForHydration(page);
     await expect(editor).toContainText(noteText);
   });
 });

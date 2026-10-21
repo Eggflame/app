@@ -3,7 +3,7 @@ import { type FakeStripeClient, STRIPE_ROUTES } from "../fakes";
 import { expect, test } from "../fixtures";
 import { prisma } from "../helpers/db";
 import { seedCreator, seedPayoutScenario } from "../helpers/seed";
-import { confirm, expectToast, gotoHydrated, tabPanel } from "../helpers/ui";
+import { confirm, expectToast, tabPanel } from "../helpers/ui";
 import {
   connectAccountNotification,
   deliverConnectWebhook,
@@ -28,7 +28,7 @@ async function approveDeliverableViaCampaignPage(
   campaignId: string,
   creatorName: string,
 ): Promise<void> {
-  await gotoHydrated(page, `/admin/campaigns/${campaignId}?tab=deliverables`);
+  await page.goto(`/admin/campaigns/${campaignId}?tab=deliverables`);
   const row = tabPanel(page, "deliverables")
     .getByRole("row")
     .filter({ hasText: creatorName });
@@ -84,7 +84,7 @@ test.describe("payout release", () => {
   }) => {
     const scenario = await seedPayoutScenario(stripe);
 
-    await gotoHydrated(page, `/admin/payouts/${scenario.payoutId}`);
+    await page.goto(`/admin/payouts/${scenario.payoutId}`);
     await expect(
       page.getByRole("main").getByText("Waiting on brand invoice payment."),
     ).toBeVisible();
@@ -104,7 +104,7 @@ test.describe("payout release", () => {
       })
       .toBe("approved");
 
-    await gotoHydrated(page, `/admin/payouts/${scenario.payoutId}`);
+    await page.goto(`/admin/payouts/${scenario.payoutId}`);
     await expect(
       page.getByRole("main").getByText("Waiting on brand invoice payment."),
     ).toBeVisible();
@@ -123,7 +123,7 @@ test.describe("payout release", () => {
     expect(invoice.stripeInvoiceStatus).toBe("paid");
     expect(invoice.stripeInvoicePaidAt).not.toBeNull();
 
-    await gotoHydrated(page, `/admin/payouts/${scenario.payoutId}`);
+    await page.goto(`/admin/payouts/${scenario.payoutId}`);
     await expect(
       page.getByRole("main").getByText("Ready to release."),
     ).toBeVisible();
@@ -148,7 +148,7 @@ test.describe("payout release", () => {
     );
     expect(response.ok()).toBeTruthy();
 
-    await gotoHydrated(page, `/admin/payouts/${scenario.payoutId}`);
+    await page.goto(`/admin/payouts/${scenario.payoutId}`);
     await expect(
       page
         .getByRole("main")
@@ -162,7 +162,7 @@ test.describe("payout release", () => {
       scenario.creator.name,
     );
 
-    await gotoHydrated(page, `/admin/payouts/${scenario.payoutId}`);
+    await page.goto(`/admin/payouts/${scenario.payoutId}`);
     await expect(
       page.getByRole("main").getByText("Ready to release."),
     ).toBeVisible();
@@ -182,7 +182,7 @@ test.describe("payout release", () => {
       deliverableApproved: true,
     });
 
-    await gotoHydrated(page, `/admin/payouts/${scenario.payoutId}`);
+    await page.goto(`/admin/payouts/${scenario.payoutId}`);
     await expect(
       page.getByRole("main").getByText("Ready to release."),
     ).toBeVisible();
@@ -215,7 +215,7 @@ test.describe("payout release", () => {
       },
     });
 
-    await gotoHydrated(page, `/admin/payouts/${scenario.payoutId}`);
+    await page.goto(`/admin/payouts/${scenario.payoutId}`);
     await expect(page.getByRole("main").getByText("Transfer ID")).toBeVisible();
     await expect(
       page.getByRole("main").getByText(transferId).first(),
@@ -239,7 +239,7 @@ test.describe("payout release", () => {
       creator: { ...creator, stripeAccountId: accountId },
     });
 
-    await gotoHydrated(page, `/admin/payouts/${scenario.payoutId}`);
+    await page.goto(`/admin/payouts/${scenario.payoutId}`);
     await expect(
       page.getByRole("main").getByText("Ready to release."),
     ).toBeVisible();
@@ -264,7 +264,7 @@ test.describe("payout release", () => {
     });
     await stripe.failNext(STRIPE_ROUTES.createTransfer, { status: 400 });
 
-    await gotoHydrated(page, `/admin/payouts/${scenario.payoutId}`);
+    await page.goto(`/admin/payouts/${scenario.payoutId}`);
     await confirmReleaseFromDetailPage(page, scenario.creator.name);
     await expectToast(page, /Stripe Transfer creation failed/, {
       timeout: 30_000,
@@ -285,7 +285,7 @@ test.describe("payout release", () => {
     expect(payout.selfBillingStatus).toBe("pending");
     expect(payout.selfBilledInvoice).toBeNull();
 
-    await gotoHydrated(page, `/admin/payouts/${scenario.payoutId}`);
+    await page.goto(`/admin/payouts/${scenario.payoutId}`);
     await expect(
       page.getByRole("main").getByText("Ready to release."),
     ).toBeVisible();
@@ -299,7 +299,7 @@ test.describe("payout release", () => {
     const accountId = await stripe.seedConnectAccount();
     const creator = await seedCreator({ stripeAccountId: accountId });
 
-    await gotoHydrated(page, `/admin/creators/${creator.organizationId}`);
+    await page.goto(`/admin/creators/${creator.organizationId}`);
     const panel = tabPanel(page, "overview");
     await expect(panel.getByText("Onboarding incomplete")).toBeVisible();
 
@@ -322,7 +322,7 @@ test.describe("payout release", () => {
       })
       .toEqual({ stripeVerified: true, taxCountry: "DE" });
 
-    await gotoHydrated(page, `/admin/creators/${creator.organizationId}`);
+    await page.goto(`/admin/creators/${creator.organizationId}`);
     await expect(panel.getByText("Active", { exact: true })).toBeVisible();
   });
 
@@ -347,7 +347,7 @@ test.describe("payout release", () => {
     expect(payout.stripeTransferId).toMatch(/^tr/);
     expect(await stripe.requestCount(STRIPE_ROUTES.createTransfer)).toBe(1);
 
-    await gotoHydrated(page, `/admin/payouts/${scenario.payoutId}`);
+    await page.goto(`/admin/payouts/${scenario.payoutId}`);
     await expect(
       page.getByRole("main").getByText(/Funds available on/),
     ).not.toBeVisible();

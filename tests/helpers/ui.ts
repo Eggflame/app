@@ -23,6 +23,9 @@ export function tabPanel(page: Page, tab: string): Locator {
  * transition remounts the page right after hydration, so a hidden server
  * copy of the page can sit outside `main` until the deferred reveal runs.
  * Waiting for its streaming nodes to go keeps that copy out of lookups.
+ * The `page` fixture in tests/fixtures.ts calls this after every `goto` and
+ * `reload`. Specs call it by hand only after a client-side navigation that
+ * remounts the page.
  */
 export async function waitForHydration(page: Page): Promise<void> {
   await page.waitForFunction(() =>
@@ -37,27 +40,32 @@ export async function waitForHydration(page: Page): Promise<void> {
   ).toHaveCount(0);
 }
 
-export async function gotoHydrated(page: Page, url: string): Promise<void> {
-  await page.goto(url);
-  await waitForHydration(page);
+export function searchInput(page: Page): Locator {
+  return page.getByRole("main").getByPlaceholder(/^Search /);
 }
 
 export async function filterByName(
   page: Page,
-  placeholder: string,
   value: string,
-): Promise<void> {
-  const main = page.getByRole("main");
-  await main.getByPlaceholder(placeholder).fill(value);
-  await expect(
-    main.getByRole("row").filter({ hasText: value }).first(),
-  ).toBeVisible();
+): Promise<Locator> {
+  await searchInput(page).fill(value);
+  const row = page
+    .getByRole("main")
+    .getByRole("row")
+    .filter({ hasText: value })
+    .first();
+  await expect(row).toBeVisible();
+  return row;
+}
+
+export async function openRowMenu(row: Locator): Promise<void> {
+  await row.getByRole("button", { name: "Open menu" }).click();
 }
 
 /**
  * Clears a Slate rich-text editor before retyping into it. Callers reach the
- * editor through `gotoHydrated`, so the editor is live and a single
- * `ControlOrMeta+a` + `Backspace` pass selects and deletes the whole
+ * editor through `page.goto`, which waits for hydration, so the editor is
+ * live and a single `ControlOrMeta+a` + `Backspace` pass selects and deletes the whole
  * document. The emptiness check below makes a partial clear fail here
  * instead of leaving stale text for the caller to type after.
  *

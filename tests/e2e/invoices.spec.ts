@@ -10,13 +10,7 @@ import {
   seedCreator,
   uniqueSuffix,
 } from "../helpers/seed";
-import {
-  confirm,
-  expectToast,
-  filterByName,
-  gotoHydrated,
-  statusBadge,
-} from "../helpers/ui";
+import { confirm, expectToast, filterByName, statusBadge } from "../helpers/ui";
 import { deliverPlatformWebhook, stripeEvent } from "../helpers/webhooks";
 
 interface SeedListedInvoiceOptions {
@@ -61,7 +55,7 @@ async function seedActivatedCampaign(
 ) {
   const seeded = await seedBillableCampaign(stripe, { amounts: [amountCents] });
 
-  await gotoHydrated(page, `/admin/campaigns/${seeded.campaign.campaignId}`);
+  await page.goto(`/admin/campaigns/${seeded.campaign.campaignId}`);
   await confirm(page, {
     trigger: page.getByRole("button", { name: "Activate campaign" }),
     confirm: "Activate",
@@ -86,7 +80,7 @@ test.describe("brand invoices", () => {
       75_000,
     );
 
-    await gotoHydrated(page, `/admin/invoices/${invoice.id}`);
+    await page.goto(`/admin/invoices/${invoice.id}`);
     await expect(statusBadge(page)).toHaveText("open");
     await expect(
       page.getByRole("main").getByText("Awaiting payment").first(),
@@ -180,7 +174,7 @@ test.describe("brand invoices", () => {
     });
     expect(stillActive.status).toBe("active");
 
-    await gotoHydrated(page, `/admin/campaigns/${campaign.campaignId}`);
+    await page.goto(`/admin/campaigns/${campaign.campaignId}`);
     await expect(statusBadge(page)).toHaveText("active");
     await expect(
       page.getByRole("main").getByText(/Release 1 payout/),
@@ -233,7 +227,7 @@ async function activateBrandVatCampaign(
     });
   }
 
-  await gotoHydrated(page, `/admin/campaigns/${seeded.campaign.campaignId}`);
+  await page.goto(`/admin/campaigns/${seeded.campaign.campaignId}`);
   await confirm(page, {
     trigger: page.getByRole("button", { name: "Activate campaign" }),
     confirm: "Activate",
@@ -261,7 +255,7 @@ test.describe("brand VAT", () => {
     expect(invoice.stripeInvoiceTax).toBe(11_550);
     expect(invoice.stripeInvoiceAmountDue).toBe(66_550);
 
-    await gotoHydrated(page, `/admin/invoices/${invoice.id}`);
+    await page.goto(`/admin/invoices/${invoice.id}`);
     await expect(
       page.getByRole("main").getByText("Awaiting payment (incl. 21% VAT)"),
     ).toBeVisible();
@@ -272,7 +266,7 @@ test.describe("brand VAT", () => {
         .first(),
     ).toBeVisible();
 
-    await gotoHydrated(page, `/admin/campaigns/${campaign.campaignId}`);
+    await page.goto(`/admin/campaigns/${campaign.campaignId}`);
     await expect(
       page
         .getByRole("main")
@@ -293,7 +287,7 @@ test.describe("brand VAT", () => {
       expect(invoice.stripeInvoiceTax).toBeFalsy();
       expect(invoice.stripeInvoiceAmountDue).toBe(50_000);
 
-      await gotoHydrated(page, `/admin/invoices/${invoice.id}`);
+      await page.goto(`/admin/invoices/${invoice.id}`);
       await expect(
         page.getByRole("main").getByText("Awaiting payment", { exact: true }),
       ).toBeVisible();
@@ -337,7 +331,7 @@ test.describe("brand VAT", () => {
     );
     expect(response.status()).toBe(200);
 
-    await gotoHydrated(page, `/admin/campaigns/${campaign.campaignId}`);
+    await page.goto(`/admin/campaigns/${campaign.campaignId}`);
     await confirm(page, {
       trigger: page.getByRole("button", { name: /^Release/ }),
       title: "Release 1 payout?",
@@ -366,13 +360,13 @@ test.describe("invoices list toolbar", () => {
     await seedListedInvoice({ brandName: matchBrand });
     await seedListedInvoice({ brandName: otherBrand });
 
-    await gotoHydrated(page, "/admin/invoices");
+    await page.goto("/admin/invoices");
     const table = page.getByRole("table");
-    await filterByName(page, "Search invoices...", suffix);
+    await filterByName(page, suffix);
     await expect(table.getByText(matchBrand)).toBeVisible();
     await expect(table.getByText(otherBrand)).toBeVisible();
 
-    await filterByName(page, "Search invoices...", matchBrand);
+    await filterByName(page, matchBrand);
     await expect(table.getByText(matchBrand)).toBeVisible();
     await expect(table.getByText(otherBrand)).not.toBeVisible();
   });
@@ -384,16 +378,16 @@ test.describe("invoices list toolbar", () => {
     await seedListedInvoice({ campaignName: matchCampaign });
     await seedListedInvoice({ campaignName: otherCampaign });
 
-    await gotoHydrated(page, "/admin/invoices");
+    await page.goto("/admin/invoices");
     const table = page.getByRole("table");
 
     // Same status-sort fragility as the status filter test: scope to this
     // test's rows before asserting on the unfiltered table.
-    await filterByName(page, "Search invoices...", suffix);
+    await filterByName(page, suffix);
     await expect(table.getByText(matchCampaign)).toBeVisible();
     await expect(table.getByText(otherCampaign)).toBeVisible();
 
-    await filterByName(page, "Search invoices...", matchCampaign);
+    await filterByName(page, matchCampaign);
     await expect(table.getByText(matchCampaign)).toBeVisible();
     await expect(table.getByText(otherCampaign)).not.toBeVisible();
     await expect(page).toHaveURL(/q=/);
@@ -412,13 +406,13 @@ test.describe("invoices list toolbar", () => {
     });
     await seedListedInvoice({ brandName: paidBrand, status: "paid" });
 
-    await gotoHydrated(page, "/admin/invoices");
+    await page.goto("/admin/invoices");
     const table = page.getByRole("table");
 
     // Scope to this test's rows: the table sorts by status priority first,
     // so accumulated seed data elsewhere in the suite can otherwise push
     // the paid row onto a later page before status filtering narrows it.
-    await filterByName(page, "Search invoices...", suffix);
+    await filterByName(page, suffix);
     await expect(table.getByText(draftBrand)).toBeVisible();
     await expect(table.getByText(paidBrand)).toBeVisible();
 
@@ -436,7 +430,7 @@ test.describe("invoices list toolbar", () => {
     // query string is untouched by it, and reloading the same URL (still
     // scoped by the earlier search) comes back filtered from storage alone.
     await expect(page).not.toHaveURL(/status=/);
-    await gotoHydrated(page, page.url());
+    await page.goto(page.url());
     await expect(table.getByText(draftBrand)).toBeVisible();
     await expect(table.getByText(paidBrand)).not.toBeVisible();
   });
@@ -464,12 +458,12 @@ test.describe("invoices list toolbar", () => {
       ] as [string, string],
     );
 
-    await gotoHydrated(page, "/admin");
+    await page.goto("/admin");
     await page.getByRole("link", { name: /outstanding/ }).click();
     await expect(page).toHaveURL(/\/admin\/invoices\?status=draft,open/);
 
     const table = page.getByRole("table");
-    await filterByName(page, "Search invoices...", suffix);
+    await filterByName(page, suffix);
     await expect(table.getByText(draftBrand)).toBeVisible();
     await expect(table.getByText(paidBrand)).not.toBeVisible();
   });

@@ -7,14 +7,7 @@ import {
 import { expect, test } from "../fixtures";
 import { prisma } from "../helpers/db";
 import { seedCreator, seedPayoutScenario } from "../helpers/seed";
-import {
-  confirm,
-  detailRow,
-  expectToast,
-  gotoHydrated,
-  tabPanel,
-  waitForHydration,
-} from "../helpers/ui";
+import { confirm, detailRow, expectToast, tabPanel } from "../helpers/ui";
 import {
   connectAccountNotification,
   deliverConnectWebhook,
@@ -57,8 +50,7 @@ test.describe("self-billed invoices", () => {
     });
     const { creator } = scenario;
 
-    await gotoHydrated(
-      page,
+    await page.goto(
       `/admin/campaigns/${scenario.campaign.campaignId}?tab=payouts`,
     );
     await releaseThroughUi(page, creator.name);
@@ -112,7 +104,6 @@ test.describe("self-billed invoices", () => {
     });
 
     await page.reload();
-    await waitForHydration(page);
     await expect(
       tabPanel(page, "payouts").getByText("Released · self-billed", {
         exact: true,
@@ -131,8 +122,7 @@ test.describe("self-billed invoices", () => {
 
     await stripe.failNext(STRIPE_ROUTES.createInvoiceItem);
 
-    await gotoHydrated(
-      page,
+    await page.goto(
       `/admin/campaigns/${scenario.campaign.campaignId}?tab=payouts`,
     );
     await releaseThroughUi(page, scenario.creator.name);
@@ -160,7 +150,6 @@ test.describe("self-billed invoices", () => {
     ).not.toBeNull();
 
     await page.reload();
-    await waitForHydration(page);
     await creatorRow(page, scenario.creator.name)
       .getByRole("button", { name: "Row actions" })
       .click();
@@ -189,8 +178,7 @@ test.describe("self-billed invoices", () => {
       creator: { ...creator, stripeAccountId: null },
     });
 
-    await gotoHydrated(
-      page,
+    await page.goto(
       `/admin/campaigns/${scenario.campaign.campaignId}?tab=payouts`,
     );
 
@@ -208,8 +196,7 @@ test.describe("self-billed invoices", () => {
       creator: { ...creator, stripeAccountId: null },
     });
 
-    await gotoHydrated(
-      page,
+    await page.goto(
       `/admin/campaigns/${scenario.campaign.campaignId}?tab=payouts`,
     );
 
@@ -269,7 +256,7 @@ test.describe("self-billed invoice VAT treatment", () => {
     invoice: RecordedRequest["input"];
     item: RecordedRequest["input"];
   }> {
-    await gotoHydrated(page, `/admin/campaigns/${campaignId}?tab=payouts`);
+    await page.goto(`/admin/campaigns/${campaignId}?tab=payouts`);
     await releaseThroughUi(page, creatorName);
     await expectToast(page, `Released payout to ${creatorName}`, {
       timeout: 30_000,
@@ -327,7 +314,7 @@ test.describe("self-billed invoice VAT treatment", () => {
     expect(selfBilled.stripeInvoiceAmount).toBe(60_500);
     expect(selfBilled.stripeInvoiceTax).toBe(10_500);
 
-    await gotoHydrated(page, `/admin/payouts/${scenario.payoutId}`);
+    await page.goto(`/admin/payouts/${scenario.payoutId}`);
     await expect(
       page.getByRole("heading", { name: "Payout", exact: true }),
     ).toBeVisible();
