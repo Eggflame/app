@@ -5,8 +5,9 @@ import { seedCreator, uniqueSuffix } from "../helpers/seed";
 import {
   clearEditor,
   expectToast,
+  gotoHydrated,
   selectComboboxOption,
-  settle,
+  waitForHydration,
 } from "../helpers/ui";
 
 test.describe("creator creation and onboarding", () => {
@@ -19,17 +20,15 @@ test.describe("creator creation and onboarding", () => {
     const ownerEmail = `creator-owner-${suffix}@example.com`;
     const handle = `@handle-${suffix}`;
 
-    await page.goto("/admin/creators/new");
+    await gotoHydrated(page, "/admin/creators/new");
 
     const submit = page.getByRole("button", { name: "Create creator" });
-    await settle(async () => {
-      await page.getByLabel("Creator name").fill(name);
-      await page.getByLabel("Owner name").fill("E2E Creator Owner");
-      await page.getByLabel("Owner email").fill(ownerEmail);
-      await selectComboboxOption(page, "Country", "Germany", /Germany/);
-      await page.getByPlaceholder("youtube.com/@handle").fill(handle);
-      await expect(submit).toBeEnabled({ timeout: 2_000 });
-    });
+    await page.getByLabel("Creator name").fill(name);
+    await page.getByLabel("Owner name").fill("E2E Creator Owner");
+    await page.getByLabel("Owner email").fill(ownerEmail);
+    await selectComboboxOption(page, "Country", "Germany", /Germany/);
+    await page.getByPlaceholder("youtube.com/@handle").fill(handle);
+    await expect(submit).toBeEnabled();
     await submit.click();
 
     await expect(page).toHaveURL(/\/admin\/creators\/[0-9a-f]{24}$/, {
@@ -72,19 +71,17 @@ test.describe("creator creation and onboarding", () => {
     const handle = `@handle-${suffix}`;
     const noteText = `Introduced via referral ${suffix}`;
 
-    await page.goto("/admin/creators/new");
+    await gotoHydrated(page, "/admin/creators/new");
 
     const submit = page.getByRole("button", { name: "Create creator" });
-    await settle(async () => {
-      await page.getByLabel("Creator name").fill(name);
-      await page.getByLabel("Owner name").fill("E2E Creator Owner");
-      await page.getByLabel("Owner email").fill(ownerEmail);
-      await selectComboboxOption(page, "Country", "Germany", /Germany/);
-      await page.getByPlaceholder("youtube.com/@handle").fill(handle);
-      await page.locator("[data-slate-editor]").click();
-      await page.keyboard.type(noteText);
-      await expect(submit).toBeEnabled({ timeout: 2_000 });
-    });
+    await page.getByLabel("Creator name").fill(name);
+    await page.getByLabel("Owner name").fill("E2E Creator Owner");
+    await page.getByLabel("Owner email").fill(ownerEmail);
+    await selectComboboxOption(page, "Country", "Germany", /Germany/);
+    await page.getByPlaceholder("youtube.com/@handle").fill(handle);
+    await page.locator("[data-slate-editor]").click();
+    await page.keyboard.type(noteText);
+    await expect(submit).toBeEnabled();
     await submit.click();
 
     await expect(page).toHaveURL(/\/admin\/creators\/[0-9a-f]{24}$/, {
@@ -107,19 +104,18 @@ test.describe("creator creation and onboarding", () => {
     const ownerEmail = `creator-owner-${suffix}@example.com`;
     const handleField = page.getByPlaceholder("youtube.com/@handle");
 
-    await page.goto("/admin/creators/new");
+    await gotoHydrated(page, "/admin/creators/new");
 
     const submit = page.getByRole("button", { name: "Create creator" });
-    await settle(async () => {
-      await page.getByLabel("Creator name").fill(name);
-      await page.getByLabel("Owner name").fill("E2E Creator Owner");
-      await page.getByLabel("Owner email").fill(ownerEmail);
-      await selectComboboxOption(page, "Country", "Germany", /Germany/);
-      await handleField.fill(`https://www.youtube.com/@arjancodes-${suffix}`);
-      await handleField.blur();
-      await expect(handleField).toHaveValue(`@arjancodes-${suffix}`);
-      await expect(submit).toBeEnabled({ timeout: 2_000 });
-    });
+    await page.getByLabel("Creator name").fill(name);
+    await page.getByLabel("Owner name").fill("E2E Creator Owner");
+    await page.getByLabel("Owner email").fill(ownerEmail);
+    await selectComboboxOption(page, "Country", "Germany", /Germany/);
+    await handleField.fill(`https://www.youtube.com/@arjancodes-${suffix}`);
+    await handleField.focus();
+    await handleField.blur();
+    await expect(handleField).toHaveValue(`@arjancodes-${suffix}`);
+    await expect(submit).toBeEnabled();
     await submit.click();
 
     await expect(page).toHaveURL(/\/admin\/creators\/[0-9a-f]{24}$/, {
@@ -148,22 +144,20 @@ test.describe("creator creation and onboarding", () => {
     const accountId = await stripe.seedConnectAccount();
     const creator = await seedCreator({ stripeAccountId: accountId });
 
-    await page.goto(`/admin/creators/${creator.organizationId}`);
+    await gotoHydrated(page, `/admin/creators/${creator.organizationId}`);
 
     const linkInput = page.locator("input[readonly]");
-    await settle(async () => {
-      await page.getByRole("button", { name: "Get onboarding link" }).click();
-      await expect(linkInput).toBeVisible({ timeout: 5_000 });
-    });
+    await page.getByRole("button", { name: "Get onboarding link" }).click();
+    await expect(linkInput).toBeVisible();
     const url = await linkInput.inputValue();
     expect(url).toContain("/stripe/onboarding/");
 
-    await page.goto(url);
+    await gotoHydrated(page, url);
     await expect(
       page.getByRole("button", { name: "Set up your payment account" }),
     ).toBeVisible();
 
-    await page.goto(`${url}tampered`);
+    await gotoHydrated(page, `${url}tampered`);
     await expect(
       page.getByRole("main").getByText("This link isn't valid"),
     ).toBeVisible();
@@ -179,7 +173,7 @@ test.describe("creator channels", () => {
       channels: [{ platform: "youtube", handle: `@arjancodes-${suffix}` }],
     });
 
-    await page.goto(`/admin/creators/${creator.organizationId}`);
+    await gotoHydrated(page, `/admin/creators/${creator.organizationId}`);
 
     const channelLink = page.getByRole("link", { name: "Open channel" });
     await expect(channelLink).toHaveAttribute(
@@ -195,15 +189,13 @@ test.describe("creator internal notes", () => {
     const creator = await seedCreator();
     const noteText = `Slow to respond, ping twice ${uniqueSuffix()}`;
 
-    await page.goto(`/admin/creators/${creator.organizationId}`);
+    await gotoHydrated(page, `/admin/creators/${creator.organizationId}`);
 
     const editor = page.locator("[data-slate-editor]:visible");
     const saveButton = page.getByRole("button", { name: "Save changes" });
-    await settle(async () => {
-      await clearEditor(page, editor);
-      await page.keyboard.type(noteText);
-      await expect(saveButton).toBeEnabled({ timeout: 2_000 });
-    });
+    await clearEditor(page, editor);
+    await page.keyboard.type(noteText);
+    await expect(saveButton).toBeEnabled();
 
     await saveButton.click();
     await expectToast(page, "Changes saved");
@@ -214,6 +206,7 @@ test.describe("creator internal notes", () => {
     expect(organization.internalNotes).toBe(noteText);
 
     await page.reload();
+    await waitForHydration(page);
     await expect(editor).toContainText(noteText);
   });
 });

@@ -12,8 +12,9 @@ import {
 import {
   clearEditor,
   expectToast,
+  gotoHydrated,
   selectComboboxOption,
-  settle,
+  waitForHydration,
 } from "../helpers/ui";
 
 const BRIEF_DRAFT_KEY = "eggflame:draft:campaign:new:brief";
@@ -116,17 +117,15 @@ test.describe("rich text editor", () => {
     });
     const name = `E2E Rich Brief ${uniqueSuffix()}`;
 
-    await page.goto("/admin/campaigns/new");
+    await gotoHydrated(page, "/admin/campaigns/new");
 
     const brief = fieldEditor(page, "Brief");
-    await settle(async () => {
-      await clearEditor(page, brief);
-      await page.keyboard.type("## Goals");
-      // Only a live editor converts the markdown shortcut into a heading.
-      await expect(
-        brief.getByRole("heading", { level: 2, name: "Goals" }),
-      ).toBeVisible({ timeout: 2_000 });
-    });
+    await clearEditor(page, brief);
+    await page.keyboard.type("## Goals");
+    // Only a live editor converts the markdown shortcut into a heading.
+    await expect(
+      brief.getByRole("heading", { level: 2, name: "Goals" }),
+    ).toBeVisible();
 
     await page.keyboard.press("Enter");
     await page.keyboard.type("- reach");
@@ -160,7 +159,7 @@ test.describe("rich text editor", () => {
       stripe,
     }) => {
       const campaign = await seedNotesCampaign(stripe);
-      await page.goto(`/admin/campaigns/${campaign.campaignId}`);
+      await gotoHydrated(page, `/admin/campaigns/${campaign.campaignId}`);
       await expect(
         page.getByRole("heading", { name: "Internal notes", exact: true }),
       ).toBeVisible();
@@ -174,11 +173,9 @@ test.describe("rich text editor", () => {
       await expect(saveButton).toBeHidden();
 
       const noteText = `Great creator, low overhead ${uniqueSuffix()}`;
-      await settle(async () => {
-        await clearEditor(page, notesEditor(page));
-        await page.keyboard.type(noteText);
-        await expect(saveButton).toBeVisible({ timeout: 2_000 });
-      });
+      await clearEditor(page, notesEditor(page));
+      await page.keyboard.type(noteText);
+      await expect(saveButton).toBeVisible();
       await expect(page.getByText("You have unsaved changes")).toBeVisible();
       await expect(saveButton).toBeEnabled();
 
@@ -195,6 +192,7 @@ test.describe("rich text editor", () => {
       await expect(notesEditor(page)).toContainText(noteText);
 
       await page.reload();
+      await waitForHydration(page);
       await expect(notesEditor(page)).toContainText(noteText);
       await expect(saveButton).toBeHidden();
     });
@@ -204,7 +202,7 @@ test.describe("rich text editor", () => {
       stripe,
     }) => {
       const campaign = await seedNotesCampaign(stripe);
-      await page.goto(`/admin/campaigns/${campaign.campaignId}`);
+      await gotoHydrated(page, `/admin/campaigns/${campaign.campaignId}`);
       await expect(
         page.getByRole("heading", { name: "Internal notes", exact: true }),
       ).toBeVisible();
@@ -215,11 +213,9 @@ test.describe("rich text editor", () => {
       });
       const saveButton = page.getByRole("button", { name: "Save changes" });
       const discardedText = `Draft thought that should not persist ${uniqueSuffix()}`;
-      await settle(async () => {
-        await clearEditor(page, notesEditor(page));
-        await page.keyboard.type(discardedText);
-        await expect(saveButton).toBeVisible({ timeout: 2_000 });
-      });
+      await clearEditor(page, notesEditor(page));
+      await page.keyboard.type(discardedText);
+      await expect(saveButton).toBeVisible();
       await discardButton.click();
 
       const dialog = page.getByRole("alertdialog", {
@@ -248,39 +244,31 @@ test.describe("rich text editor", () => {
         { creatorId: creator.creatorId },
       ]);
 
-      await page.goto(`/admin/campaigns/${campaign.campaignId}`);
+      await gotoHydrated(page, `/admin/campaigns/${campaign.campaignId}`);
 
       const notes = notesEditor(page);
       await expect(notes.locator("[data-slate-placeholder]")).toHaveText(
         "Notes for the team. Never shown to brands or creators.",
       );
 
-      await settle(async () => {
-        await notes.click();
-        await page.keyboard.type("Handle with care");
-        await expect(notes.locator("[data-slate-placeholder]")).toBeHidden({
-          timeout: 2_000,
-        });
-      });
+      await notes.click();
+      await page.keyboard.type("Handle with care");
+      await expect(notes.locator("[data-slate-placeholder]")).toBeHidden();
     });
 
     test("shows the placeholder on the new campaign page's notes editor and hides it once typed", async ({
       page,
     }) => {
-      await page.goto("/admin/campaigns/new");
+      await gotoHydrated(page, "/admin/campaigns/new");
 
       const notes = notesEditor(page);
       await expect(notes.locator("[data-slate-placeholder]")).toHaveText(
         "Notes for the team. Never shown to brands or creators.",
       );
 
-      await settle(async () => {
-        await notes.click();
-        await page.keyboard.type("Handle with care");
-        await expect(notes.locator("[data-slate-placeholder]")).toBeHidden({
-          timeout: 2_000,
-        });
-      });
+      await notes.click();
+      await page.keyboard.type("Handle with care");
+      await expect(notes.locator("[data-slate-placeholder]")).toBeHidden();
     });
   });
 
@@ -290,18 +278,15 @@ test.describe("rich text editor", () => {
     }) => {
       const draftText = `Unsaved brief draft ${uniqueSuffix()}`;
 
-      await page.goto("/admin/campaigns/new");
+      await gotoHydrated(page, "/admin/campaigns/new");
       const brief = fieldEditor(page, "Brief");
-      await settle(async () => {
-        await clearEditor(page, brief);
-        await page.keyboard.type(draftText);
-        // The draft write is debounced 500ms and only a live editor performs
-        // it, so its arrival proves hydration and makes the reload safe.
-        await expect
-          .poll(() => readBriefDraft(page), { timeout: 2_500 })
-          .toContain(draftText);
-      });
+      await clearEditor(page, brief);
+      await page.keyboard.type(draftText);
+      // The draft write is debounced 500ms, so wait for it to land before
+      // the reload.
+      await expect.poll(() => readBriefDraft(page)).toContain(draftText);
       await page.reload();
+      await waitForHydration(page);
 
       const banner = draftBanner(page);
       await expect(banner).toBeVisible();
@@ -317,16 +302,13 @@ test.describe("rich text editor", () => {
     }) => {
       const draftText = `Unsaved brief draft ${uniqueSuffix()}`;
 
-      await page.goto("/admin/campaigns/new");
+      await gotoHydrated(page, "/admin/campaigns/new");
       const brief = fieldEditor(page, "Brief");
-      await settle(async () => {
-        await clearEditor(page, brief);
-        await page.keyboard.type(draftText);
-        await expect
-          .poll(() => readBriefDraft(page), { timeout: 2_500 })
-          .toContain(draftText);
-      });
+      await clearEditor(page, brief);
+      await page.keyboard.type(draftText);
+      await expect.poll(() => readBriefDraft(page)).toContain(draftText);
       await page.reload();
+      await waitForHydration(page);
 
       const banner = draftBanner(page);
       await expect(banner).toBeVisible();
@@ -335,6 +317,7 @@ test.describe("rich text editor", () => {
       await expect(banner).toBeHidden();
 
       await page.reload();
+      await waitForHydration(page);
       await expect(
         page.getByText("You have an unsaved draft from earlier."),
       ).toBeHidden();
@@ -353,7 +336,7 @@ test.describe("rich text editor", () => {
         { brief: LONG_BRIEF },
       );
 
-      await page.goto(`/admin/campaigns/${campaign.campaignId}`);
+      await gotoHydrated(page, `/admin/campaigns/${campaign.campaignId}`);
 
       const group = page.getByRole("group").filter({ hasText: "Brief" });
       const brief = group.locator("[data-slate-editor]");
@@ -384,7 +367,7 @@ test.describe("rich text editor", () => {
         { brief: "A short brief that fits without collapsing." },
       );
 
-      await page.goto(`/admin/campaigns/${campaign.campaignId}`);
+      await gotoHydrated(page, `/admin/campaigns/${campaign.campaignId}`);
 
       const group = page.getByRole("group").filter({ hasText: "Brief" });
       await expect(group.locator("[data-slate-editor]")).toBeVisible();
@@ -400,7 +383,7 @@ test.describe("rich text editor", () => {
         { creatorId: creator.creatorId },
       ]);
 
-      await page.goto(`/admin/campaigns/${campaign.campaignId}`);
+      await gotoHydrated(page, `/admin/campaigns/${campaign.campaignId}`);
 
       const brief = fieldEditor(page, "Brief");
       await expect(brief.locator("[data-slate-placeholder]")).toHaveText(
@@ -419,7 +402,8 @@ test.describe("rich text editor", () => {
         data: { description: LONG_BRIEF },
       });
 
-      await page.goto(
+      await gotoHydrated(
+        page,
         `/admin/campaigns/${scenario.campaign.campaignId}/deliverables/${deliverableId}`,
       );
 

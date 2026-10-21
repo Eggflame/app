@@ -2,7 +2,7 @@ import type { Locator, Page } from "@playwright/test";
 import { expect, test } from "../fixtures";
 import { prisma } from "../helpers/db";
 import { seedChannel, seedPayoutScenario, uniqueSuffix } from "../helpers/seed";
-import { expectToast } from "../helpers/ui";
+import { expectToast, gotoHydrated, waitForHydration } from "../helpers/ui";
 
 function publicationCell(page: Page): Locator {
   return page.getByRole("main").getByTestId("deliverable-publication");
@@ -35,7 +35,8 @@ test.describe("deliverable publication facts", () => {
     const url = `https://www.instagram.com/p/${uniqueSuffix()}/`;
     const deliverableId = await deliverableIdFor(scenario.lineItemId);
 
-    await page.goto(
+    await gotoHydrated(
+      page,
       `/admin/campaigns/${scenario.campaign.campaignId}/deliverables/${deliverableId}`,
     );
     const form = publicationCell(page);
@@ -95,7 +96,8 @@ test.describe("deliverable publication facts", () => {
     });
     const deliverableId = await deliverableIdFor(scenario.lineItemId);
 
-    await page.goto(
+    await gotoHydrated(
+      page,
       `/admin/campaigns/${scenario.campaign.campaignId}/deliverables/${deliverableId}`,
     );
     await expect(
@@ -106,6 +108,7 @@ test.describe("deliverable publication facts", () => {
     await expectToast(page, /Approved .*deliverable/);
 
     await page.reload();
+    await waitForHydration(page);
     await page
       .getByRole("main")
       .getByRole("button", { name: "More actions" })

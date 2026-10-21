@@ -8,7 +8,7 @@ import {
   seedPayoutScenario,
   uniqueSuffix,
 } from "../helpers/seed";
-import { expectToast, settle, tabPanel } from "../helpers/ui";
+import { expectToast, gotoHydrated, tabPanel } from "../helpers/ui";
 import { SHORT_LINK_BASE_URL } from "../setup/sandbox";
 
 const SLUG_PATTERN = /^[0-9bcdfghjklmnpqrstvwxyz]{8}$/;
@@ -39,7 +39,8 @@ test.describe("tracked links", () => {
       select: { id: true },
     });
 
-    await page.goto(
+    await gotoHydrated(
+      page,
       `/admin/campaigns/${scenario.campaign.campaignId}/deliverables/${deliverable.id}`,
     );
 
@@ -50,10 +51,8 @@ test.describe("tracked links", () => {
     const mint = page.getByRole("button", {
       name: `Mint short link for ${creatorName}`,
     });
-    await settle(async () => {
-      await destinationInput.fill("https://brand.test/launch");
-      await expect(mint).toBeEnabled({ timeout: 2_000 });
-    });
+    await destinationInput.fill("https://brand.test/launch");
+    await expect(mint).toBeEnabled();
     await mint.click();
     await expectToast(page, "Short link minted");
 
@@ -139,7 +138,10 @@ test.describe("tracked links", () => {
       },
     });
 
-    await page.goto(`/admin/campaigns/${campaign.campaignId}?tab=deliverables`);
+    await gotoHydrated(
+      page,
+      `/admin/campaigns/${campaign.campaignId}?tab=deliverables`,
+    );
 
     const rows = tabPanel(page, "deliverables").getByRole("row");
     const badge = rows
@@ -156,7 +158,8 @@ test.describe("tracked links", () => {
         .getByRole("button", { name: "Add link" }),
     ).toBeVisible();
 
-    await page.goto(
+    await gotoHydrated(
+      page,
       `/admin/campaigns/${campaign.campaignId}/deliverables/${tracked.id}`,
     );
     await expect(
@@ -171,7 +174,8 @@ test.describe("tracked links", () => {
     const scenario = await seedPayoutScenario(stripe);
     const creatorName = scenario.creator.name;
 
-    await page.goto(
+    await gotoHydrated(
+      page,
       `/admin/campaigns/${scenario.campaign.campaignId}?tab=deliverables`,
     );
 
@@ -230,7 +234,8 @@ test.describe("tracked links", () => {
       },
     });
 
-    await page.goto(
+    await gotoHydrated(
+      page,
       `/admin/campaigns/${scenario.campaign.campaignId}/deliverables/${deliverable.id}`,
     );
 

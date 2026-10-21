@@ -1,9 +1,10 @@
 import { expect, test } from "@playwright/test";
+import { gotoHydrated } from "../helpers/ui";
 import { ADMIN_EMAIL, ADMIN_PASSWORD } from "../setup/sandbox";
 
 test.describe("login form", () => {
   test("renders email and password fields", async ({ page }) => {
-    await page.goto("/login");
+    await gotoHydrated(page, "/login");
 
     await expect(page.getByLabel("Email")).toBeVisible();
     await expect(page.getByLabel("Password", { exact: true })).toBeVisible();
@@ -11,7 +12,7 @@ test.describe("login form", () => {
   });
 
   test("rejects a wrong password", async ({ page }) => {
-    await page.goto("/login");
+    await gotoHydrated(page, "/login");
 
     await page.getByLabel("Email").fill(ADMIN_EMAIL);
     await page.getByLabel("Password", { exact: true }).fill("WrongPassword1!");
@@ -22,7 +23,7 @@ test.describe("login form", () => {
   });
 
   test("logs in with the seeded credentials", async ({ page }) => {
-    await page.goto("/login");
+    await gotoHydrated(page, "/login");
 
     await page.getByLabel("Email").fill(ADMIN_EMAIL);
     await page.getByLabel("Password", { exact: true }).fill(ADMIN_PASSWORD);
@@ -40,7 +41,7 @@ test.describe("login form", () => {
       page.getByRole("heading", { name: /notifications/i }),
     ).not.toBeVisible();
 
-    await page.goto("/admin/brands");
+    await gotoHydrated(page, "/admin/brands");
     await expect(page.getByRole("heading", { name: "Brands" })).toBeVisible();
   });
 });

@@ -7,7 +7,12 @@ import {
   seedCreatorWithVerifiedConnect,
   uniqueSuffix,
 } from "../helpers/seed";
-import { expectToast, selectComboboxOption, tabPanel } from "../helpers/ui";
+import {
+  expectToast,
+  gotoHydrated,
+  selectComboboxOption,
+  tabPanel,
+} from "../helpers/ui";
 
 test.describe("brand billing info", () => {
   test("saves billing details and syncs customer and tax id to Stripe", async ({
@@ -20,7 +25,7 @@ test.describe("brand billing info", () => {
     const billingEmail = `billing-${suffix}@example.com`;
     const taxId = "DE123456789";
 
-    await page.goto(`/admin/brands/${brand.organizationId}`);
+    await gotoHydrated(page, `/admin/brands/${brand.organizationId}`);
     const panel = tabPanel(page, "overview");
 
     await panel.getByPlaceholder("ap@brand.com").fill(billingEmail);
@@ -87,7 +92,7 @@ test.describe("brand billing info", () => {
       { creatorId: creator.creatorId },
     ]);
 
-    await page.goto(`/admin/brands/${brand.organizationId}`);
+    await gotoHydrated(page, `/admin/brands/${brand.organizationId}`);
     const panel = tabPanel(page, "overview");
     const currencyInput = panel.getByPlaceholder("Currency");
     await expect(currencyInput).toBeEnabled();
@@ -107,7 +112,7 @@ test.describe("brand billing info", () => {
       },
     });
 
-    await page.goto(`/admin/brands/${brand.organizationId}`);
+    await gotoHydrated(page, `/admin/brands/${brand.organizationId}`);
     await expect(currencyInput).toBeDisabled();
     await expect(
       panel.getByText("Locked by the first finalized invoice."),
