@@ -18,13 +18,11 @@ export function tabPanel(page: Page, tab: string): Locator {
 
 /**
  * React attaches a `__reactFiber$` property to `<html>` once it hydrates.
- * React also throttles the reveal of streamed Suspense content, and the page
- * transition remounts the page right after hydration, so a hidden server
- * copy of the page can sit outside `main` until the deferred reveal runs.
- * Waiting for its streaming nodes to go keeps that copy out of lookups.
+ * React also throttles the reveal of streamed Suspense content, so a hidden
+ * server copy of the page can sit outside `main` until the deferred reveal
+ * runs. Waiting for its streaming nodes to go keeps that copy out of lookups.
  * The `page` fixture in tests/fixtures.ts calls this after every `goto` and
- * `reload`. Specs call it by hand only after a client-side navigation that
- * remounts the page.
+ * `reload`.
  */
 export async function waitForHydration(page: Page): Promise<void> {
   await page.waitForFunction(() =>
