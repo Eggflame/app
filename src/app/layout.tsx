@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import { Blinker, Geist_Mono, Inter } from "next/font/google";
 import { NuqsAdapter } from "nuqs/adapters/next/app";
-import { HydrationMarker } from "@/components/shared/providers/hydration-marker";
 import { ThemeProvider } from "@/components/shared/providers/theme";
 import { Toaster } from "@/components/ui/sonner";
 import { APP_NAME } from "@/config/app";
@@ -50,7 +49,6 @@ export default function RootLayout({
           >
             {children}
             <Toaster />
-            <HydrationMarker />
           </ThemeProvider>
         </NuqsAdapter>
       </body>

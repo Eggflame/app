@@ -18,13 +18,18 @@ export function tabPanel(page: Page, tab: string): Locator {
 }
 
 /**
- * React throttles the reveal of streamed Suspense content, and the page
+ * React attaches a `__reactFiber$` property to `<html>` once it hydrates.
+ * React also throttles the reveal of streamed Suspense content, and the page
  * transition remounts the page right after hydration, so a hidden server
  * copy of the page can sit outside `main` until the deferred reveal runs.
  * Waiting for its streaming nodes to go keeps that copy out of lookups.
  */
 export async function waitForHydration(page: Page): Promise<void> {
-  await page.locator("html[data-hydrated]").waitFor();
+  await page.waitForFunction(() =>
+    Object.keys(document.documentElement).some((key) =>
+      key.startsWith("__reactFiber$"),
+    ),
+  );
   await expect(
     page.locator(
       'div[hidden][id^="S:"], template[id^="B:"], template[id^="P:"]',
