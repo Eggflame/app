@@ -3,12 +3,7 @@ import { STRIPE_ROUTES } from "../fakes";
 import { expect, test } from "../fixtures";
 import { prisma } from "../helpers/db";
 import { seedBrand, uniqueSuffix } from "../helpers/seed";
-import {
-  clearEditor,
-  expectToast,
-  selectComboboxOption,
-  settle,
-} from "../helpers/ui";
+import { clearEditor, expectToast, selectComboboxOption } from "../helpers/ui";
 
 async function createBrandThroughForm(
   page: Page,
@@ -19,25 +14,25 @@ async function createBrandThroughForm(
   await page.goto("/admin/brands/new");
 
   const submit = page.getByRole("button", { name: "Create brand" });
-  await settle(async () => {
-    await page.getByLabel("Brand name").fill(name);
-    await page.getByLabel("Contact name").fill("E2E Brand Owner");
-    await page.getByLabel("Contact email").fill(ownerEmail);
-    await page.getByPlaceholder("Street address").fill("1 Test Street");
-    await page.getByPlaceholder("City").fill("San Francisco");
-    await page.getByPlaceholder("Postal code").fill("94107");
-    await selectComboboxOption(
-      page,
-      "Country",
-      "United States",
-      /United States \(US\)/,
-    );
-    if (internalNotes) {
-      await page.locator("[data-slate-editor]").click();
-      await page.keyboard.type(internalNotes);
-    }
-    await expect(submit).toBeEnabled({ timeout: 2_000 });
-  });
+  await selectComboboxOption(
+    page,
+    "Country",
+    "United States",
+    /United States \(US\)/,
+  );
+  await page.getByLabel("Brand name").fill(name);
+  await page.getByLabel("Contact name").fill("E2E Brand Owner");
+  await page.getByLabel("Contact email").fill(ownerEmail);
+  await page.getByPlaceholder("Street address").fill("1 Test Street");
+  await page.getByPlaceholder("City").fill("San Francisco");
+  const postalCode = page.getByPlaceholder("Postal code");
+  await postalCode.fill("94107");
+  await postalCode.blur();
+  if (internalNotes) {
+    await page.locator("[data-slate-editor]").click();
+    await page.keyboard.type(internalNotes);
+  }
+  await expect(submit).toBeEnabled();
   await submit.click();
 
   await expect(page).toHaveURL(/\/admin\/brands\/[0-9a-f]{24}$/, {
@@ -141,22 +136,22 @@ test.describe("brand internal notes", () => {
     const newName = `${brand.name} Renamed ${uniqueSuffix()}`;
     const editor = page.locator("[data-slate-editor]:visible");
     const saveButton = page.getByRole("button", { name: "Save changes" });
-    await settle(async () => {
-      await page.getByPlaceholder("Brand name").fill(newName);
-      await page.getByPlaceholder("ap@brand.com").fill(brand.billingEmail);
-      await page.getByPlaceholder("Street address").fill("1 Test Street");
-      await page.getByPlaceholder("City").fill("San Francisco");
-      await page.getByPlaceholder("Postal code").fill("94107");
-      await selectComboboxOption(
-        page,
-        "Country",
-        "United States",
-        /United States \(US\)/,
-      );
-      await clearEditor(page, editor);
-      await page.keyboard.type(noteText);
-      await expect(saveButton).toBeEnabled({ timeout: 2_000 });
-    });
+    await selectComboboxOption(
+      page,
+      "Country",
+      "United States",
+      /United States \(US\)/,
+    );
+    await page.getByPlaceholder("Brand name").fill(newName);
+    await page.getByPlaceholder("ap@brand.com").fill(brand.billingEmail);
+    await page.getByPlaceholder("Street address").fill("1 Test Street");
+    await page.getByPlaceholder("City").fill("San Francisco");
+    const postalCode = page.getByPlaceholder("Postal code");
+    await postalCode.fill("94107");
+    await postalCode.blur();
+    await clearEditor(page, editor);
+    await page.keyboard.type(noteText);
+    await expect(saveButton).toBeEnabled();
 
     await saveButton.click();
     await expectToast(page, "Changes saved");

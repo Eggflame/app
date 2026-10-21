@@ -2,12 +2,7 @@ import { STRIPE_ROUTES } from "../fakes";
 import { expect, test } from "../fixtures";
 import { prisma } from "../helpers/db";
 import { seedCreator, uniqueSuffix } from "../helpers/seed";
-import {
-  clearEditor,
-  expectToast,
-  selectComboboxOption,
-  settle,
-} from "../helpers/ui";
+import { clearEditor, expectToast, selectComboboxOption } from "../helpers/ui";
 
 test.describe("creator creation and onboarding", () => {
   test("creates a creator with a channel and a v2 core account", async ({
@@ -22,14 +17,12 @@ test.describe("creator creation and onboarding", () => {
     await page.goto("/admin/creators/new");
 
     const submit = page.getByRole("button", { name: "Create creator" });
-    await settle(async () => {
-      await page.getByLabel("Creator name").fill(name);
-      await page.getByLabel("Owner name").fill("E2E Creator Owner");
-      await page.getByLabel("Owner email").fill(ownerEmail);
-      await selectComboboxOption(page, "Country", "Germany", /Germany/);
-      await page.getByPlaceholder("youtube.com/@handle").fill(handle);
-      await expect(submit).toBeEnabled({ timeout: 2_000 });
-    });
+    await page.getByLabel("Creator name").fill(name);
+    await page.getByLabel("Owner name").fill("E2E Creator Owner");
+    await page.getByLabel("Owner email").fill(ownerEmail);
+    await selectComboboxOption(page, "Country", "Germany", /Germany/);
+    await page.getByPlaceholder("youtube.com/@handle").fill(handle);
+    await expect(submit).toBeEnabled();
     await submit.click();
 
     await expect(page).toHaveURL(/\/admin\/creators\/[0-9a-f]{24}$/, {
@@ -75,16 +68,14 @@ test.describe("creator creation and onboarding", () => {
     await page.goto("/admin/creators/new");
 
     const submit = page.getByRole("button", { name: "Create creator" });
-    await settle(async () => {
-      await page.getByLabel("Creator name").fill(name);
-      await page.getByLabel("Owner name").fill("E2E Creator Owner");
-      await page.getByLabel("Owner email").fill(ownerEmail);
-      await selectComboboxOption(page, "Country", "Germany", /Germany/);
-      await page.getByPlaceholder("youtube.com/@handle").fill(handle);
-      await page.locator("[data-slate-editor]").click();
-      await page.keyboard.type(noteText);
-      await expect(submit).toBeEnabled({ timeout: 2_000 });
-    });
+    await page.getByLabel("Creator name").fill(name);
+    await page.getByLabel("Owner name").fill("E2E Creator Owner");
+    await page.getByLabel("Owner email").fill(ownerEmail);
+    await selectComboboxOption(page, "Country", "Germany", /Germany/);
+    await page.getByPlaceholder("youtube.com/@handle").fill(handle);
+    await page.locator("[data-slate-editor]").click();
+    await page.keyboard.type(noteText);
+    await expect(submit).toBeEnabled();
     await submit.click();
 
     await expect(page).toHaveURL(/\/admin\/creators\/[0-9a-f]{24}$/, {
@@ -110,16 +101,15 @@ test.describe("creator creation and onboarding", () => {
     await page.goto("/admin/creators/new");
 
     const submit = page.getByRole("button", { name: "Create creator" });
-    await settle(async () => {
-      await page.getByLabel("Creator name").fill(name);
-      await page.getByLabel("Owner name").fill("E2E Creator Owner");
-      await page.getByLabel("Owner email").fill(ownerEmail);
-      await selectComboboxOption(page, "Country", "Germany", /Germany/);
-      await handleField.fill(`https://www.youtube.com/@arjancodes-${suffix}`);
-      await handleField.blur();
-      await expect(handleField).toHaveValue(`@arjancodes-${suffix}`);
-      await expect(submit).toBeEnabled({ timeout: 2_000 });
-    });
+    await page.getByLabel("Creator name").fill(name);
+    await page.getByLabel("Owner name").fill("E2E Creator Owner");
+    await page.getByLabel("Owner email").fill(ownerEmail);
+    await selectComboboxOption(page, "Country", "Germany", /Germany/);
+    await handleField.fill(`https://www.youtube.com/@arjancodes-${suffix}`);
+    await handleField.focus();
+    await handleField.blur();
+    await expect(handleField).toHaveValue(`@arjancodes-${suffix}`);
+    await expect(submit).toBeEnabled();
     await submit.click();
 
     await expect(page).toHaveURL(/\/admin\/creators\/[0-9a-f]{24}$/, {
@@ -151,10 +141,8 @@ test.describe("creator creation and onboarding", () => {
     await page.goto(`/admin/creators/${creator.organizationId}`);
 
     const linkInput = page.locator("input[readonly]");
-    await settle(async () => {
-      await page.getByRole("button", { name: "Get onboarding link" }).click();
-      await expect(linkInput).toBeVisible({ timeout: 5_000 });
-    });
+    await page.getByRole("button", { name: "Get onboarding link" }).click();
+    await expect(linkInput).toBeVisible();
     const url = await linkInput.inputValue();
     expect(url).toContain("/stripe/onboarding/");
 
@@ -199,11 +187,9 @@ test.describe("creator internal notes", () => {
 
     const editor = page.locator("[data-slate-editor]:visible");
     const saveButton = page.getByRole("button", { name: "Save changes" });
-    await settle(async () => {
-      await clearEditor(page, editor);
-      await page.keyboard.type(noteText);
-      await expect(saveButton).toBeEnabled({ timeout: 2_000 });
-    });
+    await clearEditor(page, editor);
+    await page.keyboard.type(noteText);
+    await expect(saveButton).toBeEnabled();
 
     await saveButton.click();
     await expectToast(page, "Changes saved");
