@@ -18,25 +18,56 @@ export function tabPanel(page: Page, tab: string): Locator {
 }
 
 /**
- * Retries a first-interaction block until its own assertions pass. On a cold
- * page Playwright can outrace hydration: values land in the server-rendered
- * DOM, then React mounts and replaces them with empty client state, so
- * disabled-until-valid buttons never enable. Hydration happens once per page
- * load, which makes the block converge on the second attempt at worst. End
- * the block with an assertion that proves the app registered the input, and
- * give it a short timeout so a lost race retries quickly.
+ * React attaches a `__reactFiber$` property to `<html>` once it hydrates.
+ * React also throttles the reveal of streamed Suspense content, and the page
+ * transition remounts the page right after hydration, so a hidden server
+ * copy of the page can sit outside `main` until the deferred reveal runs.
+ * Waiting for its streaming nodes to go keeps that copy out of lookups.
+ * The `page` fixture in tests/fixtures.ts calls this after every `goto` and
+ * `reload`. Specs call it by hand only after a client-side navigation that
+ * remounts the page.
  */
-export async function settle(block: () => Promise<void>): Promise<void> {
-  await expect(block).toPass();
+export async function waitForHydration(page: Page): Promise<void> {
+  await page.waitForFunction(() =>
+    Object.keys(document.documentElement).some((key) =>
+      key.startsWith("__reactFiber$"),
+    ),
+  );
+  await expect(
+    page.locator(
+      'div[hidden][id^="S:"], template[id^="B:"], template[id^="P:"]',
+    ),
+  ).toHaveCount(0);
+}
+
+export function searchInput(page: Page): Locator {
+  return page.getByRole("main").getByPlaceholder(/^Search /);
+}
+
+export async function filterByName(
+  page: Page,
+  value: string,
+): Promise<Locator> {
+  await searchInput(page).fill(value);
+  const row = page
+    .getByRole("main")
+    .getByRole("row")
+    .filter({ hasText: value })
+    .first();
+  await expect(row).toBeVisible();
+  return row;
+}
+
+export async function openRowMenu(row: Locator): Promise<void> {
+  await row.getByRole("button", { name: "Open menu" }).click();
 }
 
 /**
- * Clears a Slate rich-text editor before retyping into it. A single
- * `ControlOrMeta+a` + `Backspace` pass can leave content behind: Slate does
- * not always select the whole document on the first press, especially right
- * after a page just hydrated. Repeating the pass until the editor is empty
- * keeps this safe to call from inside a `settle` retry, where a partial
- * clear would otherwise leave stale text for the next attempt to type after.
+ * Clears a Slate rich-text editor before retyping into it. Callers reach the
+ * editor through `page.goto`, which waits for hydration, so the editor is
+ * live and a single `ControlOrMeta+a` + `Backspace` pass selects and deletes the whole
+ * document. The emptiness check below makes a partial clear fail here
+ * instead of leaving stale text for the caller to type after.
  *
  * A field with a placeholder renders a `[data-slate-placeholder]` node in
  * place of an empty document, and its copy lives in the editor's own DOM, so
@@ -51,26 +82,19 @@ export async function clearEditor(
 ): Promise<void> {
   const { hasPlaceholder = true } = options;
   await editor.click();
-  const placeholder = editor.locator("[data-slate-placeholder]");
-  await expect(async () => {
-    await page.keyboard.press("ControlOrMeta+a");
-    await page.keyboard.press("Backspace");
-    // A short per-attempt timeout keeps a failed clear cheap, so the outer
-    // toPass can press ControlOrMeta+a/Backspace again well within its own
-    // budget instead of spending it all waiting out one attempt.
-    if (hasPlaceholder) {
-      await expect(placeholder).toBeVisible({ timeout: 300 });
-    } else {
-      await expect(editor).toHaveText("", { timeout: 300 });
-    }
-  }).toPass({ timeout: 5_000 });
+  await page.keyboard.press("ControlOrMeta+a");
+  await page.keyboard.press("Backspace");
+  if (hasPlaceholder) {
+    await expect(editor.locator("[data-slate-placeholder]")).toBeVisible();
+  } else {
+    await expect(editor).toHaveText("");
+  }
 }
 
 /**
  * Types into a combobox and picks an option. The listbox is portalled out of
- * `scope`, so only the input honours it. Clearing before typing and the short
- * option timeout keep the helper re-runnable inside `settle`: a pre-hydration
- * click never opens the popup, and stale query text must not accumulate.
+ * `scope`, so only the input honours it. Clearing before typing keeps any
+ * prefilled query text out of the search.
  */
 export async function selectComboboxOption(
   page: Page,
@@ -83,9 +107,7 @@ export async function selectComboboxOption(
   await input.click();
   await input.fill("");
   await input.pressSequentially(query);
-  await page
-    .getByRole("option", { name: optionName })
-    .click({ timeout: 5_000 });
+  await page.getByRole("option", { name: optionName }).click();
 }
 
 export interface ConfirmOptions {
