@@ -6,7 +6,13 @@ import {
   seedCreator,
   uniqueSuffix,
 } from "../helpers/seed";
-import { confirm, expectToast, tabPanel } from "../helpers/ui";
+import {
+  confirm,
+  expectToast,
+  filterByName,
+  openRowMenu,
+  tabPanel,
+} from "../helpers/ui";
 
 test.describe("members and organization deletion", () => {
   test("invites a platform member from settings", async ({ page }) => {
@@ -149,14 +155,7 @@ test.describe("members and organization deletion", () => {
     });
 
     await page.goto("/admin/brands");
-    await expect(async () => {
-      const search = page.getByPlaceholder("Search brands...");
-      await search.fill(brand.name);
-      await expect(search).toHaveValue(brand.name, { timeout: 1_000 });
-    }).toPass();
-
-    const row = page.getByRole("row").filter({ hasText: brand.name });
-    await row.getByRole("button", { name: "Open menu" }).click();
+    await openRowMenu(await filterByName(page, brand.name));
 
     const deleteItem = page.getByRole("menuitem", { name: "Delete brand" });
     await expect(deleteItem).toHaveAttribute("aria-disabled", "true");
