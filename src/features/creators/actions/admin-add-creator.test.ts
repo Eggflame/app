@@ -1,4 +1,5 @@
 import { APIError } from "better-auth/api";
+import { redirect } from "next/navigation";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("@/lib/safe-action");
@@ -14,6 +15,8 @@ vi.mock("@/lib/auth", () => ({
     },
   },
 }));
+
+vi.mock("next/navigation", () => ({ redirect: vi.fn() }));
 
 vi.mock("next/headers", () => ({
   headers: vi.fn(async () => new Headers({ cookie: "session=1" })),
@@ -40,9 +43,9 @@ describe("adminAddCreatorAction", () => {
   });
 
   it("creates the owner, an organization named after the email and a bare creator", async () => {
-    const result = await adminAddCreatorAction({ email });
+    await adminAddCreatorAction({ email });
 
-    expect(result).toEqual({ data: { orgId: "org_1" } });
+    expect(redirect).toHaveBeenCalledWith("/admin/creators/org_1");
     expect(auth.api.createUser).toHaveBeenCalledWith({
       body: { email, name: email, role: "user" },
       headers: expect.any(Headers),
@@ -93,6 +96,7 @@ describe("adminAddCreatorAction", () => {
     expect(auth.api.createOrganization).not.toHaveBeenCalled();
     expect(db.creator.create).not.toHaveBeenCalled();
     expect(auth.api.signInMagicLink).not.toHaveBeenCalled();
+    expect(redirect).not.toHaveBeenCalled();
   });
 
   it("rejects an invalid email at the schema boundary", async () => {

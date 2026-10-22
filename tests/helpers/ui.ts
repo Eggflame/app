@@ -9,23 +9,20 @@
 import { expect, type Locator, type Page } from "@playwright/test";
 
 /**
- * Radix mints the tab panel id at hydration time, so matching on the suffix
- * both scopes to the requested tab and waits for the client component to
- * mount.
+ * The id suffix scopes the locator to the requested tab. The `radix-` prefix
+ * matches both server-rendered and client-minted ids.
  */
 export function tabPanel(page: Page, tab: string): Locator {
-  return page.locator(`[id^="radix-_r_"][id$="-content-${tab}"]`);
+  return page.locator(`[id^="radix-"][id$="-content-${tab}"]`);
 }
 
 /**
  * React attaches a `__reactFiber$` property to `<html>` once it hydrates.
- * React also throttles the reveal of streamed Suspense content, and the page
- * transition remounts the page right after hydration, so a hidden server
- * copy of the page can sit outside `main` until the deferred reveal runs.
- * Waiting for its streaming nodes to go keeps that copy out of lookups.
+ * React also throttles the reveal of streamed Suspense content, so a hidden
+ * server copy of the page can sit outside `main` until the deferred reveal
+ * runs. Waiting for its streaming nodes to go keeps that copy out of lookups.
  * The `page` fixture in tests/fixtures.ts calls this after every `goto` and
- * `reload`. Specs call it by hand only after a client-side navigation that
- * remounts the page.
+ * `reload`.
  */
 export async function waitForHydration(page: Page): Promise<void> {
   await page.waitForFunction(() =>
@@ -38,6 +35,26 @@ export async function waitForHydration(page: Page): Promise<void> {
       'div[hidden][id^="S:"], template[id^="B:"], template[id^="P:"]',
     ),
   ).toHaveCount(0);
+}
+
+/**
+ * Radix opens a tooltip on pointer movement, and React does not replay
+ * pointer events that land before the trigger hydrates, so a hover right
+ * after `page.goto` can be lost. Moving away and hovering again until the
+ * tooltip shows covers that window.
+ */
+export async function expectTooltip(
+  page: Page,
+  trigger: Locator,
+  text: string | RegExp,
+): Promise<void> {
+  await expect(async () => {
+    await page.mouse.move(0, 0);
+    await trigger.hover();
+    await expect(page.getByRole("tooltip")).toHaveText(text, {
+      timeout: 1_000,
+    });
+  }).toPass();
 }
 
 export function searchInput(page: Page): Locator {

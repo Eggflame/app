@@ -1,4 +1,5 @@
 import { APIError } from "better-auth/api";
+import { redirect } from "next/navigation";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("@/lib/safe-action");
@@ -14,6 +15,7 @@ vi.mock("next/headers", () => ({
 }));
 
 vi.mock("@/lib/logger");
+vi.mock("next/navigation", () => ({ redirect: vi.fn() }));
 
 import { adminCreateBrandAction } from "@/features/brands/actions/admin-create-brand";
 import { auth } from "@/lib/auth";
@@ -56,9 +58,9 @@ describe("adminCreateBrandAction", () => {
   });
 
   it("creates the user, organization, Stripe customer and brand in order", async () => {
-    const result = await adminCreateBrandAction(VALID_INPUT);
+    await adminCreateBrandAction(VALID_INPUT);
 
-    expect(result).toEqual({ data: { success: true, orgId: "org_1" } });
+    expect(redirect).toHaveBeenCalledWith("/admin/brands/org_1");
     const userOrder = vi.mocked(auth.api.createUser).mock
       .invocationCallOrder[0];
     const orgOrder = vi.mocked(auth.api.createOrganization).mock
@@ -198,9 +200,9 @@ describe("adminCreateBrandAction", () => {
       new Error("Stripe is down"),
     );
 
-    const result = await adminCreateBrandAction(VALID_INPUT);
+    await adminCreateBrandAction(VALID_INPUT);
 
-    expect(result).toEqual({ data: { success: true, orgId: "org_1" } });
+    expect(redirect).toHaveBeenCalledWith("/admin/brands/org_1");
     expect(logger.error).toHaveBeenCalledWith(
       expect.objectContaining({ organizationId: "org_1" }),
       "Failed to create Stripe customer for brand",

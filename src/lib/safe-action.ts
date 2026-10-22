@@ -47,7 +47,7 @@ export const adminActionClient = sessionActionClient
   })
   .use(async ({ next }) => {
     const result = await next();
-    if (result.success) {
+    if (result.success || result.navigationKind === "redirect") {
       revalidatePath("/admin", "layout");
     }
     return result;

@@ -12,6 +12,7 @@ import {
   addCreatorByEmail,
   confirm,
   expectToast,
+  expectTooltip,
   filterByName,
   openRowMenu,
   tabPanel,
@@ -267,12 +268,11 @@ test.describe("members and organization deletion", () => {
 
     // The disabled button drops pointer events, so hover its tooltip-trigger
     // wrapper instead.
-    await deleteButton.locator("..").hover();
-    await expect(
-      page
-        .getByRole("tooltip")
-        .filter({ hasText: "Has 1 active/completed campaign" }),
-    ).toBeVisible();
+    await expectTooltip(
+      page,
+      deleteButton.locator(".."),
+      /Has 1 active\/completed campaign/,
+    );
   });
 
   test("deletes an empty creator organization", async ({ page }) => {
