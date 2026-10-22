@@ -279,6 +279,7 @@ export function useDataTable<TData>(props: UseDataTableProps<TData>) {
     getFacetedUniqueValues: getFacetedUniqueValues(),
     getFacetedMinMaxValues: getFacetedMinMaxValues(),
     manualPagination: false,
+    autoResetPageIndex: false,
     meta: {
       ...tableProps.meta,
       queryKeys: {
