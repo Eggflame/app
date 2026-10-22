@@ -61,6 +61,7 @@ import { useCampaignFxRates } from "@/features/campaigns/use-campaign-fx-rates";
 import type { VatTreatment } from "@/features/self-billed-invoices/vat-treatment";
 import type { ChannelPlatform } from "@/generated/prisma/enums";
 import { useDirtyGuard } from "@/hooks/use-dirty-guard";
+import { awaitRedirect } from "@/lib/await-redirect";
 import { formatCurrency } from "@/lib/format";
 import { toCents } from "@/lib/money";
 import { cn } from "@/lib/utils";
@@ -215,32 +216,8 @@ export function CampaignCreatePage({
 
   const [formError, setFormError] = React.useState<string | null>(null);
 
-  const { execute, status: actionStatus } = useAction(
+  const { executeAsync, status: actionStatus } = useAction(
     adminCreateCampaignAction,
-    {
-      onExecute: () => {
-        setFormError(null);
-      },
-      onSuccess: ({ data }) => {
-        hasSubmittedRef.current = true;
-        clearRichTextDraft(BRIEF_DRAFT_KEY);
-        clearRichTextDraft(NOTES_DRAFT_KEY);
-        toast.success(
-          status === "active"
-            ? "Campaign created and activated"
-            : "Campaign saved as draft",
-        );
-        const id = data?.campaign?.id;
-        if (id) {
-          router.push(`/admin/campaigns/${id}`);
-        } else {
-          router.push("/admin/campaigns");
-        }
-      },
-      onError: ({ error }) => {
-        setFormError(error.serverError ?? "Failed to create campaign");
-      },
-    },
   );
 
   const isPending = actionStatus === "executing";
@@ -278,23 +255,38 @@ export function CampaignCreatePage({
     )}.`;
   })();
 
-  function onSubmit(values: FormValues) {
-    execute({
-      brandId: values.brandId,
-      name: values.name,
-      brief: values.brief || undefined,
-      internalNotes: values.internalNotes || undefined,
-      referenceId: values.referenceId || undefined,
-      status: values.status,
-      platformFeeAmount: values.platformFeeAmount,
-      lineItems: values.lineItems.length
-        ? values.lineItems.map((li) => ({
-            description: li.description,
-            amount: li.amount,
-            creatorId: li.creatorId,
-          }))
-        : undefined,
-    });
+  async function onSubmit(values: FormValues) {
+    setFormError(null);
+    const outcome = await awaitRedirect(
+      executeAsync({
+        brandId: values.brandId,
+        name: values.name,
+        brief: values.brief || undefined,
+        internalNotes: values.internalNotes || undefined,
+        referenceId: values.referenceId || undefined,
+        status: values.status,
+        platformFeeAmount: values.platformFeeAmount,
+        lineItems: values.lineItems.length
+          ? values.lineItems.map((li) => ({
+              description: li.description,
+              amount: li.amount,
+              creatorId: li.creatorId,
+            }))
+          : undefined,
+      }),
+    );
+    if (outcome.redirected) {
+      hasSubmittedRef.current = true;
+      clearRichTextDraft(BRIEF_DRAFT_KEY);
+      clearRichTextDraft(NOTES_DRAFT_KEY);
+      toast.success(
+        values.status === "active"
+          ? "Campaign created and activated"
+          : "Campaign saved as draft",
+      );
+      return;
+    }
+    setFormError(outcome.result.serverError ?? "Failed to create campaign");
   }
 
   function handleBrandChange(nextBrandId: string) {

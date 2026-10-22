@@ -1,9 +1,11 @@
 import { addDays } from "date-fns";
+import { redirect } from "next/navigation";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("@/lib/safe-action");
 vi.mock("@/lib/prisma");
 vi.mock("@/lib/logger");
+vi.mock("next/navigation", () => ({ redirect: vi.fn() }));
 
 vi.mock("@/features/campaigns/activate", () => ({
   activateCampaign: vi.fn(),
@@ -118,13 +120,13 @@ describe("adminCreateCampaignAction", () => {
   });
 
   it("creates a plain draft without touching activation", async () => {
-    const result = await adminCreateCampaignAction({
+    await adminCreateCampaignAction({
       brandId: "brd_1",
       name: "Spring Drop",
       status: "draft",
     });
 
-    expect(result).toMatchObject({ data: { campaign: { id: "cmp_1" } } });
+    expect(redirect).toHaveBeenCalledWith("/admin/campaigns/cmp_1");
     expect(db.campaign.create).toHaveBeenCalledWith(
       expect.objectContaining({
         data: expect.objectContaining({
@@ -214,16 +216,15 @@ describe("adminCreateCampaignAction", () => {
     });
   });
 
-  it("returns the activated campaign, not the draft row", async () => {
-    const result = await adminCreateCampaignAction({
+  it("redirects to the campaign after activating it", async () => {
+    await adminCreateCampaignAction({
       brandId: "brd_1",
       name: "Spring Drop",
       status: "active",
     });
 
-    expect(result).toMatchObject({
-      data: { campaign: { id: "cmp_1", status: "active" } },
-    });
+    expect(activateCampaign).toHaveBeenCalledOnce();
+    expect(redirect).toHaveBeenCalledWith("/admin/campaigns/cmp_1");
   });
 
   it("deletes the freshly created campaign when activation fails", async () => {
@@ -239,6 +240,7 @@ describe("adminCreateCampaignAction", () => {
     });
 
     expect(result).toEqual({ serverError: "Creator is not verified" });
+    expect(redirect).not.toHaveBeenCalled();
     expect(deleteDraftInvoicesForCampaign).toHaveBeenCalledWith("cmp_1");
     expect(db.campaign.delete).toHaveBeenCalledWith({
       where: { id: "cmp_1" },

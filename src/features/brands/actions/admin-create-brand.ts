@@ -2,6 +2,7 @@
 
 import { isAPIError } from "better-auth/api";
 import { headers } from "next/headers";
+import { redirect } from "next/navigation";
 import {
   getOrganizationBySlug,
   updateOrganization,
@@ -123,9 +124,6 @@ export const adminCreateBrandAction = adminActionClient
 
       logger.info(`Brand created with ID ${organization.id}`);
 
-      return {
-        success: true,
-        orgId: organization.id,
-      };
+      redirect(`/admin/brands/${organization.id}`);
     },
   );

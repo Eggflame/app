@@ -27,6 +27,7 @@ import {
 } from "@/features/creators/schema";
 import { STRIPE_CONNECT_COUNTRY_OPTIONS } from "@/features/creators/stripe-supported-countries";
 import { useDirtyGuard } from "@/hooks/use-dirty-guard";
+import { awaitRedirect } from "@/lib/await-redirect";
 import { ChannelRowsEditor } from "./channel-rows-editor";
 
 type FormValues = CreateCreatorInput;
@@ -54,18 +55,7 @@ export function CreatorCreatePage() {
   const hasSubmittedRef = React.useRef(false);
   useDirtyGuard(form.formState.isDirty && !hasSubmittedRef.current);
 
-  const { execute, status } = useAction(adminCreateCreatorAction, {
-    onSuccess: ({ data }) => {
-      hasSubmittedRef.current = true;
-      toast.success("Creator created");
-      router.push(
-        data?.orgId ? `/admin/creators/${data.orgId}` : "/admin/creators",
-      );
-    },
-    onError: ({ error }) => {
-      toast.error(error.serverError ?? "Failed to create creator");
-    },
-  });
+  const { executeAsync, status } = useAction(adminCreateCreatorAction);
 
   const isPending = status === "executing";
   const values = form.watch();
@@ -76,8 +66,14 @@ export function CreatorCreatePage() {
     ? "Ready to create"
     : `Fill in ${missingCount} required field${missingCount === 1 ? "" : "s"} to create`;
 
-  function onSubmit(v: FormValues) {
-    execute(v);
+  async function onSubmit(v: FormValues) {
+    const outcome = await awaitRedirect(executeAsync(v));
+    if (outcome.redirected) {
+      hasSubmittedRef.current = true;
+      toast.success("Creator created");
+      return;
+    }
+    toast.error(outcome.result.serverError ?? "Failed to create creator");
   }
 
   return (
