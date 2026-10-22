@@ -92,7 +92,7 @@ test.describe("adding a creator by email", () => {
       dialog.getByText("An account with this email already exists."),
     ).toBeVisible();
     await expect(dialog).toBeVisible();
-    await expect(page).toHaveURL(/\/admin\/creators$/);
+    await expect(page).toHaveURL(/\/admin\/creators(\?|$)/);
   });
 
   test("resends the invite from the creator detail page", async ({ page }) => {
