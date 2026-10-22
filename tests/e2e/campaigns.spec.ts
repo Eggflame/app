@@ -17,17 +17,14 @@ import {
   clearEditor,
   confirm,
   expectToast,
+  filterByName,
+  openRowMenu,
+  searchInput,
   selectComboboxOption,
-  settle,
   statusBadge,
   tabPanel,
 } from "../helpers/ui";
 import { deliverPlatformWebhook, stripeEvent } from "../helpers/webhooks";
-
-async function openRowMenu(page: Page, rowText: string): Promise<void> {
-  const row = page.getByRole("row").filter({ hasText: rowText });
-  await row.getByRole("button", { name: "Open menu" }).click();
-}
 
 async function activateThroughUi(
   page: Page,
@@ -79,12 +76,10 @@ async function createDraftWithStripeInvoiceThroughUi(
     .locator("tbody tr")
     .filter({ has: page.getByPlaceholder("Select creator") })
     .first();
-  await settle(async () => {
-    await row.getByPlaceholder("e.g. YouTube integration").fill("Launch reel");
-    const amountInput = row.getByPlaceholder("0.00");
-    await amountInput.fill(String(amountCents / 100));
-    await expect(amountInput).toHaveValue(String(amountCents / 100));
-  });
+  await row.getByPlaceholder("e.g. YouTube integration").fill("Launch reel");
+  const amountInput = row.getByPlaceholder("0.00");
+  await amountInput.fill(String(amountCents / 100));
+  await expect(amountInput).toHaveValue(String(amountCents / 100));
 
   const saveDraft = page.getByRole("button", { name: "Save draft" });
   await expect(saveDraft).toBeEnabled();
@@ -181,10 +176,8 @@ test.describe("campaign lifecycle", () => {
     await expect(page.getByRole("button", { name: "Add line" })).toBeVisible();
 
     const feeInput = page.getByPlaceholder("0.00");
-    await settle(async () => {
-      await feeInput.fill("100");
-      await expect(feeInput).toHaveValue("100");
-    });
+    await feeInput.fill("100");
+    await expect(feeInput).toHaveValue("100");
 
     const saveDraft = page.getByRole("button", { name: "Save draft" });
     await expect(saveDraft).toBeEnabled();
@@ -379,11 +372,9 @@ test.describe("campaign lifecycle", () => {
         .first(),
     ).toBeVisible();
 
-    await settle(async () => {
-      const description = page.getByPlaceholder("e.g. YouTube integration");
-      await description.fill("Second round reel");
-      await expect(description).toHaveValue("Second round reel");
-    });
+    const description = page.getByPlaceholder("e.g. YouTube integration");
+    await description.fill("Second round reel");
+    await expect(description).toHaveValue("Second round reel");
     await page.getByRole("button", { name: "Save changes" }).click();
     await expectToast(page, "Campaign updated successfully");
 
@@ -534,7 +525,7 @@ test.describe("campaign lifecycle", () => {
     expect(lineItems.map((li) => li.amount)).toEqual([50_000]);
 
     await page.goto("/admin/campaigns");
-    const row = page.getByRole("row").filter({ hasText: campaign.name });
+    const row = await filterByName(page, campaign.name);
     await expect(row).toContainText(otherBrand.name);
   });
 });
@@ -624,11 +615,9 @@ test.describe("draft invoice", () => {
       .locator("tbody tr")
       .filter({ has: page.getByPlaceholder("Select creator") })
       .first();
-    await settle(async () => {
-      const amountInput = row.getByPlaceholder("0.00");
-      await amountInput.fill("600");
-      await expect(amountInput).toHaveValue("600");
-    });
+    const amountInput = row.getByPlaceholder("0.00");
+    await amountInput.fill("600");
+    await expect(amountInput).toHaveValue("600");
     await page.getByRole("button", { name: "Save changes" }).click();
     await expectToast(page, "Campaign updated successfully");
 
@@ -653,13 +642,11 @@ test.describe("draft invoice", () => {
         has: page.getByRole("heading", { name: "Details", exact: true }),
       })
       .locator("[data-slate-editor]");
-    await settle(async () => {
-      await clearEditor(page, briefEditor);
-      await page.keyboard.type("Now with a brief.");
-      await expect(
-        page.getByRole("button", { name: "Save changes" }),
-      ).toBeEnabled();
-    });
+    await clearEditor(page, briefEditor);
+    await page.keyboard.type("Now with a brief.");
+    await expect(
+      page.getByRole("button", { name: "Save changes" }),
+    ).toBeEnabled();
     await page.getByRole("button", { name: "Save changes" }).click();
     await expectToast(page, "Campaign updated successfully");
 
@@ -683,11 +670,9 @@ test.describe("draft invoice", () => {
     await page.goto(`/admin/campaigns/${campaignId}`);
     const newName = `${name} edited`;
     await stripe.failNext(STRIPE_ROUTES.getInvoice);
-    await settle(async () => {
-      const nameInput = page.getByLabel("Campaign name");
-      await nameInput.fill(newName);
-      await expect(nameInput).toHaveValue(newName);
-    });
+    const nameInput = page.getByLabel("Campaign name");
+    await nameInput.fill(newName);
+    await expect(nameInput).toHaveValue(newName);
     await page.getByRole("button", { name: "Save changes" }).click();
 
     const errorAlert = page.getByRole("alert").filter({ hasText: "Stripe" });
@@ -1018,7 +1003,7 @@ test.describe("campaign row menu", () => {
     });
 
     await page.goto("/admin/campaigns");
-    await openRowMenu(page, campaign.name);
+    await openRowMenu(await filterByName(page, campaign.name));
     await page.getByRole("menuitem", { name: "Duplicate" }).click();
     await expectToast(page, "Campaign duplicated");
 
@@ -1108,7 +1093,7 @@ test.describe("campaign row menu", () => {
 
     await page.goto("/admin/campaigns");
 
-    await openRowMenu(page, activeCampaign.name);
+    await openRowMenu(await filterByName(page, activeCampaign.name));
     await expect(
       page.getByRole("menuitem", { name: "Duplicate" }),
     ).toBeVisible();
@@ -1117,7 +1102,7 @@ test.describe("campaign row menu", () => {
     ).not.toBeVisible();
     await page.keyboard.press("Escape");
 
-    await openRowMenu(page, draftCampaign.name);
+    await openRowMenu(await filterByName(page, draftCampaign.name));
     await confirm(page, {
       trigger: page.getByRole("menuitem", { name: "Delete" }),
       title: "Delete this campaign?",
@@ -1224,11 +1209,9 @@ test.describe("draft footer", () => {
       page.getByRole("button", { name: "Activate campaign" }),
     ).toBeVisible();
 
-    await settle(async () => {
-      const name = page.getByLabel("Campaign name");
-      await name.fill(`${draft.name} edited`);
-      await expect(name).toHaveValue(`${draft.name} edited`);
-    });
+    const name = page.getByLabel("Campaign name");
+    await name.fill(`${draft.name} edited`);
+    await expect(name).toHaveValue(`${draft.name} edited`);
 
     await expect(
       page.getByRole("button", { name: "Save changes" }),
@@ -1242,17 +1225,6 @@ test.describe("draft footer", () => {
     ).toHaveCount(0);
   });
 });
-
-// Same hydration remount hazard as the invoices toolbar's search input: the
-// table state hook applies its post-mount merge right around when this fills,
-// so retry until the value sticks.
-async function fillNameFilter(page: Page, value: string) {
-  await expect(async () => {
-    const input = page.getByPlaceholder("Search campaigns...").first();
-    await input.fill(value);
-    await expect(input).toHaveValue(value, { timeout: 1_000 });
-  }).toPass();
-}
 
 test.describe("campaigns table state persistence", () => {
   test("persists sort, filter and column visibility across navigation and reload, and Reset clears them", async ({
@@ -1274,9 +1246,9 @@ test.describe("campaigns table state persistence", () => {
 
     await page.goto("/admin/campaigns");
     const table = page.getByRole("table");
-    const nameFilter = page.getByPlaceholder("Search campaigns...").first();
+    const nameFilter = searchInput(page);
 
-    await fillNameFilter(page, suffix);
+    await filterByName(page, suffix);
     await expect(table.getByText(low.name)).toBeVisible();
     await expect(table.getByText(high.name)).toBeVisible();
 

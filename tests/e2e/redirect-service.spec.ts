@@ -2,7 +2,7 @@ import type { APIResponse } from "@playwright/test";
 import { expect, test } from "../fixtures";
 import { prisma } from "../helpers/db";
 import { seedPayoutScenario, uniqueSuffix } from "../helpers/seed";
-import { expectToast, settle } from "../helpers/ui";
+import { expectToast } from "../helpers/ui";
 import { BASE_URL, SHORT_LINK_BASE_URL } from "../setup/sandbox";
 
 const SCRIPT_MARKERS = /<script|<html|javascript:/i;
@@ -38,10 +38,8 @@ test.describe("redirect service", () => {
     const mint = page.getByRole("button", {
       name: `Mint short link for ${creatorName}`,
     });
-    await settle(async () => {
-      await destination.fill("https://brand.test/redirect-target");
-      await expect(mint).toBeEnabled({ timeout: 2_000 });
-    });
+    await destination.fill("https://brand.test/redirect-target");
+    await expect(mint).toBeEnabled();
     await mint.click();
     await expectToast(page, "Short link minted");
 
