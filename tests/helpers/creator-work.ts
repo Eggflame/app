@@ -8,13 +8,17 @@ const PASSWORD = "Creator-Pass1!";
 
 export async function signInAsInvitedCreator(browser: Browser, email: string) {
   const invitation = await prisma.verification.findFirstOrThrow({
-    where: { value: { contains: `"email":"${email}"` } },
+    where: {
+      identifier: { startsWith: "magic-link:" },
+      value: { contains: `"email":"${email}"` },
+    },
   });
+  const token = invitation.identifier.slice("magic-link:".length);
 
   const context = await browser.newContext({ baseURL: BASE_URL });
   const page = await context.newPage();
   await page.goto(
-    `/api/auth/magic-link/verify?token=${invitation.identifier}&callbackURL=${encodeURIComponent("/set-password")}&errorCallbackURL=${encodeURIComponent("/invitation-expired")}`,
+    `/api/auth/magic-link/verify?token=${token}&callbackURL=${encodeURIComponent("/set-password")}&errorCallbackURL=${encodeURIComponent("/invitation-expired")}`,
   );
   await waitForHydration(page);
   await page.getByLabel("Password", { exact: true }).fill(PASSWORD);
