@@ -6,19 +6,18 @@ import {
 } from "../helpers/creator-onboarding";
 import { prisma } from "../helpers/db";
 import { uniqueSuffix } from "../helpers/seed";
-import { addCreatorByEmail, selectComboboxOption, settle } from "../helpers/ui";
+import {
+  addCreatorByEmail,
+  selectComboboxOption,
+  waitForHydration,
+} from "../helpers/ui";
 
 async function fillProfile(
   creatorPage: Page,
   wizard: Locator,
   creatorName: string,
 ) {
-  await settle(async () => {
-    await wizard.getByLabel("Creator name").fill(creatorName);
-    await expect(wizard.getByLabel("Creator name")).toHaveValue(creatorName, {
-      timeout: 1_000,
-    });
-  });
+  await wizard.getByLabel("Creator name").fill(creatorName);
   await wizard.getByLabel("Your name").fill("Sam Rivera");
   await selectComboboxOption(
     creatorPage,
@@ -46,6 +45,7 @@ test.describe("creator onboarding", () => {
     await expect(creatorPage).toHaveURL(/\/creator\/onboarding$/, {
       timeout: 15_000,
     });
+    await waitForHydration(creatorPage);
 
     const wizard = creatorPage.getByRole("main");
     await expect(
@@ -54,14 +54,12 @@ test.describe("creator onboarding", () => {
     const continueButton = wizard.getByRole("button", { name: "Continue" });
     await expect(continueButton).toBeDisabled();
 
-    await settle(async () => {
-      await wizard.getByLabel("Creator name").fill("Sam");
-      await wizard.getByLabel("Creator name").fill("");
-      await wizard.getByLabel("Your name").focus();
-      await expect(
-        wizard.getByText("Enter the name brands know you by"),
-      ).toBeVisible({ timeout: 1_000 });
-    });
+    await wizard.getByLabel("Creator name").fill("Sam");
+    await wizard.getByLabel("Creator name").fill("");
+    await wizard.getByLabel("Your name").focus();
+    await expect(
+      wizard.getByText("Enter the name brands know you by"),
+    ).toBeVisible();
 
     await fillProfile(creatorPage, wizard, creatorName);
     await expect(
@@ -122,6 +120,7 @@ test.describe("creator onboarding", () => {
     ).toBeVisible();
 
     await creatorPage.goto("/creator/onboarding");
+    await waitForHydration(creatorPage);
     await expect(creatorPage).toHaveURL(/\/creator$/);
 
     await context.close();
@@ -143,6 +142,7 @@ test.describe("creator onboarding", () => {
     await expect(creatorPage).toHaveURL(/\/creator\/onboarding$/, {
       timeout: 15_000,
     });
+    await waitForHydration(creatorPage);
 
     const wizard = creatorPage.getByRole("main");
     await fillProfile(creatorPage, wizard, `Sam Streams ${suffix}`);

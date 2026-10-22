@@ -1,6 +1,7 @@
 import { type Browser, expect, type Page } from "@playwright/test";
 import { BASE_URL } from "../setup/sandbox";
 import { prisma } from "./db";
+import { waitForHydration } from "./ui";
 
 const CREATOR_PASSWORD = "Creator-Pass1!";
 
@@ -18,6 +19,7 @@ export async function setPasswordFromInvitation(
   await creatorPage.goto(
     `/api/auth/magic-link/verify?token=${invitation.identifier}&callbackURL=${encodeURIComponent("/set-password")}&errorCallbackURL=${encodeURIComponent("/invitation-expired")}`,
   );
+  await waitForHydration(creatorPage);
   await expect(creatorPage).toHaveURL(/\/set-password$/);
   await expect(creatorPage.getByLabel("Email")).toHaveValue(email);
   await expect(creatorPage.getByLabel("Email")).toBeDisabled();
