@@ -5,7 +5,7 @@ import {
 } from "../helpers/creator-onboarding";
 import { prisma } from "../helpers/db";
 import { uniqueSuffix } from "../helpers/seed";
-import { addCreatorByEmail } from "../helpers/ui";
+import { addCreatorByEmail, waitForHydration } from "../helpers/ui";
 import {
   connectAccountNotification,
   deliverConnectWebhook,
@@ -68,6 +68,7 @@ test.describe("creator app", () => {
     expect(response.ok()).toBeTruthy();
 
     await creatorPage.goto("/");
+    await waitForHydration(creatorPage);
     await expect(creatorPage).toHaveURL(/\/creator$/);
     await expect(
       main.getByRole("heading", { name: "Welcome back, Sam" }),
@@ -78,6 +79,7 @@ test.describe("creator app", () => {
     await expect(main.getByText("Nothing booked yet")).toBeVisible();
 
     await creatorPage.goto("/admin");
+    await waitForHydration(creatorPage);
     await expect(
       creatorPage.getByText("This page could not be found."),
     ).toBeVisible();

@@ -1,4 +1,3 @@
-import type { Page } from "@playwright/test";
 import { STRIPE_ROUTES } from "../fakes";
 import { expect, test } from "../fixtures";
 import { prisma } from "../helpers/db";
@@ -12,7 +11,7 @@ import {
   addCreatorByEmail,
   clearEditor,
   expectToast,
-  settle,
+  filterByName,
   statusBadge,
 } from "../helpers/ui";
 import { ADMIN_EMAIL } from "../setup/sandbox";
@@ -70,10 +69,8 @@ test.describe("adding a creator by email", () => {
   test("rejects an email that already has an account", async ({ page }) => {
     await page.goto("/admin/creators");
     const dialog = page.getByRole("dialog");
-    await settle(async () => {
-      await page.getByRole("button", { name: "Add creator" }).first().click();
-      await expect(dialog).toBeVisible({ timeout: 2_000 });
-    });
+    await page.getByRole("button", { name: "Add creator" }).first().click();
+    await expect(dialog).toBeVisible();
     await dialog.getByPlaceholder("creator@example.com").fill(ADMIN_EMAIL);
     await dialog.getByRole("button", { name: "Send invite" }).click();
 
@@ -98,17 +95,6 @@ test.describe("adding a creator by email", () => {
   });
 });
 
-// Hydration can remount the table toolbar right after a fill, wiping the
-// value (and briefly double-mounting the input, tripping strict mode). The
-// input is controlled by table state, so retry until the value sticks.
-async function fillCreatorSearch(page: Page, value: string) {
-  await expect(async () => {
-    const input = page.getByPlaceholder("Search creators...").first();
-    await input.fill(value);
-    await expect(input).toHaveValue(value, { timeout: 1_000 });
-  }).toPass();
-}
-
 test.describe("creator stage", () => {
   test("shows each stage in the list and filters by it", async ({
     page,
@@ -122,10 +108,11 @@ test.describe("creator stage", () => {
     await seedCreatorOwner(verified.organizationId, { hasPassword: true });
 
     await page.goto("/admin/creators");
-    await fillCreatorSearch(page, suffix);
+    await filterByName(page, suffix);
 
-    const invitedRow = page.getByRole("row", { name: invited.name });
-    const verifiedRow = page.getByRole("row", { name: verified.name });
+    const main = page.getByRole("main");
+    const invitedRow = main.getByRole("row", { name: invited.name });
+    const verifiedRow = main.getByRole("row", { name: verified.name });
     await expect(invitedRow).toContainText("invited");
     await expect(verifiedRow).toContainText("verified");
 
@@ -163,12 +150,10 @@ test.describe("expired invitation", () => {
     await expect(page.getByText("This invitation has expired")).toBeVisible();
     await expect(page.getByText(email)).toBeVisible();
 
-    await settle(async () => {
-      await page.getByRole("button", { name: "Email me a new link" }).click();
-      await expect(
-        page.getByText("New link sent. Check your email."),
-      ).toBeVisible({ timeout: 10_000 });
-    });
+    await page.getByRole("button", { name: "Email me a new link" }).click();
+    await expect(
+      page.getByText("New link sent. Check your email."),
+    ).toBeVisible();
 
     const invitation = await prisma.verification.findFirst({
       where: { value: { contains: `"email":"${email}"` } },
@@ -211,11 +196,9 @@ test.describe("creator internal notes", () => {
 
     const editor = page.locator("[data-slate-editor]:visible");
     const saveButton = page.getByRole("button", { name: "Save changes" });
-    await settle(async () => {
-      await clearEditor(page, editor);
-      await page.keyboard.type(noteText);
-      await expect(saveButton).toBeEnabled({ timeout: 2_000 });
-    });
+    await clearEditor(page, editor);
+    await page.keyboard.type(noteText);
+    await expect(saveButton).toBeEnabled();
 
     await saveButton.click();
     await expectToast(page, "Changes saved");
