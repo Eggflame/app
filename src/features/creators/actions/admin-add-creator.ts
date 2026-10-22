@@ -2,6 +2,7 @@
 
 import { isAPIError } from "better-auth/api";
 import { headers } from "next/headers";
+import { redirect } from "next/navigation";
 import { returnValidationErrors } from "next-safe-action";
 import { getOrganizationBySlug } from "@/features/admins/db";
 import { invitationMagicLinkBody } from "@/features/auth/invitation-link";
@@ -57,5 +58,5 @@ export const adminAddCreatorAction = adminActionClient
 
     logger.info(`Creator invited: ${email} (${organization.id})`);
 
-    return { orgId: organization.id };
+    redirect(`/admin/creators/${organization.id}`);
   });

@@ -2,7 +2,7 @@
 
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Loader2, Plus } from "lucide-react";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useSearchParams } from "next/navigation";
 import { useAction } from "next-safe-action/hooks";
 import { useState } from "react";
 import { Controller, useForm } from "react-hook-form";
@@ -30,9 +30,9 @@ import {
   type AddCreatorInput,
   addCreatorSchema,
 } from "@/features/creators/schema";
+import { awaitRedirect } from "@/lib/await-redirect";
 
 export function AddCreatorDialog() {
-  const router = useRouter();
   const searchParams = useSearchParams();
   const [open, setOpen] = useState(searchParams.get("new") === "1");
 
@@ -42,19 +42,18 @@ export function AddCreatorDialog() {
     mode: "onSubmit",
   });
 
-  const { execute, isPending } = useAction(adminAddCreatorAction, {
-    onSuccess: ({ data }) => {
-      router.push(`/admin/creators/${data.orgId}`);
-    },
-    onError: ({ error }) => {
-      const emailError = error.validationErrors?.email?._errors?.[0];
-      if (emailError) {
-        form.setError("email", { message: emailError });
-        return;
-      }
-      toast.error(error.serverError ?? "Failed to add creator");
-    },
-  });
+  const { executeAsync, isPending } = useAction(adminAddCreatorAction);
+
+  async function onSubmit(values: AddCreatorInput) {
+    const outcome = await awaitRedirect(executeAsync(values));
+    if (outcome.redirected) return;
+    const emailError = outcome.result.validationErrors?.email?._errors?.[0];
+    if (emailError) {
+      form.setError("email", { message: emailError });
+      return;
+    }
+    toast.error(outcome.result.serverError ?? "Failed to add creator");
+  }
 
   return (
     <Dialog
@@ -77,10 +76,7 @@ export function AddCreatorDialog() {
             They get an email to set a password and finish onboarding.
           </DialogDescription>
         </DialogHeader>
-        <form
-          onSubmit={form.handleSubmit((values) => execute(values))}
-          noValidate
-        >
+        <form onSubmit={form.handleSubmit(onSubmit)} noValidate>
           <FieldGroup>
             <Controller
               control={form.control}
