@@ -50,6 +50,16 @@ const invoiceScopes = {
   (organizationId: string) => Prisma.InvoiceWhereInput | null
 >;
 
+const payoutScopes = {
+  brand: () => null,
+  creator: (organizationId) => ({
+    lineItem: { creator: { organizationId } },
+  }),
+} satisfies Record<
+  OrganizationKind,
+  (organizationId: string) => Prisma.PayoutWhereInput | null
+>;
+
 const visibleCampaigns = (scope: Prisma.CampaignWhereInput) => ({
   ...scope,
   status: { in: [...VISIBLE_CAMPAIGN_STATUSES] },
@@ -290,6 +300,74 @@ export const listInvoices = async ({
 
   return {
     data: page.map(toInvoice),
+    nextCursor: rows.length > pageSize ? (page.at(-1)?.id ?? null) : null,
+  };
+};
+
+const payoutSelect = {
+  id: true,
+  createdAt: true,
+  stripeTransferId: true,
+  stripeTransferAmount: true,
+  stripeTransferCurrency: true,
+  creatorCurrencyAmount: true,
+  creatorCurrency: true,
+  campaign: { select: { id: true, name: true } },
+  selfBilledInvoice: {
+    select: { stripeInvoiceNumber: true, stripeInvoicePdf: true },
+  },
+} satisfies Prisma.PayoutSelect;
+
+const toPayout = (
+  payout: Prisma.PayoutGetPayload<{ select: typeof payoutSelect }>,
+) => ({
+  id: payout.id,
+  campaign: payout.campaign,
+  status: payout.stripeTransferId
+    ? ("released" as const)
+    : ("pending" as const),
+  transferAmount: payout.stripeTransferAmount,
+  transferCurrency: payout.stripeTransferCurrency,
+  landedAmount: payout.creatorCurrencyAmount,
+  landedCurrency: payout.creatorCurrency,
+  selfBilledInvoice: payout.selfBilledInvoice
+    ? {
+        number: payout.selfBilledInvoice.stripeInvoiceNumber,
+        pdfUrl: payout.selfBilledInvoice.stripeInvoicePdf,
+      }
+    : null,
+  createdAt: payout.createdAt.toISOString(),
+});
+
+export const listPayouts = async ({
+  organizationId,
+  kind,
+  cursor,
+  pageSize,
+}: {
+  organizationId: string;
+  kind: OrganizationKind;
+  cursor?: string;
+  pageSize: number;
+}) => {
+  const scope = payoutScopes[kind](organizationId);
+
+  if (!scope) return null;
+
+  const rows = await db.payout.findMany({
+    where: {
+      ...scope,
+      ...(cursor ? { id: { lt: cursor } } : {}),
+    },
+    orderBy: { id: "desc" },
+    take: pageSize + 1,
+    select: payoutSelect,
+  });
+
+  const page = rows.slice(0, pageSize);
+
+  return {
+    data: page.map(toPayout),
     nextCursor: rows.length > pageSize ? (page.at(-1)?.id ?? null) : null,
   };
 };

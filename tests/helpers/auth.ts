@@ -62,6 +62,14 @@ export async function signInAsAdmin(): Promise<SessionCookie[]> {
   return cookies;
 }
 
+let workerAdminSession: Promise<SessionCookie[]> | undefined;
+
+/** Signs in once per worker process, so `request` specs stay inside the sign-in rate limit. */
+export function adminSession(): Promise<SessionCookie[]> {
+  workerAdminSession ??= signInAsAdmin();
+  return workerAdminSession;
+}
+
 /** Applies session cookies to a browser context, for page-level specs. */
 export async function applySessionCookies(
   context: BrowserContext,

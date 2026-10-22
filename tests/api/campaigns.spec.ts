@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 import type { CampaignStatus } from "../../generated/prisma/enums";
 import { bearer, seedOrganizationApiKey } from "../helpers/api-keys";
-import { type SessionCookie, signInAsAdmin } from "../helpers/auth";
+import { adminSession, type SessionCookie } from "../helpers/auth";
 import { prisma } from "../helpers/db";
 import {
   type SeededBrand,
@@ -15,7 +15,7 @@ import { SHORT_LINK_BASE_URL } from "../setup/sandbox";
 let adminCookies: SessionCookie[];
 
 test.beforeAll(async () => {
-  adminCookies = await signInAsAdmin();
+  adminCookies = await adminSession();
 });
 
 async function seedCampaignWithStatus(

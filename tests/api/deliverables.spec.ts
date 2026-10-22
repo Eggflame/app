@@ -1,13 +1,13 @@
 import { expect, test } from "@playwright/test";
 import { bearer, seedOrganizationApiKey } from "../helpers/api-keys";
-import { type SessionCookie, signInAsAdmin } from "../helpers/auth";
+import { adminSession, type SessionCookie } from "../helpers/auth";
 import { seedDeliverables } from "../helpers/seed";
 import { SHORT_LINK_BASE_URL } from "../setup/sandbox";
 
 let adminCookies: SessionCookie[];
 
 test.beforeAll(async () => {
-  adminCookies = await signInAsAdmin();
+  adminCookies = await adminSession();
 });
 
 const forbiddenKeys = /"(amount|clickCount|excluded|internalNotes)"/;

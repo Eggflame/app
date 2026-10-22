@@ -5,6 +5,7 @@ import { campaignsRouter } from "@/api/routes/campaigns";
 import { deliverablesRouter } from "@/api/routes/deliverables";
 import { healthRouter } from "@/api/routes/health";
 import { invoicesRouter } from "@/api/routes/invoices";
+import { payoutsRouter } from "@/api/routes/payouts";
 import { logger } from "@/lib/logger";
 
 export type AppContext = {
@@ -61,6 +62,7 @@ app.route("/", healthRouter);
 app.route("/", campaignsRouter);
 app.route("/", deliverablesRouter);
 app.route("/", invoicesRouter);
+app.route("/", payoutsRouter);
 
 app.notFound((c) => c.json({ ok: false, message: "Not found" }, 404));
 

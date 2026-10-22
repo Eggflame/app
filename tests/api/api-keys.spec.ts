@@ -6,7 +6,7 @@ import {
   requestApiKey,
   revokeApiKey,
 } from "../helpers/api-keys";
-import { type SessionCookie, signInAsAdmin } from "../helpers/auth";
+import { adminSession, type SessionCookie } from "../helpers/auth";
 import { prisma } from "../helpers/db";
 import { seedBrand, seedOrganizationMember } from "../helpers/seed";
 import { sandboxEnv } from "../setup/sandbox";
@@ -16,7 +16,7 @@ let ownerCookies: SessionCookie[];
 let organizationId: string;
 
 test.beforeAll(async () => {
-  adminCookies = await signInAsAdmin();
+  adminCookies = await adminSession();
   const brand = await seedBrand();
   organizationId = brand.organizationId;
   const owner = await seedOrganizationMember(organizationId, "owner");
