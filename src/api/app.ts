@@ -1,14 +1,19 @@
 import { OpenAPIHono, z } from "@hono/zod-openapi";
 import { Scalar } from "@scalar/hono-api-reference";
+import type { OrganizationKind } from "@/api/db";
+import { campaignsRouter } from "@/api/routes/campaigns";
 import { healthRouter } from "@/api/routes/health";
 import { logger } from "@/lib/logger";
 
 export type AppContext = {
-  Variables: Record<string, never>;
+  Variables: {
+    organizationId: string;
+    kind: OrganizationKind;
+  };
 };
 
 const description =
-  "Read-only API for brand and creator organizations. This is `v0`: the shape can change without notice until a stable `v1` ships. API keys come with the brand and creator portals; until then the endpoints and this reference are public.";
+  "Read-only API for brand and creator organizations. This is `v0`: the shape can change without notice until a stable `v1` ships. API keys come with the brand and creator portals; until then, Eggflame issues keys on request and only this reference is public.";
 
 const app = new OpenAPIHono<AppContext>({
   defaultHook: (result, c) => {
@@ -51,6 +56,7 @@ app.openAPIRegistry.registerComponent("securitySchemes", "bearer", {
 app.get("/", Scalar({ url: "/api/v0/openapi", pageTitle: "Eggflame API" }));
 
 app.route("/", healthRouter);
+app.route("/", campaignsRouter);
 
 app.notFound((c) => c.json({ ok: false, message: "Not found" }, 404));
 

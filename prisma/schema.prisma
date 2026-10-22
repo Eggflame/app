@@ -157,6 +157,7 @@ model Organization {
   internalNotes String? // admin-only, never surfaced on invoices or emails
   members       Member[]
   invitations   Invitation[]
+  apiKeys       ApiKey[]
   brand         Brand?
   creator       Creator?
   platform      Platform?
@@ -362,6 +363,37 @@ model Invitation {
   @@index([organizationId])
   @@index([email])
   @@map("invitation")
+}
+
+model ApiKey {
+  id                  String       @id @default(auto()) @map("_id") @db.ObjectId
+  configId            String       @default("default")
+  name                String?
+  start               String?
+  prefix              String?
+  key                 String
+  referenceId         String       @db.ObjectId
+  organization        Organization @relation(fields: [referenceId], references: [id], onDelete: Cascade)
+  refillInterval      Int?
+  refillAmount        Int?
+  lastRefillAt        DateTime?
+  enabled             Boolean?     @default(true)
+  rateLimitEnabled    Boolean?     @default(true)
+  rateLimitTimeWindow Int?
+  rateLimitMax        Int?
+  requestCount        Int?         @default(0)
+  remaining           Int?
+  lastRequest         DateTime?
+  expiresAt           DateTime?
+  permissions         String?
+  metadata            String?
+  createdAt           DateTime
+  updatedAt           DateTime
+
+  @@index([configId])
+  @@index([key])
+  @@index([referenceId])
+  @@map("apikey")
 }
 
 model Invoice {

@@ -24,7 +24,7 @@ export interface SessionCookie {
   value: string;
 }
 
-const parseSetCookie = (header: string): SessionCookie => {
+export const parseSetCookie = (header: string): SessionCookie => {
   const pair = header.split(";")[0];
   const separator = pair.indexOf("=");
   return {

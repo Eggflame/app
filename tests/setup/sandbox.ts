@@ -74,4 +74,5 @@ export const sandboxEnv: Record<string, string> = {
   STRIPE_CONNECT_WEBHOOK_SECRET: "whsec_connect_test",
   STRIPE_API_BASE_URL: FAKE_SERVICES_URL,
   SHORT_LINK_BASE_URL,
+  API_KEY_RATE_LIMIT_MAX: "20",
 };

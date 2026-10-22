@@ -60,6 +60,28 @@ export async function seedBrand(
   };
 }
 
+export interface SeededMember {
+  userId: string;
+  email: string;
+}
+
+export async function seedOrganizationMember(
+  organizationId: string,
+  role: "owner" | "admin" | "member",
+): Promise<SeededMember> {
+  const email = `${role}-${uniqueSuffix()}@example.com`;
+
+  const user = await prisma.user.create({
+    data: { name: `Seed ${role}`, email, emailVerified: true, role: "user" },
+  });
+
+  await prisma.member.create({
+    data: { organizationId, userId: user.id, role, createdAt: new Date() },
+  });
+
+  return { userId: user.id, email };
+}
+
 export interface SeedCreatorChannel {
   platform: ChannelPlatform;
   handle: string;

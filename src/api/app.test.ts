@@ -3,6 +3,7 @@ import { describe, expect, it, vi } from "vitest";
 import { app } from "@/api/app";
 import { logger } from "@/lib/logger";
 
+vi.mock("@/lib/auth");
 vi.mock("@/lib/logger");
 
 app.get("/boom", () => {
