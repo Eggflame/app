@@ -66,7 +66,7 @@ const campaignDetailSchema = campaignSchema
     example: { ...campaignExample, deliverables: [deliverableExample] },
   });
 
-const listCampaignsQuerySchema = z.object({
+export const listQuerySchema = z.object({
   cursor: z
     .string()
     .regex(/^[0-9a-f]{24}$/, "Invalid cursor")
@@ -81,7 +81,7 @@ const listCampaignsQuerySchema = z.object({
     .min(1)
     .max(100)
     .default(25)
-    .openapi({ description: "Campaigns per page, 1 to 100.", example: 25 }),
+    .openapi({ description: "Records per page, 1 to 100.", example: 25 }),
 });
 
 const app = new OpenAPIHono<AppContext>();
@@ -96,7 +96,7 @@ app.openapi(
       "Returns the campaigns of the organization that owns the API key, newest first. Draft campaigns are never included.",
     tags: ["Campaigns"],
     middleware: [apiKeyAuth],
-    request: { query: listCampaignsQuerySchema },
+    request: { query: listQuerySchema },
     responses: {
       200: {
         description: "A page of campaigns.",

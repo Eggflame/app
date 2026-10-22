@@ -35,6 +35,14 @@ const campaignScopes = {
   (organizationId: string) => Prisma.CampaignWhereInput | null
 >;
 
+const invoiceScopes = {
+  brand: (organizationId) => ({ brand: { organizationId } }),
+  creator: () => null,
+} satisfies Record<
+  OrganizationKind,
+  (organizationId: string) => Prisma.InvoiceWhereInput | null
+>;
+
 const visibleCampaigns = (scope: Prisma.CampaignWhereInput) => ({
   ...scope,
   status: { in: [...VISIBLE_CAMPAIGN_STATUSES] },
@@ -207,4 +215,74 @@ export const findDeliverable = async ({
   });
 
   return deliverable ? toDeliverable(deliverable) : null;
+};
+
+const invoiceSelect = {
+  id: true,
+  currency: true,
+  createdAt: true,
+  stripeInvoiceNumber: true,
+  stripeInvoiceStatus: true,
+  stripeInvoiceAmountDue: true,
+  stripeInvoiceAmountPaid: true,
+  stripeInvoiceTax: true,
+  stripeInvoiceHostedUrl: true,
+  stripeInvoicePdf: true,
+  stripeInvoiceDueDate: true,
+  stripeInvoicePaidAt: true,
+  stripeInvoiceVoidedAt: true,
+  campaign: { select: { id: true, name: true } },
+} satisfies Prisma.InvoiceSelect;
+
+const toInvoice = (
+  invoice: Prisma.InvoiceGetPayload<{ select: typeof invoiceSelect }>,
+) => ({
+  id: invoice.id,
+  campaign: invoice.campaign,
+  status: invoice.stripeInvoiceStatus ?? "",
+  number: invoice.stripeInvoiceNumber,
+  currency: invoice.currency,
+  amountDue: invoice.stripeInvoiceAmountDue,
+  amountPaid: invoice.stripeInvoiceAmountPaid,
+  tax: invoice.stripeInvoiceTax,
+  hostedUrl: invoice.stripeInvoiceHostedUrl,
+  pdfUrl: invoice.stripeInvoicePdf,
+  dueDate: invoice.stripeInvoiceDueDate?.toISOString() ?? null,
+  paidAt: invoice.stripeInvoicePaidAt?.toISOString() ?? null,
+  voidedAt: invoice.stripeInvoiceVoidedAt?.toISOString() ?? null,
+  createdAt: invoice.createdAt.toISOString(),
+});
+
+export const listInvoices = async ({
+  organizationId,
+  kind,
+  cursor,
+  pageSize,
+}: {
+  organizationId: string;
+  kind: OrganizationKind;
+  cursor?: string;
+  pageSize: number;
+}) => {
+  const scope = invoiceScopes[kind](organizationId);
+
+  if (!scope) return null;
+
+  const rows = await db.invoice.findMany({
+    where: {
+      ...scope,
+      stripeInvoiceStatus: { notIn: ["draft"], not: null },
+      ...(cursor ? { id: { lt: cursor } } : {}),
+    },
+    orderBy: { id: "desc" },
+    take: pageSize + 1,
+    select: invoiceSelect,
+  });
+
+  const page = rows.slice(0, pageSize);
+
+  return {
+    data: page.map(toInvoice),
+    nextCursor: rows.length > pageSize ? (page.at(-1)?.id ?? null) : null,
+  };
 };
