@@ -11,7 +11,6 @@ import {
   Trash2,
   XCircle,
 } from "lucide-react";
-import { useRouter } from "next/navigation";
 import { useAction } from "next-safe-action/hooks";
 import { useState } from "react";
 import { toast } from "sonner";
@@ -40,6 +39,7 @@ import {
 import { DeleteDraftDialog } from "@/features/campaigns/components/admin/delete-draft-dialog";
 import type { CampaignStatus } from "@/features/campaigns/status";
 import { adminVoidInvoiceAction } from "@/features/invoices/actions";
+import { awaitRedirect } from "@/lib/await-redirect";
 
 export type CampaignHeaderActionAvailability = {
   duplicate: boolean;
@@ -85,19 +85,22 @@ export function CampaignHeaderActions({
   stripeInvoiceUrl?: string | null;
   invoice?: { id: string; status: string | null } | null;
 }) {
-  const router = useRouter();
   const [voidOpen, setVoidOpen] = useState(false);
   const [cancelOpen, setCancelOpen] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
 
-  const duplicate = useAction(adminDuplicateCampaignAction, {
-    onSuccess: ({ data }) => {
+  const duplicate = useAction(adminDuplicateCampaignAction);
+
+  async function duplicateCampaign() {
+    const outcome = await awaitRedirect(
+      duplicate.executeAsync({ id: campaignId }),
+    );
+    if (outcome.redirected) {
       toast.success("Campaign duplicated");
-      if (data) router.push(`/admin/campaigns/${data.campaign.id}`);
-    },
-    onError: ({ error }) =>
-      toast.error(error.serverError ?? "Failed to duplicate campaign"),
-  });
+      return;
+    }
+    toast.error(outcome.result.serverError ?? "Failed to duplicate campaign");
+  }
 
   const voidInvoice = useAction(adminVoidInvoiceAction, {
     onSuccess: () => {
@@ -138,9 +141,7 @@ export function CampaignHeaderActions({
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" className="min-w-44">
           {availability.duplicate && (
-            <DropdownMenuItem
-              onSelect={() => duplicate.execute({ id: campaignId })}
-            >
+            <DropdownMenuItem onSelect={duplicateCampaign}>
               <CopyPlus />
               Duplicate
             </DropdownMenuItem>

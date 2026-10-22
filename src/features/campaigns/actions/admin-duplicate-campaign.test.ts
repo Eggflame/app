@@ -2,12 +2,14 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("@/lib/safe-action");
 vi.mock("@/lib/prisma");
+vi.mock("next/navigation", () => ({ redirect: vi.fn() }));
 
 vi.mock("@/features/campaigns/draft-invoice", () => ({
   ensureDraftInvoice: vi.fn(),
   isStripeDraftInvoiceError: vi.fn(() => false),
 }));
 
+import { redirect } from "next/navigation";
 import { adminDuplicateCampaignAction } from "@/features/campaigns/actions/admin-duplicate-campaign";
 import {
   ensureDraftInvoice,
@@ -85,9 +87,8 @@ describe("adminDuplicateCampaignAction", () => {
   });
 
   it("creates a draft copy with a suffixed name, the line items, fee and brief", async () => {
-    const result = await adminDuplicateCampaignAction({ id: "cmp_1" });
+    await adminDuplicateCampaignAction({ id: "cmp_1" });
 
-    expect(result).toMatchObject({ data: { campaign: { id: "cmp_2" } } });
     expect(db.campaign.create).toHaveBeenCalledWith(
       expect.objectContaining({
         data: expect.objectContaining({
@@ -117,6 +118,12 @@ describe("adminDuplicateCampaignAction", () => {
       }),
     );
     expect(ensureDraftInvoice).toHaveBeenCalledOnce();
+  });
+
+  it("redirects to the copy after it is created", async () => {
+    await adminDuplicateCampaignAction({ id: "cmp_1" });
+
+    expect(redirect).toHaveBeenCalledWith("/admin/campaigns/cmp_2");
   });
 
   it("leaves referenceId and internalNotes empty on the copy", async () => {
@@ -159,6 +166,7 @@ describe("adminDuplicateCampaignAction", () => {
     expect(db.campaign.delete).toHaveBeenCalledWith({
       where: { id: "cmp_2" },
     });
+    expect(redirect).not.toHaveBeenCalled();
   });
 
   it("rolls back the copy and maps the message when ensureDraftInvoice throws a Stripe error", async () => {
