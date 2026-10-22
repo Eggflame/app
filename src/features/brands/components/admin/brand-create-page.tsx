@@ -29,6 +29,7 @@ import {
   createBrandSchema,
 } from "@/features/brands/schema";
 import { useDirtyGuard } from "@/hooks/use-dirty-guard";
+import { awaitRedirect } from "@/lib/await-redirect";
 
 type FormValues = CreateBrandInput;
 
@@ -77,20 +78,7 @@ export function BrandCreatePage() {
 
   useDirtyGuard(form.formState.isDirty && !hasSubmittedRef.current);
 
-  const { execute, status } = useAction(adminCreateBrandAction, {
-    onSuccess: ({ data }) => {
-      hasSubmittedRef.current = true;
-      toast.success("Brand created");
-      if (data?.orgId) {
-        router.push(`/admin/brands/${data.orgId}`);
-      } else {
-        router.push("/admin/brands");
-      }
-    },
-    onError: ({ error }) => {
-      toast.error(error.serverError ?? "Failed to create brand");
-    },
-  });
+  const { executeAsync, status } = useAction(adminCreateBrandAction);
 
   const isPending = status === "executing";
   const values = form.watch();
@@ -101,8 +89,16 @@ export function BrandCreatePage() {
     ? "Ready to create"
     : `Fill in ${missingCount} required field${missingCount === 1 ? "" : "s"} to create`;
 
-  function onSubmit(values: FormValues) {
-    execute(withBillingEmailDefault(values));
+  async function onSubmit(values: FormValues) {
+    const outcome = await awaitRedirect(
+      executeAsync(withBillingEmailDefault(values)),
+    );
+    if (outcome.redirected) {
+      hasSubmittedRef.current = true;
+      toast.success("Brand created");
+      return;
+    }
+    toast.error(outcome.result.serverError ?? "Failed to create brand");
   }
 
   return (
