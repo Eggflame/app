@@ -1,0 +1,373 @@
+import { trackedLinkUrl } from "@/features/deliverables/tracked-link";
+import { deliverableClicks } from "@/features/deliverables/tracked-link-clicks";
+import type { Prisma } from "@/generated/prisma/client";
+import { db } from "@/lib/prisma";
+
+export type OrganizationKind = "brand" | "creator";
+
+export const findOrganizationKind = async (
+  organizationId: string,
+): Promise<OrganizationKind | null> => {
+  const organization = await db.organization.findUnique({
+    where: { id: organizationId },
+    select: {
+      brand: { select: { id: true } },
+      creator: { select: { id: true } },
+    },
+  });
+
+  if (organization?.brand) return "brand";
+  if (organization?.creator) return "creator";
+  return null;
+};
+
+export const VISIBLE_CAMPAIGN_STATUSES = [
+  "active",
+  "completed",
+  "cancelled",
+] as const;
+
+const campaignScopes = {
+  brand: (organizationId) => ({ brand: { organizationId } }),
+  creator: (organizationId) => ({
+    lineItems: {
+      some: {
+        creator: { organizationId },
+        deliverable: { isNot: null },
+      },
+    },
+  }),
+} satisfies Record<
+  OrganizationKind,
+  (organizationId: string) => Prisma.CampaignWhereInput | null
+>;
+
+const invoiceScopes = {
+  brand: (organizationId) => ({ brand: { organizationId } }),
+  creator: () => null,
+} satisfies Record<
+  OrganizationKind,
+  (organizationId: string) => Prisma.InvoiceWhereInput | null
+>;
+
+const payoutScopes = {
+  brand: () => null,
+  creator: (organizationId) => ({
+    lineItem: { creator: { organizationId } },
+  }),
+} satisfies Record<
+  OrganizationKind,
+  (organizationId: string) => Prisma.PayoutWhereInput | null
+>;
+
+const visibleCampaigns = (scope: Prisma.CampaignWhereInput) => ({
+  ...scope,
+  status: { in: [...VISIBLE_CAMPAIGN_STATUSES] },
+});
+
+const lineItemScopes: Record<
+  OrganizationKind,
+  (organizationId: string) => Prisma.CampaignLineItemWhereInput | null
+> = {
+  brand: () => ({}),
+  creator: (organizationId) => ({ creator: { organizationId } }),
+};
+
+const isObjectId = (id: string) => /^[0-9a-f]{24}$/.test(id);
+
+const campaignSelect = {
+  id: true,
+  name: true,
+  status: true,
+  currency: true,
+  brief: true,
+  createdAt: true,
+  activatedAt: true,
+  completedAt: true,
+  brand: { select: { id: true, organization: { select: { name: true } } } },
+} satisfies Prisma.CampaignSelect;
+
+const toCampaign = ({
+  brand,
+  createdAt,
+  activatedAt,
+  completedAt,
+  ...campaign
+}: Prisma.CampaignGetPayload<{ select: typeof campaignSelect }>) => ({
+  ...campaign,
+  brand: { id: brand.id, name: brand.organization.name },
+  createdAt: createdAt.toISOString(),
+  activatedAt: activatedAt?.toISOString() ?? null,
+  completedAt: completedAt?.toISOString() ?? null,
+});
+
+const deliverableSelect = {
+  id: true,
+  description: true,
+  status: true,
+  publishedUrl: true,
+  channel: { select: { id: true, handle: true, platform: true } },
+  trackedLink: {
+    select: { slug: true, clickCount: true, filteredClickCount: true },
+  },
+  lineItem: {
+    select: {
+      campaign: { select: { id: true, name: true } },
+      creator: {
+        select: { id: true, organization: { select: { name: true } } },
+      },
+    },
+  },
+} satisfies Prisma.DeliverableSelect;
+
+const toDeliverable = ({
+  description,
+  channel,
+  trackedLink,
+  lineItem,
+  ...deliverable
+}: Prisma.DeliverableGetPayload<{ select: typeof deliverableSelect }>) => {
+  const clicks = deliverableClicks(trackedLink);
+
+  return {
+    ...deliverable,
+    campaign: lineItem.campaign,
+    creator: {
+      id: lineItem.creator.id,
+      name: lineItem.creator.organization.name,
+    },
+    channel: channel
+      ? { id: channel.id, name: channel.handle, platform: channel.platform }
+      : null,
+    brief: description,
+    trackedLinkUrl: trackedLink ? trackedLinkUrl(trackedLink.slug) : null,
+    clicks: clicks.tracked ? clicks.clicks : null,
+  };
+};
+
+export const listCampaigns = async ({
+  organizationId,
+  kind,
+  cursor,
+  pageSize,
+}: {
+  organizationId: string;
+  kind: OrganizationKind;
+  cursor?: string;
+  pageSize: number;
+}) => {
+  const scope = campaignScopes[kind](organizationId);
+
+  if (!scope) return { data: [], nextCursor: null };
+
+  const rows = await db.campaign.findMany({
+    where: {
+      ...visibleCampaigns(scope),
+      ...(cursor ? { id: { lt: cursor } } : {}),
+    },
+    orderBy: { id: "desc" },
+    take: pageSize + 1,
+    select: campaignSelect,
+  });
+
+  const page = rows.slice(0, pageSize);
+
+  return {
+    data: page.map(toCampaign),
+    nextCursor: rows.length > pageSize ? (page.at(-1)?.id ?? null) : null,
+  };
+};
+
+type ScopedRead = {
+  organizationId: string;
+  kind: OrganizationKind;
+  id: string;
+};
+
+export const findCampaign = async ({
+  organizationId,
+  kind,
+  id,
+}: ScopedRead) => {
+  const scope = campaignScopes[kind](organizationId);
+  const lineItemScope = lineItemScopes[kind](organizationId);
+
+  if (!scope || !lineItemScope || !isObjectId(id)) return null;
+
+  const campaign = await db.campaign.findFirst({
+    where: { ...visibleCampaigns(scope), id },
+    select: campaignSelect,
+  });
+
+  if (!campaign) return null;
+
+  const deliverables = await db.deliverable.findMany({
+    where: { lineItem: { ...lineItemScope, campaignId: id } },
+    orderBy: { id: "asc" },
+    select: deliverableSelect,
+  });
+
+  return {
+    ...toCampaign(campaign),
+    deliverables: deliverables.map(toDeliverable),
+  };
+};
+
+export const findDeliverable = async ({
+  organizationId,
+  kind,
+  id,
+}: ScopedRead) => {
+  const scope = campaignScopes[kind](organizationId);
+  const lineItemScope = lineItemScopes[kind](organizationId);
+
+  if (!scope || !lineItemScope || !isObjectId(id)) return null;
+
+  const deliverable = await db.deliverable.findFirst({
+    where: {
+      id,
+      lineItem: { ...lineItemScope, campaign: visibleCampaigns(scope) },
+    },
+    select: deliverableSelect,
+  });
+
+  return deliverable ? toDeliverable(deliverable) : null;
+};
+
+const invoiceSelect = {
+  id: true,
+  currency: true,
+  createdAt: true,
+  stripeInvoiceNumber: true,
+  stripeInvoiceStatus: true,
+  stripeInvoiceAmountDue: true,
+  stripeInvoiceAmountPaid: true,
+  stripeInvoiceTax: true,
+  stripeInvoiceHostedUrl: true,
+  stripeInvoicePdf: true,
+  stripeInvoiceDueDate: true,
+  stripeInvoicePaidAt: true,
+  stripeInvoiceVoidedAt: true,
+  campaign: { select: { id: true, name: true } },
+} satisfies Prisma.InvoiceSelect;
+
+const toInvoice = (
+  invoice: Prisma.InvoiceGetPayload<{ select: typeof invoiceSelect }>,
+) => ({
+  id: invoice.id,
+  campaign: invoice.campaign,
+  status: invoice.stripeInvoiceStatus ?? "",
+  number: invoice.stripeInvoiceNumber,
+  currency: invoice.currency,
+  amountDue: invoice.stripeInvoiceAmountDue,
+  amountPaid: invoice.stripeInvoiceAmountPaid,
+  tax: invoice.stripeInvoiceTax,
+  hostedUrl: invoice.stripeInvoiceHostedUrl,
+  pdfUrl: invoice.stripeInvoicePdf,
+  dueDate: invoice.stripeInvoiceDueDate?.toISOString() ?? null,
+  paidAt: invoice.stripeInvoicePaidAt?.toISOString() ?? null,
+  voidedAt: invoice.stripeInvoiceVoidedAt?.toISOString() ?? null,
+  createdAt: invoice.createdAt.toISOString(),
+});
+
+export const listInvoices = async ({
+  organizationId,
+  kind,
+  cursor,
+  pageSize,
+}: {
+  organizationId: string;
+  kind: OrganizationKind;
+  cursor?: string;
+  pageSize: number;
+}) => {
+  const scope = invoiceScopes[kind](organizationId);
+
+  if (!scope) return null;
+
+  const rows = await db.invoice.findMany({
+    where: {
+      ...scope,
+      stripeInvoiceStatus: { notIn: ["draft"], not: null },
+      ...(cursor ? { id: { lt: cursor } } : {}),
+    },
+    orderBy: { id: "desc" },
+    take: pageSize + 1,
+    select: invoiceSelect,
+  });
+
+  const page = rows.slice(0, pageSize);
+
+  return {
+    data: page.map(toInvoice),
+    nextCursor: rows.length > pageSize ? (page.at(-1)?.id ?? null) : null,
+  };
+};
+
+const payoutSelect = {
+  id: true,
+  createdAt: true,
+  stripeTransferId: true,
+  stripeTransferAmount: true,
+  stripeTransferCurrency: true,
+  creatorCurrencyAmount: true,
+  creatorCurrency: true,
+  campaign: { select: { id: true, name: true } },
+  selfBilledInvoice: {
+    select: { stripeInvoiceNumber: true, stripeInvoicePdf: true },
+  },
+} satisfies Prisma.PayoutSelect;
+
+const toPayout = (
+  payout: Prisma.PayoutGetPayload<{ select: typeof payoutSelect }>,
+) => ({
+  id: payout.id,
+  campaign: payout.campaign,
+  status: payout.stripeTransferId
+    ? ("released" as const)
+    : ("pending" as const),
+  transferAmount: payout.stripeTransferAmount,
+  transferCurrency: payout.stripeTransferCurrency,
+  landedAmount: payout.creatorCurrencyAmount,
+  landedCurrency: payout.creatorCurrency,
+  selfBilledInvoice: payout.selfBilledInvoice
+    ? {
+        number: payout.selfBilledInvoice.stripeInvoiceNumber,
+        pdfUrl: payout.selfBilledInvoice.stripeInvoicePdf,
+      }
+    : null,
+  createdAt: payout.createdAt.toISOString(),
+});
+
+export const listPayouts = async ({
+  organizationId,
+  kind,
+  cursor,
+  pageSize,
+}: {
+  organizationId: string;
+  kind: OrganizationKind;
+  cursor?: string;
+  pageSize: number;
+}) => {
+  const scope = payoutScopes[kind](organizationId);
+
+  if (!scope) return null;
+
+  const rows = await db.payout.findMany({
+    where: {
+      ...scope,
+      ...(cursor ? { id: { lt: cursor } } : {}),
+    },
+    orderBy: { id: "desc" },
+    take: pageSize + 1,
+    select: payoutSelect,
+  });
+
+  const page = rows.slice(0, pageSize);
+
+  return {
+    data: page.map(toPayout),
+    nextCursor: rows.length > pageSize ? (page.at(-1)?.id ?? null) : null,
+  };
+};
