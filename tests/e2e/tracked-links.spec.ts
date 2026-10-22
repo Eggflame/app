@@ -8,7 +8,7 @@ import {
   seedPayoutScenario,
   uniqueSuffix,
 } from "../helpers/seed";
-import { expectToast, settle, tabPanel } from "../helpers/ui";
+import { expectToast, tabPanel } from "../helpers/ui";
 import { SHORT_LINK_BASE_URL } from "../setup/sandbox";
 
 const SLUG_PATTERN = /^[0-9bcdfghjklmnpqrstvwxyz]{8}$/;
@@ -50,10 +50,8 @@ test.describe("tracked links", () => {
     const mint = page.getByRole("button", {
       name: `Mint short link for ${creatorName}`,
     });
-    await settle(async () => {
-      await destinationInput.fill("https://brand.test/launch");
-      await expect(mint).toBeEnabled({ timeout: 2_000 });
-    });
+    await destinationInput.fill("https://brand.test/launch");
+    await expect(mint).toBeEnabled();
     await mint.click();
     await expectToast(page, "Short link minted");
 

@@ -257,10 +257,8 @@ test.describe("creator onboarding link", () => {
     await page.goto(`/admin/creators/${creator.organizationId}`);
 
     const linkInput = page.locator("input[readonly]");
-    await settle(async () => {
-      await page.getByRole("button", { name: "Get onboarding link" }).click();
-      await expect(linkInput).toBeVisible({ timeout: 5_000 });
-    });
+    await page.getByRole("button", { name: "Get onboarding link" }).click();
+    await expect(linkInput).toBeVisible();
     const url = await linkInput.inputValue();
     expect(url).toContain("/stripe/onboarding/");
 
@@ -305,11 +303,9 @@ test.describe("creator internal notes", () => {
 
     const editor = page.locator("[data-slate-editor]:visible");
     const saveButton = page.getByRole("button", { name: "Save changes" });
-    await settle(async () => {
-      await clearEditor(page, editor);
-      await page.keyboard.type(noteText);
-      await expect(saveButton).toBeEnabled({ timeout: 2_000 });
-    });
+    await clearEditor(page, editor);
+    await page.keyboard.type(noteText);
+    await expect(saveButton).toBeEnabled();
 
     await saveButton.click();
     await expectToast(page, "Changes saved");
