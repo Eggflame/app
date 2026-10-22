@@ -10,14 +10,18 @@ export async function setPasswordFromInvitation(
   email: string,
 ) {
   const invitation = await prisma.verification.findFirstOrThrow({
-    where: { value: { contains: `"email":"${email}"` } },
+    where: {
+      identifier: { startsWith: "magic-link:" },
+      value: { contains: `"email":"${email}"` },
+    },
   });
+  const token = invitation.identifier.slice("magic-link:".length);
 
   const context = await browser.newContext({ baseURL: BASE_URL });
   const creatorPage = await context.newPage();
 
   await creatorPage.goto(
-    `/api/auth/magic-link/verify?token=${invitation.identifier}&callbackURL=${encodeURIComponent("/set-password")}&errorCallbackURL=${encodeURIComponent("/invitation-expired")}`,
+    `/api/auth/magic-link/verify?token=${token}&callbackURL=${encodeURIComponent("/set-password")}&errorCallbackURL=${encodeURIComponent("/invitation-expired")}`,
   );
   await waitForHydration(creatorPage);
   await expect(creatorPage).toHaveURL(/\/set-password$/);
