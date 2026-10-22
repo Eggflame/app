@@ -1,5 +1,6 @@
 "use server";
 
+import { redirect } from "next/navigation";
 import { z } from "zod";
 import {
   createCampaign,
@@ -60,5 +61,5 @@ export const adminDuplicateCampaignAction = adminActionClient
       throw error;
     }
 
-    return { campaign };
+    redirect(`/admin/campaigns/${campaign.id}`);
   });
