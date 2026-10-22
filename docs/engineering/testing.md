@@ -98,13 +98,13 @@ Everything runs with dummy secrets from `sandboxEnv`:
 
 - **Stripe:** `STRIPE_API_BASE_URL` points the real Stripe SDK at the fake-services port (3112). `src/lib/stripe.ts` applies the override as SDK `host`/`port`/`protocol` options and guards production by **key prefix, not `NODE_ENV`**: the sandbox runs a real `next build` + `next start`, both of which force `NODE_ENV=production`, so the only reliable tripwire is refusing the override when `STRIPE_API_KEY` starts with `sk_live_`. `tests/setup/server.ts` starts the fake before the app, so the override is live for every request the app ever makes.
 - **Email:** all `SCW_*` variables stay unset, so `src/lib/email.ts` falls back to the logger provider and no mail leaves the machine.
-- **Rate limiting:** Better Auth's limiter is left **on**, so the suite proves the real production configuration. Sign-in must stay inside the 5-per-minute rule for `/sign-in/email`: [`tests/fixtures.ts`](../../tests/fixtures.ts) logs in once per worker and only [`tests/e2e/auth.spec.ts`](../../tests/e2e/auth.spec.ts) signs in again. A new spec that logs in per test will start seeing 429s.
+- **Rate limiting:** Better Auth's limiter is **off** in the sandbox (`DISABLE_RATE_LIMIT=true` in [`tests/setup/sandbox.ts`](../../tests/setup/sandbox.ts)). Specs sign in and verify magic links many times per minute from one IP, which trips the 5-per-minute rule for `/magic-link/verify`.
 
 ### Fixtures
 
 Browser specs import `test` / `expect` from [`tests/fixtures.ts`](../../tests/fixtures.ts), never from `@playwright/test` directly. It provides:
 
-- **`adminCookies`, worker-scoped.** Sign-in happens once per worker and the cookies are applied to every browser context, which is what keeps the suite inside Better Auth's sign-in rate limit.
+- **`adminCookies`, worker-scoped.** Sign-in happens once per worker and the cookies are applied to every browser context, so specs skip the sign-in flow.
 - **`stripe`, an auto fixture.** Every test gets a `FakeStripeClient` and the fake's recorded traffic *and* armed faults are cleared before the test body runs. That is why specs can assert on `lastRequest` / `requestCount` without filtering by payload, and why an unconsumed fault cannot leak into the next test. It is `clearTraffic()`, not `reset()`: seeded Stripe records survive the whole run, matching the shared database.
 
 ### Spec-side helpers
@@ -125,6 +125,7 @@ Browser specs import `test` / `expect` from [`tests/fixtures.ts`](../../tests/fi
 
 Hard-won rules from flake-hunting. [`tests/helpers/ui.ts`](../../tests/helpers/ui.ts) already encodes them, so reach for it before writing a raw locator, and add to it rather than re-deriving a convention per spec file.
 
+- **Plain `page.goto` and `page.reload` wait for hydration.** On a cold page Playwright can outrace hydration: values land in the server-rendered DOM, then React mounts and replaces them with empty client state. The `page` fixture in [`tests/fixtures.ts`](../../tests/fixtures.ts) wraps both to call `waitForHydration(page)`, which waits for React's `__reactFiber$` property on `<html>` and then for the streaming placeholder nodes to go. Call `waitForHydration(page)` by hand only after a client-side navigation that remounts the page. Do not wrap interactions in retry loops (`toPass`) to absorb the race: retries repeat side effects.
 - **Scope page-content assertions to `getByRole("main")`.** During hydration the page briefly contains two copies of its content: the server-rendered copy (later removed, and living outside `<main>`) and the client copy. An unscoped `getByText` can resolve to 2 elements and trip strict mode depending on timing. `statusBadge(page)` is the `EntityHeader` status badge scoped this way.
 - **`tabPanel(page, tab)` for anything inside a tab.** Radix ids differ between the server pass (`radix-_R_..._`) and the client pass (`radix-_r_..._`), and CSS id matching is case-sensitive, so matching the lowercase prefix both scopes to the requested tab and waits for the client component to mount.
 - **`expectToast(page, text)` for success/error toasts.** Sonner portals each toast as `[data-sonner-toast]`; scoping to it is what lets a spec assert "Campaign activated" without colliding with the activity feed entry of the same name.
