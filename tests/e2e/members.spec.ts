@@ -14,7 +14,6 @@ import {
   expectToast,
   filterByName,
   openRowMenu,
-  settle,
   tabPanel,
 } from "../helpers/ui";
 import { ADMIN_EMAIL } from "../setup/sandbox";
@@ -25,10 +24,8 @@ function peopleRow(page: Page, text: string) {
 
 async function openEditor(page: Page, row: Locator) {
   const dialog = page.getByRole("dialog");
-  await settle(async () => {
-    await row.getByRole("cell").first().click();
-    await expect(dialog).toBeVisible({ timeout: 2_000 });
-  });
+  await row.getByRole("cell").first().click();
+  await expect(dialog).toBeVisible();
   return dialog;
 }
 
@@ -119,10 +116,8 @@ test.describe("members and organization deletion", () => {
     await expect(row).toBeVisible();
 
     const menu = page.getByRole("menu");
-    await settle(async () => {
-      await row.getByRole("button", { name: "Member actions" }).click();
-      await expect(menu).toBeVisible({ timeout: 2_000 });
-    });
+    await row.getByRole("button", { name: "Member actions" }).click();
+    await expect(menu).toBeVisible();
 
     await confirm(page, {
       trigger: page.getByRole("menuitem", { name: "Delete user" }),
@@ -150,10 +145,8 @@ test.describe("members and organization deletion", () => {
     await expect(row).toBeVisible();
 
     const dialog = page.getByRole("dialog");
-    await settle(async () => {
-      await row.getByText(owner.email).click();
-      await expect(dialog).toBeVisible({ timeout: 2_000 });
-    });
+    await row.getByText(owner.email).click();
+    await expect(dialog).toBeVisible();
 
     await expect(
       dialog.getByRole("heading", { name: "Edit user" }),

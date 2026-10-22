@@ -189,10 +189,8 @@ export async function addCreatorByEmail(
 ): Promise<string> {
   await page.goto("/admin/creators");
   const dialog = page.getByRole("dialog");
-  await settle(async () => {
-    await page.getByRole("button", { name: "Add creator" }).first().click();
-    await expect(dialog).toBeVisible({ timeout: 2_000 });
-  });
+  await page.getByRole("button", { name: "Add creator" }).first().click();
+  await expect(dialog).toBeVisible();
   await dialog.getByPlaceholder("creator@example.com").fill(email);
   await dialog.getByRole("button", { name: "Send invite" }).click();
   await expect(page).toHaveURL(/\/admin\/creators\/[0-9a-f]{24}$/, {
