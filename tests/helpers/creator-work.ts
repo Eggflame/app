@@ -2,6 +2,7 @@ import { type Browser, expect } from "@playwright/test";
 import { BASE_URL } from "../setup/sandbox";
 import { prisma } from "./db";
 import { seedBrand, seedCampaign, uniqueSuffix } from "./seed";
+import { waitForHydration } from "./ui";
 
 const PASSWORD = "Creator-Pass1!";
 
@@ -15,10 +16,12 @@ export async function signInAsInvitedCreator(browser: Browser, email: string) {
   await page.goto(
     `/api/auth/magic-link/verify?token=${invitation.identifier}&callbackURL=${encodeURIComponent("/set-password")}&errorCallbackURL=${encodeURIComponent("/invitation-expired")}`,
   );
+  await waitForHydration(page);
   await page.getByLabel("Password", { exact: true }).fill(PASSWORD);
   await page.getByLabel("Confirm Password").fill(PASSWORD);
   await page.getByRole("button", { name: "Set Password" }).click();
   await expect(page).toHaveURL(/\/creator$/, { timeout: 15_000 });
+  await waitForHydration(page);
 
   return { context, page };
 }

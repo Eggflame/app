@@ -9,6 +9,7 @@ import {
   addCreatorByEmail,
   expectToast,
   selectComboboxOption,
+  waitForHydration,
 } from "../helpers/ui";
 
 test.describe("creator pages", () => {
@@ -52,6 +53,7 @@ test.describe("creator pages", () => {
 
     await sidebar.getByRole("link", { name: "Campaigns" }).click();
     await expect(creatorPage).toHaveURL(/\/creator\/campaigns$/);
+    await waitForHydration(creatorPage);
     await expect(
       main.getByRole("heading", { name: "Campaigns" }),
     ).toBeVisible();
@@ -71,6 +73,7 @@ test.describe("creator pages", () => {
 
     await sidebar.getByRole("link", { name: "Payouts" }).click();
     await expect(creatorPage).toHaveURL(/\/creator\/payouts$/);
+    await waitForHydration(creatorPage);
     const payoutRow = main
       .getByRole("row")
       .filter({ hasText: work.campaignName });
@@ -82,6 +85,7 @@ test.describe("creator pages", () => {
 
     await sidebar.getByRole("link", { name: "Settings" }).click();
     await expect(creatorPage).toHaveURL(/\/creator\/settings$/);
+    await waitForHydration(creatorPage);
     await expect(main.getByPlaceholder("Choose your country")).toBeEnabled();
     await selectComboboxOption(
       creatorPage,
@@ -107,6 +111,7 @@ test.describe("creator pages", () => {
     await expectToast(creatorPage, "Creator name saved");
 
     await creatorPage.reload();
+    await waitForHydration(creatorPage);
     await expect(main.getByLabel("Creator name")).toHaveValue(newName);
 
     await context.close();
