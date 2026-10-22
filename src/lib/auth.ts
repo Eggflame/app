@@ -1,3 +1,4 @@
+import { apiKey } from "@better-auth/api-key";
 import { pretty, render } from "@react-email/render";
 import { betterAuth } from "better-auth";
 import { prismaAdapter } from "better-auth/adapters/prisma";
@@ -64,6 +65,19 @@ const authSetup = () =>
         },
         disableSignUp: true,
         expiresIn: 60 * 60 * 24 * 7, // 7 days
+      }),
+      apiKey({
+        references: "organization",
+        schema: { apikey: { modelName: "apiKey" } },
+        keyExpiration: {
+          defaultExpiresIn: null,
+          disableCustomExpiresTime: true,
+        },
+        rateLimit: {
+          enabled: true,
+          timeWindow: 60 * 60 * 1000,
+          maxRequests: Number(process.env.API_KEY_RATE_LIMIT_MAX) || 1000,
+        },
       }),
       nextCookies(),
     ],
