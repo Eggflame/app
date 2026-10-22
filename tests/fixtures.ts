@@ -16,6 +16,7 @@ import {
   type SessionCookie,
   signInAsAdmin,
 } from "./helpers/auth";
+import { waitForHydration } from "./helpers/ui";
 
 interface TestFixtures {
   stripe: FakeStripeClient;
@@ -37,6 +38,22 @@ export const test = base.extend<TestFixtures, WorkerFixtures>({
   context: async ({ context, adminCookies }, use) => {
     await applySessionCookies(context, adminCookies);
     await use(context);
+  },
+
+  page: async ({ page }, use) => {
+    const goto = page.goto.bind(page);
+    const reload = page.reload.bind(page);
+    page.goto = async (url, options) => {
+      const response = await goto(url, options);
+      await waitForHydration(page);
+      return response;
+    };
+    page.reload = async (options) => {
+      const response = await reload(options);
+      await waitForHydration(page);
+      return response;
+    };
+    await use(page);
   },
 
   stripe: [
