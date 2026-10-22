@@ -29,7 +29,14 @@ export const VISIBLE_CAMPAIGN_STATUSES = [
 
 const campaignScopes = {
   brand: (organizationId) => ({ brand: { organizationId } }),
-  creator: () => null,
+  creator: (organizationId) => ({
+    lineItems: {
+      some: {
+        creator: { organizationId },
+        deliverable: { isNot: null },
+      },
+    },
+  }),
 } satisfies Record<
   OrganizationKind,
   (organizationId: string) => Prisma.CampaignWhereInput | null
@@ -53,7 +60,7 @@ const lineItemScopes: Record<
   (organizationId: string) => Prisma.CampaignLineItemWhereInput | null
 > = {
   brand: () => ({}),
-  creator: () => null,
+  creator: (organizationId) => ({ creator: { organizationId } }),
 };
 
 const isObjectId = (id: string) => /^[0-9a-f]{24}$/.test(id);

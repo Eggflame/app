@@ -116,13 +116,32 @@ describe("GET /campaigns", () => {
     );
   });
 
-  it("returns an empty list for a creator key without querying", async () => {
+  it("scopes a creator key to campaigns where it has a deliverable", async () => {
     asKind("creator");
+    resolve(db.campaign.findMany, [campaignRow("c1")]);
 
     const response = await list();
 
-    expect(await response.json()).toEqual({ data: [], nextCursor: null });
-    expect(db.campaign.findMany).not.toHaveBeenCalled();
+    expect(response.status).toBe(200);
+    expect((await response.json()).data).toEqual([
+      expect.objectContaining({
+        id: "c1",
+        brand: { id: "brand_1", name: "Acme" },
+      }),
+    ]);
+    expect(db.campaign.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: {
+          lineItems: {
+            some: {
+              creator: { organizationId: "org_1" },
+              deliverable: { isNot: null },
+            },
+          },
+          status: { in: ["active", "completed", "cancelled"] },
+        },
+      }),
+    );
   });
 
   it.each([
@@ -238,13 +257,42 @@ describe("GET /campaigns/{id}", () => {
     expect(db.deliverable.findMany).not.toHaveBeenCalled();
   });
 
-  it.each([
-    ["a creator key", "creator", id],
-    ["a malformed id", "brand", "not-an-id"],
-  ] as const)("returns 404 for %s without querying", async (_, kind, campaignId) => {
-    asKind(kind);
+  it("reads only the creator's own deliverables for a creator key", async () => {
+    asKind("creator");
+    resolve(db.campaign.findFirst, campaignRow(id));
+    resolve(db.deliverable.findMany, []);
 
-    const response = await get(campaignId);
+    const response = await get();
+
+    expect(response.status).toBe(200);
+    expect(await response.json()).toMatchObject({ id, deliverables: [] });
+    expect(db.campaign.findFirst).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: {
+          id,
+          lineItems: {
+            some: {
+              creator: { organizationId: "org_1" },
+              deliverable: { isNot: null },
+            },
+          },
+          status: { in: ["active", "completed", "cancelled"] },
+        },
+      }),
+    );
+    expect(db.deliverable.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: {
+          lineItem: { creator: { organizationId: "org_1" }, campaignId: id },
+        },
+      }),
+    );
+  });
+
+  it("returns 404 for a malformed id without querying", async () => {
+    asKind("brand");
+
+    const response = await get("not-an-id");
 
     expect(response.status).toBe(404);
     expect(db.campaign.findFirst).not.toHaveBeenCalled();

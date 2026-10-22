@@ -93,7 +93,7 @@ app.openapi(
     summary: "List campaigns",
     operationId: "listCampaigns",
     description:
-      "Returns the campaigns of the organization that owns the API key, newest first. Draft campaigns are never included.",
+      "Returns the campaigns visible to the organization that owns the API key, newest first. A brand sees its own campaigns. A creator sees the campaigns where it has a deliverable. Draft campaigns are never included.",
     tags: ["Campaigns"],
     middleware: [apiKeyAuth],
     request: { query: listQuerySchema },
@@ -126,7 +126,7 @@ app.openapi(
     summary: "Get a campaign",
     operationId: "getCampaign",
     description:
-      "Returns one campaign of the organization that owns the API key, with every deliverable on it. Draft campaigns are not found.",
+      "Returns one campaign visible to the organization that owns the API key, with its deliverables. A brand sees every deliverable on the campaign. A creator sees only its own deliverables. Draft campaigns are not found.",
     tags: ["Campaigns"],
     middleware: [apiKeyAuth],
     request: { params: idParamSchema },

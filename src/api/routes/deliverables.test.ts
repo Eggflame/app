@@ -129,13 +129,42 @@ describe("GET /deliverables/{id}", () => {
     expect(await response.json()).toEqual({ ok: false, message: "Not found" });
   });
 
-  it.each([
-    ["a creator key", "creator", id],
-    ["a malformed id", "brand", "not-an-id"],
-  ] as const)("returns 404 for %s without querying", async (_, kind, deliverableId) => {
-    asKind(kind);
+  it("scopes a creator key to its own deliverables on visible campaigns", async () => {
+    asKind("creator");
+    resolve(db.deliverable.findFirst, deliverableRow(null));
 
-    const response = await get(deliverableId);
+    const response = await get();
+
+    expect(response.status).toBe(200);
+    expect(await response.json()).toMatchObject({
+      id,
+      creator: { id: "cr_1", name: "Jane" },
+    });
+    expect(db.deliverable.findFirst).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: {
+          id,
+          lineItem: {
+            creator: { organizationId: "org_1" },
+            campaign: {
+              lineItems: {
+                some: {
+                  creator: { organizationId: "org_1" },
+                  deliverable: { isNot: null },
+                },
+              },
+              status: { in: ["active", "completed", "cancelled"] },
+            },
+          },
+        },
+      }),
+    );
+  });
+
+  it("returns 404 for a malformed id without querying", async () => {
+    asKind("brand");
+
+    const response = await get("not-an-id");
 
     expect(response.status).toBe(404);
     expect(db.deliverable.findFirst).not.toHaveBeenCalled();

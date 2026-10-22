@@ -70,7 +70,7 @@ app.openapi(
     summary: "Get a deliverable",
     operationId: "getDeliverable",
     description:
-      "Returns one deliverable of the organization that owns the API key. Deliverables on draft campaigns are not found.",
+      "Returns one deliverable visible to the organization that owns the API key. A brand sees the deliverables on its campaigns. A creator sees only its own deliverables. Deliverables on draft campaigns are not found.",
     tags: ["Deliverables"],
     middleware: [apiKeyAuth],
     request: { params: idParamSchema },
