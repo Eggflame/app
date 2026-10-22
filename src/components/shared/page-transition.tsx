@@ -16,7 +16,6 @@ export function PageTransition({ children }: { children: React.ReactNode }) {
         variants={enterExitVariants}
         initial="initial"
         animate="animate"
-        exit="exit"
         transition={transition}
       >
         {children}
