@@ -17,8 +17,8 @@ export default defineConfig({
   // Parallel workers would bleed into each other.
   fullyParallel: false,
   forbidOnly: Boolean(process.env.CI),
-  // No retries: the hydration race that used to need them is absorbed by
-  // `settle` in tests/helpers/ui.ts, so a failure here is a real one and
+  // No retries: the hydration race that used to need them is closed by the
+  // `page` fixture in tests/fixtures.ts, so a failure here is a real one and
   // should surface immediately instead of doubling the run.
   retries: 0,
   workers: 1,
