@@ -59,9 +59,9 @@ export const ADMIN_PASSWORD = "HelloWorld123!";
  * the logger provider, and STRIPE_API_BASE_URL redirects the Stripe SDK to the
  * fake server started by `tests/setup/server.ts`.
  *
- * Better Auth's rate limiter is left *on*: sign-in happens once per worker
- * (see `tests/fixtures.ts`) plus twice in `auth.spec.ts`, well inside the
- * 5-per-minute rule for `/sign-in/email`.
+ * Better Auth's rate limiter is off in the sandbox. Specs sign in and verify
+ * magic links many times per minute from one IP. That trips the 5-per-minute
+ * rule for `/magic-link/verify`.
  */
 export const sandboxEnv: Record<string, string> = {
   PORT: String(APP_PORT),
@@ -74,4 +74,5 @@ export const sandboxEnv: Record<string, string> = {
   STRIPE_CONNECT_WEBHOOK_SECRET: "whsec_connect_test",
   STRIPE_API_BASE_URL: FAKE_SERVICES_URL,
   SHORT_LINK_BASE_URL,
+  DISABLE_RATE_LIMIT: "true",
 };
