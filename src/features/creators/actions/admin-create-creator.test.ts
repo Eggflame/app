@@ -1,4 +1,5 @@
 import { APIError } from "better-auth/api";
+import { redirect } from "next/navigation";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("@/lib/safe-action");
@@ -14,6 +15,7 @@ vi.mock("next/headers", () => ({
 }));
 
 vi.mock("@/lib/logger");
+vi.mock("next/navigation", () => ({ redirect: vi.fn() }));
 
 import { adminCreateCreatorAction } from "@/features/creators/actions/admin-create-creator";
 import { auth } from "@/lib/auth";
@@ -53,9 +55,9 @@ describe("adminCreateCreatorAction", () => {
   });
 
   it("creates user, organization, Stripe account and creator in order", async () => {
-    const result = await adminCreateCreatorAction(VALID_INPUT);
+    await adminCreateCreatorAction(VALID_INPUT);
 
-    expect(result).toEqual({ data: { success: true, orgId: "org_1" } });
+    expect(redirect).toHaveBeenCalledWith("/admin/creators/org_1");
     const userOrder = vi.mocked(auth.api.createUser).mock
       .invocationCallOrder[0];
     const orgOrder = vi.mocked(auth.api.createOrganization).mock

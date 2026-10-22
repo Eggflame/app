@@ -1,7 +1,6 @@
 "use client";
 
 import { AlertTriangle, CopyPlus, MoreVertical, Trash2 } from "lucide-react";
-import { useRouter } from "next/navigation";
 import { useAction } from "next-safe-action/hooks";
 import { useState } from "react";
 import { toast } from "sonner";
@@ -27,6 +26,7 @@ import {
   adminDeleteCampaignAction,
   adminDuplicateCampaignAction,
 } from "@/features/campaigns/actions";
+import { awaitRedirect } from "@/lib/await-redirect";
 
 interface CampaignRowMenuProps {
   campaignId: string;
@@ -41,18 +41,20 @@ export function CampaignRowMenu({
   campaignName,
   isDraft,
 }: CampaignRowMenuProps) {
-  const router = useRouter();
   const [deleteOpen, setDeleteOpen] = useState(false);
 
-  const duplicate = useAction(adminDuplicateCampaignAction, {
-    onSuccess: ({ data }) => {
+  const duplicate = useAction(adminDuplicateCampaignAction);
+
+  async function duplicateCampaign() {
+    const outcome = await awaitRedirect(
+      duplicate.executeAsync({ id: campaignId }),
+    );
+    if (outcome.redirected) {
       toast.success("Campaign duplicated");
-      if (data) router.push(`/admin/campaigns/${data.campaign.id}`);
-    },
-    onError: ({ error }) => {
-      toast.error(error.serverError ?? "Failed to duplicate campaign");
-    },
-  });
+      return;
+    }
+    toast.error(outcome.result.serverError ?? "Failed to duplicate campaign");
+  }
 
   const deleteAction = useAction(adminDeleteCampaignAction, {
     onSuccess: () => toast.success("Campaign deleted successfully"),
@@ -105,9 +107,7 @@ export function CampaignRowMenu({
           </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end">
-          <DropdownMenuItem
-            onSelect={() => duplicate.execute({ id: campaignId })}
-          >
+          <DropdownMenuItem onSelect={duplicateCampaign}>
             <CopyPlus />
             Duplicate
           </DropdownMenuItem>

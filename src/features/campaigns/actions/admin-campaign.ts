@@ -1,5 +1,6 @@
 "use server";
 
+import { redirect } from "next/navigation";
 import { z } from "zod";
 import {
   getBrandForDraftInvoice,
@@ -100,11 +101,9 @@ export const adminCreateCampaignAction = adminActionClient
         await deleteCampaignById(campaign.id);
         throw new ActionError(result.reason);
       }
-
-      return { campaign: result.campaign };
     }
 
-    return { campaign };
+    redirect(`/admin/campaigns/${campaign.id}`);
   });
 
 /**
