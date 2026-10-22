@@ -1,5 +1,8 @@
 import type { Address } from "../../generated/prisma/client";
-import type { ChannelPlatform } from "../../generated/prisma/enums";
+import type {
+  CampaignStatus,
+  ChannelPlatform,
+} from "../../generated/prisma/enums";
 import type { FakeStripeClient } from "../fakes";
 import { prisma } from "./db";
 
@@ -371,5 +374,82 @@ export async function seedPayoutScenario(
     lineItemId,
     payoutId: payout.id,
     stripeInvoiceId,
+  };
+}
+
+export async function setCampaignStatus(
+  campaignId: string,
+  status: CampaignStatus,
+): Promise<void> {
+  await prisma.campaign.update({
+    where: { id: campaignId },
+    data: {
+      status,
+      activatedAt: status === "draft" ? null : new Date(),
+      completedAt: status === "completed" ? new Date() : null,
+    },
+  });
+}
+
+export interface SeededDeliverables {
+  brand: SeededBrand;
+  creator: SeededCreator;
+  channel: SeededChannel;
+  campaign: SeededCampaign;
+  trackedDeliverableId: string;
+  untrackedDeliverableId: string;
+  slug: string;
+}
+
+export async function seedDeliverables(
+  status: CampaignStatus,
+): Promise<SeededDeliverables> {
+  const brand = await seedBrand();
+  const creator = await seedCreator();
+  const channel = await seedChannel(creator.creatorId, { platform: "youtube" });
+  const campaign = await seedCampaign(
+    brand.brandId,
+    [
+      { creatorId: creator.creatorId, description: "## Tracked\n\nShow it." },
+      { creatorId: creator.creatorId, description: "Untracked" },
+    ],
+    { brief: "## Brief" },
+  );
+  await setCampaignStatus(campaign.campaignId, status);
+
+  const [tracked, untracked] = await Promise.all(
+    campaign.lineItemIds.map((lineItemId) =>
+      prisma.deliverable.findUniqueOrThrow({
+        where: { lineItemId },
+        select: { id: true },
+      }),
+    ),
+  );
+  const slug = `t${uniqueSuffix().replace(/[^0-9a-z]/g, "")}`;
+
+  await prisma.deliverable.update({
+    where: { id: tracked.id },
+    data: {
+      channelId: channel.channelId,
+      publishedUrl: "https://www.youtube.com/watch?v=seeded",
+      trackedLink: {
+        create: {
+          slug,
+          destinationUrl: "https://example.com/product",
+          clickCount: 10,
+          filteredClickCount: 7,
+        },
+      },
+    },
+  });
+
+  return {
+    brand,
+    creator,
+    channel,
+    campaign,
+    trackedDeliverableId: tracked.id,
+    untrackedDeliverableId: untracked.id,
+    slug,
   };
 }

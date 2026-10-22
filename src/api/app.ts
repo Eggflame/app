@@ -2,6 +2,7 @@ import { OpenAPIHono, z } from "@hono/zod-openapi";
 import { Scalar } from "@scalar/hono-api-reference";
 import type { OrganizationKind } from "@/api/db";
 import { campaignsRouter } from "@/api/routes/campaigns";
+import { deliverablesRouter } from "@/api/routes/deliverables";
 import { healthRouter } from "@/api/routes/health";
 import { logger } from "@/lib/logger";
 
@@ -57,6 +58,7 @@ app.get("/", Scalar({ url: "/api/v0/openapi", pageTitle: "Eggflame API" }));
 
 app.route("/", healthRouter);
 app.route("/", campaignsRouter);
+app.route("/", deliverablesRouter);
 
 app.notFound((c) => c.json({ ok: false, message: "Not found" }, 404));
 

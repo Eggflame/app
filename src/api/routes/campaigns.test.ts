@@ -167,3 +167,99 @@ describe("GET /campaigns", () => {
     );
   });
 });
+
+describe("GET /campaigns/{id}", () => {
+  const id = "6650f1c2a4b3c2d1e0f9a8b7";
+  const get = (campaignId = id) =>
+    app.request(`/api/v0/campaigns/${campaignId}`, { headers: authorization });
+
+  beforeEach(() => {
+    vi.mocked(db.campaign.findFirst).mockReset();
+    vi.mocked(db.deliverable.findMany).mockReset();
+    vi.stubEnv("SHORT_LINK_BASE_URL", "https://go.eggflame.com");
+  });
+
+  it("returns the campaign with its deliverables", async () => {
+    asKind("brand");
+    resolve(db.campaign.findFirst, campaignRow(id));
+    resolve(db.deliverable.findMany, [
+      {
+        id: "d1",
+        description: "## Deliverable",
+        status: "pending",
+        publishedUrl: null,
+        channel: null,
+        trackedLink: null,
+        lineItem: {
+          campaign: { id, name: `Campaign ${id}` },
+          creator: { id: "cr_1", organization: { name: "Jane" } },
+        },
+      },
+    ]);
+
+    const response = await get();
+
+    expect(response.status).toBe(200);
+    expect(await response.json()).toMatchObject({
+      id,
+      brand: { id: "brand_1", name: "Acme" },
+      deliverables: [
+        {
+          id: "d1",
+          campaign: { id, name: `Campaign ${id}` },
+          creator: { id: "cr_1", name: "Jane" },
+          channel: null,
+          brief: "## Deliverable",
+          status: "pending",
+          trackedLinkUrl: null,
+          clicks: null,
+        },
+      ],
+    });
+    expect(db.campaign.findFirst).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: {
+          id,
+          brand: { organizationId: "org_1" },
+          status: { in: ["active", "completed", "cancelled"] },
+        },
+      }),
+    );
+  });
+
+  it("returns 404 without reading deliverables when the campaign is not visible", async () => {
+    asKind("brand");
+    resolve(db.campaign.findFirst, null);
+
+    const response = await get();
+
+    expect(response.status).toBe(404);
+    expect(await response.json()).toEqual({ ok: false, message: "Not found" });
+    expect(db.deliverable.findMany).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ["a creator key", "creator", id],
+    ["a malformed id", "brand", "not-an-id"],
+  ] as const)("returns 404 for %s without querying", async (_, kind, campaignId) => {
+    asKind(kind);
+
+    const response = await get(campaignId);
+
+    expect(response.status).toBe(404);
+    expect(db.campaign.findFirst).not.toHaveBeenCalled();
+  });
+
+  it("documents the endpoint with its schema and errors", async () => {
+    const doc = await (await app.request("/api/v0/openapi")).json();
+    const operation = doc.paths["/api/v0/campaigns/{id}"].get;
+
+    expect(operation.operationId).toBe("getCampaign");
+    expect(Object.keys(operation.responses)).toEqual(
+      expect.arrayContaining(["200", "401", "404", "429"]),
+    );
+    expect(
+      doc.components.schemas.CampaignDetail.example.deliverables,
+    ).toHaveLength(1);
+  });
+});

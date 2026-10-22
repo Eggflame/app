@@ -40,3 +40,17 @@ export const validationErrorResponse = {
     content: { "application/json": { schema: validationErrorSchema } },
   },
 };
+
+export const notFoundErrorSchema = errorSchema
+  .extend({ message: z.literal("Not found") })
+  .openapi("NotFoundError", { example: { ok: false, message: "Not found" } });
+
+export const notFound = { ok: false as const, message: "Not found" as const };
+
+export const notFoundResponse = {
+  404: {
+    description:
+      "The record does not exist, is a draft, or belongs to another organization.",
+    content: { "application/json": { schema: notFoundErrorSchema } },
+  },
+};

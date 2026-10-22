@@ -1,9 +1,20 @@
 import { createRoute, OpenAPIHono, z } from "@hono/zod-openapi";
 import type { AppContext } from "@/api/app";
-import { listCampaigns, VISIBLE_CAMPAIGN_STATUSES } from "@/api/db";
+import {
+  findCampaign,
+  listCampaigns,
+  VISIBLE_CAMPAIGN_STATUSES,
+} from "@/api/db";
 import { apiKeyAuth } from "@/api/middleware/api-key-auth";
 import {
+  deliverableExample,
+  deliverableSchema,
+  idParamSchema,
+} from "@/api/routes/deliverables";
+import {
   apiKeyErrorResponses,
+  notFound,
+  notFoundResponse,
   validationErrorResponse,
 } from "@/api/utils/errors";
 import { validateResponse } from "@/api/utils/validate-response";
@@ -47,6 +58,12 @@ const campaignListSchema = z
   })
   .openapi("CampaignList", {
     example: { data: [campaignExample], nextCursor: null },
+  });
+
+const campaignDetailSchema = campaignSchema
+  .extend({ deliverables: z.array(deliverableSchema) })
+  .openapi("CampaignDetail", {
+    example: { ...campaignExample, deliverables: [deliverableExample] },
   });
 
 const listCampaignsQuerySchema = z.object({
@@ -99,6 +116,39 @@ app.openapi(
     });
 
     return c.json(validateResponse(page, campaignListSchema), 200);
+  },
+);
+
+app.openapi(
+  createRoute({
+    method: "get",
+    path: "/campaigns/{id}",
+    summary: "Get a campaign",
+    operationId: "getCampaign",
+    description:
+      "Returns one campaign of the organization that owns the API key, with every deliverable on it. Draft campaigns are not found.",
+    tags: ["Campaigns"],
+    middleware: [apiKeyAuth],
+    request: { params: idParamSchema },
+    responses: {
+      200: {
+        description: "The campaign with its deliverables.",
+        content: { "application/json": { schema: campaignDetailSchema } },
+      },
+      ...apiKeyErrorResponses,
+      ...notFoundResponse,
+    },
+  }),
+  async (c) => {
+    const campaign = await findCampaign({
+      organizationId: c.var.organizationId,
+      kind: c.var.kind,
+      id: c.req.valid("param").id,
+    });
+
+    if (!campaign) return c.json(notFound, 404);
+
+    return c.json(validateResponse(campaign, campaignDetailSchema), 200);
   },
 );
 

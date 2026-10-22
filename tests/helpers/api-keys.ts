@@ -1,5 +1,6 @@
 import { BASE_URL } from "../setup/sandbox";
 import { cookieHeader, parseSetCookie, type SessionCookie } from "./auth";
+import { seedOrganizationMember } from "./seed";
 
 export function postAuth(
   path: string,
@@ -72,4 +73,14 @@ export function revokeApiKey(
 
 export function bearer(key: string): { authorization: string } {
   return { authorization: `Bearer ${key}` };
+}
+
+export async function seedOrganizationApiKey(
+  adminCookies: SessionCookie[],
+  organizationId: string,
+): Promise<string> {
+  const owner = await seedOrganizationMember(organizationId, "owner");
+  const cookies = await impersonate(adminCookies, owner.userId);
+  const { key } = await createApiKey(cookies, organizationId);
+  return key;
 }
