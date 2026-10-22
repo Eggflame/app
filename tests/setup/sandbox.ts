@@ -75,4 +75,5 @@ export const sandboxEnv: Record<string, string> = {
   STRIPE_API_BASE_URL: FAKE_SERVICES_URL,
   SHORT_LINK_BASE_URL,
   DISABLE_RATE_LIMIT: "true",
+  API_KEY_RATE_LIMIT_MAX: "20",
 };

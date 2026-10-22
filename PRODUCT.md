@@ -33,7 +33,8 @@ Not a product for sale — an in-house tool encoding Eggflame's specific agency 
 - **Admin console plus creator app**: `/admin/*` for staff (`requireAdmin()`), `/creator/*` for creators (`requireCreator()`, server actions on `creatorActionClient`). There is no brand portal yet.
 - `Organization` is polymorphic via sibling models (`Brand`/`Creator`/`Platform` by `organizationId`) — no `type` discriminator; Stripe/billing/tax fields live on the siblings.
 - `Campaign.platformFeeAmount` is a flat cents amount in campaign currency, never a percentage.
-- All mutations go through next-safe-action server actions; there is no public REST API (deliberately dropped).
+- All mutations go through next-safe-action server actions.
+- Public REST API (decided 2026-10, issue #341): read-only, for brand and creator organizations, served at `/api/v0`. It ships without a design partner, for positioning. `v0` means the shape can change without notice until a real consumer exists; a stable `/api/v1` follows then. Organizations manage their own API keys in portal Settings. The API and the key backend are built first; the key UI ships with the portals. Until then the endpoints and docs are public and the docs say keys come with the portals. This reverses the earlier decision to drop the REST API.
 - MongoDB via Prisma with `db:push` — no migrations.
 - Terminology: brands and creators are "organizations", never "users".
 - **Trajectory**: the creator app covers onboarding and payout visibility. A brand portal is on the roadmap but later.

@@ -8,7 +8,7 @@ import {
   seedPayoutScenario,
   uniqueSuffix,
 } from "../helpers/seed";
-import { expectToast, tabPanel } from "../helpers/ui";
+import { expectToast, expectTooltip, tabPanel } from "../helpers/ui";
 import { SHORT_LINK_BASE_URL } from "../setup/sandbox";
 
 const SLUG_PATTERN = /^[0-9bcdfghjklmnpqrstvwxyz]{8}$/;
@@ -144,10 +144,7 @@ test.describe("tracked links", () => {
       .filter({ hasText: "Tracked reel" })
       .getByText("412 clicks");
     await expect(badge).toBeVisible();
-    await badge.hover();
-    await expect(page.getByRole("tooltip")).toHaveText(
-      "412 clicks, 87 excluded as bots",
-    );
+    await expectTooltip(page, badge, "412 clicks, 87 excluded as bots");
     await expect(
       rows
         .filter({ hasText: "Untracked short" })
