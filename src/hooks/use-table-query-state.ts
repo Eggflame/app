@@ -48,8 +48,12 @@ export function useTableQueryState({
         typeof updaterOrValue === "function"
           ? updaterOrValue(pagination)
           : updaterOrValue;
-      void setPage(next.pageIndex + 1);
-      void setPerPage(next.pageSize);
+      if (next.pageIndex !== pagination.pageIndex) {
+        void setPage(next.pageIndex + 1);
+      }
+      if (next.pageSize !== pagination.pageSize) {
+        void setPerPage(next.pageSize);
+      }
     },
     [pagination, setPage, setPerPage],
   );
