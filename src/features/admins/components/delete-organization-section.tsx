@@ -50,19 +50,20 @@ export function DeleteOrganizationSection({
   blocker,
 }: DeleteOrganizationSectionProps) {
   const router = useRouter();
+  const typeLabel = type === "brand" ? "Brand" : "Creator";
 
   const { execute, isPending } = useAction(adminDeleteOrganizationAction, {
     onSuccess: ({ data }) => {
-      toast.success("Organization deleted");
+      toast.success(`${typeLabel} deleted`);
       router.push(data?.type === "brand" ? "/admin/brands" : "/admin/creators");
     },
     onError: ({ error }) =>
-      toast.error(error.serverError ?? "Failed to delete organization"),
+      toast.error(error.serverError ?? `Failed to delete ${type}`),
   });
 
   return (
     <SectionShell
-      title="Delete this organization"
+      title={`Delete this ${type}`}
       description={`Permanently remove this ${type} and all related data. This cannot be undone.`}
       action={
         blocker ? (
@@ -70,7 +71,7 @@ export function DeleteOrganizationSection({
             <TooltipTrigger asChild>
               <span>
                 <Button variant="destructive" className="px-4" disabled>
-                  Delete organization
+                  Delete {type}
                 </Button>
               </span>
             </TooltipTrigger>
@@ -87,7 +88,7 @@ export function DeleteOrganizationSection({
                 {isPending ? (
                   <Loader2 className="size-4 animate-spin" />
                 ) : (
-                  "Delete organization"
+                  `Delete ${type}`
                 )}
               </Button>
             </AlertDialogTrigger>
@@ -96,7 +97,7 @@ export function DeleteOrganizationSection({
                 <AlertDialogMedia className="bg-destructive/10 text-destructive">
                   <AlertTriangle />
                 </AlertDialogMedia>
-                <AlertDialogTitle>Delete this organization?</AlertDialogTitle>
+                <AlertDialogTitle>Delete this {type}?</AlertDialogTitle>
                 <AlertDialogDescription>
                   This will permanently delete{" "}
                   <strong>{organizationName}</strong> and all associated data.{" "}
@@ -109,7 +110,7 @@ export function DeleteOrganizationSection({
                   variant="destructive"
                   onClick={() => execute({ id: organizationId })}
                 >
-                  Delete organization
+                  Delete {type}
                 </AlertDialogAction>
               </AlertDialogFooter>
             </AlertDialogContent>

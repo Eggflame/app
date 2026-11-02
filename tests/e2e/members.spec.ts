@@ -262,7 +262,7 @@ test.describe("members and organization deletion", () => {
 
     await page.goto(`/admin/brands/${brand.organizationId}?tab=overview`);
     const deleteButton = tabPanel(page, "overview").getByRole("button", {
-      name: "Delete organization",
+      name: "Delete brand",
     });
     await expect(deleteButton).toBeDisabled();
 
@@ -281,12 +281,12 @@ test.describe("members and organization deletion", () => {
     await page.goto(`/admin/creators/${creator.organizationId}?tab=overview`);
     await confirm(page, {
       trigger: tabPanel(page, "overview").getByRole("button", {
-        name: "Delete organization",
+        name: "Delete creator",
       }),
-      confirm: "Delete organization",
+      confirm: "Delete creator",
     });
 
-    await expectToast(page, "Organization deleted");
+    await expectToast(page, "Creator deleted");
     await expect(page).toHaveURL(/\/admin\/creators$/);
 
     expect(
