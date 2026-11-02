@@ -462,7 +462,6 @@ describe("getAdminCampaignWithRelations", () => {
                   select: {
                     slug: true,
                     destinationUrl: true,
-                    expiresAt: true,
                     clickCount: true,
                     filteredClickCount: true,
                   },

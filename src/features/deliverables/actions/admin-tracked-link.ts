@@ -6,12 +6,8 @@ import {
   getDeliverableTrackedLink,
   mintTrackedLink,
   updateTrackedLinkDestination,
-  updateTrackedLinkExpiry,
 } from "@/features/deliverables/db";
-import {
-  trackedLinkDestinationSchema,
-  trackedLinkExpirySchema,
-} from "@/features/deliverables/schema";
+import { trackedLinkDestinationSchema } from "@/features/deliverables/schema";
 import { trackedLinkUrl } from "@/features/deliverables/tracked-link";
 import { ActionError, adminActionClient } from "@/lib/safe-action";
 
@@ -42,7 +38,6 @@ export const adminCreateTrackedLinkAction = adminActionClient
         slug: link.slug,
         destinationUrl: link.destinationUrl,
         shortUrl: trackedLinkUrl(link.slug),
-        expiresAt: null,
       };
     } catch (error) {
       if (error instanceof DeliverableAlreadyLinkedError) {
@@ -70,24 +65,5 @@ export const adminEditTrackedLinkDestinationAction = adminActionClient
       slug: ctx.trackedLink.slug,
       destinationUrl: parsedInput.destinationUrl,
       shortUrl: trackedLinkUrl(ctx.trackedLink.slug),
-    };
-  });
-
-export const adminSetTrackedLinkExpiryAction = adminActionClient
-  .inputSchema(trackedLinkExpirySchema)
-  .action(async ({ parsedInput }) => {
-    const ctx = await getDeliverableTrackedLink(parsedInput.deliverableId);
-    if (!ctx) throw new ActionError("Deliverable not found");
-    if (!ctx.trackedLink) throw new ActionError(NOT_LINKED);
-
-    const count = await updateTrackedLinkExpiry(
-      parsedInput.deliverableId,
-      parsedInput.expiresAt,
-    );
-    if (count === 0) throw new ActionError(RACE_MESSAGE);
-
-    return {
-      deliverableId: parsedInput.deliverableId,
-      expiresAt: parsedInput.expiresAt,
     };
   });

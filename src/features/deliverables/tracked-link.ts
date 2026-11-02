@@ -42,5 +42,4 @@ export type TrackedLinkSummary = {
   slug: string;
   destinationUrl: string;
   shortUrl: string;
-  expiresAt: Date | null;
 };

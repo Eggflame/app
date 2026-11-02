@@ -109,7 +109,6 @@ describe("buildSettlementRow", () => {
       trackedLink: {
         slug: "abc12345",
         destinationUrl: "https://brand.example/post",
-        expiresAt: null,
         clickCount: 10,
         filteredClickCount: 7,
       },
@@ -119,7 +118,6 @@ describe("buildSettlementRow", () => {
       slug: "abc12345",
       destinationUrl: "https://brand.example/post",
       shortUrl: "https://egg.example/abc12345",
-      expiresAt: null,
     });
     expect(row.clicks).toEqual({ tracked: true, clicks: 7, excluded: 3 });
   });

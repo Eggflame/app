@@ -249,7 +249,6 @@ export const getAdminCampaignWithRelations = async (id: string) => {
                 select: {
                   slug: true,
                   destinationUrl: true,
-                  expiresAt: true,
                   clickCount: true,
                   filteredClickCount: true,
                 },

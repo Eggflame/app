@@ -8,17 +8,17 @@ The grain is the deliverable, enforced by a unique index on `TrackedLink.deliver
 
 Entering the destination URL **is** the minting act: there is no create-then-fill flow, so an empty-destination link cannot exist and the redirect service never has to decide what to do with one. The consequence for reporting is deliberate: a deliverable with no link row means "not tracked", which is a different statement from a link with zero clicks. Anything that aggregates click data must keep those two apart rather than coalescing a missing link to 0.
 
-## No delete, no re-mint
+## No delete and no re-mint yet
 
-There is no delete action and no way to re-mint. Once a slug is published it can be sitting in a live post, a story, or a brand's own report, and the app has no way to know; retiring the row would turn those into dead links with no audit trail of what they used to point at.
+A link cannot be deleted or re-minted yet. A follow-up adds deletion. Until then, the one change allowed after minting is to repoint the destination. This leaves the slug resolvable and the row's history intact. This is also why misconfiguration is treated as a hard failure at mint time rather than something to clean up afterwards - a link committed under a broken configuration cannot be withdrawn.
 
-Every operational need is covered by the two things that _are_ allowed: repoint the destination, or set `expiresAt`. Both leave the slug resolvable and the row's history intact. This is also why misconfiguration is treated as a hard failure at mint time rather than something to clean up afterwards - a link committed under a broken configuration could not be withdrawn.
+Links do not expire. An earlier version let an admin set an expiry date, but expiry only existed as a stand-in for deletion, and it looked like the same control as editing the destination. Some `tracked_link` rows can still carry an `expiresAt` value from that version. Nothing reads it: the service matches on the slug alone, so such a link redirects like any other.
 
 ## Counters live on the link row
 
 `clickCount` and `filteredClickCount` are columns on `TrackedLink`, not on `Deliverable`, even though the relation is 1:1 and putting them on the deliverable would save a collection.
 
-The redirect service increments them on every completed redirect, at a rate unrelated to admin traffic. An expired fetch increments nothing: the counters record promotion clicks, and a 410 is not one. The expiry check is not a separate read - the atomic lookup-and-increment only matches a link whose `expiresAt` is null or still in the future, so an expired hit can never race an increment in. Keeping them on their own collection means those writes never contend with the app's own updates to `deliverable`, and the service can increment atomically without holding any opinion about the campaign schema around it. The two counters are separate rather than one net number so that filtering (bots, self-clicks) stays reversible: the raw count is never overwritten by the filtered one.
+The redirect service increments them on every completed redirect, at a rate unrelated to admin traffic. The lookup and the increment are one atomic operation on the slug, so a miss increments nothing and no read can race an increment. Keeping them on their own collection means those writes never contend with the app's own updates to `deliverable`, and the service can increment atomically without holding any opinion about the campaign schema around it. The two counters are separate rather than one net number so that filtering (bots, self-clicks) stays reversible: the raw count is never overwritten by the filtered one.
 
 ## Reading the counters goes through one accessor
 
@@ -44,15 +44,9 @@ No hostname is simulated locally. In dev and in the e2e sandbox the base is a lo
 
 Every response is script-free and cookie-free: no `Set-Cookie`, no script, no beacon, no external asset, ever. This is the load-bearing invariant of the whole click-tracking design (see #172) - it is what keeps short links outside ePrivacy consent territory, and it is why nothing that sets cookies may front the host. The service's own unit suite asserts it on every response path rather than only on the redirect, because the cheap way to break it is a 404 page or a favicon handler, not the 302.
 
-The one HTML response is the expired page (below), and it lives inside the same invariant: inline styles only, no script, no request to any other host, nothing set on the device. Everything else stays plain text or a bare status.
+The service serves no HTML at all. Every response is plain text or a bare status, and an unknown slug gets a plain-text 404.
 
 The same reasoning bans request logging inside the service: Cloud Run keeps client IPs in its own request logs, and adding application logs of IP, user agent or path would put personal data on disk where the design promises none. Startup and shutdown lines only - which is also why the service installs its own error handler rather than leaving Hono's default in place, since that one prints a stack per failing request.
-
-## Expiry is a human decision, answered with a branded 410
-
-`expiresAt` is set or cleared per link by an admin. There is no status field and no automatic expiry on campaign completion: whether a promotion has ended is a per-relationship call, not something the campaign lifecycle can infer. Clearing the date restores the redirect, which is why the 410 must never be cacheable - `Cache-Control: no-store` applies to it like every other response, or a cached 410 would outlive the admin's change of mind.
-
-An expired slug gets an Eggflame-branded "this promotion has ended" page served inline from the service with status 410. Gone-with-a-page beats a bare 404 because the slug did exist and its audience is human clickers of a stale post; distinguishing "expired" from "never existed" also keeps unknown slugs unattractive to enumerate. Unknown slugs remain plain-text 404.
 
 ## The service survives a database outage instead of crash-looping
 

@@ -1,6 +1,5 @@
 "use client";
 
-import { endOfDay } from "date-fns";
 import { Link2, Loader2 } from "lucide-react";
 import { useAction, useOptimisticAction } from "next-safe-action/hooks";
 import { useState } from "react";
@@ -8,24 +7,16 @@ import { toast } from "sonner";
 import { CopyButton } from "@/components/shared/copy-button";
 import { InlineEditPopover } from "@/components/shared/inline-edit-popover";
 import { Button } from "@/components/ui/button";
-import { Calendar } from "@/components/ui/calendar";
 import { FieldError } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import {
-  Popover,
-  PopoverContent,
-  PopoverTrigger,
-} from "@/components/ui/popover";
-import {
   adminCreateTrackedLinkAction,
   adminEditTrackedLinkDestinationAction,
-  adminSetTrackedLinkExpiryAction,
 } from "@/features/deliverables/actions";
 import { ClicksCount } from "@/features/deliverables/components/clicks-count";
 import { trackedLinkDestinationSchema } from "@/features/deliverables/schema";
 import type { TrackedLinkSummary } from "@/features/deliverables/tracked-link";
 import type { DeliverableClicks } from "@/features/deliverables/tracked-link-clicks";
-import { formatDate } from "@/lib/format";
 import { LabeledRow } from "./labeled-row";
 
 /**
@@ -98,21 +89,7 @@ export function TrackedLink({
       ),
   });
 
-  const setExpiry = useOptimisticAction(adminSetTrackedLinkExpiryAction, {
-    currentState: { expiresAt: current?.expiresAt ?? null },
-    updateFn: (_state, input) => ({ expiresAt: input.expiresAt }),
-    onSuccess: ({ data }) =>
-      toast.success(data?.expiresAt ? "Expiry set" : "Expiry cleared"),
-    onError: ({ error }) =>
-      toast.error(
-        error.serverError ??
-          firstValidationMessage(error.validationErrors) ??
-          "Failed to update the expiry",
-      ),
-  });
-
   const destination = edit.optimisticState.destinationUrl;
-  const expiresAt = setExpiry.optimisticState.expiresAt;
 
   if (!current) {
     const trimmed = draft.trim();
@@ -175,24 +152,15 @@ export function TrackedLink({
     <LabeledRow
       label="Short link"
       end={
-        <>
-          <ExpiryControl
-            creatorName={creatorName}
-            expiresAt={expiresAt}
-            onChange={(next) =>
-              setExpiry.execute({ deliverableId, expiresAt: next })
-            }
-          />
-          <InlineEditPopover
-            title="Edit destination URL"
-            ariaLabel={`Edit short link destination for ${creatorName}`}
-            value={destination}
-            validate={validateDestination}
-            onSave={(destinationUrl) =>
-              edit.execute({ deliverableId, destinationUrl })
-            }
-          />
-        </>
+        <InlineEditPopover
+          title="Edit destination URL"
+          ariaLabel={`Edit short link destination for ${creatorName}`}
+          value={destination}
+          validate={validateDestination}
+          onSave={(destinationUrl) =>
+            edit.execute({ deliverableId, destinationUrl })
+          }
+        />
       }
     >
       <div className="flex items-center gap-1">
@@ -225,66 +193,5 @@ export function TrackedLink({
         </a>
       </div>
     </LabeledRow>
-  );
-}
-
-function ExpiryControl({
-  creatorName,
-  expiresAt,
-  onChange,
-}: {
-  creatorName: string;
-  expiresAt: Date | null;
-  onChange: (expiresAt: Date | null) => void;
-}) {
-  const [open, setOpen] = useState(false);
-  const expired = expiresAt !== null && expiresAt.getTime() < Date.now();
-
-  return (
-    <Popover open={open} onOpenChange={setOpen}>
-      <PopoverTrigger asChild>
-        <button
-          type="button"
-          aria-label={`Edit short link expiry for ${creatorName}`}
-          className={`text-xs underline-offset-4 hover:underline ${
-            expired
-              ? "text-destructive"
-              : "text-muted-foreground hover:text-foreground"
-          }`}
-        >
-          {expiresAt === null
-            ? "Set expiry"
-            : `${expired ? "Expired" : "Expires"} ${formatDate(expiresAt)}`}
-        </button>
-      </PopoverTrigger>
-      <PopoverContent align="end" className="w-auto p-0">
-        <Calendar
-          mode="single"
-          selected={expiresAt ?? undefined}
-          defaultMonth={expiresAt ?? undefined}
-          onSelect={(date) => {
-            if (!date) return;
-            onChange(endOfDay(date));
-            setOpen(false);
-          }}
-        />
-        {expiresAt !== null && (
-          <div className="border-t p-2">
-            <Button
-              type="button"
-              variant="ghost"
-              size="sm"
-              className="w-full"
-              onClick={() => {
-                onChange(null);
-                setOpen(false);
-              }}
-            >
-              Clear expiry
-            </Button>
-          </div>
-        )}
-      </PopoverContent>
-    </Popover>
   );
 }

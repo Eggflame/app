@@ -27,7 +27,6 @@ export interface BuildSettlementRowInput {
     | (TrackedLinkCounters & {
         slug: string;
         destinationUrl: string;
-        expiresAt: Date | null;
       })
     | null;
   payout: {
@@ -103,7 +102,6 @@ export function buildSettlementRow({
           slug: trackedLink.slug,
           destinationUrl: trackedLink.destinationUrl,
           shortUrl: trackedLinkUrl(trackedLink.slug),
-          expiresAt: trackedLink.expiresAt,
         }
       : null,
     clicks: deliverableClicks(trackedLink),

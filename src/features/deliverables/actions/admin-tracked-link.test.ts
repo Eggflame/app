@@ -7,7 +7,6 @@ vi.mock("@/lib/logger");
 import {
   adminCreateTrackedLinkAction,
   adminEditTrackedLinkDestinationAction,
-  adminSetTrackedLinkExpiryAction,
 } from "@/features/deliverables/actions/admin-tracked-link";
 import { db } from "@/lib/prisma";
 import { setActor } from "@/test/actor";
@@ -118,7 +117,6 @@ describe("adminCreateTrackedLinkAction", () => {
       slug,
       destinationUrl: "https://brand.test/launch",
       shortUrl: `${SHORT_LINK_BASE_URL}/${slug}`,
-      expiresAt: null,
     });
     expect(db.trackedLink.create).toHaveBeenCalledWith({
       data: {
@@ -290,127 +288,6 @@ describe("adminEditTrackedLinkDestinationAction", () => {
     const result = await adminEditTrackedLinkDestinationAction({
       deliverableId: "del_1",
       destinationUrl: "https://brand.test/next",
-    });
-
-    expect(result?.serverError).toBe(
-      "Short link changed since it was loaded. Refresh and try again.",
-    );
-  });
-});
-
-describe("adminSetTrackedLinkExpiryAction", () => {
-  const EXPIRY = new Date("2026-09-01T00:00:00Z");
-
-  it("rejects a signed-out actor", async () => {
-    setActor({ signedIn: false });
-
-    const result = await adminSetTrackedLinkExpiryAction({
-      deliverableId: "del_1",
-      expiresAt: EXPIRY,
-    });
-
-    expect(result?.serverError).toBe("Unauthorized");
-    expect(db.trackedLink.updateMany).not.toHaveBeenCalled();
-  });
-
-  it("rejects a non-admin actor", async () => {
-    setActor({ role: "user" });
-
-    const result = await adminSetTrackedLinkExpiryAction({
-      deliverableId: "del_1",
-      expiresAt: EXPIRY,
-    });
-
-    expect(result?.serverError).toBe("Unauthorized");
-    expect(db.trackedLink.updateMany).not.toHaveBeenCalled();
-  });
-
-  it("rejects a malformed date at the schema boundary", async () => {
-    const result = await adminSetTrackedLinkExpiryAction({
-      deliverableId: "del_1",
-      expiresAt: "not a date" as unknown as Date,
-    });
-
-    expect(result?.validationErrors).toBeDefined();
-    expect(db.trackedLink.updateMany).not.toHaveBeenCalled();
-  });
-
-  it("rejects an unknown deliverable", async () => {
-    setMissingDeliverable();
-
-    const result = await adminSetTrackedLinkExpiryAction({
-      deliverableId: "del_missing",
-      expiresAt: EXPIRY,
-    });
-
-    expect(result?.serverError).toBe("Deliverable not found");
-    expect(db.trackedLink.updateMany).not.toHaveBeenCalled();
-  });
-
-  it("refuses to set an expiry on a deliverable that has no link yet", async () => {
-    setDeliverable(null);
-
-    const result = await adminSetTrackedLinkExpiryAction({
-      deliverableId: "del_1",
-      expiresAt: EXPIRY,
-    });
-
-    expect(result?.serverError).toBe("This deliverable has no short link yet.");
-    expect(db.trackedLink.updateMany).not.toHaveBeenCalled();
-  });
-
-  it("persists a valid expiry date", async () => {
-    setDeliverable({
-      slug: "bcdf1234",
-      destinationUrl: "https://brand.test/launch",
-    });
-
-    const result = await adminSetTrackedLinkExpiryAction({
-      deliverableId: "del_1",
-      expiresAt: EXPIRY,
-    });
-
-    expect(result?.data).toEqual({
-      deliverableId: "del_1",
-      expiresAt: EXPIRY,
-    });
-    expect(db.trackedLink.updateMany).toHaveBeenCalledWith({
-      where: { deliverableId: "del_1" },
-      data: { expiresAt: EXPIRY },
-    });
-  });
-
-  it("clears the expiry back to null", async () => {
-    setDeliverable({
-      slug: "bcdf1234",
-      destinationUrl: "https://brand.test/launch",
-    });
-
-    const result = await adminSetTrackedLinkExpiryAction({
-      deliverableId: "del_1",
-      expiresAt: null,
-    });
-
-    expect(result?.data).toEqual({
-      deliverableId: "del_1",
-      expiresAt: null,
-    });
-    expect(db.trackedLink.updateMany).toHaveBeenCalledWith({
-      where: { deliverableId: "del_1" },
-      data: { expiresAt: null },
-    });
-  });
-
-  it("returns the race error when the guarded update touches zero rows", async () => {
-    setDeliverable({
-      slug: "bcdf1234",
-      destinationUrl: "https://brand.test/launch",
-    });
-    resolve(db.trackedLink.updateMany, { count: 0 });
-
-    const result = await adminSetTrackedLinkExpiryAction({
-      deliverableId: "del_1",
-      expiresAt: EXPIRY,
     });
 
     expect(result?.serverError).toBe(

@@ -30,8 +30,4 @@ describe("TrackedLink contract with the redirect service", () => {
     expect(model).toMatch(/^\s*clickCount\s+Int\s+@default\(0\)\s*$/m);
     expect(model).toMatch(/^\s*filteredClickCount\s+Int\s+@default\(0\)\s*$/m);
   });
-
-  it("keeps expiresAt as the optional date the service gates redirects on", () => {
-    expect(model).toMatch(/^\s*expiresAt\s+DateTime\?\s*$/m);
-  });
 });

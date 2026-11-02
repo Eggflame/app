@@ -5,14 +5,12 @@ export const TRACKED_LINK_COLLECTION = "tracked_link";
 type TrackedLinkDocument = {
   slug: string;
   destinationUrl: string;
-  expiresAt: Date | null;
   clickCount: number;
   filteredClickCount: number;
 };
 
 export type LookupResult =
   | { outcome: "hit"; destinationUrl: string }
-  | { outcome: "expired" }
   | { outcome: "miss" };
 
 export type LinkLookup = (
@@ -25,10 +23,7 @@ export function createLinkLookup(db: Db): LinkLookup {
 
   return async (slug, flagged) => {
     const link = await links.findOneAndUpdate(
-      {
-        slug,
-        $or: [{ expiresAt: null }, { expiresAt: { $gte: new Date() } }],
-      },
+      { slug },
       {
         $inc: flagged
           ? { clickCount: 1 }
@@ -37,9 +32,8 @@ export function createLinkLookup(db: Db): LinkLookup {
       { projection: { destinationUrl: 1 } },
     );
 
-    if (link) return { outcome: "hit", destinationUrl: link.destinationUrl };
-
-    const expired = await links.findOne({ slug }, { projection: { _id: 1 } });
-    return expired ? { outcome: "expired" } : { outcome: "miss" };
+    return link
+      ? { outcome: "hit", destinationUrl: link.destinationUrl }
+      : { outcome: "miss" };
   };
 }

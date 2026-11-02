@@ -62,7 +62,6 @@ test.describe("tracked links", () => {
     expect(link.destinationUrl).toBe("https://brand.test/launch");
     expect(link.clickCount).toBe(0);
     expect(link.filteredClickCount).toBe(0);
-    expect(link.expiresAt).toBeNull();
 
     const shortUrl = `${SHORT_LINK_BASE_URL}/${link.slug}`;
     const shortUrlDisplay = shortUrl.replace(/^https?:\/\//, "");

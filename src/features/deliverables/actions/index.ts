@@ -12,5 +12,4 @@ export { adminMarkDeliverablePublishedAction } from "./admin-mark-deliverable-pu
 export {
   adminCreateTrackedLinkAction,
   adminEditTrackedLinkDestinationAction,
-  adminSetTrackedLinkExpiryAction,
 } from "./admin-tracked-link";

@@ -323,7 +323,6 @@ model TrackedLink {
   id                 String    @id @default(auto()) @map("_id") @db.ObjectId
   slug               String    @unique
   destinationUrl     String
-  expiresAt          DateTime?
   clickCount         Int       @default(0)
   filteredClickCount Int       @default(0)
   createdAt          DateTime  @default(now())
