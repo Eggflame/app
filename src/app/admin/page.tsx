@@ -1,3 +1,4 @@
+import { ExternalLink } from "lucide-react";
 import { BalanceSection } from "@/components/shared/admin/dashboard/balance-section";
 import { DashboardSection } from "@/components/shared/admin/dashboard/dashboard-section";
 import { OpenCampaignsCard } from "@/components/shared/admin/dashboard/open-campaigns-card";
@@ -7,6 +8,7 @@ import {
 } from "@/components/shared/admin/dashboard/queue";
 import { QueueList } from "@/components/shared/admin/dashboard/queue-list";
 import { Heading } from "@/components/shared/navigation/heading";
+import { stripeDashboardUrl } from "@/config/stripe";
 import { getRecentCampaigns } from "@/features/campaigns/db";
 import { getAllInvoices, toEnrichedInvoices } from "@/features/invoices/db";
 import { buildBalanceRows } from "@/features/payouts/balance-segments";
@@ -79,6 +81,17 @@ export default async function AdminPage() {
       <Heading
         title={`${getGreeting(now, timeZone)}, ${firstName}`}
         description={dateLabel}
+        action={
+          <a
+            href={stripeDashboardUrl("")}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex items-center gap-1 text-[13px] text-muted-foreground transition-colors hover:text-foreground"
+          >
+            Open Stripe dashboard
+            <ExternalLink className="size-3.5" />
+          </a>
+        }
       />
 
       <DashboardSection title="Your queue">

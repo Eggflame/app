@@ -49,4 +49,11 @@ describe("stripeDashboardUrl", () => {
       "https://dashboard.stripe.com/acct_1Sx5V8GqTKOoHWbv/balance",
     );
   });
+
+  it("points at the account home for an empty path", async () => {
+    const { stripeDashboardUrl } = await loadStripeConfig("sk_test_abc123");
+    expect(stripeDashboardUrl("")).toBe(
+      "https://dashboard.stripe.com/acct_1Sx5VFGzFOq7QAvF/test",
+    );
+  });
 });
