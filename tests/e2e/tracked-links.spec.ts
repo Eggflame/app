@@ -205,7 +205,7 @@ test.describe("tracked links", () => {
     await expect(row.getByText(link.slug)).toBeVisible();
   });
 
-  test("offers no way to mint a second link or delete the existing one", async ({
+  test("deletes a short link and mints a new one with a new slug", async ({
     page,
     stripe,
   }) => {
@@ -216,30 +216,13 @@ test.describe("tracked links", () => {
       select: { id: true },
     });
 
-    await prisma.trackedLink.create({
+    const original = await prisma.trackedLink.create({
       data: {
         deliverableId: deliverable.id,
         destinationUrl: "https://brand.test/existing",
         slug: `zz${Math.random().toString(36).slice(2, 8)}`.slice(0, 8),
       },
     });
-
-    await page.goto(
-      `/admin/campaigns/${scenario.campaign.campaignId}/deliverables/${deliverable.id}`,
-    );
-
-    await expect(copyButton(page, creatorName)).toBeVisible();
-    await expect(destinationField(page, creatorName)).toHaveCount(0);
-    await expect(
-      page.getByRole("button", {
-        name: `Mint short link for ${creatorName}`,
-      }),
-    ).toHaveCount(0);
-    await expect(
-      page
-        .getByRole("main")
-        .getByRole("button", { name: /delete|remove|unlink/i }),
-    ).toHaveCount(0);
 
     await expect(
       prisma.trackedLink.create({
@@ -251,6 +234,66 @@ test.describe("tracked links", () => {
       }),
     ).rejects.toThrow();
 
+    await page.goto(
+      `/admin/campaigns/${scenario.campaign.campaignId}/deliverables/${deliverable.id}`,
+    );
+
+    await expect(copyButton(page, creatorName)).toBeVisible();
+    await expect(destinationField(page, creatorName)).toHaveCount(0);
+
+    const deleteButton = page.getByRole("button", {
+      name: `Delete short link for ${creatorName}`,
+    });
+
+    await deleteButton.click();
+    const dialog = page.getByRole("alertdialog");
+    await expect(
+      dialog.getByText("all click tracking for it is deleted"),
+    ).toBeVisible();
+    await dialog.getByRole("button", { name: "Keep link" }).click();
+    await expect(dialog).toHaveCount(0);
+    expect(
+      await prisma.trackedLink.count({
+        where: { deliverableId: deliverable.id },
+      }),
+    ).toBe(1);
+
+    await deleteButton.click();
+    await page
+      .getByRole("alertdialog")
+      .getByRole("button", { name: "Delete link" })
+      .click();
+    await expectToast(page, "Short link deleted");
+
+    const destinationInput = destinationField(page, creatorName);
+    await expect(destinationInput).toBeVisible();
+    await expect(copyButton(page, creatorName)).toHaveCount(0);
+    expect(
+      await prisma.trackedLink.count({
+        where: { deliverableId: deliverable.id },
+      }),
+    ).toBe(0);
+
+    await destinationInput.fill("https://brand.test/relaunch");
+    await page
+      .getByRole("button", { name: `Mint short link for ${creatorName}` })
+      .click();
+    await expectToast(page, "Short link minted");
+
+    const minted = await prisma.trackedLink.findUniqueOrThrow({
+      where: { deliverableId: deliverable.id },
+    });
+    expect(minted.slug).toMatch(SLUG_PATTERN);
+    expect(minted.slug).not.toBe(original.slug);
+    expect(minted.destinationUrl).toBe("https://brand.test/relaunch");
+    await expect(
+      page
+        .getByRole("main")
+        .getByText(
+          `${SHORT_LINK_BASE_URL}/${minted.slug}`.replace(/^https?:\/\//, ""),
+          { exact: true },
+        ),
+    ).toBeVisible();
     expect(
       await prisma.trackedLink.count({
         where: { deliverableId: deliverable.id },

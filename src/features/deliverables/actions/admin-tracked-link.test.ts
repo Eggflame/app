@@ -6,6 +6,7 @@ vi.mock("@/lib/logger");
 
 import {
   adminCreateTrackedLinkAction,
+  adminDeleteTrackedLinkAction,
   adminEditTrackedLinkDestinationAction,
 } from "@/features/deliverables/actions/admin-tracked-link";
 import { db } from "@/lib/prisma";
@@ -35,6 +36,7 @@ beforeEach(() => {
     destinationUrl: args.data.destinationUrl,
   })) as never);
   resolve(db.trackedLink.updateMany, { count: 1 });
+  resolve(db.trackedLink.deleteMany, { count: 1 });
 });
 
 afterEach(() => {
@@ -296,16 +298,69 @@ describe("adminEditTrackedLinkDestinationAction", () => {
   });
 });
 
-describe("tracked link actions", () => {
-  it("expose no way to delete a link", async () => {
-    const actions = await import(
-      "@/features/deliverables/actions/admin-tracked-link"
-    );
+describe("adminDeleteTrackedLinkAction", () => {
+  it("rejects a non-admin actor", async () => {
+    setActor({ role: "user" });
 
-    expect(
-      Object.keys(actions).filter((name) => /delete|remove/i.test(name)),
-    ).toEqual([]);
-    expect(db.trackedLink.delete).not.toHaveBeenCalled();
+    const result = await adminDeleteTrackedLinkAction({
+      deliverableId: "del_1",
+    });
+
+    expect(result?.serverError).toBe("Unauthorized");
     expect(db.trackedLink.deleteMany).not.toHaveBeenCalled();
+  });
+
+  it("rejects an unknown deliverable", async () => {
+    setMissingDeliverable();
+
+    const result = await adminDeleteTrackedLinkAction({
+      deliverableId: "del_missing",
+    });
+
+    expect(result?.serverError).toBe("Deliverable not found");
+    expect(db.trackedLink.deleteMany).not.toHaveBeenCalled();
+  });
+
+  it("refuses to delete when the deliverable has no link", async () => {
+    setDeliverable(null);
+
+    const result = await adminDeleteTrackedLinkAction({
+      deliverableId: "del_1",
+    });
+
+    expect(result?.serverError).toBe("This deliverable has no short link yet.");
+    expect(db.trackedLink.deleteMany).not.toHaveBeenCalled();
+  });
+
+  it("deletes the link of a linked deliverable", async () => {
+    setDeliverable({
+      slug: "bcdf1234",
+      destinationUrl: "https://brand.test/launch",
+    });
+
+    const result = await adminDeleteTrackedLinkAction({
+      deliverableId: "del_1",
+    });
+
+    expect(result?.data).toEqual({ deliverableId: "del_1" });
+    expect(db.trackedLink.deleteMany).toHaveBeenCalledWith({
+      where: { deliverableId: "del_1" },
+    });
+  });
+
+  it("returns the race error when the delete touches zero rows", async () => {
+    setDeliverable({
+      slug: "bcdf1234",
+      destinationUrl: "https://brand.test/launch",
+    });
+    resolve(db.trackedLink.deleteMany, { count: 0 });
+
+    const result = await adminDeleteTrackedLinkAction({
+      deliverableId: "del_1",
+    });
+
+    expect(result?.serverError).toBe(
+      "Short link changed since it was loaded. Refresh and try again.",
+    );
   });
 });

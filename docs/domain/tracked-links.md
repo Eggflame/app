@@ -8,9 +8,13 @@ The grain is the deliverable, enforced by a unique index on `TrackedLink.deliver
 
 Entering the destination URL **is** the minting act: there is no create-then-fill flow, so an empty-destination link cannot exist and the redirect service never has to decide what to do with one. The consequence for reporting is deliberate: a deliverable with no link row means "not tracked", which is a different statement from a link with zero clicks. Anything that aggregates click data must keep those two apart rather than coalescing a missing link to 0.
 
-## No delete and no re-mint yet
+## Deleting a link removes the row
 
-A link cannot be deleted or re-minted yet. A follow-up adds deletion. Until then, the one change allowed after minting is to repoint the destination. This leaves the slug resolvable and the row's history intact. This is also why misconfiguration is treated as a hard failure at mint time rather than something to clean up afterwards - a link committed under a broken configuration cannot be withdrawn.
+An admin can delete a deliverable's link from the tracked link card, behind a confirm dialog. The dialog warns that the short link stops working right away and that all click tracking for it is deleted. Deletion is a hard delete of the `TrackedLink` row. The click counters live on that row, so they go with it. There is no soft delete, no audit event and no history of deleted links.
+
+After a delete the deliverable is "not tracked" again: the campaign table and the public API show no link and no clicks for it, and the redirect service answers the old slug with its plain 404 like any unknown slug. The admin can then mint a new link. It gets a new random slug, never the old one handed back. The old slug is not kept on a reserved list, but with 31^8 possible slugs a random repeat is negligible. The unique index still keeps one link per deliverable at any time.
+
+Misconfiguration at mint time is still a hard failure, because a link minted under a broken configuration goes to creators before anyone notices. The difference is that the mistake is now recoverable: delete the link and mint a new one.
 
 Links do not expire. An earlier version let an admin set an expiry date, but expiry only existed as a stand-in for deletion, and it looked like the same control as editing the destination. Some `tracked_link` rows can still carry an `expiresAt` value from that version. Nothing reads it: the service matches on the slug alone, so such a link redirects like any other.
 

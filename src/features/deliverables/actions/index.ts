@@ -11,5 +11,6 @@ export {
 export { adminMarkDeliverablePublishedAction } from "./admin-mark-deliverable-published";
 export {
   adminCreateTrackedLinkAction,
+  adminDeleteTrackedLinkAction,
   adminEditTrackedLinkDestinationAction,
 } from "./admin-tracked-link";

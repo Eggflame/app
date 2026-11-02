@@ -1,16 +1,27 @@
 "use client";
 
-import { Link2, Loader2 } from "lucide-react";
+import { Link2, Loader2, Trash2 } from "lucide-react";
 import { useAction, useOptimisticAction } from "next-safe-action/hooks";
 import { useState } from "react";
 import { toast } from "sonner";
 import { CopyButton } from "@/components/shared/copy-button";
 import { InlineEditPopover } from "@/components/shared/inline-edit-popover";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
 import { FieldError } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import {
   adminCreateTrackedLinkAction,
+  adminDeleteTrackedLinkAction,
   adminEditTrackedLinkDestinationAction,
 } from "@/features/deliverables/actions";
 import { ClicksCount } from "@/features/deliverables/components/clicks-count";
@@ -57,10 +68,13 @@ export function TrackedLink({
 }) {
   const [draft, setDraft] = useState("");
   const [draftError, setDraftError] = useState<string | null>(null);
+  const [deleted, setDeleted] = useState(false);
+  const [deleteOpen, setDeleteOpen] = useState(false);
 
   const create = useAction(adminCreateTrackedLinkAction, {
     onSuccess: () => {
       setDraft("");
+      setDeleted(false);
       toast.success("Short link minted");
     },
     onError: ({ error }) => {
@@ -75,7 +89,7 @@ export function TrackedLink({
 
   // The minted link is kept from the action result so the row flips over
   // immediately, without waiting on the revalidated server render.
-  const current = link ?? create.result?.data ?? null;
+  const current = deleted ? null : (link ?? create.result?.data ?? null);
 
   const edit = useOptimisticAction(adminEditTrackedLinkDestinationAction, {
     currentState: { destinationUrl: current?.destinationUrl ?? "" },
@@ -87,6 +101,16 @@ export function TrackedLink({
           firstValidationMessage(error.validationErrors) ??
           "Failed to update the destination",
       ),
+  });
+
+  const remove = useAction(adminDeleteTrackedLinkAction, {
+    onSuccess: () => {
+      setDeleted(true);
+      setDeleteOpen(false);
+      toast.success("Short link deleted");
+    },
+    onError: ({ error }) =>
+      toast.error(error.serverError ?? "Failed to delete the short link"),
   });
 
   const destination = edit.optimisticState.destinationUrl;
@@ -152,15 +176,26 @@ export function TrackedLink({
     <LabeledRow
       label="Short link"
       end={
-        <InlineEditPopover
-          title="Edit destination URL"
-          ariaLabel={`Edit short link destination for ${creatorName}`}
-          value={destination}
-          validate={validateDestination}
-          onSave={(destinationUrl) =>
-            edit.execute({ deliverableId, destinationUrl })
-          }
-        />
+        <div className="flex items-center gap-1">
+          <InlineEditPopover
+            title="Edit destination URL"
+            ariaLabel={`Edit short link destination for ${creatorName}`}
+            value={destination}
+            validate={validateDestination}
+            onSave={(destinationUrl) =>
+              edit.execute({ deliverableId, destinationUrl })
+            }
+          />
+          <Button
+            variant="ghost"
+            size="icon-sm"
+            className="-my-2 shrink-0 text-muted-foreground hover:text-destructive"
+            aria-label={`Delete short link for ${creatorName}`}
+            onClick={() => setDeleteOpen(true)}
+          >
+            <Trash2 className="size-3.5" />
+          </Button>
+        </div>
       }
     >
       <div className="flex items-center gap-1">
@@ -192,6 +227,34 @@ export function TrackedLink({
           {destination}
         </a>
       </div>
+      <AlertDialog open={deleteOpen} onOpenChange={setDeleteOpen}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Delete this short link?</AlertDialogTitle>
+            <AlertDialogDescription>
+              The short link stops working right away and all click tracking for
+              it is deleted. This cannot be undone. You can mint a new link with
+              a new address afterwards.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={remove.isPending}>
+              Keep link
+            </AlertDialogCancel>
+            <AlertDialogAction
+              variant="destructive"
+              disabled={remove.isPending}
+              onClick={(e) => {
+                e.preventDefault();
+                remove.execute({ deliverableId });
+              }}
+            >
+              {remove.isPending && <Loader2 className="size-4 animate-spin" />}
+              Delete link
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </LabeledRow>
   );
 }

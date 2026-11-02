@@ -3,11 +3,15 @@
 import { requireShortLinkBaseUrl } from "@/config/app";
 import {
   DeliverableAlreadyLinkedError,
+  deleteTrackedLink,
   getDeliverableTrackedLink,
   mintTrackedLink,
   updateTrackedLinkDestination,
 } from "@/features/deliverables/db";
-import { trackedLinkDestinationSchema } from "@/features/deliverables/schema";
+import {
+  deliverableIdSchema,
+  trackedLinkDestinationSchema,
+} from "@/features/deliverables/schema";
 import { trackedLinkUrl } from "@/features/deliverables/tracked-link";
 import { ActionError, adminActionClient } from "@/lib/safe-action";
 
@@ -24,8 +28,7 @@ export const adminCreateTrackedLinkAction = adminActionClient
     if (ctx.trackedLink) throw new ActionError(ALREADY_LINKED);
 
     // Read the configured base *before* the write. A missing base after the
-    // insert would leave an orphaned link the admin can neither see nor
-    // re-mint, and there is no delete to undo it with.
+    // insert would leave a link the admin cannot see.
     requireShortLinkBaseUrl();
 
     try {
@@ -66,4 +69,17 @@ export const adminEditTrackedLinkDestinationAction = adminActionClient
       destinationUrl: parsedInput.destinationUrl,
       shortUrl: trackedLinkUrl(ctx.trackedLink.slug),
     };
+  });
+
+export const adminDeleteTrackedLinkAction = adminActionClient
+  .inputSchema(deliverableIdSchema)
+  .action(async ({ parsedInput }) => {
+    const ctx = await getDeliverableTrackedLink(parsedInput.deliverableId);
+    if (!ctx) throw new ActionError("Deliverable not found");
+    if (!ctx.trackedLink) throw new ActionError(NOT_LINKED);
+
+    const count = await deleteTrackedLink(parsedInput.deliverableId);
+    if (count === 0) throw new ActionError(RACE_MESSAGE);
+
+    return { deliverableId: parsedInput.deliverableId };
   });

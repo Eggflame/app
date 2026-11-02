@@ -262,3 +262,8 @@ export const updateTrackedLinkDestination = async (
   });
   return result.count;
 };
+
+export const deleteTrackedLink = async (deliverableId: string) => {
+  const result = await db.trackedLink.deleteMany({ where: { deliverableId } });
+  return result.count;
+};
