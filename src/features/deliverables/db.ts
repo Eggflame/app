@@ -267,3 +267,11 @@ export const deleteTrackedLink = async (deliverableId: string) => {
   const result = await db.trackedLink.deleteMany({ where: { deliverableId } });
   return result.count;
 };
+
+export const resetTrackedLinkClicks = async (deliverableId: string) => {
+  const result = await db.trackedLink.updateMany({
+    where: { deliverableId },
+    data: { clickCount: 0, filteredClickCount: 0 },
+  });
+  return result.count;
+};

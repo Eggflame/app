@@ -13,4 +13,5 @@ export {
   adminCreateTrackedLinkAction,
   adminDeleteTrackedLinkAction,
   adminEditTrackedLinkDestinationAction,
+  adminResetTrackedLinkClicksAction,
 } from "./admin-tracked-link";

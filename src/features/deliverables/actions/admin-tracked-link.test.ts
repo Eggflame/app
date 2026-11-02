@@ -8,6 +8,7 @@ import {
   adminCreateTrackedLinkAction,
   adminDeleteTrackedLinkAction,
   adminEditTrackedLinkDestinationAction,
+  adminResetTrackedLinkClicksAction,
 } from "@/features/deliverables/actions/admin-tracked-link";
 import { db } from "@/lib/prisma";
 import { setActor } from "@/test/actor";
@@ -356,6 +357,74 @@ describe("adminDeleteTrackedLinkAction", () => {
     resolve(db.trackedLink.deleteMany, { count: 0 });
 
     const result = await adminDeleteTrackedLinkAction({
+      deliverableId: "del_1",
+    });
+
+    expect(result?.serverError).toBe(
+      "Short link changed since it was loaded. Refresh and try again.",
+    );
+  });
+});
+
+describe("adminResetTrackedLinkClicksAction", () => {
+  it("rejects a non-admin actor", async () => {
+    setActor({ role: "user" });
+
+    const result = await adminResetTrackedLinkClicksAction({
+      deliverableId: "del_1",
+    });
+
+    expect(result?.serverError).toBe("Unauthorized");
+    expect(db.trackedLink.updateMany).not.toHaveBeenCalled();
+  });
+
+  it("rejects an unknown deliverable", async () => {
+    setMissingDeliverable();
+
+    const result = await adminResetTrackedLinkClicksAction({
+      deliverableId: "del_missing",
+    });
+
+    expect(result?.serverError).toBe("Deliverable not found");
+    expect(db.trackedLink.updateMany).not.toHaveBeenCalled();
+  });
+
+  it("refuses to reset when the deliverable has no link", async () => {
+    setDeliverable(null);
+
+    const result = await adminResetTrackedLinkClicksAction({
+      deliverableId: "del_1",
+    });
+
+    expect(result?.serverError).toBe("This deliverable has no short link yet.");
+    expect(db.trackedLink.updateMany).not.toHaveBeenCalled();
+  });
+
+  it("sets both counters to zero and leaves slug and destination alone", async () => {
+    setDeliverable({
+      slug: "bcdf1234",
+      destinationUrl: "https://brand.test/launch",
+    });
+
+    const result = await adminResetTrackedLinkClicksAction({
+      deliverableId: "del_1",
+    });
+
+    expect(result?.data).toEqual({ deliverableId: "del_1" });
+    expect(db.trackedLink.updateMany).toHaveBeenCalledWith({
+      where: { deliverableId: "del_1" },
+      data: { clickCount: 0, filteredClickCount: 0 },
+    });
+  });
+
+  it("returns the race error when the reset touches zero rows", async () => {
+    setDeliverable({
+      slug: "bcdf1234",
+      destinationUrl: "https://brand.test/launch",
+    });
+    resolve(db.trackedLink.updateMany, { count: 0 });
+
+    const result = await adminResetTrackedLinkClicksAction({
       deliverableId: "del_1",
     });
 

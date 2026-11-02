@@ -6,6 +6,7 @@ import {
   deleteTrackedLink,
   getDeliverableTrackedLink,
   mintTrackedLink,
+  resetTrackedLinkClicks,
   updateTrackedLinkDestination,
 } from "@/features/deliverables/db";
 import {
@@ -79,6 +80,19 @@ export const adminDeleteTrackedLinkAction = adminActionClient
     if (!ctx.trackedLink) throw new ActionError(NOT_LINKED);
 
     const count = await deleteTrackedLink(parsedInput.deliverableId);
+    if (count === 0) throw new ActionError(RACE_MESSAGE);
+
+    return { deliverableId: parsedInput.deliverableId };
+  });
+
+export const adminResetTrackedLinkClicksAction = adminActionClient
+  .inputSchema(deliverableIdSchema)
+  .action(async ({ parsedInput }) => {
+    const ctx = await getDeliverableTrackedLink(parsedInput.deliverableId);
+    if (!ctx) throw new ActionError("Deliverable not found");
+    if (!ctx.trackedLink) throw new ActionError(NOT_LINKED);
+
+    const count = await resetTrackedLinkClicks(parsedInput.deliverableId);
     if (count === 0) throw new ActionError(RACE_MESSAGE);
 
     return { deliverableId: parsedInput.deliverableId };

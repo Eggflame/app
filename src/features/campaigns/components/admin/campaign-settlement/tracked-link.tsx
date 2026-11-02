@@ -1,6 +1,6 @@
 "use client";
 
-import { Link2, Loader2, Trash2 } from "lucide-react";
+import { Link2, Loader2, RotateCcw, Trash2 } from "lucide-react";
 import { useAction, useOptimisticAction } from "next-safe-action/hooks";
 import { useState } from "react";
 import { toast } from "sonner";
@@ -23,12 +23,15 @@ import {
   adminCreateTrackedLinkAction,
   adminDeleteTrackedLinkAction,
   adminEditTrackedLinkDestinationAction,
+  adminResetTrackedLinkClicksAction,
 } from "@/features/deliverables/actions";
 import { ClicksCount } from "@/features/deliverables/components/clicks-count";
 import { trackedLinkDestinationSchema } from "@/features/deliverables/schema";
 import type { TrackedLinkSummary } from "@/features/deliverables/tracked-link";
 import type { DeliverableClicks } from "@/features/deliverables/tracked-link-clicks";
 import { LabeledRow } from "./labeled-row";
+import { TrackedLinkDestinationDialog } from "./tracked-link-destination-dialog";
+import { TrackedLinkResetDialog } from "./tracked-link-reset-dialog";
 
 /**
  * next-safe-action fires `onError` for validation failures too, with
@@ -70,6 +73,11 @@ export function TrackedLink({
   const [draftError, setDraftError] = useState<string | null>(null);
   const [deleted, setDeleted] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
+  const [pendingDestination, setPendingDestination] = useState<string | null>(
+    null,
+  );
+  const [lastCandidate, setLastCandidate] = useState("");
+  const [resetOpen, setResetOpen] = useState(false);
 
   const create = useAction(adminCreateTrackedLinkAction, {
     onSuccess: () => {
@@ -113,7 +121,23 @@ export function TrackedLink({
       toast.error(error.serverError ?? "Failed to delete the short link"),
   });
 
+  const reset = useOptimisticAction(adminResetTrackedLinkClicksAction, {
+    currentState: clicks,
+    updateFn: (): DeliverableClicks => ({
+      tracked: true,
+      clicks: 0,
+      excluded: 0,
+    }),
+    onSuccess: () => {
+      setResetOpen(false);
+      toast.success("Clicks reset");
+    },
+    onError: ({ error }) =>
+      toast.error(error.serverError ?? "Failed to reset the clicks"),
+  });
+
   const destination = edit.optimisticState.destinationUrl;
+  const shownClicks = reset.optimisticState;
 
   if (!current) {
     const trimmed = draft.trim();
@@ -183,9 +207,10 @@ export function TrackedLink({
             ariaLabel={`Edit short link destination for ${creatorName}`}
             value={destination}
             validate={validateDestination}
-            onSave={(destinationUrl) =>
-              edit.execute({ deliverableId, destinationUrl })
-            }
+            onSave={(destinationUrl) => {
+              setPendingDestination(destinationUrl);
+              setLastCandidate(destinationUrl);
+            }}
           />
           <Button
             variant="ghost"
@@ -210,9 +235,20 @@ export function TrackedLink({
         />
       </div>
       <div className="mt-0.5 flex min-w-0 items-center gap-1 text-xs text-muted-foreground">
-        {clicks.tracked && (
+        {shownClicks.tracked && (
           <>
-            <ClicksCount clicks={clicks} className="shrink-0" />
+            <ClicksCount clicks={shownClicks} className="shrink-0" />
+            {shownClicks.clicks + shownClicks.excluded > 0 && (
+              <Button
+                variant="ghost"
+                size="icon-sm"
+                className="-my-2 shrink-0 text-muted-foreground hover:text-foreground"
+                aria-label={`Reset clicks for ${creatorName}`}
+                onClick={() => setResetOpen(true)}
+              >
+                <RotateCcw className="size-3.5" />
+              </Button>
+            )}
             <span aria-hidden className="shrink-0">
               ·
             </span>
@@ -228,6 +264,25 @@ export function TrackedLink({
           {destination}
         </a>
       </div>
+      <TrackedLinkDestinationDialog
+        open={pendingDestination !== null}
+        onOpenChange={(open) => {
+          if (!open) setPendingDestination(null);
+        }}
+        onConfirm={() => {
+          if (pendingDestination === null) return;
+          edit.execute({ deliverableId, destinationUrl: pendingDestination });
+          setPendingDestination(null);
+        }}
+        currentUrl={destination}
+        nextUrl={pendingDestination ?? lastCandidate}
+      />
+      <TrackedLinkResetDialog
+        open={resetOpen}
+        onOpenChange={setResetOpen}
+        onConfirm={() => reset.execute({ deliverableId })}
+        pending={reset.isPending}
+      />
       <AlertDialog open={deleteOpen} onOpenChange={setDeleteOpen}>
         <AlertDialogContent>
           <AlertDialogHeader>

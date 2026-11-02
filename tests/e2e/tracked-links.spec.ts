@@ -75,14 +75,23 @@ test.describe("tracked links", () => {
       .poll(() => page.evaluate(() => navigator.clipboard.readText()))
       .toBe(shortUrl);
 
-    await page
-      .getByRole("button", {
-        name: `Edit short link destination for ${creatorName}`,
-      })
-      .click();
+    const editButton = page.getByRole("button", {
+      name: `Edit short link destination for ${creatorName}`,
+    });
+    await editButton.click();
     const popover = page.getByRole("dialog");
     await popover.getByRole("textbox").fill("https://brand.test/relaunch");
     await popover.getByRole("button", { name: "Save" }).click();
+
+    const confirm = page.getByRole("alertdialog");
+    await expect(confirm.getByText("Change the destination?")).toBeVisible();
+    await expect(
+      confirm.getByText("https://brand.test/launch", { exact: true }),
+    ).toBeVisible();
+    await expect(
+      confirm.getByText("https://brand.test/relaunch", { exact: true }),
+    ).toBeVisible();
+    await confirm.getByRole("button", { name: "Change destination" }).click();
     await expectToast(page, "Short link destination updated");
 
     await expect
@@ -106,6 +115,87 @@ test.describe("tracked links", () => {
     await expect(
       page.getByRole("main").getByText(shortUrlDisplay, { exact: true }),
     ).toBeVisible();
+
+    await editButton.click();
+    await page
+      .getByRole("dialog")
+      .getByRole("textbox")
+      .fill("https://brand.test/third");
+    await page
+      .getByRole("dialog")
+      .getByRole("button", { name: "Save" })
+      .click();
+    const cancelDialog = page.getByRole("alertdialog");
+    await expect(
+      cancelDialog.getByText("https://brand.test/third", { exact: true }),
+    ).toBeVisible();
+    await cancelDialog.getByRole("button", { name: "Keep current" }).click();
+    await expect(cancelDialog).toHaveCount(0);
+
+    const kept = await prisma.trackedLink.findUniqueOrThrow({
+      where: { deliverableId: deliverable.id },
+    });
+    expect(kept.destinationUrl).toBe("https://brand.test/relaunch");
+    await expect(
+      page.getByRole("main").getByText("https://brand.test/relaunch"),
+    ).toBeVisible();
+  });
+
+  test("resets the click counters behind a confirm dialog", async ({
+    page,
+    stripe,
+  }) => {
+    const scenario = await seedPayoutScenario(stripe);
+    const creatorName = scenario.creator.name;
+    const deliverable = await prisma.deliverable.findUniqueOrThrow({
+      where: { lineItemId: scenario.lineItemId },
+      select: { id: true },
+    });
+    const seeded = await prisma.trackedLink.create({
+      data: {
+        deliverableId: deliverable.id,
+        destinationUrl: "https://brand.test/counted",
+        slug: `reset-${uniqueSuffix()}`,
+        clickCount: 5,
+        filteredClickCount: 3,
+      },
+    });
+
+    await page.goto(
+      `/admin/campaigns/${scenario.campaign.campaignId}/deliverables/${deliverable.id}`,
+    );
+
+    const main = page.getByRole("main");
+    await expect(main.getByText("3 clicks", { exact: true })).toBeVisible();
+
+    await page
+      .getByRole("button", { name: `Reset clicks for ${creatorName}` })
+      .click();
+    const dialog = page.getByRole("alertdialog");
+    await expect(dialog.getByText("Reset clicks for this link?")).toBeVisible();
+    await expect(dialog.getByText("cannot be recovered")).toBeVisible();
+    await dialog.getByRole("button", { name: "Reset clicks" }).click();
+    await expectToast(page, "Clicks reset");
+
+    await expect
+      .poll(async () => {
+        const updated = await prisma.trackedLink.findUniqueOrThrow({
+          where: { deliverableId: deliverable.id },
+        });
+        return [updated.clickCount, updated.filteredClickCount];
+      })
+      .toEqual([0, 0]);
+
+    const reset = await prisma.trackedLink.findUniqueOrThrow({
+      where: { deliverableId: deliverable.id },
+    });
+    expect(reset.slug).toBe(seeded.slug);
+    expect(reset.destinationUrl).toBe("https://brand.test/counted");
+
+    await expect(main.getByText("0 clicks", { exact: true })).toBeVisible();
+    await expect(
+      page.getByRole("button", { name: `Reset clicks for ${creatorName}` }),
+    ).toHaveCount(0);
   });
 
   test("shows per-deliverable click counts on the campaign page", async ({
