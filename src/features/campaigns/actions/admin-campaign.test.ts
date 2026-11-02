@@ -712,6 +712,32 @@ describe("adminDeleteCampaignAction", () => {
     vi.clearAllMocks();
     resolve(db.campaign.delete, {});
     resolve(deleteDraftInvoicesForCampaign, undefined);
+    resolve(db.payout.count, 0);
+  });
+
+  it.each([
+    [1, "This campaign has 1 payout and cannot be deleted."],
+    [2, "This campaign has 2 payouts and cannot be deleted."],
+  ])("refuses a draft campaign with %i payouts and changes nothing", async (count, message) => {
+    resolve(db.campaign.findUnique, {
+      id: "cmp_1",
+      brandId: "brd_1",
+      status: "draft",
+    });
+    resolve(db.payout.count, count);
+
+    const result = await adminDeleteCampaignAction({
+      id: "cmp_1",
+      brandId: "brd_1",
+    });
+
+    expect(result).toEqual({ serverError: message });
+    expect(db.payout.count).toHaveBeenCalledWith({
+      where: { campaignId: "cmp_1" },
+    });
+    expect(deleteDraftInvoicesForCampaign).not.toHaveBeenCalled();
+    expect(db.invoice.deleteMany).not.toHaveBeenCalled();
+    expect(db.campaign.delete).not.toHaveBeenCalled();
   });
 
   it("rejects a missing campaign", async () => {
@@ -778,6 +804,9 @@ describe("adminDeleteCampaignAction", () => {
     });
 
     expect(result).toEqual({ data: existing });
+    expect(db.payout.count).toHaveBeenCalledWith({
+      where: { campaignId: "cmp_1" },
+    });
     expect(db.campaign.delete).toHaveBeenCalledWith({ where: { id: "cmp_1" } });
   });
 

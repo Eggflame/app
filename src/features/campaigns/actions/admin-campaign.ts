@@ -40,6 +40,7 @@ import {
 import { getCreatorsVatByIds } from "@/features/creators/db";
 import { deleteInvoicesByCampaignId } from "@/features/invoices/db";
 import { dueDateForBrand } from "@/features/invoices/payment-terms";
+import { countPayoutsByCampaignId } from "@/features/payouts/db";
 import { logger } from "@/lib/logger";
 import { toCents } from "@/lib/money";
 import { ActionError, adminActionClient } from "@/lib/safe-action";
@@ -330,6 +331,13 @@ export const adminDeleteCampaignAction = adminActionClient
     if (existing.status !== "draft") {
       throw new ActionError(
         "Only draft campaigns can be deleted. Active or completed campaigns cannot be removed.",
+      );
+    }
+
+    const payoutCount = await countPayoutsByCampaignId(parsedInput.id);
+    if (payoutCount > 0) {
+      throw new ActionError(
+        `This campaign has ${payoutCount} ${payoutCount === 1 ? "payout" : "payouts"} and cannot be deleted.`,
       );
     }
 

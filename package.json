@@ -31,7 +31,8 @@
     "script:clear-verifications": "tsx src/scripts/clear-verifications.ts",
     "script:link-transfer": "tsx src/scripts/link-transfer.ts",
     "script:finalize-self-billed": "tsx src/scripts/finalize-self-billed-invoice.ts",
-    "script:resync-creators": "tsx src/scripts/resync-creators.ts"
+    "script:resync-creators": "tsx src/scripts/resync-creators.ts",
+    "script:check-references": "tsx src/scripts/check-references.ts"
   },
   "dependencies": {
     "@ariakit/react": "^0.4.35",

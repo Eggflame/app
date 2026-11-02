@@ -278,6 +278,10 @@ export async function getCampaignIdsWithAvailableFunds() {
   return [...new Set(payouts.map((p) => p.campaignId))];
 }
 
+export async function countPayoutsByCampaignId(campaignId: string) {
+  return await db.payout.count({ where: { campaignId } });
+}
+
 export async function deletePayoutsByCampaignId(campaignId: string) {
   await db.payout.deleteMany({ where: { campaignId } });
 }
