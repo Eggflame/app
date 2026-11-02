@@ -165,7 +165,8 @@ export function TrackedLink({
           <FieldError className="mt-1.5 text-xs">{draftError}</FieldError>
         ) : (
           <p className="mt-1.5 text-xs text-muted-foreground">
-            Minted once. The destination can be changed later.
+            The destination can be changed later. The link can be deleted and
+            minted again.
           </p>
         )}
       </LabeledRow>

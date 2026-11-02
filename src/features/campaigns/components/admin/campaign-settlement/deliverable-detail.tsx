@@ -72,6 +72,9 @@ export function DeliverableDetail({
     null,
   );
   const seenRef = useRef(new Map<string, ActivityEvent>());
+  if (!events.some((event) => event.id === "link-minted")) {
+    seenRef.current.delete("link-minted");
+  }
   for (const event of events) seenRef.current.set(event.id, event);
   const [sessionEvents, setSessionEvents] = useState<ActivityEvent[]>([]);
   const timeline = [
