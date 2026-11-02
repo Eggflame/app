@@ -22,6 +22,7 @@ import {
 import { Separator } from "@/components/ui/separator";
 import { cn } from "@/lib/utils";
 import type { Option } from "@/types/data-table";
+import { ALL_LABEL, getFacetedFilterLabel } from "./faceted-filter-label";
 
 const SEARCH_THRESHOLD = 8;
 
@@ -45,6 +46,8 @@ export function DataTableFacetedFilter<TData, TValue>({
   const selectedValues = new Set(
     Array.isArray(columnFilterValue) ? columnFilterValue : [],
   );
+
+  const label = getFacetedFilterLabel(options, selectedValues);
 
   const onItemSelect = React.useCallback(
     (option: Option, isSelected: boolean) => {
@@ -97,12 +100,19 @@ export function DataTableFacetedFilter<TData, TValue>({
             <PlusCircle />
           )}
           {title}
-          {selectedValues?.size > 0 && (
+          <Separator
+            orientation="vertical"
+            className="mx-0.5 data-[orientation=vertical]:h-4"
+          />
+          {label.kind === "all" ? (
+            <Badge
+              variant="secondary"
+              className="rounded-sm px-1 font-normal text-muted-foreground"
+            >
+              {ALL_LABEL}
+            </Badge>
+          ) : (
             <>
-              <Separator
-                orientation="vertical"
-                className="mx-0.5 data-[orientation=vertical]:h-4"
-              />
               <Badge
                 variant="secondary"
                 className="rounded-sm px-1 font-normal lg:hidden"
@@ -110,25 +120,23 @@ export function DataTableFacetedFilter<TData, TValue>({
                 {selectedValues.size}
               </Badge>
               <div className="hidden items-center gap-1 lg:flex">
-                {selectedValues.size > 2 ? (
+                {label.kind === "count" ? (
                   <Badge
                     variant="secondary"
                     className="rounded-sm px-1 font-normal"
                   >
-                    {selectedValues.size} selected
+                    {label.count} selected
                   </Badge>
                 ) : (
-                  options
-                    .filter((option) => selectedValues.has(option.value))
-                    .map((option) => (
-                      <Badge
-                        variant="secondary"
-                        key={option.value}
-                        className="rounded-sm px-1 font-normal"
-                      >
-                        {option.label}
-                      </Badge>
-                    ))
+                  label.options.map((option) => (
+                    <Badge
+                      variant="secondary"
+                      key={option.value}
+                      className="rounded-sm px-1 font-normal"
+                    >
+                      {option.label}
+                    </Badge>
+                  ))
                 )}
               </div>
             </>
