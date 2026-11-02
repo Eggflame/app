@@ -112,18 +112,24 @@ describe("deriveOpenInvoicesSummary", () => {
 });
 
 describe("getAllBrands", () => {
-  it("flattens the organisation name onto the brand id", async () => {
+  it("flattens the organisation name and derives the VAT treatment", async () => {
     resolve(db.brand.findMany, [
       {
         id: "b_1",
         organizationId: "org_1",
         stripeCustomerId: "cus_1",
+        currency: "EUR",
+        paymentTerms: 45,
+        billingAddress: { country: "nl" },
         organization: { name: "Acme" },
       },
       {
         id: "b_2",
         organizationId: "org_2",
         stripeCustomerId: null,
+        currency: "USD",
+        paymentTerms: null,
+        billingAddress: null,
         organization: { name: "Zephyr" },
       },
     ]);
@@ -133,12 +139,18 @@ describe("getAllBrands", () => {
         id: "b_1",
         organizationId: "org_1",
         stripeCustomerId: "cus_1",
+        currency: "EUR",
+        paymentTerms: 45,
+        vatTreatment: "nl_vat",
         name: "Acme",
       },
       {
         id: "b_2",
         organizationId: "org_2",
         stripeCustomerId: null,
+        currency: "USD",
+        paymentTerms: null,
+        vatTreatment: "none",
         name: "Zephyr",
       },
     ]);

@@ -40,6 +40,8 @@ import {
   StickyFooter,
   StickyFooterStatus,
 } from "@/components/ui/sticky-footer";
+import { DEFAULT_PAYMENT_TERMS_DAYS } from "@/config/money";
+import type { getAllBrands } from "@/features/brands/db";
 import type { BrandVatTreatment } from "@/features/brands/vat-treatment";
 import {
   adminTransitionCampaignStatusAction,
@@ -53,6 +55,7 @@ import {
 import { DeleteDraftDialog } from "@/features/campaigns/components/admin/delete-draft-dialog";
 import { updateCampaignSchema } from "@/features/campaigns/schema";
 import { brandHasStripeCustomer } from "@/features/campaigns/stripe-customer-gate";
+import { useCampaignFxRates } from "@/features/campaigns/use-campaign-fx-rates";
 import type { Campaign } from "@/generated/prisma/client";
 import { useDirtyGuard } from "@/hooks/use-dirty-guard";
 import { formatCurrency } from "@/lib/format";
@@ -72,12 +75,7 @@ type FormValues = z.infer<typeof schema>;
 
 interface EditCampaignFormProps {
   initialData: Campaign & { brand: BrandWithOrg | null };
-  brands: {
-    id: string;
-    name: string;
-    organizationId: string;
-    stripeCustomerId: string | null;
-  }[];
+  brands: Awaited<ReturnType<typeof getAllBrands>>;
   creators: CampaignTableCreator[];
   lineItems: {
     id: string;
@@ -140,6 +138,15 @@ export function EditCampaignForm({
     () => brands.find((brand) => brand.id === watchedBrandId),
     [brands, watchedBrandId],
   );
+  const currency = selectedBrand?.currency ?? initialData.currency;
+  const selectedBrandName = selectedBrand?.name ?? brandName;
+  const selectedPaymentTerms = selectedBrand
+    ? (selectedBrand.paymentTerms ?? DEFAULT_PAYMENT_TERMS_DAYS)
+    : paymentTerms;
+  const vatTreatment = selectedBrand?.vatTreatment ?? brandVatTreatment;
+  const savedCurrency = currency === initialData.currency;
+  const liveFxRates = useCampaignFxRates(savedCurrency ? null : currency);
+  const currentFxRates = savedCurrency ? fxRates : liveFxRates;
   const brandBlocked =
     initialData.status === "draft" &&
     Boolean(selectedBrand && !brandHasStripeCustomer(selectedBrand));
@@ -290,7 +297,7 @@ export function EditCampaignForm({
 
         <SectionShell
           title="Line items"
-          description={`One row per creator engagement, billed in ${initialData.currency}. Tax comes from the brand.`}
+          description={`One row per creator engagement, billed in ${currency}. Tax comes from the brand.`}
         >
           <CampaignLineItemsTableEditable
             control={form.control}
@@ -298,9 +305,9 @@ export function EditCampaignForm({
             append={append}
             remove={remove}
             creators={creators}
-            campaignCurrency={initialData.currency}
-            fxRates={fxRates}
-            brandVatTreatment={brandVatTreatment}
+            campaignCurrency={currency}
+            fxRates={currentFxRates}
+            brandVatTreatment={vatTreatment}
           />
         </SectionShell>
 
@@ -347,10 +354,10 @@ export function EditCampaignForm({
         <ActivateOrDeleteFooter
           campaignId={initialData.id}
           brandId={initialData.brandId}
-          brandName={brandName}
-          paymentTerms={paymentTerms}
+          brandName={selectedBrandName}
+          paymentTerms={selectedPaymentTerms}
           invoiceTotal={invoiceTotal}
-          currency={initialData.currency}
+          currency={currency}
         />
       ) : (
         <FormShell

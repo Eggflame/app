@@ -1,3 +1,4 @@
+import { deriveBrandVatTreatment } from "@/features/brands/vat-treatment";
 import type { Prisma } from "@/generated/prisma/client";
 import { db } from "@/lib/prisma";
 
@@ -100,6 +101,9 @@ export const getAllBrands = async () => {
       id: true,
       organizationId: true,
       stripeCustomerId: true,
+      currency: true,
+      paymentTerms: true,
+      billingAddress: true,
       organization: { select: { name: true } },
     },
     orderBy: { organization: { name: "asc" } },
@@ -108,6 +112,9 @@ export const getAllBrands = async () => {
     id: r.id,
     organizationId: r.organizationId,
     stripeCustomerId: r.stripeCustomerId,
+    currency: r.currency,
+    paymentTerms: r.paymentTerms,
+    vatTreatment: deriveBrandVatTreatment(r),
     name: r.organization.name,
   }));
 };

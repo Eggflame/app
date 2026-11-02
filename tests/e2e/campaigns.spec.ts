@@ -712,6 +712,7 @@ test.describe("draft invoice", () => {
     await page.goto(`/admin/campaigns/${campaignId}`);
     await page.getByRole("combobox", { name: "Brand" }).click();
     await page.getByRole("option", { name: newBrand.name }).click();
+    await expect(page.getByText("billed in USD")).toBeVisible();
     await page.getByRole("button", { name: "Save changes" }).click();
     await expectToast(page, "Campaign updated successfully");
 
