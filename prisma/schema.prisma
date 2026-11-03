@@ -330,23 +330,24 @@ model TrackedLink {
   deliverableId String      @unique @db.ObjectId
   deliverable   Deliverable @relation(fields: [deliverableId], references: [id], onDelete: Cascade)
 
-  clicks TrackedLinkClick[]
+  clickDays TrackedLinkClickDay[]
 
   @@map("tracked_link")
 }
 
-/// One document per counted redirect. The redirect service writes it with the
-/// native driver; admin and API reads never load it, so the counters on
-/// `TrackedLink` stay authoritative.
-model TrackedLinkClick {
-  id            String      @id @default(auto()) @map("_id") @db.ObjectId
-  trackedLinkId String      @db.ObjectId
-  trackedLink   TrackedLink @relation(fields: [trackedLinkId], references: [id], onDelete: Cascade)
-  clickedAt     DateTime
-  flagged       Boolean
+/// One document per tracked link per UTC day. The redirect service upserts it
+/// with the native driver; admin and API reads never load it, so the counters
+/// on `TrackedLink` stay authoritative.
+model TrackedLinkClickDay {
+  id                 String      @id @default(auto()) @map("_id") @db.ObjectId
+  trackedLinkId      String      @db.ObjectId
+  trackedLink        TrackedLink @relation(fields: [trackedLinkId], references: [id], onDelete: Cascade)
+  day                DateTime
+  clickCount         Int
+  filteredClickCount Int
 
-  @@index([trackedLinkId, clickedAt])
-  @@map("tracked_link_click")
+  @@unique([trackedLinkId, day])
+  @@map("tracked_link_click_day")
 }
 
 model Member {

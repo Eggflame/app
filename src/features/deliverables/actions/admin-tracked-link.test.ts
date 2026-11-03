@@ -39,7 +39,7 @@ beforeEach(() => {
   resolve(db.trackedLink.updateMany, { count: 1 });
   resolve(db.trackedLink.deleteMany, { count: 1 });
   resolve(db.trackedLink.findFirst, { id: "link_1" });
-  resolve(db.trackedLinkClick.deleteMany, { count: 2 });
+  resolve(db.trackedLinkClickDay.deleteMany, { count: 2 });
 });
 
 afterEach(() => {
@@ -351,7 +351,7 @@ describe("adminDeleteTrackedLinkAction", () => {
       select: { id: true },
     });
     expect(db.$transaction).toHaveBeenCalledOnce();
-    expect(db.trackedLinkClick.deleteMany).toHaveBeenCalledWith({
+    expect(db.trackedLinkClickDay.deleteMany).toHaveBeenCalledWith({
       where: { trackedLinkId: "link_1" },
     });
     expect(db.trackedLink.deleteMany).toHaveBeenCalledWith({
@@ -373,7 +373,7 @@ describe("adminDeleteTrackedLinkAction", () => {
     expect(result?.serverError).toBe(
       "Short link changed since it was loaded. Refresh and try again.",
     );
-    expect(db.trackedLinkClick.deleteMany).not.toHaveBeenCalled();
+    expect(db.trackedLinkClickDay.deleteMany).not.toHaveBeenCalled();
     expect(db.trackedLink.deleteMany).not.toHaveBeenCalled();
   });
 
@@ -440,7 +440,7 @@ describe("adminResetTrackedLinkClicksAction", () => {
 
     expect(result?.data).toEqual({ deliverableId: "del_1" });
     expect(db.$transaction).toHaveBeenCalledOnce();
-    expect(db.trackedLinkClick.deleteMany).toHaveBeenCalledWith({
+    expect(db.trackedLinkClickDay.deleteMany).toHaveBeenCalledWith({
       where: { trackedLinkId: "link_1" },
     });
     expect(db.trackedLink.updateMany).toHaveBeenCalledWith({
@@ -463,7 +463,7 @@ describe("adminResetTrackedLinkClicksAction", () => {
     expect(result?.serverError).toBe(
       "Short link changed since it was loaded. Refresh and try again.",
     );
-    expect(db.trackedLinkClick.deleteMany).not.toHaveBeenCalled();
+    expect(db.trackedLinkClickDay.deleteMany).not.toHaveBeenCalled();
     expect(db.trackedLink.updateMany).not.toHaveBeenCalled();
   });
 

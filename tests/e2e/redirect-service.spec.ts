@@ -110,11 +110,12 @@ test.describe("redirect service", () => {
         where: { slug },
         select: { clickCount: true, filteredClickCount: true },
       });
-    const readClicks = () =>
-      prisma.trackedLinkClick.findMany({
+    const today = new Date();
+    today.setUTCHours(0, 0, 0, 0);
+    const readClickDays = () =>
+      prisma.trackedLinkClickDay.findMany({
         where: { trackedLink: { slug } },
-        select: { flagged: true },
-        orderBy: { clickedAt: "asc" },
+        select: { day: true, clickCount: true, filteredClickCount: true },
       });
 
     const botFetch = await request.get(`${SHORT_LINK_BASE_URL}/${slug}`, {
@@ -124,7 +125,9 @@ test.describe("redirect service", () => {
     await expect
       .poll(readCounters)
       .toEqual({ clickCount: 1, filteredClickCount: 0 });
-    await expect.poll(readClicks).toEqual([{ flagged: true }]);
+    await expect
+      .poll(readClickDays)
+      .toEqual([{ day: today, clickCount: 1, filteredClickCount: 0 }]);
 
     await page.setContent(`<a href="${SHORT_LINK_BASE_URL}/${slug}">go</a>`);
     await page.getByRole("link", { name: "go" }).click();
@@ -133,8 +136,8 @@ test.describe("redirect service", () => {
       .poll(readCounters)
       .toEqual({ clickCount: 2, filteredClickCount: 1 });
     await expect
-      .poll(readClicks)
-      .toEqual([{ flagged: true }, { flagged: false }]);
+      .poll(readClickDays)
+      .toEqual([{ day: today, clickCount: 2, filteredClickCount: 1 }]);
   });
 
   test("answers health checks and refuses unknown slugs", async ({

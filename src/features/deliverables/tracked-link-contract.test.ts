@@ -4,15 +4,15 @@ import { describe, expect, it } from "vitest";
 /**
  * The redirect service (services/redirect) bypasses Prisma and uses two
  * collections with the MongoDB driver: it finds a TrackedLink by slug, returns
- * destinationUrl and atomically increments the two counters, then inserts one
- * TrackedLinkClick per counted redirect. Editing the schema in a way that
- * breaks that contract must fail the app suite, because nothing else ties the
- * two consumers together.
+ * destinationUrl and atomically increments the two counters, then upserts one
+ * TrackedLinkClickDay per link per UTC day with the same two counters. Editing
+ * the schema in a way that breaks that contract must fail the app suite,
+ * because nothing else ties the two consumers together.
  */
 
 const schema = readFileSync("prisma/schema.prisma", "utf8");
 const model = schema.match(/model TrackedLink \{[^}]*\}/)?.[0];
-const clickModel = schema.match(/model TrackedLinkClick \{[^}]*\}/)?.[0];
+const dayModel = schema.match(/model TrackedLinkClickDay \{[^}]*\}/)?.[0];
 
 describe("TrackedLink contract with the redirect service", () => {
   it("keeps the collection name the service reads", () => {
@@ -34,21 +34,20 @@ describe("TrackedLink contract with the redirect service", () => {
   });
 });
 
-describe("TrackedLinkClick contract with the redirect service", () => {
+describe("TrackedLinkClickDay contract with the redirect service", () => {
   it("keeps the collection name the service writes", () => {
-    expect(clickModel).toBeDefined();
-    expect(clickModel).toContain('@@map("tracked_link_click")');
+    expect(dayModel).toBeDefined();
+    expect(dayModel).toContain('@@map("tracked_link_click_day")');
   });
 
-  it("keeps the fields the service inserts", () => {
-    expect(clickModel).toMatch(
-      /^\s*trackedLinkId\s+String\s+@db\.ObjectId\s*$/m,
-    );
-    expect(clickModel).toMatch(/^\s*clickedAt\s+DateTime\s*$/m);
-    expect(clickModel).toMatch(/^\s*flagged\s+Boolean\s*$/m);
+  it("keeps the fields the service upserts", () => {
+    expect(dayModel).toMatch(/^\s*trackedLinkId\s+String\s+@db\.ObjectId\s*$/m);
+    expect(dayModel).toMatch(/^\s*day\s+DateTime\s*$/m);
+    expect(dayModel).toMatch(/^\s*clickCount\s+Int\s*$/m);
+    expect(dayModel).toMatch(/^\s*filteredClickCount\s+Int\s*$/m);
   });
 
-  it("keeps the index on link and time for clicks over time", () => {
-    expect(clickModel).toContain("@@index([trackedLinkId, clickedAt])");
+  it("keeps the unique index on link and day the upsert relies on", () => {
+    expect(dayModel).toContain("@@unique([trackedLinkId, day])");
   });
 });

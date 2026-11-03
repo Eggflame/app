@@ -33,7 +33,7 @@ async function main() {
     lineItems,
     deliverables,
     trackedLinks,
-    trackedLinkClicks,
+    trackedLinkClickDays,
     invoices,
     payouts,
     selfBilledInvoices,
@@ -47,7 +47,9 @@ async function main() {
     }),
     db.deliverable.findMany({ select: { id: true, lineItemId: true } }),
     db.trackedLink.findMany({ select: { id: true, deliverableId: true } }),
-    db.trackedLinkClick.findMany({ select: { id: true, trackedLinkId: true } }),
+    db.trackedLinkClickDay.findMany({
+      select: { id: true, trackedLinkId: true },
+    }),
     db.invoice.findMany({
       select: { id: true, brandId: true, campaignId: true },
     }),
@@ -103,9 +105,9 @@ async function main() {
       existingIds: idSet(deliverables),
     },
     {
-      collection: "TrackedLinkClick",
+      collection: "TrackedLinkClickDay",
       relation: "TrackedLink",
-      documents: refs(trackedLinkClicks, (c) => c.trackedLinkId),
+      documents: refs(trackedLinkClickDays, (c) => c.trackedLinkId),
       existingIds: idSet(trackedLinks),
     },
     {

@@ -1,7 +1,9 @@
-import type { Db, ObjectId } from "mongodb";
+import { type Db, MongoServerError, type ObjectId } from "mongodb";
 
 export const TRACKED_LINK_COLLECTION = "tracked_link";
-export const TRACKED_LINK_CLICK_COLLECTION = "tracked_link_click";
+export const TRACKED_LINK_CLICK_DAY_COLLECTION = "tracked_link_click_day";
+
+const DUPLICATE_KEY = 11000;
 
 type TrackedLinkDocument = {
   slug: string;
@@ -10,10 +12,11 @@ type TrackedLinkDocument = {
   filteredClickCount: number;
 };
 
-type TrackedLinkClickDocument = {
+type TrackedLinkClickDayDocument = {
   trackedLinkId: ObjectId;
-  clickedAt: Date;
-  flagged: boolean;
+  day: Date;
+  clickCount: number;
+  filteredClickCount: number;
 };
 
 export type LookupResult =
@@ -25,10 +28,13 @@ export type LinkLookup = (
   flagged: boolean,
 ) => Promise<LookupResult>;
 
+const isDuplicateKey = (error: unknown) =>
+  error instanceof MongoServerError && error.code === DUPLICATE_KEY;
+
 export function createLinkLookup(db: Db): LinkLookup {
   const links = db.collection<TrackedLinkDocument>(TRACKED_LINK_COLLECTION);
-  const clicks = db.collection<TrackedLinkClickDocument>(
-    TRACKED_LINK_CLICK_COLLECTION,
+  const clickDays = db.collection<TrackedLinkClickDayDocument>(
+    TRACKED_LINK_CLICK_DAY_COLLECTION,
   );
 
   return async (slug, flagged) => {
@@ -44,15 +50,23 @@ export function createLinkLookup(db: Db): LinkLookup {
 
     if (!link) return { outcome: "miss" };
 
+    const day = new Date();
+    day.setUTCHours(0, 0, 0, 0);
+    const countDay = () =>
+      clickDays.updateOne(
+        { trackedLinkId: link._id, day },
+        { $inc: { clickCount: 1, filteredClickCount: flagged ? 0 : 1 } },
+        { upsert: true },
+      );
+
     try {
-      await clicks.insertOne({
-        trackedLinkId: link._id,
-        clickedAt: new Date(),
-        flagged,
+      await countDay().catch((error: unknown) => {
+        if (!isDuplicateKey(error)) throw error;
+        return countDay();
       });
     } catch (error) {
       console.error(
-        `[redirect] ${slug} click write failed: ${error instanceof Error ? error.message : "unknown error"}`,
+        `[redirect] ${slug} click day write failed: ${error instanceof Error ? error.message : "unknown error"}`,
       );
     }
 

@@ -1,24 +1,33 @@
-import { type Db, ObjectId } from "mongodb";
+import { type Db, MongoServerError, ObjectId } from "mongodb";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   createLinkLookup,
-  TRACKED_LINK_CLICK_COLLECTION,
+  TRACKED_LINK_CLICK_DAY_COLLECTION,
   TRACKED_LINK_COLLECTION,
 } from "./links.ts";
 
 const SLUG = "bcdfghjk";
 const DESTINATION = "https://brand.test/launch";
 const LINK_ID = new ObjectId();
-const NOW = new Date("2026-11-03T12:00:00.000Z");
+const NOW = new Date("2026-11-03T12:34:56.789Z");
+const TODAY = new Date("2026-11-03T00:00:00.000Z");
 
 const findOneAndUpdate = vi.fn();
-const insertOne = vi.fn();
+const updateOne = vi.fn();
 const collection = vi.fn((name: string) =>
-  name === TRACKED_LINK_CLICK_COLLECTION ? { insertOne } : { findOneAndUpdate },
+  name === TRACKED_LINK_CLICK_DAY_COLLECTION
+    ? { updateOne }
+    : { findOneAndUpdate },
 );
 const db = { collection } as unknown as Db;
 
 const lookup = createLinkLookup(db);
+
+const upsertWith = (filteredClickCount: number) => [
+  { trackedLinkId: LINK_ID, day: TODAY },
+  { $inc: { clickCount: 1, filteredClickCount } },
+  { upsert: true },
+];
 
 beforeEach(() => {
   vi.useFakeTimers({ now: NOW, toFake: ["Date"] });
@@ -27,8 +36,8 @@ beforeEach(() => {
     _id: LINK_ID,
     destinationUrl: DESTINATION,
   });
-  insertOne.mockReset();
-  insertOne.mockResolvedValue({ acknowledged: true });
+  updateOne.mockReset();
+  updateOne.mockResolvedValue({ acknowledged: true });
 });
 
 afterEach(() => {
@@ -37,11 +46,11 @@ afterEach(() => {
 });
 
 describe("createLinkLookup", () => {
-  it("reads the tracked link and click collections", () => {
+  it("reads the tracked link and click day collections", () => {
     expect(collection).toHaveBeenCalledWith(TRACKED_LINK_COLLECTION);
     expect(TRACKED_LINK_COLLECTION).toBe("tracked_link");
-    expect(collection).toHaveBeenCalledWith(TRACKED_LINK_CLICK_COLLECTION);
-    expect(TRACKED_LINK_CLICK_COLLECTION).toBe("tracked_link_click");
+    expect(collection).toHaveBeenCalledWith(TRACKED_LINK_CLICK_DAY_COLLECTION);
+    expect(TRACKED_LINK_CLICK_DAY_COLLECTION).toBe("tracked_link_click_day");
   });
 
   it("increments both counters for an unflagged fetch in one operation", async () => {
@@ -76,24 +85,16 @@ describe("createLinkLookup", () => {
     expect(findOneAndUpdate.mock.calls[0]?.[0]).toEqual({ slug: SLUG });
   });
 
-  it("records an unflagged click with the link id and the server time", async () => {
+  it("upserts the UTC day of an unflagged click with both counters", async () => {
     await lookup(SLUG, false);
 
-    expect(insertOne).toHaveBeenCalledExactlyOnceWith({
-      trackedLinkId: LINK_ID,
-      clickedAt: NOW,
-      flagged: false,
-    });
+    expect(updateOne).toHaveBeenCalledExactlyOnceWith(...upsertWith(1));
   });
 
-  it("records a flagged click with the bot flag set", async () => {
+  it("upserts the UTC day of a flagged click with clickCount only", async () => {
     await lookup(SLUG, true);
 
-    expect(insertOne).toHaveBeenCalledExactlyOnceWith({
-      trackedLinkId: LINK_ID,
-      clickedAt: NOW,
-      flagged: true,
-    });
+    expect(updateOne).toHaveBeenCalledExactlyOnceWith(...upsertWith(0));
   });
 
   it("reports an unknown slug as a miss without a second write", async () => {
@@ -103,19 +104,35 @@ describe("createLinkLookup", () => {
       outcome: "miss",
     });
     expect(findOneAndUpdate).toHaveBeenCalledTimes(1);
-    expect(insertOne).not.toHaveBeenCalled();
+    expect(updateOne).not.toHaveBeenCalled();
   });
 
-  it("still redirects when the click write fails and logs one line without request data", async () => {
-    insertOne.mockRejectedValue(new Error("write conflict"));
+  it("retries the upsert once when two first clicks of a day race", async () => {
+    updateOne.mockRejectedValueOnce(
+      new MongoServerError({ message: "E11000 duplicate key", code: 11000 }),
+    );
     const error = vi.spyOn(console, "error").mockImplementation(() => {});
 
     await expect(lookup(SLUG, false)).resolves.toEqual({
       outcome: "hit",
       destinationUrl: DESTINATION,
     });
+    expect(updateOne).toHaveBeenCalledTimes(2);
+    expect(updateOne).toHaveBeenNthCalledWith(2, ...upsertWith(1));
+    expect(error).not.toHaveBeenCalled();
+  });
+
+  it("still redirects when the day write fails and logs one line without request data", async () => {
+    updateOne.mockRejectedValue(new Error("write conflict"));
+    const error = vi.spyOn(console, "error").mockImplementation(() => {});
+
+    await expect(lookup(SLUG, false)).resolves.toEqual({
+      outcome: "hit",
+      destinationUrl: DESTINATION,
+    });
+    expect(updateOne).toHaveBeenCalledTimes(1);
     expect(error).toHaveBeenCalledExactlyOnceWith(
-      `[redirect] ${SLUG} click write failed: write conflict`,
+      `[redirect] ${SLUG} click day write failed: write conflict`,
     );
   });
 
@@ -124,6 +141,6 @@ describe("createLinkLookup", () => {
 
     await expect(lookup(SLUG, false)).rejects.toThrow("database unreachable");
     expect(findOneAndUpdate).toHaveBeenCalledTimes(1);
-    expect(insertOne).not.toHaveBeenCalled();
+    expect(updateOne).not.toHaveBeenCalled();
   });
 });

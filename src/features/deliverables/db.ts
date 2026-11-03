@@ -270,7 +270,7 @@ export const deleteTrackedLink = async (deliverableId: string) => {
   });
   if (!link) return 0;
   const [, result] = await db.$transaction([
-    db.trackedLinkClick.deleteMany({ where: { trackedLinkId: link.id } }),
+    db.trackedLinkClickDay.deleteMany({ where: { trackedLinkId: link.id } }),
     db.trackedLink.deleteMany({ where: { id: link.id } }),
   ]);
   return result.count;
@@ -283,7 +283,7 @@ export const resetTrackedLinkClicks = async (deliverableId: string) => {
   });
   if (!link) return 0;
   const [, result] = await db.$transaction([
-    db.trackedLinkClick.deleteMany({ where: { trackedLinkId: link.id } }),
+    db.trackedLinkClickDay.deleteMany({ where: { trackedLinkId: link.id } }),
     db.trackedLink.updateMany({
       where: { id: link.id },
       data: { clickCount: 0, filteredClickCount: 0 },
