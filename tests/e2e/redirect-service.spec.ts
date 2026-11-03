@@ -66,6 +66,10 @@ test.describe("redirect service", () => {
     const popover = page.getByRole("dialog");
     await popover.getByRole("textbox").fill("https://brand.test/repointed");
     await popover.getByRole("button", { name: "Save" }).click();
+    await page
+      .getByRole("alertdialog")
+      .getByRole("button", { name: "Change destination" })
+      .click();
     await expectToast(page, "Short link destination updated");
 
     await expect
