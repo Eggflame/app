@@ -264,14 +264,30 @@ export const updateTrackedLinkDestination = async (
 };
 
 export const deleteTrackedLink = async (deliverableId: string) => {
-  const result = await db.trackedLink.deleteMany({ where: { deliverableId } });
+  const link = await db.trackedLink.findFirst({
+    where: { deliverableId },
+    select: { id: true },
+  });
+  if (!link) return 0;
+  const [, result] = await db.$transaction([
+    db.trackedLinkClick.deleteMany({ where: { trackedLinkId: link.id } }),
+    db.trackedLink.deleteMany({ where: { id: link.id } }),
+  ]);
   return result.count;
 };
 
 export const resetTrackedLinkClicks = async (deliverableId: string) => {
-  const result = await db.trackedLink.updateMany({
+  const link = await db.trackedLink.findFirst({
     where: { deliverableId },
-    data: { clickCount: 0, filteredClickCount: 0 },
+    select: { id: true },
   });
+  if (!link) return 0;
+  const [, result] = await db.$transaction([
+    db.trackedLinkClick.deleteMany({ where: { trackedLinkId: link.id } }),
+    db.trackedLink.updateMany({
+      where: { id: link.id },
+      data: { clickCount: 0, filteredClickCount: 0 },
+    }),
+  ]);
   return result.count;
 };

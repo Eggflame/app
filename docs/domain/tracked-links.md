@@ -24,6 +24,16 @@ Links do not expire. An earlier version let an admin set an expiry date, but exp
 
 The redirect service increments them on every completed redirect, at a rate unrelated to admin traffic. The lookup and the increment are one atomic operation on the slug, so a miss increments nothing and no read can race an increment. Keeping them on their own collection means those writes never contend with the app's own updates to `deliverable`, and the service can increment atomically without holding any opinion about the campaign schema around it. The two counters are separate rather than one net number so that filtering (bots, self-clicks) stays reversible: the raw count is never overwritten by the filtered one.
 
+## One document per click
+
+Every counted redirect also writes one `TrackedLinkClick` document to the `tracked_link_click` collection. It holds the link reference, the server time of the redirect and the bot flag from the classifier. Nothing else is stored: no IP, no user agent, no referrer.
+
+The redirect service inserts it in the same request as the counter increment. If the insert fails, the service logs one line with the slug and the error and still redirects. A lost click document costs a point on a future chart; a failed redirect costs the visitor.
+
+Admin and API reads never load this collection. The counters stay the authority for every count shown anywhere. Deleting a link or resetting its clicks removes its click documents in the same transaction, so the documents never outlive or disagree with a reset. An index on the link reference and the time serves the planned clicks-over-time analytics for brands.
+
+The clicks live in a separate collection rather than as a list on the link document. The link row is loaded on every campaign and deliverable read, and a list on a popular post would grow without bound and make every one of those reads heavier.
+
 ## Reading the counters goes through one accessor
 
 Admin surfaces read clicks only through `deliverableClicks` in `src/features/deliverables/tracked-link-clicks.ts`. It shows the filtered count and derives the excluded-as-bots count as `clickCount - filteredClickCount`; the raw total is never displayed on its own. A deliverable without a link row renders "not tracked", never zero. Campaign-level totals are sums of the per-deliverable filtered counts, computed in code: no aggregation pipeline, no counters elsewhere, no rollups.
@@ -60,7 +70,7 @@ The HTTP server binds before the MongoDB client connects, and the connection is 
 
 ## The service is schema-blind and standalone
 
-`services/redirect/` never imports from `src/` or `generated/`. It reads the `tracked_link` collection with the native MongoDB driver and knows only the fields it needs, so the app's Prisma schema stays the single authority and the service does not have to be redeployed when unrelated models change.
+`services/redirect/` never imports from `src/` or `generated/`. It reads the `tracked_link` collection and writes the `tracked_link_click` collection with the native MongoDB driver and knows only the fields it needs, so the app's Prisma schema stays the single authority and the service does not have to be redeployed when unrelated models change.
 
 That independence is physical, not conventional: the service has its own `package.json`, its own lockfile and its own nested `pnpm-workspace.yaml` (an empty `packages` list stops pnpm from walking up and installing the app instead), so it can be built and deployed without the app's toolchain. It runs its TypeScript directly under Node's type stripping rather than carrying a build step, which keeps the runtime image to the source plus three dependencies.
 

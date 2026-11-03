@@ -330,7 +330,23 @@ model TrackedLink {
   deliverableId String      @unique @db.ObjectId
   deliverable   Deliverable @relation(fields: [deliverableId], references: [id], onDelete: Cascade)
 
+  clicks TrackedLinkClick[]
+
   @@map("tracked_link")
+}
+
+/// One document per counted redirect. The redirect service writes it with the
+/// native driver; admin and API reads never load it, so the counters on
+/// `TrackedLink` stay authoritative.
+model TrackedLinkClick {
+  id            String      @id @default(auto()) @map("_id") @db.ObjectId
+  trackedLinkId String      @db.ObjectId
+  trackedLink   TrackedLink @relation(fields: [trackedLinkId], references: [id], onDelete: Cascade)
+  clickedAt     DateTime
+  flagged       Boolean
+
+  @@index([trackedLinkId, clickedAt])
+  @@map("tracked_link_click")
 }
 
 model Member {

@@ -38,6 +38,8 @@ beforeEach(() => {
   })) as never);
   resolve(db.trackedLink.updateMany, { count: 1 });
   resolve(db.trackedLink.deleteMany, { count: 1 });
+  resolve(db.trackedLink.findFirst, { id: "link_1" });
+  resolve(db.trackedLinkClick.deleteMany, { count: 2 });
 });
 
 afterEach(() => {
@@ -344,9 +346,35 @@ describe("adminDeleteTrackedLinkAction", () => {
     });
 
     expect(result?.data).toEqual({ deliverableId: "del_1" });
-    expect(db.trackedLink.deleteMany).toHaveBeenCalledWith({
+    expect(db.trackedLink.findFirst).toHaveBeenCalledWith({
       where: { deliverableId: "del_1" },
+      select: { id: true },
     });
+    expect(db.$transaction).toHaveBeenCalledOnce();
+    expect(db.trackedLinkClick.deleteMany).toHaveBeenCalledWith({
+      where: { trackedLinkId: "link_1" },
+    });
+    expect(db.trackedLink.deleteMany).toHaveBeenCalledWith({
+      where: { id: "link_1" },
+    });
+  });
+
+  it("returns the race error when the link is gone before the delete", async () => {
+    setDeliverable({
+      slug: "bcdf1234",
+      destinationUrl: "https://brand.test/launch",
+    });
+    resolve(db.trackedLink.findFirst, null);
+
+    const result = await adminDeleteTrackedLinkAction({
+      deliverableId: "del_1",
+    });
+
+    expect(result?.serverError).toBe(
+      "Short link changed since it was loaded. Refresh and try again.",
+    );
+    expect(db.trackedLinkClick.deleteMany).not.toHaveBeenCalled();
+    expect(db.trackedLink.deleteMany).not.toHaveBeenCalled();
   });
 
   it("returns the race error when the delete touches zero rows", async () => {
@@ -411,10 +439,32 @@ describe("adminResetTrackedLinkClicksAction", () => {
     });
 
     expect(result?.data).toEqual({ deliverableId: "del_1" });
+    expect(db.$transaction).toHaveBeenCalledOnce();
+    expect(db.trackedLinkClick.deleteMany).toHaveBeenCalledWith({
+      where: { trackedLinkId: "link_1" },
+    });
     expect(db.trackedLink.updateMany).toHaveBeenCalledWith({
-      where: { deliverableId: "del_1" },
+      where: { id: "link_1" },
       data: { clickCount: 0, filteredClickCount: 0 },
     });
+  });
+
+  it("returns the race error when the link is gone before the reset", async () => {
+    setDeliverable({
+      slug: "bcdf1234",
+      destinationUrl: "https://brand.test/launch",
+    });
+    resolve(db.trackedLink.findFirst, null);
+
+    const result = await adminResetTrackedLinkClicksAction({
+      deliverableId: "del_1",
+    });
+
+    expect(result?.serverError).toBe(
+      "Short link changed since it was loaded. Refresh and try again.",
+    );
+    expect(db.trackedLinkClick.deleteMany).not.toHaveBeenCalled();
+    expect(db.trackedLink.updateMany).not.toHaveBeenCalled();
   });
 
   it("returns the race error when the reset touches zero rows", async () => {

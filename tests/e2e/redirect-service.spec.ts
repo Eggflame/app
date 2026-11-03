@@ -110,6 +110,12 @@ test.describe("redirect service", () => {
         where: { slug },
         select: { clickCount: true, filteredClickCount: true },
       });
+    const readClicks = () =>
+      prisma.trackedLinkClick.findMany({
+        where: { trackedLink: { slug } },
+        select: { flagged: true },
+        orderBy: { clickedAt: "asc" },
+      });
 
     const botFetch = await request.get(`${SHORT_LINK_BASE_URL}/${slug}`, {
       maxRedirects: 0,
@@ -118,6 +124,7 @@ test.describe("redirect service", () => {
     await expect
       .poll(readCounters)
       .toEqual({ clickCount: 1, filteredClickCount: 0 });
+    await expect.poll(readClicks).toEqual([{ flagged: true }]);
 
     await page.setContent(`<a href="${SHORT_LINK_BASE_URL}/${slug}">go</a>`);
     await page.getByRole("link", { name: "go" }).click();
@@ -125,6 +132,9 @@ test.describe("redirect service", () => {
     await expect
       .poll(readCounters)
       .toEqual({ clickCount: 2, filteredClickCount: 1 });
+    await expect
+      .poll(readClicks)
+      .toEqual([{ flagged: true }, { flagged: false }]);
   });
 
   test("answers health checks and refuses unknown slugs", async ({
