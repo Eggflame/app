@@ -58,11 +58,7 @@ export function PostUrlForm({
 }) {
   const [url, setUrl] = useState(initialUrl);
   const [urlError, setUrlError] = useState<string | null>(null);
-  const [channelDraft, setChannelDraft] = useState(
-    channels.some((channel) => channel.id === initialChannelId)
-      ? (initialChannelId ?? "")
-      : "",
-  );
+  const [channelDraft, setChannelDraft] = useState("");
 
   const save = useAction(adminMarkDeliverablePublishedAction, {
     onSuccess: ({ data }) => {
@@ -87,9 +83,14 @@ export function PostUrlForm({
   const trimmed = url.trim();
   const isValid = trimmed !== "" && validatePostUrl(trimmed) === null;
   const resolved = resolveChannelForPostUrl(trimmed, channels);
+  const savedChannel = channels.find(
+    (channel) =>
+      channel.id === initialChannelId && channel.platform === resolved.platform,
+  );
+  const pickedChannelId = channelDraft || savedChannel?.id || "";
   const needsChannel = isValid && resolved.channelId === null;
   const canSubmit =
-    isValid && (!needsChannel || channelDraft !== "") && !save.isPending;
+    isValid && (!needsChannel || pickedChannelId !== "") && !save.isPending;
   const isEdit = mode === "edit";
 
   const urlField = (
@@ -127,7 +128,7 @@ export function PostUrlForm({
   );
 
   const channelSelect = needsChannel && (
-    <Select value={channelDraft} onValueChange={setChannelDraft}>
+    <Select value={pickedChannelId} onValueChange={setChannelDraft}>
       <SelectTrigger
         aria-label="Channel"
         className={cn("text-xs", isEdit ? "w-full" : "h-8 w-52")}
@@ -183,7 +184,7 @@ export function PostUrlForm({
         save.execute({
           deliverableId,
           publishedUrl: trimmed,
-          ...(needsChannel ? { channelId: channelDraft } : {}),
+          ...(needsChannel ? { channelId: pickedChannelId } : {}),
         });
       }}
     >
