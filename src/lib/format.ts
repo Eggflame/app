@@ -46,6 +46,28 @@ export function formatDateTime(
   }
 }
 
+export function formatShortDateTime(
+  date: Date | string | number | undefined,
+  opts: FormatDateOptions = {},
+) {
+  if (!date) return "";
+
+  const { locale, ...dateOpts } = opts;
+
+  try {
+    return new Intl.DateTimeFormat(locale, {
+      month: dateOpts.month ?? "short",
+      day: dateOpts.day ?? "numeric",
+      hour: dateOpts.hour ?? "2-digit",
+      minute: dateOpts.minute ?? "2-digit",
+      hourCycle: dateOpts.hourCycle ?? "h23",
+      ...dateOpts,
+    }).format(new Date(date));
+  } catch (_err) {
+    return "";
+  }
+}
+
 const currencyFormatterCache = new Map<string, Intl.NumberFormat>();
 
 /**

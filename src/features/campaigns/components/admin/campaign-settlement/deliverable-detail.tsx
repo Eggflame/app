@@ -32,7 +32,7 @@ import { DeliverableBrief } from "./deliverable-brief";
 import { deriveDeliverableNextAction } from "./derive-deliverable-next-action";
 import { deriveOptimisticStatus, willAutoRelease } from "./derive-row-action";
 import { PublicationRow } from "./publication-row";
-import { RailCard, RailFact, RailFacts } from "./rail-card";
+import { RailFact, RailFacts } from "./rail-card";
 import { SectionLabel } from "./section-label";
 import { SettlementRail } from "./settlement-rail";
 import { deriveSettlementStages } from "./settlement-stages";
@@ -164,6 +164,7 @@ export function DeliverableDetail({
   const cta =
     next.cta === "approve" ? (
       <Button
+        className="w-full"
         disabled={approve.isPending}
         onClick={() => (autoRelease ? setConfirming("approve") : runApprove())}
       >
@@ -176,6 +177,7 @@ export function DeliverableDetail({
       </Button>
     ) : next.cta === "release" ? (
       <Button
+        className="w-full"
         disabled={release.isPending}
         onClick={() => setConfirming("release")}
       >
@@ -185,7 +187,7 @@ export function DeliverableDetail({
     ) : next.cta === "retry" ? (
       <Button
         variant="outline"
-        className="border-destructive/40 text-destructive hover:bg-destructive/10 hover:text-destructive"
+        className="w-full border-destructive/40 text-destructive hover:bg-destructive/10 hover:text-destructive"
         disabled={retry.isPending}
         onClick={() => {
           if (row.payout) retry.execute({ payoutId: row.payout.id });
@@ -195,6 +197,25 @@ export function DeliverableDetail({
         Retry invoice
       </Button>
     ) : undefined;
+
+  const ctaSlot = cta && (
+    <>
+      {cta}
+      {next.description && (
+        <p className="text-xs leading-snug text-muted-foreground">
+          {next.description}
+        </p>
+      )}
+    </>
+  );
+  const slotStage =
+    next.cta === "approve"
+      ? "approved"
+      : next.cta === "release"
+        ? "released"
+        : next.cta === "retry"
+          ? "selfBilled"
+          : null;
 
   return (
     <div className="container mx-auto space-y-6">
@@ -241,25 +262,30 @@ export function DeliverableDetail({
 
       <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_19rem] lg:items-start">
         <aside className="order-first lg:sticky lg:top-20 lg:order-last">
-          <RailCard
-            stages={<SettlementRail stages={stages} />}
-            next={{ ...next, cta }}
-            facts={
-              <RailFacts>
-                <RailFact label="Amount">{amountLabel}</RailFact>
-                {approx && (
-                  <RailFact label={`In ${row.creatorCurrency.toUpperCase()}`}>
-                    <span className="text-muted-foreground">≈ {approx}</span>
-                  </RailFact>
-                )}
-                <RailFact label="Payout">
-                  {row.payoutMode === "auto"
-                    ? "Auto on release"
-                    : "Manual release"}
-                </RailFact>
-              </RailFacts>
-            }
+          <SettlementRail
+            stages={stages}
+            slots={slotStage ? { [slotStage]: ctaSlot } : undefined}
           />
+          {!cta && next.description && (
+            <p className="mt-3 text-xs text-muted-foreground">
+              {next.description}
+            </p>
+          )}
+          <div className="mt-5 border-t pt-3.5">
+            <RailFacts>
+              <RailFact label="Amount">{amountLabel}</RailFact>
+              {approx && (
+                <RailFact label={`In ${row.creatorCurrency.toUpperCase()}`}>
+                  <span className="text-muted-foreground">≈ {approx}</span>
+                </RailFact>
+              )}
+              <RailFact label="Payout">
+                {row.payoutMode === "auto"
+                  ? "Auto on release"
+                  : "Manual release"}
+              </RailFact>
+            </RailFacts>
+          </div>
         </aside>
 
         <div className="min-w-0 space-y-8">
@@ -270,7 +296,7 @@ export function DeliverableDetail({
 
           <section>
             <SectionLabel>Distribution</SectionLabel>
-            <div className="mt-3 rounded-lg border divide-y">
+            <div className="mt-3 space-y-5 *:max-w-[35rem]">
               <TrackedLink
                 deliverableId={deliverableId}
                 creatorName={row.creatorName}

@@ -2,7 +2,7 @@
 
 import { Check, Loader2 } from "lucide-react";
 import { useAction } from "next-safe-action/hooks";
-import { useState } from "react";
+import { type ChangeEvent, type ComponentProps, useState } from "react";
 import { toast } from "sonner";
 import {
   PLATFORM_LABELS,
@@ -11,6 +11,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { FieldError } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
+import { InputGroup, InputGroupInput } from "@/components/ui/input-group";
 import {
   Select,
   SelectContent,
@@ -93,46 +94,47 @@ export function PostUrlForm({
     isValid && (!needsChannel || pickedChannelId !== "") && !save.isPending;
   const isEdit = mode === "edit";
 
-  const urlField = (
-    <div className={cn("relative", isEdit ? "w-full" : "max-w-sm flex-1")}>
-      {resolved.platform && (
-        <span
-          role="img"
-          aria-label={PLATFORM_LABELS[resolved.platform]}
-          className="pointer-events-none absolute top-1/2 left-2.5 flex -translate-y-1/2"
-        >
-          <PlatformIcon platform={resolved.platform} size={14} />
-        </span>
-      )}
+  const urlInputProps = {
+    type: "text",
+    inputMode: "url",
+    value: url,
+    onChange: (event: ChangeEvent<HTMLInputElement>) => {
+      setUrl(event.target.value);
+      setUrlError(null);
+    },
+    onBlur: () => {
+      if (trimmed !== "") setUrlError(validatePostUrl(trimmed));
+    },
+    placeholder: "Post URL",
+    "aria-label": `Post URL for ${creatorName}`,
+    "aria-invalid": urlError !== null,
+  } satisfies ComponentProps<"input">;
+
+  const platformIcon = (className: string) =>
+    resolved.platform && (
+      <span
+        role="img"
+        aria-label={PLATFORM_LABELS[resolved.platform]}
+        className={cn("pointer-events-none flex", className)}
+      >
+        <PlatformIcon platform={resolved.platform} size={14} />
+      </span>
+    );
+
+  const editField = (
+    <div className="relative w-full">
+      {platformIcon("absolute top-1/2 left-2.5 -translate-y-1/2")}
       <Input
-        type="text"
-        inputMode="url"
-        value={url}
-        onChange={(event) => {
-          setUrl(event.target.value);
-          setUrlError(null);
-        }}
-        onBlur={() => {
-          if (trimmed !== "") setUrlError(validatePostUrl(trimmed));
-        }}
-        placeholder="Post URL"
-        aria-label={`Post URL for ${creatorName}`}
-        aria-invalid={urlError !== null}
-        autoFocus={isEdit}
-        className={cn(
-          isEdit ? "h-9 text-sm" : "h-8 text-xs",
-          resolved.platform && "pl-8",
-        )}
+        {...urlInputProps}
+        autoFocus
+        className={cn("h-9 text-sm", resolved.platform && "pl-8")}
       />
     </div>
   );
 
   const channelSelect = needsChannel && (
     <Select value={pickedChannelId} onValueChange={setChannelDraft}>
-      <SelectTrigger
-        aria-label="Channel"
-        className={cn("text-xs", isEdit ? "w-full" : "h-8 w-52")}
-      >
+      <SelectTrigger aria-label="Channel" className="w-full text-xs">
         <SelectValue placeholder="Channel" />
       </SelectTrigger>
       <SelectContent>
@@ -151,9 +153,9 @@ export function PostUrlForm({
   const saveButton = (
     <Button
       type="submit"
-      variant={isEdit ? "default" : "outline"}
+      variant={isEdit ? "default" : "secondary"}
       size="sm"
-      className={cn("shrink-0", !isEdit && "h-8")}
+      className={cn("shrink-0", !isEdit && "mr-1.5 h-8")}
       disabled={!canSubmit}
     >
       {save.isPending ? (
@@ -170,7 +172,7 @@ export function PostUrlForm({
   ) : (
     !isEdit && (
       <p className="text-xs text-muted-foreground">
-        Saving the post URL publishes the deliverable.
+        Saving publishes the deliverable.
       </p>
     )
   );
@@ -193,7 +195,7 @@ export function PostUrlForm({
           <h2 className="text-[11px] font-semibold uppercase tracking-[0.18em] text-muted-foreground">
             Edit post URL
           </h2>
-          {urlField}
+          {editField}
           {channelSelect}
           {message}
           <div className="flex items-center justify-end gap-2">
@@ -205,11 +207,12 @@ export function PostUrlForm({
         </>
       ) : (
         <>
-          <div className="flex flex-wrap items-center gap-2">
-            {urlField}
-            {channelSelect}
+          <InputGroup className="h-11 rounded-lg">
+            {platformIcon("ml-3 shrink-0")}
+            <InputGroupInput {...urlInputProps} className="h-full" />
             {saveButton}
-          </div>
+          </InputGroup>
+          {channelSelect}
           {message}
         </>
       )}

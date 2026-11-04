@@ -8,6 +8,12 @@ function publicationCell(page: Page): Locator {
   return page.getByRole("main").getByTestId("deliverable-publication");
 }
 
+function postLink(cell: Locator, url: string): Locator {
+  const { host, pathname } = new URL(url);
+  const shortened = `${host.replace(/^www\./, "")}${pathname === "/" ? "" : pathname}`;
+  return cell.getByRole("link", { name: shortened });
+}
+
 function approveButton(page: Page): Locator {
   return page
     .getByRole("main")
@@ -60,10 +66,7 @@ test.describe("deliverable publication facts", () => {
     await expectToast(page, "Deliverable published");
 
     const cell = publicationCell(page);
-    await expect(cell.getByRole("link", { name: "View post" })).toHaveAttribute(
-      "href",
-      url,
-    );
+    await expect(postLink(cell, url)).toHaveAttribute("href", url);
     await expect(cell).toContainText(channel.handle);
     await expect(approveButton(page)).toBeVisible();
 
@@ -107,9 +110,10 @@ test.describe("deliverable publication facts", () => {
     await submit.click();
 
     await expectToast(page, "Deliverable published");
-    await expect(
-      publicationCell(page).getByRole("link", { name: "View post" }),
-    ).toHaveAttribute("href", url);
+    await expect(postLink(publicationCell(page), url)).toHaveAttribute(
+      "href",
+      url,
+    );
 
     const deliverable = await prisma.deliverable.findUniqueOrThrow({
       where: { lineItemId: scenario.lineItemId },
@@ -173,9 +177,9 @@ test.describe("deliverable publication facts", () => {
 
     await expectToast(page, "Post URL updated");
     const cell = publicationCell(page);
-    await expect(cell).toContainText("Substack");
+    await expect(cell.getByRole("img", { name: "Substack" })).toBeVisible();
     await expect(cell).toContainText(first.handle);
-    await expect(cell.getByRole("link", { name: "View post" })).toHaveAttribute(
+    await expect(postLink(cell, substackUrl)).toHaveAttribute(
       "href",
       substackUrl,
     );
@@ -212,9 +216,10 @@ test.describe("deliverable publication facts", () => {
     await page.goto(
       `/admin/campaigns/${scenario.campaign.campaignId}/deliverables/${deliverableId}`,
     );
-    await expect(
-      publicationCell(page).getByRole("link", { name: "View post" }),
-    ).toHaveAttribute("href", url);
+    await expect(postLink(publicationCell(page), url)).toHaveAttribute(
+      "href",
+      url,
+    );
 
     await approveButton(page).click();
     await expectToast(page, /Approved .*deliverable/);
@@ -229,9 +234,10 @@ test.describe("deliverable publication facts", () => {
     ).toBeVisible();
     await page.keyboard.press("Escape");
     await expect(approveButton(page)).toBeHidden();
-    await expect(
-      publicationCell(page).getByRole("link", { name: "View post" }),
-    ).toHaveAttribute("href", url);
+    await expect(postLink(publicationCell(page), url)).toHaveAttribute(
+      "href",
+      url,
+    );
 
     const deliverable = await prisma.deliverable.findUniqueOrThrow({
       where: { lineItemId: scenario.lineItemId },

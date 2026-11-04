@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { formatCurrency, formatDate, formatDateTime } from "./format";
+import {
+  formatCurrency,
+  formatDate,
+  formatDateTime,
+  formatShortDateTime,
+} from "./format";
 
 describe("formatCurrency", () => {
   it("divides cents by 100 before rendering (the off-by-100 invariant)", () => {
@@ -52,5 +57,29 @@ describe("formatDateTime", () => {
 
   it("returns empty string for undefined input", () => {
     expect(formatDateTime(undefined)).toBe("");
+  });
+});
+
+describe("formatShortDateTime", () => {
+  it("shows month, day, hour and minute without the year", () => {
+    expect(
+      formatShortDateTime("2026-11-04T11:55:30Z", {
+        locale: "en-US",
+        timeZone: "UTC",
+      }),
+    ).toBe("Nov 4, 11:55");
+  });
+
+  it("uses a 24-hour clock", () => {
+    expect(
+      formatShortDateTime("2026-11-04T14:05:00Z", {
+        locale: "en-US",
+        timeZone: "UTC",
+      }),
+    ).toBe("Nov 4, 14:05");
+  });
+
+  it("returns empty string for undefined input", () => {
+    expect(formatShortDateTime(undefined)).toBe("");
   });
 });

@@ -1,5 +1,4 @@
 import type { ComponentProps, ReactNode } from "react";
-import { cn } from "@/lib/utils";
 
 export function LabeledRow({
   label,
@@ -9,21 +8,11 @@ export function LabeledRow({
   ...rest
 }: ComponentProps<"div"> & { label: string; end?: ReactNode }) {
   return (
-    <div
-      className={cn(
-        "grid items-start gap-2 px-4 py-3 sm:grid-cols-[7.5rem_minmax(0,1fr)] sm:gap-4",
-        className,
-      )}
-      {...rest}
-    >
-      <p className="pt-0.5 text-[13px] text-muted-foreground">{label}</p>
-      <div className="flex min-w-0 items-start gap-3">
+    <div className={className} {...rest}>
+      <p className="mb-2 text-[13px] text-muted-foreground">{label}</p>
+      <div className="flex items-start gap-3">
         <div className="min-w-0 flex-1">{children}</div>
-        {end && (
-          <div className="ml-auto flex shrink-0 items-center gap-1.5">
-            {end}
-          </div>
-        )}
+        {end && <div className="flex shrink-0 items-center gap-1">{end}</div>}
       </div>
     </div>
   );

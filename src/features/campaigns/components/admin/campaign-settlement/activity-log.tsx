@@ -3,7 +3,7 @@
 import { ArrowUpRight } from "lucide-react";
 import { useState } from "react";
 import { CopyButton } from "@/components/shared/copy-button";
-import { formatDateTime } from "@/lib/format";
+import { formatShortDateTime } from "@/lib/format";
 import { SectionLabel } from "./section-label";
 import type { ActivityEvent } from "./types";
 
@@ -27,10 +27,9 @@ export function ActivityLog({ events }: { events: ActivityEvent[] }) {
         {visible.map((event) => (
           <li
             key={event.id}
-            className="relative flex items-baseline gap-3 border-l py-1.5 pl-4"
+            className="flex items-baseline gap-3 border-t py-2.5"
           >
-            <span className="absolute top-[11px] -left-[4.5px] size-2 rounded-full border border-border bg-background" />
-            <span className="min-w-0 text-[13px]">{event.label}</span>
+            <span className="min-w-0 flex-1 text-[13px]">{event.label}</span>
             {event.copy && (
               <CopyButton
                 text={event.copy.text}
@@ -49,8 +48,8 @@ export function ActivityLog({ events }: { events: ActivityEvent[] }) {
                 <ArrowUpRight className="size-3" />
               </a>
             )}
-            <span className="ml-auto shrink-0 whitespace-nowrap pl-3 text-xs tabular-nums text-muted-foreground">
-              {formatDateTime(event.at)}
+            <span className="ml-auto shrink-0 font-mono text-xs tabular-nums text-muted-foreground">
+              {formatShortDateTime(event.at)}
             </span>
           </li>
         ))}
@@ -59,7 +58,7 @@ export function ActivityLog({ events }: { events: ActivityEvent[] }) {
         <button
           type="button"
           onClick={() => setShowAll(true)}
-          className="mt-1 border-l pl-4 text-xs text-muted-foreground underline-offset-4 transition-colors hover:text-foreground hover:underline"
+          className="mt-1 text-xs text-muted-foreground underline-offset-4 transition-colors hover:text-foreground hover:underline"
         >
           Show all {newestFirst.length}
         </button>

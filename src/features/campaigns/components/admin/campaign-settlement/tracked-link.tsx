@@ -18,7 +18,7 @@ import {
 } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
 import { FieldError } from "@/components/ui/field";
-import { Input } from "@/components/ui/input";
+import { InputGroup, InputGroupInput } from "@/components/ui/input-group";
 import {
   adminCreateTrackedLinkAction,
   adminDeleteTrackedLinkAction,
@@ -144,7 +144,6 @@ export function TrackedLink({
     return (
       <LabeledRow label="Short link">
         <form
-          className="flex items-center gap-2"
           onSubmit={(event) => {
             event.preventDefault();
             if (!trimmed) return;
@@ -156,42 +155,39 @@ export function TrackedLink({
             create.execute({ deliverableId, destinationUrl: trimmed });
           }}
         >
-          <Input
-            type="text"
-            inputMode="url"
-            value={draft}
-            onChange={(event) => {
-              setDraft(event.target.value);
-              setDraftError(null);
-            }}
-            placeholder="Destination URL"
-            aria-label={`Short link destination for ${creatorName}`}
-            aria-invalid={draftError !== null}
-            className="h-8 max-w-sm text-xs"
-          />
-          <Button
-            type="submit"
-            variant="outline"
-            size="sm"
-            className="h-8 shrink-0"
-            disabled={trimmed === "" || create.isPending}
-            aria-label={`Mint short link for ${creatorName}`}
-          >
-            {create.isPending ? (
-              <Loader2 className="size-3.5 animate-spin" />
-            ) : (
-              <Link2 className="size-3.5" />
-            )}
-            Mint short link
-          </Button>
+          <InputGroup className="h-11 rounded-lg">
+            <InputGroupInput
+              type="text"
+              inputMode="url"
+              value={draft}
+              onChange={(event) => {
+                setDraft(event.target.value);
+                setDraftError(null);
+              }}
+              placeholder="Destination URL"
+              aria-label={`Short link destination for ${creatorName}`}
+              aria-invalid={draftError !== null}
+              className="h-full"
+            />
+            <Button
+              type="submit"
+              variant="secondary"
+              size="sm"
+              className="mr-1.5 h-8"
+              disabled={trimmed === "" || create.isPending}
+              aria-label={`Mint short link for ${creatorName}`}
+            >
+              {create.isPending ? (
+                <Loader2 className="size-3.5 animate-spin" />
+              ) : (
+                <Link2 className="size-3.5" />
+              )}
+              Mint
+            </Button>
+          </InputGroup>
         </form>
-        {draftError ? (
+        {draftError && (
           <FieldError className="mt-1.5 text-xs">{draftError}</FieldError>
-        ) : (
-          <p className="mt-1.5 text-xs text-muted-foreground">
-            The destination can be changed later. The link can be deleted and
-            minted again.
-          </p>
         )}
       </LabeledRow>
     );

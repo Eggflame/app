@@ -89,68 +89,64 @@ export function PublicationRow({
       label="Published post"
       data-testid="deliverable-publication"
       end={
-        <>
-          <a
-            href={current.url}
-            target="_blank"
-            rel="noreferrer"
-            className="flex items-center gap-0.5 px-1.5 text-xs text-muted-foreground underline-offset-4 transition-colors hover:text-foreground hover:underline"
-          >
-            View post
-            <ArrowUpRight className="size-3" />
-          </a>
-          {interactive && (
-            <Popover open={editing} onOpenChange={setEditing}>
-              <PopoverTrigger asChild>
-                <Button
-                  variant="ghost"
-                  size="icon-sm"
-                  aria-label={`Edit ${creatorName}'s publication`}
-                  className="-my-2 shrink-0 text-muted-foreground hover:text-foreground"
-                >
-                  <Pencil className="size-3.5" />
-                </Button>
-              </PopoverTrigger>
-              <PopoverContent
-                align="start"
-                className="w-80 rounded-xl shadow-lg"
+        interactive && (
+          <Popover open={editing} onOpenChange={setEditing}>
+            <PopoverTrigger asChild>
+              <Button
+                variant="ghost"
+                size="icon"
+                aria-label={`Edit ${creatorName}'s publication`}
+                className="-my-1.5 text-muted-foreground hover:text-foreground"
               >
-                <PostUrlForm
-                  mode="edit"
-                  deliverableId={deliverableId}
-                  creatorName={creatorName}
-                  channels={channels}
-                  initialUrl={current.url}
-                  initialChannelId={savedChannelId}
-                  onSaved={applySaved}
-                  onCancel={() => setEditing(false)}
-                />
-              </PopoverContent>
-            </Popover>
-          )}
-        </>
+                <Pencil className="size-3.5" />
+              </Button>
+            </PopoverTrigger>
+            <PopoverContent align="start" className="w-80 rounded-xl shadow-lg">
+              <PostUrlForm
+                mode="edit"
+                deliverableId={deliverableId}
+                creatorName={creatorName}
+                channels={channels}
+                initialUrl={current.url}
+                initialChannelId={savedChannelId}
+                onSaved={applySaved}
+                onCancel={() => setEditing(false)}
+              />
+            </PopoverContent>
+          </Popover>
+        )
       }
     >
-      <div className="flex items-center gap-2">
-        {channel && <PlatformIcon platform={channel.platform} size={14} />}
-        <p className="truncate text-sm font-medium">
-          {channel ? (
-            <>
+      <a
+        href={current.url}
+        target="_blank"
+        rel="noreferrer"
+        className="text-[15px] font-medium underline-offset-4 [overflow-wrap:anywhere] hover:underline"
+      >
+        {shortenUrl(current.url)}
+        <ArrowUpRight className="ml-0.5 inline size-3.5 align-[-2px] text-muted-foreground" />
+      </a>
+      <p className="mt-1 flex flex-wrap items-center gap-x-2 text-[13px] text-muted-foreground">
+        {channel && (
+          <>
+            <span className="flex items-center gap-1.5">
+              <span
+                role="img"
+                aria-label={PLATFORM_LABELS[channel.platform]}
+                className="flex"
+              >
+                <PlatformIcon platform={channel.platform} size={14} />
+              </span>
               <ChannelHandleLink
                 platform={channel.platform}
                 handle={channel.handle}
                 url={channel.url}
-              />{" "}
-              · {PLATFORM_LABELS[channel.platform]} ·{" "}
-              {formatDate(current.publishedAt)}
-            </>
-          ) : (
-            formatDate(current.publishedAt)
-          )}
-        </p>
-      </div>
-      <p className="mt-0.5 truncate text-xs text-muted-foreground">
-        {shortenUrl(current.url)}
+              />
+            </span>
+            <span aria-hidden>·</span>
+          </>
+        )}
+        <span>Published {formatDate(current.publishedAt)}</span>
       </p>
     </LabeledRow>
   );

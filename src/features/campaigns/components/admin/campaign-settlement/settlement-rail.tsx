@@ -15,20 +15,46 @@ export type StageDotState =
   | "error"
   | "loading";
 
-export function SettlementRail({ stages }: { stages: SettlementStages }) {
+type StageSlots = {
+  approved?: ReactNode;
+  released?: ReactNode;
+  selfBilled?: ReactNode;
+};
+
+export function SettlementRail({
+  stages,
+  slots = {},
+}: {
+  stages: SettlementStages;
+  slots?: StageSlots;
+}) {
   return (
     <div className="flex flex-col">
-      <RailStage state={stages.approved.state} label="Approved">
+      <RailStage
+        state={stages.approved.state}
+        label={stages.approved.state === "done" ? "Approved" : "Approve"}
+      >
         {stages.approved.fact && <Fact>{stages.approved.fact}</Fact>}
+        <StageSlot>{slots.approved}</StageSlot>
       </RailStage>
-      <RailStage state={stages.released.state} label="Released">
+      <RailStage
+        state={stages.released.state}
+        label={stages.released.state === "done" ? "Released" : "Release"}
+      >
         <ReleasedFact stage={stages.released} />
+        <StageSlot>{slots.released}</StageSlot>
       </RailStage>
       <RailStage state={stages.selfBilled.state} label="Self-billed" isLast>
         <SelfBilledFact stage={stages.selfBilled} />
+        <StageSlot>{slots.selfBilled}</StageSlot>
       </RailStage>
     </div>
   );
+}
+
+function StageSlot({ children }: { children?: ReactNode }) {
+  if (!children) return null;
+  return <div className="mt-2.5 flex flex-col gap-2.5">{children}</div>;
 }
 
 function ReleasedFact({ stage }: { stage: SettlementStages["released"] }) {

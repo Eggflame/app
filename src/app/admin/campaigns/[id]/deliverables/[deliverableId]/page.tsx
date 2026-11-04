@@ -112,7 +112,6 @@ export default async function AdminDeliverableDetailPage({
       ) : (
         "Published"
       ),
-      action: { label: "View post", href: publication.url },
     });
   }
   if (deliverable.trackedLink) {
