@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowUpRight, Loader2 } from "lucide-react";
+import { ArrowUpRight, Check, Loader2 } from "lucide-react";
 import { useAction } from "next-safe-action/hooks";
 import { useState } from "react";
 import { toast } from "sonner";
@@ -21,12 +21,14 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { adminMarkDeliverablePublishedAction } from "@/features/deliverables/actions";
+import { resolveChannelForPostUrl } from "@/features/deliverables/post-url";
 import type {
   DeliverablePublication,
   PublicationChannel,
 } from "@/features/deliverables/publication";
 import { markDeliverablePublishedSchema } from "@/features/deliverables/schema";
 import { formatDate } from "@/lib/format";
+import { cn } from "@/lib/utils";
 import { LabeledRow } from "./labeled-row";
 import { firstValidationMessage } from "./tracked-link";
 
@@ -39,23 +41,26 @@ function shortenUrl(url: string): string {
   }
 }
 
+function validatePostUrl(value: string): string | null {
+  const result =
+    markDeliverablePublishedSchema.shape.publishedUrl.safeParse(value);
+  return result.success ? null : (result.error.issues[0]?.message ?? null);
+}
+
 export function PublicationRow({
   deliverableId,
   creatorName,
   publication,
   channels,
-  channelId,
   interactive,
 }: {
   deliverableId: string;
   creatorName: string;
   publication: DeliverablePublication | null;
   channels: PublicationChannel[];
-  channelId: string | null;
   interactive: boolean;
 }) {
   const [current, setCurrent] = useState(publication);
-  const [currentChannelId, setCurrentChannelId] = useState(channelId);
   const [url, setUrl] = useState("");
   const [urlError, setUrlError] = useState<string | null>(null);
   const [channelDraft, setChannelDraft] = useState("");
@@ -67,16 +72,14 @@ export function PublicationRow({
         channels.find((c) => c.id === data.channelId) ??
         current?.channel ??
         null;
-      toast.success(
-        current ? "Publication updated" : "Deliverable marked as published",
-      );
+      toast.success(current ? "Post URL updated" : "Deliverable published");
       setCurrent({
         url: data.publishedUrl,
         publishedAt: data.publishedAt,
         channel,
       });
-      setCurrentChannelId(data.channelId ?? currentChannelId);
       setUrl("");
+      setChannelDraft("");
     },
     onError: ({ error }) => {
       const message = firstValidationMessage(error.validationErrors);
@@ -84,7 +87,7 @@ export function PublicationRow({
         setUrlError(message);
         return;
       }
-      toast.error(error.serverError ?? "Failed to mark as published");
+      toast.error(error.serverError ?? "Failed to save the post URL");
     },
   });
 
@@ -101,12 +104,12 @@ export function PublicationRow({
         </LabeledRow>
       );
     }
-    const needsChannel = currentChannelId === null;
     const trimmed = url.trim();
+    const isValid = trimmed !== "" && validatePostUrl(trimmed) === null;
+    const resolved = resolveChannelForPostUrl(trimmed, channels);
+    const needsChannel = isValid && resolved.channelId === null;
     const canSubmit =
-      trimmed !== "" &&
-      (!needsChannel || channelDraft !== "") &&
-      !publish.isPending;
+      isValid && (!needsChannel || channelDraft !== "") && !publish.isPending;
     return (
       <LabeledRow label="Published post" data-testid="deliverable-publication">
         <form
@@ -114,14 +117,6 @@ export function PublicationRow({
           onSubmit={(event) => {
             event.preventDefault();
             if (!canSubmit) return;
-            const parsed =
-              markDeliverablePublishedSchema.shape.publishedUrl.safeParse(
-                trimmed,
-              );
-            if (!parsed.success) {
-              setUrlError(parsed.error.issues[0]?.message ?? null);
-              return;
-            }
             publish.execute({
               deliverableId,
               publishedUrl: trimmed,
@@ -129,19 +124,33 @@ export function PublicationRow({
             });
           }}
         >
-          <Input
-            type="text"
-            inputMode="url"
-            value={url}
-            onChange={(event) => {
-              setUrl(event.target.value);
-              setUrlError(null);
-            }}
-            placeholder="Post URL"
-            aria-label="Post URL"
-            aria-invalid={urlError !== null}
-            className="h-8 max-w-sm flex-1 text-xs"
-          />
+          <div className="relative max-w-sm flex-1">
+            {resolved.platform && (
+              <span
+                role="img"
+                aria-label={PLATFORM_LABELS[resolved.platform]}
+                className="pointer-events-none absolute top-1/2 left-2.5 flex -translate-y-1/2"
+              >
+                <PlatformIcon platform={resolved.platform} size={14} />
+              </span>
+            )}
+            <Input
+              type="text"
+              inputMode="url"
+              value={url}
+              onChange={(event) => {
+                setUrl(event.target.value);
+                setUrlError(null);
+              }}
+              onBlur={() => {
+                if (trimmed !== "") setUrlError(validatePostUrl(trimmed));
+              }}
+              placeholder="Post URL"
+              aria-label={`Post URL for ${creatorName}`}
+              aria-invalid={urlError !== null}
+              className={cn("h-8 text-xs", resolved.platform && "pl-8")}
+            />
+          </div>
           {needsChannel && (
             <Select value={channelDraft} onValueChange={setChannelDraft}>
               <SelectTrigger aria-label="Channel" className="h-8 w-44 text-xs">
@@ -153,9 +162,6 @@ export function PublicationRow({
                     <span className="inline-flex items-center gap-2">
                       <PlatformIcon platform={channel.platform} size={14} />
                       {channel.handle}
-                      <span className="text-muted-foreground">
-                        {PLATFORM_LABELS[channel.platform]}
-                      </span>
                     </span>
                   </SelectItem>
                 ))}
@@ -169,12 +175,20 @@ export function PublicationRow({
             className="h-8 shrink-0"
             disabled={!canSubmit}
           >
-            {publish.isPending && <Loader2 className="size-3.5 animate-spin" />}
-            Mark published
+            {publish.isPending ? (
+              <Loader2 className="size-3.5 animate-spin" />
+            ) : (
+              <Check className="size-3.5" />
+            )}
+            Save
           </Button>
         </form>
-        {urlError && (
+        {urlError ? (
           <FieldError className="mt-1.5 text-xs">{urlError}</FieldError>
+        ) : (
+          <p className="mt-1.5 text-xs text-muted-foreground">
+            Saving the post URL publishes the deliverable.
+          </p>
         )}
       </LabeledRow>
     );
@@ -202,6 +216,7 @@ export function PublicationRow({
               title="Edit post URL"
               ariaLabel={`Edit ${creatorName}'s publication`}
               value={current.url}
+              validate={validatePostUrl}
               onSave={(publishedUrl) =>
                 publish.execute({ deliverableId, publishedUrl })
               }

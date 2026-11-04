@@ -136,7 +136,13 @@ export const getDeliverablePublicationContext = async (
       channelId: true,
       publishedAt: true,
       lineItem: {
-        select: { creatorId: true, campaign: { select: { status: true } } },
+        select: {
+          creatorId: true,
+          campaign: { select: { status: true } },
+          creator: {
+            select: { channels: { select: { id: true, platform: true } } },
+          },
+        },
       },
     },
   });
@@ -146,6 +152,7 @@ export const getDeliverablePublicationContext = async (
     publishedAt: deliverable.publishedAt,
     creatorId: deliverable.lineItem.creatorId,
     campaignStatus: deliverable.lineItem.campaign.status,
+    channels: deliverable.lineItem.creator.channels,
   };
 };
 
@@ -162,7 +169,7 @@ export const creatorOwnsChannel = async (
 
 export const markDeliverablePublished = async (
   deliverableId: string,
-  data: { publishedUrl: string; publishedAt: Date; channelId: string },
+  data: { publishedUrl: string; publishedAt: Date; channelId?: string },
 ) => {
   await db.deliverable.update({ where: { id: deliverableId }, data });
 };

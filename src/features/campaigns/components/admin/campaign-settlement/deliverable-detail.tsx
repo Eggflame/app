@@ -62,7 +62,6 @@ export function DeliverableDetail({
   locale: string;
   publication: {
     current: DeliverablePublication | null;
-    channelId: string | null;
     channels: PublicationChannel[];
   };
   events: ActivityEvent[];
@@ -282,7 +281,6 @@ export function DeliverableDetail({
                 creatorName={row.creatorName}
                 publication={publication.current}
                 channels={publication.channels}
-                channelId={publication.channelId}
                 interactive={canMarkPublished({ campaignStatus })}
               />
             </div>

@@ -23,7 +23,7 @@ async function deliverableIdFor(lineItemId: string): Promise<string> {
 }
 
 test.describe("deliverable publication facts", () => {
-  test("marks a deliverable published with a url and channel, leaving sign-off alone", async ({
+  test("publishes on saving a post url whose platform matches one channel, leaving sign-off alone", async ({
     page,
     stripe,
   }) => {
@@ -39,23 +39,25 @@ test.describe("deliverable publication facts", () => {
       `/admin/campaigns/${scenario.campaign.campaignId}/deliverables/${deliverableId}`,
     );
     const form = publicationCell(page);
-    const submit = form.getByRole("button", { name: "Mark published" });
-    const urlField = form.getByLabel("Post URL");
+    const submit = form.getByRole("button", { name: "Save" });
+    const urlField = form.getByLabel(/^Post URL for /);
     await expect(urlField).toBeVisible();
+    await expect(
+      form.getByRole("button", { name: "Mark published" }),
+    ).toHaveCount(0);
     await expect(approveButton(page)).toBeVisible();
+    await expect(submit).toBeDisabled();
 
     await urlField.fill(url);
     await expect(urlField).toHaveValue(url);
-    await expect(submit).toBeDisabled();
-
-    await form.getByRole("combobox", { name: "Channel" }).click();
-    await page
-      .getByRole("option", { name: new RegExp(channel.handle) })
-      .click();
+    await expect(form.getByRole("combobox", { name: "Channel" })).toHaveCount(
+      0,
+    );
+    await expect(form.getByRole("img", { name: "Instagram" })).toBeVisible();
     await expect(submit).toBeEnabled();
     await submit.click();
 
-    await expectToast(page, "Deliverable marked as published");
+    await expectToast(page, "Deliverable published");
 
     const cell = publicationCell(page);
     await expect(cell.getByRole("link", { name: "View post" })).toHaveAttribute(
@@ -72,6 +74,49 @@ test.describe("deliverable publication facts", () => {
     expect(deliverable.channelId).toBe(channel.channelId);
     expect(deliverable.publishedAt).not.toBeNull();
     expect(deliverable.status).toBe("pending");
+  });
+
+  test("asks for the channel when the post url matches none of the creator's channels", async ({
+    page,
+    stripe,
+  }) => {
+    const scenario = await seedPayoutScenario(stripe);
+    const channel = await seedChannel(scenario.creator.creatorId, {
+      platform: "instagram",
+      handle: `@picked-${uniqueSuffix()}`,
+    });
+    const url = `https://example-${uniqueSuffix()}.substack.com/p/post`;
+    const deliverableId = await deliverableIdFor(scenario.lineItemId);
+
+    await page.goto(
+      `/admin/campaigns/${scenario.campaign.campaignId}/deliverables/${deliverableId}`,
+    );
+    const form = publicationCell(page);
+    const submit = form.getByRole("button", { name: "Save" });
+    await form.getByLabel(/^Post URL for /).fill(url);
+
+    const channelSelect = form.getByRole("combobox", { name: "Channel" });
+    await expect(channelSelect).toBeVisible();
+    await expect(submit).toBeDisabled();
+
+    await channelSelect.click();
+    await page
+      .getByRole("option", { name: new RegExp(channel.handle) })
+      .click();
+    await expect(submit).toBeEnabled();
+    await submit.click();
+
+    await expectToast(page, "Deliverable published");
+    await expect(
+      publicationCell(page).getByRole("link", { name: "View post" }),
+    ).toHaveAttribute("href", url);
+
+    const deliverable = await prisma.deliverable.findUniqueOrThrow({
+      where: { lineItemId: scenario.lineItemId },
+    });
+    expect(deliverable.publishedUrl).toBe(url);
+    expect(deliverable.channelId).toBe(channel.channelId);
+    expect(deliverable.publishedAt).not.toBeNull();
   });
 
   test("keeps the publication facts when the deliverable is signed off", async ({
