@@ -179,6 +179,7 @@ export default async function AdminDeliverableDetailPage({
         locale={locale}
         publication={{
           current: publication,
+          channelId: deliverable.channelId,
           channels: creator.channels,
         }}
         events={events}

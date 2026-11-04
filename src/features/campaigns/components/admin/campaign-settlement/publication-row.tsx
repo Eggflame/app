@@ -35,16 +35,19 @@ export function PublicationRow({
   creatorName,
   publication,
   channels,
+  channelId,
   interactive,
 }: {
   deliverableId: string;
   creatorName: string;
   publication: DeliverablePublication | null;
   channels: PublicationChannel[];
+  channelId: string | null;
   interactive: boolean;
 }) {
   const [current, setCurrent] = useState(publication);
   const [editing, setEditing] = useState(false);
+  const [savedChannelId, setSavedChannelId] = useState(channelId);
 
   const applySaved = (saved: SavedPublication) => {
     setCurrent({
@@ -55,6 +58,7 @@ export function PublicationRow({
         current?.channel ??
         null,
     });
+    setSavedChannelId(saved.channelId);
     setEditing(false);
   };
 
@@ -117,6 +121,7 @@ export function PublicationRow({
                   creatorName={creatorName}
                   channels={channels}
                   initialUrl={current.url}
+                  initialChannelId={savedChannelId}
                   onSaved={applySaved}
                   onCancel={() => setEditing(false)}
                 />

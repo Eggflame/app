@@ -43,6 +43,7 @@ export function PostUrlForm({
   creatorName,
   channels,
   initialUrl = "",
+  initialChannelId = null,
   onSaved,
   onCancel,
 }: {
@@ -51,12 +52,17 @@ export function PostUrlForm({
   creatorName: string;
   channels: PublicationChannel[];
   initialUrl?: string;
+  initialChannelId?: string | null;
   onSaved: (saved: SavedPublication) => void;
   onCancel?: () => void;
 }) {
   const [url, setUrl] = useState(initialUrl);
   const [urlError, setUrlError] = useState<string | null>(null);
-  const [channelDraft, setChannelDraft] = useState("");
+  const [channelDraft, setChannelDraft] = useState(
+    channels.some((channel) => channel.id === initialChannelId)
+      ? (initialChannelId ?? "")
+      : "",
+  );
 
   const save = useAction(adminMarkDeliverablePublishedAction, {
     onSuccess: ({ data }) => {
