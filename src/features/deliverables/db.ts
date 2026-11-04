@@ -169,7 +169,7 @@ export const creatorOwnsChannel = async (
 
 export const markDeliverablePublished = async (
   deliverableId: string,
-  data: { publishedUrl: string; publishedAt: Date; channelId?: string },
+  data: { publishedUrl: string; publishedAt: Date; channelId: string },
 ) => {
   await db.deliverable.update({ where: { id: deliverableId }, data });
 };

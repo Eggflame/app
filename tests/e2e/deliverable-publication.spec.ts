@@ -119,6 +119,75 @@ test.describe("deliverable publication facts", () => {
     expect(deliverable.publishedAt).not.toBeNull();
   });
 
+  test("edits the post url to another platform and asks for the channel", async ({
+    page,
+    stripe,
+  }) => {
+    const scenario = await seedPayoutScenario(stripe);
+    const first = await seedChannel(scenario.creator.creatorId, {
+      platform: "substack",
+      handle: `@letters-${uniqueSuffix()}`,
+    });
+    await seedChannel(scenario.creator.creatorId, {
+      platform: "substack",
+      handle: `@notes-${uniqueSuffix()}`,
+    });
+    const youtubeUrl = `https://www.youtube.com/watch?v=${uniqueSuffix()}`;
+    const substackUrl = `https://example-${uniqueSuffix()}.substack.com/p/hello`;
+    const deliverableId = await deliverableIdFor(scenario.lineItemId);
+
+    await page.goto(
+      `/admin/campaigns/${scenario.campaign.campaignId}/deliverables/${deliverableId}`,
+    );
+    const form = publicationCell(page);
+    await form.getByLabel(/^Post URL for /).fill(youtubeUrl);
+    await expect(form.getByRole("combobox", { name: "Channel" })).toHaveCount(
+      0,
+    );
+    await form.getByRole("button", { name: "Save" }).click();
+    await expectToast(page, "Deliverable published");
+    const before = await prisma.deliverable.findUniqueOrThrow({
+      where: { lineItemId: scenario.lineItemId },
+    });
+
+    await publicationCell(page)
+      .getByRole("button", { name: /^Edit .*publication$/ })
+      .click();
+    const popover = page.getByRole("dialog");
+    const urlField = popover.getByLabel(/^Post URL for /);
+    await expect(urlField).toHaveValue(youtubeUrl);
+    await urlField.fill(substackUrl);
+    await expect(popover.getByRole("img", { name: "Substack" })).toBeVisible();
+
+    const channelSelect = popover.getByRole("combobox", { name: "Channel" });
+    await expect(channelSelect).toBeVisible();
+    const save = popover.getByRole("button", { name: "Save" });
+    await expect(save).toBeDisabled();
+
+    await channelSelect.click();
+    await page
+      .getByRole("option", { name: new RegExp(`Substack · ${first.handle}`) })
+      .click();
+    await expect(save).toBeEnabled();
+    await save.click();
+
+    await expectToast(page, "Post URL updated");
+    const cell = publicationCell(page);
+    await expect(cell).toContainText("Substack");
+    await expect(cell).toContainText(first.handle);
+    await expect(cell.getByRole("link", { name: "View post" })).toHaveAttribute(
+      "href",
+      substackUrl,
+    );
+
+    const deliverable = await prisma.deliverable.findUniqueOrThrow({
+      where: { lineItemId: scenario.lineItemId },
+    });
+    expect(deliverable.publishedUrl).toBe(substackUrl);
+    expect(deliverable.channelId).toBe(first.channelId);
+    expect(deliverable.publishedAt).toEqual(before.publishedAt);
+  });
+
   test("keeps the publication facts when the deliverable is signed off", async ({
     page,
     stripe,

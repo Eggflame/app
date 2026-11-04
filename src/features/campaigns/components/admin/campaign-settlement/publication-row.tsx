@@ -1,36 +1,25 @@
 "use client";
 
-import { ArrowUpRight, Check, Loader2 } from "lucide-react";
-import { useAction } from "next-safe-action/hooks";
+import { ArrowUpRight, Pencil } from "lucide-react";
 import { useState } from "react";
-import { toast } from "sonner";
 import { ChannelHandleLink } from "@/components/shared/channel-handle-link";
-import { InlineEditPopover } from "@/components/shared/inline-edit-popover";
 import {
   PLATFORM_LABELS,
   PlatformIcon,
 } from "@/components/shared/platform-icon";
 import { Button } from "@/components/ui/button";
-import { FieldError } from "@/components/ui/field";
-import { Input } from "@/components/ui/input";
 import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
-import { adminMarkDeliverablePublishedAction } from "@/features/deliverables/actions";
-import { resolveChannelForPostUrl } from "@/features/deliverables/post-url";
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@/components/ui/popover";
 import type {
   DeliverablePublication,
   PublicationChannel,
 } from "@/features/deliverables/publication";
-import { markDeliverablePublishedSchema } from "@/features/deliverables/schema";
 import { formatDate } from "@/lib/format";
-import { cn } from "@/lib/utils";
 import { LabeledRow } from "./labeled-row";
-import { firstValidationMessage } from "./tracked-link";
+import { PostUrlForm, type SavedPublication } from "./post-url-form";
 
 function shortenUrl(url: string): string {
   try {
@@ -39,12 +28,6 @@ function shortenUrl(url: string): string {
   } catch {
     return url;
   }
-}
-
-function validatePostUrl(value: string): string | null {
-  const result =
-    markDeliverablePublishedSchema.shape.publishedUrl.safeParse(value);
-  return result.success ? null : (result.error.issues[0]?.message ?? null);
 }
 
 export function PublicationRow({
@@ -61,133 +44,34 @@ export function PublicationRow({
   interactive: boolean;
 }) {
   const [current, setCurrent] = useState(publication);
-  const [url, setUrl] = useState("");
-  const [urlError, setUrlError] = useState<string | null>(null);
-  const [channelDraft, setChannelDraft] = useState("");
+  const [editing, setEditing] = useState(false);
 
-  const publish = useAction(adminMarkDeliverablePublishedAction, {
-    onSuccess: ({ data }) => {
-      if (!data) return;
-      const channel =
-        channels.find((c) => c.id === data.channelId) ??
+  const applySaved = (saved: SavedPublication) => {
+    setCurrent({
+      url: saved.publishedUrl,
+      publishedAt: saved.publishedAt,
+      channel:
+        channels.find((c) => c.id === saved.channelId) ??
         current?.channel ??
-        null;
-      toast.success(current ? "Post URL updated" : "Deliverable published");
-      setCurrent({
-        url: data.publishedUrl,
-        publishedAt: data.publishedAt,
-        channel,
-      });
-      setUrl("");
-      setChannelDraft("");
-    },
-    onError: ({ error }) => {
-      const message = firstValidationMessage(error.validationErrors);
-      if (message) {
-        setUrlError(message);
-        return;
-      }
-      toast.error(error.serverError ?? "Failed to save the post URL");
-    },
-  });
+        null,
+    });
+    setEditing(false);
+  };
 
   if (!current) {
-    if (!interactive) {
-      return (
-        <LabeledRow
-          label="Published post"
-          data-testid="deliverable-publication"
-        >
-          <p className="pt-0.5 text-sm text-muted-foreground">
-            Not published yet
-          </p>
-        </LabeledRow>
-      );
-    }
-    const trimmed = url.trim();
-    const isValid = trimmed !== "" && validatePostUrl(trimmed) === null;
-    const resolved = resolveChannelForPostUrl(trimmed, channels);
-    const needsChannel = isValid && resolved.channelId === null;
-    const canSubmit =
-      isValid && (!needsChannel || channelDraft !== "") && !publish.isPending;
     return (
       <LabeledRow label="Published post" data-testid="deliverable-publication">
-        <form
-          className="flex flex-wrap items-center gap-2"
-          onSubmit={(event) => {
-            event.preventDefault();
-            if (!canSubmit) return;
-            publish.execute({
-              deliverableId,
-              publishedUrl: trimmed,
-              ...(needsChannel ? { channelId: channelDraft } : {}),
-            });
-          }}
-        >
-          <div className="relative max-w-sm flex-1">
-            {resolved.platform && (
-              <span
-                role="img"
-                aria-label={PLATFORM_LABELS[resolved.platform]}
-                className="pointer-events-none absolute top-1/2 left-2.5 flex -translate-y-1/2"
-              >
-                <PlatformIcon platform={resolved.platform} size={14} />
-              </span>
-            )}
-            <Input
-              type="text"
-              inputMode="url"
-              value={url}
-              onChange={(event) => {
-                setUrl(event.target.value);
-                setUrlError(null);
-              }}
-              onBlur={() => {
-                if (trimmed !== "") setUrlError(validatePostUrl(trimmed));
-              }}
-              placeholder="Post URL"
-              aria-label={`Post URL for ${creatorName}`}
-              aria-invalid={urlError !== null}
-              className={cn("h-8 text-xs", resolved.platform && "pl-8")}
-            />
-          </div>
-          {needsChannel && (
-            <Select value={channelDraft} onValueChange={setChannelDraft}>
-              <SelectTrigger aria-label="Channel" className="h-8 w-44 text-xs">
-                <SelectValue placeholder="Channel" />
-              </SelectTrigger>
-              <SelectContent>
-                {channels.map((channel) => (
-                  <SelectItem key={channel.id} value={channel.id}>
-                    <span className="inline-flex items-center gap-2">
-                      <PlatformIcon platform={channel.platform} size={14} />
-                      {channel.handle}
-                    </span>
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          )}
-          <Button
-            type="submit"
-            variant="outline"
-            size="sm"
-            className="h-8 shrink-0"
-            disabled={!canSubmit}
-          >
-            {publish.isPending ? (
-              <Loader2 className="size-3.5 animate-spin" />
-            ) : (
-              <Check className="size-3.5" />
-            )}
-            Save
-          </Button>
-        </form>
-        {urlError ? (
-          <FieldError className="mt-1.5 text-xs">{urlError}</FieldError>
+        {interactive ? (
+          <PostUrlForm
+            mode="publish"
+            deliverableId={deliverableId}
+            creatorName={creatorName}
+            channels={channels}
+            onSaved={applySaved}
+          />
         ) : (
-          <p className="mt-1.5 text-xs text-muted-foreground">
-            Saving the post URL publishes the deliverable.
+          <p className="pt-0.5 text-sm text-muted-foreground">
+            Not published yet
           </p>
         )}
       </LabeledRow>
@@ -212,15 +96,32 @@ export function PublicationRow({
             <ArrowUpRight className="size-3" />
           </a>
           {interactive && (
-            <InlineEditPopover
-              title="Edit post URL"
-              ariaLabel={`Edit ${creatorName}'s publication`}
-              value={current.url}
-              validate={validatePostUrl}
-              onSave={(publishedUrl) =>
-                publish.execute({ deliverableId, publishedUrl })
-              }
-            />
+            <Popover open={editing} onOpenChange={setEditing}>
+              <PopoverTrigger asChild>
+                <Button
+                  variant="ghost"
+                  size="icon-sm"
+                  aria-label={`Edit ${creatorName}'s publication`}
+                  className="-my-2 shrink-0 text-muted-foreground hover:text-foreground"
+                >
+                  <Pencil className="size-3.5" />
+                </Button>
+              </PopoverTrigger>
+              <PopoverContent
+                align="start"
+                className="w-80 rounded-xl shadow-lg"
+              >
+                <PostUrlForm
+                  mode="edit"
+                  deliverableId={deliverableId}
+                  creatorName={creatorName}
+                  channels={channels}
+                  initialUrl={current.url}
+                  onSaved={applySaved}
+                  onCancel={() => setEditing(false)}
+                />
+              </PopoverContent>
+            </Popover>
           )}
         </>
       }

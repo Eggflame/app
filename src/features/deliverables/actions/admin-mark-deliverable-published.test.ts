@@ -275,7 +275,7 @@ describe("adminMarkDeliverablePublishedAction", () => {
         { id: "chn_yt_b", platform: "youtube" },
       ],
     ],
-  ] as const)("keeps the current channel on an edit when %s", async (_, channels) => {
+  ] as const)("requires a picked channel on an edit when %s", async (_, channels) => {
     setDeliverable({
       channelId: "chn_existing",
       publishedAt: new Date("2026-01-02T08:00:00.000Z"),
@@ -287,45 +287,63 @@ describe("adminMarkDeliverablePublishedAction", () => {
       publishedUrl: "https://youtube.com/watch?v=2",
     });
 
-    expect(result?.data).toMatchObject({ channelId: "chn_existing" });
+    expect(result?.serverError).toBe("Pick a channel for this post");
+    expect(db.deliverable.update).not.toHaveBeenCalled();
+  });
+
+  it("saves a picked channel on an edit and keeps the publication date", async () => {
+    const originallyPublishedAt = new Date("2026-01-02T08:00:00.000Z");
+    setDeliverable({
+      channelId: "chn_existing",
+      publishedAt: originallyPublishedAt,
+      channels: [
+        { id: "chn_existing", platform: "youtube" },
+        { id: "chn_1", platform: "substack" },
+        { id: "chn_2", platform: "substack" },
+      ],
+    });
+
+    const result = await adminMarkDeliverablePublishedAction({
+      deliverableId: "del_1",
+      publishedUrl: "https://example.substack.com/p/hello",
+      channelId: "chn_1",
+    });
+
+    expect(result?.data).toMatchObject({
+      channelId: "chn_1",
+      publishedAt: originallyPublishedAt,
+    });
+    expect(db.channel.findFirst).toHaveBeenCalledWith({
+      where: { id: "chn_1", creatorId: "crt_1" },
+      select: { id: true },
+    });
     expect(db.deliverable.update).toHaveBeenCalledWith({
       where: { id: "del_1" },
-      data: expect.objectContaining({ channelId: "chn_existing" }),
+      data: {
+        publishedUrl: "https://example.substack.com/p/hello",
+        publishedAt: originallyPublishedAt,
+        channelId: "chn_1",
+      },
     });
   });
 
-  it("ignores a picked channel on an edit", async () => {
+  it("refuses a foreign picked channel on an edit", async () => {
     setDeliverable({
       channelId: "chn_existing",
       publishedAt: new Date("2026-01-02T08:00:00.000Z"),
     });
+    resolve(db.channel.findFirst, null);
 
-    await adminMarkDeliverablePublishedAction({
+    const result = await adminMarkDeliverablePublishedAction({
       deliverableId: "del_1",
-      publishedUrl: "https://youtube.com/watch?v=2",
-      channelId: "chn_other",
+      publishedUrl: "https://example.substack.com/p/hello",
+      channelId: "chn_foreign",
     });
 
-    expect(db.channel.findFirst).not.toHaveBeenCalled();
-    expect(db.deliverable.update).toHaveBeenCalledWith({
-      where: { id: "del_1" },
-      data: expect.objectContaining({ channelId: "chn_existing" }),
-    });
-  });
-
-  it("never writes a null channel on an edit without a channel", async () => {
-    setDeliverable({
-      channelId: null,
-      publishedAt: new Date("2026-01-02T08:00:00.000Z"),
-    });
-
-    await adminMarkDeliverablePublishedAction({
-      deliverableId: "del_1",
-      publishedUrl: "https://example.com/post",
-    });
-
-    const [call] = vi.mocked(db.deliverable.update).mock.calls;
-    expect(call?.[0]?.data).not.toHaveProperty("channelId");
+    expect(result?.serverError).toBe(
+      "That channel does not belong to this creator.",
+    );
+    expect(db.deliverable.update).not.toHaveBeenCalled();
   });
 
   it("refuses a channel that belongs to another creator", async () => {
@@ -381,6 +399,7 @@ describe("adminMarkDeliverablePublishedAction", () => {
     setDeliverable({
       channelId: "chn_existing",
       publishedAt: originallyPublishedAt,
+      channels: [{ id: "chn_existing", platform: "youtube" }],
     });
 
     const result = await adminMarkDeliverablePublishedAction({

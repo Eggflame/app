@@ -1,0 +1,211 @@
+"use client";
+
+import { Check, Loader2 } from "lucide-react";
+import { useAction } from "next-safe-action/hooks";
+import { useState } from "react";
+import { toast } from "sonner";
+import {
+  PLATFORM_LABELS,
+  PlatformIcon,
+} from "@/components/shared/platform-icon";
+import { Button } from "@/components/ui/button";
+import { FieldError } from "@/components/ui/field";
+import { Input } from "@/components/ui/input";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { adminMarkDeliverablePublishedAction } from "@/features/deliverables/actions";
+import { resolveChannelForPostUrl } from "@/features/deliverables/post-url";
+import type { PublicationChannel } from "@/features/deliverables/publication";
+import { markDeliverablePublishedSchema } from "@/features/deliverables/schema";
+import { cn } from "@/lib/utils";
+import { firstValidationMessage } from "./tracked-link";
+
+export function validatePostUrl(value: string): string | null {
+  const result =
+    markDeliverablePublishedSchema.shape.publishedUrl.safeParse(value);
+  return result.success ? null : (result.error.issues[0]?.message ?? null);
+}
+
+export type SavedPublication = {
+  publishedUrl: string;
+  publishedAt: Date;
+  channelId: string;
+};
+
+export function PostUrlForm({
+  mode,
+  deliverableId,
+  creatorName,
+  channels,
+  initialUrl = "",
+  onSaved,
+  onCancel,
+}: {
+  mode: "publish" | "edit";
+  deliverableId: string;
+  creatorName: string;
+  channels: PublicationChannel[];
+  initialUrl?: string;
+  onSaved: (saved: SavedPublication) => void;
+  onCancel?: () => void;
+}) {
+  const [url, setUrl] = useState(initialUrl);
+  const [urlError, setUrlError] = useState<string | null>(null);
+  const [channelDraft, setChannelDraft] = useState("");
+
+  const save = useAction(adminMarkDeliverablePublishedAction, {
+    onSuccess: ({ data }) => {
+      if (!data) return;
+      toast.success(
+        mode === "publish" ? "Deliverable published" : "Post URL updated",
+      );
+      setUrl("");
+      setChannelDraft("");
+      onSaved(data);
+    },
+    onError: ({ error }) => {
+      const message = firstValidationMessage(error.validationErrors);
+      if (message) {
+        setUrlError(message);
+        return;
+      }
+      toast.error(error.serverError ?? "Failed to save the post URL");
+    },
+  });
+
+  const trimmed = url.trim();
+  const isValid = trimmed !== "" && validatePostUrl(trimmed) === null;
+  const resolved = resolveChannelForPostUrl(trimmed, channels);
+  const needsChannel = isValid && resolved.channelId === null;
+  const canSubmit =
+    isValid && (!needsChannel || channelDraft !== "") && !save.isPending;
+  const isEdit = mode === "edit";
+
+  const urlField = (
+    <div className={cn("relative", isEdit ? "w-full" : "max-w-sm flex-1")}>
+      {resolved.platform && (
+        <span
+          role="img"
+          aria-label={PLATFORM_LABELS[resolved.platform]}
+          className="pointer-events-none absolute top-1/2 left-2.5 flex -translate-y-1/2"
+        >
+          <PlatformIcon platform={resolved.platform} size={14} />
+        </span>
+      )}
+      <Input
+        type="text"
+        inputMode="url"
+        value={url}
+        onChange={(event) => {
+          setUrl(event.target.value);
+          setUrlError(null);
+        }}
+        onBlur={() => {
+          if (trimmed !== "") setUrlError(validatePostUrl(trimmed));
+        }}
+        placeholder="Post URL"
+        aria-label={`Post URL for ${creatorName}`}
+        aria-invalid={urlError !== null}
+        autoFocus={isEdit}
+        className={cn(
+          isEdit ? "h-9 text-sm" : "h-8 text-xs",
+          resolved.platform && "pl-8",
+        )}
+      />
+    </div>
+  );
+
+  const channelSelect = needsChannel && (
+    <Select value={channelDraft} onValueChange={setChannelDraft}>
+      <SelectTrigger
+        aria-label="Channel"
+        className={cn("text-xs", isEdit ? "w-full" : "h-8 w-52")}
+      >
+        <SelectValue placeholder="Channel" />
+      </SelectTrigger>
+      <SelectContent>
+        {channels.map((channel) => (
+          <SelectItem key={channel.id} value={channel.id}>
+            <span className="inline-flex items-center gap-2">
+              <PlatformIcon platform={channel.platform} size={14} />
+              {PLATFORM_LABELS[channel.platform]} · {channel.handle}
+            </span>
+          </SelectItem>
+        ))}
+      </SelectContent>
+    </Select>
+  );
+
+  const saveButton = (
+    <Button
+      type="submit"
+      variant={isEdit ? "default" : "outline"}
+      size="sm"
+      className={cn("shrink-0", !isEdit && "h-8")}
+      disabled={!canSubmit}
+    >
+      {save.isPending ? (
+        <Loader2 className="size-3.5 animate-spin" />
+      ) : (
+        <Check className="size-3.5" />
+      )}
+      Save
+    </Button>
+  );
+
+  const message = urlError ? (
+    <FieldError className="text-xs">{urlError}</FieldError>
+  ) : (
+    !isEdit && (
+      <p className="text-xs text-muted-foreground">
+        Saving the post URL publishes the deliverable.
+      </p>
+    )
+  );
+
+  return (
+    <form
+      className={cn("flex flex-col", isEdit ? "gap-3" : "gap-1.5")}
+      onSubmit={(event) => {
+        event.preventDefault();
+        if (!canSubmit) return;
+        save.execute({
+          deliverableId,
+          publishedUrl: trimmed,
+          ...(needsChannel ? { channelId: channelDraft } : {}),
+        });
+      }}
+    >
+      {isEdit ? (
+        <>
+          <h2 className="text-[11px] font-semibold uppercase tracking-[0.18em] text-muted-foreground">
+            Edit post URL
+          </h2>
+          {urlField}
+          {channelSelect}
+          {message}
+          <div className="flex items-center justify-end gap-2">
+            <Button type="button" variant="ghost" size="sm" onClick={onCancel}>
+              Cancel
+            </Button>
+            {saveButton}
+          </div>
+        </>
+      ) : (
+        <>
+          <div className="flex flex-wrap items-center gap-2">
+            {urlField}
+            {channelSelect}
+            {saveButton}
+          </div>
+          {message}
+        </>
+      )}
+    </form>
+  );
+}
