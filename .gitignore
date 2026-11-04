@@ -60,3 +60,5 @@ skills-lock.json
 /auth.json
 # verification sandbox
 /.sandbox/
+
+AGENTS.md
