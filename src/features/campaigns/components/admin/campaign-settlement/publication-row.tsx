@@ -128,25 +128,29 @@ export function PublicationRow({
       </a>
       <p className="mt-1 flex flex-wrap items-center gap-x-2 text-[13px] text-muted-foreground">
         {channel && (
-          <>
-            <span className="flex items-center gap-1.5">
-              <span
-                role="img"
-                aria-label={PLATFORM_LABELS[channel.platform]}
-                className="flex"
-              >
-                <PlatformIcon platform={channel.platform} size={14} />
-              </span>
-              <ChannelHandleLink
-                platform={channel.platform}
-                handle={channel.handle}
-                url={channel.url}
-              />
+          <span className="flex items-center gap-1.5">
+            <span
+              role="img"
+              aria-label={PLATFORM_LABELS[channel.platform]}
+              className="flex"
+            >
+              <PlatformIcon platform={channel.platform} size={14} />
             </span>
-            <span aria-hidden>·</span>
-          </>
+            <ChannelHandleLink
+              platform={channel.platform}
+              handle={channel.handle}
+              url={channel.url}
+            />
+          </span>
         )}
-        <span>Published {formatDate(current.publishedAt)}</span>
+        <span className="whitespace-nowrap">
+          {channel && (
+            <span aria-hidden className="mr-2">
+              ·
+            </span>
+          )}
+          Published {formatDate(current.publishedAt)}
+        </span>
       </p>
     </LabeledRow>
   );
