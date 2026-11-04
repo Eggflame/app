@@ -160,7 +160,7 @@ test.describe("tracked links", () => {
         filteredClickCount: 3,
       },
     });
-    await prisma.trackedLinkClickDay.createMany({
+    await prisma.trackedLinkDailyClicks.createMany({
       data: [
         {
           trackedLinkId: seeded.id,
@@ -208,7 +208,7 @@ test.describe("tracked links", () => {
     expect(reset.slug).toBe(seeded.slug);
     expect(reset.destinationUrl).toBe("https://brand.test/counted");
     expect(
-      await prisma.trackedLinkClickDay.count({
+      await prisma.trackedLinkDailyClicks.count({
         where: { trackedLinkId: seeded.id },
       }),
     ).toBe(0);
@@ -334,7 +334,7 @@ test.describe("tracked links", () => {
         slug: `zz${Math.random().toString(36).slice(2, 8)}`.slice(0, 8),
       },
     });
-    await prisma.trackedLinkClickDay.create({
+    await prisma.trackedLinkDailyClicks.create({
       data: {
         trackedLinkId: original.id,
         day: new Date("2026-01-01T00:00:00.000Z"),
@@ -393,7 +393,7 @@ test.describe("tracked links", () => {
       }),
     ).toBe(0);
     expect(
-      await prisma.trackedLinkClickDay.count({
+      await prisma.trackedLinkDailyClicks.count({
         where: { trackedLinkId: original.id },
       }),
     ).toBe(0);

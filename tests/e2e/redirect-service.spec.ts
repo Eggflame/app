@@ -112,8 +112,8 @@ test.describe("redirect service", () => {
       });
     const today = new Date();
     today.setUTCHours(0, 0, 0, 0);
-    const readClickDays = () =>
-      prisma.trackedLinkClickDay.findMany({
+    const readDailyClicks = () =>
+      prisma.trackedLinkDailyClicks.findMany({
         where: { trackedLink: { slug } },
         select: { day: true, clickCount: true, filteredClickCount: true },
       });
@@ -126,7 +126,7 @@ test.describe("redirect service", () => {
       .poll(readCounters)
       .toEqual({ clickCount: 1, filteredClickCount: 0 });
     await expect
-      .poll(readClickDays)
+      .poll(readDailyClicks)
       .toEqual([{ day: today, clickCount: 1, filteredClickCount: 0 }]);
 
     await page.setContent(`<a href="${SHORT_LINK_BASE_URL}/${slug}">go</a>`);
@@ -136,7 +136,7 @@ test.describe("redirect service", () => {
       .poll(readCounters)
       .toEqual({ clickCount: 2, filteredClickCount: 1 });
     await expect
-      .poll(readClickDays)
+      .poll(readDailyClicks)
       .toEqual([{ day: today, clickCount: 2, filteredClickCount: 1 }]);
   });
 

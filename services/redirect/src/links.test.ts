@@ -2,8 +2,8 @@ import { type Db, MongoServerError, ObjectId } from "mongodb";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   createLinkLookup,
-  TRACKED_LINK_CLICK_DAY_COLLECTION,
   TRACKED_LINK_COLLECTION,
+  TRACKED_LINK_DAILY_CLICKS_COLLECTION,
 } from "./links.ts";
 
 const SLUG = "bcdfghjk";
@@ -15,7 +15,7 @@ const TODAY = new Date("2026-11-03T00:00:00.000Z");
 const findOneAndUpdate = vi.fn();
 const updateOne = vi.fn();
 const collection = vi.fn((name: string) =>
-  name === TRACKED_LINK_CLICK_DAY_COLLECTION
+  name === TRACKED_LINK_DAILY_CLICKS_COLLECTION
     ? { updateOne }
     : { findOneAndUpdate },
 );
@@ -46,11 +46,15 @@ afterEach(() => {
 });
 
 describe("createLinkLookup", () => {
-  it("reads the tracked link and click day collections", () => {
+  it("reads the tracked link and daily clicks collections", () => {
     expect(collection).toHaveBeenCalledWith(TRACKED_LINK_COLLECTION);
     expect(TRACKED_LINK_COLLECTION).toBe("tracked_link");
-    expect(collection).toHaveBeenCalledWith(TRACKED_LINK_CLICK_DAY_COLLECTION);
-    expect(TRACKED_LINK_CLICK_DAY_COLLECTION).toBe("tracked_link_click_day");
+    expect(collection).toHaveBeenCalledWith(
+      TRACKED_LINK_DAILY_CLICKS_COLLECTION,
+    );
+    expect(TRACKED_LINK_DAILY_CLICKS_COLLECTION).toBe(
+      "tracked_link_daily_clicks",
+    );
   });
 
   it("increments both counters for an unflagged fetch in one operation", async () => {
@@ -132,7 +136,7 @@ describe("createLinkLookup", () => {
     });
     expect(updateOne).toHaveBeenCalledTimes(1);
     expect(error).toHaveBeenCalledExactlyOnceWith(
-      `[redirect] ${SLUG} click day write failed: write conflict`,
+      `[redirect] ${SLUG} daily clicks write failed: write conflict`,
     );
   });
 

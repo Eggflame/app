@@ -1,7 +1,7 @@
 import { type Db, MongoServerError, type ObjectId } from "mongodb";
 
 export const TRACKED_LINK_COLLECTION = "tracked_link";
-export const TRACKED_LINK_CLICK_DAY_COLLECTION = "tracked_link_click_day";
+export const TRACKED_LINK_DAILY_CLICKS_COLLECTION = "tracked_link_daily_clicks";
 
 const DUPLICATE_KEY = 11000;
 
@@ -12,7 +12,7 @@ type TrackedLinkDocument = {
   filteredClickCount: number;
 };
 
-type TrackedLinkClickDayDocument = {
+type TrackedLinkDailyClicksDocument = {
   trackedLinkId: ObjectId;
   day: Date;
   clickCount: number;
@@ -33,8 +33,8 @@ const isDuplicateKey = (error: unknown) =>
 
 export function createLinkLookup(db: Db): LinkLookup {
   const links = db.collection<TrackedLinkDocument>(TRACKED_LINK_COLLECTION);
-  const clickDays = db.collection<TrackedLinkClickDayDocument>(
-    TRACKED_LINK_CLICK_DAY_COLLECTION,
+  const dailyClicks = db.collection<TrackedLinkDailyClicksDocument>(
+    TRACKED_LINK_DAILY_CLICKS_COLLECTION,
   );
 
   return async (slug, flagged) => {
@@ -53,7 +53,7 @@ export function createLinkLookup(db: Db): LinkLookup {
     const day = new Date();
     day.setUTCHours(0, 0, 0, 0);
     const countDay = () =>
-      clickDays.updateOne(
+      dailyClicks.updateOne(
         { trackedLinkId: link._id, day },
         { $inc: { clickCount: 1, filteredClickCount: flagged ? 0 : 1 } },
         { upsert: true },
@@ -66,7 +66,7 @@ export function createLinkLookup(db: Db): LinkLookup {
       });
     } catch (error) {
       console.error(
-        `[redirect] ${slug} click day write failed: ${error instanceof Error ? error.message : "unknown error"}`,
+        `[redirect] ${slug} daily clicks write failed: ${error instanceof Error ? error.message : "unknown error"}`,
       );
     }
 

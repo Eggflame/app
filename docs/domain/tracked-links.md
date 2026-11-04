@@ -26,7 +26,7 @@ The redirect service increments them on every completed redirect, at a rate unre
 
 ## One document per link per day
 
-Every counted redirect also counts the click in one `TrackedLinkClickDay` document in the `tracked_link_click_day` collection. There is one document per link per UTC day. It holds the link reference, the day (UTC midnight), a `clickCount` and a `filteredClickCount`. The two counters mirror the ones on the link row, so a link's day documents sum to its counters. Nothing else is stored: no IP, no user agent, no referrer.
+Every counted redirect also counts the click in one `TrackedLinkDailyClicks` document in the `tracked_link_daily_clicks` collection. There is one document per link per UTC day. It holds the link reference, the day (UTC midnight), a `clickCount` and a `filteredClickCount`. The two counters mirror the ones on the link row, so a link's day documents sum to its counters. Nothing else is stored: no IP, no user agent, no referrer.
 
 The redirect service upserts the day document in the same request as the counter increment, with one atomic `$inc`. The first click of a day creates the document; a flagged click increments `filteredClickCount` by 0, so both fields always exist. If two first clicks of a day race, the unique index rejects one upsert and the service retries it once. If the upsert still fails, the service logs one line with the slug and the error and still redirects. A lost day increment costs a point on a future chart; a failed redirect costs the visitor.
 
@@ -70,7 +70,7 @@ The HTTP server binds before the MongoDB client connects, and the connection is 
 
 ## The service is schema-blind and standalone
 
-`services/redirect/` never imports from `src/` or `generated/`. It reads the `tracked_link` collection and upserts the `tracked_link_click_day` collection with the native MongoDB driver and knows only the fields it needs, so the app's Prisma schema stays the single authority and the service does not have to be redeployed when unrelated models change.
+`services/redirect/` never imports from `src/` or `generated/`. It reads the `tracked_link` collection and upserts the `tracked_link_daily_clicks` collection with the native MongoDB driver and knows only the fields it needs, so the app's Prisma schema stays the single authority and the service does not have to be redeployed when unrelated models change.
 
 That independence is physical, not conventional: the service has its own `package.json`, its own lockfile and its own nested `pnpm-workspace.yaml` (an empty `packages` list stops pnpm from walking up and installing the app instead), so it can be built and deployed without the app's toolchain. It runs its TypeScript directly under Node's type stripping rather than carrying a build step, which keeps the runtime image to the source plus three dependencies.
 
