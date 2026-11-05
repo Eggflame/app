@@ -1,7 +1,8 @@
 "use client";
 
 import { CornerDownRight, Plus, Trash2 } from "lucide-react";
-import { Fragment } from "react";
+import { ToggleGroup } from "radix-ui";
+import { Fragment, useState } from "react";
 import {
   type Control,
   Controller,
@@ -9,9 +10,13 @@ import {
   type FieldValues,
   type UseFieldArrayAppend,
   type UseFieldArrayRemove,
+  useController,
   useWatch,
 } from "react-hook-form";
-import { MoneyInputController } from "@/components/shared/money-input";
+import {
+  MoneyInput,
+  MoneyInputController,
+} from "@/components/shared/money-input";
 import { PlatformIcon } from "@/components/shared/platform-icon";
 import { Button } from "@/components/ui/button";
 import {
@@ -24,20 +29,30 @@ import {
   ComboboxSeparator,
 } from "@/components/ui/combobox";
 import { Input } from "@/components/ui/input";
-import { InputGroupAddon } from "@/components/ui/input-group";
+import {
+  InputGroup,
+  InputGroupAddon,
+  InputGroupInput,
+} from "@/components/ui/input-group";
 import { getCurrencySymbol } from "@/config/currencies";
 import type { BrandVatTreatment } from "@/features/brands/vat-treatment";
 import {
   campaignInvoiceTotals,
   grossCents,
+  lineItemsSubtotalCents,
   NL_VAT_RATE_PERCENT,
   vatCents,
 } from "@/features/campaigns/invoice-totals";
+import {
+  DEFAULT_PLATFORM_FEE_PERCENT,
+  percentFromText,
+  platformFeeCents,
+} from "@/features/campaigns/platform-fee";
 import type { VatTreatment } from "@/features/self-billed-invoices/vat-treatment";
 import type { ChannelPlatform } from "@/generated/prisma/enums";
 import { formatCurrency } from "@/lib/format";
 import { estimateInCreatorCurrency } from "@/lib/fx-estimate";
-import { toCents } from "@/lib/money";
+import { toCents, toMajor } from "@/lib/money";
 import { cn } from "@/lib/utils";
 
 export interface CampaignTableCreator {
@@ -240,6 +255,90 @@ function EstimateLine({
   );
 }
 
+function PercentInput({
+  value,
+  onChange,
+  onBlur,
+}: {
+  value: number;
+  onChange: (value: number) => void;
+  onBlur: () => void;
+}) {
+  const [raw, setRaw] = useState(() => String(value));
+  const [prevValue, setPrevValue] = useState(value);
+  if (value !== prevValue) {
+    setPrevValue(value);
+    if ((Number(raw) || 0) !== value) setRaw(String(value));
+  }
+  return (
+    <InputGroup className="w-auto">
+      <InputGroupInput
+        type="text"
+        inputMode="decimal"
+        aria-label="Platform fee percentage"
+        value={raw}
+        onChange={(e) => {
+          const next = e.target.value.replace(",", ".");
+          const percent = percentFromText(next);
+          if (percent === null) return;
+          setRaw(next);
+          onChange(percent);
+        }}
+        onBlur={onBlur}
+        placeholder="0"
+        className="w-auto flex-none field-sizing-content pr-0! text-right text-sm tabular-nums"
+      />
+      <InputGroupAddon
+        align="inline-end"
+        className="pr-2.5 font-normal text-muted-foreground"
+      >
+        %
+      </InputGroupAddon>
+    </InputGroup>
+  );
+}
+
+type FeeMode = "percent" | "fixed";
+
+function FeeModeToggle({
+  mode,
+  currencySymbol,
+  onChange,
+}: {
+  mode: FeeMode;
+  currencySymbol: string;
+  onChange: (mode: FeeMode) => void;
+}) {
+  const item =
+    "inline-flex h-full min-w-7 items-center justify-center rounded-md px-2 text-xs font-medium text-foreground/60 transition-colors hover:text-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none data-[state=on]:bg-background data-[state=on]:text-foreground data-[state=on]:shadow-sm";
+  return (
+    <ToggleGroup.Root
+      type="single"
+      value={mode}
+      onValueChange={(next) => {
+        if (next === "percent" || next === "fixed") onChange(next);
+      }}
+      aria-label="Platform fee mode"
+      className="inline-flex h-8 items-center rounded-lg bg-muted p-[3px]"
+    >
+      <ToggleGroup.Item
+        value="percent"
+        aria-label="Percentage"
+        className={item}
+      >
+        %
+      </ToggleGroup.Item>
+      <ToggleGroup.Item
+        value="fixed"
+        aria-label="Fixed amount"
+        className={item}
+      >
+        {currencySymbol}
+      </ToggleGroup.Item>
+    </ToggleGroup.Root>
+  );
+}
+
 function Th({
   children,
   align = "left",
@@ -284,21 +383,40 @@ export function CampaignLineItemsTableEditable<T extends FieldValues>(
     (useWatch({ control, name: "lineItems" }) as
       | LineItemFormValue[]
       | undefined) ?? [];
-  const platformFeeValue =
-    (useWatch({ control, name: "platformFeeAmount" }) as number | undefined) ??
-    0;
-
-  const totals = campaignInvoiceTotals({
-    lines: lineItemsValue.map((li) => ({
-      amountCents: toCents(Number(li.amount) || 0),
-      vatTreatment:
-        creators.find((c) => c.id === li.creatorId)?.vatTreatment ?? "none",
-    })),
-    platformFeeAmount: toCents(Number(platformFeeValue) || 0),
+  const { field: feeAmountField } = useController({
+    control,
+    name: "platformFeeAmount",
   });
+  const { field: feePercentField } = useController({
+    control,
+    name: "platformFeePercent",
+  });
+  const feePercent =
+    typeof feePercentField.value === "number" ? feePercentField.value : null;
+
+  const lines = lineItemsValue.map((li) => ({
+    amountCents: toCents(Number(li.amount) || 0),
+    vatTreatment:
+      creators.find((c) => c.id === li.creatorId)?.vatTreatment ?? "none",
+  }));
+  const feeCents = platformFeeCents({
+    subtotalCents: lineItemsSubtotalCents(lines),
+    platformFeePercent: feePercent,
+    platformFeeAmount: toCents(Number(feeAmountField.value) || 0),
+  });
+  const totals = campaignInvoiceTotals({ lines, platformFeeAmount: feeCents });
   const brandVat = vatCents(totals.total, brandVatTreatment);
   const gross = grossCents(totals.total, brandVatTreatment);
   const currencySymbol = getCurrencySymbol(campaignCurrency);
+
+  function changeFeeMode(mode: FeeMode) {
+    if (mode === "fixed") {
+      feeAmountField.onChange(toMajor(feeCents));
+      feePercentField.onChange(null);
+    } else {
+      feePercentField.onChange(DEFAULT_PLATFORM_FEE_PERCENT);
+    }
+  }
 
   return (
     <div className="rounded-lg border">
@@ -411,21 +529,48 @@ export function CampaignLineItemsTableEditable<T extends FieldValues>(
         </tbody>
         <tfoot className="border-t">
           <tr>
-            <td
-              colSpan={2}
-              className="px-3 pt-2 pb-1 text-right text-muted-foreground"
-            >
-              Platform fee
-            </td>
-            <td className="px-3 pt-2 pb-1 align-middle">
-              <div className="flex justify-end">
-                <MoneyInputController
-                  control={control}
-                  name="platformFeeAmount"
-                  currencySymbol={currencySymbol}
-                />
+            <td colSpan={2} className="px-3 pt-2 pb-1 text-muted-foreground">
+              <div className="@container/fee">
+                <div className="flex flex-col items-end gap-1.5 @[15rem]/fee:flex-row @[15rem]/fee:items-center @[15rem]/fee:justify-end @[15rem]/fee:gap-2">
+                  <span className="whitespace-nowrap">Platform fee</span>
+                  <div className="flex flex-wrap items-center justify-end gap-1.5 @[15rem]/fee:flex-nowrap @[15rem]/fee:gap-2">
+                    <FeeModeToggle
+                      mode={feePercent === null ? "fixed" : "percent"}
+                      currencySymbol={currencySymbol}
+                      onChange={changeFeeMode}
+                    />
+                    {feePercent !== null && (
+                      <PercentInput
+                        value={feePercent}
+                        onChange={feePercentField.onChange}
+                        onBlur={feePercentField.onBlur}
+                      />
+                    )}
+                  </div>
+                </div>
               </div>
             </td>
+            {feePercent === null ? (
+              <td className="px-3 pt-2 pb-1 align-middle">
+                <div className="flex justify-end">
+                  <MoneyInput
+                    value={feeAmountField.value}
+                    onChange={feeAmountField.onChange}
+                    onBlur={feeAmountField.onBlur}
+                    name={feeAmountField.name}
+                    ref={feeAmountField.ref}
+                    aria-label="Platform fee amount"
+                    currencySymbol={currencySymbol}
+                  />
+                </div>
+              </td>
+            ) : (
+              <AmountText
+                cents={feeCents}
+                currency={campaignCurrency}
+                className="pt-2 pb-1 align-middle"
+              />
+            )}
           </tr>
           <tr>
             <td

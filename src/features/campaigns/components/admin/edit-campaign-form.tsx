@@ -112,6 +112,7 @@ export function EditCampaignForm({
       internalNotes: initialData.internalNotes || "",
       referenceId: initialData.referenceId || "",
       platformFeeAmount: toMajor(initialData.platformFeeAmount),
+      platformFeePercent: initialData.platformFeePercent,
       lineItems: lineItems.map((li) => ({
         id: li.id,
         description: li.description,

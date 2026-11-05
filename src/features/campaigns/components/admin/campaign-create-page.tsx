@@ -54,8 +54,16 @@ import {
 import {
   campaignInvoiceTotals,
   grossCents,
+  lineItemsSubtotalCents,
 } from "@/features/campaigns/invoice-totals";
-import { createCampaignSchema } from "@/features/campaigns/schema";
+import {
+  DEFAULT_PLATFORM_FEE_PERCENT,
+  platformFeeCents,
+} from "@/features/campaigns/platform-fee";
+import {
+  createCampaignSchema,
+  platformFeePercentSchema,
+} from "@/features/campaigns/schema";
 import { brandHasStripeCustomer } from "@/features/campaigns/stripe-customer-gate";
 import { useCampaignFxRates } from "@/features/campaigns/use-campaign-fx-rates";
 import type { VatTreatment } from "@/features/self-billed-invoices/vat-treatment";
@@ -105,6 +113,7 @@ const formSchema = createCampaignSchema.extend({
   referenceId: z.string(),
   status: z.enum(["draft", "active"]),
   platformFeeAmount: z.number().min(0),
+  platformFeePercent: platformFeePercentSchema.nullable(),
   lineItems: z.array(
     z.object({
       description: z.string(),
@@ -125,6 +134,7 @@ function emptyDefaults(): FormValues {
     brandId: "",
     status: "draft",
     platformFeeAmount: 0,
+    platformFeePercent: DEFAULT_PLATFORM_FEE_PERCENT,
     lineItems: [],
   };
 }
@@ -185,6 +195,10 @@ export function CampaignCreatePage({
     useWatch({ control: form.control, name: "lineItems" }) ?? [];
   const platformFeeValue =
     useWatch({ control: form.control, name: "platformFeeAmount" }) ?? 0;
+  const platformFeePercent = useWatch({
+    control: form.control,
+    name: "platformFeePercent",
+  });
   const nameValue = useWatch({ control: form.control, name: "name" }) ?? "";
 
   const selectedBrand = React.useMemo(
@@ -204,13 +218,18 @@ export function CampaignCreatePage({
     [selectedBrand],
   );
 
+  const lines = lineItemsValue.map((li) => ({
+    amountCents: toCents(Number(li.amount) || 0),
+    vatTreatment:
+      creators.find((c) => c.id === li.creatorId)?.vatTreatment ?? "none",
+  }));
   const totals = campaignInvoiceTotals({
-    lines: lineItemsValue.map((li) => ({
-      amountCents: toCents(Number(li.amount) || 0),
-      vatTreatment:
-        creators.find((c) => c.id === li.creatorId)?.vatTreatment ?? "none",
-    })),
-    platformFeeAmount: toCents(Number(platformFeeValue) || 0),
+    lines,
+    platformFeeAmount: platformFeeCents({
+      subtotalCents: lineItemsSubtotalCents(lines),
+      platformFeePercent,
+      platformFeeAmount: toCents(Number(platformFeeValue) || 0),
+    }),
   });
   const totalCents = grossCents(totals.total, brandVatTreatment);
 
@@ -266,6 +285,7 @@ export function CampaignCreatePage({
         referenceId: values.referenceId || undefined,
         status: values.status,
         platformFeeAmount: values.platformFeeAmount,
+        platformFeePercent: values.platformFeePercent,
         lineItems: values.lineItems.length
           ? values.lineItems.map((li) => ({
               description: li.description,

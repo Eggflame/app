@@ -4,7 +4,9 @@ import {
   createCampaignSchema,
   createLineItemSchema,
   getCampaignsSchema,
+  platformFeePercentSchema,
   transitionCampaignStatusSchema,
+  updateCampaignSchema,
   updateLineItemSnapshotSchema,
 } from "./schema";
 
@@ -162,6 +164,48 @@ describe("createCampaignSchema platformFeeAmount", () => {
     });
     expect(result.success).toBe(false);
     expect(result.error?.issues[0]?.path).toEqual(["lineItems", 0, "amount"]);
+  });
+});
+
+describe("platformFeePercentSchema", () => {
+  it.each([0, 25, 12.5, 33.33, 100])("accepts %s", (value) => {
+    expect(platformFeePercentSchema.safeParse(value).success).toBe(true);
+  });
+
+  it.each([-1, 100.01])("rejects %s as out of range", (value) => {
+    const result = platformFeePercentSchema.safeParse(value);
+    expect(result.success).toBe(false);
+    expect(result.error?.issues[0]?.message).toBe(
+      "Percentage must be between 0 and 100",
+    );
+  });
+
+  it("rejects more than two decimals", () => {
+    const result = platformFeePercentSchema.safeParse(12.345);
+    expect(result.success).toBe(false);
+    expect(result.error?.issues[0]?.message).toBe("Use at most two decimals");
+  });
+});
+
+describe("platformFeePercent on the campaign schemas", () => {
+  it("accepts null on create, meaning a fixed amount", () => {
+    const result = createCampaignSchema.safeParse({
+      name: "Spring push",
+      platformFeePercent: null,
+    });
+    expect(result.success).toBe(true);
+    expect(result.data?.platformFeePercent).toBeNull();
+  });
+
+  it("accepts a percentage on update", () => {
+    const result = updateCampaignSchema.safeParse({ platformFeePercent: 25 });
+    expect(result.success).toBe(true);
+    expect(result.data?.platformFeePercent).toBe(25);
+  });
+
+  it("rejects an out-of-range percentage on update", () => {
+    const result = updateCampaignSchema.safeParse({ platformFeePercent: 150 });
+    expect(result.success).toBe(false);
   });
 });
 

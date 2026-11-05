@@ -293,6 +293,9 @@ export const createCampaign = async (
       ...(typeof campaignData.platformFeeAmount === "number" && {
         platformFeeAmount: toCents(campaignData.platformFeeAmount),
       }),
+      ...(typeof campaignData.platformFeePercent === "number" && {
+        platformFeePercent: campaignData.platformFeePercent,
+      }),
       ...(lineItems &&
         lineItems.length > 0 && {
           lineItems: {
@@ -330,7 +333,8 @@ export const updateCampaign = async (
   const touchesLockedFields =
     data.referenceId !== undefined ||
     data.lineItems !== undefined ||
-    data.platformFeeAmount !== undefined;
+    data.platformFeeAmount !== undefined ||
+    data.platformFeePercent !== undefined;
   if (touchesLockedFields && existing.status !== "draft") {
     return { kind: "locked" as const };
   }
@@ -373,6 +377,9 @@ export const updateCampaign = async (
   if (data.referenceId !== undefined) scalarData.referenceId = data.referenceId;
   if (typeof data.platformFeeAmount === "number") {
     scalarData.platformFeeAmount = toCents(data.platformFeeAmount);
+  }
+  if (data.platformFeePercent !== undefined) {
+    scalarData.platformFeePercent = data.platformFeePercent;
   }
   if (Object.keys(scalarData).length > 0) {
     operations.push(db.campaign.update({ where: { id }, data: scalarData }));

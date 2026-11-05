@@ -30,6 +30,7 @@ function sourceCampaign(overrides: Record<string, unknown> = {}) {
     brandId: "brd_1",
     currency: "EUR",
     platformFeeAmount: 1_250,
+    platformFeePercent: null,
     brand: { stripeCustomerId: "cus_1" },
     lineItems: [
       {
@@ -118,6 +119,24 @@ describe("adminDuplicateCampaignAction", () => {
       }),
     );
     expect(ensureDraftInvoice).toHaveBeenCalledOnce();
+  });
+
+  it("copies the platform fee percentage", async () => {
+    resolve(
+      db.campaign.findUnique,
+      sourceCampaign({ platformFeeAmount: 3_750, platformFeePercent: 25 }),
+    );
+
+    await adminDuplicateCampaignAction({ id: "cmp_1" });
+
+    expect(db.campaign.create).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({
+          platformFeeAmount: 3_750,
+          platformFeePercent: 25,
+        }),
+      }),
+    );
   });
 
   it("redirects to the copy after it is created", async () => {

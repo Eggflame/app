@@ -40,6 +40,7 @@ interface MoneyInputProps {
   ref?: React.Ref<HTMLInputElement>;
   currencySymbol: string;
   className?: string;
+  "aria-label"?: string;
 }
 
 export function MoneyInput({
@@ -50,6 +51,7 @@ export function MoneyInput({
   ref,
   currencySymbol,
   className,
+  "aria-label": ariaLabel,
 }: MoneyInputProps) {
   const [raw, setRaw] = useState(() => (value ? String(value) : ""));
   const [prevValue, setPrevValue] = useState(value);
@@ -79,6 +81,7 @@ export function MoneyInput({
         }}
         name={name}
         ref={ref}
+        aria-label={ariaLabel}
         placeholder="0.00"
         className={cn(
           "w-auto flex-none field-sizing-content text-right text-sm tabular-nums",

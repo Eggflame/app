@@ -106,6 +106,18 @@ describe("createCampaign", () => {
     });
   });
 
+  it("stores the platform fee percentage when one is set", async () => {
+    await createCampaign("brand_1", {
+      name: "Spring",
+      platformFeeAmount: 25,
+      platformFeePercent: 25,
+    });
+
+    expect(vi.mocked(db.campaign.create).mock.calls[0][0]).toMatchObject({
+      data: { platformFeeAmount: 2500, platformFeePercent: 25 },
+    });
+  });
+
   it("omits platformFeeAmount entirely when it is not provided", async () => {
     await createCampaign("brand_1", { name: "Spring" });
 
@@ -241,6 +253,27 @@ describe("updateCampaign", () => {
       where: { id: "cmp_1" },
       data: { platformFeeAmount: 750 },
     });
+  });
+
+  it("writes the platform fee percentage, including null for fixed mode", async () => {
+    setExistingCampaign({ status: "draft" });
+
+    await updateCampaign("cmp_1", "brand_1", { platformFeePercent: null });
+
+    expect(batchOps()[0].args).toEqual({
+      where: { id: "cmp_1" },
+      data: { platformFeePercent: null },
+    });
+  });
+
+  it("locks the platform fee percentage outside draft", async () => {
+    setExistingCampaign({ status: "active" });
+
+    const result = await updateCampaign("cmp_1", "brand_1", {
+      platformFeePercent: 25,
+    });
+
+    expect(result).toEqual({ kind: "locked" });
   });
 
   it("updates rows with an id, creates rows without one, deletes dropped ids", async () => {

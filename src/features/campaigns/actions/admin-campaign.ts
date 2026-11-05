@@ -23,6 +23,8 @@ import {
   ensureDraftInvoice,
   isStripeDraftInvoiceError,
 } from "@/features/campaigns/draft-invoice";
+import { lineItemsSubtotalCents } from "@/features/campaigns/invoice-totals";
+import { withPlatformFeeFromPercent } from "@/features/campaigns/platform-fee";
 import {
   createCampaignSchema,
   transitionCampaignStatusSchema,
@@ -52,7 +54,8 @@ export const adminCreateCampaignAction = adminActionClient
     }),
   )
   .action(async ({ parsedInput }) => {
-    const { brandId, ...data } = parsedInput;
+    const { brandId, ...input } = parsedInput;
+    const data = withPlatformFeeFromPercent(input);
     const shouldActivate = data.status === "active";
 
     const brand = await getBrandForDraftInvoice(brandId);
@@ -284,14 +287,24 @@ export const adminUpdateCampaignAction = adminActionClient
       throw new ActionError("Campaign not found");
     }
 
+    const data = withPlatformFeeFromPercent(
+      parsedInput.data,
+      lineItemsSubtotalCents(
+        existing.lineItems.map((item) => ({ amountCents: item.amount })),
+      ),
+    );
+
     if (existing.status === "draft") {
-      await syncDraftInvoiceForUpdate(existing, parsedInput);
+      await syncDraftInvoiceForUpdate(existing, {
+        brandId: parsedInput.brandId,
+        data,
+      });
     }
 
     const result = await updateCampaign(
       parsedInput.id,
       parsedInput.brandId,
-      parsedInput.data,
+      data,
     );
 
     if (result.kind === "not_found") {

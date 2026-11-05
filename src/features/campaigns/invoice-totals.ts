@@ -48,6 +48,12 @@ export function invoiceLineFromLineItem(item: {
   };
 }
 
+export function lineItemsSubtotalCents(
+  lines: { amountCents: number }[],
+): number {
+  return lines.reduce((sum, line) => sum + line.amountCents, 0);
+}
+
 export function campaignInvoiceTotals({
   lines,
   platformFeeAmount,
@@ -55,7 +61,7 @@ export function campaignInvoiceTotals({
   lines: InvoiceLine[];
   platformFeeAmount: number;
 }): CampaignInvoiceTotals {
-  const subtotal = lines.reduce((sum, line) => sum + line.amountCents, 0);
+  const subtotal = lineItemsSubtotalCents(lines);
   const creatorVat = lines.reduce(
     (sum, line) => sum + vatCents(line.amountCents, line.vatTreatment),
     0,

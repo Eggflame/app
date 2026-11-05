@@ -17,6 +17,15 @@ export const createLineItemSchema = z.object({
 
 export type CreateLineItemInput = z.infer<typeof createLineItemSchema>;
 
+export const platformFeePercentSchema = z
+  .number()
+  .min(0, "Percentage must be between 0 and 100")
+  .max(100, "Percentage must be between 0 and 100")
+  .refine(
+    (value) => Math.abs(Math.round(value * 100) - value * 100) < 1e-6,
+    "Use at most two decimals",
+  );
+
 export const getCampaignsSchema = z.object({
   cursor: z.string().nullable().optional(),
   order: z.literal("asc").or(z.literal("desc")).nullable().optional(),
@@ -38,6 +47,7 @@ export const createCampaignSchema = z.object({
   // Platform fee amount in major currency units (e.g. dollars, not cents).
   // Persisted as Int cents in the database.
   platformFeeAmount: z.number().min(0, "Fee must be non-negative").optional(),
+  platformFeePercent: platformFeePercentSchema.nullable().optional(),
 });
 
 export type CreateCampaignInput = z.infer<typeof createCampaignSchema>;
@@ -63,6 +73,7 @@ export const updateCampaignSchema = z.object({
   // (insert by missing id, update by id, delete rows whose ids dropped out).
   lineItems: z.array(updateLineItemSnapshotSchema).optional(),
   platformFeeAmount: z.number().min(0, "Fee must be non-negative").optional(),
+  platformFeePercent: platformFeePercentSchema.nullable().optional(),
 });
 
 export type UpdateCampaignInput = z.infer<typeof updateCampaignSchema>;

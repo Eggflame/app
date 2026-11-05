@@ -279,6 +279,28 @@ describe("adminCreateCampaignAction", () => {
     );
   });
 
+  it("recomputes the platform fee from the percentage and the line items", async () => {
+    await adminCreateCampaignAction({
+      brandId: "brd_1",
+      name: "Spring Drop",
+      platformFeeAmount: 0,
+      platformFeePercent: 25,
+      lineItems: [
+        { amount: 100, creatorId: "crt_1", description: "Reel" },
+        { amount: 50.1, creatorId: "crt_2", description: "Story" },
+      ],
+    });
+
+    expect(db.campaign.create).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({
+          platformFeeAmount: 3_753,
+          platformFeePercent: 25,
+        }),
+      }),
+    );
+  });
+
   it("rejects a blank name before any database call", async () => {
     const result = await adminCreateCampaignAction({
       brandId: "brd_1",
@@ -520,6 +542,42 @@ describe("adminUpdateCampaignAction", () => {
     });
 
     expect(ensureDraftInvoice).toHaveBeenCalledTimes(1);
+  });
+
+  it("saves and invoices the fee computed from the percentage, not the submitted amount", async () => {
+    resolve(
+      db.campaign.findUnique,
+      existingDraftCampaign({
+        platformFeeAmount: 0,
+        lineItems: [{ amount: 10_000, creatorId: "crt_1", creator: {} }],
+      }),
+    );
+    resolve(db.creator.findMany, [
+      { id: "crt_1", taxIdTypes: [], taxCountry: "DE" },
+    ]);
+
+    await adminUpdateCampaignAction({
+      id: "cmp_1",
+      brandId: "brd_1",
+      data: {
+        name: "Spring Drop",
+        referenceId: "REF-1",
+        platformFeeAmount: 1,
+        platformFeePercent: 25,
+        lineItems: [{ id: "li_1", creatorId: "crt_1", amount: 400 }],
+      },
+    });
+
+    expect(ensureDraftInvoice).toHaveBeenCalledWith(
+      expect.objectContaining({ platformFeeAmount: 10_000 }),
+    );
+    expect(db.campaign.update).toHaveBeenCalledWith({
+      where: { id: "cmp_1" },
+      data: expect.objectContaining({
+        platformFeeAmount: 10_000,
+        platformFeePercent: 25,
+      }),
+    });
   });
 
   it("rebuilds the line item snapshot with creator VAT fields before syncing", async () => {
