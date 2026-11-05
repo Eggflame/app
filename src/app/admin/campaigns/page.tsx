@@ -43,6 +43,7 @@ export default async function CampaignsPage() {
         campaign.lineItems.reduce((sum, li) => sum + li.amount, 0) +
         campaign.platformFeeAmount,
       currency: campaign.currency,
+      archived: campaign.archivedAt != null,
     };
   });
 

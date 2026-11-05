@@ -6,6 +6,9 @@ import {
   createCampaign,
   flipCampaignStatus,
   getAdminCampaignWithRelations,
+  getRecentCampaigns,
+  notArchivedCampaign,
+  setCampaignArchivedAt,
   updateCampaign,
 } from "@/features/campaigns/db";
 import { db } from "@/lib/prisma";
@@ -588,6 +591,52 @@ describe("flipCampaignStatus", () => {
     expect(db.campaign.updateMany).toHaveBeenCalledWith({
       where: { id: "cmp_1", status: "active" },
       data: { status: "draft" },
+    });
+  });
+});
+
+describe("notArchivedCampaign", () => {
+  it("matches a null archivedAt and a missing archivedAt field", () => {
+    expect(notArchivedCampaign).toEqual({
+      OR: [{ archivedAt: null }, { archivedAt: { isSet: false } }],
+    });
+  });
+});
+
+describe("getRecentCampaigns", () => {
+  beforeEach(() => {
+    resolve(db.campaign.findMany, []);
+  });
+
+  it("leaves archived campaigns out", async () => {
+    await getRecentCampaigns(5);
+
+    expect(vi.mocked(db.campaign.findMany).mock.calls[0][0]?.where).toEqual(
+      notArchivedCampaign,
+    );
+  });
+
+  it("combines the status filter with the not-archived fragment", async () => {
+    await getRecentCampaigns(5, ["draft", "active"]);
+
+    expect(vi.mocked(db.campaign.findMany).mock.calls[0][0]?.where).toEqual({
+      ...notArchivedCampaign,
+      status: { in: ["draft", "active"] },
+    });
+  });
+});
+
+describe("setCampaignArchivedAt", () => {
+  it("writes the archivedAt timestamp", async () => {
+    const archivedAt = new Date("2026-11-05T09:00:00.000Z");
+    resolve(db.campaign.update, { id: "cmp_1", archivedAt });
+
+    await setCampaignArchivedAt("cmp_1", archivedAt);
+
+    expect(db.campaign.update).toHaveBeenCalledWith({
+      where: { id: "cmp_1" },
+      data: { archivedAt },
+      select: { id: true, archivedAt: true },
     });
   });
 });

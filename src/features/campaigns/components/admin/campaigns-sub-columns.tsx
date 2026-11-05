@@ -5,6 +5,7 @@ import { Text } from "lucide-react";
 import Link from "next/link";
 import { DataTableColumnHeader } from "@/components/data-table/data-table-column-header";
 import { StatusBadge } from "@/components/shared/status-badge";
+import { Badge } from "@/components/ui/badge";
 import { formatDate } from "@/lib/format";
 
 interface Campaign {
@@ -12,6 +13,7 @@ interface Campaign {
   name: string;
   status: string;
   createdAt: Date | string;
+  archived?: boolean;
 }
 
 export type CampaignRow = Campaign & {
@@ -30,12 +32,15 @@ export function createColumns(
         <DataTableColumnHeader column={column} label="Name" />
       ),
       cell: ({ row }) => (
-        <Link
-          href={`/admin/campaigns/${row.original.id}`}
-          className="font-medium hover:underline"
-        >
-          {row.original.name}
-        </Link>
+        <div className="flex items-center gap-2">
+          <Link
+            href={`/admin/campaigns/${row.original.id}`}
+            className="font-medium hover:underline"
+          >
+            {row.original.name}
+          </Link>
+          {row.original.archived && <Badge variant="secondary">Archived</Badge>}
+        </div>
       ),
       meta: {
         label: "Name",

@@ -1,11 +1,13 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { StatusBadge } from "@/components/shared/status-badge";
+import { Badge } from "@/components/ui/badge";
 
 export function EntityHeader({
   name,
   nameHref,
   status,
+  archived = false,
   fact,
   createdAt,
   titleAction,
@@ -14,6 +16,7 @@ export function EntityHeader({
   name: string;
   nameHref?: string;
   status?: string;
+  archived?: boolean;
   fact?: ReactNode;
   createdAt?: string;
   titleAction?: ReactNode;
@@ -37,6 +40,11 @@ export function EntityHeader({
             <span data-testid="detail-status">
               <StatusBadge status={status} />
             </span>
+          )}
+          {archived && (
+            <Badge variant="secondary" data-testid="detail-archived">
+              Archived
+            </Badge>
           )}
         </div>
         {(fact || createdAt) && (

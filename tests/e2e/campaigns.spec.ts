@@ -1413,8 +1413,129 @@ test.describe("campaigns table state persistence", () => {
     await page.keyboard.press("Escape");
 
     const storedState = await page.evaluate(() =>
-      window.localStorage.getItem("admin-table:campaigns"),
+      window.localStorage.getItem("admin-table:campaigns:v2"),
     );
     expect(storedState).toBeNull();
+  });
+});
+
+test.describe("campaign archive", () => {
+  async function seedCompletedCampaign(name: string) {
+    const brand = await seedBrand();
+    const creator = await seedCreator();
+    const campaign = await seedCampaign(
+      brand.brandId,
+      [{ creatorId: creator.creatorId }],
+      { name },
+    );
+    await prisma.campaign.update({
+      where: { id: campaign.campaignId },
+      data: { status: "completed", completedAt: new Date() },
+    });
+    return campaign;
+  }
+
+  async function archivedAt(campaignId: string) {
+    const campaign = await prisma.campaign.findUniqueOrThrow({
+      where: { id: campaignId },
+      select: { archivedAt: true },
+    });
+    return campaign.archivedAt;
+  }
+
+  test("archives from the row menu, shows it under Archived across reloads and URL overrides, and unarchives it", async ({
+    page,
+  }) => {
+    const suffix = uniqueSuffix();
+    const completed = await seedCompletedCampaign(`Archive Me ${suffix}`);
+    const brand = await seedBrand();
+    const creator = await seedCreator();
+    const draft = await seedCampaign(
+      brand.brandId,
+      [{ creatorId: creator.creatorId }],
+      { name: `Archive Draft ${suffix}` },
+    );
+
+    await page.goto("/admin/campaigns");
+    const table = page.getByRole("table");
+    const currentTab = page.getByRole("tab", { name: "Current" });
+    const archivedTab = page.getByRole("tab", { name: "Archived" });
+    await expect(currentTab).toHaveAttribute("aria-selected", "true");
+
+    await openRowMenu(await filterByName(page, draft.name));
+    await expect(page.getByRole("menuitem", { name: "Delete" })).toBeVisible();
+    await expect(
+      page.getByRole("menuitem", { name: "Archive" }),
+    ).not.toBeVisible();
+    await page.keyboard.press("Escape");
+
+    await openRowMenu(await filterByName(page, completed.name));
+    await page.getByRole("menuitem", { name: "Archive" }).click();
+    await expectToast(page, "Campaign archived");
+    await expect(table.getByText(completed.name)).not.toBeVisible();
+    expect(await archivedAt(completed.campaignId)).not.toBeNull();
+
+    await archivedTab.click();
+    await expect(
+      table.getByRole("row").filter({ hasText: completed.name }),
+    ).toContainText("completed");
+
+    await page.reload();
+    await expect(archivedTab).toHaveAttribute("aria-selected", "true");
+    await expect(table.getByText(completed.name)).toBeVisible();
+
+    await page.goto("/admin/campaigns?view=current");
+    await filterByName(page, suffix);
+    await expect(currentTab).toHaveAttribute("aria-selected", "true");
+    await expect(table.getByText(completed.name)).not.toBeVisible();
+
+    await page.goto("/admin/campaigns?view=archived");
+    await expect(archivedTab).toHaveAttribute("aria-selected", "true");
+    await openRowMenu(await filterByName(page, completed.name));
+    await page.getByRole("menuitem", { name: "Unarchive" }).click();
+    await expectToast(page, "Campaign unarchived");
+    await expect(table.getByText(completed.name)).not.toBeVisible();
+    expect(await archivedAt(completed.campaignId)).toBeNull();
+
+    await currentTab.click();
+    await expect(table.getByText(completed.name)).toBeVisible();
+  });
+
+  test("archives and unarchives from the detail page header menu, but not a draft", async ({
+    page,
+  }) => {
+    const completed = await seedCompletedCampaign(
+      `Archive Detail ${uniqueSuffix()}`,
+    );
+    const brand = await seedBrand();
+    const creator = await seedCreator();
+    const draft = await seedCampaign(brand.brandId, [
+      { creatorId: creator.creatorId },
+    ]);
+
+    await page.goto(`/admin/campaigns/${draft.campaignId}`);
+    await page.getByRole("button", { name: "Campaign actions" }).click();
+    await expect(
+      page.getByRole("menuitem", { name: "Delete draft" }),
+    ).toBeVisible();
+    await expect(
+      page.getByRole("menuitem", { name: "Archive" }),
+    ).not.toBeVisible();
+    await page.keyboard.press("Escape");
+
+    await page.goto(`/admin/campaigns/${completed.campaignId}`);
+    const archivedBadge = page.getByRole("main").getByTestId("detail-archived");
+    await expect(archivedBadge).not.toBeVisible();
+    await page.getByRole("button", { name: "Campaign actions" }).click();
+    await page.getByRole("menuitem", { name: "Archive" }).click();
+    await expectToast(page, "Campaign archived");
+    expect(await archivedAt(completed.campaignId)).not.toBeNull();
+    await expect(archivedBadge).toHaveText("Archived");
+
+    await page.getByRole("button", { name: "Campaign actions" }).click();
+    await page.getByRole("menuitem", { name: "Unarchive" }).click();
+    await expectToast(page, "Campaign unarchived");
+    expect(await archivedAt(completed.campaignId)).toBeNull();
+    await expect(archivedBadge).not.toBeVisible();
   });
 });

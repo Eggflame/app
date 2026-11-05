@@ -8,6 +8,10 @@ import type { Prisma } from "@/generated/prisma/client";
 import { toCents } from "@/lib/money";
 import { db } from "@/lib/prisma";
 
+export const notArchivedCampaign = {
+  OR: [{ archivedAt: null }, { archivedAt: { isSet: false } }],
+} satisfies Prisma.CampaignWhereInput;
+
 export const getCampaigns = async () => {
   return await db.campaign.findMany({
     select: { id: true, name: true, status: true, currency: true },
@@ -21,7 +25,10 @@ export const getRecentCampaigns = async (
   statuses?: CampaignStatus[],
 ) => {
   return await db.campaign.findMany({
-    where: statuses && statuses.length > 0 ? { status: { in: statuses } } : {},
+    where: {
+      ...notArchivedCampaign,
+      ...(statuses && statuses.length > 0 && { status: { in: statuses } }),
+    },
     orderBy: { createdAt: "desc" },
     take,
     select: {
@@ -45,6 +52,7 @@ export const getCampaignsForAdminTable = async () => {
       platformFeeAmount: true,
       createdAt: true,
       updatedAt: true,
+      archivedAt: true,
       brandId: true,
       brand: { select: { organization: { select: { name: true } } } },
       lineItems: {
@@ -135,6 +143,17 @@ export const getCampaignWithInvoicesAndPayouts = async (id: string) => {
   return await db.campaign.findUnique({
     where: { id },
     include: { invoices: true, payouts: true },
+  });
+};
+
+export const setCampaignArchivedAt = async (
+  id: string,
+  archivedAt: Date | null,
+) => {
+  return await db.campaign.update({
+    where: { id },
+    data: { archivedAt },
+    select: { id: true, archivedAt: true },
   });
 };
 

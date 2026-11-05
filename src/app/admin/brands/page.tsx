@@ -16,8 +16,9 @@ export default async function BrandsPage() {
     currency: brand.currency,
     country: brand.billingAddress?.country ?? null,
     hasStripeCustomer: brand.stripeCustomerId != null,
-    activeCampaignCount: brand.campaigns.filter((c) => c.status === "active")
-      .length,
+    activeCampaignCount: brand.campaigns.filter(
+      (c) => c.status === "active" && c.archivedAt == null,
+    ).length,
     deleteBlocker: deriveDeleteBlocker("brand", {
       activeOrCompletedCampaigns: brand.campaigns.filter((c) =>
         ["active", "completed"].includes(c.status),

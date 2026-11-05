@@ -1,6 +1,8 @@
 "use client";
 
 import {
+  Archive,
+  ArchiveRestore,
   ArrowUpRight,
   Ban,
   Copy,
@@ -34,6 +36,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import {
   adminDuplicateCampaignAction,
+  adminSetCampaignArchivedAction,
   adminTransitionCampaignStatusAction,
 } from "@/features/campaigns/actions";
 import { DeleteDraftDialog } from "@/features/campaigns/components/admin/delete-draft-dialog";
@@ -48,6 +51,8 @@ export type CampaignHeaderActionAvailability = {
   voidInvoice: boolean;
   cancelCampaign: boolean;
   deleteDraft: boolean;
+  archive: boolean;
+  unarchive: boolean;
 };
 
 /**
@@ -61,6 +66,7 @@ export function campaignHeaderActionAvailability(
   status: CampaignStatus,
   stripeInvoiceUrl: string | null,
   invoiceStatus: string | null = null,
+  archived = false,
 ): CampaignHeaderActionAvailability {
   return {
     duplicate: true,
@@ -69,6 +75,8 @@ export function campaignHeaderActionAvailability(
     voidInvoice: status === "active" && invoiceStatus === "open",
     cancelCampaign: status === "active",
     deleteDraft: status === "draft",
+    archive: status !== "draft" && !archived,
+    unarchive: status !== "draft" && archived,
   };
 }
 
@@ -78,12 +86,14 @@ export function CampaignHeaderActions({
   brandId,
   stripeInvoiceUrl = null,
   invoice = null,
+  archived = false,
 }: {
   campaignId: string;
   campaignStatus: CampaignStatus;
   brandId: string;
   stripeInvoiceUrl?: string | null;
   invoice?: { id: string; status: string | null } | null;
+  archived?: boolean;
 }) {
   const [voidOpen, setVoidOpen] = useState(false);
   const [cancelOpen, setCancelOpen] = useState(false);
@@ -120,10 +130,20 @@ export function CampaignHeaderActions({
       toast.error(error.serverError ?? "Failed to cancel campaign"),
   });
 
+  const setArchived = useAction(adminSetCampaignArchivedAction, {
+    onSuccess: ({ input }) =>
+      toast.success(
+        input.archived ? "Campaign archived" : "Campaign unarchived",
+      ),
+    onError: ({ error }) =>
+      toast.error(error.serverError ?? "Failed to update campaign"),
+  });
+
   const availability = campaignHeaderActionAvailability(
     campaignStatus,
     stripeInvoiceUrl,
     invoice?.status ?? null,
+    archived,
   );
 
   return (
@@ -134,7 +154,7 @@ export function CampaignHeaderActions({
             variant="ghost"
             size="icon-sm"
             aria-label="Campaign actions"
-            disabled={duplicate.isPending}
+            disabled={duplicate.isPending || setArchived.isPending}
           >
             <MoreVertical className="size-4" />
           </Button>
@@ -172,6 +192,16 @@ export function CampaignHeaderActions({
             >
               <Copy />
               Copy campaign link
+            </DropdownMenuItem>
+          )}
+          {(availability.archive || availability.unarchive) && (
+            <DropdownMenuItem
+              onSelect={() =>
+                setArchived.execute({ campaignId, archived: !archived })
+              }
+            >
+              {archived ? <ArchiveRestore /> : <Archive />}
+              {archived ? "Unarchive" : "Archive"}
             </DropdownMenuItem>
           )}
           {(availability.voidInvoice || availability.cancelCampaign) && (

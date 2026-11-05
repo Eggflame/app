@@ -107,7 +107,7 @@ export const getCreatorsForAdminTable = async () => {
       campaignLineItems: {
         select: {
           campaignId: true,
-          campaign: { select: { status: true } },
+          campaign: { select: { status: true, archivedAt: true } },
           _count: { select: { payouts: true } },
         },
       },
@@ -296,6 +296,7 @@ export const getCreatorDetail = async (organizationId: string) => {
       name: true,
       status: true,
       createdAt: true,
+      archivedAt: true,
       brand: { select: { organization: { select: { name: true } } } },
     },
     orderBy: { createdAt: "desc" },
@@ -308,6 +309,7 @@ export const getCreatorDetail = async (organizationId: string) => {
       name: c.name,
       status: c.status,
       createdAt: c.createdAt,
+      archived: c.archivedAt != null,
       brand: { name: c.brand.organization.name },
     })),
   };

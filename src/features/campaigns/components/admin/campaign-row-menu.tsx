@@ -1,6 +1,13 @@
 "use client";
 
-import { AlertTriangle, CopyPlus, MoreVertical, Trash2 } from "lucide-react";
+import {
+  AlertTriangle,
+  Archive,
+  ArchiveRestore,
+  CopyPlus,
+  MoreVertical,
+  Trash2,
+} from "lucide-react";
 import { useAction } from "next-safe-action/hooks";
 import { useState } from "react";
 import { toast } from "sonner";
@@ -25,6 +32,7 @@ import {
 import {
   adminDeleteCampaignAction,
   adminDuplicateCampaignAction,
+  adminSetCampaignArchivedAction,
 } from "@/features/campaigns/actions";
 import { awaitRedirect } from "@/lib/await-redirect";
 
@@ -33,6 +41,7 @@ interface CampaignRowMenuProps {
   brandId: string;
   campaignName: string;
   isDraft: boolean;
+  archived: boolean;
 }
 
 export function CampaignRowMenu({
@@ -40,6 +49,7 @@ export function CampaignRowMenu({
   brandId,
   campaignName,
   isDraft,
+  archived,
 }: CampaignRowMenuProps) {
   const [deleteOpen, setDeleteOpen] = useState(false);
 
@@ -63,7 +73,18 @@ export function CampaignRowMenu({
     },
   });
 
-  const isPending = duplicate.isPending || deleteAction.isPending;
+  const setArchived = useAction(adminSetCampaignArchivedAction, {
+    onSuccess: ({ input }) =>
+      toast.success(
+        input.archived ? "Campaign archived" : "Campaign unarchived",
+      ),
+    onError: ({ error }) => {
+      toast.error(error.serverError ?? "Failed to update campaign");
+    },
+  });
+
+  const isPending =
+    duplicate.isPending || deleteAction.isPending || setArchived.isPending;
 
   return (
     <div className="flex justify-end">
@@ -111,6 +132,16 @@ export function CampaignRowMenu({
             <CopyPlus />
             Duplicate
           </DropdownMenuItem>
+          {!isDraft && (
+            <DropdownMenuItem
+              onSelect={() =>
+                setArchived.execute({ campaignId, archived: !archived })
+              }
+            >
+              {archived ? <ArchiveRestore /> : <Archive />}
+              {archived ? "Unarchive" : "Archive"}
+            </DropdownMenuItem>
+          )}
           {isDraft && (
             <DropdownMenuItem
               variant="destructive"

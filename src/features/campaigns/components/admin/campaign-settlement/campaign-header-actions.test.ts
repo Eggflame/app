@@ -15,6 +15,8 @@ describe("campaignHeaderActionAvailability", () => {
       voidInvoice: true,
       cancelCampaign: true,
       deleteDraft: false,
+      archive: true,
+      unarchive: false,
     });
   });
 
@@ -36,6 +38,8 @@ describe("campaignHeaderActionAvailability", () => {
       voidInvoice: false,
       cancelCampaign: true,
       deleteDraft: false,
+      archive: true,
+      unarchive: false,
     });
   });
 
@@ -48,6 +52,8 @@ describe("campaignHeaderActionAvailability", () => {
       voidInvoice: false,
       cancelCampaign: false,
       deleteDraft: true,
+      archive: false,
+      unarchive: false,
     });
   });
 
@@ -64,6 +70,8 @@ describe("campaignHeaderActionAvailability", () => {
       voidInvoice: false,
       cancelCampaign: false,
       deleteDraft: true,
+      archive: false,
+      unarchive: false,
     });
   });
 
@@ -79,6 +87,8 @@ describe("campaignHeaderActionAvailability", () => {
       voidInvoice: false,
       cancelCampaign: false,
       deleteDraft: false,
+      archive: true,
+      unarchive: false,
     });
   });
 
@@ -91,6 +101,30 @@ describe("campaignHeaderActionAvailability", () => {
       voidInvoice: false,
       cancelCampaign: false,
       deleteDraft: false,
+      archive: true,
+      unarchive: false,
     });
+  });
+
+  it("archived completed campaign: unarchive instead of archive", () => {
+    const availability = campaignHeaderActionAvailability(
+      "completed",
+      null,
+      null,
+      true,
+    );
+    expect(availability.archive).toBe(false);
+    expect(availability.unarchive).toBe(true);
+  });
+
+  it("draft campaign never offers archive or unarchive", () => {
+    const availability = campaignHeaderActionAvailability(
+      "draft",
+      null,
+      null,
+      true,
+    );
+    expect(availability.archive).toBe(false);
+    expect(availability.unarchive).toBe(false);
   });
 });

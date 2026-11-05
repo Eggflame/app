@@ -24,7 +24,7 @@ export const getBrandsForAdminTable = async () => {
       currency: true,
       billingAddress: true,
       organization: { select: { id: true, name: true, createdAt: true } },
-      campaigns: { select: { status: true } },
+      campaigns: { select: { status: true, archivedAt: true } },
       _count: { select: { invoices: true } },
     },
   });
@@ -167,6 +167,7 @@ export const getBrandDetail = async (organizationId: string) => {
               name: true,
               status: true,
               createdAt: true,
+              archivedAt: true,
               lineItems: {
                 select: {
                   creator: {
@@ -211,6 +212,7 @@ export const getBrandDetail = async (organizationId: string) => {
         name: c.name,
         status: c.status,
         createdAt: c.createdAt,
+        archived: c.archivedAt != null,
         lineItems: c.lineItems.map((li) => ({
           creator: li.creator ? { name: li.creator.organization.name } : null,
         })),

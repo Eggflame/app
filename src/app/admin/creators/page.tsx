@@ -46,7 +46,10 @@ export default async function CreatorsPage() {
       payoutMode: creator.payoutMode,
       activeCampaignCount: new Set(
         creator.campaignLineItems
-          .filter((li) => li.campaign.status === "active")
+          .filter(
+            (li) =>
+              li.campaign.status === "active" && li.campaign.archivedAt == null,
+          )
           .map((li) => li.campaignId),
       ).size,
       deleteBlocker: deriveDeleteBlocker("creator", {

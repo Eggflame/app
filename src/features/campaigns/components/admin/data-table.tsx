@@ -7,8 +7,9 @@ import { DataTable } from "@/components/data-table/data-table";
 import { DataTableToolbar } from "@/components/data-table/data-table-toolbar";
 import { EmptyState } from "@/components/shared/empty-state";
 import { Button } from "@/components/ui/button";
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { usePersistedDataTable } from "@/hooks/use-persisted-data-table";
-import { type CampaignRow, columns } from "./columns";
+import { type CampaignRow, type CampaignView, columns } from "./columns";
 
 interface DataTableProps {
   data: CampaignRow[];
@@ -19,15 +20,32 @@ export function CampaignsDataTable({ data }: DataTableProps) {
   const { table } = usePersistedDataTable({
     data,
     columns,
-    storageKey: "admin-table:campaigns",
+    storageKey: "admin-table:campaigns:v2",
     initialState: {
       sorting: [{ id: "waitingOn", desc: false }],
-      columnVisibility: { createdAt: false },
+      columnFilters: [{ id: "view", value: "current" }],
+      columnVisibility: { createdAt: false, view: false },
       pagination: { pageSize: 10, pageIndex: 0 },
     },
     clearOnDefault: true,
     getRowId: (row) => row.id,
   });
+
+  const viewColumn = table.getColumn("view");
+  const view: CampaignView =
+    viewColumn?.getFilterValue() === "archived" ? "archived" : "current";
+
+  const viewSwitch = (
+    <Tabs
+      value={view}
+      onValueChange={(value) => viewColumn?.setFilterValue(value)}
+    >
+      <TabsList aria-label="Campaign view" className="h-8!">
+        <TabsTrigger value="current">Current</TabsTrigger>
+        <TabsTrigger value="archived">Archived</TabsTrigger>
+      </TabsList>
+    </Tabs>
+  );
 
   const addCampaignButton = (
     <Button size="sm" asChild>
@@ -53,7 +71,10 @@ export function CampaignsDataTable({ data }: DataTableProps) {
       table={table}
       onRowClick={(row) => router.push(`/admin/campaigns/${row.original.id}`)}
     >
-      <DataTableToolbar table={table}>{addCampaignButton}</DataTableToolbar>
+      <DataTableToolbar table={table} className="flex-wrap">
+        {viewSwitch}
+        {addCampaignButton}
+      </DataTableToolbar>
     </DataTable>
   );
 }
