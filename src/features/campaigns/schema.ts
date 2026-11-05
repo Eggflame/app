@@ -26,6 +26,12 @@ export const platformFeePercentSchema = z
     "Use at most two decimals",
   );
 
+export const paymentTermsDaysSchema = z
+  .number("Enter a number of days")
+  .int("Use whole days")
+  .min(0, "Payment terms must be between 0 and 365 days")
+  .max(365, "Payment terms must be between 0 and 365 days");
+
 export const getCampaignsSchema = z.object({
   cursor: z.string().nullable().optional(),
   order: z.literal("asc").or(z.literal("desc")).nullable().optional(),
@@ -48,6 +54,7 @@ export const createCampaignSchema = z.object({
   // Persisted as Int cents in the database.
   platformFeeAmount: z.number().min(0, "Fee must be non-negative").optional(),
   platformFeePercent: platformFeePercentSchema.nullable().optional(),
+  paymentTermsDays: paymentTermsDaysSchema.nullable().optional(),
 });
 
 export type CreateCampaignInput = z.infer<typeof createCampaignSchema>;
@@ -74,6 +81,7 @@ export const updateCampaignSchema = z.object({
   lineItems: z.array(updateLineItemSnapshotSchema).optional(),
   platformFeeAmount: z.number().min(0, "Fee must be non-negative").optional(),
   platformFeePercent: platformFeePercentSchema.nullable().optional(),
+  paymentTermsDays: paymentTermsDaysSchema.nullable().optional(),
 });
 
 export type UpdateCampaignInput = z.infer<typeof updateCampaignSchema>;

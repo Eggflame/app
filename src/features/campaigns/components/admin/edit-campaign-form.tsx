@@ -53,7 +53,11 @@ import {
   type CampaignTableCreator,
 } from "@/features/campaigns/components/admin/campaign-line-items-table";
 import { DeleteDraftDialog } from "@/features/campaigns/components/admin/delete-draft-dialog";
-import { updateCampaignSchema } from "@/features/campaigns/schema";
+import { PaymentTermsField } from "@/features/campaigns/components/admin/payment-terms-field";
+import {
+  paymentTermsDaysSchema,
+  updateCampaignSchema,
+} from "@/features/campaigns/schema";
 import { brandHasStripeCustomer } from "@/features/campaigns/stripe-customer-gate";
 import { useCampaignFxRates } from "@/features/campaigns/use-campaign-fx-rates";
 import type { Campaign } from "@/generated/prisma/client";
@@ -69,6 +73,7 @@ type BrandWithOrg = {
 const schema = updateCampaignSchema.extend({
   brandId: z.string(),
   id: z.string(),
+  paymentTermsDays: paymentTermsDaysSchema,
 });
 
 type FormValues = z.infer<typeof schema>;
@@ -92,6 +97,10 @@ interface EditCampaignFormProps {
 
 const FORM_ID = "edit-campaign-form";
 
+function brandPaymentTerms(brand: { paymentTerms: number | null }) {
+  return brand.paymentTerms ?? DEFAULT_PAYMENT_TERMS_DAYS;
+}
+
 export function EditCampaignForm({
   initialData,
   brands,
@@ -113,6 +122,7 @@ export function EditCampaignForm({
       referenceId: initialData.referenceId || "",
       platformFeeAmount: toMajor(initialData.platformFeeAmount),
       platformFeePercent: initialData.platformFeePercent,
+      paymentTermsDays: initialData.paymentTermsDays ?? paymentTerms,
       lineItems: lineItems.map((li) => ({
         id: li.id,
         description: li.description,
@@ -120,7 +130,7 @@ export function EditCampaignForm({
         creatorId: li.creatorId,
       })),
     }),
-    [initialData, lineItems],
+    [initialData, lineItems, paymentTerms],
   );
 
   const form = useForm<FormValues>({
@@ -141,9 +151,7 @@ export function EditCampaignForm({
   );
   const currency = selectedBrand?.currency ?? initialData.currency;
   const selectedBrandName = selectedBrand?.name ?? brandName;
-  const selectedPaymentTerms = selectedBrand
-    ? (selectedBrand.paymentTerms ?? DEFAULT_PAYMENT_TERMS_DAYS)
-    : paymentTerms;
+  const watchedPaymentTerms = form.watch("paymentTermsDays");
   const vatTreatment = selectedBrand?.vatTreatment ?? brandVatTreatment;
   const savedCurrency = currency === initialData.currency;
   const liveFxRates = useCampaignFxRates(savedCurrency ? null : currency);
@@ -220,7 +228,25 @@ export function EditCampaignForm({
                   <Field data-invalid={fieldState.invalid}>
                     <FieldLabel required>Brand</FieldLabel>
                     <Select
-                      onValueChange={field.onChange}
+                      onValueChange={(nextBrandId) => {
+                        const previousTerms = selectedBrand
+                          ? brandPaymentTerms(selectedBrand)
+                          : paymentTerms;
+                        field.onChange(nextBrandId);
+                        const nextBrand = brands.find(
+                          (brand) => brand.id === nextBrandId,
+                        );
+                        if (
+                          nextBrand &&
+                          form.getValues("paymentTermsDays") === previousTerms
+                        ) {
+                          form.setValue(
+                            "paymentTermsDays",
+                            brandPaymentTerms(nextBrand),
+                            { shouldDirty: true, shouldValidate: true },
+                          );
+                        }
+                      }}
                       value={field.value}
                       disabled={initialData.status !== "draft"}
                     >
@@ -292,6 +318,21 @@ export function EditCampaignForm({
                   </Field>
                 )}
               />
+
+              <Controller
+                control={form.control}
+                name="paymentTermsDays"
+                render={({ field, fieldState }) => (
+                  <PaymentTermsField
+                    name={field.name}
+                    value={field.value}
+                    onChange={field.onChange}
+                    onBlur={field.onBlur}
+                    inputRef={field.ref}
+                    error={fieldState.error?.message}
+                  />
+                )}
+              />
             </FieldGroup>
           </FieldSet>
         </SectionShell>
@@ -356,7 +397,7 @@ export function EditCampaignForm({
           campaignId={initialData.id}
           brandId={initialData.brandId}
           brandName={selectedBrandName}
-          paymentTerms={selectedPaymentTerms}
+          paymentTerms={watchedPaymentTerms}
           invoiceTotal={invoiceTotal}
           currency={currency}
         />

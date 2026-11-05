@@ -41,7 +41,10 @@ import {
 } from "@/features/campaigns/stripe-customer-gate";
 import { getCreatorsVatByIds } from "@/features/creators/db";
 import { deleteInvoicesByCampaignId } from "@/features/invoices/db";
-import { dueDateForBrand } from "@/features/invoices/payment-terms";
+import {
+  dueDateFor,
+  paymentTermsDaysFor,
+} from "@/features/invoices/payment-terms";
 import { countPayoutsByCampaignId } from "@/features/payouts/db";
 import { logger } from "@/lib/logger";
 import { toCents } from "@/lib/money";
@@ -90,7 +93,7 @@ export const adminCreateCampaignAction = adminActionClient
       const paymentSettings = await getBrandPaymentSettings(brandId);
 
       const result = await activateCampaign(campaign.id, {
-        dueDate: dueDateForBrand(paymentSettings),
+        dueDate: dueDateFor(data, paymentSettings),
       });
 
       if (result.kind === "failed") {
@@ -163,6 +166,10 @@ async function buildDraftInvoiceSnapshot(
       typeof data.platformFeeAmount === "number"
         ? toCents(data.platformFeeAmount)
         : existing.platformFeeAmount,
+    paymentTermsDays:
+      data.paymentTermsDays === undefined
+        ? existing.paymentTermsDays
+        : data.paymentTermsDays,
     lineItems,
     ...(newBrand && {
       brandId: newBrand.id,
@@ -202,6 +209,13 @@ function invoiceFieldsChanged(
   ) {
     return true;
   }
+  if (
+    data.paymentTermsDays !== undefined &&
+    paymentTermsDaysFor(data, existing.brand) !==
+      paymentTermsDaysFor(existing, existing.brand)
+  ) {
+    return true;
+  }
   if (data.lineItems !== undefined) {
     const incoming = lineItemKeys(
       data.lineItems.map((item) => ({
@@ -222,8 +236,8 @@ function invoiceFieldsChanged(
  * Keeps a draft campaign's Stripe draft invoice in sync with an incoming
  * edit before the DB write lands, so a Stripe failure never leaves a saved
  * change unbilled. A no-op for edits that change neither the brand nor any
- * invoice-affecting value (name, reference, line items, platform fee): a
- * brief-only or internal-notes-only save never calls Stripe.
+ * invoice-affecting value (name, reference, line items, platform fee,
+ * payment terms): a brief-only or internal-notes-only save never calls Stripe.
  *
  * A brand switch onto a brand missing a Stripe customer, or a brand that no
  * longer exists, is left for `updateCampaign`'s own lookup to report so the
@@ -395,7 +409,7 @@ export const adminTransitionCampaignStatusAction = adminActionClient
     // Activation owns its own atomic flip; for other transitions, fall through.
     if (parsedInput.newStatus === "active") {
       const result = await activateCampaign(parsedInput.campaignId, {
-        dueDate: dueDateForBrand(existing.brand),
+        dueDate: dueDateFor(existing, existing.brand),
       });
 
       if (result.kind === "failed") {

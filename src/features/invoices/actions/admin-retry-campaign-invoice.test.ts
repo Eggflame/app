@@ -20,6 +20,7 @@ const NOW = new Date("2026-07-28T10:00:00.000Z");
 function setCampaign(
   overrides: Partial<{
     status: string;
+    paymentTermsDays: number | null;
     brand: { stripeCustomerId: string | null; paymentTerms: number | null };
   }> = {},
 ) {
@@ -27,6 +28,7 @@ function setCampaign(
     id: "cmp_1",
     status: "active",
     brandId: "brand_1",
+    paymentTermsDays: null,
     brand: {
       stripeCustomerId: "cus_1",
       paymentTerms: null,
@@ -128,6 +130,17 @@ describe("adminRetryCampaignInvoiceAction", () => {
       "cmp_1",
       addDays(NOW, 14),
     );
+  });
+
+  it("prefers the campaign's payment terms over the brand's", async () => {
+    setCampaign({
+      paymentTermsDays: 7,
+      brand: { stripeCustomerId: "cus_1", paymentTerms: 14 },
+    });
+
+    await adminRetryCampaignInvoiceAction({ campaignId: "cmp_1" });
+
+    expect(issueCampaignInvoice).toHaveBeenCalledWith("cmp_1", addDays(NOW, 7));
   });
 
   it("surfaces the reason issueCampaignInvoice fails with", async () => {

@@ -257,6 +257,7 @@ model Campaign {
   currency           String         @default("EUR") // snapshotted from Brand.currency at creation; never mutated
   platformFeeAmount  Int            @default(0) // cents in campaign currency — Eggflame platform fee
   platformFeePercent Float? // percentage of the line item subtotal; null means the fee is a fixed amount
+  paymentTermsDays   Int? // invoice payment terms in days; null means use the brand's terms
   createdAt          DateTime       @default(now())
   updatedAt          DateTime       @updatedAt
   activatedAt        DateTime? // set on draft → active flip

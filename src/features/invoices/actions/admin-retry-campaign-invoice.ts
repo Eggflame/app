@@ -4,7 +4,7 @@ import { z } from "zod";
 import { issueCampaignInvoice } from "@/features/campaigns/activate";
 import { getCampaignForActivation } from "@/features/campaigns/db";
 import { getLatestInvoiceForCampaign } from "@/features/invoices/db";
-import { dueDateForBrand } from "@/features/invoices/payment-terms";
+import { dueDateFor } from "@/features/invoices/payment-terms";
 import { logger } from "@/lib/logger";
 import { ActionError, adminActionClient } from "@/lib/safe-action";
 
@@ -24,7 +24,7 @@ export const adminRetryCampaignInvoiceAction = adminActionClient
       throw new ActionError("Campaign already has an invoice");
     }
 
-    const dueDate = dueDateForBrand(campaign.brand);
+    const dueDate = dueDateFor(campaign, campaign.brand);
     const result = await issueCampaignInvoice(campaignId, dueDate);
     if (result.kind === "failed") {
       throw new ActionError(result.reason);

@@ -1,4 +1,3 @@
-import { DEFAULT_PAYMENT_TERMS_DAYS } from "@/config/money";
 import { deriveBrandVatTreatment } from "@/features/brands/vat-treatment";
 import type { DraftInvoiceCampaign } from "@/features/campaigns/db";
 import {
@@ -16,6 +15,7 @@ import {
   getLiveInvoiceForCampaign,
   updateInvoiceStripeFields,
 } from "@/features/invoices/db";
+import { paymentTermsDaysFor } from "@/features/invoices/payment-terms";
 import {
   createStripeDraftInvoice,
   deleteStripeDraftInvoice,
@@ -89,7 +89,7 @@ export async function ensureDraftInvoice(
       description: campaign.name,
       amountCents: total,
       reference: campaign.referenceId,
-      daysUntilDue: campaign.brand.paymentTerms ?? DEFAULT_PAYMENT_TERMS_DAYS,
+      daysUntilDue: paymentTermsDaysFor(campaign, campaign.brand),
       taxRateId,
     };
 

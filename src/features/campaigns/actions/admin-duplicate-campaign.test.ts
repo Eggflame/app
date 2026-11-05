@@ -31,6 +31,7 @@ function sourceCampaign(overrides: Record<string, unknown> = {}) {
     currency: "EUR",
     platformFeeAmount: 1_250,
     platformFeePercent: null,
+    paymentTermsDays: null,
     brand: { stripeCustomerId: "cus_1" },
     lineItems: [
       {
@@ -135,6 +136,18 @@ describe("adminDuplicateCampaignAction", () => {
           platformFeeAmount: 3_750,
           platformFeePercent: 25,
         }),
+      }),
+    );
+  });
+
+  it("copies the campaign's payment terms", async () => {
+    resolve(db.campaign.findUnique, sourceCampaign({ paymentTermsDays: 14 }));
+
+    await adminDuplicateCampaignAction({ id: "cmp_1" });
+
+    expect(db.campaign.create).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({ paymentTermsDays: 14 }),
       }),
     );
   });

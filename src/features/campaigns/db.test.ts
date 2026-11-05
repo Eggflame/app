@@ -118,6 +118,14 @@ describe("createCampaign", () => {
     });
   });
 
+  it("stores the campaign's payment terms, including zero days", async () => {
+    await createCampaign("brand_1", { name: "Spring", paymentTermsDays: 0 });
+
+    expect(vi.mocked(db.campaign.create).mock.calls[0][0]).toMatchObject({
+      data: { paymentTermsDays: 0 },
+    });
+  });
+
   it("omits platformFeeAmount entirely when it is not provided", async () => {
     await createCampaign("brand_1", { name: "Spring" });
 
@@ -271,6 +279,27 @@ describe("updateCampaign", () => {
 
     const result = await updateCampaign("cmp_1", "brand_1", {
       platformFeePercent: 25,
+    });
+
+    expect(result).toEqual({ kind: "locked" });
+  });
+
+  it("writes the campaign's payment terms on a draft", async () => {
+    setExistingCampaign({ status: "draft" });
+
+    await updateCampaign("cmp_1", "brand_1", { paymentTermsDays: 14 });
+
+    expect(batchOps()[0].args).toEqual({
+      where: { id: "cmp_1" },
+      data: { paymentTermsDays: 14 },
+    });
+  });
+
+  it("locks the payment terms outside draft", async () => {
+    setExistingCampaign({ status: "active" });
+
+    const result = await updateCampaign("cmp_1", "brand_1", {
+      paymentTermsDays: 14,
     });
 
     expect(result).toEqual({ kind: "locked" });

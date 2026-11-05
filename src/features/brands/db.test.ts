@@ -175,6 +175,7 @@ describe("getBrandsForCampaignCreate", () => {
         stripeCustomerId: "cus_1",
         taxId: "GB123",
         billingAddress: { line1: "1 High St" },
+        paymentTerms: 45,
         organization: { name: "Acme", slug: "acme" },
       },
     ]);
@@ -189,6 +190,7 @@ describe("getBrandsForCampaignCreate", () => {
         stripeCustomerId: "cus_1",
         taxId: "GB123",
         billingAddress: { line1: "1 High St" },
+        paymentTerms: 45,
       },
     ]);
   });
@@ -202,6 +204,7 @@ describe("getBrandsForCampaignCreate", () => {
         stripeCustomerId: null,
         taxId: null,
         billingAddress: null,
+        paymentTerms: null,
         organization: { name: "Acme", slug: "acme" },
       },
     ]);

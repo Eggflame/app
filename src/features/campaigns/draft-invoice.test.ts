@@ -72,6 +72,7 @@ function buildCampaign(
     name: "Spring Drop",
     referenceId: "REF-1",
     platformFeeAmount: 0,
+    paymentTermsDays: null,
     status: "draft",
     brand: buildBrand(),
     lineItems: [buildLineItem(50_000)],
@@ -109,6 +110,27 @@ describe("ensureDraftInvoice", () => {
 
     expect(createStripeDraftInvoice).toHaveBeenCalledWith(
       expect.objectContaining({ daysUntilDue: 14 }),
+    );
+  });
+
+  it("passes the campaign's payment terms over the brand's", async () => {
+    resolve(getLiveInvoiceForCampaign, null);
+    resolve(createStripeDraftInvoice, { id: "in_1", status: "draft" });
+    resolve(createInvoiceRecord, {
+      id: "inv_1",
+      stripeInvoiceId: "in_1",
+      stripeInvoiceStatus: "draft",
+    });
+
+    await ensureDraftInvoice(
+      buildCampaign({
+        paymentTermsDays: 7,
+        brand: buildBrand({ paymentTerms: 14 }),
+      }),
+    );
+
+    expect(createStripeDraftInvoice).toHaveBeenCalledWith(
+      expect.objectContaining({ daysUntilDue: 7 }),
     );
   });
 

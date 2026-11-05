@@ -4,6 +4,7 @@ import {
   createCampaignSchema,
   createLineItemSchema,
   getCampaignsSchema,
+  paymentTermsDaysSchema,
   platformFeePercentSchema,
   transitionCampaignStatusSchema,
   updateCampaignSchema,
@@ -206,6 +207,43 @@ describe("platformFeePercent on the campaign schemas", () => {
   it("rejects an out-of-range percentage on update", () => {
     const result = updateCampaignSchema.safeParse({ platformFeePercent: 150 });
     expect(result.success).toBe(false);
+  });
+});
+
+describe("paymentTermsDaysSchema", () => {
+  it.each([0, 14, 30, 365])("accepts %s", (value) => {
+    expect(paymentTermsDaysSchema.safeParse(value).success).toBe(true);
+  });
+
+  it.each([-1, 366])("rejects %s as out of range", (value) => {
+    const result = paymentTermsDaysSchema.safeParse(value);
+    expect(result.success).toBe(false);
+    expect(result.error?.issues[0]?.message).toBe(
+      "Payment terms must be between 0 and 365 days",
+    );
+  });
+
+  it("rejects a fraction of a day", () => {
+    const result = paymentTermsDaysSchema.safeParse(14.5);
+    expect(result.success).toBe(false);
+    expect(result.error?.issues[0]?.message).toBe("Use whole days");
+  });
+});
+
+describe("paymentTermsDays on the campaign schemas", () => {
+  it("accepts terms on create", () => {
+    const result = createCampaignSchema.safeParse({
+      name: "Spring push",
+      paymentTermsDays: 14,
+    });
+    expect(result.success).toBe(true);
+    expect(result.data?.paymentTermsDays).toBe(14);
+  });
+
+  it("accepts null on update, meaning the brand's terms", () => {
+    const result = updateCampaignSchema.safeParse({ paymentTermsDays: null });
+    expect(result.success).toBe(true);
+    expect(result.data?.paymentTermsDays).toBeNull();
   });
 });
 

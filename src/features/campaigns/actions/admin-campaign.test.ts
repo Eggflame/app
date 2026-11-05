@@ -84,6 +84,7 @@ function existingDraftCampaign(overrides: Record<string, unknown> = {}) {
     referenceId: "REF-1",
     currency: "EUR",
     platformFeeAmount: 0,
+    paymentTermsDays: null,
     brand: {
       stripeCustomerId: "cus_1",
       billingAddress: null,
@@ -181,6 +182,24 @@ describe("adminCreateCampaignAction", () => {
 
     expect(activateCampaign).toHaveBeenCalledWith("cmp_1", {
       dueDate: addDays(NOW, 45),
+    });
+  });
+
+  it("derives dueDate from the campaign's payment terms over the brand's", async () => {
+    await adminCreateCampaignAction({
+      brandId: "brd_1",
+      name: "Spring Drop",
+      status: "active",
+      paymentTermsDays: 7,
+    });
+
+    expect(db.campaign.create).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({ paymentTermsDays: 7 }),
+      }),
+    );
+    expect(activateCampaign).toHaveBeenCalledWith("cmp_1", {
+      dueDate: addDays(NOW, 7),
     });
   });
 
@@ -517,6 +536,32 @@ describe("adminUpdateCampaignAction", () => {
     expect(result).toHaveProperty("data");
     expect(ensureDraftInvoice).not.toHaveBeenCalled();
     expect(deleteDraftInvoicesForCampaign).not.toHaveBeenCalled();
+  });
+
+  it("does not call Stripe when the submitted terms match the brand's terms", async () => {
+    resolve(db.campaign.findUnique, existingDraftCampaign());
+
+    await adminUpdateCampaignAction({
+      id: "cmp_1",
+      brandId: "brd_1",
+      data: { name: "Spring Drop", paymentTermsDays: 45 },
+    });
+
+    expect(ensureDraftInvoice).not.toHaveBeenCalled();
+  });
+
+  it("syncs Stripe with the new terms when the payment terms change", async () => {
+    resolve(db.campaign.findUnique, existingDraftCampaign());
+
+    await adminUpdateCampaignAction({
+      id: "cmp_1",
+      brandId: "brd_1",
+      data: { name: "Spring Drop", paymentTermsDays: 14 },
+    });
+
+    expect(ensureDraftInvoice).toHaveBeenCalledWith(
+      expect.objectContaining({ paymentTermsDays: 14 }),
+    );
   });
 
   it("syncs Stripe when a line item amount changes inside the full form state", async () => {
@@ -952,10 +997,12 @@ describe("adminTransitionCampaignStatusAction", () => {
     brand: Record<string, unknown> = {
       paymentTerms: 45,
     },
+    paymentTermsDays: number | null = null,
   ) {
     resolve(db.campaign.findUnique, {
       id: "cmp_1",
       status,
+      paymentTermsDays,
       brand,
     });
   }
@@ -1007,6 +1054,19 @@ describe("adminTransitionCampaignStatusAction", () => {
     });
     expect(result).toMatchObject({ data: { status: "active" } });
     expect(cancelCampaign).not.toHaveBeenCalled();
+  });
+
+  it("derives dueDate from the campaign's own payment terms when set", async () => {
+    setCampaign("draft", { paymentTerms: 45 }, 10);
+
+    await adminTransitionCampaignStatusAction({
+      campaignId: "cmp_1",
+      newStatus: "active",
+    });
+
+    expect(activateCampaign).toHaveBeenCalledWith("cmp_1", {
+      dueDate: addDays(NOW, 10),
+    });
   });
 
   it("defaults to 30-day terms when the brand has no paymentTerms", async () => {

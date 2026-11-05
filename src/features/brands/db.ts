@@ -128,6 +128,7 @@ export const getBrandsForCampaignCreate = async () => {
       stripeCustomerId: true,
       taxId: true,
       billingAddress: true,
+      paymentTerms: true,
       organization: { select: { name: true, slug: true } },
     },
     orderBy: { organization: { name: "asc" } },
@@ -141,6 +142,7 @@ export const getBrandsForCampaignCreate = async () => {
     stripeCustomerId: r.stripeCustomerId,
     taxId: r.taxId,
     billingAddress: r.billingAddress,
+    paymentTerms: r.paymentTerms,
   }));
 };
 

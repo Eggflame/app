@@ -599,6 +599,46 @@ test.describe("campaign lifecycle", () => {
     const row = await filterByName(page, campaign.name);
     await expect(row).toContainText(otherBrand.name);
   });
+
+  test("a draft overrides the brand's payment terms, then locks them on activation", async ({
+    page,
+    stripe,
+  }) => {
+    const { campaign } = await seedBillableCampaign(stripe, {
+      brand: { paymentTerms: 45 },
+    });
+
+    await page.goto(`/admin/campaigns/${campaign.campaignId}`);
+
+    const termsInput = page.getByLabel("Payment terms (days)");
+    await expect(termsInput).toHaveValue("45");
+    const estimate = page.getByText(/^Estimated due date: /);
+    await expect(estimate).toBeVisible();
+    const brandEstimate = await estimate.textContent();
+
+    await termsInput.fill("7");
+    await expect(estimate).not.toHaveText(brandEstimate ?? "");
+
+    await page.getByRole("button", { name: "Save changes" }).click();
+    await expectToast(page, "Campaign updated successfully");
+
+    const saved = await prisma.campaign.findUniqueOrThrow({
+      where: { id: campaign.campaignId },
+    });
+    expect(saved.paymentTermsDays).toBe(7);
+
+    await page.getByRole("button", { name: "Activate campaign" }).click();
+    const dialog = page.getByRole("alertdialog");
+    await expect(dialog).toContainText("7-day terms");
+    await dialog.getByRole("button", { name: "Activate", exact: true }).click();
+    await expectToast(page, "Campaign activated");
+
+    await page.goto(`/admin/campaigns/${campaign.campaignId}`);
+    await expect(statusBadge(page)).toHaveText("active");
+    await expect(page.getByLabel("Payment terms (days)")).toHaveCount(0);
+    await expect(page.getByText("7 days")).toBeVisible();
+    await expect(page.getByText("Due", { exact: true })).toBeVisible();
+  });
 });
 
 test.describe("draft invoice", () => {

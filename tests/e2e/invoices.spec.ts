@@ -124,6 +124,63 @@ test.describe("brand invoices", () => {
     expect(campaignAfterActivation.status).toBe("active");
   });
 
+  test("activation sets the Stripe due date from the campaign's payment terms, not the brand's", async ({
+    page,
+    stripe,
+  }) => {
+    const seeded = await seedBillableCampaign(stripe, {
+      brand: { paymentTerms: 45 },
+    });
+    await prisma.campaign.update({
+      where: { id: seeded.campaign.campaignId },
+      data: { paymentTermsDays: 14 },
+    });
+
+    await page.goto(`/admin/campaigns/${seeded.campaign.campaignId}`);
+    await confirm(page, {
+      trigger: page.getByRole("button", { name: "Activate campaign" }),
+      confirm: "Activate",
+      exact: true,
+    });
+    await expectToast(page, "Campaign activated");
+
+    const invoice = await prisma.invoice.findFirstOrThrow({
+      where: { campaignId: seeded.campaign.campaignId },
+    });
+    const updateRequest = await stripe.lastRequest(STRIPE_ROUTES.updateInvoice);
+    expect(updateRequest).toMatchObject({
+      path: `/v1/invoices/${invoice.stripeInvoiceId}`,
+    });
+    const dueDateSeconds = Number(updateRequest?.input.due_date);
+    const expectedDueDate = Math.floor(Date.now() / 1000) + 14 * 24 * 60 * 60;
+    expect(dueDateSeconds).toBeGreaterThan(expectedDueDate - 60);
+    expect(dueDateSeconds).toBeLessThan(expectedDueDate + 60);
+    expect(invoice.stripeInvoiceDueDate).not.toBeNull();
+  });
+
+  test("activation keeps the brand's payment terms when the campaign has no override", async ({
+    page,
+    stripe,
+  }) => {
+    const seeded = await seedBillableCampaign(stripe, {
+      brand: { paymentTerms: 45 },
+    });
+
+    await page.goto(`/admin/campaigns/${seeded.campaign.campaignId}`);
+    await confirm(page, {
+      trigger: page.getByRole("button", { name: "Activate campaign" }),
+      confirm: "Activate",
+      exact: true,
+    });
+    await expectToast(page, "Campaign activated");
+
+    const updateRequest = await stripe.lastRequest(STRIPE_ROUTES.updateInvoice);
+    const dueDateSeconds = Number(updateRequest?.input.due_date);
+    const expectedDueDate = Math.floor(Date.now() / 1000) + 45 * 24 * 60 * 60;
+    expect(dueDateSeconds).toBeGreaterThan(expectedDueDate - 60);
+    expect(dueDateSeconds).toBeLessThan(expectedDueDate + 60);
+  });
+
   test("invoice.paid webhook marks the invoice paid, but the campaign only completes once its payout releases", async ({
     page,
     request,

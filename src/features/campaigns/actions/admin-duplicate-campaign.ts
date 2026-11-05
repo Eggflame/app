@@ -38,6 +38,7 @@ export const adminDuplicateCampaignAction = adminActionClient
       status: "draft",
       platformFeeAmount: toMajor(source.platformFeeAmount),
       platformFeePercent: source.platformFeePercent,
+      paymentTermsDays: source.paymentTermsDays,
       lineItems: source.lineItems.map((item) => ({
         description: item.description,
         amount: toMajor(item.amount),

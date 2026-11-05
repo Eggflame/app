@@ -44,6 +44,7 @@ import {
 } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
+import { DEFAULT_PAYMENT_TERMS_DAYS } from "@/config/money";
 import { deriveBrandVatTreatment } from "@/features/brands/vat-treatment";
 import { adminCreateCampaignAction } from "@/features/campaigns/actions";
 import { BrandStripeCustomerError } from "@/features/campaigns/components/admin/brand-stripe-customer-error";
@@ -51,6 +52,7 @@ import {
   CampaignLineItemsTableEditable,
   type CampaignTableCreator,
 } from "@/features/campaigns/components/admin/campaign-line-items-table";
+import { PaymentTermsField } from "@/features/campaigns/components/admin/payment-terms-field";
 import {
   campaignInvoiceTotals,
   grossCents,
@@ -62,6 +64,7 @@ import {
 } from "@/features/campaigns/platform-fee";
 import {
   createCampaignSchema,
+  paymentTermsDaysSchema,
   platformFeePercentSchema,
 } from "@/features/campaigns/schema";
 import { brandHasStripeCustomer } from "@/features/campaigns/stripe-customer-gate";
@@ -95,6 +98,7 @@ export interface CampaignCreateBrand {
   stripeCustomerId: string | null;
   taxId: string | null;
   billingAddress: Address;
+  paymentTerms: number | null;
 }
 
 export interface CampaignCreateCreator {
@@ -114,6 +118,7 @@ const formSchema = createCampaignSchema.extend({
   status: z.enum(["draft", "active"]),
   platformFeeAmount: z.number().min(0),
   platformFeePercent: platformFeePercentSchema.nullable(),
+  paymentTermsDays: paymentTermsDaysSchema,
   lineItems: z.array(
     z.object({
       description: z.string(),
@@ -135,8 +140,15 @@ function emptyDefaults(): FormValues {
     status: "draft",
     platformFeeAmount: 0,
     platformFeePercent: DEFAULT_PLATFORM_FEE_PERCENT,
+    paymentTermsDays: DEFAULT_PAYMENT_TERMS_DAYS,
     lineItems: [],
   };
+}
+
+function brandPaymentTerms(
+  brand: { paymentTerms: number | null } | null | undefined,
+) {
+  return brand?.paymentTerms ?? DEFAULT_PAYMENT_TERMS_DAYS;
 }
 
 interface CampaignCreatePageProps {
@@ -177,6 +189,11 @@ export function CampaignCreatePage({
     if (!brands.some((b) => b.id === initialBrandId)) return;
     appliedPresetRef.current = true;
     form.setValue("brandId", initialBrandId, { shouldDirty: false });
+    form.setValue(
+      "paymentTermsDays",
+      brandPaymentTerms(brands.find((b) => b.id === initialBrandId)),
+      { shouldDirty: false },
+    );
     void setInitialBrandId(null);
   }, [initialBrandId, brands, form, setInitialBrandId]);
 
@@ -286,6 +303,7 @@ export function CampaignCreatePage({
         status: values.status,
         platformFeeAmount: values.platformFeeAmount,
         platformFeePercent: values.platformFeePercent,
+        paymentTermsDays: values.paymentTermsDays,
         lineItems: values.lineItems.length
           ? values.lineItems.map((li) => ({
               description: li.description,
@@ -324,12 +342,24 @@ export function CampaignCreatePage({
       });
       return;
     }
+    selectBrand(nextBrandId);
+  }
+
+  function selectBrand(nextBrandId: string) {
+    const previousTerms = brandPaymentTerms(selectedBrand);
     form.setValue("brandId", nextBrandId, { shouldDirty: true });
+    if (form.getValues("paymentTermsDays") === previousTerms) {
+      form.setValue(
+        "paymentTermsDays",
+        brandPaymentTerms(brands.find((b) => b.id === nextBrandId)),
+        { shouldDirty: true, shouldValidate: true },
+      );
+    }
   }
 
   function confirmBrandSwap() {
     if (!pendingBrandSwap) return;
-    form.setValue("brandId", pendingBrandSwap.brandId, { shouldDirty: true });
+    selectBrand(pendingBrandSwap.brandId);
     replace([]);
     setPendingBrandSwap(null);
     toast.success(
@@ -409,6 +439,20 @@ export function CampaignCreatePage({
                   />
                   <FieldDescription>Appears on the invoice.</FieldDescription>
                 </Field>
+              )}
+            />
+            <Controller
+              control={form.control}
+              name="paymentTermsDays"
+              render={({ field, fieldState }) => (
+                <PaymentTermsField
+                  name={field.name}
+                  value={field.value}
+                  onChange={field.onChange}
+                  onBlur={field.onBlur}
+                  inputRef={field.ref}
+                  error={fieldState.error?.message}
+                />
               )}
             />
           </FieldGroup>
