@@ -6,6 +6,7 @@ import {
   invoiceLineFromLineItem,
 } from "@/features/campaigns/invoice-totals";
 import { getLatestInvoiceForCampaign } from "@/features/invoices/db";
+import { isStripeHeldSettlementCurrency } from "@/features/payouts/settlement-currency";
 import {
   getStripeBalanceTransaction,
   getStripeChargeWithBalanceTransaction,
@@ -13,20 +14,7 @@ import {
 } from "@/features/payouts/stripe";
 import { logger } from "@/lib/logger";
 
-/**
- * Currencies the platform Stripe balance holds. When the brand invoice is in
- * one of these, the funds settle on the platform balance without FX conversion,
- * so the Transfer can be created in the same currency — no platform-side hop.
- */
-const STRIPE_HELD_SETTLEMENT_CURRENCIES = new Set(["EUR", "USD"]);
-
-/**
- * Whether the platform Stripe balance holds this currency directly. Used to
- * decide when a live balance read is meaningful for the balance-short check.
- */
-export function isStripeHeldSettlementCurrency(currency: string): boolean {
-  return STRIPE_HELD_SETTLEMENT_CURRENCIES.has(currency.toUpperCase());
-}
+export { isStripeHeldSettlementCurrency };
 
 /**
  * Brand-side settlement: everything we need to know *before* creating the
@@ -94,7 +82,7 @@ export async function resolveBrandSideSettlement({
   const brandCurrencyUpper = brandCurrency.toUpperCase();
   let receivedCents: number;
   let settlementCurrency: string;
-  if (STRIPE_HELD_SETTLEMENT_CURRENCIES.has(brandCurrencyUpper)) {
+  if (isStripeHeldSettlementCurrency(brandCurrencyUpper)) {
     receivedCents = brandInvoiceTotal;
     settlementCurrency = brandCurrencyUpper;
   } else {

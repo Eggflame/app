@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { buildBalanceRows, computeCurrencySegments } from "./balance-segments";
+import { formatCurrency } from "@/lib/format";
+import {
+  buildBalanceRows,
+  computeCurrencySegments,
+  unheldReadyTotals,
+} from "./balance-segments";
 
 describe("computeCurrencySegments", () => {
   it("splits available into free and ready when the balance covers it", () => {
@@ -77,13 +82,22 @@ describe("computeCurrencySegments", () => {
 });
 
 describe("buildBalanceRows", () => {
-  it("returns one row per currency held, pending or releasable, sorted by code", () => {
+  it("returns one row per held currency with a balance or releasable payouts, sorted by code", () => {
     const rows = buildBalanceRows({
       availableByCurrency: { USD: 10_000 },
       pendingByCurrency: { EUR: 200 },
-      readyByCurrency: { GBP: 300 },
+      readyByCurrency: { USD: 300 },
     });
-    expect(rows.map((r) => r.currency)).toEqual(["EUR", "GBP", "USD"]);
+    expect(rows.map((r) => r.currency)).toEqual(["EUR", "USD"]);
+  });
+
+  it("has no settling notes for held-currency payouts", () => {
+    const rows = buildBalanceRows({
+      availableByCurrency: { EUR: 10_000, USD: 10_000 },
+      pendingByCurrency: {},
+      readyByCurrency: { EUR: 3_000, USD: 2_000 },
+    });
+    expect(rows.map((r) => r.settlingNotes)).toEqual([[], []]);
   });
 
   it("omits a currency with every amount at zero", () => {
@@ -155,5 +169,99 @@ describe("buildBalanceRows", () => {
       readyByCurrency: { EUR: 3_000 },
     });
     expect(row.shortfallLabel).toBeNull();
+  });
+
+  it("folds an unheld payout into the EUR row with its estimate and a note", () => {
+    const rows = buildBalanceRows({
+      availableByCurrency: { EUR: 200_000 },
+      pendingByCurrency: {},
+      readyByCurrency: { GBP: 120_000 },
+      estimatedReadyCents: { GBP: 140_000 },
+    });
+    expect(rows.map((r) => r.currency)).toEqual(["EUR"]);
+    const [row] = rows;
+    expect(row.ready.amount).toBe(1_400);
+    expect(row.shortfallLabel).toBeNull();
+    expect(row.settlingNotes).toEqual([
+      `includes ${formatCurrency(120_000, "GBP")} settling in EUR, estimated`,
+    ]);
+  });
+
+  it("shows a EUR shortfall when the EUR balance does not cover the estimate", () => {
+    const [row] = buildBalanceRows({
+      availableByCurrency: { EUR: 100_000 },
+      pendingByCurrency: {},
+      readyByCurrency: { GBP: 120_000 },
+      estimatedReadyCents: { GBP: 140_000 },
+    });
+    expect(row.currency).toBe("EUR");
+    expect(row.shortfallLabel).toBe(`${formatCurrency(40_000, "EUR")} short`);
+  });
+
+  it("adds folded estimates to the held payouts of the same row", () => {
+    const [row] = buildBalanceRows({
+      availableByCurrency: { EUR: 100_000 },
+      pendingByCurrency: {},
+      readyByCurrency: { EUR: 50_000, GBP: 10_000 },
+      estimatedReadyCents: { GBP: 12_000 },
+    });
+    expect(row.ready.amount).toBe(620);
+  });
+
+  it("lists several unheld currencies in one note", () => {
+    const [row] = buildBalanceRows({
+      availableByCurrency: { EUR: 100_000 },
+      pendingByCurrency: {},
+      readyByCurrency: { GBP: 10_000, CHF: 5_000 },
+      estimatedReadyCents: { GBP: 12_000, CHF: 5_200 },
+    });
+    expect(row.settlingNotes).toEqual([
+      `includes ${formatCurrency(5_000, "CHF")}, ${formatCurrency(10_000, "GBP")} settling in EUR, estimated`,
+    ]);
+  });
+
+  it("leaves a payout out of the amounts and notes it when the estimate failed", () => {
+    const rows = buildBalanceRows({
+      availableByCurrency: { EUR: 1_000 },
+      pendingByCurrency: {},
+      readyByCurrency: { GBP: 120_000 },
+      estimatedReadyCents: { GBP: null },
+    });
+    expect(rows.map((r) => r.currency)).toEqual(["EUR"]);
+    const [row] = rows;
+    expect(row.ready.amount).toBe(0);
+    expect(row.short.amount).toBe(0);
+    expect(row.shortfallLabel).toBeNull();
+    expect(row.settlingNotes).toEqual([
+      `includes ${formatCurrency(120_000, "GBP")} settling in EUR, could not be estimated`,
+    ]);
+  });
+
+  it("treats a missing estimate as a failed lookup", () => {
+    const [row] = buildBalanceRows({
+      availableByCurrency: {},
+      pendingByCurrency: {},
+      readyByCurrency: { GBP: 120_000 },
+    });
+    expect(row.currency).toBe("EUR");
+    expect(row.shortfallLabel).toBeNull();
+    expect(row.settlingNotes[0]).toMatch(/could not be estimated$/);
+  });
+
+  it("never returns a row for an unheld currency held on the balance", () => {
+    const rows = buildBalanceRows({
+      availableByCurrency: { GBP: 5_000 },
+      pendingByCurrency: {},
+      readyByCurrency: {},
+    });
+    expect(rows).toEqual([]);
+  });
+});
+
+describe("unheldReadyTotals", () => {
+  it("returns only unheld currencies, each with the currency it settles in", () => {
+    expect(
+      unheldReadyTotals({ EUR: 1_000, USD: 2_000, gbp: 3_000, CHF: 0 }),
+    ).toEqual([{ currency: "GBP", cents: 3_000, settlesIn: "EUR" }]);
   });
 });

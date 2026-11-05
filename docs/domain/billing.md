@@ -98,6 +98,8 @@ Brand VAT sits outside `campaignInvoiceTotals`: that function's `total` is the s
 
 The admin UI shows an estimated creator-currency payout using ECB mid-market rates from frankfurter.app, cached in the `FxRate` collection and lazily refreshed once per day on first access (`src/lib/fx.ts`, `convertCents`). This is display-only and never touches a money path - actual amounts always come back from Stripe. `convertCents` returns `null` on failure and the UI must hide the estimate rather than show a misleading value.
 
+The admin home balance chart uses the same estimate. It shows one row per held currency (`src/features/payouts/settlement-currency.ts`). Ready payouts in an unheld currency fold into the row of the currency they settle in (EUR) at the estimated value, with a muted note that lists the original amounts. When the estimate fails, those payouts stay out of the row amounts and the note says they could not be estimated (`buildBalanceRows` in `src/features/payouts/balance-segments.ts`).
+
 ## Payout mode
 
 `Creator.payoutMode` defaults to `"manual"`: releasable via admin action (per-payout, per-invoice, bulk) but never auto-released even once both gates pass. `"auto"` mode goes through the same `releasePayout`, but is driven by `reconcileCampaign` instead of an admin click.

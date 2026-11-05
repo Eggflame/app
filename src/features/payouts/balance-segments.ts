@@ -1,3 +1,7 @@
+import {
+  isStripeHeldSettlementCurrency,
+  settlementCurrencyFor,
+} from "@/features/payouts/settlement-currency";
 import { formatCurrency } from "@/lib/format";
 
 export type CurrencySegments = {
@@ -56,47 +60,139 @@ export type BalanceRow = {
   pending: BalanceSegment;
   totalLabel: string;
   shortfallLabel: string | null;
+  /** Ready payouts in an unheld currency folded into this row. */
+  settlingNotes: string[];
+};
+
+type SettlingPayouts = {
+  currency: string;
+  cents: number;
+  estimatedCents: number | null;
 };
 
 /**
- * One row per currency with a nonzero segment, sorted by currency code. Feed
- * it the platform balance (available/pending, from one Stripe call) and the
- * releasable-payout totals the home queue already computes.
+ * Ready payout totals in currencies the platform balance does not hold, keyed
+ * by the held currency Stripe settles them in. Feed each to `convertCents` to
+ * get the estimates `buildBalanceRows` expects.
+ */
+export function unheldReadyTotals(
+  readyByCurrency: Record<string, number>,
+): { currency: string; cents: number; settlesIn: string }[] {
+  return Object.entries(readyByCurrency)
+    .filter(
+      ([currency, cents]) =>
+        cents > 0 && !isStripeHeldSettlementCurrency(currency),
+    )
+    .map(([currency, cents]) => ({
+      currency: currency.toUpperCase(),
+      cents,
+      settlesIn: settlementCurrencyFor(currency),
+    }))
+    .sort((a, b) => a.currency.localeCompare(b.currency));
+}
+
+/**
+ * One row per held currency with a nonzero segment, sorted by currency code.
+ * Feed it the platform balance (available/pending, from one Stripe call), the
+ * releasable-payout totals the home queue already computes, and the
+ * display-only estimates of unheld ready totals in their settlement currency
+ * (null when the FX lookup failed). Unheld payouts fold into the row they
+ * settle in; a failed estimate leaves them out of the amounts and only notes them.
  */
 export function buildBalanceRows({
   availableByCurrency,
   pendingByCurrency,
   readyByCurrency,
+  estimatedReadyCents = {},
 }: {
   availableByCurrency: Record<string, number>;
   pendingByCurrency: Record<string, number>;
   readyByCurrency: Record<string, number>;
+  estimatedReadyCents?: Record<string, number | null>;
 }): BalanceRow[] {
+  const heldReadyCents = new Map<string, number>();
+  const settlingByCurrency = new Map<string, SettlingPayouts[]>();
+  for (const [rawCurrency, cents] of Object.entries(readyByCurrency)) {
+    const currency = rawCurrency.toUpperCase();
+    if (isStripeHeldSettlementCurrency(currency)) {
+      heldReadyCents.set(currency, (heldReadyCents.get(currency) ?? 0) + cents);
+    }
+  }
+  for (const { currency, cents, settlesIn } of unheldReadyTotals(
+    readyByCurrency,
+  )) {
+    const estimatedCents = estimatedReadyCents[currency] ?? null;
+    settlingByCurrency.set(settlesIn, [
+      ...(settlingByCurrency.get(settlesIn) ?? []),
+      { currency, cents, estimatedCents },
+    ]);
+    if (estimatedCents != null) {
+      heldReadyCents.set(
+        settlesIn,
+        (heldReadyCents.get(settlesIn) ?? 0) + estimatedCents,
+      );
+    }
+  }
+
   const currencies = new Set(
     [
       ...Object.keys(availableByCurrency),
       ...Object.keys(pendingByCurrency),
-      ...Object.keys(readyByCurrency),
-    ].map((currency) => currency.toUpperCase()),
+      ...heldReadyCents.keys(),
+      ...settlingByCurrency.keys(),
+    ]
+      .map((currency) => currency.toUpperCase())
+      .filter(isStripeHeldSettlementCurrency),
   );
 
   return [...currencies]
     .sort()
-    .map((currency) =>
-      computeCurrencySegments({
+    .map((currency) => ({
+      segments: computeCurrencySegments({
         currency,
         availableCents: availableByCurrency[currency] ?? 0,
         pendingCents: pendingByCurrency[currency] ?? 0,
-        readyCents: readyByCurrency[currency] ?? 0,
+        readyCents: heldReadyCents.get(currency) ?? 0,
       }),
-    )
+      settling: settlingByCurrency.get(currency) ?? [],
+    }))
     .filter(
-      (segments) => segments.totalCents > 0 || segments.shortfallCents > 0,
+      ({ segments, settling }) =>
+        segments.totalCents > 0 ||
+        segments.shortfallCents > 0 ||
+        settling.length > 0,
     )
-    .map(toBalanceRow);
+    .map(({ segments, settling }) => toBalanceRow(segments, settling));
 }
 
-function toBalanceRow(segments: CurrencySegments): BalanceRow {
+function settlingNotes(
+  currency: string,
+  settling: SettlingPayouts[],
+): string[] {
+  const note = (payouts: SettlingPayouts[], outcome: string) =>
+    payouts.length === 0
+      ? []
+      : [
+          `includes ${payouts
+            .map((p) => formatCurrency(p.cents, p.currency))
+            .join(", ")} settling in ${currency}, ${outcome}`,
+        ];
+  return [
+    ...note(
+      settling.filter((p) => p.estimatedCents != null),
+      "estimated",
+    ),
+    ...note(
+      settling.filter((p) => p.estimatedCents == null),
+      "could not be estimated",
+    ),
+  ];
+}
+
+function toBalanceRow(
+  segments: CurrencySegments,
+  settling: SettlingPayouts[],
+): BalanceRow {
   const segment = (cents: number): BalanceSegment => ({
     amountLabel: formatCurrency(cents, segments.currency),
     amount: cents / 100,
@@ -113,5 +209,6 @@ function toBalanceRow(segments: CurrencySegments): BalanceRow {
       segments.shortfallCents > 0
         ? `${formatCurrency(segments.shortfallCents, segments.currency)} short`
         : null,
+    settlingNotes: settlingNotes(segments.currency, settling),
   };
 }

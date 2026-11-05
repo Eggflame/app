@@ -11,11 +11,15 @@ import { Heading } from "@/components/shared/navigation/heading";
 import { stripeDashboardUrl } from "@/config/stripe";
 import { getRecentCampaigns } from "@/features/campaigns/db";
 import { getAllInvoices, toEnrichedInvoices } from "@/features/invoices/db";
-import { buildBalanceRows } from "@/features/payouts/balance-segments";
+import {
+  buildBalanceRows,
+  unheldReadyTotals,
+} from "@/features/payouts/balance-segments";
 import { getPendingPayoutsSummary } from "@/features/payouts/db";
 import { isStripeHeldSettlementCurrency } from "@/features/payouts/settlement";
 import { getStripeBalanceSummary } from "@/features/payouts/stripe";
 import { requireAdmin } from "@/lib/auth-helpers";
+import { convertCents } from "@/lib/fx";
 import { getLocale, getTimeZone } from "@/lib/locale";
 
 export default async function AdminPage() {
@@ -58,10 +62,20 @@ export default async function AdminPage() {
     payoutAvailableBalanceCents,
   });
 
+  const estimatedReadyCents = Object.fromEntries(
+    await Promise.all(
+      unheldReadyTotals(pendingSummary.totalsByCurrency).map(
+        async ({ currency, cents, settlesIn }) =>
+          [currency, await convertCents(cents, currency, settlesIn)] as const,
+      ),
+    ),
+  );
+
   const balanceRows = buildBalanceRows({
     availableByCurrency: balanceSummary?.available ?? {},
     pendingByCurrency: balanceSummary?.pending ?? {},
     readyByCurrency: pendingSummary.totalsByCurrency,
+    estimatedReadyCents,
   });
 
   const showBalance = balanceSummary === null || balanceRows.length > 0;
