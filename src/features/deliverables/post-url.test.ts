@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   detectPlatformFromPostUrl,
+  formatPostUrlText,
   resolveChannelForPostUrl,
 } from "@/features/deliverables/post-url";
 
@@ -75,5 +76,21 @@ describe("resolveChannelForPostUrl", () => {
         { id: "chn_1", platform: "youtube" },
       ]),
     ).toEqual({ platform: null, channelId: null });
+  });
+});
+
+describe("formatPostUrlText", () => {
+  it.each([
+    ["https://www.youtube.com/watch?v=abc", "youtube.com/watch?v=abc"],
+    ["http://example.com/", "example.com"],
+    ["https://example.com", "example.com"],
+    [
+      "https://name.substack.com/p/post#comments",
+      "name.substack.com/p/post#comments",
+    ],
+    ["https://x.com/name/status/1/", "x.com/name/status/1/"],
+    ["not a url", "not a url"],
+  ])("formats %s as %s", (url, expected) => {
+    expect(formatPostUrlText(url)).toBe(expected);
   });
 });

@@ -36,3 +36,14 @@ export function resolveChannelForPostUrl(
     channelId: matches.length === 1 && only ? only.id : null,
   };
 }
+
+export function formatPostUrlText(url: string): string {
+  try {
+    const parsed = new URL(url.trim());
+    const host = parsed.host.replace(/^www\./, "");
+    const path = parsed.pathname === "/" ? "" : parsed.pathname;
+    return `${host}${path}${parsed.search}${parsed.hash}`;
+  } catch {
+    return url;
+  }
+}

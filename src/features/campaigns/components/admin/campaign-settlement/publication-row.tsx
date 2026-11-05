@@ -13,6 +13,10 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from "@/components/ui/popover";
+import {
+  detectPlatformFromPostUrl,
+  formatPostUrlText,
+} from "@/features/deliverables/post-url";
 import type {
   DeliverablePublication,
   PublicationChannel,
@@ -20,15 +24,6 @@ import type {
 import { formatDate } from "@/lib/format";
 import { LabeledRow } from "./labeled-row";
 import { PostUrlForm, type SavedPublication } from "./post-url-form";
-
-function shortenUrl(url: string): string {
-  try {
-    const parsed = new URL(url);
-    return `${parsed.host.replace(/^www\./, "")}${parsed.pathname === "/" ? "" : parsed.pathname}`;
-  } catch {
-    return url;
-  }
-}
 
 export function PublicationRow({
   deliverableId,
@@ -83,6 +78,7 @@ export function PublicationRow({
   }
 
   const { channel } = current;
+  const platform = detectPlatformFromPostUrl(current.url) ?? channel?.platform;
 
   return (
     <LabeledRow
@@ -90,30 +86,35 @@ export function PublicationRow({
       data-testid="deliverable-publication"
       end={
         interactive && (
-          <Popover open={editing} onOpenChange={setEditing}>
-            <PopoverTrigger asChild>
-              <Button
-                variant="ghost"
-                size="icon"
-                aria-label={`Edit ${creatorName}'s publication`}
-                className="-my-1.5 text-muted-foreground hover:text-foreground"
+          <div className="flex w-[4.75rem] justify-start">
+            <Popover open={editing} onOpenChange={setEditing}>
+              <PopoverTrigger asChild>
+                <Button
+                  variant="ghost"
+                  size="icon-sm"
+                  aria-label={`Edit ${creatorName}'s publication`}
+                  className="-my-2 shrink-0 text-muted-foreground hover:text-foreground"
+                >
+                  <Pencil className="size-3.5" />
+                </Button>
+              </PopoverTrigger>
+              <PopoverContent
+                align="start"
+                className="w-80 rounded-xl shadow-lg"
               >
-                <Pencil className="size-3.5" />
-              </Button>
-            </PopoverTrigger>
-            <PopoverContent align="start" className="w-80 rounded-xl shadow-lg">
-              <PostUrlForm
-                mode="edit"
-                deliverableId={deliverableId}
-                creatorName={creatorName}
-                channels={channels}
-                initialUrl={current.url}
-                initialChannelId={savedChannelId}
-                onSaved={applySaved}
-                onCancel={() => setEditing(false)}
-              />
-            </PopoverContent>
-          </Popover>
+                <PostUrlForm
+                  mode="edit"
+                  deliverableId={deliverableId}
+                  creatorName={creatorName}
+                  channels={channels}
+                  initialUrl={current.url}
+                  initialChannelId={savedChannelId}
+                  onSaved={applySaved}
+                  onCancel={() => setEditing(false)}
+                />
+              </PopoverContent>
+            </Popover>
+          </div>
         )
       }
     >
@@ -123,18 +124,18 @@ export function PublicationRow({
         rel="noreferrer"
         className="text-[15px] font-medium underline-offset-4 [overflow-wrap:anywhere] hover:underline"
       >
-        {shortenUrl(current.url)}
+        {formatPostUrlText(current.url)}
         <ArrowUpRight className="ml-0.5 inline size-3.5 align-[-2px] text-muted-foreground" />
       </a>
       <p className="mt-1 flex flex-wrap items-center gap-x-2 text-[13px] text-muted-foreground">
-        {channel && (
+        {channel && platform && (
           <span className="flex items-center gap-1.5">
             <span
               role="img"
-              aria-label={PLATFORM_LABELS[channel.platform]}
+              aria-label={PLATFORM_LABELS[platform]}
               className="flex"
             >
-              <PlatformIcon platform={channel.platform} size={14} />
+              <PlatformIcon platform={platform} size={14} />
             </span>
             <ChannelHandleLink
               platform={channel.platform}

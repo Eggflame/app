@@ -14,7 +14,11 @@ import { useTabPanelActive } from "@/components/ui/animated-tabs";
 import type { CampaignStatus } from "@/features/campaigns/status";
 import { useDataTable } from "@/hooks/use-data-table";
 import type { ExtendedColumnSort } from "@/types/data-table";
-import { approvalGate, createDeliverableColumns } from "./deliverables-columns";
+import {
+  approvalGate,
+  createDeliverableColumns,
+  DELIVERABLE_COLUMN_MIN_WIDTH,
+} from "./deliverables-columns";
 import { willAutoRelease } from "./derive-row-action";
 import { useSettlementActions } from "./settlement-actions-provider";
 import { warrantsBulkSelect } from "./settlement-table";
@@ -71,6 +75,10 @@ export function DeliverablesTable({
     <>
       <DataTable
         table={table}
+        minWidth={columns.reduce(
+          (sum, column) => sum + (column.size ?? 0),
+          DELIVERABLE_COLUMN_MIN_WIDTH,
+        )}
         onRowClick={(row) => {
           if (!row.original.deliverable) return;
           router.push(

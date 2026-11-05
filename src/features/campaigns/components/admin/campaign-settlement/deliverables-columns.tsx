@@ -20,7 +20,7 @@ import { cn } from "@/lib/utils";
 import { deriveOptimisticStatus, willAutoRelease } from "./derive-row-action";
 import { deliverableStatusPhrase, statusToneClass } from "./row-status";
 import { useSettlementActions } from "./settlement-actions-provider";
-import { NameCell, type SelectionGate, selectColumn } from "./settlement-table";
+import { type SelectionGate, selectColumn } from "./settlement-table";
 import { firstValidationMessage, validateDestination } from "./tracked-link";
 import type { SettlementRow } from "./types";
 
@@ -61,6 +61,8 @@ function useOptimisticRow(row: SettlementRow): SettlementRow {
   };
 }
 
+export const DELIVERABLE_COLUMN_MIN_WIDTH = 170;
+
 export function createDeliverableColumns({
   campaignStatus,
   currency,
@@ -81,21 +83,12 @@ export function createDeliverableColumns({
         ]
       : []),
     {
-      id: "creator",
-      accessorFn: (row) => row.creatorName,
-      header: ({ column }) => (
-        <DataTableColumnHeader column={column} label="Creator" />
-      ),
-      cell: ({ row }) => <NameCell>{row.original.creatorName}</NameCell>,
-      enableHiding: false,
-    },
-    {
       id: "deliverable",
       accessorFn: (row) => row.brief,
       header: ({ column }) => (
         <DataTableColumnHeader column={column} label="Deliverable" />
       ),
-      cell: ({ row }) => <NameCell>{row.original.brief}</NameCell>,
+      cell: ({ row }) => <DeliverableCell row={row.original} />,
       enableHiding: false,
     },
     {
@@ -106,7 +99,7 @@ export function createDeliverableColumns({
       ),
       cell: ({ row }) => <LinkCell row={row.original} />,
       enableSorting: false,
-      size: 160,
+      size: 112,
     },
     {
       id: "amount",
@@ -127,7 +120,7 @@ export function createDeliverableColumns({
       ),
       cell: ({ row }) => <StatusCell row={row.original} />,
       sortingFn: (a, b) => signOffRank(a.original) - signOffRank(b.original),
-      size: 116,
+      size: 110,
     },
     ...(campaignStatus === "active"
       ? [
@@ -141,6 +134,25 @@ export function createDeliverableColumns({
         ]
       : []),
   ];
+}
+
+function DeliverableCell({ row }: { row: SettlementRow }) {
+  return (
+    <div className="min-w-0">
+      <p
+        className="truncate text-sm font-medium text-foreground/80"
+        title={row.brief}
+      >
+        {row.brief}
+      </p>
+      <p
+        className="truncate text-muted-foreground text-xs"
+        title={row.creatorName}
+      >
+        {row.creatorName}
+      </p>
+    </div>
+  );
 }
 
 function LinkCell({ row }: { row: SettlementRow }) {

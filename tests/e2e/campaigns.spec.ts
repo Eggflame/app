@@ -964,7 +964,7 @@ test.describe("campaign detail tabs", () => {
     const row = tabPanel(page, "deliverables")
       .getByRole("row")
       .filter({ hasText: creator.name });
-    await row.click();
+    await row.getByRole("cell").filter({ hasText: creator.name }).click();
 
     await expect(page).toHaveURL(
       `/admin/campaigns/${campaign.campaignId}/deliverables/${deliverable.id}`,
