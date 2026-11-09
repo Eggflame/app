@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
+  DEFAULT_PLATFORM_FEE_PERCENT,
+  percentFromPlatformFee,
   percentFromText,
   platformFeeCents,
   platformFeeFromPercent,
@@ -96,5 +98,26 @@ describe("percentFromText", () => {
     "-5",
   ])("rejects %j", (text) => {
     expect(percentFromText(text)).toBeNull();
+  });
+});
+
+describe("percentFromPlatformFee", () => {
+  it("derives the percentage of the subtotal", () => {
+    expect(percentFromPlatformFee(40_000, 10_000)).toBe(25);
+    expect(percentFromPlatformFee(50_000, 6_250)).toBe(12.5);
+  });
+
+  it("rounds to 2 decimals", () => {
+    expect(percentFromPlatformFee(30_000, 10_000)).toBe(33.33);
+    expect(percentFromPlatformFee(30_000, 20_000)).toBe(66.67);
+  });
+
+  it("clamps to 0..100", () => {
+    expect(percentFromPlatformFee(10_000, 25_000)).toBe(100);
+    expect(percentFromPlatformFee(10_000, -500)).toBe(0);
+  });
+
+  it("falls back to the default for an empty subtotal", () => {
+    expect(percentFromPlatformFee(0, 5_000)).toBe(DEFAULT_PLATFORM_FEE_PERCENT);
   });
 });
