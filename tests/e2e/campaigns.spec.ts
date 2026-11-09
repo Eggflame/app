@@ -64,7 +64,7 @@ async function createDraftWithStripeInvoiceThroughUi(
     brand.name,
     new RegExp(brand.name),
   );
-  await page.getByRole("radio", { name: "Fixed amount" }).click();
+  await page.getByRole("button", { name: "Use a fixed amount" }).click();
   await page.getByRole("button", { name: "Add line" }).click();
   await selectComboboxOption(
     page,
@@ -176,8 +176,8 @@ test.describe("campaign lifecycle", () => {
     );
 
     await expect(
-      page.getByRole("radio", { name: "Percentage" }),
-    ).toHaveAttribute("aria-checked", "true");
+      page.getByRole("button", { name: "Use a fixed amount" }),
+    ).toBeVisible();
     const percentInput = page.getByLabel("Platform fee percentage");
     await expect(percentInput).toHaveValue("25");
 
@@ -220,10 +220,15 @@ test.describe("campaign lifecycle", () => {
 
     await expect(page.getByLabel("Platform fee percentage")).toHaveValue("10");
 
-    await page.getByRole("radio", { name: "Fixed amount" }).click();
+    await page.getByRole("button", { name: "Use a fixed amount" }).click();
     await expect(page.locator("tfoot").getByPlaceholder("0.00")).toHaveValue(
       "40",
     );
+    await expect(page.getByLabel("Platform fee amount")).toBeFocused();
+
+    await page.getByRole("button", { name: "Use a percentage" }).click();
+    await expect(page.getByLabel("Platform fee percentage")).toHaveValue("10");
+    await expect(page.getByLabel("Platform fee percentage")).toBeFocused();
   });
 
   test("saves a fee-only draft but refuses to activate it without a creator line item", async ({
@@ -245,7 +250,7 @@ test.describe("campaign lifecycle", () => {
 
     await expect(page.getByRole("button", { name: "Add line" })).toBeVisible();
 
-    await page.getByRole("radio", { name: "Fixed amount" }).click();
+    await page.getByRole("button", { name: "Use a fixed amount" }).click();
     const feeInput = page.getByPlaceholder("0.00");
     await feeInput.fill("100");
     await expect(feeInput).toHaveValue("100");

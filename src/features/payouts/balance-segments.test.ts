@@ -183,7 +183,7 @@ describe("buildBalanceRows", () => {
     expect(row.ready.amount).toBe(1_400);
     expect(row.shortfallLabel).toBeNull();
     expect(row.settlingNotes).toEqual([
-      `includes ${formatCurrency(120_000, "GBP")} settling in EUR, estimated`,
+      `Includes ${formatCurrency(120_000, "GBP")} in payouts, converted at settlement (estimate)`,
     ]);
   });
 
@@ -216,7 +216,7 @@ describe("buildBalanceRows", () => {
       estimatedReadyCents: { GBP: 12_000, CHF: 5_200 },
     });
     expect(row.settlingNotes).toEqual([
-      `includes ${formatCurrency(5_000, "CHF")}, ${formatCurrency(10_000, "GBP")} settling in EUR, estimated`,
+      `Includes ${formatCurrency(5_000, "CHF")} and ${formatCurrency(10_000, "GBP")} in payouts, converted at settlement (estimate)`,
     ]);
   });
 
@@ -233,7 +233,7 @@ describe("buildBalanceRows", () => {
     expect(row.short.amount).toBe(0);
     expect(row.shortfallLabel).toBeNull();
     expect(row.settlingNotes).toEqual([
-      `includes ${formatCurrency(120_000, "GBP")} settling in EUR, could not be estimated`,
+      `Excludes ${formatCurrency(120_000, "GBP")} in payouts, conversion rate unavailable`,
     ]);
   });
 
@@ -245,7 +245,7 @@ describe("buildBalanceRows", () => {
     });
     expect(row.currency).toBe("EUR");
     expect(row.shortfallLabel).toBeNull();
-    expect(row.settlingNotes[0]).toMatch(/could not be estimated$/);
+    expect(row.settlingNotes[0]).toMatch(/conversion rate unavailable$/);
   });
 
   it("never returns a row for an unheld currency held on the balance", () => {

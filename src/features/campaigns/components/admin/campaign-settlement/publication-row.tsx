@@ -1,7 +1,7 @@
 "use client";
 
 import { ArrowUpRight, Pencil } from "lucide-react";
-import { useState } from "react";
+import { type ReactNode, useState } from "react";
 import { ChannelHandleLink } from "@/components/shared/channel-handle-link";
 import {
   PLATFORM_LABELS,
@@ -93,7 +93,7 @@ export function PublicationRow({
                   variant="ghost"
                   size="icon-sm"
                   aria-label={`Edit ${creatorName}'s publication`}
-                  className="-my-2 shrink-0 text-muted-foreground hover:text-foreground"
+                  className="-my-1.5 shrink-0 text-muted-foreground hover:text-foreground"
                 >
                   <Pencil className="size-3.5" />
                 </Button>
@@ -122,37 +122,46 @@ export function PublicationRow({
         href={current.url}
         target="_blank"
         rel="noreferrer"
-        className="text-[15px] font-medium underline-offset-4 [overflow-wrap:anywhere] hover:underline"
+        title={current.url}
+        className="flex w-fit max-w-full items-start gap-0.5 text-sm font-medium underline-offset-4 hover:underline"
       >
-        {formatPostUrlText(current.url)}
-        <ArrowUpRight className="ml-0.5 inline size-3.5 align-[-2px] text-muted-foreground" />
-      </a>
-      <p className="mt-1 flex flex-wrap items-center gap-x-2 text-[13px] text-muted-foreground">
-        {channel && platform && (
-          <span className="flex items-center gap-1.5">
-            <span
-              role="img"
-              aria-label={PLATFORM_LABELS[platform]}
-              className="flex"
-            >
-              <PlatformIcon platform={platform} size={14} />
-            </span>
-            <ChannelHandleLink
-              platform={channel.platform}
-              handle={channel.handle}
-              url={channel.url}
-            />
-          </span>
-        )}
-        <span className="whitespace-nowrap">
-          {channel && (
-            <span aria-hidden className="mr-2">
-              ·
-            </span>
-          )}
-          Published {formatDate(current.publishedAt)}
+        <span className="line-clamp-2 break-all">
+          {formatPostUrlText(current.url)}
         </span>
-      </p>
+        <ArrowUpRight className="mt-[3px] size-3.5 shrink-0 text-muted-foreground" />
+      </a>
+      <div className="mt-1 overflow-hidden text-[13px] text-muted-foreground">
+        <p className="-ml-5 flex flex-wrap items-center">
+          {channel && platform && (
+            <MetaItem>
+              <span
+                role="img"
+                aria-label={PLATFORM_LABELS[platform]}
+                className="mr-1.5 flex"
+              >
+                <PlatformIcon platform={platform} size={14} />
+              </span>
+              <ChannelHandleLink
+                platform={channel.platform}
+                handle={channel.handle}
+                url={channel.url}
+              />
+            </MetaItem>
+          )}
+          <MetaItem>Published {formatDate(current.publishedAt)}</MetaItem>
+        </p>
+      </div>
     </LabeledRow>
+  );
+}
+
+function MetaItem({ children }: { children: ReactNode }) {
+  return (
+    <span className="flex items-center whitespace-nowrap">
+      <span aria-hidden className="w-5 shrink-0 text-center">
+        ·
+      </span>
+      {children}
+    </span>
   );
 }
