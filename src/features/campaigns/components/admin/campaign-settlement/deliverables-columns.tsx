@@ -62,7 +62,6 @@ function useOptimisticRow(row: SettlementRow): SettlementRow {
 }
 
 export const DELIVERABLE_COLUMN_MIN_WIDTH = 170;
-
 export function createDeliverableColumns({
   campaignStatus,
   currency,
@@ -120,7 +119,7 @@ export function createDeliverableColumns({
       ),
       cell: ({ row }) => <StatusCell row={row.original} />,
       sortingFn: (a, b) => signOffRank(a.original) - signOffRank(b.original),
-      size: 116,
+      size: 120,
     },
     ...(campaignStatus === "active"
       ? [
