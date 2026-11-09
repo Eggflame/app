@@ -195,14 +195,17 @@ export function CampaignHeaderActions({
             </DropdownMenuItem>
           )}
           {(availability.archive || availability.unarchive) && (
-            <DropdownMenuItem
-              onSelect={() =>
-                setArchived.execute({ campaignId, archived: !archived })
-              }
-            >
-              {archived ? <ArchiveRestore /> : <Archive />}
-              {archived ? "Unarchive" : "Archive"}
-            </DropdownMenuItem>
+            <>
+              <DropdownMenuSeparator />
+              <DropdownMenuItem
+                onSelect={() =>
+                  setArchived.execute({ campaignId, archived: !archived })
+                }
+              >
+                {archived ? <ArchiveRestore /> : <Archive />}
+                {archived ? "Unarchive" : "Archive"}
+              </DropdownMenuItem>
+            </>
           )}
           {(availability.voidInvoice || availability.cancelCampaign) && (
             <>

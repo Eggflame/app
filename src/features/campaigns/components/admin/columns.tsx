@@ -31,8 +31,6 @@ export type CampaignRow = {
   archived: boolean;
 };
 
-export type CampaignView = "current" | "archived";
-
 const CAMPAIGN_STATUS_PRIORITY: Record<CampaignStatus, number> = {
   draft: 0,
   active: 1,
@@ -170,18 +168,6 @@ export const columns: ColumnDef<CampaignRow>[] = [
     ),
     meta: { label: "Total" },
     size: 120,
-  },
-  {
-    id: "view",
-    accessorFn: (row): CampaignView => (row.archived ? "archived" : "current"),
-    header: () => null,
-    cell: () => null,
-    filterFn: (row, id, value: CampaignView) =>
-      (row.getValue(id) === "archived") === (value === "archived"),
-    enableColumnFilter: true,
-    enableSorting: false,
-    enableHiding: false,
-    size: 0,
   },
   {
     id: "actions",

@@ -16,6 +16,7 @@ import { cn } from "@/lib/utils";
 interface DataTableToolbarProps<TData> extends React.ComponentProps<"div"> {
   table: Table<TData>;
   searchPlaceholder?: string;
+  extraFilters?: React.ReactNode;
 }
 
 export function DataTableToolbar<TData>({
@@ -23,6 +24,7 @@ export function DataTableToolbar<TData>({
   children,
   className,
   searchPlaceholder = "Search...",
+  extraFilters,
   ...props
 }: DataTableToolbarProps<TData>) {
   const canGlobalFilter = table
@@ -84,6 +86,7 @@ export function DataTableToolbar<TData>({
             Reset
           </Button>
         )}
+        {extraFilters}
       </div>
       <div className="flex items-center gap-2">
         {children}

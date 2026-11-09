@@ -1413,7 +1413,7 @@ test.describe("campaigns table state persistence", () => {
     await page.keyboard.press("Escape");
 
     const storedState = await page.evaluate(() =>
-      window.localStorage.getItem("admin-table:campaigns:v2"),
+      window.localStorage.getItem("admin-table:campaigns"),
     );
     expect(storedState).toBeNull();
   });
@@ -1483,6 +1483,14 @@ test.describe("campaign archive", () => {
     await page.reload();
     await expect(archivedTab).toHaveAttribute("aria-selected", "true");
     await expect(table.getByText(completed.name)).toBeVisible();
+
+    const resetButton = page.getByRole("button", {
+      name: "Reset filters",
+      exact: true,
+    });
+    await resetButton.click();
+    await expect(resetButton).not.toBeVisible();
+    await expect(archivedTab).toHaveAttribute("aria-selected", "true");
 
     await page.goto("/admin/campaigns?view=current");
     await filterByName(page, suffix);
