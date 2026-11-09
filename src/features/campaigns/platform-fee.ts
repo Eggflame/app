@@ -18,6 +18,15 @@ export function platformFeeFromPercent(
   return Math.round((subtotalCents * percent) / 100);
 }
 
+export function percentFromPlatformFee(
+  subtotalCents: number,
+  feeCents: number,
+): number {
+  if (subtotalCents <= 0) return DEFAULT_PLATFORM_FEE_PERCENT;
+  const percent = Math.round((feeCents / subtotalCents) * 10_000) / 100;
+  return Math.min(100, Math.max(0, percent));
+}
+
 export function platformFeeCents({
   subtotalCents,
   platformFeePercent,

@@ -1,8 +1,7 @@
 "use client";
 
 import { CornerDownRight, Plus, Trash2 } from "lucide-react";
-import { ToggleGroup } from "radix-ui";
-import { Fragment, useState } from "react";
+import { Fragment, useRef, useState } from "react";
 import {
   type Control,
   Controller,
@@ -44,7 +43,7 @@ import {
   vatCents,
 } from "@/features/campaigns/invoice-totals";
 import {
-  DEFAULT_PLATFORM_FEE_PERCENT,
+  percentFromPlatformFee,
   percentFromText,
   platformFeeCents,
 } from "@/features/campaigns/platform-fee";
@@ -90,6 +89,28 @@ interface EditableProps<T extends FieldValues> {
   brandVatTreatment: BrandVatTreatment;
 }
 
+function AmountFigure({
+  cents,
+  currency,
+  className,
+}: {
+  cents: number;
+  currency: string;
+  className?: string;
+}) {
+  return (
+    <span className={cn("inline-flex pl-2 tabular-nums", className)}>
+      <span>{getCurrencySymbol(currency)}</span>
+      <span className="pl-1.5">
+        {(cents / 100).toLocaleString(undefined, {
+          minimumFractionDigits: 2,
+          maximumFractionDigits: 2,
+        })}
+      </span>
+    </span>
+  );
+}
+
 function AmountText({
   cents,
   currency,
@@ -101,15 +122,11 @@ function AmountText({
 }) {
   return (
     <td className={cn("px-3 text-right tabular-nums", className)}>
-      <span className="inline-flex border border-transparent pl-2 pr-2.5">
-        <span>{getCurrencySymbol(currency)}</span>
-        <span className="pl-1.5">
-          {(cents / 100).toLocaleString(undefined, {
-            minimumFractionDigits: 2,
-            maximumFractionDigits: 2,
-          })}
-        </span>
-      </span>
+      <AmountFigure
+        cents={cents}
+        currency={currency}
+        className="border border-transparent pr-2.5"
+      />
     </td>
   );
 }
@@ -259,10 +276,12 @@ function PercentInput({
   value,
   onChange,
   onBlur,
+  ref,
 }: {
   value: number;
   onChange: (value: number) => void;
   onBlur: () => void;
+  ref?: React.Ref<HTMLInputElement>;
 }) {
   const [raw, setRaw] = useState(() => String(value));
   const [prevValue, setPrevValue] = useState(value);
@@ -271,11 +290,12 @@ function PercentInput({
     if ((Number(raw) || 0) !== value) setRaw(String(value));
   }
   return (
-    <InputGroup className="w-auto">
+    <InputGroup className="w-26">
       <InputGroupInput
         type="text"
         inputMode="decimal"
         aria-label="Platform fee percentage"
+        ref={ref}
         value={raw}
         onChange={(e) => {
           const next = e.target.value.replace(",", ".");
@@ -286,7 +306,7 @@ function PercentInput({
         }}
         onBlur={onBlur}
         placeholder="0"
-        className="w-auto flex-none field-sizing-content pr-0! text-right text-sm tabular-nums"
+        className="min-w-0 pr-0! text-right text-sm tabular-nums"
       />
       <InputGroupAddon
         align="inline-end"
@@ -298,44 +318,21 @@ function PercentInput({
   );
 }
 
-type FeeMode = "percent" | "fixed";
-
-function FeeModeToggle({
-  mode,
-  currencySymbol,
-  onChange,
+function FeeModeLink({
+  children,
+  onClick,
 }: {
-  mode: FeeMode;
-  currencySymbol: string;
-  onChange: (mode: FeeMode) => void;
+  children: React.ReactNode;
+  onClick: () => void;
 }) {
-  const item =
-    "inline-flex h-full min-w-7 items-center justify-center rounded-md px-2 text-xs font-medium text-foreground/60 transition-colors hover:text-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none data-[state=on]:bg-background data-[state=on]:text-foreground data-[state=on]:shadow-sm";
   return (
-    <ToggleGroup.Root
-      type="single"
-      value={mode}
-      onValueChange={(next) => {
-        if (next === "percent" || next === "fixed") onChange(next);
-      }}
-      aria-label="Platform fee mode"
-      className="inline-flex h-8 items-center rounded-lg bg-muted p-[3px]"
+    <button
+      type="button"
+      onClick={onClick}
+      className="-mx-1 -my-0.5 rounded-sm px-1 py-0.5 text-xs whitespace-nowrap text-muted-foreground underline-offset-4 outline-none transition-colors hover:text-foreground hover:underline focus-visible:ring-[3px] focus-visible:ring-ring/50"
     >
-      <ToggleGroup.Item
-        value="percent"
-        aria-label="Percentage"
-        className={item}
-      >
-        %
-      </ToggleGroup.Item>
-      <ToggleGroup.Item
-        value="fixed"
-        aria-label="Fixed amount"
-        className={item}
-      >
-        {currencySymbol}
-      </ToggleGroup.Item>
-    </ToggleGroup.Root>
+      {children}
+    </button>
   );
 }
 
@@ -399,8 +396,9 @@ export function CampaignLineItemsTableEditable<T extends FieldValues>(
     vatTreatment:
       creators.find((c) => c.id === li.creatorId)?.vatTreatment ?? "none",
   }));
+  const subtotalCents = lineItemsSubtotalCents(lines);
   const feeCents = platformFeeCents({
-    subtotalCents: lineItemsSubtotalCents(lines),
+    subtotalCents,
     platformFeePercent: feePercent,
     platformFeeAmount: toCents(Number(feeAmountField.value) || 0),
   });
@@ -409,13 +407,27 @@ export function CampaignLineItemsTableEditable<T extends FieldValues>(
   const gross = grossCents(totals.total, brandVatTreatment);
   const currencySymbol = getCurrencySymbol(campaignCurrency);
 
-  function changeFeeMode(mode: FeeMode) {
-    if (mode === "fixed") {
-      feeAmountField.onChange(toMajor(feeCents));
-      feePercentField.onChange(null);
-    } else {
-      feePercentField.onChange(DEFAULT_PLATFORM_FEE_PERCENT);
-    }
+  const [lastPercent, setLastPercent] = useState<number | null>(null);
+  const focusFeeInput = useRef(false);
+
+  function focusOnSwitch(input: HTMLInputElement | null) {
+    if (!input || !focusFeeInput.current) return;
+    focusFeeInput.current = false;
+    input.focus();
+  }
+
+  function switchToFixedFee() {
+    setLastPercent(feePercent);
+    focusFeeInput.current = true;
+    feeAmountField.onChange(toMajor(feeCents));
+    feePercentField.onChange(null);
+  }
+
+  function switchToPercentFee() {
+    focusFeeInput.current = true;
+    feePercentField.onChange(
+      lastPercent ?? percentFromPlatformFee(subtotalCents, feeCents),
+    );
   }
 
   return (
@@ -529,48 +541,66 @@ export function CampaignLineItemsTableEditable<T extends FieldValues>(
         </tbody>
         <tfoot className="border-t">
           <tr>
-            <td colSpan={2} className="px-3 pt-2 pb-1 text-muted-foreground">
+            <td colSpan={3} className="px-3 pt-2 pb-1 text-muted-foreground">
               <div className="@container/fee">
-                <div className="flex flex-col items-end gap-1.5 @[15rem]/fee:flex-row @[15rem]/fee:items-center @[15rem]/fee:justify-end @[15rem]/fee:gap-2">
-                  <span className="whitespace-nowrap">Platform fee</span>
-                  <div className="flex flex-wrap items-center justify-end gap-1.5 @[15rem]/fee:flex-nowrap @[15rem]/fee:gap-2">
-                    <FeeModeToggle
-                      mode={feePercent === null ? "fixed" : "percent"}
-                      currencySymbol={currencySymbol}
-                      onChange={changeFeeMode}
-                    />
-                    {feePercent !== null && (
+                <div className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-x-3 gap-y-1 @[31rem]/fee:grid-cols-[minmax(0,1fr)_9.5rem_188px]">
+                  <div className="col-span-2 flex w-32 flex-col items-start @[31rem]/fee:col-span-1 @[31rem]/fee:justify-self-end">
+                    <span className="leading-9 whitespace-nowrap">
+                      Platform fee
+                    </span>
+                    {feePercent === null ? (
+                      <FeeModeLink onClick={switchToPercentFee}>
+                        Use a percentage
+                      </FeeModeLink>
+                    ) : (
+                      <FeeModeLink onClick={switchToFixedFee}>
+                        Use a fixed amount
+                      </FeeModeLink>
+                    )}
+                  </div>
+                  <div className="flex h-9 w-[9.5rem] items-center text-foreground">
+                    {feePercent === null ? (
+                      subtotalCents > 0 &&
+                      feeCents <= subtotalCents && (
+                        <span className="text-sm whitespace-nowrap text-muted-foreground tabular-nums">
+                          {percentFromPlatformFee(subtotalCents, feeCents)}% of
+                          line items
+                        </span>
+                      )
+                    ) : (
                       <PercentInput
                         value={feePercent}
                         onChange={feePercentField.onChange}
                         onBlur={feePercentField.onBlur}
+                        ref={focusOnSwitch}
+                      />
+                    )}
+                  </div>
+                  <div className="flex h-9 items-center justify-self-end text-foreground">
+                    {feePercent === null ? (
+                      <MoneyInput
+                        value={feeAmountField.value}
+                        onChange={feeAmountField.onChange}
+                        onBlur={feeAmountField.onBlur}
+                        name={feeAmountField.name}
+                        ref={(input) => {
+                          feeAmountField.ref(input);
+                          focusOnSwitch(input);
+                        }}
+                        aria-label="Platform fee amount"
+                        currencySymbol={currencySymbol}
+                      />
+                    ) : (
+                      <AmountFigure
+                        cents={feeCents}
+                        currency={campaignCurrency}
+                        className="pr-[11px] leading-9"
                       />
                     )}
                   </div>
                 </div>
               </div>
             </td>
-            {feePercent === null ? (
-              <td className="px-3 pt-2 pb-1 align-middle">
-                <div className="flex justify-end">
-                  <MoneyInput
-                    value={feeAmountField.value}
-                    onChange={feeAmountField.onChange}
-                    onBlur={feeAmountField.onBlur}
-                    name={feeAmountField.name}
-                    ref={feeAmountField.ref}
-                    aria-label="Platform fee amount"
-                    currencySymbol={currencySymbol}
-                  />
-                </div>
-              </td>
-            ) : (
-              <AmountText
-                cents={feeCents}
-                currency={campaignCurrency}
-                className="pt-2 pb-1 align-middle"
-              />
-            )}
           </tr>
           <tr>
             <td
