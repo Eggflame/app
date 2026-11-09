@@ -120,7 +120,7 @@ export function createDeliverableColumns({
       ),
       cell: ({ row }) => <StatusCell row={row.original} />,
       sortingFn: (a, b) => signOffRank(a.original) - signOffRank(b.original),
-      size: 110,
+      size: 116,
     },
     ...(campaignStatus === "active"
       ? [
@@ -163,8 +163,8 @@ function LinkCell({ row }: { row: SettlementRow }) {
     return (
       <div className="flex min-w-0 flex-col items-start gap-1">
         <span className="flex min-w-0 max-w-full items-center gap-1">
-          <span className="truncate font-mono text-xs">
-            {link.shortUrl.replace(/^https?:\/\//, "")}
+          <span title={link.shortUrl} className="truncate font-mono text-xs">
+            {link.slug}
           </span>
           <CopyButton
             text={link.shortUrl}

@@ -246,10 +246,11 @@ export function TrackedLink({
           )}
         </div>
       )}
-      <p className="mt-0.5 text-xs text-muted-foreground [overflow-wrap:anywhere]">
+      <p className="mt-0.5 line-clamp-2 break-all text-xs text-muted-foreground">
         points to{" "}
         <a
           href={destination}
+          title={destination}
           target="_blank"
           rel="noreferrer"
           className="underline-offset-4 hover:text-foreground hover:underline"
