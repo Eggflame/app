@@ -165,27 +165,27 @@ export function buildBalanceRows({
     .map(({ segments, settling }) => toBalanceRow(segments, settling));
 }
 
-function settlingNotes(
-  currency: string,
-  settling: SettlingPayouts[],
-): string[] {
-  const note = (payouts: SettlingPayouts[], outcome: string) =>
-    payouts.length === 0
-      ? []
-      : [
-          `includes ${payouts
-            .map((p) => formatCurrency(p.cents, p.currency))
-            .join(", ")} settling in ${currency}, ${outcome}`,
-        ];
+function listAmounts(payouts: SettlingPayouts[]): string {
+  const amounts = payouts.map((p) => formatCurrency(p.cents, p.currency));
+  return amounts.length > 1
+    ? `${amounts.slice(0, -1).join(", ")} and ${amounts.at(-1)}`
+    : (amounts[0] ?? "");
+}
+
+function settlingNotes(settling: SettlingPayouts[]): string[] {
+  const estimated = settling.filter((p) => p.estimatedCents != null);
+  const failed = settling.filter((p) => p.estimatedCents == null);
   return [
-    ...note(
-      settling.filter((p) => p.estimatedCents != null),
-      "estimated",
-    ),
-    ...note(
-      settling.filter((p) => p.estimatedCents == null),
-      "could not be estimated",
-    ),
+    ...(estimated.length > 0
+      ? [
+          `Includes ${listAmounts(estimated)} in payouts, converted at settlement (estimate)`,
+        ]
+      : []),
+    ...(failed.length > 0
+      ? [
+          `Excludes ${listAmounts(failed)} in payouts, conversion rate unavailable`,
+        ]
+      : []),
   ];
 }
 
@@ -209,6 +209,6 @@ function toBalanceRow(
       segments.shortfallCents > 0
         ? `${formatCurrency(segments.shortfallCents, segments.currency)} short`
         : null,
-    settlingNotes: settlingNotes(segments.currency, settling),
+    settlingNotes: settlingNotes(settling),
   };
 }
