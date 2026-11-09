@@ -41,12 +41,12 @@ export function EntityHeader({
           {(status || archived) && (
             <div className="flex items-center gap-2">
               {status && (
-                <span data-testid="detail-status">
+                <span data-testid="detail-status" className="flex">
                   <StatusBadge status={status} />
                 </span>
               )}
               {archived && (
-                <span data-testid="detail-archived">
+                <span data-testid="detail-archived" className="flex">
                   <Badge variant="secondary">Archived</Badge>
                 </span>
               )}

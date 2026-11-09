@@ -1,6 +1,6 @@
 "use client";
 
-import { Megaphone, Plus } from "lucide-react";
+import { Archive, Megaphone, Plus } from "lucide-react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useMemo, useState } from "react";
@@ -123,6 +123,11 @@ export function CampaignsDataTable({ data }: DataTableProps) {
     <DataTable
       table={table}
       onRowClick={(row) => router.push(`/admin/campaigns/${row.original.id}`)}
+      emptyState={
+        view === "archived"
+          ? { icon: Archive, message: "No archived campaigns" }
+          : undefined
+      }
     >
       <DataTableToolbar table={table} extraFilters={viewSwitch}>
         {addCampaignButton}
