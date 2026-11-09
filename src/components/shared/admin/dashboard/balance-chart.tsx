@@ -123,6 +123,24 @@ function segmentShape(key: SeriesKey, patternId: string) {
   };
 }
 
+function BalanceLegend({
+  notes,
+  ...props
+}: React.ComponentProps<typeof ChartLegendContent> & { notes: string[] }) {
+  return (
+    <div>
+      <ChartLegendContent {...props} />
+      {notes.length > 0 ? (
+        <ul className="space-y-0.5 pt-3 text-center text-muted-foreground">
+          {notes.map((note) => (
+            <li key={note}>{note}</li>
+          ))}
+        </ul>
+      ) : null}
+    </div>
+  );
+}
+
 export function BalanceChart({ rows }: { rows: BalanceRow[] }) {
   const patternId = `balance-short-hatch-${useId().replace(/:/g, "")}`;
   const data: ChartDatum[] = rows.map((row) => ({
@@ -142,7 +160,9 @@ export function BalanceChart({ rows }: { rows: BalanceRow[] }) {
   }));
   const hasShort = rows.some((row) => row.short.amount > 0);
   const notes = rows.flatMap((row) =>
-    row.settlingNotes.map((note) => ({ currency: row.currency, note })),
+    row.settlingNotes.map((note) =>
+      rows.length > 1 ? `${row.currency}: ${note}` : note,
+    ),
   );
 
   function CapLabel(props: unknown) {
@@ -171,136 +191,127 @@ export function BalanceChart({ rows }: { rows: BalanceRow[] }) {
   }
 
   return (
-    <>
-      <ChartContainer
-        config={chartConfig}
-        className="aspect-auto h-56 w-full [&:has([data-segment]:hover)_[data-segment]:not(:hover)_path]:[fill-opacity:0.4]"
+    <ChartContainer
+      config={chartConfig}
+      className="aspect-auto h-56 w-full [&:has([data-segment]:hover)_[data-segment]:not(:hover)_path]:[fill-opacity:0.4]"
+    >
+      <BarChart
+        accessibilityLayer
+        data={data}
+        barSize={56}
+        margin={{ top: 20, right: 8, bottom: 0, left: 0 }}
       >
-        <BarChart
-          accessibilityLayer
-          data={data}
-          barSize={56}
-          margin={{ top: 20, right: 8, bottom: 0, left: 0 }}
-        >
-          <defs>
-            <pattern
-              id={patternId}
-              patternUnits="userSpaceOnUse"
-              width="6"
-              height="6"
-              patternTransform="rotate(45)"
-            >
-              <line
-                x1="0"
-                y1="0"
-                x2="0"
-                y2="6"
-                stroke="var(--warning)"
-                strokeWidth="1.5"
-                strokeOpacity="0.55"
-              />
-            </pattern>
-          </defs>
-          <CartesianGrid vertical={false} />
-          <XAxis
-            dataKey="currency"
-            tickLine={false}
-            tickMargin={10}
-            axisLine={false}
-          />
-          <YAxis
-            tickLine={false}
-            axisLine={false}
-            width={40}
-            tickFormatter={(value: number) => compactNumber.format(value)}
-          />
-          <ChartTooltip
-            shared={false}
-            cursor={false}
-            content={
-              <ChartTooltipContent
-                labelFormatter={(_label, payload) =>
-                  (payload?.[0]?.payload as ChartDatum | undefined)?.currency ??
-                  null
-                }
-                formatter={(_value, name, item) => {
-                  const key = name as SeriesKey;
-                  const datum = item.payload as ChartDatum;
-                  return (
-                    <>
-                      <div
-                        className="size-2.5 shrink-0 rounded-[2px]"
-                        style={{ backgroundColor: item.color }}
-                      />
-                      <div className="flex flex-1 flex-col gap-1 leading-none">
-                        <div className="flex items-center justify-between gap-4">
-                          <span className="text-muted-foreground">
-                            {chartConfig[key].label}
-                          </span>
-                          <span className="font-medium text-foreground tabular-nums">
-                            {datum.labels[key]}
-                          </span>
-                        </div>
-                        {key === "short" ? (
-                          <span className="block text-muted-foreground">
-                            Reserved payouts exceed the available balance
-                          </span>
-                        ) : null}
-                      </div>
-                    </>
-                  );
-                }}
-              />
-            }
-          />
-          <ChartLegend content={<ChartLegendContent />} itemSorter={null} />
-          <Bar
-            dataKey="ready"
-            stackId="balance"
-            fill="var(--color-ready)"
-            shape={segmentShape("ready", patternId)}
-            activeBar={false}
-            isAnimationActive={false}
-          />
-          <Bar
-            dataKey="free"
-            stackId="balance"
-            fill="var(--color-free)"
-            shape={segmentShape("free", patternId)}
-            activeBar={false}
-            isAnimationActive={false}
-          />
-          <Bar
-            dataKey="pending"
-            stackId="balance"
-            fill="var(--color-pending)"
-            shape={segmentShape("pending", patternId)}
-            activeBar={false}
-            isAnimationActive={false}
-          />
-          <Bar
-            dataKey="short"
-            stackId="balance"
-            fill={`url(#${patternId})`}
-            shape={segmentShape("short", patternId)}
-            activeBar={false}
-            isAnimationActive={false}
-            legendType={hasShort ? "square" : "none"}
+        <defs>
+          <pattern
+            id={patternId}
+            patternUnits="userSpaceOnUse"
+            width="6"
+            height="6"
+            patternTransform="rotate(45)"
           >
-            <LabelList content={CapLabel} position="top" offset={8} />
-          </Bar>
-        </BarChart>
-      </ChartContainer>
-      {notes.length > 0 ? (
-        <ul className="mt-3 space-y-0.5 text-xs text-muted-foreground">
-          {notes.map(({ currency, note }) => (
-            <li key={`${currency}-${note}`}>
-              <span className="font-medium text-foreground">{currency}</span>{" "}
-              {note}
-            </li>
-          ))}
-        </ul>
-      ) : null}
-    </>
+            <line
+              x1="0"
+              y1="0"
+              x2="0"
+              y2="6"
+              stroke="var(--warning)"
+              strokeWidth="1.5"
+              strokeOpacity="0.55"
+            />
+          </pattern>
+        </defs>
+        <CartesianGrid vertical={false} />
+        <XAxis
+          dataKey="currency"
+          tickLine={false}
+          tickMargin={10}
+          axisLine={false}
+        />
+        <YAxis
+          tickLine={false}
+          axisLine={false}
+          width={40}
+          tickFormatter={(value: number) => compactNumber.format(value)}
+        />
+        <ChartTooltip
+          shared={false}
+          cursor={false}
+          content={
+            <ChartTooltipContent
+              labelFormatter={(_label, payload) =>
+                (payload?.[0]?.payload as ChartDatum | undefined)?.currency ??
+                null
+              }
+              formatter={(_value, name, item) => {
+                const key = name as SeriesKey;
+                const datum = item.payload as ChartDatum;
+                return (
+                  <>
+                    <div
+                      className="size-2.5 shrink-0 rounded-[2px]"
+                      style={{ backgroundColor: item.color }}
+                    />
+                    <div className="flex flex-1 flex-col gap-1 leading-none">
+                      <div className="flex items-center justify-between gap-4">
+                        <span className="text-muted-foreground">
+                          {chartConfig[key].label}
+                        </span>
+                        <span className="font-medium text-foreground tabular-nums">
+                          {datum.labels[key]}
+                        </span>
+                      </div>
+                      {key === "short" ? (
+                        <span className="block text-muted-foreground">
+                          Reserved payouts exceed the available balance
+                        </span>
+                      ) : null}
+                    </div>
+                  </>
+                );
+              }}
+            />
+          }
+        />
+        <ChartLegend
+          content={<BalanceLegend notes={notes} />}
+          itemSorter={null}
+        />
+        <Bar
+          dataKey="ready"
+          stackId="balance"
+          fill="var(--color-ready)"
+          shape={segmentShape("ready", patternId)}
+          activeBar={false}
+          isAnimationActive={false}
+        />
+        <Bar
+          dataKey="free"
+          stackId="balance"
+          fill="var(--color-free)"
+          shape={segmentShape("free", patternId)}
+          activeBar={false}
+          isAnimationActive={false}
+        />
+        <Bar
+          dataKey="pending"
+          stackId="balance"
+          fill="var(--color-pending)"
+          shape={segmentShape("pending", patternId)}
+          activeBar={false}
+          isAnimationActive={false}
+        />
+        <Bar
+          dataKey="short"
+          stackId="balance"
+          fill={`url(#${patternId})`}
+          shape={segmentShape("short", patternId)}
+          activeBar={false}
+          isAnimationActive={false}
+          legendType={hasShort ? "square" : "none"}
+        >
+          <LabelList content={CapLabel} position="top" offset={8} />
+        </Bar>
+      </BarChart>
+    </ChartContainer>
   );
 }
