@@ -1,9 +1,8 @@
 import { describe, expect, it } from "vitest";
 import {
-  DEFAULT_PLATFORM_FEE_PERCENT,
-  percentFromPlatformFee,
   percentFromText,
   platformFeeCents,
+  platformFeeFieldsDisabled,
   platformFeeFromPercent,
   withPlatformFeeFromPercent,
 } from "./platform-fee";
@@ -145,23 +144,54 @@ describe("percentFromText", () => {
   });
 });
 
-describe("percentFromPlatformFee", () => {
-  it("derives the percentage of the subtotal", () => {
-    expect(percentFromPlatformFee(40_000, 10_000)).toBe(25);
-    expect(percentFromPlatformFee(50_000, 6_250)).toBe(12.5);
+describe("platformFeeFieldsDisabled", () => {
+  it("locks the amount while a percentage is set", () => {
+    expect(
+      platformFeeFieldsDisabled({
+        percent: 25,
+        amountCents: 10_000,
+        percentFocused: false,
+      }),
+    ).toEqual({ percent: false, amount: true });
   });
 
-  it("rounds to 2 decimals", () => {
-    expect(percentFromPlatformFee(30_000, 10_000)).toBe(33.33);
-    expect(percentFromPlatformFee(30_000, 20_000)).toBe(66.67);
+  it("locks the amount for a 0% fee", () => {
+    expect(
+      platformFeeFieldsDisabled({
+        percent: 0,
+        amountCents: 0,
+        percentFocused: true,
+      }),
+    ).toEqual({ percent: false, amount: true });
   });
 
-  it("clamps to 0..100", () => {
-    expect(percentFromPlatformFee(10_000, 25_000)).toBe(100);
-    expect(percentFromPlatformFee(10_000, -500)).toBe(0);
+  it("locks the percentage while a fixed amount is set", () => {
+    expect(
+      platformFeeFieldsDisabled({
+        percent: null,
+        amountCents: 4_000,
+        percentFocused: false,
+      }),
+    ).toEqual({ percent: true, amount: false });
   });
 
-  it("falls back to the default for an empty subtotal", () => {
-    expect(percentFromPlatformFee(0, 5_000)).toBe(DEFAULT_PLATFORM_FEE_PERCENT);
+  it("keeps a just-cleared percentage editable until focus leaves it", () => {
+    expect(
+      platformFeeFieldsDisabled({
+        percent: null,
+        amountCents: 4_000,
+        percentFocused: true,
+      }),
+    ).toEqual({ percent: false, amount: false });
+  });
+
+  it("enables both fields when both are empty", () => {
+    expect(
+      platformFeeFieldsDisabled({
+        percent: null,
+        amountCents: 0,
+        percentFocused: false,
+      }),
+    ).toEqual({ percent: false, amount: false });
   });
 });

@@ -65,9 +65,6 @@ export function PaymentTermsField({
         aria-invalid={Boolean(error) || undefined}
         className="max-w-32"
       />
-      {brandDays !== null ? (
-        <FieldDescription>Brand default: {brandDays} days</FieldDescription>
-      ) : null}
       {error ? (
         <FieldError>{error}</FieldError>
       ) : estimatedDueDate ? (
