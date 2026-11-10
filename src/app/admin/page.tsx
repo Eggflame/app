@@ -19,7 +19,7 @@ import {
   unheldReadyTotals,
 } from "@/features/payouts/balance-segments";
 import { getPendingPayoutsSummary } from "@/features/payouts/db";
-import { isStripeHeldSettlementCurrency } from "@/features/payouts/settlement";
+import { isStripeHeldSettlementCurrency } from "@/features/payouts/settlement-currency";
 import { getStripeBalanceSummary } from "@/features/payouts/stripe";
 import { requireAdmin } from "@/lib/auth-helpers";
 import { convertCents } from "@/lib/fx";

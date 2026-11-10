@@ -36,7 +36,6 @@ interface DataTableProps<TData> extends React.ComponentProps<"div"> {
   isRowClickable?: (row: Row<TData>) => boolean;
   emptyState?: DataTableEmptyState;
   filteredEmptyState?: DataTableEmptyState;
-  minWidth?: number;
 }
 
 export function DataTable<TData>({
@@ -45,7 +44,6 @@ export function DataTable<TData>({
   isRowClickable,
   emptyState,
   filteredEmptyState,
-  minWidth,
   children,
   className,
   ...props
@@ -75,10 +73,7 @@ export function DataTable<TData>({
     >
       {children}
       <div className="overflow-hidden rounded-lg border border-border/60 shadow-sm">
-        <Table
-          className={cn(explicitSizes.size > 0 && "table-fixed")}
-          style={{ minWidth }}
-        >
+        <Table className={cn(explicitSizes.size > 0 && "table-fixed")}>
           <TableHeader>
             {table.getHeaderGroups().map((headerGroup) => (
               <TableRow key={headerGroup.id}>

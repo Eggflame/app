@@ -197,7 +197,7 @@ export function TrackedLink({
     <LabeledRow
       label="Short link"
       end={
-        <div className="flex w-[4.75rem] items-center justify-start gap-1">
+        <>
           <InlineEditPopover
             title="Edit destination URL"
             ariaLabel={`Edit short link destination for ${creatorName}`}
@@ -211,13 +211,13 @@ export function TrackedLink({
           <Button
             variant="ghost"
             size="icon-sm"
-            className="-my-2 shrink-0 text-muted-foreground hover:text-destructive"
+            className="shrink-0 text-muted-foreground hover:text-destructive"
             aria-label={`Delete short link for ${creatorName}`}
             onClick={() => setDeleteOpen(true)}
           >
             <Trash2 className="size-3.5" />
           </Button>
-        </div>
+        </>
       }
     >
       <div className="flex items-center gap-1">
@@ -246,7 +246,7 @@ export function TrackedLink({
           )}
         </div>
       )}
-      <p className="mt-0.5 line-clamp-2 break-all text-xs text-muted-foreground">
+      <p className="mt-0.5 truncate text-xs text-muted-foreground">
         points to{" "}
         <a
           href={destination}

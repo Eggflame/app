@@ -301,12 +301,12 @@ export const adminUpdateCampaignAction = adminActionClient
       throw new ActionError("Campaign not found");
     }
 
-    const data = withPlatformFeeFromPercent(
-      parsedInput.data,
-      lineItemsSubtotalCents(
+    const data = withPlatformFeeFromPercent(parsedInput.data, {
+      platformFeePercent: existing.platformFeePercent,
+      subtotalCents: lineItemsSubtotalCents(
         existing.lineItems.map((item) => ({ amountCents: item.amount })),
       ),
-    );
+    });
 
     if (existing.status === "draft") {
       await syncDraftInvoiceForUpdate(existing, {

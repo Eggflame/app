@@ -41,7 +41,7 @@ import {
   getPayoutsByCampaignId,
   toEnrichedPayouts,
 } from "@/features/payouts/db";
-import { isStripeHeldSettlementCurrency } from "@/features/payouts/settlement";
+import { isStripeHeldSettlementCurrency } from "@/features/payouts/settlement-currency";
 import { getStripeAvailableBalance } from "@/features/payouts/stripe";
 import { deriveVatTreatment } from "@/features/self-billed-invoices/vat-treatment";
 import { requireAdmin } from "@/lib/auth-helpers";
