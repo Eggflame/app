@@ -44,6 +44,7 @@ import {
 } from "@/features/campaigns/invoice-totals";
 import {
   percentFromText,
+  platformFeeAmountAfterPercentChange,
   platformFeeCents,
   platformFeeFieldsDisabled,
 } from "@/features/campaigns/platform-fee";
@@ -261,13 +262,11 @@ function percentFromRaw(raw: string) {
 function PercentInput({
   value,
   onChange,
-  onFocus,
   onBlur,
   disabled,
 }: {
   value: number | null;
   onChange: (value: number | null) => void;
-  onFocus: () => void;
   onBlur: () => void;
   disabled: boolean;
 }) {
@@ -279,7 +278,7 @@ function PercentInput({
       setRaw(value === null ? "" : String(value));
   }
   return (
-    <InputGroup className="w-auto shrink-0" data-disabled={disabled}>
+    <InputGroup className="w-20 shrink-0" data-disabled={disabled}>
       <InputGroupInput
         type="text"
         inputMode="decimal"
@@ -292,11 +291,10 @@ function PercentInput({
           setRaw(next);
           onChange(percent);
         }}
-        onFocus={onFocus}
         onBlur={onBlur}
         disabled={disabled}
         placeholder={disabled ? undefined : "0"}
-        className="w-auto min-w-[2ch] flex-none field-sizing-content pr-0! text-right text-sm tabular-nums"
+        className="min-w-0 pr-0! text-right text-sm tabular-nums"
       />
       <InputGroupAddon
         align="inline-end"
@@ -379,15 +377,15 @@ export function CampaignLineItemsTableEditable<T extends FieldValues>(
   const gross = grossCents(totals.total, brandVatTreatment);
   const currencySymbol = getCurrencySymbol(campaignCurrency);
 
-  const [percentFocused, setPercentFocused] = useState(false);
   const feeDisabled = platformFeeFieldsDisabled({
     percent: feePercent,
     amountCents: feeCents,
-    percentFocused,
   });
 
   function changeFeePercent(percent: number | null) {
-    if (percent === null) feeAmountField.onChange(toMajor(feeCents));
+    feeAmountField.onChange(
+      toMajor(platformFeeAmountAfterPercentChange(percent, feeCents)),
+    );
     feePercentField.onChange(percent);
   }
 
@@ -513,11 +511,7 @@ export function CampaignLineItemsTableEditable<T extends FieldValues>(
                 <PercentInput
                   value={feePercent}
                   onChange={changeFeePercent}
-                  onFocus={() => setPercentFocused(true)}
-                  onBlur={() => {
-                    setPercentFocused(false);
-                    feePercentField.onBlur();
-                  }}
+                  onBlur={feePercentField.onBlur}
                   disabled={feeDisabled.percent}
                 />
                 <MoneyInput

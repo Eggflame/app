@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   percentFromText,
+  platformFeeAmountAfterPercentChange,
   platformFeeCents,
   platformFeeFieldsDisabled,
   platformFeeFromPercent,
@@ -150,7 +151,6 @@ describe("platformFeeFieldsDisabled", () => {
       platformFeeFieldsDisabled({
         percent: 25,
         amountCents: 10_000,
-        percentFocused: false,
       }),
     ).toEqual({ percent: false, amount: true });
   });
@@ -160,7 +160,6 @@ describe("platformFeeFieldsDisabled", () => {
       platformFeeFieldsDisabled({
         percent: 0,
         amountCents: 0,
-        percentFocused: true,
       }),
     ).toEqual({ percent: false, amount: true });
   });
@@ -170,19 +169,8 @@ describe("platformFeeFieldsDisabled", () => {
       platformFeeFieldsDisabled({
         percent: null,
         amountCents: 4_000,
-        percentFocused: false,
       }),
     ).toEqual({ percent: true, amount: false });
-  });
-
-  it("keeps a just-cleared percentage editable until focus leaves it", () => {
-    expect(
-      platformFeeFieldsDisabled({
-        percent: null,
-        amountCents: 4_000,
-        percentFocused: true,
-      }),
-    ).toEqual({ percent: false, amount: false });
   });
 
   it("enables both fields when both are empty", () => {
@@ -190,8 +178,17 @@ describe("platformFeeFieldsDisabled", () => {
       platformFeeFieldsDisabled({
         percent: null,
         amountCents: 0,
-        percentFocused: false,
       }),
     ).toEqual({ percent: false, amount: false });
+  });
+});
+
+describe("platformFeeAmountAfterPercentChange", () => {
+  it("empties the amount when the percentage is cleared", () => {
+    expect(platformFeeAmountAfterPercentChange(null, 5_000)).toBe(0);
+  });
+
+  it("keeps the computed amount while a percentage is set", () => {
+    expect(platformFeeAmountAfterPercentChange(25, 5_000)).toBe(5_000);
   });
 });
