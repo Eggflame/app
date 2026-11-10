@@ -1,6 +1,10 @@
 import { addDays } from "date-fns";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { dueDateFor, paymentTermsDaysFor } from "./payment-terms";
+import {
+  dueDateFor,
+  paymentTermsDaysFor,
+  paymentTermsOverrideFrom,
+} from "./payment-terms";
 
 const NOW = new Date("2026-08-27T09:00:00.000Z");
 
@@ -56,11 +60,32 @@ describe("dueDateFor", () => {
     expect(dueDateFor(null, { paymentTerms: null })).toEqual(addDays(NOW, 30));
     expect(dueDateFor(null, null)).toEqual(addDays(NOW, 30));
   });
+});
 
-  it("counts from a given start date", () => {
-    const from = new Date("2026-01-01T00:00:00.000Z");
-    expect(dueDateFor({ paymentTermsDays: 10 }, null, from)).toEqual(
-      addDays(from, 10),
-    );
+describe("paymentTermsOverrideFrom", () => {
+  it("maps an empty field to no override", () => {
+    expect(paymentTermsOverrideFrom("")).toBeNull();
+    expect(paymentTermsOverrideFrom("  ")).toBeNull();
+  });
+
+  it("maps a typed value to an override", () => {
+    expect(paymentTermsOverrideFrom("21")).toBe(21);
+  });
+
+  it("keeps a typed zero as an override", () => {
+    expect(paymentTermsOverrideFrom("0")).toBe(0);
+  });
+
+  it("lets an empty field fall back to the brand's terms", () => {
+    expect(
+      paymentTermsDaysFor(
+        { paymentTermsDays: paymentTermsOverrideFrom("") },
+        { paymentTerms: 60 },
+      ),
+    ).toBe(60);
+  });
+
+  it("keeps an override that equals the brand's terms", () => {
+    expect(paymentTermsOverrideFrom("60")).toBe(60);
   });
 });

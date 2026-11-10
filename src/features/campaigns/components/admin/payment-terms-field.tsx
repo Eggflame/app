@@ -1,6 +1,5 @@
 "use client";
 
-import { addDays } from "date-fns";
 import type { Ref } from "react";
 import {
   Field,
@@ -10,6 +9,11 @@ import {
 } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { paymentTermsDaysSchema } from "@/features/campaigns/schema";
+import {
+  dueDateFor,
+  paymentTermsDaysFor,
+  paymentTermsOverrideFrom,
+} from "@/features/invoices/payment-terms";
 import { formatDate } from "@/lib/format";
 
 export function PaymentTermsField({
@@ -19,6 +23,9 @@ export function PaymentTermsField({
   onBlur,
   inputRef,
   error,
+  brand,
+  locale,
+  timeZone,
 }: {
   name: string;
   value: number | null | undefined;
@@ -26,17 +33,22 @@ export function PaymentTermsField({
   onBlur: () => void;
   inputRef: Ref<HTMLInputElement>;
   error: string | undefined;
+  brand: { paymentTerms: number | null } | null;
+  locale: string;
+  timeZone: string;
 }) {
-  const parsed = paymentTermsDaysSchema.safeParse(value);
-  const estimatedDueDate = parsed.success
-    ? addDays(new Date(), parsed.data)
-    : null;
+  const override = value ?? null;
+  const brandDays = brand ? paymentTermsDaysFor(null, brand) : null;
+  const overrideIsValid =
+    override === null || paymentTermsDaysSchema.safeParse(override).success;
+  const estimatedDueDate =
+    brand && overrideIsValid
+      ? dueDateFor({ paymentTermsDays: override }, brand)
+      : null;
 
   return (
     <Field data-invalid={Boolean(error) || undefined}>
-      <FieldLabel htmlFor="paymentTermsDays" required>
-        Payment terms (days)
-      </FieldLabel>
+      <FieldLabel htmlFor="paymentTermsDays">Payment terms (days)</FieldLabel>
       <Input
         id="paymentTermsDays"
         type="number"
@@ -46,19 +58,22 @@ export function PaymentTermsField({
         step={1}
         name={name}
         ref={inputRef}
-        value={value ?? ""}
-        onChange={(e) =>
-          onChange(e.target.value === "" ? null : Number(e.target.value))
-        }
+        value={override ?? ""}
+        placeholder={brandDays === null ? undefined : String(brandDays)}
+        onChange={(e) => onChange(paymentTermsOverrideFrom(e.target.value))}
         onBlur={onBlur}
         aria-invalid={Boolean(error) || undefined}
         className="max-w-32"
       />
+      {brandDays !== null ? (
+        <FieldDescription>Brand default: {brandDays} days</FieldDescription>
+      ) : null}
       {error ? (
         <FieldError>{error}</FieldError>
       ) : estimatedDueDate ? (
-        <FieldDescription suppressHydrationWarning>
-          Estimated due date: {formatDate(estimatedDueDate)}
+        <FieldDescription>
+          Estimated due date:{" "}
+          {formatDate(estimatedDueDate, { locale, timeZone })}
         </FieldDescription>
       ) : null}
     </Field>

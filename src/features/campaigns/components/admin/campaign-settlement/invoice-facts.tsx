@@ -5,11 +5,13 @@ export function InvoiceFacts({
   referenceId,
   paymentTermsDays,
   dueDate,
+  paid,
   locale,
 }: {
   referenceId: string | null;
   paymentTermsDays: number;
   dueDate: Date | null;
+  paid: boolean;
   locale: string;
 }) {
   return (
@@ -20,7 +22,7 @@ export function InvoiceFacts({
         </RailFact>
       )}
       <RailFact label="Payment terms">{paymentTermsDays} days</RailFact>
-      {dueDate && (
+      {dueDate && !paid && (
         <RailFact label="Due">{formatDate(dueDate, { locale })}</RailFact>
       )}
     </RailFacts>

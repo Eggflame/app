@@ -47,7 +47,7 @@ import { deriveVatTreatment } from "@/features/self-billed-invoices/vat-treatmen
 import { requireAdmin } from "@/lib/auth-helpers";
 import { formatDate } from "@/lib/format";
 import { getRatesForBase } from "@/lib/fx";
-import { getLocale } from "@/lib/locale";
+import { getLocale, getTimeZone } from "@/lib/locale";
 
 export default async function CampaignDetailPage({
   params,
@@ -58,9 +58,10 @@ export default async function CampaignDetailPage({
 
   const { id } = await params;
 
-  const [campaign, locale] = await Promise.all([
+  const [campaign, locale, timeZone] = await Promise.all([
     getAdminCampaignWithRelations(id),
     getLocale(),
+    getTimeZone(),
   ]);
 
   if (!campaign) {
@@ -178,8 +179,9 @@ export default async function CampaignDetailPage({
           }))}
           fxRates={fxRates}
           brandName={brandName}
-          paymentTerms={paymentTerms}
           invoiceTotal={draftTotals.invoiceTotal}
+          locale={locale}
+          timeZone={timeZone}
           brandVatTreatment={brandVatTreatment}
         />
         {voidedInvoices.length > 0 && (
@@ -339,6 +341,7 @@ export default async function CampaignDetailPage({
                       referenceId={campaign.referenceId}
                       paymentTermsDays={paymentTerms}
                       dueDate={invoice?.stripeInvoiceDueDate ?? null}
+                      paid={invoice?.stripeInvoiceStatus === "paid"}
                       locale={locale}
                     />
                   ),
