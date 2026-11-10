@@ -259,6 +259,9 @@ function percentFromRaw(raw: string) {
   return raw === "" ? null : Number(raw) || 0;
 }
 
+const FEE_BOX_DISABLED =
+  "data-[disabled=true]:bg-muted/50 dark:data-[disabled=true]:bg-transparent [&_input:disabled]:opacity-100";
+
 function PercentInput({
   value,
   onChange,
@@ -278,7 +281,10 @@ function PercentInput({
       setRaw(value === null ? "" : String(value));
   }
   return (
-    <InputGroup className="w-20 shrink-0" data-disabled={disabled}>
+    <InputGroup
+      className={cn("w-20 shrink-0", FEE_BOX_DISABLED)}
+      data-disabled={disabled}
+    >
       <InputGroupInput
         type="text"
         inputMode="decimal"
@@ -522,7 +528,10 @@ export function CampaignLineItemsTableEditable<T extends FieldValues>(
                   ref={feeAmountField.ref}
                   aria-label="Platform fee amount"
                   currencySymbol={currencySymbol}
-                  className="shrink-0"
+                  className={cn(
+                    "w-28 shrink-0 [&_input]:flex-1",
+                    FEE_BOX_DISABLED,
+                  )}
                   disabled={feeDisabled.amount}
                 />
               </div>
