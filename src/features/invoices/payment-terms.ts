@@ -15,10 +15,10 @@ export function paymentTermsDaysFor(
   );
 }
 
-export function dueDateFor(
-  campaign: CampaignTerms,
-  brand: BrandTerms,
-  from: Date = new Date(),
-) {
-  return addDays(from, paymentTermsDaysFor(campaign, brand));
+export function dueDateFor(campaign: CampaignTerms, brand: BrandTerms) {
+  return addDays(new Date(), paymentTermsDaysFor(campaign, brand));
+}
+
+export function paymentTermsOverrideFrom(input: string) {
+  return input.trim() === "" ? null : Number(input);
 }

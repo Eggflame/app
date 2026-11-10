@@ -5,17 +5,22 @@ import {
   verifiedCreatorsOnly,
 } from "@/features/creators/db";
 import { requireAdmin } from "@/lib/auth-helpers";
+import { getLocale, getTimeZone } from "@/lib/locale";
 
 export default async function NewCampaignPage() {
   await requireAdmin();
-  const [brands, creators] = await Promise.all([
+  const [brands, creators, locale, timeZone] = await Promise.all([
     getBrandsForCampaignCreate(),
     getCreatorsForCampaignCreate(),
+    getLocale(),
+    getTimeZone(),
   ]);
   return (
     <CampaignCreatePage
       brands={brands}
       creators={verifiedCreatorsOnly(creators)}
+      locale={locale}
+      timeZone={timeZone}
     />
   );
 }
