@@ -425,6 +425,23 @@ export function CampaignCreatePage({
                 </Field>
               )}
             />
+            <Controller
+              control={form.control}
+              name="paymentTermsDays"
+              render={({ field, fieldState }) => (
+                <PaymentTermsField
+                  name={field.name}
+                  value={field.value}
+                  onChange={field.onChange}
+                  onBlur={field.onBlur}
+                  inputRef={field.ref}
+                  error={fieldState.error?.message}
+                  brand={selectedBrand}
+                  locale={locale}
+                  timeZone={timeZone}
+                />
+              )}
+            />
           </FieldGroup>
         </SectionShell>
 
@@ -559,23 +576,6 @@ export function CampaignCreatePage({
                 )}
               </div>
             )}
-            <Controller
-              control={form.control}
-              name="paymentTermsDays"
-              render={({ field, fieldState }) => (
-                <PaymentTermsField
-                  name={field.name}
-                  value={field.value}
-                  onChange={field.onChange}
-                  onBlur={field.onBlur}
-                  inputRef={field.ref}
-                  error={fieldState.error?.message}
-                  brand={selectedBrand}
-                  locale={locale}
-                  timeZone={timeZone}
-                />
-              )}
-            />
           </div>
         </SectionShell>
 
