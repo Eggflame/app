@@ -1,7 +1,7 @@
 "use client";
 
 import { ArrowUpRight, Pencil } from "lucide-react";
-import { type ReactNode, useState } from "react";
+import { useState } from "react";
 import { ChannelHandleLink } from "@/components/shared/channel-handle-link";
 import {
   PLATFORM_LABELS,
@@ -86,35 +86,30 @@ export function PublicationRow({
       data-testid="deliverable-publication"
       end={
         interactive && (
-          <div className="flex w-[4.75rem] justify-start">
-            <Popover open={editing} onOpenChange={setEditing}>
-              <PopoverTrigger asChild>
-                <Button
-                  variant="ghost"
-                  size="icon-sm"
-                  aria-label={`Edit ${creatorName}'s publication`}
-                  className="-my-1.5 shrink-0 text-muted-foreground hover:text-foreground"
-                >
-                  <Pencil className="size-3.5" />
-                </Button>
-              </PopoverTrigger>
-              <PopoverContent
-                align="start"
-                className="w-80 rounded-xl shadow-lg"
+          <Popover open={editing} onOpenChange={setEditing}>
+            <PopoverTrigger asChild>
+              <Button
+                variant="ghost"
+                size="icon-sm"
+                aria-label={`Edit ${creatorName}'s publication`}
+                className="shrink-0 text-muted-foreground hover:text-foreground"
               >
-                <PostUrlForm
-                  mode="edit"
-                  deliverableId={deliverableId}
-                  creatorName={creatorName}
-                  channels={channels}
-                  initialUrl={current.url}
-                  initialChannelId={savedChannelId}
-                  onSaved={applySaved}
-                  onCancel={() => setEditing(false)}
-                />
-              </PopoverContent>
-            </Popover>
-          </div>
+                <Pencil className="size-3.5" />
+              </Button>
+            </PopoverTrigger>
+            <PopoverContent align="start" className="w-80 rounded-xl shadow-lg">
+              <PostUrlForm
+                mode="edit"
+                deliverableId={deliverableId}
+                creatorName={creatorName}
+                channels={channels}
+                initialUrl={current.url}
+                initialChannelId={savedChannelId}
+                onSaved={applySaved}
+                onCancel={() => setEditing(false)}
+              />
+            </PopoverContent>
+          </Popover>
         )
       }
     >
@@ -123,21 +118,19 @@ export function PublicationRow({
         target="_blank"
         rel="noreferrer"
         title={current.url}
-        className="flex w-fit max-w-full items-start gap-0.5 text-sm font-medium underline-offset-4 hover:underline"
+        className="flex w-fit max-w-full items-center gap-0.5 text-sm font-medium underline-offset-4 hover:underline"
       >
-        <span className="line-clamp-2 break-all">
-          {formatPostUrlText(current.url)}
-        </span>
-        <ArrowUpRight className="mt-[3px] size-3.5 shrink-0 text-muted-foreground" />
+        <span className="truncate">{formatPostUrlText(current.url)}</span>
+        <ArrowUpRight className="size-3.5 shrink-0 text-muted-foreground" />
       </a>
-      <div className="mt-1 overflow-hidden text-[13px] text-muted-foreground">
-        <p className="-ml-5 flex flex-wrap items-center">
-          {channel && platform && (
-            <MetaItem>
+      <div className="mt-1 flex items-center gap-2 text-[13px] text-muted-foreground">
+        {channel && platform && (
+          <>
+            <span className="flex min-w-0 items-center gap-1.5">
               <span
                 role="img"
                 aria-label={PLATFORM_LABELS[platform]}
-                className="mr-1.5 flex"
+                className="flex shrink-0"
               >
                 <PlatformIcon platform={platform} size={14} />
               </span>
@@ -146,22 +139,14 @@ export function PublicationRow({
                 handle={channel.handle}
                 url={channel.url}
               />
-            </MetaItem>
-          )}
-          <MetaItem>Published {formatDate(current.publishedAt)}</MetaItem>
-        </p>
+            </span>
+            <span aria-hidden>·</span>
+          </>
+        )}
+        <span className="shrink-0">
+          Published {formatDate(current.publishedAt)}
+        </span>
       </div>
     </LabeledRow>
-  );
-}
-
-function MetaItem({ children }: { children: ReactNode }) {
-  return (
-    <span className="flex items-center whitespace-nowrap">
-      <span aria-hidden className="w-5 shrink-0 text-center">
-        ·
-      </span>
-      {children}
-    </span>
   );
 }
