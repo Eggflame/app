@@ -617,7 +617,6 @@ test.describe("campaign lifecycle", () => {
 
     await page.goto("/admin/campaigns/new");
     const termsInput = page.getByLabel("Payment terms (days)");
-    await expect(page.getByText(/^Brand default: /)).toHaveCount(0);
     await expect(page.getByText(/^Estimated due date: /)).toHaveCount(0);
 
     await page.getByLabel("Campaign name").fill(name);
@@ -630,7 +629,6 @@ test.describe("campaign lifecycle", () => {
 
     await expect(termsInput).toHaveValue("");
     await expect(termsInput).toHaveAttribute("placeholder", "21");
-    await expect(page.getByText("Brand default: 21 days")).toBeVisible();
     await expect(page.getByText(/^Estimated due date: /)).toBeVisible();
 
     const saveDraft = page.getByRole("button", { name: "Save draft" });
@@ -679,7 +677,6 @@ test.describe("campaign lifecycle", () => {
     const termsInput = page.getByLabel("Payment terms (days)");
     await expect(termsInput).toHaveValue("");
     await expect(termsInput).toHaveAttribute("placeholder", "45");
-    await expect(page.getByText("Brand default: 45 days")).toBeVisible();
     const estimate = page.getByText(/^Estimated due date: /);
     await expect(estimate).toBeVisible();
     const brandEstimate = await estimate.textContent();

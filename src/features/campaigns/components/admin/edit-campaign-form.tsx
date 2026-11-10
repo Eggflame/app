@@ -257,24 +257,6 @@ export function EditCampaignForm({
 
               <Controller
                 control={form.control}
-                name="paymentTermsDays"
-                render={({ field, fieldState }) => (
-                  <PaymentTermsField
-                    name={field.name}
-                    value={field.value}
-                    onChange={field.onChange}
-                    onBlur={field.onBlur}
-                    inputRef={field.ref}
-                    error={fieldState.error?.message}
-                    brand={termsBrand}
-                    locale={locale}
-                    timeZone={timeZone}
-                  />
-                )}
-              />
-
-              <Controller
-                control={form.control}
                 name="name"
                 render={({ field, fieldState }) => (
                   <Field data-invalid={fieldState.invalid}>
@@ -318,6 +300,24 @@ export function EditCampaignForm({
                     />
                     <FieldError errors={[fieldState.error]} />
                   </Field>
+                )}
+              />
+
+              <Controller
+                control={form.control}
+                name="paymentTermsDays"
+                render={({ field, fieldState }) => (
+                  <PaymentTermsField
+                    name={field.name}
+                    value={field.value}
+                    onChange={field.onChange}
+                    onBlur={field.onBlur}
+                    inputRef={field.ref}
+                    error={fieldState.error?.message}
+                    brand={termsBrand}
+                    locale={locale}
+                    timeZone={timeZone}
+                  />
                 )}
               />
             </FieldGroup>
