@@ -151,7 +151,6 @@ describe("platformFeeFieldsDisabled", () => {
       platformFeeFieldsDisabled({
         percent: 25,
         amountCents: 10_000,
-        percentFocused: false,
       }),
     ).toEqual({ percent: false, amount: true });
   });
@@ -161,7 +160,6 @@ describe("platformFeeFieldsDisabled", () => {
       platformFeeFieldsDisabled({
         percent: 0,
         amountCents: 0,
-        percentFocused: true,
       }),
     ).toEqual({ percent: false, amount: true });
   });
@@ -171,19 +169,8 @@ describe("platformFeeFieldsDisabled", () => {
       platformFeeFieldsDisabled({
         percent: null,
         amountCents: 4_000,
-        percentFocused: false,
       }),
     ).toEqual({ percent: true, amount: false });
-  });
-
-  it("keeps a just-cleared percentage editable until focus leaves it", () => {
-    expect(
-      platformFeeFieldsDisabled({
-        percent: null,
-        amountCents: 4_000,
-        percentFocused: true,
-      }),
-    ).toEqual({ percent: false, amount: false });
   });
 
   it("enables both fields when both are empty", () => {
@@ -191,7 +178,6 @@ describe("platformFeeFieldsDisabled", () => {
       platformFeeFieldsDisabled({
         percent: null,
         amountCents: 0,
-        percentFocused: false,
       }),
     ).toEqual({ percent: false, amount: false });
   });

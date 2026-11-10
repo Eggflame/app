@@ -262,13 +262,11 @@ function percentFromRaw(raw: string) {
 function PercentInput({
   value,
   onChange,
-  onFocus,
   onBlur,
   disabled,
 }: {
   value: number | null;
   onChange: (value: number | null) => void;
-  onFocus: () => void;
   onBlur: () => void;
   disabled: boolean;
 }) {
@@ -293,7 +291,6 @@ function PercentInput({
           setRaw(next);
           onChange(percent);
         }}
-        onFocus={onFocus}
         onBlur={onBlur}
         disabled={disabled}
         placeholder={disabled ? undefined : "0"}
@@ -380,11 +377,9 @@ export function CampaignLineItemsTableEditable<T extends FieldValues>(
   const gross = grossCents(totals.total, brandVatTreatment);
   const currencySymbol = getCurrencySymbol(campaignCurrency);
 
-  const [percentFocused, setPercentFocused] = useState(false);
   const feeDisabled = platformFeeFieldsDisabled({
     percent: feePercent,
     amountCents: feeCents,
-    percentFocused,
   });
 
   function changeFeePercent(percent: number | null) {
@@ -516,11 +511,7 @@ export function CampaignLineItemsTableEditable<T extends FieldValues>(
                 <PercentInput
                   value={feePercent}
                   onChange={changeFeePercent}
-                  onFocus={() => setPercentFocused(true)}
-                  onBlur={() => {
-                    setPercentFocused(false);
-                    feePercentField.onBlur();
-                  }}
+                  onBlur={feePercentField.onBlur}
                   disabled={feeDisabled.percent}
                 />
                 <MoneyInput

@@ -21,14 +21,12 @@ export function platformFeeFromPercent(
 export function platformFeeFieldsDisabled({
   percent,
   amountCents,
-  percentFocused,
 }: {
   percent: number | null;
   amountCents: number;
-  percentFocused: boolean;
 }): { percent: boolean; amount: boolean } {
   return {
-    percent: percent === null && amountCents > 0 && !percentFocused,
+    percent: percent === null && amountCents > 0,
     amount: percent !== null,
   };
 }
