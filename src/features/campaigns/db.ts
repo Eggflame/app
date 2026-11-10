@@ -207,6 +207,7 @@ export const getCampaignForDraftInvoice = async (id: string) => {
       name: true,
       referenceId: true,
       platformFeeAmount: true,
+      platformFeePercent: true,
       status: true,
       brand: {
         select: {

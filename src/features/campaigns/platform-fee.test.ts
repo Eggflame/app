@@ -7,6 +7,7 @@ import {
   platformFeeFromPercent,
   withPlatformFeeFromPercent,
 } from "./platform-fee";
+import type { UpdateCampaignInput } from "./schema";
 
 describe("platformFeeFromPercent", () => {
   it("takes the percentage of the subtotal", () => {
@@ -17,6 +18,16 @@ describe("platformFeeFromPercent", () => {
     expect(platformFeeFromPercent(10_001, 25)).toBe(2_500);
     expect(platformFeeFromPercent(10_002, 25)).toBe(2_501);
     expect(platformFeeFromPercent(333, 12.5)).toBe(42);
+  });
+
+  it.each([
+    [35_000, 5.27, 1_845],
+    [5_000, 1.15, 58],
+    [5_000, 8.03, 402],
+    [1_000, 1.45, 15],
+    [50, 1, 1],
+  ])("rounds the half-cent tie of %i at %s%% up to %i", (subtotal, percent, expected) => {
+    expect(platformFeeFromPercent(subtotal, percent)).toBe(expected);
   });
 
   it("returns 0 for an empty subtotal or a 0% fee", () => {
@@ -60,9 +71,42 @@ describe("withPlatformFeeFromPercent", () => {
   it("uses the fallback subtotal when no line items are submitted", () => {
     const result = withPlatformFeeFromPercent(
       { platformFeePercent: 10, platformFeeAmount: 0 },
-      20_000,
+      { platformFeePercent: null, subtotalCents: 20_000 },
     );
     expect(result.platformFeeAmount).toBe(20);
+  });
+
+  it("uses the stored percentage when the request leaves it out", () => {
+    const result = withPlatformFeeFromPercent<UpdateCampaignInput>(
+      { lineItems: [{ creatorId: "crt_1", amount: 400 }] },
+      { platformFeePercent: 25, subtotalCents: 10_000 },
+    );
+    expect(result.platformFeeAmount).toBe(100);
+    expect(result).not.toHaveProperty("platformFeePercent");
+  });
+
+  it("keeps fixed mode when the request sets the percentage to null", () => {
+    const data = {
+      platformFeePercent: null,
+      platformFeeAmount: 12.5,
+      lineItems: [{ amount: 400 }],
+    };
+    expect(
+      withPlatformFeeFromPercent(data, {
+        platformFeePercent: 25,
+        subtotalCents: 10_000,
+      }),
+    ).toBe(data);
+  });
+
+  it("leaves a request that does not touch the fee untouched", () => {
+    const data: UpdateCampaignInput = { name: "Renamed" };
+    expect(
+      withPlatformFeeFromPercent(data, {
+        platformFeePercent: 25,
+        subtotalCents: 10_000,
+      }),
+    ).toBe(data);
   });
 
   it("leaves a fixed amount untouched", () => {
