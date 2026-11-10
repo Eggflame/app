@@ -1,7 +1,7 @@
 "use client";
 
 import { CornerDownRight, Plus, Trash2 } from "lucide-react";
-import { Fragment, useRef, useState } from "react";
+import { Fragment, useState } from "react";
 import {
   type Control,
   Controller,
@@ -43,9 +43,9 @@ import {
   vatCents,
 } from "@/features/campaigns/invoice-totals";
 import {
-  percentFromPlatformFee,
   percentFromText,
   platformFeeCents,
+  platformFeeFieldsDisabled,
 } from "@/features/campaigns/platform-fee";
 import type { VatTreatment } from "@/features/self-billed-invoices/vat-treatment";
 import type { ChannelPlatform } from "@/generated/prisma/enums";
@@ -89,28 +89,6 @@ interface EditableProps<T extends FieldValues> {
   brandVatTreatment: BrandVatTreatment;
 }
 
-function AmountFigure({
-  cents,
-  currency,
-  className,
-}: {
-  cents: number;
-  currency: string;
-  className?: string;
-}) {
-  return (
-    <span className={cn("inline-flex pl-2 tabular-nums", className)}>
-      <span>{getCurrencySymbol(currency)}</span>
-      <span className="pl-1.5">
-        {(cents / 100).toLocaleString(undefined, {
-          minimumFractionDigits: 2,
-          maximumFractionDigits: 2,
-        })}
-      </span>
-    </span>
-  );
-}
-
 function AmountText({
   cents,
   currency,
@@ -122,11 +100,15 @@ function AmountText({
 }) {
   return (
     <td className={cn("px-3 text-right tabular-nums", className)}>
-      <AmountFigure
-        cents={cents}
-        currency={currency}
-        className="border border-transparent pr-2.5"
-      />
+      <span className="inline-flex border border-transparent pl-2 pr-2.5">
+        <span>{getCurrencySymbol(currency)}</span>
+        <span className="pl-1.5">
+          {(cents / 100).toLocaleString(undefined, {
+            minimumFractionDigits: 2,
+            maximumFractionDigits: 2,
+          })}
+        </span>
+      </span>
     </td>
   );
 }
@@ -272,67 +254,57 @@ function EstimateLine({
   );
 }
 
+function percentFromRaw(raw: string) {
+  return raw === "" ? null : Number(raw) || 0;
+}
+
 function PercentInput({
   value,
   onChange,
+  onFocus,
   onBlur,
-  ref,
+  disabled,
 }: {
-  value: number;
-  onChange: (value: number) => void;
+  value: number | null;
+  onChange: (value: number | null) => void;
+  onFocus: () => void;
   onBlur: () => void;
-  ref?: React.Ref<HTMLInputElement>;
+  disabled: boolean;
 }) {
-  const [raw, setRaw] = useState(() => String(value));
+  const [raw, setRaw] = useState(() => (value === null ? "" : String(value)));
   const [prevValue, setPrevValue] = useState(value);
   if (value !== prevValue) {
     setPrevValue(value);
-    if ((Number(raw) || 0) !== value) setRaw(String(value));
+    if (percentFromRaw(raw) !== value)
+      setRaw(value === null ? "" : String(value));
   }
   return (
-    <InputGroup className="w-26">
+    <InputGroup className="w-auto shrink-0" data-disabled={disabled}>
       <InputGroupInput
         type="text"
         inputMode="decimal"
         aria-label="Platform fee percentage"
-        ref={ref}
         value={raw}
         onChange={(e) => {
           const next = e.target.value.replace(",", ".");
-          const percent = percentFromText(next);
-          if (percent === null) return;
+          const percent = next === "" ? null : percentFromText(next);
+          if (next !== "" && percent === null) return;
           setRaw(next);
           onChange(percent);
         }}
+        onFocus={onFocus}
         onBlur={onBlur}
-        placeholder="0"
-        className="min-w-0 pr-0! text-right text-sm tabular-nums"
+        disabled={disabled}
+        placeholder={disabled ? undefined : "0"}
+        className="w-auto min-w-[2ch] flex-none field-sizing-content pr-0! text-right text-sm tabular-nums"
       />
       <InputGroupAddon
         align="inline-end"
-        className="pr-2.5 font-normal text-muted-foreground"
+        className="pr-2.5 pl-px font-normal text-muted-foreground"
       >
         %
       </InputGroupAddon>
     </InputGroup>
-  );
-}
-
-function FeeModeLink({
-  children,
-  onClick,
-}: {
-  children: React.ReactNode;
-  onClick: () => void;
-}) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      className="-mx-1 -my-0.5 rounded-sm px-1 py-0.5 text-xs whitespace-nowrap text-muted-foreground underline-offset-4 outline-none transition-colors hover:text-foreground hover:underline focus-visible:ring-[3px] focus-visible:ring-ring/50"
-    >
-      {children}
-    </button>
   );
 }
 
@@ -407,27 +379,16 @@ export function CampaignLineItemsTableEditable<T extends FieldValues>(
   const gross = grossCents(totals.total, brandVatTreatment);
   const currencySymbol = getCurrencySymbol(campaignCurrency);
 
-  const [lastPercent, setLastPercent] = useState<number | null>(null);
-  const focusFeeInput = useRef(false);
+  const [percentFocused, setPercentFocused] = useState(false);
+  const feeDisabled = platformFeeFieldsDisabled({
+    percent: feePercent,
+    amountCents: feeCents,
+    percentFocused,
+  });
 
-  function focusOnSwitch(input: HTMLInputElement | null) {
-    if (!input || !focusFeeInput.current) return;
-    focusFeeInput.current = false;
-    input.focus();
-  }
-
-  function switchToFixedFee() {
-    setLastPercent(feePercent);
-    focusFeeInput.current = true;
-    feeAmountField.onChange(toMajor(feeCents));
-    feePercentField.onChange(null);
-  }
-
-  function switchToPercentFee() {
-    focusFeeInput.current = true;
-    feePercentField.onChange(
-      lastPercent ?? percentFromPlatformFee(subtotalCents, feeCents),
-    );
+  function changeFeePercent(percent: number | null) {
+    if (percent === null) feeAmountField.onChange(toMajor(feeCents));
+    feePercentField.onChange(percent);
   }
 
   return (
@@ -541,64 +502,35 @@ export function CampaignLineItemsTableEditable<T extends FieldValues>(
         </tbody>
         <tfoot className="border-t">
           <tr>
-            <td colSpan={3} className="px-3 pt-2 pb-1 text-muted-foreground">
-              <div className="@container/fee">
-                <div className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-x-3 gap-y-1 @[31rem]/fee:grid-cols-[minmax(0,1fr)_9.5rem_188px]">
-                  <div className="col-span-2 flex w-32 flex-col items-start @[31rem]/fee:col-span-1 @[31rem]/fee:justify-self-end">
-                    <span className="leading-9 whitespace-nowrap">
-                      Platform fee
-                    </span>
-                    {feePercent === null ? (
-                      <FeeModeLink onClick={switchToPercentFee}>
-                        Use a percentage
-                      </FeeModeLink>
-                    ) : (
-                      <FeeModeLink onClick={switchToFixedFee}>
-                        Use a fixed amount
-                      </FeeModeLink>
-                    )}
-                  </div>
-                  <div className="flex h-9 w-[9.5rem] items-center text-foreground">
-                    {feePercent === null ? (
-                      subtotalCents > 0 &&
-                      feeCents <= subtotalCents && (
-                        <span className="text-sm whitespace-nowrap text-muted-foreground tabular-nums">
-                          {percentFromPlatformFee(subtotalCents, feeCents)}% of
-                          line items
-                        </span>
-                      )
-                    ) : (
-                      <PercentInput
-                        value={feePercent}
-                        onChange={feePercentField.onChange}
-                        onBlur={feePercentField.onBlur}
-                        ref={focusOnSwitch}
-                      />
-                    )}
-                  </div>
-                  <div className="flex h-9 items-center justify-self-end text-foreground">
-                    {feePercent === null ? (
-                      <MoneyInput
-                        value={feeAmountField.value}
-                        onChange={feeAmountField.onChange}
-                        onBlur={feeAmountField.onBlur}
-                        name={feeAmountField.name}
-                        ref={(input) => {
-                          feeAmountField.ref(input);
-                          focusOnSwitch(input);
-                        }}
-                        aria-label="Platform fee amount"
-                        currencySymbol={currencySymbol}
-                      />
-                    ) : (
-                      <AmountFigure
-                        cents={feeCents}
-                        currency={campaignCurrency}
-                        className="pr-[11px] leading-9"
-                      />
-                    )}
-                  </div>
-                </div>
+            <td
+              colSpan={2}
+              className="px-3 pt-2 pb-1 text-right text-muted-foreground"
+            >
+              Platform fee
+            </td>
+            <td className="px-3 pt-2 pb-1 align-middle">
+              <div className="flex items-center justify-end gap-1.5">
+                <PercentInput
+                  value={feePercent}
+                  onChange={changeFeePercent}
+                  onFocus={() => setPercentFocused(true)}
+                  onBlur={() => {
+                    setPercentFocused(false);
+                    feePercentField.onBlur();
+                  }}
+                  disabled={feeDisabled.percent}
+                />
+                <MoneyInput
+                  value={toMajor(feeCents)}
+                  onChange={feeAmountField.onChange}
+                  onBlur={feeAmountField.onBlur}
+                  name={feeAmountField.name}
+                  ref={feeAmountField.ref}
+                  aria-label="Platform fee amount"
+                  currencySymbol={currencySymbol}
+                  className="shrink-0"
+                  disabled={feeDisabled.amount}
+                />
               </div>
             </td>
           </tr>
