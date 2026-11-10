@@ -73,6 +73,7 @@ const compactNumber = new Intl.NumberFormat("en-US", {
 
 const SEGMENT_GAP = 2;
 const SEGMENT_RADIUS = 4;
+const Y_AXIS_WIDTH = 40;
 
 function segmentShape(key: SeriesKey, patternId: string) {
   const seriesIndex = SERIES.indexOf(key);
@@ -213,7 +214,7 @@ export function BalanceChart({ rows }: { rows: BalanceRow[] }) {
           <YAxis
             tickLine={false}
             axisLine={false}
-            width={40}
+            width={Y_AXIS_WIDTH}
             tickFormatter={(value: number) => compactNumber.format(value)}
           />
           <ChartTooltip
@@ -256,7 +257,8 @@ export function BalanceChart({ rows }: { rows: BalanceRow[] }) {
             }
           />
           <ChartLegend
-            content={<ChartLegendContent className="pl-10" />}
+            content={<ChartLegendContent />}
+            wrapperStyle={{ paddingLeft: Y_AXIS_WIDTH }}
             itemSorter={null}
           />
           <Bar
@@ -297,7 +299,10 @@ export function BalanceChart({ rows }: { rows: BalanceRow[] }) {
         </BarChart>
       </ChartContainer>
       {notes.length > 0 ? (
-        <ul className="space-y-0.5 pt-3 pr-2 pl-10 text-center text-muted-foreground text-xs">
+        <ul
+          className="space-y-0.5 pt-3 pr-2 text-center text-muted-foreground text-xs"
+          style={{ paddingLeft: Y_AXIS_WIDTH }}
+        >
           {notes.map((note) => (
             <li key={note}>{note}</li>
           ))}

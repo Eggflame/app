@@ -67,6 +67,7 @@ export type BalanceRow = {
 type SettlingPayouts = {
   currency: string;
   cents: number;
+  settlesIn: string;
   estimatedCents: number | null;
 };
 
@@ -111,21 +112,19 @@ export function buildBalanceRows({
   estimatedReadyCents?: Record<string, number | null>;
 }): BalanceRow[] {
   const heldReadyCents = new Map<string, number>();
-  const settlingByCurrency = new Map<string, SettlingPayouts[]>();
+  const settling: SettlingPayouts[] = unheldReadyTotals(readyByCurrency).map(
+    (total) => ({
+      ...total,
+      estimatedCents: estimatedReadyCents[total.currency] ?? null,
+    }),
+  );
   for (const [rawCurrency, cents] of Object.entries(readyByCurrency)) {
     const currency = rawCurrency.toUpperCase();
     if (isStripeHeldSettlementCurrency(currency)) {
       heldReadyCents.set(currency, (heldReadyCents.get(currency) ?? 0) + cents);
     }
   }
-  for (const { currency, cents, settlesIn } of unheldReadyTotals(
-    readyByCurrency,
-  )) {
-    const estimatedCents = estimatedReadyCents[currency] ?? null;
-    settlingByCurrency.set(settlesIn, [
-      ...(settlingByCurrency.get(settlesIn) ?? []),
-      { currency, cents, estimatedCents },
-    ]);
+  for (const { settlesIn, estimatedCents } of settling) {
     if (estimatedCents != null) {
       heldReadyCents.set(
         settlesIn,
@@ -139,7 +138,7 @@ export function buildBalanceRows({
       ...Object.keys(availableByCurrency),
       ...Object.keys(pendingByCurrency),
       ...heldReadyCents.keys(),
-      ...settlingByCurrency.keys(),
+      ...settling.map((payouts) => payouts.settlesIn),
     ]
       .map((currency) => currency.toUpperCase())
       .filter(isStripeHeldSettlementCurrency),
@@ -154,15 +153,15 @@ export function buildBalanceRows({
         pendingCents: pendingByCurrency[currency] ?? 0,
         readyCents: heldReadyCents.get(currency) ?? 0,
       }),
-      settling: settlingByCurrency.get(currency) ?? [],
+      folded: settling.filter((payouts) => payouts.settlesIn === currency),
     }))
     .filter(
-      ({ segments, settling }) =>
+      ({ segments, folded }) =>
         segments.totalCents > 0 ||
         segments.shortfallCents > 0 ||
-        settling.length > 0,
+        folded.length > 0,
     )
-    .map(({ segments, settling }) => toBalanceRow(segments, settling));
+    .map(({ segments, folded }) => toBalanceRow(segments, folded));
 }
 
 function listAmounts(payouts: SettlingPayouts[]): string {
