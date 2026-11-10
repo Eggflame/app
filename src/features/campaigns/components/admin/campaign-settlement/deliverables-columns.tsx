@@ -25,7 +25,7 @@ import { cn } from "@/lib/utils";
 import { deriveOptimisticStatus, willAutoRelease } from "./derive-row-action";
 import { deliverableStatusPhrase, statusToneClass } from "./row-status";
 import { useSettlementActions } from "./settlement-actions-provider";
-import { type SelectionGate, selectColumn } from "./settlement-table";
+import { NameCell, type SelectionGate, selectColumn } from "./settlement-table";
 import { firstValidationMessage, validateDestination } from "./tracked-link";
 import type { SettlementRow } from "./types";
 
@@ -86,12 +86,21 @@ export function createDeliverableColumns({
         ]
       : []),
     {
+      id: "creator",
+      accessorFn: (row) => row.creatorName,
+      header: ({ column }) => (
+        <DataTableColumnHeader column={column} label="Creator" />
+      ),
+      cell: ({ row }) => <NameCell>{row.original.creatorName}</NameCell>,
+      enableHiding: false,
+    },
+    {
       id: "deliverable",
       accessorFn: (row) => row.brief,
       header: ({ column }) => (
         <DataTableColumnHeader column={column} label="Deliverable" />
       ),
-      cell: ({ row }) => <DeliverableCell row={row.original} />,
+      cell: ({ row }) => <NameCell>{row.original.brief}</NameCell>,
       enableHiding: false,
     },
     {
@@ -137,25 +146,6 @@ export function createDeliverableColumns({
         ]
       : []),
   ];
-}
-
-function DeliverableCell({ row }: { row: SettlementRow }) {
-  return (
-    <div className="min-w-0">
-      <p
-        className="line-clamp-2 whitespace-normal break-words text-sm font-medium text-foreground/80"
-        title={row.brief}
-      >
-        {row.brief}
-      </p>
-      <p
-        className="truncate text-muted-foreground text-xs"
-        title={row.creatorName}
-      >
-        {row.creatorName}
-      </p>
-    </div>
-  );
 }
 
 function LinkCell({ row }: { row: SettlementRow }) {
