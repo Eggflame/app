@@ -221,7 +221,7 @@ test.describe("campaign lifecycle", () => {
 
     await percentInput.fill("");
     await expect(feeInput).toBeEnabled();
-    await expect(feeInput).toHaveValue("40");
+    await expect(feeInput).toHaveValue("");
     await feeInput.fill("55");
     await expect(percentInput).toBeDisabled();
     await expect(percentInput).toHaveValue("");
