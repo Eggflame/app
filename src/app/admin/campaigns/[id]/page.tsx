@@ -27,6 +27,7 @@ import { buildSettlementTotals } from "@/features/campaigns/components/admin/cam
 import type { SettlementRow } from "@/features/campaigns/components/admin/campaign-settlement/types";
 import { EditCampaignForm } from "@/features/campaigns/components/admin/edit-campaign-form";
 import { getAdminCampaignWithRelations } from "@/features/campaigns/db";
+import { campaignDisplayStatus } from "@/features/campaigns/display-status";
 import {
   getCreatorsForCampaignCreate,
   verifiedCreatorsOnly,
@@ -92,8 +93,10 @@ export default async function CampaignDetailPage({
   ) => (
     <EntityHeader
       name={campaign.name}
-      status={campaign.status}
-      archived={isArchived}
+      status={campaignDisplayStatus({
+        status: campaign.status,
+        archived: isArchived,
+      })}
       fact={
         <Link
           href={`/admin/brands/${campaign.brand.organizationId}`}

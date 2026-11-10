@@ -1,7 +1,11 @@
 import type { ColumnFiltersState } from "@tanstack/react-table";
 
+import {
+  ARCHIVED_DISPLAY_STATUS,
+  campaignDisplayStatus,
+} from "@/features/campaigns/display-status";
+
 export const STATUS_COLUMN_ID = "status";
-export const ARCHIVED_FILTER_VALUE = "archived";
 
 type FilterableCampaign = { status: string; archived: boolean };
 
@@ -9,8 +13,8 @@ export function matchesCampaignStatusFilter(
   campaign: FilterableCampaign,
   selected: readonly string[],
 ): boolean {
-  if (campaign.archived) return selected.includes(ARCHIVED_FILTER_VALUE);
-  return selected.length === 0 || selected.includes(campaign.status);
+  if (selected.length === 0) return !campaign.archived;
+  return selected.includes(campaignDisplayStatus(campaign));
 }
 
 export function selectedCampaignStatuses(
@@ -41,6 +45,6 @@ export function isArchivedOnlyFilter(
   return (
     columnFilters.length === 1 &&
     selected.length === 1 &&
-    selected[0] === ARCHIVED_FILTER_VALUE
+    selected[0] === ARCHIVED_DISPLAY_STATUS
   );
 }

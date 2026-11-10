@@ -63,6 +63,7 @@ const STATUS_VISUALS: Record<string, StatusVisual> = {
   rejected: DESTRUCTIVE,
   expired: DESTRUCTIVE,
   uncollectible: DESTRUCTIVE,
+  archived: DESTRUCTIVE,
 };
 
 const DEFAULT_VISUAL: StatusVisual = {

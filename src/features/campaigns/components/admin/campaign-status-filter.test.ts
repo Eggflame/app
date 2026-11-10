@@ -47,6 +47,13 @@ describe("matchesCampaignStatusFilter", () => {
     );
     expect(matchesCampaignStatusFilter(completed, ["archived"])).toBe(false);
   });
+
+  it("matches the union of several selections", () => {
+    const selected = ["active", "archived"];
+    expect(matchesCampaignStatusFilter(active, selected)).toBe(true);
+    expect(matchesCampaignStatusFilter(archivedCancelled, selected)).toBe(true);
+    expect(matchesCampaignStatusFilter(completed, selected)).toBe(false);
+  });
 });
 
 describe("filterCampaignsByStatus", () => {

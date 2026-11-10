@@ -19,6 +19,12 @@ describe("resolveStatusVisual", () => {
     expect(resolveStatusVisual("cancelled").variant).toBe("destructive-filled");
   });
 
+  it("gives archived the same look as cancelled", () => {
+    expect(resolveStatusVisual("archived")).toEqual(
+      resolveStatusVisual("cancelled"),
+    );
+  });
+
   it("groups the rest of the terminal-negative statuses with cancellation", () => {
     for (const status of ["rejected", "expired", "uncollectible"]) {
       expect(resolveStatusVisual(status).variant).toBe("destructive-filled");

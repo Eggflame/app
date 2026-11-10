@@ -1572,8 +1572,8 @@ test.describe("campaign archive", () => {
     await expect.poll(() => archivedAt(completed.campaignId)).not.toBeNull();
 
     await selectArchived();
-    await expect(archivedRow).toContainText("completed");
-    await expect(archivedRow).toContainText("Archived");
+    await expect(archivedRow).toContainText("archived");
+    await expect(archivedRow).not.toContainText("completed");
 
     await page.reload();
     await expect(archivedRow).toBeVisible();
@@ -1621,18 +1621,17 @@ test.describe("campaign archive", () => {
     await page.keyboard.press("Escape");
 
     await page.goto(`/admin/campaigns/${completed.campaignId}`);
-    const archivedBadge = page.getByRole("main").getByTestId("detail-archived");
-    await expect(archivedBadge).not.toBeVisible();
+    await expect(statusBadge(page)).toHaveText("completed");
     await page.getByRole("button", { name: "Campaign actions" }).click();
     await page.getByRole("menuitem", { name: "Archive" }).click();
     await expectToast(page, "Campaign archived");
     expect(await archivedAt(completed.campaignId)).not.toBeNull();
-    await expect(archivedBadge).toHaveText("Archived");
+    await expect(statusBadge(page)).toHaveText("archived");
 
     await page.getByRole("button", { name: "Campaign actions" }).click();
     await page.getByRole("menuitem", { name: "Unarchive" }).click();
     await expectToast(page, "Campaign unarchived");
     expect(await archivedAt(completed.campaignId)).toBeNull();
-    await expect(archivedBadge).not.toBeVisible();
+    await expect(statusBadge(page)).toHaveText("completed");
   });
 });

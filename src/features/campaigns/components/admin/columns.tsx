@@ -1,15 +1,13 @@
 "use client";
 
 import type { ColumnDef } from "@tanstack/react-table";
-import { Archive, Text } from "lucide-react";
+import { Text } from "lucide-react";
 import { DataTableColumnHeader } from "@/components/data-table/data-table-column-header";
 import { DateCell } from "@/components/shared/date-cell";
 import { MoneyCell } from "@/components/shared/money-cell";
 import { StatusBadge } from "@/components/shared/status-badge";
-import { Badge } from "@/components/ui/badge";
 import { CampaignRowMenu } from "@/features/campaigns/components/admin/campaign-row-menu";
 import {
-  ARCHIVED_FILTER_VALUE,
   matchesCampaignStatusFilter,
   STATUS_COLUMN_ID,
 } from "@/features/campaigns/components/admin/campaign-status-filter";
@@ -19,6 +17,10 @@ import {
   WAITING_ON_PRIORITY,
   WaitingOnCell,
 } from "@/features/campaigns/components/admin/waiting-on-cell";
+import {
+  ARCHIVED_DISPLAY_STATUS,
+  campaignDisplayStatus,
+} from "@/features/campaigns/display-status";
 import type { CampaignStatus } from "@/features/campaigns/status";
 import type { WaitingOn } from "@/features/campaigns/waiting-on";
 
@@ -37,11 +39,15 @@ export type CampaignRow = {
   archived: boolean;
 };
 
-const CAMPAIGN_STATUS_PRIORITY: Record<CampaignStatus, number> = {
+const CAMPAIGN_STATUS_PRIORITY: Record<
+  CampaignStatus | typeof ARCHIVED_DISPLAY_STATUS,
+  number
+> = {
   draft: 0,
   active: 1,
   completed: 2,
   cancelled: 3,
+  [ARCHIVED_DISPLAY_STATUS]: 4,
 };
 
 export const columns: ColumnDef<CampaignRow>[] = [
@@ -93,19 +99,16 @@ export const columns: ColumnDef<CampaignRow>[] = [
   },
   {
     id: STATUS_COLUMN_ID,
-    accessorKey: "status",
+    accessorFn: campaignDisplayStatus,
     header: ({ column }) => (
       <DataTableColumnHeader column={column} label="Status" />
     ),
     cell: ({ row }) => (
-      <div className="flex flex-wrap items-center gap-1">
-        <StatusBadge status={row.original.status} />
-        {row.original.archived && <Badge variant="secondary">Archived</Badge>}
-      </div>
+      <StatusBadge status={campaignDisplayStatus(row.original)} />
     ),
     sortingFn: (a, b) =>
-      CAMPAIGN_STATUS_PRIORITY[a.original.status] -
-      CAMPAIGN_STATUS_PRIORITY[b.original.status],
+      CAMPAIGN_STATUS_PRIORITY[campaignDisplayStatus(a.original)] -
+      CAMPAIGN_STATUS_PRIORITY[campaignDisplayStatus(b.original)],
     filterFn: (row, _id, value: string[]) =>
       matchesCampaignStatusFilter(row.original, value),
     meta: {
@@ -116,7 +119,7 @@ export const columns: ColumnDef<CampaignRow>[] = [
         { label: "Active", value: "active" },
         { label: "Completed", value: "completed" },
         { label: "Cancelled", value: "cancelled" },
-        { label: "Archived", value: ARCHIVED_FILTER_VALUE, icon: Archive },
+        { label: "Archived", value: ARCHIVED_DISPLAY_STATUS },
       ],
     },
     enableColumnFilter: true,

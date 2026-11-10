@@ -5,7 +5,7 @@ import { Text } from "lucide-react";
 import Link from "next/link";
 import { DataTableColumnHeader } from "@/components/data-table/data-table-column-header";
 import { StatusBadge } from "@/components/shared/status-badge";
-import { Badge } from "@/components/ui/badge";
+import { campaignDisplayStatus } from "@/features/campaigns/display-status";
 import { formatDate } from "@/lib/format";
 
 interface Campaign {
@@ -32,15 +32,12 @@ export function createColumns(
         <DataTableColumnHeader column={column} label="Name" />
       ),
       cell: ({ row }) => (
-        <div className="flex items-center gap-2">
-          <Link
-            href={`/admin/campaigns/${row.original.id}`}
-            className="font-medium hover:underline"
-          >
-            {row.original.name}
-          </Link>
-          {row.original.archived && <Badge variant="secondary">Archived</Badge>}
-        </div>
+        <Link
+          href={`/admin/campaigns/${row.original.id}`}
+          className="font-medium hover:underline"
+        >
+          {row.original.name}
+        </Link>
       ),
       meta: {
         label: "Name",
@@ -93,11 +90,13 @@ export function createColumns(
     },
     {
       id: "status",
-      accessorKey: "status",
+      accessorFn: campaignDisplayStatus,
       header: ({ column }) => (
         <DataTableColumnHeader column={column} label="Status" />
       ),
-      cell: ({ row }) => <StatusBadge status={row.original.status} />,
+      cell: ({ row }) => (
+        <StatusBadge status={campaignDisplayStatus(row.original)} />
+      ),
       filterFn: (row, id, value: string[]) => value.includes(row.getValue(id)),
       meta: {
         label: "Status",
