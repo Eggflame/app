@@ -12,6 +12,11 @@ import { MoneyCell } from "@/components/shared/money-cell";
 import { Button } from "@/components/ui/button";
 import { FieldError } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@/components/ui/popover";
 import type { CampaignStatus } from "@/features/campaigns/status";
 import { adminCreateTrackedLinkAction } from "@/features/deliverables/actions";
 import { ClicksCount } from "@/features/deliverables/components/clicks-count";
@@ -61,7 +66,6 @@ function useOptimisticRow(row: SettlementRow): SettlementRow {
   };
 }
 
-export const DELIVERABLE_COLUMN_MIN_WIDTH = 170;
 export function createDeliverableColumns({
   campaignStatus,
   currency,
@@ -139,7 +143,7 @@ function DeliverableCell({ row }: { row: SettlementRow }) {
   return (
     <div className="min-w-0">
       <p
-        className="truncate text-sm font-medium text-foreground/80"
+        className="line-clamp-2 whitespace-normal break-words text-sm font-medium text-foreground/80"
         title={row.brief}
       >
         {row.brief}
@@ -196,7 +200,7 @@ function AddLinkCell({
   creatorName: string;
   onMinted: (link: TrackedLinkSummary) => void;
 }) {
-  const [editing, setEditing] = useState(false);
+  const [open, setOpen] = useState(false);
   const [draft, setDraft] = useState("");
   const [draftError, setDraftError] = useState<string | null>(null);
 
@@ -210,86 +214,95 @@ function AddLinkCell({
         setDraftError(message);
         return;
       }
-      setEditing(false);
+      setOpen(false);
       toast.error(error.serverError ?? "Failed to add the link");
     },
   });
 
-  if (!editing) {
-    return (
-      <Button
-        type="button"
-        variant="ghost"
-        size="xs"
-        className="text-muted-foreground"
-        onClick={() => setEditing(true)}
-      >
-        <Link2 className="size-3.5" />
-        Add link
-      </Button>
-    );
-  }
-
   const trimmed = draft.trim();
 
   return (
-    <form
-      className="flex w-full items-start gap-1"
-      onClickCapture={(event) => event.stopPropagation()}
-      onSubmit={(event) => {
-        event.preventDefault();
-        if (!trimmed) return;
-        const message = validateDestination(trimmed);
-        if (message) {
-          setDraftError(message);
-          return;
+    <Popover
+      open={open}
+      onOpenChange={(next) => {
+        setOpen(next);
+        if (next) {
+          setDraft("");
+          setDraftError(null);
         }
-        create.execute({ deliverableId, destinationUrl: trimmed });
       }}
     >
-      <div className="min-w-0 flex-1">
-        <Input
-          autoFocus
-          type="text"
-          inputMode="url"
-          value={draft}
-          onChange={(event) => {
-            setDraft(event.target.value);
-            setDraftError(null);
-          }}
-          onKeyDown={(event) => {
-            if (event.key === "Escape") {
-              event.preventDefault();
-              setEditing(false);
-              setDraft("");
-              setDraftError(null);
-            }
-          }}
-          disabled={create.isPending}
-          placeholder="URL"
-          aria-label={`Short link destination for ${creatorName}`}
-          aria-invalid={draftError !== null}
-          className="text-xs"
-        />
-        {draftError && (
-          <FieldError className="mt-1 text-xs">{draftError}</FieldError>
-        )}
-      </div>
-      <Button
-        type="submit"
-        variant="ghost"
-        size="icon-xs"
-        className="mt-0.5 shrink-0 text-muted-foreground"
-        disabled={trimmed === "" || create.isPending}
-        aria-label={`Add link for ${creatorName}`}
-      >
-        {create.isPending ? (
-          <Loader2 className="size-3.5 animate-spin" />
-        ) : (
+      <PopoverTrigger asChild>
+        <Button
+          type="button"
+          variant="ghost"
+          size="xs"
+          className="text-muted-foreground"
+        >
           <Link2 className="size-3.5" />
-        )}
-      </Button>
-    </form>
+          Add link
+        </Button>
+      </PopoverTrigger>
+      <PopoverContent
+        align="start"
+        className="w-80 rounded-xl shadow-lg"
+        onClick={(event) => event.stopPropagation()}
+      >
+        <form
+          className="flex flex-col gap-3"
+          onSubmit={(event) => {
+            event.preventDefault();
+            if (!trimmed) return;
+            const message = validateDestination(trimmed);
+            if (message) {
+              setDraftError(message);
+              return;
+            }
+            create.execute({ deliverableId, destinationUrl: trimmed });
+          }}
+        >
+          <h2 className="text-[11px] font-semibold uppercase tracking-[0.18em] text-muted-foreground">
+            Add short link
+          </h2>
+          <Input
+            autoFocus
+            type="text"
+            inputMode="url"
+            value={draft}
+            onChange={(event) => {
+              setDraft(event.target.value);
+              setDraftError(null);
+            }}
+            disabled={create.isPending}
+            placeholder="Destination URL"
+            aria-label={`Short link destination for ${creatorName}`}
+            aria-invalid={draftError !== null}
+          />
+          {draftError && (
+            <FieldError className="-mt-1 text-xs">{draftError}</FieldError>
+          )}
+          <div className="flex items-center justify-end gap-2">
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              disabled={create.isPending}
+              onClick={() => setOpen(false)}
+            >
+              Cancel
+            </Button>
+            <Button
+              type="submit"
+              size="sm"
+              disabled={trimmed === "" || create.isPending}
+            >
+              {create.isPending && <Loader2 className="animate-spin" />}
+              Add link
+            </Button>
+          </div>
+        </form>
+      </PopoverContent>
+    </Popover>
   );
 }
 

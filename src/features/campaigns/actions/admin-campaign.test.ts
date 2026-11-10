@@ -625,6 +625,36 @@ describe("adminUpdateCampaignAction", () => {
     });
   });
 
+  it("recomputes the fee from the stored percentage when only line items are sent", async () => {
+    resolve(
+      db.campaign.findUnique,
+      existingDraftCampaign({
+        platformFeeAmount: 2_500,
+        platformFeePercent: 25,
+        lineItems: [{ amount: 10_000, creatorId: "crt_1", creator: {} }],
+      }),
+    );
+    resolve(db.creator.findMany, [
+      { id: "crt_1", taxIdTypes: [], taxCountry: "DE" },
+    ]);
+
+    await adminUpdateCampaignAction({
+      id: "cmp_1",
+      brandId: "brd_1",
+      data: {
+        lineItems: [{ id: "li_1", creatorId: "crt_1", amount: 400 }],
+      },
+    });
+
+    expect(ensureDraftInvoice).toHaveBeenCalledWith(
+      expect.objectContaining({ platformFeeAmount: 10_000 }),
+    );
+    expect(db.campaign.update).toHaveBeenCalledWith({
+      where: { id: "cmp_1" },
+      data: expect.objectContaining({ platformFeeAmount: 10_000 }),
+    });
+  });
+
   it("rebuilds the line item snapshot with creator VAT fields before syncing", async () => {
     resolve(db.campaign.findUnique, existingDraftCampaign());
     resolve(db.creator.findMany, [

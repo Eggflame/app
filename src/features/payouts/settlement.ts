@@ -14,8 +14,6 @@ import {
 } from "@/features/payouts/stripe";
 import { logger } from "@/lib/logger";
 
-export { isStripeHeldSettlementCurrency };
-
 /**
  * Brand-side settlement: everything we need to know *before* creating the
  * Stripe Transfer. Resolves the per-payout amount in the settlement currency

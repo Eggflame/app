@@ -15,7 +15,7 @@ export function platformFeeFromPercent(
   subtotalCents: number,
   percent: number,
 ): number {
-  return Math.round((subtotalCents * percent) / 100);
+  return Math.round((subtotalCents * Math.round(percent * 100)) / 10_000);
 }
 
 export function percentFromPlatformFee(
@@ -43,8 +43,8 @@ export function platformFeeCents({
 
 /**
  * Recomputes the fee amount (major units) from the percentage and the line
- * items, so a saved amount cannot drift from percentage mode. Falls back to
- * the given subtotal when the input carries no line items.
+ * items, so a saved amount cannot drift from percentage mode. A request that
+ * leaves out the percentage or the line items falls back to the stored ones.
  */
 export function withPlatformFeeFromPercent<
   T extends {
@@ -52,17 +52,30 @@ export function withPlatformFeeFromPercent<
     platformFeeAmount?: number;
     lineItems?: { amount: number }[];
   },
->(data: T, fallbackSubtotalCents = 0): T {
-  if (typeof data.platformFeePercent !== "number") return data;
+>(
+  data: T,
+  stored: { platformFeePercent: number | null; subtotalCents: number } = {
+    platformFeePercent: null,
+    subtotalCents: 0,
+  },
+): T {
+  const touchesFee =
+    data.platformFeePercent !== undefined ||
+    data.platformFeeAmount !== undefined ||
+    data.lineItems !== undefined;
+  if (!touchesFee) return data;
+  const percent =
+    data.platformFeePercent === undefined
+      ? stored.platformFeePercent
+      : data.platformFeePercent;
+  if (typeof percent !== "number") return data;
   const subtotalCents = data.lineItems
     ? lineItemsSubtotalCents(
         data.lineItems.map((item) => ({ amountCents: toCents(item.amount) })),
       )
-    : fallbackSubtotalCents;
+    : stored.subtotalCents;
   return {
     ...data,
-    platformFeeAmount: toMajor(
-      platformFeeFromPercent(subtotalCents, data.platformFeePercent),
-    ),
+    platformFeeAmount: toMajor(platformFeeFromPercent(subtotalCents, percent)),
   };
 }

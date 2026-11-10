@@ -10,7 +10,7 @@ const STRIPE_HELD_SETTLEMENT_CURRENCIES = new Set(["EUR", "USD"]);
  * not hold. The release path reads the real currency back from the
  * BalanceTransaction; this is the same assumption for display-only estimates.
  */
-export const UNHELD_SETTLEMENT_CURRENCY = "EUR";
+const UNHELD_SETTLEMENT_CURRENCY = "EUR";
 
 /**
  * Whether the platform Stripe balance holds this currency directly. Used to

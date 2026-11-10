@@ -269,7 +269,7 @@ test.describe("tracked links", () => {
     ).toBeVisible();
   });
 
-  test("adds a link inline from the deliverables tab", async ({
+  test("adds a link from a popover in the deliverables tab", async ({
     page,
     stripe,
   }) => {
@@ -287,7 +287,7 @@ test.describe("tracked links", () => {
     await expect(addLink).toBeVisible();
     await addLink.click();
 
-    const destinationInput = row.getByLabel(
+    const destinationInput = page.getByLabel(
       `Short link destination for ${creatorName}`,
       { exact: true },
     );
@@ -295,14 +295,14 @@ test.describe("tracked links", () => {
 
     await destinationInput.fill("not a url");
     await destinationInput.press("Enter");
-    await expect(row.getByText("Enter a valid destination URL")).toBeVisible();
+    await expect(page.getByText("Enter a valid destination URL")).toBeVisible();
 
     await destinationInput.press("Escape");
     await expect(destinationInput).toHaveCount(0);
     await expect(addLink).toBeVisible();
 
     await addLink.click();
-    const reopenedInput = row.getByLabel(
+    const reopenedInput = page.getByLabel(
       `Short link destination for ${creatorName}`,
       { exact: true },
     );
