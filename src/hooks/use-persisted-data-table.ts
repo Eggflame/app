@@ -49,6 +49,7 @@ interface UsePersistedDataTableProps<TData>
     | "manualSorting"
   > {
   storageKey: string;
+  filterData?: (data: TData[], columnFilters: ColumnFiltersState) => TData[];
   initialState?: Omit<Partial<TableState>, "sorting"> & {
     sorting?: ExtendedColumnSort<TData>[];
   };
@@ -60,6 +61,8 @@ export function usePersistedDataTable<TData>(
 ) {
   const {
     columns,
+    data,
+    filterData,
     initialState,
     storageKey,
     clearOnDefault = false,
@@ -132,6 +135,11 @@ export function usePersistedDataTable<TData>(
     );
   const [columnVisibility, setColumnVisibilityState] =
     React.useState<VisibilityState>(defaults.columnVisibility);
+
+  const visibleData = React.useMemo(
+    () => (filterData ? filterData(data, columnFilters) : data),
+    [data, filterData, columnFilters],
+  );
 
   const latestRef = React.useRef<StoredTableState>({
     sorting,
@@ -216,6 +224,7 @@ export function usePersistedDataTable<TData>(
 
   const table = useReactTable({
     ...tableProps,
+    data: visibleData,
     columns,
     initialState,
     state: {

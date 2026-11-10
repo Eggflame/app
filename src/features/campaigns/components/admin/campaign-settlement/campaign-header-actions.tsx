@@ -36,10 +36,10 @@ import {
 } from "@/components/ui/dropdown-menu";
 import {
   adminDuplicateCampaignAction,
-  adminSetCampaignArchivedAction,
   adminTransitionCampaignStatusAction,
 } from "@/features/campaigns/actions";
 import { DeleteDraftDialog } from "@/features/campaigns/components/admin/delete-draft-dialog";
+import { useSetCampaignArchived } from "@/features/campaigns/components/admin/use-set-campaign-archived";
 import type { CampaignStatus } from "@/features/campaigns/status";
 import { adminVoidInvoiceAction } from "@/features/invoices/actions";
 import { awaitRedirect } from "@/lib/await-redirect";
@@ -130,14 +130,7 @@ export function CampaignHeaderActions({
       toast.error(error.serverError ?? "Failed to cancel campaign"),
   });
 
-  const setArchived = useAction(adminSetCampaignArchivedAction, {
-    onSuccess: ({ input }) =>
-      toast.success(
-        input.archived ? "Campaign archived" : "Campaign unarchived",
-      ),
-    onError: ({ error }) =>
-      toast.error(error.serverError ?? "Failed to update campaign"),
-  });
+  const archive = useSetCampaignArchived(campaignId);
 
   const availability = campaignHeaderActionAvailability(
     campaignStatus,
@@ -154,7 +147,7 @@ export function CampaignHeaderActions({
             variant="ghost"
             size="icon-sm"
             aria-label="Campaign actions"
-            disabled={duplicate.isPending || setArchived.isPending}
+            disabled={duplicate.isPending || archive.isPending}
           >
             <MoreVertical className="size-4" />
           </Button>
@@ -164,6 +157,12 @@ export function CampaignHeaderActions({
             <DropdownMenuItem onSelect={duplicateCampaign}>
               <CopyPlus />
               Duplicate
+            </DropdownMenuItem>
+          )}
+          {(availability.archive || availability.unarchive) && (
+            <DropdownMenuItem onSelect={() => archive.setArchived(!archived)}>
+              {archived ? <ArchiveRestore /> : <Archive />}
+              {archived ? "Unarchive" : "Archive"}
             </DropdownMenuItem>
           )}
           {availability.duplicate &&
@@ -193,19 +192,6 @@ export function CampaignHeaderActions({
               <Copy />
               Copy campaign link
             </DropdownMenuItem>
-          )}
-          {(availability.archive || availability.unarchive) && (
-            <>
-              <DropdownMenuSeparator />
-              <DropdownMenuItem
-                onSelect={() =>
-                  setArchived.execute({ campaignId, archived: !archived })
-                }
-              >
-                {archived ? <ArchiveRestore /> : <Archive />}
-                {archived ? "Unarchive" : "Archive"}
-              </DropdownMenuItem>
-            </>
           )}
           {(availability.voidInvoice || availability.cancelCampaign) && (
             <>

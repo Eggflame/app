@@ -1,3 +1,4 @@
+import { notArchivedCampaign } from "@/features/campaigns/db";
 import { creatorVatSelect } from "@/features/self-billed-invoices/vat-treatment";
 import { db } from "@/lib/prisma";
 
@@ -342,6 +343,7 @@ export async function getPendingPayoutsSummary() {
       // at all, and MongoDB tells missing apart from null.
       OR: [{ stripeTransferId: null }, { stripeTransferId: { isSet: false } }],
       campaign: {
+        ...notArchivedCampaign,
         invoices: { some: { stripeInvoiceStatus: "paid" } },
       },
     },

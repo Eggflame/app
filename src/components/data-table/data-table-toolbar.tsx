@@ -16,7 +16,6 @@ import { cn } from "@/lib/utils";
 interface DataTableToolbarProps<TData> extends React.ComponentProps<"div"> {
   table: Table<TData>;
   searchPlaceholder?: string;
-  extraFilters?: React.ReactNode;
 }
 
 export function DataTableToolbar<TData>({
@@ -24,7 +23,6 @@ export function DataTableToolbar<TData>({
   children,
   className,
   searchPlaceholder = "Search...",
-  extraFilters,
   ...props
 }: DataTableToolbarProps<TData>) {
   const canGlobalFilter = table
@@ -68,7 +66,7 @@ export function DataTableToolbar<TData>({
             placeholder={searchPlaceholder}
             value={(table.getState().globalFilter as string) ?? ""}
             onChange={(event) => table.setGlobalFilter(event.target.value)}
-            className="h-8 w-40 max-sm:min-w-32 max-sm:flex-1 lg:w-56"
+            className="h-8 w-40 lg:w-56"
           />
         )}
         {columns.map((column) => (
@@ -86,7 +84,6 @@ export function DataTableToolbar<TData>({
             Reset
           </Button>
         )}
-        {extraFilters}
       </div>
       <div className="flex items-center gap-2">
         {children}
@@ -115,7 +112,7 @@ function DataTableToolbarFilter<TData>({
               placeholder={columnMeta.placeholder ?? columnMeta.label}
               value={(column.getFilterValue() as string) ?? ""}
               onChange={(event) => column.setFilterValue(event.target.value)}
-              className="h-8 w-40 max-sm:min-w-32 max-sm:flex-1 lg:w-56"
+              className="h-8 w-40 lg:w-56"
             />
           );
 

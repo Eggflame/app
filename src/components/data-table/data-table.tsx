@@ -35,6 +35,7 @@ interface DataTableProps<TData> extends React.ComponentProps<"div"> {
   onRowClick?: (row: Row<TData>) => void;
   isRowClickable?: (row: Row<TData>) => boolean;
   emptyState?: DataTableEmptyState;
+  filteredEmptyState?: DataTableEmptyState;
   minWidth?: number;
 }
 
@@ -43,6 +44,7 @@ export function DataTable<TData>({
   onRowClick,
   isRowClickable,
   emptyState,
+  filteredEmptyState,
   minWidth,
   children,
   className,
@@ -143,18 +145,28 @@ export function DataTable<TData>({
                 <TableCell colSpan={table.getAllColumns().length}>
                   <EmptyState
                     variant="panel"
-                    icon={isFiltered ? SearchX : (emptyState?.icon ?? Inbox)}
+                    icon={
+                      isFiltered
+                        ? (filteredEmptyState?.icon ?? SearchX)
+                        : (emptyState?.icon ?? Inbox)
+                    }
                     message={
                       isFiltered
-                        ? "No results"
+                        ? (filteredEmptyState?.message ?? "No results")
                         : (emptyState?.message ?? "No data yet")
                     }
                     description={
                       isFiltered
-                        ? "Try adjusting your filters."
+                        ? filteredEmptyState
+                          ? filteredEmptyState.description
+                          : "Try adjusting your filters."
                         : emptyState?.description
                     }
-                    action={isFiltered ? undefined : emptyState?.action}
+                    action={
+                      isFiltered
+                        ? filteredEmptyState?.action
+                        : emptyState?.action
+                    }
                   />
                 </TableCell>
               </TableRow>

@@ -2,12 +2,14 @@ import { describe, expect, it, vi } from "vitest";
 
 vi.mock("@/lib/prisma");
 
+import { notArchivedCampaign } from "@/features/campaigns/db";
 import { db } from "@/lib/prisma";
 import { resolve } from "@/test/helpers";
 import {
   deleteInvoicesByCampaignId,
   getDraftInvoicesForCampaign,
   getInvoiceSummaryByCampaignId,
+  getInvoicesOfUnarchivedCampaigns,
   getLiveInvoiceForCampaign,
   getVoidedInvoicesForCampaign,
   toEnrichedInvoice,
@@ -400,6 +402,21 @@ describe("toEnrichedInvoices", () => {
     expect(first.campaign.totalCents).toBe(1_000);
     expect(second.campaign.totalCents).toBe(0);
     expect(second.status).toBe("unknown");
+  });
+});
+
+describe("getInvoicesOfUnarchivedCampaigns", () => {
+  it("leaves out the invoices of archived campaigns", async () => {
+    resolve(db.invoice.findMany, []);
+
+    await getInvoicesOfUnarchivedCampaigns();
+
+    expect(db.invoice.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: { campaign: notArchivedCampaign },
+        orderBy: { createdAt: "desc" },
+      }),
+    );
   });
 });
 

@@ -1,3 +1,4 @@
+import { notArchivedCampaign } from "@/features/campaigns/db";
 import {
   campaignInvoiceTotals,
   invoiceLineFromLineItem,
@@ -243,6 +244,14 @@ export async function deleteInvoicesByCampaignId(campaignId: string) {
 
 export async function getAllInvoices() {
   return await db.invoice.findMany({
+    include: invoiceInclude,
+    orderBy: { createdAt: "desc" },
+  });
+}
+
+export async function getInvoicesOfUnarchivedCampaigns() {
+  return await db.invoice.findMany({
+    where: { campaign: notArchivedCampaign },
     include: invoiceInclude,
     orderBy: { createdAt: "desc" },
   });

@@ -1448,7 +1448,7 @@ test.describe("campaign archive", () => {
     return campaign.archivedAt;
   }
 
-  test("archives from the row menu, shows it under Archived across reloads and URL overrides, and unarchives it", async ({
+  test("archives from the row menu, finds it through the Status filter across reloads and Reset, and unarchives it", async ({
     page,
   }) => {
     const suffix = uniqueSuffix();
@@ -1463,9 +1463,23 @@ test.describe("campaign archive", () => {
 
     await page.goto("/admin/campaigns");
     const table = page.getByRole("table");
-    const currentTab = page.getByRole("tab", { name: "Current" });
-    const archivedTab = page.getByRole("tab", { name: "Archived" });
-    await expect(currentTab).toHaveAttribute("aria-selected", "true");
+    const statusFilter = page
+      .getByRole("toolbar")
+      .first()
+      .getByRole("button", { name: "Status" });
+    const resetButton = page.getByRole("button", {
+      name: "Reset filters",
+      exact: true,
+    });
+    const archivedRow = table
+      .getByRole("row")
+      .filter({ hasText: completed.name });
+
+    async function selectArchived() {
+      await statusFilter.click();
+      await page.getByRole("option", { name: "Archived" }).click();
+      await page.keyboard.press("Escape");
+    }
 
     await openRowMenu(await filterByName(page, draft.name));
     await expect(page.getByRole("menuitem", { name: "Delete" })).toBeVisible();
@@ -1477,41 +1491,48 @@ test.describe("campaign archive", () => {
     await openRowMenu(await filterByName(page, completed.name));
     await page.getByRole("menuitem", { name: "Archive" }).click();
     await expectToast(page, "Campaign archived");
-    await expect(table.getByText(completed.name)).not.toBeVisible();
+    await expect(archivedRow).not.toBeVisible();
     expect(await archivedAt(completed.campaignId)).not.toBeNull();
 
-    await archivedTab.click();
-    await expect(
-      table.getByRole("row").filter({ hasText: completed.name }),
-    ).toContainText("completed");
+    await page
+      .locator("[data-sonner-toast]")
+      .filter({ hasText: "Campaign archived" })
+      .getByRole("button", { name: "Undo" })
+      .click();
+    await expectToast(page, "Campaign unarchived");
+    await expect(archivedRow).toBeVisible();
+    expect(await archivedAt(completed.campaignId)).toBeNull();
+
+    await openRowMenu(archivedRow);
+    await page.getByRole("menuitem", { name: "Archive" }).click();
+    await expect(archivedRow).not.toBeVisible();
+    await expect.poll(() => archivedAt(completed.campaignId)).not.toBeNull();
+
+    await selectArchived();
+    await expect(archivedRow).toContainText("completed");
+    await expect(archivedRow).toContainText("Archived");
 
     await page.reload();
-    await expect(archivedTab).toHaveAttribute("aria-selected", "true");
-    await expect(table.getByText(completed.name)).toBeVisible();
+    await expect(archivedRow).toBeVisible();
+    const storedState = await page.evaluate(() =>
+      window.localStorage.getItem("admin-table:campaigns"),
+    );
+    expect(storedState).toContain("archived");
 
-    const resetButton = page.getByRole("button", {
-      name: "Reset filters",
-      exact: true,
-    });
     await resetButton.click();
     await expect(resetButton).not.toBeVisible();
-    await expect(archivedTab).toHaveAttribute("aria-selected", "true");
+    await filterByName(page, draft.name);
+    await expect(archivedRow).not.toBeVisible();
 
-    await page.goto("/admin/campaigns?view=current");
-    await filterByName(page, suffix);
-    await expect(currentTab).toHaveAttribute("aria-selected", "true");
-    await expect(table.getByText(completed.name)).not.toBeVisible();
-
-    await page.goto("/admin/campaigns?view=archived");
-    await expect(archivedTab).toHaveAttribute("aria-selected", "true");
+    await page.goto("/admin/campaigns?status=archived");
     await openRowMenu(await filterByName(page, completed.name));
     await page.getByRole("menuitem", { name: "Unarchive" }).click();
     await expectToast(page, "Campaign unarchived");
-    await expect(table.getByText(completed.name)).not.toBeVisible();
+    await expect(archivedRow).not.toBeVisible();
     expect(await archivedAt(completed.campaignId)).toBeNull();
 
-    await currentTab.click();
-    await expect(table.getByText(completed.name)).toBeVisible();
+    await resetButton.click();
+    await filterByName(page, completed.name);
   });
 
   test("archives and unarchives from the detail page header menu, but not a draft", async ({

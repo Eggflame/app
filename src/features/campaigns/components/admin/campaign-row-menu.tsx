@@ -32,8 +32,8 @@ import {
 import {
   adminDeleteCampaignAction,
   adminDuplicateCampaignAction,
-  adminSetCampaignArchivedAction,
 } from "@/features/campaigns/actions";
+import { useSetCampaignArchived } from "@/features/campaigns/components/admin/use-set-campaign-archived";
 import { awaitRedirect } from "@/lib/await-redirect";
 
 interface CampaignRowMenuProps {
@@ -73,18 +73,10 @@ export function CampaignRowMenu({
     },
   });
 
-  const setArchived = useAction(adminSetCampaignArchivedAction, {
-    onSuccess: ({ input }) =>
-      toast.success(
-        input.archived ? "Campaign archived" : "Campaign unarchived",
-      ),
-    onError: ({ error }) => {
-      toast.error(error.serverError ?? "Failed to update campaign");
-    },
-  });
+  const archive = useSetCampaignArchived(campaignId);
 
   const isPending =
-    duplicate.isPending || deleteAction.isPending || setArchived.isPending;
+    duplicate.isPending || deleteAction.isPending || archive.isPending;
 
   return (
     <div className="flex justify-end">
@@ -133,11 +125,7 @@ export function CampaignRowMenu({
             Duplicate
           </DropdownMenuItem>
           {!isDraft && (
-            <DropdownMenuItem
-              onSelect={() =>
-                setArchived.execute({ campaignId, archived: !archived })
-              }
-            >
+            <DropdownMenuItem onSelect={() => archive.setArchived(!archived)}>
               {archived ? <ArchiveRestore /> : <Archive />}
               {archived ? "Unarchive" : "Archive"}
             </DropdownMenuItem>
