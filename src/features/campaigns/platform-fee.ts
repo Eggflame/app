@@ -18,13 +18,19 @@ export function platformFeeFromPercent(
   return Math.round((subtotalCents * Math.round(percent * 100)) / 10_000);
 }
 
-export function percentFromPlatformFee(
-  subtotalCents: number,
-  feeCents: number,
-): number {
-  if (subtotalCents <= 0) return DEFAULT_PLATFORM_FEE_PERCENT;
-  const percent = Math.round((feeCents / subtotalCents) * 10_000) / 100;
-  return Math.min(100, Math.max(0, percent));
+export function platformFeeFieldsDisabled({
+  percent,
+  amountCents,
+  percentFocused,
+}: {
+  percent: number | null;
+  amountCents: number;
+  percentFocused: boolean;
+}): { percent: boolean; amount: boolean } {
+  return {
+    percent: percent === null && amountCents > 0 && !percentFocused,
+    amount: percent !== null,
+  };
 }
 
 export function platformFeeCents({

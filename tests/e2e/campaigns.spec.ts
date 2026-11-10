@@ -64,7 +64,7 @@ async function createDraftWithStripeInvoiceThroughUi(
     brand.name,
     new RegExp(brand.name),
   );
-  await page.getByRole("button", { name: "Use a fixed amount" }).click();
+  await page.getByLabel("Platform fee percentage").fill("");
   await page.getByRole("button", { name: "Add line" }).click();
   await selectComboboxOption(
     page,
@@ -175,11 +175,10 @@ test.describe("campaign lifecycle", () => {
       new RegExp(brand.name),
     );
 
-    await expect(
-      page.getByRole("button", { name: "Use a fixed amount" }),
-    ).toBeVisible();
     const percentInput = page.getByLabel("Platform fee percentage");
+    const feeInput = page.getByLabel("Platform fee amount");
     await expect(percentInput).toHaveValue("25");
+    await expect(feeInput).toBeDisabled();
 
     await page.getByRole("button", { name: "Add line" }).click();
     await selectComboboxOption(
@@ -197,11 +196,10 @@ test.describe("campaign lifecycle", () => {
     await amountInput.fill("400");
     await expect(amountInput).toHaveValue("400");
 
-    const feeRow = page.locator("tfoot tr").filter({ hasText: "Platform fee" });
-    await expect(feeRow).toContainText("100.00");
+    await expect(feeInput).toHaveValue("100");
 
     await percentInput.fill("10");
-    await expect(feeRow).toContainText("40.00");
+    await expect(feeInput).toHaveValue("40");
 
     const saveDraft = page.getByRole("button", { name: "Save draft" });
     await expect(saveDraft).toBeEnabled();
@@ -218,17 +216,21 @@ test.describe("campaign lifecycle", () => {
     expect(draft.platformFeePercent).toBe(10);
     expect(draft.platformFeeAmount).toBe(4_000);
 
-    await expect(page.getByLabel("Platform fee percentage")).toHaveValue("10");
+    await expect(percentInput).toHaveValue("10");
+    await expect(feeInput).toBeDisabled();
 
-    await page.getByRole("button", { name: "Use a fixed amount" }).click();
-    await expect(page.locator("tfoot").getByPlaceholder("0.00")).toHaveValue(
-      "40",
-    );
-    await expect(page.getByLabel("Platform fee amount")).toBeFocused();
+    await percentInput.fill("");
+    await expect(feeInput).toBeEnabled();
+    await expect(feeInput).toHaveValue("40");
+    await feeInput.fill("55");
+    await expect(percentInput).toBeDisabled();
+    await expect(percentInput).toHaveValue("");
 
-    await page.getByRole("button", { name: "Use a percentage" }).click();
-    await expect(page.getByLabel("Platform fee percentage")).toHaveValue("10");
-    await expect(page.getByLabel("Platform fee percentage")).toBeFocused();
+    await feeInput.fill("");
+    await expect(percentInput).toBeEnabled();
+    await percentInput.fill("20");
+    await expect(feeInput).toBeDisabled();
+    await expect(feeInput).toHaveValue("80");
   });
 
   test("saves a fee-only draft but refuses to activate it without a creator line item", async ({
@@ -250,8 +252,8 @@ test.describe("campaign lifecycle", () => {
 
     await expect(page.getByRole("button", { name: "Add line" })).toBeVisible();
 
-    await page.getByRole("button", { name: "Use a fixed amount" }).click();
-    const feeInput = page.getByPlaceholder("0.00");
+    await page.getByLabel("Platform fee percentage").fill("");
+    const feeInput = page.getByLabel("Platform fee amount");
     await feeInput.fill("100");
     await expect(feeInput).toHaveValue("100");
 
