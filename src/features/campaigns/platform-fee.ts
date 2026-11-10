@@ -33,6 +33,13 @@ export function platformFeeFieldsDisabled({
   };
 }
 
+export function platformFeeAmountAfterPercentChange(
+  percent: number | null,
+  amountCents: number,
+): number {
+  return percent === null ? 0 : amountCents;
+}
+
 export function platformFeeCents({
   subtotalCents,
   platformFeePercent,

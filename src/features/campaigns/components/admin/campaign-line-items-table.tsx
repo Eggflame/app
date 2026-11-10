@@ -44,6 +44,7 @@ import {
 } from "@/features/campaigns/invoice-totals";
 import {
   percentFromText,
+  platformFeeAmountAfterPercentChange,
   platformFeeCents,
   platformFeeFieldsDisabled,
 } from "@/features/campaigns/platform-fee";
@@ -279,7 +280,7 @@ function PercentInput({
       setRaw(value === null ? "" : String(value));
   }
   return (
-    <InputGroup className="w-auto shrink-0" data-disabled={disabled}>
+    <InputGroup className="w-20 shrink-0" data-disabled={disabled}>
       <InputGroupInput
         type="text"
         inputMode="decimal"
@@ -296,7 +297,7 @@ function PercentInput({
         onBlur={onBlur}
         disabled={disabled}
         placeholder={disabled ? undefined : "0"}
-        className="w-auto min-w-[2ch] flex-none field-sizing-content pr-0! text-right text-sm tabular-nums"
+        className="min-w-0 pr-0! text-right text-sm tabular-nums"
       />
       <InputGroupAddon
         align="inline-end"
@@ -387,7 +388,9 @@ export function CampaignLineItemsTableEditable<T extends FieldValues>(
   });
 
   function changeFeePercent(percent: number | null) {
-    if (percent === null) feeAmountField.onChange(toMajor(feeCents));
+    feeAmountField.onChange(
+      toMajor(platformFeeAmountAfterPercentChange(percent, feeCents)),
+    );
     feePercentField.onChange(percent);
   }
 
