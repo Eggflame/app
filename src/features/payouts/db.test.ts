@@ -2,7 +2,6 @@ import { describe, expect, it, vi } from "vitest";
 
 vi.mock("@/lib/prisma");
 
-import { notArchivedCampaign } from "@/features/campaigns/db";
 import { db } from "@/lib/prisma";
 import { resolve } from "@/test/helpers";
 import {
@@ -277,7 +276,7 @@ describe("toEnrichedPayouts", () => {
 });
 
 describe("getPendingPayoutsSummary", () => {
-  it("leaves out the payouts of archived campaigns", async () => {
+  it("keeps the pending payouts of archived campaigns in the summary", async () => {
     resolve(db.payout.findMany, [
       { currency: "eur", lineItem: { amount: 40_000 } },
     ]);
@@ -287,7 +286,6 @@ describe("getPendingPayoutsSummary", () => {
     expect(
       vi.mocked(db.payout.findMany).mock.calls[0][0]?.where?.campaign,
     ).toEqual({
-      ...notArchivedCampaign,
       invoices: { some: { stripeInvoiceStatus: "paid" } },
     });
     expect(summary).toMatchObject({ count: 1, total: 40_000, currency: "EUR" });

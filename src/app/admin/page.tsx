@@ -10,10 +10,7 @@ import { QueueList } from "@/components/shared/admin/dashboard/queue-list";
 import { Heading } from "@/components/shared/navigation/heading";
 import { stripeDashboardUrl } from "@/config/stripe";
 import { getRecentCampaigns } from "@/features/campaigns/db";
-import {
-  getInvoicesOfUnarchivedCampaigns,
-  toEnrichedInvoices,
-} from "@/features/invoices/db";
+import { getAllInvoices, toEnrichedInvoices } from "@/features/invoices/db";
 import {
   buildBalanceRows,
   unheldReadyTotals,
@@ -34,7 +31,7 @@ export default async function AdminPage() {
 
   const [invoices, pendingSummary, recentCampaigns, balanceSummary] =
     await Promise.all([
-      getInvoicesOfUnarchivedCampaigns().then(toEnrichedInvoices),
+      getAllInvoices().then(toEnrichedInvoices),
       getPendingPayoutsSummary(),
       getRecentCampaigns(5, ["draft", "active"]),
       getStripeBalanceSummary(),
