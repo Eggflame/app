@@ -75,6 +75,22 @@ function heightOf(container: Locator): () => Promise<number> {
   return async () => (await container.boundingBox())?.height ?? 0;
 }
 
+/**
+ * The toggle floats on the sticky bottom edge of the animating frame, so it
+ * moves until the height morph ends. Playwright can see it as stable while it
+ * is stuck to the viewport, scroll it unstuck, and then press and release on
+ * different targets, which drops the click.
+ */
+async function expectMorphSettled(container: Locator): Promise<void> {
+  await expect
+    .poll(() =>
+      container.evaluate(
+        (element) => element.getAnimations({ subtree: true }).length,
+      ),
+    )
+    .toBe(0);
+}
+
 async function deliverableIdFor(lineItemId: string): Promise<string> {
   const deliverable = await prisma.deliverable.findUniqueOrThrow({
     where: { lineItemId },
@@ -342,6 +358,7 @@ test.describe("rich text editor", () => {
       await expect(toggle).toHaveText("Show less");
       await expect.poll(heightOf(container)).toBeGreaterThan(180);
       await expect(brief.getByText("Paragraph 14")).toBeVisible();
+      await expectMorphSettled(container);
 
       await toggle.click();
       await expect(toggle).toHaveText("Show more");
@@ -409,6 +426,7 @@ test.describe("rich text editor", () => {
       await expect(toggle).toHaveText("Show less");
       await expect.poll(heightOf(container)).toBeGreaterThan(180);
       await expect(brief.getByText("Paragraph 14")).toBeVisible();
+      await expectMorphSettled(container);
 
       await toggle.click();
       await expect(toggle).toHaveText("Show more");
