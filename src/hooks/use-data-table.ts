@@ -50,6 +50,7 @@ interface UseDataTableProps<TData>
     | "manualPagination"
     | "manualSorting"
   > {
+  filterData?: (data: TData[], columnFilters: ColumnFiltersState) => TData[];
   initialState?: Omit<Partial<TableState>, "sorting"> & {
     sorting?: ExtendedColumnSort<TData>[];
   };
@@ -66,6 +67,8 @@ interface UseDataTableProps<TData>
 export function useDataTable<TData>(props: UseDataTableProps<TData>) {
   const {
     columns,
+    data,
+    filterData,
     initialState,
     queryKeys,
     history = "replace",
@@ -247,8 +250,14 @@ export function useDataTable<TData>(props: UseDataTableProps<TData>) {
     [debouncedSetFilterValues, filterableColumns],
   );
 
+  const visibleData = React.useMemo(
+    () => (filterData ? filterData(data, columnFilters) : data),
+    [data, filterData, columnFilters],
+  );
+
   const table = useReactTable({
     ...tableProps,
+    data: visibleData,
     columns,
     initialState,
     state: {

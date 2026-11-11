@@ -1,10 +1,11 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import type { ReactNode } from "react";
+import { type ReactNode, useMemo } from "react";
 import { DataTable } from "@/components/data-table/data-table";
 import { DataTableToolbar } from "@/components/data-table/data-table-toolbar";
 import { useDataTable } from "@/hooks/use-data-table";
+import { filterCampaignsByStatus } from "./campaign-status-filter";
 import { type CampaignRow, createColumns } from "./campaigns-sub-columns";
 
 interface CampaignsSubDataTableProps {
@@ -20,10 +21,11 @@ export function CampaignsSubDataTable({
   toolbarActions,
 }: CampaignsSubDataTableProps) {
   const router = useRouter();
-  const columns = createColumns(relatedLabel);
+  const columns = useMemo(() => createColumns(relatedLabel), [relatedLabel]);
 
   const { table } = useDataTable({
     data: campaigns,
+    filterData: filterCampaignsByStatus,
     columns,
     initialState: {
       sorting: [{ id: "createdAt", desc: true }],

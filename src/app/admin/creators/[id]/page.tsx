@@ -6,6 +6,7 @@ import { DeleteOrganizationSection } from "@/features/admins/components/delete-o
 import { OrganizationDetailTabs } from "@/features/admins/components/organization-detail-tabs";
 import { canDeleteOrganization } from "@/features/admins/db";
 import { getLatestInvitationSentAt } from "@/features/auth/db";
+import { filterCampaignsByStatus } from "@/features/campaigns/components/admin/campaign-status-filter";
 import { CampaignsSubDataTable } from "@/features/campaigns/components/admin/campaigns-sub-data-table";
 import { CreatorOverviewForm } from "@/features/creators/components/admin/creator-overview-form";
 import { InviteButton } from "@/features/creators/components/admin/invite-button";
@@ -70,7 +71,7 @@ export default async function CreatorDetailPage({
       createdAt={org.createdAt}
       members={org.members}
       invitations={org.invitations}
-      campaignsCount={org.campaigns.length}
+      campaignsCount={filterCampaignsByStatus(org.campaigns, []).length}
       status={stage}
       emailLocked={!!creator.stripeAccountId}
       actions={

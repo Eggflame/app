@@ -11,6 +11,7 @@ import {
   getBrandDetail,
   isBrandCurrencyLocked,
 } from "@/features/brands/db";
+import { filterCampaignsByStatus } from "@/features/campaigns/components/admin/campaign-status-filter";
 import { CampaignsSubDataTable } from "@/features/campaigns/components/admin/campaigns-sub-data-table";
 import { NewCampaignButton } from "@/features/campaigns/components/admin/new-campaign-button";
 import { requireAdmin } from "@/lib/auth-helpers";
@@ -48,7 +49,7 @@ export default async function BrandDetailPage({
       createdAt={org.createdAt}
       members={org.members}
       invitations={org.invitations}
-      campaignsCount={brand.campaigns.length}
+      campaignsCount={filterCampaignsByStatus(brand.campaigns, []).length}
       fact={
         <Link
           href={invoicesHref}
