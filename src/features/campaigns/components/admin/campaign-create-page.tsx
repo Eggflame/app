@@ -369,10 +369,7 @@ export function CampaignCreatePage({
           <p className="text-xs text-muted-foreground">Draft until created</p>
         </header>
 
-        <SectionShell
-          title="Details"
-          description="Name, brief, and an optional reference for your records."
-        >
+        <SectionShell title="Details">
           <FieldGroup>
             <Controller
               control={form.control}
