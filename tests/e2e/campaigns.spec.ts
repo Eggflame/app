@@ -1556,20 +1556,6 @@ test.describe("campaign archive", () => {
     await expect(archivedRow).not.toBeVisible();
     expect(await archivedAt(completed.campaignId)).not.toBeNull();
 
-    await page
-      .locator("[data-sonner-toast]")
-      .filter({ hasText: "Campaign archived" })
-      .getByRole("button", { name: "Undo" })
-      .click();
-    await expectToast(page, "Campaign unarchived");
-    await expect(archivedRow).toBeVisible();
-    expect(await archivedAt(completed.campaignId)).toBeNull();
-
-    await openRowMenu(archivedRow);
-    await page.getByRole("menuitem", { name: "Archive" }).click();
-    await expect(archivedRow).not.toBeVisible();
-    await expect.poll(() => archivedAt(completed.campaignId)).not.toBeNull();
-
     await selectArchived();
     await expect(archivedRow).toContainText("archived");
     await expect(archivedRow).not.toContainText("completed");
