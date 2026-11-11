@@ -18,6 +18,7 @@ export function CreatorsCell({ names }: { names: string[] }) {
         "truncate text-muted-foreground",
         rest > 0 && "cursor-default",
       )}
+      title={rest === 0 ? names.join(", ") : undefined}
     >
       {shown.join(", ")}
       {rest > 0 && (
