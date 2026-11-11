@@ -118,10 +118,12 @@ export function PublicationRow({
         target="_blank"
         rel="noreferrer"
         title={current.url}
-        className="flex w-fit max-w-full items-center gap-0.5 text-sm font-medium underline-offset-4 hover:underline"
+        className="flex w-fit max-w-full items-start gap-0.5 text-sm font-medium underline-offset-4 hover:underline"
       >
-        <span className="truncate">{formatPostUrlText(current.url)}</span>
-        <ArrowUpRight className="size-3.5 shrink-0 text-muted-foreground" />
+        <span className="line-clamp-2 min-w-0 break-all">
+          {formatPostUrlText(current.url)}
+        </span>
+        <ArrowUpRight className="mt-0.5 size-3.5 shrink-0 text-muted-foreground" />
       </a>
       <div className="mt-1 flex items-center gap-2 text-[13px] text-muted-foreground">
         {channel && platform && (
