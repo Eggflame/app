@@ -17,6 +17,7 @@ export interface StatusVisual {
 //   success    . Terminal positive
 //   warning    . Needs admin attention
 //   destructive. Terminal negative
+//   outline    . Neutral, out of the way (archived and unmapped statuses)
 const SECONDARY: StatusVisual = {
   variant: "secondary",
   dot: "bg-muted-foreground",
@@ -27,6 +28,11 @@ const WARNING: StatusVisual = { variant: "warning", dot: "bg-warning" };
 const DESTRUCTIVE: StatusVisual = {
   variant: "destructive-filled",
   dot: "bg-destructive",
+};
+
+const OUTLINE: StatusVisual = {
+  variant: "outline",
+  dot: "bg-muted-foreground",
 };
 
 const STATUS_VISUALS: Record<string, StatusVisual> = {
@@ -63,14 +69,9 @@ const STATUS_VISUALS: Record<string, StatusVisual> = {
   rejected: DESTRUCTIVE,
   expired: DESTRUCTIVE,
   uncollectible: DESTRUCTIVE,
-  archived: DESTRUCTIVE,
-};
-
-const DEFAULT_VISUAL: StatusVisual = {
-  variant: "outline",
-  dot: "bg-muted-foreground",
+  archived: OUTLINE,
 };
 
 export function resolveStatusVisual(status: string): StatusVisual {
-  return STATUS_VISUALS[status.toLowerCase()] ?? DEFAULT_VISUAL;
+  return STATUS_VISUALS[status.toLowerCase()] ?? OUTLINE;
 }
