@@ -93,6 +93,7 @@ export function createDeliverableColumns({
       ),
       cell: ({ row }) => <NameCell>{row.original.creatorName}</NameCell>,
       enableHiding: false,
+      size: 140,
     },
     {
       id: "deliverable",

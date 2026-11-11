@@ -89,7 +89,10 @@ export function warrantsBulkSelect(
 export function NameCell({ children }: { children: string }) {
   return (
     <div className="min-w-0">
-      <p className="truncate text-sm font-medium text-foreground/80">
+      <p
+        title={children}
+        className="truncate text-sm font-medium text-foreground/80"
+      >
         {children}
       </p>
     </div>
