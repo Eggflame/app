@@ -584,7 +584,7 @@ export function CampaignCreatePage({
           description={
             selectedBrand
               ? `One row per creator engagement, billed in ${currency}. Tax comes from the brand.`
-              : "Pick a brand first — currency and tax come from the brand record."
+              : "Pick a brand first. Currency and tax come from the brand record."
           }
         >
           {!selectedBrand ? (

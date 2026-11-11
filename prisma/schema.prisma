@@ -255,7 +255,7 @@ model Campaign {
   referenceId        String?
   status             CampaignStatus @default(draft)
   currency           String         @default("EUR") // snapshotted from Brand.currency at creation; never mutated
-  platformFeeAmount  Int            @default(0) // cents in campaign currency — Eggflame platform fee
+  platformFeeAmount  Int            @default(0) // Eggflame platform fee in cents, campaign currency
   platformFeePercent Float? // percentage of the line item subtotal; null means the fee is a fixed amount
   paymentTermsDays   Int? // invoice payment terms in days; null means use the brand's terms
   createdAt          DateTime       @default(now())
@@ -465,7 +465,7 @@ model Payout {
   updatedAt        DateTime @updatedAt
 
   // ISO 4217, snapshotted from Campaign.currency at payout creation time.
-  // Never mutated after creation — the immutable record of what the creator
+  // Never mutated after creation. The immutable record of what the creator
   // earns in campaign currency. Transfer math converts this to EUR via FX.
   currency String @default("EUR")
 
