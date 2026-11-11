@@ -29,7 +29,7 @@ async function Layout(props: Props) {
         <SidebarProvider>
           <AppSidebar />
           <SidebarInset>
-            <header className="sticky top-0 z-30 flex h-14 shrink-0 items-center gap-3 border-b bg-background/80 backdrop-blur-sm px-4">
+            <header className="sticky top-0 z-30 flex h-14 shrink-0 items-center gap-3 border-b border-sidebar-border bg-sidebar px-4">
               <MobileSidebarTrigger />
               <div className="md:hidden absolute left-1/2 -translate-x-1/2">
                 <Brand />
