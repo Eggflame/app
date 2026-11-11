@@ -260,7 +260,7 @@ function percentFromRaw(raw: string) {
 }
 
 const FEE_BOX_DISABLED =
-  "data-[disabled=true]:bg-muted/50 dark:data-[disabled=true]:bg-transparent [&_input:disabled]:opacity-100";
+  "data-[disabled=true]:bg-muted data-[disabled=true]:shadow-none dark:data-[disabled=true]:bg-input/80 [&_input:disabled]:text-muted-foreground [&_input:disabled]:opacity-100 [&_[data-slot=input-group-addon]]:opacity-100!";
 
 function PercentInput({
   value,
@@ -282,7 +282,7 @@ function PercentInput({
   }
   return (
     <InputGroup
-      className={cn("w-20 shrink-0", FEE_BOX_DISABLED)}
+      className={cn("w-19 shrink-0", FEE_BOX_DISABLED)}
       data-disabled={disabled}
     >
       <InputGroupInput
@@ -300,7 +300,7 @@ function PercentInput({
         onBlur={onBlur}
         disabled={disabled}
         placeholder={disabled ? undefined : "0"}
-        className="min-w-0 pr-0! text-right text-sm tabular-nums"
+        className="min-w-0 pr-0! pl-0 text-right text-sm tabular-nums"
       />
       <InputGroupAddon
         align="inline-end"
@@ -401,7 +401,7 @@ export function CampaignLineItemsTableEditable<T extends FieldValues>(
         <colgroup>
           <col className="w-[36%]" />
           <col />
-          <col className="w-[200px]" />
+          <col className="w-[216px]" />
         </colgroup>
         <thead className="border-b text-[11px] font-semibold tracking-[0.18em] text-muted-foreground">
           <tr>
@@ -529,7 +529,7 @@ export function CampaignLineItemsTableEditable<T extends FieldValues>(
                   aria-label="Platform fee amount"
                   currencySymbol={currencySymbol}
                   className={cn(
-                    "w-28 shrink-0 [&_input]:flex-1",
+                    "w-27 shrink-0 [&_input]:flex-1",
                     FEE_BOX_DISABLED,
                   )}
                   disabled={feeDisabled.amount}
