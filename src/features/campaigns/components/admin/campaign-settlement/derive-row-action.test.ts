@@ -1,5 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { deriveOptimisticStatus, deriveRowAction } from "./derive-row-action";
+import {
+  deriveHeaderStatus,
+  deriveOptimisticStatus,
+  deriveRowAction,
+} from "./derive-row-action";
 import { basePayout, makeSettlementRow } from "./fixtures";
 
 const makeRow = makeSettlementRow;
@@ -122,5 +126,18 @@ describe("deriveOptimisticStatus", () => {
     expect(
       deriveOptimisticStatus("approved", { approving: false, reverting: true }),
     ).toBe("pending");
+  });
+});
+
+describe("deriveHeaderStatus", () => {
+  it("shows cancelled for a deliverable on a cancelled campaign", () => {
+    expect(deriveHeaderStatus("pending", true)).toBe("cancelled");
+    expect(deriveHeaderStatus(null, true)).toBe("cancelled");
+  });
+
+  it("keeps the deliverable status when the campaign is not cancelled", () => {
+    expect(deriveHeaderStatus("pending", false)).toBe("pending");
+    expect(deriveHeaderStatus("approved", false)).toBe("approved");
+    expect(deriveHeaderStatus(null, false)).toBeUndefined();
   });
 });

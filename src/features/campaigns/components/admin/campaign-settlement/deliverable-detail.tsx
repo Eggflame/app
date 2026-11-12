@@ -30,7 +30,11 @@ import { formatCurrency, formatDate } from "@/lib/format";
 import { ActivityLog } from "./activity-log";
 import { DeliverableBrief } from "./deliverable-brief";
 import { deriveDeliverableNextAction } from "./derive-deliverable-next-action";
-import { deriveOptimisticStatus, willAutoRelease } from "./derive-row-action";
+import {
+  deriveHeaderStatus,
+  deriveOptimisticStatus,
+  willAutoRelease,
+} from "./derive-row-action";
 import { PublicationRow } from "./publication-row";
 import { RailFact, RailFacts } from "./rail-card";
 import { SectionLabel } from "./section-label";
@@ -224,7 +228,11 @@ export function DeliverableDetail({
     <div className="container mx-auto space-y-6">
       <EntityHeader
         name={title}
-        status={released ? undefined : (optimisticStatus ?? undefined)}
+        status={
+          released
+            ? undefined
+            : deriveHeaderStatus(optimisticStatus, row.campaignCancelled)
+        }
         fact={
           <Link
             href={`/admin/creators/${row.creatorOrganizationId}`}

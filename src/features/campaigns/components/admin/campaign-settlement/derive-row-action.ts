@@ -55,3 +55,11 @@ export function deriveOptimisticStatus(
   if (reverting) return DeliverableStatus.pending;
   return status;
 }
+
+export function deriveHeaderStatus(
+  status: DeliverableStatus | null,
+  campaignCancelled: boolean,
+): string | undefined {
+  if (campaignCancelled) return "cancelled";
+  return status ?? undefined;
+}
