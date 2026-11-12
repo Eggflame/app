@@ -5,7 +5,10 @@ import { BreadcrumbOverride } from "@/components/shared/navigation/breadcrumb-co
 import { stripeDashboardUrl } from "@/config/stripe";
 import { getAllBrands } from "@/features/brands/db";
 import { deriveBrandVatTreatment } from "@/features/brands/vat-treatment";
-import { buildCampaignActivity } from "@/features/campaigns/components/admin/campaign-settlement/activity";
+import {
+  buildCampaignActivity,
+  voidedInvoicesForActivity,
+} from "@/features/campaigns/components/admin/campaign-settlement/activity";
 import { ActivityLog } from "@/features/campaigns/components/admin/campaign-settlement/activity-log";
 import { buildSettlementRow } from "@/features/campaigns/components/admin/campaign-settlement/build-settlement-row";
 import { CampaignDetailTabs } from "@/features/campaigns/components/admin/campaign-settlement/campaign-detail-tabs";
@@ -282,7 +285,7 @@ export default async function CampaignDetailPage({
     invoice,
     payouts,
     invoiceTotal,
-    voidedInvoices,
+    voidedInvoices: voidedInvoicesForActivity(invoiceHistory),
   });
 
   const locked = isCampaignLocked(campaign);
@@ -318,6 +321,7 @@ export default async function CampaignDetailPage({
             <aside className="order-first lg:sticky lg:top-20 lg:order-last">
               <NextActionCard
                 campaign={campaignSummary}
+                locked={locked}
                 brandName={brandName}
                 invoice={invoice}
                 subtotal={subtotal}

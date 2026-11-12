@@ -42,6 +42,7 @@ import type {
 
 interface NextActionCardProps {
   campaign: CampaignSummary;
+  locked: boolean;
   brandName: string;
   invoice: InvoiceSummary | null;
   subtotal: number;
@@ -63,6 +64,7 @@ interface NextActionCardProps {
 
 export function NextActionCard({
   campaign,
+  locked,
   brandName,
   invoice,
   subtotal,
@@ -75,6 +77,7 @@ export function NextActionCard({
 }: NextActionCardProps) {
   const action = deriveNextAction({
     campaignStatus: campaign.status,
+    locked,
     invoice,
     rows,
     invoiceTotal,
@@ -291,6 +294,14 @@ function renderContent(
             autoRelease={action.autoRelease}
           />
         ),
+      };
+
+    case "archived":
+      return {
+        tone: "waiting",
+        eyebrow: "Archived",
+        title: "Campaign archived",
+        description: `Unarchive the campaign to approve ${action.pendingCount} deliverable${action.pendingCount === 1 ? "" : "s"}.`,
       };
 
     case "waiting-on-payment":

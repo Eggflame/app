@@ -269,8 +269,13 @@ export function DeliverableDetail({
             stages={stages}
             slots={slotStage ? { [slotStage]: ctaSlot } : undefined}
           />
+          {!cta && locked && (
+            <p className="mt-3 text-sm font-medium">{next.title}</p>
+          )}
           {!cta && next.description && (
-            <p className="mt-3 text-xs text-muted-foreground">
+            <p
+              className={`text-xs text-muted-foreground ${locked ? "mt-1" : "mt-3"}`}
+            >
               {next.description}
             </p>
           )}

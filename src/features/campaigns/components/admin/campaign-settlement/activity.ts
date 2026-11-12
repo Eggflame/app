@@ -11,6 +11,16 @@ type VoidedInvoice = {
   updatedAt: Date;
 };
 
+/**
+ * Every void invoice belongs in the activity feed, the current one included:
+ * cancelling a campaign voids its current invoice without replacing it.
+ */
+export function voidedInvoicesForActivity<
+  T extends VoidedInvoice & { stripeInvoiceStatus: string | null },
+>(invoiceHistory: T[]): T[] {
+  return invoiceHistory.filter((i) => i.stripeInvoiceStatus === "void");
+}
+
 type ActivityCampaign = {
   status: CampaignStatus;
   currency: string;

@@ -20,6 +20,7 @@ export type NextAction =
       awaitingPayment: boolean;
       autoRelease: boolean;
     }
+  | { kind: "archived"; pendingCount: number }
   | { kind: "waiting-on-payment" }
   | { kind: "settled"; pendingSelfBilled: number };
 
@@ -34,11 +35,13 @@ export type NextAction =
  */
 export function deriveNextAction({
   campaignStatus,
+  locked,
   invoice,
   rows,
   invoiceTotal = 0,
 }: {
   campaignStatus: CampaignStatus;
+  locked: boolean;
   invoice: InvoiceSummary | null;
   rows: SettlementRow[];
   /** Subtotal plus platform fee. Only consulted for a draft campaign, to gate activation on a positive total rather than on row count. */
@@ -66,6 +69,9 @@ export function deriveNextAction({
     } => r.deliverable != null && r.deliverable.status !== "approved",
   );
   if (campaignStatus === "active" && pendingDeliverables.length > 0) {
+    if (locked) {
+      return { kind: "archived", pendingCount: pendingDeliverables.length };
+    }
     return {
       kind: "approve-deliverables",
       deliverableIds: pendingDeliverables.map((r) => r.deliverable.id),

@@ -9,6 +9,7 @@ describe("deriveNextAction", () => {
     expect(
       deriveNextAction({
         campaignStatus: "cancelled",
+        locked: false,
         invoice: null,
         rows: [],
       }),
@@ -19,6 +20,7 @@ describe("deriveNextAction", () => {
     expect(
       deriveNextAction({
         campaignStatus: "draft",
+        locked: false,
         invoice: null,
         rows: [],
         invoiceTotal: 0,
@@ -30,6 +32,7 @@ describe("deriveNextAction", () => {
     expect(
       deriveNextAction({
         campaignStatus: "draft",
+        locked: false,
         invoice: null,
         rows: [makeRow()],
         invoiceTotal: makeRow().amountCents,
@@ -41,6 +44,7 @@ describe("deriveNextAction", () => {
     expect(
       deriveNextAction({
         campaignStatus: "draft",
+        locked: false,
         invoice: null,
         rows: [],
         invoiceTotal: 5_000,
@@ -50,7 +54,12 @@ describe("deriveNextAction", () => {
 
   it("returns invoice-missing when active with no invoice", () => {
     expect(
-      deriveNextAction({ campaignStatus: "active", invoice: null, rows: [] }),
+      deriveNextAction({
+        campaignStatus: "active",
+        locked: false,
+        invoice: null,
+        rows: [],
+      }),
     ).toEqual({ kind: "invoice-missing" });
   });
 
@@ -61,6 +70,7 @@ describe("deriveNextAction", () => {
     expect(
       deriveNextAction({
         campaignStatus: "active",
+        locked: false,
         invoice: makeInvoice({ stripeInvoiceStatus: "void" }),
         rows,
       }),
@@ -83,6 +93,7 @@ describe("deriveNextAction", () => {
     expect(
       deriveNextAction({
         campaignStatus: "active",
+        locked: false,
         invoice: makeInvoice({ stripeInvoiceStatus: "paid" }),
         rows,
       }),
@@ -105,6 +116,7 @@ describe("deriveNextAction", () => {
     expect(
       deriveNextAction({
         campaignStatus: "active",
+        locked: false,
         invoice: makeInvoice({ stripeInvoiceStatus: "paid" }),
         rows,
       }),
@@ -131,6 +143,7 @@ describe("deriveNextAction", () => {
     expect(
       deriveNextAction({
         campaignStatus: "active",
+        locked: false,
         invoice: makeInvoice({ stripeInvoiceStatus: "open" }),
         rows,
       }),
@@ -153,6 +166,7 @@ describe("deriveNextAction", () => {
     expect(
       deriveNextAction({
         campaignStatus: "completed",
+        locked: false,
         invoice: makeInvoice({ stripeInvoiceStatus: "paid" }),
         rows,
       }),
@@ -168,6 +182,7 @@ describe("deriveNextAction", () => {
     expect(
       deriveNextAction({
         campaignStatus: "active",
+        locked: false,
         invoice: makeInvoice({ stripeInvoiceStatus: "open" }),
         rows,
       }),
@@ -177,6 +192,21 @@ describe("deriveNextAction", () => {
       awaitingPayment: true,
       autoRelease: false,
     });
+  });
+
+  it("offers no approval on an archived campaign that is still active", () => {
+    const rows = [
+      makeRow({ deliverable: { id: "del_1", status: "pending" } }),
+      makeRow({ deliverable: { id: "del_2", status: "pending" } }),
+    ];
+    expect(
+      deriveNextAction({
+        campaignStatus: "active",
+        locked: true,
+        invoice: makeInvoice({ stripeInvoiceStatus: "open" }),
+        rows,
+      }),
+    ).toEqual({ kind: "archived", pendingCount: 2 });
   });
 
   it("flags autoRelease when a pending creator is on auto-payout and the invoice is paid", () => {
@@ -190,6 +220,7 @@ describe("deriveNextAction", () => {
     expect(
       deriveNextAction({
         campaignStatus: "active",
+        locked: false,
         invoice: makeInvoice({ stripeInvoiceStatus: "paid" }),
         rows,
       }),
@@ -205,6 +236,7 @@ describe("deriveNextAction", () => {
     expect(
       deriveNextAction({
         campaignStatus: "active",
+        locked: false,
         invoice: makeInvoice({ stripeInvoiceStatus: "open" }),
         rows: [makeRow({ deliverable: { id: "del_1", status: "approved" } })],
       }),
@@ -219,6 +251,7 @@ describe("deriveNextAction", () => {
     expect(
       deriveNextAction({
         campaignStatus: "active",
+        locked: false,
         invoice: makeInvoice({ stripeInvoiceStatus: "paid", fundsAvailableAt }),
         rows,
       }),
@@ -235,6 +268,7 @@ describe("deriveNextAction", () => {
     expect(
       deriveNextAction({
         campaignStatus: "active",
+        locked: false,
         invoice: makeInvoice({ stripeInvoiceStatus: "paid", fundsAvailableAt }),
         rows: [
           makeRow({
@@ -255,6 +289,7 @@ describe("deriveNextAction", () => {
     expect(
       deriveNextAction({
         campaignStatus: "active",
+        locked: false,
         invoice: makeInvoice({ stripeInvoiceStatus: "paid" }),
         rows: [
           makeRow({
@@ -273,6 +308,7 @@ describe("deriveNextAction", () => {
     expect(
       deriveNextAction({
         campaignStatus: "active",
+        locked: false,
         invoice: makeInvoice({ stripeInvoiceStatus: "paid" }),
         rows: [
           makeRow({
