@@ -112,6 +112,7 @@ export default async function AdminPayoutsPage() {
         id: p.campaign.id,
         name: p.campaign.name,
         status: p.campaign.status,
+        archivedAt: p.campaign.archivedAt,
         currency: p.campaign.currency,
         totalCents:
           p.campaign.lineItems.reduce((s, li) => s + li.amount, 0) +

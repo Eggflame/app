@@ -381,7 +381,11 @@ export default async function CampaignDetailPage({
                   </div>
                 }
                 payouts={
-                  <PayoutsTable rows={rows} currency={campaign.currency} />
+                  <PayoutsTable
+                    rows={rows}
+                    currency={campaign.currency}
+                    locked={locked}
+                  />
                 }
               />
               <CampaignNotesField />

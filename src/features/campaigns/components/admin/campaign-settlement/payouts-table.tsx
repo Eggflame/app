@@ -28,18 +28,22 @@ const QUERY_KEYS = {
 export function PayoutsTable({
   rows,
   currency,
+  locked,
 }: {
   rows: SettlementRow[];
   currency: string;
+  locked: boolean;
 }) {
   const router = useRouter();
   const { confirmRelease, releasePending } = useSettlementActions();
   const panelActive = useTabPanelActive();
 
-  const selectable = warrantsBulkSelect(rows, releaseGate);
+  const selectable = warrantsBulkSelect(rows, (row) =>
+    releaseGate(row, locked),
+  );
   const columns = useMemo(
-    () => createPayoutColumns({ currency, selectable }),
-    [currency, selectable],
+    () => createPayoutColumns({ currency, selectable, locked }),
+    [currency, selectable, locked],
   );
 
   const { table } = useDataTable({

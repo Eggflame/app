@@ -21,6 +21,7 @@ export type NextAction =
       autoRelease: boolean;
     }
   | { kind: "archived"; pendingCount: number }
+  | { kind: "archived-release"; payoutCount: number }
   | { kind: "waiting-on-payment" }
   | { kind: "settled"; pendingSelfBilled: number };
 
@@ -96,6 +97,9 @@ export function deriveNextAction({
       r.eligible && Boolean(r.payout),
   );
   if (eligibleRows.length > 0) {
+    if (locked) {
+      return { kind: "archived-release", payoutCount: eligibleRows.length };
+    }
     return {
       kind: "release-payouts",
       payoutIds: eligibleRows.map((r) => r.payout.id),

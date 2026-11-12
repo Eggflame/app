@@ -84,6 +84,7 @@ const adminPayoutCampaignSelect = {
     id: true,
     name: true,
     status: true,
+    archivedAt: true,
     currency: true,
     platformFeeAmount: true,
     brand: {
@@ -199,6 +200,7 @@ export async function getPayoutCreatorLabels(ids: string[]) {
     select: {
       id: true,
       campaignId: true,
+      campaign: { select: { status: true, archivedAt: true } },
       lineItem: {
         select: {
           creator: { select: { organization: { select: { name: true } } } },
@@ -208,13 +210,15 @@ export async function getPayoutCreatorLabels(ids: string[]) {
   });
 }
 
-/** Campaign id for a payout, so a manual release can trigger a reconcile. */
-export async function getPayoutCampaignId(payoutId: string) {
+/** A payout's campaign, so a manual release can check the lock and reconcile. */
+export async function getPayoutCampaign(payoutId: string) {
   const payout = await db.payout.findUnique({
     where: { id: payoutId },
-    select: { campaignId: true },
+    select: {
+      campaign: { select: { id: true, status: true, archivedAt: true } },
+    },
   });
-  return payout?.campaignId ?? null;
+  return payout?.campaign ?? null;
 }
 
 export async function getPayoutForRelease(payoutId: string) {

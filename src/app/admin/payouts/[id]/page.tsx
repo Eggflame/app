@@ -3,6 +3,10 @@ import { notFound } from "next/navigation";
 import { EntityHeader } from "@/components/shared/admin/shared/entity-header";
 import { BreadcrumbOverride } from "@/components/shared/navigation/breadcrumb-context";
 import { PLACEHOLDER_GLYPH } from "@/components/shared/placeholder";
+import {
+  isCampaignLocked,
+  LOCKED_CAMPAIGN_RELEASE_MESSAGE,
+} from "@/features/campaigns/lock";
 import { PayoutDetailBody } from "@/features/payouts/components/admin/payout-detail-body";
 import { PayoutReleaseFooter } from "@/features/payouts/components/admin/payout-release-footer";
 import { getPayoutById } from "@/features/payouts/db";
@@ -49,17 +53,19 @@ export default async function AdminPayoutDetailPage({
       ? { cents: creatorCurrencyEstimateCents, currency: creatorCurrency }
       : null;
 
-  const gate = releasablePayoutGate({
-    payout: { stripeTransferId: payout.stripeTransferId },
-    invoice: invoice
-      ? {
-          stripeInvoiceStatus: invoice.stripeInvoiceStatus,
-          fundsAvailableAt: invoice.fundsAvailableAt,
-        }
-      : null,
-    deliverable: payout.lineItem?.deliverable ?? null,
-    lineItem: { amount: lineItemAmount },
-  });
+  const gate = isCampaignLocked(payout.campaign)
+    ? ({ eligible: false, reason: LOCKED_CAMPAIGN_RELEASE_MESSAGE } as const)
+    : releasablePayoutGate({
+        payout: { stripeTransferId: payout.stripeTransferId },
+        invoice: invoice
+          ? {
+              stripeInvoiceStatus: invoice.stripeInvoiceStatus,
+              fundsAvailableAt: invoice.fundsAvailableAt,
+            }
+          : null,
+        deliverable: payout.lineItem?.deliverable ?? null,
+        lineItem: { amount: lineItemAmount },
+      });
 
   return (
     <div className="container mx-auto space-y-6">

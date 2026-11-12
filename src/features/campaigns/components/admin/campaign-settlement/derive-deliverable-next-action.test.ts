@@ -104,6 +104,14 @@ describe("deriveDeliverableNextAction", () => {
     expect(action).toMatchObject({ title: "Campaign archived", cta: null });
   });
 
+  it("offers no release on an archived campaign that is still active", () => {
+    const action = deriveDeliverableNextAction(
+      makeSettlementRow({ invoicePaid: true, eligible: true }),
+      { ...ctx, locked: true },
+    );
+    expect(action).toMatchObject({ title: "Campaign archived", cta: null });
+  });
+
   it("explains an inactive campaign instead of offering actions", () => {
     for (const campaignStatus of ["draft", "cancelled", "completed"] as const) {
       const action = deriveDeliverableNextAction(

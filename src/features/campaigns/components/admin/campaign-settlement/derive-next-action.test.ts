@@ -263,6 +263,21 @@ describe("deriveNextAction", () => {
     });
   });
 
+  it("offers no release on an archived campaign that is still active", () => {
+    const rows = [
+      makeRow({ invoicePaid: true, eligible: true }),
+      makeRow({ invoicePaid: true, eligible: true }),
+    ];
+    expect(
+      deriveNextAction({
+        campaignStatus: "active",
+        locked: true,
+        invoice: makeInvoice({ stripeInvoiceStatus: "paid" }),
+        rows,
+      }),
+    ).toEqual({ kind: "archived-release", payoutCount: 2 });
+  });
+
   it("skips release-payouts once every payout has transferred", () => {
     const fundsAvailableAt = new Date(Date.now() + 3 * 24 * 60 * 60 * 1000);
     expect(

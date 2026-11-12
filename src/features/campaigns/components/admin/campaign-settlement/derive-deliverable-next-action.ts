@@ -125,6 +125,15 @@ export function deriveDeliverableNextAction(
       cta: null,
     };
   }
+  if (locked) {
+    return {
+      tone: "waiting",
+      eyebrow: "Archived",
+      title: "Campaign archived",
+      description: "Unarchive the campaign to release this payout.",
+      cta: null,
+    };
+  }
   return {
     tone: "action",
     eyebrow: "Next up",

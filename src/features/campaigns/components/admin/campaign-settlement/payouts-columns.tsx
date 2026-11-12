@@ -29,6 +29,7 @@ import {
   grossCents,
   NL_VAT_INCLUSIVE_LABEL,
 } from "@/features/campaigns/invoice-totals";
+import { LOCKED_CAMPAIGN_RELEASE_MESSAGE } from "@/features/campaigns/lock";
 import { adminReleaseSinglePayoutAction } from "@/features/payouts/actions";
 import { adminRetrySelfBilledInvoiceAction } from "@/features/self-billed-invoices/actions";
 import { cn } from "@/lib/utils";
@@ -36,7 +37,13 @@ import { statusPhrase, statusToneClass } from "./row-status";
 import { NameCell, type SelectionGate, selectColumn } from "./settlement-table";
 import type { SettlementRow } from "./types";
 
-export function releaseGate(row: SettlementRow): SelectionGate {
+export function releaseGate(
+  row: SettlementRow,
+  locked: boolean,
+): SelectionGate {
+  if (locked) {
+    return { eligible: false, reason: LOCKED_CAMPAIGN_RELEASE_MESSAGE };
+  }
   if (row.eligible && row.payout) return { eligible: true };
   if (row.payout?.transferId) {
     return { eligible: false, reason: "Already released" };
@@ -53,15 +60,17 @@ export function releaseRank(row: SettlementRow) {
 export function createPayoutColumns({
   currency,
   selectable,
+  locked,
 }: {
   currency: string;
   selectable: boolean;
+  locked: boolean;
 }): ColumnDef<SettlementRow>[] {
   return [
     ...(selectable
       ? [
           selectColumn({
-            gate: releaseGate,
+            gate: (row: SettlementRow) => releaseGate(row, locked),
             allLabel: "Select all releasable payouts",
             rowLabel: "Select payout",
           }),
@@ -110,7 +119,7 @@ export function createPayoutColumns({
     {
       id: "actions",
       cell: ({ row }) => (
-        <PayoutRowMenu row={row.original} currency={currency} />
+        <PayoutRowMenu row={row.original} currency={currency} locked={locked} />
       ),
       enableSorting: false,
       enableHiding: false,
@@ -157,9 +166,11 @@ function AmountCell({
 function PayoutRowMenu({
   row,
   currency,
+  locked,
 }: {
   row: SettlementRow;
   currency: string;
+  locked: boolean;
 }) {
   const [confirming, setConfirming] = useState(false);
 
@@ -180,7 +191,7 @@ function PayoutRowMenu({
   );
   const payout = row.payout;
   const selfBilledUrl = payout?.selfBilledUrl ?? null;
-  const showRelease = releaseGate(row).eligible;
+  const showRelease = releaseGate(row, locked).eligible;
   const showRetry =
     payout?.selfBilling === "failed" && payout.transferId != null;
 

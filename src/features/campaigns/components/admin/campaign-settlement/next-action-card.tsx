@@ -304,6 +304,14 @@ function renderContent(
         description: `Unarchive the campaign to approve ${action.pendingCount} deliverable${action.pendingCount === 1 ? "" : "s"}.`,
       };
 
+    case "archived-release":
+      return {
+        tone: "waiting",
+        eyebrow: "Archived",
+        title: "Campaign archived",
+        description: `Unarchive the campaign to release ${action.payoutCount} payout${action.payoutCount === 1 ? "" : "s"}.`,
+      };
+
     case "waiting-on-payment":
       return {
         tone: "waiting",

@@ -29,12 +29,17 @@ import { resolve } from "@/test/helpers";
 function setLabels(
   entries: Record<string, string | null>,
   campaignIds: Record<string, string> = {},
+  archivedIds: string[] = [],
 ) {
   resolve(
     db.payout.findMany,
     Object.entries(entries).map(([id, name]) => ({
       id,
       campaignId: campaignIds[id] ?? "cmp_1",
+      campaign: {
+        status: "active",
+        archivedAt: archivedIds.includes(id) ? new Date("2026-01-01") : null,
+      },
       lineItem: name === null ? null : { creator: { organization: { name } } },
     })),
   );
@@ -207,6 +212,34 @@ describe("adminBulkReleasePayoutsAction", () => {
       expect.objectContaining({ payoutId: "po_boom" }),
       expect.stringContaining("threw unexpectedly"),
     );
+  });
+
+  it("fails payouts of an archived campaign without releasing them, and releases the rest", async () => {
+    setLabels(
+      { po_ok: "Acme", po_locked: "Globex" },
+      { po_ok: "cmp_1", po_locked: "cmp_archived" },
+      ["po_locked"],
+    );
+
+    const result = await adminBulkReleasePayoutsAction({
+      payoutIds: ["po_ok", "po_locked"],
+    });
+
+    expect(result?.data).toEqual({
+      attempted: 2,
+      succeeded: 1,
+      failed: [
+        {
+          payoutId: "po_locked",
+          creatorName: "Globex",
+          reason: "Unarchive this campaign to release payouts.",
+        },
+      ],
+    });
+    expect(vi.mocked(releasePayout).mock.calls).toEqual([
+      [{ payoutId: "po_ok" }],
+    ]);
+    expect(reconcileCampaign).not.toHaveBeenCalledWith("cmp_archived");
   });
 
   it("falls back to 'Unknown creator' when the label lookup misses", async () => {

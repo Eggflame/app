@@ -1,0 +1,64 @@
+import { describe, expect, it } from "vitest";
+import {
+  type AdminPayoutRow,
+  rowReleasableGate,
+} from "@/features/payouts/components/admin/columns";
+
+function makeRow(
+  campaign: Partial<AdminPayoutRow["campaign"]>,
+): AdminPayoutRow {
+  return {
+    id: "po_1",
+    brand: { id: "br_1", name: "Northwind", slug: "northwind" },
+    creator: { id: "cr_1", name: "Creator One", slug: "creator-one" },
+    campaign: {
+      id: "cmp_1",
+      name: "Launch",
+      status: "active",
+      archivedAt: null,
+      currency: "EUR",
+      totalCents: 10000,
+      ...campaign,
+    },
+    lineItemAmountCents: 10000,
+    deliverable: { status: "approved" },
+    feeShareCents: 0,
+    amountCents: 10000,
+    creatorAmountCents: 10000,
+    currency: "EUR",
+    creatorCurrencyAmount: null,
+    invoice: {
+      statusKey: "paid",
+      amountDueCents: 10000,
+      amountPaidCents: 10000,
+      paidAt: new Date("2026-01-01T00:00:00.000Z"),
+      fundsAvailableAt: null,
+    },
+    payout: { stripeTransferId: null, transferCreatedAt: null },
+    selfBilledInvoice: null,
+  };
+}
+
+describe("rowReleasableGate", () => {
+  it.each([
+    ["active", {}, { eligible: true }],
+    [
+      "archived",
+      { archivedAt: new Date("2026-02-01T00:00:00.000Z") },
+      {
+        eligible: false,
+        reason: "Unarchive this campaign to release payouts.",
+      },
+    ],
+    [
+      "cancelled",
+      { status: "cancelled" },
+      {
+        eligible: false,
+        reason: "Unarchive this campaign to release payouts.",
+      },
+    ],
+  ])("gates a ready payout on a %s campaign", (_label, campaign, expected) => {
+    expect(rowReleasableGate(makeRow(campaign))).toEqual(expected);
+  });
+});
