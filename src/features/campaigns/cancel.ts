@@ -8,6 +8,7 @@ import {
   extractStripeInvoiceFields,
   voidStripeInvoice,
 } from "@/features/invoices/stripe";
+import { syncInvoiceFromStripe } from "@/features/invoices/sync";
 import { deletePayoutsByCampaignId } from "@/features/payouts/db";
 import type { Invoice } from "@/generated/prisma/client";
 import { logger } from "@/lib/logger";
@@ -49,8 +50,26 @@ export async function cancelCampaign(
     };
   }
 
+  const invoices: Invoice[] = [];
+  for (const invoice of campaign.invoices) {
+    try {
+      invoices.push(
+        (await syncInvoiceFromStripe(invoice.stripeInvoiceId)) ?? invoice,
+      );
+    } catch (error) {
+      logger.error(
+        { error, campaignId, invoiceId: invoice.id },
+        "Failed to refresh invoice from Stripe before cancelling campaign",
+      );
+      return {
+        kind: "failed",
+        reason: "Could not load the invoice from Stripe. Try again.",
+      };
+    }
+  }
+
   // Pre-flight: refuse irreversible states before touching Stripe or the DB.
-  if (campaign.invoices.some((i) => i.stripeInvoiceStatus === "paid")) {
+  if (invoices.some((i) => i.stripeInvoiceStatus === "paid")) {
     return {
       kind: "failed",
       reason:
@@ -65,8 +84,19 @@ export async function cancelCampaign(
     };
   }
 
-  for (const invoice of campaign.invoices) {
-    await unwindInvoice(invoice);
+  for (const invoice of invoices) {
+    try {
+      await unwindInvoice(invoice);
+    } catch (error) {
+      logger.error(
+        { error, campaignId, invoiceId: invoice.id },
+        "Failed to void Stripe invoice while cancelling campaign",
+      );
+      return {
+        kind: "failed",
+        reason: `Stripe could not void the invoice: ${stripeMessage(error)}. Check the invoice in Stripe and try again.`,
+      };
+    }
   }
 
   if (campaign.payouts.length > 0) {
@@ -115,4 +145,9 @@ async function unwindInvoice(invoice: Invoice): Promise<void> {
   }
 
   // void / null / any other terminal state: nothing to unwind.
+}
+
+function stripeMessage(error: unknown): string {
+  const message = error instanceof Error ? error.message : String(error);
+  return message.replace(/\.+$/, "");
 }

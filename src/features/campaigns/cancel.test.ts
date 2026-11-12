@@ -4,8 +4,12 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 vi.mock("@/lib/prisma");
 vi.mock("@/lib/stripe");
 vi.mock("@/lib/logger");
+vi.mock("@/features/invoices/sync", () => ({
+  syncInvoiceFromStripe: vi.fn(),
+}));
 
 import { cancelCampaign } from "@/features/campaigns/cancel";
+import { syncInvoiceFromStripe } from "@/features/invoices/sync";
 import { db } from "@/lib/prisma";
 import { stripe } from "@/lib/stripe";
 import { resolve } from "@/test/helpers";
@@ -34,10 +38,16 @@ function setCampaign(
     payouts?: PayoutRow[];
   } = {},
 ) {
+  const invoices = overrides.invoices ?? [];
+  vi.mocked(syncInvoiceFromStripe).mockImplementation(
+    async (stripeInvoiceId) =>
+      (invoices.find((i) => i.stripeInvoiceId === stripeInvoiceId) ??
+        null) as never,
+  );
   resolve(db.campaign.findUnique, {
     id: "cmp_1",
     status: overrides.status ?? "active",
-    invoices: overrides.invoices ?? [],
+    invoices,
     payouts: overrides.payouts ?? [],
   });
 }
@@ -101,8 +111,12 @@ describe("cancelCampaign", () => {
   it("refuses when any invoice is already paid", async () => {
     setCampaign({
       invoices: [
-        buildInvoice({ id: "inv_open" }),
-        buildInvoice({ id: "inv_paid", stripeInvoiceStatus: "paid" }),
+        buildInvoice({ id: "inv_open", stripeInvoiceId: "in_open" }),
+        buildInvoice({
+          id: "inv_paid",
+          stripeInvoiceId: "in_paid",
+          stripeInvoiceStatus: "paid",
+        }),
       ],
       payouts: [{ id: "po_1", stripeTransferId: null }],
     });
@@ -299,5 +313,90 @@ describe("cancelCampaign", () => {
       .invocationCallOrder[0];
     expect(voidOrder).toBeLessThan(deleteOrder);
     expect(deleteOrder).toBeLessThan(flipOrder);
+  });
+
+  describe("when Stripe disagrees with the stored invoice status", () => {
+    const paidMessage =
+      "This campaign's invoice has already been paid. Refund the brand in Stripe before cancelling.";
+
+    function stripeSays(stripeInvoiceStatus: string) {
+      vi.mocked(syncInvoiceFromStripe).mockResolvedValue({
+        ...buildInvoice(),
+        stripeInvoiceStatus,
+      } as never);
+    }
+
+    it("skips the void and cancels when Stripe already voided the invoice", async () => {
+      setCampaign({
+        invoices: [buildInvoice({ stripeInvoiceStatus: "open" })],
+        payouts: [{ id: "po_1", stripeTransferId: null }],
+      });
+      stripeSays("void");
+
+      const result = await cancelCampaign("cmp_1");
+
+      expect(result).toEqual({ kind: "cancelled" });
+      expect(syncInvoiceFromStripe).toHaveBeenCalledWith("in_1");
+      expect(stripe.invoices.voidInvoice).not.toHaveBeenCalled();
+      expect(db.payout.deleteMany).toHaveBeenCalledWith({
+        where: { campaignId: "cmp_1" },
+      });
+    });
+
+    it("refuses when Stripe says the invoice was paid", async () => {
+      setCampaign({
+        invoices: [buildInvoice({ stripeInvoiceStatus: "open" })],
+        payouts: [{ id: "po_1", stripeTransferId: null }],
+      });
+      stripeSays("paid");
+
+      const result = await cancelCampaign("cmp_1");
+
+      expect(result).toEqual({ kind: "failed", reason: paidMessage });
+      expect(stripe.invoices.voidInvoice).not.toHaveBeenCalled();
+      expect(db.payout.deleteMany).not.toHaveBeenCalled();
+      expect(db.campaign.updateMany).not.toHaveBeenCalled();
+    });
+  });
+
+  it("returns a failure instead of throwing when Stripe refuses the void", async () => {
+    setCampaign({
+      invoices: [buildInvoice()],
+      payouts: [{ id: "po_1", stripeTransferId: null }],
+    });
+    vi.mocked(stripe.invoices.voidInvoice).mockRejectedValue(
+      new Error("This invoice isn't open."),
+    );
+
+    const result = await cancelCampaign("cmp_1");
+
+    expect(result).toEqual({
+      kind: "failed",
+      reason:
+        "Stripe could not void the invoice: This invoice isn't open. Check the invoice in Stripe and try again.",
+    });
+    expect(db.payout.deleteMany).not.toHaveBeenCalled();
+    expect(db.campaign.updateMany).not.toHaveBeenCalled();
+  });
+
+  it("returns a failure and touches nothing when the Stripe refresh fails", async () => {
+    setCampaign({
+      invoices: [buildInvoice()],
+      payouts: [{ id: "po_1", stripeTransferId: null }],
+    });
+    vi.mocked(syncInvoiceFromStripe).mockRejectedValue(
+      new Error("Stripe unavailable"),
+    );
+
+    const result = await cancelCampaign("cmp_1");
+
+    expect(result).toEqual({
+      kind: "failed",
+      reason: "Could not load the invoice from Stripe. Try again.",
+    });
+    expect(stripe.invoices.voidInvoice).not.toHaveBeenCalled();
+    expect(db.invoice.update).not.toHaveBeenCalled();
+    expect(db.payout.deleteMany).not.toHaveBeenCalled();
+    expect(db.campaign.updateMany).not.toHaveBeenCalled();
   });
 });
