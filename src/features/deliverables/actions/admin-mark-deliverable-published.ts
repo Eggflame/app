@@ -1,6 +1,10 @@
 "use server";
 
 import {
+  isCampaignLocked,
+  LOCKED_CAMPAIGN_MESSAGE,
+} from "@/features/campaigns/lock";
+import {
   creatorOwnsChannel,
   getDeliverablePublicationContext,
   markDeliverablePublished,
@@ -21,6 +25,14 @@ export const adminMarkDeliverablePublishedAction = adminActionClient
       throw new ActionError(
         "Publication can only be recorded while the campaign is active or completed.",
       );
+    }
+    if (
+      isCampaignLocked({
+        status: ctx.campaignStatus,
+        archivedAt: ctx.campaignArchivedAt,
+      })
+    ) {
+      throw new ActionError(LOCKED_CAMPAIGN_MESSAGE);
     }
 
     if (parsedInput.channelId) {

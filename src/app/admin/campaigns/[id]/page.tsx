@@ -28,6 +28,7 @@ import type { SettlementRow } from "@/features/campaigns/components/admin/campai
 import { EditCampaignForm } from "@/features/campaigns/components/admin/edit-campaign-form";
 import { getAdminCampaignWithRelations } from "@/features/campaigns/db";
 import { campaignDisplayStatus } from "@/features/campaigns/display-status";
+import { isCampaignLocked } from "@/features/campaigns/lock";
 import {
   getCreatorsForCampaignCreate,
   verifiedCreatorsOnly,
@@ -159,6 +160,7 @@ export default async function CampaignDetailPage({
         payout: null,
         invoiceStatus: null,
         invoiceFundsAvailableAt: null,
+        campaignCancelled: false,
       }),
     );
 
@@ -260,6 +262,7 @@ export default async function CampaignDetailPage({
         : null,
       invoiceStatus,
       invoiceFundsAvailableAt: invoice?.fundsAvailableAt ?? null,
+      campaignCancelled: campaign.status === "cancelled",
     });
   });
 
@@ -281,6 +284,8 @@ export default async function CampaignDetailPage({
     invoiceTotal,
     voidedInvoices,
   });
+
+  const locked = isCampaignLocked(campaign);
 
   const payoutCount = rows.filter((r) => r.payout).length;
 
@@ -307,6 +312,7 @@ export default async function CampaignDetailPage({
           brandId={campaign.brandId}
           brief={campaign.brief}
           internalNotes={campaign.internalNotes}
+          locked={locked}
         >
           <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_19rem] lg:items-start">
             <aside className="order-first lg:sticky lg:top-20 lg:order-last">
@@ -366,6 +372,7 @@ export default async function CampaignDetailPage({
                       campaignId={campaign.id}
                       campaignStatus={campaign.status}
                       currency={campaign.currency}
+                      locked={locked}
                     />
                   </div>
                 }

@@ -15,6 +15,7 @@ export function statusPhrase(row: SettlementRow): {
   label: string;
   tone: StatusTone;
 } {
+  if (row.campaignCancelled) return { label: "Cancelled", tone: "muted" };
   if (row.payout?.transferId) {
     if (row.payout.selfBilling === "failed")
       return { label: "Released · self-billing failed", tone: "failure" };
@@ -41,6 +42,7 @@ export function deliverableStatusPhrase(row: SettlementRow): {
   label: string;
   tone: StatusTone;
 } {
+  if (row.campaignCancelled) return { label: "Cancelled", tone: "muted" };
   if (!row.deliverable) return { label: "No deliverable", tone: "muted" };
   if (row.deliverable.status === "approved")
     return { label: "Approved", tone: "muted" };

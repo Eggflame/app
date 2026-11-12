@@ -50,9 +50,15 @@ export function deriveDeliverableNextAction(
   >,
   {
     campaignStatus,
+    locked,
     brandName,
     amountLabel,
-  }: { campaignStatus: CampaignStatus; brandName: string; amountLabel: string },
+  }: {
+    campaignStatus: CampaignStatus;
+    locked: boolean;
+    brandName: string;
+    amountLabel: string;
+  },
 ): DeliverableNextAction {
   if (row.payout?.selfBilling === "failed") {
     return {
@@ -75,6 +81,15 @@ export function deriveDeliverableNextAction(
   }
   if (campaignStatus !== "active") {
     return { ...INACTIVE[campaignStatus], cta: null };
+  }
+  if (row.deliverable?.status !== "approved" && locked) {
+    return {
+      tone: "waiting",
+      eyebrow: "Archived",
+      title: "Campaign archived",
+      description: "Unarchive the campaign to approve this deliverable.",
+      cta: null,
+    };
   }
   if (row.deliverable?.status !== "approved") {
     return {

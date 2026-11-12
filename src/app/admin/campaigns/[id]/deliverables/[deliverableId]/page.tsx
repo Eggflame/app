@@ -4,6 +4,7 @@ import { BreadcrumbOverride } from "@/components/shared/navigation/breadcrumb-co
 import { buildSettlementRow } from "@/features/campaigns/components/admin/campaign-settlement/build-settlement-row";
 import { DeliverableDetail } from "@/features/campaigns/components/admin/campaign-settlement/deliverable-detail";
 import type { ActivityEvent } from "@/features/campaigns/components/admin/campaign-settlement/types";
+import { isCampaignLocked } from "@/features/campaigns/lock";
 import { getAdminDeliverableDetail } from "@/features/deliverables/db";
 import { toDeliverablePublication } from "@/features/deliverables/publication";
 import { trackedLinkUrl } from "@/features/deliverables/tracked-link";
@@ -89,6 +90,7 @@ export default async function AdminDeliverableDetailPage({
       : null,
     invoiceStatus,
     invoiceFundsAvailableAt: invoiceRaw?.fundsAvailableAt ?? null,
+    campaignCancelled: campaign.status === "cancelled",
   });
 
   const publication = toDeliverablePublication(deliverable);
@@ -174,6 +176,7 @@ export default async function AdminDeliverableDetailPage({
         row={row}
         currency={campaign.currency}
         campaignStatus={campaign.status}
+        locked={isCampaignLocked(campaign)}
         brandName={campaign.brand.organization.name}
         locale={locale}
         publication={{

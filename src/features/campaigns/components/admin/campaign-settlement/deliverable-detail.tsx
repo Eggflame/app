@@ -46,6 +46,7 @@ export function DeliverableDetail({
   row,
   currency,
   campaignStatus,
+  locked,
   brandName,
   locale,
   publication,
@@ -58,6 +59,7 @@ export function DeliverableDetail({
   row: SettlementRow;
   currency: string;
   campaignStatus: CampaignStatus;
+  locked: boolean;
   brandName: string;
   locale: string;
   publication: {
@@ -154,12 +156,13 @@ export function DeliverableDetail({
   });
   const next = deriveDeliverableNextAction(optimisticRow, {
     campaignStatus,
+    locked,
     brandName,
     amountLabel,
   });
 
   const runApprove = () => approve.execute({ deliverableId });
-  const showUndo = active && approved && !released;
+  const showUndo = active && !locked && approved && !released;
 
   const cta =
     next.cta === "approve" ? (
@@ -292,6 +295,7 @@ export function DeliverableDetail({
           <DeliverableBrief
             deliverableId={deliverableId}
             description={description}
+            readOnly={locked}
           />
 
           <section>
@@ -302,6 +306,7 @@ export function DeliverableDetail({
                 creatorName={row.creatorName}
                 link={row.trackedLink}
                 clicks={row.clicks}
+                readOnly={locked}
               />
               <PublicationRow
                 deliverableId={deliverableId}
@@ -309,7 +314,7 @@ export function DeliverableDetail({
                 publication={publication.current}
                 channels={publication.channels}
                 channelId={publication.channelId}
-                interactive={canMarkPublished({ campaignStatus })}
+                interactive={!locked && canMarkPublished({ campaignStatus })}
               />
             </div>
           </section>

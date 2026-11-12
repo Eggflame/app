@@ -31,22 +31,30 @@ export function DeliverablesTable({
   campaignId,
   campaignStatus,
   currency,
+  locked,
 }: {
   rows: SettlementRow[];
   campaignId: string;
   campaignStatus: CampaignStatus;
   currency: string;
+  locked: boolean;
 }) {
   const router = useRouter();
   const { confirmApprove, approvePending } = useSettlementActions();
   const panelActive = useTabPanelActive();
 
-  const selectable = warrantsBulkSelect(rows, (row) =>
-    approvalGate(row, campaignStatus),
-  );
+  const selectable =
+    !locked &&
+    warrantsBulkSelect(rows, (row) => approvalGate(row, campaignStatus));
   const columns = useMemo(
-    () => createDeliverableColumns({ campaignStatus, currency, selectable }),
-    [campaignStatus, currency, selectable],
+    () =>
+      createDeliverableColumns({
+        campaignStatus,
+        currency,
+        selectable,
+        locked,
+      }),
+    [campaignStatus, currency, selectable, locked],
   );
 
   const { table } = useDataTable({

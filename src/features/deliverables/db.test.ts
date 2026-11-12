@@ -83,6 +83,8 @@ describe("ensureDeliverablesForCampaign", () => {
   });
 });
 
+const ARCHIVED_AT = new Date("2026-03-01T00:00:00.000Z");
+
 describe("getDeliverableLegalityContext", () => {
   it("returns null for an unknown deliverable", async () => {
     expect(await getDeliverableLegalityContext("d_1")).toBeNull();
@@ -93,7 +95,7 @@ describe("getDeliverableLegalityContext", () => {
       status: "approved",
       lineItem: {
         campaignId: "cmp_1",
-        campaign: { status: "active" },
+        campaign: { status: "active", archivedAt: ARCHIVED_AT },
         payouts: [{ stripeTransferId: null }, { stripeTransferId: "tr_9" }],
       },
     });
@@ -102,6 +104,7 @@ describe("getDeliverableLegalityContext", () => {
       status: "approved",
       campaignId: "cmp_1",
       campaignStatus: "active",
+      campaignArchivedAt: ARCHIVED_AT,
       payoutTransferId: "tr_9",
     });
   });
@@ -218,16 +221,24 @@ describe("getDeliverableTrackedLink", () => {
   });
 
   it("reports a deliverable that has never been minted a link", async () => {
-    resolve(db.deliverable.findUnique, { id: "d_1", trackedLink: null });
+    resolve(db.deliverable.findUnique, {
+      id: "d_1",
+      trackedLink: null,
+      lineItem: { campaign: { status: "active", archivedAt: null } },
+    });
 
     expect(await getDeliverableTrackedLink("d_1")).toEqual({
       trackedLink: null,
+      campaign: { status: "active", archivedAt: null },
     });
     expect(db.deliverable.findUnique).toHaveBeenCalledWith({
       where: { id: "d_1" },
       select: {
         id: true,
         trackedLink: { select: { slug: true, destinationUrl: true } },
+        lineItem: {
+          select: { campaign: { select: { status: true, archivedAt: true } } },
+        },
       },
     });
   });
@@ -236,10 +247,12 @@ describe("getDeliverableTrackedLink", () => {
     resolve(db.deliverable.findUnique, {
       id: "d_1",
       trackedLink: { slug: "bcdf1234", destinationUrl: "https://brand.test" },
+      lineItem: { campaign: { status: "cancelled", archivedAt: null } },
     });
 
     expect(await getDeliverableTrackedLink("d_1")).toEqual({
       trackedLink: { slug: "bcdf1234", destinationUrl: "https://brand.test" },
+      campaign: { status: "cancelled", archivedAt: null },
     });
   });
 });

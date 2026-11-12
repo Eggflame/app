@@ -21,6 +21,7 @@ const baseInput = {
   payout: null,
   invoiceStatus: null,
   invoiceFundsAvailableAt: null,
+  campaignCancelled: false,
 } as const;
 
 describe("buildSettlementRow", () => {
@@ -45,6 +46,7 @@ describe("buildSettlementRow", () => {
       eligible: false,
       invoicePaid: false,
       fundsAvailableAt: null,
+      campaignCancelled: false,
     });
   });
 

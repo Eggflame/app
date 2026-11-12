@@ -8,20 +8,28 @@ import { RichTextEditor } from "@/components/rich-text/rich-text-editor";
 import { FormShell } from "@/components/shared/form-shell";
 import { adminEditDeliverableBriefAction } from "@/features/deliverables/actions";
 import { useEditFormShell } from "@/hooks/use-edit-form-shell";
-import { EDITOR_CONTAINER_CLASS } from "./campaign-editor";
+import { EDITOR_CONTAINER_CLASS, ReadOnlyBrief } from "./campaign-editor";
 import { SectionLabel } from "./section-label";
 
 export function DeliverableBrief({
   deliverableId,
   description,
+  readOnly,
 }: {
   deliverableId: string;
   description: string;
+  readOnly: boolean;
 }) {
   return (
     <section>
       <SectionLabel>Brief</SectionLabel>
-      <BriefEditor deliverableId={deliverableId} description={description} />
+      {readOnly ? (
+        <div className="mt-2">
+          <ReadOnlyBrief markdown={description} />
+        </div>
+      ) : (
+        <BriefEditor deliverableId={deliverableId} description={description} />
+      )}
     </section>
   );
 }

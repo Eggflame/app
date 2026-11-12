@@ -18,6 +18,7 @@ type ActivityCampaign = {
   updatedAt: Date;
   activatedAt: Date | null;
   completedAt: Date | null;
+  cancelledAt: Date | null;
   lineItems: {
     amount: number;
     deliverable: {
@@ -143,7 +144,7 @@ export function buildCampaignActivity({
   if (campaign.status === "cancelled") {
     events.push({
       id: "cancelled",
-      at: campaign.updatedAt,
+      at: campaign.cancelledAt ?? campaign.updatedAt,
       label: "Campaign cancelled",
     });
   }

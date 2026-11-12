@@ -17,6 +17,7 @@ function setDeliverable(
     creatorId?: string;
     publishedAt?: Date | null;
     campaignStatus?: string;
+    campaignArchivedAt?: Date | null;
     channels?: { id: string; platform: ChannelPlatform }[];
   } = {},
 ) {
@@ -25,7 +26,10 @@ function setDeliverable(
     publishedAt: overrides.publishedAt ?? null,
     lineItem: {
       creatorId: overrides.creatorId ?? "crt_1",
-      campaign: { status: overrides.campaignStatus ?? "active" },
+      campaign: {
+        status: overrides.campaignStatus ?? "active",
+        archivedAt: overrides.campaignArchivedAt ?? null,
+      },
       creator: { channels: overrides.channels ?? [] },
     },
   });
@@ -148,6 +152,27 @@ describe("adminMarkDeliverablePublishedAction", () => {
 
     expect(result?.serverError).toBe(
       "Publication can only be recorded while the campaign is active or completed.",
+    );
+    expect(db.deliverable.update).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    "active",
+    "completed",
+  ])("refuses to record publication on an archived %s campaign", async (campaignStatus) => {
+    setDeliverable({
+      campaignStatus,
+      campaignArchivedAt: new Date("2026-03-01T00:00:00.000Z"),
+      channelId: "chn_existing",
+    });
+
+    const result = await adminMarkDeliverablePublishedAction({
+      deliverableId: "del_1",
+      publishedUrl: "https://youtube.com/watch?v=1",
+    });
+
+    expect(result?.serverError).toBe(
+      "This campaign is cancelled or archived. Only the internal notes can be edited.",
     );
     expect(db.deliverable.update).not.toHaveBeenCalled();
   });

@@ -4,6 +4,7 @@ import { basePayout, makeSettlementRow } from "./fixtures";
 
 const ctx = {
   campaignStatus: "active",
+  locked: false,
   brandName: "Northwind Labs",
   amountLabel: "$100.00",
 } as const;
@@ -93,6 +94,14 @@ describe("deriveDeliverableNextAction", () => {
         ctx,
       ),
     ).toMatchObject({ tone: "error", cta: "retry" });
+  });
+
+  it("offers no approval on an archived campaign that is still active", () => {
+    const action = deriveDeliverableNextAction(
+      makeSettlementRow({ deliverable: pending }),
+      { ...ctx, locked: true },
+    );
+    expect(action).toMatchObject({ title: "Campaign archived", cta: null });
   });
 
   it("explains an inactive campaign instead of offering actions", () => {

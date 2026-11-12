@@ -46,6 +46,9 @@ import { db } from "@/lib/prisma";
 import { resolve } from "@/test/helpers";
 
 const NOW = new Date("2026-07-28T09:00:00.000Z");
+const ARCHIVED_AT = new Date("2026-07-01T09:00:00.000Z");
+const LOCKED_CAMPAIGN_MESSAGE =
+  "This campaign is cancelled or archived. Only the internal notes can be edited.";
 
 const invoiceStub = { id: "inv_1", stripeInvoiceId: "in_1" };
 
@@ -444,6 +447,62 @@ describe("adminUpdateCampaignAction", () => {
     });
     expect(db.$transaction).not.toHaveBeenCalled();
     expect(ensureDraftInvoice).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ["a name change", "cancelled", { name: "Renamed" }],
+    ["a brief change", "cancelled", { brief: "New brief" }],
+    ["a name change", "archived", { name: "Renamed" }],
+    ["a line item change", "archived", { lineItems: [] }],
+  ])("rejects %s on a %s campaign and writes nothing", async (_change, state, data) => {
+    resolve(
+      db.campaign.findUnique,
+      existingDraftCampaign(
+        state === "cancelled"
+          ? { status: "cancelled" }
+          : { status: "active", archivedAt: ARCHIVED_AT },
+      ),
+    );
+
+    const result = await adminUpdateCampaignAction({
+      id: "cmp_1",
+      brandId: "brd_1",
+      data,
+    });
+
+    expect(result).toEqual({ serverError: LOCKED_CAMPAIGN_MESSAGE });
+    expect(db.$transaction).not.toHaveBeenCalled();
+    expect(ensureDraftInvoice).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ["cancelled", { status: "cancelled" }],
+    ["archived", { status: "completed", archivedAt: ARCHIVED_AT }],
+  ])("saves the internal notes on a %s campaign, even when unchanged fields are resent", async (_state, campaign) => {
+    resolve(
+      db.campaign.findUnique,
+      existingDraftCampaign({ ...campaign, brief: "Old brief" }),
+    );
+
+    const result = await adminUpdateCampaignAction({
+      id: "cmp_1",
+      brandId: "brd_1",
+      data: {
+        name: "Spring Drop",
+        brief: "Old brief",
+        internalNotes: "New notes",
+      },
+    });
+
+    expect(result).toHaveProperty("data");
+    expect(db.campaign.update).toHaveBeenCalledWith({
+      where: { id: "cmp_1" },
+      data: {
+        name: "Spring Drop",
+        brief: "Old brief",
+        internalNotes: "New notes",
+      },
+    });
   });
 
   it("returns the updated campaign on the updated branch, syncing Stripe first", async () => {

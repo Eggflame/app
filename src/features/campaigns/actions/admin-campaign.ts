@@ -24,6 +24,7 @@ import {
   isStripeDraftInvoiceError,
 } from "@/features/campaigns/draft-invoice";
 import { lineItemsSubtotalCents } from "@/features/campaigns/invoice-totals";
+import { LOCKED_CAMPAIGN_MESSAGE } from "@/features/campaigns/lock";
 import { withPlatformFeeFromPercent } from "@/features/campaigns/platform-fee";
 import {
   createCampaignSchema,
@@ -323,6 +324,9 @@ export const adminUpdateCampaignAction = adminActionClient
 
     if (result.kind === "not_found") {
       throw new ActionError("Campaign not found");
+    }
+    if (result.kind === "campaign_locked") {
+      throw new ActionError(LOCKED_CAMPAIGN_MESSAGE);
     }
     if (result.kind === "locked") {
       throw new ActionError(

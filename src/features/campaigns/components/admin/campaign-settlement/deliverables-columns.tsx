@@ -70,10 +70,12 @@ export function createDeliverableColumns({
   campaignStatus,
   currency,
   selectable,
+  locked,
 }: {
   campaignStatus: CampaignStatus;
   currency: string;
   selectable: boolean;
+  locked: boolean;
 }): ColumnDef<SettlementRow>[] {
   return [
     ...(selectable
@@ -109,7 +111,7 @@ export function createDeliverableColumns({
       header: ({ column }) => (
         <DataTableColumnHeader column={column} label="Link" />
       ),
-      cell: ({ row }) => <LinkCell row={row.original} />,
+      cell: ({ row }) => <LinkCell row={row.original} locked={locked} />,
       enableSorting: false,
       size: 112,
     },
@@ -134,7 +136,7 @@ export function createDeliverableColumns({
       sortingFn: (a, b) => signOffRank(a.original) - signOffRank(b.original),
       size: 120,
     },
-    ...(campaignStatus === "active"
+    ...(campaignStatus === "active" && !locked
       ? [
           {
             id: "actions",
@@ -148,7 +150,7 @@ export function createDeliverableColumns({
   ];
 }
 
-function LinkCell({ row }: { row: SettlementRow }) {
+function LinkCell({ row, locked }: { row: SettlementRow; locked: boolean }) {
   const [minted, setMinted] = useState<TrackedLinkSummary | null>(null);
   const link = row.trackedLink ?? minted;
 
@@ -170,7 +172,7 @@ function LinkCell({ row }: { row: SettlementRow }) {
     );
   }
 
-  if (!row.deliverable) return null;
+  if (!row.deliverable || locked) return null;
 
   return (
     <AddLinkCell

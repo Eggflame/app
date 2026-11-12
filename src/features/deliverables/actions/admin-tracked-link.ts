@@ -2,6 +2,10 @@
 
 import { requireShortLinkBaseUrl } from "@/config/app";
 import {
+  isCampaignLocked,
+  LOCKED_CAMPAIGN_MESSAGE,
+} from "@/features/campaigns/lock";
+import {
   DeliverableAlreadyLinkedError,
   deleteTrackedLink,
   getDeliverableTrackedLink,
@@ -26,6 +30,9 @@ export const adminCreateTrackedLinkAction = adminActionClient
   .action(async ({ parsedInput }) => {
     const ctx = await getDeliverableTrackedLink(parsedInput.deliverableId);
     if (!ctx) throw new ActionError("Deliverable not found");
+    if (isCampaignLocked(ctx.campaign)) {
+      throw new ActionError(LOCKED_CAMPAIGN_MESSAGE);
+    }
     if (ctx.trackedLink) throw new ActionError(ALREADY_LINKED);
 
     // Read the configured base *before* the write. A missing base after the
@@ -56,6 +63,9 @@ export const adminEditTrackedLinkDestinationAction = adminActionClient
   .action(async ({ parsedInput }) => {
     const ctx = await getDeliverableTrackedLink(parsedInput.deliverableId);
     if (!ctx) throw new ActionError("Deliverable not found");
+    if (isCampaignLocked(ctx.campaign)) {
+      throw new ActionError(LOCKED_CAMPAIGN_MESSAGE);
+    }
     if (!ctx.trackedLink) throw new ActionError(NOT_LINKED);
 
     const count = await updateTrackedLinkDestination(
@@ -77,6 +87,9 @@ export const adminDeleteTrackedLinkAction = adminActionClient
   .action(async ({ parsedInput }) => {
     const ctx = await getDeliverableTrackedLink(parsedInput.deliverableId);
     if (!ctx) throw new ActionError("Deliverable not found");
+    if (isCampaignLocked(ctx.campaign)) {
+      throw new ActionError(LOCKED_CAMPAIGN_MESSAGE);
+    }
     if (!ctx.trackedLink) throw new ActionError(NOT_LINKED);
 
     const count = await deleteTrackedLink(parsedInput.deliverableId);
@@ -90,6 +103,9 @@ export const adminResetTrackedLinkClicksAction = adminActionClient
   .action(async ({ parsedInput }) => {
     const ctx = await getDeliverableTrackedLink(parsedInput.deliverableId);
     if (!ctx) throw new ActionError("Deliverable not found");
+    if (isCampaignLocked(ctx.campaign)) {
+      throw new ActionError(LOCKED_CAMPAIGN_MESSAGE);
+    }
     if (!ctx.trackedLink) throw new ActionError(NOT_LINKED);
 
     const count = await resetTrackedLinkClicks(parsedInput.deliverableId);

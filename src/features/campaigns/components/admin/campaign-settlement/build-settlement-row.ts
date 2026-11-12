@@ -40,6 +40,7 @@ export interface BuildSettlementRowInput {
   } | null;
   invoiceStatus: string | null;
   invoiceFundsAvailableAt: Date | null;
+  campaignCancelled: boolean;
 }
 
 /**
@@ -64,6 +65,7 @@ export function buildSettlementRow({
   payout,
   invoiceStatus,
   invoiceFundsAvailableAt,
+  campaignCancelled,
 }: BuildSettlementRowInput): SettlementRow {
   const payoutShape = payout
     ? {
@@ -121,5 +123,6 @@ export function buildSettlementRow({
       : false,
     invoicePaid: invoiceStatus === "paid",
     fundsAvailableAt: invoiceFundsAvailableAt,
+    campaignCancelled,
   };
 }

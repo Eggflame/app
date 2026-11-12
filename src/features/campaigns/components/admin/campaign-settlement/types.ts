@@ -54,6 +54,7 @@ export type SettlementRow = {
   invoicePaid: boolean;
   /** When the paid invoice's funds land on the platform balance; null when there is nothing to wait for. */
   fundsAvailableAt: Date | null;
+  campaignCancelled: boolean;
 };
 
 /** A voided invoice shown in the "Previous invoices" list under the current one. */

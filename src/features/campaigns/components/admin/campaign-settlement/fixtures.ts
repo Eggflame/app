@@ -49,6 +49,7 @@ export function makeSettlementRow(
     eligible: false,
     invoicePaid: false,
     fundsAvailableAt: null,
+    campaignCancelled: false,
     ...overrides,
   };
 }

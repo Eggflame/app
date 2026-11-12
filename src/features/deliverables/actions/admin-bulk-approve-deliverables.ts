@@ -1,5 +1,9 @@
 "use server";
 
+import {
+  isCampaignLocked,
+  LOCKED_CAMPAIGN_MESSAGE,
+} from "@/features/campaigns/lock";
 import { reconcileCampaign } from "@/features/campaigns/reconcile";
 import {
   approveDeliverable,
@@ -51,6 +55,15 @@ export const adminBulkApproveDeliverablesAction = adminActionClient
             reason:
               "Deliverables can only be approved while the campaign is active.",
           });
+          continue;
+        }
+        if (
+          isCampaignLocked({
+            status: ctx.campaignStatus,
+            archivedAt: ctx.campaignArchivedAt,
+          })
+        ) {
+          failures.push({ deliverableId, reason: LOCKED_CAMPAIGN_MESSAGE });
           continue;
         }
 

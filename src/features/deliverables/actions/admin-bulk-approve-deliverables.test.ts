@@ -19,6 +19,7 @@ type Row = {
   status: string;
   campaignId: string;
   campaignStatus: string;
+  campaignArchivedAt: Date | null;
 };
 
 const rows = new Map<string, Row | null>();
@@ -29,6 +30,7 @@ function seed(id: string, overrides: Partial<Row> = {}) {
     status: overrides.status ?? "pending",
     campaignId: overrides.campaignId ?? "cmp_1",
     campaignStatus: overrides.campaignStatus ?? "active",
+    campaignArchivedAt: overrides.campaignArchivedAt ?? null,
   });
 }
 
@@ -46,7 +48,10 @@ beforeEach(() => {
       status: row.status,
       lineItem: {
         campaignId: row.campaignId,
-        campaign: { status: row.campaignStatus },
+        campaign: {
+          status: row.campaignStatus,
+          archivedAt: row.campaignArchivedAt,
+        },
         payouts: [],
       },
     };
@@ -135,6 +140,32 @@ describe("adminBulkApproveDeliverablesAction", () => {
         },
       ],
     });
+  });
+
+  it("skips a deliverable on an archived campaign that is still active", async () => {
+    seed("del_ok");
+    seed("del_archived", {
+      campaignId: "cmp_archived",
+      campaignArchivedAt: new Date("2026-03-01T00:00:00.000Z"),
+    });
+
+    const result = await adminBulkApproveDeliverablesAction({
+      deliverableIds: ["del_ok", "del_archived"],
+    });
+
+    expect(result?.data).toEqual({
+      attempted: 2,
+      succeeded: 1,
+      failed: [
+        {
+          deliverableId: "del_archived",
+          reason:
+            "This campaign is cancelled or archived. Only the internal notes can be edited.",
+        },
+      ],
+    });
+    expect(db.deliverable.updateMany).toHaveBeenCalledTimes(1);
+    expect(reconcileCampaign).not.toHaveBeenCalledWith("cmp_archived");
   });
 
   it("counts an already-approved deliverable as a success without re-flipping it", async () => {

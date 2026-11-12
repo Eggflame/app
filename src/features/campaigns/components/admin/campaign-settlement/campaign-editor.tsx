@@ -4,6 +4,7 @@ import { useAction } from "next-safe-action/hooks";
 import { createContext, type ReactNode, useContext, useState } from "react";
 import { type Control, Controller, useForm } from "react-hook-form";
 import { toast } from "sonner";
+import { RichTextContent } from "@/components/rich-text/rich-text-content";
 import { RichTextEditor } from "@/components/rich-text/rich-text-editor";
 import { FormShell } from "@/components/shared/form-shell";
 import { adminUpdateCampaignAction } from "@/features/campaigns/actions";
@@ -21,6 +22,8 @@ type FormValues = {
 const EditorContext = createContext<{
   control: Control<FormValues>;
   resetKey: number;
+  locked: boolean;
+  brief: string;
 } | null>(null);
 
 function useCampaignEditor() {
@@ -45,12 +48,14 @@ export function CampaignEditor({
   brandId,
   brief,
   internalNotes,
+  locked,
   children,
 }: {
   campaignId: string;
   brandId: string;
   brief: string | null;
   internalNotes: string | null;
+  locked: boolean;
   children: ReactNode;
 }) {
   const defaultValues: FormValues = {
@@ -73,17 +78,26 @@ export function CampaignEditor({
       await executeAsync({
         id: campaignId,
         brandId,
-        data: {
-          brief: toNullable(values.brief),
-          internalNotes: toNullable(values.internalNotes),
-        },
+        data: locked
+          ? { internalNotes: toNullable(values.internalNotes) }
+          : {
+              brief: toNullable(values.brief),
+              internalNotes: toNullable(values.internalNotes),
+            },
       });
       setResetKey((key) => key + 1);
     },
   });
 
   return (
-    <EditorContext.Provider value={{ control: form.control, resetKey }}>
+    <EditorContext.Provider
+      value={{
+        control: form.control,
+        resetKey,
+        locked,
+        brief: defaultValues.brief,
+      }}
+    >
       {children}
       <form onSubmit={handleSubmit} className="contents">
         <FormShell
@@ -100,8 +114,27 @@ export function CampaignEditor({
   );
 }
 
+export function ReadOnlyBrief({ markdown }: { markdown: string }) {
+  return markdown.trim() === "" ? (
+    <p className="text-sm text-muted-foreground">No brief</p>
+  ) : (
+    <RichTextContent markdown={markdown} className="text-base md:text-sm" />
+  );
+}
+
 export function CampaignBriefField() {
-  const { control, resetKey } = useCampaignEditor();
+  const { control, resetKey, locked, brief } = useCampaignEditor();
+
+  if (locked) {
+    return (
+      <section>
+        <SectionLabel>Brief</SectionLabel>
+        <div className="mt-2">
+          <ReadOnlyBrief markdown={brief} />
+        </div>
+      </section>
+    );
+  }
 
   return (
     <section>

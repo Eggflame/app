@@ -1,5 +1,9 @@
 "use server";
 
+import {
+  isCampaignLocked,
+  LOCKED_CAMPAIGN_MESSAGE,
+} from "@/features/campaigns/lock";
 import { reconcileCampaign } from "@/features/campaigns/reconcile";
 import {
   approveDeliverable,
@@ -31,6 +35,14 @@ export const adminApproveDeliverableAction = adminActionClient
         "Deliverables can only be approved while the campaign is active.",
       );
     }
+    if (
+      isCampaignLocked({
+        status: ctx.campaignStatus,
+        archivedAt: ctx.campaignArchivedAt,
+      })
+    ) {
+      throw new ActionError(LOCKED_CAMPAIGN_MESSAGE);
+    }
 
     const count = await approveDeliverable(parsedInput.deliverableId);
     if (count === 0) throw new ActionError(RACE_MESSAGE);
@@ -58,6 +70,14 @@ export const adminUnapproveDeliverableAction = adminActionClient
   .action(async ({ parsedInput }) => {
     const ctx = await getDeliverableLegalityContext(parsedInput.deliverableId);
     if (!ctx) throw new ActionError("Deliverable not found");
+    if (
+      isCampaignLocked({
+        status: ctx.campaignStatus,
+        archivedAt: ctx.campaignArchivedAt,
+      })
+    ) {
+      throw new ActionError(LOCKED_CAMPAIGN_MESSAGE);
+    }
     if (ctx.status !== "approved") {
       throw new ActionError("Only approved deliverables can be un-approved.");
     }
@@ -75,6 +95,16 @@ export const adminUnapproveDeliverableAction = adminActionClient
 export const adminEditDeliverableBriefAction = adminActionClient
   .inputSchema(editDeliverableBriefSchema)
   .action(async ({ parsedInput }) => {
+    const ctx = await getDeliverableLegalityContext(parsedInput.deliverableId);
+    if (!ctx) throw new ActionError("Deliverable not found");
+    if (
+      isCampaignLocked({
+        status: ctx.campaignStatus,
+        archivedAt: ctx.campaignArchivedAt,
+      })
+    ) {
+      throw new ActionError(LOCKED_CAMPAIGN_MESSAGE);
+    }
     const count = await updateDeliverableDescription(
       parsedInput.deliverableId,
       parsedInput.description,

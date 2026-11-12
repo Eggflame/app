@@ -262,6 +262,7 @@ model Campaign {
   updatedAt          DateTime       @updatedAt
   activatedAt        DateTime? // set on draft → active flip
   completedAt        DateTime? // set on active → completed flip
+  cancelledAt        DateTime? // set on active → cancelled flip
   archivedAt         DateTime? // null or missing means current
 
   brandId String @db.ObjectId

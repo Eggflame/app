@@ -14,12 +14,22 @@ import { db } from "@/lib/prisma";
 import { setActor } from "@/test/actor";
 import { resolve } from "@/test/helpers";
 
+const LOCKED_MESSAGE =
+  "This campaign is cancelled or archived. Only the internal notes can be edited.";
+
 const SHORT_LINK_BASE_URL = "http://127.0.0.1:3114";
+
+const ACTIVE_CAMPAIGN = { status: "active", archivedAt: null };
 
 function setDeliverable(
   trackedLink: { slug: string; destinationUrl: string } | null,
+  campaign: { status: string; archivedAt: Date | null } = ACTIVE_CAMPAIGN,
 ) {
-  resolve(db.deliverable.findUnique, { id: "del_1", trackedLink });
+  resolve(db.deliverable.findUnique, {
+    id: "del_1",
+    trackedLink,
+    lineItem: { campaign },
+  });
 }
 
 function setMissingDeliverable() {
@@ -481,5 +491,41 @@ describe("adminResetTrackedLinkClicksAction", () => {
     expect(result?.serverError).toBe(
       "Short link changed since it was loaded. Refresh and try again.",
     );
+  });
+});
+
+describe("tracked link actions on a locked campaign", () => {
+  const link = { slug: "bcdf1234", destinationUrl: "https://brand.test/old" };
+  const destination = {
+    deliverableId: "del_1",
+    destinationUrl: "https://brand.test/new",
+  };
+
+  it.each([
+    ["cancelled", { status: "cancelled", archivedAt: null }],
+    [
+      "archived",
+      { status: "active", archivedAt: new Date("2026-03-01T00:00:00.000Z") },
+    ],
+  ])("rejects every link change on a %s campaign and writes nothing", async (_state, campaign) => {
+    setDeliverable(null, campaign);
+    const create = await adminCreateTrackedLinkAction(destination);
+
+    setDeliverable(link, campaign);
+    const edit = await adminEditTrackedLinkDestinationAction(destination);
+    const remove = await adminDeleteTrackedLinkAction({
+      deliverableId: "del_1",
+    });
+    const reset = await adminResetTrackedLinkClicksAction({
+      deliverableId: "del_1",
+    });
+
+    for (const result of [create, edit, remove, reset]) {
+      expect(result?.serverError).toBe(LOCKED_MESSAGE);
+    }
+    expect(db.trackedLink.create).not.toHaveBeenCalled();
+    expect(db.trackedLink.updateMany).not.toHaveBeenCalled();
+    expect(db.trackedLink.deleteMany).not.toHaveBeenCalled();
+    expect(db.trackedLinkDailyClicks.deleteMany).not.toHaveBeenCalled();
   });
 });

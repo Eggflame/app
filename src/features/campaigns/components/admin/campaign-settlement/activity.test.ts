@@ -25,6 +25,7 @@ function makeCampaign(overrides: Partial<ActivityCampaign> = {}) {
     updatedAt: UPDATED_AT,
     activatedAt: null,
     completedAt: null,
+    cancelledAt: null,
     lineItems: [],
     ...overrides,
   } satisfies ActivityCampaign;
@@ -324,7 +325,20 @@ describe("buildCampaignActivity", () => {
     });
   });
 
-  it("emits cancelled from updatedAt when the campaign is cancelled", () => {
+  it("emits cancelled at cancelledAt, not at a later updatedAt", () => {
+    const cancelledAt = new Date("2026-01-06T12:00:00.000Z");
+    const events = build({
+      campaign: makeCampaign({ status: "cancelled", cancelledAt }),
+    });
+
+    expect(events[1]).toEqual({
+      id: "cancelled",
+      at: cancelledAt,
+      label: "Campaign cancelled",
+    });
+  });
+
+  it("falls back to updatedAt for a campaign cancelled before cancelledAt existed", () => {
     const events = build({
       campaign: makeCampaign({ status: "cancelled" }),
     });

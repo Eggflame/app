@@ -27,6 +27,19 @@ describe("statusPhrase", () => {
       ),
     ).toEqual({ label: "Awaiting payout", tone: "muted" });
   });
+
+  it("reads cancelled on a cancelled campaign, even when the payout would be ready", () => {
+    expect(
+      statusPhrase(
+        makeSettlementRow({
+          deliverable: { id: "del_1", status: "approved" },
+          invoicePaid: true,
+          eligible: true,
+          campaignCancelled: true,
+        }),
+      ),
+    ).toEqual({ label: "Cancelled", tone: "muted" });
+  });
 });
 
 describe("deliverableStatusPhrase", () => {
@@ -47,5 +60,16 @@ describe("deliverableStatusPhrase", () => {
         }),
       ),
     ).toEqual({ label: "Approved", tone: "muted" });
+  });
+
+  it("reads cancelled on a cancelled campaign, even while the deliverable is pending", () => {
+    expect(
+      deliverableStatusPhrase(
+        makeSettlementRow({
+          deliverable: { id: "del_1", status: "pending" },
+          campaignCancelled: true,
+        }),
+      ),
+    ).toEqual({ label: "Cancelled", tone: "muted" });
   });
 });

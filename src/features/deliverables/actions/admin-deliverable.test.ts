@@ -21,12 +21,19 @@ import { resolve } from "@/test/helpers";
 
 const RACE_MESSAGE =
   "Deliverable changed since it was loaded. Refresh and try again.";
+const LOCKED_MESSAGE =
+  "This campaign is cancelled or archived. Only the internal notes can be edited.";
+const LOCKED_CAMPAIGNS = [
+  ["cancelled", { campaignStatus: "cancelled" }],
+  ["archived", { campaignArchivedAt: new Date("2026-03-01T00:00:00.000Z") }],
+] as const;
 
 function setDeliverable(
   overrides: {
     status?: string;
     campaignId?: string;
     campaignStatus?: string;
+    campaignArchivedAt?: Date | null;
     payoutTransferIds?: (string | null)[];
   } = {},
 ) {
@@ -34,7 +41,10 @@ function setDeliverable(
     status: overrides.status ?? "pending",
     lineItem: {
       campaignId: overrides.campaignId ?? "cmp_1",
-      campaign: { status: overrides.campaignStatus ?? "active" },
+      campaign: {
+        status: overrides.campaignStatus ?? "active",
+        archivedAt: overrides.campaignArchivedAt ?? null,
+      },
       payouts: (overrides.payoutTransferIds ?? [null]).map(
         (stripeTransferId) => ({ stripeTransferId }),
       ),
@@ -96,6 +106,20 @@ describe("adminApproveDeliverableAction", () => {
     expect(result?.serverError).toBe(
       "Deliverables can only be approved while the campaign is active.",
     );
+    expect(db.deliverable.updateMany).not.toHaveBeenCalled();
+    expect(reconcileCampaign).not.toHaveBeenCalled();
+  });
+
+  it("refuses to approve on an archived campaign that is still active", async () => {
+    setDeliverable({
+      campaignArchivedAt: new Date("2026-03-01T00:00:00.000Z"),
+    });
+
+    const result = await adminApproveDeliverableAction({
+      deliverableId: "del_1",
+    });
+
+    expect(result?.serverError).toBe(LOCKED_MESSAGE);
     expect(db.deliverable.updateMany).not.toHaveBeenCalled();
     expect(reconcileCampaign).not.toHaveBeenCalled();
   });
@@ -232,6 +256,19 @@ describe("adminUnapproveDeliverableAction", () => {
     });
     expect(reconcileCampaign).not.toHaveBeenCalled();
   });
+
+  it.each(
+    LOCKED_CAMPAIGNS,
+  )("refuses to un-approve on a %s campaign", async (_state, campaign) => {
+    setDeliverable({ status: "approved", ...campaign });
+
+    const result = await adminUnapproveDeliverableAction({
+      deliverableId: "del_1",
+    });
+
+    expect(result?.serverError).toBe(LOCKED_MESSAGE);
+    expect(db.deliverable.updateMany).not.toHaveBeenCalled();
+  });
 });
 
 describe("adminEditDeliverableBriefAction", () => {
@@ -287,5 +324,19 @@ describe("adminEditDeliverableBriefAction", () => {
       where: { id: "del_1" },
       data: { description: "" },
     });
+  });
+
+  it.each(
+    LOCKED_CAMPAIGNS,
+  )("refuses to edit the brief on a %s campaign", async (_state, campaign) => {
+    setDeliverable(campaign);
+
+    const result = await adminEditDeliverableBriefAction({
+      deliverableId: "del_1",
+      description: "New brief",
+    });
+
+    expect(result?.serverError).toBe(LOCKED_MESSAGE);
+    expect(db.deliverable.updateMany).not.toHaveBeenCalled();
   });
 });

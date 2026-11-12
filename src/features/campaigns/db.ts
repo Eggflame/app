@@ -1,3 +1,4 @@
+import { isCampaignLocked } from "@/features/campaigns/lock";
 import type {
   CreateCampaignInput,
   UpdateCampaignInput,
@@ -170,6 +171,7 @@ export const flipCampaignStatus = async (
   const data: Prisma.CampaignUpdateManyMutationInput = { status: toStatus };
   if (toStatus === "active") data.activatedAt = new Date();
   if (toStatus === "completed") data.completedAt = new Date();
+  if (toStatus === "cancelled") data.cancelledAt = new Date();
   const result = await db.campaign.updateMany({
     where: { id, status: fromStatus },
     data,
@@ -339,6 +341,29 @@ export const createCampaign = async (
   });
 };
 
+const normalizedBrief = (brief: string | null | undefined) =>
+  (brief ?? "").trim();
+
+/**
+ * Compares against the stored values instead of checking which keys are
+ * present, so a client that resends unchanged fields with a notes edit is
+ * still accepted.
+ */
+const changesMoreThanNotes = (
+  existing: { name: string; brief: string | null; brandId: string },
+  brandId: string,
+  data: UpdateCampaignInput,
+) =>
+  brandId !== existing.brandId ||
+  (data.name !== undefined && data.name !== existing.name) ||
+  (data.brief !== undefined &&
+    normalizedBrief(data.brief) !== normalizedBrief(existing.brief)) ||
+  data.referenceId !== undefined ||
+  data.lineItems !== undefined ||
+  data.platformFeeAmount !== undefined ||
+  data.platformFeePercent !== undefined ||
+  data.paymentTermsDays !== undefined;
+
 export const updateCampaign = async (
   id: string,
   brandId: string,
@@ -349,6 +374,13 @@ export const updateCampaign = async (
     include: { lineItems: { select: { id: true } } },
   });
   if (!existing) return { kind: "not_found" as const };
+
+  if (
+    isCampaignLocked(existing) &&
+    changesMoreThanNotes(existing, brandId, data)
+  ) {
+    return { kind: "campaign_locked" as const };
+  }
 
   // Non-draft campaigns are locked: the brand has already been invoiced, so
   // any mutation that affects the invoice (line items, platform fee,

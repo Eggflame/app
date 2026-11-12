@@ -262,7 +262,7 @@ describe("cancelCampaign", () => {
     expect(result).toEqual({ kind: "cancelled" });
     expect(db.campaign.updateMany).toHaveBeenCalledWith({
       where: { id: "cmp_1", status: "active" },
-      data: { status: "cancelled" },
+      data: { status: "cancelled", cancelledAt: expect.any(Date) },
     });
   });
 

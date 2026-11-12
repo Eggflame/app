@@ -63,11 +63,13 @@ export function TrackedLink({
   creatorName,
   link,
   clicks,
+  readOnly,
 }: {
   deliverableId: string;
   creatorName: string;
   link: TrackedLinkSummary | null;
   clicks: DeliverableClicks;
+  readOnly: boolean;
 }) {
   const [draft, setDraft] = useState("");
   const [draftError, setDraftError] = useState<string | null>(null);
@@ -139,6 +141,14 @@ export function TrackedLink({
   const destination = edit.optimisticState.destinationUrl;
   const shownClicks = reset.optimisticState;
 
+  if (!current && readOnly) {
+    return (
+      <LabeledRow label="Short link">
+        <p className="pt-0.5 text-sm text-muted-foreground">No short link</p>
+      </LabeledRow>
+    );
+  }
+
   if (!current) {
     const trimmed = draft.trim();
     return (
@@ -197,27 +207,29 @@ export function TrackedLink({
     <LabeledRow
       label="Short link"
       end={
-        <>
-          <InlineEditPopover
-            title="Edit destination URL"
-            ariaLabel={`Edit short link destination for ${creatorName}`}
-            value={destination}
-            validate={validateDestination}
-            onSave={(destinationUrl) => {
-              setPendingDestination(destinationUrl);
-              setLastCandidate(destinationUrl);
-            }}
-          />
-          <Button
-            variant="ghost"
-            size="icon-sm"
-            className="shrink-0 text-muted-foreground hover:text-destructive"
-            aria-label={`Delete short link for ${creatorName}`}
-            onClick={() => setDeleteOpen(true)}
-          >
-            <Trash2 className="size-3.5" />
-          </Button>
-        </>
+        !readOnly && (
+          <>
+            <InlineEditPopover
+              title="Edit destination URL"
+              ariaLabel={`Edit short link destination for ${creatorName}`}
+              value={destination}
+              validate={validateDestination}
+              onSave={(destinationUrl) => {
+                setPendingDestination(destinationUrl);
+                setLastCandidate(destinationUrl);
+              }}
+            />
+            <Button
+              variant="ghost"
+              size="icon-sm"
+              className="shrink-0 text-muted-foreground hover:text-destructive"
+              aria-label={`Delete short link for ${creatorName}`}
+              onClick={() => setDeleteOpen(true)}
+            >
+              <Trash2 className="size-3.5" />
+            </Button>
+          </>
+        )
       }
     >
       <div className="flex items-center gap-1">
@@ -233,7 +245,7 @@ export function TrackedLink({
       {shownClicks.tracked && (
         <div className="mt-0.5 flex min-w-0 items-center gap-1 text-xs text-muted-foreground">
           <ClicksCount clicks={shownClicks} className="shrink-0" />
-          {shownClicks.clicks + shownClicks.excluded > 0 && (
+          {!readOnly && shownClicks.clicks + shownClicks.excluded > 0 && (
             <Button
               variant="ghost"
               size="icon-sm"

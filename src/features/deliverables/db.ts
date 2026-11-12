@@ -29,7 +29,7 @@ export const getDeliverableLegalityContext = async (deliverableId: string) => {
       lineItem: {
         select: {
           campaignId: true,
-          campaign: { select: { status: true } },
+          campaign: { select: { status: true, archivedAt: true } },
           payouts: { select: { stripeTransferId: true } },
         },
       },
@@ -40,6 +40,7 @@ export const getDeliverableLegalityContext = async (deliverableId: string) => {
     status: deliverable.status,
     campaignId: deliverable.lineItem.campaignId,
     campaignStatus: deliverable.lineItem.campaign.status,
+    campaignArchivedAt: deliverable.lineItem.campaign.archivedAt,
     payoutTransferId:
       deliverable.lineItem.payouts.find((p) => p.stripeTransferId)
         ?.stripeTransferId ?? null,
@@ -95,6 +96,7 @@ export const getAdminDeliverableDetail = async (deliverableId: string) => {
               name: true,
               currency: true,
               status: true,
+              archivedAt: true,
               brand: { select: { organization: { select: { name: true } } } },
             },
           },
@@ -138,7 +140,7 @@ export const getDeliverablePublicationContext = async (
       lineItem: {
         select: {
           creatorId: true,
-          campaign: { select: { status: true } },
+          campaign: { select: { status: true, archivedAt: true } },
           creator: {
             select: { channels: { select: { id: true, platform: true } } },
           },
@@ -152,6 +154,7 @@ export const getDeliverablePublicationContext = async (
     publishedAt: deliverable.publishedAt,
     creatorId: deliverable.lineItem.creatorId,
     campaignStatus: deliverable.lineItem.campaign.status,
+    campaignArchivedAt: deliverable.lineItem.campaign.archivedAt,
     channels: deliverable.lineItem.creator.channels,
   };
 };
@@ -217,10 +220,16 @@ export const getDeliverableTrackedLink = async (deliverableId: string) => {
     select: {
       id: true,
       trackedLink: { select: { slug: true, destinationUrl: true } },
+      lineItem: {
+        select: { campaign: { select: { status: true, archivedAt: true } } },
+      },
     },
   });
   if (!deliverable) return null;
-  return { trackedLink: deliverable.trackedLink };
+  return {
+    trackedLink: deliverable.trackedLink,
+    campaign: deliverable.lineItem.campaign,
+  };
 };
 
 /**
