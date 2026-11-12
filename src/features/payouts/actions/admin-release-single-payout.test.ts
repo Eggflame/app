@@ -48,16 +48,22 @@ describe("adminReleaseSinglePayoutAction", () => {
   });
 
   it.each([
-    ["archived", { status: "active", archivedAt: new Date("2026-01-01") }],
-    ["cancelled", { status: "cancelled", archivedAt: null }],
-  ])("refuses to release a payout of a %s campaign", async (_label, lock) => {
+    [
+      "archived",
+      { status: "active", archivedAt: new Date("2026-01-01") },
+      "This campaign is archived. Unarchive it to release payouts.",
+    ],
+    [
+      "cancelled",
+      { status: "cancelled", archivedAt: null },
+      "This campaign is cancelled. Payouts can't be released.",
+    ],
+  ])("refuses to release a payout of a %s campaign", async (_label, lock, message) => {
     resolve(getPayoutCampaign, { id: "cmp_1", ...lock });
 
     const result = await adminReleaseSinglePayoutAction({ payoutId: "po_1" });
 
-    expect(result?.serverError).toBe(
-      "Unarchive this campaign to release payouts.",
-    );
+    expect(result?.serverError).toBe(message);
     expect(releasePayout).not.toHaveBeenCalled();
     expect(reconcileCampaign).not.toHaveBeenCalled();
   });
@@ -175,17 +181,13 @@ describe("adminReleaseSinglePayoutAction", () => {
     expect(reconcileCampaign).not.toHaveBeenCalled();
   });
 
-  it("does not reconcile when the payout has no campaign id", async () => {
+  it("refuses to release a payout that is not found", async () => {
     resolve(getPayoutCampaign, null);
-    setResult({
-      kind: "released",
-      payoutId: "po_1",
-      transferId: "tr_1",
-      amountCents: 5000,
-    });
 
-    await adminReleaseSinglePayoutAction({ payoutId: "po_1" });
+    const result = await adminReleaseSinglePayoutAction({ payoutId: "po_1" });
 
+    expect(result?.serverError).toBe("Payout not found");
+    expect(releasePayout).not.toHaveBeenCalled();
     expect(reconcileCampaign).not.toHaveBeenCalled();
   });
 });

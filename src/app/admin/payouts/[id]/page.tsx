@@ -5,7 +5,7 @@ import { BreadcrumbOverride } from "@/components/shared/navigation/breadcrumb-co
 import { PLACEHOLDER_GLYPH } from "@/components/shared/placeholder";
 import {
   isCampaignLocked,
-  LOCKED_CAMPAIGN_RELEASE_MESSAGE,
+  lockedReleaseMessage,
 } from "@/features/campaigns/lock";
 import { PayoutDetailBody } from "@/features/payouts/components/admin/payout-detail-body";
 import { PayoutReleaseFooter } from "@/features/payouts/components/admin/payout-release-footer";
@@ -54,7 +54,10 @@ export default async function AdminPayoutDetailPage({
       : null;
 
   const gate = isCampaignLocked(payout.campaign)
-    ? ({ eligible: false, reason: LOCKED_CAMPAIGN_RELEASE_MESSAGE } as const)
+    ? ({
+        eligible: false,
+        reason: lockedReleaseMessage(payout.campaign),
+      } as const)
     : releasablePayoutGate({
         payout: { stripeTransferId: payout.stripeTransferId },
         invoice: invoice

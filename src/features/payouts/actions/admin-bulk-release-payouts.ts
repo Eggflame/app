@@ -2,7 +2,7 @@
 
 import {
   isCampaignLocked,
-  LOCKED_CAMPAIGN_RELEASE_MESSAGE,
+  lockedReleaseMessage,
 } from "@/features/campaigns/lock";
 import { reconcileCampaign } from "@/features/campaigns/reconcile";
 import { getPayoutCreatorLabels } from "@/features/payouts/db";
@@ -43,8 +43,10 @@ export const adminBulkReleasePayoutsAction = adminActionClient
       ]),
     );
     const campaignIdById = new Map(labels.map((p) => [p.id, p.campaignId]));
-    const lockedIds = new Set(
-      labels.filter((p) => isCampaignLocked(p.campaign)).map((p) => p.id),
+    const lockMessageById = new Map(
+      labels
+        .filter((p) => isCampaignLocked(p.campaign))
+        .map((p) => [p.id, lockedReleaseMessage(p.campaign)]),
     );
 
     const failures: BulkReleaseFailure[] = [];
@@ -52,11 +54,12 @@ export const adminBulkReleasePayoutsAction = adminActionClient
     let succeeded = 0;
 
     for (const payoutId of ids) {
-      if (lockedIds.has(payoutId)) {
+      const lockMessage = lockMessageById.get(payoutId);
+      if (lockMessage) {
         failures.push({
           payoutId,
           creatorName: nameById.get(payoutId) ?? "Unknown creator",
-          reason: LOCKED_CAMPAIGN_RELEASE_MESSAGE,
+          reason: lockMessage,
         });
         continue;
       }

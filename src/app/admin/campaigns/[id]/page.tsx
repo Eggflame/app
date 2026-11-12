@@ -31,7 +31,10 @@ import type { SettlementRow } from "@/features/campaigns/components/admin/campai
 import { EditCampaignForm } from "@/features/campaigns/components/admin/edit-campaign-form";
 import { getAdminCampaignWithRelations } from "@/features/campaigns/db";
 import { campaignDisplayStatus } from "@/features/campaigns/display-status";
-import { isCampaignLocked } from "@/features/campaigns/lock";
+import {
+  isCampaignLocked,
+  lockedReleaseMessage,
+} from "@/features/campaigns/lock";
 import {
   getCreatorsForCampaignCreate,
   verifiedCreatorsOnly,
@@ -384,7 +387,7 @@ export default async function CampaignDetailPage({
                   <PayoutsTable
                     rows={rows}
                     currency={campaign.currency}
-                    locked={locked}
+                    releaseLock={locked ? lockedReleaseMessage(campaign) : null}
                   />
                 }
               />

@@ -2,7 +2,7 @@
 
 import {
   isCampaignLocked,
-  LOCKED_CAMPAIGN_RELEASE_MESSAGE,
+  lockedReleaseMessage,
 } from "@/features/campaigns/lock";
 import { reconcileCampaign } from "@/features/campaigns/reconcile";
 import { getPayoutCampaign } from "@/features/payouts/db";
@@ -22,22 +22,21 @@ export const adminReleaseSinglePayoutAction = adminActionClient
   .inputSchema(releaseSinglePayoutSchema)
   .action(async ({ parsedInput }) => {
     const campaign = await getPayoutCampaign(parsedInput.payoutId);
-    if (campaign && isCampaignLocked(campaign)) {
-      throw new ActionError(LOCKED_CAMPAIGN_RELEASE_MESSAGE);
+    if (!campaign) throw new ActionError("Payout not found");
+    if (isCampaignLocked(campaign)) {
+      throw new ActionError(lockedReleaseMessage(campaign));
     }
 
     const result = await releasePayout({ payoutId: parsedInput.payoutId });
 
     if (hasTransfer(result)) {
-      if (campaign) {
-        try {
-          await reconcileCampaign(campaign.id);
-        } catch (error) {
-          logger.error(
-            { error, campaignId: campaign.id, payoutId: parsedInput.payoutId },
-            "reconcileCampaign after manual payout release threw",
-          );
-        }
+      try {
+        await reconcileCampaign(campaign.id);
+      } catch (error) {
+        logger.error(
+          { error, campaignId: campaign.id, payoutId: parsedInput.payoutId },
+          "reconcileCampaign after manual payout release threw",
+        );
       }
     }
 

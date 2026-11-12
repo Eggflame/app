@@ -47,7 +47,7 @@ describe("rowReleasableGate", () => {
       { archivedAt: new Date("2026-02-01T00:00:00.000Z") },
       {
         eligible: false,
-        reason: "Unarchive this campaign to release payouts.",
+        reason: "This campaign is archived. Unarchive it to release payouts.",
       },
     ],
     [
@@ -55,7 +55,7 @@ describe("rowReleasableGate", () => {
       { status: "cancelled" },
       {
         eligible: false,
-        reason: "Unarchive this campaign to release payouts.",
+        reason: "This campaign is cancelled. Payouts can't be released.",
       },
     ],
   ])("gates a ready payout on a %s campaign", (_label, campaign, expected) => {

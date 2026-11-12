@@ -4,17 +4,17 @@ import { releaseGate } from "./payouts-columns";
 
 describe("releaseGate", () => {
   it.each([
-    [false, { eligible: true }],
+    [null, { eligible: true }],
     [
-      true,
+      "This campaign is cancelled. Payouts can't be released.",
       {
         eligible: false,
-        reason: "Unarchive this campaign to release payouts.",
+        reason: "This campaign is cancelled. Payouts can't be released.",
       },
     ],
-  ])("with locked=%s gates a releasable payout to %o", (locked, expected) => {
+  ])("with release lock %s gates a releasable payout to %o", (releaseLock, expected) => {
     const row = makeSettlementRow({ invoicePaid: true, eligible: true });
 
-    expect(releaseGate(row, locked)).toEqual(expected);
+    expect(releaseGate(row, releaseLock)).toEqual(expected);
   });
 });

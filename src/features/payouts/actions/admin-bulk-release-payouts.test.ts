@@ -232,7 +232,7 @@ describe("adminBulkReleasePayoutsAction", () => {
         {
           payoutId: "po_locked",
           creatorName: "Globex",
-          reason: "Unarchive this campaign to release payouts.",
+          reason: "This campaign is archived. Unarchive it to release payouts.",
         },
       ],
     });

@@ -14,7 +14,7 @@ import {
 } from "@/components/ui/tooltip";
 import {
   isCampaignLocked,
-  LOCKED_CAMPAIGN_RELEASE_MESSAGE,
+  lockedReleaseMessage,
 } from "@/features/campaigns/lock";
 import { PayoutRowMenu } from "@/features/payouts/components/admin/payout-row-menu";
 import {
@@ -102,7 +102,7 @@ const PAYOUT_STATUS_PRIORITY: Record<string, number> = {
 /** Exported so the select-all header and bulk-release confirmation share the per-row gate logic. */
 export function rowReleasableGate(row: AdminPayoutRow): PayoutEligibility {
   if (isCampaignLocked(row.campaign)) {
-    return { eligible: false, reason: LOCKED_CAMPAIGN_RELEASE_MESSAGE };
+    return { eligible: false, reason: lockedReleaseMessage(row.campaign) };
   }
   return releasablePayoutGate({
     payout: { stripeTransferId: row.payout.stripeTransferId },
