@@ -219,6 +219,91 @@ test.describe("tracked links", () => {
     ).toHaveCount(0);
   });
 
+  test("charts the last 28 days of clicks until the clicks are reset", async ({
+    page,
+    stripe,
+  }) => {
+    const scenario = await seedPayoutScenario(stripe);
+    const creatorName = scenario.creator.name;
+    const deliverable = await prisma.deliverable.findUniqueOrThrow({
+      where: { lineItemId: scenario.lineItemId },
+      select: { id: true },
+    });
+    const seeded = await prisma.trackedLink.create({
+      data: {
+        deliverableId: deliverable.id,
+        destinationUrl: "https://brand.test/charted",
+        slug: `chart-${uniqueSuffix()}`,
+        clickCount: 16,
+        filteredClickCount: 12,
+      },
+    });
+    const today = new Date();
+    today.setUTCHours(0, 0, 0, 0);
+    const daysAgo = (days: number) =>
+      new Date(today.getTime() - days * 24 * 60 * 60 * 1000);
+    await prisma.trackedLinkDailyClicks.createMany({
+      data: [
+        {
+          trackedLinkId: seeded.id,
+          day: daysAgo(0),
+          clickCount: 7,
+          filteredClickCount: 5,
+        },
+        {
+          trackedLinkId: seeded.id,
+          day: daysAgo(3),
+          clickCount: 3,
+          filteredClickCount: 3,
+        },
+        {
+          trackedLinkId: seeded.id,
+          day: daysAgo(40),
+          clickCount: 6,
+          filteredClickCount: 4,
+        },
+      ],
+    });
+
+    await page.goto(
+      `/admin/campaigns/${scenario.campaign.campaignId}/deliverables/${deliverable.id}`,
+    );
+
+    const main = page.getByRole("main");
+    await expect(main.getByText("12 clicks", { exact: true })).toBeVisible();
+    const chart = main.getByRole("figure", {
+      name: "Daily clicks, last 28 days",
+    });
+    await expect(chart).toBeVisible();
+
+    const todayLabel = new Intl.DateTimeFormat("en-US", {
+      day: "numeric",
+      month: "short",
+      timeZone: "UTC",
+    }).format(today);
+    const tooltip = chart.locator(".recharts-tooltip-wrapper");
+    await expect(async () => {
+      const box = await chart.boundingBox();
+      if (!box) throw new Error("chart has no box");
+      await page.mouse.move(0, 0);
+      await chart.hover({ position: { x: box.width - 20, y: box.height / 2 } });
+      await expect(tooltip).toContainText(todayLabel, { timeout: 1_000 });
+    }).toPass();
+    await expect(tooltip).toContainText("5 clicks");
+    await expect(tooltip).toContainText("2 excluded as bots");
+
+    await page
+      .getByRole("button", { name: `Reset clicks for ${creatorName}` })
+      .click();
+    await page
+      .getByRole("alertdialog")
+      .getByRole("button", { name: "Reset clicks" })
+      .click();
+    await expectToast(page, "Clicks reset");
+
+    await expect(chart).toHaveCount(0);
+  });
+
   test("shows per-deliverable click counts on the campaign page", async ({
     page,
     stripe,

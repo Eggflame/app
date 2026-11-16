@@ -5,9 +5,16 @@ import { buildSettlementRow } from "@/features/campaigns/components/admin/campai
 import { DeliverableDetail } from "@/features/campaigns/components/admin/campaign-settlement/deliverable-detail";
 import type { ActivityEvent } from "@/features/campaigns/components/admin/campaign-settlement/types";
 import { isCampaignLocked } from "@/features/campaigns/lock";
-import { getAdminDeliverableDetail } from "@/features/deliverables/db";
+import {
+  getAdminDeliverableDetail,
+  getTrackedLinkDailyClicks,
+} from "@/features/deliverables/db";
 import { toDeliverablePublication } from "@/features/deliverables/publication";
 import { trackedLinkUrl } from "@/features/deliverables/tracked-link";
+import {
+  dailyClicksWindowStart,
+  fillDailyClicks,
+} from "@/features/deliverables/tracked-link-daily-clicks";
 import { getInvoiceSummaryByCampaignId } from "@/features/invoices/db";
 import { deriveVatTreatment } from "@/features/self-billed-invoices/vat-treatment";
 import { requireAdmin } from "@/lib/auth-helpers";
@@ -38,11 +45,20 @@ export default async function AdminDeliverableDetailPage({
   const description =
     deliverable.description === title ? "" : deliverable.description;
 
-  const [invoiceRaw, fxRates, locale] = await Promise.all([
+  const today = new Date();
+  const [invoiceRaw, fxRates, locale, dailyClickRows] = await Promise.all([
     getInvoiceSummaryByCampaignId(id),
     getRatesForBase(campaign.currency.toUpperCase()),
     getLocale(),
+    deliverable.trackedLink
+      ? getTrackedLinkDailyClicks(
+          deliverable.trackedLink.id,
+          dailyClicksWindowStart(today),
+        )
+      : [],
   ]);
+  const dailyClicks =
+    dailyClickRows.length > 0 ? fillDailyClicks(dailyClickRows, today) : null;
   const invoiceStatus = invoiceRaw?.stripeInvoiceStatus ?? null;
   const invoiceHref = invoiceRaw ? `/admin/invoices/${invoiceRaw.id}` : null;
 
@@ -186,6 +202,7 @@ export default async function AdminDeliverableDetailPage({
         }}
         events={events}
         invoiceHref={invoiceHref}
+        dailyClicks={dailyClicks}
       />
     </>
   );

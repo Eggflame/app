@@ -129,6 +129,17 @@ export const getAdminDeliverableDetail = async (deliverableId: string) => {
   });
 };
 
+export const getTrackedLinkDailyClicks = async (
+  trackedLinkId: string,
+  from: Date,
+) => {
+  return await db.trackedLinkDailyClicks.findMany({
+    where: { trackedLinkId, day: { gte: from } },
+    select: { day: true, clickCount: true, filteredClickCount: true },
+    orderBy: { day: "asc" },
+  });
+};
+
 export const getDeliverablePublicationContext = async (
   deliverableId: string,
 ) => {

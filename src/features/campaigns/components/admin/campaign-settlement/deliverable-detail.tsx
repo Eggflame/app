@@ -19,11 +19,13 @@ import {
   adminApproveDeliverableAction,
   adminUnapproveDeliverableAction,
 } from "@/features/deliverables/actions";
+import { DailyClicksChart } from "@/features/deliverables/components/daily-clicks-chart";
 import type {
   DeliverablePublication,
   PublicationChannel,
 } from "@/features/deliverables/publication";
 import { canMarkPublished } from "@/features/deliverables/status";
+import type { DailyClicks } from "@/features/deliverables/tracked-link-daily-clicks";
 import { adminReleaseSinglePayoutAction } from "@/features/payouts/actions";
 import { adminRetrySelfBilledInvoiceAction } from "@/features/self-billed-invoices/actions";
 import { formatCurrency, formatDate } from "@/lib/format";
@@ -56,6 +58,7 @@ export function DeliverableDetail({
   publication,
   events,
   invoiceHref,
+  dailyClicks,
 }: {
   deliverableId: string;
   title: string;
@@ -73,6 +76,7 @@ export function DeliverableDetail({
   };
   events: ActivityEvent[];
   invoiceHref: string | null;
+  dailyClicks: DailyClicks[] | null;
 }) {
   const [confirming, setConfirming] = useState<"approve" | "release" | null>(
     null,
@@ -321,6 +325,9 @@ export function DeliverableDetail({
                 clicks={row.clicks}
                 readOnly={locked}
               />
+              {dailyClicks && (
+                <DailyClicksChart days={dailyClicks} locale={locale} />
+              )}
               <PublicationRow
                 deliverableId={deliverableId}
                 creatorName={row.creatorName}
