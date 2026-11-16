@@ -27,20 +27,21 @@ const chartConfig = {
   },
   grid: {
     label: "Scale",
-    color: "color-mix(in oklch, var(--muted-foreground) 25%, transparent)",
+    color: "color-mix(in oklch, var(--muted-foreground) 15%, transparent)",
   },
   baseline: {
     label: "Baseline",
-    color: "color-mix(in oklch, var(--muted-foreground) 45%, transparent)",
+    color: "color-mix(in oklch, var(--muted-foreground) 28%, transparent)",
   },
   cursor: {
     label: "Hovered day",
-    color: "color-mix(in oklch, var(--muted-foreground) 40%, transparent)",
+    color: "color-mix(in oklch, var(--muted-foreground) 18%, transparent)",
   },
 } satisfies ChartConfig;
 
 const BAR_RADIUS: [number, number, number, number] = [2, 2, 0, 0];
 const MIN_BAR_HEIGHT = 2;
+const BASELINE_STROKE = 1;
 const TODAY_OPACITY = 0.6;
 
 export function DailyClicksChart({
@@ -74,7 +75,7 @@ export function DailyClicksChart({
     payload,
   }: BarShapeProps) => {
     const empty = (payload as DailyClicks).clicks === 0;
-    const baseline = y + height;
+    const baseline = y + height - BASELINE_STROKE / 2;
     const barHeight = Math.max(height, MIN_BAR_HEIGHT);
     return (
       <Rectangle
@@ -99,7 +100,7 @@ export function DailyClicksChart({
       <BarChart
         accessibilityLayer
         data={days}
-        margin={{ top: 6, right: 12, bottom: 0, left: 0 }}
+        margin={{ top: 10, right: 12, bottom: 0, left: 0 }}
         barCategoryGap="20%"
       >
         <CartesianGrid
@@ -122,7 +123,10 @@ export function DailyClicksChart({
           ticks={edges}
           interval={0}
           tickLine={false}
-          axisLine={{ stroke: "var(--color-baseline)" }}
+          axisLine={{
+            stroke: "var(--color-baseline)",
+            strokeWidth: BASELINE_STROKE,
+          }}
           tickMargin={6}
           tickFormatter={(day: string) =>
             day === today ? "Today" : formatDay(day)
