@@ -219,7 +219,7 @@ test.describe("tracked links", () => {
     ).toHaveCount(0);
   });
 
-  test("charts the last 28 days of clicks until the clicks are reset", async ({
+  test("charts the last 28 days of clicks and keeps a flat chart after a reset", async ({
     page,
     stripe,
   }) => {
@@ -301,7 +301,16 @@ test.describe("tracked links", () => {
       .click();
     await expectToast(page, "Clicks reset");
 
-    await expect(chart).toHaveCount(0);
+    await expect(chart).toBeVisible();
+    await expect(async () => {
+      const box = await chart.boundingBox();
+      if (!box) throw new Error("chart has no box");
+      await page.mouse.move(0, 0);
+      await chart.hover({ position: { x: box.width - 20, y: box.height / 2 } });
+      await expect(tooltip).toContainText(todayLabel, { timeout: 1_000 });
+    }).toPass();
+    await expect(tooltip).toContainText("0 clicks");
+    await expect(tooltip).not.toContainText("excluded as bots");
   });
 
   test("shows per-deliverable click counts on the campaign page", async ({

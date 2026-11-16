@@ -57,8 +57,9 @@ export default async function AdminDeliverableDetailPage({
         )
       : [],
   ]);
-  const dailyClicks =
-    dailyClickRows.length > 0 ? fillDailyClicks(dailyClickRows, today) : null;
+  const dailyClicks = deliverable.trackedLink
+    ? fillDailyClicks(dailyClickRows, today)
+    : null;
   const invoiceStatus = invoiceRaw?.stripeInvoiceStatus ?? null;
   const invoiceHref = invoiceRaw ? `/admin/invoices/${invoiceRaw.id}` : null;
 
