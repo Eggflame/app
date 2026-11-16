@@ -12,7 +12,13 @@ import type { DailyClicks } from "@/features/deliverables/tracked-link-daily-cli
 
 const chartConfig = {
   clicks: { label: "Clicks", color: "var(--chart-1)" },
+  track: {
+    label: "Day",
+    color: "color-mix(in oklch, var(--muted-foreground) 12%, transparent)",
+  },
 } satisfies ChartConfig;
+
+const BAR_RADIUS: [number, number, number, number] = [2, 2, 0, 0];
 
 export function DailyClicksChart({
   days,
@@ -36,7 +42,7 @@ export function DailyClicksChart({
       config={chartConfig}
       role="figure"
       aria-label="Daily clicks, last 28 days"
-      className="aspect-auto h-28 w-full"
+      className="aspect-auto h-28 w-full rounded-md has-[.recharts-surface:focus-visible]:ring-2 has-[.recharts-surface:focus-visible]:ring-ring/50"
     >
       <BarChart
         accessibilityLayer
@@ -83,7 +89,8 @@ export function DailyClicksChart({
         <Bar
           dataKey="clicks"
           fill="var(--color-clicks)"
-          radius={[2, 2, 0, 0]}
+          radius={BAR_RADIUS}
+          background={{ fill: "var(--color-track)", radius: 2 }}
           isAnimationActive={false}
         />
       </BarChart>
