@@ -1,6 +1,7 @@
 "use client";
 
-import { Bar, BarChart, XAxis } from "recharts";
+import type * as React from "react";
+import { Bar, BarChart, Rectangle, XAxis } from "recharts";
 import {
   type ChartConfig,
   ChartContainer,
@@ -14,7 +15,11 @@ const chartConfig = {
   clicks: { label: "Clicks", color: "var(--chart-1)" },
   track: {
     label: "Day",
-    color: "color-mix(in oklch, var(--muted-foreground) 12%, transparent)",
+    color: "color-mix(in oklch, var(--muted-foreground) 20%, transparent)",
+  },
+  cursor: {
+    label: "Hovered day",
+    color: "color-mix(in oklch, var(--muted-foreground) 40%, transparent)",
   },
 } satisfies ChartConfig;
 
@@ -42,7 +47,7 @@ export function DailyClicksChart({
       config={chartConfig}
       role="figure"
       aria-label="Daily clicks, last 28 days"
-      className="aspect-auto h-28 w-full rounded-md has-[.recharts-surface:focus-visible]:ring-2 has-[.recharts-surface:focus-visible]:ring-ring/50"
+      className="aspect-auto h-28 w-full rounded-md has-[.recharts-surface:focus-visible]:ring-2 has-[.recharts-surface:focus-visible]:ring-ring/50 has-[.recharts-surface:focus-visible]:ring-offset-2 has-[.recharts-surface:focus-visible]:ring-offset-background [&_.recharts-rectangle.recharts-tooltip-cursor]:fill-(--color-cursor)"
     >
       <BarChart
         accessibilityLayer
@@ -90,6 +95,9 @@ export function DailyClicksChart({
           dataKey="clicks"
           fill="var(--color-clicks)"
           radius={BAR_RADIUS}
+          shape={(props: React.ComponentProps<typeof Rectangle>) => (
+            <Rectangle {...props} radius={BAR_RADIUS} />
+          )}
           background={{ fill: "var(--color-track)", radius: 2 }}
           isAnimationActive={false}
         />
