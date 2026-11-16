@@ -1,21 +1,37 @@
 "use client";
 
-import type * as React from "react";
-import { Bar, BarChart, Rectangle, XAxis } from "recharts";
+import {
+  Bar,
+  BarChart,
+  type BarShapeProps,
+  CartesianGrid,
+  Rectangle,
+  XAxis,
+  YAxis,
+} from "recharts";
 import {
   type ChartConfig,
   ChartContainer,
   ChartTooltip,
   ChartTooltipContent,
 } from "@/components/ui/chart";
+import { dailyClicksScaleMax } from "@/features/deliverables/components/daily-clicks-scale";
 import { clicksCountLabel } from "@/features/deliverables/tracked-link-clicks";
 import type { DailyClicks } from "@/features/deliverables/tracked-link-daily-clicks";
 
 const chartConfig = {
   clicks: { label: "Clicks", color: "var(--chart-1)" },
-  track: {
-    label: "Day",
-    color: "color-mix(in oklch, var(--muted-foreground) 20%, transparent)",
+  empty: {
+    label: "No clicks",
+    color: "color-mix(in oklch, var(--muted-foreground) 40%, transparent)",
+  },
+  grid: {
+    label: "Scale",
+    color: "color-mix(in oklch, var(--muted-foreground) 25%, transparent)",
+  },
+  baseline: {
+    label: "Baseline",
+    color: "color-mix(in oklch, var(--muted-foreground) 45%, transparent)",
   },
   cursor: {
     label: "Hovered day",
@@ -24,6 +40,8 @@ const chartConfig = {
 } satisfies ChartConfig;
 
 const BAR_RADIUS: [number, number, number, number] = [2, 2, 0, 0];
+const MIN_BAR_HEIGHT = 2;
+const TODAY_OPACITY = 0.6;
 
 export function DailyClicksChart({
   days,
@@ -38,31 +56,77 @@ export function DailyClicksChart({
     timeZone: "UTC",
   });
   const formatDay = (day: string) => dayFormat.format(new Date(day));
-  const edges = [days[0]?.day, days.at(-1)?.day].filter(
+  const today = days.at(-1)?.day;
+  const edges = [days[0]?.day, today].filter(
     (day): day is string => day !== undefined,
   );
+  const scaleMax = dailyClicksScaleMax(
+    Math.max(0, ...days.map((day) => day.clicks)),
+  );
+  const todayIndex = days.length - 1;
+
+  const renderDay = ({
+    x,
+    y,
+    width,
+    height,
+    index,
+    payload,
+  }: BarShapeProps) => {
+    const empty = (payload as DailyClicks).clicks === 0;
+    const baseline = y + height;
+    const barHeight = Math.max(height, MIN_BAR_HEIGHT);
+    return (
+      <Rectangle
+        x={x}
+        y={baseline - barHeight}
+        width={width}
+        height={barHeight}
+        radius={empty ? 0 : BAR_RADIUS}
+        fill={empty ? "var(--color-empty)" : "var(--color-clicks)"}
+        opacity={index === todayIndex ? TODAY_OPACITY : 1}
+      />
+    );
+  };
 
   return (
     <ChartContainer
       config={chartConfig}
       role="figure"
       aria-label="Daily clicks, last 28 days"
-      className="aspect-auto h-28 w-full rounded-md has-[.recharts-surface:focus-visible]:ring-2 has-[.recharts-surface:focus-visible]:ring-ring/50 has-[.recharts-surface:focus-visible]:ring-offset-2 has-[.recharts-surface:focus-visible]:ring-offset-background [&_.recharts-rectangle.recharts-tooltip-cursor]:fill-(--color-cursor)"
+      className="aspect-auto h-32 w-full rounded-md has-[.recharts-surface:focus-visible]:ring-2 has-[.recharts-surface:focus-visible]:ring-ring/50 has-[.recharts-surface:focus-visible]:ring-offset-2 has-[.recharts-surface:focus-visible]:ring-offset-background [&_.recharts-rectangle.recharts-tooltip-cursor]:fill-(--color-cursor) [&_.recharts-yAxis_text]:text-[10px] [&_.recharts-yAxis_text]:tabular-nums"
     >
       <BarChart
         accessibilityLayer
         data={days}
-        margin={{ top: 4, right: 12, bottom: 0, left: 12 }}
+        margin={{ top: 6, right: 12, bottom: 0, left: 0 }}
         barCategoryGap="20%"
       >
+        <CartesianGrid
+          vertical={false}
+          horizontalValues={[scaleMax]}
+          strokeDasharray="3 3"
+          stroke="var(--color-grid)"
+        />
+        <YAxis
+          domain={[0, scaleMax]}
+          ticks={[0, scaleMax]}
+          interval={0}
+          width={28}
+          tickLine={false}
+          axisLine={false}
+          tickMargin={4}
+        />
         <XAxis
           dataKey="day"
           ticks={edges}
           interval={0}
           tickLine={false}
-          axisLine={false}
+          axisLine={{ stroke: "var(--color-baseline)" }}
           tickMargin={6}
-          tickFormatter={formatDay}
+          tickFormatter={(day: string) =>
+            day === today ? "Today" : formatDay(day)
+          }
         />
         <ChartTooltip
           content={
@@ -95,10 +159,7 @@ export function DailyClicksChart({
           dataKey="clicks"
           fill="var(--color-clicks)"
           radius={BAR_RADIUS}
-          shape={(props: React.ComponentProps<typeof Rectangle>) => (
-            <Rectangle {...props} radius={BAR_RADIUS} />
-          )}
-          background={{ fill: "var(--color-track)", radius: 2 }}
+          shape={renderDay}
           isAnimationActive={false}
         />
       </BarChart>
