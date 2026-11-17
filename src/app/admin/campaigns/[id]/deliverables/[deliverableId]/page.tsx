@@ -10,7 +10,6 @@ import {
   getTrackedLinkDailyClicks,
 } from "@/features/deliverables/db";
 import { toDeliverablePublication } from "@/features/deliverables/publication";
-import { trackedLinkUrl } from "@/features/deliverables/tracked-link";
 import {
   dailyClicksWindowStart,
   fillDailyClicks,
@@ -134,18 +133,16 @@ export default async function AdminDeliverableDetailPage({
     });
   }
   if (deliverable.trackedLink) {
-    const shortUrl = trackedLinkUrl(deliverable.trackedLink.slug);
     events.push({
       id: "link-minted",
       at: deliverable.trackedLink.createdAt,
-      label: `Short link minted · ${shortUrl.replace(/^https?:\/\//, "")}`,
-      copy: { text: shortUrl, label: "Copy short link" },
+      label: "Short link minted",
     });
   }
-  if (deliverable.status === "approved") {
+  if (deliverable.status === "approved" && deliverable.approvedAt) {
     events.push({
       id: "approved",
-      at: deliverable.approvedAt ?? deliverable.updatedAt,
+      at: deliverable.approvedAt,
       label: "Deliverable approved",
     });
   }
@@ -154,23 +151,14 @@ export default async function AdminDeliverableDetailPage({
       id: "released",
       at: transfer.created,
       label: `Released ${formatCurrency(transfer.amount, transfer.currency)} to ${creatorName}`,
-      action: row.payout?.transferUrl
-        ? { label: "Stripe transfer", href: row.payout.transferUrl }
-        : undefined,
     });
     if (payout.selfBillingStatus === "issued" && payout.selfBilledInvoice) {
       events.push({
         id: "self-billed",
-        at: transfer.created,
+        at: payout.selfBilledInvoice.createdAt,
         label: payout.selfBilledInvoice.stripeInvoiceNumber
-          ? `Self-billed invoice ${payout.selfBilledInvoice.stripeInvoiceNumber} issued`
+          ? `Invoice ${payout.selfBilledInvoice.stripeInvoiceNumber} issued`
           : "Self-billed invoice issued",
-        action: payout.selfBilledInvoice.stripeInvoiceHostedUrl
-          ? {
-              label: "View invoice",
-              href: payout.selfBilledInvoice.stripeInvoiceHostedUrl,
-            }
-          : undefined,
       });
     }
     if (payout.selfBillingStatus === "failed") {
@@ -188,11 +176,14 @@ export default async function AdminDeliverableDetailPage({
       <BreadcrumbOverride segment={deliverableId} label={title} />
       <DeliverableDetail
         deliverableId={deliverable.id}
+        campaignId={campaign.id}
         title={title}
         description={description}
         row={row}
         currency={campaign.currency}
         campaignStatus={campaign.status}
+        cancelledAt={campaign.cancelledAt}
+        archivedAt={campaign.archivedAt}
         locked={isCampaignLocked(campaign)}
         brandName={campaign.brand.organization.name}
         locale={locale}
@@ -204,6 +195,11 @@ export default async function AdminDeliverableDetailPage({
         events={events}
         invoiceHref={invoiceHref}
         dailyClicks={dailyClicks}
+        dates={{
+          approvedAt: deliverable.approvedAt,
+          releasedAt: transfer?.created ?? null,
+          invoicedAt: payout?.selfBilledInvoice?.createdAt ?? null,
+        }}
       />
     </>
   );

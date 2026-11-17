@@ -96,6 +96,7 @@ export const getAdminDeliverableDetail = async (deliverableId: string) => {
               name: true,
               currency: true,
               status: true,
+              cancelledAt: true,
               archivedAt: true,
               brand: { select: { organization: { select: { name: true } } } },
             },
@@ -119,6 +120,7 @@ export const getAdminDeliverableDetail = async (deliverableId: string) => {
                 select: {
                   stripeInvoiceHostedUrl: true,
                   stripeInvoiceNumber: true,
+                  createdAt: true,
                 },
               },
             },

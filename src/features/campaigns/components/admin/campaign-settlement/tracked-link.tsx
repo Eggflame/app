@@ -25,10 +25,19 @@ import {
   adminEditTrackedLinkDestinationAction,
   adminResetTrackedLinkClicksAction,
 } from "@/features/deliverables/actions";
-import { ClicksCount } from "@/features/deliverables/components/clicks-count";
+import { DailyClicksChart } from "@/features/deliverables/components/daily-clicks-chart";
 import { trackedLinkDestinationSchema } from "@/features/deliverables/schema";
 import type { TrackedLinkSummary } from "@/features/deliverables/tracked-link";
-import type { DeliverableClicks } from "@/features/deliverables/tracked-link-clicks";
+import {
+  clicksCountLabel,
+  type DeliverableClicks,
+} from "@/features/deliverables/tracked-link-clicks";
+import {
+  type DailyClicks,
+  fillDailyClicks,
+} from "@/features/deliverables/tracked-link-daily-clicks";
+import { cn } from "@/lib/utils";
+import { EDITOR_CONTAINER_CLASS } from "./campaign-editor";
 import { LabeledRow } from "./labeled-row";
 import { TrackedLinkDestinationDialog } from "./tracked-link-destination-dialog";
 import { TrackedLinkResetDialog } from "./tracked-link-reset-dialog";
@@ -58,17 +67,23 @@ export function firstValidationMessage(errors: unknown): string | null {
   return null;
 }
 
+const ROW_WIDTH = "max-w-[35rem]";
+
 export function TrackedLink({
   deliverableId,
   creatorName,
   link,
   clicks,
+  dailyClicks,
+  locale,
   readOnly,
 }: {
   deliverableId: string;
   creatorName: string;
   link: TrackedLinkSummary | null;
   clicks: DeliverableClicks;
+  dailyClicks: DailyClicks[] | null;
+  locale: string;
   readOnly: boolean;
 }) {
   const [draft, setDraft] = useState("");
@@ -139,11 +154,13 @@ export function TrackedLink({
   });
 
   const destination = edit.optimisticState.destinationUrl;
-  const shownClicks = reset.optimisticState;
+  const shownClicks = reset.optimisticState.tracked
+    ? reset.optimisticState
+    : { clicks: 0, excluded: 0 };
 
   if (!current && readOnly) {
     return (
-      <LabeledRow label="Short link">
+      <LabeledRow label="Short link" className={ROW_WIDTH}>
         <p className="pt-0.5 text-sm text-muted-foreground">No short link</p>
       </LabeledRow>
     );
@@ -152,7 +169,7 @@ export function TrackedLink({
   if (!current) {
     const trimmed = draft.trim();
     return (
-      <LabeledRow label="Short link">
+      <LabeledRow label="Short link" className={ROW_WIDTH}>
         <form
           onSubmit={(event) => {
             event.preventDefault();
@@ -165,7 +182,7 @@ export function TrackedLink({
             create.execute({ deliverableId, destinationUrl: trimmed });
           }}
         >
-          <InputGroup className="h-11 rounded-lg">
+          <InputGroup className={cn("h-11 rounded-lg", EDITOR_CONTAINER_CLASS)}>
             <InputGroupInput
               type="text"
               inputMode="url"
@@ -181,7 +198,7 @@ export function TrackedLink({
             />
             <Button
               type="submit"
-              variant="secondary"
+              variant="ghost"
               size="sm"
               className="mr-1.5 h-8"
               disabled={trimmed === "" || create.isPending}
@@ -204,119 +221,138 @@ export function TrackedLink({
   }
 
   return (
-    <LabeledRow
-      label="Short link"
-      end={
-        !readOnly && (
-          <>
-            <InlineEditPopover
-              title="Edit destination URL"
-              ariaLabel={`Edit short link destination for ${creatorName}`}
-              value={destination}
-              validate={validateDestination}
-              onSave={(destinationUrl) => {
-                setPendingDestination(destinationUrl);
-                setLastCandidate(destinationUrl);
-              }}
-            />
-            <Button
-              variant="ghost"
-              size="icon-sm"
-              className="shrink-0 text-muted-foreground hover:text-destructive"
-              aria-label={`Delete short link for ${creatorName}`}
-              onClick={() => setDeleteOpen(true)}
-            >
-              <Trash2 className="size-3.5" />
-            </Button>
-          </>
-        )
-      }
-    >
-      <div className="flex items-center gap-1">
-        <span title={current.shortUrl} className="truncate font-mono text-sm">
-          {current.shortUrl.replace(/^https?:\/\//, "")}
+    <>
+      <div className="flex flex-wrap items-center gap-x-1.5 gap-y-1">
+        <span className="text-2xl leading-none font-semibold tracking-tight tabular-nums">
+          {clicksCountLabel(shownClicks.clicks)}
         </span>
-        <CopyButton
-          text={current.shortUrl}
-          label={`Copy short link for ${creatorName}`}
-          className="-my-1"
-        />
+        {!readOnly && shownClicks.clicks + shownClicks.excluded > 0 && (
+          <Button
+            variant="ghost"
+            size="icon-sm"
+            className="-my-1 shrink-0 text-muted-foreground hover:text-foreground"
+            aria-label={`Reset clicks for ${creatorName}`}
+            onClick={() => setResetOpen(true)}
+          >
+            <RotateCcw className="size-3.5" />
+          </Button>
+        )}
+        <span className="ml-1.5 text-sm text-muted-foreground tabular-nums">
+          {shownClicks.excluded.toLocaleString("en-US")} excluded as bots
+        </span>
       </div>
-      {shownClicks.tracked && (
-        <div className="mt-0.5 flex min-w-0 items-center gap-1 text-xs text-muted-foreground">
-          <ClicksCount clicks={shownClicks} className="shrink-0" />
-          {!readOnly && shownClicks.clicks + shownClicks.excluded > 0 && (
-            <Button
-              variant="ghost"
-              size="icon-sm"
-              className="-my-2 shrink-0 text-muted-foreground hover:text-foreground"
-              aria-label={`Reset clicks for ${creatorName}`}
-              onClick={() => setResetOpen(true)}
-            >
-              <RotateCcw className="size-3.5" />
-            </Button>
-          )}
-        </div>
-      )}
-      <p className="mt-0.5 truncate text-xs text-muted-foreground">
-        points to{" "}
-        <a
-          href={destination}
-          title={destination}
-          target="_blank"
-          rel="noreferrer"
-          className="underline-offset-4 hover:text-foreground hover:underline"
+      <DailyClicksChart
+        days={dailyClicks ?? fillDailyClicks([], new Date())}
+        locale={locale}
+      />
+      <div className={ROW_WIDTH}>
+        <LabeledRow
+          label="Short link"
+          end={
+            !readOnly && (
+              <>
+                <InlineEditPopover
+                  title="Edit destination URL"
+                  ariaLabel={`Edit short link destination for ${creatorName}`}
+                  value={destination}
+                  validate={validateDestination}
+                  onSave={(destinationUrl) => {
+                    setPendingDestination(destinationUrl);
+                    setLastCandidate(destinationUrl);
+                  }}
+                />
+                <Button
+                  variant="ghost"
+                  size="icon-sm"
+                  className="shrink-0 text-muted-foreground hover:text-destructive"
+                  aria-label={`Delete short link for ${creatorName}`}
+                  onClick={() => setDeleteOpen(true)}
+                >
+                  <Trash2 className="size-3.5" />
+                </Button>
+              </>
+            )
+          }
         >
-          {destination}
-        </a>
-      </p>
-      <TrackedLinkDestinationDialog
-        open={pendingDestination !== null}
-        onOpenChange={(open) => {
-          if (!open) setPendingDestination(null);
-        }}
-        onConfirm={() => {
-          if (pendingDestination === null) return;
-          edit.execute({ deliverableId, destinationUrl: pendingDestination });
-          setPendingDestination(null);
-        }}
-        currentUrl={destination}
-        nextUrl={pendingDestination ?? lastCandidate}
-      />
-      <TrackedLinkResetDialog
-        open={resetOpen}
-        onOpenChange={setResetOpen}
-        onConfirm={() => reset.execute({ deliverableId })}
-        pending={reset.isPending}
-      />
-      <AlertDialog open={deleteOpen} onOpenChange={setDeleteOpen}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>Delete this short link?</AlertDialogTitle>
-            <AlertDialogDescription>
-              The short link stops working right away and all click tracking for
-              it is deleted. This cannot be undone. You can mint a new link with
-              a new address afterwards.
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel disabled={remove.isPending}>
-              Keep link
-            </AlertDialogCancel>
-            <AlertDialogAction
-              variant="destructive"
-              disabled={remove.isPending}
-              onClick={(e) => {
-                e.preventDefault();
-                remove.execute({ deliverableId });
-              }}
+          <div className="flex items-center gap-1">
+            <span
+              title={current.shortUrl}
+              className="truncate font-mono text-sm"
             >
-              {remove.isPending && <Loader2 className="size-4 animate-spin" />}
-              Delete link
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
-    </LabeledRow>
+              {current.shortUrl.replace(/^https?:\/\//, "")}
+            </span>
+            <CopyButton
+              text={current.shortUrl}
+              label={`Copy short link for ${creatorName}`}
+              className="-my-1"
+            />
+          </div>
+          <TrackedLinkDestinationDialog
+            open={pendingDestination !== null}
+            onOpenChange={(open) => {
+              if (!open) setPendingDestination(null);
+            }}
+            onConfirm={() => {
+              if (pendingDestination === null) return;
+              edit.execute({
+                deliverableId,
+                destinationUrl: pendingDestination,
+              });
+              setPendingDestination(null);
+            }}
+            currentUrl={destination}
+            nextUrl={pendingDestination ?? lastCandidate}
+          />
+          <TrackedLinkResetDialog
+            open={resetOpen}
+            onOpenChange={setResetOpen}
+            onConfirm={() => reset.execute({ deliverableId })}
+            pending={reset.isPending}
+          />
+          <AlertDialog open={deleteOpen} onOpenChange={setDeleteOpen}>
+            <AlertDialogContent>
+              <AlertDialogHeader>
+                <AlertDialogTitle>Delete this short link?</AlertDialogTitle>
+                <AlertDialogDescription>
+                  The short link stops working right away and all click tracking
+                  for it is deleted. This cannot be undone. You can mint a new
+                  link with a new address afterwards.
+                </AlertDialogDescription>
+              </AlertDialogHeader>
+              <AlertDialogFooter>
+                <AlertDialogCancel disabled={remove.isPending}>
+                  Keep link
+                </AlertDialogCancel>
+                <AlertDialogAction
+                  variant="destructive"
+                  disabled={remove.isPending}
+                  onClick={(e) => {
+                    e.preventDefault();
+                    remove.execute({ deliverableId });
+                  }}
+                >
+                  {remove.isPending && (
+                    <Loader2 className="size-4 animate-spin" />
+                  )}
+                  Delete link
+                </AlertDialogAction>
+              </AlertDialogFooter>
+            </AlertDialogContent>
+          </AlertDialog>
+        </LabeledRow>
+        <p className="mt-1 text-xs break-all text-muted-foreground">
+          points to{" "}
+          <a
+            href={destination}
+            title={destination}
+            target="_blank"
+            rel="noreferrer"
+            className="underline-offset-4 hover:text-foreground hover:underline"
+          >
+            {destination}
+          </a>
+        </p>
+      </div>
+    </>
   );
 }

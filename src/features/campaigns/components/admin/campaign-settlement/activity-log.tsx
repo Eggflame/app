@@ -17,7 +17,9 @@ export function ActivityLog({ events }: { events: ActivityEvent[] }) {
 
   if (newestFirst.length === 0) return null;
 
-  const visible = showAll ? newestFirst : newestFirst.slice(0, VISIBLE_COUNT);
+  const collapsible = newestFirst.length - VISIBLE_COUNT >= 2;
+  const visible =
+    showAll || !collapsible ? newestFirst : newestFirst.slice(0, VISIBLE_COUNT);
   const hiddenCount = newestFirst.length - visible.length;
 
   return (

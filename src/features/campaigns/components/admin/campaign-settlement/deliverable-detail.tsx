@@ -1,12 +1,13 @@
 "use client";
 
-import { Check, Loader2, MoreVertical, Undo2 } from "lucide-react";
+import { Check, Loader2, Lock, MoreVertical, Undo2 } from "lucide-react";
 import Link from "next/link";
 import { useAction } from "next-safe-action/hooks";
 import { useRef, useState } from "react";
 import { toast } from "sonner";
 import { EntityHeader } from "@/components/shared/admin/shared/entity-header";
 import { ConfirmDialog } from "@/components/shared/confirm-dialog";
+import { StatusBadge } from "@/components/shared/status-badge";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -19,7 +20,6 @@ import {
   adminApproveDeliverableAction,
   adminUnapproveDeliverableAction,
 } from "@/features/deliverables/actions";
-import { DailyClicksChart } from "@/features/deliverables/components/daily-clicks-chart";
 import type {
   DeliverablePublication,
   PublicationChannel,
@@ -29,29 +29,39 @@ import type { DailyClicks } from "@/features/deliverables/tracked-link-daily-cli
 import { adminReleaseSinglePayoutAction } from "@/features/payouts/actions";
 import { adminRetrySelfBilledInvoiceAction } from "@/features/self-billed-invoices/actions";
 import { formatCurrency, formatDate } from "@/lib/format";
+import { cn } from "@/lib/utils";
 import { ActivityLog } from "./activity-log";
 import { DeliverableBrief } from "./deliverable-brief";
-import { deriveDeliverableNextAction } from "./derive-deliverable-next-action";
+import {
+  deriveDeliverableNextAction,
+  deriveLockNotice,
+} from "./derive-deliverable-next-action";
 import {
   deriveHeaderStatus,
   deriveOptimisticStatus,
   willAutoRelease,
 } from "./derive-row-action";
 import { PublicationRow } from "./publication-row";
-import { RailFact, RailFacts } from "./rail-card";
 import { SectionLabel } from "./section-label";
 import { SettlementRail } from "./settlement-rail";
-import { deriveSettlementStages } from "./settlement-stages";
+import {
+  deriveRailAmount,
+  deriveSettlementStages,
+  type StageDates,
+} from "./settlement-stages";
 import { TrackedLink } from "./tracked-link";
 import type { ActivityEvent, SettlementRow } from "./types";
 
 export function DeliverableDetail({
   deliverableId,
+  campaignId,
   title,
   description,
   row,
   currency,
   campaignStatus,
+  cancelledAt,
+  archivedAt,
   locked,
   brandName,
   locale,
@@ -59,13 +69,17 @@ export function DeliverableDetail({
   events,
   invoiceHref,
   dailyClicks,
+  dates,
 }: {
   deliverableId: string;
+  campaignId: string;
   title: string;
   description: string;
   row: SettlementRow;
   currency: string;
   campaignStatus: CampaignStatus;
+  cancelledAt: Date | null;
+  archivedAt: Date | null;
   locked: boolean;
   brandName: string;
   locale: string;
@@ -77,6 +91,7 @@ export function DeliverableDetail({
   events: ActivityEvent[];
   invoiceHref: string | null;
   dailyClicks: DailyClicks[] | null;
+  dates: StageDates;
 }) {
   const [confirming, setConfirming] = useState<"approve" | "release" | null>(
     null,
@@ -154,13 +169,22 @@ export function DeliverableDetail({
           ? formatCurrency(row.estimatedCents, row.creatorCurrency)
           : null
       : null;
-  const amountFragment = approx ? `${amountLabel} ≈ ${approx}` : amountLabel;
 
   const stages = deriveSettlementStages(optimisticRow, {
     active,
     releasing: release.isPending,
-    amountFragment,
+    amountLabel,
+    estimate: approx ? `≈ ${approx}` : null,
     invoiceHref,
+    dates,
+    locale,
+  });
+  const railAmount = deriveRailAmount(row);
+  const lockNotice = deriveLockNotice({
+    campaignStatus,
+    cancelledAt,
+    archivedAt,
+    locale,
   });
   const next = deriveDeliverableNextAction(optimisticRow, {
     campaignStatus,
@@ -209,27 +233,30 @@ export function DeliverableDetail({
       </Button>
     ) : undefined;
 
-  const ctaSlot = cta && (
-    <>
+  const stepSlot = (cta || next.description) && (
+    <div
+      className={cn(
+        "flex flex-col gap-2.5",
+        cta &&
+          "max-md:fixed max-md:inset-x-0 max-md:bottom-0 max-md:z-30 max-md:flex-col-reverse max-md:border-t max-md:bg-background max-md:p-4 max-md:pb-[calc(1rem+env(safe-area-inset-bottom))]",
+      )}
+    >
       {cta}
       {next.description && (
-        <p className="text-xs leading-snug text-muted-foreground">
+        <p
+          className={cn(
+            "text-xs leading-snug text-muted-foreground",
+            cta && "max-md:text-sm",
+          )}
+        >
           {next.description}
         </p>
       )}
-    </>
+    </div>
   );
-  const slotStage =
-    next.cta === "approve"
-      ? "approved"
-      : next.cta === "release"
-        ? "released"
-        : next.cta === "retry"
-          ? "selfBilled"
-          : null;
 
   return (
-    <div className="container mx-auto space-y-6">
+    <div className={cn("container mx-auto space-y-6", cta && "max-md:pb-32")}>
       <EntityHeader
         name={title}
         status={
@@ -248,6 +275,7 @@ export function DeliverableDetail({
         createdAt={
           row.createdAt ? formatDate(row.createdAt, { locale }) : undefined
         }
+        titleAction={archivedAt && <StatusBadge status="archived" />}
         actions={
           showUndo && (
             <DropdownMenu>
@@ -275,71 +303,89 @@ export function DeliverableDetail({
         }
       />
 
-      <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_19rem] lg:items-start">
-        <aside className="order-first lg:sticky lg:top-20 lg:order-last">
-          <SettlementRail
-            stages={stages}
-            slots={slotStage ? { [slotStage]: ctaSlot } : undefined}
-          />
-          {!cta && locked && (
-            <p className="mt-3 text-sm font-medium">{next.title}</p>
-          )}
-          {!cta && next.description && (
-            <p
-              className={`text-xs text-muted-foreground ${locked ? "mt-1" : "mt-3"}`}
-            >
-              {next.description}
-            </p>
-          )}
-          <div className="mt-5 border-t pt-3.5">
-            <RailFacts>
-              <RailFact label="Amount">{amountLabel}</RailFact>
-              {approx && (
-                <RailFact label={`In ${row.creatorCurrency.toUpperCase()}`}>
-                  <span className="text-muted-foreground">≈ {approx}</span>
-                </RailFact>
-              )}
-              <RailFact label="Payout">
-                {row.payoutMode === "auto"
-                  ? "Auto on release"
-                  : "Manual release"}
-              </RailFact>
-            </RailFacts>
+      {lockNotice && (
+        <div className="flex items-start gap-3 rounded-lg border bg-muted/40 px-4 py-3 text-sm">
+          <Lock className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
+          <p className="min-w-0 flex-1">{lockNotice}</p>
+          <Link
+            href={`/admin/campaigns/${campaignId}`}
+            className="shrink-0 font-medium underline underline-offset-4"
+          >
+            Open campaign
+          </Link>
+        </div>
+      )}
+
+      <div className="flex flex-col gap-8 lg:grid lg:grid-cols-[minmax(0,1fr)_19rem] lg:items-start">
+        <div className="contents lg:block lg:min-w-0 lg:space-y-8">
+          <div className="order-2 min-w-0">
+            <DeliverableBrief
+              deliverableId={deliverableId}
+              description={description}
+              readOnly={locked}
+            />
           </div>
-        </aside>
 
-        <div className="min-w-0 space-y-8">
-          <DeliverableBrief
-            deliverableId={deliverableId}
-            description={description}
-            readOnly={locked}
-          />
-
-          <section>
+          <section className="order-3 min-w-0">
             <SectionLabel>Distribution</SectionLabel>
-            <div className="mt-3 space-y-5 *:max-w-[35rem]">
+            <div className="mt-3 space-y-5">
               <TrackedLink
                 deliverableId={deliverableId}
                 creatorName={row.creatorName}
                 link={row.trackedLink}
                 clicks={row.clicks}
+                dailyClicks={dailyClicks}
+                locale={locale}
                 readOnly={locked}
               />
-              {dailyClicks && (
-                <DailyClicksChart days={dailyClicks} locale={locale} />
-              )}
-              <PublicationRow
-                deliverableId={deliverableId}
-                creatorName={row.creatorName}
-                publication={publication.current}
-                channels={publication.channels}
-                channelId={publication.channelId}
-                interactive={!locked && canMarkPublished({ campaignStatus })}
-              />
+              <div className="max-w-[35rem]">
+                <PublicationRow
+                  deliverableId={deliverableId}
+                  creatorName={row.creatorName}
+                  publication={publication.current}
+                  channels={publication.channels}
+                  channelId={publication.channelId}
+                  interactive={!locked && canMarkPublished({ campaignStatus })}
+                />
+              </div>
             </div>
           </section>
 
-          <ActivityLog events={timeline} />
+          <div className="order-5 min-w-0">
+            <ActivityLog events={timeline} />
+          </div>
+        </div>
+
+        <div className="contents lg:sticky lg:top-20 lg:block">
+          <div className="order-1 lg:mb-6">
+            <p
+              className={cn(
+                "text-2xl leading-tight font-semibold tracking-tight tabular-nums",
+                railAmount.struck && "text-muted-foreground line-through",
+              )}
+            >
+              {amountLabel}
+            </p>
+            {railAmount.caption && (
+              <p
+                className={cn(
+                  "mt-1 text-[13px]",
+                  railAmount.tone === "destructive"
+                    ? "text-destructive"
+                    : "text-muted-foreground",
+                )}
+              >
+                {railAmount.caption}
+              </p>
+            )}
+          </div>
+          <section className="order-4">
+            <SectionLabel className="mb-3 lg:hidden">Payout</SectionLabel>
+            <SettlementRail
+              stages={stages}
+              slots={next.step ? { [next.step]: stepSlot } : undefined}
+            />
+          </section>
         </div>
       </div>
 

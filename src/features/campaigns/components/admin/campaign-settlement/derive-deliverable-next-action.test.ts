@@ -1,5 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { deriveDeliverableNextAction } from "./derive-deliverable-next-action";
+import {
+  deriveDeliverableNextAction,
+  deriveLockNotice,
+} from "./derive-deliverable-next-action";
 import { basePayout, makeSettlementRow } from "./fixtures";
 
 const ctx = {
@@ -121,5 +124,150 @@ describe("deriveDeliverableNextAction", () => {
       expect(action.tone).toBe("waiting");
       expect(action.cta).toBeNull();
     }
+  });
+
+  it.each([
+    {
+      rule: "puts approval in the approve step",
+      row: { deliverable: pending },
+      context: {},
+      step: "approved",
+      description:
+        "The payout stays queued until Northwind Labs pays the invoice.",
+    },
+    {
+      rule: "puts the release in the release step without repeating the amount",
+      row: { invoicePaid: true, eligible: true },
+      context: {},
+      step: "released",
+      description: "Approved and the invoice is paid.",
+    },
+    {
+      rule: "puts the retry in the self-billed invoice step",
+      row: {
+        payout: { ...basePayout, transferId: "tr_1", selfBilling: "failed" },
+      },
+      context: {},
+      step: "selfBilled",
+      description:
+        "The payout transferred, but the self-billed invoice couldn't be generated.",
+    },
+    {
+      rule: "explains a zero payout in the release step",
+      row: { invoicePaid: true, eligible: false },
+      context: {},
+      step: "released",
+      description: "The payout amount must be greater than 0.",
+    },
+    {
+      rule: "asks to unarchive in the approve step before approval",
+      row: { deliverable: pending },
+      context: { locked: true },
+      step: "approved",
+      description: "Unarchive the campaign to approve this deliverable.",
+    },
+    {
+      rule: "asks to unarchive in the release step after approval",
+      row: { invoicePaid: true, eligible: true },
+      context: { locked: true },
+      step: "released",
+      description: "Unarchive the campaign to release this payout.",
+    },
+    {
+      rule: "keeps the draft sentence in the approve step",
+      row: { deliverable: pending },
+      context: { campaignStatus: "draft" },
+      step: "approved",
+      description: "Sign-off opens once the campaign is activated.",
+    },
+    {
+      rule: "adds no sentence while waiting on the brand invoice",
+      row: {},
+      context: {},
+      step: null,
+      description: null,
+    },
+    {
+      rule: "adds no sentence once the payout is released",
+      row: { payout: { ...basePayout, transferId: "tr_1" } },
+      context: {},
+      step: null,
+      description: null,
+    },
+    {
+      rule: "adds no sentence on a cancelled campaign",
+      row: { deliverable: pending },
+      context: { campaignStatus: "cancelled", locked: true },
+      step: null,
+      description: null,
+    },
+  ] as const)("$rule", ({ row, context, step, description }) => {
+    expect(
+      deriveDeliverableNextAction(makeSettlementRow(row), {
+        ...ctx,
+        ...context,
+      }),
+    ).toMatchObject({ step, description });
+  });
+});
+
+describe("deriveLockNotice", () => {
+  const cancelledAt = new Date("2026-11-03T12:00:00.000Z");
+  const archivedAt = new Date("2026-11-12T12:00:00.000Z");
+
+  it.each([
+    {
+      rule: "dates a cancelled campaign",
+      campaignStatus: "cancelled",
+      cancelledAt,
+      archivedAt: null,
+      expected:
+        "This campaign was cancelled on 3 Nov 2026. The deliverable is read only, and no payout will be released.",
+    },
+    {
+      rule: "leaves out a missing cancel date",
+      campaignStatus: "cancelled",
+      cancelledAt: null,
+      archivedAt: null,
+      expected:
+        "This campaign was cancelled. The deliverable is read only, and no payout will be released.",
+    },
+    {
+      rule: "prefers the cancel reason when a cancelled campaign is also archived",
+      campaignStatus: "cancelled",
+      cancelledAt,
+      archivedAt,
+      expected:
+        "This campaign was cancelled on 3 Nov 2026. The deliverable is read only, and no payout will be released.",
+    },
+    {
+      rule: "dates an archived campaign and points at unarchive",
+      campaignStatus: "completed",
+      cancelledAt: null,
+      archivedAt,
+      expected:
+        "This campaign was archived on 12 Nov 2026. The deliverable is read only. You can still edit the internal notes on the campaign. Unarchive the campaign to edit.",
+    },
+    {
+      rule: "shows nothing on an open campaign",
+      campaignStatus: "active",
+      cancelledAt: null,
+      archivedAt: null,
+      expected: null,
+    },
+  ] as const)("$rule", ({
+    campaignStatus,
+    cancelledAt,
+    archivedAt,
+    expected,
+  }) => {
+    expect(
+      deriveLockNotice({
+        campaignStatus,
+        cancelledAt,
+        archivedAt,
+        locale: "en-GB",
+      }),
+    ).toBe(expected);
   });
 });

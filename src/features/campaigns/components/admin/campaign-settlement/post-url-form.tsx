@@ -24,6 +24,7 @@ import { resolveChannelForPostUrl } from "@/features/deliverables/post-url";
 import type { PublicationChannel } from "@/features/deliverables/publication";
 import { markDeliverablePublishedSchema } from "@/features/deliverables/schema";
 import { cn } from "@/lib/utils";
+import { EDITOR_CONTAINER_CLASS } from "./campaign-editor";
 import { firstValidationMessage } from "./tracked-link";
 
 export function validatePostUrl(value: string): string | null {
@@ -153,7 +154,7 @@ export function PostUrlForm({
   const saveButton = (
     <Button
       type="submit"
-      variant={isEdit ? "default" : "secondary"}
+      variant={isEdit ? "default" : "ghost"}
       size="sm"
       className={cn("shrink-0", !isEdit && "mr-1.5 h-8")}
       disabled={!canSubmit}
@@ -207,7 +208,7 @@ export function PostUrlForm({
         </>
       ) : (
         <>
-          <InputGroup className="h-11 rounded-lg">
+          <InputGroup className={cn("h-11 rounded-lg", EDITOR_CONTAINER_CLASS)}>
             {platformIcon("ml-3 shrink-0")}
             <InputGroupInput {...urlInputProps} className="h-full" />
             {saveButton}

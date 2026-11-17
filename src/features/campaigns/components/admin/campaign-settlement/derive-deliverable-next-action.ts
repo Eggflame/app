@@ -1,16 +1,20 @@
 import type { CampaignStatus } from "@/features/campaigns/status";
+import { formatDate } from "@/lib/format";
 import { willAutoRelease } from "./derive-row-action";
 import type { Tone } from "./rail-card";
 import type { SettlementRow } from "./types";
 
 export type DeliverableCta = "approve" | "release" | "retry";
 
+export type DeliverableStep = "approved" | "released" | "selfBilled";
+
 export type DeliverableNextAction = {
   tone: Tone;
   eyebrow: string;
   title: string;
-  description: string;
+  description: string | null;
   cta: DeliverableCta | null;
+  step: DeliverableStep | null;
 };
 
 const INACTIVE: Record<
@@ -22,18 +26,21 @@ const INACTIVE: Record<
     eyebrow: "Not started",
     title: "Campaign not active yet",
     description: "Sign-off opens once the campaign is activated.",
+    step: "approved",
   },
   cancelled: {
     tone: "waiting",
     eyebrow: "Cancelled",
     title: "Campaign cancelled",
-    description: "No payout will be released for this deliverable.",
+    description: null,
+    step: null,
   },
   completed: {
     tone: "waiting",
     eyebrow: "Closed",
     title: "Campaign completed",
     description: "The campaign closed without a payout for this deliverable.",
+    step: "approved",
   },
 };
 
@@ -68,6 +75,7 @@ export function deriveDeliverableNextAction(
       description:
         "The payout transferred, but the self-billed invoice couldn't be generated.",
       cta: "retry",
+      step: "selfBilled",
     };
   }
   if (row.payout?.transferId) {
@@ -75,8 +83,9 @@ export function deriveDeliverableNextAction(
       tone: "success",
       eyebrow: "Settled",
       title: "Payout released",
-      description: `${amountLabel} transferred to ${row.creatorName}.`,
+      description: null,
       cta: null,
+      step: null,
     };
   }
   if (campaignStatus !== "active") {
@@ -89,6 +98,7 @@ export function deriveDeliverableNextAction(
       title: "Campaign archived",
       description: "Unarchive the campaign to approve this deliverable.",
       cta: null,
+      step: "approved",
     };
   }
   if (row.deliverable?.status !== "approved") {
@@ -102,6 +112,7 @@ export function deriveDeliverableNextAction(
           ? "The invoice is paid. Release the payout by hand after approving."
           : `The payout stays queued until ${brandName} pays the invoice.`,
       cta: "approve",
+      step: "approved",
     };
   }
   if (!row.invoicePaid) {
@@ -109,11 +120,9 @@ export function deriveDeliverableNextAction(
       tone: "waiting",
       eyebrow: "Waiting on payment",
       title: `Waiting on ${brandName}`,
-      description:
-        row.payoutMode === "auto"
-          ? `${amountLabel} releases as soon as the invoice is paid.`
-          : `${amountLabel} can be released once the invoice is paid.`,
+      description: null,
       cta: null,
+      step: null,
     };
   }
   if (!row.eligible) {
@@ -123,6 +132,7 @@ export function deriveDeliverableNextAction(
       title: "Payout can't be released",
       description: "The payout amount must be greater than 0.",
       cta: null,
+      step: "released",
     };
   }
   if (locked) {
@@ -132,13 +142,37 @@ export function deriveDeliverableNextAction(
       title: "Campaign archived",
       description: "Unarchive the campaign to release this payout.",
       cta: null,
+      step: "released",
     };
   }
   return {
     tone: "action",
     eyebrow: "Next up",
     title: "Release the payout",
-    description: `Approved and the invoice is paid. ${amountLabel} is ready to transfer.`,
+    description: "Approved and the invoice is paid.",
     cta: "release",
+    step: "released",
   };
+}
+
+export function deriveLockNotice({
+  campaignStatus,
+  cancelledAt,
+  archivedAt,
+  locale,
+}: {
+  campaignStatus: CampaignStatus;
+  cancelledAt: Date | null;
+  archivedAt: Date | null;
+  locale: string;
+}): string | null {
+  const on = (date: Date | null) =>
+    date ? ` on ${formatDate(date, { locale })}` : "";
+  if (campaignStatus === "cancelled") {
+    return `This campaign was cancelled${on(cancelledAt)}. The deliverable is read only, and no payout will be released.`;
+  }
+  if (archivedAt) {
+    return `This campaign was archived${on(archivedAt)}. The deliverable is read only. You can still edit the internal notes on the campaign. Unarchive the campaign to edit.`;
+  }
+  return null;
 }

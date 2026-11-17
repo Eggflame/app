@@ -44,7 +44,11 @@ export function SettlementRail({
         <ReleasedFact stage={stages.released} />
         <StageSlot>{slots.released}</StageSlot>
       </RailStage>
-      <RailStage state={stages.selfBilled.state} label="Self-billed" isLast>
+      <RailStage
+        state={stages.selfBilled.state}
+        label="Self-billed invoice"
+        isLast
+      >
         <SelfBilledFact stage={stages.selfBilled} />
         <StageSlot>{slots.selfBilled}</StageSlot>
       </RailStage>
@@ -71,7 +75,7 @@ function ReleasedFact({ stage }: { stage: SettlementStages["released"] }) {
   if (stage.state === "waiting") {
     return (
       <p className="text-[13px] leading-snug text-muted-foreground">
-        {stage.amountFragment} · waiting on the{" "}
+        {stage.lead}{" "}
         {stage.invoiceHref ? (
           <Link
             href={stage.invoiceHref}
@@ -85,24 +89,29 @@ function ReleasedFact({ stage }: { stage: SettlementStages["released"] }) {
       </p>
     );
   }
-  return <Fact>{stage.fact}</Fact>;
+  return stage.fact ? <Fact>{stage.fact}</Fact> : null;
 }
 
 function SelfBilledFact({ stage }: { stage: SettlementStages["selfBilled"] }) {
   if (stage.state === "done") {
     const label = stage.invoiceNumber
       ? `Invoice ${stage.invoiceNumber}`
-      : "Self-billed invoice";
-    return stage.invoiceUrl ? (
-      <RailLink href={stage.invoiceUrl}>{label}</RailLink>
-    ) : (
-      <Fact>{label}</Fact>
+      : "View invoice";
+    return (
+      <>
+        {stage.fact && <Fact>{stage.fact}</Fact>}
+        {stage.invoiceUrl ? (
+          <RailLink href={stage.invoiceUrl}>{label}</RailLink>
+        ) : (
+          stage.invoiceNumber && <Fact>{label}</Fact>
+        )}
+      </>
     );
   }
   if (stage.state === "error") {
     return <Fact tone="destructive">{stage.fact}</Fact>;
   }
-  return <Fact>{stage.fact}</Fact>;
+  return stage.fact ? <Fact>{stage.fact}</Fact> : null;
 }
 
 export function RailStage({
