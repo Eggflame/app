@@ -182,7 +182,11 @@ test.describe("tracked links", () => {
     );
 
     const main = page.getByRole("main");
-    await expect(main.getByText("3 clicks", { exact: true })).toBeVisible();
+    await expect(
+      main
+        .getByTestId("clicks-headline")
+        .getByText("3 clicks", { exact: true }),
+    ).toBeVisible();
 
     await page
       .getByRole("button", { name: `Reset clicks for ${creatorName}` })
@@ -213,7 +217,11 @@ test.describe("tracked links", () => {
       }),
     ).toBe(0);
 
-    await expect(main.getByText("0 clicks", { exact: true })).toBeVisible();
+    await expect(
+      main
+        .getByTestId("clicks-headline")
+        .getByText("0 clicks", { exact: true }),
+    ).toBeVisible();
     await expect(
       page.getByRole("button", { name: `Reset clicks for ${creatorName}` }),
     ).toHaveCount(0);
@@ -270,7 +278,11 @@ test.describe("tracked links", () => {
     );
 
     const main = page.getByRole("main");
-    await expect(main.getByText("12 clicks", { exact: true })).toBeVisible();
+    await expect(
+      main
+        .getByTestId("clicks-headline")
+        .getByText("12 clicks", { exact: true }),
+    ).toBeVisible();
     const chart = main.getByRole("figure", {
       name: "Daily clicks, last 28 days",
     });

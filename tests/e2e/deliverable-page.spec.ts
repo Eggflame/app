@@ -1,4 +1,4 @@
-import type { Page } from "@playwright/test";
+import type { Locator, Page } from "@playwright/test";
 import { expect, test } from "../fixtures";
 import { prisma } from "../helpers/db";
 import { seedPayoutScenario, uniqueSuffix } from "../helpers/seed";
@@ -9,6 +9,10 @@ async function deliverableIdFor(lineItemId: string): Promise<string> {
     select: { id: true },
   });
   return deliverable.id;
+}
+
+function headline(main: Locator): Locator {
+  return main.getByTestId("clicks-headline");
 }
 
 async function openDeliverable(
@@ -108,9 +112,11 @@ test.describe("deliverable page clicks headline", () => {
 
     const main = await openDeliverable(page, campaignId, deliverableId);
 
-    await expect(main.getByText("1,064 clicks", { exact: true })).toBeVisible();
     await expect(
-      main.getByText("76 excluded as bots", { exact: true }),
+      headline(main).getByText("1,064 clicks", { exact: true }),
+    ).toBeVisible();
+    await expect(
+      headline(main).getByText("76 excluded as bots", { exact: true }),
     ).toBeVisible();
     await expect(
       main.getByRole("button", {
@@ -139,9 +145,11 @@ test.describe("deliverable page clicks headline", () => {
 
     const main = await openDeliverable(page, campaignId, deliverableId);
 
-    await expect(main.getByText("0 clicks", { exact: true })).toBeVisible();
     await expect(
-      main.getByText("0 excluded as bots", { exact: true }),
+      headline(main).getByText("0 clicks", { exact: true }),
+    ).toBeVisible();
+    await expect(
+      headline(main).getByText("0 excluded as bots", { exact: true }),
     ).toBeVisible();
     await expect(
       main.getByRole("figure", { name: "Daily clicks, last 28 days" }),

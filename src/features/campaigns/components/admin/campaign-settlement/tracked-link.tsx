@@ -222,7 +222,10 @@ export function TrackedLink({
 
   return (
     <>
-      <div className="flex flex-wrap items-center gap-x-1.5 gap-y-1">
+      <div
+        data-testid="clicks-headline"
+        className="flex flex-wrap items-center gap-x-1.5 gap-y-1"
+      >
         <span className="text-2xl leading-none font-semibold tracking-tight tabular-nums">
           {clicksCountLabel(shownClicks.clicks)}
         </span>
