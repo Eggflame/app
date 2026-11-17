@@ -128,10 +128,11 @@ export function DailyClicksChart({
                 : [0, scaleMax]
             }
             interval={0}
-            width={28}
+            width={40}
             tickLine={false}
             axisLine={false}
             tickMargin={4}
+            tickFormatter={(value: number) => value.toLocaleString("en-US")}
           />
           <XAxis
             dataKey="day"
