@@ -128,7 +128,7 @@ export function DailyClicksChart({
                 : [0, scaleMax]
             }
             interval={0}
-            width={40}
+            width={52}
             tickLine={false}
             axisLine={false}
             tickMargin={4}
