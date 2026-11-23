@@ -14,8 +14,9 @@ vi.mock("next/headers", () => ({
 
 import { adminUpdateUserAction } from "@/features/auth/actions/admin-update-user";
 import { auth } from "@/lib/auth";
+import { logger } from "@/lib/logger";
 import { db } from "@/lib/prisma";
-import { resolve } from "@/test/helpers";
+import { loggedText, resolve } from "@/test/helpers";
 
 const OLD_EMAIL = "old@example.com";
 const NEW_EMAIL = "new@example.com";
@@ -83,6 +84,9 @@ describe("adminUpdateUserAction", () => {
       },
       data: { name: NEW_EMAIL },
     });
+    const text = loggedText(logger);
+    expect(text).not.toContain(OLD_EMAIL);
+    expect(text).not.toContain(NEW_EMAIL);
   });
 
   it("carries the placeholder name along when it is still the old email", async () => {

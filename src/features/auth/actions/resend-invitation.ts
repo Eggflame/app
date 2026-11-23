@@ -25,7 +25,7 @@ export const resendInvitationAction = adminActionClient
       );
     }
 
-    logger.info(`Invitation resent to ${email}`);
+    logger.info("Invitation resent");
 
     return {
       success: true,

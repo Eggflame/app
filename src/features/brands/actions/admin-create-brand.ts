@@ -48,13 +48,14 @@ export const adminCreateBrandAction = adminActionClient
           headers: await headers(),
         });
       } catch (error: unknown) {
-        logger.error({ err: error, ownerEmail }, "Failed to create user");
+        logger.error(
+          { err: error, email: ownerEmail },
+          "Failed to create user",
+        );
         if (isAPIError(error)) {
           const msg = error.message;
           if (msg.includes("already exists") || msg.includes("duplicate")) {
-            throw new ActionError(
-              `A user with email "${ownerEmail}" already exists`,
-            );
+            throw new ActionError("A user with this email already exists");
           }
           throw new ActionError(msg);
         }
@@ -65,7 +66,7 @@ export const adminCreateBrandAction = adminActionClient
         throw new ActionError("Failed to create user");
       }
 
-      logger.info(`Creating brand ${name} with owner ${ownerEmail}`);
+      logger.info(`Creating brand ${name} for owner ${result.user.id}`);
       const organization = await auth.api.createOrganization({
         body: {
           name,

@@ -67,8 +67,8 @@ const ScalewayProvider: EmailProvider = {
         }),
       });
     } catch (error: unknown) {
-      logger.error(`Failed to send email: ${error}`);
-      throw Error(`Failed to send email to ${to}`);
+      logger.error({ err: error }, "Failed to send email");
+      throw new Error("Failed to send email", { cause: error });
     }
   },
 };

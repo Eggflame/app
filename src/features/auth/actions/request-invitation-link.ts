@@ -32,7 +32,7 @@ export const requestInvitationLinkAction = actionClient
       headers: await headers(),
     });
 
-    logger.info(`Invitation link requested by ${email}`);
+    logger.info(`Invitation link requested by user ${user.id}`);
 
     return { success: true };
   });

@@ -59,9 +59,7 @@ export const adminUpdateUserAction = adminActionClient
       });
     }
 
-    logger.info(
-      `User email changed from ${user.email} to ${email} (${userId})`,
-    );
+    logger.info(`User email changed (${userId})`);
 
     return { success: true };
   });

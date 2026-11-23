@@ -56,7 +56,7 @@ export const adminAddCreatorAction = adminActionClient
       headers: requestHeaders,
     });
 
-    logger.info(`Creator invited: ${email} (${organization.id})`);
+    logger.info(`Creator invited (${organization.id})`);
 
     redirect(`/admin/creators/${organization.id}`);
   });

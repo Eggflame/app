@@ -24,8 +24,9 @@ vi.mock("next/headers", () => ({
 
 import { adminAddCreatorAction } from "@/features/creators/actions/admin-add-creator";
 import { auth } from "@/lib/auth";
+import { logger } from "@/lib/logger";
 import { db } from "@/lib/prisma";
-import { resolve } from "@/test/helpers";
+import { loggedText, resolve } from "@/test/helpers";
 
 const email = "jo@devletters.io";
 
@@ -56,6 +57,7 @@ describe("adminAddCreatorAction", () => {
     expect(db.creator.create).toHaveBeenCalledWith({
       data: { organizationId: "org_1" },
     });
+    expect(loggedText(logger)).not.toContain(email);
   });
 
   it("sends the invitation magic link with the expired-invitation error redirect", async () => {

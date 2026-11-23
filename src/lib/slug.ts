@@ -21,7 +21,7 @@ export async function resolveUniqueSlug(
     n += 1;
     candidate = `${root}-${n}`;
     if (n > 200) {
-      throw new Error(`Could not resolve unique slug for "${base}"`);
+      throw new Error("Could not resolve unique slug");
     }
   }
   return candidate;

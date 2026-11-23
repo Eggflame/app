@@ -35,9 +35,7 @@ describe("resendInvitationAction", () => {
       },
       headers: expect.any(Headers),
     });
-    expect(logger.info).toHaveBeenCalledWith(
-      "Invitation resent to new@brand.test",
-    );
+    expect(logger.info).toHaveBeenCalledWith("Invitation resent");
   });
 
   it("rejects an invalid email at the schema boundary", async () => {

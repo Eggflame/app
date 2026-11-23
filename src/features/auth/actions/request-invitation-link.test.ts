@@ -14,8 +14,9 @@ vi.mock("next/headers", () => ({
 
 import { requestInvitationLinkAction } from "@/features/auth/actions/request-invitation-link";
 import { auth } from "@/lib/auth";
+import { logger } from "@/lib/logger";
 import { db } from "@/lib/prisma";
-import { resolve } from "@/test/helpers";
+import { loggedText, resolve } from "@/test/helpers";
 
 describe("requestInvitationLinkAction", () => {
   beforeEach(() => {
@@ -39,6 +40,7 @@ describe("requestInvitationLinkAction", () => {
       },
       headers: expect.any(Headers),
     });
+    expect(loggedText(logger)).not.toContain(email);
   });
 
   it("silently skips an account that already has a password", async () => {

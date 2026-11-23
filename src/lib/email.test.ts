@@ -193,15 +193,19 @@ describe("email.send with Scaleway credentials", () => {
     expect(mocks.createEmail).toHaveBeenCalledTimes(2);
   });
 
-  it("logs and rethrows a wrapped error naming the recipient when Scaleway fails", async () => {
+  it("logs and rethrows a wrapped error without the recipient when Scaleway fails", async () => {
     const email = await loadEmail(FULL);
-    mocks.createEmail.mockRejectedValue(new Error("scw down"));
+    const cause = new Error("scw down");
+    mocks.createEmail.mockRejectedValue(cause);
 
-    await expect(email.send(OPTIONS)).rejects.toThrow(
-      "Failed to send email to creator@example.com",
-    );
+    const error = await email.send(OPTIONS).catch((e: unknown) => e);
+
+    expect(error).toBeInstanceOf(Error);
+    expect((error as Error).message).toBe("Failed to send email");
+    expect((error as Error).cause).toBe(cause);
     expect(loggerError).toHaveBeenCalledWith(
-      "Failed to send email: Error: scw down",
+      { err: cause },
+      "Failed to send email",
     );
   });
 
