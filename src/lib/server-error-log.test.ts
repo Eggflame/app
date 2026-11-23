@@ -1,11 +1,15 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { logger } from "@/lib/logger";
-import { logRequestError, routeConsoleToLogger } from "@/lib/server-error-log";
+import {
+  flushPendingConsoleErrors,
+  logRequestError,
+  routeConsoleToLogger,
+} from "@/lib/server-error-log";
 
 vi.mock("@/lib/logger");
 
 const request = {
-  path: "/campaigns/abc?tab=payouts",
+  path: "/campaigns/abc?token=secret",
   method: "GET",
   headers: { cookie: "session=secret", authorization: "Bearer secret" },
 };
@@ -32,7 +36,7 @@ describe("logRequestError", () => {
       {
         err: error,
         digest: "123",
-        path: "/campaigns/abc?tab=payouts",
+        path: "/campaigns/abc",
         method: "GET",
         routePath: "/campaigns/[id]",
         routeType: "render",
@@ -101,11 +105,71 @@ describe("routeConsoleToLogger", () => {
     );
   });
 
+  it("logs a console warning with an Error right away", () => {
+    const error = new Error("deprecated");
+
+    console.warn(error);
+
+    expect(logger.warn).toHaveBeenCalledExactlyOnceWith(
+      { err: error },
+      "deprecated",
+    );
+  });
+
+  it("flushes a deferred console error once when the process exits", async () => {
+    const error = new Error("fatal");
+
+    console.error(error);
+    flushPendingConsoleErrors();
+    await nextTick();
+
+    expect(logger.error).toHaveBeenCalledExactlyOnceWith(
+      { err: error },
+      "fatal",
+    );
+    expect(process.listeners("exit")).toContain(flushPendingConsoleErrors);
+  });
+
   it("does not loop when the logger writes to the console", () => {
     vi.mocked(logger.error).mockImplementation(() => console.error("again"));
 
     console.error("first");
 
     expect(logger.error).toHaveBeenCalledExactlyOnceWith("first");
+  });
+
+  describe("when the logger fails or re-enters", () => {
+    const fallback = { error: vi.fn(), warn: vi.fn() };
+
+    beforeEach(() => {
+      console.error = fallback.error;
+      console.warn = fallback.warn;
+      fallback.error.mockClear();
+      routeConsoleToLogger();
+    });
+
+    it("does not loop when the logger writes an Error to the console", async () => {
+      const inner = new Error("again");
+      vi.mocked(logger.error).mockImplementation(() => console.error(inner));
+
+      console.error(new Error("first"));
+      await nextTick();
+      await nextTick();
+
+      expect(logger.error).toHaveBeenCalledTimes(1);
+      expect(fallback.error).toHaveBeenCalledExactlyOnceWith(inner);
+    });
+
+    it("falls back to the original console when the logger throws", async () => {
+      vi.mocked(logger.error).mockImplementation(() => {
+        throw new Error("stdout closed");
+      });
+      const error = new Error("boom");
+
+      console.error(error);
+      await nextTick();
+
+      expect(fallback.error).toHaveBeenCalledExactlyOnceWith(error);
+    });
   });
 });

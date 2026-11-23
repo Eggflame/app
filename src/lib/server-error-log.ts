@@ -2,16 +2,25 @@ import { format } from "node:util";
 import type { Instrumentation } from "next";
 import { logger } from "@/lib/logger";
 
-const reported = new WeakSet<object>();
+type Level = "error" | "warn";
+type ConsoleMethod = (...args: unknown[]) => void;
+
+const reported = new WeakSet<Error>();
+const pending = new Set<() => void>();
+const original: Record<Level, ConsoleMethod> = {
+  error: console.error,
+  warn: console.warn,
+};
 let forwarding = false;
+let exitHooked = false;
 
 export const logRequestError: Instrumentation.onRequestError = (
   error,
   request,
   context,
 ) => {
-  if (typeof error === "object" && error !== null) reported.add(error);
   const err = error instanceof Error ? error : new Error(String(error));
+  reported.add(err);
   const digest =
     typeof error === "object" && error !== null && "digest" in error
       ? String(error.digest)
@@ -21,7 +30,7 @@ export const logRequestError: Instrumentation.onRequestError = (
     {
       err,
       digest,
-      path: request.path,
+      path: request.path.split("?", 1)[0],
       method: request.method,
       routePath: context.routePath,
       routeType: context.routeType,
@@ -31,33 +40,66 @@ export const logRequestError: Instrumentation.onRequestError = (
   );
 };
 
-function guarded(write: () => void) {
-  if (forwarding) return;
+function write(level: Level, args: unknown[], log: () => void) {
+  if (forwarding) {
+    original[level](...args);
+    return;
+  }
   forwarding = true;
   try {
-    write();
+    log();
+  } catch {
+    original[level](...args);
   } finally {
     forwarding = false;
   }
 }
 
-function forward(level: "error" | "warn", args: unknown[]) {
-  const err = args.find((arg) => arg instanceof Error);
+function forward(level: Level, args: unknown[]) {
+  if (forwarding) {
+    original[level](...args);
+    return;
+  }
+  const err = args.find((arg): arg is Error => arg instanceof Error);
   if (!err) {
-    guarded(() => logger[level](format(...args)));
+    write(level, args, () => logger[level](format(...args)));
     return;
   }
   const rest = args.filter((arg) => arg !== err);
   const message = rest.length
     ? `${format(...rest)} ${err.message}`
     : err.message;
+  const log = () => write(level, args, () => logger[level]({ err }, message));
+  if (level === "warn") {
+    log();
+    return;
+  }
   // Next.js prints a request error just before it calls onRequestError, so wait a tick and skip errors that hook already logged.
-  setImmediate(() => {
-    if (!reported.has(err)) guarded(() => logger[level]({ err }, message));
-  });
+  const flush = () => {
+    if (!pending.delete(flush)) return;
+    if (!reported.has(err)) log();
+  };
+  pending.add(flush);
+  setImmediate(flush);
 }
 
+export function flushPendingConsoleErrors() {
+  for (const flush of pending) flush();
+}
+
+const patched: Record<Level, ConsoleMethod> = {
+  error: (...args) => forward("error", args),
+  warn: (...args) => forward("warn", args),
+};
+
 export function routeConsoleToLogger() {
-  console.error = (...args: unknown[]) => forward("error", args);
-  console.warn = (...args: unknown[]) => forward("warn", args);
+  if (console.error === patched.error) return;
+  original.error = console.error;
+  original.warn = console.warn;
+  console.error = patched.error;
+  console.warn = patched.warn;
+  if (!exitHooked) {
+    process.on("exit", flushPendingConsoleErrors);
+    exitHooked = true;
+  }
 }
