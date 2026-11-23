@@ -1,5 +1,11 @@
 import pino from "pino";
 
+function errorReportingFields(mergeObject: object, level: number) {
+  if (level < pino.levels.values.error) return {};
+  const err = "err" in mergeObject ? mergeObject.err : undefined;
+  return err instanceof Error && err.stack ? { stack_trace: err.stack } : {};
+}
+
 export const pinoOptions: pino.LoggerOptions = {
   level: process.env.LOG_LEVEL || "info",
   // 1. Remove unnecessary noisy properties like "pid" and "hostname"
@@ -12,6 +18,7 @@ export const pinoOptions: pino.LoggerOptions = {
   formatters: {
     level: (label) => ({ severity: label.toUpperCase() }),
   },
+  mixin: errorReportingFields,
 
   transport:
     typeof window === "undefined" && process.env.NODE_ENV !== "production"

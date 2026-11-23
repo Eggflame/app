@@ -1,0 +1,111 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { logger } from "@/lib/logger";
+import { logRequestError, routeConsoleToLogger } from "@/lib/server-error-log";
+
+vi.mock("@/lib/logger");
+
+const request = {
+  path: "/campaigns/abc?tab=payouts",
+  method: "GET",
+  headers: { cookie: "session=secret", authorization: "Bearer secret" },
+};
+const context = {
+  routerKind: "App Router",
+  routePath: "/campaigns/[id]",
+  routeType: "render",
+  renderSource: "react-server-components",
+  revalidateReason: undefined,
+} as const;
+
+const nextTick = () => new Promise((done) => setImmediate(done));
+
+describe("logRequestError", () => {
+  beforeEach(() => vi.clearAllMocks());
+
+  it("logs one error entry with the error, request and route", () => {
+    const error = Object.assign(new Error("boom"), { digest: "123" });
+
+    logRequestError(error, request, context);
+
+    expect(logger.error).toHaveBeenCalledTimes(1);
+    expect(logger.error).toHaveBeenCalledWith(
+      {
+        err: error,
+        digest: "123",
+        path: "/campaigns/abc?tab=payouts",
+        method: "GET",
+        routePath: "/campaigns/[id]",
+        routeType: "render",
+        renderSource: "react-server-components",
+      },
+      "boom",
+    );
+    expect(JSON.stringify(vi.mocked(logger.error).mock.calls)).not.toContain(
+      "secret",
+    );
+  });
+
+  it("wraps a thrown value that is not an Error", () => {
+    logRequestError("plain string", request, context);
+
+    const [fields, message] = vi.mocked(logger.error).mock.calls[0];
+    expect(message).toBe("plain string");
+    expect(fields).toMatchObject({ err: expect.any(Error), digest: undefined });
+  });
+});
+
+describe("routeConsoleToLogger", () => {
+  const original = { error: console.error, warn: console.warn };
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    routeConsoleToLogger();
+  });
+
+  afterEach(() => {
+    console.error = original.error;
+    console.warn = original.warn;
+  });
+
+  it("logs console text as one entry", () => {
+    console.warn("cache miss for %s", "/home");
+    console.error("Invariant:", { page: "/home" });
+
+    expect(logger.warn).toHaveBeenCalledWith("cache miss for /home");
+    expect(logger.error).toHaveBeenCalledWith("Invariant: { page: '/home' }");
+  });
+
+  it("logs a console error with its Error under err", async () => {
+    const error = new Error("unhandled");
+
+    console.error("⨯", error);
+    await nextTick();
+
+    expect(logger.error).toHaveBeenCalledExactlyOnceWith(
+      { err: error },
+      "⨯ unhandled",
+    );
+  });
+
+  it("skips an error that onRequestError already logged", async () => {
+    const error = new Error("boom");
+
+    console.error("⨯", error);
+    logRequestError(error, request, context);
+    await nextTick();
+
+    expect(logger.error).toHaveBeenCalledTimes(1);
+    expect(logger.error).toHaveBeenCalledWith(
+      expect.objectContaining({ routePath: "/campaigns/[id]" }),
+      "boom",
+    );
+  });
+
+  it("does not loop when the logger writes to the console", () => {
+    vi.mocked(logger.error).mockImplementation(() => console.error("again"));
+
+    console.error("first");
+
+    expect(logger.error).toHaveBeenCalledExactlyOnceWith("first");
+  });
+});
