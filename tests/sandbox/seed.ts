@@ -1,7 +1,7 @@
 import { mkdir, writeFile } from "node:fs/promises";
 import { z } from "zod";
 import { FakeStripeClient } from "../fakes";
-import { signInAsAdmin } from "../helpers/auth";
+import { signInAsAdmin, signInWithEmail } from "../helpers/auth";
 import { prisma } from "../helpers/db";
 import {
   ADMIN_EMAIL,
@@ -11,6 +11,7 @@ import {
   FAKE_SERVICES_URL,
   SHORT_LINK_BASE_URL,
 } from "../setup/sandbox";
+import { BRAND_DEMO_EMAIL, BRAND_DEMO_PASSWORD } from "./brand-demo";
 import { DEMO_FILE, SANDBOX_DIR } from "./paths";
 import { isScenarioName, scenarios } from "./scenarios";
 
@@ -48,11 +49,21 @@ const main = async () => {
   await stripe.reset();
   const seeded = await scenarios[scenario](stripe);
 
-  const session = (await signInAsAdmin()).find(({ name }) =>
+  const [adminCookies, brandCookies] = await Promise.all([
+    signInAsAdmin(),
+    signInWithEmail(BRAND_DEMO_EMAIL, BRAND_DEMO_PASSWORD),
+  ]);
+  const session = adminCookies.find(({ name }) =>
     name.includes("session_token"),
   );
   if (!session) {
     throw new Error("admin sign-in returned no session cookie");
+  }
+  const brandSession = brandCookies.find(({ name }) =>
+    name.includes("session_token"),
+  );
+  if (!brandSession) {
+    throw new Error("brand sign-in returned no session cookie");
   }
 
   const demo = {
@@ -67,6 +78,12 @@ const main = async () => {
         password: ADMIN_PASSWORD,
         cookie: session,
         landing: "/admin",
+      },
+      brand: {
+        email: BRAND_DEMO_EMAIL,
+        password: BRAND_DEMO_PASSWORD,
+        cookie: brandSession,
+        landing: "/brand",
       },
     },
     seeded,

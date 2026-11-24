@@ -4,11 +4,13 @@ import {
   seedCreatorWithVerifiedConnect,
   seedPayoutScenario,
 } from "../helpers/seed";
+import { type SeededBrandDemo, seedBrandDemo } from "./brand-demo";
 
 export interface SeededIds {
   brandId: string;
   creatorId: string;
   campaignId: string;
+  vectorbase: SeededBrandDemo;
 }
 
 type Scenario = (stripe: FakeStripeClient) => Promise<SeededIds>;
@@ -24,10 +26,12 @@ export const scenarios = {
       brand: { name: "Acme Brand" },
       campaign: { name: "Acme Launch" },
     });
+    const vectorbase = await seedBrandDemo(stripe);
     return {
       brandId: brand.brandId,
       creatorId: creator.creatorId,
       campaignId: campaign.campaignId,
+      vectorbase,
     };
   },
 } satisfies Record<string, Scenario>;
