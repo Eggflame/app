@@ -225,6 +225,8 @@ describe("handleBalanceAvailable", () => {
         lineItem: { is: { creator: { is: { payoutMode: "auto" } } } },
         campaign: {
           is: {
+            status: { not: "cancelled" },
+            OR: [{ archivedAt: null }, { archivedAt: { isSet: false } }],
             invoices: {
               some: {
                 stripeInvoiceStatus: "paid",

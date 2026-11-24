@@ -1,4 +1,8 @@
 import { grossCents } from "@/features/campaigns/invoice-totals";
+import {
+  isCampaignLocked,
+  lockedReleaseMessage,
+} from "@/features/campaigns/lock";
 import { getCreatorStripeAccount } from "@/features/creators/stripe-account";
 import { emitAdminEvent } from "@/features/notifications/admin";
 import {
@@ -119,7 +123,10 @@ export async function releasePayout({
   const loaded = await load(payoutId);
   if (loaded.kind !== "continue") return loaded;
 
-  const checked = checkPreconditions(loaded);
+  const gated = checkReleaseGates(loaded);
+  if (gated.kind !== "continue") return gated;
+
+  const checked = checkPreconditions(gated);
   if (checked.kind !== "continue") return checked;
 
   const eligible = await checkEligibility(checked);
@@ -170,6 +177,26 @@ async function load(payoutId: string): Promise<Loaded | ReleasePayoutResult> {
     };
   }
   return { kind: "continue", payout };
+}
+
+function checkReleaseGates(loaded: Loaded): Loaded | ReleasePayoutResult {
+  const { payout } = loaded;
+  if (isCampaignLocked(payout.campaign)) {
+    return {
+      kind: "ineligible",
+      payoutId: payout.id,
+      reason: lockedReleaseMessage(payout.campaign),
+    };
+  }
+  if (payout.campaign.invoices[0]?.stripeInvoiceStatus !== "paid") {
+    return {
+      kind: "deferred",
+      payoutId: payout.id,
+      reason:
+        "The brand invoice must be paid before this payout can be released",
+    };
+  }
+  return loaded;
 }
 
 function checkPreconditions(loaded: Loaded): Eligible | ReleasePayoutResult {
