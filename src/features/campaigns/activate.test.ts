@@ -356,6 +356,7 @@ describe("activateCampaign", () => {
     vi.mocked(db.campaign.findUnique)
       .mockResolvedValueOnce(buildCampaign() as never)
       .mockResolvedValueOnce(buildDraftInvoiceCampaign() as never)
+      .mockResolvedValueOnce(buildCampaign() as never)
       .mockResolvedValueOnce(buildCampaign({ status: "active" }) as never);
     happyPath();
 
@@ -383,6 +384,7 @@ describe("activateCampaign", () => {
     vi.mocked(db.campaign.findUnique)
       .mockResolvedValueOnce(buildCampaign() as never)
       .mockResolvedValueOnce(buildDraftInvoiceCampaign() as never)
+      .mockResolvedValueOnce(buildCampaign() as never)
       .mockResolvedValueOnce(buildCampaign({ status: "active" }) as never);
     happyPath();
     resolve(ensureDraftInvoice, {
@@ -400,6 +402,7 @@ describe("activateCampaign", () => {
     vi.mocked(db.campaign.findUnique)
       .mockResolvedValueOnce(buildCampaign() as never)
       .mockResolvedValueOnce(buildDraftInvoiceCampaign() as never)
+      .mockResolvedValueOnce(buildCampaign() as never)
       .mockResolvedValueOnce(buildCampaign({ status: "active" }) as never);
     happyPath();
     resolve(ensureDeliverablesForCampaign, 1);
@@ -418,7 +421,8 @@ describe("activateCampaign", () => {
   it("fails when the atomic flip loses the race (another request activated first)", async () => {
     vi.mocked(db.campaign.findUnique)
       .mockResolvedValueOnce(buildCampaign() as never)
-      .mockResolvedValueOnce(buildDraftInvoiceCampaign() as never);
+      .mockResolvedValueOnce(buildDraftInvoiceCampaign() as never)
+      .mockResolvedValueOnce(buildCampaign() as never);
     happyPath();
     resolve(db.campaign.updateMany, { count: 0 });
 
@@ -484,12 +488,11 @@ describe("activateCampaign", () => {
       happyPath();
       const payouts = payoutCollection({ uniqueLineItem: true });
       vi.mocked(db.campaign.findUnique).mockImplementation((async (args: {
-        select?: unknown;
-        include?: unknown;
+        select?: { brand?: unknown };
       }) =>
-        "include" in args && args.include
-          ? twoLineItems()
-          : buildDraftInvoiceCampaign()) as never);
+        args.select?.brand
+          ? buildDraftInvoiceCampaign()
+          : twoLineItems()) as never);
       vi.mocked(db.campaign.updateMany)
         .mockResolvedValueOnce({ count: 1 })
         .mockResolvedValueOnce({ count: 0 });
@@ -516,7 +519,9 @@ describe("activateCampaign", () => {
         .mockResolvedValueOnce(twoLineItems() as never)
         .mockResolvedValueOnce(buildDraftInvoiceCampaign() as never)
         .mockResolvedValueOnce(twoLineItems() as never)
+        .mockResolvedValueOnce(twoLineItems() as never)
         .mockResolvedValueOnce(buildDraftInvoiceCampaign() as never)
+        .mockResolvedValueOnce(twoLineItems() as never)
         .mockResolvedValueOnce(twoLineItems() as never);
       vi.mocked(db.campaign.updateMany)
         .mockRejectedValueOnce(new Error("DB down"))
@@ -532,6 +537,73 @@ describe("activateCampaign", () => {
         "li_1",
         "li_2",
       ]);
+    });
+  });
+
+  describe("a stale activation", () => {
+    beforeEach(() => {
+      vi.mocked(db.campaign.findUnique).mockReset();
+      vi.mocked(db.campaign.updateMany).mockReset();
+    });
+
+    it("writes no payouts once another request activated the campaign in another currency", async () => {
+      happyPath();
+      vi.mocked(db.campaign.findUnique)
+        .mockResolvedValueOnce(buildCampaign({ currency: "EUR" }) as never)
+        .mockResolvedValueOnce(buildDraftInvoiceCampaign() as never)
+        .mockResolvedValueOnce(
+          buildCampaign({ status: "active", currency: "USD" }) as never,
+        );
+
+      const result = await activateCampaign("cmp_1", opts);
+
+      expect(result).toEqual({
+        kind: "failed",
+        reason: "Campaign was already activated by another request.",
+      });
+      expect(db.payout.updateMany).not.toHaveBeenCalled();
+      expect(db.payout.create).not.toHaveBeenCalled();
+      expect(db.campaign.updateMany).not.toHaveBeenCalled();
+    });
+
+    it("writes no payouts once the campaign was cancelled meanwhile", async () => {
+      happyPath();
+      vi.mocked(db.campaign.findUnique)
+        .mockResolvedValueOnce(buildCampaign() as never)
+        .mockResolvedValueOnce(buildDraftInvoiceCampaign() as never)
+        .mockResolvedValueOnce(buildCampaign({ status: "cancelled" }) as never);
+
+      const result = await activateCampaign("cmp_1", opts);
+
+      expect(result).toEqual({
+        kind: "failed",
+        reason: 'Campaign cannot be activated from status "cancelled"',
+      });
+      expect(db.payout.updateMany).not.toHaveBeenCalled();
+      expect(db.payout.create).not.toHaveBeenCalled();
+    });
+
+    it("seeds payouts from the line items and currency current right before the flip", async () => {
+      happyPath();
+      resolve(db.campaign.updateMany, { count: 1 });
+      vi.mocked(db.campaign.findUnique)
+        .mockResolvedValueOnce(buildCampaign({ currency: "EUR" }) as never)
+        .mockResolvedValueOnce(buildDraftInvoiceCampaign() as never)
+        .mockResolvedValueOnce(
+          buildCampaign({
+            currency: "USD",
+            lineItems: [buildLineItem(25_000, "li_2")],
+          }) as never,
+        )
+        .mockResolvedValueOnce(buildCampaign({ status: "active" }) as never);
+
+      const result = await activateCampaign("cmp_1", opts);
+
+      expect(result.kind).toBe("activated");
+      expect(db.payout.create).toHaveBeenCalledOnce();
+      expect(db.payout.create).toHaveBeenCalledWith({
+        data: { campaignId: "cmp_1", lineItemId: "li_2", currency: "USD" },
+      });
     });
   });
 

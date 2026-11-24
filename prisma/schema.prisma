@@ -469,9 +469,9 @@ model Payout {
   createdAt        DateTime @default(now())
   updatedAt        DateTime @updatedAt
 
-  // ISO 4217, snapshotted from Campaign.currency at payout creation time.
-  // Never mutated after creation. The immutable record of what the creator
-  // earns in campaign currency. Transfer math converts this to EUR via FX.
+  // ISO 4217, snapshotted from Campaign.currency. Fixed once the campaign is
+  // active; only a retried activation realigns it while the campaign is still
+  // a draft. Transfer math converts this to EUR via FX.
   currency String @default("EUR")
 
   campaignId String   @db.ObjectId

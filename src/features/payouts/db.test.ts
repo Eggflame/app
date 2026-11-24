@@ -357,6 +357,7 @@ describe("ensurePayoutRecords", () => {
 
     expect(db.payout.updateMany).toHaveBeenCalledWith({
       where: {
+        campaignId: "cmp_1",
         lineItemId: { in: ["li_1"] },
         OR: [
           { stripeTransferId: null },
@@ -401,7 +402,7 @@ describe("ensurePayoutRecords", () => {
         lineItemIds: ["li_1"],
         currency: "EUR",
       }),
-    ).resolves.toBe(1);
+    ).resolves.toBe(0);
     expect(db.payout.findFirst).toHaveBeenCalledWith({
       where: { lineItemId: "li_1" },
     });

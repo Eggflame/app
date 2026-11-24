@@ -128,8 +128,9 @@ const isUniqueViolation = (error: unknown) =>
  * Creates the payout for each line item that has none yet. A line item has at
  * most one payout: the partial unique index on `payout.lineItemId` refuses a
  * second one, so a concurrent activation that loses the insert reuses the
- * winner's payout. A payout left by a failed activation is reused, with its
- * currency realigned in case the draft switched brand since.
+ * winner's payout. A pending payout left by a failed activation of this
+ * campaign is reused, with its currency realigned in case the draft switched
+ * brand since. Call only while the campaign is a draft.
  */
 export async function ensurePayoutRecords(data: {
   campaignId: string;
@@ -139,6 +140,7 @@ export async function ensurePayoutRecords(data: {
 }) {
   await db.payout.updateMany({
     where: {
+      campaignId: data.campaignId,
       lineItemId: { in: data.lineItemIds },
       OR: [{ stripeTransferId: null }, { stripeTransferId: { isSet: false } }],
       currency: { not: data.currency },
@@ -152,7 +154,7 @@ export async function ensurePayoutRecords(data: {
   const covered = new Set(existing.map((payout) => payout.lineItemId));
   const missing = data.lineItemIds.filter((id) => !covered.has(id));
 
-  await Promise.all(
+  const created = await Promise.all(
     missing.map(async (lineItemId) => {
       try {
         await db.payout.create({
@@ -162,14 +164,16 @@ export async function ensurePayoutRecords(data: {
             currency: data.currency,
           },
         });
+        return true;
       } catch (error) {
         if (!isUniqueViolation(error)) throw error;
         const winner = await db.payout.findFirst({ where: { lineItemId } });
         if (!winner) throw error;
+        return false;
       }
     }),
   );
-  return missing.length;
+  return created.filter(Boolean).length;
 }
 
 export async function getPayoutsByCampaignId(campaignId: string) {

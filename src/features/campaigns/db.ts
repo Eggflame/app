@@ -142,6 +142,18 @@ export const getCampaignForActivation = async (id: string) => {
   });
 };
 
+export const getCampaignForPayoutSeeding = async (id: string) => {
+  return await db.campaign.findUnique({
+    where: { id },
+    select: {
+      id: true,
+      status: true,
+      currency: true,
+      lineItems: { select: { id: true } },
+    },
+  });
+};
+
 export const getCampaignWithInvoicesAndPayouts = async (id: string) => {
   return await db.campaign.findUnique({
     where: { id },
