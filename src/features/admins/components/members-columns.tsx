@@ -7,5 +7,6 @@ export interface Member {
     name: string | null;
     email: string;
     role: string | null;
+    accounts: { id: string }[];
   };
 }

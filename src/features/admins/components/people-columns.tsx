@@ -22,7 +22,7 @@ export type Person =
       name: string | null;
       email: string;
       role: string;
-      status: "active";
+      status: "active" | "invited";
       date: Date | string;
     }
   | {
@@ -50,6 +50,7 @@ export function createPeopleColumns(
         const p = row.original;
         const initials = (p.name || p.email).slice(0, 2).toUpperCase();
         const isInvitation = p.kind === "invitation";
+        const isPendingMember = p.kind === "member" && p.status === "invited";
 
         return (
           <div className="flex items-center gap-3">
@@ -63,12 +64,15 @@ export function createPeopleColumns(
               {initials}
             </div>
             <div className="min-w-0">
-              <div
-                className={`truncate text-sm ${
-                  isInvitation ? "text-muted-foreground" : "font-medium"
-                }`}
-              >
-                {p.name || p.email}
+              <div className="flex items-center gap-2">
+                <div
+                  className={`truncate text-sm ${
+                    isInvitation ? "text-muted-foreground" : "font-medium"
+                  }`}
+                >
+                  {p.name || p.email}
+                </div>
+                {isPendingMember && <Badge variant="secondary">Invited</Badge>}
               </div>
               {p.name && (
                 <div className="text-muted-foreground text-xs truncate">
@@ -110,7 +114,9 @@ export function createPeopleColumns(
       ),
       cell: ({ row }) => (
         <span className="text-muted-foreground text-sm">
-          {formatDate(row.original.date)}
+          {row.original.status === "invited"
+            ? `Invited ${formatDate(row.original.date)}`
+            : formatDate(row.original.date)}
         </span>
       ),
     },
