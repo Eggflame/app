@@ -1,0 +1,21 @@
+import { CampaignsTable } from "@/features/brand-app/campaign/components/campaigns-table";
+import { getBrandCampaigns } from "@/features/brand-app/campaign/db";
+import { buildBrandCampaignListRows } from "@/features/brand-app/campaign/view-model";
+import { requireBrand } from "@/lib/auth-helpers";
+import { getLocale } from "@/lib/locale";
+
+export default async function BrandCampaignsPage() {
+  const { brand } = await requireBrand();
+  const [campaigns, locale] = await Promise.all([
+    getBrandCampaigns(brand.id),
+    getLocale(),
+  ]);
+  const rows = buildBrandCampaignListRows(campaigns);
+
+  return (
+    <div className="flex flex-col gap-6">
+      <h1 className="text-2xl font-semibold tracking-tight">Campaigns</h1>
+      <CampaignsTable rows={rows} locale={locale} />
+    </div>
+  );
+}
