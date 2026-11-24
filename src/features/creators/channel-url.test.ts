@@ -350,3 +350,23 @@ describe("resolveChannelUrl", () => {
     expect(resolveChannelUrl("other", "ArjanCodes")).toBeNull();
   });
 });
+
+describe("resolveChannelUrl with an unsafe stored URL", () => {
+  it.each([
+    "javascript:alert(1)",
+    "data:text/html,<script>alert(1)</script>",
+    "ftp://example.com/file",
+  ])("returns no link for %s", (url) => {
+    expect(resolveChannelUrl("youtube", "my channel", url)).toBeNull();
+    expect(resolveChannelUrl("other", "my channel", url)).toBeNull();
+  });
+
+  it("still returns an http or https stored URL", () => {
+    expect(resolveChannelUrl("other", "my channel", "http://example.com")).toBe(
+      "http://example.com",
+    );
+    expect(
+      resolveChannelUrl("other", "my channel", "https://example.com/a"),
+    ).toBe("https://example.com/a");
+  });
+});

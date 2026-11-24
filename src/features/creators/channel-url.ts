@@ -182,11 +182,16 @@ export function parseChannelHandleInput(
  * URL (which keeps the full path) over the handle itself; a plain handle
  * builds the platform URL and only falls back to the stored one for `other`.
  */
+function isWebUrl(value: string): boolean {
+  return /^https?:\/\//i.test(value.trim());
+}
+
 export function resolveChannelUrl(
   platform: ChannelPlatform,
   handle: string,
   url?: string | null,
 ): string | null {
-  if (isUrlShaped(handle)) return url || buildChannelUrl(platform, handle);
-  return buildChannelUrl(platform, handle) ?? (url || null);
+  const stored = url && isWebUrl(url) ? url : null;
+  if (isUrlShaped(handle)) return stored || buildChannelUrl(platform, handle);
+  return buildChannelUrl(platform, handle) ?? stored;
 }

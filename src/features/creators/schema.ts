@@ -1,5 +1,7 @@
 import { z } from "zod";
 
+const httpUrl = (error: string) => z.url({ protocol: /^https?$/, error });
+
 export const channelPlatformSchema = z.enum([
   "youtube",
   "instagram",
@@ -25,7 +27,7 @@ const channelEntryObjectSchema = z.object({
   id: z.string().optional(),
   platform: channelPlatformSchema,
   handle: z.string().min(1, "Handle is required"),
-  url: z.url("Invalid URL").optional().or(z.literal("")),
+  url: httpUrl("Invalid URL").optional().or(z.literal("")),
   followerCount: z.number().int().min(0, "Must be 0 or more").optional(),
 });
 
@@ -78,9 +80,9 @@ export const creatorProfileSchema = z.object({
   organizationId: z.string(),
   name: z.string().min(2, "Name must be at least 2 characters"),
   slug: z.string().min(2, "Slug must be at least 2 characters"),
-  linkedin: z.url("Invalid LinkedIn URL").optional().or(z.literal("")),
-  youtube: z.url("Invalid YouTube URL").optional().or(z.literal("")),
-  substack: z.url("Invalid Substack URL").optional().or(z.literal("")),
+  linkedin: httpUrl("Invalid LinkedIn URL").optional().or(z.literal("")),
+  youtube: httpUrl("Invalid YouTube URL").optional().or(z.literal("")),
+  substack: httpUrl("Invalid Substack URL").optional().or(z.literal("")),
 });
 
 export type CreatorProfileInput = z.infer<typeof creatorProfileSchema>;
