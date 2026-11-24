@@ -82,6 +82,7 @@ describe("syncInvoiceFromStripe", () => {
         stripeInvoicePaidAt: new Date(1_700_000_000 * 1000),
         stripeInvoiceVoidedAt: null,
         stripeInvoiceDueDate: new Date(1_699_000_000 * 1000),
+        stripeInvoiceFinalizedAt: null,
         stripeInvoiceHostedUrl: "https://invoice.stripe.com/i/abc",
         stripeInvoicePdf: "https://invoice.stripe.com/i/abc.pdf",
         stripeInvoiceDescription: "Spring Drop",

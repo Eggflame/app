@@ -41,7 +41,11 @@ describe("extractStripeInvoiceFields", () => {
         amount_due: 500_000,
         amount_paid: 500_000,
         currency: "usd",
-        status_transitions: { paid_at: 1_700_000_000, voided_at: null },
+        status_transitions: {
+          paid_at: 1_700_000_000,
+          voided_at: null,
+          finalized_at: 1_699_900_000,
+        },
         due_date: 1_700_086_400,
         hosted_invoice_url: "https://invoice.stripe.com/i/abc",
         invoice_pdf: "https://invoice.stripe.com/i/abc.pdf",
@@ -58,6 +62,7 @@ describe("extractStripeInvoiceFields", () => {
       stripeInvoicePaidAt: new Date(1_700_000_000_000),
       stripeInvoiceVoidedAt: null,
       stripeInvoiceDueDate: new Date(1_700_086_400_000),
+      stripeInvoiceFinalizedAt: new Date(1_699_900_000_000),
       stripeInvoiceHostedUrl: "https://invoice.stripe.com/i/abc",
       stripeInvoicePdf: "https://invoice.stripe.com/i/abc.pdf",
       stripeInvoiceDescription: "Campaign: Summer launch",
@@ -65,7 +70,7 @@ describe("extractStripeInvoiceFields", () => {
     });
   });
 
-  it("returns exactly the twelve mirror columns", () => {
+  it("returns exactly the thirteen mirror columns", () => {
     expect(
       Object.keys(extractStripeInvoiceFields(buildInvoice({}))).sort(),
     ).toEqual(
@@ -76,6 +81,7 @@ describe("extractStripeInvoiceFields", () => {
         "stripeInvoiceCurrency",
         "stripeInvoiceDescription",
         "stripeInvoiceDueDate",
+        "stripeInvoiceFinalizedAt",
         "stripeInvoiceHostedUrl",
         "stripeInvoicePdf",
         "stripeInvoicePaidAt",
@@ -212,15 +218,21 @@ describe("extractStripeInvoiceFields", () => {
   });
 
   describe("epoch to Date conversion", () => {
-    it("converts paid_at and due_date from Unix seconds", () => {
+    it("converts paid_at, finalized_at and due_date from Unix seconds", () => {
       const out = extractStripeInvoiceFields(
         buildInvoice({
-          status_transitions: { paid_at: 1_609_459_200 },
+          status_transitions: {
+            paid_at: 1_609_459_200,
+            finalized_at: 1_609_372_800,
+          },
           due_date: 1_612_137_600,
         }),
       );
       expect(out.stripeInvoicePaidAt?.toISOString()).toBe(
         "2021-01-01T00:00:00.000Z",
+      );
+      expect(out.stripeInvoiceFinalizedAt?.toISOString()).toBe(
+        "2020-12-31T00:00:00.000Z",
       );
       expect(out.stripeInvoiceDueDate?.toISOString()).toBe(
         "2021-02-01T00:00:00.000Z",
@@ -229,17 +241,25 @@ describe("extractStripeInvoiceFields", () => {
 
     it("converts epoch 0 to the Unix epoch Date rather than null", () => {
       const out = extractStripeInvoiceFields(
-        buildInvoice({ status_transitions: { paid_at: 0 }, due_date: 0 }),
+        buildInvoice({
+          status_transitions: { paid_at: 0, finalized_at: 0 },
+          due_date: 0,
+        }),
       );
       expect(out.stripeInvoicePaidAt).toEqual(new Date(0));
+      expect(out.stripeInvoiceFinalizedAt).toEqual(new Date(0));
       expect(out.stripeInvoiceDueDate).toEqual(new Date(0));
     });
 
     it("returns null for null timestamps", () => {
       const out = extractStripeInvoiceFields(
-        buildInvoice({ status_transitions: { paid_at: null }, due_date: null }),
+        buildInvoice({
+          status_transitions: { paid_at: null, finalized_at: null },
+          due_date: null,
+        }),
       );
       expect(out.stripeInvoicePaidAt).toBeNull();
+      expect(out.stripeInvoiceFinalizedAt).toBeNull();
       expect(out.stripeInvoiceDueDate).toBeNull();
     });
 
@@ -248,15 +268,16 @@ describe("extractStripeInvoiceFields", () => {
         buildInvoice({ status_transitions: {}, due_date: undefined }),
       );
       expect(out.stripeInvoicePaidAt).toBeNull();
+      expect(out.stripeInvoiceFinalizedAt).toBeNull();
       expect(out.stripeInvoiceDueDate).toBeNull();
     });
 
-    it("returns null for paid_at when status_transitions is missing", () => {
-      expect(
-        extractStripeInvoiceFields(
-          buildInvoice({ status_transitions: undefined }),
-        ).stripeInvoicePaidAt,
-      ).toBeNull();
+    it("returns null for paid_at and finalized_at when status_transitions is missing", () => {
+      const out = extractStripeInvoiceFields(
+        buildInvoice({ status_transitions: undefined }),
+      );
+      expect(out.stripeInvoicePaidAt).toBeNull();
+      expect(out.stripeInvoiceFinalizedAt).toBeNull();
     });
   });
 

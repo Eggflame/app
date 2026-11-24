@@ -1,7 +1,8 @@
 import { isCampaignLocked } from "@/features/campaigns/lock";
-import type {
-  CreateCampaignInput,
-  UpdateCampaignInput,
+import {
+  type CreateCampaignInput,
+  parseCampaignDate,
+  type UpdateCampaignInput,
 } from "@/features/campaigns/schema";
 import type { CampaignStatus } from "@/features/campaigns/status";
 import { creatorVatSelect } from "@/features/self-billed-invoices/vat-treatment";
@@ -322,6 +323,12 @@ export const createCampaign = async (
       ...(typeof campaignData.paymentTermsDays === "number" && {
         paymentTermsDays: campaignData.paymentTermsDays,
       }),
+      ...(campaignData.startDate !== undefined && {
+        startDate: parseCampaignDate(campaignData.startDate),
+      }),
+      ...(campaignData.endDate !== undefined && {
+        endDate: parseCampaignDate(campaignData.endDate),
+      }),
       ...(lineItems &&
         lineItems.length > 0 && {
           lineItems: {
@@ -362,7 +369,9 @@ const changesMoreThanNotes = (
   data.lineItems !== undefined ||
   data.platformFeeAmount !== undefined ||
   data.platformFeePercent !== undefined ||
-  data.paymentTermsDays !== undefined;
+  data.paymentTermsDays !== undefined ||
+  data.startDate !== undefined ||
+  data.endDate !== undefined;
 
 export const updateCampaign = async (
   id: string,
@@ -440,6 +449,12 @@ export const updateCampaign = async (
   }
   if (data.paymentTermsDays !== undefined) {
     scalarData.paymentTermsDays = data.paymentTermsDays;
+  }
+  if (data.startDate !== undefined) {
+    scalarData.startDate = parseCampaignDate(data.startDate);
+  }
+  if (data.endDate !== undefined) {
+    scalarData.endDate = parseCampaignDate(data.endDate);
   }
   if (Object.keys(scalarData).length > 0) {
     operations.push(db.campaign.update({ where: { id }, data: scalarData }));

@@ -4,6 +4,7 @@ import {
   createSafeActionClient,
   DEFAULT_SERVER_ERROR_MESSAGE,
 } from "next-safe-action";
+import { getBrandForMember } from "@/features/brand-app/db";
 import { getCreatorForMember } from "@/features/creator-app/db";
 import { getPlatformByOrganizationId } from "@/features/platform/db";
 import { auth } from "@/lib/auth";
@@ -81,3 +82,36 @@ export const creatorActionClient = creatorContextClient.use(
     return result;
   },
 );
+
+export const brandActionClient = sessionActionClient
+  .use(async ({ next, ctx }) => {
+    if (ctx.user.role === "admin") {
+      throw new ActionError("Unauthorized");
+    }
+
+    const found = await getBrandForMember(
+      ctx.user.id,
+      ctx.session.activeOrganizationId,
+    );
+    if (!found) {
+      throw new ActionError("Unauthorized");
+    }
+
+    const { organization, ...brand } = found;
+    return next({
+      ctx: {
+        brand: {
+          ...brand,
+          name: organization.name,
+        },
+        organization,
+      },
+    });
+  })
+  .use(async ({ next }) => {
+    const result = await next();
+    if (result.success) {
+      revalidatePath("/brand", "layout");
+    }
+    return result;
+  });

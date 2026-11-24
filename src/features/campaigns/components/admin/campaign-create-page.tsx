@@ -62,6 +62,7 @@ import {
   platformFeeCents,
 } from "@/features/campaigns/platform-fee";
 import {
+  campaignDateSchema,
   createCampaignSchema,
   paymentTermsDaysSchema,
   platformFeePercentSchema,
@@ -118,6 +119,8 @@ const formSchema = createCampaignSchema.extend({
   platformFeeAmount: z.number().min(0),
   platformFeePercent: platformFeePercentSchema.nullable(),
   paymentTermsDays: paymentTermsDaysSchema.nullable(),
+  startDate: campaignDateSchema.or(z.literal("")),
+  endDate: campaignDateSchema.or(z.literal("")),
   lineItems: z.array(
     z.object({
       description: z.string(),
@@ -140,6 +143,8 @@ function emptyDefaults(): FormValues {
     platformFeeAmount: 0,
     platformFeePercent: DEFAULT_PLATFORM_FEE_PERCENT,
     paymentTermsDays: null,
+    startDate: "",
+    endDate: "",
     lineItems: [],
   };
 }
@@ -296,6 +301,8 @@ export function CampaignCreatePage({
         platformFeeAmount: values.platformFeeAmount,
         platformFeePercent: values.platformFeePercent,
         paymentTermsDays: values.paymentTermsDays,
+        startDate: values.startDate || null,
+        endDate: values.endDate || null,
         lineItems: values.lineItems.length
           ? values.lineItems.map((li) => ({
               description: li.description,
@@ -422,6 +429,44 @@ export function CampaignCreatePage({
                 </Field>
               )}
             />
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <Controller
+                control={form.control}
+                name="startDate"
+                render={({ field, fieldState }) => (
+                  <Field data-invalid={fieldState.invalid || undefined}>
+                    <FieldLabel htmlFor="startDate">Start date</FieldLabel>
+                    <Input
+                      id="startDate"
+                      type="date"
+                      {...field}
+                      aria-invalid={fieldState.invalid || undefined}
+                    />
+                    {fieldState.error?.message ? (
+                      <FieldError>{fieldState.error.message}</FieldError>
+                    ) : null}
+                  </Field>
+                )}
+              />
+              <Controller
+                control={form.control}
+                name="endDate"
+                render={({ field, fieldState }) => (
+                  <Field data-invalid={fieldState.invalid || undefined}>
+                    <FieldLabel htmlFor="endDate">End date</FieldLabel>
+                    <Input
+                      id="endDate"
+                      type="date"
+                      {...field}
+                      aria-invalid={fieldState.invalid || undefined}
+                    />
+                    {fieldState.error?.message ? (
+                      <FieldError>{fieldState.error.message}</FieldError>
+                    ) : null}
+                  </Field>
+                )}
+              />
+            </div>
             <Controller
               control={form.control}
               name="paymentTermsDays"

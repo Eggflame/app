@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   addressSchema,
+  brandBillingInfoSchema,
   brandProfileSchema,
   createBrandSchema,
   currencySchema,
@@ -199,5 +200,42 @@ describe("brandProfileSchema", () => {
     expect(
       brandProfileSchema.safeParse({ ...base, website: "acme" }).success,
     ).toBe(false);
+  });
+});
+
+describe("brandBillingInfoSchema", () => {
+  const validBilling = {
+    billingEmail: "billing@vectorbase.dev",
+    billingAddress: {
+      line1: "Torstrasse 140",
+      city: "Berlin",
+      postalCode: "10119",
+      country: "DE",
+    },
+    taxId: "DE314159265",
+    taxIdType: "eu_vat",
+  };
+
+  it("accepts valid EU billing info with a tax ID", () => {
+    expect(brandBillingInfoSchema.safeParse(validBilling).success).toBe(true);
+  });
+
+  it("requires taxId for EU countries", () => {
+    const result = brandBillingInfoSchema.safeParse({
+      ...validBilling,
+      taxId: "   ",
+    });
+    expect(result.success).toBe(false);
+    expect(result.error?.issues[0]?.path).toEqual(["taxId"]);
+  });
+
+  it("allows blank taxId outside the EU", () => {
+    expect(
+      brandBillingInfoSchema.safeParse({
+        ...validBilling,
+        billingAddress: { ...validBilling.billingAddress, country: "US" },
+        taxId: "",
+      }).success,
+    ).toBe(true);
   });
 });

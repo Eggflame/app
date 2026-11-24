@@ -15,6 +15,14 @@ vi.mock("@/features/auth/db", () => ({
   hasPassword: vi.fn(),
 }));
 
+vi.mock("@/features/brands/db", () => ({
+  getBrandByOrganizationId: vi.fn(),
+}));
+
+vi.mock("@/features/creators/db", () => ({
+  getCreatorByOrganizationId: vi.fn(),
+}));
+
 vi.mock("next/headers", () => ({
   headers: vi.fn(async () => new Headers({ cookie: "session=1" })),
 }));
@@ -30,6 +38,8 @@ vi.mock("next/navigation", () => ({
 
 import { notFound, redirect } from "next/navigation";
 import { hasPassword } from "@/features/auth/db";
+import { getBrandByOrganizationId } from "@/features/brands/db";
+import { getCreatorByOrganizationId } from "@/features/creators/db";
 import { auth } from "@/lib/auth";
 import { resolve } from "@/test/helpers";
 import {
@@ -37,6 +47,8 @@ import {
   isAuthenticated,
   requireAdmin,
   requireAuth,
+  requireBrand,
+  requireCreator,
   setActiveOrganization,
 } from "./auth-helpers";
 
@@ -252,5 +264,68 @@ describe("requireAdmin", () => {
 
     await expect(requireAdmin()).rejects.toThrow("NEXT_REDIRECT:/set-password");
     expect(notFound).not.toHaveBeenCalled();
+  });
+});
+
+describe("requireBrand", () => {
+  it("returns session, user, organization and brand for a brand member", async () => {
+    setSession(session({ user: { id: "usr_brand", role: "user" } }));
+    resolve(auth.api.getFullOrganization, {
+      id: "org_brand",
+      name: "Vectorbase",
+      slug: "vectorbase",
+    });
+    resolve(getBrandByOrganizationId, {
+      id: "brd_1",
+      organizationId: "org_brand",
+    });
+
+    const result = await requireBrand();
+
+    expect(result).toEqual({
+      session: { id: "ses_1", activeOrganizationId: "org_1" },
+      user: { id: "usr_brand", role: "user" },
+      organization: {
+        id: "org_brand",
+        name: "Vectorbase",
+        slug: "vectorbase",
+      },
+      brand: {
+        id: "brd_1",
+        organizationId: "org_brand",
+        name: "Vectorbase",
+      },
+    });
+    expect(getBrandByOrganizationId).toHaveBeenCalledWith("org_brand");
+  });
+
+  it("redirects to /login when unauthenticated", async () => {
+    setSession(null);
+
+    await expect(requireBrand()).rejects.toThrow("NEXT_REDIRECT:/login");
+    expect(notFound).not.toHaveBeenCalled();
+  });
+
+  it("404s an admin", async () => {
+    await expect(requireBrand()).rejects.toThrow("NEXT_NOT_FOUND");
+    expect(getBrandByOrganizationId).not.toHaveBeenCalled();
+  });
+
+  it("404s a creator or user whose organization has no brand", async () => {
+    setSession(session({ user: { id: "usr_creator", role: "user" } }));
+    resolve(getBrandByOrganizationId, null);
+
+    await expect(requireBrand()).rejects.toThrow("NEXT_NOT_FOUND");
+    expect(notFound).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("requireCreator", () => {
+  it("404s a brand user whose organization has no creator", async () => {
+    setSession(session({ user: { id: "usr_brand", role: "user" } }));
+    resolve(getCreatorByOrganizationId, null);
+
+    await expect(requireCreator()).rejects.toThrow("NEXT_NOT_FOUND");
+    expect(notFound).toHaveBeenCalledTimes(1);
   });
 });

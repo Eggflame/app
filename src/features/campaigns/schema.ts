@@ -32,6 +32,24 @@ export const paymentTermsDaysSchema = z
   .min(0, "Payment terms must be between 0 and 365 days")
   .max(365, "Payment terms must be between 0 and 365 days");
 
+export const campaignDateSchema = z
+  .string()
+  .regex(/^\d{4}-\d{2}-\d{2}$/, "Enter a valid date");
+
+export function parseCampaignDate(
+  value: string | null | undefined,
+): Date | null {
+  if (!value) return null;
+  return new Date(`${value}T00:00:00.000Z`);
+}
+
+export function formatCampaignDateInput(
+  value: Date | null | undefined,
+): string {
+  if (!value) return "";
+  return value.toISOString().slice(0, 10);
+}
+
 export const getCampaignsSchema = z.object({
   cursor: z.string().nullable().optional(),
   order: z.literal("asc").or(z.literal("desc")).nullable().optional(),
@@ -55,6 +73,8 @@ export const createCampaignSchema = z.object({
   platformFeeAmount: z.number().min(0, "Fee must be non-negative").optional(),
   platformFeePercent: platformFeePercentSchema.nullable().optional(),
   paymentTermsDays: paymentTermsDaysSchema.nullable().optional(),
+  startDate: campaignDateSchema.nullable().optional(),
+  endDate: campaignDateSchema.nullable().optional(),
 });
 
 export type CreateCampaignInput = z.infer<typeof createCampaignSchema>;
@@ -82,6 +102,8 @@ export const updateCampaignSchema = z.object({
   platformFeeAmount: z.number().min(0, "Fee must be non-negative").optional(),
   platformFeePercent: platformFeePercentSchema.nullable().optional(),
   paymentTermsDays: paymentTermsDaysSchema.nullable().optional(),
+  startDate: campaignDateSchema.nullable().optional(),
+  endDate: campaignDateSchema.nullable().optional(),
 });
 
 export type UpdateCampaignInput = z.infer<typeof updateCampaignSchema>;
