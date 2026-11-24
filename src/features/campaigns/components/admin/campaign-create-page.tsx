@@ -63,9 +63,10 @@ import {
 } from "@/features/campaigns/platform-fee";
 import {
   campaignDateSchema,
-  createCampaignSchema,
+  createCampaignFieldsSchema,
   paymentTermsDaysSchema,
   platformFeePercentSchema,
+  refineCampaignPeriod,
 } from "@/features/campaigns/schema";
 import { brandHasStripeCustomer } from "@/features/campaigns/stripe-customer-gate";
 import { useCampaignFxRates } from "@/features/campaigns/use-campaign-fx-rates";
@@ -110,25 +111,27 @@ export interface CampaignCreateCreator {
   channels: { platform: ChannelPlatform }[];
 }
 
-const formSchema = createCampaignSchema.extend({
-  brandId: z.string().min(1, "Brand is required"),
-  brief: z.string(),
-  internalNotes: z.string(),
-  referenceId: z.string(),
-  status: z.enum(["draft", "active"]),
-  platformFeeAmount: z.number().min(0),
-  platformFeePercent: platformFeePercentSchema.nullable(),
-  paymentTermsDays: paymentTermsDaysSchema.nullable(),
-  startDate: campaignDateSchema.or(z.literal("")),
-  endDate: campaignDateSchema.or(z.literal("")),
-  lineItems: z.array(
-    z.object({
-      description: z.string(),
-      amount: z.number(),
-      creatorId: z.string(),
-    }),
-  ),
-});
+const formSchema = createCampaignFieldsSchema
+  .extend({
+    brandId: z.string().min(1, "Brand is required"),
+    brief: z.string(),
+    internalNotes: z.string(),
+    referenceId: z.string(),
+    status: z.enum(["draft", "active"]),
+    platformFeeAmount: z.number().min(0),
+    platformFeePercent: platformFeePercentSchema.nullable(),
+    paymentTermsDays: paymentTermsDaysSchema.nullable(),
+    startDate: campaignDateSchema.or(z.literal("")),
+    endDate: campaignDateSchema.or(z.literal("")),
+    lineItems: z.array(
+      z.object({
+        description: z.string(),
+        amount: z.number(),
+        creatorId: z.string(),
+      }),
+    ),
+  })
+  .superRefine(refineCampaignPeriod);
 
 type FormValues = z.infer<typeof formSchema>;
 

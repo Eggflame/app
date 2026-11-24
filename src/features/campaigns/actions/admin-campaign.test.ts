@@ -505,6 +505,25 @@ describe("adminUpdateCampaignAction", () => {
     });
   });
 
+  it("rejects an end date before the start date on create and edit", async () => {
+    const created = await adminCreateCampaignAction({
+      brandId: "brd_1",
+      name: "Spring Drop",
+      startDate: "2026-08-10",
+      endDate: "2026-08-09",
+    });
+    const updated = await adminUpdateCampaignAction({
+      id: "cmp_1",
+      brandId: "brd_1",
+      data: { startDate: "2026-08-10", endDate: "2026-08-09" },
+    });
+
+    expect(created).toHaveProperty("validationErrors");
+    expect(updated).toHaveProperty("validationErrors");
+    expect(db.campaign.create).not.toHaveBeenCalled();
+    expect(db.$transaction).not.toHaveBeenCalled();
+  });
+
   it.each([
     ["cancelled", { status: "cancelled" }],
     ["archived", { status: "completed", archivedAt: ARCHIVED_AT }],

@@ -57,7 +57,8 @@ import {
   campaignDateSchema,
   formatCampaignDateInput,
   paymentTermsDaysSchema,
-  updateCampaignSchema,
+  refineCampaignPeriod,
+  updateCampaignFieldsSchema,
 } from "@/features/campaigns/schema";
 import { brandHasStripeCustomer } from "@/features/campaigns/stripe-customer-gate";
 import { useCampaignFxRates } from "@/features/campaigns/use-campaign-fx-rates";
@@ -72,13 +73,15 @@ type BrandWithOrg = {
   organization: { name: string };
 };
 
-const schema = updateCampaignSchema.extend({
-  brandId: z.string(),
-  id: z.string(),
-  paymentTermsDays: paymentTermsDaysSchema.nullable(),
-  startDate: campaignDateSchema.nullable().or(z.literal("")),
-  endDate: campaignDateSchema.nullable().or(z.literal("")),
-});
+const schema = updateCampaignFieldsSchema
+  .extend({
+    brandId: z.string(),
+    id: z.string(),
+    paymentTermsDays: paymentTermsDaysSchema.nullable(),
+    startDate: campaignDateSchema.nullable().or(z.literal("")),
+    endDate: campaignDateSchema.nullable().or(z.literal("")),
+  })
+  .superRefine(refineCampaignPeriod);
 
 type FormValues = z.infer<typeof schema>;
 
