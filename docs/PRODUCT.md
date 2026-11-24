@@ -2,7 +2,7 @@
 
 ## Product Purpose
 
-Eggflame is an influencer marketing agency for brands in AI, data, and software. This app is its internal operations console and creator portal. It replaces manual agency toil (invoicing, payout chasing, settlement bookkeeping) with auditable workflows where every money movement traces back to Stripe.
+Eggflame is an influencer marketing agency for brands in AI, data, and software. This app is its internal operations console, its creator portal and its brand portal. It replaces manual agency toil (invoicing, payout chasing, settlement bookkeeping) with auditable workflows where every money movement traces back to Stripe.
 
 ## Product Principles
 
@@ -16,7 +16,7 @@ Eggflame is an influencer marketing agency for brands in AI, data, and software.
 
 - **Admins (`/admin`, 2 staff)**: primary operators. They create campaigns, invoice brands, approve deliverables, mint tracked links, and release payouts.
 - **Creators (`/creator`)**: invite-only via email magic link, then password. They onboard to Stripe Connect, follow their campaigns and deliverable work status, download self-billed invoices for released payouts, and manage their profile and channels.
-- **Brands are managed entities, not users**: brands have no portal login today. They touch the system only through the Stripe-hosted invoice page and transactional email. A brand portal is deferred until admin and creator workflows are complete.
+- **Brands (`/brand`)**: invite-only, with a password login. A brand user sees the brand's campaigns, posts and daily clicks, lists its finalized invoices and pays them on the Stripe-hosted invoice page, and edits its billing details. Brands never see creator payouts, fees or unfiltered clicks. Admins still own the brand record, payment terms and currency.
 - **Separate redirect service (`services/redirect/`)**: resolves tracked short links on `go.eggflame.com` with zero cookies, scripts, or request logging so links stay outside ePrivacy consent banners. `eggfla.me` is registered defensively only.
 - **Separate accounting service (`Eggflame/accounting`)**: reconciles Stripe invoices, charges, and transfers into Moneybird on an hourly schedule with no shared database.
 
