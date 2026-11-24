@@ -17,12 +17,12 @@ beforeEach(() => {
 });
 
 describe("getBrandCampaigns", () => {
-  it("scopes to brandId, includes active and completed only, ignores archivedAt, and selects no sensitive fields", async () => {
-    await getBrandCampaigns("brand_1");
+  it("scopes to the brand organization, includes active and completed only, ignores archivedAt, and selects no sensitive fields", async () => {
+    await getBrandCampaigns("org_1");
 
     expect(db.campaign.findMany).toHaveBeenCalledWith({
       where: {
-        brandId: "brand_1",
+        brand: { organizationId: "org_1" },
         status: { in: ["active", "completed"] },
       },
       select: {
@@ -72,9 +72,9 @@ describe("getBrandCampaigns", () => {
 });
 
 describe("getBrandCampaignDetail", () => {
-  it("scopes to brandId and campaignId, filters to active/completed, ignores archivedAt, and never selects creator amounts, platform fees, deliverable status, or raw clickCount", async () => {
+  it("scopes to the brand organization and campaignId, filters to active/completed, ignores archivedAt, and never selects creator amounts, platform fees, deliverable status, or raw clickCount", async () => {
     const result = await getBrandCampaignDetail({
-      brandId: "brand_1",
+      organizationId: "org_1",
       campaignId: "cmp_1",
     });
 
@@ -82,7 +82,7 @@ describe("getBrandCampaignDetail", () => {
     expect(db.campaign.findFirst).toHaveBeenCalledWith({
       where: {
         id: "cmp_1",
-        brandId: "brand_1",
+        brand: { organizationId: "org_1" },
         status: { in: ["active", "completed"] },
       },
       select: {
@@ -223,7 +223,7 @@ describe("getBrandCampaignDetail", () => {
     resolve(db.trackedLinkDailyClicks.findMany, dailyClicks);
 
     const detail = await getBrandCampaignDetail({
-      brandId: "brand_1",
+      organizationId: "org_1",
       campaignId: "cmp_1",
     });
 
@@ -271,7 +271,7 @@ describe("getBrandCampaignDetail", () => {
     });
 
     const detail = await getBrandCampaignDetail({
-      brandId: "brand_1",
+      organizationId: "org_1",
       campaignId: "cmp_1",
     });
 
@@ -309,7 +309,7 @@ describe("getBrandCampaignDetail", () => {
     });
 
     const detail = await getBrandCampaignDetail({
-      brandId: "brand_1",
+      organizationId: "org_1",
       campaignId: "cmp_1",
     });
 

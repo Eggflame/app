@@ -3,10 +3,10 @@ import { db } from "@/lib/prisma";
 
 const BRAND_VISIBLE_STATUSES = ["active", "completed"] as const;
 
-export const getBrandCampaigns = async (brandId: string) => {
+export const getBrandCampaigns = async (organizationId: string) => {
   return await db.campaign.findMany({
     where: {
-      brandId,
+      brand: { organizationId },
       status: { in: [...BRAND_VISIBLE_STATUSES] },
     },
     select: {
@@ -43,16 +43,16 @@ export type BrandCampaignListItem = Awaited<
 >[number];
 
 export const getBrandCampaignDetail = async ({
-  brandId,
+  organizationId,
   campaignId,
 }: {
-  brandId: string;
+  organizationId: string;
   campaignId: string;
 }) => {
   const campaign = await db.campaign.findFirst({
     where: {
       id: campaignId,
-      brandId,
+      brand: { organizationId },
       status: { in: [...BRAND_VISIBLE_STATUSES] },
     },
     select: {

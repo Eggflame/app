@@ -14,7 +14,10 @@ export default async function BrandCampaignDetailPage({
   const { id } = await params;
 
   const [detail, locale] = await Promise.all([
-    getBrandCampaignDetail({ brandId: brand.id, campaignId: id }),
+    getBrandCampaignDetail({
+      organizationId: brand.organizationId,
+      campaignId: id,
+    }),
     getLocale(),
   ]);
 

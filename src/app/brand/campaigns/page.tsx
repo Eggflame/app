@@ -7,7 +7,7 @@ import { getLocale } from "@/lib/locale";
 export default async function BrandCampaignsPage() {
   const { brand } = await requireBrand();
   const [campaigns, locale] = await Promise.all([
-    getBrandCampaigns(brand.id),
+    getBrandCampaigns(brand.organizationId),
     getLocale(),
   ]);
   const rows = buildBrandCampaignListRows(campaigns);
