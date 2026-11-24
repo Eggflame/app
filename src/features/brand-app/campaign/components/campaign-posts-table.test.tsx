@@ -21,13 +21,17 @@ function post(overrides: Partial<BrandPostRow>): BrandPostRow {
   };
 }
 
-function render(posts: BrandPostRow[], campaignStatus = "active") {
+function render(
+  posts: BrandPostRow[],
+  campaignStatus = "active",
+  openPostId: string | null = null,
+) {
   return renderToString(
     <CampaignPostsTable
       posts={posts}
       campaignStatus={campaignStatus}
       sort={DEFAULT_POST_SORT}
-      openPostId={null}
+      openPostId={openPostId}
       locale="en-US"
       onSort={() => {}}
       onRowClick={() => {}}
@@ -67,5 +71,20 @@ describe("CampaignPostsTable", () => {
     expect(html).toMatch(/data-slot="table-container"[^>]*overflow-x-auto/);
     const firstCell = html.match(/<td[^>]*>/)?.[0] ?? "";
     expect(firstCell).toMatch(/\bsticky\b/);
+  });
+
+  it("shows the year on a publish date from another year", () => {
+    const html = render([
+      post({
+        status: "published",
+        publishedUrl: "https://youtube.com/watch?v=1",
+        publishedAtIso: "2024-11-05T00:00:00.000Z",
+      }),
+    ]);
+    expect(html).toContain("Nov 5, 2024");
+  });
+
+  it("shows a dash, not 'Not tracked', as the link of an open unpublished post", () => {
+    expect(render([post({})], "active", "del_1")).not.toContain("Not tracked");
   });
 });

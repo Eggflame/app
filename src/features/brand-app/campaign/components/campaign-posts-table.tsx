@@ -31,6 +31,7 @@ import {
 } from "@/features/brand-app/campaign/view-model";
 import { cn } from "@/lib/utils";
 import { BrandSectionHeading } from "../../components/brand-headings";
+import { utcShortDayOptions } from "../../home";
 
 const INTERACTIVE_SELECTORS =
   "a, button, input, select, textarea, [role='checkbox'], [role='menuitem']";
@@ -233,7 +234,11 @@ export function CampaignPostsTable({
                       <DateCell
                         date={post.publishedAtIso}
                         locale={locale}
-                        options={{ year: undefined, timeZone: "UTC" }}
+                        options={
+                          post.publishedAtIso
+                            ? utcShortDayOptions(post.publishedAtIso)
+                            : undefined
+                        }
                       />
                     </TableCell>
                     <TableCell>
@@ -329,10 +334,12 @@ export function CampaignPostsTable({
                                   aria-hidden
                                 />
                               </a>
-                            ) : (
+                            ) : post.status === "published" ? (
                               <p className="text-sm text-muted-foreground">
                                 Not tracked
                               </p>
+                            ) : (
+                              <Placeholder tone="faint" />
                             )}
                           </div>
                         </div>
