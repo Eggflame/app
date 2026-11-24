@@ -119,19 +119,57 @@ const adminPayoutCampaignSelect = {
   },
 } as const;
 
-export async function createPayoutRecord(data: {
+const isUniqueViolation = (error: unknown) =>
+  typeof error === "object" &&
+  error !== null &&
+  (error as { code?: unknown }).code === "P2002";
+
+/**
+ * Creates the payout for each line item that has none yet. A line item has at
+ * most one payout: the partial unique index on `payout.lineItemId` refuses a
+ * second one, so a concurrent activation that loses the insert reuses the
+ * winner's payout. A payout left by a failed activation is reused, with its
+ * currency realigned in case the draft switched brand since.
+ */
+export async function ensurePayoutRecords(data: {
   campaignId: string;
-  lineItemId: string;
-  /** ISO 4217, snapshotted from `Campaign.currency`. Defaults to "EUR". */
-  currency?: string;
+  lineItemIds: string[];
+  /** ISO 4217, snapshotted from `Campaign.currency`. */
+  currency: string;
 }) {
-  return await db.payout.create({
-    data: {
-      campaignId: data.campaignId,
-      lineItemId: data.lineItemId,
-      ...(data.currency && { currency: data.currency }),
+  await db.payout.updateMany({
+    where: {
+      lineItemId: { in: data.lineItemIds },
+      OR: [{ stripeTransferId: null }, { stripeTransferId: { isSet: false } }],
+      currency: { not: data.currency },
     },
+    data: { currency: data.currency },
   });
+  const existing = await db.payout.findMany({
+    where: { lineItemId: { in: data.lineItemIds } },
+    select: { lineItemId: true },
+  });
+  const covered = new Set(existing.map((payout) => payout.lineItemId));
+  const missing = data.lineItemIds.filter((id) => !covered.has(id));
+
+  await Promise.all(
+    missing.map(async (lineItemId) => {
+      try {
+        await db.payout.create({
+          data: {
+            campaignId: data.campaignId,
+            lineItemId,
+            currency: data.currency,
+          },
+        });
+      } catch (error) {
+        if (!isUniqueViolation(error)) throw error;
+        const winner = await db.payout.findFirst({ where: { lineItemId } });
+        if (!winner) throw error;
+      }
+    }),
+  );
+  return missing.length;
 }
 
 export async function getPayoutsByCampaignId(campaignId: string) {

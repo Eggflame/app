@@ -1,10 +1,11 @@
-import { describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("@/lib/prisma");
 
 import { db } from "@/lib/prisma";
-import { resolve } from "@/test/helpers";
+import { reject, resolve } from "@/test/helpers";
 import {
+  ensurePayoutRecords,
   getCampaignIdsWithAvailableFunds,
   getPayoutForRelease,
   getPendingPayoutsSummary,
@@ -332,5 +333,105 @@ describe("getPayoutForRelease", () => {
         },
       },
     });
+  });
+});
+
+describe("ensurePayoutRecords", () => {
+  const uniqueViolation = Object.assign(new Error("Unique constraint failed"), {
+    code: "P2002",
+  });
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    resolve(db.payout.updateMany, { count: 0 });
+  });
+
+  it("realigns the currency of pending payouts to the campaign snapshot", async () => {
+    resolve(db.payout.findMany, [{ lineItemId: "li_1" }]);
+
+    await ensurePayoutRecords({
+      campaignId: "cmp_1",
+      lineItemIds: ["li_1"],
+      currency: "USD",
+    });
+
+    expect(db.payout.updateMany).toHaveBeenCalledWith({
+      where: {
+        lineItemId: { in: ["li_1"] },
+        OR: [
+          { stripeTransferId: null },
+          { stripeTransferId: { isSet: false } },
+        ],
+        currency: { not: "USD" },
+      },
+      data: { currency: "USD" },
+    });
+    expect(db.payout.create).not.toHaveBeenCalled();
+  });
+
+  it("creates a payout only for line items without one", async () => {
+    resolve(db.payout.findMany, [{ lineItemId: "li_1" }]);
+    resolve(db.payout.create, {});
+
+    const created = await ensurePayoutRecords({
+      campaignId: "cmp_1",
+      lineItemIds: ["li_1", "li_2"],
+      currency: "USD",
+    });
+
+    expect(created).toBe(1);
+    expect(db.payout.findMany).toHaveBeenCalledWith({
+      where: { lineItemId: { in: ["li_1", "li_2"] } },
+      select: { lineItemId: true },
+    });
+    expect(db.payout.create).toHaveBeenCalledOnce();
+    expect(db.payout.create).toHaveBeenCalledWith({
+      data: { campaignId: "cmp_1", lineItemId: "li_2", currency: "USD" },
+    });
+  });
+
+  it("reuses the payout a concurrent request created first", async () => {
+    resolve(db.payout.findMany, []);
+    reject(db.payout.create, uniqueViolation);
+    resolve(db.payout.findFirst, { id: "po_winner", lineItemId: "li_1" });
+
+    await expect(
+      ensurePayoutRecords({
+        campaignId: "cmp_1",
+        lineItemIds: ["li_1"],
+        currency: "EUR",
+      }),
+    ).resolves.toBe(1);
+    expect(db.payout.findFirst).toHaveBeenCalledWith({
+      where: { lineItemId: "li_1" },
+    });
+  });
+
+  it("rethrows a unique violation when no payout exists for the line item", async () => {
+    resolve(db.payout.findMany, []);
+    reject(db.payout.create, uniqueViolation);
+    resolve(db.payout.findFirst, null);
+
+    await expect(
+      ensurePayoutRecords({
+        campaignId: "cmp_1",
+        lineItemIds: ["li_1"],
+        currency: "EUR",
+      }),
+    ).rejects.toBe(uniqueViolation);
+  });
+
+  it("rethrows any other database error", async () => {
+    resolve(db.payout.findMany, []);
+    reject(db.payout.create, new Error("DB down"));
+
+    await expect(
+      ensurePayoutRecords({
+        campaignId: "cmp_1",
+        lineItemIds: ["li_1"],
+        currency: "EUR",
+      }),
+    ).rejects.toThrow("DB down");
+    expect(db.payout.findFirst).not.toHaveBeenCalled();
   });
 });

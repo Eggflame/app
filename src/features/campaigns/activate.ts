@@ -20,7 +20,7 @@ import {
   finalizeAndSendStripeInvoice,
 } from "@/features/invoices/stripe";
 import { snapshotPayoutCurrency } from "@/features/payouts/currency-snapshot";
-import { createPayoutRecord } from "@/features/payouts/db";
+import { ensurePayoutRecords } from "@/features/payouts/db";
 import type { Invoice } from "@/generated/prisma/client";
 import { logger } from "@/lib/logger";
 import { stripeIdempotencyKey } from "@/lib/stripe-idempotency";
@@ -84,7 +84,7 @@ export async function issueCampaignInvoice(
 /**
  * Atomically activates a draft campaign: validates preconditions, issues the
  * brand-side Stripe invoice (reusing its already-synced draft), seeds payout
- * rows, and flips status `draft → active`.
+ * rows (one per line item, reused on a retry), and flips status `draft → active`.
  * User-fixable preconditions (brand without Stripe customer, no creator line
  * item, zero total amount, creator not verified) return
  * `{ kind: "failed", reason }` instead.
@@ -112,16 +112,6 @@ export async function activateCampaign(
   const issued = await issueCampaignInvoice(campaign.id, opts.dueDate);
   if (issued.kind === "failed") return issued;
 
-  await Promise.all(
-    campaign.lineItems.map((lineItem) =>
-      createPayoutRecord({
-        campaignId: campaign.id,
-        lineItemId: lineItem.id,
-        currency: snapshotPayoutCurrency(campaign),
-      }),
-    ),
-  );
-
   const createdDeliverables = await ensureDeliverablesForCampaign(campaign.id);
   if (createdDeliverables > 0) {
     logger.warn(
@@ -129,6 +119,12 @@ export async function activateCampaign(
       "Activation safety net created missing deliverables",
     );
   }
+
+  await ensurePayoutRecords({
+    campaignId: campaign.id,
+    lineItemIds: campaign.lineItems.map((lineItem) => lineItem.id),
+    currency: snapshotPayoutCurrency(campaign),
+  });
 
   const flipped = await flipCampaignStatus(campaign.id, "draft", "active");
   if (flipped === 0) {

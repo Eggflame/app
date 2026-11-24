@@ -138,6 +138,8 @@ function happyPath() {
     isDetailsSubmitted: true,
     currentlyDue: [],
   });
+  resolve(db.payout.updateMany, { count: 0 });
+  resolve(db.payout.findMany, []);
   resolve(db.payout.create, {});
   resolve(ensureDeliverablesForCampaign, 0);
   resolve(db.campaign.updateMany, { count: 1 });
@@ -367,6 +369,9 @@ describe("activateCampaign", () => {
       "invoice-inv_1-finalize",
     );
     expect(db.payout.create).toHaveBeenCalledOnce();
+    expect(db.payout.create).toHaveBeenCalledWith({
+      data: { campaignId: "cmp_1", lineItemId: "li_1", currency: "EUR" },
+    });
     expect(ensureDeliverablesForCampaign).toHaveBeenCalledWith("cmp_1");
     expect(db.campaign.updateMany).toHaveBeenCalledWith({
       where: { id: "cmp_1", status: "draft" },
@@ -421,6 +426,112 @@ describe("activateCampaign", () => {
     expect(result).toMatchObject({
       kind: "failed",
       reason: expect.stringContaining("another request"),
+    });
+  });
+
+  describe("one payout per line item", () => {
+    type StoredPayout = { id: string; lineItemId: string };
+
+    beforeEach(() => {
+      vi.mocked(db.campaign.findUnique).mockReset();
+      vi.mocked(db.campaign.updateMany).mockReset();
+    });
+
+    function payoutCollection({ uniqueLineItem }: { uniqueLineItem: boolean }) {
+      const payouts: StoredPayout[] = [];
+      vi.mocked(db.payout.findMany).mockImplementation((async (args: {
+        where: { lineItemId: { in: string[] } };
+      }) =>
+        payouts.filter((payout) =>
+          args.where.lineItemId.in.includes(payout.lineItemId),
+        )) as never);
+      vi.mocked(db.payout.findFirst).mockImplementation(
+        (async (args: { where: { lineItemId: string } }) =>
+          payouts.find(
+            (payout) => payout.lineItemId === args.where.lineItemId,
+          ) ?? null) as never,
+      );
+      vi.mocked(db.payout.create).mockImplementation((async (args: {
+        data: { lineItemId: string };
+      }) => {
+        await Promise.resolve();
+        const { lineItemId } = args.data;
+        if (
+          uniqueLineItem &&
+          payouts.some((payout) => payout.lineItemId === lineItemId)
+        ) {
+          throw Object.assign(new Error("Unique constraint failed"), {
+            code: "P2002",
+            meta: { target: "payout_lineItemId_unique" },
+          });
+        }
+        const payout = { id: `po_${payouts.length + 1}`, lineItemId };
+        payouts.push(payout);
+        return payout;
+      }) as never);
+      return payouts;
+    }
+
+    const twoLineItems = () =>
+      buildCampaign({
+        lineItems: [
+          buildLineItem(50_000, "li_1"),
+          buildLineItem(25_000, "li_2"),
+        ],
+      });
+
+    it("two activations at once leave one payout per line item", async () => {
+      happyPath();
+      const payouts = payoutCollection({ uniqueLineItem: true });
+      vi.mocked(db.campaign.findUnique).mockImplementation((async (args: {
+        select?: unknown;
+        include?: unknown;
+      }) =>
+        "include" in args && args.include
+          ? twoLineItems()
+          : buildDraftInvoiceCampaign()) as never);
+      vi.mocked(db.campaign.updateMany)
+        .mockResolvedValueOnce({ count: 1 })
+        .mockResolvedValueOnce({ count: 0 });
+
+      const results = await Promise.all([
+        activateCampaign("cmp_1", opts),
+        activateCampaign("cmp_1", opts),
+      ]);
+
+      expect(results.map((result) => result.kind).sort()).toEqual([
+        "activated",
+        "failed",
+      ]);
+      expect(payouts.map((payout) => payout.lineItemId).sort()).toEqual([
+        "li_1",
+        "li_2",
+      ]);
+    });
+
+    it("a retry after a failure partway through activation adds no payouts", async () => {
+      happyPath();
+      const payouts = payoutCollection({ uniqueLineItem: false });
+      vi.mocked(db.campaign.findUnique)
+        .mockResolvedValueOnce(twoLineItems() as never)
+        .mockResolvedValueOnce(buildDraftInvoiceCampaign() as never)
+        .mockResolvedValueOnce(twoLineItems() as never)
+        .mockResolvedValueOnce(buildDraftInvoiceCampaign() as never)
+        .mockResolvedValueOnce(twoLineItems() as never);
+      vi.mocked(db.campaign.updateMany)
+        .mockRejectedValueOnce(new Error("DB down"))
+        .mockResolvedValueOnce({ count: 1 });
+
+      await expect(activateCampaign("cmp_1", opts)).rejects.toThrow("DB down");
+      expect(payouts).toHaveLength(2);
+
+      const retried = await activateCampaign("cmp_1", opts);
+
+      expect(retried.kind).toBe("activated");
+      expect(payouts.map((payout) => payout.lineItemId).sort()).toEqual([
+        "li_1",
+        "li_2",
+      ]);
     });
   });
 
