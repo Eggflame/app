@@ -117,7 +117,7 @@ export function createBrandInvoicesColumns({
               <Button asChild size="sm">
                 <a href={hostedUrl} target="_blank" rel="noopener noreferrer">
                   Pay invoice
-                  <ExternalLink className="size-3.5" />
+                  <ExternalLink className="size-3.5" aria-hidden />
                 </a>
               </Button>
             </div>
@@ -133,7 +133,7 @@ export function createBrandInvoicesColumns({
               className="inline-flex items-center gap-1 text-[13px] font-semibold text-muted-foreground hover:text-foreground transition-colors"
             >
               View
-              <ExternalLink className="size-3.5" />
+              <ExternalLink className="size-3.5" aria-hidden />
             </a>
           </div>
         );
