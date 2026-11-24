@@ -232,6 +232,7 @@ export async function getPayoutForRelease(payoutId: string) {
       campaign: {
         include: {
           invoices: {
+            where: { stripeInvoiceStatus: "paid" },
             select: { stripeInvoiceStatus: true, fundsAvailableAt: true },
             orderBy: { createdAt: "desc" },
             take: 1,

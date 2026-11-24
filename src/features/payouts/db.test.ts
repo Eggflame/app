@@ -6,6 +6,7 @@ import { db } from "@/lib/prisma";
 import { resolve } from "@/test/helpers";
 import {
   getCampaignIdsWithAvailableFunds,
+  getPayoutForRelease,
   getPendingPayoutsSummary,
   toEnrichedPayout,
   toEnrichedPayouts,
@@ -309,6 +310,26 @@ describe("getCampaignIdsWithAvailableFunds", () => {
         status: { not: "cancelled" },
         OR: [{ archivedAt: null }, { archivedAt: { isSet: false } }],
         invoices: { some: { stripeInvoiceStatus: "paid" } },
+      },
+    });
+  });
+});
+
+describe("getPayoutForRelease", () => {
+  it("reads the paid invoice, not the latest one", async () => {
+    resolve(db.payout.findUnique, null);
+
+    await getPayoutForRelease("po_1");
+
+    const args = vi.mocked(db.payout.findUnique).mock.lastCall?.[0];
+    expect(args?.include?.campaign).toEqual({
+      include: {
+        invoices: {
+          where: { stripeInvoiceStatus: "paid" },
+          select: { stripeInvoiceStatus: true, fundsAvailableAt: true },
+          orderBy: { createdAt: "desc" },
+          take: 1,
+        },
       },
     });
   });
