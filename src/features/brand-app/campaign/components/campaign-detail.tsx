@@ -216,7 +216,7 @@ export function CampaignDetail({
                   rel="noopener noreferrer"
                   className="inline-flex items-center gap-1 text-[13px] font-semibold text-muted-foreground transition-colors hover:text-foreground"
                 >
-                  {campaign.invoice.isUnpaid ? "Pay invoice" : "View invoice"}
+                  View invoice
                   <ExternalLink className="size-3.5" aria-hidden />
                 </a>
               )}

@@ -558,7 +558,6 @@ describe("buildBrandCampaignViewModel posts and invoice", () => {
       number: "EGG-0007",
       status: "paid",
       hostedUrl: "https://invoice.stripe.com/i/paid",
-      isUnpaid: false,
     });
   });
 
@@ -569,11 +568,11 @@ describe("buildBrandCampaignViewModel posts and invoice", () => {
     expect(vm.invoice).toBeNull();
   });
 
-  it("marks an open invoice past its due date as overdue and unpaid", () => {
+  it("marks an open invoice past its due date as overdue", () => {
     const detail = makeDetail();
     detail.campaign.invoices[0].stripeInvoiceStatus = "open";
     const vm = buildBrandCampaignViewModel(detail, TODAY);
-    expect(vm.invoice).toMatchObject({ status: "overdue", isUnpaid: true });
+    expect(vm.invoice).toMatchObject({ status: "overdue" });
   });
 });
 

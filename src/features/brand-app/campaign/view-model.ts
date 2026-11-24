@@ -115,7 +115,6 @@ export type BrandCampaignInvoice = {
   number: string | null;
   status: BrandInvoiceStatus;
   hostedUrl: string | null;
-  isUnpaid: boolean;
 };
 
 export function deriveCampaignInvoice(
@@ -136,7 +135,6 @@ export function deriveCampaignInvoice(
       today,
     ),
     hostedUrl: invoice.stripeInvoiceHostedUrl,
-    isUnpaid: invoice.stripeInvoiceStatus === "open",
   };
 }
 

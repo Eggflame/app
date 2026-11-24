@@ -46,7 +46,7 @@ export function CampaignsTable({
   return (
     <div className="w-full overflow-hidden rounded-xl border border-border bg-card">
       <Table className="min-w-[640px]">
-        <TableHeader>
+        <TableHeader className="bg-transparent">
           <TableRow className="hover:bg-transparent">
             <TableHead className="max-md:sticky max-md:left-0 max-md:z-10 max-md:bg-card">
               Campaign

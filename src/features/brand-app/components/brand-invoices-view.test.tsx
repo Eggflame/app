@@ -5,7 +5,7 @@ import { BrandInvoicesView } from "./brand-invoices-view";
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }) }));
 
 describe("BrandInvoicesView", () => {
-  it("keeps the campaign column in view while the table scrolls sideways", () => {
+  it("scrolls the table sideways inside its own box, campaign first", () => {
     const html = renderToString(
       <BrandInvoicesView
         rows={[
@@ -29,8 +29,8 @@ describe("BrandInvoicesView", () => {
         locale="en-US"
       />,
     );
-    const firstCell = html.match(/<td[^>]*>/)?.[0] ?? "";
-    expect(firstCell).toContain("position:sticky");
+    const firstCell = html.match(/<td[^>]*>.*?<\/td>/)?.[0] ?? "";
+    expect(firstCell).toContain("Vectorbase 2.0 launch");
     expect(html).toMatch(/data-slot="table-container"[^>]*overflow-x-auto/);
   });
 });

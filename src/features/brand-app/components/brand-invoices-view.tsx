@@ -39,7 +39,6 @@ export function BrandInvoicesView({
     columns,
     getRowId: (row) => row.id,
     getCoreRowModel: getCoreRowModel(),
-    initialState: { columnPinning: { left: ["campaignName"] } },
   });
 
   return (

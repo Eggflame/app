@@ -52,7 +52,6 @@ describe("CampaignDetail", () => {
           number: "EGG-0007",
           status: "paid",
           hostedUrl: "https://invoice.stripe.com/i/paid",
-          isUnpaid: false,
         },
       }),
     );
