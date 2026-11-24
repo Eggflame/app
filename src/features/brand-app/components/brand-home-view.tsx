@@ -93,7 +93,7 @@ export function BrandHomeView({
                           rel="noopener noreferrer"
                         >
                           Pay invoice
-                          <ExternalLink className="size-3.5" />
+                          <ExternalLink className="size-3.5" aria-hidden />
                         </a>
                       </Button>
                     )}
@@ -143,7 +143,7 @@ export function BrandHomeView({
                 <Link
                   key={campaign.id}
                   href={`/brand/campaigns/${campaign.id}`}
-                  className="group grid grid-cols-1 gap-4 py-5 transition-colors hover:bg-muted/30 -mx-3 px-3 rounded-lg md:grid-cols-[minmax(220px,1.5fr)_minmax(140px,0.95fr)_minmax(170px,1.15fr)_auto] md:items-center"
+                  className="group grid grid-cols-1 gap-4 py-5 transition-colors hover:bg-muted/30 -mx-3 px-3 rounded-lg xl:grid-cols-[minmax(220px,1.5fr)_minmax(140px,0.95fr)_minmax(170px,1.15fr)_auto] xl:items-center"
                 >
                   <div className="min-w-0 space-y-1">
                     <p className="text-base font-semibold text-foreground truncate">
@@ -196,9 +196,9 @@ export function BrandHomeView({
                     />
                   </div>
 
-                  <div className="flex items-center justify-between gap-4 md:justify-end">
+                  <div className="flex items-center justify-between gap-4 xl:justify-end">
                     {campaign.hasTrackedLinks ? (
-                      <div className="text-left md:text-right">
+                      <div className="text-left xl:text-right">
                         <p className="text-xl/6 font-bold tracking-[-0.02em] tabular-nums text-foreground">
                           {campaign.totalClicks.toLocaleString("en-US")}
                         </p>
@@ -281,7 +281,7 @@ export function BrandHomeView({
 
               return (
                 <div key={post.id} className="py-3.5 text-sm">
-                  <div className="flex flex-col gap-1 md:hidden">
+                  <div className="flex flex-col gap-1 xl:hidden">
                     <div className="flex items-baseline justify-between gap-3">
                       <span className="truncate font-medium text-foreground">
                         {post.creatorName}
@@ -303,7 +303,7 @@ export function BrandHomeView({
                       <span className="shrink-0">{viewPost}</span>
                     </div>
                   </div>
-                  <div className="hidden grid-cols-[72px_minmax(130px,1.1fr)_96px_minmax(150px,1.3fr)_100px_110px] items-center gap-4 md:grid">
+                  <div className="hidden grid-cols-[72px_minmax(130px,1.1fr)_96px_minmax(150px,1.3fr)_100px_110px] items-center gap-4 xl:grid">
                     <span className="text-xs tabular-nums text-muted-foreground">
                       {date}
                     </span>
