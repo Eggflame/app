@@ -116,6 +116,13 @@ export async function resolveBrandSideSettlement({
     lineItemBrandAmountCents,
   });
 
+  if (amountCents <= 0) {
+    return {
+      kind: "ineligible",
+      reason: "The share of the received amount for this payout is 0",
+    };
+  }
+
   // `source_transaction` only when the brand-side invoice was charged to a card;
   // ACH/SEPA settle later via webhook, so we defer pinning the Transfer to a charge.
   let sourceTransactionId: string | null = null;

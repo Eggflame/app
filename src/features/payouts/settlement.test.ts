@@ -466,6 +466,26 @@ describe("resolveBrandSideSettlement", () => {
     expect(result.currency).toBe("EUR");
   });
 
+  it("ineligible when the share rounds down to zero cents", async () => {
+    mockBrandInvoice(2, 0, {
+      amount: 1,
+      currency: "eur",
+      exchange_rate: 0.5,
+    });
+
+    const result = await resolveBrandSideSettlement({
+      payoutId: "po_zero",
+      campaignId: "camp_zero",
+      brandCurrency: "GBP",
+      lineItemBrandAmountCents: 1,
+    });
+
+    expect(result).toEqual({
+      kind: "ineligible",
+      reason: "The share of the received amount for this payout is 0",
+    });
+  });
+
   it("ineligible when neither line items nor platform fee are positive", async () => {
     mockBrandInvoice(0, 0, null);
     const result = await resolveBrandSideSettlement({

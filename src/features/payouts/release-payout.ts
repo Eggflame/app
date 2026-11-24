@@ -107,7 +107,7 @@ type Transferred = {
  * Shared payout-release flow used by manual and auto-mode paths.
  * The Transfer is created in the same currency Stripe holds the brand-invoice
  * funds in (brand currency for held settlement currencies, EUR fallback for the
- * unmatched path). Per-line amount is `round(received * lineItemBrandAmount / brandInvoiceTotal)`.
+ * unmatched path). Per-line amount is `floor(received * lineItemBrandAmount / brandInvoiceTotal)`.
  * `source_transaction` is only set for card-paid brand invoices; ACH/SEPA defer until settlement.
  * Idempotency: every Stripe call uses a `payoutId`-derived key.
  */
