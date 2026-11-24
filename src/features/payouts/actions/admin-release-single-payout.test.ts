@@ -32,11 +32,7 @@ function setResult(result: ReleasePayoutResult) {
 
 beforeEach(() => {
   vi.clearAllMocks();
-  resolve(getPayoutCampaign, {
-    id: "cmp_1",
-    status: "active",
-    archivedAt: null,
-  });
+  resolve(getPayoutCampaign, { id: "cmp_1" });
 });
 
 describe("adminReleaseSinglePayoutAction", () => {
@@ -49,22 +45,19 @@ describe("adminReleaseSinglePayoutAction", () => {
 
   it.each([
     [
-      "archived",
-      { status: "active", archivedAt: new Date("2026-01-01") },
-      "This campaign is archived. Unarchive it to release payouts.",
+      "deferred",
+      "The brand invoice must be paid before this payout can be released",
     ],
     [
-      "cancelled",
-      { status: "cancelled", archivedAt: null },
-      "This campaign is cancelled. Payouts can't be released.",
+      "ineligible",
+      "This campaign is archived. Unarchive it to release payouts.",
     ],
-  ])("refuses to release a payout of a %s campaign", async (_label, lock, message) => {
-    resolve(getPayoutCampaign, { id: "cmp_1", ...lock });
+  ] as const)("shows the %s release reason and does not reconcile", async (kind, reason) => {
+    setResult({ kind, payoutId: "po_1", reason });
 
     const result = await adminReleaseSinglePayoutAction({ payoutId: "po_1" });
 
-    expect(result?.serverError).toBe(message);
-    expect(releasePayout).not.toHaveBeenCalled();
+    expect(result?.serverError).toBe(reason);
     expect(reconcileCampaign).not.toHaveBeenCalled();
   });
 

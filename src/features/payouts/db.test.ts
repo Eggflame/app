@@ -5,6 +5,8 @@ vi.mock("@/lib/prisma");
 import { db } from "@/lib/prisma";
 import { resolve } from "@/test/helpers";
 import {
+  getCampaignIdsWithAvailableFunds,
+  getPayoutForRelease,
   getPendingPayoutsSummary,
   toEnrichedPayout,
   toEnrichedPayouts,
@@ -289,5 +291,46 @@ describe("getPendingPayoutsSummary", () => {
       invoices: { some: { stripeInvoiceStatus: "paid" } },
     });
     expect(summary).toMatchObject({ count: 1, total: 40_000, currency: "EUR" });
+  });
+});
+
+describe("getCampaignIdsWithAvailableFunds", () => {
+  it("sweeps only campaigns that are not cancelled or archived", async () => {
+    resolve(db.payout.findMany, [
+      { campaignId: "cmp_1" },
+      { campaignId: "cmp_1" },
+    ]);
+
+    const ids = await getCampaignIdsWithAvailableFunds();
+
+    expect(ids).toEqual(["cmp_1"]);
+    const where = vi.mocked(db.payout.findMany).mock.lastCall?.[0]?.where;
+    expect(where?.campaign).toEqual({
+      is: {
+        status: { not: "cancelled" },
+        OR: [{ archivedAt: null }, { archivedAt: { isSet: false } }],
+        invoices: { some: { stripeInvoiceStatus: "paid" } },
+      },
+    });
+  });
+});
+
+describe("getPayoutForRelease", () => {
+  it("reads the paid invoice, not the latest one", async () => {
+    resolve(db.payout.findUnique, null);
+
+    await getPayoutForRelease("po_1");
+
+    const args = vi.mocked(db.payout.findUnique).mock.lastCall?.[0];
+    expect(args?.include?.campaign).toEqual({
+      include: {
+        invoices: {
+          where: { stripeInvoiceStatus: "paid" },
+          select: { stripeInvoiceStatus: true, fundsAvailableAt: true },
+          orderBy: { createdAt: "desc" },
+          take: 1,
+        },
+      },
+    });
   });
 });

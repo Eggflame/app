@@ -29,17 +29,12 @@ import { resolve } from "@/test/helpers";
 function setLabels(
   entries: Record<string, string | null>,
   campaignIds: Record<string, string> = {},
-  archivedIds: string[] = [],
 ) {
   resolve(
     db.payout.findMany,
     Object.entries(entries).map(([id, name]) => ({
       id,
       campaignId: campaignIds[id] ?? "cmp_1",
-      campaign: {
-        status: "active",
-        archivedAt: archivedIds.includes(id) ? new Date("2026-01-01") : null,
-      },
       lineItem: name === null ? null : { creator: { organization: { name } } },
     })),
   );
@@ -214,19 +209,31 @@ describe("adminBulkReleasePayoutsAction", () => {
     );
   });
 
-  it("fails payouts of an archived campaign without releasing them, and releases the rest", async () => {
+  it("reports the release refusal for a locked campaign or unpaid invoice, and releases the rest", async () => {
     setLabels(
-      { po_ok: "Acme", po_locked: "Globex" },
-      { po_ok: "cmp_1", po_locked: "cmp_archived" },
-      ["po_locked"],
+      { po_ok: "Acme", po_locked: "Globex", po_unpaid: "Initech" },
+      { po_ok: "cmp_1", po_locked: "cmp_archived", po_unpaid: "cmp_open" },
     );
+    setResults({
+      po_locked: {
+        kind: "ineligible",
+        payoutId: "po_locked",
+        reason: "This campaign is archived. Unarchive it to release payouts.",
+      },
+      po_unpaid: {
+        kind: "deferred",
+        payoutId: "po_unpaid",
+        reason:
+          "The brand invoice must be paid before this payout can be released",
+      },
+    });
 
     const result = await adminBulkReleasePayoutsAction({
-      payoutIds: ["po_ok", "po_locked"],
+      payoutIds: ["po_ok", "po_locked", "po_unpaid"],
     });
 
     expect(result?.data).toEqual({
-      attempted: 2,
+      attempted: 3,
       succeeded: 1,
       failed: [
         {
@@ -234,12 +241,17 @@ describe("adminBulkReleasePayoutsAction", () => {
           creatorName: "Globex",
           reason: "This campaign is archived. Unarchive it to release payouts.",
         },
+        {
+          payoutId: "po_unpaid",
+          creatorName: "Initech",
+          reason:
+            "The brand invoice must be paid before this payout can be released",
+        },
       ],
     });
-    expect(vi.mocked(releasePayout).mock.calls).toEqual([
-      [{ payoutId: "po_ok" }],
-    ]);
+    expect(reconcileCampaign).toHaveBeenCalledWith("cmp_1");
     expect(reconcileCampaign).not.toHaveBeenCalledWith("cmp_archived");
+    expect(reconcileCampaign).not.toHaveBeenCalledWith("cmp_open");
   });
 
   it("falls back to 'Unknown creator' when the label lookup misses", async () => {

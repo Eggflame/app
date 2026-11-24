@@ -24,8 +24,32 @@ export type CreateSelfBilledInvoiceInput = SelfBilledInvoiceStripeFields & {
   creatorId: string;
 };
 
-export function createSelfBilledInvoice(data: CreateSelfBilledInvoiceInput) {
-  return db.selfBilledInvoice.create({ data });
+export class SelfBilledInvoiceExistsError extends Error {
+  constructor(payoutId: string) {
+    super(`Payout ${payoutId} already has a self-billed invoice`);
+    this.name = "SelfBilledInvoiceExistsError";
+  }
+}
+
+const isUniqueViolation = (error: unknown) =>
+  typeof error === "object" &&
+  error !== null &&
+  (error as { code?: unknown }).code === "P2002";
+
+export async function createSelfBilledInvoice(
+  data: CreateSelfBilledInvoiceInput,
+) {
+  try {
+    return await db.selfBilledInvoice.create({ data });
+  } catch (error) {
+    if (
+      isUniqueViolation(error) &&
+      (await findSelfBilledInvoiceByPayoutId(data.payoutId))
+    ) {
+      throw new SelfBilledInvoiceExistsError(data.payoutId);
+    }
+    throw error;
+  }
 }
 
 export function updateSelfBilledInvoice(
