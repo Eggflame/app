@@ -64,7 +64,9 @@ Legacy draft campaigns with no invoice row acquire one lazily the first time any
 
 ## Activation (`activateCampaign`, `src/features/campaigns/activate.ts`)
 
-Atomic: any failed step aborts activation with no partial state persisted.
+Order: sync and finalize the invoice, ensure deliverables, ensure payouts, then flip `draft -> active` with a guarded atomic update. Every step before the flip is idempotent, so a failed activation can leave the finalized invoice and pending payouts behind, and a retry reuses them.
+
+One line item has at most one payout. Activation creates a payout only for line items that have none, and a partial unique index on `payout.lineItemId` refuses a second one, so two activations at once share the same payouts and the one that loses the flip reports "already activated". The index is partial (only payouts with a line item) because a deleted draft line item sets its payout's `lineItemId` to null, and a plain unique index allows only one null. Prisma's `@unique` cannot express a partial index, so `pnpm script:create-payout-line-item-index` creates it; `prisma db push` leaves it in place.
 
 Preconditions:
 - At least one line item, with total > 0.

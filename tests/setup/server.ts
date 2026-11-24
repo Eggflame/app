@@ -6,7 +6,8 @@
  * wrapper owns the whole sandbox instead, in strict order:
  *
  *   1. boot an in-memory MongoDB replica set on a fixed port
- *   2. `prisma db push` so every index from the schema exists
+ *   2. `prisma db push` so every index from the schema exists, then the
+ *      partial unique index on `payout.lineItemId` the schema cannot express
  *   3. seed the admin user the specs log in as
  *   4. start the fake external services (Stripe) on the fake-services port
  *   5. install and start the redirect service on the short-link port, reading
@@ -101,6 +102,7 @@ const main = async () => {
 
   console.log(`[e2e] pushing the Prisma schema to ${DATABASE_URL}`);
   await run("pnpm", ["exec", "prisma", "db", "push", "--skip-generate"]);
+  await run("pnpm", ["script:create-payout-line-item-index"]);
 
   console.log("[e2e] seeding the admin user");
   await run("pnpm", ["exec", "tsx", "tests/setup/seed-admin.ts"]);

@@ -477,6 +477,8 @@ model Payout {
   campaignId String   @db.ObjectId
   campaign   Campaign @relation(fields: [campaignId], references: [id])
 
+  // One payout per line item: a partial unique index, not @unique, so payouts
+  // without a line item never collide. See docs/domain/campaigns.md.
   lineItemId String?           @db.ObjectId
   lineItem   CampaignLineItem? @relation(fields: [lineItemId], references: [id])
 

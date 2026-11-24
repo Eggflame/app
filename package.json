@@ -32,7 +32,9 @@
     "script:link-transfer": "tsx src/scripts/link-transfer.ts",
     "script:finalize-self-billed": "tsx src/scripts/finalize-self-billed-invoice.ts",
     "script:resync-creators": "tsx src/scripts/resync-creators.ts",
-    "script:check-references": "tsx src/scripts/check-references.ts"
+    "script:check-references": "tsx src/scripts/check-references.ts",
+    "script:find-duplicate-payouts": "tsx src/scripts/find-duplicate-payouts.ts",
+    "script:create-payout-line-item-index": "tsx src/scripts/create-payout-line-item-index.ts"
   },
   "dependencies": {
     "@ariakit/react": "^0.4.35",

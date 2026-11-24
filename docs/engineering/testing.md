@@ -83,7 +83,7 @@ The service takes its Mongo lookup as an argument, so the suite exercises the re
 Playwright's `webServer.command` runs [`tests/setup/server.ts`](../../tests/setup/server.ts), which provisions everything in strict order:
 
 1. Boot an in-memory **MongoDB single-node replica set** (`mongodb-memory-server`, replica set `rs0`, db `eggflame_e2e`). A replica set is required because Prisma's MongoDB connector uses transactions.
-2. `prisma db push --skip-generate` so every index from the schema exists.
+2. `prisma db push --skip-generate` so every index from the schema exists, then `pnpm script:create-payout-line-item-index` for the one index the schema cannot express.
 3. Seed the admin via [`tests/setup/seed-admin.ts`](../../tests/setup/seed-admin.ts): `admin@eggflame.com` / `HelloWorld123!`, plus the Eggflame organization and `Platform` row. The seed marks the user `emailVerified` directly in the DB because sign-in enforces verification and the sandbox has no verification flow.
 4. Install and start the **redirect service** on port 3114, pointed at the same database. It is a standalone package with its own lockfile, so the root install does not cover it and the wrapper runs `pnpm install --frozen-lockfile` inside `services/redirect` first; it is started against the real database rather than faked, because the thing under test is that a slug minted by the app resolves.
 5. `next build`, then `next start` on port 3110.
