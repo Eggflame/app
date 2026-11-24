@@ -169,9 +169,15 @@ function setup() {
   } as never);
   vi.mocked(stripe.transfers.update).mockResolvedValue({} as never);
 
-  resolve(db.selfBilledInvoice.findUnique, null);
+  let stored: typeof draftRow | null = null;
+  vi.mocked(db.selfBilledInvoice.findUnique).mockImplementation(
+    (async () => stored) as never,
+  );
   vi.mocked(db.selfBilledInvoice.create)
-    .mockResolvedValueOnce(draftRow as never)
+    .mockImplementationOnce((async () => {
+      stored = draftRow;
+      return draftRow;
+    }) as never)
     .mockRejectedValueOnce(payoutIndexViolation());
   resolve(db.selfBilledInvoice.update, draftRow);
 }

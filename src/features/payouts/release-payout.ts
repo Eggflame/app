@@ -415,7 +415,7 @@ async function issueInvoice(
     if (error instanceof SelfBilledInvoiceExistsError) {
       logger.info(
         { payoutId: payout.id, transferId },
-        "Self-billed invoice already issued by an overlapping release",
+        "Self-billed invoice already started by an overlapping release",
       );
       return { kind: "already_released", payoutId: payout.id, transferId };
     }

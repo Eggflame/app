@@ -81,7 +81,26 @@ describe("createSelfBilledInvoice", () => {
     expect(result).toEqual({ id: "sbi_1", ...input });
   });
 
+  it("rethrows a unique-index violation when this payout has no invoice", async () => {
+    const violation = new Prisma.PrismaClientKnownRequestError(
+      "Unique constraint failed on the constraint: `self_billed_invoice_stripeInvoiceId_key`",
+      {
+        code: "P2002",
+        clientVersion: Prisma.prismaVersion.client,
+        meta: { target: "self_billed_invoice_stripeInvoiceId_key" },
+      },
+    );
+    vi.mocked(db.selfBilledInvoice.create).mockRejectedValue(violation);
+    resolve(db.selfBilledInvoice.findUnique, null);
+
+    await expect(createSelfBilledInvoice(minimalInput)).rejects.toBe(violation);
+    expect(db.selfBilledInvoice.findUnique).toHaveBeenCalledWith({
+      where: { payoutId: "po_1" },
+    });
+  });
+
   it("reports a payout that already has an invoice on a unique-index violation", async () => {
+    resolve(db.selfBilledInvoice.findUnique, { id: "sbi_1", payoutId: "po_1" });
     vi.mocked(db.selfBilledInvoice.create).mockRejectedValue(
       new Prisma.PrismaClientKnownRequestError(
         "Unique constraint failed on the constraint: `self_billed_invoice_payoutId_key`",

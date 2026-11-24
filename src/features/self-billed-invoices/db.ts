@@ -42,7 +42,10 @@ export async function createSelfBilledInvoice(
   try {
     return await db.selfBilledInvoice.create({ data });
   } catch (error) {
-    if (isUniqueViolation(error)) {
+    if (
+      isUniqueViolation(error) &&
+      (await findSelfBilledInvoiceByPayoutId(data.payoutId))
+    ) {
       throw new SelfBilledInvoiceExistsError(data.payoutId);
     }
     throw error;
