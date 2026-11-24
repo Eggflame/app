@@ -58,6 +58,10 @@ const main = async () => {
     cwd: ROOT_DIR,
     env,
   });
+  await run("pnpm", ["script:create-payout-line-item-index"], {
+    cwd: ROOT_DIR,
+    env,
+  });
 
   log(`starting fake external services on port ${SANDBOX_FAKE_PORT}`);
   fakes = await startFakeServices(SANDBOX_FAKE_PORT);
