@@ -182,11 +182,29 @@ export function parseChannelHandleInput(
  * URL (which keeps the full path) over the handle itself; a plain handle
  * builds the platform URL and only falls back to the stored one for `other`.
  */
+function httpUrlOrNull(value: string | null | undefined): string | null {
+  const trimmed = value?.trim();
+  if (!trimmed) return null;
+  try {
+    const parsed = new URL(trimmed);
+    const isHttp = parsed.protocol === "http:" || parsed.protocol === "https:";
+    return isHttp && parsed.hostname ? trimmed : null;
+  } catch {
+    return null;
+  }
+}
+
+/** A stored channel URL for form defaults: http(s) only, else empty. */
+export function safeChannelUrl(value: string | null | undefined): string {
+  return httpUrlOrNull(value) ?? "";
+}
+
 export function resolveChannelUrl(
   platform: ChannelPlatform,
   handle: string,
   url?: string | null,
 ): string | null {
-  if (isUrlShaped(handle)) return url || buildChannelUrl(platform, handle);
-  return buildChannelUrl(platform, handle) ?? (url || null);
+  const stored = httpUrlOrNull(url);
+  if (isUrlShaped(handle)) return stored || buildChannelUrl(platform, handle);
+  return buildChannelUrl(platform, handle) ?? stored;
 }

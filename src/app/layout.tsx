@@ -9,17 +9,17 @@ import "./globals.css";
 export const dynamic = "force-dynamic";
 
 const inter = Inter({
-  variable: "--font-sans",
+  variable: "--font-inter",
   subsets: ["latin"],
 });
 
 const geistMono = Geist_Mono({
-  variable: "--font-mono",
+  variable: "--font-geist-mono",
   subsets: ["latin"],
 });
 
 const blinker = Blinker({
-  variable: "--font-brand",
+  variable: "--font-blinker",
   subsets: ["latin"],
   weight: "600",
 });
@@ -36,10 +36,12 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" suppressHydrationWarning>
-      <body
-        className={`${inter.variable} ${geistMono.variable} ${blinker.variable} antialiased`}
-      >
+    <html
+      lang="en"
+      className={`${inter.variable} ${geistMono.variable} ${blinker.variable}`}
+      suppressHydrationWarning
+    >
+      <body className="antialiased">
         <NuqsAdapter>
           <ThemeProvider
             attribute="class"

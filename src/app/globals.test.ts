@@ -1,0 +1,48 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import { describe, expect, it } from "vitest";
+
+const GLOBALS_CSS_PATH = join(process.cwd(), "src/app/globals.css");
+const LAYOUT_TSX_PATH = join(process.cwd(), "src/app/layout.tsx");
+
+describe("font theme tokens", () => {
+  it("does not map any @theme font variable to itself", () => {
+    const css = readFileSync(GLOBALS_CSS_PATH, "utf8");
+    const themeBlocks = [
+      ...css.matchAll(/@theme(?:\s+inline)?\s*\{([^}]*)\}/g),
+    ];
+    expect(themeBlocks.length).toBeGreaterThan(0);
+
+    const fontVars = themeBlocks.flatMap(([, body]) => [
+      ...body.matchAll(/(--font-[a-z0-9-]+)\s*:\s*([^;]+);/g),
+    ]);
+    expect(fontVars.length).toBeGreaterThan(0);
+
+    for (const [, name, value] of fontVars) {
+      expect(value).not.toContain(`var(${name})`);
+    }
+  });
+
+  it("wires every @theme font var() reference to a next/font variable in layout.tsx", () => {
+    const css = readFileSync(GLOBALS_CSS_PATH, "utf8");
+    const layout = readFileSync(LAYOUT_TSX_PATH, "utf8");
+
+    const themeFontRefs = [
+      ...css.matchAll(/--font-[a-z0-9-]+\s*:\s*var\((--font-[a-z0-9-]+)\);/g),
+    ].map(([, ref]) => ref);
+    expect(themeFontRefs.length).toBeGreaterThan(0);
+
+    for (const ref of themeFontRefs) {
+      expect(layout).toContain(`variable: "${ref}"`);
+    }
+  });
+
+  it("puts the next/font variable classes on <html>, where the root font resolves", () => {
+    const layout = readFileSync(LAYOUT_TSX_PATH, "utf8");
+    const htmlTag = layout.match(/<html\b[^>]*>/)?.[0] ?? "";
+
+    for (const font of ["inter", "geistMono", "blinker"]) {
+      expect(htmlTag).toContain(`\${${font}.variable}`);
+    }
+  });
+});

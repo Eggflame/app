@@ -1,3 +1,4 @@
+import { safeChannelUrl } from "@/features/creators/channel-url";
 import type { ChannelPlatform } from "@/generated/prisma/enums";
 import { db } from "@/lib/prisma";
 
@@ -119,7 +120,7 @@ export const getCreatorChannels = async (creatorId: string) => {
     id: channel.id,
     platform: channel.platform,
     handle: channel.handle,
-    url: channel.url ?? "",
+    url: safeChannelUrl(channel.url),
     followerCount: channel.followerCount ?? undefined,
   }));
 };

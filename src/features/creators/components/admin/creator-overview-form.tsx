@@ -30,6 +30,7 @@ import {
   adminUpdateCreatorChannelsAction,
   adminUpdateCreatorSettingsAction,
 } from "@/features/creators/actions";
+import { safeChannelUrl } from "@/features/creators/channel-url";
 import { channelEntrySchema } from "@/features/creators/schema";
 import type { CreatorStripeAccount } from "@/features/creators/stripe-account";
 import type { VatTreatment } from "@/features/self-billed-invoices/vat-treatment";
@@ -88,7 +89,7 @@ export function CreatorOverviewForm({
       id: c.id,
       platform: c.platform,
       handle: c.handle,
-      url: c.url ?? undefined,
+      url: safeChannelUrl(c.url),
       followerCount: c.followerCount ?? undefined,
     })),
   };

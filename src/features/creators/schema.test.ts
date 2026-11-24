@@ -165,3 +165,60 @@ describe("creatorProfileSchema", () => {
     ).toBe(false);
   });
 });
+
+describe("web link schemes", () => {
+  const unsafe = [
+    "javascript:alert(1)",
+    "data:text/html,hi",
+    "JAVASCRIPT:alert(1)",
+    " javascript:alert(1)",
+    "java\tscript:alert(1)",
+  ];
+
+  it.each(unsafe)("channelEntrySchema rejects url %s", (url) => {
+    const result = channelEntrySchema.safeParse({
+      platform: "youtube",
+      handle: "my channel",
+      url,
+    });
+    expect(result.success).toBe(false);
+  });
+
+  it.each([
+    "https://example.com/a",
+    "http://example.com",
+  ])("channelEntrySchema accepts url %s", (url) => {
+    const result = channelEntrySchema.safeParse({
+      platform: "other",
+      handle: "my channel",
+      url,
+    });
+    expect(result.success).toBe(true);
+  });
+
+  it.each([
+    "linkedin",
+    "youtube",
+    "substack",
+  ] as const)("creatorProfileSchema rejects an unsafe %s link", (field) => {
+    for (const url of unsafe) {
+      const result = creatorProfileSchema.safeParse({
+        organizationId: "org",
+        name: "Arjan",
+        slug: "arjan",
+        [field]: url,
+      });
+      expect(result.success).toBe(false);
+    }
+  });
+
+  it("creatorProfileSchema accepts https links", () => {
+    const result = creatorProfileSchema.safeParse({
+      organizationId: "org",
+      name: "Arjan",
+      slug: "arjan",
+      linkedin: "https://linkedin.com/in/arjan",
+    });
+    expect(result.success).toBe(true);
+  });
+});
