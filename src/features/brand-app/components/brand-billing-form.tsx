@@ -80,7 +80,11 @@ export function BrandBillingForm({
   }
 
   return (
-    <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
+    <form
+      noValidate
+      onSubmit={form.handleSubmit(onSubmit)}
+      className="space-y-6"
+    >
       <FieldSet>
         <FieldGroup>
           <Controller
@@ -169,8 +173,11 @@ export function BrandBillingForm({
               name="billingAddress.country"
               render={({ field, fieldState }) => (
                 <Field data-invalid={fieldState.invalid || undefined}>
-                  <FieldLabel required>Country</FieldLabel>
+                  <FieldLabel htmlFor="billingCountry" required>
+                    Country
+                  </FieldLabel>
                   <CountryCombobox
+                    id="billingCountry"
                     value={field.value}
                     onChange={field.onChange}
                     invalid={fieldState.invalid}
@@ -187,8 +194,9 @@ export function BrandBillingForm({
               name="taxIdType"
               render={({ field, fieldState }) => (
                 <Field data-invalid={fieldState.invalid || undefined}>
-                  <FieldLabel>Tax ID type</FieldLabel>
+                  <FieldLabel htmlFor="taxIdType">Tax ID type</FieldLabel>
                   <TaxIdTypeCombobox
+                    id="taxIdType"
                     value={field.value ?? ""}
                     onChange={field.onChange}
                     invalid={fieldState.invalid}
@@ -225,12 +233,7 @@ export function BrandBillingForm({
       </FieldSet>
 
       <div>
-        <Button
-          type="submit"
-          variant="secondary"
-          disabled={isPending}
-          className="bg-foreground text-background hover:bg-foreground/90"
-        >
+        <Button type="submit" disabled={isPending}>
           {isPending && <Loader2 className="size-4 animate-spin" />}
           Save changes
         </Button>

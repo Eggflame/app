@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   brandGreetingFor,
   buildCampaignSparkline,
+  formatUtcShortDay,
   homeSummaryLine,
   toHomeCampaignRows,
   toLatestPostRows,
@@ -148,5 +149,19 @@ describe("toHomeCampaignRows & toLatestPostRows", () => {
     ]);
 
     expect(posts[0].clicks).toBeNull();
+  });
+});
+
+describe("formatUtcShortDay", () => {
+  it("leaves out the year for a date in the current year", () => {
+    expect(
+      formatUtcShortDay(new Date("2026-04-27T00:00:00.000Z"), "en-US", NOW),
+    ).toBe("Apr 27");
+  });
+
+  it("shows the year for a date in another year", () => {
+    expect(
+      formatUtcShortDay(new Date("2025-04-27T00:00:00.000Z"), "en-US", NOW),
+    ).toBe("Apr 27, 2025");
   });
 });

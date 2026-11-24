@@ -7,14 +7,8 @@ import { MoneyCell } from "@/components/shared/money-cell";
 import { Placeholder } from "@/components/shared/placeholder";
 import { StatusBadge } from "@/components/shared/status-badge";
 import { Button } from "@/components/ui/button";
+import { utcShortDayOptions } from "../home";
 import type { BrandInvoiceRow } from "../invoices";
-
-const SHORT_UTC_DATE: Intl.DateTimeFormatOptions = {
-  day: "numeric",
-  month: "short",
-  year: undefined,
-  timeZone: "UTC",
-};
 
 export function createBrandInvoicesColumns({
   showCurrencyCode,
@@ -24,6 +18,19 @@ export function createBrandInvoicesColumns({
   locale: string;
 }): ColumnDef<BrandInvoiceRow>[] {
   return [
+    {
+      accessorKey: "campaignName",
+      header: "Campaign",
+      size: 220,
+      cell: ({ row }) => (
+        <span
+          className="block truncate font-medium text-foreground"
+          title={row.original.campaignName}
+        >
+          {row.original.campaignName}
+        </span>
+      ),
+    },
     {
       accessorKey: "number",
       header: "Invoice",
@@ -38,15 +45,6 @@ export function createBrandInvoicesColumns({
         ),
     },
     {
-      accessorKey: "campaignName",
-      header: "Campaign",
-      cell: ({ row }) => (
-        <span className="font-medium text-foreground">
-          {row.original.campaignName}
-        </span>
-      ),
-    },
-    {
       accessorKey: "issuedAt",
       header: "Issued",
       size: 110,
@@ -54,7 +52,11 @@ export function createBrandInvoicesColumns({
         <DateCell
           date={row.original.issuedAt}
           locale={locale}
-          options={SHORT_UTC_DATE}
+          options={
+            row.original.issuedAt
+              ? utcShortDayOptions(row.original.issuedAt)
+              : undefined
+          }
           className="font-mono text-xs tabular-nums"
         />
       ),
@@ -67,7 +69,11 @@ export function createBrandInvoicesColumns({
         <DateCell
           date={row.original.dueDate}
           locale={locale}
-          options={SHORT_UTC_DATE}
+          options={
+            row.original.dueDate
+              ? utcShortDayOptions(row.original.dueDate)
+              : undefined
+          }
           className={
             row.original.isOverdue
               ? "font-mono text-xs tabular-nums text-destructive font-medium"
@@ -124,7 +130,7 @@ export function createBrandInvoicesColumns({
               href={hostedUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground transition-colors"
+              className="inline-flex items-center gap-1 text-[13px] font-semibold text-muted-foreground hover:text-foreground transition-colors"
             >
               View
               <ExternalLink className="size-3.5" />

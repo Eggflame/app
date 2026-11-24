@@ -64,12 +64,27 @@ export function homeSummaryLine(
   return parts.join(" ");
 }
 
-export function formatUtcShortDay(date: Date, locale = "en-GB"): string {
-  return new Intl.DateTimeFormat(locale, {
+export function utcShortDayOptions(
+  date: Date | string,
+  now: Date = new Date(),
+): Intl.DateTimeFormatOptions {
+  const sameYear = new Date(date).getUTCFullYear() === now.getUTCFullYear();
+  return {
     day: "numeric",
     month: "short",
+    year: sameYear ? undefined : "numeric",
     timeZone: "UTC",
-  }).format(date);
+  };
+}
+
+export function formatUtcShortDay(
+  date: Date,
+  locale = "en-GB",
+  now: Date = new Date(),
+): string {
+  return new Intl.DateTimeFormat(locale, utcShortDayOptions(date, now)).format(
+    date,
+  );
 }
 
 export interface SparklineDay {

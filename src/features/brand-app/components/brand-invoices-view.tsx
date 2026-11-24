@@ -8,6 +8,7 @@ import { DataTable } from "@/components/data-table/data-table";
 import { hasAmbiguousCurrencySymbols } from "@/components/shared/money-cell";
 import { formatCurrency } from "@/lib/format";
 import type { BrandInvoiceRow, UnpaidCurrencyTotal } from "../invoices";
+import { BrandPageTitle } from "./brand-headings";
 import { createBrandInvoicesColumns } from "./brand-invoices-columns";
 
 interface BrandInvoicesViewProps {
@@ -38,15 +39,14 @@ export function BrandInvoicesView({
     columns,
     getRowId: (row) => row.id,
     getCoreRowModel: getCoreRowModel(),
+    initialState: { columnPinning: { left: ["campaignName"] } },
   });
 
   return (
     <div className="flex flex-col gap-8">
       <header className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div className="space-y-1.5">
-          <h1 className="text-2xl md:text-[26px] font-semibold tracking-tight">
-            Invoices
-          </h1>
+          <BrandPageTitle>Invoices</BrandPageTitle>
           <p className="text-sm text-muted-foreground">
             Each campaign has one invoice. Payment runs through Stripe.
           </p>
@@ -55,7 +55,7 @@ export function BrandInvoicesView({
         <div className="sm:text-right">
           <p className="text-xs text-muted-foreground">To pay</p>
           {unpaidTotals.length === 0 ? (
-            <p className="font-mono text-2xl font-semibold tabular-nums text-muted-foreground">
+            <p className="font-mono text-2xl/8 font-semibold tabular-nums text-muted-foreground">
               {formatCurrency(0, defaultCurrency, locale)}
             </p>
           ) : (
@@ -63,7 +63,7 @@ export function BrandInvoicesView({
               {unpaidTotals.map((total) => (
                 <p
                   key={total.currency}
-                  className="font-mono text-2xl font-semibold tabular-nums text-foreground"
+                  className="font-mono text-2xl/8 font-semibold tabular-nums text-foreground"
                 >
                   {formatCurrency(total.totalCents, total.currency, locale)}
                 </p>

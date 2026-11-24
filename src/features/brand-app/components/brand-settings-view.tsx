@@ -1,8 +1,10 @@
 import { SectionShell } from "@/components/shared/admin/shared/section-shell";
+import { StatusBadge } from "@/components/shared/status-badge";
 import { Separator } from "@/components/ui/separator";
 import { formatUtcShortDay } from "../home";
 import { type BrandTeamMemberRow, formatBrandPaymentTerms } from "../settings";
 import { BrandBillingForm } from "./brand-billing-form";
+import { BrandPageTitle } from "./brand-headings";
 
 interface BrandSettingsViewProps {
   brandName: string;
@@ -37,9 +39,7 @@ export function BrandSettingsView({
   return (
     <div className="flex flex-col gap-10">
       <header className="space-y-1">
-        <h1 className="text-2xl md:text-[26px] font-semibold tracking-tight">
-          Settings
-        </h1>
+        <BrandPageTitle>Settings</BrandPageTitle>
         <p className="text-sm text-muted-foreground">{brandName}</p>
       </header>
 
@@ -92,7 +92,11 @@ export function BrandSettingsView({
               <div className="flex min-w-0 items-center gap-3">
                 <div
                   aria-hidden
-                  className="flex size-8 shrink-0 items-center justify-center rounded-md bg-muted text-[11px] font-medium text-muted-foreground"
+                  className={
+                    member.isPending
+                      ? "flex size-8 shrink-0 items-center justify-center rounded-full border border-dashed border-border text-[11px] font-medium text-muted-foreground"
+                      : "flex size-8 shrink-0 items-center justify-center rounded-full bg-muted text-[11px] font-medium text-muted-foreground"
+                  }
                 >
                   {member.initials}
                 </div>
@@ -109,11 +113,13 @@ export function BrandSettingsView({
                   </p>
                 </div>
               </div>
-              {member.isCurrentUser && (
+              {member.isPending ? (
+                <StatusBadge status="invited" />
+              ) : member.isCurrentUser ? (
                 <span className="shrink-0 text-xs text-muted-foreground">
                   You
                 </span>
-              )}
+              ) : null}
             </div>
           ))}
         </div>
