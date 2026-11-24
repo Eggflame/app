@@ -120,7 +120,11 @@ describe("invoice overdue and notice", () => {
       ),
     ).toBe(false);
     expect(
-      isBrandInvoiceOverdue("paid", new Date("2026-11-01T00:00:00.000Z"), TODAY),
+      isBrandInvoiceOverdue(
+        "paid",
+        new Date("2026-11-01T00:00:00.000Z"),
+        TODAY,
+      ),
     ).toBe(false);
     expect(isBrandInvoiceOverdue("open", null, TODAY)).toBe(false);
   });
@@ -536,6 +540,40 @@ describe("buildBrandCampaignViewModel and visibility filtering", () => {
 
     const vm = buildBrandCampaignViewModel(detail, TODAY);
     expect(vm.trackedDeliverables).toEqual([]);
+    expect(vm.chartDays).toEqual([]);
+  });
+
+  it("omits day progress and marks every chart day as future before the campaign start date", () => {
+    const beforeStart = new Date("2026-11-05T12:00:00.000Z");
+    const vm = buildBrandCampaignViewModel(makeDetail(), beforeStart);
+
+    expect(vm.dayProgress).toBeNull();
+    expect(vm.chartDays).toHaveLength(5);
+    expect(vm.chartDays.every((d) => d.isFuture && !d.isToday)).toBe(true);
+    expect(
+      vm.chartDays.every((d) =>
+        Object.values(d.clicksByDeliverable).every((c) => c === 0),
+      ),
+    ).toBe(true);
+    expect(
+      computeVisibleClicksSummary(
+        vm.trackedDeliverables,
+        vm.chartDays,
+        new Set(),
+      ).scaleMax,
+    ).toBe(5);
+  });
+
+  it("handles a campaign with no deliverables", () => {
+    const detail = makeDetail();
+    detail.campaign.lineItems = [];
+    detail.dailyClicks = [];
+
+    const vm = buildBrandCampaignViewModel(detail, TODAY);
+    expect(vm.posts).toEqual([]);
+    expect(vm.postsPublished).toEqual({ published: 0, total: 0 });
+    expect(vm.trackedDeliverables).toEqual([]);
+    expect(vm.untrackedDeliverables).toEqual([]);
     expect(vm.chartDays).toEqual([]);
   });
 });
