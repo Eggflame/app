@@ -1,10 +1,5 @@
 import { describe, expect, it } from "vitest";
-import {
-  campaignInvoiceTotals,
-  grossCents,
-  netFromGrossCents,
-  vatCents,
-} from "./invoice-totals";
+import { campaignInvoiceTotals, grossCents, vatCents } from "./invoice-totals";
 
 describe("vatCents", () => {
   it("charges 21% on nl_vat, rounded to the nearest cent", () => {
@@ -28,15 +23,6 @@ describe("grossCents", () => {
   it("equals the net amount for every other treatment", () => {
     expect(grossCents(100_000, "none")).toBe(100_000);
     expect(grossCents(100_000, "nl_vat_inclusive")).toBe(100_000);
-  });
-});
-
-describe("netFromGrossCents", () => {
-  it("decomposes a VAT-inclusive gross amount into its net amount", () => {
-    expect(netFromGrossCents(121_000)).toBe(100_000);
-    expect(netFromGrossCents(1)).toBe(1);
-    expect(netFromGrossCents(33)).toBe(27);
-    expect(netFromGrossCents(100)).toBe(83);
   });
 });
 

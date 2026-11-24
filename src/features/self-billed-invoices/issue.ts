@@ -1,5 +1,4 @@
 // See docs/domain/self-billed-invoices.md
-import { netFromGrossCents } from "@/features/campaigns/invoice-totals";
 import { logger } from "@/lib/logger";
 import { ensureNlVatTaxRate } from "@/lib/nl-vat-tax-rate";
 import { stripeEpochToDate, stripeInvoiceTaxCents } from "@/lib/stripe";
@@ -81,26 +80,20 @@ export type SelfBilledInvoiceDraft = {
   stripeInvoiceStatus: string | null;
 };
 
-async function resolveInvoiceLine(
+async function resolveTaxRateId(
   vatTreatment: VatTreatment,
-  amountCents: number,
   creator: Creator,
-): Promise<{ amountCents: number; taxRateId: string | undefined }> {
+): Promise<string | undefined> {
   if (vatTreatment !== "nl_vat" && vatTreatment !== "nl_vat_inclusive") {
-    return { amountCents, taxRateId: undefined };
+    return undefined;
   }
-  const inclusive = vatTreatment === "nl_vat_inclusive";
-  const taxRateId = await ensureNlVatTaxRate({
-    inclusive,
+  return await ensureNlVatTaxRate({
+    inclusive: true,
     stripeAccountId: creator.stripeAccountId,
     idempotencyKey: stripeIdempotencyKey("creator", creator.id, {
-      step: inclusive ? "nl-vat-tax-rate" : "nl-vat-exclusive-tax-rate",
+      step: "nl-vat-tax-rate",
     }),
   });
-  return {
-    amountCents: inclusive ? amountCents : netFromGrossCents(amountCents),
-    taxRateId,
-  };
 }
 
 export async function issueSelfBilledInvoice(
@@ -130,18 +123,14 @@ export async function createSelfBilledInvoiceDraft(
   const currency = lineItem.currency.toLowerCase();
   const description = formatSelfBilledLineDescription(campaign, lineItem);
   const vatTreatment = input.vatTreatment ?? deriveVatTreatment(creator);
-  const { amountCents, taxRateId } = await resolveInvoiceLine(
-    vatTreatment,
-    lineItem.amountCents,
-    creator,
-  );
+  const taxRateId = await resolveTaxRateId(vatTreatment, creator);
   const key = (step: string) =>
     stripeIdempotencyKey("payout", payout.id, { step });
 
   await createBuyerInvoiceItem({
     stripeAccountId,
     customerId: buyerCustomerId,
-    lineItem: { ...lineItem, amountCents, description },
+    lineItem: { ...lineItem, description },
     taxRateId,
     idempotencyKey: key("invoice-item"),
   });
@@ -151,6 +140,7 @@ export async function createSelfBilledInvoiceDraft(
     customerId: buyerCustomerId,
     currency,
     footer: selfBilledInvoiceFooter(vatTreatment),
+    amountTaxDisplay: taxRateId ? "exclude_tax" : undefined,
     metadata: {
       payout_id: payout.id,
       campaign_id: campaign.id,

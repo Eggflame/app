@@ -117,6 +117,7 @@ describe("issueSelfBilledInvoice", () => {
         idempotencyKey: "payout-po_1-invoice",
         footer:
           "Self-billing. Invoice issued by the customer on behalf of the supplier.",
+        amountTaxDisplay: undefined,
         metadata: {
           payout_id: "po_1",
           campaign_id: "cmp_1",
@@ -233,31 +234,41 @@ describe("issueSelfBilledInvoice", () => {
     );
   });
 
-  it("ensures the exclusive Dutch VAT rate and marks the item net of VAT for nl_vat", async () => {
+  it.each([
+    50_000, 10_000, 12_345, 3, 9,
+  ])("posts the landed %i cents with the inclusive Dutch VAT rate for nl_vat, so the total equals the transfer", async (landed) => {
     resolve(findSelfBilledInvoiceByPayoutId, null);
-    resolve(ensureNlVatTaxRate, "txr_nl_exclusive");
+    resolve(ensureNlVatTaxRate, "txr_nl_inclusive");
     resolve(createDraftSelfBilledInvoice, { id: "in_vat" });
     resolve(finalizeSelfBilledInvoice, { id: "in_vat", status: "paid" });
     resolve(createSelfBilledInvoice, draftRow("in_vat", "sbi_vat"));
 
-    await issueSelfBilledInvoice({ ...baseInput(), vatTreatment: "nl_vat" });
+    const input = baseInput();
+    await issueSelfBilledInvoice({
+      ...input,
+      lineItem: { ...input.lineItem, amountCents: landed },
+      vatTreatment: "nl_vat",
+    });
 
     expect(ensureNlVatTaxRate).toHaveBeenCalledWith({
-      inclusive: false,
+      inclusive: true,
       stripeAccountId: "acct_1",
-      idempotencyKey: "creator-cr_1-nl-vat-exclusive-tax-rate",
+      idempotencyKey: "creator-cr_1-nl-vat-tax-rate",
     });
     expect(createBuyerInvoiceItem).toHaveBeenCalledWith(
       expect.objectContaining({
-        taxRateId: "txr_nl_exclusive",
-        lineItem: expect.objectContaining({ amountCents: 41_322 }),
+        taxRateId: "txr_nl_inclusive",
+        lineItem: expect.objectContaining({ amountCents: landed }),
+        idempotencyKey: "payout-po_1-invoice-item",
       }),
     );
     expect(createDraftSelfBilledInvoice).toHaveBeenCalledWith(
       expect.objectContaining({
         footer:
           "Self-billing. Invoice issued by the customer on behalf of the supplier.",
+        amountTaxDisplay: "exclude_tax",
         metadata: expect.objectContaining({ vat_treatment: "nl_vat" }),
+        idempotencyKey: "payout-po_1-invoice",
       }),
     );
   });
@@ -295,6 +306,7 @@ describe("issueSelfBilledInvoice", () => {
       expect.objectContaining({
         footer:
           "Self-billing. Invoice issued by the customer on behalf of the supplier.",
+        amountTaxDisplay: "exclude_tax",
         metadata: expect.objectContaining({
           vat_treatment: "nl_vat_inclusive",
         }),
@@ -366,7 +378,7 @@ describe("createSelfBilledInvoiceDraft", () => {
     resolve(createDraftSelfBilledInvoice, {
       id: "in_draft",
       status: "draft",
-      amount_due: 41_322,
+      amount_due: 50_000,
       currency: "eur",
     });
     resolve(createSelfBilledInvoice, draftRow("in_draft"));
@@ -377,14 +389,14 @@ describe("createSelfBilledInvoiceDraft", () => {
     });
 
     expect(ensureNlVatTaxRate).toHaveBeenCalledWith({
-      inclusive: false,
+      inclusive: true,
       stripeAccountId: "acct_1",
-      idempotencyKey: "creator-cr_1-nl-vat-exclusive-tax-rate",
+      idempotencyKey: "creator-cr_1-nl-vat-tax-rate",
     });
     expect(createBuyerInvoiceItem).toHaveBeenCalledWith(
       expect.objectContaining({
         taxRateId: "txr_nl",
-        lineItem: expect.objectContaining({ amountCents: 41_322 }),
+        lineItem: expect.objectContaining({ amountCents: 50_000 }),
       }),
     );
     expect(createSelfBilledInvoice).toHaveBeenCalledWith(
