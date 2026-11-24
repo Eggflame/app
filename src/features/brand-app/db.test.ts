@@ -76,7 +76,7 @@ describe("getBrandActiveCampaignNav", () => {
         id: true,
         name: true,
       },
-      orderBy: [{ startDate: "desc" }, { createdAt: "desc" }],
+      orderBy: [{ startDate: "asc" }, { createdAt: "asc" }],
     });
   });
 });
@@ -167,7 +167,7 @@ describe("getBrandActiveCampaignsForHome", () => {
           orderBy: { createdAt: "asc" },
         },
       },
-      orderBy: [{ startDate: "desc" }, { createdAt: "desc" }],
+      orderBy: [{ startDate: "asc" }, { createdAt: "asc" }],
     });
   });
 });
