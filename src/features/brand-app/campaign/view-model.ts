@@ -117,6 +117,8 @@ export type BrandCampaignInvoice = {
   hostedUrl: string | null;
 };
 
+const LINKABLE_INVOICE_STATUSES = new Set(["open", "paid", "uncollectible"]);
+
 export function deriveCampaignInvoice(
   invoice: {
     stripeInvoiceStatus: string | null;
@@ -126,7 +128,12 @@ export function deriveCampaignInvoice(
   } | null,
   today: Date,
 ): BrandCampaignInvoice | null {
-  if (!invoice) return null;
+  if (
+    !invoice ||
+    !LINKABLE_INVOICE_STATUSES.has(invoice.stripeInvoiceStatus ?? "")
+  ) {
+    return null;
+  }
   return {
     number: invoice.stripeInvoiceNumber,
     status: brandInvoiceDisplayStatus(
