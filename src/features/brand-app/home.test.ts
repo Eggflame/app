@@ -2,8 +2,6 @@ import { describe, expect, it } from "vitest";
 import {
   brandGreetingFor,
   buildCampaignSparkline,
-  campaignDayProgress,
-  formatCampaignPeriod,
   homeSummaryLine,
   toHomeCampaignRows,
   toLatestPostRows,
@@ -55,62 +53,6 @@ describe("homeSummaryLine", () => {
     expect(homeSummaryLine(0, 2)).toBe(
       "No campaigns are running right now. 2 invoices are waiting for payment.",
     );
-  });
-});
-
-describe("campaignDayProgress", () => {
-  const start = new Date("2026-10-20T00:00:00.000Z");
-  const end = new Date("2026-11-30T00:00:00.000Z");
-
-  it("returns inclusive Day N of M inside the planned period", () => {
-    expect(campaignDayProgress(start, end, NOW)).toEqual({
-      currentDay: 23,
-      totalDays: 42,
-    });
-  });
-
-  it("returns Day 1 on startDate and Day M on endDate", () => {
-    expect(campaignDayProgress(start, end, start)).toEqual({
-      currentDay: 1,
-      totalDays: 42,
-    });
-    expect(campaignDayProgress(start, end, end)).toEqual({
-      currentDay: 42,
-      totalDays: 42,
-    });
-  });
-
-  it("returns null before startDate, after endDate, or when dates are missing", () => {
-    expect(
-      campaignDayProgress(start, end, new Date("2026-10-19T12:00:00.000Z")),
-    ).toBeNull();
-    expect(
-      campaignDayProgress(start, end, new Date("2026-12-01T00:00:00.000Z")),
-    ).toBeNull();
-    expect(campaignDayProgress(null, end, NOW)).toBeNull();
-    expect(campaignDayProgress(start, null, NOW)).toBeNull();
-  });
-});
-
-describe("formatCampaignPeriod", () => {
-  it("omits the start year when start and end are in the same year", () => {
-    expect(
-      formatCampaignPeriod(
-        new Date("2026-10-20T00:00:00.000Z"),
-        new Date("2026-11-30T00:00:00.000Z"),
-        "en-GB",
-      ),
-    ).toBe("20 Oct – 30 Nov 2026");
-  });
-
-  it("includes both years when the period crosses a year boundary", () => {
-    expect(
-      formatCampaignPeriod(
-        new Date("2026-12-15T00:00:00.000Z"),
-        new Date("2027-01-15T00:00:00.000Z"),
-        "en-GB",
-      ),
-    ).toBe("15 Dec 2026 – 15 Jan 2027");
   });
 });
 

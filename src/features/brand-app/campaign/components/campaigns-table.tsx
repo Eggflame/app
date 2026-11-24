@@ -13,10 +13,8 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import {
-  type BrandCampaignListRow,
-  formatCampaignPeriod,
-} from "@/features/brand-app/campaign/view-model";
+import type { BrandCampaignListRow } from "@/features/brand-app/campaign/view-model";
+import { formatCampaignPeriod } from "@/features/brand-app/campaign-period";
 
 const INTERACTIVE_SELECTORS =
   "a, button, input, select, textarea, [role='checkbox'], [role='menuitem']";

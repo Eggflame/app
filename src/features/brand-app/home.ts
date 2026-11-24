@@ -1,4 +1,8 @@
 import type { ChannelPlatform } from "@/generated/prisma/enums";
+import {
+  type CampaignDayProgress,
+  campaignDayProgress,
+} from "./campaign-period";
 import { utcDayStartMs } from "./invoices";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -60,56 +64,12 @@ export function homeSummaryLine(
   return parts.join(" ");
 }
 
-export interface CampaignDayProgress {
-  currentDay: number;
-  totalDays: number;
-}
-
-export function campaignDayProgress(
-  startDate: Date | null,
-  endDate: Date | null,
-  now: Date = new Date(),
-): CampaignDayProgress | null {
-  if (!startDate || !endDate) return null;
-  const startMs = utcDayStartMs(startDate);
-  const endMs = utcDayStartMs(endDate);
-  const todayMs = utcDayStartMs(now);
-  if (endMs < startMs) return null;
-  if (todayMs < startMs || todayMs > endMs) return null;
-
-  const totalDays = Math.round((endMs - startMs) / DAY_MS) + 1;
-  const currentDay = Math.round((todayMs - startMs) / DAY_MS) + 1;
-  return { currentDay, totalDays };
-}
-
 export function formatUtcShortDay(date: Date, locale = "en-GB"): string {
   return new Intl.DateTimeFormat(locale, {
     day: "numeric",
     month: "short",
     timeZone: "UTC",
   }).format(date);
-}
-
-export function formatCampaignPeriod(
-  startDate: Date | null,
-  endDate: Date | null,
-  locale = "en-GB",
-): string | null {
-  if (!startDate || !endDate) return null;
-  const sameYear = startDate.getUTCFullYear() === endDate.getUTCFullYear();
-  const startFmt = new Intl.DateTimeFormat(locale, {
-    day: "numeric",
-    month: "short",
-    ...(sameYear ? {} : { year: "numeric" }),
-    timeZone: "UTC",
-  }).format(startDate);
-  const endFmt = new Intl.DateTimeFormat(locale, {
-    day: "numeric",
-    month: "short",
-    year: "numeric",
-    timeZone: "UTC",
-  }).format(endDate);
-  return `${startFmt} – ${endFmt}`;
 }
 
 export interface SparklineDay {

@@ -5,11 +5,11 @@ import { Placeholder } from "@/components/shared/placeholder";
 import { PLATFORM_LABELS } from "@/components/shared/platform-icon";
 import { StatusBadge } from "@/components/shared/status-badge";
 import { Button } from "@/components/ui/button";
+import { formatCampaignPeriod } from "@/features/brand-app/campaign-period";
 import { SectionLabel } from "@/features/campaigns/components/admin/campaign-settlement/section-label";
 import { formatCurrency } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import {
-  formatCampaignPeriod,
   formatUtcShortDay,
   type HomeCampaignRow,
   type LatestPostRow,

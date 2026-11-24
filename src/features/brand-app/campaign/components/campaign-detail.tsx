@@ -14,11 +14,11 @@ import {
   type BrandPostSortColumn,
   computeVisibleClicksSummary,
   DEFAULT_POST_SORT,
-  formatCampaignPeriod,
   nextPostSort,
   revealDeliverable,
   toggleHiddenDeliverable,
 } from "@/features/brand-app/campaign/view-model";
+import { formatCampaignPeriod } from "@/features/brand-app/campaign-period";
 import { formatCurrency, formatDate } from "@/lib/format";
 import { cn } from "@/lib/utils";
 

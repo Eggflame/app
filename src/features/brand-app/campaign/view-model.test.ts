@@ -3,7 +3,6 @@ import type { BrandCampaignDetailData, BrandCampaignListItem } from "./db";
 import {
   buildBrandCampaignListRows,
   buildBrandCampaignViewModel,
-  campaignDayProgress,
   computeVisibleClicksSummary,
   countPublishedPosts,
   DEFAULT_POST_SORT,
@@ -11,8 +10,6 @@ import {
   deliverableBrandStatus,
   deliverableColor,
   deriveCampaignInvoiceNotice,
-  formatCampaignPeriod,
-  isBrandInvoiceOverdue,
   nextPostSort,
   revealDeliverable,
   segmentFillOpacity,
@@ -21,67 +18,6 @@ import {
 } from "./view-model";
 
 const TODAY = new Date("2026-11-11T12:00:00.000Z");
-
-describe("campaignDayProgress", () => {
-  const start = new Date("2026-10-20T00:00:00.000Z");
-  const end = new Date("2026-11-30T00:00:00.000Z");
-
-  it("computes Day N of M within the planned period", () => {
-    expect(campaignDayProgress(start, end, TODAY)).toEqual({
-      currentDay: 23,
-      totalDays: 42,
-    });
-  });
-
-  it("includes both the start day and the end day", () => {
-    expect(
-      campaignDayProgress(start, end, new Date("2026-10-20T00:00:00.000Z")),
-    ).toEqual({ currentDay: 1, totalDays: 42 });
-    expect(
-      campaignDayProgress(start, end, new Date("2026-11-30T23:59:59.000Z")),
-    ).toEqual({ currentDay: 42, totalDays: 42 });
-  });
-
-  it("returns null before the start date and after the end date", () => {
-    expect(
-      campaignDayProgress(start, end, new Date("2026-10-19T23:59:59.000Z")),
-    ).toBeNull();
-    expect(
-      campaignDayProgress(start, end, new Date("2026-12-01T00:00:00.000Z")),
-    ).toBeNull();
-  });
-
-  it("returns null when dates are missing or inverted", () => {
-    expect(campaignDayProgress(null, end, TODAY)).toBeNull();
-    expect(campaignDayProgress(start, null, TODAY)).toBeNull();
-    expect(campaignDayProgress(end, start, TODAY)).toBeNull();
-  });
-});
-
-describe("formatCampaignPeriod", () => {
-  it("omits the repeated year when start and end are in the same UTC year", () => {
-    const formatted = formatCampaignPeriod(
-      new Date("2026-10-20T00:00:00.000Z"),
-      new Date("2026-11-30T00:00:00.000Z"),
-      "en-GB",
-    );
-    expect(formatted).toBe("20 Oct – 30 Nov 2026");
-  });
-
-  it("includes both years when the period spans a year boundary", () => {
-    const formatted = formatCampaignPeriod(
-      new Date("2026-12-20T00:00:00.000Z"),
-      new Date("2027-01-15T00:00:00.000Z"),
-      "en-GB",
-    );
-    expect(formatted).toBe("20 Dec 2026 – 15 Jan 2027");
-  });
-
-  it("returns null when either date is missing", () => {
-    expect(formatCampaignPeriod(null, new Date(), "en-GB")).toBeNull();
-    expect(formatCampaignPeriod(new Date(), null, "en-GB")).toBeNull();
-  });
-});
 
 describe("deliverableBrandStatus and countPublishedPosts", () => {
   it("treats a non-empty publishedUrl as published and empty/null as in_progress", () => {
@@ -105,31 +41,6 @@ describe("deliverableBrandStatus and countPublishedPosts", () => {
 });
 
 describe("invoice overdue and notice", () => {
-  it("marks an open invoice overdue only when its due UTC day is strictly before today", () => {
-    expect(
-      isBrandInvoiceOverdue(
-        "open",
-        new Date("2026-11-10T23:59:59.000Z"),
-        new Date("2026-11-11T00:00:00.000Z"),
-      ),
-    ).toBe(true);
-    expect(
-      isBrandInvoiceOverdue(
-        "open",
-        new Date("2026-11-11T00:00:00.000Z"),
-        new Date("2026-11-11T18:00:00.000Z"),
-      ),
-    ).toBe(false);
-    expect(
-      isBrandInvoiceOverdue(
-        "paid",
-        new Date("2026-11-01T00:00:00.000Z"),
-        TODAY,
-      ),
-    ).toBe(false);
-    expect(isBrandInvoiceOverdue("open", null, TODAY)).toBe(false);
-  });
-
   it("returns null notice for paid or uncollectible invoices", () => {
     expect(
       deriveCampaignInvoiceNotice(
