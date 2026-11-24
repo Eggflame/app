@@ -4,6 +4,7 @@ import {
   detectPlatformFromUrl,
   parseChannelHandleInput,
   resolveChannelUrl,
+  safeChannelUrl,
 } from "./channel-url";
 
 describe("buildChannelUrl", () => {
@@ -356,6 +357,10 @@ describe("resolveChannelUrl with an unsafe stored URL", () => {
     "javascript:alert(1)",
     "data:text/html,<script>alert(1)</script>",
     "ftp://example.com/file",
+    "JAVASCRIPT:alert(1)",
+    " javascript:alert(1)",
+    "java\tscript:alert(1)",
+    "https://",
   ])("returns no link for %s", (url) => {
     expect(resolveChannelUrl("youtube", "my channel", url)).toBeNull();
     expect(resolveChannelUrl("other", "my channel", url)).toBeNull();
@@ -368,5 +373,28 @@ describe("resolveChannelUrl with an unsafe stored URL", () => {
     expect(
       resolveChannelUrl("other", "my channel", "https://example.com/a"),
     ).toBe("https://example.com/a");
+  });
+});
+
+describe("resolveChannelUrl trimming and case", () => {
+  it("returns the trimmed stored URL", () => {
+    expect(
+      resolveChannelUrl("other", "my channel", "  https://example.com/a "),
+    ).toBe("https://example.com/a");
+  });
+
+  it("accepts an upper case scheme", () => {
+    expect(
+      resolveChannelUrl("other", "my channel", "HTTPS://EXAMPLE.COM/path"),
+    ).toBe("HTTPS://EXAMPLE.COM/path");
+  });
+});
+
+describe("safeChannelUrl", () => {
+  it("keeps http and https, drops everything else", () => {
+    expect(safeChannelUrl("https://example.com")).toBe("https://example.com");
+    expect(safeChannelUrl("javascript:alert(1)")).toBe("");
+    expect(safeChannelUrl(null)).toBe("");
+    expect(safeChannelUrl(undefined)).toBe("");
   });
 });

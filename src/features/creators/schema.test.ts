@@ -167,7 +167,13 @@ describe("creatorProfileSchema", () => {
 });
 
 describe("web link schemes", () => {
-  const unsafe = ["javascript:alert(1)", "data:text/html,hi"];
+  const unsafe = [
+    "javascript:alert(1)",
+    "data:text/html,hi",
+    "JAVASCRIPT:alert(1)",
+    " javascript:alert(1)",
+    "java\tscript:alert(1)",
+  ];
 
   it.each(unsafe)("channelEntrySchema rejects url %s", (url) => {
     const result = channelEntrySchema.safeParse({
