@@ -1,3 +1,4 @@
+import { notArchivedCampaign } from "@/features/campaigns/db";
 import { creatorVatSelect } from "@/features/self-billed-invoices/vat-treatment";
 import { db } from "@/lib/prisma";
 
@@ -200,7 +201,6 @@ export async function getPayoutCreatorLabels(ids: string[]) {
     select: {
       id: true,
       campaignId: true,
-      campaign: { select: { status: true, archivedAt: true } },
       lineItem: {
         select: {
           creator: { select: { organization: { select: { name: true } } } },
@@ -210,13 +210,11 @@ export async function getPayoutCreatorLabels(ids: string[]) {
   });
 }
 
-/** A payout's campaign, so a manual release can check the lock and reconcile. */
+/** A payout's campaign, so a manual release can reconcile it afterwards. */
 export async function getPayoutCampaign(payoutId: string) {
   const payout = await db.payout.findUnique({
     where: { id: payoutId },
-    select: {
-      campaign: { select: { id: true, status: true, archivedAt: true } },
-    },
+    select: { campaign: { select: { id: true } } },
   });
   return payout?.campaign ?? null;
 }
@@ -234,6 +232,7 @@ export async function getPayoutForRelease(payoutId: string) {
       campaign: {
         include: {
           invoices: {
+            where: { stripeInvoiceStatus: "paid" },
             select: { stripeInvoiceStatus: true, fundsAvailableAt: true },
             orderBy: { createdAt: "desc" },
             take: 1,
@@ -260,7 +259,8 @@ export async function getPayoutForIssuance(payoutId: string) {
 /**
  * Campaigns holding an unreleased auto-mode payout whose brand-invoice funds
  * have landed on the platform balance. Drives the `balance.available` sweep,
- * which carries no invoice reference of its own.
+ * which carries no invoice reference of its own. Cancelled and archived
+ * campaigns are locked, so the sweep skips them.
  */
 export async function getCampaignIdsWithAvailableFunds() {
   const payouts = await db.payout.findMany({
@@ -271,9 +271,9 @@ export async function getCampaignIdsWithAvailableFunds() {
       lineItem: { is: { creator: { is: { payoutMode: "auto" } } } },
       campaign: {
         is: {
-          invoices: {
-            some: { stripeInvoiceStatus: "paid" },
-          },
+          status: { not: "cancelled" },
+          ...notArchivedCampaign,
+          invoices: { some: { stripeInvoiceStatus: "paid" } },
         },
       },
     },
