@@ -1,0 +1,595 @@
+import { describe, expect, it } from "vitest";
+import type { BrandCampaignDetailData, BrandCampaignListItem } from "./db";
+import {
+  buildBrandCampaignListRows,
+  buildBrandCampaignViewModel,
+  campaignDayProgress,
+  computeVisibleClicksSummary,
+  countPublishedPosts,
+  DEFAULT_POST_SORT,
+  DELIVERABLE_PALETTE,
+  deliverableBrandStatus,
+  deliverableColor,
+  deriveCampaignInvoiceNotice,
+  formatCampaignPeriod,
+  isBrandInvoiceOverdue,
+  nextPostSort,
+  revealDeliverable,
+  sortBrandPosts,
+  toggleHiddenDeliverable,
+} from "./view-model";
+
+const TODAY = new Date("2026-11-11T12:00:00.000Z");
+
+describe("campaignDayProgress", () => {
+  const start = new Date("2026-10-20T00:00:00.000Z");
+  const end = new Date("2026-11-30T00:00:00.000Z");
+
+  it("computes Day N of M within the planned period", () => {
+    expect(campaignDayProgress(start, end, TODAY)).toEqual({
+      currentDay: 23,
+      totalDays: 42,
+    });
+  });
+
+  it("includes both the start day and the end day", () => {
+    expect(
+      campaignDayProgress(start, end, new Date("2026-10-20T00:00:00.000Z")),
+    ).toEqual({ currentDay: 1, totalDays: 42 });
+    expect(
+      campaignDayProgress(start, end, new Date("2026-11-30T23:59:59.000Z")),
+    ).toEqual({ currentDay: 42, totalDays: 42 });
+  });
+
+  it("returns null before the start date and after the end date", () => {
+    expect(
+      campaignDayProgress(start, end, new Date("2026-10-19T23:59:59.000Z")),
+    ).toBeNull();
+    expect(
+      campaignDayProgress(start, end, new Date("2026-12-01T00:00:00.000Z")),
+    ).toBeNull();
+  });
+
+  it("returns null when dates are missing or inverted", () => {
+    expect(campaignDayProgress(null, end, TODAY)).toBeNull();
+    expect(campaignDayProgress(start, null, TODAY)).toBeNull();
+    expect(campaignDayProgress(end, start, TODAY)).toBeNull();
+  });
+});
+
+describe("formatCampaignPeriod", () => {
+  it("omits the repeated year when start and end are in the same UTC year", () => {
+    const formatted = formatCampaignPeriod(
+      new Date("2026-10-20T00:00:00.000Z"),
+      new Date("2026-11-30T00:00:00.000Z"),
+      "en-GB",
+    );
+    expect(formatted).toBe("20 Oct – 30 Nov 2026");
+  });
+
+  it("includes both years when the period spans a year boundary", () => {
+    const formatted = formatCampaignPeriod(
+      new Date("2026-12-20T00:00:00.000Z"),
+      new Date("2027-01-15T00:00:00.000Z"),
+      "en-GB",
+    );
+    expect(formatted).toBe("20 Dec 2026 – 15 Jan 2027");
+  });
+
+  it("returns null when either date is missing", () => {
+    expect(formatCampaignPeriod(null, new Date(), "en-GB")).toBeNull();
+    expect(formatCampaignPeriod(new Date(), null, "en-GB")).toBeNull();
+  });
+});
+
+describe("deliverableBrandStatus and countPublishedPosts", () => {
+  it("treats a non-empty publishedUrl as published and empty/null as in_progress", () => {
+    expect(deliverableBrandStatus("https://youtube.com/watch?v=1")).toBe(
+      "published",
+    );
+    expect(deliverableBrandStatus(null)).toBe("in_progress");
+    expect(deliverableBrandStatus("")).toBe("in_progress");
+    expect(deliverableBrandStatus("   ")).toBe("in_progress");
+  });
+
+  it("counts published posts out of total deliverables", () => {
+    expect(
+      countPublishedPosts([
+        { publishedUrl: "https://a.test" },
+        { publishedUrl: null },
+        { publishedUrl: "https://b.test" },
+      ]),
+    ).toEqual({ published: 2, total: 3 });
+  });
+});
+
+describe("invoice overdue and notice", () => {
+  it("marks an open invoice overdue only when its due UTC day is strictly before today", () => {
+    expect(
+      isBrandInvoiceOverdue(
+        "open",
+        new Date("2026-11-10T23:59:59.000Z"),
+        new Date("2026-11-11T00:00:00.000Z"),
+      ),
+    ).toBe(true);
+    expect(
+      isBrandInvoiceOverdue(
+        "open",
+        new Date("2026-11-11T00:00:00.000Z"),
+        new Date("2026-11-11T18:00:00.000Z"),
+      ),
+    ).toBe(false);
+    expect(
+      isBrandInvoiceOverdue("paid", new Date("2026-11-01T00:00:00.000Z"), TODAY),
+    ).toBe(false);
+    expect(isBrandInvoiceOverdue("open", null, TODAY)).toBe(false);
+  });
+
+  it("returns null notice for paid or uncollectible invoices", () => {
+    expect(
+      deriveCampaignInvoiceNotice(
+        {
+          stripeInvoiceStatus: "paid",
+          stripeInvoiceAmountDue: 1850000,
+          stripeInvoiceDueDate: new Date("2026-11-07T00:00:00.000Z"),
+          stripeInvoiceHostedUrl: "https://invoice.stripe.com/i/1",
+          stripeInvoiceCurrency: "eur",
+          currency: "EUR",
+        },
+        "EUR",
+        TODAY,
+      ),
+    ).toBeNull();
+  });
+
+  it("returns overdue notice for past-due open invoices", () => {
+    expect(
+      deriveCampaignInvoiceNotice(
+        {
+          stripeInvoiceStatus: "open",
+          stripeInvoiceAmountDue: 1850000,
+          stripeInvoiceDueDate: new Date("2026-11-07T00:00:00.000Z"),
+          stripeInvoiceHostedUrl: "https://invoice.stripe.com/i/1",
+          stripeInvoiceCurrency: "eur",
+          currency: "EUR",
+        },
+        "EUR",
+        TODAY,
+      ),
+    ).toEqual({
+      status: "overdue",
+      dueDateIso: "2026-11-07T00:00:00.000Z",
+      amountDueCents: 1850000,
+      currency: "EUR",
+      hostedUrl: "https://invoice.stripe.com/i/1",
+    });
+  });
+});
+
+describe("DELIVERABLE_PALETTE", () => {
+  it("contains distinct categorical colors and never references brand accent or status tokens", () => {
+    expect(new Set(DELIVERABLE_PALETTE).size).toBe(DELIVERABLE_PALETTE.length);
+    for (const color of DELIVERABLE_PALETTE) {
+      expect(color).not.toMatch(
+        /--primary|--success|--warning|--destructive|--info|--chart-1/,
+      );
+    }
+    expect(deliverableColor(0)).toBe(DELIVERABLE_PALETTE[0]);
+    expect(deliverableColor(DELIVERABLE_PALETTE.length)).toBe(
+      DELIVERABLE_PALETTE[0],
+    );
+  });
+});
+
+describe("sortBrandPosts and nextPostSort", () => {
+  const sample = [
+    {
+      id: "unpub_untracked",
+      creatorName: "Marcus Lee",
+      publishedAtIso: null,
+      clicks: null,
+    },
+    {
+      id: "sofia",
+      creatorName: "Sofia Lind",
+      publishedAtIso: "2026-11-08T00:00:00.000Z",
+      clicks: 530,
+    },
+    {
+      id: "priya_yt",
+      creatorName: "Priya Raman",
+      publishedAtIso: "2026-10-27T00:00:00.000Z",
+      clicks: 1284,
+    },
+    {
+      id: "elena_untracked",
+      creatorName: "Elena Costa",
+      publishedAtIso: "2026-11-05T00:00:00.000Z",
+      clicks: null,
+    },
+    {
+      id: "priya_li",
+      creatorName: "Priya Raman",
+      publishedAtIso: "2026-11-03T00:00:00.000Z",
+      clicks: 312,
+    },
+    {
+      id: "zero_clicks",
+      creatorName: "Alex Zero",
+      publishedAtIso: "2026-11-01T00:00:00.000Z",
+      clicks: 0,
+    },
+  ];
+
+  it("defaults to publish date ascending with missing publish dates last", () => {
+    const sorted = sortBrandPosts(sample, DEFAULT_POST_SORT);
+    expect(sorted.map((p) => p.id)).toEqual([
+      "priya_yt",
+      "zero_clicks",
+      "priya_li",
+      "elena_untracked",
+      "sofia",
+      "unpub_untracked",
+    ]);
+  });
+
+  it("keeps missing publish dates last even when sorting publish date descending", () => {
+    const sorted = sortBrandPosts(sample, {
+      column: "publishedAt",
+      direction: "desc",
+    });
+    expect(sorted.map((p) => p.id)).toEqual([
+      "sofia",
+      "elena_untracked",
+      "priya_li",
+      "zero_clicks",
+      "priya_yt",
+      "unpub_untracked",
+    ]);
+  });
+
+  it("sorts clicks highest first on first click, keeps 0 clicks before untracked, and orders untracked ties by publish date", () => {
+    const firstClick = nextPostSort(DEFAULT_POST_SORT, "clicks");
+    expect(firstClick).toEqual({ column: "clicks", direction: "desc" });
+
+    const desc = sortBrandPosts(sample, firstClick);
+    expect(desc.map((p) => p.id)).toEqual([
+      "priya_yt",
+      "sofia",
+      "priya_li",
+      "zero_clicks",
+      "elena_untracked",
+      "unpub_untracked",
+    ]);
+
+    const secondClick = nextPostSort(firstClick, "clicks");
+    expect(secondClick).toEqual({ column: "clicks", direction: "asc" });
+
+    const asc = sortBrandPosts(sample, secondClick);
+    expect(asc.map((p) => p.id)).toEqual([
+      "zero_clicks",
+      "priya_li",
+      "sofia",
+      "priya_yt",
+      "elena_untracked",
+      "unpub_untracked",
+    ]);
+  });
+
+  it("sorts by creator alphabetically and breaks ties by publish date ascending", () => {
+    const firstClick = nextPostSort(DEFAULT_POST_SORT, "creator");
+    expect(firstClick).toEqual({ column: "creator", direction: "asc" });
+
+    const sorted = sortBrandPosts(sample, firstClick);
+    expect(sorted.map((p) => p.id)).toEqual([
+      "zero_clicks",
+      "elena_untracked",
+      "unpub_untracked",
+      "priya_yt",
+      "priya_li",
+      "sofia",
+    ]);
+  });
+});
+
+describe("buildBrandCampaignViewModel and visibility filtering", () => {
+  function makeDetail(): BrandCampaignDetailData {
+    return {
+      campaign: {
+        id: "cmp_1",
+        name: "Vectorbase 2.0 launch",
+        status: "active",
+        currency: "EUR",
+        startDate: new Date("2026-11-09T00:00:00.000Z"),
+        endDate: new Date("2026-11-13T00:00:00.000Z"),
+        invoices: [
+          {
+            id: "inv_1",
+            stripeInvoiceStatus: "open",
+            stripeInvoiceAmountDue: 1850000,
+            stripeInvoiceDueDate: new Date("2026-11-07T00:00:00.000Z"),
+            stripeInvoiceHostedUrl: "https://invoice.stripe.com/i/test",
+            stripeInvoiceCurrency: "eur",
+            currency: "EUR",
+          },
+        ],
+        lineItems: [
+          {
+            id: "li_1",
+            creator: { organization: { name: "Jonas Weber" } },
+            deliverable: {
+              id: "del_later",
+              description: "Substack deep dive",
+              publishedUrl: "https://jonas.substack.com/p/1",
+              publishedAt: new Date("2026-11-10T00:00:00.000Z"),
+              channel: { platform: "substack" },
+              trackedLink: {
+                id: "tl_later",
+                destinationUrl: "https://vectorbase.dev/docs",
+                filteredClickCount: 150,
+              },
+            },
+          },
+          {
+            id: "li_2",
+            creator: { organization: { name: "Marcus Lee" } },
+            deliverable: {
+              id: "del_unpub_tracked",
+              description: "",
+              publishedUrl: null,
+              publishedAt: null,
+              channel: { platform: "youtube" },
+              trackedLink: {
+                id: "tl_unpub",
+                destinationUrl: "https://vectorbase.dev/early",
+                filteredClickCount: 20,
+              },
+            },
+          },
+          {
+            id: "li_3",
+            creator: { organization: { name: "Priya Raman" } },
+            deliverable: {
+              id: "del_earliest",
+              description: "## Launch video",
+              publishedUrl: "https://youtube.com/watch?v=1",
+              publishedAt: new Date("2026-11-09T00:00:00.000Z"),
+              channel: { platform: "youtube" },
+              trackedLink: {
+                id: "tl_earliest",
+                destinationUrl: "https://vectorbase.dev/launch",
+                filteredClickCount: 300,
+              },
+            },
+          },
+          {
+            id: "li_4",
+            creator: { organization: { name: "Elena Costa" } },
+            deliverable: {
+              id: "del_untracked",
+              description: "",
+              publishedUrl: "https://linkedin.com/posts/1",
+              publishedAt: new Date("2026-11-11T00:00:00.000Z"),
+              channel: { platform: "linkedin" },
+              trackedLink: null,
+            },
+          },
+        ],
+      },
+      dailyClicks: [
+        {
+          trackedLinkId: "tl_earliest",
+          day: new Date("2026-11-09T00:00:00.000Z"),
+          filteredClickCount: 200,
+        },
+        {
+          trackedLinkId: "tl_earliest",
+          day: new Date("2026-11-10T00:00:00.000Z"),
+          filteredClickCount: 70,
+        },
+        {
+          trackedLinkId: "tl_earliest",
+          day: new Date("2026-11-11T00:00:00.000Z"),
+          filteredClickCount: 30,
+        },
+        {
+          trackedLinkId: "tl_later",
+          day: new Date("2026-11-10T00:00:00.000Z"),
+          filteredClickCount: 100,
+        },
+        {
+          trackedLinkId: "tl_later",
+          day: new Date("2026-11-11T00:00:00.000Z"),
+          filteredClickCount: 50,
+        },
+        {
+          trackedLinkId: "tl_unpub",
+          day: new Date("2026-11-11T00:00:00.000Z"),
+          filteredClickCount: 20,
+        },
+      ],
+    };
+  }
+
+  it("orders tracked series with earliest published at bottom and unpublished tracked last, assigns stable colors, and zeroes future days", () => {
+    const vm = buildBrandCampaignViewModel(makeDetail(), TODAY);
+
+    expect(vm.trackedDeliverables.map((d) => d.id)).toEqual([
+      "del_earliest",
+      "del_later",
+      "del_unpub_tracked",
+    ]);
+    expect(vm.trackedDeliverables.map((d) => d.color)).toEqual([
+      DELIVERABLE_PALETTE[0],
+      DELIVERABLE_PALETTE[1],
+      DELIVERABLE_PALETTE[2],
+    ]);
+    expect(vm.untrackedDeliverables).toEqual([
+      { id: "del_untracked", label: "Elena Costa, LinkedIn" },
+    ]);
+    expect(vm.postsPublished).toEqual({ published: 3, total: 4 });
+    expect(vm.dayProgress).toEqual({ currentDay: 3, totalDays: 5 });
+
+    expect(vm.chartDays).toHaveLength(5);
+    expect(vm.chartDays[0]).toEqual({
+      day: "2026-11-09",
+      isToday: false,
+      isFuture: false,
+      clicksByDeliverable: {
+        del_earliest: 200,
+        del_later: 0,
+        del_unpub_tracked: 0,
+      },
+      publishedMarkers: [
+        {
+          deliverableId: "del_earliest",
+          label: "Priya Raman, YouTube",
+          color: DELIVERABLE_PALETTE[0],
+        },
+      ],
+    });
+    expect(vm.chartDays[2]).toMatchObject({
+      day: "2026-11-11",
+      isToday: true,
+      isFuture: false,
+      clicksByDeliverable: {
+        del_earliest: 30,
+        del_later: 50,
+        del_unpub_tracked: 20,
+      },
+      publishedMarkers: [
+        {
+          deliverableId: "del_untracked",
+          label: "Elena Costa, LinkedIn",
+          color: null,
+        },
+      ],
+    });
+    expect(vm.chartDays[3]).toMatchObject({
+      day: "2026-11-12",
+      isToday: false,
+      isFuture: true,
+      clicksByDeliverable: {
+        del_earliest: 0,
+        del_later: 0,
+        del_unpub_tracked: 0,
+      },
+      publishedMarkers: [],
+    });
+  });
+
+  it("recomputes visible total, label, and axis max when hiding deliverables, and shows all when hiding the last visible one", () => {
+    const vm = buildBrandCampaignViewModel(makeDetail(), TODAY);
+    const allIds = vm.trackedDeliverables.map((d) => d.id);
+
+    const initial = computeVisibleClicksSummary(
+      vm.trackedDeliverables,
+      vm.chartDays,
+      new Set(),
+    );
+    expect(initial).toEqual({
+      visibleTotalClicks: 470,
+      visibleCount: 3,
+      totalTrackedCount: 3,
+      scaleMax: 250,
+      isFiltered: false,
+      clicksLabel: "Clicks",
+    });
+
+    const hideEarliest = toggleHiddenDeliverable(
+      new Set(),
+      "del_earliest",
+      allIds,
+    );
+    const filtered = computeVisibleClicksSummary(
+      vm.trackedDeliverables,
+      vm.chartDays,
+      hideEarliest,
+    );
+    expect(filtered).toEqual({
+      visibleTotalClicks: 170,
+      visibleCount: 2,
+      totalTrackedCount: 3,
+      scaleMax: 100,
+      isFiltered: true,
+      clicksLabel: "Clicks, 2 of 3 posts",
+    });
+
+    const hideTwo = toggleHiddenDeliverable(hideEarliest, "del_later", allIds);
+    expect([...hideTwo]).toEqual(["del_earliest", "del_later"]);
+
+    const hideLastShowsAll = toggleHiddenDeliverable(
+      hideTwo,
+      "del_unpub_tracked",
+      allIds,
+    );
+    expect(hideLastShowsAll.size).toBe(0);
+
+    const revealed = revealDeliverable(hideTwo, "del_earliest");
+    expect([...revealed]).toEqual(["del_later"]);
+  });
+
+  it("produces empty chartDays when no deliverable has a tracked link", () => {
+    const detail = makeDetail();
+    detail.campaign.lineItems = detail.campaign.lineItems.slice(3);
+    detail.dailyClicks = [];
+
+    const vm = buildBrandCampaignViewModel(detail, TODAY);
+    expect(vm.trackedDeliverables).toEqual([]);
+    expect(vm.chartDays).toEqual([]);
+  });
+});
+
+describe("buildBrandCampaignListRows", () => {
+  it("places active campaigns before completed, deduplicates creators, and computes day progress and post counts", () => {
+    const items: BrandCampaignListItem[] = [
+      {
+        id: "cmp_done",
+        name: "Q3 Launch",
+        status: "completed",
+        startDate: new Date("2026-09-01T00:00:00.000Z"),
+        endDate: new Date("2026-09-30T00:00:00.000Z"),
+        lineItems: [
+          {
+            id: "li_1",
+            creator: { organization: { name: "Ada" } },
+            deliverable: { publishedUrl: "https://a.test" },
+          },
+        ],
+      },
+      {
+        id: "cmp_active",
+        name: "Vectorbase 2.0 launch",
+        status: "active",
+        startDate: new Date("2026-10-20T00:00:00.000Z"),
+        endDate: new Date("2026-11-30T00:00:00.000Z"),
+        lineItems: [
+          {
+            id: "li_2",
+            creator: { organization: { name: "Priya Raman" } },
+            deliverable: { publishedUrl: "https://a.test" },
+          },
+          {
+            id: "li_3",
+            creator: { organization: { name: "Priya Raman" } },
+            deliverable: { publishedUrl: null },
+          },
+          {
+            id: "li_4",
+            creator: { organization: { name: "Jonas Weber" } },
+            deliverable: { publishedUrl: "https://b.test" },
+          },
+        ],
+      },
+    ];
+
+    const rows = buildBrandCampaignListRows(items, TODAY);
+    expect(rows.map((r) => r.id)).toEqual(["cmp_active", "cmp_done"]);
+    expect(rows[0]).toMatchObject({
+      creators: ["Priya Raman", "Jonas Weber"],
+      dayProgress: { currentDay: 23, totalDays: 42 },
+      postsPublished: { published: 2, total: 3 },
+    });
+    expect(rows[1].dayProgress).toBeNull();
+  });
+});
