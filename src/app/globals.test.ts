@@ -36,4 +36,13 @@ describe("font theme tokens", () => {
       expect(layout).toContain(`variable: "${ref}"`);
     }
   });
+
+  it("puts the next/font variable classes on <html>, where the root font resolves", () => {
+    const layout = readFileSync(LAYOUT_TSX_PATH, "utf8");
+    const htmlTag = layout.match(/<html\b[^>]*>/)?.[0] ?? "";
+
+    for (const font of ["inter", "geistMono", "blinker"]) {
+      expect(htmlTag).toContain(`\${${font}.variable}`);
+    }
+  });
 });
