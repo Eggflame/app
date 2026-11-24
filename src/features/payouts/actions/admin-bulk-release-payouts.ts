@@ -1,9 +1,5 @@
 "use server";
 
-import {
-  isCampaignLocked,
-  lockedReleaseMessage,
-} from "@/features/campaigns/lock";
 import { reconcileCampaign } from "@/features/campaigns/reconcile";
 import { getPayoutCreatorLabels } from "@/features/payouts/db";
 import { hasTransfer, releasePayout } from "@/features/payouts/release-payout";
@@ -43,26 +39,12 @@ export const adminBulkReleasePayoutsAction = adminActionClient
       ]),
     );
     const campaignIdById = new Map(labels.map((p) => [p.id, p.campaignId]));
-    const lockMessageById = new Map(
-      labels
-        .filter((p) => isCampaignLocked(p.campaign))
-        .map((p) => [p.id, lockedReleaseMessage(p.campaign)]),
-    );
 
     const failures: BulkReleaseFailure[] = [];
     const reconcileCampaignIds = new Set<string>();
     let succeeded = 0;
 
     for (const payoutId of ids) {
-      const lockMessage = lockMessageById.get(payoutId);
-      if (lockMessage) {
-        failures.push({
-          payoutId,
-          creatorName: nameById.get(payoutId) ?? "Unknown creator",
-          reason: lockMessage,
-        });
-        continue;
-      }
       try {
         const result = await releasePayout({ payoutId });
         switch (result.kind) {

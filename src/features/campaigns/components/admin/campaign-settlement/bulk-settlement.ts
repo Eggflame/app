@@ -36,7 +36,7 @@ export function releasePayoutsConfirm(
 interface BulkResult {
   attempted: number;
   succeeded: number;
-  failed: { length: number };
+  failed: { reason: string; creatorName?: string }[];
 }
 
 /**
@@ -60,6 +60,13 @@ function bulkSettlementToasts({
       if (data.failed.length > 0) {
         toast.warning(
           `${verb} ${data.succeeded} of ${data.attempted} · ${data.failed.length} failed`,
+          {
+            description: data.failed
+              .map(({ creatorName, reason }) =>
+                creatorName ? `${creatorName}: ${reason}` : reason,
+              )
+              .join("; "),
+          },
         );
       } else {
         toast.success(

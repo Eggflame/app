@@ -13,6 +13,7 @@ import {
   approveDeliverablesConfirm,
   approveDeliverableToasts,
   releasePayoutsConfirm,
+  releasePayoutToasts,
 } from "./bulk-settlement";
 
 describe("approveDeliverablesConfirm", () => {
@@ -88,21 +89,27 @@ describe("releasePayoutsConfirm", () => {
 describe("approveDeliverableToasts", () => {
   it("warns with the failure count on a partial failure", () => {
     approveDeliverableToasts.onSuccess({
-      data: { attempted: 3, succeeded: 2, failed: { length: 1 } },
+      data: {
+        attempted: 3,
+        succeeded: 2,
+        failed: [{ reason: "Not approved yet" }],
+      },
     });
-    expect(toast.warning).toHaveBeenCalledWith("Approved 2 of 3 · 1 failed");
+    expect(toast.warning).toHaveBeenCalledWith("Approved 2 of 3 · 1 failed", {
+      description: "Not approved yet",
+    });
   });
 
   it("pluralizes the success toast for more than one deliverable", () => {
     approveDeliverableToasts.onSuccess({
-      data: { attempted: 2, succeeded: 2, failed: { length: 0 } },
+      data: { attempted: 2, succeeded: 2, failed: [] },
     });
     expect(toast.success).toHaveBeenCalledWith("Approved 2 deliverables");
   });
 
   it("uses the singular noun for a single successful deliverable", () => {
     approveDeliverableToasts.onSuccess({
-      data: { attempted: 1, succeeded: 1, failed: { length: 0 } },
+      data: { attempted: 1, succeeded: 1, failed: [] },
     });
     expect(toast.success).toHaveBeenCalledWith("Approved 1 deliverable");
   });
@@ -125,5 +132,27 @@ describe("approveDeliverableToasts", () => {
   it("falls back to the default message when there is no server error", () => {
     approveDeliverableToasts.onError({ error: {} });
     expect(toast.error).toHaveBeenCalledWith("Failed to approve deliverables");
+  });
+});
+
+describe("releasePayoutToasts", () => {
+  it("names each refused creator and the reason", () => {
+    releasePayoutToasts.onSuccess({
+      data: {
+        attempted: 2,
+        succeeded: 0,
+        failed: [
+          { creatorName: "Creator One", reason: "This campaign is archived" },
+          {
+            creatorName: "Creator Two",
+            reason: "The brand invoice must be paid",
+          },
+        ],
+      },
+    });
+    expect(toast.warning).toHaveBeenCalledWith("Released 0 of 2 · 2 failed", {
+      description:
+        "Creator One: This campaign is archived; Creator Two: The brand invoice must be paid",
+    });
   });
 });

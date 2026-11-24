@@ -1,9 +1,5 @@
 "use server";
 
-import {
-  isCampaignLocked,
-  lockedReleaseMessage,
-} from "@/features/campaigns/lock";
 import { reconcileCampaign } from "@/features/campaigns/reconcile";
 import { getPayoutCampaign } from "@/features/payouts/db";
 import { hasTransfer, releasePayout } from "@/features/payouts/release-payout";
@@ -23,9 +19,6 @@ export const adminReleaseSinglePayoutAction = adminActionClient
   .action(async ({ parsedInput }) => {
     const campaign = await getPayoutCampaign(parsedInput.payoutId);
     if (!campaign) throw new ActionError("Payout not found");
-    if (isCampaignLocked(campaign)) {
-      throw new ActionError(lockedReleaseMessage(campaign));
-    }
 
     const result = await releasePayout({ payoutId: parsedInput.payoutId });
 

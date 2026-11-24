@@ -76,8 +76,9 @@ function buildPayout(overrides: Record<string, unknown> = {}) {
       referenceId: "REF-1",
       name: "Spring Drop",
       status: "completed",
+      archivedAt: null,
       currency: "EUR",
-      invoices: [],
+      invoices: [{ stripeInvoiceStatus: "paid", fundsAvailableAt: null }],
     },
     lineItem: {
       id: "li_1",
@@ -166,6 +167,70 @@ describe("releasePayout", () => {
       transferId: "tr_existing",
     });
     expect(createStripeTransfer).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ["open", [{ stripeInvoiceStatus: "open", fundsAvailableAt: null }]],
+    ["missing", []],
+  ])("refuses to release while the brand invoice is %s", async (_label, invoices) => {
+    happyPathSetup();
+    resolve(
+      getPayoutForRelease,
+      buildPayout({ campaign: { ...buildPayout().campaign, invoices } }),
+    );
+
+    const result = await releasePayout({ payoutId: "po_1" });
+
+    expect(result).toEqual({
+      kind: "deferred",
+      payoutId: "po_1",
+      reason:
+        "The brand invoice must be paid before this payout can be released",
+    });
+    expect(createStripeTransfer).not.toHaveBeenCalled();
+    expect(issueForPayout).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    [
+      "archived",
+      { status: "completed", archivedAt: new Date("2026-01-01") },
+      "This campaign is archived. Unarchive it to release payouts.",
+    ],
+    [
+      "cancelled",
+      { status: "cancelled", archivedAt: null },
+      "This campaign is cancelled. Payouts can't be released.",
+    ],
+  ])("refuses to release a payout of a %s campaign", async (_label, lock, reason) => {
+    happyPathSetup();
+    resolve(
+      getPayoutForRelease,
+      buildPayout({ campaign: { ...buildPayout().campaign, ...lock } }),
+    );
+
+    const result = await releasePayout({ payoutId: "po_1" });
+
+    expect(result).toEqual({ kind: "ineligible", payoutId: "po_1", reason });
+    expect(createStripeTransfer).not.toHaveBeenCalled();
+    expect(issueForPayout).not.toHaveBeenCalled();
+  });
+
+  it("releases a payout for a paid invoice on an active campaign", async () => {
+    happyPathSetup();
+    resolve(getPayoutForRelease, buildPayout());
+
+    const result = await releasePayout({ payoutId: "po_1" });
+
+    expect(result).toEqual({
+      kind: "released",
+      payoutId: "po_1",
+      transferId: "tr_1",
+      amountCents: 50_000,
+    });
+    expect(createStripeTransfer).toHaveBeenCalledWith(
+      expect.objectContaining({ idempotencyKey: "payout-po_1" }),
+    );
   });
 
   it("defers when the deliverable is not yet approved", async () => {

@@ -35,7 +35,7 @@ Completion requires payout release: a campaign with everything else done still s
 
 - **In `draft`:** all fields (`brandId`, `name`, `referenceId`, payment terms, line items, platform fee percentage/amount, `brief`, and internal notes) are editable.
 - **Once a campaign leaves `draft` (`active` or `completed`, unarchived):** financial and billing fields (`brandId`, line items, platform fee, `referenceId`, payment terms) lock because the brand has been invoiced. `name`, `brief`, and internal notes stay editable. Enforced both in the UI and in the server actions (`requireDraftCampaign()`).
-- **When `cancelled` or `archived` (`isCampaignLocked` in `src/features/campaigns/lock.ts`):** every campaign and deliverable mutation is locked except internal notes. Deliverable brief edits, approval/unapproval, publication, tracked-link changes, and single or bulk payout releases are all rejected until the campaign is unarchived.
+- **When `cancelled` or `archived` (`isCampaignLocked` in `src/features/campaigns/lock.ts`):** every campaign and deliverable mutation is locked except internal notes. Deliverable brief edits, approval/unapproval, publication, tracked-link changes, and every payout release (single, bulk, or automatic) are all rejected until the campaign is unarchived.
 
 ## Draft footer
 
