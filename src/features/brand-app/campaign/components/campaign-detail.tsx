@@ -21,6 +21,8 @@ import {
 import { formatCampaignPeriod } from "@/features/brand-app/campaign-period";
 import { formatCurrency, formatDate } from "@/lib/format";
 import { cn } from "@/lib/utils";
+import { BrandPageTitle } from "../../components/brand-headings";
+import { utcShortDayOptions } from "../../home";
 
 export function CampaignDetail({
   campaign,
@@ -85,8 +87,7 @@ export function CampaignDetail({
   const noticeDueLabel = notice?.dueDateIso
     ? formatDate(notice.dueDateIso, {
         locale,
-        year: undefined,
-        timeZone: "UTC",
+        ...utcShortDayOptions(notice.dueDateIso),
       })
     : null;
   const noticeAmountLabel =
@@ -135,9 +136,7 @@ export function CampaignDetail({
 
       <header className="space-y-1.5">
         <div className="flex flex-wrap items-center gap-3">
-          <h1 className="text-2xl sm:text-[28px] font-semibold tracking-tight leading-tight">
-            {campaign.name}
-          </h1>
+          <BrandPageTitle>{campaign.name}</BrandPageTitle>
           <StatusBadge status={campaign.status} />
         </div>
         {periodLabel && (
@@ -160,40 +159,70 @@ export function CampaignDetail({
             {clicksSummary.clicksLabel}
           </p>
           {hasTrackedDeliverables ? (
-            <p className="mt-1 font-mono text-3xl sm:text-4xl font-semibold leading-none tracking-tight tabular-nums">
+            <p className="mt-1 text-[28px]/8 font-bold tracking-[-0.02em] tabular-nums">
               {clicksSummary.visibleTotalClicks.toLocaleString("en-US")}
             </p>
           ) : campaign.posts.length > 0 ? (
-            <p className="mt-1 text-2xl sm:text-3xl font-semibold leading-none text-muted-foreground">
+            <p className="mt-1 text-[28px]/8 font-bold tracking-[-0.02em] text-muted-foreground">
               Not tracked
             </p>
           ) : (
-            <p className="mt-1 font-mono text-3xl sm:text-4xl font-semibold leading-none text-muted-foreground">
+            <p className="mt-1 text-[28px]/8 font-bold text-muted-foreground">
               <Placeholder tone="muted" />
             </p>
           )}
         </div>
         <div>
           <p className="text-xs text-muted-foreground">Posts published</p>
-          <p className="mt-1 font-mono text-xl font-semibold leading-none tabular-nums">
+          <p className="mt-1 text-[28px]/8 font-bold tracking-[-0.02em] tabular-nums">
             {campaign.postsPublished.published} of{" "}
             {campaign.postsPublished.total}
           </p>
         </div>
         <div>
-          <p className="text-xs text-muted-foreground">Campaign total</p>
-          <p className="mt-1 font-mono text-xl font-semibold leading-none tabular-nums">
-            {campaign.campaignTotal.amountDueCents !== null ? (
-              formatCurrency(
+          <p className="text-xs text-muted-foreground">
+            {campaign.campaignTotal.amountDueCents !== null
+              ? "Campaign total, incl. VAT"
+              : "Campaign total"}
+          </p>
+          {campaign.campaignTotal.amountDueCents !== null ? (
+            <p className="mt-1 font-mono text-xl/8 font-semibold tabular-nums">
+              {formatCurrency(
                 campaign.campaignTotal.amountDueCents,
                 campaign.campaignTotal.currency,
                 locale,
-              )
-            ) : (
-              <Placeholder tone="muted" />
-            )}
-          </p>
+              )}
+            </p>
+          ) : (
+            <p className="mt-1 text-sm/8 text-muted-foreground">
+              Not invoiced yet
+            </p>
+          )}
         </div>
+        {campaign.invoice && (
+          <div>
+            <p className="text-xs text-muted-foreground">Invoice</p>
+            <div className="mt-1 flex h-8 flex-wrap items-center gap-x-3 gap-y-1">
+              {campaign.invoice.number && (
+                <span className="font-mono text-[13px] font-medium tabular-nums">
+                  {campaign.invoice.number}
+                </span>
+              )}
+              <StatusBadge status={campaign.invoice.status} />
+              {campaign.invoice.hostedUrl && (
+                <a
+                  href={campaign.invoice.hostedUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1 text-[13px] font-semibold text-muted-foreground transition-colors hover:text-foreground"
+                >
+                  {campaign.invoice.isUnpaid ? "Pay invoice" : "View invoice"}
+                  <ExternalLink className="size-3.5" aria-hidden />
+                </a>
+              )}
+            </div>
+          </div>
+        )}
       </div>
 
       {campaign.posts.length > 0 && !hasTrackedDeliverables && (
@@ -206,7 +235,7 @@ export function CampaignDetail({
       {hasTrackedDeliverables && (
         <section className="space-y-4">
           <div className="space-y-2">
-            <div className="flex flex-wrap items-center gap-2">
+            <div className="-mx-4 flex items-center gap-2 overflow-x-auto px-4 pb-1 md:mx-0 md:flex-wrap md:overflow-visible md:px-0 md:pb-0">
               {campaign.trackedDeliverables.map((series) => {
                 const isHidden = hiddenIds.has(series.id);
                 const isDimmed =
@@ -219,7 +248,7 @@ export function CampaignDetail({
                     aria-pressed={!isHidden}
                     onClick={() => handleToggleSeries(series.id)}
                     className={cn(
-                      "inline-flex items-center gap-2 rounded-md border border-border bg-card/70 px-2.5 py-1.5 text-xs transition-opacity hover:bg-muted/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50",
+                      "inline-flex shrink-0 items-center gap-2 whitespace-nowrap rounded-md border border-border bg-card/70 px-2.5 py-1.5 text-xs transition-opacity hover:bg-muted/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50",
                       isHidden &&
                         "opacity-40 line-through decoration-muted-foreground/60",
                       isDimmed && "opacity-55",
@@ -243,14 +272,14 @@ export function CampaignDetail({
                   variant="ghost"
                   size="xs"
                   onClick={handleShowAll}
-                  className="text-muted-foreground hover:text-foreground"
+                  className="shrink-0 text-muted-foreground hover:text-foreground"
                 >
                   Show all
                 </Button>
               )}
             </div>
             {campaign.untrackedDeliverables.length > 0 && (
-              <p className="text-right text-xs text-muted-foreground">
+              <p className="text-xs text-muted-foreground md:text-right">
                 Not tracked:{" "}
                 {campaign.untrackedDeliverables
                   .map((item) => item.label)
@@ -274,6 +303,7 @@ export function CampaignDetail({
 
       <CampaignPostsTable
         posts={campaign.posts}
+        campaignStatus={campaign.status}
         sort={sort}
         openPostId={openPostId}
         locale={locale}

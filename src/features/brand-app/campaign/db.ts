@@ -73,6 +73,7 @@ export const getBrandCampaignDetail = async ({
           stripeInvoiceDueDate: true,
           stripeInvoiceHostedUrl: true,
           stripeInvoiceCurrency: true,
+          stripeInvoiceNumber: true,
           currency: true,
         },
         orderBy: { createdAt: "desc" },

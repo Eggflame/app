@@ -44,14 +44,16 @@ export function CampaignsTable({
   }
 
   return (
-    <div className="w-full overflow-x-auto rounded-xl border border-border bg-card">
-      <Table className="min-w-[600px]">
+    <div className="w-full overflow-hidden rounded-xl border border-border bg-card">
+      <Table className="min-w-[640px]">
         <TableHeader>
           <TableRow className="hover:bg-transparent">
-            <TableHead>Campaign</TableHead>
+            <TableHead className="max-md:sticky max-md:left-0 max-md:z-10 max-md:bg-card">
+              Campaign
+            </TableHead>
             <TableHead>Dates</TableHead>
             <TableHead>Creators</TableHead>
-            <TableHead>Status</TableHead>
+            <TableHead className="pr-5">Status</TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>
@@ -79,10 +81,12 @@ export function CampaignsTable({
                   handleRowClick(row.id);
                 }}
               >
-                <TableCell className="py-3.5">
-                  <div className="font-medium text-foreground">{row.name}</div>
+                <TableCell className="py-3.5 max-md:sticky max-md:left-0 max-md:z-10 max-md:max-w-44 max-md:bg-card">
+                  <div className="truncate font-medium text-foreground">
+                    {row.name}
+                  </div>
                   {row.postsPublished.total > 0 && (
-                    <div className="mt-0.5 font-mono text-xs text-muted-foreground tabular-nums">
+                    <div className="mt-0.5 text-xs text-muted-foreground tabular-nums">
                       {row.postsPublished.published} of{" "}
                       {row.postsPublished.total} posts published
                     </div>
@@ -111,7 +115,7 @@ export function CampaignsTable({
                     <Placeholder tone="muted" />
                   )}
                 </TableCell>
-                <TableCell>
+                <TableCell className="pr-5">
                   <StatusBadge status={row.status} />
                 </TableCell>
               </TableRow>

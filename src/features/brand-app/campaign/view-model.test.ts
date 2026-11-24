@@ -226,6 +226,7 @@ describe("buildBrandCampaignViewModel and visibility filtering", () => {
             stripeInvoiceDueDate: new Date("2026-11-07T00:00:00.000Z"),
             stripeInvoiceHostedUrl: "https://invoice.stripe.com/i/test",
             stripeInvoiceCurrency: "eur",
+            stripeInvoiceNumber: "EGG-0042",
             currency: "EUR",
           },
         ],
@@ -487,6 +488,92 @@ describe("buildBrandCampaignViewModel and visibility filtering", () => {
     expect(vm.trackedDeliverables).toEqual([]);
     expect(vm.untrackedDeliverables).toEqual([]);
     expect(vm.chartDays).toEqual([]);
+  });
+});
+
+describe("buildBrandCampaignViewModel posts and invoice", () => {
+  function makeDetail(): BrandCampaignDetailData {
+    return {
+      campaign: {
+        id: "cmp_done",
+        name: "Vector search webinar",
+        status: "completed",
+        currency: "EUR",
+        startDate: new Date("2026-09-01T00:00:00.000Z"),
+        endDate: new Date("2026-09-25T00:00:00.000Z"),
+        invoices: [
+          {
+            id: "inv_paid",
+            stripeInvoiceStatus: "paid",
+            stripeInvoiceAmountDue: 640000,
+            stripeInvoiceDueDate: new Date("2026-10-25T00:00:00.000Z"),
+            stripeInvoiceHostedUrl: "https://invoice.stripe.com/i/paid",
+            stripeInvoiceCurrency: "eur",
+            stripeInvoiceNumber: "EGG-0007",
+            currency: "EUR",
+          },
+        ],
+        lineItems: [
+          {
+            id: "li_unpub",
+            creator: { organization: { name: "Marcus Lee" } },
+            deliverable: {
+              id: "del_unpub_untracked",
+              description: "",
+              publishedUrl: null,
+              publishedAt: null,
+              channel: { platform: "youtube" },
+              trackedLink: null,
+            },
+          },
+          {
+            id: "li_pub",
+            creator: { organization: { name: "Elena Costa" } },
+            deliverable: {
+              id: "del_pub_untracked",
+              description: "",
+              publishedUrl: "https://linkedin.com/posts/1",
+              publishedAt: new Date("2026-09-05T00:00:00.000Z"),
+              channel: { platform: "linkedin" },
+              trackedLink: null,
+            },
+          },
+        ],
+      },
+      dailyClicks: [],
+    };
+  }
+
+  it("lists only published posts as not tracked", () => {
+    const vm = buildBrandCampaignViewModel(makeDetail(), TODAY);
+    expect(vm.untrackedDeliverables).toEqual([
+      { id: "del_pub_untracked", label: "Elena Costa, LinkedIn" },
+    ]);
+  });
+
+  it("links a paid invoice with its number and status", () => {
+    const vm = buildBrandCampaignViewModel(makeDetail(), TODAY);
+    expect(vm.invoiceNotice).toBeNull();
+    expect(vm.invoice).toEqual({
+      number: "EGG-0007",
+      status: "paid",
+      hostedUrl: "https://invoice.stripe.com/i/paid",
+      isUnpaid: false,
+    });
+  });
+
+  it("has no invoice link before the invoice is finalized", () => {
+    const detail = makeDetail();
+    detail.campaign.invoices = [];
+    const vm = buildBrandCampaignViewModel(detail, TODAY);
+    expect(vm.invoice).toBeNull();
+  });
+
+  it("marks an open invoice past its due date as overdue and unpaid", () => {
+    const detail = makeDetail();
+    detail.campaign.invoices[0].stripeInvoiceStatus = "open";
+    const vm = buildBrandCampaignViewModel(detail, TODAY);
+    expect(vm.invoice).toMatchObject({ status: "overdue", isUnpaid: true });
   });
 });
 

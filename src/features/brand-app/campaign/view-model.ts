@@ -9,7 +9,11 @@ import {
   type CampaignDayProgress,
   campaignDayProgress,
 } from "../campaign-period";
-import { isBrandInvoiceOverdue } from "../invoices";
+import {
+  type BrandInvoiceStatus,
+  brandInvoiceDisplayStatus,
+  isBrandInvoiceOverdue,
+} from "../invoices";
 import type { BrandCampaignDetailData, BrandCampaignListItem } from "./db";
 
 export const DELIVERABLE_PALETTE = [
@@ -104,6 +108,35 @@ export function deriveCampaignInvoiceNotice(
       fallbackCurrency
     ).toUpperCase(),
     hostedUrl: invoice.stripeInvoiceHostedUrl,
+  };
+}
+
+export type BrandCampaignInvoice = {
+  number: string | null;
+  status: BrandInvoiceStatus;
+  hostedUrl: string | null;
+  isUnpaid: boolean;
+};
+
+export function deriveCampaignInvoice(
+  invoice: {
+    stripeInvoiceStatus: string | null;
+    stripeInvoiceNumber: string | null;
+    stripeInvoiceDueDate: Date | null;
+    stripeInvoiceHostedUrl: string | null;
+  } | null,
+  today: Date,
+): BrandCampaignInvoice | null {
+  if (!invoice) return null;
+  return {
+    number: invoice.stripeInvoiceNumber,
+    status: brandInvoiceDisplayStatus(
+      invoice.stripeInvoiceStatus,
+      invoice.stripeInvoiceDueDate,
+      today,
+    ),
+    hostedUrl: invoice.stripeInvoiceHostedUrl,
+    isUnpaid: invoice.stripeInvoiceStatus === "open",
   };
 }
 
@@ -242,6 +275,7 @@ export type BrandCampaignViewModel = {
   todayDay: string;
   dayProgress: CampaignDayProgress | null;
   invoiceNotice: BrandInvoiceNotice | null;
+  invoice: BrandCampaignInvoice | null;
   campaignTotal: {
     amountDueCents: number | null;
     currency: string;
@@ -346,7 +380,7 @@ export function buildBrandCampaignViewModel(
   );
 
   const untrackedDeliverables: UntrackedDeliverableNote[] = rawDeliverables
-    .filter((d) => d.trackedLinkId === null)
+    .filter((d) => d.trackedLinkId === null && d.isPublished)
     .map((d) => ({ id: d.id, label: d.label }));
 
   const posts: BrandPostRow[] = rawDeliverables.map((item) => ({
@@ -458,6 +492,7 @@ export function buildBrandCampaignViewModel(
       campaign.currency,
       today,
     ),
+    invoice: deriveCampaignInvoice(liveInvoice, today),
     campaignTotal: {
       amountDueCents: liveInvoice?.stripeInvoiceAmountDue ?? null,
       currency: (

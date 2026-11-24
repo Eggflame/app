@@ -4,6 +4,7 @@ import {
   ArrowDown,
   ArrowUp,
   ChevronRight,
+  ChevronsUpDown,
   ExternalLink,
   FileText,
   Inbox,
@@ -28,8 +29,8 @@ import {
   type BrandPostSortColumn,
   sortBrandPosts,
 } from "@/features/brand-app/campaign/view-model";
-import { SectionLabel } from "@/features/campaigns/components/admin/campaign-settlement/section-label";
 import { cn } from "@/lib/utils";
+import { BrandSectionHeading } from "../../components/brand-headings";
 
 const INTERACTIVE_SELECTORS =
   "a, button, input, select, textarea, [role='checkbox'], [role='menuitem']";
@@ -61,13 +62,21 @@ function SortHeaderButton({
       )}
     >
       <span>{label}</span>
-      {active && <Icon className="size-3.5 shrink-0" aria-hidden />}
+      {active ? (
+        <Icon className="size-3.5 shrink-0" aria-hidden />
+      ) : (
+        <ChevronsUpDown
+          className="size-3.5 shrink-0 text-muted-foreground/50"
+          aria-hidden
+        />
+      )}
     </button>
   );
 }
 
 export function CampaignPostsTable({
   posts,
+  campaignStatus,
   sort,
   openPostId,
   locale,
@@ -75,6 +84,7 @@ export function CampaignPostsTable({
   onRowClick,
 }: {
   posts: readonly BrandPostRow[];
+  campaignStatus: string;
   sort: BrandPostSort;
   openPostId: string | null;
   locale: string;
@@ -98,27 +108,36 @@ export function CampaignPostsTable({
   if (posts.length === 0) {
     return (
       <section className="space-y-3">
-        <SectionLabel>Posts</SectionLabel>
-        <EmptyState
-          variant="panel"
-          icon={Inbox}
-          message="No posts yet"
-          description="Posts for this campaign will appear here."
-        />
+        <BrandSectionHeading>Posts</BrandSectionHeading>
+        {campaignStatus === "completed" ? (
+          <EmptyState
+            variant="panel"
+            icon={Inbox}
+            message="No posts recorded"
+            description="No posts were linked to this campaign."
+          />
+        ) : (
+          <EmptyState
+            variant="panel"
+            icon={Inbox}
+            message="No posts yet"
+            description="Posts for this campaign will appear here."
+          />
+        )}
       </section>
     );
   }
 
   return (
     <section className="space-y-3">
-      <SectionLabel>Posts</SectionLabel>
-      <div className="w-full overflow-x-auto">
+      <BrandSectionHeading count={posts.length}>Posts</BrandSectionHeading>
+      <div className="w-full">
         <Table className="min-w-[680px]">
           <TableHeader className="bg-transparent">
             <TableRow className="hover:bg-transparent">
               <TableHead
                 aria-sort={ariaSort("creator")}
-                className="normal-case tracking-normal text-xs font-medium pl-1"
+                className="max-md:sticky max-md:left-0 max-md:z-10 max-md:bg-background normal-case tracking-normal text-xs font-medium pl-1"
               >
                 <SortHeaderButton
                   label="Creator"
@@ -178,7 +197,7 @@ export function CampaignPostsTable({
                     tabIndex={0}
                     aria-expanded={isOpen}
                     data-state={isOpen ? "selected" : undefined}
-                    className="cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring/50"
+                    className="group/post cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring/50"
                     onClick={(event) => {
                       const target = event.target as HTMLElement;
                       if (target.closest(INTERACTIVE_SELECTORS)) return;
@@ -192,7 +211,7 @@ export function CampaignPostsTable({
                       onRowClick(post.id);
                     }}
                   >
-                    <TableCell className="pl-1 font-medium text-foreground">
+                    <TableCell className="max-md:sticky max-md:left-0 max-md:z-10 max-md:bg-background pl-1 font-medium text-foreground max-md:group-data-[state=selected]/post:bg-muted">
                       <span className="inline-flex items-center gap-2">
                         <ChevronRight
                           className={cn(
@@ -236,7 +255,9 @@ export function CampaignPostsTable({
                       )}
                     </TableCell>
                     <TableCell className="pr-1 text-right">
-                      {post.clicks === null ? (
+                      {post.clicks === null && post.status !== "published" ? (
+                        <Placeholder tone="faint" />
+                      ) : post.clicks === null ? (
                         <span className="text-sm text-muted-foreground">
                           Not tracked
                         </span>
@@ -270,7 +291,7 @@ export function CampaignPostsTable({
                       >
                         <div className="grid gap-5 md:grid-cols-[minmax(0,1fr)_minmax(220px,300px)]">
                           <div className="space-y-2 min-w-0">
-                            <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">
+                            <p className="text-xs font-medium text-muted-foreground">
                               Brief
                             </p>
                             {post.brief.trim().length > 0 ? (
@@ -289,7 +310,7 @@ export function CampaignPostsTable({
                             )}
                           </div>
                           <div className="space-y-2 min-w-0">
-                            <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">
+                            <p className="text-xs font-medium text-muted-foreground">
                               Tracked link destination
                             </p>
                             {post.trackedLinkDestination ? (
@@ -297,11 +318,14 @@ export function CampaignPostsTable({
                                 href={post.trackedLinkDestination}
                                 target="_blank"
                                 rel="noopener noreferrer"
-                                className="inline-flex items-start gap-1.5 break-all font-mono text-xs text-foreground underline-offset-4 hover:underline"
+                                title={post.trackedLinkDestination}
+                                className="flex max-w-full items-center gap-1.5 font-mono text-xs text-foreground underline-offset-4 hover:underline"
                               >
-                                <span>{post.trackedLinkDestination}</span>
+                                <span className="truncate">
+                                  {post.trackedLinkDestination}
+                                </span>
                                 <ExternalLink
-                                  className="mt-0.5 size-3 shrink-0 text-muted-foreground"
+                                  className="size-3 shrink-0 text-muted-foreground"
                                   aria-hidden
                                 />
                               </a>
