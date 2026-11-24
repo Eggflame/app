@@ -24,6 +24,7 @@ import {
   extractStripeTransferFields,
   getStripeAvailableBalance,
 } from "@/features/payouts/stripe";
+import { SelfBilledInvoiceExistsError } from "@/features/self-billed-invoices/db";
 import { issueForPayout } from "@/features/self-billed-invoices/issue-for-payout";
 import { deriveVatTreatment } from "@/features/self-billed-invoices/vat-treatment";
 import { describeStripeFailureOrRef, isStripeError } from "@/lib/action-errors";
@@ -411,6 +412,13 @@ async function issueInvoice(
     await issueForPayout({ payoutId: payout.id });
     return { kind: "continue" };
   } catch (error) {
+    if (error instanceof SelfBilledInvoiceExistsError) {
+      logger.info(
+        { payoutId: payout.id, transferId },
+        "Self-billed invoice already issued by an overlapping release",
+      );
+      return { kind: "already_released", payoutId: payout.id, transferId };
+    }
     logger.error(
       { error, payoutId: payout.id, transferId },
       "Self-billed invoice issuance failed after successful Transfer",
