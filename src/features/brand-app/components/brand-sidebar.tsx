@@ -104,11 +104,9 @@ export function BrandSidebar({
                   <ReceiptText />
                   <span>Invoices</span>
                   {unpaidInvoiceCount > 0 && (
-                    <span
-                      aria-label={`${unpaidInvoiceCount} unpaid`}
-                      className="ml-auto inline-flex min-w-5 h-5 items-center justify-center rounded-full bg-primary px-1.5 font-mono text-[11px] font-semibold tabular-nums text-primary-foreground"
-                    >
+                    <span className="ml-auto inline-flex min-w-5 h-5 items-center justify-center rounded-full bg-primary px-1.5 font-mono text-[11px] font-semibold tabular-nums text-primary-foreground">
                       {unpaidInvoiceCount}
+                      <span className="sr-only"> unpaid</span>
                     </span>
                   )}
                 </Link>

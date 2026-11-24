@@ -18,9 +18,6 @@ type Props = {
   children: React.ReactNode;
 };
 
-const DEFAULT_DARK_SCRIPT =
-  "try{if(!localStorage.getItem('theme')){document.documentElement.classList.add('dark');document.documentElement.style.colorScheme='dark';}}catch(e){}";
-
 async function BrandLayout({ children }: Props) {
   const { user, brand } = await requireBrand();
   const [activeCampaigns, unpaidInvoiceCount] = await Promise.all([
@@ -34,7 +31,6 @@ async function BrandLayout({ children }: Props) {
 
   return (
     <NavUserProvider user={user}>
-      <script dangerouslySetInnerHTML={{ __html: DEFAULT_DARK_SCRIPT }} />
       <BrandDefaultTheme />
       <BreadcrumbProvider>
         <SidebarProvider>

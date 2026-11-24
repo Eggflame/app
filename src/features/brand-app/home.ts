@@ -135,7 +135,10 @@ export function buildCampaignSparkline(
   const clicksByDay = new Map<number, number>();
   for (const row of dailyRows) {
     const dayMs = utcDayStartMs(row.day);
-    clicksByDay.set(dayMs, (clicksByDay.get(dayMs) ?? 0) + row.filteredClickCount);
+    clicksByDay.set(
+      dayMs,
+      (clicksByDay.get(dayMs) ?? 0) + row.filteredClickCount,
+    );
   }
 
   return Array.from({ length: totalDays }, (_, index) => {

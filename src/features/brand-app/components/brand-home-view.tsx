@@ -170,24 +170,21 @@ export function BrandHomeView({
                       published
                     </p>
                     {campaign.totalPostsCount > 0 && (
-                      <div
-                        className="flex gap-1"
-                        aria-hidden
-                      >
+                      <div className="flex gap-1" aria-hidden>
                         {Array.from(
                           { length: campaign.totalPostsCount },
-                          (_, index) => (
-                            <span
-                              key={`${campaign.id}-seg-${index}`}
-                              className={cn(
-                                "h-1 flex-1 rounded-full",
-                                index < campaign.publishedCount
-                                  ? "bg-foreground/85"
-                                  : "bg-muted-foreground/25",
-                              )}
-                            />
-                          ),
-                        )}
+                          (_, i) => i + 1,
+                        ).map((slot) => (
+                          <span
+                            key={`${campaign.id}-post-${slot}`}
+                            className={cn(
+                              "h-1 flex-1 rounded-full",
+                              slot <= campaign.publishedCount
+                                ? "bg-foreground/85"
+                                : "bg-muted-foreground/25",
+                            )}
+                          />
+                        ))}
                       </div>
                     )}
                   </div>

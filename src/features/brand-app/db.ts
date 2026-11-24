@@ -150,10 +150,7 @@ export const getBrandDailyClicksForLinks = async (
   });
 };
 
-export const getBrandLatestPosts = async (
-  organizationId: string,
-  take = 5,
-) => {
+export const getBrandLatestPosts = async (organizationId: string, take = 5) => {
   return await db.deliverable.findMany({
     where: {
       publishedUrl: { not: null },

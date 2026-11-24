@@ -190,7 +190,12 @@ describe("getBrandDailyClicksForLinks", () => {
     const from = new Date("2026-10-20T00:00:00.000Z");
     const to = new Date("2026-11-30T00:00:00.000Z");
 
-    await getBrandDailyClicksForLinks("org_brand", ["lnk_1", "lnk_2"], from, to);
+    await getBrandDailyClicksForLinks(
+      "org_brand",
+      ["lnk_1", "lnk_2"],
+      from,
+      to,
+    );
 
     expect(db.trackedLinkDailyClicks.findMany).toHaveBeenCalledWith({
       where: {
