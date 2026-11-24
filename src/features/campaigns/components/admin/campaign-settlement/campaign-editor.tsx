@@ -171,17 +171,23 @@ export function CampaignPeriodField() {
   return (
     <section>
       <SectionLabel>Campaign period</SectionLabel>
-      <div className="mt-2 grid grid-cols-1 gap-4 sm:grid-cols-2">
+      <div className="mt-2 flex flex-wrap items-start gap-x-2 gap-y-1">
         <Controller
           control={control}
           name="startDate"
           rules={{ deps: ["endDate"] }}
           render={({ field, fieldState }) => (
-            <Field data-invalid={fieldState.invalid || undefined}>
-              <FieldLabel htmlFor="campaign-start-date">Start date</FieldLabel>
+            <Field
+              data-invalid={fieldState.invalid || undefined}
+              className="w-40"
+            >
+              <FieldLabel htmlFor="campaign-start-date" className="sr-only">
+                Start date
+              </FieldLabel>
               <Input
                 id="campaign-start-date"
                 type="date"
+                className="h-8"
                 {...field}
                 aria-invalid={fieldState.invalid || undefined}
               />
@@ -191,15 +197,24 @@ export function CampaignPeriodField() {
             </Field>
           )}
         />
+        <span aria-hidden className="leading-8 text-muted-foreground">
+          –
+        </span>
         <Controller
           control={control}
           name="endDate"
           render={({ field, fieldState }) => (
-            <Field data-invalid={fieldState.invalid || undefined}>
-              <FieldLabel htmlFor="campaign-end-date">End date</FieldLabel>
+            <Field
+              data-invalid={fieldState.invalid || undefined}
+              className="w-40"
+            >
+              <FieldLabel htmlFor="campaign-end-date" className="sr-only">
+                End date
+              </FieldLabel>
               <Input
                 id="campaign-end-date"
                 type="date"
+                className="h-8"
                 {...field}
                 aria-invalid={fieldState.invalid || undefined}
               />

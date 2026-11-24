@@ -35,18 +35,6 @@ export function BrandBreadcrumb({
 
   const segments = pathname.split("/").filter(Boolean);
 
-  if (segments.length <= 1) {
-    return (
-      <Breadcrumb>
-        <BreadcrumbList>
-          <BreadcrumbItem>
-            <BreadcrumbPage>Home</BreadcrumbPage>
-          </BreadcrumbItem>
-        </BreadcrumbList>
-      </Breadcrumb>
-    );
-  }
-
   const crumbs = segments.slice(1).map((segment, index) => {
     const path = `/${segments.slice(0, index + 2).join("/")}`;
     const label =
@@ -57,8 +45,10 @@ export function BrandBreadcrumb({
     return { segment, displayLabel, loading, path };
   });
 
+  if (crumbs.length <= 1) return null;
+
   return (
-    <Breadcrumb>
+    <Breadcrumb className="mb-4">
       <BreadcrumbList>
         {crumbs.map((crumb, index) => (
           <Fragment key={crumb.path}>

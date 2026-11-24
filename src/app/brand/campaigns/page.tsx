@@ -1,6 +1,7 @@
 import { CampaignsTable } from "@/features/brand-app/campaign/components/campaigns-table";
 import { getBrandCampaigns } from "@/features/brand-app/campaign/db";
 import { buildBrandCampaignListRows } from "@/features/brand-app/campaign/view-model";
+import { BrandPageTitle } from "@/features/brand-app/components/brand-headings";
 import { requireBrand } from "@/lib/auth-helpers";
 import { getLocale } from "@/lib/locale";
 
@@ -14,7 +15,7 @@ export default async function BrandCampaignsPage() {
 
   return (
     <div className="flex flex-col gap-6">
-      <h1 className="text-2xl font-semibold tracking-tight">Campaigns</h1>
+      <BrandPageTitle>Campaigns</BrandPageTitle>
       <CampaignsTable rows={rows} locale={locale} />
     </div>
   );

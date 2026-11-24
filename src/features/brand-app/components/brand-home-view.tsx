@@ -6,7 +6,6 @@ import { PLATFORM_LABELS } from "@/components/shared/platform-icon";
 import { StatusBadge } from "@/components/shared/status-badge";
 import { Button } from "@/components/ui/button";
 import { formatCampaignPeriod } from "@/features/brand-app/campaign-period";
-import { SectionLabel } from "@/features/campaigns/components/admin/campaign-settlement/section-label";
 import { formatCurrency } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import {
@@ -15,6 +14,7 @@ import {
   type LatestPostRow,
 } from "../home";
 import type { BrandInvoiceRow } from "../invoices";
+import { BrandPageTitle, BrandSectionHeading } from "./brand-headings";
 import { HomeCampaignSparkline } from "./home-campaign-sparkline";
 
 interface BrandHomeViewProps {
@@ -37,15 +37,15 @@ export function BrandHomeView({
   return (
     <div className="flex flex-col gap-10">
       <header className="space-y-1.5">
-        <h1 className="text-2xl md:text-[26px] font-semibold tracking-tight">
-          {greeting}
-        </h1>
+        <BrandPageTitle>{greeting}</BrandPageTitle>
         <p className="text-sm text-muted-foreground">{summaryLine}</p>
       </header>
 
       {unpaidInvoices.length > 0 && (
         <section className="space-y-3">
-          <SectionLabel>To pay</SectionLabel>
+          <BrandSectionHeading count={unpaidInvoices.length}>
+            To pay
+          </BrandSectionHeading>
           <div className="flex flex-col gap-3">
             {unpaidInvoices.map((invoice) => {
               const dueText = invoice.dueDate
@@ -107,17 +107,15 @@ export function BrandHomeView({
 
       <section className="space-y-3">
         <div className="flex items-center justify-between gap-4">
-          <SectionLabel className="flex items-center gap-2">
-            <span>Active campaigns</span>
-            <span className="font-mono tabular-nums text-muted-foreground/80">
-              {activeCampaigns.length}
-            </span>
-          </SectionLabel>
+          <BrandSectionHeading count={activeCampaigns.length}>
+            Active campaigns
+          </BrandSectionHeading>
           <Link
             href="/brand/campaigns"
-            className="text-xs text-muted-foreground hover:text-foreground transition-colors"
+            className="inline-flex items-center gap-1 text-[13px] font-semibold text-muted-foreground transition-colors hover:text-foreground"
           >
             All campaigns
+            <ChevronRight className="size-3.5" aria-hidden />
           </Link>
         </div>
 
@@ -200,11 +198,11 @@ export function BrandHomeView({
 
                   <div className="flex items-center justify-between gap-4 md:justify-end">
                     {campaign.hasTrackedLinks ? (
-                      <div className="text-right">
-                        <p className="font-mono text-lg font-semibold tabular-nums leading-none text-foreground">
+                      <div className="text-left md:text-right">
+                        <p className="text-xl/6 font-bold tracking-[-0.02em] tabular-nums text-foreground">
                           {campaign.totalClicks.toLocaleString("en-US")}
                         </p>
-                        <p className="mt-1 text-[11px] text-muted-foreground">
+                        <p className="text-xs text-muted-foreground">
                           {campaign.totalClicks === 1 ? "click" : "clicks"}
                         </p>
                       </div>
@@ -223,7 +221,7 @@ export function BrandHomeView({
       </section>
 
       <section className="space-y-3">
-        <SectionLabel>Latest posts</SectionLabel>
+        <BrandSectionHeading>Latest posts</BrandSectionHeading>
         {latestPosts.length === 0 ? (
           <EmptyState
             variant="panel"
@@ -232,70 +230,96 @@ export function BrandHomeView({
             description="Published posts across your campaigns will appear here."
           />
         ) : (
-          <div className="overflow-x-auto">
-            <div className="min-w-[600px] divide-y divide-border border-y border-border">
-              {latestPosts.map((post) => (
-                <div
-                  key={post.id}
-                  className="grid grid-cols-[72px_minmax(130px,1.1fr)_96px_minmax(150px,1.3fr)_100px_110px] items-center gap-4 py-3.5 text-sm"
+          <div className="divide-y divide-border border-y border-border">
+            {latestPosts.map((post) => {
+              const date = post.publishedAt ? (
+                formatUtcShortDay(post.publishedAt, locale)
+              ) : (
+                <Placeholder tone="muted" />
+              );
+              const platform = post.platform ? (
+                PLATFORM_LABELS[post.platform]
+              ) : (
+                <Placeholder tone="muted" />
+              );
+              const campaignLink = (
+                <Link
+                  href={`/brand/campaigns/${post.campaignId}`}
+                  className="truncate text-muted-foreground transition-colors hover:text-foreground"
                 >
-                  <span className="font-mono text-xs tabular-nums text-muted-foreground">
-                    {post.publishedAt ? (
-                      formatUtcShortDay(post.publishedAt, locale)
-                    ) : (
-                      <Placeholder tone="muted" />
-                    )}
+                  {post.campaignName}
+                </Link>
+              );
+              const viewPost = post.publishedUrl ? (
+                <a
+                  href={post.publishedUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1 whitespace-nowrap text-[13px] font-semibold text-muted-foreground transition-colors hover:text-foreground"
+                >
+                  View post
+                  <ExternalLink className="size-3.5" aria-hidden />
+                </a>
+              ) : (
+                <Placeholder tone="muted" />
+              );
+              const clicks =
+                post.clicks !== null ? (
+                  <>
+                    <span className="font-medium tabular-nums text-foreground">
+                      {post.clicks.toLocaleString("en-US")}
+                    </span>{" "}
+                    <span className="text-xs text-muted-foreground">
+                      {post.clicks === 1 ? "click" : "clicks"}
+                    </span>
+                  </>
+                ) : (
+                  <span className="text-xs text-muted-foreground">
+                    Not tracked
                   </span>
-                  <span className="font-medium text-foreground truncate">
-                    {post.creatorName}
-                  </span>
-                  <span className="text-muted-foreground truncate">
-                    {post.platform ? (
-                      PLATFORM_LABELS[post.platform]
-                    ) : (
-                      <Placeholder tone="muted" />
-                    )}
-                  </span>
-                  <Link
-                    href={`/brand/campaigns/${post.campaignId}`}
-                    className="text-muted-foreground hover:text-foreground transition-colors truncate"
-                  >
-                    {post.campaignName}
-                  </Link>
-                  <div>
-                    {post.publishedUrl ? (
-                      <a
-                        href={post.publishedUrl}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="inline-flex items-center gap-1.5 text-sm text-foreground/90 hover:text-foreground transition-colors whitespace-nowrap"
-                      >
-                        View post
-                        <ExternalLink className="size-3 text-muted-foreground" />
-                      </a>
-                    ) : (
-                      <Placeholder tone="muted" />
-                    )}
-                  </div>
-                  <div className="text-right whitespace-nowrap">
-                    {post.clicks !== null ? (
-                      <>
-                        <span className="font-mono font-medium tabular-nums text-foreground">
-                          {post.clicks.toLocaleString("en-US")}
-                        </span>{" "}
-                        <span className="text-xs text-muted-foreground">
-                          {post.clicks === 1 ? "click" : "clicks"}
+                );
+
+              return (
+                <div key={post.id} className="py-3.5 text-sm">
+                  <div className="flex flex-col gap-1 md:hidden">
+                    <div className="flex items-baseline justify-between gap-3">
+                      <span className="truncate font-medium text-foreground">
+                        {post.creatorName}
+                        <span className="font-normal text-muted-foreground">
+                          {" · "}
+                          {platform}
                         </span>
-                      </>
-                    ) : (
-                      <span className="text-xs text-muted-foreground">
-                        Not tracked
                       </span>
-                    )}
+                      <span className="shrink-0 whitespace-nowrap">
+                        {clicks}
+                      </span>
+                    </div>
+                    <div className="flex items-center justify-between gap-3 text-xs">
+                      <span className="flex min-w-0 items-center gap-1.5 text-muted-foreground">
+                        <span className="shrink-0 tabular-nums">{date}</span>
+                        <span aria-hidden>·</span>
+                        {campaignLink}
+                      </span>
+                      <span className="shrink-0">{viewPost}</span>
+                    </div>
+                  </div>
+                  <div className="hidden grid-cols-[72px_minmax(130px,1.1fr)_96px_minmax(150px,1.3fr)_100px_110px] items-center gap-4 md:grid">
+                    <span className="text-xs tabular-nums text-muted-foreground">
+                      {date}
+                    </span>
+                    <span className="truncate font-medium text-foreground">
+                      {post.creatorName}
+                    </span>
+                    <span className="truncate text-muted-foreground">
+                      {platform}
+                    </span>
+                    {campaignLink}
+                    <div>{viewPost}</div>
+                    <div className="whitespace-nowrap text-right">{clicks}</div>
                   </div>
                 </div>
-              ))}
-            </div>
+              );
+            })}
           </div>
         )}
       </section>

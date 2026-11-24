@@ -19,6 +19,10 @@ import {
   SidebarMenuSubItem,
   SidebarRail,
 } from "@/components/ui/sidebar";
+import { BrandThemeSwitch } from "./brand-theme-switch";
+
+const NAV_ACTIVE =
+  "data-[active=true]:bg-foreground/[0.07] dark:data-[active=true]:bg-foreground/[0.08] data-[active=true]:text-foreground data-[active=true]:font-semibold data-[active=true]:before:hidden";
 
 export interface BrandNavCampaign {
   id: string;
@@ -52,7 +56,12 @@ export function BrandSidebar({
         <SidebarGroup>
           <SidebarMenu>
             <SidebarMenuItem>
-              <SidebarMenuButton tooltip="Home" isActive={isHome} asChild>
+              <SidebarMenuButton
+                tooltip="Home"
+                isActive={isHome}
+                className={NAV_ACTIVE}
+                asChild
+              >
                 <Link href="/brand">
                   <Home />
                   <span>Home</span>
@@ -64,6 +73,7 @@ export function BrandSidebar({
               <SidebarMenuButton
                 tooltip="Campaigns"
                 isActive={isCampaignsIndex}
+                className={NAV_ACTIVE}
                 asChild
               >
                 <Link href="/brand/campaigns">
@@ -81,7 +91,7 @@ export function BrandSidebar({
                         <SidebarMenuSubButton
                           asChild
                           isActive={active}
-                          className="data-[active=true]:before:bg-primary relative before:absolute before:left-[-9px] before:top-1/2 before:h-4 before:w-[2px] before:-translate-y-1/2 before:rounded-r-full before:bg-transparent before:transition-colors"
+                          className={NAV_ACTIVE}
                         >
                           <Link href={href}>
                             <span className="truncate">{campaign.name}</span>
@@ -98,13 +108,14 @@ export function BrandSidebar({
               <SidebarMenuButton
                 tooltip="Invoices"
                 isActive={isInvoices}
+                className={NAV_ACTIVE}
                 asChild
               >
                 <Link href="/brand/invoices">
                   <ReceiptText />
                   <span>Invoices</span>
                   {unpaidInvoiceCount > 0 && (
-                    <span className="ml-auto inline-flex min-w-5 h-5 items-center justify-center rounded-full bg-primary px-1.5 font-mono text-[11px] font-semibold tabular-nums text-primary-foreground">
+                    <span className="ml-auto inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-foreground/[0.08] px-1.5 text-xs font-semibold tabular-nums text-foreground">
                       {unpaidInvoiceCount}
                       <span className="sr-only"> unpaid</span>
                     </span>
@@ -117,6 +128,7 @@ export function BrandSidebar({
               <SidebarMenuButton
                 tooltip="Settings"
                 isActive={isSettings}
+                className={NAV_ACTIVE}
                 asChild
               >
                 <Link href="/brand/settings">
@@ -129,7 +141,9 @@ export function BrandSidebar({
         </SidebarGroup>
       </SidebarContent>
       <SidebarFooter className="mt-auto">
-        <NavUser />
+        <NavUser>
+          <BrandThemeSwitch />
+        </NavUser>
       </SidebarFooter>
       <SidebarRail />
     </Sidebar>

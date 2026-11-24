@@ -2,7 +2,7 @@
 
 import { ChevronsUpDown, LogOut } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { type ReactNode, useState } from "react";
 import { useNavUser } from "@/components/shared/navigation/nav-user-provider";
 import {
   AlertDialog,
@@ -32,7 +32,7 @@ import {
 import { authClient } from "@/lib/auth-client";
 import { getInitials } from "@/lib/utils";
 
-export function NavUser() {
+export function NavUser({ children }: { children?: ReactNode }) {
   const user = useNavUser();
   const { isMobile } = useSidebar();
   const [showLogoutDialog, setShowLogoutDialog] = useState(false);
@@ -91,6 +91,12 @@ export function NavUser() {
               </div>
             </DropdownMenuLabel>
             <DropdownMenuSeparator />
+            {children && (
+              <>
+                {children}
+                <DropdownMenuSeparator />
+              </>
+            )}
             <DropdownMenuItem
               onSelect={(e) => {
                 e.preventDefault();
