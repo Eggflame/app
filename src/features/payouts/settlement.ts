@@ -188,11 +188,10 @@ export async function readCreatorSettlement({
 }
 
 /**
- * Per-line-item amount = round(received * lineItemBrandAmount / brandInvoiceTotal).
- * For matched-currency settlement (`received == brandInvoiceTotal`) this collapses
- * to `lineItemBrandAmount`. Rounding drift across lines is absorbed by the
- * realised margin retained on the platform; per-line splits sum to at most
- * `brandInvoiceTotal`.
+ * Per-line-item amount = floor(received * lineItemBrandAmount / brandInvoiceTotal).
+ * Each payout is released on its own, so rounding down is what keeps the parts
+ * from adding up to more than was received; the leftover cents stay on the
+ * platform balance.
  */
 export function proportionalSplit({
   receivedCents,
@@ -204,11 +203,11 @@ export function proportionalSplit({
   lineItemBrandAmountCents: number;
 }): number {
   if (
-    !Number.isFinite(receivedCents) ||
-    !Number.isFinite(brandInvoiceTotalCents) ||
-    !Number.isFinite(lineItemBrandAmountCents)
+    !Number.isSafeInteger(receivedCents) ||
+    !Number.isSafeInteger(brandInvoiceTotalCents) ||
+    !Number.isSafeInteger(lineItemBrandAmountCents)
   ) {
-    throw new Error("proportionalSplit: non-finite input");
+    throw new Error("proportionalSplit: amounts must be integer cents");
   }
   if (brandInvoiceTotalCents <= 0) {
     throw new Error(
@@ -218,8 +217,9 @@ export function proportionalSplit({
   if (lineItemBrandAmountCents < 0 || receivedCents < 0) {
     throw new Error("proportionalSplit: negative amount");
   }
-  return Math.round(
-    (receivedCents * lineItemBrandAmountCents) / brandInvoiceTotalCents,
+  return Number(
+    (BigInt(receivedCents) * BigInt(lineItemBrandAmountCents)) /
+      BigInt(brandInvoiceTotalCents),
   );
 }
 
