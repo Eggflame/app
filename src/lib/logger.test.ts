@@ -109,3 +109,38 @@ describe("Error Reporting fields", () => {
     expect(lines[0]).not.toHaveProperty("stack_trace");
   });
 });
+
+describe("error serialization", () => {
+  it("keeps the type, message and stack of an error logged under error", () => {
+    const { logger, lines } = capture();
+    const error = new TypeError("transfer failed");
+
+    logger.error({ error, invoiceId: "inv_1" }, "issuing failed");
+
+    expect(lines[0]).toMatchObject({
+      invoiceId: "inv_1",
+      error: {
+        type: "TypeError",
+        message: "transfer failed",
+        stack: error.stack,
+      },
+      stack_trace: error.stack,
+    });
+  });
+
+  it("keeps the message of an error logged under err", () => {
+    const { logger, lines } = capture();
+
+    logger.warn({ err: new Error("boom") }, "warned");
+
+    expect(lines[0]).toMatchObject({ err: { message: "boom" } });
+  });
+
+  it("passes a non-error value under error through", () => {
+    const { logger, lines } = capture();
+
+    logger.warn({ error: "plain text" }, "warned");
+
+    expect(lines[0]).toMatchObject({ error: "plain text" });
+  });
+});

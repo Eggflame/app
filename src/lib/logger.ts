@@ -1,9 +1,16 @@
 import pino from "pino";
 
+const ERROR_KEYS = ["err", "error"];
+
 function errorReportingFields(mergeObject: object, level: number) {
   if (level < pino.levels.values.error) return {};
-  const err = "err" in mergeObject ? mergeObject.err : undefined;
-  return err instanceof Error && err.stack ? { stack_trace: err.stack } : {};
+  for (const key of ERROR_KEYS) {
+    const value =
+      key in mergeObject ? Reflect.get(mergeObject, key) : undefined;
+    if (value instanceof Error && value.stack)
+      return { stack_trace: value.stack };
+  }
+  return {};
 }
 
 export const pinoOptions: pino.LoggerOptions = {
@@ -15,6 +22,7 @@ export const pinoOptions: pino.LoggerOptions = {
   timestamp: pino.stdTimeFunctions.isoTime,
   // 3. Format the log level string so it outputs "severity":"INFO" for Google Cloud Logging
   messageKey: "message",
+  serializers: { error: pino.stdSerializers.err },
   formatters: {
     level: (label) => ({ severity: label.toUpperCase() }),
   },
