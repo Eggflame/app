@@ -24,6 +24,7 @@ import {
   extractStripeTransferFields,
   getStripeAvailableBalance,
 } from "@/features/payouts/stripe";
+import { SelfBilledInvoiceExistsError } from "@/features/self-billed-invoices/db";
 import { issueForPayout } from "@/features/self-billed-invoices/issue-for-payout";
 import { deriveVatTreatment } from "@/features/self-billed-invoices/vat-treatment";
 import { describeStripeFailureOrRef, isStripeError } from "@/lib/action-errors";
@@ -111,7 +112,7 @@ type Transferred = {
  * Shared payout-release flow used by manual and auto-mode paths.
  * The Transfer is created in the same currency Stripe holds the brand-invoice
  * funds in (brand currency for held settlement currencies, EUR fallback for the
- * unmatched path). Per-line amount is `round(received * lineItemBrandAmount / brandInvoiceTotal)`.
+ * unmatched path). Per-line amount is `floor(received * lineItemBrandAmount / brandInvoiceTotal)`.
  * `source_transaction` is only set for card-paid brand invoices; ACH/SEPA defer until settlement.
  * Idempotency: every Stripe call uses a `payoutId`-derived key.
  */
@@ -411,6 +412,13 @@ async function issueInvoice(
     await issueForPayout({ payoutId: payout.id });
     return { kind: "continue" };
   } catch (error) {
+    if (error instanceof SelfBilledInvoiceExistsError) {
+      logger.info(
+        { payoutId: payout.id, transferId },
+        "Self-billed invoice already started by an overlapping release",
+      );
+      return { kind: "already_released", payoutId: payout.id, transferId };
+    }
     logger.error(
       { error, payoutId: payout.id, transferId },
       "Self-billed invoice issuance failed after successful Transfer",

@@ -274,6 +274,23 @@ describe("releasePayout", () => {
     expect(createStripeTransfer).toHaveBeenCalledTimes(1);
   });
 
+  it("creates the Transfer for the settled amount with the payout idempotency key", async () => {
+    resolve(getPayoutForRelease, buildPayout());
+    happyPathSetup();
+
+    await releasePayout({ payoutId: "po_1" });
+
+    expect(createStripeTransfer).toHaveBeenCalledWith({
+      amountCents: 50_000,
+      currency: "EUR",
+      stripeAccountId: expect.any(String),
+      campaignId: "cmp_1",
+      payoutId: "po_1",
+      sourceTransactionId: null,
+      idempotencyKey: "payout-po_1",
+    });
+  });
+
   it("marks ineligible when the creator is not Stripe-verified", async () => {
     resolve(getPayoutForRelease, buildPayout());
     resolve(getCreatorStripeAccount, {

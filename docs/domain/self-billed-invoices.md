@@ -67,7 +67,7 @@ The line item description is prefixed with the campaign's `referenceId`, falling
 - The buyer-customer create is keyed `creator-<id>-buyer-customer` (per-creator, not per-payout, since the buyer customer is shared across a creator's payouts).
 - A retry with the same `payoutId` replays cached successes step-by-step and resumes at the first step that never reached Stripe. Stripe does not cache transient failures (5xx, network errors) - those re-execute naturally on retry.
 - The one hostile case is a cached 4xx from before the underlying data was fixed. This is defused two ways: `ensurePlatformBuyerCustomer` refreshes the cached customer's email on every call, and `issueForPayout`'s precondition checks reject missing platform/creator data before any Stripe call runs.
-- Persistence-layer idempotency comes from the unique `SelfBilledInvoice.payoutId` - one row per payout, guaranteed at the database level.
+- Persistence-layer idempotency comes from the unique `SelfBilledInvoice.payoutId` - one row per payout, guaranteed at the database level. Two releases of one payout can overlap, for example deliverable approval and the `invoice.paid` webhook. The Stripe keys make both reach the same transfer and the same invoice, and the call that loses the insert reports `already_released`. It does not mark the payout failed or alert admins.
 
 ## Buyer customer
 
