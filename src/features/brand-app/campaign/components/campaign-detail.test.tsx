@@ -59,4 +59,27 @@ describe("CampaignDetail", () => {
     expect(html).toContain("https://invoice.stripe.com/i/paid");
     expect(html).toContain("View invoice");
   });
+
+  it("offers Pay invoice once, in the banner, and View invoice in the stats row", () => {
+    const html = render(
+      campaign({
+        status: "active",
+        campaignTotal: { amountDueCents: 1850000, currency: "EUR" },
+        invoiceNotice: {
+          status: "overdue",
+          dueDateIso: "2026-11-20T00:00:00.000Z",
+          amountDueCents: 1850000,
+          currency: "EUR",
+          hostedUrl: "https://invoice.stripe.com/i/open",
+        },
+        invoice: {
+          number: "EGG-0042",
+          status: "overdue",
+          hostedUrl: "https://invoice.stripe.com/i/open",
+        },
+      }),
+    );
+    expect(html.match(/Pay invoice/g)).toHaveLength(1);
+    expect(html).toContain("View invoice");
+  });
 });

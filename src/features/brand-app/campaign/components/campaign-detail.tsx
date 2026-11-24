@@ -202,7 +202,7 @@ export function CampaignDetail({
         {campaign.invoice && (
           <div>
             <p className="text-xs text-muted-foreground">Invoice</p>
-            <div className="mt-1 flex h-8 flex-wrap items-center gap-x-3 gap-y-1">
+            <div className="mt-1 flex min-h-8 flex-wrap items-center gap-x-3 gap-y-1">
               {campaign.invoice.number && (
                 <span className="font-mono text-[13px] font-medium tabular-nums">
                   {campaign.invoice.number}
