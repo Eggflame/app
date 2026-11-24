@@ -37,6 +37,7 @@ describe("resolveStatusVisual", () => {
       "active",
       "open",
       "pending",
+      "in_progress",
       "submitted",
       "invited",
       "incomplete",
