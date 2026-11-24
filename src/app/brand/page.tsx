@@ -1,0 +1,78 @@
+import { cookies } from "next/headers";
+import { TIMEZONE_COOKIE_NAME } from "@/config/app";
+import { BrandHomeView } from "@/features/brand-app/components/brand-home-view";
+import {
+  getBrandActiveCampaignsForHome,
+  getBrandDailyClicksForLinks,
+  getBrandLatestPosts,
+  getBrandUnpaidInvoices,
+} from "@/features/brand-app/db";
+import {
+  brandGreetingFor,
+  homeSummaryLine,
+  toHomeCampaignRows,
+  toLatestPostRows,
+} from "@/features/brand-app/home";
+import { toBrandInvoiceRows } from "@/features/brand-app/invoices";
+import { requireBrand } from "@/lib/auth-helpers";
+import { getLocale } from "@/lib/locale";
+
+export default async function BrandHomePage() {
+  const { user, brand } = await requireBrand();
+  const [unpaidSources, activeSources, latestPostSources, locale, cookieStore] =
+    await Promise.all([
+      getBrandUnpaidInvoices(brand.organizationId),
+      getBrandActiveCampaignsForHome(brand.organizationId),
+      getBrandLatestPosts(brand.organizationId, 5),
+      getLocale(),
+      cookies(),
+    ]);
+
+  const now = new Date();
+  const timeZone = cookieStore.get(TIMEZONE_COOKIE_NAME)?.value;
+
+  const linkIds: string[] = [];
+  let minStart: Date | null = null;
+  let maxEnd: Date | null = null;
+  for (const campaign of activeSources) {
+    if (campaign.startDate && (!minStart || campaign.startDate < minStart)) {
+      minStart = campaign.startDate;
+    }
+    if (campaign.endDate && (!maxEnd || campaign.endDate > maxEnd)) {
+      maxEnd = campaign.endDate;
+    }
+    for (const item of campaign.lineItems) {
+      if (item.deliverable?.trackedLink) {
+        linkIds.push(item.deliverable.trackedLink.id);
+      }
+    }
+  }
+
+  const dailyRows =
+    minStart && maxEnd && linkIds.length > 0
+      ? await getBrandDailyClicksForLinks(
+          brand.organizationId,
+          linkIds,
+          minStart,
+          maxEnd < now ? maxEnd : now,
+        )
+      : [];
+
+  const unpaidInvoices = toBrandInvoiceRows(unpaidSources, now);
+  const activeCampaigns = toHomeCampaignRows(activeSources, dailyRows, now);
+  const latestPosts = toLatestPostRows(latestPostSources);
+
+  return (
+    <BrandHomeView
+      greeting={brandGreetingFor(user.name, now, timeZone)}
+      summaryLine={homeSummaryLine(
+        activeCampaigns.length,
+        unpaidInvoices.length,
+      )}
+      unpaidInvoices={unpaidInvoices}
+      activeCampaigns={activeCampaigns}
+      latestPosts={latestPosts}
+      locale={locale}
+    />
+  );
+}

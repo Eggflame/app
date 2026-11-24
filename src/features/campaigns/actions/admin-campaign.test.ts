@@ -505,6 +505,72 @@ describe("adminUpdateCampaignAction", () => {
     });
   });
 
+  it("rejects an end date before the start date on create and edit", async () => {
+    const created = await adminCreateCampaignAction({
+      brandId: "brd_1",
+      name: "Spring Drop",
+      startDate: "2026-08-10",
+      endDate: "2026-08-09",
+    });
+    const updated = await adminUpdateCampaignAction({
+      id: "cmp_1",
+      brandId: "brd_1",
+      data: { startDate: "2026-08-10", endDate: "2026-08-09" },
+    });
+
+    expect(created).toHaveProperty("validationErrors");
+    expect(updated).toHaveProperty("validationErrors");
+    expect(db.campaign.create).not.toHaveBeenCalled();
+    expect(db.$transaction).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ["cancelled", { status: "cancelled" }],
+    ["archived", { status: "completed", archivedAt: ARCHIVED_AT }],
+  ])("saves the internal notes on a %s campaign when its unchanged dates are resent", async (_state, campaign) => {
+    resolve(
+      db.campaign.findUnique,
+      existingDraftCampaign({
+        ...campaign,
+        startDate: new Date("2026-11-01T00:00:00.000Z"),
+        endDate: new Date("2026-11-30T00:00:00.000Z"),
+      }),
+    );
+
+    const result = await adminUpdateCampaignAction({
+      id: "cmp_1",
+      brandId: "brd_1",
+      data: {
+        internalNotes: "New notes",
+        startDate: "2026-11-01",
+        endDate: "2026-11-30",
+      },
+    });
+
+    expect(result).toHaveProperty("data");
+    expect(db.campaign.update).toHaveBeenCalled();
+  });
+
+  it("rejects a date change on a cancelled campaign", async () => {
+    resolve(
+      db.campaign.findUnique,
+      existingDraftCampaign({
+        status: "cancelled",
+        startDate: new Date("2026-11-01T00:00:00.000Z"),
+        endDate: new Date("2026-11-30T00:00:00.000Z"),
+      }),
+    );
+
+    const result = await adminUpdateCampaignAction({
+      id: "cmp_1",
+      brandId: "brd_1",
+      data: { internalNotes: "New notes", endDate: "2026-12-05" },
+    });
+
+    expect(result).toEqual({ serverError: LOCKED_CAMPAIGN_MESSAGE });
+    expect(db.$transaction).not.toHaveBeenCalled();
+  });
+
   it("returns the updated campaign on the updated branch, syncing Stripe first", async () => {
     resolve(db.campaign.findUnique, existingDraftCampaign());
 

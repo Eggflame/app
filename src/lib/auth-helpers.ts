@@ -2,6 +2,7 @@ import { headers } from "next/headers";
 import { notFound, redirect } from "next/navigation";
 import { cache } from "react";
 import { hasPassword } from "@/features/auth/db";
+import { getBrandByOrganizationId } from "@/features/brands/db";
 import { getCreatorByOrganizationId } from "@/features/creators/db";
 import { auth } from "@/lib/auth";
 
@@ -97,4 +98,21 @@ export const requireCreator = cache(async () => {
   if (!creator) notFound();
 
   return { ...result, creator };
+});
+
+export const requireBrand = cache(async () => {
+  const result = await requireAuth();
+  if (result.user.role === "admin") notFound();
+
+  const brand = await getBrandByOrganizationId(result.organization.id);
+  if (!brand) notFound();
+
+  return {
+    ...result,
+    brand: {
+      id: brand.id,
+      organizationId: brand.organizationId,
+      name: result.organization.name,
+    },
+  };
 });

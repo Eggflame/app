@@ -54,8 +54,11 @@ import {
 import { DeleteDraftDialog } from "@/features/campaigns/components/admin/delete-draft-dialog";
 import { PaymentTermsField } from "@/features/campaigns/components/admin/payment-terms-field";
 import {
+  campaignDateSchema,
+  formatCampaignDateInput,
   paymentTermsDaysSchema,
-  updateCampaignSchema,
+  refineCampaignPeriod,
+  updateCampaignFieldsSchema,
 } from "@/features/campaigns/schema";
 import { brandHasStripeCustomer } from "@/features/campaigns/stripe-customer-gate";
 import { useCampaignFxRates } from "@/features/campaigns/use-campaign-fx-rates";
@@ -70,11 +73,15 @@ type BrandWithOrg = {
   organization: { name: string };
 };
 
-const schema = updateCampaignSchema.extend({
-  brandId: z.string(),
-  id: z.string(),
-  paymentTermsDays: paymentTermsDaysSchema.nullable(),
-});
+const schema = updateCampaignFieldsSchema
+  .extend({
+    brandId: z.string(),
+    id: z.string(),
+    paymentTermsDays: paymentTermsDaysSchema.nullable(),
+    startDate: campaignDateSchema.nullable().or(z.literal("")),
+    endDate: campaignDateSchema.nullable().or(z.literal("")),
+  })
+  .superRefine(refineCampaignPeriod);
 
 type FormValues = z.infer<typeof schema>;
 
@@ -121,6 +128,8 @@ export function EditCampaignForm({
       platformFeeAmount: toMajor(initialData.platformFeeAmount),
       platformFeePercent: initialData.platformFeePercent,
       paymentTermsDays: initialData.paymentTermsDays,
+      startDate: formatCampaignDateInput(initialData.startDate),
+      endDate: formatCampaignDateInput(initialData.endDate),
       lineItems: lineItems.map((li) => ({
         id: li.id,
         description: li.description,
@@ -189,11 +198,15 @@ export function EditCampaignForm({
   });
 
   function onSubmit(values: FormValues) {
-    const { id, brandId, ...data } = values;
+    const { id, brandId, startDate, endDate, ...data } = values;
     execute({
       id,
       brandId,
-      data,
+      data: {
+        ...data,
+        startDate: startDate || null,
+        endDate: endDate || null,
+      },
     });
   }
 
@@ -302,6 +315,41 @@ export function EditCampaignForm({
                   </Field>
                 )}
               />
+
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                <Controller
+                  control={form.control}
+                  name="startDate"
+                  render={({ field, fieldState }) => (
+                    <Field data-invalid={fieldState.invalid}>
+                      <FieldLabel htmlFor="startDate">Start date</FieldLabel>
+                      <Input
+                        id="startDate"
+                        type="date"
+                        {...field}
+                        value={field.value ?? ""}
+                      />
+                      <FieldError errors={[fieldState.error]} />
+                    </Field>
+                  )}
+                />
+                <Controller
+                  control={form.control}
+                  name="endDate"
+                  render={({ field, fieldState }) => (
+                    <Field data-invalid={fieldState.invalid}>
+                      <FieldLabel htmlFor="endDate">End date</FieldLabel>
+                      <Input
+                        id="endDate"
+                        type="date"
+                        {...field}
+                        value={field.value ?? ""}
+                      />
+                      <FieldError errors={[fieldState.error]} />
+                    </Field>
+                  )}
+                />
+              </div>
 
               <Controller
                 control={form.control}

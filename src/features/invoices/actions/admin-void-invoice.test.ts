@@ -155,6 +155,7 @@ describe("adminVoidInvoiceAction", () => {
         stripeInvoicePaidAt: null,
         stripeInvoiceVoidedAt: null,
         stripeInvoiceDueDate: null,
+        stripeInvoiceFinalizedAt: null,
         stripeInvoiceHostedUrl: "https://invoice.stripe.com/i/abc",
         stripeInvoicePdf: null,
         stripeInvoiceDescription: "Spring Drop",

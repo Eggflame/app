@@ -1,7 +1,9 @@
 import { isCampaignLocked } from "@/features/campaigns/lock";
-import type {
-  CreateCampaignInput,
-  UpdateCampaignInput,
+import {
+  type CreateCampaignInput,
+  formatCampaignDateInput,
+  parseCampaignDate,
+  type UpdateCampaignInput,
 } from "@/features/campaigns/schema";
 import type { CampaignStatus } from "@/features/campaigns/status";
 import { creatorVatSelect } from "@/features/self-billed-invoices/vat-treatment";
@@ -322,6 +324,12 @@ export const createCampaign = async (
       ...(typeof campaignData.paymentTermsDays === "number" && {
         paymentTermsDays: campaignData.paymentTermsDays,
       }),
+      ...(campaignData.startDate !== undefined && {
+        startDate: parseCampaignDate(campaignData.startDate),
+      }),
+      ...(campaignData.endDate !== undefined && {
+        endDate: parseCampaignDate(campaignData.endDate),
+      }),
       ...(lineItems &&
         lineItems.length > 0 && {
           lineItems: {
@@ -349,8 +357,21 @@ const normalizedBrief = (brief: string | null | undefined) =>
  * present, so a client that resends unchanged fields with a notes edit is
  * still accepted.
  */
+const changesDate = (
+  incoming: string | null | undefined,
+  stored: Date | null | undefined,
+) =>
+  incoming !== undefined &&
+  (incoming || null) !== (stored ? formatCampaignDateInput(stored) : null);
+
 const changesMoreThanNotes = (
-  existing: { name: string; brief: string | null; brandId: string },
+  existing: {
+    name: string;
+    brief: string | null;
+    brandId: string;
+    startDate?: Date | null;
+    endDate?: Date | null;
+  },
   brandId: string,
   data: UpdateCampaignInput,
 ) =>
@@ -362,7 +383,9 @@ const changesMoreThanNotes = (
   data.lineItems !== undefined ||
   data.platformFeeAmount !== undefined ||
   data.platformFeePercent !== undefined ||
-  data.paymentTermsDays !== undefined;
+  data.paymentTermsDays !== undefined ||
+  changesDate(data.startDate, existing.startDate) ||
+  changesDate(data.endDate, existing.endDate);
 
 export const updateCampaign = async (
   id: string,
@@ -440,6 +463,12 @@ export const updateCampaign = async (
   }
   if (data.paymentTermsDays !== undefined) {
     scalarData.paymentTermsDays = data.paymentTermsDays;
+  }
+  if (data.startDate !== undefined) {
+    scalarData.startDate = parseCampaignDate(data.startDate);
+  }
+  if (data.endDate !== undefined) {
+    scalarData.endDate = parseCampaignDate(data.endDate);
   }
   if (Object.keys(scalarData).length > 0) {
     operations.push(db.campaign.update({ where: { id }, data: scalarData }));

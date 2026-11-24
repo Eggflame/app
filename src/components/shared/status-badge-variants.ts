@@ -45,6 +45,7 @@ const STATUS_VISUALS: Record<string, StatusVisual> = {
   active: INFO,
   open: INFO,
   pending: INFO,
+  in_progress: INFO,
   submitted: INFO,
   invited: INFO,
   incomplete: INFO,

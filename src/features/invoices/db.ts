@@ -86,6 +86,7 @@ export type CreateInvoiceRecordInput = {
   stripeInvoicePaidAt?: Date | null;
   stripeInvoiceVoidedAt?: Date | null;
   stripeInvoiceDueDate?: Date | null;
+  stripeInvoiceFinalizedAt?: Date | null;
   stripeInvoiceHostedUrl?: string | null;
   stripeInvoicePdf?: string | null;
   stripeInvoiceDescription?: string | null;
@@ -109,6 +110,7 @@ export async function updateInvoiceStripeFields(
     stripeInvoicePaidAt?: Date | null;
     stripeInvoiceVoidedAt?: Date | null;
     stripeInvoiceDueDate?: Date | null;
+    stripeInvoiceFinalizedAt?: Date | null;
     stripeInvoiceHostedUrl?: string | null;
     stripeInvoicePdf?: string | null;
     stripeInvoiceDescription?: string | null;

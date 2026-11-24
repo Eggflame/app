@@ -190,7 +190,17 @@ export const getBrandDetail = async (organizationId: string) => {
       members: {
         include: {
           user: {
-            select: { id: true, name: true, email: true, role: true },
+            select: {
+              id: true,
+              name: true,
+              email: true,
+              role: true,
+              accounts: {
+                where: { providerId: "credential" },
+                select: { id: true },
+                take: 1,
+              },
+            },
           },
         },
       },

@@ -118,4 +118,29 @@ export const creatorContextClient = createClient(async (actor) => {
 
 export const creatorActionClient = creatorContextClient;
 
+export const brandActionClient = createClient(async (actor) => {
+  requireSession(actor);
+  if (actor.user.role === "admin") {
+    throw new ActionError("Unauthorized");
+  }
+  const { getBrandForMember } = await import("@/features/brand-app/db");
+  const found = await getBrandForMember(
+    actor.user.id,
+    actor.session.activeOrganizationId,
+  );
+  if (!found) {
+    throw new ActionError("Unauthorized");
+  }
+  const { organization, ...brand } = found;
+  return {
+    user: actor.user,
+    session: actor.session,
+    brand: {
+      ...brand,
+      name: organization.name,
+    },
+    organization,
+  };
+});
+
 beforeEach(resetActor);

@@ -1,0 +1,243 @@
+"use client";
+
+import { zodResolver } from "@hookform/resolvers/zod";
+import { Loader2 } from "lucide-react";
+import { useAction } from "next-safe-action/hooks";
+import { Controller, useForm } from "react-hook-form";
+import { toast } from "sonner";
+import { Button } from "@/components/ui/button";
+import { CountryCombobox } from "@/components/ui/country-combobox";
+import {
+  Field,
+  FieldDescription,
+  FieldError,
+  FieldGroup,
+  FieldLabel,
+  FieldSet,
+} from "@/components/ui/field";
+import { Input } from "@/components/ui/input";
+import { TaxIdTypeCombobox } from "@/components/ui/tax-id-type-combobox";
+import { isEuTaxCountry } from "@/features/brands/eu-tax";
+import {
+  type BrandBillingInfoInput,
+  brandBillingInfoSchema,
+} from "@/features/brands/schema";
+import { brandUpdateBillingInfoAction } from "../actions/update-billing-info";
+
+interface BrandBillingFormProps {
+  billingEmail: string | null;
+  billingAddress: {
+    line1: string;
+    line2?: string | null;
+    city: string;
+    state?: string | null;
+    postalCode: string;
+    country: string;
+  } | null;
+  taxId: string | null;
+  taxIdType: string | null;
+}
+
+export function BrandBillingForm({
+  billingEmail,
+  billingAddress,
+  taxId,
+  taxIdType,
+}: BrandBillingFormProps) {
+  const form = useForm<BrandBillingInfoInput>({
+    resolver: zodResolver(brandBillingInfoSchema),
+    defaultValues: {
+      billingEmail: billingEmail ?? "",
+      billingAddress: {
+        line1: billingAddress?.line1 ?? "",
+        line2: billingAddress?.line2 ?? "",
+        city: billingAddress?.city ?? "",
+        state: billingAddress?.state ?? "",
+        postalCode: billingAddress?.postalCode ?? "",
+        country: billingAddress?.country ?? "",
+      },
+      taxId: taxId ?? "",
+      taxIdType: taxIdType ?? "",
+    },
+    mode: "onBlur",
+  });
+
+  const { executeAsync, isPending } = useAction(brandUpdateBillingInfoAction, {
+    onSuccess: () => {
+      form.reset(form.getValues());
+      toast.success("Billing details saved");
+    },
+    onError: ({ error }) => {
+      toast.error(error.serverError ?? "Failed to save billing details");
+    },
+  });
+
+  const countryValue = form.watch("billingAddress.country");
+  const taxRequired = isEuTaxCountry(countryValue);
+
+  async function onSubmit(values: BrandBillingInfoInput) {
+    await executeAsync(values);
+  }
+
+  return (
+    <form
+      noValidate
+      onSubmit={form.handleSubmit(onSubmit)}
+      className="space-y-6"
+    >
+      <FieldSet>
+        <FieldGroup>
+          <Controller
+            control={form.control}
+            name="billingEmail"
+            render={({ field, fieldState }) => (
+              <Field data-invalid={fieldState.invalid || undefined}>
+                <FieldLabel htmlFor="billingEmail" required>
+                  Billing email
+                </FieldLabel>
+                <Input
+                  {...field}
+                  id="billingEmail"
+                  type="email"
+                  placeholder="billing@company.com"
+                  aria-invalid={fieldState.invalid || undefined}
+                />
+                <FieldDescription>
+                  Invoices and payment reminders go to this address.
+                </FieldDescription>
+                <FieldError errors={[fieldState.error]} />
+              </Field>
+            )}
+          />
+
+          <Controller
+            control={form.control}
+            name="billingAddress.line1"
+            render={({ field, fieldState }) => (
+              <Field data-invalid={fieldState.invalid || undefined}>
+                <FieldLabel htmlFor="billingLine1" required>
+                  Address
+                </FieldLabel>
+                <Input
+                  {...field}
+                  id="billingLine1"
+                  placeholder="Street address"
+                  aria-invalid={fieldState.invalid || undefined}
+                />
+                <FieldError errors={[fieldState.error]} />
+              </Field>
+            )}
+          />
+
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+            <Controller
+              control={form.control}
+              name="billingAddress.postalCode"
+              render={({ field, fieldState }) => (
+                <Field data-invalid={fieldState.invalid || undefined}>
+                  <FieldLabel htmlFor="billingPostalCode" required>
+                    Postal code
+                  </FieldLabel>
+                  <Input
+                    {...field}
+                    id="billingPostalCode"
+                    placeholder="Postal code"
+                    aria-invalid={fieldState.invalid || undefined}
+                  />
+                  <FieldError errors={[fieldState.error]} />
+                </Field>
+              )}
+            />
+
+            <Controller
+              control={form.control}
+              name="billingAddress.city"
+              render={({ field, fieldState }) => (
+                <Field data-invalid={fieldState.invalid || undefined}>
+                  <FieldLabel htmlFor="billingCity" required>
+                    City
+                  </FieldLabel>
+                  <Input
+                    {...field}
+                    id="billingCity"
+                    placeholder="City"
+                    aria-invalid={fieldState.invalid || undefined}
+                  />
+                  <FieldError errors={[fieldState.error]} />
+                </Field>
+              )}
+            />
+
+            <Controller
+              control={form.control}
+              name="billingAddress.country"
+              render={({ field, fieldState }) => (
+                <Field data-invalid={fieldState.invalid || undefined}>
+                  <FieldLabel htmlFor="billingCountry" required>
+                    Country
+                  </FieldLabel>
+                  <CountryCombobox
+                    id="billingCountry"
+                    value={field.value}
+                    onChange={field.onChange}
+                    invalid={fieldState.invalid}
+                  />
+                  <FieldError errors={[fieldState.error]} />
+                </Field>
+              )}
+            />
+          </div>
+
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <Controller
+              control={form.control}
+              name="taxIdType"
+              render={({ field, fieldState }) => (
+                <Field data-invalid={fieldState.invalid || undefined}>
+                  <FieldLabel htmlFor="taxIdType">Tax ID type</FieldLabel>
+                  <TaxIdTypeCombobox
+                    id="taxIdType"
+                    value={field.value ?? ""}
+                    onChange={field.onChange}
+                    invalid={fieldState.invalid}
+                  />
+                  <FieldError errors={[fieldState.error]} />
+                </Field>
+              )}
+            />
+
+            <Controller
+              control={form.control}
+              name="taxId"
+              render={({ field, fieldState }) => (
+                <Field data-invalid={fieldState.invalid || undefined}>
+                  <FieldLabel htmlFor="taxId" required={taxRequired}>
+                    Tax ID
+                  </FieldLabel>
+                  <Input
+                    {...field}
+                    id="taxId"
+                    placeholder={
+                      taxRequired
+                        ? "VAT / Tax identification number"
+                        : "Leave blank if not applicable"
+                    }
+                    aria-invalid={fieldState.invalid || undefined}
+                  />
+                  <FieldError errors={[fieldState.error]} />
+                </Field>
+              )}
+            />
+          </div>
+        </FieldGroup>
+      </FieldSet>
+
+      <div>
+        <Button type="submit" disabled={isPending}>
+          {isPending && <Loader2 className="size-4 animate-spin" />}
+          Save changes
+        </Button>
+      </div>
+    </form>
+  );
+}

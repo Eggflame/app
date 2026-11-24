@@ -1,0 +1,85 @@
+import { renderToString } from "react-dom/server";
+import { describe, expect, it } from "vitest";
+import type { BrandCampaignViewModel } from "../view-model";
+import { CampaignDetail } from "./campaign-detail";
+
+function campaign(
+  overrides: Partial<BrandCampaignViewModel> = {},
+): BrandCampaignViewModel {
+  return {
+    id: "cmp_1",
+    name: "Vector search webinar",
+    status: "completed",
+    startDateIso: "2026-09-01T00:00:00.000Z",
+    endDateIso: "2026-09-25T00:00:00.000Z",
+    todayDay: "2026-11-24",
+    dayProgress: null,
+    invoiceNotice: null,
+    invoice: null,
+    campaignTotal: { amountDueCents: null, currency: "EUR" },
+    postsPublished: { published: 0, total: 0 },
+    trackedDeliverables: [],
+    untrackedDeliverables: [],
+    chartDays: [],
+    posts: [],
+    ...overrides,
+  };
+}
+
+function render(vm: BrandCampaignViewModel) {
+  return renderToString(<CampaignDetail campaign={vm} locale="en-US" />);
+}
+
+describe("CampaignDetail", () => {
+  it("says the campaign is not invoiced yet instead of a dash", () => {
+    expect(render(campaign())).toContain("Not invoiced yet");
+  });
+
+  it("labels the campaign total as including VAT", () => {
+    const html = render(
+      campaign({
+        campaignTotal: { amountDueCents: 640000, currency: "EUR" },
+      }),
+    );
+    expect(html).toContain("incl. VAT");
+  });
+
+  it("links a paid invoice by number and status", () => {
+    const html = render(
+      campaign({
+        campaignTotal: { amountDueCents: 640000, currency: "EUR" },
+        invoice: {
+          number: "EGG-0007",
+          status: "paid",
+          hostedUrl: "https://invoice.stripe.com/i/paid",
+        },
+      }),
+    );
+    expect(html).toContain("EGG-0007");
+    expect(html).toContain("https://invoice.stripe.com/i/paid");
+    expect(html).toContain("View invoice");
+  });
+
+  it("offers Pay invoice once, in the banner, and View invoice in the stats row", () => {
+    const html = render(
+      campaign({
+        status: "active",
+        campaignTotal: { amountDueCents: 1850000, currency: "EUR" },
+        invoiceNotice: {
+          status: "overdue",
+          dueDateIso: "2026-11-20T00:00:00.000Z",
+          amountDueCents: 1850000,
+          currency: "EUR",
+          hostedUrl: "https://invoice.stripe.com/i/open",
+        },
+        invoice: {
+          number: "EGG-0042",
+          status: "overdue",
+          hostedUrl: "https://invoice.stripe.com/i/open",
+        },
+      }),
+    );
+    expect(html.match(/Pay invoice/g)).toHaveLength(1);
+    expect(html).toContain("View invoice");
+  });
+});

@@ -12,6 +12,7 @@ import { COUNTRIES, type CountryOption, getCountry } from "@/config/countries";
 import { cn } from "@/lib/utils";
 
 interface CountryComboboxProps {
+  id?: string;
   value?: string;
   onChange?: (code: string) => void;
   placeholder?: string;
@@ -22,6 +23,7 @@ interface CountryComboboxProps {
 }
 
 export function CountryCombobox({
+  id,
   value,
   onChange,
   placeholder = "Country",
@@ -43,6 +45,7 @@ export function CountryCombobox({
       onValueChange={(v) => onChange?.(v ? v.code : "")}
     >
       <ComboboxInput
+        id={id}
         disabled={disabled}
         aria-invalid={invalid || undefined}
         placeholder={placeholder}

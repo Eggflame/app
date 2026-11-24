@@ -32,6 +32,40 @@ export const paymentTermsDaysSchema = z
   .min(0, "Payment terms must be between 0 and 365 days")
   .max(365, "Payment terms must be between 0 and 365 days");
 
+export const campaignDateSchema = z
+  .string()
+  .regex(/^\d{4}-\d{2}-\d{2}$/, "Enter a valid date");
+
+export const CAMPAIGN_PERIOD_ORDER_MESSAGE =
+  "End date must be on or after the start date";
+
+export function refineCampaignPeriod(
+  value: { startDate?: string | null; endDate?: string | null },
+  ctx: z.RefinementCtx,
+) {
+  if (value.startDate && value.endDate && value.endDate < value.startDate) {
+    ctx.addIssue({
+      code: "custom",
+      path: ["endDate"],
+      message: CAMPAIGN_PERIOD_ORDER_MESSAGE,
+    });
+  }
+}
+
+export function parseCampaignDate(
+  value: string | null | undefined,
+): Date | null {
+  if (!value) return null;
+  return new Date(`${value}T00:00:00.000Z`);
+}
+
+export function formatCampaignDateInput(
+  value: Date | null | undefined,
+): string {
+  if (!value) return "";
+  return value.toISOString().slice(0, 10);
+}
+
 export const getCampaignsSchema = z.object({
   cursor: z.string().nullable().optional(),
   order: z.literal("asc").or(z.literal("desc")).nullable().optional(),
@@ -43,7 +77,7 @@ export const getCampaignsSchema = z.object({
 
 export type CampaignSchemaOptions = z.infer<typeof getCampaignsSchema>;
 
-export const createCampaignSchema = z.object({
+export const createCampaignFieldsSchema = z.object({
   name: z.string().min(1, "Name is required"),
   brief: z.string().max(50_000).optional(),
   internalNotes: z.string().max(50_000).optional(),
@@ -55,7 +89,12 @@ export const createCampaignSchema = z.object({
   platformFeeAmount: z.number().min(0, "Fee must be non-negative").optional(),
   platformFeePercent: platformFeePercentSchema.nullable().optional(),
   paymentTermsDays: paymentTermsDaysSchema.nullable().optional(),
+  startDate: campaignDateSchema.nullable().optional(),
+  endDate: campaignDateSchema.nullable().optional(),
 });
+
+export const createCampaignSchema =
+  createCampaignFieldsSchema.superRefine(refineCampaignPeriod);
 
 export type CreateCampaignInput = z.infer<typeof createCampaignSchema>;
 
@@ -71,7 +110,7 @@ export type UpdateLineItemSnapshotInput = z.infer<
   typeof updateLineItemSnapshotSchema
 >;
 
-export const updateCampaignSchema = z.object({
+export const updateCampaignFieldsSchema = z.object({
   name: z.string().min(1).optional(),
   brief: z.string().max(50_000).nullable().optional(),
   internalNotes: z.string().max(50_000).nullable().optional(),
@@ -82,7 +121,12 @@ export const updateCampaignSchema = z.object({
   platformFeeAmount: z.number().min(0, "Fee must be non-negative").optional(),
   platformFeePercent: platformFeePercentSchema.nullable().optional(),
   paymentTermsDays: paymentTermsDaysSchema.nullable().optional(),
+  startDate: campaignDateSchema.nullable().optional(),
+  endDate: campaignDateSchema.nullable().optional(),
 });
+
+export const updateCampaignSchema =
+  updateCampaignFieldsSchema.superRefine(refineCampaignPeriod);
 
 export type UpdateCampaignInput = z.infer<typeof updateCampaignSchema>;
 

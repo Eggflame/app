@@ -16,6 +16,7 @@ import {
   CampaignBriefField,
   CampaignEditor,
   CampaignNotesField,
+  CampaignPeriodField,
 } from "@/features/campaigns/components/admin/campaign-settlement/campaign-editor";
 import { CampaignHeaderActions } from "@/features/campaigns/components/admin/campaign-settlement/campaign-header-actions";
 import { DeliverablesTable } from "@/features/campaigns/components/admin/campaign-settlement/deliverables-table";
@@ -318,6 +319,8 @@ export default async function CampaignDetailPage({
           brandId={campaign.brandId}
           brief={campaign.brief}
           internalNotes={campaign.internalNotes}
+          startDate={campaign.startDate}
+          endDate={campaign.endDate}
           locked={locked}
         >
           <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_19rem] lg:items-start">
@@ -373,6 +376,7 @@ export default async function CampaignDetailPage({
                 payoutCount={payoutCount}
                 deliverables={
                   <div className="space-y-6">
+                    <CampaignPeriodField />
                     <CampaignBriefField />
                     <DeliverablesTable
                       rows={rows}

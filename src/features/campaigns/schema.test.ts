@@ -1,9 +1,12 @@
 import { describe, expect, it } from "vitest";
 import {
+  campaignDateSchema,
   campaignStatusSchema,
   createCampaignSchema,
   createLineItemSchema,
+  formatCampaignDateInput,
   getCampaignsSchema,
+  parseCampaignDate,
   paymentTermsDaysSchema,
   platformFeePercentSchema,
   transitionCampaignStatusSchema,
@@ -294,5 +297,62 @@ describe("transitionCampaignStatusSchema", () => {
         newStatus: "paused",
       }).success,
     ).toBe(false);
+  });
+});
+
+describe("campaignDateSchema & helpers", () => {
+  it("accepts YYYY-MM-DD dates and rejects invalid strings", () => {
+    expect(campaignDateSchema.safeParse("2026-10-20").success).toBe(true);
+    expect(campaignDateSchema.safeParse("20-10-2026").success).toBe(false);
+    expect(campaignDateSchema.safeParse("").success).toBe(false);
+  });
+
+  it("parses and formats UTC campaign dates", () => {
+    const parsed = parseCampaignDate("2026-10-20");
+    expect(parsed?.toISOString()).toBe("2026-10-20T00:00:00.000Z");
+    expect(formatCampaignDateInput(parsed)).toBe("2026-10-20");
+    expect(parseCampaignDate(null)).toBeNull();
+    expect(formatCampaignDateInput(null)).toBe("");
+  });
+});
+
+describe("campaign period", () => {
+  it("accepts a one-day campaign", () => {
+    expect(
+      createCampaignSchema.safeParse({
+        name: "Spring push",
+        startDate: "2026-11-01",
+        endDate: "2026-11-01",
+      }).success,
+    ).toBe(true);
+  });
+
+  it.each([
+    ["createCampaignSchema", createCampaignSchema, { name: "Spring push" }],
+    ["updateCampaignSchema", updateCampaignSchema, {}],
+  ])("%s rejects an end date before the start date", (_name, schema, base) => {
+    const result = schema.safeParse({
+      ...base,
+      startDate: "2026-11-10",
+      endDate: "2026-11-09",
+    });
+    expect(result.success).toBe(false);
+    expect(result.error?.issues).toEqual([
+      expect.objectContaining({
+        path: ["endDate"],
+        message: "End date must be on or after the start date",
+      }),
+    ]);
+  });
+
+  it.each([
+    ["createCampaignSchema", createCampaignSchema, { name: "Spring push" }],
+    ["updateCampaignSchema", updateCampaignSchema, {}],
+  ])("%s keeps the dates optional", (_name, schema, base) => {
+    expect(schema.safeParse(base).success).toBe(true);
+    expect(
+      schema.safeParse({ ...base, startDate: "2026-11-10", endDate: null })
+        .success,
+    ).toBe(true);
   });
 });

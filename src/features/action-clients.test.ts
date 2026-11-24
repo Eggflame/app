@@ -9,7 +9,8 @@ type Client =
   | "sessionActionClient"
   | "adminActionClient"
   | "creatorContextClient"
-  | "creatorActionClient";
+  | "creatorActionClient"
+  | "brandActionClient";
 
 const EXPECTED: Record<string, Client> = {
   "admins/actions/admin-cancel-invitation.ts": "adminActionClient",
@@ -26,6 +27,7 @@ const EXPECTED: Record<string, Client> = {
   "auth/actions/resend-invitation.ts": "adminActionClient",
   "auth/actions/set-password.ts": "sessionActionClient",
   "auth/actions/update-account.ts": "sessionActionClient",
+  "brand-app/actions/update-billing-info.ts": "brandActionClient",
   "brands/actions/admin-create-brand.ts": "adminActionClient",
   "brands/actions/admin-save-billing-info.ts": "adminActionClient",
   "campaigns/actions/admin-campaign.ts": "adminActionClient",
@@ -68,6 +70,7 @@ const MATCHERS: Record<Client, RegExp> = {
   adminActionClient: /\badminActionClient\b/,
   creatorContextClient: /\bcreatorContextClient\b/,
   creatorActionClient: /\bcreatorActionClient\b/,
+  brandActionClient: /\bbrandActionClient\b/,
 };
 
 function actionFiles(): string[] {

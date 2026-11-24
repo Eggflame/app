@@ -129,6 +129,21 @@ describe("createCampaign", () => {
     });
   });
 
+  it("stores planned startDate and endDate as UTC midnight Dates", async () => {
+    await createCampaign("brand_1", {
+      name: "Spring",
+      startDate: "2026-10-20",
+      endDate: "2026-11-30",
+    });
+
+    expect(vi.mocked(db.campaign.create).mock.calls[0][0]).toMatchObject({
+      data: {
+        startDate: new Date("2026-10-20T00:00:00.000Z"),
+        endDate: new Date("2026-11-30T00:00:00.000Z"),
+      },
+    });
+  });
+
   it("omits platformFeeAmount entirely when it is not provided", async () => {
     await createCampaign("brand_1", { name: "Spring" });
 

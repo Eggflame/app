@@ -45,3 +45,26 @@ export const getLatestInvitationSentAt = async (email: string) => {
   });
   return verification?.createdAt ?? null;
 };
+
+export const getOrganizationKindForUser = async (
+  userId: string,
+  activeOrganizationId?: string | null,
+): Promise<"brand" | "creator" | null> => {
+  const member = await db.member.findFirst({
+    where: {
+      userId,
+      ...(activeOrganizationId ? { organizationId: activeOrganizationId } : {}),
+    },
+    select: {
+      organization: {
+        select: {
+          brand: { select: { id: true } },
+          creator: { select: { id: true } },
+        },
+      },
+    },
+  });
+  if (member?.organization.brand) return "brand";
+  if (member?.organization.creator) return "creator";
+  return null;
+};

@@ -34,19 +34,22 @@ export const parseSetCookie = (header: string): SessionCookie => {
 };
 
 /** Signs in via `POST /api/auth/sign-in/email` and returns the session cookies. */
-export async function signInAsAdmin(): Promise<SessionCookie[]> {
+export async function signInWithEmail(
+  email: string,
+  password: string,
+): Promise<SessionCookie[]> {
   const response = await fetch(`${BASE_URL}/api/auth/sign-in/email`, {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
       Origin: BASE_URL,
     },
-    body: JSON.stringify({ email: ADMIN_EMAIL, password: ADMIN_PASSWORD }),
+    body: JSON.stringify({ email, password }),
   });
 
   if (!response.ok) {
     throw new Error(
-      `Admin sign-in failed with ${response.status}: ${await response.text()}`,
+      `Sign-in for ${email} failed with ${response.status}: ${await response.text()}`,
     );
   }
 
@@ -56,10 +59,15 @@ export async function signInAsAdmin(): Promise<SessionCookie[]> {
     .filter((cookie) => cookie.value.length > 0);
 
   if (!cookies.some((cookie) => cookie.name.includes("session_token"))) {
-    throw new Error("Admin sign-in returned no session cookie");
+    throw new Error(`Sign-in for ${email} returned no session cookie`);
   }
 
   return cookies;
+}
+
+/** Signs in as the seeded admin and returns the session cookies. */
+export async function signInAsAdmin(): Promise<SessionCookie[]> {
+  return signInWithEmail(ADMIN_EMAIL, ADMIN_PASSWORD);
 }
 
 let workerAdminSession: Promise<SessionCookie[]> | undefined;

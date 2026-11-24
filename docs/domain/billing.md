@@ -64,7 +64,7 @@ Because approval, payment, and release can land in any order, `reconcileCampaign
 
 A campaign's Stripe invoice is created up front, in status `draft`, by the ensure-draft-invoice routine (`ensureDraftInvoice`, see [`./campaigns.md`](./campaigns.md)) the moment the campaign is created, duplicated, or its brand is switched; every later draft save that touches name, reference, line items, platform fee or brand re-syncs that same draft before the campaign row is written. The draft holds exactly one invoice item at all times: amount equal to `campaignInvoiceTotals` (line items, creator VAT and platform fee), description the campaign name; a zero total is mirrored as a zero-amount item, so an empty draft still has a Stripe counterpart. Line items are not itemized on the Stripe invoice, only that one rolled-up amount.
 
-Activation runs the routine once more, then finalizes and sends the existing draft: same Stripe invoice id, no new invoice created. The local `Invoice` row moves `draft` to `open` in place. Due date is set from the brand's payment terms right before finalizing, since terms should count from when the brand is actually billed. There is no in-app pay-invoice surface - brands pay through the Stripe-hosted invoice page (`invoice.hosted_invoice_url`).
+Activation runs the routine once more, then finalizes and sends the existing draft: same Stripe invoice id, no new invoice created. The local `Invoice` row moves `draft` to `open` in place. Due date is set from the brand's payment terms right before finalizing, since terms should count from when the brand is actually billed. Brands pay on the Stripe-hosted invoice page (`invoice.hosted_invoice_url`). The brand app links to it with a Pay invoice button on each open invoice. Payment never runs inside the app.
 
 ## Settlement math
 
@@ -83,6 +83,8 @@ The math lives in [`src/features/payouts/settlement.ts`](../../src/features/payo
 `deriveBrandVatTreatment` (`src/features/brands/vat-treatment.ts`) reads `Brand.billingAddress.country`: `"NL"` (case-insensitive) maps to `"nl_vat"`, everything else (including a missing address) to `"none"`.
 
 For a Dutch brand, the ensure-draft-invoice routine resolves the platform's shared NL VAT tax rate (`ensureNlVatTaxRate`, idempotency key `platform-nl-vat-tax-rate`, `inclusive: false`) and passes it to Stripe as the invoice's `default_tax_rates` on every sync, re-derived from `Brand.billingAddress` each time so a later address change is picked up on the next draft save, not just at activation. Stripe computes the tax at finalization; the amount is read back via `stripeInvoiceTaxCents` and mirrored onto `Invoice.stripeInvoiceTax`.
+
+A brand user can edit the billing email, address and tax ID in the brand app. The save syncs the Stripe customer the same way the admin form does, then writes the brand row. It does not re-sync draft invoices. A change to the brand's VAT country takes effect on the next draft save or at activation.
 
 Brand VAT sits outside `campaignInvoiceTotals`: that function's `total` is the settlement denominator used by `resolveBrandSideSettlement`, and is unaffected by brand VAT.
 

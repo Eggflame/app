@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { isEuTaxCountry } from "@/features/brands/eu-tax";
 
 export const currencySchema = z
   .string()
@@ -12,6 +13,47 @@ export const addressSchema = z.object({
   postalCode: z.string().min(1, "Postal code is required"),
   country: z.string().min(1, "Country is required"),
 });
+
+const billingFieldsShape = {
+  billingEmail: z.email("Invalid email address"),
+  billingAddress: addressSchema,
+  taxId: z.string(),
+  taxIdType: z.string().optional(),
+};
+
+function requireEuTaxId(
+  val: { billingAddress: { country: string }; taxId: string },
+  ctx: z.RefinementCtx,
+) {
+  if (isEuTaxCountry(val.billingAddress.country) && !val.taxId.trim()) {
+    ctx.addIssue({
+      code: "custom",
+      path: ["taxId"],
+      message: "Tax ID is required for EU brands",
+    });
+  }
+}
+
+export const brandBillingInfoSchema = z
+  .object(billingFieldsShape)
+  .superRefine(requireEuTaxId);
+
+export type BrandBillingInfoInput = z.infer<typeof brandBillingInfoSchema>;
+
+export const adminBillingInfoSchema = z
+  .object({
+    organizationId: z.string(),
+    ...billingFieldsShape,
+    currency: currencySchema,
+    paymentTerms: z
+      .number()
+      .int()
+      .min(1, "Must be at least 1 day")
+      .max(365, "Must be at most 365 days"),
+  })
+  .superRefine(requireEuTaxId);
+
+export type AdminBillingInfoInput = z.infer<typeof adminBillingInfoSchema>;
 
 // Slug is generated server-side from `name` with a collision suffix; admins
 // don't pick it. Currency, billingEmail, and billingAddress are required so

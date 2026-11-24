@@ -27,7 +27,8 @@ import { lineItemsSubtotalCents } from "@/features/campaigns/invoice-totals";
 import { LOCKED_CAMPAIGN_MESSAGE } from "@/features/campaigns/lock";
 import { withPlatformFeeFromPercent } from "@/features/campaigns/platform-fee";
 import {
-  createCampaignSchema,
+  createCampaignFieldsSchema,
+  refineCampaignPeriod,
   transitionCampaignStatusSchema,
   type UpdateCampaignInput,
   updateCampaignSchema,
@@ -53,9 +54,9 @@ import { ActionError, adminActionClient } from "@/lib/safe-action";
 
 export const adminCreateCampaignAction = adminActionClient
   .inputSchema(
-    createCampaignSchema.extend({
-      brandId: z.string(),
-    }),
+    createCampaignFieldsSchema
+      .extend({ brandId: z.string() })
+      .superRefine(refineCampaignPeriod),
   )
   .action(async ({ parsedInput }) => {
     const { brandId, ...input } = parsedInput;

@@ -16,6 +16,7 @@ import {
 import { cn } from "@/lib/utils";
 
 interface TaxIdTypeComboboxProps {
+  id?: string;
   value?: string;
   onChange?: (code: string) => void;
   placeholder?: string;
@@ -26,6 +27,7 @@ interface TaxIdTypeComboboxProps {
 }
 
 export function TaxIdTypeCombobox({
+  id,
   value,
   onChange,
   placeholder = "Tax ID type",
@@ -45,6 +47,7 @@ export function TaxIdTypeCombobox({
       onValueChange={(v) => onChange?.(v ? v.code : "")}
     >
       <ComboboxInput
+        id={id}
         disabled={disabled}
         aria-invalid={invalid || undefined}
         placeholder={placeholder}
