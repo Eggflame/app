@@ -16,10 +16,6 @@ export function grossCents(netCents: number, treatment: VatTreatment): number {
   return netCents + vatCents(netCents, treatment);
 }
 
-export function netFromGrossCents(grossAmountCents: number): number {
-  return Math.round((grossAmountCents * 100) / (100 + NL_VAT_RATE_PERCENT));
-}
-
 export function invoiceIncludesVat(invoice: {
   stripeInvoiceTax: number | null;
 }): boolean {

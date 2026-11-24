@@ -704,6 +704,27 @@ describe("invoice tax computation", () => {
     expect(invoice.amount_due).toBe(12_100);
   });
 
+  it("lands an inclusive line on a gross that no exclusive net reaches", async () => {
+    const rate = await stripe.taxRates.create({
+      display_name: "BTW",
+      percentage: 21,
+      inclusive: true,
+      country: "NL",
+      tax_type: "vat",
+    });
+
+    const invoice = await draftInvoiceWithRate(10_000, rate, {
+      onItem: true,
+    });
+
+    expect(invoice.lines.data[0]?.taxes).toEqual([
+      expect.objectContaining({ amount: 1_736, taxable_amount: 8_264 }),
+    ]);
+    expect(invoice.total_excluding_tax).toBe(8_264);
+    expect(invoice.total).toBe(10_000);
+    expect(invoice.amount_due).toBe(10_000);
+  });
+
   it("falls back to the invoice's default_tax_rates when the item has none", async () => {
     const rate = await stripe.taxRates.create({
       display_name: "BTW",
@@ -722,6 +743,54 @@ describe("invoice tax computation", () => {
     ]);
     expect(invoice.total).toBe(12_100);
     expect(invoice.default_tax_rates.map((rate) => rate.id)).toEqual([rate.id]);
+  });
+
+  it("stores and returns rendering.amount_tax_display", async () => {
+    const customer = await stripe.customers.create({ name: "Brand" });
+    const invoice = await stripe.invoices.create({
+      customer: customer.id,
+      collection_method: "send_invoice",
+      days_until_due: 30,
+      rendering: { amount_tax_display: "exclude_tax" },
+    });
+
+    expect(invoice.rendering).toEqual({
+      amount_tax_display: "exclude_tax",
+      pdf: null,
+      template: null,
+      template_version: null,
+    });
+    expect(
+      (await stripe.invoices.retrieve(invoice.id)).rendering
+        ?.amount_tax_display,
+    ).toBe("exclude_tax");
+  });
+
+  it("leaves rendering null when it is not set", async () => {
+    const customer = await stripe.customers.create({ name: "Brand" });
+    const invoice = await stripe.invoices.create({
+      customer: customer.id,
+      collection_method: "send_invoice",
+      days_until_due: 30,
+    });
+
+    expect(invoice.rendering).toBeNull();
+  });
+
+  it("rejects an invalid rendering.amount_tax_display", async () => {
+    const customer = await stripe.customers.create({ name: "Brand" });
+
+    await expect(
+      stripe.invoices.create({
+        customer: customer.id,
+        collection_method: "send_invoice",
+        days_until_due: 30,
+        rendering: {
+          amount_tax_display:
+            "net" as Stripe.InvoiceCreateParams.Rendering.AmountTaxDisplay,
+        },
+      }),
+    ).rejects.toThrow(/amount_tax_display/);
   });
 
   it("leaves invoices without tax rates unchanged", async () => {

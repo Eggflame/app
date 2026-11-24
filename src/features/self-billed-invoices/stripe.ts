@@ -34,6 +34,7 @@ export async function createDraftSelfBilledInvoice({
   customerId,
   currency,
   footer,
+  amountTaxDisplay,
   metadata,
   idempotencyKey,
 }: {
@@ -41,6 +42,7 @@ export async function createDraftSelfBilledInvoice({
   customerId: string;
   currency: string;
   footer: string;
+  amountTaxDisplay?: Stripe.InvoiceCreateParams.Rendering.AmountTaxDisplay;
   metadata: Record<string, string>;
   idempotencyKey: string;
 }): Promise<Stripe.Invoice> {
@@ -61,6 +63,9 @@ export async function createDraftSelfBilledInvoice({
       // €0 (then auto-marks `paid` because of the zero amount).
       pending_invoice_items_behavior: "include",
       footer,
+      ...(amountTaxDisplay && {
+        rendering: { amount_tax_display: amountTaxDisplay },
+      }),
       issuer: { type: "self" },
       metadata,
     },

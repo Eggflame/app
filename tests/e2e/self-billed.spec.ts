@@ -277,9 +277,8 @@ test.describe("self-billed invoice VAT treatment", () => {
       businessIdNumberTypes: ["nl_kvk", "nl_vat"],
     });
     // Net line item 500 EUR. Exclusive nl_vat grosses it up by 21% for the
-    // Transfer (605 EUR), then the self-billed invoice line posts the net
-    // amount back with the exclusive tax rate so Stripe's own tax
-    // calculation lands on the same 605 EUR total.
+    // Transfer (605 EUR), then the self-billed invoice line posts that 605 EUR
+    // with the inclusive tax rate, so the total equals the Transfer.
     const scenario = await seedPayoutScenario(stripe, {
       invoiceStatus: "paid",
       deliverableApproved: true,
@@ -297,8 +296,9 @@ test.describe("self-billed invoice VAT treatment", () => {
       footer:
         "Self-billing. Invoice issued by the customer on behalf of the supplier.",
       metadata: { vat_treatment: "nl_vat" },
+      rendering: { amount_tax_display: "exclude_tax" },
     });
-    expect(item.amount).toBe("50000");
+    expect(item.amount).toBe("60500");
     expect(item.tax_rates).toEqual([expect.stringMatching(/^txr_/)]);
 
     expect(

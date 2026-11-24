@@ -116,6 +116,30 @@ describe("createDraftSelfBilledInvoice", () => {
     expect(result).toEqual({ id: "in_1" });
   });
 
+  it("prints line amounts without tax on the PDF when asked", async () => {
+    resolve(stripe.invoices.create, { id: "in_1" });
+
+    await createDraftSelfBilledInvoice({
+      stripeAccountId: "acct_1",
+      customerId: "cus_1",
+      currency: "eur",
+      footer: "Self-billed invoice",
+      amountTaxDisplay: "exclude_tax",
+      metadata: { payout_id: "po_1" },
+      idempotencyKey: "payout-po_1-invoice",
+    });
+
+    expect(stripe.invoices.create).toHaveBeenCalledWith(
+      expect.objectContaining({
+        rendering: { amount_tax_display: "exclude_tax" },
+      }),
+      {
+        stripeAccount: "acct_1",
+        idempotencyKey: "payout-po_1-invoice",
+      },
+    );
+  });
+
   it("propagates Stripe errors", async () => {
     vi.mocked(stripe.invoices.create).mockRejectedValue(
       new Error("stripe down"),

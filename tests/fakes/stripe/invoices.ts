@@ -71,6 +71,7 @@ export interface InvoiceRecord {
   default_tax_rates: string[];
   description: string | null;
   footer: string | null;
+  amount_tax_display: AmountTaxDisplay | null;
   amount_paid: number;
   paid_out_of_band: boolean;
   payments: InvoicePaymentRecord[];
@@ -79,6 +80,13 @@ export interface InvoiceRecord {
   sent_at: number | null;
   paid_at: number | null;
   voided_at: number | null;
+}
+
+const AMOUNT_TAX_DISPLAYS = ["exclude_tax", "include_inclusive_tax"] as const;
+type AmountTaxDisplay = (typeof AMOUNT_TAX_DISPLAYS)[number];
+
+function isAmountTaxDisplay(value: string): value is AmountTaxDisplay {
+  return AMOUNT_TAX_DISPLAYS.some((display) => display === value);
 }
 
 export interface PayInvoiceOptions {
@@ -317,6 +325,15 @@ export function serializeInvoice(
     custom_fields: invoice.custom_fields.length ? invoice.custom_fields : null,
     description: invoice.description,
     footer: invoice.footer,
+    rendering:
+      invoice.amount_tax_display === null
+        ? null
+        : {
+            amount_tax_display: invoice.amount_tax_display,
+            pdf: null,
+            template: null,
+            template_version: null,
+          },
     default_tax_rates: taxRatesById(store, invoice.default_tax_rates).map(
       serializeTaxRate,
     ),
@@ -431,6 +448,7 @@ export function seedInvoice(
     custom_fields: [],
     description: null,
     footer: null,
+    amount_tax_display: null,
     default_tax_rates: [],
     amount_paid: 0,
     paid_out_of_band: false,
@@ -539,6 +557,9 @@ export function invoiceRoutes(store: StripeStore): InvoiceRoutes {
       const pendingBehavior = asString(
         request.input.pending_invoice_items_behavior,
       );
+      const amountTaxDisplay = asString(
+        asRecord(request.input.rendering).amount_tax_display,
+      );
 
       if (!customerId) {
         return invalidRequest("Missing required param: customer.");
@@ -553,6 +574,16 @@ export function invoiceRoutes(store: StripeStore): InvoiceRoutes {
       ) {
         return invalidRequest(
           `Invalid pending_invoice_items_behavior: '${pendingBehavior}'`,
+        );
+      }
+
+      if (
+        amountTaxDisplay !== undefined &&
+        amountTaxDisplay !== "" &&
+        !isAmountTaxDisplay(amountTaxDisplay)
+      ) {
+        return invalidRequest(
+          `Invalid rendering[amount_tax_display]: must be one of ${AMOUNT_TAX_DISPLAYS.join(" or ")}`,
         );
       }
 
@@ -588,6 +619,10 @@ export function invoiceRoutes(store: StripeStore): InvoiceRoutes {
           custom_fields: parseCustomFields(request.input.custom_fields),
           description: asString(request.input.description) ?? null,
           footer: asString(request.input.footer) ?? null,
+          amount_tax_display:
+            amountTaxDisplay && isAmountTaxDisplay(amountTaxDisplay)
+              ? amountTaxDisplay
+              : null,
           default_tax_rates: defaultTaxRates,
           amount_paid: 0,
           paid_out_of_band: false,
