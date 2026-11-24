@@ -98,3 +98,15 @@ export const requireCreator = cache(async () => {
 
   return { ...result, creator };
 });
+
+export const requireBrand = cache(async () => {
+  const result = await requireAuth();
+  return {
+    ...result,
+    brand: {
+      id: "",
+      organizationId: result.organization.id,
+      name: result.organization.name,
+    },
+  };
+});
