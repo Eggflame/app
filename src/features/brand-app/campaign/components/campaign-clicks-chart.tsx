@@ -8,17 +8,16 @@ import {
   ChartContainer,
   ChartTooltip,
 } from "@/components/ui/chart";
-import type {
-  BrandChartDay,
-  PublishMarker,
-  TrackedDeliverableSeries,
+import {
+  type BrandChartDay,
+  type PublishMarker,
+  segmentFillOpacity,
+  type TrackedDeliverableSeries,
 } from "@/features/brand-app/campaign/view-model";
 import { clicksCountLabel } from "@/features/deliverables/tracked-link-clicks";
 
 const SEGMENT_GAP = 1.5;
 const TOP_RADIUS = 2.5;
-const TODAY_OPACITY = 0.6;
-const UNFOCUSED_OPACITY = 0.2;
 const Y_AXIS_WIDTH = 44;
 
 type FlatChartDatum = {
@@ -172,13 +171,11 @@ export function CampaignClicksChart({
         "Z",
       ].join(" ");
 
-      let opacity = payload.isToday ? TODAY_OPACITY : 1;
-      if (
-        selectedDeliverableId !== null &&
-        selectedDeliverableId !== series.id
-      ) {
-        opacity *= UNFOCUSED_OPACITY;
-      }
+      const opacity = segmentFillOpacity({
+        deliverableId: series.id,
+        day: payload,
+        selectedDeliverableId,
+      });
 
       return (
         <path

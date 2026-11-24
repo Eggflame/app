@@ -568,6 +568,19 @@ export function revealDeliverable(
   return next;
 }
 
+export const UNFOCUSED_SEGMENT_OPACITY = 0.2;
+
+export function segmentFillOpacity(segment: {
+  deliverableId: string;
+  day: Pick<BrandChartDay, "isToday">;
+  selectedDeliverableId: string | null;
+}): number {
+  const unfocused =
+    segment.selectedDeliverableId !== null &&
+    segment.selectedDeliverableId !== segment.deliverableId;
+  return unfocused ? UNFOCUSED_SEGMENT_OPACITY : 1;
+}
+
 export type VisibleClicksSummary = {
   visibleTotalClicks: number;
   visibleCount: number;

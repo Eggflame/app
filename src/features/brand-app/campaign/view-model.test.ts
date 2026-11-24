@@ -15,6 +15,7 @@ import {
   isBrandInvoiceOverdue,
   nextPostSort,
   revealDeliverable,
+  segmentFillOpacity,
   sortBrandPosts,
   toggleHiddenDeliverable,
 } from "./view-model";
@@ -629,5 +630,37 @@ describe("buildBrandCampaignListRows", () => {
       postsPublished: { published: 2, total: 3 },
     });
     expect(rows[1].dayProgress).toBeNull();
+  });
+});
+
+describe("segmentFillOpacity", () => {
+  const today = { isToday: true };
+  const pastDay = { isToday: false };
+
+  it("draws today's segment in the same color as its legend chip", () => {
+    expect(
+      segmentFillOpacity({
+        deliverableId: "del_sofia",
+        day: today,
+        selectedDeliverableId: null,
+      }),
+    ).toBe(1);
+  });
+
+  it("fades only the segments of deliverables that are not selected", () => {
+    expect(
+      segmentFillOpacity({
+        deliverableId: "del_sofia",
+        day: pastDay,
+        selectedDeliverableId: "del_sofia",
+      }),
+    ).toBe(1);
+    expect(
+      segmentFillOpacity({
+        deliverableId: "del_priya",
+        day: today,
+        selectedDeliverableId: "del_sofia",
+      }),
+    ).toBe(0.2);
   });
 });
