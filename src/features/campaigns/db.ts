@@ -1,6 +1,7 @@
 import { isCampaignLocked } from "@/features/campaigns/lock";
 import {
   type CreateCampaignInput,
+  formatCampaignDateInput,
   parseCampaignDate,
   type UpdateCampaignInput,
 } from "@/features/campaigns/schema";
@@ -356,8 +357,21 @@ const normalizedBrief = (brief: string | null | undefined) =>
  * present, so a client that resends unchanged fields with a notes edit is
  * still accepted.
  */
+const changesDate = (
+  incoming: string | null | undefined,
+  stored: Date | null | undefined,
+) =>
+  incoming !== undefined &&
+  (incoming || null) !== (stored ? formatCampaignDateInput(stored) : null);
+
 const changesMoreThanNotes = (
-  existing: { name: string; brief: string | null; brandId: string },
+  existing: {
+    name: string;
+    brief: string | null;
+    brandId: string;
+    startDate?: Date | null;
+    endDate?: Date | null;
+  },
   brandId: string,
   data: UpdateCampaignInput,
 ) =>
@@ -370,8 +384,8 @@ const changesMoreThanNotes = (
   data.platformFeeAmount !== undefined ||
   data.platformFeePercent !== undefined ||
   data.paymentTermsDays !== undefined ||
-  data.startDate !== undefined ||
-  data.endDate !== undefined;
+  changesDate(data.startDate, existing.startDate) ||
+  changesDate(data.endDate, existing.endDate);
 
 export const updateCampaign = async (
   id: string,
