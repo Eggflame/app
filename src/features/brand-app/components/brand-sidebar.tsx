@@ -1,6 +1,6 @@
 "use client";
 
-import { Home, Megaphone, ReceiptText, Settings } from "lucide-react";
+import { FileText, Home, Settings, Workflow } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import Brand from "@/components/shared/navigation/brand";
@@ -75,7 +75,7 @@ export function BrandSidebar({
                 asChild
               >
                 <Link href="/brand/campaigns" onClick={closeMobile}>
-                  <Megaphone />
+                  <Workflow />
                   <span>Campaigns</span>
                 </Link>
               </SidebarMenuButton>
@@ -105,7 +105,7 @@ export function BrandSidebar({
                 asChild
               >
                 <Link href="/brand/invoices" onClick={closeMobile}>
-                  <ReceiptText />
+                  <FileText />
                   <span>Invoices</span>
                   {unpaidInvoiceCount > 0 && (
                     <span className="ml-auto inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-foreground/[0.08] px-1.5 text-xs font-semibold tabular-nums text-foreground">
