@@ -15,9 +15,9 @@ export async function updateStripeBillingDetails(
   return stripe.customers.update(stripeCustomerId, {
     address: {
       line1: billingAddress.line1,
-      line2: billingAddress.line2?.trim() || undefined,
+      line2: billingAddress.line2?.trim() ?? "",
       city: billingAddress.city,
-      state: billingAddress.state?.trim() || undefined,
+      state: billingAddress.state?.trim() ?? "",
       postal_code: billingAddress.postalCode,
       country: billingAddress.country,
     },

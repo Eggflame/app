@@ -25,9 +25,9 @@ export async function handleBrandCustomerUpdated(customer: Stripe.Customer) {
   if (address) {
     data.billingAddress = {
       line1: address.line1 ?? brand.billingAddress?.line1 ?? "",
-      line2: address.line2 ?? brand.billingAddress?.line2 ?? null,
+      line2: address.line2 || null,
       city: address.city ?? brand.billingAddress?.city ?? "",
-      state: address.state ?? brand.billingAddress?.state ?? null,
+      state: address.state || null,
       postalCode: address.postal_code ?? brand.billingAddress?.postalCode ?? "",
       country: address.country ?? brand.billingAddress?.country ?? "",
     };
