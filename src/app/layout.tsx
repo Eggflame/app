@@ -1,5 +1,9 @@
 import type { Metadata } from "next";
-import { Blinker, Geist_Mono, Inter } from "next/font/google";
+import {
+  Bricolage_Grotesque,
+  Geist_Mono,
+  Instrument_Sans,
+} from "next/font/google";
 import { NuqsAdapter } from "nuqs/adapters/next/app";
 import { ThemeProvider } from "@/components/shared/providers/theme";
 import { Toaster } from "@/components/ui/sonner";
@@ -8,8 +12,8 @@ import "./globals.css";
 
 export const dynamic = "force-dynamic";
 
-const inter = Inter({
-  variable: "--font-inter",
+const instrumentSans = Instrument_Sans({
+  variable: "--font-instrument-sans",
   subsets: ["latin"],
 });
 
@@ -18,10 +22,9 @@ const geistMono = Geist_Mono({
   subsets: ["latin"],
 });
 
-const blinker = Blinker({
-  variable: "--font-blinker",
+const bricolage = Bricolage_Grotesque({
+  variable: "--font-bricolage",
   subsets: ["latin"],
-  weight: "600",
 });
 
 export const metadata: Metadata = {
@@ -38,7 +41,7 @@ export default function RootLayout({
   return (
     <html
       lang="en"
-      className={`${inter.variable} ${geistMono.variable} ${blinker.variable}`}
+      className={`${instrumentSans.variable} ${geistMono.variable} ${bricolage.variable}`}
       suppressHydrationWarning
     >
       <body className="antialiased">

@@ -41,8 +41,22 @@ describe("font theme tokens", () => {
     const layout = readFileSync(LAYOUT_TSX_PATH, "utf8");
     const htmlTag = layout.match(/<html\b[^>]*>/)?.[0] ?? "";
 
-    for (const font of ["inter", "geistMono", "blinker"]) {
+    for (const font of ["instrumentSans", "geistMono", "bricolage"]) {
       expect(htmlTag).toContain(`\${${font}.variable}`);
     }
+  });
+});
+
+describe("status tone tokens", () => {
+  it("defines danger, warning and ok with a tint each, and no info tone", () => {
+    const css = readFileSync(GLOBALS_CSS_PATH, "utf8");
+
+    for (const token of ["destructive", "warning", "success"]) {
+      expect(css.match(new RegExp(`^  --${token}: `, "gm"))).toHaveLength(2);
+      expect(css.match(new RegExp(`^  --${token}-tint: `, "gm"))).toHaveLength(
+        2,
+      );
+    }
+    expect(css).not.toMatch(/--(color-)?info\b/);
   });
 });
