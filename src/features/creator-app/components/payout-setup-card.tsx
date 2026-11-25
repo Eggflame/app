@@ -115,23 +115,25 @@ function StepRow({ step, number }: { step: Step; number: number }) {
   return (
     <li
       className={cn(
-        "flex min-h-14 items-center gap-3 border-t px-4 py-2.5",
+        "flex min-h-14 flex-col gap-3 border-t px-4 py-3 sm:flex-row sm:items-center sm:py-2.5",
         step.status === "idle" && "opacity-55",
       )}
     >
-      <StepBadge status={step.status} number={number} />
-      <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-        <p
-          className={cn(
-            "text-[13px] font-medium",
-            step.status === "done" && "text-muted-foreground",
-          )}
-        >
-          {step.title}
-        </p>
-        <p className="text-xs text-muted-foreground">{step.hint}</p>
+      <div className="flex min-w-0 flex-1 items-center gap-3">
+        <StepBadge status={step.status} number={number} />
+        <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+          <p
+            className={cn(
+              "text-[13px] font-medium",
+              step.status === "done" && "text-muted-foreground",
+            )}
+          >
+            {step.title}
+          </p>
+          <p className="text-xs text-muted-foreground">{step.hint}</p>
+        </div>
       </div>
-      {step.trailing}
+      {step.trailing && <div className="pl-8 sm:pl-0">{step.trailing}</div>}
     </li>
   );
 }

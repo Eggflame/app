@@ -18,6 +18,7 @@ import {
   SidebarMenuSubButton,
   SidebarMenuSubItem,
   SidebarRail,
+  useSidebar,
 } from "@/components/ui/sidebar";
 import { BrandThemeSwitch } from "./brand-theme-switch";
 
@@ -39,6 +40,8 @@ export function BrandSidebar({
   unpaidInvoiceCount,
 }: BrandSidebarProps) {
   const pathname = usePathname();
+  const { setOpenMobile } = useSidebar();
+  const closeMobile = () => setOpenMobile(false);
 
   const isHome = pathname === "/brand";
   const isCampaignsIndex = pathname === "/brand/campaigns";
@@ -48,7 +51,11 @@ export function BrandSidebar({
   return (
     <Sidebar collapsible="icon">
       <SidebarHeader className="h-14 border-b border-sidebar-border px-4 py-2 flex flex-row items-center justify-between">
-        <Link href="/brand" className="w-fit flex items-center gap-2">
+        <Link
+          href="/brand"
+          onClick={closeMobile}
+          className="w-fit flex items-center gap-2"
+        >
           <Brand className="w-32 h-auto hover:brightness-110 transition-all duration-200" />
         </Link>
       </SidebarHeader>
@@ -62,7 +69,7 @@ export function BrandSidebar({
                 className={NAV_ACTIVE}
                 asChild
               >
-                <Link href="/brand">
+                <Link href="/brand" onClick={closeMobile}>
                   <Home />
                   <span>Home</span>
                 </Link>
@@ -76,7 +83,7 @@ export function BrandSidebar({
                 className={NAV_ACTIVE}
                 asChild
               >
-                <Link href="/brand/campaigns">
+                <Link href="/brand/campaigns" onClick={closeMobile}>
                   <Megaphone />
                   <span>Campaigns</span>
                 </Link>
@@ -93,7 +100,7 @@ export function BrandSidebar({
                           isActive={active}
                           className={NAV_ACTIVE}
                         >
-                          <Link href={href}>
+                          <Link href={href} onClick={closeMobile}>
                             <span className="truncate">{campaign.name}</span>
                           </Link>
                         </SidebarMenuSubButton>
@@ -111,7 +118,7 @@ export function BrandSidebar({
                 className={NAV_ACTIVE}
                 asChild
               >
-                <Link href="/brand/invoices">
+                <Link href="/brand/invoices" onClick={closeMobile}>
                   <ReceiptText />
                   <span>Invoices</span>
                   {unpaidInvoiceCount > 0 && (
@@ -131,7 +138,7 @@ export function BrandSidebar({
                 className={NAV_ACTIVE}
                 asChild
               >
-                <Link href="/brand/settings">
+                <Link href="/brand/settings" onClick={closeMobile}>
                   <Settings />
                   <span>Settings</span>
                 </Link>

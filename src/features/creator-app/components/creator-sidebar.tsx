@@ -12,6 +12,7 @@ import {
   SidebarFooter,
   SidebarHeader,
   SidebarRail,
+  useSidebar,
 } from "@/components/ui/sidebar";
 
 const navMain = [
@@ -22,10 +23,16 @@ const navMain = [
 ];
 
 export function CreatorSidebar() {
+  const { setOpenMobile } = useSidebar();
+
   return (
     <Sidebar collapsible="icon">
       <SidebarHeader className="h-14 border-b border-sidebar-border px-4 py-2 flex flex-row items-center justify-between">
-        <Link href="/creator" className="w-fit flex items-center gap-2">
+        <Link
+          href="/creator"
+          onClick={() => setOpenMobile(false)}
+          className="w-fit flex items-center gap-2"
+        >
           <Brand className="w-32 h-auto hover:brightness-110 transition-all duration-200" />
         </Link>
       </SidebarHeader>

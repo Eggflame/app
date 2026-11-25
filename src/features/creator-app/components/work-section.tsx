@@ -22,7 +22,7 @@ export function WorkSection({
         {rows.length > HOME_ROW_LIMIT && (
           <Link
             href="/creator/campaigns"
-            className="inline-flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground"
+            className="inline-flex min-h-9 -my-2 items-center gap-1 py-2 text-xs text-muted-foreground hover:text-foreground md:my-0 md:min-h-0 md:py-0"
           >
             All campaigns
             <ArrowRight className="size-3" />
