@@ -10,10 +10,8 @@ function campaign(
     id: "cmp_1",
     name: "Vector search webinar",
     status: "completed",
-    startDateIso: "2026-09-01T00:00:00.000Z",
-    endDateIso: "2026-09-25T00:00:00.000Z",
+    targetDateIso: "2026-09-01T00:00:00.000Z",
     todayDay: "2026-11-24",
-    dayProgress: null,
     invoiceNotice: null,
     invoice: null,
     campaignTotal: { amountDueCents: null, currency: "EUR" },
@@ -81,5 +79,13 @@ describe("CampaignDetail", () => {
     );
     expect(html.match(/Pay invoice/g)).toHaveLength(1);
     expect(html).toContain("View invoice");
+  });
+
+  it("shows the target go-live date when set and omits it when empty", () => {
+    expect(render(campaign())).toContain("Target go-live");
+    expect(render(campaign())).toContain("Sep 1, 2026");
+    expect(render(campaign({ targetDateIso: null }))).not.toContain(
+      "Target go-live",
+    );
   });
 });

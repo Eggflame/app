@@ -316,43 +316,18 @@ describe("campaignDateSchema & helpers", () => {
   });
 });
 
-describe("campaign period", () => {
-  it("accepts a one-day campaign", () => {
-    expect(
-      createCampaignSchema.safeParse({
-        name: "Spring push",
-        startDate: "2026-11-01",
-        endDate: "2026-11-01",
-      }).success,
-    ).toBe(true);
-  });
-
+describe("targetDate", () => {
   it.each([
     ["createCampaignSchema", createCampaignSchema, { name: "Spring push" }],
     ["updateCampaignSchema", updateCampaignSchema, {}],
-  ])("%s rejects an end date before the start date", (_name, schema, base) => {
-    const result = schema.safeParse({
-      ...base,
-      startDate: "2026-11-10",
-      endDate: "2026-11-09",
-    });
-    expect(result.success).toBe(false);
-    expect(result.error?.issues).toEqual([
-      expect.objectContaining({
-        path: ["endDate"],
-        message: "End date must be on or after the start date",
-      }),
-    ]);
-  });
-
-  it.each([
-    ["createCampaignSchema", createCampaignSchema, { name: "Spring push" }],
-    ["updateCampaignSchema", updateCampaignSchema, {}],
-  ])("%s keeps the dates optional", (_name, schema, base) => {
+  ])("%s accepts an optional or null targetDate", (_name, schema, base) => {
     expect(schema.safeParse(base).success).toBe(true);
     expect(
-      schema.safeParse({ ...base, startDate: "2026-11-10", endDate: null })
-        .success,
+      schema.safeParse({ ...base, targetDate: "2026-11-10" }).success,
     ).toBe(true);
+    expect(schema.safeParse({ ...base, targetDate: null }).success).toBe(true);
+    expect(
+      schema.safeParse({ ...base, targetDate: "not-a-date" }).success,
+    ).toBe(false);
   });
 });

@@ -14,9 +14,7 @@ describe("CampaignsTable", () => {
             id: "cmp_1",
             name: "Vectorbase 2.0 launch",
             status: "active",
-            startDateIso: "2026-11-02T00:00:00.000Z",
-            endDateIso: "2026-12-13T00:00:00.000Z",
-            dayProgress: { currentDay: 23, totalDays: 42 },
+            targetDateIso: "2026-11-02T00:00:00.000Z",
             creators: ["Priya Raman"],
             postsPublished: { published: 5, total: 6 },
           },
@@ -26,5 +24,25 @@ describe("CampaignsTable", () => {
     expect(html).toMatch(/data-slot="table-container"[^>]*overflow-x-auto/);
     const firstCell = html.match(/<td[^>]*>/)?.[0] ?? "";
     expect(firstCell).toMatch(/\bsticky\b/);
+    expect(html).toContain("Nov 2, 2026");
+  });
+
+  it("renders an empty cell when targetDateIso is null", () => {
+    const html = renderToString(
+      <CampaignsTable
+        locale="en-US"
+        rows={[
+          {
+            id: "cmp_2",
+            name: "No target date",
+            status: "active",
+            targetDateIso: null,
+            creators: ["Priya Raman"],
+            postsPublished: { published: 0, total: 1 },
+          },
+        ]}
+      />,
+    );
+    expect(html).not.toContain("–");
   });
 });

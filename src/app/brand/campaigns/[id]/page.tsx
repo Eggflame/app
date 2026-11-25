@@ -13,10 +13,12 @@ export default async function BrandCampaignDetailPage({
   const { brand } = await requireBrand();
   const { id } = await params;
 
+  const now = new Date();
   const [detail, locale] = await Promise.all([
     getBrandCampaignDetail({
       organizationId: brand.organizationId,
       campaignId: id,
+      today: now,
     }),
     getLocale(),
   ]);
@@ -25,7 +27,7 @@ export default async function BrandCampaignDetailPage({
     notFound();
   }
 
-  const viewModel = buildBrandCampaignViewModel(detail);
+  const viewModel = buildBrandCampaignViewModel(detail, now);
 
   return <CampaignDetail campaign={viewModel} locale={locale} />;
 }

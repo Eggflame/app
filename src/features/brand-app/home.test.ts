@@ -59,11 +59,12 @@ describe("homeSummaryLine", () => {
 
 describe("buildCampaignSparkline", () => {
   it("builds one point per UTC day, sums links on the same day, and leaves future days empty", () => {
-    const start = new Date("2026-11-09T00:00:00.000Z");
-    const end = new Date("2026-11-13T00:00:00.000Z");
+    const period = {
+      start: new Date("2026-11-09T00:00:00.000Z"),
+      end: new Date("2026-11-13T00:00:00.000Z"),
+    };
     const series = buildCampaignSparkline(
-      start,
-      end,
+      period,
       [
         { day: new Date("2026-11-09T00:00:00.000Z"), filteredClickCount: 10 },
         { day: new Date("2026-11-09T00:00:00.000Z"), filteredClickCount: 5 },
@@ -81,17 +82,21 @@ describe("buildCampaignSparkline", () => {
       { day: "2026-11-13", clicks: 0, isFuture: true, isToday: false },
     ]);
   });
+
+  it("returns empty when period is null", () => {
+    expect(buildCampaignSparkline(null, [], NOW)).toEqual([]);
+  });
 });
 
 describe("toHomeCampaignRows & toLatestPostRows", () => {
-  it("deduplicates creators, counts published posts, and sums filtered clicks", () => {
+  it("deduplicates creators, counts published posts, sums filtered clicks, and builds sparkline from activatedAt to today", () => {
     const rows = toHomeCampaignRows(
       [
         {
           id: "cmp_1",
           name: "Vectorbase 2.0 launch",
-          startDate: new Date("2026-11-10T00:00:00.000Z"),
-          endDate: new Date("2026-11-12T00:00:00.000Z"),
+          targetDate: new Date("2026-11-15T00:00:00.000Z"),
+          activatedAt: new Date("2026-11-09T10:00:00.000Z"),
           lineItems: [
             {
               creator: { id: "cr_1", organization: { name: "Priya Raman" } },
@@ -123,14 +128,46 @@ describe("toHomeCampaignRows & toLatestPostRows", () => {
     );
 
     expect(rows[0]).toMatchObject({
+      targetDate: new Date("2026-11-15T00:00:00.000Z"),
+      chartPeriod: {
+        start: new Date("2026-11-09T00:00:00.000Z"),
+        end: new Date("2026-11-11T00:00:00.000Z"),
+      },
       creators: ["Priya Raman"],
       publishedCount: 1,
       totalPostsCount: 2,
       hasTrackedLinks: true,
       totalClicks: 120,
-      dayProgress: { currentDay: 2, totalDays: 3 },
     });
     expect(rows[0].sparkline).toHaveLength(3);
+  });
+
+  it("hides the sparkline when activatedAt is missing", () => {
+    const rows = toHomeCampaignRows(
+      [
+        {
+          id: "cmp_1",
+          name: "Legacy campaign",
+          targetDate: null,
+          activatedAt: null,
+          lineItems: [
+            {
+              creator: { id: "cr_1", organization: { name: "Priya Raman" } },
+              deliverable: {
+                id: "del_1",
+                publishedUrl: "https://youtube.com/watch?v=1",
+                trackedLink: { id: "lnk_1", filteredClickCount: 50 },
+              },
+            },
+          ],
+        },
+      ],
+      [],
+      NOW,
+    );
+
+    expect(rows[0].chartPeriod).toBeNull();
+    expect(rows[0].sparkline).toEqual([]);
   });
 
   it("maps untracked latest posts to null clicks (never zero)", () => {

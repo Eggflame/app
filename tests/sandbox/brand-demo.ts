@@ -214,9 +214,8 @@ export async function seedBrandDemo(
       ]),
     ]);
 
-  // Campaign 1: Vectorbase 2.0 launch (Day 23 of 42)
-  const launchStart = utcDayOffset(todayUtc, -22);
-  const launchEnd = utcDayOffset(launchStart, 41);
+  const launchActivated = utcDayOffset(todayUtc, -18);
+  const launchTarget = utcDayOffset(todayUtc, -15);
 
   const launchCampaign = await db.campaign.create({
     data: {
@@ -224,9 +223,8 @@ export async function seedBrandDemo(
       status: "active",
       currency: "EUR",
       brandId: brand.id,
-      activatedAt: utcDayOffset(todayUtc, -18),
-      startDate: launchStart,
-      endDate: launchEnd,
+      activatedAt: launchActivated,
+      targetDate: launchTarget,
       platformFeeAmount: 250_000,
     },
   });
@@ -238,7 +236,7 @@ export async function seedBrandDemo(
       amount: 400_000,
       description:
         "Deep-dive walkthrough of Vectorbase 2.0 hybrid indexing and benchmark results.",
-      publishedAt: utcDayOffset(launchStart, 7),
+      publishedAt: utcDayOffset(todayUtc, -15),
       publishedUrl: "https://www.youtube.com/watch?v=vb2-priya-yt",
       slug: "vb2priya1",
       destinationUrl: "https://vectorbase.dev/launch?ref=priya-yt",
@@ -251,7 +249,7 @@ export async function seedBrandDemo(
       amount: 300_000,
       description:
         "Architecture breakdown in The Data Stack newsletter covering quantization in 2.0.",
-      publishedAt: utcDayOffset(launchStart, 10),
+      publishedAt: utcDayOffset(todayUtc, -12),
       publishedUrl: "https://jonasweber.substack.com/p/vectorbase-2-indexing",
       slug: "vb2jonas1",
       destinationUrl: "https://vectorbase.dev/launch?ref=jonas-sub",
@@ -264,7 +262,7 @@ export async function seedBrandDemo(
       amount: 200_000,
       description:
         "Short LinkedIn carousel highlighting the 4x latency drop in Vectorbase 2.0.",
-      publishedAt: utcDayOffset(launchStart, 14),
+      publishedAt: utcDayOffset(todayUtc, -8),
       publishedUrl: "https://www.linkedin.com/posts/priya-raman-vectorbase-2",
       slug: "vb2priya2",
       destinationUrl: "https://vectorbase.dev/launch?ref=priya-li",
@@ -277,7 +275,7 @@ export async function seedBrandDemo(
       amount: 200_000,
       description:
         "LinkedIn post sharing migration notes from pgvector to Vectorbase 2.0.",
-      publishedAt: utcDayOffset(launchStart, 16),
+      publishedAt: utcDayOffset(todayUtc, -6),
       publishedUrl: "https://www.linkedin.com/posts/elena-costa-vectorbase-2",
       slug: null,
       destinationUrl: null,
@@ -290,7 +288,7 @@ export async function seedBrandDemo(
       amount: 300_000,
       description:
         "Live coding demo building a semantic code search engine on Vectorbase 2.0.",
-      publishedAt: utcDayOffset(launchStart, 19),
+      publishedAt: utcDayOffset(todayUtc, -3),
       publishedUrl: "https://www.youtube.com/watch?v=vb2-sofia-yt",
       slug: "vb2sofia1",
       destinationUrl: "https://vectorbase.dev/launch?ref=sofia-yt",
@@ -334,7 +332,7 @@ export async function seedBrandDemo(
     });
     if (spec.slug && spec.destinationUrl && spec.publishedAt) {
       const dailySeries = buildDailyClickSeries(
-        launchStart,
+        launchActivated,
         todayUtc,
         spec.publishedAt,
         spec.weights,
@@ -356,9 +354,7 @@ export async function seedBrandDemo(
     }
   }
 
-  // Campaign 2: Agents SDK tutorial series (Day 2 of 30)
-  const tutorialStart = utcDayOffset(todayUtc, -1);
-  const tutorialEnd = utcDayOffset(tutorialStart, 29);
+  const tutorialTarget = utcDayOffset(todayUtc, -1);
 
   const tutorialCampaign = await db.campaign.create({
     data: {
@@ -367,8 +363,7 @@ export async function seedBrandDemo(
       currency: "EUR",
       brandId: brand.id,
       activatedAt: utcDayOffset(todayUtc, -2),
-      startDate: tutorialStart,
-      endDate: tutorialEnd,
+      targetDate: tutorialTarget,
       platformFeeAmount: 100_000,
     },
   });
@@ -378,7 +373,7 @@ export async function seedBrandDemo(
       creator: daniel,
       platform: "youtube" as ChannelPlatform,
       description: "Episode 1: Tool-calling memory with Vectorbase Agents SDK.",
-      publishedAt: tutorialStart,
+      publishedAt: tutorialTarget,
       publishedUrl: "https://www.youtube.com/watch?v=vb-agents-daniel",
       slug: "vbagent1",
       destinationUrl: "https://vectorbase.dev/agents-sdk?ref=daniel",
@@ -433,7 +428,7 @@ export async function seedBrandDemo(
           clickCount: 12,
           dailyClicks: {
             create: [
-              { day: tutorialStart, filteredClickCount: 8, clickCount: 9 },
+              { day: tutorialTarget, filteredClickCount: 8, clickCount: 9 },
               { day: todayUtc, filteredClickCount: 3, clickCount: 3 },
             ],
           },
@@ -442,7 +437,6 @@ export async function seedBrandDemo(
     }
   }
 
-  // Historical completed campaigns for past invoices
   const [webinarCampaign, betaCampaign, springCampaign] = await Promise.all([
     db.campaign.create({
       data: {
@@ -452,8 +446,7 @@ export async function seedBrandDemo(
         brandId: brand.id,
         activatedAt: utcDayOffset(todayUtc, -90),
         completedAt: utcDayOffset(todayUtc, -55),
-        startDate: utcDayOffset(todayUtc, -90),
-        endDate: utcDayOffset(todayUtc, -60),
+        targetDate: utcDayOffset(todayUtc, -90),
       },
     }),
     db.campaign.create({
@@ -464,8 +457,7 @@ export async function seedBrandDemo(
         brandId: brand.id,
         activatedAt: utcDayOffset(todayUtc, -165),
         completedAt: utcDayOffset(todayUtc, -130),
-        startDate: utcDayOffset(todayUtc, -165),
-        endDate: utcDayOffset(todayUtc, -135),
+        targetDate: utcDayOffset(todayUtc, -165),
       },
     }),
     db.campaign.create({
@@ -476,8 +468,7 @@ export async function seedBrandDemo(
         brandId: brand.id,
         activatedAt: utcDayOffset(todayUtc, -215),
         completedAt: utcDayOffset(todayUtc, -180),
-        startDate: utcDayOffset(todayUtc, -215),
-        endDate: utcDayOffset(todayUtc, -185),
+        targetDate: utcDayOffset(todayUtc, -215),
       },
     }),
   ]);

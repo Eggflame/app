@@ -14,7 +14,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import type { BrandCampaignListRow } from "@/features/brand-app/campaign/view-model";
-import { formatCampaignPeriod } from "@/features/brand-app/campaign-period";
+import { formatTargetDate } from "@/features/brand-app/campaign-period";
 
 const INTERACTIVE_SELECTORS =
   "a, button, input, select, textarea, [role='checkbox'], [role='menuitem']";
@@ -51,18 +51,14 @@ export function CampaignsTable({
             <TableHead className="max-md:sticky max-md:left-0 max-md:z-10 max-md:bg-card">
               Campaign
             </TableHead>
-            <TableHead>Dates</TableHead>
+            <TableHead>Target go-live</TableHead>
             <TableHead>Creators</TableHead>
             <TableHead className="pr-5">Status</TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>
           {rows.map((row) => {
-            const period = formatCampaignPeriod(
-              row.startDateIso,
-              row.endDateIso,
-              locale,
-            );
+            const targetDate = formatTargetDate(row.targetDateIso, locale);
             return (
               <TableRow
                 key={row.id}
@@ -93,20 +89,7 @@ export function CampaignsTable({
                   )}
                 </TableCell>
                 <TableCell className="text-muted-foreground tabular-nums">
-                  {period ? (
-                    <span>
-                      {period}
-                      {row.dayProgress && (
-                        <span>
-                          {" "}
-                          · Day {row.dayProgress.currentDay} of{" "}
-                          {row.dayProgress.totalDays}
-                        </span>
-                      )}
-                    </span>
-                  ) : (
-                    <Placeholder tone="muted" />
-                  )}
+                  {targetDate}
                 </TableCell>
                 <TableCell className="text-muted-foreground">
                   {row.creators.length > 0 ? (

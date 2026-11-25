@@ -1,5 +1,5 @@
-import { utcMidnight } from "@/features/deliverables/tracked-link-daily-clicks";
 import { db } from "@/lib/prisma";
+import { campaignChartPeriod } from "../campaign-period";
 
 const BRAND_VISIBLE_STATUSES = ["active", "completed"] as const;
 
@@ -13,8 +13,7 @@ export const getBrandCampaigns = async (organizationId: string) => {
       id: true,
       name: true,
       status: true,
-      startDate: true,
-      endDate: true,
+      targetDate: true,
       lineItems: {
         select: {
           id: true,
@@ -34,7 +33,7 @@ export const getBrandCampaigns = async (organizationId: string) => {
         orderBy: { createdAt: "asc" },
       },
     },
-    orderBy: { createdAt: "desc" },
+    orderBy: [{ targetDate: "asc" }, { createdAt: "asc" }],
   });
 };
 
@@ -45,9 +44,11 @@ export type BrandCampaignListItem = Awaited<
 export const getBrandCampaignDetail = async ({
   organizationId,
   campaignId,
+  today = new Date(),
 }: {
   organizationId: string;
   campaignId: string;
+  today?: Date;
 }) => {
   const campaign = await db.campaign.findFirst({
     where: {
@@ -60,8 +61,9 @@ export const getBrandCampaignDetail = async ({
       name: true,
       status: true,
       currency: true,
-      startDate: true,
-      endDate: true,
+      targetDate: true,
+      activatedAt: true,
+      completedAt: true,
       invoices: {
         where: {
           stripeInvoiceStatus: { in: ["open", "paid", "uncollectible"] },
@@ -121,19 +123,16 @@ export const getBrandCampaignDetail = async ({
     .map((item) => item.deliverable?.trackedLink?.id)
     .filter((id): id is string => typeof id === "string");
 
-  const hasValidPeriod =
-    campaign.startDate !== null &&
-    campaign.endDate !== null &&
-    utcMidnight(campaign.endDate) >= utcMidnight(campaign.startDate);
+  const period = campaignChartPeriod(campaign, today);
 
   const dailyClicks =
-    trackedLinkIds.length > 0 && hasValidPeriod
+    trackedLinkIds.length > 0 && period
       ? await db.trackedLinkDailyClicks.findMany({
           where: {
             trackedLinkId: { in: trackedLinkIds },
             day: {
-              gte: new Date(utcMidnight(campaign.startDate as Date)),
-              lte: new Date(utcMidnight(campaign.endDate as Date)),
+              gte: period.start,
+              lte: period.end,
             },
           },
           select: {

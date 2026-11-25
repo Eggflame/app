@@ -27,7 +27,7 @@ test.describe("brand sign-in", () => {
     ).toBeVisible();
     await expect(main.getByText("1 campaign is running.")).toBeVisible();
     await expect(main.getByText(portal.campaignName)).toBeVisible();
-    await expect(main.getByText("Day 4 of 31")).toBeVisible();
+    await expect(main.getByText(/Target go-live/)).toBeVisible();
 
     await context.close();
   });

@@ -505,17 +505,16 @@ describe("adminUpdateCampaignAction", () => {
     });
   });
 
-  it("rejects an end date before the start date on create and edit", async () => {
+  it("rejects an invalid target date on create and edit", async () => {
     const created = await adminCreateCampaignAction({
       brandId: "brd_1",
       name: "Spring Drop",
-      startDate: "2026-08-10",
-      endDate: "2026-08-09",
+      targetDate: "08-10-2026",
     });
     const updated = await adminUpdateCampaignAction({
       id: "cmp_1",
       brandId: "brd_1",
-      data: { startDate: "2026-08-10", endDate: "2026-08-09" },
+      data: { targetDate: "08-10-2026" },
     });
 
     expect(created).toHaveProperty("validationErrors");
@@ -527,13 +526,12 @@ describe("adminUpdateCampaignAction", () => {
   it.each([
     ["cancelled", { status: "cancelled" }],
     ["archived", { status: "completed", archivedAt: ARCHIVED_AT }],
-  ])("saves the internal notes on a %s campaign when its unchanged dates are resent", async (_state, campaign) => {
+  ])("saves the internal notes on a %s campaign when its unchanged target date is resent", async (_state, campaign) => {
     resolve(
       db.campaign.findUnique,
       existingDraftCampaign({
         ...campaign,
-        startDate: new Date("2026-11-01T00:00:00.000Z"),
-        endDate: new Date("2026-11-30T00:00:00.000Z"),
+        targetDate: new Date("2026-11-01T00:00:00.000Z"),
       }),
     );
 
@@ -542,8 +540,7 @@ describe("adminUpdateCampaignAction", () => {
       brandId: "brd_1",
       data: {
         internalNotes: "New notes",
-        startDate: "2026-11-01",
-        endDate: "2026-11-30",
+        targetDate: "2026-11-01",
       },
     });
 
@@ -551,20 +548,19 @@ describe("adminUpdateCampaignAction", () => {
     expect(db.campaign.update).toHaveBeenCalled();
   });
 
-  it("rejects a date change on a cancelled campaign", async () => {
+  it("rejects a target date change on a cancelled campaign", async () => {
     resolve(
       db.campaign.findUnique,
       existingDraftCampaign({
         status: "cancelled",
-        startDate: new Date("2026-11-01T00:00:00.000Z"),
-        endDate: new Date("2026-11-30T00:00:00.000Z"),
+        targetDate: new Date("2026-11-01T00:00:00.000Z"),
       }),
     );
 
     const result = await adminUpdateCampaignAction({
       id: "cmp_1",
       brandId: "brd_1",
-      data: { internalNotes: "New notes", endDate: "2026-12-05" },
+      data: { internalNotes: "New notes", targetDate: "2026-12-05" },
     });
 
     expect(result).toEqual({ serverError: LOCKED_CAMPAIGN_MESSAGE });

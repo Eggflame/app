@@ -264,8 +264,7 @@ model Campaign {
   completedAt        DateTime? // set on active → completed flip
   cancelledAt        DateTime? // set on active → cancelled flip
   archivedAt         DateTime? // null or missing means current
-  startDate          DateTime? // planned campaign start, UTC day
-  endDate            DateTime? // planned campaign end, UTC day
+  targetDate         DateTime? // target go-live date, UTC day
 
   brandId String @db.ObjectId
   brand   Brand  @relation(fields: [brandId], references: [id])

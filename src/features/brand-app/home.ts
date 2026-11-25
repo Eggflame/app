@@ -1,7 +1,7 @@
 import type { ChannelPlatform } from "@/generated/prisma/enums";
 import {
-  type CampaignDayProgress,
-  campaignDayProgress,
+  type CampaignChartPeriod,
+  campaignChartPeriod,
 } from "./campaign-period";
 import { utcDayStartMs } from "./invoices";
 
@@ -95,14 +95,13 @@ export interface SparklineDay {
 }
 
 export function buildCampaignSparkline(
-  startDate: Date | null,
-  endDate: Date | null,
+  period: CampaignChartPeriod | null,
   dailyRows: { day: Date; filteredClickCount: number }[],
   now: Date = new Date(),
 ): SparklineDay[] {
-  if (!startDate || !endDate) return [];
-  const startMs = utcDayStartMs(startDate);
-  const endMs = utcDayStartMs(endDate);
+  if (!period) return [];
+  const startMs = utcDayStartMs(period.start);
+  const endMs = utcDayStartMs(period.end);
   if (endMs < startMs) return [];
 
   const todayMs = utcDayStartMs(now);
@@ -132,8 +131,8 @@ export function buildCampaignSparkline(
 export interface HomeCampaignSource {
   id: string;
   name: string;
-  startDate: Date | null;
-  endDate: Date | null;
+  targetDate: Date | null;
+  activatedAt: Date | null;
   lineItems: {
     creator: { id: string; organization: { name: string } };
     deliverable: {
@@ -147,9 +146,8 @@ export interface HomeCampaignSource {
 export interface HomeCampaignRow {
   id: string;
   name: string;
-  startDate: Date | null;
-  endDate: Date | null;
-  dayProgress: CampaignDayProgress | null;
+  targetDate: Date | null;
+  chartPeriod: CampaignChartPeriod | null;
   creators: string[];
   publishedCount: number;
   totalPostsCount: number;
@@ -203,28 +201,23 @@ export function toHomeCampaignRows(
       }
     }
 
+    const chartPeriod = campaignChartPeriod(
+      { status: "active", activatedAt: campaign.activatedAt },
+      now,
+    );
+
     return {
       id: campaign.id,
       name: campaign.name,
-      startDate: campaign.startDate,
-      endDate: campaign.endDate,
-      dayProgress: campaignDayProgress(
-        campaign.startDate,
-        campaign.endDate,
-        now,
-      ),
+      targetDate: campaign.targetDate,
+      chartPeriod,
       creators,
       publishedCount,
       totalPostsCount,
       hasTrackedLinks,
       totalClicks,
       sparkline: hasTrackedLinks
-        ? buildCampaignSparkline(
-            campaign.startDate,
-            campaign.endDate,
-            campaignDailyRows,
-            now,
-          )
+        ? buildCampaignSparkline(chartPeriod, campaignDailyRows, now)
         : [],
     };
   });

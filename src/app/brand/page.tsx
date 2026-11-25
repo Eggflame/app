@@ -1,5 +1,6 @@
 import { cookies } from "next/headers";
 import { TIMEZONE_COOKIE_NAME } from "@/config/app";
+import { campaignChartPeriod } from "@/features/brand-app/campaign-period";
 import { BrandHomeView } from "@/features/brand-app/components/brand-home-view";
 import {
   getBrandActiveCampaignsForHome,
@@ -35,11 +36,16 @@ export default async function BrandHomePage() {
   let minStart: Date | null = null;
   let maxEnd: Date | null = null;
   for (const campaign of activeSources) {
-    if (campaign.startDate && (!minStart || campaign.startDate < minStart)) {
-      minStart = campaign.startDate;
+    const period = campaignChartPeriod(
+      { status: "active", activatedAt: campaign.activatedAt },
+      now,
+    );
+    if (!period) continue;
+    if (!minStart || period.start < minStart) {
+      minStart = period.start;
     }
-    if (campaign.endDate && (!maxEnd || campaign.endDate > maxEnd)) {
-      maxEnd = campaign.endDate;
+    if (!maxEnd || period.end > maxEnd) {
+      maxEnd = period.end;
     }
     for (const item of campaign.lineItems) {
       if (item.deliverable?.trackedLink) {

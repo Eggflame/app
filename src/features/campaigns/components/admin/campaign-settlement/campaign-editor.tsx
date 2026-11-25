@@ -47,8 +47,7 @@ export function CampaignEditor({
   brandId,
   brief,
   internalNotes,
-  startDate,
-  endDate,
+  targetDate,
   locked,
   children,
 }: {
@@ -56,16 +55,14 @@ export function CampaignEditor({
   brandId: string;
   brief: string | null;
   internalNotes: string | null;
-  startDate: Date | null;
-  endDate: Date | null;
+  targetDate: Date | null;
   locked: boolean;
   children: ReactNode;
 }) {
   const defaultValues: CampaignEditorValues = {
     brief: brief ?? "",
     internalNotes: internalNotes ?? "",
-    startDate: formatCampaignDateInput(startDate),
-    endDate: formatCampaignDateInput(endDate),
+    targetDate: formatCampaignDateInput(targetDate),
   };
 
   const form = useForm<CampaignEditorValues>({
@@ -164,55 +161,27 @@ export function CampaignBriefField() {
   );
 }
 
-export function CampaignPeriodField() {
+export function CampaignTargetDateField() {
   const { control, locked } = useCampaignEditor();
   if (locked) return null;
 
   return (
     <section>
-      <SectionLabel>Campaign period</SectionLabel>
-      <div className="mt-2 flex flex-wrap items-start gap-x-2 gap-y-1">
+      <SectionLabel>Target go-live date</SectionLabel>
+      <div className="mt-2">
         <Controller
           control={control}
-          name="startDate"
-          rules={{ deps: ["endDate"] }}
+          name="targetDate"
           render={({ field, fieldState }) => (
             <Field
               data-invalid={fieldState.invalid || undefined}
               className="w-40"
             >
-              <FieldLabel htmlFor="campaign-start-date" className="sr-only">
-                Start date
+              <FieldLabel htmlFor="campaign-target-date" className="sr-only">
+                Target go-live date
               </FieldLabel>
               <Input
-                id="campaign-start-date"
-                type="date"
-                className="h-8"
-                {...field}
-                aria-invalid={fieldState.invalid || undefined}
-              />
-              {fieldState.error?.message ? (
-                <FieldError>{fieldState.error.message}</FieldError>
-              ) : null}
-            </Field>
-          )}
-        />
-        <span aria-hidden className="leading-8 text-muted-foreground">
-          –
-        </span>
-        <Controller
-          control={control}
-          name="endDate"
-          render={({ field, fieldState }) => (
-            <Field
-              data-invalid={fieldState.invalid || undefined}
-              className="w-40"
-            >
-              <FieldLabel htmlFor="campaign-end-date" className="sr-only">
-                End date
-              </FieldLabel>
-              <Input
-                id="campaign-end-date"
+                id="campaign-target-date"
                 type="date"
                 className="h-8"
                 {...field}

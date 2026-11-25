@@ -336,11 +336,8 @@ export const createCampaign = async (
       ...(typeof campaignData.paymentTermsDays === "number" && {
         paymentTermsDays: campaignData.paymentTermsDays,
       }),
-      ...(campaignData.startDate !== undefined && {
-        startDate: parseCampaignDate(campaignData.startDate),
-      }),
-      ...(campaignData.endDate !== undefined && {
-        endDate: parseCampaignDate(campaignData.endDate),
+      ...(campaignData.targetDate !== undefined && {
+        targetDate: parseCampaignDate(campaignData.targetDate),
       }),
       ...(lineItems &&
         lineItems.length > 0 && {
@@ -381,8 +378,7 @@ const changesMoreThanNotes = (
     name: string;
     brief: string | null;
     brandId: string;
-    startDate?: Date | null;
-    endDate?: Date | null;
+    targetDate?: Date | null;
   },
   brandId: string,
   data: UpdateCampaignInput,
@@ -396,8 +392,7 @@ const changesMoreThanNotes = (
   data.platformFeeAmount !== undefined ||
   data.platformFeePercent !== undefined ||
   data.paymentTermsDays !== undefined ||
-  changesDate(data.startDate, existing.startDate) ||
-  changesDate(data.endDate, existing.endDate);
+  changesDate(data.targetDate, existing.targetDate);
 
 export const updateCampaign = async (
   id: string,
@@ -476,11 +471,8 @@ export const updateCampaign = async (
   if (data.paymentTermsDays !== undefined) {
     scalarData.paymentTermsDays = data.paymentTermsDays;
   }
-  if (data.startDate !== undefined) {
-    scalarData.startDate = parseCampaignDate(data.startDate);
-  }
-  if (data.endDate !== undefined) {
-    scalarData.endDate = parseCampaignDate(data.endDate);
+  if (data.targetDate !== undefined) {
+    scalarData.targetDate = parseCampaignDate(data.targetDate);
   }
   if (Object.keys(scalarData).length > 0) {
     operations.push(db.campaign.update({ where: { id }, data: scalarData }));

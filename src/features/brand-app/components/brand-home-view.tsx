@@ -5,7 +5,7 @@ import { Placeholder } from "@/components/shared/placeholder";
 import { PLATFORM_LABELS } from "@/components/shared/platform-icon";
 import { StatusBadge } from "@/components/shared/status-badge";
 import { Button } from "@/components/ui/button";
-import { formatCampaignPeriod } from "@/features/brand-app/campaign-period";
+import { formatTargetDate } from "@/features/brand-app/campaign-period";
 import { formatCurrency } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import {
@@ -129,15 +129,7 @@ export function BrandHomeView({
         ) : (
           <div className="divide-y divide-border border-y border-border">
             {activeCampaigns.map((campaign) => {
-              const period = formatCampaignPeriod(
-                campaign.startDate,
-                campaign.endDate,
-                locale,
-              );
-              const dayText = campaign.dayProgress
-                ? `Day ${campaign.dayProgress.currentDay} of ${campaign.dayProgress.totalDays}`
-                : null;
-              const dateMeta = [period, dayText].filter(Boolean).join(" · ");
+              const targetDate = formatTargetDate(campaign.targetDate, locale);
 
               return (
                 <Link
@@ -149,9 +141,9 @@ export function BrandHomeView({
                     <p className="text-base font-semibold text-foreground truncate">
                       {campaign.name}
                     </p>
-                    {dateMeta && (
+                    {targetDate && (
                       <p className="text-xs text-muted-foreground">
-                        {dateMeta}
+                        Target go-live {targetDate}
                       </p>
                     )}
                     {campaign.creators.length > 0 && (
@@ -190,8 +182,7 @@ export function BrandHomeView({
                   <div className="flex items-center">
                     <HomeCampaignSparkline
                       days={campaign.sparkline}
-                      startDate={campaign.startDate}
-                      endDate={campaign.endDate}
+                      period={campaign.chartPeriod}
                       locale={locale}
                     />
                   </div>

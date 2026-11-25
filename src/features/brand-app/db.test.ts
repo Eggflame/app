@@ -76,7 +76,7 @@ describe("getBrandActiveCampaignNav", () => {
         id: true,
         name: true,
       },
-      orderBy: [{ startDate: "asc" }, { createdAt: "asc" }],
+      orderBy: [{ targetDate: "asc" }, { createdAt: "asc" }],
     });
   });
 });
@@ -141,8 +141,8 @@ describe("getBrandActiveCampaignsForHome", () => {
       select: {
         id: true,
         name: true,
-        startDate: true,
-        endDate: true,
+        targetDate: true,
+        activatedAt: true,
         lineItems: {
           select: {
             creator: {
@@ -167,7 +167,7 @@ describe("getBrandActiveCampaignsForHome", () => {
           orderBy: { createdAt: "asc" },
         },
       },
-      orderBy: [{ startDate: "asc" }, { createdAt: "asc" }],
+      orderBy: [{ targetDate: "asc" }, { createdAt: "asc" }],
     });
   });
 });

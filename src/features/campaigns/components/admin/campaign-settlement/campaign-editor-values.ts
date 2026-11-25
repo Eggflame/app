@@ -1,18 +1,14 @@
 import { z } from "zod";
 import {
   campaignDateSchema,
-  refineCampaignPeriod,
   type UpdateCampaignInput,
 } from "@/features/campaigns/schema";
 
-export const campaignEditorSchema = z
-  .object({
-    brief: z.string(),
-    internalNotes: z.string(),
-    startDate: campaignDateSchema.or(z.literal("")),
-    endDate: campaignDateSchema.or(z.literal("")),
-  })
-  .superRefine(refineCampaignPeriod);
+export const campaignEditorSchema = z.object({
+  brief: z.string(),
+  internalNotes: z.string(),
+  targetDate: campaignDateSchema.or(z.literal("")),
+});
 
 export type CampaignEditorValues = z.infer<typeof campaignEditorSchema>;
 
@@ -29,7 +25,6 @@ export function campaignEditorPayload(
   return {
     brief: toNullable(values.brief),
     internalNotes: toNullable(values.internalNotes),
-    startDate: values.startDate || null,
-    endDate: values.endDate || null,
+    targetDate: values.targetDate || null,
   };
 }

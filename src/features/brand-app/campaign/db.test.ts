@@ -29,8 +29,7 @@ describe("getBrandCampaigns", () => {
         id: true,
         name: true,
         status: true,
-        startDate: true,
-        endDate: true,
+        targetDate: true,
         lineItems: {
           select: {
             id: true,
@@ -50,7 +49,7 @@ describe("getBrandCampaigns", () => {
           orderBy: { createdAt: "asc" },
         },
       },
-      orderBy: { createdAt: "desc" },
+      orderBy: [{ targetDate: "asc" }, { createdAt: "asc" }],
     });
   });
 
@@ -60,8 +59,7 @@ describe("getBrandCampaigns", () => {
         id: "cmp_1",
         name: "Launch",
         status: "active" as const,
-        startDate: new Date("2026-10-20T00:00:00.000Z"),
-        endDate: new Date("2026-11-30T00:00:00.000Z"),
+        targetDate: new Date("2026-10-20T00:00:00.000Z"),
         lineItems: [],
       },
     ];
@@ -90,8 +88,9 @@ describe("getBrandCampaignDetail", () => {
         name: true,
         status: true,
         currency: true,
-        startDate: true,
-        endDate: true,
+        targetDate: true,
+        activatedAt: true,
+        completedAt: true,
         invoices: {
           where: {
             stripeInvoiceStatus: { in: ["open", "paid", "uncollectible"] },
@@ -147,14 +146,16 @@ describe("getBrandCampaignDetail", () => {
     expect(db.trackedLinkDailyClicks.findMany).not.toHaveBeenCalled();
   });
 
-  it("queries filtered daily click rows for all tracked links within the planned period", async () => {
+  it("queries filtered daily click rows from activatedAt to today for an active campaign", async () => {
+    const today = new Date("2026-11-11T15:00:00.000Z");
     const campaign = {
       id: "cmp_1",
       name: "Vectorbase 2.0 launch",
       status: "active" as const,
       currency: "EUR",
-      startDate: new Date("2026-10-20T15:30:00.000Z"),
-      endDate: new Date("2026-11-30T18:00:00.000Z"),
+      targetDate: new Date("2026-10-25T00:00:00.000Z"),
+      activatedAt: new Date("2026-10-20T15:30:00.000Z"),
+      completedAt: null,
       invoices: [
         {
           id: "inv_1",
@@ -226,6 +227,7 @@ describe("getBrandCampaignDetail", () => {
     const detail = await getBrandCampaignDetail({
       organizationId: "org_1",
       campaignId: "cmp_1",
+      today,
     });
 
     expect(db.trackedLinkDailyClicks.findMany).toHaveBeenCalledWith({
@@ -233,7 +235,7 @@ describe("getBrandCampaignDetail", () => {
         trackedLinkId: { in: ["tl_1", "tl_2"] },
         day: {
           gte: new Date("2026-10-20T00:00:00.000Z"),
-          lte: new Date("2026-11-30T00:00:00.000Z"),
+          lte: new Date("2026-11-11T00:00:00.000Z"),
         },
       },
       select: {
@@ -252,8 +254,9 @@ describe("getBrandCampaignDetail", () => {
       name: "Untracked campaign",
       status: "active" as const,
       currency: "EUR",
-      startDate: new Date("2026-10-20T00:00:00.000Z"),
-      endDate: new Date("2026-11-30T00:00:00.000Z"),
+      targetDate: new Date("2026-10-25T00:00:00.000Z"),
+      activatedAt: new Date("2026-10-20T00:00:00.000Z"),
+      completedAt: null,
       invoices: [],
       lineItems: [
         {
@@ -274,20 +277,22 @@ describe("getBrandCampaignDetail", () => {
     const detail = await getBrandCampaignDetail({
       organizationId: "org_1",
       campaignId: "cmp_1",
+      today: new Date("2026-11-11T00:00:00.000Z"),
     });
 
     expect(detail?.dailyClicks).toEqual([]);
     expect(db.trackedLinkDailyClicks.findMany).not.toHaveBeenCalled();
   });
 
-  it("skips the daily clicks query when the campaign has no planned dates", async () => {
+  it("skips the daily clicks query when the campaign has no activatedAt", async () => {
     resolve(db.campaign.findFirst, {
       id: "cmp_1",
       name: "Legacy campaign",
       status: "completed" as const,
       currency: "EUR",
-      startDate: null,
-      endDate: null,
+      targetDate: null,
+      activatedAt: null,
+      completedAt: new Date("2026-10-30T00:00:00.000Z"),
       invoices: [],
       lineItems: [
         {
@@ -312,6 +317,7 @@ describe("getBrandCampaignDetail", () => {
     const detail = await getBrandCampaignDetail({
       organizationId: "org_1",
       campaignId: "cmp_1",
+      today: new Date("2026-11-11T00:00:00.000Z"),
     });
 
     expect(detail?.dailyClicks).toEqual([]);

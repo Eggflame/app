@@ -57,7 +57,6 @@ import {
   campaignDateSchema,
   formatCampaignDateInput,
   paymentTermsDaysSchema,
-  refineCampaignPeriod,
   updateCampaignFieldsSchema,
 } from "@/features/campaigns/schema";
 import { brandHasStripeCustomer } from "@/features/campaigns/stripe-customer-gate";
@@ -73,15 +72,12 @@ type BrandWithOrg = {
   organization: { name: string };
 };
 
-const schema = updateCampaignFieldsSchema
-  .extend({
-    brandId: z.string(),
-    id: z.string(),
-    paymentTermsDays: paymentTermsDaysSchema.nullable(),
-    startDate: campaignDateSchema.nullable().or(z.literal("")),
-    endDate: campaignDateSchema.nullable().or(z.literal("")),
-  })
-  .superRefine(refineCampaignPeriod);
+const schema = updateCampaignFieldsSchema.extend({
+  brandId: z.string(),
+  id: z.string(),
+  paymentTermsDays: paymentTermsDaysSchema.nullable(),
+  targetDate: campaignDateSchema.nullable().or(z.literal("")),
+});
 
 type FormValues = z.infer<typeof schema>;
 
@@ -128,8 +124,7 @@ export function EditCampaignForm({
       platformFeeAmount: toMajor(initialData.platformFeeAmount),
       platformFeePercent: initialData.platformFeePercent,
       paymentTermsDays: initialData.paymentTermsDays,
-      startDate: formatCampaignDateInput(initialData.startDate),
-      endDate: formatCampaignDateInput(initialData.endDate),
+      targetDate: formatCampaignDateInput(initialData.targetDate),
       lineItems: lineItems.map((li) => ({
         id: li.id,
         description: li.description,
@@ -198,14 +193,13 @@ export function EditCampaignForm({
   });
 
   function onSubmit(values: FormValues) {
-    const { id, brandId, startDate, endDate, ...data } = values;
+    const { id, brandId, targetDate, ...data } = values;
     execute({
       id,
       brandId,
       data: {
         ...data,
-        startDate: startDate || null,
-        endDate: endDate || null,
+        targetDate: targetDate || null,
       },
     });
   }
@@ -316,40 +310,25 @@ export function EditCampaignForm({
                 )}
               />
 
-              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                <Controller
-                  control={form.control}
-                  name="startDate"
-                  render={({ field, fieldState }) => (
-                    <Field data-invalid={fieldState.invalid}>
-                      <FieldLabel htmlFor="startDate">Start date</FieldLabel>
-                      <Input
-                        id="startDate"
-                        type="date"
-                        {...field}
-                        value={field.value ?? ""}
-                      />
-                      <FieldError errors={[fieldState.error]} />
-                    </Field>
-                  )}
-                />
-                <Controller
-                  control={form.control}
-                  name="endDate"
-                  render={({ field, fieldState }) => (
-                    <Field data-invalid={fieldState.invalid}>
-                      <FieldLabel htmlFor="endDate">End date</FieldLabel>
-                      <Input
-                        id="endDate"
-                        type="date"
-                        {...field}
-                        value={field.value ?? ""}
-                      />
-                      <FieldError errors={[fieldState.error]} />
-                    </Field>
-                  )}
-                />
-              </div>
+              <Controller
+                control={form.control}
+                name="targetDate"
+                render={({ field, fieldState }) => (
+                  <Field data-invalid={fieldState.invalid}>
+                    <FieldLabel htmlFor="targetDate">
+                      Target go-live date
+                    </FieldLabel>
+                    <Input
+                      id="targetDate"
+                      type="date"
+                      className="max-w-48"
+                      {...field}
+                      value={field.value ?? ""}
+                    />
+                    <FieldError errors={[fieldState.error]} />
+                  </Field>
+                )}
+              />
 
               <Controller
                 control={form.control}

@@ -18,7 +18,7 @@ import {
   revealDeliverable,
   toggleHiddenDeliverable,
 } from "@/features/brand-app/campaign/view-model";
-import { formatCampaignPeriod } from "@/features/brand-app/campaign-period";
+import { formatTargetDate } from "@/features/brand-app/campaign-period";
 import { formatCurrency, formatDate } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { BrandPageTitle } from "../../components/brand-headings";
@@ -50,10 +50,9 @@ export function CampaignDetail({
     [campaign.trackedDeliverables, campaign.chartDays, hiddenIds],
   );
 
-  const periodLabel = useMemo(
-    () =>
-      formatCampaignPeriod(campaign.startDateIso, campaign.endDateIso, locale),
-    [campaign.startDateIso, campaign.endDateIso, locale],
+  const targetDateLabel = useMemo(
+    () => formatTargetDate(campaign.targetDateIso, locale),
+    [campaign.targetDateIso, locale],
   );
 
   const handleToggleSeries = (deliverableId: string) => {
@@ -139,16 +138,9 @@ export function CampaignDetail({
           <BrandPageTitle>{campaign.name}</BrandPageTitle>
           <StatusBadge status={campaign.status} />
         </div>
-        {periodLabel && (
+        {targetDateLabel && (
           <p className="text-sm text-muted-foreground tabular-nums">
-            {periodLabel}
-            {campaign.dayProgress && (
-              <>
-                {" "}
-                · Day {campaign.dayProgress.currentDay} of{" "}
-                {campaign.dayProgress.totalDays}
-              </>
-            )}
+            Target go-live {targetDateLabel}
           </p>
         )}
       </header>

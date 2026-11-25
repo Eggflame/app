@@ -41,7 +41,7 @@ export const getBrandActiveCampaignNav = async (organizationId: string) => {
       id: true,
       name: true,
     },
-    orderBy: [{ startDate: "asc" }, { createdAt: "asc" }],
+    orderBy: [{ targetDate: "asc" }, { createdAt: "asc" }],
   });
 };
 
@@ -89,8 +89,8 @@ export const getBrandActiveCampaignsForHome = async (
     select: {
       id: true,
       name: true,
-      startDate: true,
-      endDate: true,
+      targetDate: true,
+      activatedAt: true,
       lineItems: {
         select: {
           creator: {
@@ -115,7 +115,7 @@ export const getBrandActiveCampaignsForHome = async (
         orderBy: { createdAt: "asc" },
       },
     },
-    orderBy: [{ startDate: "asc" }, { createdAt: "asc" }],
+    orderBy: [{ targetDate: "asc" }, { createdAt: "asc" }],
   });
 };
 

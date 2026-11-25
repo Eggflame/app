@@ -216,8 +216,9 @@ describe("buildBrandCampaignViewModel and visibility filtering", () => {
         name: "Vectorbase 2.0 launch",
         status: "active",
         currency: "EUR",
-        startDate: new Date("2026-11-09T00:00:00.000Z"),
-        endDate: new Date("2026-11-13T00:00:00.000Z"),
+        targetDate: new Date("2026-11-15T00:00:00.000Z"),
+        activatedAt: new Date("2026-11-09T08:00:00.000Z"),
+        completedAt: null,
         invoices: [
           {
             id: "inv_1",
@@ -328,7 +329,7 @@ describe("buildBrandCampaignViewModel and visibility filtering", () => {
     };
   }
 
-  it("orders tracked series with earliest published at bottom and unpublished tracked last, assigns stable colors, and zeroes future days", () => {
+  it("orders tracked series with earliest published at bottom and unpublished tracked last, assigns stable colors, and covers activatedAt to today", () => {
     const vm = buildBrandCampaignViewModel(makeDetail(), TODAY);
 
     expect(vm.trackedDeliverables.map((d) => d.id)).toEqual([
@@ -345,9 +346,9 @@ describe("buildBrandCampaignViewModel and visibility filtering", () => {
       { id: "del_untracked", label: "Elena Costa, LinkedIn" },
     ]);
     expect(vm.postsPublished).toEqual({ published: 3, total: 4 });
-    expect(vm.dayProgress).toEqual({ currentDay: 3, totalDays: 5 });
+    expect(vm.targetDateIso).toBe("2026-11-15T00:00:00.000Z");
 
-    expect(vm.chartDays).toHaveLength(5);
+    expect(vm.chartDays).toHaveLength(3);
     expect(vm.chartDays[0]).toEqual({
       day: "2026-11-09",
       isToday: false,
@@ -381,17 +382,6 @@ describe("buildBrandCampaignViewModel and visibility filtering", () => {
           color: null,
         },
       ],
-    });
-    expect(vm.chartDays[3]).toMatchObject({
-      day: "2026-11-12",
-      isToday: false,
-      isFuture: true,
-      clicksByDeliverable: {
-        del_earliest: 0,
-        del_later: 0,
-        del_unpub_tracked: 0,
-      },
-      publishedMarkers: [],
     });
   });
 
@@ -456,25 +446,25 @@ describe("buildBrandCampaignViewModel and visibility filtering", () => {
     expect(vm.chartDays).toEqual([]);
   });
 
-  it("omits day progress and marks every chart day as future before the campaign start date", () => {
-    const beforeStart = new Date("2026-11-05T12:00:00.000Z");
-    const vm = buildBrandCampaignViewModel(makeDetail(), beforeStart);
+  it("hides the chart when activatedAt is missing", () => {
+    const detail = makeDetail();
+    detail.campaign.activatedAt = null;
+    const vm = buildBrandCampaignViewModel(detail, TODAY);
 
-    expect(vm.dayProgress).toBeNull();
-    expect(vm.chartDays).toHaveLength(5);
-    expect(vm.chartDays.every((d) => d.isFuture && !d.isToday)).toBe(true);
-    expect(
-      vm.chartDays.every((d) =>
-        Object.values(d.clicksByDeliverable).every((c) => c === 0),
-      ),
-    ).toBe(true);
-    expect(
-      computeVisibleClicksSummary(
-        vm.trackedDeliverables,
-        vm.chartDays,
-        new Set(),
-      ).scaleMax,
-    ).toBe(5);
+    expect(vm.chartDays).toEqual([]);
+  });
+
+  it("stops the chart on completedAt for a completed campaign", () => {
+    const detail = makeDetail();
+    detail.campaign.status = "completed";
+    detail.campaign.activatedAt = new Date("2026-11-09T08:00:00.000Z");
+    detail.campaign.completedAt = new Date("2026-11-10T18:00:00.000Z");
+
+    const vm = buildBrandCampaignViewModel(detail, TODAY);
+    expect(vm.chartDays.map((d) => d.day)).toEqual([
+      "2026-11-09",
+      "2026-11-10",
+    ]);
   });
 
   it("handles a campaign with no deliverables", () => {
@@ -499,8 +489,9 @@ describe("buildBrandCampaignViewModel posts and invoice", () => {
         name: "Vector search webinar",
         status: "completed",
         currency: "EUR",
-        startDate: new Date("2026-09-01T00:00:00.000Z"),
-        endDate: new Date("2026-09-25T00:00:00.000Z"),
+        targetDate: new Date("2026-09-01T00:00:00.000Z"),
+        activatedAt: new Date("2026-09-01T00:00:00.000Z"),
+        completedAt: new Date("2026-09-25T00:00:00.000Z"),
         invoices: [
           {
             id: "inv_paid",
@@ -586,14 +577,13 @@ describe("buildBrandCampaignViewModel posts and invoice", () => {
 });
 
 describe("buildBrandCampaignListRows", () => {
-  it("places active campaigns before completed, deduplicates creators, and computes day progress and post counts", () => {
+  it("places active campaigns before completed, deduplicates creators, and preserves targetDate and post counts", () => {
     const items: BrandCampaignListItem[] = [
       {
         id: "cmp_done",
         name: "Q3 Launch",
         status: "completed",
-        startDate: new Date("2026-09-01T00:00:00.000Z"),
-        endDate: new Date("2026-09-30T00:00:00.000Z"),
+        targetDate: null,
         lineItems: [
           {
             id: "li_1",
@@ -606,8 +596,7 @@ describe("buildBrandCampaignListRows", () => {
         id: "cmp_active",
         name: "Vectorbase 2.0 launch",
         status: "active",
-        startDate: new Date("2026-10-20T00:00:00.000Z"),
-        endDate: new Date("2026-11-30T00:00:00.000Z"),
+        targetDate: new Date("2026-10-20T00:00:00.000Z"),
         lineItems: [
           {
             id: "li_2",
@@ -628,14 +617,14 @@ describe("buildBrandCampaignListRows", () => {
       },
     ];
 
-    const rows = buildBrandCampaignListRows(items, TODAY);
+    const rows = buildBrandCampaignListRows(items);
     expect(rows.map((r) => r.id)).toEqual(["cmp_active", "cmp_done"]);
     expect(rows[0]).toMatchObject({
+      targetDateIso: "2026-10-20T00:00:00.000Z",
       creators: ["Priya Raman", "Jonas Weber"],
-      dayProgress: { currentDay: 23, totalDays: 42 },
       postsPublished: { published: 2, total: 3 },
     });
-    expect(rows[1].dayProgress).toBeNull();
+    expect(rows[1].targetDateIso).toBeNull();
   });
 });
 

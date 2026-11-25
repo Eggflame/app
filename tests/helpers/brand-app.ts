@@ -67,8 +67,7 @@ export async function seedBrandPortal(): Promise<SeededBrandPortal> {
     data: {
       status: "active",
       activatedAt: new Date(now - 2 * DAY_MS),
-      startDate: new Date(now - 3 * DAY_MS),
-      endDate: new Date(now + 27 * DAY_MS),
+      targetDate: new Date(now + 5 * DAY_MS),
     },
   });
   const user = await seedBrandUser(brand.organizationId);

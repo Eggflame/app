@@ -5,10 +5,7 @@ import {
   utcMidnight,
 } from "@/features/deliverables/tracked-link-daily-clicks";
 import type { ChannelPlatform } from "@/generated/prisma/enums";
-import {
-  type CampaignDayProgress,
-  campaignDayProgress,
-} from "../campaign-period";
+import { campaignChartPeriod } from "../campaign-period";
 import {
   type BrandInvoiceStatus,
   brandInvoiceDisplayStatus,
@@ -275,10 +272,8 @@ export type BrandCampaignViewModel = {
   id: string;
   name: string;
   status: string;
-  startDateIso: string | null;
-  endDateIso: string | null;
+  targetDateIso: string | null;
   todayDay: string;
-  dayProgress: CampaignDayProgress | null;
   invoiceNotice: BrandInvoiceNotice | null;
   invoice: BrandCampaignInvoice | null;
   campaignTotal: {
@@ -404,14 +399,10 @@ export function buildBrandCampaignViewModel(
   }));
 
   const chartDays: BrandChartDay[] = [];
-  const hasValidPeriod =
-    campaign.startDate !== null &&
-    campaign.endDate !== null &&
-    utcMidnight(campaign.endDate) >= utcMidnight(campaign.startDate);
+  const chartPeriod = campaignChartPeriod(campaign, today);
 
-  if (trackedDeliverables.length > 0 && hasValidPeriod) {
-    const startDate = campaign.startDate as Date;
-    const endDate = campaign.endDate as Date;
+  if (trackedDeliverables.length > 0 && chartPeriod) {
+    const { start, end } = chartPeriod;
 
     const rowsByLinkId = new Map<
       string,
@@ -433,8 +424,8 @@ export function buildBrandCampaignViewModel(
       const linkId = item.trackedLinkId as string;
       const filled = fillFilteredDailyClicksForPeriod(
         rowsByLinkId.get(linkId) ?? [],
-        startDate,
-        endDate,
+        start,
+        end,
       );
       filledByDeliverableId.set(
         item.id,
@@ -459,7 +450,7 @@ export function buildBrandCampaignViewModel(
       }
     }
 
-    const baseDays = fillFilteredDailyClicksForPeriod([], startDate, endDate);
+    const baseDays = fillFilteredDailyClicksForPeriod([], start, end);
     for (const entry of baseDays) {
       const dayMs = utcMidnight(new Date(`${entry.day}T00:00:00.000Z`));
       const isFuture = dayMs > todayMs;
@@ -484,14 +475,8 @@ export function buildBrandCampaignViewModel(
     id: campaign.id,
     name: campaign.name,
     status: campaign.status,
-    startDateIso: campaign.startDate?.toISOString() ?? null,
-    endDateIso: campaign.endDate?.toISOString() ?? null,
+    targetDateIso: campaign.targetDate?.toISOString() ?? null,
     todayDay,
-    dayProgress: campaignDayProgress(
-      campaign.startDate,
-      campaign.endDate,
-      today,
-    ),
     invoiceNotice: deriveCampaignInvoiceNotice(
       liveInvoice,
       campaign.currency,
@@ -601,16 +586,13 @@ export type BrandCampaignListRow = {
   id: string;
   name: string;
   status: string;
-  startDateIso: string | null;
-  endDateIso: string | null;
-  dayProgress: CampaignDayProgress | null;
+  targetDateIso: string | null;
   creators: string[];
   postsPublished: PostsPublishedCount;
 };
 
 export function buildBrandCampaignListRows(
   campaigns: readonly BrandCampaignListItem[],
-  today: Date = new Date(),
 ): BrandCampaignListRow[] {
   return [...campaigns]
     .sort((a, b) => {
@@ -633,13 +615,7 @@ export function buildBrandCampaignListRows(
         id: campaign.id,
         name: campaign.name,
         status: campaign.status,
-        startDateIso: campaign.startDate?.toISOString() ?? null,
-        endDateIso: campaign.endDate?.toISOString() ?? null,
-        dayProgress: campaignDayProgress(
-          campaign.startDate,
-          campaign.endDate,
-          today,
-        ),
+        targetDateIso: campaign.targetDate?.toISOString() ?? null,
         creators,
         postsPublished: countPublishedPosts(
           campaign.lineItems.map((item) => ({

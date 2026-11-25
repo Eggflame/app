@@ -1,10 +1,10 @@
 import { dailyClicksScaleMax } from "@/features/deliverables/components/daily-clicks-scale";
+import type { CampaignChartPeriod } from "../campaign-period";
 import { formatUtcShortDay, type SparklineDay } from "../home";
 
 interface HomeCampaignSparklineProps {
   days: SparklineDay[];
-  startDate: Date | null;
-  endDate: Date | null;
+  period: CampaignChartPeriod | null;
   locale: string;
 }
 
@@ -15,11 +15,10 @@ const MIN_ZERO_HEIGHT = 1.5;
 
 export function HomeCampaignSparkline({
   days,
-  startDate,
-  endDate,
+  period,
   locale,
 }: HomeCampaignSparklineProps) {
-  if (days.length === 0) return null;
+  if (days.length === 0 || !period) return null;
 
   const peak = Math.max(0, ...days.map((d) => d.clicks));
   const scaleMax = dailyClicksScaleMax(peak);
@@ -76,12 +75,10 @@ export function HomeCampaignSparkline({
           );
         })}
       </svg>
-      {startDate && endDate && (
-        <div className="mt-1 flex items-center justify-between font-mono text-[10px] tabular-nums text-muted-foreground">
-          <span>{formatUtcShortDay(startDate, locale)}</span>
-          <span>{formatUtcShortDay(endDate, locale)}</span>
-        </div>
-      )}
+      <div className="mt-1 flex items-center justify-between font-mono text-[10px] tabular-nums text-muted-foreground">
+        <span>{formatUtcShortDay(period.start, locale)}</span>
+        <span>{formatUtcShortDay(period.end, locale)}</span>
+      </div>
     </div>
   );
 }
