@@ -65,8 +65,8 @@ export function ChannelRowsEditor<T extends FieldValues>({
 }: ChannelRowsEditorProps<T>) {
   const { fields, append, remove } = useFieldArray({ control, name });
   const gridCols = showFollowers
-    ? "grid-cols-[200px_1fr_140px_40px]"
-    : "grid-cols-[200px_1fr_40px]";
+    ? "grid-cols-[minmax(0,8rem)_minmax(0,1fr)_96px_36px] sm:grid-cols-[200px_1fr_140px_40px]"
+    : "grid-cols-[minmax(0,8rem)_minmax(0,1fr)_36px] sm:grid-cols-[200px_1fr_40px]";
   const rowPath = (index: number, key: string) =>
     `${name}.${index}.${key}` as FieldPath<T>;
 
@@ -74,7 +74,7 @@ export function ChannelRowsEditor<T extends FieldValues>({
     <div className="rounded-md border">
       <div
         className={cn(
-          "grid gap-3 border-b px-3 py-2 font-[family-name:var(--font-sans)] text-[11px] font-semibold tracking-[0.18em] text-muted-foreground",
+          "grid gap-2 border-b px-2 py-2 font-[family-name:var(--font-sans)] text-[11px] font-semibold tracking-[0.18em] text-muted-foreground sm:gap-3 sm:px-3",
           gridCols,
         )}
       >
@@ -151,6 +151,7 @@ function ChannelRow<T extends FieldValues>({
       type="button"
       variant="ghost"
       size="icon-sm"
+      className="size-9 sm:size-8"
       onClick={onRemove}
       disabled={!canRemove}
       aria-label="Remove channel"
@@ -162,7 +163,7 @@ function ChannelRow<T extends FieldValues>({
   return (
     <div
       className={cn(
-        "grid items-center gap-3 border-b px-3 py-2 last:border-b-0",
+        "grid items-center gap-2 border-b px-2 py-2 last:border-b-0 sm:gap-3 sm:px-3",
         gridCols,
       )}
     >
@@ -184,7 +185,7 @@ function ChannelRow<T extends FieldValues>({
               name={field.name}
               ref={field.ref}
               placeholder="0"
-              className="h-9 text-right text-sm"
+              className="h-9 text-right text-base md:text-sm"
             />
           )}
         />
@@ -277,7 +278,7 @@ export function ChannelInputs<T extends FieldValues>({
           placeholder={PLATFORM_URL_PLACEHOLDERS[platform]}
           aria-label="Handle or URL"
           aria-invalid={handleFieldState.invalid || undefined}
-          className="h-9 text-sm"
+          className="h-9 text-base md:text-sm"
           endAdornment={
             resolvedUrl ? (
               <a
@@ -285,7 +286,7 @@ export function ChannelInputs<T extends FieldValues>({
                 target="_blank"
                 rel="noopener noreferrer"
                 aria-label="Open channel"
-                className="flex items-center text-muted-foreground transition-colors hover:text-foreground"
+                className="-ml-1.5 -mr-2.5 flex size-9 items-center justify-center text-muted-foreground transition-colors hover:text-foreground md:ml-0 md:mr-0 md:size-auto"
               >
                 <ExternalLink className="size-3.5" />
               </a>

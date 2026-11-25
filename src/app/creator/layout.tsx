@@ -31,7 +31,7 @@ async function Layout(props: Props) {
               <ModeToggle />
             </div>
           </header>
-          <div className="px-4 py-8 md:px-10 md:py-9 max-w-[960px] mx-auto w-full">
+          <div className="px-4 py-8 md:px-10 md:py-9 max-w-[960px] mx-auto w-full min-w-0">
             <PageTransition>{props.children}</PageTransition>
           </div>
         </SidebarInset>

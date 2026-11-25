@@ -88,4 +88,37 @@ describe("CampaignDetail", () => {
       "Target go-live",
     );
   });
+
+  it("wraps legend chips instead of scrolling them sideways", () => {
+    const html = render(
+      campaign({
+        status: "active",
+        trackedDeliverables: [
+          {
+            id: "del_1",
+            creatorName: "Priya Raman",
+            channel: "youtube",
+            label: "Priya Raman, YouTube",
+            color: "var(--chart-1)",
+            totalClicks: 1284,
+            isPublished: true,
+            publishedDay: "2026-11-10",
+          },
+          {
+            id: "del_2",
+            creatorName: "Jonas Weber",
+            channel: "substack",
+            label: "Jonas Weber, Substack",
+            color: "var(--chart-2)",
+            totalClicks: 846,
+            isPublished: true,
+            publishedDay: "2026-11-13",
+          },
+        ],
+      }),
+    );
+
+    expect(html).toContain("flex flex-wrap items-center gap-2");
+    expect(html).not.toContain("-mx-4 flex items-center gap-2 overflow-x-auto");
+  });
 });

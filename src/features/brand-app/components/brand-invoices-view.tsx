@@ -2,14 +2,22 @@
 
 import { getCoreRowModel, useReactTable } from "@tanstack/react-table";
 import { ReceiptText } from "lucide-react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useMemo } from "react";
 import { DataTable } from "@/components/data-table/data-table";
-import { hasAmbiguousCurrencySymbols } from "@/components/shared/money-cell";
+import {
+  hasAmbiguousCurrencySymbols,
+  MoneyCell,
+} from "@/components/shared/money-cell";
+import { StatusBadge } from "@/components/shared/status-badge";
 import { formatCurrency } from "@/lib/format";
 import type { BrandInvoiceRow, UnpaidCurrencyTotal } from "../invoices";
 import { BrandPageTitle } from "./brand-headings";
-import { createBrandInvoicesColumns } from "./brand-invoices-columns";
+import {
+  BrandInvoiceAction,
+  createBrandInvoicesColumns,
+} from "./brand-invoices-columns";
 
 interface BrandInvoicesViewProps {
   rows: BrandInvoiceRow[];
@@ -30,7 +38,11 @@ export function BrandInvoicesView({
     [rows],
   );
   const columns = useMemo(
-    () => createBrandInvoicesColumns({ showCurrencyCode, locale }),
+    () =>
+      createBrandInvoicesColumns({
+        showCurrencyCode,
+        locale,
+      }),
     [showCurrencyCode, locale],
   );
 
@@ -72,7 +84,38 @@ export function BrandInvoicesView({
         </div>
       </header>
 
+      {rows.length > 0 && (
+        <ul className="divide-y rounded-lg border md:hidden">
+          {rows.map((row) => (
+            <li
+              key={row.id}
+              className="flex items-start justify-between gap-3 px-4 py-3.5"
+            >
+              <div className="min-w-0 space-y-1.5">
+                <Link
+                  href={`/brand/campaigns/${row.campaignId}`}
+                  className="block truncate font-medium text-foreground"
+                >
+                  {row.campaignName}
+                </Link>
+                <StatusBadge status={row.status} />
+              </div>
+              <div className="flex shrink-0 flex-col items-end gap-1.5">
+                <MoneyCell
+                  amountCents={row.amountDueCents}
+                  currency={row.currency}
+                  showCurrencyCode={showCurrencyCode}
+                  locale={locale}
+                />
+                <BrandInvoiceAction row={row} />
+              </div>
+            </li>
+          ))}
+        </ul>
+      )}
+
       <DataTable
+        className={rows.length > 0 ? "max-md:hidden" : undefined}
         table={table}
         onRowClick={(row) =>
           router.push(`/brand/campaigns/${row.original.campaignId}`)

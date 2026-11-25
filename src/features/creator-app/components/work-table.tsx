@@ -20,58 +20,113 @@ export function WorkTable({
   locale: string;
 }) {
   return (
-    <div className="-mx-4 overflow-x-auto px-4 md:mx-0 md:px-0">
-      <table className="w-full min-w-[560px] text-[13px]">
-        <thead>
-          <tr className="border-b text-left text-xs text-muted-foreground">
-            <th className="py-2 pr-4 font-medium">Campaign</th>
-            <th className="py-2 pr-4 font-medium">Deliverable</th>
-            <th className="py-2 pr-4 font-medium">Deadline</th>
-            <th className="py-2 pr-4 text-right font-medium">Amount</th>
-            <th className="py-2 pr-4 font-medium">Status</th>
-            <th className="py-2 text-right font-medium">Paid</th>
-          </tr>
-        </thead>
-        <tbody>
-          {rows.map((row) => (
-            <tr key={row.id} className="border-b last:border-b-0">
-              <td className="py-3 pr-4">
-                <span className="font-medium">{row.campaignName}</span>
-                <span className="text-muted-foreground">
-                  {" "}
-                  · {row.brandName}
+    <>
+      <ul className="divide-y border-t text-[13px] md:hidden">
+        {rows.map((row) => (
+          <li key={row.id} className="flex flex-col gap-1.5 py-3.5">
+            <div className="min-w-0">
+              <span className="font-medium">{row.campaignName}</span>
+              <span className="text-muted-foreground"> · {row.brandName}</span>
+            </div>
+            <p className="text-muted-foreground">{row.deliverable}</p>
+            <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5 pt-0.5">
+              <span className="inline-flex items-center gap-2 text-xs">
+                <DateCell
+                  date={row.deadline}
+                  locale={locale}
+                  options={UTC_DATE_FORMAT_OPTIONS}
+                  className="font-mono tabular-nums"
+                />
+                {row.isOverdue && <StatusBadge status="overdue" />}
+              </span>
+              <div className="flex items-center gap-3">
+                <span className="font-mono font-medium tabular-nums">
+                  {formatCurrency(
+                    row.amount.amount,
+                    row.amount.currency,
+                    locale,
+                  )}
                 </span>
-              </td>
-              <td className="py-3 pr-4 text-muted-foreground">
-                {row.deliverable}
-              </td>
-              <td className="py-3 pr-4 whitespace-nowrap">
-                <span className="inline-flex items-center gap-2">
-                  <DateCell
-                    date={row.deadline}
-                    locale={locale}
-                    options={UTC_DATE_FORMAT_OPTIONS}
-                    className="font-mono tabular-nums"
-                  />
-                  {row.isOverdue && <StatusBadge status="overdue" />}
-                </span>
-              </td>
-              <td className="py-3 pr-4 text-right font-mono tabular-nums">
-                {formatCurrency(row.amount.amount, row.amount.currency, locale)}
-              </td>
-              <td className="py-3 pr-4">
                 <WorkStatusLabel status={row.status} />
-              </td>
-              <td className="py-3 text-right text-xs text-muted-foreground">
-                {row.status.kind === "paid" && (
-                  <PaidCell status={row.status} locale={locale} />
+              </div>
+            </div>
+            {row.status.kind === "paid" && (
+              <div className="flex items-center justify-between gap-2 text-xs text-muted-foreground">
+                <span className="font-mono tabular-nums">
+                  {formatDate(row.status.paidAt, { locale, year: undefined })}
+                </span>
+                {row.status.invoicePdf && (
+                  <a
+                    href={row.status.invoicePdf}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="inline-flex min-h-9 -my-2 items-center py-2 underline-offset-2 hover:text-foreground hover:underline"
+                  >
+                    Invoice
+                  </a>
                 )}
-              </td>
+              </div>
+            )}
+          </li>
+        ))}
+      </ul>
+      <div className="hidden overflow-x-auto md:block">
+        <table className="w-full min-w-[560px] text-[13px]">
+          <thead>
+            <tr className="border-b text-left text-xs text-muted-foreground">
+              <th className="py-2 pr-4 font-medium">Campaign</th>
+              <th className="py-2 pr-4 font-medium">Deliverable</th>
+              <th className="py-2 pr-4 font-medium">Deadline</th>
+              <th className="py-2 pr-4 text-right font-medium">Amount</th>
+              <th className="py-2 pr-4 font-medium">Status</th>
+              <th className="py-2 text-right font-medium">Paid</th>
             </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
+          </thead>
+          <tbody>
+            {rows.map((row) => (
+              <tr key={row.id} className="border-b last:border-b-0">
+                <td className="py-3 pr-4">
+                  <span className="font-medium">{row.campaignName}</span>
+                  <span className="text-muted-foreground">
+                    {" "}
+                    · {row.brandName}
+                  </span>
+                </td>
+                <td className="py-3 pr-4 text-muted-foreground">
+                  {row.deliverable}
+                </td>
+                <td className="py-3 pr-4 whitespace-nowrap">
+                  <span className="inline-flex items-center gap-2">
+                    <DateCell
+                      date={row.deadline}
+                      locale={locale}
+                      options={UTC_DATE_FORMAT_OPTIONS}
+                      className="font-mono tabular-nums"
+                    />
+                    {row.isOverdue && <StatusBadge status="overdue" />}
+                  </span>
+                </td>
+                <td className="py-3 pr-4 text-right font-mono tabular-nums">
+                  {formatCurrency(
+                    row.amount.amount,
+                    row.amount.currency,
+                    locale,
+                  )}
+                </td>
+                <td className="py-3 pr-4">
+                  <WorkStatusLabel status={row.status} />
+                </td>
+                <td className="py-3 text-right text-xs text-muted-foreground">
+                  {row.status.kind === "paid" && (
+                    <PaidCell status={row.status} locale={locale} />
+                  )}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </>
   );
 }
 

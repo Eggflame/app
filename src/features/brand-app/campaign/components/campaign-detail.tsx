@@ -119,7 +119,7 @@ export function CampaignDetail({
             </p>
           </div>
           {notice.hostedUrl && (
-            <Button asChild size="sm">
+            <Button asChild size="sm" className="max-md:h-9">
               <a
                 href={notice.hostedUrl}
                 target="_blank"
@@ -206,7 +206,7 @@ export function CampaignDetail({
                   href={campaign.invoice.hostedUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1 text-[13px] font-semibold text-muted-foreground transition-colors hover:text-foreground"
+                  className="inline-flex min-h-9 -my-2 items-center gap-1 py-2 text-[13px] font-semibold text-muted-foreground transition-colors hover:text-foreground md:my-0 md:min-h-0 md:py-0"
                 >
                   View invoice
                   <ExternalLink className="size-3.5" aria-hidden />
@@ -227,7 +227,7 @@ export function CampaignDetail({
       {hasTrackedDeliverables && (
         <section className="space-y-4">
           <div className="space-y-2">
-            <div className="-mx-4 flex items-center gap-2 overflow-x-auto px-4 pb-1 md:mx-0 md:flex-wrap md:overflow-visible md:px-0 md:pb-0">
+            <div className="flex flex-wrap items-center gap-2">
               {campaign.trackedDeliverables.map((series) => {
                 const isHidden = hiddenIds.has(series.id);
                 const isDimmed =
@@ -240,7 +240,7 @@ export function CampaignDetail({
                     aria-pressed={!isHidden}
                     onClick={() => handleToggleSeries(series.id)}
                     className={cn(
-                      "inline-flex shrink-0 items-center gap-2 whitespace-nowrap rounded-md border border-border bg-card/70 px-2.5 py-1.5 text-xs transition-opacity hover:bg-muted/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50",
+                      "inline-flex max-w-full shrink-0 items-center gap-2 whitespace-nowrap rounded-md border border-border bg-card/70 px-2.5 py-1.5 text-xs transition-opacity hover:bg-muted/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50",
                       isHidden &&
                         "opacity-40 line-through decoration-muted-foreground/60",
                       isDimmed && "opacity-55",
@@ -251,7 +251,9 @@ export function CampaignDetail({
                       style={{ backgroundColor: series.color }}
                       aria-hidden
                     />
-                    <span className="text-foreground">{series.label}</span>
+                    <span className="truncate text-foreground">
+                      {series.label}
+                    </span>
                     <span className="font-mono tabular-nums text-muted-foreground">
                       {series.totalClicks.toLocaleString("en-US")}
                     </span>

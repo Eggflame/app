@@ -45,15 +45,15 @@ export function CampaignsTable({
 
   return (
     <div className="w-full overflow-hidden rounded-xl border border-border bg-card">
-      <Table className="min-w-[640px]">
+      <Table className="max-md:table-fixed md:min-w-[640px]">
         <TableHeader className="bg-transparent">
           <TableRow className="hover:bg-transparent">
-            <TableHead className="max-md:sticky max-md:left-0 max-md:z-10 max-md:bg-card">
-              Campaign
+            <TableHead>Campaign</TableHead>
+            <TableHead className="hidden md:table-cell">
+              Target go-live
             </TableHead>
-            <TableHead>Target go-live</TableHead>
-            <TableHead>Creators</TableHead>
-            <TableHead className="pr-5">Status</TableHead>
+            <TableHead className="hidden md:table-cell">Creators</TableHead>
+            <TableHead className="max-md:w-32 pr-5">Status</TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>
@@ -77,21 +77,21 @@ export function CampaignsTable({
                   handleRowClick(row.id);
                 }}
               >
-                <TableCell className="py-3.5 max-md:sticky max-md:left-0 max-md:z-10 max-md:max-w-44 max-md:bg-card">
+                <TableCell className="py-3.5">
                   <div className="truncate font-medium text-foreground">
                     {row.name}
                   </div>
                   {row.postsPublished.total > 0 && (
-                    <div className="mt-0.5 text-xs text-muted-foreground tabular-nums">
+                    <div className="mt-0.5 truncate text-xs text-muted-foreground tabular-nums">
                       {row.postsPublished.published} of{" "}
                       {row.postsPublished.total} posts published
                     </div>
                   )}
                 </TableCell>
-                <TableCell className="text-muted-foreground tabular-nums">
+                <TableCell className="hidden text-muted-foreground tabular-nums md:table-cell">
                   {targetDate}
                 </TableCell>
-                <TableCell className="text-muted-foreground">
+                <TableCell className="hidden text-muted-foreground md:table-cell">
                   {row.creators.length > 0 ? (
                     row.creators.join(", ")
                   ) : (

@@ -29,6 +29,7 @@ import {
   type BrandPostSortColumn,
   sortBrandPosts,
 } from "@/features/brand-app/campaign/view-model";
+import { useIsMobile } from "@/hooks/use-mobile";
 import { cn } from "@/lib/utils";
 import { BrandSectionHeading } from "../../components/brand-headings";
 import { utcShortDayOptions } from "../../home";
@@ -92,6 +93,7 @@ export function CampaignPostsTable({
   onSort: (column: BrandPostSortColumn) => void;
   onRowClick: (postId: string) => void;
 }) {
+  const isMobile = useIsMobile();
   const sortedPosts = useMemo(() => sortBrandPosts(posts, sort), [posts, sort]);
 
   const maxClicks = useMemo(
@@ -133,12 +135,12 @@ export function CampaignPostsTable({
     <section className="space-y-3">
       <BrandSectionHeading count={posts.length}>Posts</BrandSectionHeading>
       <div className="w-full">
-        <Table className="min-w-[680px]">
+        <Table className="max-md:table-fixed md:min-w-[680px]">
           <TableHeader className="bg-transparent">
             <TableRow className="hover:bg-transparent">
               <TableHead
                 aria-sort={ariaSort("creator")}
-                className="max-md:sticky max-md:left-0 max-md:z-10 max-md:bg-background normal-case tracking-normal text-xs font-medium pl-1"
+                className="normal-case tracking-normal text-xs font-medium pl-1 max-md:pr-1.5"
               >
                 <SortHeaderButton
                   label="Creator"
@@ -147,18 +149,18 @@ export function CampaignPostsTable({
                   onSort={onSort}
                 />
               </TableHead>
-              <TableHead className="normal-case tracking-normal text-xs font-medium">
+              <TableHead className="hidden normal-case tracking-normal text-xs font-medium md:table-cell">
                 Channel
               </TableHead>
-              <TableHead className="normal-case tracking-normal text-xs font-medium">
+              <TableHead className="hidden normal-case tracking-normal text-xs font-medium md:table-cell">
                 Status
               </TableHead>
-              <TableHead className="normal-case tracking-normal text-xs font-medium">
+              <TableHead className="hidden normal-case tracking-normal text-xs font-medium md:table-cell">
                 Deadline
               </TableHead>
               <TableHead
                 aria-sort={ariaSort("publishedAt")}
-                className="normal-case tracking-normal text-xs font-medium"
+                className="hidden normal-case tracking-normal text-xs font-medium md:table-cell"
               >
                 <SortHeaderButton
                   label="Published"
@@ -167,12 +169,12 @@ export function CampaignPostsTable({
                   onSort={onSort}
                 />
               </TableHead>
-              <TableHead className="normal-case tracking-normal text-xs font-medium">
+              <TableHead className="max-md:w-[92px] max-md:px-1.5 normal-case tracking-normal text-xs font-medium">
                 Post
               </TableHead>
               <TableHead
                 aria-sort={ariaSort("clicks")}
-                className="normal-case tracking-normal text-xs font-medium text-right pr-1"
+                className="max-md:w-[84px] max-md:pl-1.5 normal-case tracking-normal text-xs font-medium text-right pr-1"
               >
                 <div className="flex justify-end">
                   <SortHeaderButton
@@ -215,8 +217,8 @@ export function CampaignPostsTable({
                       onRowClick(post.id);
                     }}
                   >
-                    <TableCell className="max-md:sticky max-md:left-0 max-md:z-10 max-md:bg-background pl-1 font-medium text-foreground max-md:group-data-[state=selected]/post:bg-muted">
-                      <span className="inline-flex items-center gap-2">
+                    <TableCell className="pl-1 font-medium text-foreground max-md:pr-1.5 max-md:py-2.5">
+                      <span className="flex min-w-0 items-center gap-2">
                         <ChevronRight
                           className={cn(
                             "size-3.5 shrink-0 text-muted-foreground transition-transform duration-150",
@@ -224,16 +226,24 @@ export function CampaignPostsTable({
                           )}
                           aria-hidden
                         />
-                        <span>{post.creatorName}</span>
+                        <span className="truncate">{post.creatorName}</span>
                       </span>
+                      <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 pl-5.5 font-normal md:hidden">
+                        {post.channelLabel && (
+                          <span className="text-xs text-muted-foreground">
+                            {post.channelLabel}
+                          </span>
+                        )}
+                        <StatusBadge status={post.status} />
+                      </div>
                     </TableCell>
-                    <TableCell className="text-muted-foreground">
+                    <TableCell className="hidden text-muted-foreground md:table-cell">
                       {post.channelLabel ?? <Placeholder tone="muted" />}
                     </TableCell>
-                    <TableCell>
+                    <TableCell className="hidden md:table-cell">
                       <StatusBadge status={post.status} />
                     </TableCell>
-                    <TableCell className="font-mono tabular-nums">
+                    <TableCell className="hidden font-mono tabular-nums md:table-cell">
                       <DateCell
                         date={post.deadlineIso}
                         locale={locale}
@@ -244,7 +254,7 @@ export function CampaignPostsTable({
                         }
                       />
                     </TableCell>
-                    <TableCell className="font-mono tabular-nums">
+                    <TableCell className="hidden font-mono tabular-nums md:table-cell">
                       <DateCell
                         date={post.publishedAtIso}
                         locale={locale}
@@ -255,13 +265,13 @@ export function CampaignPostsTable({
                         }
                       />
                     </TableCell>
-                    <TableCell>
+                    <TableCell className="max-md:px-1.5">
                       {post.publishedUrl ? (
                         <a
                           href={post.publishedUrl}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="inline-flex items-center gap-1.5 text-sm text-foreground/90 underline-offset-4 hover:text-foreground hover:underline"
+                          className="inline-flex min-h-9 items-center gap-1 whitespace-nowrap text-xs text-foreground/90 underline-offset-4 hover:text-foreground hover:underline md:min-h-0 md:gap-1.5 md:text-sm"
                         >
                           <span>View post</span>
                           <ExternalLink
@@ -273,11 +283,11 @@ export function CampaignPostsTable({
                         <Placeholder tone="faint" />
                       )}
                     </TableCell>
-                    <TableCell className="pr-1 text-right">
+                    <TableCell className="max-md:pl-1.5 pr-1 text-right">
                       {post.clicks === null && post.status !== "published" ? (
                         <Placeholder tone="faint" />
                       ) : post.clicks === null ? (
-                        <span className="text-sm text-muted-foreground">
+                        <span className="text-xs text-muted-foreground md:text-sm">
                           Not tracked
                         </span>
                       ) : (
@@ -295,7 +305,7 @@ export function CampaignPostsTable({
                               />
                             )}
                           </div>
-                          <span className="min-w-12 text-right font-mono tabular-nums text-foreground">
+                          <span className="text-right font-mono tabular-nums text-foreground md:min-w-12">
                             {post.clicks.toLocaleString("en-US")}
                           </span>
                         </div>
@@ -305,10 +315,10 @@ export function CampaignPostsTable({
                   {isOpen && (
                     <TableRow className="bg-muted/20 hover:bg-muted/20">
                       <TableCell
-                        colSpan={7}
-                        className="whitespace-normal px-6 py-5"
+                        colSpan={isMobile ? 3 : 7}
+                        className="whitespace-normal px-3 py-4 md:px-6 md:py-5"
                       >
-                        <div className="grid gap-5 md:grid-cols-[minmax(0,1fr)_minmax(220px,300px)]">
+                        <div className="grid grid-cols-[minmax(0,1fr)] gap-5 md:grid-cols-[minmax(0,1fr)_minmax(220px,300px)]">
                           <div className="space-y-2 min-w-0">
                             <p className="text-xs font-medium text-muted-foreground">
                               Brief
@@ -316,7 +326,7 @@ export function CampaignPostsTable({
                             {post.brief.trim().length > 0 ? (
                               <RichTextContent
                                 markdown={post.brief}
-                                className="text-sm leading-relaxed text-foreground"
+                                className="text-sm max-md:break-words leading-relaxed text-foreground"
                               />
                             ) : (
                               <EmptyState
@@ -338,7 +348,7 @@ export function CampaignPostsTable({
                                 target="_blank"
                                 rel="noopener noreferrer"
                                 title={post.trackedLinkDestination}
-                                className="flex max-w-full items-center gap-1.5 font-mono text-xs text-foreground underline-offset-4 hover:underline"
+                                className="flex min-h-9 max-w-full items-center gap-1.5 font-mono text-xs text-foreground underline-offset-4 hover:underline md:min-h-0"
                               >
                                 <span className="truncate">
                                   {post.trackedLinkDestination}

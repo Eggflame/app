@@ -107,37 +107,40 @@ export function createBrandInvoicesColumns({
       size: 148,
       enableSorting: false,
       enableHiding: false,
-      cell: ({ row }) => {
-        const { hostedUrl, isUnpaid } = row.original;
-        if (!hostedUrl) return null;
-
-        if (isUnpaid) {
-          return (
-            <div className="flex justify-end">
-              <Button asChild size="sm">
-                <a href={hostedUrl} target="_blank" rel="noopener noreferrer">
-                  Pay invoice
-                  <ExternalLink className="size-3.5" aria-hidden />
-                </a>
-              </Button>
-            </div>
-          );
-        }
-
-        return (
+      cell: ({ row }) =>
+        row.original.hostedUrl ? (
           <div className="flex justify-end">
-            <a
-              href={hostedUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex items-center gap-1 text-[13px] font-semibold text-muted-foreground hover:text-foreground transition-colors"
-            >
-              View
-              <ExternalLink className="size-3.5" aria-hidden />
-            </a>
+            <BrandInvoiceAction row={row.original} />
           </div>
-        );
-      },
+        ) : null,
     },
   ];
+}
+
+export function BrandInvoiceAction({ row }: { row: BrandInvoiceRow }) {
+  const { hostedUrl, isUnpaid } = row;
+  if (!hostedUrl) return null;
+
+  if (isUnpaid) {
+    return (
+      <Button asChild size="sm" className="max-md:h-9">
+        <a href={hostedUrl} target="_blank" rel="noopener noreferrer">
+          Pay invoice
+          <ExternalLink className="size-3.5" aria-hidden />
+        </a>
+      </Button>
+    );
+  }
+
+  return (
+    <a
+      href={hostedUrl}
+      target="_blank"
+      rel="noopener noreferrer"
+      className="inline-flex items-center gap-1 text-[13px] font-semibold text-muted-foreground hover:text-foreground transition-colors max-md:min-h-9"
+    >
+      View
+      <ExternalLink className="size-3.5" aria-hidden />
+    </a>
+  );
 }

@@ -16,6 +16,7 @@ import {
   SidebarMenuSub,
   SidebarMenuSubButton,
   SidebarMenuSubItem,
+  useSidebar,
 } from "@/components/ui/sidebar";
 
 export function NavMain({
@@ -32,6 +33,8 @@ export function NavMain({
   }[];
 }) {
   const pathname = usePathname();
+  const { setOpenMobile } = useSidebar();
+  const closeMobile = () => setOpenMobile(false);
 
   function checkIsActive(url: string) {
     if (url === "/admin" || url === "/creator") return pathname === url;
@@ -50,7 +53,7 @@ export function NavMain({
                   isActive={checkIsActive(item.url || "")}
                   asChild
                 >
-                  <Link href={item.url || ""}>
+                  <Link href={item.url || ""} onClick={closeMobile}>
                     {item.icon && <item.icon />}
                     <span>{item.title}</span>
                   </Link>
@@ -85,7 +88,7 @@ export function NavMain({
                           asChild
                           isActive={checkIsActive(subItem.url)}
                         >
-                          <Link href={subItem.url}>
+                          <Link href={subItem.url} onClick={closeMobile}>
                             <span>{subItem.title}</span>
                           </Link>
                         </SidebarMenuSubButton>

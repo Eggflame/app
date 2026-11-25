@@ -137,7 +137,7 @@ export function DataTable<TData>({
               })
             ) : (
               <TableRow>
-                <TableCell colSpan={table.getAllColumns().length}>
+                <TableCell colSpan={table.getVisibleLeafColumns().length}>
                   <EmptyState
                     variant="panel"
                     icon={

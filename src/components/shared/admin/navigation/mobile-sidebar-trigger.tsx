@@ -10,7 +10,7 @@ export function MobileSidebarTrigger() {
     <Button
       variant="ghost"
       size="icon-sm"
-      className="md:hidden"
+      className="size-11 md:hidden"
       onClick={toggleSidebar}
     >
       <Menu />

@@ -86,7 +86,7 @@ export function BrandHomeView({
                       )}
                     </span>
                     {invoice.hostedUrl && (
-                      <Button asChild size="sm">
+                      <Button asChild size="sm" className="max-md:h-9">
                         <a
                           href={invoice.hostedUrl}
                           target="_blank"
@@ -112,7 +112,7 @@ export function BrandHomeView({
           </BrandSectionHeading>
           <Link
             href="/brand/campaigns"
-            className="inline-flex items-center gap-1 text-[13px] font-semibold text-muted-foreground transition-colors hover:text-foreground"
+            className="inline-flex min-h-9 -my-2 items-center gap-1 py-2 text-[13px] font-semibold text-muted-foreground transition-colors hover:text-foreground md:my-0 md:min-h-0 md:py-0"
           >
             All campaigns
             <ChevronRight className="size-3.5" aria-hidden />
@@ -236,9 +236,9 @@ export function BrandHomeView({
               const campaignLink = (
                 <Link
                   href={`/brand/campaigns/${post.campaignId}`}
-                  className="truncate text-muted-foreground transition-colors hover:text-foreground"
+                  className="inline-flex min-h-9 min-w-0 -my-2 items-center py-2 text-muted-foreground transition-colors hover:text-foreground md:my-0 md:min-h-0 md:py-0"
                 >
-                  {post.campaignName}
+                  <span className="truncate">{post.campaignName}</span>
                 </Link>
               );
               const viewPost = post.publishedUrl ? (
@@ -246,7 +246,7 @@ export function BrandHomeView({
                   href={post.publishedUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1 whitespace-nowrap text-[13px] font-semibold text-muted-foreground transition-colors hover:text-foreground"
+                  className="inline-flex min-h-9 -my-2 items-center gap-1 whitespace-nowrap py-2 text-[13px] font-semibold text-muted-foreground transition-colors hover:text-foreground md:my-0 md:min-h-0 md:py-0"
                 >
                   View post
                   <ExternalLink className="size-3.5" aria-hidden />

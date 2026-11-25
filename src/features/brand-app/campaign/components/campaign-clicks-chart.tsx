@@ -1,7 +1,7 @@
 "use client";
 
 import type * as React from "react";
-import { useMemo } from "react";
+import { useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Bar, BarChart, CartesianGrid, XAxis, YAxis } from "recharts";
 import {
   type ChartConfig,
@@ -19,6 +19,45 @@ import { clicksCountLabel } from "@/features/deliverables/tracked-link-clicks";
 const SEGMENT_GAP = 1.5;
 const TOP_RADIUS = 2.5;
 const Y_AXIS_WIDTH = 44;
+const CHART_RIGHT_MARGIN = 8;
+const DEFAULT_CHART_WIDTH = 320;
+export const MIN_X_AXIS_LABEL_GAP_PX = 64;
+
+export function minEdgeGapDays(
+  dayCount: number,
+  plotWidthPx: number,
+  minGapPx = MIN_X_AXIS_LABEL_GAP_PX,
+): number {
+  if (dayCount <= 1 || plotWidthPx <= 0) return Number.POSITIVE_INFINITY;
+  return Math.ceil(minGapPx / (plotWidthPx / dayCount));
+}
+
+export function getXAxisEdgeLabelVisibility({
+  dayCount,
+  todayIndex,
+  plotWidthPx,
+  minGapPx = MIN_X_AXIS_LABEL_GAP_PX,
+}: {
+  dayCount: number;
+  todayIndex: number;
+  plotWidthPx: number;
+  minGapPx?: number;
+}): { showStartLabel: boolean; showEndLabel: boolean } {
+  if (dayCount <= 0) return { showStartLabel: false, showEndLabel: false };
+  const lastIndex = dayCount - 1;
+  if (lastIndex === 0) {
+    return { showStartLabel: todayIndex !== 0, showEndLabel: false };
+  }
+  const minEdgeGap = minEdgeGapDays(dayCount, plotWidthPx, minGapPx);
+  const showStartLabel =
+    todayIndex !== 0 && (todayIndex < 0 || todayIndex >= minEdgeGap);
+  const showEndLabel =
+    todayIndex !== lastIndex &&
+    (todayIndex < 0
+      ? lastIndex >= minEdgeGap
+      : lastIndex - todayIndex >= minEdgeGap);
+  return { showStartLabel, showEndLabel };
+}
 
 type FlatChartDatum = {
   day: string;
@@ -47,6 +86,32 @@ export function CampaignClicksChart({
   scaleMax: number;
   locale: string;
 }) {
+  const containerRef = useRef<HTMLDivElement>(null);
+  const [chartWidth, setChartWidth] = useState(DEFAULT_CHART_WIDTH);
+
+  useLayoutEffect(() => {
+    const el = containerRef.current;
+    if (!el) return;
+
+    const updateWidth = (width: number) => {
+      const rounded = Math.round(width);
+      if (rounded > 0) {
+        setChartWidth((prev) => (prev === rounded ? prev : rounded));
+      }
+    };
+
+    updateWidth(el.getBoundingClientRect().width);
+
+    if (typeof ResizeObserver === "undefined") return;
+    const observer = new ResizeObserver((entries) => {
+      for (const entry of entries) {
+        updateWidth(entry.contentRect.width);
+      }
+    });
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
+
   const visibleSeries = useMemo(
     () => trackedDeliverables.filter((series) => !hiddenIds.has(series.id)),
     [trackedDeliverables, hiddenIds],
@@ -116,6 +181,19 @@ export function CampaignClicksChart({
   const todayIndex = useMemo(
     () => days.findIndex((entry) => entry.isToday),
     [days],
+  );
+
+  const edgeLabelVisibility = useMemo(
+    () =>
+      getXAxisEdgeLabelVisibility({
+        dayCount: days.length,
+        todayIndex,
+        plotWidthPx: Math.max(
+          0,
+          chartWidth - Y_AXIS_WIDTH - CHART_RIGHT_MARGIN,
+        ),
+      }),
+    [days.length, todayIndex, chartWidth],
   );
 
   const hasAnyVisibleMarker = useMemo(
@@ -205,16 +283,8 @@ export function CampaignClicksChart({
     const isEnd = index === lastIndex;
     const isToday = entry.isToday;
 
-    const minEdgeGap = Math.max(2, Math.floor(days.length * 0.08));
-    const showStartLabel =
-      isStart &&
-      !isToday &&
-      (todayIndex < 0 || todayIndex - index >= minEdgeGap);
-    const showEndLabel =
-      isEnd &&
-      !isToday &&
-      !isStart &&
-      (todayIndex < 0 || index - todayIndex >= minEdgeGap);
+    const showStartLabel = isStart && edgeLabelVisibility.showStartLabel;
+    const showEndLabel = isEnd && edgeLabelVisibility.showEndLabel;
 
     let label: string | null = null;
     let textAnchor: "start" | "middle" | "end" = "middle";
@@ -276,7 +346,7 @@ export function CampaignClicksChart({
   };
 
   return (
-    <div>
+    <div ref={containerRef}>
       <ChartContainer
         config={chartConfig}
         role="figure"
@@ -286,7 +356,7 @@ export function CampaignClicksChart({
         <BarChart
           accessibilityLayer
           data={data}
-          margin={{ top: 10, right: 8, bottom: 4, left: 0 }}
+          margin={{ top: 10, right: CHART_RIGHT_MARGIN, bottom: 4, left: 0 }}
           barCategoryGap="22%"
         >
           <CartesianGrid
