@@ -98,9 +98,9 @@ describe("handleBrandCustomerUpdated", () => {
         billingEmail: "billing@acme.test",
         billingAddress: {
           line1: "10 New Road",
-          line2: "Floor 2",
+          line2: null,
           city: "Munich",
-          state: "BE",
+          state: null,
           postalCode: "80331",
           country: "DE",
         },

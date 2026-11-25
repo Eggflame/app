@@ -150,9 +150,9 @@ describe("adminSaveBillingInfoAction", () => {
     expect(stripe.customers.update).toHaveBeenCalledWith("cus_1", {
       address: {
         line1: "1 Main St",
-        line2: undefined,
+        line2: "",
         city: "Berlin",
-        state: undefined,
+        state: "",
         postal_code: "10115",
         country: "DE",
       },
@@ -303,9 +303,9 @@ describe("adminSaveBillingInfoAction", () => {
     expect(stripe.customers.update).toHaveBeenCalledWith("cus_1", {
       address: {
         line1: "1 Main St",
-        line2: undefined,
+        line2: "",
         city: "Berlin",
-        state: undefined,
+        state: "",
         postal_code: "10115",
         country: "DE",
       },
