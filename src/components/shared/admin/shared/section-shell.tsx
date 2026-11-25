@@ -16,7 +16,7 @@ export function SectionShell({
   return (
     <section
       className={cn(
-        "grid gap-x-12 gap-y-4 md:grid-cols-[260px_1fr]",
+        "grid grid-cols-[minmax(0,1fr)] gap-x-12 gap-y-4 md:grid-cols-[260px_minmax(0,1fr)]",
         className,
       )}
     >
@@ -26,7 +26,7 @@ export function SectionShell({
           <p className="text-sm text-muted-foreground">{description}</p>
         )}
       </header>
-      <div className="space-y-4">
+      <div className="min-w-0 space-y-4">
         {children}
         {action && <div className="flex justify-end">{action}</div>}
       </div>
