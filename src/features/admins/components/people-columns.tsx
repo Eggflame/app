@@ -9,9 +9,10 @@ import {
   MemberActions,
 } from "@/features/admins/components/people-columns-actions";
 import { formatDate } from "@/lib/format";
+import { getInitials } from "@/lib/utils";
 
-const ROLE_VARIANT: Record<string, "outline" | "info"> = {
-  owner: "info",
+const ROLE_VARIANT: Record<string, "outline" | "secondary"> = {
+  owner: "secondary",
 };
 
 export type Person =
@@ -48,7 +49,9 @@ export function createPeopleColumns(
       ),
       cell: ({ row }) => {
         const p = row.original;
-        const initials = (p.name || p.email).slice(0, 2).toUpperCase();
+        const initials = getInitials(
+          p.name?.trim() || p.email.split("@")[0] || "",
+        );
         const isInvitation = p.kind === "invitation";
         const isPendingMember = p.kind === "member" && p.status === "invited";
 

@@ -21,9 +21,6 @@ import {
 } from "@/components/ui/sidebar";
 import { BrandThemeSwitch } from "./brand-theme-switch";
 
-const NAV_ACTIVE =
-  "data-[active=true]:bg-foreground/[0.07] dark:data-[active=true]:bg-foreground/[0.08] data-[active=true]:text-foreground data-[active=true]:font-semibold data-[active=true]:before:hidden";
-
 export interface BrandNavCampaign {
   id: string;
   name: string;
@@ -56,12 +53,7 @@ export function BrandSidebar({
         <SidebarGroup>
           <SidebarMenu>
             <SidebarMenuItem>
-              <SidebarMenuButton
-                tooltip="Home"
-                isActive={isHome}
-                className={NAV_ACTIVE}
-                asChild
-              >
+              <SidebarMenuButton tooltip="Home" isActive={isHome} asChild>
                 <Link href="/brand">
                   <Home />
                   <span>Home</span>
@@ -73,7 +65,6 @@ export function BrandSidebar({
               <SidebarMenuButton
                 tooltip="Campaigns"
                 isActive={isCampaignsIndex}
-                className={NAV_ACTIVE}
                 asChild
               >
                 <Link href="/brand/campaigns">
@@ -88,11 +79,7 @@ export function BrandSidebar({
                     const active = pathname === href;
                     return (
                       <SidebarMenuSubItem key={campaign.id}>
-                        <SidebarMenuSubButton
-                          asChild
-                          isActive={active}
-                          className={NAV_ACTIVE}
-                        >
+                        <SidebarMenuSubButton asChild isActive={active}>
                           <Link href={href}>
                             <span className="truncate">{campaign.name}</span>
                           </Link>
@@ -108,7 +95,6 @@ export function BrandSidebar({
               <SidebarMenuButton
                 tooltip="Invoices"
                 isActive={isInvoices}
-                className={NAV_ACTIVE}
                 asChild
               >
                 <Link href="/brand/invoices">
@@ -128,7 +114,6 @@ export function BrandSidebar({
               <SidebarMenuButton
                 tooltip="Settings"
                 isActive={isSettings}
-                className={NAV_ACTIVE}
                 asChild
               >
                 <Link href="/brand/settings">
