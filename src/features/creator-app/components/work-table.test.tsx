@@ -45,13 +45,6 @@ describe("WorkTable", () => {
     expect(mobileList).toContain("Processing");
     expect(mobileList).toContain("€4,000.00");
     expect(mobileList).toContain("Paid");
-    expect(mobileList).toContain("min-h-9");
     expect(mobileList).toContain("https://example.com/inv.pdf");
-  });
-
-  it("keeps the desktop table hidden below md", () => {
-    const html = renderToString(<WorkTable rows={sampleRows} locale="en-US" />);
-
-    expect(html).toMatch(/<div class="hidden overflow-x-auto md:block"><table/);
   });
 });

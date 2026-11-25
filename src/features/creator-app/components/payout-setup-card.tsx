@@ -38,7 +38,12 @@ const CONTENT: Record<Exclude<PayoutSetupState, "verified">, CardContent> = {
         status: "active",
         title: "Connect with Stripe",
         hint: "Have your ID and bank details ready. About five minutes.",
-        trailing: <ConnectStripeButton label="Connect with Stripe" />,
+        trailing: (
+          <ConnectStripeButton
+            label="Connect with Stripe"
+            className="max-md:h-9"
+          />
+        ),
       },
       {
         status: "idle",
@@ -71,7 +76,12 @@ const CONTENT: Record<Exclude<PayoutSetupState, "verified">, CardContent> = {
         status: "attention",
         title: "Update your Stripe account",
         hint: "Usually a document or a bank detail. A couple of minutes.",
-        trailing: <ConnectStripeButton label="Continue on Stripe" />,
+        trailing: (
+          <ConnectStripeButton
+            label="Continue on Stripe"
+            className="max-md:h-9"
+          />
+        ),
       },
     ],
   },

@@ -13,36 +13,23 @@ import type { BrandInvoiceRow } from "../invoices";
 export function createBrandInvoicesColumns({
   showCurrencyCode,
   locale,
-  compact = false,
 }: {
   showCurrencyCode: boolean;
   locale: string;
-  compact?: boolean;
 }): ColumnDef<BrandInvoiceRow>[] {
   return [
     {
       accessorKey: "campaignName",
       header: "Campaign",
-      ...(compact ? {} : { size: 220 }),
-      cell: ({ row }) =>
-        compact ? (
-          <div className="min-w-0 space-y-1 py-0.5">
-            <span
-              className="block truncate font-medium text-foreground"
-              title={row.original.campaignName}
-            >
-              {row.original.campaignName}
-            </span>
-            <StatusBadge status={row.original.status} />
-          </div>
-        ) : (
-          <span
-            className="block truncate font-medium text-foreground"
-            title={row.original.campaignName}
-          >
-            {row.original.campaignName}
-          </span>
-        ),
+      size: 220,
+      cell: ({ row }) => (
+        <span
+          className="block truncate font-medium text-foreground"
+          title={row.original.campaignName}
+        >
+          {row.original.campaignName}
+        </span>
+      ),
     },
     {
       accessorKey: "number",
@@ -116,50 +103,44 @@ export function createBrandInvoicesColumns({
     },
     {
       id: "actions",
-      header: compact ? () => <div className="text-right">Amount</div> : "",
+      header: "",
       size: 148,
       enableSorting: false,
       enableHiding: false,
-      cell: ({ row }) => {
-        const { hostedUrl, isUnpaid } = row.original;
-        const action = hostedUrl ? (
-          isUnpaid ? (
-            <Button asChild size="sm" className="h-9 md:h-8">
-              <a href={hostedUrl} target="_blank" rel="noopener noreferrer">
-                Pay invoice
-                <ExternalLink className="size-3.5" aria-hidden />
-              </a>
-            </Button>
-          ) : (
-            <a
-              href={hostedUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex min-h-9 -my-1.5 items-center gap-1 py-1.5 text-[13px] font-semibold text-muted-foreground hover:text-foreground transition-colors md:my-0 md:min-h-0 md:py-0"
-            >
-              View
-              <ExternalLink className="size-3.5" aria-hidden />
-            </a>
-          )
-        ) : null;
-
-        if (compact) {
-          return (
-            <div className="flex flex-col items-end gap-1.5 py-0.5">
-              <MoneyCell
-                amountCents={row.original.amountDueCents}
-                currency={row.original.currency}
-                showCurrencyCode={showCurrencyCode}
-                locale={locale}
-              />
-              {action}
-            </div>
-          );
-        }
-
-        if (!action) return null;
-        return <div className="flex justify-end">{action}</div>;
-      },
+      cell: ({ row }) =>
+        row.original.hostedUrl ? (
+          <div className="flex justify-end">
+            <BrandInvoiceAction row={row.original} />
+          </div>
+        ) : null,
     },
   ];
+}
+
+export function BrandInvoiceAction({ row }: { row: BrandInvoiceRow }) {
+  const { hostedUrl, isUnpaid } = row;
+  if (!hostedUrl) return null;
+
+  if (isUnpaid) {
+    return (
+      <Button asChild size="sm" className="max-md:h-9">
+        <a href={hostedUrl} target="_blank" rel="noopener noreferrer">
+          Pay invoice
+          <ExternalLink className="size-3.5" aria-hidden />
+        </a>
+      </Button>
+    );
+  }
+
+  return (
+    <a
+      href={hostedUrl}
+      target="_blank"
+      rel="noopener noreferrer"
+      className="inline-flex items-center gap-1 text-[13px] font-semibold text-muted-foreground hover:text-foreground transition-colors max-md:min-h-9"
+    >
+      View
+      <ExternalLink className="size-3.5" aria-hidden />
+    </a>
+  );
 }

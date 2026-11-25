@@ -326,7 +326,7 @@ export function CampaignPostsTable({
                             {post.brief.trim().length > 0 ? (
                               <RichTextContent
                                 markdown={post.brief}
-                                className="break-words text-sm leading-relaxed text-foreground"
+                                className="text-sm max-md:break-words leading-relaxed text-foreground"
                               />
                             ) : (
                               <EmptyState

@@ -5,7 +5,6 @@ import { useAction } from "next-safe-action/hooks";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { connectStripeAction } from "@/features/creator-app/actions/connect-stripe";
-import { cn } from "@/lib/utils";
 
 export function ConnectStripeButton({
   label,
@@ -35,7 +34,7 @@ export function ConnectStripeButton({
       variant={variant}
       onClick={connect}
       disabled={isBusy}
-      className={cn("h-9 md:h-8", className)}
+      className={className}
     >
       {label}
       {isBusy ? <Loader2 className="animate-spin" /> : <ExternalLink />}

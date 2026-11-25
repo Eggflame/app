@@ -1,13 +1,8 @@
 import { renderToString } from "react-dom/server";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { BrandInvoicesView } from "./brand-invoices-view";
 
-const mobileState = vi.hoisted(() => ({ value: false }));
-
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }) }));
-vi.mock("@/hooks/use-mobile", () => ({
-  useIsMobile: () => mobileState.value,
-}));
 
 const sampleRow = {
   id: "inv_1",
@@ -25,10 +20,6 @@ const sampleRow = {
 };
 
 describe("BrandInvoicesView", () => {
-  beforeEach(() => {
-    mobileState.value = false;
-  });
-
   it("scrolls the table sideways inside its own box, campaign first", () => {
     const html = renderToString(
       <BrandInvoicesView
@@ -44,8 +35,7 @@ describe("BrandInvoicesView", () => {
     expect(html).toMatch(/data-slot="table-container"[^>]*overflow-x-auto/);
   });
 
-  it("hides secondary columns on mobile while keeping campaign, status, amount, and Pay invoice visible", () => {
-    mobileState.value = true;
+  it("lists campaign, status, amount and Pay invoice for phones, and hides the table there", () => {
     const html = renderToString(
       <BrandInvoicesView
         rows={[sampleRow]}
@@ -55,19 +45,28 @@ describe("BrandInvoicesView", () => {
       />,
     );
 
-    const headers = [...html.matchAll(/<th[^>]*>(.*?)<\/th>/g)].map(
-      (m) => m[1],
-    );
-    expect(headers).toHaveLength(2);
-    expect(html).not.toContain("EGG-0042");
-    expect(html).not.toContain(">Issued<");
-    expect(html).not.toContain(">Due<");
-    expect(html).toContain("Vectorbase 2.0 launch");
-    expect(html).toContain("overdue");
-    expect(html).toContain("€18,500.00");
-    expect(html).toContain("Pay invoice");
+    const phoneList = html.match(/<ul[^>]*md:hidden[^>]*>.*?<\/ul>/)?.[0] ?? "";
+    expect(phoneList).toContain("Vectorbase 2.0 launch");
+    expect(phoneList).toContain('href="/brand/campaigns/cmp_1"');
+    expect(phoneList).toMatch(/overdue/i);
+    expect(phoneList).toContain("€18,500.00");
+    expect(phoneList).toContain("Pay invoice");
+    expect(phoneList).not.toContain("EGG-0042");
+    expect(html).toMatch(/class="[^"]*max-md:hidden[^"]*"[^>]*>.*<table/);
+  });
 
-    const firstHeader = html.match(/<th[^>]*>/)?.[0] ?? "";
-    expect(firstHeader).not.toContain("width:");
+  it("shows only the table empty state when there are no invoices", () => {
+    const html = renderToString(
+      <BrandInvoicesView
+        rows={[]}
+        unpaidTotals={[]}
+        defaultCurrency="EUR"
+        locale="en-US"
+      />,
+    );
+
+    expect(html).not.toContain("<ul");
+    expect(html).not.toContain("max-md:hidden");
+    expect(html).toContain("No invoices yet");
   });
 });

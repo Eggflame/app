@@ -119,7 +119,7 @@ export function CampaignDetail({
             </p>
           </div>
           {notice.hostedUrl && (
-            <Button asChild size="sm" className="h-9 md:h-8">
+            <Button asChild size="sm" className="max-md:h-9">
               <a
                 href={notice.hostedUrl}
                 target="_blank"

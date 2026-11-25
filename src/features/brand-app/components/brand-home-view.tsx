@@ -86,7 +86,7 @@ export function BrandHomeView({
                       )}
                     </span>
                     {invoice.hostedUrl && (
-                      <Button asChild size="sm" className="h-9 md:h-8">
+                      <Button asChild size="sm" className="max-md:h-9">
                         <a
                           href={invoice.hostedUrl}
                           target="_blank"
