@@ -49,13 +49,6 @@ export const banUserSchema = z.object({
 
 export type BanUserInput = z.infer<typeof banUserSchema>;
 
-export const updateAccountSchema = z.object({
-  name: z.string().min(1, "Name is required"),
-  email: z.email("Invalid email address"),
-});
-
-export type UpdateAccountInput = z.infer<typeof updateAccountSchema>;
-
 export const changePasswordSchema = z
   .object({
     currentPassword: z.string().min(1, "Current password is required"),
