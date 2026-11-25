@@ -248,17 +248,28 @@ describe("adminSaveBillingInfoAction", () => {
     expect(db.brand.update).toHaveBeenCalledOnce();
   });
 
-  it("writes the normalized billing payload to the database", async () => {
+  it("writes the normalized billing payload to the database and sends line2 and state to Stripe", async () => {
     await adminSaveBillingInfoAction({
       ...VALID_INPUT,
       billingAddress: {
         ...VALID_INPUT.billingAddress,
-        line2: "Floor 3",
-        state: "BE",
+        line2: " Floor 3 ",
+        state: " BE ",
       },
       paymentTerms: 45,
     });
 
+    expect(stripe.customers.update).toHaveBeenCalledWith("cus_1", {
+      address: {
+        line1: "1 Main St",
+        line2: "Floor 3",
+        city: "Berlin",
+        state: "BE",
+        postal_code: "10115",
+        country: "DE",
+      },
+      email: "billing@acme.test",
+    });
     expect(db.brand.update).toHaveBeenCalledWith({
       where: { id: "brd_1" },
       data: {
@@ -277,6 +288,43 @@ describe("adminSaveBillingInfoAction", () => {
         paymentTerms: 45,
       },
     });
+  });
+
+  it("clears line2 and state to null in the database when submitted empty", async () => {
+    await adminSaveBillingInfoAction({
+      ...VALID_INPUT,
+      billingAddress: {
+        ...VALID_INPUT.billingAddress,
+        line2: "",
+        state: "   ",
+      },
+    });
+
+    expect(stripe.customers.update).toHaveBeenCalledWith("cus_1", {
+      address: {
+        line1: "1 Main St",
+        line2: undefined,
+        city: "Berlin",
+        state: undefined,
+        postal_code: "10115",
+        country: "DE",
+      },
+      email: "billing@acme.test",
+    });
+    expect(db.brand.update).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({
+          billingAddress: {
+            line1: "1 Main St",
+            line2: null,
+            city: "Berlin",
+            state: null,
+            postalCode: "10115",
+            country: "DE",
+          },
+        }),
+      }),
+    );
   });
 
   it("maps a failed database write to a Billing info save error", async () => {

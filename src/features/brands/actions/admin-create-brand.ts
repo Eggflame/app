@@ -8,7 +8,7 @@ import {
   updateOrganization,
 } from "@/features/admins/db";
 import { createBrand } from "@/features/brands/db";
-import { createBrandSchema } from "@/features/brands/schema";
+import { createBrandSchema, normalizeAddress } from "@/features/brands/schema";
 import { createStripeCustomer } from "@/features/brands/stripe";
 import { auth } from "@/lib/auth";
 import { logger } from "@/lib/logger";
@@ -113,14 +113,7 @@ export const adminCreateBrandAction = adminActionClient
         billingEmail,
         taxId: taxId ?? null,
         taxIdType: taxIdType || null,
-        billingAddress: {
-          line1: billingAddress.line1,
-          line2: billingAddress.line2 ?? null,
-          city: billingAddress.city,
-          state: billingAddress.state ?? null,
-          postalCode: billingAddress.postalCode,
-          country: billingAddress.country,
-        },
+        billingAddress: normalizeAddress(billingAddress),
       });
 
       logger.info(`Brand created with ID ${organization.id}`);

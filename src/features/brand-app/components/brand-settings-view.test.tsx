@@ -12,10 +12,13 @@ function render() {
   return renderToString(
     <BrandSettingsView
       brandName="Vectorbase"
+      userName="Maya Hoffmann"
       billingEmail="billing@vectorbase.dev"
       billingAddress={{
         line1: "Torstrasse 140",
+        line2: "Floor 3",
         city: "Berlin",
+        state: "BE",
         postalCode: "10119",
         country: "DE",
       }}
@@ -59,11 +62,27 @@ describe("BrandSettingsView", () => {
     expect(render()).toMatch(/<form[^>]*novalidate/i);
   });
 
-  it("links the Country and Tax ID type labels to their inputs", () => {
+  it("links the address, Country and Tax ID type labels to their inputs", () => {
     const html = render();
+    expect(html).toContain('for="billingLine2"');
+    expect(html).toContain('id="billingLine2"');
+    expect(html).toContain("Address line 2");
+    expect(html).toContain('for="billingState"');
+    expect(html).toContain('id="billingState"');
+    expect(html).toContain("State or province");
     expect(html).toContain('for="billingCountry"');
     expect(html).toContain('id="billingCountry"');
     expect(html).toContain('for="taxIdType"');
     expect(html).toContain('id="taxIdType"');
+  });
+
+  it("renders the shared Account section with name and password fields", () => {
+    const html = render();
+    expect(html).toContain("Account");
+    expect(html).toContain("Your name");
+    expect(html).toContain('value="Maya Hoffmann"');
+    expect(html).toContain("Current password");
+    expect(html).toContain("New password");
+    expect(html).toContain("Confirm new password");
   });
 });

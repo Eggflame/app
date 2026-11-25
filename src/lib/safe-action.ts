@@ -115,3 +115,50 @@ export const brandActionClient = sessionActionClient
     }
     return result;
   });
+
+type OrganizationKind = "brand" | "creator";
+
+export const organizationActionClient = sessionActionClient
+  .use(async ({ next, ctx }) => {
+    if (ctx.user.role === "admin") {
+      throw new ActionError("Unauthorized");
+    }
+
+    const [brand, creator] = await Promise.all([
+      getBrandForMember(ctx.user.id, ctx.session.activeOrganizationId),
+      getCreatorForMember(ctx.user.id, ctx.session.activeOrganizationId),
+    ]);
+
+    let resolved: {
+      organization: { id: string; name: string };
+      kind: OrganizationKind;
+    } | null = null;
+
+    if (brand) {
+      resolved = {
+        organization: brand.organization,
+        kind: "brand",
+      };
+    } else if (creator) {
+      resolved = {
+        organization: {
+          id: creator.organization.id,
+          name: creator.organization.name,
+        },
+        kind: "creator",
+      };
+    }
+
+    if (!resolved) {
+      throw new ActionError("Unauthorized");
+    }
+
+    return next({ ctx: resolved });
+  })
+  .use(async ({ next, ctx }) => {
+    const result = await next();
+    if (result.success) {
+      revalidatePath(ctx.kind === "brand" ? "/brand" : "/creator", "layout");
+    }
+    return result;
+  });

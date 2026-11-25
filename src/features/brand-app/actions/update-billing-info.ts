@@ -1,7 +1,10 @@
 "use server";
 
 import { updateBrand } from "@/features/brands/db";
-import { brandBillingInfoSchema } from "@/features/brands/schema";
+import {
+  brandBillingInfoSchema,
+  normalizeAddress,
+} from "@/features/brands/schema";
 import { syncBillingToStripe } from "@/features/brands/stripe";
 import { failStep } from "@/lib/action-errors";
 import { logger } from "@/lib/logger";
@@ -38,14 +41,7 @@ export const brandUpdateBillingInfoAction = brandActionClient
     try {
       await updateBrand(brand.id, {
         billingEmail,
-        billingAddress: {
-          line1: billingAddress.line1,
-          line2: billingAddress.line2 ?? null,
-          city: billingAddress.city,
-          state: billingAddress.state ?? null,
-          postalCode: billingAddress.postalCode,
-          country: billingAddress.country,
-        },
+        billingAddress: normalizeAddress(billingAddress),
         taxId: taxId || null,
         taxIdType: taxIdType || null,
       });

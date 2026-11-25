@@ -2,13 +2,13 @@
 
 import { isAPIError } from "better-auth/api";
 import { headers } from "next/headers";
-import { yourNameSchema } from "@/features/creator-app/schema";
+import { accountNameSchema } from "@/features/account/schema";
 import { auth } from "@/lib/auth";
 import { logger } from "@/lib/logger";
-import { ActionError, creatorActionClient } from "@/lib/safe-action";
+import { ActionError, organizationActionClient } from "@/lib/safe-action";
 
-export const updateYourNameAction = creatorActionClient
-  .inputSchema(yourNameSchema)
+export const updateAccountNameAction = organizationActionClient
+  .inputSchema(accountNameSchema)
   .action(async ({ parsedInput }) => {
     try {
       await auth.api.updateUser({
@@ -16,7 +16,7 @@ export const updateYourNameAction = creatorActionClient
         headers: await headers(),
       });
     } catch (error) {
-      logger.error({ err: error }, "Failed to update creator user name");
+      logger.error({ err: error }, "Failed to update account name");
       if (isAPIError(error)) throw new ActionError(error.message);
       throw new ActionError("Could not save your name");
     }

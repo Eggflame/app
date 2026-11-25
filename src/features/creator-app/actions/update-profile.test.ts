@@ -3,17 +3,9 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 vi.mock("@/lib/safe-action");
 vi.mock("@/lib/prisma");
 vi.mock("@/lib/logger");
-vi.mock("@/lib/auth", () => ({
-  auth: { api: { updateUser: vi.fn() } },
-}));
-vi.mock("next/headers", () => ({
-  headers: vi.fn(async () => new Headers({ cookie: "session=1" })),
-}));
 
 import { updateCountryAction } from "@/features/creator-app/actions/update-country";
 import { updateCreatorNameAction } from "@/features/creator-app/actions/update-creator-name";
-import { updateYourNameAction } from "@/features/creator-app/actions/update-your-name";
-import { auth } from "@/lib/auth";
 import { db } from "@/lib/prisma";
 import { setActor } from "@/test/actor";
 import { resolve } from "@/test/helpers";
@@ -66,31 +58,6 @@ describe("updateCreatorNameAction", () => {
     const result = await updateCreatorNameAction({ name: "Sam Studio" });
 
     expect(result).toEqual({ serverError: "Unauthorized" });
-  });
-});
-
-describe("updateYourNameAction", () => {
-  beforeEach(() => {
-    vi.clearAllMocks();
-    signInAsCreator();
-    resolve(auth.api.updateUser, {});
-  });
-
-  it("updates the signed-in user's name", async () => {
-    const result = await updateYourNameAction({ name: "Sam Rivera" });
-
-    expect(auth.api.updateUser).toHaveBeenCalledWith({
-      body: { name: "Sam Rivera" },
-      headers: expect.any(Headers),
-    });
-    expect(result).toEqual({ data: { name: "Sam Rivera" } });
-  });
-
-  it("rejects a blank name", async () => {
-    const result = await updateYourNameAction({ name: "   " });
-
-    expect(result).toHaveProperty("validationErrors");
-    expect(auth.api.updateUser).not.toHaveBeenCalled();
   });
 });
 

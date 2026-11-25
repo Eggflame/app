@@ -110,38 +110,37 @@ export function BrandBillingForm({
             )}
           />
 
-          <Controller
-            control={form.control}
-            name="billingAddress.line1"
-            render={({ field, fieldState }) => (
-              <Field data-invalid={fieldState.invalid || undefined}>
-                <FieldLabel htmlFor="billingLine1" required>
-                  Address
-                </FieldLabel>
-                <Input
-                  {...field}
-                  id="billingLine1"
-                  placeholder="Street address"
-                  aria-invalid={fieldState.invalid || undefined}
-                />
-                <FieldError errors={[fieldState.error]} />
-              </Field>
-            )}
-          />
-
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <Controller
               control={form.control}
-              name="billingAddress.postalCode"
+              name="billingAddress.line1"
               render={({ field, fieldState }) => (
                 <Field data-invalid={fieldState.invalid || undefined}>
-                  <FieldLabel htmlFor="billingPostalCode" required>
-                    Postal code
+                  <FieldLabel htmlFor="billingLine1" required>
+                    Address line 1
                   </FieldLabel>
                   <Input
                     {...field}
-                    id="billingPostalCode"
-                    placeholder="Postal code"
+                    id="billingLine1"
+                    placeholder="Street address"
+                    aria-invalid={fieldState.invalid || undefined}
+                  />
+                  <FieldError errors={[fieldState.error]} />
+                </Field>
+              )}
+            />
+
+            <Controller
+              control={form.control}
+              name="billingAddress.line2"
+              render={({ field, fieldState }) => (
+                <Field data-invalid={fieldState.invalid || undefined}>
+                  <FieldLabel htmlFor="billingLine2">Address line 2</FieldLabel>
+                  <Input
+                    {...field}
+                    value={field.value ?? ""}
+                    id="billingLine2"
+                    placeholder="Apt, suite, etc."
                     aria-invalid={fieldState.invalid || undefined}
                   />
                   <FieldError errors={[fieldState.error]} />
@@ -161,6 +160,45 @@ export function BrandBillingForm({
                     {...field}
                     id="billingCity"
                     placeholder="City"
+                    aria-invalid={fieldState.invalid || undefined}
+                  />
+                  <FieldError errors={[fieldState.error]} />
+                </Field>
+              )}
+            />
+
+            <Controller
+              control={form.control}
+              name="billingAddress.state"
+              render={({ field, fieldState }) => (
+                <Field data-invalid={fieldState.invalid || undefined}>
+                  <FieldLabel htmlFor="billingState">
+                    State or province
+                  </FieldLabel>
+                  <Input
+                    {...field}
+                    value={field.value ?? ""}
+                    id="billingState"
+                    placeholder="State or province"
+                    aria-invalid={fieldState.invalid || undefined}
+                  />
+                  <FieldError errors={[fieldState.error]} />
+                </Field>
+              )}
+            />
+
+            <Controller
+              control={form.control}
+              name="billingAddress.postalCode"
+              render={({ field, fieldState }) => (
+                <Field data-invalid={fieldState.invalid || undefined}>
+                  <FieldLabel htmlFor="billingPostalCode" required>
+                    Postal code
+                  </FieldLabel>
+                  <Input
+                    {...field}
+                    id="billingPostalCode"
+                    placeholder="Postal code"
                     aria-invalid={fieldState.invalid || undefined}
                   />
                   <FieldError errors={[fieldState.error]} />

@@ -143,4 +143,39 @@ export const brandActionClient = createClient(async (actor) => {
   };
 });
 
+export const organizationActionClient = createClient(async (actor) => {
+  requireSession(actor);
+  if (actor.user.role === "admin") {
+    throw new ActionError("Unauthorized");
+  }
+  const [{ getBrandForMember }, { getCreatorForMember }] = await Promise.all([
+    import("@/features/brand-app/db"),
+    import("@/features/creator-app/db"),
+  ]);
+  const [brand, creator] = await Promise.all([
+    getBrandForMember(actor.user.id, actor.session.activeOrganizationId),
+    getCreatorForMember(actor.user.id, actor.session.activeOrganizationId),
+  ]);
+  if (brand) {
+    return {
+      user: actor.user,
+      session: actor.session,
+      organization: brand.organization,
+      kind: "brand" as const,
+    };
+  }
+  if (creator) {
+    return {
+      user: actor.user,
+      session: actor.session,
+      organization: {
+        id: creator.organization.id,
+        name: creator.organization.name,
+      },
+      kind: "creator" as const,
+    };
+  }
+  throw new ActionError("Unauthorized");
+});
+
 beforeEach(resetActor);

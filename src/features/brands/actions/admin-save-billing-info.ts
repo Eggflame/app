@@ -5,7 +5,10 @@ import {
   isBrandCurrencyLocked,
   updateBrand,
 } from "@/features/brands/db";
-import { adminBillingInfoSchema } from "@/features/brands/schema";
+import {
+  adminBillingInfoSchema,
+  normalizeAddress,
+} from "@/features/brands/schema";
 import { syncBillingToStripe } from "@/features/brands/stripe";
 import { failStep } from "@/lib/action-errors";
 import { logger } from "@/lib/logger";
@@ -66,14 +69,7 @@ export const adminSaveBillingInfoAction = adminActionClient
     try {
       await updateBrand(brand.id, {
         billingEmail,
-        billingAddress: {
-          line1: billingAddress.line1,
-          line2: billingAddress.line2 ?? null,
-          city: billingAddress.city,
-          state: billingAddress.state ?? null,
-          postalCode: billingAddress.postalCode,
-          country: billingAddress.country,
-        },
+        billingAddress: normalizeAddress(billingAddress),
         taxId: taxId || null,
         taxIdType: taxIdType || null,
         currency,

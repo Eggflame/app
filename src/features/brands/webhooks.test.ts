@@ -110,6 +110,32 @@ describe("handleBrandCustomerUpdated", () => {
     });
   });
 
+  it("mirrors non-null line2 and state from Stripe onto the brand", async () => {
+    setBrand({ id: "brand_1", billingAddress: existingAddress });
+
+    await handleBrandCustomerUpdated(
+      customer({
+        address: {
+          line1: "10 New Road",
+          line2: "Suite 8",
+          city: "Munich",
+          state: "BY",
+          postal_code: "80331",
+          country: "DE",
+        },
+      }),
+    );
+
+    expect(updateData().billingAddress).toEqual({
+      line1: "10 New Road",
+      line2: "Suite 8",
+      city: "Munich",
+      state: "BY",
+      postalCode: "80331",
+      country: "DE",
+    });
+  });
+
   it("falls back to the stored address for fields Stripe left null", async () => {
     setBrand({ id: "brand_1", billingAddress: existingAddress });
 

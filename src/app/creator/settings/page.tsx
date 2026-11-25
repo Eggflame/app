@@ -1,8 +1,8 @@
+import { AccountSettings } from "@/features/account/components/account-settings";
 import { ConnectStripeButton } from "@/features/creator-app/components/connect-stripe-button";
 import { ChannelsForm } from "@/features/creator-app/components/settings/channels-form";
 import { CountryField } from "@/features/creator-app/components/settings/country-field";
 import { InlineNameField } from "@/features/creator-app/components/settings/inline-name-field";
-import { PasswordForm } from "@/features/creator-app/components/settings/password-form";
 import { PayoutStatus } from "@/features/creator-app/components/settings/payout-status";
 import { SettingsSection } from "@/features/creator-app/components/settings/settings-section";
 import { getCreatorChannels } from "@/features/creator-app/db";
@@ -25,13 +25,7 @@ export default async function CreatorSettingsPage() {
           description="How brands and Eggflame see you. Saves when you leave a field."
         >
           <div className="grid gap-4 sm:grid-cols-2">
-            <InlineNameField
-              field="creatorName"
-              defaultValue={organization.name}
-            />
-            <InlineNameField field="yourName" defaultValue={user.name} />
-          </div>
-          <div className="sm:max-w-[calc(50%-0.5rem)]">
+            <InlineNameField defaultValue={organization.name} />
             <CountryField
               defaultValue={creator.taxCountry}
               lockedByStripe={Boolean(creator.stripeAccountId)}
@@ -56,11 +50,8 @@ export default async function CreatorSettingsPage() {
             />
           </div>
         </SettingsSection>
-        <SettingsSection
-          title="Password"
-          description="Change the password you log in with."
-        >
-          <PasswordForm />
+        <SettingsSection title="Account" description="Your name and password.">
+          <AccountSettings userName={user.name} />
         </SettingsSection>
       </div>
     </div>

@@ -14,6 +14,17 @@ export const addressSchema = z.object({
   country: z.string().min(1, "Country is required"),
 });
 
+export function normalizeAddress(address: z.infer<typeof addressSchema>) {
+  return {
+    line1: address.line1,
+    line2: address.line2?.trim() || null,
+    city: address.city,
+    state: address.state?.trim() || null,
+    postalCode: address.postalCode,
+    country: address.country,
+  };
+}
+
 const billingFieldsShape = {
   billingEmail: z.email("Invalid email address"),
   billingAddress: addressSchema,

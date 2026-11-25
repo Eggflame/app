@@ -152,4 +152,80 @@ describe("brandUpdateBillingInfoAction", () => {
       owner: { type: "customer", customer: "cus_vb" },
     });
   });
+
+  it("sends line2 and state to Stripe and saves them to the database", async () => {
+    const result = await brandUpdateBillingInfoAction({
+      ...VALID_INPUT,
+      billingAddress: {
+        ...VALID_INPUT.billingAddress,
+        line2: "  Suite 400 ",
+        state: " Berlin ",
+      },
+    });
+
+    expect(result).toEqual({ data: { success: true } });
+    expect(stripe.customers.update).toHaveBeenCalledWith("cus_vb", {
+      address: {
+        line1: "Torstrasse 140",
+        line2: "Suite 400",
+        city: "Berlin",
+        state: "Berlin",
+        postal_code: "10119",
+        country: "DE",
+      },
+      email: "billing@vectorbase.dev",
+    });
+    expect(db.brand.update).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({
+          billingAddress: {
+            line1: "Torstrasse 140",
+            line2: "Suite 400",
+            city: "Berlin",
+            state: "Berlin",
+            postalCode: "10119",
+            country: "DE",
+          },
+        }),
+      }),
+    );
+  });
+
+  it("clears line2 and state when submitted as empty strings", async () => {
+    const result = await brandUpdateBillingInfoAction({
+      ...VALID_INPUT,
+      billingAddress: {
+        ...VALID_INPUT.billingAddress,
+        line2: "",
+        state: "   ",
+      },
+    });
+
+    expect(result).toEqual({ data: { success: true } });
+    expect(stripe.customers.update).toHaveBeenCalledWith("cus_vb", {
+      address: {
+        line1: "Torstrasse 140",
+        line2: undefined,
+        city: "Berlin",
+        state: undefined,
+        postal_code: "10119",
+        country: "DE",
+      },
+      email: "billing@vectorbase.dev",
+    });
+    expect(db.brand.update).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({
+          billingAddress: {
+            line1: "Torstrasse 140",
+            line2: null,
+            city: "Berlin",
+            state: null,
+            postalCode: "10119",
+            country: "DE",
+          },
+        }),
+      }),
+    );
+  });
 });

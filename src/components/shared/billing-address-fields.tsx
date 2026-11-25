@@ -1,5 +1,6 @@
 "use client";
 
+import { useId } from "react";
 import {
   type Control,
   Controller,
@@ -10,12 +11,6 @@ import { CountryCombobox } from "@/components/ui/country-combobox";
 import { Field, FieldError, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 
-/**
- * Field paths for a billing/registered address, supplied by the parent form so
- * the component stays generic. Each parent declares the address at a different
- * path (`billingAddress.line1`, flat `line1`, `address.line1`), and passing the
- * typed `FieldPath<T>` keeps every binding type-checked with no casts.
- */
 export interface AddressFieldNames<T extends FieldValues> {
   line1: FieldPath<T>;
   line2: FieldPath<T>;
@@ -38,6 +33,8 @@ export function BillingAddressFields<T extends FieldValues>({
   names,
   required = [],
 }: BillingAddressFieldsProps<T>) {
+  const idPrefix = useId();
+
   return (
     <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
       <Controller
@@ -45,10 +42,14 @@ export function BillingAddressFields<T extends FieldValues>({
         name={names.line1}
         render={({ field, fieldState }) => (
           <Field data-invalid={fieldState.invalid || undefined}>
-            <FieldLabel required={required.includes("line1")}>
+            <FieldLabel
+              htmlFor={`${idPrefix}-line1`}
+              required={required.includes("line1")}
+            >
               Address line 1
             </FieldLabel>
             <Input
+              id={`${idPrefix}-line1`}
               name={field.name}
               ref={field.ref}
               value={String(field.value ?? "")}
@@ -66,10 +67,14 @@ export function BillingAddressFields<T extends FieldValues>({
         name={names.line2}
         render={({ field, fieldState }) => (
           <Field data-invalid={fieldState.invalid || undefined}>
-            <FieldLabel required={required.includes("line2")}>
+            <FieldLabel
+              htmlFor={`${idPrefix}-line2`}
+              required={required.includes("line2")}
+            >
               Address line 2
             </FieldLabel>
             <Input
+              id={`${idPrefix}-line2`}
               name={field.name}
               ref={field.ref}
               value={String(field.value ?? "")}
@@ -87,8 +92,14 @@ export function BillingAddressFields<T extends FieldValues>({
         name={names.city}
         render={({ field, fieldState }) => (
           <Field data-invalid={fieldState.invalid || undefined}>
-            <FieldLabel required={required.includes("city")}>City</FieldLabel>
+            <FieldLabel
+              htmlFor={`${idPrefix}-city`}
+              required={required.includes("city")}
+            >
+              City
+            </FieldLabel>
             <Input
+              id={`${idPrefix}-city`}
               name={field.name}
               ref={field.ref}
               value={String(field.value ?? "")}
@@ -106,16 +117,20 @@ export function BillingAddressFields<T extends FieldValues>({
         name={names.state}
         render={({ field, fieldState }) => (
           <Field data-invalid={fieldState.invalid || undefined}>
-            <FieldLabel required={required.includes("state")}>
-              State / Province
+            <FieldLabel
+              htmlFor={`${idPrefix}-state`}
+              required={required.includes("state")}
+            >
+              State or province
             </FieldLabel>
             <Input
+              id={`${idPrefix}-state`}
               name={field.name}
               ref={field.ref}
               value={String(field.value ?? "")}
               onChange={field.onChange}
               onBlur={field.onBlur}
-              placeholder="State"
+              placeholder="State or province"
               aria-invalid={fieldState.invalid || undefined}
             />
             <FieldError errors={[fieldState.error]} />
@@ -127,10 +142,14 @@ export function BillingAddressFields<T extends FieldValues>({
         name={names.postalCode}
         render={({ field, fieldState }) => (
           <Field data-invalid={fieldState.invalid || undefined}>
-            <FieldLabel required={required.includes("postalCode")}>
+            <FieldLabel
+              htmlFor={`${idPrefix}-postalCode`}
+              required={required.includes("postalCode")}
+            >
               Postal code
             </FieldLabel>
             <Input
+              id={`${idPrefix}-postalCode`}
               name={field.name}
               ref={field.ref}
               value={String(field.value ?? "")}
@@ -148,10 +167,14 @@ export function BillingAddressFields<T extends FieldValues>({
         name={names.country}
         render={({ field, fieldState }) => (
           <Field data-invalid={fieldState.invalid || undefined}>
-            <FieldLabel required={required.includes("country")}>
+            <FieldLabel
+              htmlFor={`${idPrefix}-country`}
+              required={required.includes("country")}
+            >
               Country
             </FieldLabel>
             <CountryCombobox
+              id={`${idPrefix}-country`}
               value={String(field.value ?? "")}
               onChange={field.onChange}
               invalid={fieldState.invalid}

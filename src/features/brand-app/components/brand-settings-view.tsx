@@ -1,6 +1,7 @@
 import { SectionShell } from "@/components/shared/admin/shared/section-shell";
 import { StatusBadge } from "@/components/shared/status-badge";
 import { Separator } from "@/components/ui/separator";
+import { AccountSettings } from "@/features/account/components/account-settings";
 import { formatUtcShortDay } from "../home";
 import { type BrandTeamMemberRow, formatBrandPaymentTerms } from "../settings";
 import { BrandBillingForm } from "./brand-billing-form";
@@ -8,6 +9,7 @@ import { BrandPageTitle } from "./brand-headings";
 
 interface BrandSettingsViewProps {
   brandName: string;
+  userName: string;
   billingEmail: string | null;
   billingAddress: {
     line1: string;
@@ -27,6 +29,7 @@ interface BrandSettingsViewProps {
 
 export function BrandSettingsView({
   brandName,
+  userName,
   billingEmail,
   billingAddress,
   taxId,
@@ -128,6 +131,12 @@ export function BrandSettingsView({
             You are the only member on this account.
           </p>
         )}
+      </SectionShell>
+
+      <Separator />
+
+      <SectionShell title="Account" description="Your name and password.">
+        <AccountSettings userName={userName} />
       </SectionShell>
     </div>
   );

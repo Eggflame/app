@@ -6,10 +6,6 @@ export const creatorNameSchema = z.object({
   name: z.string().trim().min(2, "Name must be at least 2 characters"),
 });
 
-export const yourNameSchema = z.object({
-  name: z.string().trim().min(1, "Name is required"),
-});
-
 export const countrySchema = z.object({
   country: z.enum(STRIPE_CONNECT_COUNTRY_CODES, "Choose a supported country"),
 });

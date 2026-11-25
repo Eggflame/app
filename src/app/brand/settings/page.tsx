@@ -23,6 +23,7 @@ export default async function BrandSettingsPage() {
   return (
     <BrandSettingsView
       brandName={brand.name}
+      userName={user.name}
       billingEmail={settings.billingEmail}
       billingAddress={settings.billingAddress}
       taxId={settings.taxId}

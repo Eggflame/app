@@ -310,6 +310,62 @@ describe("adminCreateBrandAction", () => {
     expect(text).not.toContain(VALID_INPUT.ownerName);
   });
 
+  it("normalizes empty line2 and state to null in DB and undefined in Stripe", async () => {
+    await adminCreateBrandAction({
+      ...VALID_INPUT,
+      billingAddress: {
+        ...VALID_INPUT.billingAddress,
+        line2: "",
+        state: "   ",
+      },
+    });
+
+    expect(stripe.customers.create).toHaveBeenCalledWith(
+      expect.objectContaining({
+        address: expect.objectContaining({
+          line2: undefined,
+          state: undefined,
+        }),
+      }),
+    );
+    expect(db.brand.create).toHaveBeenCalledWith({
+      data: expect.objectContaining({
+        billingAddress: expect.objectContaining({
+          line2: null,
+          state: null,
+        }),
+      }),
+    });
+  });
+
+  it("sends provided line2 and state to Stripe and saves them to DB", async () => {
+    await adminCreateBrandAction({
+      ...VALID_INPUT,
+      billingAddress: {
+        ...VALID_INPUT.billingAddress,
+        line2: " Suite 5 ",
+        state: " NH ",
+      },
+    });
+
+    expect(stripe.customers.create).toHaveBeenCalledWith(
+      expect.objectContaining({
+        address: expect.objectContaining({
+          line2: "Suite 5",
+          state: "NH",
+        }),
+      }),
+    );
+    expect(db.brand.create).toHaveBeenCalledWith({
+      data: expect.objectContaining({
+        billingAddress: expect.objectContaining({
+          line2: "Suite 5",
+          state: "NH",
+        }),
+      }),
+    });
+  });
+
   it("logs the owner by user ID", async () => {
     await adminCreateBrandAction(VALID_INPUT);
 
