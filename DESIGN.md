@@ -20,6 +20,7 @@ colors:
   # Brand
   primary: "oklch(0.585 0.2 36.18)"
   primary-hover: "oklch(0.54 0.2 36.18)"
+  primary-text: "oklch(0.54 0.2 36.18)"
   primary-foreground: "oklch(1 0 0)"
   # Neutrals
   secondary: "oklch(0.965 0.002 90)"
@@ -246,7 +247,9 @@ exceptions. Roles map directly to shadcn/ui token names.
   brand accent. Reserved for the single most important action per screen. Hover
   is `--primary-hover` (`oklch(0.54 0.2 36.18)`). The kitchen sink value is
   `0.62`; the fill is darker so white text reaches WCAG AA (4.6:1). Focus rings
-  and the first data series keep `0.62`. Never use it as a large fill, for
+  and the first data series keep `0.62`. Orange text, such as links, uses
+  `text-primary-text` (`0.54` light, `0.7` dark) so it passes AA on every
+  surface; never `text-primary`. Never use it as a large fill, for
   decoration, or for active navigation.
 - **Foreground — Ink (`oklch(0.207 0.004 48.53)`):** Near-black warm charcoal
   for body text and headings; the same value backs `secondary`/`accent`

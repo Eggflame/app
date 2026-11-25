@@ -170,7 +170,7 @@ function StepBadge({ status, number }: { status: StepStatus; number: number }) {
         base,
         "border",
         status === "active"
-          ? "border-primary text-primary"
+          ? "border-primary text-primary-text"
           : "text-muted-foreground",
       )}
     >

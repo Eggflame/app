@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
@@ -58,5 +58,22 @@ describe("status tone tokens", () => {
       );
     }
     expect(css).not.toMatch(/--(color-)?info\b/);
+  });
+});
+
+describe("primary text colour", () => {
+  it("uses text-primary-text, never the primary fill, for orange text", () => {
+    const sourceFiles = readdirSync(join(process.cwd(), "src"), {
+      recursive: true,
+      encoding: "utf8",
+    }).filter((file) => /\.tsx?$/.test(file) && !file.endsWith(".test.ts"));
+
+    const offenders = sourceFiles.filter((file) =>
+      /\btext-primary(?![-\w])/.test(
+        readFileSync(join(process.cwd(), "src", file), "utf8"),
+      ),
+    );
+
+    expect(offenders).toEqual([]);
   });
 });

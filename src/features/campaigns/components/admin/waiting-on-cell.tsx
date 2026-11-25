@@ -70,7 +70,7 @@ export function WaitingOnCell({ value }: { value: WaitingOn }) {
     >
       <Icon
         aria-hidden
-        className={cn("size-3.5", own ? "text-primary" : "opacity-70")}
+        className={cn("size-3.5", own ? "text-primary-text" : "opacity-70")}
       />
       <WaitingOnText value={value} />
     </span>

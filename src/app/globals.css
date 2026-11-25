@@ -46,6 +46,7 @@
   --color-primary-foreground: var(--primary-foreground);
   --color-primary: var(--primary);
   --color-primary-hover: var(--primary-hover);
+  --color-primary-text: var(--primary-text);
   --color-nav-on: var(--nav-on);
   --color-nav-on-foreground: var(--nav-on-foreground);
   --color-popover-foreground: var(--popover-foreground);
@@ -75,6 +76,7 @@
   --popover-foreground: oklch(0.207 0.004 48.53);
   --primary: oklch(0.585 0.2 36.18);
   --primary-hover: oklch(0.54 0.2 36.18);
+  --primary-text: oklch(0.54 0.2 36.18);
   --primary-foreground: oklch(1 0 0);
   --secondary: oklch(0.965 0.002 90);
   --secondary-foreground: oklch(0.207 0.004 48.53);
@@ -138,6 +140,7 @@
   --popover-foreground: oklch(0.89 0.003 90);
   --primary: oklch(0.585 0.2 36.18);
   --primary-hover: oklch(0.54 0.2 36.18);
+  --primary-text: oklch(0.7 0.17 36.18);
   --primary-foreground: oklch(1 0 0);
   --secondary: oklch(0.21 0.003 60);
   --secondary-foreground: oklch(0.89 0.003 90);

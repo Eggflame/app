@@ -12,7 +12,7 @@ export function LinkElementStatic(props: SlateElementProps<TLinkElement>) {
       {...props}
       as="a"
       className={cn(
-        "font-medium text-primary underline decoration-primary underline-offset-4",
+        "font-medium text-primary-text underline decoration-primary underline-offset-4",
         inlineSuggestionVariants(),
       )}
       attributes={{
