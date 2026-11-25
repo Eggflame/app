@@ -44,7 +44,7 @@ describe("getOrganizationTeamMembers", () => {
 });
 
 describe("getOrganizationMember", () => {
-  it("loads the member organization, userId and email", async () => {
+  it("loads the member organization, userId, email, role and memberships", async () => {
     resolve(db.member.findUnique, null);
 
     await getOrganizationMember("mem_1");
@@ -58,6 +58,8 @@ describe("getOrganizationMember", () => {
         user: {
           select: {
             email: true,
+            role: true,
+            members: { select: { organizationId: true } },
           },
         },
       },

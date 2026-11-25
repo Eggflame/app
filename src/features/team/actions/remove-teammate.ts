@@ -21,6 +21,13 @@ export const removeTeammateAction = organizationActionClient
       throw new ActionError("You cannot remove yourself");
     }
 
+    const belongsElsewhere = member.user.members.some(
+      (membership) => membership.organizationId !== ctx.organization.id,
+    );
+    if (member.user.role === "admin" || belongsElsewhere) {
+      throw new ActionError("Ask Eggflame to remove this member");
+    }
+
     try {
       await deleteTeamMemberAndUser(member.userId, member.user.email);
     } catch (error: unknown) {

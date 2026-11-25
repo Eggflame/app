@@ -33,6 +33,8 @@ export const getOrganizationMember = async (memberId: string) => {
       user: {
         select: {
           email: true,
+          role: true,
+          members: { select: { organizationId: true } },
         },
       },
     },

@@ -81,6 +81,14 @@ export const inviteTeammateAction = organizationActionClient
       });
     } catch (error: unknown) {
       logger.error({ err: error }, "Failed to send invitation link");
+      await deleteTeamMemberAndUser(createdUserId, email).catch(
+        (cleanupError) => {
+          logger.error(
+            { err: cleanupError, userId: createdUserId },
+            "Failed to clean up user after invitation link failure",
+          );
+        },
+      );
       if (isAPIError(error)) throw new ActionError(error.message);
       throw new ActionError("Failed to send invitation email");
     }

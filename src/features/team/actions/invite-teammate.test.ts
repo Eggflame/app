@@ -208,6 +208,26 @@ describe("inviteTeammateAction", () => {
     expect(auth.api.signInMagicLink).not.toHaveBeenCalled();
   });
 
+  it("cleans up the created user and member when the invitation link fails", async () => {
+    signInAsBrandMember();
+    vi.mocked(auth.api.signInMagicLink).mockRejectedValue(
+      new Error("smtp down"),
+    );
+    resolve(db.verification.deleteMany, { count: 0 });
+    resolve(db.session.deleteMany, { count: 0 });
+    resolve(db.account.deleteMany, { count: 0 });
+    resolve(db.member.deleteMany, { count: 1 });
+    resolve(db.user.delete, { id: "usr_new" });
+
+    const result = await inviteTeammateAction({ email: "teammate@acme.test" });
+
+    expect(result).toEqual({ serverError: "Failed to send invitation email" });
+    expect(db.member.deleteMany).toHaveBeenCalledWith({
+      where: { userId: "usr_new" },
+    });
+    expect(db.user.delete).toHaveBeenCalledWith({ where: { id: "usr_new" } });
+  });
+
   it("rejects an invalid email at the schema boundary", async () => {
     signInAsBrandMember();
 

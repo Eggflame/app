@@ -59,7 +59,11 @@ describe("removeTeammateAction", () => {
       id: "mem_lena",
       organizationId: "org_brand",
       userId: "usr_lena",
-      user: { email: "lena@acme.test" },
+      user: {
+        email: "lena@acme.test",
+        role: "user",
+        members: [{ organizationId: "org_brand" }],
+      },
     });
 
     const result = await removeTeammateAction({ memberId: "mem_lena" });
@@ -91,7 +95,11 @@ describe("removeTeammateAction", () => {
       id: "mem_editor",
       organizationId: "org_creator",
       userId: "usr_editor",
-      user: { email: "editor@studio.test" },
+      user: {
+        email: "editor@studio.test",
+        role: "user",
+        members: [{ organizationId: "org_creator" }],
+      },
     });
 
     const result = await removeTeammateAction({ memberId: "mem_editor" });
@@ -140,12 +148,61 @@ describe("removeTeammateAction", () => {
       id: "mem_maya",
       organizationId: "org_brand",
       userId: "usr_maya",
-      user: { email: "maya@acme.test" },
+      user: {
+        email: "maya@acme.test",
+        role: "user",
+        members: [{ organizationId: "org_brand" }],
+      },
     });
 
     const result = await removeTeammateAction({ memberId: "mem_maya" });
 
     expect(result).toEqual({ serverError: "You cannot remove yourself" });
+    expect(db.user.delete).not.toHaveBeenCalled();
+  });
+
+  it("refuses removing an Eggflame admin who is a member here", async () => {
+    signInAsBrandMember();
+    resolve(db.member.findUnique, {
+      id: "mem_admin",
+      organizationId: "org_brand",
+      userId: "usr_admin",
+      user: {
+        email: "admin@eggflame.test",
+        role: "admin",
+        members: [{ organizationId: "org_brand" }],
+      },
+    });
+
+    const result = await removeTeammateAction({ memberId: "mem_admin" });
+
+    expect(result).toEqual({
+      serverError: "Ask Eggflame to remove this member",
+    });
+    expect(db.user.delete).not.toHaveBeenCalled();
+  });
+
+  it("refuses removing a user who also belongs to another organization", async () => {
+    signInAsBrandMember();
+    resolve(db.member.findUnique, {
+      id: "mem_shared",
+      organizationId: "org_brand",
+      userId: "usr_shared",
+      user: {
+        email: "shared@acme.test",
+        role: "user",
+        members: [
+          { organizationId: "org_brand" },
+          { organizationId: "org_creator" },
+        ],
+      },
+    });
+
+    const result = await removeTeammateAction({ memberId: "mem_shared" });
+
+    expect(result).toEqual({
+      serverError: "Ask Eggflame to remove this member",
+    });
     expect(db.user.delete).not.toHaveBeenCalled();
   });
 
@@ -155,7 +212,11 @@ describe("removeTeammateAction", () => {
       id: "mem_other",
       organizationId: "org_other_brand",
       userId: "usr_other",
-      user: { email: "other@rival.test" },
+      user: {
+        email: "other@rival.test",
+        role: "user",
+        members: [{ organizationId: "org_other_brand" }],
+      },
     });
 
     const result = await removeTeammateAction({ memberId: "mem_other" });
@@ -189,7 +250,11 @@ describe("removeTeammateAction", () => {
       id: "mem_lena",
       organizationId: "org_brand",
       userId: "usr_lena",
-      user: { email: "lena@acme.test" },
+      user: {
+        email: "lena@acme.test",
+        role: "user",
+        members: [{ organizationId: "org_brand" }],
+      },
     });
     vi.mocked(db.$transaction).mockRejectedValueOnce(new Error("db down"));
 
