@@ -98,6 +98,7 @@ export const getBrandCampaignDetail = async ({
               publishedUrl: true,
               publishedAt: true,
               deadline: true,
+              status: true,
               channel: {
                 select: {
                   platform: true,

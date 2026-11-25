@@ -21,25 +21,59 @@ const TODAY = new Date("2026-11-11T12:00:00.000Z");
 
 describe("deliverableBrandStatus and countPublishedPosts", () => {
   it("treats a non-empty publishedUrl as published, overdue when unpublished past deadline, and in_progress otherwise", () => {
-    expect(deliverableBrandStatus("https://youtube.com/watch?v=1")).toBe(
-      "published",
-    );
+    const pastDeadline = new Date("2026-11-10T00:00:00.000Z");
+    expect(
+      deliverableBrandStatus({
+        publishedUrl: "https://youtube.com/watch?v=1",
+        deadline: null,
+      }),
+    ).toBe("published");
     expect(
       deliverableBrandStatus(
-        "https://youtube.com/watch?v=1",
-        new Date("2026-11-01T00:00:00.000Z"),
+        {
+          publishedUrl: "https://youtube.com/watch?v=1",
+          deadline: new Date("2026-11-01T00:00:00.000Z"),
+        },
         TODAY,
       ),
     ).toBe("published");
     expect(
-      deliverableBrandStatus(null, new Date("2026-11-10T00:00:00.000Z"), TODAY),
+      deliverableBrandStatus(
+        { publishedUrl: null, deadline: pastDeadline, status: "pending" },
+        TODAY,
+      ),
     ).toBe("overdue");
     expect(
-      deliverableBrandStatus(null, new Date("2026-11-11T00:00:00.000Z"), TODAY),
+      deliverableBrandStatus(
+        {
+          publishedUrl: null,
+          deadline: new Date("2026-11-11T00:00:00.000Z"),
+        },
+        TODAY,
+      ),
     ).toBe("in_progress");
-    expect(deliverableBrandStatus(null)).toBe("in_progress");
-    expect(deliverableBrandStatus("")).toBe("in_progress");
-    expect(deliverableBrandStatus("   ")).toBe("in_progress");
+    expect(deliverableBrandStatus({ publishedUrl: null, deadline: null })).toBe(
+      "in_progress",
+    );
+    expect(deliverableBrandStatus({ publishedUrl: "", deadline: null })).toBe(
+      "in_progress",
+    );
+    expect(
+      deliverableBrandStatus({ publishedUrl: "   ", deadline: null }),
+    ).toBe("in_progress");
+  });
+
+  it("does not show an approved deliverable without a post as overdue", () => {
+    expect(
+      deliverableBrandStatus(
+        {
+          publishedUrl: null,
+          deadline: new Date("2026-11-10T00:00:00.000Z"),
+          status: "approved",
+        },
+        TODAY,
+      ),
+    ).toBe("in_progress");
   });
 
   it("counts published posts out of total deliverables", () => {
@@ -254,6 +288,7 @@ describe("buildBrandCampaignViewModel and visibility filtering", () => {
               publishedUrl: "https://jonas.substack.com/p/1",
               publishedAt: new Date("2026-11-10T00:00:00.000Z"),
               deadline: null,
+              status: "pending" as const,
               channel: { platform: "substack" },
               trackedLink: {
                 id: "tl_later",
@@ -271,6 +306,7 @@ describe("buildBrandCampaignViewModel and visibility filtering", () => {
               publishedUrl: null,
               publishedAt: null,
               deadline: null,
+              status: "pending" as const,
               channel: { platform: "youtube" },
               trackedLink: {
                 id: "tl_unpub",
@@ -288,6 +324,7 @@ describe("buildBrandCampaignViewModel and visibility filtering", () => {
               publishedUrl: "https://youtube.com/watch?v=1",
               publishedAt: new Date("2026-11-09T00:00:00.000Z"),
               deadline: null,
+              status: "pending" as const,
               channel: { platform: "youtube" },
               trackedLink: {
                 id: "tl_earliest",
@@ -305,6 +342,7 @@ describe("buildBrandCampaignViewModel and visibility filtering", () => {
               publishedUrl: "https://linkedin.com/posts/1",
               publishedAt: new Date("2026-11-11T00:00:00.000Z"),
               deadline: null,
+              status: "pending" as const,
               channel: { platform: "linkedin" },
               trackedLink: null,
             },
@@ -578,6 +616,7 @@ describe("buildBrandCampaignViewModel posts and invoice", () => {
               publishedUrl: null,
               publishedAt: null,
               deadline: null,
+              status: "pending" as const,
               channel: { platform: "youtube" },
               trackedLink: null,
             },
@@ -591,6 +630,7 @@ describe("buildBrandCampaignViewModel posts and invoice", () => {
               publishedUrl: "https://linkedin.com/posts/1",
               publishedAt: new Date("2026-09-05T00:00:00.000Z"),
               deadline: null,
+              status: "pending" as const,
               channel: { platform: "linkedin" },
               trackedLink: null,
             },

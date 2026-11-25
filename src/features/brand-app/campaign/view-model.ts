@@ -1,5 +1,6 @@
 import { dailyClicksScaleMax } from "@/features/deliverables/components/daily-clicks-scale";
 import { isDeliverableOverdue } from "@/features/deliverables/deadline";
+import type { DeliverableStatus } from "@/features/deliverables/status";
 import {
   fillFilteredDailyClicksForPeriod,
   utcDayKey,
@@ -48,12 +49,11 @@ export function isDeliverablePublished(
 }
 
 export function deliverableBrandStatus(
-  publishedUrl: string | null | undefined,
-  deadline?: Date | string | null,
+  deliverable: Parameters<typeof isDeliverableOverdue>[0],
   today: Date = new Date(),
 ): BrandPostStatus {
-  if (isDeliverablePublished(publishedUrl)) return "published";
-  if (isDeliverableOverdue({ deadline, publishedUrl }, today)) return "overdue";
+  if (isDeliverablePublished(deliverable.publishedUrl)) return "published";
+  if (isDeliverableOverdue(deliverable, today)) return "overdue";
   return "in_progress";
 }
 
@@ -317,6 +317,7 @@ export function buildBrandCampaignViewModel(
     publishedUrl: string | null;
     publishedAt: Date | null;
     deadline: Date | null;
+    status: DeliverableStatus | null;
     isPublished: boolean;
     brief: string;
     trackedLinkId: string | null;
@@ -340,6 +341,7 @@ export function buildBrandCampaignViewModel(
         publishedUrl,
         publishedAt: deliverable?.publishedAt ?? null,
         deadline: deliverable?.deadline ?? null,
+        status: deliverable?.status ?? null,
         isPublished: isDeliverablePublished(publishedUrl),
         brief: deliverable?.description ?? "",
         trackedLinkId: trackedLink?.id ?? null,
@@ -397,7 +399,7 @@ export function buildBrandCampaignViewModel(
     channel: item.channel,
     channelLabel: item.channel ? CHANNEL_LABELS[item.channel] : null,
     label: item.label,
-    status: deliverableBrandStatus(item.publishedUrl, item.deadline, today),
+    status: deliverableBrandStatus(item, today),
     deadlineIso: item.deadline?.toISOString() ?? null,
     publishedAtIso: item.publishedAt?.toISOString() ?? null,
     publishedUrl: item.publishedUrl,

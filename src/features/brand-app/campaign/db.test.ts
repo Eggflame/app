@@ -70,7 +70,7 @@ describe("getBrandCampaigns", () => {
 });
 
 describe("getBrandCampaignDetail", () => {
-  it("scopes to the brand organization and campaignId, filters to active/completed, ignores archivedAt, and never selects creator amounts, platform fees, deliverable status, or raw clickCount", async () => {
+  it("scopes to the brand organization and campaignId, filters to active/completed, ignores archivedAt, and never selects creator amounts, platform fees, or raw clickCount", async () => {
     const result = await getBrandCampaignDetail({
       organizationId: "org_1",
       campaignId: "cmp_1",
@@ -125,6 +125,7 @@ describe("getBrandCampaignDetail", () => {
                 publishedUrl: true,
                 publishedAt: true,
                 deadline: true,
+                status: true,
                 channel: {
                   select: {
                     platform: true,
