@@ -1,39 +1,53 @@
 import { describe, expect, it } from "vitest";
-import { resolveStatusVisual } from "./status-badge-variants";
+import { badgeVariants } from "@/components/ui/badge-variants";
+import {
+  resolveStatusTone,
+  resolveStatusVisual,
+  type StatusTone,
+} from "./status-badge-variants";
 
-describe("resolveStatusVisual", () => {
-  it("groups pre-state statuses under the secondary variant", () => {
+const EVERY_STATUS = [
+  "draft",
+  "awaiting_payment",
+  "unverified",
+  "void",
+  "not_set_up",
+  "active",
+  "open",
+  "pending",
+  "in_progress",
+  "submitted",
+  "invited",
+  "incomplete",
+  "onboarding",
+  "completed",
+  "paid",
+  "released",
+  "approved",
+  "published",
+  "accepted",
+  "verified",
+  "set_up",
+  "paused",
+  "revision",
+  "overdue",
+  "stripe_pending",
+  "canceled",
+  "cancelled",
+  "rejected",
+  "expired",
+  "uncollectible",
+  "archived",
+];
+
+describe("resolveStatusTone", () => {
+  it("gives pre-state and in-flight statuses the neutral tone", () => {
     for (const status of [
       "draft",
       "awaiting_payment",
       "unverified",
       "void",
       "not_set_up",
-    ]) {
-      expect(resolveStatusVisual(status).variant).toBe("secondary");
-    }
-  });
-
-  it("resolves both cancellation spellings to the destructive group", () => {
-    expect(resolveStatusVisual("canceled").variant).toBe("destructive-filled");
-    expect(resolveStatusVisual("cancelled").variant).toBe("destructive-filled");
-  });
-
-  it("gives archived the neutral outline look", () => {
-    expect(resolveStatusVisual("archived")).toEqual({
-      variant: "outline",
-      dot: "bg-muted-foreground",
-    });
-  });
-
-  it("groups the rest of the terminal-negative statuses with cancellation", () => {
-    for (const status of ["rejected", "expired", "uncollectible"]) {
-      expect(resolveStatusVisual(status).variant).toBe("destructive-filled");
-    }
-  });
-
-  it("groups in-flight statuses under info", () => {
-    for (const status of [
       "active",
       "open",
       "pending",
@@ -42,12 +56,17 @@ describe("resolveStatusVisual", () => {
       "invited",
       "incomplete",
       "onboarding",
+      "archived",
     ]) {
-      expect(resolveStatusVisual(status).variant).toBe("info");
+      expect(resolveStatusTone(status)).toBe("neutral");
     }
   });
 
-  it("groups terminal-positive statuses under success", () => {
+  it("gives an uncollectible invoice the neutral tone", () => {
+    expect(resolveStatusTone("uncollectible")).toBe("neutral");
+  });
+
+  it("gives terminal-positive statuses the ok tone", () => {
     for (const status of [
       "completed",
       "paid",
@@ -58,25 +77,69 @@ describe("resolveStatusVisual", () => {
       "verified",
       "set_up",
     ]) {
-      expect(resolveStatusVisual(status).variant).toBe("success");
+      expect(resolveStatusTone(status)).toBe("ok");
     }
   });
 
-  it("groups needs-attention statuses under warning", () => {
+  it("gives needs-attention statuses the warning tone", () => {
     for (const status of ["paused", "revision", "overdue", "stripe_pending"]) {
-      expect(resolveStatusVisual(status).variant).toBe("warning");
+      expect(resolveStatusTone(status)).toBe("warning");
+    }
+  });
+
+  it("gives terminal-negative statuses the danger tone", () => {
+    for (const status of ["canceled", "cancelled", "rejected", "expired"]) {
+      expect(resolveStatusTone(status)).toBe("danger");
     }
   });
 
   it("is case-insensitive", () => {
-    expect(resolveStatusVisual("ACTIVE").variant).toBe("info");
-    expect(resolveStatusVisual("Completed").variant).toBe("success");
+    expect(resolveStatusTone("PAID")).toBe("ok");
+    expect(resolveStatusTone("Overdue")).toBe("warning");
   });
 
-  it("falls back to outline for an unmapped status", () => {
-    expect(resolveStatusVisual("some_unmapped_status")).toEqual({
-      variant: "outline",
-      dot: "bg-muted-foreground",
+  it("falls back to neutral for an unmapped status", () => {
+    expect(resolveStatusTone("some_unmapped_status")).toBe("neutral");
+  });
+
+  it("resolves every status to one of the four tones", () => {
+    const tones: StatusTone[] = ["danger", "warning", "ok", "neutral"];
+    for (const status of EVERY_STATUS) {
+      expect(tones).toContain(resolveStatusTone(status));
+    }
+  });
+});
+
+describe("resolveStatusVisual", () => {
+  it("maps each tone to one badge variant and dot", () => {
+    expect(resolveStatusVisual("active")).toEqual({
+      tone: "neutral",
+      variant: "neutral",
+      dot: "bg-foreground",
     });
+    expect(resolveStatusVisual("paid")).toEqual({
+      tone: "ok",
+      variant: "success",
+      dot: "bg-success",
+    });
+    expect(resolveStatusVisual("overdue")).toEqual({
+      tone: "warning",
+      variant: "warning",
+      dot: "bg-warning",
+    });
+    expect(resolveStatusVisual("cancelled")).toEqual({
+      tone: "danger",
+      variant: "danger",
+      dot: "bg-destructive",
+    });
+  });
+
+  it("never resolves to a blue info look", () => {
+    for (const status of EVERY_STATUS) {
+      const { variant, dot } = resolveStatusVisual(status);
+      expect(variant).not.toContain("info");
+      expect(dot).not.toContain("info");
+      expect(badgeVariants({ variant })).not.toContain("info");
+    }
   });
 });

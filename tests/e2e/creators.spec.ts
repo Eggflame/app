@@ -59,7 +59,7 @@ test.describe("adding a creator by email", () => {
     });
     expect(invitation).not.toBeNull();
 
-    await expect(statusBadge(page)).toHaveText("invited");
+    await expect(statusBadge(page)).toHaveText("Invited");
     await expect(
       page.getByRole("button", { name: "Resend invite" }),
     ).toBeVisible();
@@ -113,8 +113,8 @@ test.describe("creator stage", () => {
     const main = page.getByRole("main");
     const invitedRow = main.getByRole("row", { name: invited.name });
     const verifiedRow = main.getByRole("row", { name: verified.name });
-    await expect(invitedRow).toContainText("invited");
-    await expect(verifiedRow).toContainText("verified");
+    await expect(invitedRow).toContainText("Invited");
+    await expect(verifiedRow).toContainText("Verified");
 
     await page
       .getByRole("toolbar")

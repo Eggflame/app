@@ -81,7 +81,7 @@ test.describe("brand invoices", () => {
     );
 
     await page.goto(`/admin/invoices/${invoice.id}`);
-    await expect(statusBadge(page)).toHaveText("open");
+    await expect(statusBadge(page)).toHaveText("Open");
     await expect(
       page.getByRole("main").getByText("Awaiting payment").first(),
     ).toBeVisible();
@@ -232,7 +232,7 @@ test.describe("brand invoices", () => {
     expect(stillActive.status).toBe("active");
 
     await page.goto(`/admin/campaigns/${campaign.campaignId}`);
-    await expect(statusBadge(page)).toHaveText("active");
+    await expect(statusBadge(page)).toHaveText("Active");
     await expect(
       page.getByRole("main").getByText(/Release 1 payout/),
     ).toBeVisible();
@@ -249,7 +249,7 @@ test.describe("brand invoices", () => {
     });
     expect(completed.status).toBe("completed");
 
-    await expect(statusBadge(page)).toHaveText("completed");
+    await expect(statusBadge(page)).toHaveText("Completed");
   });
 });
 

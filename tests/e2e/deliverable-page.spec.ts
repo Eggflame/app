@@ -69,7 +69,7 @@ test.describe("deliverable page lock notice", () => {
     const notice = main.getByText(/^This campaign was archived on /);
     await expect(notice).toBeVisible();
     await expect(notice).toContainText("Unarchive the campaign to edit.");
-    await expect(main.getByText("archived", { exact: true })).toBeVisible();
+    await expect(main.getByText("Archived", { exact: true })).toBeVisible();
     await expect(
       main.getByRole("link", { name: "Open campaign" }),
     ).toHaveAttribute("href", `/admin/campaigns/${campaignId}`);

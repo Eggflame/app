@@ -78,13 +78,11 @@ export const CANON_RULES: CanonRule[] = [
     id: "raw-status-badge",
     label: "raw Badge with a status-color variant instead of StatusBadge",
     replaces: "StatusBadge",
-    // The variant alternation must track STATUS_VISUALS' variant set in
+    // The variant alternation must track TONE_VISUALS' variant set in
     // src/components/shared/status-badge-variants.ts, not the full Badge
     // variant list: secondary/outline are legitimate for non-status pills.
     check: (source) =>
-      /<Badge\b[^>]*?variant="(success|warning|info|destructive-filled)"/.test(
-        source,
-      ),
+      /<Badge\b[^>]*?variant="(success|warning|danger|neutral)"/.test(source),
   },
   {
     id: "dot-plus-text-status",

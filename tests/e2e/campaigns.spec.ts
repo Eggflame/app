@@ -107,7 +107,7 @@ test.describe("campaign lifecycle", () => {
     await expectToast(page, "Campaign activated");
 
     await page.goto(`/admin/campaigns/${campaign.campaignId}`);
-    await expect(statusBadge(page)).toHaveText("active");
+    await expect(statusBadge(page)).toHaveText("Active");
 
     const updated = await prisma.campaign.findUniqueOrThrow({
       where: { id: campaign.campaignId },
@@ -374,7 +374,7 @@ test.describe("campaign lifecycle", () => {
     await expectToast(page, "Campaign cancelled");
 
     await page.goto(`/admin/campaigns/${campaign.campaignId}`);
-    await expect(statusBadge(page)).toHaveText("cancelled");
+    await expect(statusBadge(page)).toHaveText("Cancelled");
     await expect(
       page
         .getByRole("main")
@@ -442,7 +442,7 @@ test.describe("campaign lifecycle", () => {
     expect(voided.stripeInvoiceVoidedAt).not.toBeNull();
 
     await page.goto(`/admin/campaigns/${campaign.campaignId}`);
-    await expect(statusBadge(page)).toHaveText("draft");
+    await expect(statusBadge(page)).toHaveText("Draft");
     await expect(
       page
         .getByRole("main")
@@ -701,7 +701,7 @@ test.describe("campaign lifecycle", () => {
     await expectToast(page, "Campaign activated");
 
     await page.goto(`/admin/campaigns/${campaign.campaignId}`);
-    await expect(statusBadge(page)).toHaveText("active");
+    await expect(statusBadge(page)).toHaveText("Active");
     await expect(page.getByLabel("Payment terms (days)")).toHaveCount(0);
     await expect(page.getByText("7 days")).toBeVisible();
     await expect(page.getByText("Due", { exact: true })).toBeVisible();
@@ -1196,7 +1196,7 @@ test.describe("campaign row menu", () => {
         name: `${campaign.name} (copy)`,
       }),
     ).toBeVisible();
-    await expect(statusBadge(page)).toHaveText("draft");
+    await expect(statusBadge(page)).toHaveText("Draft");
 
     const duplicated = await prisma.campaign.findUniqueOrThrow({
       where: { id: newCampaignId },
@@ -1557,8 +1557,8 @@ test.describe("campaign archive", () => {
     expect(await archivedAt(completed.campaignId)).not.toBeNull();
 
     await selectArchived();
-    await expect(archivedRow).toContainText("archived");
-    await expect(archivedRow).not.toContainText("completed");
+    await expect(archivedRow).toContainText("Archived");
+    await expect(archivedRow).not.toContainText("Completed");
 
     await page.reload();
     await expect(archivedRow).toBeVisible();
@@ -1606,17 +1606,17 @@ test.describe("campaign archive", () => {
     await page.keyboard.press("Escape");
 
     await page.goto(`/admin/campaigns/${completed.campaignId}`);
-    await expect(statusBadge(page)).toHaveText("completed");
+    await expect(statusBadge(page)).toHaveText("Completed");
     await page.getByRole("button", { name: "Campaign actions" }).click();
     await page.getByRole("menuitem", { name: "Archive" }).click();
     await expectToast(page, "Campaign archived");
     expect(await archivedAt(completed.campaignId)).not.toBeNull();
-    await expect(statusBadge(page)).toHaveText("archived");
+    await expect(statusBadge(page)).toHaveText("Archived");
 
     await page.getByRole("button", { name: "Campaign actions" }).click();
     await page.getByRole("menuitem", { name: "Unarchive" }).click();
     await expectToast(page, "Campaign unarchived");
     expect(await archivedAt(completed.campaignId)).toBeNull();
-    await expect(statusBadge(page)).toHaveText("completed");
+    await expect(statusBadge(page)).toHaveText("Completed");
   });
 });

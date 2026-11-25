@@ -5,74 +5,46 @@ export type StatusBadgeVariant = NonNullable<
   VariantProps<typeof badgeVariants>["variant"]
 >;
 
+export type StatusTone = "danger" | "warning" | "ok" | "neutral";
+
 export interface StatusVisual {
+  tone: StatusTone;
   variant: StatusBadgeVariant;
   dot: string;
 }
 
-// Status palette is grouped by *meaning*, not by feature module, so the
-// same color carries the same signal everywhere:
-//   secondary  . Pre-state, nothing to do yet
-//   info       . In flight on the normal happy path
-//   success    . Terminal positive
-//   warning    . Needs admin attention
-//   destructive. Terminal negative
-//   outline    . Neutral, out of the way (archived and unmapped statuses)
-const SECONDARY: StatusVisual = {
-  variant: "secondary",
-  dot: "bg-muted-foreground",
-};
-const INFO: StatusVisual = { variant: "info", dot: "bg-info" };
-const SUCCESS: StatusVisual = { variant: "success", dot: "bg-success" };
-const WARNING: StatusVisual = { variant: "warning", dot: "bg-warning" };
-const DESTRUCTIVE: StatusVisual = {
-  variant: "destructive-filled",
-  dot: "bg-destructive",
+const TONE_VISUALS: Record<StatusTone, StatusVisual> = {
+  danger: { tone: "danger", variant: "danger", dot: "bg-destructive" },
+  warning: { tone: "warning", variant: "warning", dot: "bg-warning" },
+  ok: { tone: "ok", variant: "success", dot: "bg-success" },
+  neutral: { tone: "neutral", variant: "neutral", dot: "bg-foreground" },
 };
 
-const OUTLINE: StatusVisual = {
-  variant: "outline",
-  dot: "bg-muted-foreground",
+const STATUS_TONES: Record<string, StatusTone> = {
+  completed: "ok",
+  paid: "ok",
+  released: "ok",
+  approved: "ok",
+  published: "ok",
+  accepted: "ok",
+  verified: "ok",
+  set_up: "ok",
+
+  paused: "warning",
+  revision: "warning",
+  overdue: "warning",
+  stripe_pending: "warning",
+
+  canceled: "danger",
+  cancelled: "danger",
+  rejected: "danger",
+  expired: "danger",
 };
 
-const STATUS_VISUALS: Record<string, StatusVisual> = {
-  draft: SECONDARY,
-  awaiting_payment: SECONDARY,
-  unverified: SECONDARY,
-  void: SECONDARY,
-  not_set_up: SECONDARY,
-
-  active: INFO,
-  open: INFO,
-  pending: INFO,
-  in_progress: INFO,
-  submitted: INFO,
-  invited: INFO,
-  incomplete: INFO,
-  onboarding: INFO,
-
-  completed: SUCCESS,
-  paid: SUCCESS,
-  released: SUCCESS,
-  approved: SUCCESS,
-  published: SUCCESS,
-  accepted: SUCCESS,
-  verified: SUCCESS,
-  set_up: SUCCESS,
-
-  paused: WARNING,
-  revision: WARNING,
-  overdue: WARNING,
-  stripe_pending: WARNING,
-
-  canceled: DESTRUCTIVE,
-  cancelled: DESTRUCTIVE,
-  rejected: DESTRUCTIVE,
-  expired: DESTRUCTIVE,
-  uncollectible: DESTRUCTIVE,
-  archived: OUTLINE,
-};
+export function resolveStatusTone(status: string): StatusTone {
+  return STATUS_TONES[status.toLowerCase()] ?? "neutral";
+}
 
 export function resolveStatusVisual(status: string): StatusVisual {
-  return STATUS_VISUALS[status.toLowerCase()] ?? OUTLINE;
+  return TONE_VISUALS[resolveStatusTone(status)];
 }
