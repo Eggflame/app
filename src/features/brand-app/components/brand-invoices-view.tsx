@@ -1,15 +1,30 @@
 "use client";
 
-import { getCoreRowModel, useReactTable } from "@tanstack/react-table";
+import {
+  getCoreRowModel,
+  useReactTable,
+  type VisibilityState,
+} from "@tanstack/react-table";
 import { ReceiptText } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useMemo } from "react";
 import { DataTable } from "@/components/data-table/data-table";
 import { hasAmbiguousCurrencySymbols } from "@/components/shared/money-cell";
+import { useIsMobile } from "@/hooks/use-mobile";
 import { formatCurrency } from "@/lib/format";
 import type { BrandInvoiceRow, UnpaidCurrencyTotal } from "../invoices";
 import { BrandPageTitle } from "./brand-headings";
 import { createBrandInvoicesColumns } from "./brand-invoices-columns";
+
+const MOBILE_COLUMN_VISIBILITY: VisibilityState = {
+  number: false,
+  issuedAt: false,
+  dueDate: false,
+  status: false,
+  amountDueCents: false,
+};
+
+const DESKTOP_COLUMN_VISIBILITY: VisibilityState = {};
 
 interface BrandInvoicesViewProps {
   rows: BrandInvoiceRow[];
@@ -25,18 +40,28 @@ export function BrandInvoicesView({
   locale,
 }: BrandInvoicesViewProps) {
   const router = useRouter();
+  const isMobile = useIsMobile();
   const showCurrencyCode = useMemo(
     () => hasAmbiguousCurrencySymbols(rows.map((row) => row.currency)),
     [rows],
   );
   const columns = useMemo(
-    () => createBrandInvoicesColumns({ showCurrencyCode, locale }),
-    [showCurrencyCode, locale],
+    () =>
+      createBrandInvoicesColumns({
+        showCurrencyCode,
+        locale,
+        compact: isMobile,
+      }),
+    [showCurrencyCode, locale, isMobile],
   );
+  const columnVisibility = isMobile
+    ? MOBILE_COLUMN_VISIBILITY
+    : DESKTOP_COLUMN_VISIBILITY;
 
   const table = useReactTable({
     data: rows,
     columns,
+    state: { columnVisibility },
     getRowId: (row) => row.id,
     getCoreRowModel: getCoreRowModel(),
   });

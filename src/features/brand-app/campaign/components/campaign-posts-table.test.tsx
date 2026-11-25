@@ -1,7 +1,13 @@
 import { renderToString } from "react-dom/server";
-import { describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { type BrandPostRow, DEFAULT_POST_SORT } from "../view-model";
 import { CampaignPostsTable } from "./campaign-posts-table";
+
+const mobileState = vi.hoisted(() => ({ value: false }));
+
+vi.mock("@/hooks/use-mobile", () => ({
+  useIsMobile: () => mobileState.value,
+}));
 
 function post(overrides: Partial<BrandPostRow>): BrandPostRow {
   return {
@@ -41,6 +47,10 @@ function render(
 }
 
 describe("CampaignPostsTable", () => {
+  beforeEach(() => {
+    mobileState.value = false;
+  });
+
   it("shows a dash, not 'Not tracked', for a post that is not published", () => {
     expect(render([post({})])).not.toContain("Not tracked");
   });
@@ -67,11 +77,53 @@ describe("CampaignPostsTable", () => {
     expect(html.match(/lucide-chevrons-up-down/g)).toHaveLength(2);
   });
 
-  it("keeps the creator column in view while the table scrolls sideways", () => {
-    const html = render([post({})]);
-    expect(html).toMatch(/data-slot="table-container"[^>]*overflow-x-auto/);
-    const firstCell = html.match(/<td[^>]*>/)?.[0] ?? "";
-    expect(firstCell).toMatch(/\bsticky\b/);
+  it("hides secondary columns on mobile and shows channel as a subline under the creator", () => {
+    const html = render([
+      post({
+        status: "published",
+        publishedUrl: "https://youtube.com/watch?v=1",
+        clicks: 420,
+      }),
+    ]);
+
+    expect(html).toContain("md:min-w-[680px]");
+    expect(html).not.toMatch(/\bclass="[^"]*(?<!:)min-w-\[680px\]/);
+
+    const heads = [...html.matchAll(/<th\b[^>]*>.*?<\/th>/g)].map((m) => m[0]);
+    expect(heads).toHaveLength(7);
+    expect(heads[0]).not.toMatch(/(?<![-\w])hidden(?![-\w])/);
+    expect(heads[1]).toMatch(/(?<![-\w])hidden(?![-\w])/);
+    expect(heads[2]).toMatch(/(?<![-\w])hidden(?![-\w])/);
+    expect(heads[3]).toMatch(/(?<![-\w])hidden(?![-\w])/);
+    expect(heads[4]).toMatch(/(?<![-\w])hidden(?![-\w])/);
+    expect(heads[5]).not.toMatch(/(?<![-\w])hidden(?![-\w])/);
+    expect(heads[6]).not.toMatch(/(?<![-\w])hidden(?![-\w])/);
+
+    const firstCell = html.match(/<td[^>]*>.*?<\/td>/)?.[0] ?? "";
+    expect(firstCell).toContain("Marcus Lee");
+    expect(firstCell).toContain("YouTube");
+    expect(firstCell).toContain("md:hidden");
+    expect(html).toContain("View post");
+    expect(html).toContain("420");
+  });
+
+  it("keeps the expanded brief inside the viewport with mobile colSpan", () => {
+    mobileState.value = true;
+    const html = render(
+      [
+        post({
+          brief: "Architecture breakdown",
+          trackedLinkDestination:
+            "https://vectorbase.dev/launch?ref=jonas-substack-long-url",
+        }),
+      ],
+      "active",
+      "del_1",
+    );
+
+    expect(html).toContain('colSpan="3"');
+    expect(html).toContain("grid-cols-[minmax(0,1fr)]");
+    expect(html).toContain("Architecture breakdown");
   });
 
   it("shows the year on a publish date from another year", () => {

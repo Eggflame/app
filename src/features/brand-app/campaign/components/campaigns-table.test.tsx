@@ -5,7 +5,7 @@ import { CampaignsTable } from "./campaigns-table";
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }) }));
 
 describe("CampaignsTable", () => {
-  it("keeps the campaign column in view while the table scrolls sideways", () => {
+  it("hides secondary columns below md so campaign and status fit on a phone", () => {
     const html = renderToString(
       <CampaignsTable
         locale="en-US"
@@ -21,10 +21,23 @@ describe("CampaignsTable", () => {
         ]}
       />,
     );
-    expect(html).toMatch(/data-slot="table-container"[^>]*overflow-x-auto/);
-    const firstCell = html.match(/<td[^>]*>/)?.[0] ?? "";
-    expect(firstCell).toMatch(/\bsticky\b/);
+
+    expect(html).toContain("md:min-w-[640px]");
+    expect(html).not.toMatch(/\bclass="[^"]*(?<!:)min-w-\[640px\]/);
+
+    const heads = [...html.matchAll(/<th\b[^>]*>.*?<\/th>/g)].map((m) => m[0]);
+    expect(heads).toHaveLength(4);
+    expect(heads[0]).not.toContain("md:table-cell");
+    expect(heads[0]).not.toMatch(/(?<![-\w])hidden(?![-\w])/);
+    expect(heads[1]).toContain("hidden");
+    expect(heads[1]).toContain("md:table-cell");
+    expect(heads[2]).toContain("hidden");
+    expect(heads[2]).toContain("md:table-cell");
+    expect(heads[3]).not.toMatch(/(?<![-\w])hidden(?![-\w])/);
+
+    expect(html).toContain("Vectorbase 2.0 launch");
     expect(html).toContain("Nov 2, 2026");
+    expect(html).toContain("active");
   });
 
   it("renders an empty cell when targetDateIso is null", () => {
