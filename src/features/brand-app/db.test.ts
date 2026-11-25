@@ -12,7 +12,6 @@ import {
   getBrandForMember,
   getBrandInvoices,
   getBrandLatestPosts,
-  getBrandTeamMembers,
   getBrandUnpaidInvoiceCount,
   getBrandUnpaidInvoices,
 } from "./db";
@@ -302,35 +301,6 @@ describe("getBrandBillingSettings", () => {
         currency: true,
         paymentTerms: true,
       },
-    });
-  });
-});
-
-describe("getBrandTeamMembers", () => {
-  it("lists organization members with credential account presence for pending state", async () => {
-    resolve(db.member.findMany, []);
-
-    await getBrandTeamMembers("org_brand");
-
-    expect(db.member.findMany).toHaveBeenCalledWith({
-      where: { organizationId: "org_brand" },
-      select: {
-        id: true,
-        createdAt: true,
-        user: {
-          select: {
-            id: true,
-            name: true,
-            email: true,
-            accounts: {
-              where: { providerId: "credential" },
-              select: { id: true },
-              take: 1,
-            },
-          },
-        },
-      },
-      orderBy: { createdAt: "asc" },
     });
   });
 });

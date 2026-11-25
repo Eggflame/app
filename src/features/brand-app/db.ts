@@ -215,26 +215,3 @@ export const getBrandBillingSettings = async (organizationId: string) => {
     },
   });
 };
-
-export const getBrandTeamMembers = async (organizationId: string) => {
-  return await db.member.findMany({
-    where: { organizationId },
-    select: {
-      id: true,
-      createdAt: true,
-      user: {
-        select: {
-          id: true,
-          name: true,
-          email: true,
-          accounts: {
-            where: { providerId: "credential" },
-            select: { id: true },
-            take: 1,
-          },
-        },
-      },
-    },
-    orderBy: { createdAt: "asc" },
-  });
-};

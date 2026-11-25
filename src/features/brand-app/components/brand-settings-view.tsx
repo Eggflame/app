@@ -1,9 +1,9 @@
 import { SectionShell } from "@/components/shared/admin/shared/section-shell";
-import { StatusBadge } from "@/components/shared/status-badge";
 import { Separator } from "@/components/ui/separator";
 import { AccountSettings } from "@/features/account/components/account-settings";
-import { formatUtcShortDay } from "../home";
-import { type BrandTeamMemberRow, formatBrandPaymentTerms } from "../settings";
+import { TeamSettings } from "@/features/team/components/team-settings";
+import type { TeamMemberRow } from "@/features/team/members";
+import { formatBrandPaymentTerms } from "../settings";
 import { BrandBillingForm } from "./brand-billing-form";
 import { BrandPageTitle } from "./brand-headings";
 
@@ -23,7 +23,7 @@ interface BrandSettingsViewProps {
   taxIdType: string | null;
   paymentTerms: number | null;
   currency: string;
-  members: BrandTeamMemberRow[];
+  members: TeamMemberRow[];
   locale: string;
 }
 
@@ -86,51 +86,7 @@ export function BrandSettingsView({
         title="Team"
         description="Every member sees all campaigns and invoices."
       >
-        <div className="divide-y divide-border">
-          {members.map((member) => (
-            <div
-              key={member.id}
-              className="flex items-center justify-between gap-4 py-3.5 first:pt-0 last:pb-0"
-            >
-              <div className="flex min-w-0 items-center gap-3">
-                <div
-                  aria-hidden
-                  className={
-                    member.isPending
-                      ? "flex size-8 shrink-0 items-center justify-center rounded-full border border-dashed border-border text-[11px] font-medium text-muted-foreground"
-                      : "flex size-8 shrink-0 items-center justify-center rounded-full bg-muted text-[11px] font-medium text-muted-foreground"
-                  }
-                >
-                  {member.initials}
-                </div>
-                <div className="min-w-0">
-                  <p className="truncate text-sm font-medium text-foreground">
-                    {member.isPending
-                      ? member.email
-                      : member.name || member.email}
-                  </p>
-                  <p className="truncate text-xs text-muted-foreground">
-                    {member.isPending
-                      ? `Invited on ${formatUtcShortDay(member.invitedAt, locale)}. Not accepted yet.`
-                      : member.email}
-                  </p>
-                </div>
-              </div>
-              {member.isPending ? (
-                <StatusBadge status="invited" />
-              ) : member.isCurrentUser ? (
-                <span className="shrink-0 text-xs text-muted-foreground">
-                  You
-                </span>
-              ) : null}
-            </div>
-          ))}
-        </div>
-        {members.length <= 1 && (
-          <p className="text-xs text-muted-foreground">
-            You are the only member on this account.
-          </p>
-        )}
+        <TeamSettings members={members} locale={locale} />
       </SectionShell>
 
       <Separator />

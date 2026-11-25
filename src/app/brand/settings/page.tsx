@@ -1,10 +1,8 @@
 import { notFound } from "next/navigation";
 import { BrandSettingsView } from "@/features/brand-app/components/brand-settings-view";
-import {
-  getBrandBillingSettings,
-  getBrandTeamMembers,
-} from "@/features/brand-app/db";
-import { toBrandTeamRows } from "@/features/brand-app/settings";
+import { getBrandBillingSettings } from "@/features/brand-app/db";
+import { getOrganizationTeamMembers } from "@/features/team/db";
+import { toTeamMemberRows } from "@/features/team/members";
 import { requireBrand } from "@/lib/auth-helpers";
 import { getLocale } from "@/lib/locale";
 
@@ -12,13 +10,13 @@ export default async function BrandSettingsPage() {
   const { user, brand } = await requireBrand();
   const [settings, memberSources, locale] = await Promise.all([
     getBrandBillingSettings(brand.organizationId),
-    getBrandTeamMembers(brand.organizationId),
+    getOrganizationTeamMembers(brand.organizationId),
     getLocale(),
   ]);
 
   if (!settings) notFound();
 
-  const members = toBrandTeamRows(memberSources, user.id);
+  const members = toTeamMemberRows(memberSources, user.id);
 
   return (
     <BrandSettingsView

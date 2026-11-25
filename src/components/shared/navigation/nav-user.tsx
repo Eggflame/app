@@ -37,6 +37,10 @@ export function NavUser({ children }: { children?: ReactNode }) {
   const { isMobile } = useSidebar();
   const [showLogoutDialog, setShowLogoutDialog] = useState(false);
 
+  const displayName = user.name.trim();
+  const primaryLabel = displayName || user.email;
+  const initials = getInitials(displayName || user.email.split("@")[0] || "");
+
   const router = useRouter();
   const handleLogout = async () => {
     await authClient.signOut({
@@ -58,14 +62,16 @@ export function NavUser({ children }: { children?: ReactNode }) {
               className="data-[state=open]:bg-sidebar-accent data-[state=open]:text-sidebar-accent-foreground"
             >
               <Avatar className="size-8 rounded-lg">
-                <AvatarImage src={user.image || ""} alt={user.name} />
+                <AvatarImage src={user.image || ""} alt={primaryLabel} />
                 <AvatarFallback className="rounded-lg bg-primary text-primary-foreground">
-                  {getInitials(user.name)}
+                  {initials}
                 </AvatarFallback>
               </Avatar>
               <div className="grid flex-1 text-left text-sm leading-tight">
-                <span className="truncate font-medium">{user.name}</span>
-                <span className="truncate text-xs">{user.email}</span>
+                <span className="truncate font-medium">{primaryLabel}</span>
+                {displayName && (
+                  <span className="truncate text-xs">{user.email}</span>
+                )}
               </div>
               <ChevronsUpDown className="ml-auto size-4" />
             </SidebarMenuButton>
@@ -79,14 +85,16 @@ export function NavUser({ children }: { children?: ReactNode }) {
             <DropdownMenuLabel className="p-0 font-normal">
               <div className="flex items-center gap-2 px-1 py-1.5 text-left text-sm">
                 <Avatar className="size-8 rounded-lg">
-                  <AvatarImage src={user.image || ""} alt={user.name} />
+                  <AvatarImage src={user.image || ""} alt={primaryLabel} />
                   <AvatarFallback className="rounded-lg bg-primary text-primary-foreground">
-                    {getInitials(user.name)}
+                    {initials}
                   </AvatarFallback>
                 </Avatar>
                 <div className="grid flex-1 text-left text-sm leading-tight">
-                  <span className="truncate font-medium">{user.name}</span>
-                  <span className="truncate text-xs">{user.email}</span>
+                  <span className="truncate font-medium">{primaryLabel}</span>
+                  {displayName && (
+                    <span className="truncate text-xs">{user.email}</span>
+                  )}
                 </div>
               </div>
             </DropdownMenuLabel>

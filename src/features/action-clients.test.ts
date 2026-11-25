@@ -62,6 +62,8 @@ const EXPECTED: Record<string, Client> = {
   "payouts/actions/admin-release-single-payout.ts": "adminActionClient",
   "platform/actions/admin-save-platform-settings.ts": "adminActionClient",
   "self-billed-invoices/actions/admin-retry.ts": "adminActionClient",
+  "team/actions/invite-teammate.ts": "organizationActionClient",
+  "team/actions/remove-teammate.ts": "organizationActionClient",
 };
 
 const MATCHERS: Record<Client, RegExp> = {

@@ -7,14 +7,21 @@ import { PayoutStatus } from "@/features/creator-app/components/settings/payout-
 import { SettingsSection } from "@/features/creator-app/components/settings/settings-section";
 import { getCreatorChannels } from "@/features/creator-app/db";
 import { loadPayoutSetupState } from "@/features/creator-app/payout-setup";
+import { TeamSettings } from "@/features/team/components/team-settings";
+import { getOrganizationTeamMembers } from "@/features/team/db";
+import { toTeamMemberRows } from "@/features/team/members";
 import { requireCreator } from "@/lib/auth-helpers";
+import { getLocale } from "@/lib/locale";
 
 export default async function CreatorSettingsPage() {
   const { user, organization, creator } = await requireCreator();
-  const [channels, payoutSetup] = await Promise.all([
+  const [channels, payoutSetup, memberSources, locale] = await Promise.all([
     getCreatorChannels(creator.id),
     loadPayoutSetupState(creator),
+    getOrganizationTeamMembers(organization.id),
+    getLocale(),
   ]);
+  const members = toTeamMemberRows(memberSources, user.id);
 
   return (
     <div className="flex flex-col gap-6">
@@ -49,6 +56,12 @@ export default async function CreatorSettingsPage() {
               variant="outline"
             />
           </div>
+        </SettingsSection>
+        <SettingsSection
+          title="Team"
+          description="Every member has full access to this account."
+        >
+          <TeamSettings members={members} locale={locale} />
         </SettingsSection>
         <SettingsSection title="Account" description="Your name and password.">
           <AccountSettings userName={user.name} />
