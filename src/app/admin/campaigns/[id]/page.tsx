@@ -253,7 +253,12 @@ export default async function CampaignDetailPage({
       fxRate: fxRates?.[li.creator.currency.toUpperCase()] ?? null,
       payoutMode: li.creator.payoutMode,
       deliverable: li.deliverable
-        ? { id: li.deliverable.id, status: li.deliverable.status }
+        ? {
+            id: li.deliverable.id,
+            status: li.deliverable.status,
+            deadline: li.deliverable.deadline,
+            publishedUrl: li.deliverable.publishedUrl,
+          }
         : null,
       trackedLink: li.deliverable?.trackedLink ?? null,
       payout: payout

@@ -1,4 +1,5 @@
 import { stripeDashboardUrl } from "@/config/stripe";
+import { isDeliverableOverdue } from "@/features/deliverables/deadline";
 import type { DeliverableStatus } from "@/features/deliverables/status";
 import { trackedLinkUrl } from "@/features/deliverables/tracked-link";
 import {
@@ -22,7 +23,13 @@ export interface BuildSettlementRowInput {
   creatorCurrency: string;
   fxRate: number | null;
   payoutMode: string;
-  deliverable: { id: string; status: DeliverableStatus } | null;
+  deliverable: {
+    id: string;
+    status: DeliverableStatus;
+    deadline?: Date | null;
+    publishedUrl?: string | null;
+  } | null;
+  today?: Date;
   trackedLink:
     | (TrackedLinkCounters & {
         slug: string;
@@ -61,6 +68,7 @@ export function buildSettlementRow({
   fxRate,
   payoutMode,
   deliverable,
+  today,
   trackedLink,
   payout,
   invoiceStatus,
@@ -98,7 +106,20 @@ export function buildSettlementRow({
     creatorName,
     creatorCurrency,
     payoutMode: payoutMode === "auto" ? "auto" : "manual",
-    deliverable,
+    deliverable: deliverable
+      ? {
+          id: deliverable.id,
+          status: deliverable.status,
+          deadline: deliverable.deadline ?? null,
+          overdue: isDeliverableOverdue(
+            {
+              deadline: deliverable.deadline ?? null,
+              publishedUrl: deliverable.publishedUrl ?? null,
+            },
+            today,
+          ),
+        }
+      : null,
     trackedLink: trackedLink
       ? {
           slug: trackedLink.slug,

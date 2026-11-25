@@ -124,6 +124,7 @@ describe("getBrandCampaignDetail", () => {
                 description: true,
                 publishedUrl: true,
                 publishedAt: true,
+                deadline: true,
                 channel: {
                   select: {
                     platform: true,

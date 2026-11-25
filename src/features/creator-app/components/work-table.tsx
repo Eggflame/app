@@ -1,5 +1,8 @@
+import { DateCell } from "@/components/shared/date-cell";
+import { StatusBadge } from "@/components/shared/status-badge";
 import type { WorkRow } from "@/features/creator-app/work";
 import type { WorkStatus } from "@/features/creator-app/work-status";
+import { UTC_DATE_FORMAT_OPTIONS } from "@/features/deliverables/deadline";
 import { formatCurrency, formatDate } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
@@ -23,6 +26,7 @@ export function WorkTable({
           <tr className="border-b text-left text-xs text-muted-foreground">
             <th className="py-2 pr-4 font-medium">Campaign</th>
             <th className="py-2 pr-4 font-medium">Deliverable</th>
+            <th className="py-2 pr-4 font-medium">Deadline</th>
             <th className="py-2 pr-4 text-right font-medium">Amount</th>
             <th className="py-2 pr-4 font-medium">Status</th>
             <th className="py-2 text-right font-medium">Paid</th>
@@ -40,6 +44,17 @@ export function WorkTable({
               </td>
               <td className="py-3 pr-4 text-muted-foreground">
                 {row.deliverable}
+              </td>
+              <td className="py-3 pr-4 whitespace-nowrap">
+                <span className="inline-flex items-center gap-2">
+                  <DateCell
+                    date={row.deadline}
+                    locale={locale}
+                    options={UTC_DATE_FORMAT_OPTIONS}
+                    className="font-mono tabular-nums"
+                  />
+                  {row.isOverdue && <StatusBadge status="overdue" />}
+                </span>
               </td>
               <td className="py-3 pr-4 text-right font-mono tabular-nums">
                 {formatCurrency(row.amount.amount, row.amount.currency, locale)}

@@ -20,10 +20,23 @@ import {
 const TODAY = new Date("2026-11-11T12:00:00.000Z");
 
 describe("deliverableBrandStatus and countPublishedPosts", () => {
-  it("treats a non-empty publishedUrl as published and empty/null as in_progress", () => {
+  it("treats a non-empty publishedUrl as published, overdue when unpublished past deadline, and in_progress otherwise", () => {
     expect(deliverableBrandStatus("https://youtube.com/watch?v=1")).toBe(
       "published",
     );
+    expect(
+      deliverableBrandStatus(
+        "https://youtube.com/watch?v=1",
+        new Date("2026-11-01T00:00:00.000Z"),
+        TODAY,
+      ),
+    ).toBe("published");
+    expect(
+      deliverableBrandStatus(null, new Date("2026-11-10T00:00:00.000Z"), TODAY),
+    ).toBe("overdue");
+    expect(
+      deliverableBrandStatus(null, new Date("2026-11-11T00:00:00.000Z"), TODAY),
+    ).toBe("in_progress");
     expect(deliverableBrandStatus(null)).toBe("in_progress");
     expect(deliverableBrandStatus("")).toBe("in_progress");
     expect(deliverableBrandStatus("   ")).toBe("in_progress");
@@ -240,6 +253,7 @@ describe("buildBrandCampaignViewModel and visibility filtering", () => {
               description: "Substack deep dive",
               publishedUrl: "https://jonas.substack.com/p/1",
               publishedAt: new Date("2026-11-10T00:00:00.000Z"),
+              deadline: null,
               channel: { platform: "substack" },
               trackedLink: {
                 id: "tl_later",
@@ -256,6 +270,7 @@ describe("buildBrandCampaignViewModel and visibility filtering", () => {
               description: "",
               publishedUrl: null,
               publishedAt: null,
+              deadline: null,
               channel: { platform: "youtube" },
               trackedLink: {
                 id: "tl_unpub",
@@ -272,6 +287,7 @@ describe("buildBrandCampaignViewModel and visibility filtering", () => {
               description: "## Launch video",
               publishedUrl: "https://youtube.com/watch?v=1",
               publishedAt: new Date("2026-11-09T00:00:00.000Z"),
+              deadline: null,
               channel: { platform: "youtube" },
               trackedLink: {
                 id: "tl_earliest",
@@ -288,6 +304,7 @@ describe("buildBrandCampaignViewModel and visibility filtering", () => {
               description: "",
               publishedUrl: "https://linkedin.com/posts/1",
               publishedAt: new Date("2026-11-11T00:00:00.000Z"),
+              deadline: null,
               channel: { platform: "linkedin" },
               trackedLink: null,
             },
@@ -467,6 +484,53 @@ describe("buildBrandCampaignViewModel and visibility filtering", () => {
     ]);
   });
 
+  it("extends active campaign chartDays to the latest deliverable deadline with empty future days", () => {
+    const detail = makeDetail();
+    const target = detail.campaign.lineItems[1].deliverable;
+    if (target) {
+      target.deadline = new Date("2026-11-13T00:00:00.000Z");
+    }
+
+    const vm = buildBrandCampaignViewModel(detail, TODAY);
+    expect(vm.chartDays.map((d) => d.day)).toEqual([
+      "2026-11-09",
+      "2026-11-10",
+      "2026-11-11",
+      "2026-11-12",
+      "2026-11-13",
+    ]);
+    expect(vm.chartDays[3]).toMatchObject({
+      day: "2026-11-12",
+      isFuture: true,
+      isToday: false,
+      clicksByDeliverable: {
+        del_earliest: 0,
+        del_later: 0,
+        del_unpub_tracked: 0,
+      },
+    });
+    expect(vm.chartDays[4]).toMatchObject({
+      day: "2026-11-13",
+      isFuture: true,
+      isToday: false,
+    });
+  });
+
+  it("marks an unpublished post past its deadline as overdue and exposes deadlineIso", () => {
+    const detail = makeDetail();
+    const target = detail.campaign.lineItems[1].deliverable;
+    if (target) {
+      target.deadline = new Date("2026-11-10T00:00:00.000Z");
+    }
+
+    const vm = buildBrandCampaignViewModel(detail, TODAY);
+    const overduePost = vm.posts.find((p) => p.id === "del_unpub_tracked");
+    expect(overduePost).toMatchObject({
+      status: "overdue",
+      deadlineIso: "2026-11-10T00:00:00.000Z",
+    });
+  });
+
   it("handles a campaign with no deliverables", () => {
     const detail = makeDetail();
     detail.campaign.lineItems = [];
@@ -513,6 +577,7 @@ describe("buildBrandCampaignViewModel posts and invoice", () => {
               description: "",
               publishedUrl: null,
               publishedAt: null,
+              deadline: null,
               channel: { platform: "youtube" },
               trackedLink: null,
             },
@@ -525,6 +590,7 @@ describe("buildBrandCampaignViewModel posts and invoice", () => {
               description: "",
               publishedUrl: "https://linkedin.com/posts/1",
               publishedAt: new Date("2026-09-05T00:00:00.000Z"),
+              deadline: null,
               channel: { platform: "linkedin" },
               trackedLink: null,
             },

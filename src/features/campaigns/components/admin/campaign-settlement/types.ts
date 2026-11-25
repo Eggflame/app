@@ -34,7 +34,12 @@ export type SettlementRow = {
   creatorName: string;
   creatorCurrency: string;
   payoutMode: "auto" | "manual";
-  deliverable: { id: string; status: DeliverableStatus } | null;
+  deliverable: {
+    id: string;
+    status: DeliverableStatus;
+    deadline?: Date | null;
+    overdue?: boolean;
+  } | null;
   /** The deliverable's one short link; null means "not tracked", not "zero clicks". */
   trackedLink: TrackedLinkSummary | null;
   clicks: DeliverableClicks;

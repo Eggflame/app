@@ -11,6 +11,7 @@ function post(overrides: Partial<BrandPostRow>): BrandPostRow {
     channelLabel: "YouTube",
     label: "Marcus Lee, YouTube",
     status: "in_progress",
+    deadlineIso: null,
     publishedAtIso: null,
     publishedUrl: null,
     clicks: null,
@@ -86,5 +87,16 @@ describe("CampaignPostsTable", () => {
 
   it("shows a dash, not 'Not tracked', as the link of an open unpublished post", () => {
     expect(render([post({})], "active", "del_1")).not.toContain("Not tracked");
+  });
+
+  it("renders the deadline date and overdue status badge", () => {
+    const html = render([
+      post({
+        status: "overdue",
+        deadlineIso: "2026-11-10T00:00:00.000Z",
+      }),
+    ]);
+    expect(html).toContain("Nov 10");
+    expect(html).toContain("overdue");
   });
 });

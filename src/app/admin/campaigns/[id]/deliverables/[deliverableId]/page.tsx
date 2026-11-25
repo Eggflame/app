@@ -75,7 +75,12 @@ export default async function AdminDeliverableDetailPage({
         }
       : null;
 
-  const deliverableSummary = { id: deliverable.id, status: deliverable.status };
+  const deliverableSummary = {
+    id: deliverable.id,
+    status: deliverable.status,
+    deadline: deliverable.deadline,
+    publishedUrl: deliverable.publishedUrl,
+  };
 
   const row = buildSettlementRow({
     lineItemId: lineItem.id,
@@ -90,6 +95,7 @@ export default async function AdminDeliverableDetailPage({
     fxRate: fxRates?.[creator.currency.toUpperCase()] ?? null,
     payoutMode: creator.payoutMode,
     deliverable: deliverableSummary,
+    today,
     trackedLink: deliverable.trackedLink,
     payout: payout
       ? {
@@ -179,6 +185,8 @@ export default async function AdminDeliverableDetailPage({
         campaignId={campaign.id}
         title={title}
         description={description}
+        deadline={deliverable.deadline}
+        publishedUrl={deliverable.publishedUrl}
         row={row}
         currency={campaign.currency}
         campaignStatus={campaign.status}

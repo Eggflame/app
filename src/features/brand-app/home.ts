@@ -138,6 +138,7 @@ export interface HomeCampaignSource {
     deliverable: {
       id: string;
       publishedUrl: string | null;
+      deadline?: Date | null;
       trackedLink: { id: string; filteredClickCount: number } | null;
     } | null;
   }[];
@@ -202,7 +203,11 @@ export function toHomeCampaignRows(
     }
 
     const chartPeriod = campaignChartPeriod(
-      { status: "active", activatedAt: campaign.activatedAt },
+      {
+        status: "active",
+        activatedAt: campaign.activatedAt,
+        deadlines: campaign.lineItems.map((item) => item.deliverable?.deadline),
+      },
       now,
     );
 

@@ -37,7 +37,11 @@ export default async function BrandHomePage() {
   let maxEnd: Date | null = null;
   for (const campaign of activeSources) {
     const period = campaignChartPeriod(
-      { status: "active", activatedAt: campaign.activatedAt },
+      {
+        status: "active",
+        activatedAt: campaign.activatedAt,
+        deadlines: campaign.lineItems.map((item) => item.deliverable?.deadline),
+      },
       now,
     );
     if (!period) continue;

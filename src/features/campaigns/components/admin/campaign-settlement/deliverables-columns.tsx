@@ -8,7 +8,9 @@ import { toast } from "sonner";
 import { DataTableColumnHeader } from "@/components/data-table/data-table-column-header";
 import { ConfirmDialog } from "@/components/shared/confirm-dialog";
 import { CopyButton } from "@/components/shared/copy-button";
+import { DateCell } from "@/components/shared/date-cell";
 import { MoneyCell } from "@/components/shared/money-cell";
+import { StatusBadge } from "@/components/shared/status-badge";
 import { Button } from "@/components/ui/button";
 import { FieldError } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
@@ -20,6 +22,7 @@ import {
 import type { CampaignStatus } from "@/features/campaigns/status";
 import { adminCreateTrackedLinkAction } from "@/features/deliverables/actions";
 import { ClicksCount } from "@/features/deliverables/components/clicks-count";
+import { UTC_DATE_FORMAT_OPTIONS } from "@/features/deliverables/deadline";
 import type { TrackedLinkSummary } from "@/features/deliverables/tracked-link";
 import { cn } from "@/lib/utils";
 import { deriveOptimisticStatus, willAutoRelease } from "./derive-row-action";
@@ -104,6 +107,25 @@ export function createDeliverableColumns({
       ),
       cell: ({ row }) => <NameCell>{row.original.brief}</NameCell>,
       enableHiding: false,
+    },
+    {
+      id: "deadline",
+      accessorFn: (row) => row.deliverable?.deadline?.getTime() ?? null,
+      header: ({ column }) => (
+        <DataTableColumnHeader column={column} label="Deadline" />
+      ),
+      cell: ({ row }) => {
+        const deadline = row.original.deliverable?.deadline ?? null;
+        const overdue = row.original.deliverable?.overdue ?? false;
+        return (
+          <div className="flex items-center gap-2 whitespace-nowrap">
+            <DateCell date={deadline} options={UTC_DATE_FORMAT_OPTIONS} />
+            {overdue && <StatusBadge status="overdue" />}
+          </div>
+        );
+      },
+      sortUndefined: "last",
+      size: 140,
     },
     {
       id: "link",

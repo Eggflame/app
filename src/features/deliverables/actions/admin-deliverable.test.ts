@@ -339,4 +339,42 @@ describe("adminEditDeliverableBriefAction", () => {
     expect(result?.serverError).toBe(LOCKED_MESSAGE);
     expect(db.deliverable.updateMany).not.toHaveBeenCalled();
   });
+
+  it("sets, changes, and clears the deadline with the brief", async () => {
+    const setResult = await adminEditDeliverableBriefAction({
+      deliverableId: "del_1",
+      description: "One YouTube video",
+      deadline: "2026-11-25",
+    });
+    expect(setResult?.data).toEqual({
+      deliverableId: "del_1",
+      description: "One YouTube video",
+      deadline: "2026-11-25",
+    });
+    expect(db.deliverable.updateMany).toHaveBeenCalledWith({
+      where: { id: "del_1" },
+      data: {
+        description: "One YouTube video",
+        deadline: new Date("2026-11-25T00:00:00.000Z"),
+      },
+    });
+
+    const clearResult = await adminEditDeliverableBriefAction({
+      deliverableId: "del_1",
+      description: "One YouTube video",
+      deadline: null,
+    });
+    expect(clearResult?.data).toEqual({
+      deliverableId: "del_1",
+      description: "One YouTube video",
+      deadline: null,
+    });
+    expect(db.deliverable.updateMany).toHaveBeenCalledWith({
+      where: { id: "del_1" },
+      data: {
+        description: "One YouTube video",
+        deadline: null,
+      },
+    });
+  });
 });

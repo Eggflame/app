@@ -309,6 +309,7 @@ model Deliverable {
 
   publishedUrl String?
   publishedAt  DateTime?
+  deadline     DateTime? // UTC day
 
   lineItemId String           @unique @db.ObjectId
   lineItem   CampaignLineItem @relation(fields: [lineItemId], references: [id], onDelete: Cascade)

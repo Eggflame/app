@@ -155,6 +155,7 @@ describe("getBrandActiveCampaignsForHome", () => {
               select: {
                 id: true,
                 publishedUrl: true,
+                deadline: true,
                 trackedLink: {
                   select: {
                     id: true,

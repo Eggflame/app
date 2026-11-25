@@ -57,6 +57,8 @@ export function DeliverableDetail({
   campaignId,
   title,
   description,
+  deadline,
+  publishedUrl,
   row,
   currency,
   campaignStatus,
@@ -75,6 +77,8 @@ export function DeliverableDetail({
   campaignId: string;
   title: string;
   description: string;
+  deadline: Date | null;
+  publishedUrl: string | null;
   row: SettlementRow;
   currency: string;
   campaignStatus: CampaignStatus;
@@ -322,6 +326,9 @@ export function DeliverableDetail({
             <DeliverableBrief
               deliverableId={deliverableId}
               description={description}
+              deadline={deadline}
+              publishedUrl={publishedUrl}
+              locale={locale}
               readOnly={locked}
             />
           </div>

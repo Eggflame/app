@@ -27,7 +27,7 @@ describe("resolveStatusVisual", () => {
   });
 
   it("groups the rest of the terminal-negative statuses with cancellation", () => {
-    for (const status of ["rejected", "expired", "uncollectible"]) {
+    for (const status of ["rejected", "expired", "overdue", "uncollectible"]) {
       expect(resolveStatusVisual(status).variant).toBe("destructive-filled");
     }
   });
@@ -63,7 +63,7 @@ describe("resolveStatusVisual", () => {
   });
 
   it("groups needs-attention statuses under warning", () => {
-    for (const status of ["paused", "revision", "overdue", "stripe_pending"]) {
+    for (const status of ["paused", "revision", "stripe_pending"]) {
       expect(resolveStatusVisual(status).variant).toBe("warning");
     }
   });

@@ -294,6 +294,7 @@ export const getAdminCampaignWithRelations = async (id: string) => {
               channelId: true,
               publishedUrl: true,
               publishedAt: true,
+              deadline: true,
               channel: { select: { platform: true, handle: true } },
             },
           },

@@ -211,6 +211,23 @@ describe("updateDeliverableDescription", () => {
       data: { description: "" },
     });
   });
+
+  it("writes or clears deadline when provided", async () => {
+    const deadline = new Date("2026-11-20T00:00:00.000Z");
+    await updateDeliverableDescription("d_1", "Brief", deadline);
+
+    expect(db.deliverable.updateMany).toHaveBeenCalledWith({
+      where: { id: "d_1" },
+      data: { description: "Brief", deadline },
+    });
+
+    await updateDeliverableDescription("d_1", "Brief", null);
+
+    expect(db.deliverable.updateMany).toHaveBeenCalledWith({
+      where: { id: "d_1" },
+      data: { description: "Brief", deadline: null },
+    });
+  });
 });
 
 describe("getDeliverableTrackedLink", () => {

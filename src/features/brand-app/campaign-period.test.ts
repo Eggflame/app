@@ -75,6 +75,63 @@ describe("campaignChartPeriod", () => {
       ),
     ).toBeNull();
   });
+
+  it("extends active campaign end to the latest deliverable deadline when later than today", () => {
+    expect(
+      campaignChartPeriod(
+        {
+          status: "active",
+          activatedAt: new Date("2026-10-20T00:00:00.000Z"),
+          deadlines: [
+            new Date("2026-11-05T00:00:00.000Z"),
+            null,
+            new Date("2026-11-20T00:00:00.000Z"),
+            new Date("2026-11-18T00:00:00.000Z"),
+          ],
+        },
+        TODAY,
+      ),
+    ).toEqual({
+      start: new Date("2026-10-20T00:00:00.000Z"),
+      end: new Date("2026-11-20T00:00:00.000Z"),
+    });
+  });
+
+  it("keeps today as the end for an active campaign when all deadlines are on or before today", () => {
+    expect(
+      campaignChartPeriod(
+        {
+          status: "active",
+          activatedAt: new Date("2026-10-20T00:00:00.000Z"),
+          deadlines: [
+            new Date("2026-11-05T00:00:00.000Z"),
+            new Date("2026-11-11T00:00:00.000Z"),
+          ],
+        },
+        TODAY,
+      ),
+    ).toEqual({
+      start: new Date("2026-10-20T00:00:00.000Z"),
+      end: new Date("2026-11-11T00:00:00.000Z"),
+    });
+  });
+
+  it("keeps completedAt as the end for a completed campaign even with later deadlines", () => {
+    expect(
+      campaignChartPeriod(
+        {
+          status: "completed",
+          activatedAt: new Date("2026-09-01T00:00:00.000Z"),
+          completedAt: new Date("2026-09-25T00:00:00.000Z"),
+          deadlines: [new Date("2026-11-25T00:00:00.000Z")],
+        },
+        TODAY,
+      ),
+    ).toEqual({
+      start: new Date("2026-09-01T00:00:00.000Z"),
+      end: new Date("2026-09-25T00:00:00.000Z"),
+    });
+  });
 });
 
 describe("formatTargetDate", () => {

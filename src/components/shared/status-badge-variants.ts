@@ -62,13 +62,13 @@ const STATUS_VISUALS: Record<string, StatusVisual> = {
 
   paused: WARNING,
   revision: WARNING,
-  overdue: WARNING,
   stripe_pending: WARNING,
 
   canceled: DESTRUCTIVE,
   cancelled: DESTRUCTIVE,
   rejected: DESTRUCTIVE,
   expired: DESTRUCTIVE,
+  overdue: DESTRUCTIVE,
   uncollectible: DESTRUCTIVE,
   archived: OUTLINE,
 };

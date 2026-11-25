@@ -40,6 +40,30 @@ describe("editDeliverableBriefSchema", () => {
       editDeliverableBriefSchema.safeParse({ deliverableId: "del_1" }).success,
     ).toBe(false);
   });
+
+  it("accepts an optional or null YYYY-MM-DD deadline and rejects invalid strings", () => {
+    expect(
+      editDeliverableBriefSchema.safeParse({
+        deliverableId: "del_1",
+        description: "Brief",
+        deadline: "2026-11-20",
+      }).success,
+    ).toBe(true);
+    expect(
+      editDeliverableBriefSchema.safeParse({
+        deliverableId: "del_1",
+        description: "Brief",
+        deadline: null,
+      }).success,
+    ).toBe(true);
+    expect(
+      editDeliverableBriefSchema.safeParse({
+        deliverableId: "del_1",
+        description: "Brief",
+        deadline: "20-11-2026",
+      }).success,
+    ).toBe(false);
+  });
 });
 
 describe("bulkDeliverableIdsSchema", () => {

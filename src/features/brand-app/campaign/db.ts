@@ -97,6 +97,7 @@ export const getBrandCampaignDetail = async ({
               description: true,
               publishedUrl: true,
               publishedAt: true,
+              deadline: true,
               channel: {
                 select: {
                   platform: true,
@@ -123,7 +124,15 @@ export const getBrandCampaignDetail = async ({
     .map((item) => item.deliverable?.trackedLink?.id)
     .filter((id): id is string => typeof id === "string");
 
-  const period = campaignChartPeriod(campaign, today);
+  const period = campaignChartPeriod(
+    {
+      status: campaign.status,
+      activatedAt: campaign.activatedAt,
+      completedAt: campaign.completedAt,
+      deadlines: campaign.lineItems.map((item) => item.deliverable?.deadline),
+    },
+    today,
+  );
 
   const dailyClicks =
     trackedLinkIds.length > 0 && period

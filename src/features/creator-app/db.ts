@@ -70,7 +70,14 @@ export const getCreatorWorkItems = async (creatorId: string) => {
       description: true,
       amount: true,
       campaign: campaignSummary,
-      deliverable: { select: { description: true, status: true } },
+      deliverable: {
+        select: {
+          description: true,
+          status: true,
+          deadline: true,
+          publishedUrl: true,
+        },
+      },
       payouts: {
         select: {
           stripeTransferId: true,

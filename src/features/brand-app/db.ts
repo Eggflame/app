@@ -103,6 +103,7 @@ export const getBrandActiveCampaignsForHome = async (
             select: {
               id: true,
               publishedUrl: true,
+              deadline: true,
               trackedLink: {
                 select: {
                   id: true,

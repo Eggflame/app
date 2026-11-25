@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { campaignDateSchema } from "@/features/campaigns/schema";
 import { webUrlSchema } from "@/lib/web-url";
 
 export const deliverableIdSchema = z.object({
@@ -7,6 +8,7 @@ export const deliverableIdSchema = z.object({
 
 export const editDeliverableBriefSchema = deliverableIdSchema.extend({
   description: z.string(),
+  deadline: campaignDateSchema.nullable().optional(),
 });
 
 export type EditDeliverableBriefInput = z.infer<

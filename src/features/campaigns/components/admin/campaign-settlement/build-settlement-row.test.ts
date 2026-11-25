@@ -124,15 +124,27 @@ describe("buildSettlementRow", () => {
     expect(row.clicks).toEqual({ tracked: true, clicks: 7, excluded: 3 });
   });
 
-  it("carries the deliverable and createdAt through unchanged", () => {
+  it("carries the deliverable, deadline, overdue flag, and createdAt through", () => {
     const createdAt = new Date("2026-01-05T00:00:00.000Z");
+    const deadline = new Date("2026-01-10T00:00:00.000Z");
     const row = buildSettlementRow({
       ...baseInput,
-      deliverable: { id: "del_1", status: "pending" },
+      deliverable: {
+        id: "del_1",
+        status: "pending",
+        deadline,
+        publishedUrl: null,
+      },
+      today: new Date("2026-01-11T12:00:00.000Z"),
       createdAt,
     });
 
-    expect(row.deliverable).toEqual({ id: "del_1", status: "pending" });
+    expect(row.deliverable).toEqual({
+      id: "del_1",
+      status: "pending",
+      deadline,
+      overdue: true,
+    });
     expect(row.createdAt).toBe(createdAt);
   });
 

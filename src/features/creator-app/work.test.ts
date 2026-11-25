@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   type PayoutRow,
   summarizeWork,
+  toWorkRows,
   type WorkRow,
 } from "@/features/creator-app/work";
 
@@ -17,6 +18,8 @@ function workRow(
     campaignName: "Launch",
     brandName: "Acme",
     deliverable: "Video",
+    deadline: null,
+    isOverdue: false,
     amount: { amount, currency },
     status,
   };
@@ -68,6 +71,65 @@ describe("summarizeWork", () => {
     expect(summary.paidOut).toEqual({
       count: 1,
       totals: [{ amount: 120_000, currency: "EUR" }],
+    });
+  });
+});
+
+describe("toWorkRows", () => {
+  it("maps deliverable deadline and marks unpublished items past deadline as overdue", () => {
+    const rows = toWorkRows(
+      [
+        {
+          id: "li_overdue",
+          description: "Video",
+          amount: 50_000,
+          campaign: {
+            id: "cmp_1",
+            name: "Launch",
+            status: "active",
+            currency: "EUR",
+            brand: { organization: { name: "Acme" } },
+          },
+          deliverable: {
+            description: "Video brief",
+            status: "pending",
+            deadline: new Date("2026-09-21T00:00:00.000Z"),
+            publishedUrl: null,
+          },
+          payouts: [],
+        },
+        {
+          id: "li_published",
+          description: "Post",
+          amount: 30_000,
+          campaign: {
+            id: "cmp_1",
+            name: "Launch",
+            status: "active",
+            currency: "EUR",
+            brand: { organization: { name: "Acme" } },
+          },
+          deliverable: {
+            description: "Post brief",
+            status: "approved",
+            deadline: new Date("2026-09-20T00:00:00.000Z"),
+            publishedUrl: "https://linkedin.com/posts/1",
+          },
+          payouts: [],
+        },
+      ],
+      now,
+    );
+
+    expect(rows[0]).toMatchObject({
+      id: "li_overdue",
+      deadline: new Date("2026-09-21T00:00:00.000Z"),
+      isOverdue: true,
+    });
+    expect(rows[1]).toMatchObject({
+      id: "li_published",
+      deadline: new Date("2026-09-20T00:00:00.000Z"),
+      isOverdue: false,
     });
   });
 });

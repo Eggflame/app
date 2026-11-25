@@ -193,10 +193,14 @@ export const markDeliverablePublished = async (
 export const updateDeliverableDescription = async (
   deliverableId: string,
   description: string,
+  deadline?: Date | null,
 ) => {
   const result = await db.deliverable.updateMany({
     where: { id: deliverableId },
-    data: { description },
+    data: {
+      description,
+      ...(deadline !== undefined && { deadline }),
+    },
   });
   return result.count;
 };

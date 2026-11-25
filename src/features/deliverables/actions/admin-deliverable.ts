@@ -5,6 +5,7 @@ import {
   LOCKED_CAMPAIGN_MESSAGE,
 } from "@/features/campaigns/lock";
 import { reconcileCampaign } from "@/features/campaigns/reconcile";
+import { parseCampaignDate } from "@/features/campaigns/schema";
 import {
   approveDeliverable,
   getDeliverableLegalityContext,
@@ -105,13 +106,21 @@ export const adminEditDeliverableBriefAction = adminActionClient
     ) {
       throw new ActionError(LOCKED_CAMPAIGN_MESSAGE);
     }
+    const parsedDeadline =
+      parsedInput.deadline === undefined
+        ? undefined
+        : parseCampaignDate(parsedInput.deadline);
     const count = await updateDeliverableDescription(
       parsedInput.deliverableId,
       parsedInput.description,
+      parsedDeadline,
     );
     if (count === 0) throw new ActionError("Deliverable not found");
     return {
       deliverableId: parsedInput.deliverableId,
       description: parsedInput.description,
+      ...(parsedInput.deadline !== undefined && {
+        deadline: parsedInput.deadline,
+      }),
     };
   });

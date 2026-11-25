@@ -153,6 +153,9 @@ export function CampaignPostsTable({
               <TableHead className="normal-case tracking-normal text-xs font-medium">
                 Status
               </TableHead>
+              <TableHead className="normal-case tracking-normal text-xs font-medium">
+                Deadline
+              </TableHead>
               <TableHead
                 aria-sort={ariaSort("publishedAt")}
                 className="normal-case tracking-normal text-xs font-medium"
@@ -232,6 +235,17 @@ export function CampaignPostsTable({
                     </TableCell>
                     <TableCell className="font-mono tabular-nums">
                       <DateCell
+                        date={post.deadlineIso}
+                        locale={locale}
+                        options={
+                          post.deadlineIso
+                            ? utcShortDayOptions(post.deadlineIso)
+                            : undefined
+                        }
+                      />
+                    </TableCell>
+                    <TableCell className="font-mono tabular-nums">
+                      <DateCell
                         date={post.publishedAtIso}
                         locale={locale}
                         options={
@@ -291,7 +305,7 @@ export function CampaignPostsTable({
                   {isOpen && (
                     <TableRow className="bg-muted/20 hover:bg-muted/20">
                       <TableCell
-                        colSpan={6}
+                        colSpan={7}
                         className="whitespace-normal px-6 py-5"
                       >
                         <div className="grid gap-5 md:grid-cols-[minmax(0,1fr)_minmax(220px,300px)]">
