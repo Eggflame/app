@@ -36,6 +36,7 @@ const EVERY_STATUS = [
   "cancelled",
   "rejected",
   "expired",
+  "failed",
   "uncollectible",
   "archived",
 ];
@@ -88,7 +89,13 @@ describe("resolveStatusTone", () => {
   });
 
   it("gives terminal-negative statuses the danger tone", () => {
-    for (const status of ["canceled", "cancelled", "rejected", "expired"]) {
+    for (const status of [
+      "canceled",
+      "cancelled",
+      "rejected",
+      "expired",
+      "failed",
+    ]) {
       expect(resolveStatusTone(status)).toBe("danger");
     }
   });

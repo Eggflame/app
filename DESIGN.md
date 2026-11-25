@@ -312,10 +312,9 @@ Tailwind scale. Common rhythms:
 - **Dialogs:** 24px padding, 20px gaps, `sm:max-w-md`.
 - **Tables:** dense — 44px header rows, 48px body rows, 12px horizontal cell
   padding.
-- **Controls:** buttons are **32px** (`h-8`), small buttons 28px. On a coarse
-  pointer they grow to 36px and 32px (`--control-height` and
-  `--control-height-sm`). Inputs are 36px and
-  pad `4px 10px`.
+- **Controls:** buttons and inputs are **32px** (`h-(--control-height)`),
+  small buttons 28px. On a coarse pointer they grow to 36px and 32px
+  (`--control-height` and `--control-height-sm`). Inputs pad `4px 10px`.
 - **Sidebar:** 240px wide.
 
 Group related items into a single card with generous internal padding; separate
@@ -406,14 +405,14 @@ All components are shadcn/ui (`radix-vega` style, `neutral` base), built with th
   Progress") and the status-flip transition when the status changes on a
   mounted badge. The status→tone mapping lives in one place,
   `src/components/shared/status-badge-variants.ts`: every status resolves to
-  danger, warning, ok or neutral, and unmapped statuses are neutral.
+  danger, warning, ok or neutral, and unmapped statuses are neutral. It replaces a raw `Badge` with an inline
+  status color and a dot-plus-text row assembled by hand. Use it instead of a
+  hand-rolled tinted `<span>` pill too, even where the scanner in the
+  Enforcement section doesn't catch that shape.
 - **Sidebar navigation:** the active item has the neutral `--nav-on` tint,
   `--nav-on-foreground` text and weight 600. No orange and no side bar. The
   account avatar in the footer is neutral and round: `bg-secondary`, an inset
-  1px `--input` ring, and initials from the first and last name. It replaces a raw `Badge` with
-  an inline status color and a dot-plus-text row assembled by hand. Use it
-  instead of a hand-rolled tinted `<span>` pill too, even where the scanner
-  in the Enforcement section doesn't catch that shape.
+  1px `--input` ring, and initials from the first and last name.
 
 **Recurring patterns:** focus rings are always `ring-ring/50` at `ring-[3px]`
 (buttons/badges) or `ring-2` (inputs); invalid state is

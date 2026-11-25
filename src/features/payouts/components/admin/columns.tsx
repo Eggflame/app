@@ -216,7 +216,7 @@ export const columns: ColumnDef<AdminPayoutRow>[] = [
       options: [
         { label: "Released", value: "released" },
         { label: "Pending", value: "pending" },
-        { label: "Awaiting Payment", value: "awaiting_payment" },
+        { label: "Awaiting payment", value: "awaiting_payment" },
       ],
     },
     enableColumnFilter: true,

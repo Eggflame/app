@@ -81,11 +81,7 @@ export function DataTableFacetedFilter<TData, TValue>({
   return (
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>
-        <Button
-          variant="outline"
-          size="sm"
-          className="border-dashed font-normal"
-        >
+        <Button variant="outline" className="border-dashed font-normal">
           {selectedValues?.size > 0 ? (
             <div
               role="button"
@@ -107,7 +103,7 @@ export function DataTableFacetedFilter<TData, TValue>({
           {label.kind === "all" ? (
             <Badge
               variant="secondary"
-              className="rounded-sm px-1 font-normal text-muted-foreground"
+              className="h-5 rounded-sm px-1 font-normal text-muted-foreground"
             >
               {ALL_LABEL}
             </Badge>
@@ -115,7 +111,7 @@ export function DataTableFacetedFilter<TData, TValue>({
             <>
               <Badge
                 variant="secondary"
-                className="rounded-sm px-1 font-normal lg:hidden"
+                className="h-5 rounded-sm px-1 font-normal lg:hidden"
               >
                 {selectedValues.size}
               </Badge>
@@ -123,7 +119,7 @@ export function DataTableFacetedFilter<TData, TValue>({
                 {label.kind === "count" ? (
                   <Badge
                     variant="secondary"
-                    className="rounded-sm px-1 font-normal"
+                    className="h-5 rounded-sm px-1 font-normal"
                   >
                     {label.count} selected
                   </Badge>
@@ -132,7 +128,7 @@ export function DataTableFacetedFilter<TData, TValue>({
                     <Badge
                       variant="secondary"
                       key={option.value}
-                      className="rounded-sm px-1 font-normal"
+                      className="h-5 rounded-sm px-1 font-normal"
                     >
                       {option.label}
                     </Badge>

@@ -39,6 +39,7 @@ const STATUS_TONES: Record<string, StatusTone> = {
   cancelled: "danger",
   rejected: "danger",
   expired: "danger",
+  failed: "danger",
 };
 
 export function resolveStatusTone(status: string): StatusTone {

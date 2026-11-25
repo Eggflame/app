@@ -93,9 +93,11 @@ export function NavUser({ children }: { children?: ReactNode }) {
                   </AvatarFallback>
                 </Avatar>
                 <div className="grid flex-1 text-left text-sm leading-tight">
-                  <span className="truncate font-medium">{primaryLabel}</span>
+                  <span className="truncate font-semibold">{primaryLabel}</span>
                   {displayName && (
-                    <span className="truncate text-xs">{user.email}</span>
+                    <span className="truncate text-xs text-muted-foreground">
+                      {user.email}
+                    </span>
                   )}
                 </div>
               </div>

@@ -133,7 +133,7 @@ export function BrandsDataTable({ data }: { data: BrandRow[] }) {
   });
 
   const addBrandButton = (
-    <Button size="sm" asChild>
+    <Button asChild>
       <Link href="/admin/brands/new">
         <Plus data-icon="inline-start" />
         Add brand
