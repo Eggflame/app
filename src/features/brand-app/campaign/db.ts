@@ -33,7 +33,7 @@ export const getBrandCampaigns = async (organizationId: string) => {
         orderBy: { createdAt: "asc" },
       },
     },
-    orderBy: [{ targetDate: "asc" }, { createdAt: "asc" }],
+    orderBy: { createdAt: "desc" },
   });
 };
 

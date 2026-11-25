@@ -49,7 +49,7 @@ describe("getBrandCampaigns", () => {
           orderBy: { createdAt: "asc" },
         },
       },
-      orderBy: [{ targetDate: "asc" }, { createdAt: "asc" }],
+      orderBy: { createdAt: "desc" },
     });
   });
 
