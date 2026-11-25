@@ -67,4 +67,18 @@ describe("isDeliverableOverdue", () => {
       ),
     ).toBe(false);
   });
+  it("is false after the deadline day when approved without a post", () => {
+    expect(
+      isDeliverableOverdue(
+        { deadline: DEADLINE, publishedUrl: null, status: "approved" },
+        new Date("2026-11-16T00:00:00.000Z"),
+      ),
+    ).toBe(false);
+    expect(
+      isDeliverableOverdue(
+        { deadline: DEADLINE, publishedUrl: null, status: "pending" },
+        new Date("2026-11-16T00:00:00.000Z"),
+      ),
+    ).toBe(true);
+  });
 });

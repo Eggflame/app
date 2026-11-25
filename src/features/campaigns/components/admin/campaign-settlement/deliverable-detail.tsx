@@ -328,6 +328,7 @@ export function DeliverableDetail({
               description={description}
               deadline={deadline}
               publishedUrl={publishedUrl}
+              status={optimisticStatus}
               locale={locale}
               readOnly={locked}
             />

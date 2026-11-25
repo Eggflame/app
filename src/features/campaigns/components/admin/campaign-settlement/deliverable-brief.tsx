@@ -22,6 +22,7 @@ import {
   isDeliverableOverdue,
   UTC_DATE_FORMAT_OPTIONS,
 } from "@/features/deliverables/deadline";
+import type { DeliverableStatus } from "@/features/deliverables/status";
 import { useEditFormShell } from "@/hooks/use-edit-form-shell";
 import { formatDate } from "@/lib/format";
 import { EDITOR_CONTAINER_CLASS, ReadOnlyBrief } from "./campaign-editor";
@@ -39,6 +40,7 @@ export function DeliverableBrief({
   description,
   deadline,
   publishedUrl,
+  status,
   locale,
   readOnly,
 }: {
@@ -46,11 +48,12 @@ export function DeliverableBrief({
   description: string;
   deadline: Date | null;
   publishedUrl: string | null;
+  status: DeliverableStatus | null;
   locale: string;
   readOnly: boolean;
 }) {
   if (readOnly) {
-    const overdue = isDeliverableOverdue({ deadline, publishedUrl });
+    const overdue = isDeliverableOverdue({ deadline, publishedUrl, status });
     return (
       <div className="space-y-6">
         <section>
@@ -82,6 +85,7 @@ export function DeliverableBrief({
       description={description}
       deadline={deadline}
       publishedUrl={publishedUrl}
+      status={status}
     />
   );
 }
@@ -91,10 +95,12 @@ function BriefEditor({
   description,
   deadline,
   publishedUrl,
+  status,
 }: {
   deliverableId: string;
   description: string;
   deadline: Date | null;
+  status: DeliverableStatus | null;
   publishedUrl: string | null;
 }) {
   const defaultValues: DeliverableBriefFormValues = {
@@ -134,6 +140,7 @@ function BriefEditor({
   const overdue = isDeliverableOverdue({
     deadline: savedDeadline,
     publishedUrl,
+    status,
   });
 
   return (

@@ -118,7 +118,7 @@ export function createDeliverableColumns({
         const deadline = row.original.deliverable?.deadline ?? null;
         const overdue = row.original.deliverable?.overdue ?? false;
         return (
-          <div className="flex items-center gap-2 whitespace-nowrap">
+          <div className="flex flex-col items-start gap-1 whitespace-nowrap">
             <DateCell date={deadline} options={UTC_DATE_FORMAT_OPTIONS} />
             {overdue && <StatusBadge status="overdue" />}
           </div>

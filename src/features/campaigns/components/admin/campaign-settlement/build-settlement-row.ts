@@ -115,6 +115,7 @@ export function buildSettlementRow({
             {
               deadline: deliverable.deadline ?? null,
               publishedUrl: deliverable.publishedUrl ?? null,
+              status: deliverable.status,
             },
             today,
           ),
