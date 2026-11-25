@@ -8,7 +8,7 @@ export type QueueRow = {
   meta: string;
   href: string | null;
   icon: LucideIcon;
-  tone: "warning" | "info" | "muted";
+  tone: "warning" | "neutral" | "muted";
 };
 
 export function getGreeting(date: Date, timeZone: string): string {
@@ -121,6 +121,6 @@ function buildPayoutsRow({
       : countMeta,
     href: "/admin/payouts?payoutStatus=pending",
     icon: Banknote,
-    tone: shortfall ? "warning" : "info",
+    tone: shortfall ? "warning" : "neutral",
   };
 }

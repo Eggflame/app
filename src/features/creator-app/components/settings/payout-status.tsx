@@ -13,7 +13,7 @@ const STATUS: Record<
   pending: {
     label: "In review",
     hint: "Stripe is verifying your details.",
-    dot: "bg-info",
+    dot: "bg-foreground",
   },
   "action-needed": {
     label: "Action needed",

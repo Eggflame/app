@@ -60,13 +60,13 @@ function ToneIcon({
   tone,
 }: {
   icon: LucideIcon;
-  tone: "warning" | "info" | "muted";
+  tone: "warning" | "neutral" | "muted";
 }) {
   const styles =
     tone === "warning"
-      ? "bg-warning/10 text-warning"
-      : tone === "info"
-        ? "bg-info/10 text-info"
+      ? "bg-warning-tint text-warning"
+      : tone === "neutral"
+        ? "bg-accent text-foreground"
         : "bg-muted text-muted-foreground";
   return (
     <div

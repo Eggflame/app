@@ -169,8 +169,8 @@ function StepBadge({ status, number }: { status: StepStatus; number: number }) {
 
 function InReview() {
   return (
-    <span className="flex shrink-0 items-center gap-1.5 text-xs font-medium text-info">
-      <span className="size-1.5 rounded-full bg-info animate-[wait-pulse_2.4s_ease-in-out_infinite] motion-reduce:animate-none" />
+    <span className="flex shrink-0 items-center gap-1.5 text-xs font-medium text-foreground">
+      <span className="size-1.5 rounded-full bg-foreground animate-[wait-pulse_2.4s_ease-in-out_infinite] motion-reduce:animate-none" />
       In review
     </span>
   );

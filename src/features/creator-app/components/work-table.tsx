@@ -117,7 +117,7 @@ export function WorkStatusLabel({ status }: { status: WorkStatus }) {
           "size-1.5 rounded-full",
           status.kind === "pending" && "bg-muted-foreground/50",
           status.kind === "processing" &&
-            "bg-info animate-[wait-pulse_2.4s_ease-in-out_infinite] motion-reduce:animate-none",
+            "bg-foreground animate-[wait-pulse_2.4s_ease-in-out_infinite] motion-reduce:animate-none",
           status.kind === "paid" && "bg-success",
         )}
       />

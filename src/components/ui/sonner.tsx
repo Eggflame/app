@@ -20,7 +20,7 @@ const Toaster = ({ ...props }: ToasterProps) => {
       className="toaster group"
       icons={{
         success: <CircleCheckIcon className="size-4 text-success" />,
-        info: <InfoIcon className="size-4 text-info" />,
+        info: <InfoIcon className="size-4 text-muted-foreground" />,
         warning: <TriangleAlertIcon className="size-4 text-warning" />,
         error: <OctagonXIcon className="size-4 text-destructive" />,
         loading: <Loader2Icon className="size-4 animate-spin" />,
@@ -40,7 +40,7 @@ const Toaster = ({ ...props }: ToasterProps) => {
           success: "before:bg-success",
           error: "before:bg-destructive",
           warning: "before:bg-warning",
-          info: "before:bg-info",
+          info: "before:bg-muted-foreground",
           title: "text-sm font-medium",
           description: "!text-muted-foreground text-xs",
           actionButton: "!bg-primary !text-primary-foreground",

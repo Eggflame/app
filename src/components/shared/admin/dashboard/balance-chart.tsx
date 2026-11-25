@@ -50,7 +50,7 @@ function ShortIcon() {
 }
 
 const chartConfig = {
-  ready: { label: "Reserved for payouts", color: "var(--info)" },
+  ready: { label: "Reserved for payouts", color: "var(--chart-2)" },
   free: { label: "Available", color: "var(--success)" },
   pending: {
     label: "Pending",

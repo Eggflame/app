@@ -108,7 +108,7 @@ describe("buildQueue", () => {
     expect(payouts.title).toMatch(/900\.00 ready to release$/);
     expect(payouts.meta).toBe("Across 4 pending payouts");
     expect(payouts.href).toBe("/admin/payouts?payoutStatus=pending");
-    expect(payouts.tone).toBe("info");
+    expect(payouts.tone).toBe("neutral");
   });
 
   it("uses the singular payout noun for a count of one", () => {
@@ -145,7 +145,7 @@ describe("buildQueue", () => {
     });
     expect(payouts.meta).toBe("Across 2 pending payouts");
     expect(payouts.href).toBe("/admin/payouts?payoutStatus=pending");
-    expect(payouts.tone).toBe("info");
+    expect(payouts.tone).toBe("neutral");
   });
 
   it("warns with the shortfall but still links to the payouts list when short", () => {

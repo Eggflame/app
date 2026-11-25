@@ -134,7 +134,7 @@ describe("DELIVERABLE_PALETTE", () => {
     expect(new Set(DELIVERABLE_PALETTE).size).toBe(DELIVERABLE_PALETTE.length);
     for (const color of DELIVERABLE_PALETTE) {
       expect(color).not.toMatch(
-        /--primary|--success|--warning|--destructive|--info|--chart-1/,
+        /--primary|--success|--warning|--destructive|--chart-1/,
       );
     }
     expect(deliverableColor(0)).toBe(DELIVERABLE_PALETTE[0]);
