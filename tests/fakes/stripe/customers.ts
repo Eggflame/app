@@ -99,6 +99,37 @@ function addressFromInput(value: FormValue | undefined): AddressRecord | null {
   };
 }
 
+const ADDRESS_FIELDS = [
+  "line1",
+  "line2",
+  "city",
+  "state",
+  "postal_code",
+  "country",
+] as const;
+
+function mergeAddressInput(
+  existing: AddressRecord | null,
+  value: FormValue,
+): AddressRecord | null {
+  if (value === "") {
+    return null;
+  }
+
+  const record = asRecord(value);
+  const merged = toAddress(existing ?? {}) ?? toAddress({});
+  if (!merged) {
+    return null;
+  }
+  for (const field of ADDRESS_FIELDS) {
+    const input = asString(record[field]);
+    if (input !== undefined) {
+      merged[field] = input === "" ? null : input;
+    }
+  }
+  return merged;
+}
+
 function createTaxIdRecord(
   store: StripeStore,
   customerId: string,
@@ -230,7 +261,10 @@ export function customerRoutes(store: StripeStore): CustomerRoutes {
           customer.email = email;
         }
         if (request.input.address !== undefined) {
-          customer.address = addressFromInput(request.input.address);
+          customer.address = mergeAddressInput(
+            customer.address,
+            request.input.address,
+          );
         }
         if (request.input.metadata !== undefined) {
           customer.metadata = {

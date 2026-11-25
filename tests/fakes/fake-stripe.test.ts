@@ -68,6 +68,26 @@ describe("customers and tax ids", () => {
     });
     expect(updated.email).toBe("new@acme.test");
 
+    const withLine2 = await stripe.customers.update(customer.id, {
+      address: { line2: "Suite 4", state: "BE" },
+    });
+    expect(withLine2.address).toMatchObject({
+      line1: "Main St 1",
+      line2: "Suite 4",
+      city: "Berlin",
+      state: "BE",
+    });
+
+    const cleared = await stripe.customers.update(customer.id, {
+      address: { line2: "", state: "" },
+    });
+    expect(cleared.address).toMatchObject({
+      line1: "Main St 1",
+      line2: null,
+      city: "Berlin",
+      state: null,
+    });
+
     const fetched = await stripe.customers.retrieve(customer.id);
     expect(fetched.id).toBe(customer.id);
 

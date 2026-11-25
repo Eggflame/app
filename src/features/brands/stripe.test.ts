@@ -62,19 +62,28 @@ describe("updateStripeBillingDetails", () => {
     });
   });
 
-  it("turns missing, empty and whitespace-only line2/state into undefined", async () => {
+  it("sends empty and missing line2/state as empty strings so Stripe clears them", async () => {
     await updateStripeBillingDetails(
       "cus_1",
       address({ line2: "", state: "   " }),
     );
 
-    expect(stripe.customers.update).toHaveBeenCalledWith(
+    expect(stripe.customers.update).toHaveBeenLastCalledWith(
       "cus_1",
       expect.objectContaining({
-        address: expect.objectContaining({
-          line2: undefined,
-          state: undefined,
-        }),
+        address: expect.objectContaining({ line2: "", state: "" }),
+      }),
+    );
+
+    await updateStripeBillingDetails(
+      "cus_1",
+      address({ line2: null, state: undefined }),
+    );
+
+    expect(stripe.customers.update).toHaveBeenLastCalledWith(
+      "cus_1",
+      expect.objectContaining({
+        address: expect.objectContaining({ line2: "", state: "" }),
       }),
     );
   });

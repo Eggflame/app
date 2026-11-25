@@ -205,9 +205,9 @@ describe("brandUpdateBillingInfoAction", () => {
     expect(stripe.customers.update).toHaveBeenCalledWith("cus_vb", {
       address: {
         line1: "Torstrasse 140",
-        line2: undefined,
+        line2: "",
         city: "Berlin",
-        state: undefined,
+        state: "",
         postal_code: "10119",
         country: "DE",
       },
