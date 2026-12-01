@@ -42,7 +42,9 @@ export const columns: ColumnDef<EnrichedInvoice>[] = [
     header: ({ column }) => (
       <DataTableColumnHeader column={column} label="Status" />
     ),
-    cell: ({ row }) => <StatusBadge status={row.original.status} />,
+    cell: ({ row }) => (
+      <StatusBadge status={row.original.status} kind="invoice" />
+    ),
     sortingFn: (a, b) => {
       const ap = INVOICE_STATUS_PRIORITY[a.original.status] ?? 99;
       const bp = INVOICE_STATUS_PRIORITY[b.original.status] ?? 99;

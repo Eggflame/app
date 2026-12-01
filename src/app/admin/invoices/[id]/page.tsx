@@ -58,6 +58,7 @@ export default async function AdminInvoiceDetailPage({
         name={enriched.brand.name}
         nameHref={`/admin/brands/${enriched.brand.organizationId}`}
         status={enriched.status}
+        statusKind="invoice"
         fact={
           <Link
             href={`/admin/campaigns/${enriched.campaign.id}`}

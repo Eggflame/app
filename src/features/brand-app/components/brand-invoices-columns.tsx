@@ -36,7 +36,9 @@ export function createBrandInvoicesColumns({
       accessorKey: "status",
       header: "Status",
       size: 140,
-      cell: ({ row }) => <StatusBadge status={row.original.status} />,
+      cell: ({ row }) => (
+        <StatusBadge status={row.original.status} kind="brandInvoice" />
+      ),
     },
     {
       accessorKey: "dueDate",

@@ -64,7 +64,7 @@ test.describe("members and organization deletion", () => {
       .getByRole("row")
       .filter({ hasText: email });
     await expect(row).toBeVisible();
-    await expect(row.getByText("Pending")).toBeVisible();
+    await expect(row.getByText("Invited", { exact: true })).toBeVisible();
   });
 
   test("lists a pending invitation on the people tab and keeps it on dismiss", async ({

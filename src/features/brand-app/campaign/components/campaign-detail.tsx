@@ -104,7 +104,7 @@ export function CampaignDetail({
       {notice && (
         <div className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-border bg-card px-4 py-3">
           <div className="flex flex-wrap items-center gap-3 text-sm">
-            <StatusBadge status={notice.status} />
+            <StatusBadge status={notice.status} kind="brandInvoice" />
             <p className="text-foreground">
               {notice.status === "overdue" && noticeDueLabel
                 ? `The invoice for this campaign was due on ${noticeDueLabel}.`
@@ -136,7 +136,7 @@ export function CampaignDetail({
       <header className="space-y-1.5">
         <div className="flex flex-wrap items-center gap-3">
           <BrandPageTitle>{campaign.name}</BrandPageTitle>
-          <StatusBadge status={campaign.status} />
+          <StatusBadge status={campaign.status} kind="campaign" />
         </div>
         {targetDateLabel && (
           <p className="text-sm text-muted-foreground tabular-nums">
@@ -200,7 +200,10 @@ export function CampaignDetail({
                   {campaign.invoice.number}
                 </span>
               )}
-              <StatusBadge status={campaign.invoice.status} />
+              <StatusBadge
+                status={campaign.invoice.status}
+                kind="brandInvoice"
+              />
               {campaign.invoice.hostedUrl && (
                 <a
                   href={campaign.invoice.hostedUrl}

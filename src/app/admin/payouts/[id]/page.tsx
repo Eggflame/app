@@ -10,6 +10,7 @@ import {
 import { PayoutDetailBody } from "@/features/payouts/components/admin/payout-detail-body";
 import { PayoutReleaseFooter } from "@/features/payouts/components/admin/payout-release-footer";
 import { getPayoutById } from "@/features/payouts/db";
+import { payoutDisplayStatus } from "@/features/payouts/display-status";
 import { releasablePayoutGate } from "@/features/payouts/eligibility";
 import { requireAdmin } from "@/lib/auth-helpers";
 import { formatCurrency, formatDate } from "@/lib/format";
@@ -35,11 +36,11 @@ export default async function AdminPayoutDetailPage({
   const currency = payout.currency || payout.campaign.currency || "EUR";
   const released = !!payout.stripeTransferId;
   const invoicePaid = invoice?.stripeInvoiceStatus === "paid";
-  const status = released
-    ? "released"
-    : invoicePaid
-      ? "pending"
-      : "awaiting_payment";
+  const status = payoutDisplayStatus({
+    stripeTransferId: payout.stripeTransferId,
+    invoiceStatus: invoice?.stripeInvoiceStatus,
+    deliverableStatus: payout.lineItem?.deliverable?.status,
+  });
 
   const creatorCurrency = payout.lineItem?.creator?.currency ?? null;
   const creatorCurrencyEstimateCents =
@@ -82,6 +83,7 @@ export default async function AdminPayoutDetailPage({
             : undefined
         }
         status={status}
+        statusKind="payout"
         fact={
           <Link
             href={`/admin/campaigns/${payout.campaign.id}`}

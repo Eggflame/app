@@ -171,7 +171,7 @@ function TeamMemberItem({
       <div className="flex shrink-0 items-center gap-2">
         {member.isPending ? (
           <>
-            <StatusBadge status="invited" />
+            <StatusBadge status="invited" kind="member" />
             <ConfirmDialog
               title="Cancel invitation?"
               description={`The invitation for ${member.email} will be cancelled.`}

@@ -279,7 +279,9 @@ export function DeliverableDetail({
         createdAt={
           row.createdAt ? formatDate(row.createdAt, { locale }) : undefined
         }
-        titleAction={archivedAt && <StatusBadge status="archived" />}
+        titleAction={
+          archivedAt && <StatusBadge status="archived" kind="campaign" />
+        }
         actions={
           showUndo && (
             <DropdownMenu>

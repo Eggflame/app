@@ -92,7 +92,7 @@ export function CampaignsTable({
                   />
                 </TableCell>
                 <TableCell>
-                  <StatusBadge status={row.status} />
+                  <StatusBadge status={row.status} kind="campaign" />
                 </TableCell>
                 <TableCell className="hidden lg:table-cell">
                   <TextCell>{row.creators.join(", ")}</TextCell>

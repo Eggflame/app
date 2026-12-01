@@ -97,7 +97,9 @@ export const CANON_RULES: CanonRule[] = [
     // src/components/shared/status-badge-variants.ts, not the full Badge
     // variant list: secondary/outline are legitimate for non-status pills.
     check: (source) =>
-      /<Badge\b[^>]*?variant="(success|warning|danger|neutral)"/.test(source),
+      /<Badge\b[^>]*?variant="(not-started|running|done|stopped|late|failed|yours|yours-late)"/.test(
+        source,
+      ),
   },
   {
     id: "dot-plus-text-status",

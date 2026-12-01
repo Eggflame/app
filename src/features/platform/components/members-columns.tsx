@@ -42,6 +42,7 @@ export function createMembersColumns(
       cell: ({ row }) => (
         <StatusBadge
           status={row.original.emailVerified ? "active" : "pending"}
+          kind="member"
         />
       ),
       enableSorting: false,

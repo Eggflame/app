@@ -260,15 +260,20 @@ exceptions. Roles map directly to shadcn/ui token names.
 - **Surface (`oklch(0.965 0.002 90)`):** A subtle recessed neutral shared by
   `secondary` and `muted`, used for inset panels and quiet chrome.
 - **Accent (`oklch(0.15 0.005 48 / 0.07)`):** The soft neutral tint for hover
-  fills, picked rows, the neutral status pill and the active sidebar item
+  fills, picked rows and the active sidebar item
   (`--nav-on`). In dark mode it is alpha-tinted white.
 - **Muted Foreground (`oklch(0.45 0.02 260)`):** A cool slate for captions,
   metadata, table headers, and placeholder text.
-- **Status tones:** four only. Danger (`destructive`), warning (`warning`), ok
-  (`success`) and neutral (`accent` background, `foreground` text). There is no
-  blue info tone: "Active", "In progress" and other in-flight states are
-  neutral. Each coloured tone has a `-tint` token for the pill background and a
-  text colour that reaches WCAG AA on that tint in both themes.
+- **Status colours:** a status badge follows three rules, in this order of
+  volume. **The icon is the stage:** a dashed circle is not started, a half
+  circle is running, a check is done, a slashed circle is stopped on purpose.
+  **Red is a problem:** `destructive` on its tint, with a clock for late and a
+  triangle for failed. **A solid pill waits on the reader:** `foreground` fill,
+  or solid `destructive` when it is also late. Running and done carry no fill,
+  only a blue (`info`) or green (`success`) icon, because colour only stands
+  out when most rows have none. Amber (`warning`) is not a status colour:
+  people read it as "caution, about to change", not as "late". It stays for
+  warnings outside badges. `info` is an icon colour only and has no tint.
 - **Border / Input (`oklch(... / 0.1)` and `/ 0.22`):** Lines are alpha-tinted
   ink, never solid gray, so they stay quiet on any surface. In dark mode they
   become alpha-tinted white.
@@ -398,20 +403,23 @@ All components are shadcn/ui (`radix-vega` style, `neutral` base), built with th
   `text-xs font-medium uppercase tracking-wider text-muted-foreground`, 44px
   tall. Rows hover `bg-muted/50`, selected `bg-muted`; cells 48px, `px-3 py-2`.
 - **Badges:** pills (`rounded-full`, 22px tall, `0 9px` padding, 12px weight
-  600). The four status variants are `danger`, `warning`, `success` (each
-  `bg-<tone>-tint text-<tone>`) and `neutral` (`bg-accent text-foreground`).
-  Non-status pills use `secondary` or `outline` (default); `filled`, `ghost`,
+  600). The eight status variants (`not-started`, `running`, `done`,
+  `stopped`, `late`, `failed`, `yours`, `yours-late`) belong to `StatusBadge`
+  alone. Non-status pills use `secondary` or `outline` (default); `filled`, `ghost`,
   `link` and `destructive` remain for rare cases.
 - **Lifecycle status:** always render it through **`StatusBadge`**
-  (`src/components/shared/status-badge.tsx`), never a bespoke pill. It owns
-  the 6px leading dot, the sentence-case label ("In progress", not "In
-  Progress") and the status-flip transition when the status changes on a
-  mounted badge. The status→tone mapping lives in one place,
-  `src/components/shared/status-badge-variants.ts`: every status resolves to
-  danger, warning, ok or neutral, and unmapped statuses are neutral. It replaces a raw `Badge` with an inline
-  status color and a dot-plus-text row assembled by hand. Use it instead of a
-  hand-rolled tinted `<span>` pill too, even where the scanner in the
-  Enforcement section doesn't catch that shape.
+  (`src/components/shared/status-badge.tsx`), never a bespoke pill, and pass
+  the `kind` of object the status belongs to. One word means different things
+  per object ("pending" is a payout to release, unapproved work, or an
+  unconfirmed email), so `src/components/shared/status-registry.ts` holds the
+  label, the look and a one-line meaning for every status of every kind. The
+  meaning is the pill's `title`. The look depends on the reader: an overdue
+  invoice is solid red for the brand that must pay it. Every pill has an icon
+  and a word, so colour is never the only cue. A draft (dashed, empty) never
+  looks like a cancelled or void thing (filled grey, slashed). A status
+  without a `kind`, such as the "Overdue" flag beside a date, falls back to
+  the generic mapping in `status-badge-variants.ts`. `StatusBadge` also owns
+  sentence-case labels and the status-flip transition.
 - **Sidebar navigation:** the active item has the neutral `--nav-on` tint,
   `--nav-on-foreground` text and weight 600. No orange and no side bar. The
   account avatar in the footer is neutral and round: `bg-secondary`, an inset
@@ -648,9 +656,9 @@ information. The slot set is title plus four optional pieces:
 - **Do** reserve the Ember `primary` for the single most important action and
   the focus state. The active nav item is neutral.
 - **Don't** use `primary` as a large background fill or decorative element.
-- **Do** convey status with one of the four tones: `bg-<tone>-tint` +
-  `text-<tone>`, or the neutral `bg-accent` + `text-foreground`. **Don't** add a
-  fifth tone or a blue info state.
+- **Do** convey status with `StatusBadge` and its three rules: icon for the
+  stage, red for a problem, solid for what waits on the reader. **Don't** add a
+  status colour, fill a running or done pill, or use amber for late.
 - **Don't** hand-pick raw hex/oklch values in components — reference the semantic
   tokens (and their `/opacity` modifiers), so dark mode and theming keep working.
 - **Do** keep controls at `rounded-md`, containers at `rounded-xl`, dialogs at

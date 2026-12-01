@@ -99,7 +99,7 @@ export function BrandInvoicesView({
                 >
                   {row.campaignName}
                 </Link>
-                <StatusBadge status={row.status} />
+                <StatusBadge status={row.status} kind="brandInvoice" />
                 {(row.number || row.dueDate) && (
                   <p className="flex flex-wrap items-center gap-x-1.5 text-xs text-muted-foreground">
                     {row.number && (

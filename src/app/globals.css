@@ -34,6 +34,7 @@
   --color-warning: var(--warning);
   --color-warning-foreground: var(--warning-foreground);
   --color-warning-tint: var(--warning-tint);
+  --color-info: var(--info);
   --color-success: var(--success);
   --color-success-foreground: var(--success-foreground);
   --color-success-tint: var(--success-tint);
@@ -112,6 +113,7 @@
   --warning: oklch(0.5 0.13 62);
   --warning-foreground: oklch(1 0 0);
   --warning-tint: oklch(0.75 0.15 70 / 0.26);
+  --info: oklch(0.47 0.13 255);
   --success: oklch(0.42 0.12 160);
   --success-foreground: oklch(1 0 0);
   --success-tint: oklch(0.62 0.14 162 / 0.22);
@@ -173,6 +175,7 @@
   --warning: oklch(0.86 0.1 78);
   --warning-foreground: oklch(0.155 0.003 60);
   --warning-tint: oklch(0.78 0.1 75 / 0.18);
+  --info: oklch(0.8 0.1 250);
   --success: oklch(0.82 0.1 162);
   --success-foreground: oklch(0.155 0.003 60);
   --success-tint: oklch(0.62 0.14 162 / 0.2);

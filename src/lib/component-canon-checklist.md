@@ -42,6 +42,8 @@ exception list in `src/lib/component-canon.ts`.
       second line, not in its own column
 - [ ] Other user text uses `TextCell`, never bare text in a cell
 - [ ] A status with a date or detail uses `StateCell`
+- [ ] Every `StatusBadge` and `StateCell` passes the `kind` of its object;
+      a new status gets its label, tone and meaning in the status registry
 - [ ] Columns follow the order select, identity, state, facts, date, money,
       action; the identity column has `minSize` and no `size`
 - [ ] No icon labels text in a cell

@@ -54,7 +54,7 @@ export function OpenCampaignsCard({
                   </p>
                 </div>
                 <div className="flex shrink-0 items-center gap-4">
-                  <StatusBadge status={campaign.status} />
+                  <StatusBadge status={campaign.status} kind="campaign" />
                   <span className="hidden whitespace-nowrap text-right text-xs text-muted-foreground tabular-nums sm:block">
                     {formatDistanceToNowStrict(campaign.createdAt, {
                       addSuffix: true,

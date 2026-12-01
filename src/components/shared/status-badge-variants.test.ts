@@ -4,149 +4,89 @@ import {
   resolveStatusTone,
   resolveStatusVisual,
   type StatusTone,
+  toneVisual,
 } from "./status-badge-variants";
 
-const EVERY_STATUS = [
-  "draft",
-  "awaiting_payment",
-  "unverified",
-  "void",
-  "not_set_up",
-  "active",
-  "open",
-  "pending",
-  "in_progress",
-  "submitted",
-  "invited",
-  "incomplete",
-  "onboarding",
-  "completed",
-  "paid",
-  "released",
-  "approved",
-  "published",
-  "accepted",
-  "verified",
-  "set_up",
-  "paused",
-  "revision",
-  "overdue",
-  "stripe_pending",
-  "canceled",
-  "cancelled",
-  "rejected",
-  "expired",
+const TONES: StatusTone[] = [
+  "not-started",
+  "running",
+  "done",
+  "stopped",
+  "late",
   "failed",
-  "uncollectible",
-  "archived",
+  "yours",
+  "yours-late",
 ];
 
 describe("resolveStatusTone", () => {
-  it("gives pre-state and in-flight statuses the neutral tone", () => {
-    for (const status of [
-      "draft",
-      "awaiting_payment",
-      "unverified",
-      "void",
-      "not_set_up",
-      "active",
-      "open",
-      "pending",
-      "in_progress",
-      "submitted",
-      "invited",
-      "incomplete",
-      "onboarding",
-      "archived",
-    ]) {
-      expect(resolveStatusTone(status)).toBe("neutral");
-    }
-  });
-
-  it("gives an uncollectible invoice the neutral tone", () => {
-    expect(resolveStatusTone("uncollectible")).toBe("neutral");
-  });
-
-  it("gives terminal-positive statuses the ok tone", () => {
-    for (const status of [
-      "completed",
-      "paid",
-      "released",
-      "approved",
-      "published",
-      "accepted",
-      "verified",
-      "set_up",
-    ]) {
-      expect(resolveStatusTone(status)).toBe("ok");
-    }
-  });
-
-  it("gives needs-attention statuses the warning tone", () => {
-    for (const status of ["paused", "revision", "overdue", "stripe_pending"]) {
-      expect(resolveStatusTone(status)).toBe("warning");
-    }
-  });
-
-  it("gives terminal-negative statuses the danger tone", () => {
-    for (const status of [
-      "canceled",
-      "cancelled",
-      "rejected",
-      "expired",
-      "failed",
-    ]) {
-      expect(resolveStatusTone(status)).toBe("danger");
-    }
+  it.each([
+    ["draft", "not-started"],
+    ["paid", "done"],
+    ["cancelled", "stopped"],
+    ["void", "stopped"],
+    ["overdue", "late"],
+    ["expired", "late"],
+    ["failed", "failed"],
+    ["uncollectible", "failed"],
+  ] as const)("reads a bare %s as %s", (status, tone) => {
+    expect(resolveStatusTone(status)).toBe(tone);
   });
 
   it("is case-insensitive", () => {
-    expect(resolveStatusTone("PAID")).toBe("ok");
-    expect(resolveStatusTone("Overdue")).toBe("warning");
+    expect(resolveStatusTone("PAID")).toBe("done");
+    expect(resolveStatusTone("Overdue")).toBe("late");
   });
 
-  it("falls back to neutral for an unmapped status", () => {
-    expect(resolveStatusTone("some_unmapped_status")).toBe("neutral");
-  });
-
-  it("resolves every status to one of the four tones", () => {
-    const tones: StatusTone[] = ["danger", "warning", "ok", "neutral"];
-    for (const status of EVERY_STATUS) {
-      expect(tones).toContain(resolveStatusTone(status));
-    }
+  it("treats an unknown status as running", () => {
+    expect(resolveStatusTone("some_unmapped_status")).toBe("running");
   });
 });
 
-describe("resolveStatusVisual", () => {
-  it("maps each tone to one badge variant and dot", () => {
-    expect(resolveStatusVisual("active")).toEqual({
-      tone: "neutral",
-      variant: "neutral",
-      dot: "bg-foreground",
-    });
-    expect(resolveStatusVisual("paid")).toEqual({
-      tone: "ok",
-      variant: "success",
-      dot: "bg-success",
-    });
-    expect(resolveStatusVisual("overdue")).toEqual({
-      tone: "warning",
-      variant: "warning",
-      dot: "bg-warning",
-    });
-    expect(resolveStatusVisual("cancelled")).toEqual({
-      tone: "danger",
-      variant: "danger",
-      dot: "bg-destructive",
-    });
+describe("status looks", () => {
+  it("gives each stage its own icon", () => {
+    const stages: StatusTone[] = ["not-started", "running", "done", "stopped"];
+    const icons = stages.map((tone) => toneVisual(tone).icon);
+    expect(icons).toEqual(["dashed", "half", "check", "slash"]);
   });
 
-  it("never resolves to a blue info look", () => {
-    for (const status of EVERY_STATUS) {
-      const { variant, dot } = resolveStatusVisual(status);
-      expect(variant).not.toContain("info");
-      expect(dot).not.toContain("info");
-      expect(badgeVariants({ variant })).not.toContain("info");
+  it("draws a draft and a cancelled thing differently in outline, fill and icon", () => {
+    const draft = badgeVariants({ variant: toneVisual("not-started").variant });
+    const cancelled = badgeVariants({ variant: toneVisual("stopped").variant });
+    expect(draft).toContain("border-dashed");
+    expect(draft).toContain("bg-transparent");
+    expect(cancelled).toContain("bg-foreground/10");
+    expect(cancelled).not.toContain("border-dashed");
+    expect(toneVisual("not-started").icon).not.toBe(toneVisual("stopped").icon);
+  });
+
+  it("shows late in red with a clock, never in amber", () => {
+    const { variant, icon } = resolveStatusVisual("overdue");
+    expect(icon).toBe("clock");
+    expect(badgeVariants({ variant })).toContain("text-destructive");
+    for (const tone of TONES) {
+      expect(
+        badgeVariants({ variant: toneVisual(tone).variant }),
+      ).not.toContain("warning");
+    }
+  });
+
+  it("keeps the solid fill for what waits on the reader", () => {
+    const solid = TONES.filter((tone) => {
+      const classes = badgeVariants({
+        variant: toneVisual(tone).variant,
+      }).split(" ");
+      return (
+        classes.includes("bg-foreground") || classes.includes("bg-destructive")
+      );
+    });
+    expect(solid).toEqual(["yours", "yours-late"]);
+  });
+
+  it("leaves running and done without a fill, so exceptions stand out", () => {
+    for (const tone of ["running", "done"] as const) {
+      expect(badgeVariants({ variant: toneVisual(tone).variant })).toContain(
+        "bg-transparent",
+      );
     }
   });
 });

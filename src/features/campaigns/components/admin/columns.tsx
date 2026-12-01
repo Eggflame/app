@@ -81,7 +81,10 @@ export const columns: ColumnDef<CampaignRow>[] = [
       <DataTableColumnHeader column={column} label="Status" />
     ),
     cell: ({ row }) => (
-      <StatusBadge status={campaignDisplayStatus(row.original)} />
+      <StatusBadge
+        status={campaignDisplayStatus(row.original)}
+        kind="campaign"
+      />
     ),
     sortingFn: (a, b) =>
       CAMPAIGN_STATUS_PRIORITY[campaignDisplayStatus(a.original)] -

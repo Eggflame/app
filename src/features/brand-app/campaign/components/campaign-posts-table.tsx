@@ -246,7 +246,7 @@ export function CampaignPostsTable({
                             secondary={post.channelLabel}
                           />
                           <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 lg:hidden">
-                            <StatusBadge status={post.status} />
+                            <StatusBadge status={post.status} kind="post" />
                             {dateLabel && (
                               <span className="whitespace-nowrap text-xs text-muted-foreground">
                                 {dateLabel}
@@ -257,7 +257,7 @@ export function CampaignPostsTable({
                       </div>
                     </TableCell>
                     <TableCell className="hidden lg:table-cell">
-                      <StatusBadge status={post.status} />
+                      <StatusBadge status={post.status} kind="post" />
                     </TableCell>
                     <TableCell className="hidden text-muted-foreground lg:table-cell">
                       {dateLabel ?? <Placeholder tone="muted" />}

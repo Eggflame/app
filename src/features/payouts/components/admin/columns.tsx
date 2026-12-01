@@ -7,6 +7,7 @@ import { IdentityCell } from "@/components/shared/identity-cell";
 import { formatMoneyCellText, MoneyCell } from "@/components/shared/money-cell";
 import { PLACEHOLDER_GLYPH } from "@/components/shared/placeholder";
 import { StateCell } from "@/components/shared/state-cell";
+import { statusLabel } from "@/components/shared/status-registry";
 import { Checkbox } from "@/components/ui/checkbox";
 import {
   Tooltip,
@@ -18,6 +19,10 @@ import {
   lockedReleaseMessage,
 } from "@/features/campaigns/lock";
 import { PayoutRowMenu } from "@/features/payouts/components/admin/payout-row-menu";
+import {
+  type PayoutDisplayStatus,
+  payoutDisplayStatus,
+} from "@/features/payouts/display-status";
 import {
   type PayoutEligibility,
   releasablePayoutGate,
@@ -88,17 +93,24 @@ function CreatorCurrencyAmount({
   );
 }
 
-function payoutStatusFromRow(row: AdminPayoutRow): string {
-  if (row.payout.stripeTransferId) return "released";
-  if (row.invoice?.statusKey === "paid") return "pending";
-  return "awaiting_payment";
+function payoutStatusFromRow(row: AdminPayoutRow): PayoutDisplayStatus {
+  return payoutDisplayStatus({
+    stripeTransferId: row.payout.stripeTransferId,
+    invoiceStatus: row.invoice?.statusKey,
+    deliverableStatus: row.deliverable?.status,
+  });
 }
 
-const PAYOUT_STATUS_PRIORITY: Record<string, number> = {
+const PAYOUT_STATUS_PRIORITY: Record<PayoutDisplayStatus, number> = {
   pending: 0,
-  awaiting_payment: 1,
-  released: 2,
+  awaiting_sign_off: 1,
+  awaiting_payment: 2,
+  released: 3,
 };
+
+const PAYOUT_STATUS_OPTIONS = (
+  ["pending", "awaiting_sign_off", "awaiting_payment", "released"] as const
+).map((value) => ({ label: statusLabel("payout", value), value }));
 
 /** Exported so the select-all header and bulk-release confirmation share the per-row gate logic. */
 export function rowReleasableGate(row: AdminPayoutRow): PayoutEligibility {
@@ -193,26 +205,22 @@ export const columns: ColumnDef<AdminPayoutRow>[] = [
       <DataTableColumnHeader column={column} label="Status" />
     ),
     cell: ({ row }) => (
-      <StateCell status={payoutStatusFromRow(row.original)}>
+      <StateCell status={payoutStatusFromRow(row.original)} kind="payout">
         {row.original.payout.transferCreatedAt && (
           <DateCell date={row.original.payout.transferCreatedAt} />
         )}
       </StateCell>
     ),
     sortingFn: (a, b) => {
-      const ap = PAYOUT_STATUS_PRIORITY[payoutStatusFromRow(a.original)] ?? 99;
-      const bp = PAYOUT_STATUS_PRIORITY[payoutStatusFromRow(b.original)] ?? 99;
+      const ap = PAYOUT_STATUS_PRIORITY[payoutStatusFromRow(a.original)];
+      const bp = PAYOUT_STATUS_PRIORITY[payoutStatusFromRow(b.original)];
       return ap - bp;
     },
     filterFn: (row, id, value: string[]) => value.includes(row.getValue(id)),
     meta: {
       label: "Status",
       variant: "multiSelect",
-      options: [
-        { label: "Released", value: "released" },
-        { label: "Pending", value: "pending" },
-        { label: "Awaiting payment", value: "awaiting_payment" },
-      ],
+      options: PAYOUT_STATUS_OPTIONS,
     },
     enableColumnFilter: true,
     size: 250,

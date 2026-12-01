@@ -60,7 +60,9 @@ const creatorColumns: ColumnDef<CreatorRow>[] = [
     header: ({ column }) => (
       <DataTableColumnHeader column={column} label="Stage" />
     ),
-    cell: ({ row }) => <StatusBadge status={row.original.stage} />,
+    cell: ({ row }) => (
+      <StatusBadge status={row.original.stage} kind="creatorStage" />
+    ),
     sortingFn: (a, b) =>
       CREATOR_STAGES.indexOf(a.original.stage) -
       CREATOR_STAGES.indexOf(b.original.stage),

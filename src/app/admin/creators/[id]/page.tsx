@@ -73,6 +73,7 @@ export default async function CreatorDetailPage({
       invitations={org.invitations}
       campaignsCount={filterCampaignsByStatus(org.campaigns, []).length}
       status={stage}
+      statusKind="creatorStage"
       emailLocked={!!creator.stripeAccountId}
       actions={
         owner && !hasPassword ? (

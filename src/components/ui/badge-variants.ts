@@ -16,10 +16,15 @@ export const badgeVariants = cva(
         link: "text-primary-text underline-offset-4 hover:underline",
         destructive:
           "border-destructive text-destructive [a]:hover:bg-destructive [a]:hover:text-destructive-foreground",
-        neutral: "bg-accent text-foreground",
-        danger: "bg-destructive-tint text-destructive",
-        success: "bg-success-tint text-success",
-        warning: "bg-warning-tint text-warning",
+        "not-started":
+          "border-dashed border-foreground/30 bg-transparent text-muted-foreground",
+        running: "border-foreground/25 bg-transparent text-foreground",
+        done: "bg-transparent text-foreground",
+        stopped: "bg-foreground/10 text-muted-foreground",
+        late: "bg-destructive-tint text-destructive",
+        failed: "bg-destructive-tint text-destructive",
+        yours: "bg-foreground text-background",
+        "yours-late": "bg-destructive text-destructive-foreground",
       },
     },
     defaultVariants: {

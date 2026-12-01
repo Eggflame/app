@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import { EntityHeader } from "@/components/shared/admin/shared/entity-header";
 import { TabCount } from "@/components/shared/admin/shared/tab-count";
 import { BreadcrumbOverride } from "@/components/shared/navigation/breadcrumb-context";
+import type { StatusKind } from "@/components/shared/status-registry";
 import {
   AnimatedTabs,
   AnimatedTabsContent,
@@ -26,6 +27,7 @@ interface OrganizationDetailTabsProps {
   /** Type-specific header fact line (e.g. brand outstanding balance). */
   fact?: ReactNode;
   status?: string;
+  statusKind?: StatusKind;
   actions?: ReactNode;
   /** Blocks editing a member's email once the organization can be paid out. */
   emailLocked?: boolean;
@@ -42,6 +44,7 @@ export function OrganizationDetailTabs({
   campaigns,
   fact,
   status,
+  statusKind,
   actions,
   emailLocked,
 }: OrganizationDetailTabsProps) {
@@ -57,6 +60,7 @@ export function OrganizationDetailTabs({
       <EntityHeader
         name={name}
         status={status}
+        statusKind={statusKind}
         fact={fact}
         createdAt={formatDate(createdAt)}
         actions={actions}

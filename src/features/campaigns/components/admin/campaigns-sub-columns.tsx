@@ -54,7 +54,10 @@ export function createColumns(
         <DataTableColumnHeader column={column} label="Status" />
       ),
       cell: ({ row }) => (
-        <StatusBadge status={campaignDisplayStatus(row.original)} />
+        <StatusBadge
+          status={campaignDisplayStatus(row.original)}
+          kind="campaign"
+        />
       ),
       filterFn: (row, _id, value: string[]) =>
         matchesCampaignStatusFilter(row.original, value),

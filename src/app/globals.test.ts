@@ -48,7 +48,7 @@ describe("font theme tokens", () => {
 });
 
 describe("status tone tokens", () => {
-  it("defines danger, warning and ok with a tint each, and no info tone", () => {
+  it("defines danger, warning and ok with a tint each, and info as an icon colour with no tint", () => {
     const css = readFileSync(GLOBALS_CSS_PATH, "utf8");
 
     for (const token of ["destructive", "warning", "success"]) {
@@ -57,7 +57,8 @@ describe("status tone tokens", () => {
         2,
       );
     }
-    expect(css).not.toMatch(/--(color-)?info\b/);
+    expect(css.match(/^ {2}--info: /gm)).toHaveLength(2);
+    expect(css).not.toMatch(/--info-tint\b/);
   });
 });
 

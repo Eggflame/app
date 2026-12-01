@@ -16,8 +16,8 @@ describe("raw-status-badge", () => {
   const check = rule("raw-status-badge").check;
 
   it("flags a raw Badge carrying a status color", () => {
-    expect(check('<Badge variant="success">Active</Badge>')).toBe(true);
-    expect(check('<Badge variant="warning">Paused</Badge>')).toBe(true);
+    expect(check('<Badge variant="done">Active</Badge>')).toBe(true);
+    expect(check('<Badge variant="late">Overdue</Badge>')).toBe(true);
   });
 
   it("passes canonical StatusBadge usage", () => {

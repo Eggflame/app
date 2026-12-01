@@ -143,7 +143,10 @@ export function PayoutDetailBody({
                   {payout.campaign.name} invoice
                 </span>
               </div>
-              <StatusBadge status={invoice.stripeInvoiceStatus ?? "draft"} />
+              <StatusBadge
+                status={invoice.stripeInvoiceStatus ?? "draft"}
+                kind="invoice"
+              />
             </div>
             <div className="flex items-center gap-3 text-muted-foreground">
               <span className="flex flex-col items-end leading-tight">
@@ -259,7 +262,10 @@ export function PayoutDetailBody({
               </>
             )}
             <DetailRow label="Status">
-              <StatusBadge status={sbi.stripeInvoiceStatus ?? "draft"} />
+              <StatusBadge
+                status={sbi.stripeInvoiceStatus ?? "draft"}
+                kind="invoice"
+              />
             </DetailRow>
             {sbi.stripeInvoicePaidAt && (
               <DetailRow label="Paid">

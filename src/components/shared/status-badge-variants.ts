@@ -1,51 +1,95 @@
 import type { VariantProps } from "class-variance-authority";
+import type {
+  StatusIcon,
+  StatusTone,
+} from "@/components/shared/status-registry";
 import type { badgeVariants } from "@/components/ui/badge-variants";
 
 export type StatusBadgeVariant = NonNullable<
   VariantProps<typeof badgeVariants>["variant"]
 >;
 
-export type StatusTone = "danger" | "warning" | "ok" | "neutral";
+export type { StatusTone } from "@/components/shared/status-registry";
 
 export interface StatusVisual {
   tone: StatusTone;
   variant: StatusBadgeVariant;
-  dot: string;
+  icon: StatusIcon;
+  iconClass: string;
 }
 
 const TONE_VISUALS: Record<StatusTone, StatusVisual> = {
-  danger: { tone: "danger", variant: "danger", dot: "bg-destructive" },
-  warning: { tone: "warning", variant: "warning", dot: "bg-warning" },
-  ok: { tone: "ok", variant: "success", dot: "bg-success" },
-  neutral: { tone: "neutral", variant: "neutral", dot: "bg-foreground" },
+  "not-started": {
+    tone: "not-started",
+    variant: "not-started",
+    icon: "dashed",
+    iconClass: "",
+  },
+  running: {
+    tone: "running",
+    variant: "running",
+    icon: "half",
+    iconClass: "text-info",
+  },
+  done: {
+    tone: "done",
+    variant: "done",
+    icon: "check",
+    iconClass: "text-success",
+  },
+  stopped: {
+    tone: "stopped",
+    variant: "stopped",
+    icon: "slash",
+    iconClass: "",
+  },
+  late: { tone: "late", variant: "late", icon: "clock", iconClass: "" },
+  failed: { tone: "failed", variant: "failed", icon: "alert", iconClass: "" },
+  yours: { tone: "yours", variant: "yours", icon: "arrow", iconClass: "" },
+  "yours-late": {
+    tone: "yours-late",
+    variant: "yours-late",
+    icon: "clock",
+    iconClass: "",
+  },
 };
 
-const STATUS_TONES: Record<string, StatusTone> = {
-  completed: "ok",
-  paid: "ok",
-  released: "ok",
-  approved: "ok",
-  published: "ok",
-  accepted: "ok",
-  verified: "ok",
-  set_up: "ok",
+/** For a status shown without a kind, such as the "Overdue" flag beside a date. */
+const GENERIC_TONES: Record<string, StatusTone> = {
+  draft: "not-started",
+  invited: "not-started",
+  not_set_up: "not-started",
 
-  paused: "warning",
-  revision: "warning",
-  overdue: "warning",
-  stripe_pending: "warning",
+  completed: "done",
+  paid: "done",
+  released: "done",
+  approved: "done",
+  published: "done",
+  accepted: "done",
+  verified: "done",
+  set_up: "done",
 
-  canceled: "danger",
-  cancelled: "danger",
-  rejected: "danger",
-  expired: "danger",
-  failed: "danger",
+  canceled: "stopped",
+  cancelled: "stopped",
+  archived: "stopped",
+  void: "stopped",
+
+  overdue: "late",
+  expired: "late",
+
+  rejected: "failed",
+  failed: "failed",
+  uncollectible: "failed",
 };
 
 export function resolveStatusTone(status: string): StatusTone {
-  return STATUS_TONES[status.toLowerCase()] ?? "neutral";
+  return GENERIC_TONES[status.toLowerCase()] ?? "running";
 }
 
 export function resolveStatusVisual(status: string): StatusVisual {
   return TONE_VISUALS[resolveStatusTone(status)];
+}
+
+export function toneVisual(tone: StatusTone): StatusVisual {
+  return TONE_VISUALS[tone];
 }

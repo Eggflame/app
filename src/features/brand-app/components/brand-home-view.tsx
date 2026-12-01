@@ -71,7 +71,10 @@ export function BrandHomeView({
                       >
                         {invoice.campaignName}
                       </Link>
-                      <StatusBadge status={invoice.status} />
+                      <StatusBadge
+                        status={invoice.status}
+                        kind="brandInvoice"
+                      />
                     </div>
                     {subline && (
                       <p className="text-xs text-muted-foreground">{subline}</p>

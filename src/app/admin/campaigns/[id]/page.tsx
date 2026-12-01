@@ -105,6 +105,7 @@ export default async function CampaignDetailPage({
         status: campaign.status,
         archived: isArchived,
       })}
+      statusKind="campaign"
       fact={
         <Link
           href={`/admin/brands/${campaign.brand.organizationId}`}

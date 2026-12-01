@@ -119,7 +119,9 @@ describe("buildQueue", () => {
     });
     expect(payouts.title).toMatch(/900\.00 ready to release$/);
     expect(payouts.meta).toBe("Across 4 pending payouts");
-    expect(payouts.href).toBe("/admin/payouts?payoutStatus=pending");
+    expect(payouts.href).toBe(
+      "/admin/payouts?payoutStatus=pending,awaiting_sign_off",
+    );
     expect(payouts.tone).toBe("neutral");
   });
 
@@ -156,7 +158,9 @@ describe("buildQueue", () => {
       payoutAvailableBalanceCents: 10_000,
     });
     expect(payouts.meta).toBe("Across 2 pending payouts");
-    expect(payouts.href).toBe("/admin/payouts?payoutStatus=pending");
+    expect(payouts.href).toBe(
+      "/admin/payouts?payoutStatus=pending,awaiting_sign_off",
+    );
     expect(payouts.tone).toBe("neutral");
   });
 
@@ -170,7 +174,9 @@ describe("buildQueue", () => {
     expect(payouts.meta).toBe(
       "Across 2 pending payouts. Stripe balance is $40.00, $60.00 short.",
     );
-    expect(payouts.href).toBe("/admin/payouts?payoutStatus=pending");
+    expect(payouts.href).toBe(
+      "/admin/payouts?payoutStatus=pending,awaiting_sign_off",
+    );
     expect(payouts.tone).toBe("warning");
   });
 });

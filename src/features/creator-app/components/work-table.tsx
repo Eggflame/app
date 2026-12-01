@@ -35,7 +35,7 @@ export function WorkTable({
             </p>
             <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5 pt-0.5">
               <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1.5">
-                <StatusBadge status={row.status.kind} />
+                <StatusBadge status={row.status.kind} kind="work" />
                 <WorkDetail row={row} locale={locale} />
               </div>
               <MoneyCell
@@ -83,7 +83,7 @@ export function WorkTable({
                   </span>
                 </td>
                 <td className="py-3 pr-4 align-top whitespace-nowrap">
-                  <StateCell status={row.status.kind}>
+                  <StateCell status={row.status.kind} kind="work">
                     {row.status.kind === "paid" && (
                       <PaidDetail status={row.status} locale={locale} />
                     )}
