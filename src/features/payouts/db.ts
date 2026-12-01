@@ -28,16 +28,6 @@ export type EnrichedPayout = {
   } | null;
 };
 
-export type PayoutSummary = {
-  totalEarned: number;
-  pendingAmount: number;
-  recentPayouts: {
-    date: Date;
-    amount: number;
-    campaignName: string | null;
-  }[];
-};
-
 const payoutInclude = {
   campaign: {
     select: {
@@ -179,14 +169,6 @@ export async function ensurePayoutRecords(data: {
 export async function getPayoutsByCampaignId(campaignId: string) {
   return await db.payout.findMany({
     where: { campaignId },
-    include: payoutInclude,
-    orderBy: { createdAt: "desc" },
-  });
-}
-
-export async function getPayoutsByCreatorId(creatorId: string) {
-  return await db.payout.findMany({
-    where: { lineItem: { creatorId } },
     include: payoutInclude,
     orderBy: { createdAt: "desc" },
   });
@@ -423,22 +405,6 @@ export async function getPendingPayoutsSummary() {
   };
 }
 
-export async function getPendingPayoutsByCampaignId(campaignId: string) {
-  return await db.payout.findMany({
-    where: {
-      campaignId,
-      stripeTransferId: null,
-    },
-    include: {
-      lineItem: {
-        include: {
-          creator: true,
-        },
-      },
-    },
-  });
-}
-
 export async function getPayoutByTransferId(stripeTransferId: string) {
   return await db.payout.findFirst({
     where: { stripeTransferId },
@@ -600,33 +566,4 @@ export function toEnrichedPayouts(
   payouts: NonNullable<Awaited<ReturnType<typeof getPayoutsByCampaignId>>>,
 ): EnrichedPayout[] {
   return payouts.map(toEnrichedPayout);
-}
-
-export async function getCreatorPayoutSummary(
-  creatorId: string,
-): Promise<PayoutSummary> {
-  const payouts = await getPayoutsByCreatorId(creatorId);
-  const enriched = toEnrichedPayouts(payouts);
-
-  let totalEarned = 0;
-  let pendingAmount = 0;
-  const releasedPayouts: PayoutSummary["recentPayouts"] = [];
-
-  for (const p of enriched) {
-    if (p.transfer) {
-      totalEarned += p.transfer.amount;
-      releasedPayouts.push({
-        date: p.transfer.created,
-        amount: p.transfer.amount,
-        campaignName: p.campaign.name,
-      });
-    } else if (p.lineItem) {
-      pendingAmount += p.lineItem.amount;
-    }
-  }
-
-  releasedPayouts.sort((a, b) => b.date.getTime() - a.date.getTime());
-  const recentPayouts = releasedPayouts.slice(0, 5);
-
-  return { totalEarned, pendingAmount, recentPayouts };
 }

@@ -1,8 +1,4 @@
-export {
-  adminBulkApproveDeliverablesAction,
-  type BulkApproveFailure,
-  type BulkApproveResult,
-} from "./admin-bulk-approve-deliverables";
+export { adminBulkApproveDeliverablesAction } from "./admin-bulk-approve-deliverables";
 export {
   adminApproveDeliverableAction,
   adminEditDeliverableBriefAction,
