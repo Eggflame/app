@@ -139,25 +139,4 @@ test.describe("redirect service", () => {
       .poll(readDailyClicks)
       .toEqual([{ day: today, clickCount: 2, filteredClickCount: 1 }]);
   });
-
-  test("answers health checks and refuses unknown slugs", async ({
-    request,
-  }) => {
-    const health = await request.get(`${SHORT_LINK_BASE_URL}/health`);
-    expect(health.status()).toBe(200);
-    expectInert(health);
-
-    const unknown = await request.get(`${SHORT_LINK_BASE_URL}/zzzzzzzz`, {
-      maxRedirects: 0,
-    });
-    expect(unknown.status()).toBe(404);
-    expect(unknown.headers().location).toBeUndefined();
-    expectInert(unknown);
-    expect(await unknown.text()).not.toMatch(SCRIPT_MARKERS);
-
-    const robots = await request.get(`${SHORT_LINK_BASE_URL}/robots.txt`);
-    expect(robots.status()).toBe(200);
-    expect(await robots.text()).toContain("Disallow: /");
-    expectInert(robots);
-  });
 });

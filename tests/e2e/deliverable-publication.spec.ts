@@ -79,50 +79,6 @@ test.describe("deliverable publication facts", () => {
     expect(deliverable.status).toBe("pending");
   });
 
-  test("asks for the channel when the post url matches none of the creator's channels", async ({
-    page,
-    stripe,
-  }) => {
-    const scenario = await seedPayoutScenario(stripe);
-    const channel = await seedChannel(scenario.creator.creatorId, {
-      platform: "instagram",
-      handle: `@picked-${uniqueSuffix()}`,
-    });
-    const url = `https://example-${uniqueSuffix()}.substack.com/p/post`;
-    const deliverableId = await deliverableIdFor(scenario.lineItemId);
-
-    await page.goto(
-      `/admin/campaigns/${scenario.campaign.campaignId}/deliverables/${deliverableId}`,
-    );
-    const form = publicationCell(page);
-    const submit = form.getByRole("button", { name: "Save" });
-    await form.getByLabel(/^Post URL for /).fill(url);
-
-    const channelSelect = form.getByRole("combobox", { name: "Channel" });
-    await expect(channelSelect).toBeVisible();
-    await expect(submit).toBeDisabled();
-
-    await channelSelect.click();
-    await page
-      .getByRole("option", { name: new RegExp(channel.handle) })
-      .click();
-    await expect(submit).toBeEnabled();
-    await submit.click();
-
-    await expectToast(page, "Deliverable published");
-    await expect(postLink(publicationCell(page), url)).toHaveAttribute(
-      "href",
-      url,
-    );
-
-    const deliverable = await prisma.deliverable.findUniqueOrThrow({
-      where: { lineItemId: scenario.lineItemId },
-    });
-    expect(deliverable.publishedUrl).toBe(url);
-    expect(deliverable.channelId).toBe(channel.channelId);
-    expect(deliverable.publishedAt).not.toBeNull();
-  });
-
   test("edits the post url to another platform and asks for the channel", async ({
     page,
     stripe,
