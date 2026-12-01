@@ -74,7 +74,7 @@ export function LinkTransferForm({
                 aria-invalid={fieldState.invalid}
                 className="font-mono"
               />
-              <Button type="submit" size="sm" disabled={isPending}>
+              <Button type="submit" disabled={isPending}>
                 {isPending && <Loader2 className="size-3.5 animate-spin" />}
                 Link
               </Button>
