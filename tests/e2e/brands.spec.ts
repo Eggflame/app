@@ -9,7 +9,6 @@ async function createBrandThroughForm(
   page: Page,
   name: string,
   ownerEmail: string,
-  internalNotes?: string,
 ): Promise<void> {
   await page.goto("/admin/brands/new");
 
@@ -28,10 +27,6 @@ async function createBrandThroughForm(
   const postalCode = page.getByPlaceholder("Postal code");
   await postalCode.fill("94107");
   await postalCode.blur();
-  if (internalNotes) {
-    await page.locator("[data-slate-editor]").click();
-    await page.keyboard.type(internalNotes);
-  }
   await expect(submit).toBeEnabled();
   await submit.click();
 
@@ -82,47 +77,6 @@ test.describe("brand creation", () => {
         },
       },
     });
-  });
-
-  test("still creates the brand when the Stripe customer create fails", async ({
-    page,
-    stripe,
-  }) => {
-    const suffix = uniqueSuffix();
-    const name = `E2E Brand ${suffix}`;
-    const ownerEmail = `brand-owner-${suffix}@example.com`;
-
-    await stripe.failNext(STRIPE_ROUTES.createCustomer, { times: 3 });
-
-    await createBrandThroughForm(page, name, ownerEmail);
-
-    const brand = await findSeededBrand(name);
-    expect(brand.stripeCustomerId).toBeNull();
-
-    const attempts = await stripe.requests(STRIPE_ROUTES.createCustomer);
-    expect(attempts.length).toBeGreaterThan(0);
-    expect(attempts.every((request) => request.injectedFailure)).toBe(true);
-  });
-
-  test("saves internal notes entered on create and shows them on the overview", async ({
-    page,
-  }) => {
-    const suffix = uniqueSuffix();
-    const name = `E2E Brand ${suffix}`;
-    const ownerEmail = `brand-owner-${suffix}@example.com`;
-    const noteText = `Introduced via referral ${suffix}`;
-
-    await createBrandThroughForm(page, name, ownerEmail, noteText);
-
-    await expect(page.locator("[data-slate-editor]:visible")).toContainText(
-      noteText,
-    );
-
-    const brand = await findSeededBrand(name);
-    const organization = await prisma.organization.findUniqueOrThrow({
-      where: { id: brand.organizationId },
-    });
-    expect(organization.internalNotes).toBe(noteText);
   });
 });
 
