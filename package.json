@@ -99,7 +99,7 @@
     "@react-email/ui": "6.11.16",
     "@svgr/webpack": "^8.1.0",
     "@tailwindcss/postcss": "^4.3.5",
-    "@types/node": "^25.5.2",
+    "@types/node": "^26.6.6",
     "@types/react": "^19.3.0",
     "@types/react-dom": "^19",
     "knip": "^6.48.0",
