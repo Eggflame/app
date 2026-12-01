@@ -4,7 +4,12 @@ import { expect, test } from "../fixtures";
 import { prisma } from "../helpers/db";
 import { seedCreator, seedPayoutScenario } from "../helpers/seed";
 import { confirm, expectToast, tabPanel } from "../helpers/ui";
-import { deliverPlatformWebhook, stripeEvent } from "../helpers/webhooks";
+import {
+  connectAccountNotification,
+  deliverConnectWebhook,
+  deliverPlatformWebhook,
+  stripeEvent,
+} from "../helpers/webhooks";
 
 async function payInvoiceAndDeliverWebhook(
   request: APIRequestContext,
@@ -284,6 +289,41 @@ test.describe("payout release", () => {
     await expect(
       page.getByRole("main").getByText("Ready to release."),
     ).toBeVisible();
+  });
+
+  test("flips creator verification when the Connect account webhook arrives", async ({
+    page,
+    request,
+    stripe,
+  }) => {
+    const accountId = await stripe.seedConnectAccount();
+    const creator = await seedCreator({ stripeAccountId: accountId });
+
+    await page.goto(`/admin/creators/${creator.organizationId}`);
+    const panel = tabPanel(page, "overview");
+    await expect(panel.getByText("Onboarding incomplete")).toBeVisible();
+
+    await stripe.setAccountVerified(accountId);
+    const response = await deliverConnectWebhook(
+      request,
+      connectAccountNotification("v2.core.account.updated", accountId),
+    );
+    expect(response.ok()).toBeTruthy();
+
+    await expect
+      .poll(async () => {
+        const row = await prisma.creator.findUniqueOrThrow({
+          where: { id: creator.creatorId },
+        });
+        return {
+          stripeVerified: row.stripeVerified,
+          taxCountry: row.taxCountry,
+        };
+      })
+      .toEqual({ stripeVerified: true, taxCountry: "DE" });
+
+    await page.goto(`/admin/creators/${creator.organizationId}`);
+    await expect(panel.getByText("Active", { exact: true })).toBeVisible();
   });
 
   test("auto-releases an approved payout once the invoice is paid, even before its funds have landed", async ({
