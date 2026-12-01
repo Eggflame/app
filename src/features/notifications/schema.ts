@@ -9,8 +9,6 @@ export const notificationTypeSchema = z.enum([
   "generic",
 ]);
 
-export type NotificationType = z.infer<typeof notificationTypeSchema>;
-
 export const emitNotificationSchema = z.object({
   userId: z.string().min(1),
   type: notificationTypeSchema,
@@ -26,14 +24,6 @@ export const markNotificationReadSchema = z.object({
   id: z.string().min(1),
 });
 
-export type MarkNotificationReadInput = z.infer<
-  typeof markNotificationReadSchema
->;
-
 export const bulkNotificationIdsSchema = z.object({
   ids: z.array(z.string().min(1)).min(1).max(500),
 });
-
-export type BulkNotificationIdsInput = z.infer<
-  typeof bulkNotificationIdsSchema
->;

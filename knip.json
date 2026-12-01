@@ -1,0 +1,15 @@
+{
+  "$schema": "https://unpkg.com/knip@6/schema.json",
+  "entry": [
+    "src/scripts/*.ts",
+    "tests/sandbox/daemon.ts",
+    "tests/sandbox/seed.ts",
+    "tests/setup/seed-admin.ts"
+  ],
+  "ignore": ["services/**"],
+  "ignoreDependencies": ["pino-pretty"],
+  "ignoreExportsUsedInFile": true,
+  "ignoreIssues": {
+    "src/components/ui/**": ["exports", "types"]
+  }
+}

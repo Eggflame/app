@@ -287,4 +287,3 @@ export const columns: ColumnDef<AdminPayoutRow>[] = [
 
 // Kept for backwards compatibility with the legacy data-table import path.
 // Will be removed when no consumer references it.
-export type PayoutRow = AdminPayoutRow;

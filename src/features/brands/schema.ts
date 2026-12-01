@@ -65,8 +65,6 @@ export const adminBillingInfoSchema = z
   })
   .superRefine(requireEuTaxId);
 
-export type AdminBillingInfoInput = z.infer<typeof adminBillingInfoSchema>;
-
 // Slug is generated server-side from `name` with a collision suffix; admins
 // don't pick it. Currency, billingEmail, and billingAddress are required so
 // the brand is invoice-ready from creation (no half-stub records).
@@ -101,5 +99,3 @@ export const brandProfileSchema = z.object({
   slug: z.string().min(2, "Slug must be at least 2 characters"),
   website: z.url("Invalid URL").optional().or(z.literal("")),
 });
-
-export type BrandProfileInput = z.infer<typeof brandProfileSchema>;

@@ -146,15 +146,6 @@ export const getBrandsForCampaignCreate = async () => {
   }));
 };
 
-export const getBrandsWithMembers = async () => {
-  return await db.organization.findMany({
-    where: { brand: { isNot: null } },
-    include: {
-      members: { where: { role: "owner" }, include: { user: true } },
-    },
-  });
-};
-
 export const getBrandDetail = async (organizationId: string) => {
   const org = await db.organization.findFirst({
     where: { id: organizationId, brand: { isNot: null } },
