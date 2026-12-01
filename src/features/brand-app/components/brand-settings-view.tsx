@@ -1,6 +1,8 @@
 import { SectionShell } from "@/components/shared/admin/shared/section-shell";
 import { Separator } from "@/components/ui/separator";
 import { AccountSettings } from "@/features/account/components/account-settings";
+import { ApiKeySettings } from "@/features/api-keys/components/api-key-settings";
+import type { ApiKeyRow } from "@/features/api-keys/db";
 import { TeamSettings } from "@/features/team/components/team-settings";
 import type { TeamMemberRow } from "@/features/team/members";
 import { formatBrandPaymentTerms } from "../settings";
@@ -24,6 +26,7 @@ interface BrandSettingsViewProps {
   paymentTerms: number | null;
   currency: string;
   members: TeamMemberRow[];
+  apiKeys: ApiKeyRow[];
   locale: string;
 }
 
@@ -37,6 +40,7 @@ export function BrandSettingsView({
   paymentTerms,
   currency,
   members,
+  apiKeys,
   locale,
 }: BrandSettingsViewProps) {
   return (
@@ -87,6 +91,15 @@ export function BrandSettingsView({
         description="Every member sees all campaigns and invoices."
       >
         <TeamSettings members={members} locale={locale} />
+      </SectionShell>
+
+      <Separator />
+
+      <SectionShell
+        title="API keys"
+        description="Keys give read access to this brand's data through the Eggflame API."
+      >
+        <ApiKeySettings keys={apiKeys} locale={locale} />
       </SectionShell>
 
       <Separator />

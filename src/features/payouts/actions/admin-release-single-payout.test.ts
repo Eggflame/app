@@ -24,6 +24,7 @@ import { adminReleaseSinglePayoutAction } from "@/features/payouts/actions/admin
 import { getPayoutCampaign } from "@/features/payouts/db";
 import type { ReleasePayoutResult } from "@/features/payouts/release-payout";
 import { releasePayout } from "@/features/payouts/release-payout";
+import { setActor } from "@/test/actor";
 import { resolve } from "@/test/helpers";
 
 function setResult(result: ReleasePayoutResult) {
@@ -71,7 +72,51 @@ describe("adminReleaseSinglePayoutAction", () => {
 
     await adminReleaseSinglePayoutAction({ payoutId: "po_1" });
 
-    expect(releasePayout).toHaveBeenCalledWith({ payoutId: "po_1" });
+    expect(releasePayout).toHaveBeenCalledWith({
+      payoutId: "po_1",
+      allowUnpaidInvoice: false,
+    });
+  });
+
+  it("passes the unpaid-invoice override only when the admin confirmed it", async () => {
+    setResult({
+      kind: "released",
+      payoutId: "po_1",
+      transferId: "tr_1",
+      amountCents: 5000,
+    });
+
+    await adminReleaseSinglePayoutAction({
+      payoutId: "po_1",
+      allowUnpaidInvoice: true,
+    });
+
+    expect(releasePayout).toHaveBeenCalledWith({
+      payoutId: "po_1",
+      allowUnpaidInvoice: true,
+    });
+  });
+
+  it("rejects an override that is not a boolean", async () => {
+    const result = await adminReleaseSinglePayoutAction({
+      payoutId: "po_1",
+      allowUnpaidInvoice: "true" as never,
+    });
+
+    expect(result?.validationErrors).toBeDefined();
+    expect(releasePayout).not.toHaveBeenCalled();
+  });
+
+  it("rejects a non-admin who asks for the override", async () => {
+    setActor({ role: "user" });
+
+    const result = await adminReleaseSinglePayoutAction({
+      payoutId: "po_1",
+      allowUnpaidInvoice: true,
+    });
+
+    expect(result?.serverError).toBe("Unauthorized");
+    expect(releasePayout).not.toHaveBeenCalled();
   });
 
   it("returns the transfer and amount for a released payout", async () => {

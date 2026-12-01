@@ -45,6 +45,16 @@ A payout is releasable once **both** hold, in either order:
 
 A cancelled or archived campaign blocks release whatever the gates say. `releasePayout` checks the lock and the paid invoice itself, so manual, bulk and automatic releases all refuse the same way: `ineligible` with the lock message, or `deferred` while the invoice is unpaid. No Transfer is created.
 
+### Release before the invoice is paid
+
+An admin can skip gate 2 for one payout. The "Release anyway" action is on the campaign settlement row and on the payout page, and a confirm dialog warns that the brand invoice is not paid and that the payout comes out of the platform's Stripe balance, which can hold funds from other campaigns' invoices.
+
+- Only the confirmed single release passes `allowUnpaidInvoice` to `releasePayout`. Bulk release, auto-release, `invoice.paid` and the `balance.available` sweep never pass it, so they still wait for a paid invoice. `src/features/payouts/unpaid-invoice-override.test.ts` pins the list of files that may name the flag.
+- The override accepts an `open` invoice only. A draft, void, uncollectible or missing invoice is still refused, and so is every other gate: the campaign lock, the approved deliverable and the creator checks.
+- The Transfer is the normal one: same amount, same `payout-{payoutId}` idempotency key, no `source_transaction`, because there is no charge yet. A short balance gives the same `deferred` shortfall result and the payout stays releasable.
+- For a brand currency the balance does not hold (for example GBP), the received amount is unknown until the brand pays. The action is not offered, and the server returns `deferred`.
+- The campaign still completes only after the invoice is paid.
+
 Creators are paid as soon as the platform's Stripe balance can cover the payout, even if this brand's own payment hasn't settled yet - pooled-fund fronting is accepted. `invoice.paid` still stores `Invoice.fundsAvailableAt` from the charge's platform `BalanceTransaction.available_on`, but it's informational only and no longer gates release. If the platform balance is genuinely short, Stripe's Transfer call itself rejects with `balance_insufficient`; `releasePayout` turns that into a `deferred` result with a shortfall message (current balance, amount short) rather than a generic failure, and the payout stays releasable. Admin then chooses to top up the Stripe balance or wait for this invoice's funds to land, both of which land back at the same release action once the balance is sufficient.
 
 Completion is not a separate gate - `isCampaignComplete` is the rollup of these two facts across every line item, plus a third: every payout on the campaign has a Stripe transfer id. A campaign with no deliverables never auto-completes, and neither does one with a manual-mode payout still sitting unreleased. `releasePayout` returns a `deferred` result (not an error) when a gate isn't met yet, so a premature trigger is a no-op that a later trigger retries safely.
@@ -90,7 +100,7 @@ Brand VAT sits outside `campaignInvoiceTotals`: that function's `total` is the s
 
 ## Release flow
 
-`releasePayout({ payoutId })` (`src/features/payouts/release-payout.ts`) is the single entry point for both manual and automatic release - same gates, same FX/Transfer/self-billed-invoice sequence, same idempotency keys. It returns a tagged result (`released` / `already_released` / `deferred` / `ineligible` / `issuance_failed`); manual callers map that to an action return value or error, `reconcileCampaign` just moves on to the next payout.
+`releasePayout({ payoutId })` (`src/features/payouts/release-payout.ts`) is the single entry point for both manual and automatic release - same gates (except the confirmed override above), same FX/Transfer/self-billed-invoice sequence, same idempotency keys. It returns a tagged result (`released` / `already_released` / `deferred` / `ineligible` / `issuance_failed`); manual callers map that to an action return value or error, `reconcileCampaign` just moves on to the next payout.
 
 - `source_transaction` is set on the Stripe Transfer only for card-paid brand invoices; ACH/SEPA-paid invoices settle later, so it's left unset and reconciled via webhook.
 - If the brand-invoice `BalanceTransaction` isn't available yet, release defers rather than guessing at the conversion.

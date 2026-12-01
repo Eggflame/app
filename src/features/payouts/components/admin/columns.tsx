@@ -179,6 +179,7 @@ export const columns: ColumnDef<AdminPayoutRow>[] = [
     enableSorting: false,
     enableHiding: false,
     size: 32,
+    meta: { hideOnMobile: true },
   },
   {
     id: "creator",
@@ -218,6 +219,7 @@ export const columns: ColumnDef<AdminPayoutRow>[] = [
     },
     filterFn: (row, id, value: string[]) => value.includes(row.getValue(id)),
     meta: {
+      mobileSize: 136,
       label: "Status",
       variant: "multiSelect",
       options: PAYOUT_STATUS_OPTIONS,
@@ -234,7 +236,7 @@ export const columns: ColumnDef<AdminPayoutRow>[] = [
     cell: ({ row }) => (
       <DateCell date={row.original.payout.transferCreatedAt} />
     ),
-    meta: { label: "Released" },
+    meta: { label: "Released", hideOnMobile: true },
     size: 130,
   },
   {
@@ -255,7 +257,7 @@ export const columns: ColumnDef<AdminPayoutRow>[] = [
         )}
       </div>
     ),
-    meta: { label: "Creator amount" },
+    meta: { label: "Creator amount", mobileSize: 112 },
     size: 140,
   },
   {
@@ -279,6 +281,7 @@ export const columns: ColumnDef<AdminPayoutRow>[] = [
     enableSorting: false,
     enableHiding: false,
     size: 56,
+    meta: { hideOnMobile: true },
   },
 ];
 

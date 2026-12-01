@@ -125,7 +125,9 @@ describe("adminBulkReleasePayoutsAction", () => {
       po_1: { kind, payoutId: "po_1", reason: `nope: ${kind}` },
     });
 
-    const result = await adminBulkReleasePayoutsAction({ payoutIds: ["po_1"] });
+    const result = await adminBulkReleasePayoutsAction({
+      payoutIds: ["po_1"],
+    });
 
     expect(result?.data).toEqual({
       attempted: 1,
@@ -252,6 +254,20 @@ describe("adminBulkReleasePayoutsAction", () => {
     expect(reconcileCampaign).toHaveBeenCalledWith("cmp_1");
     expect(reconcileCampaign).not.toHaveBeenCalledWith("cmp_archived");
     expect(reconcileCampaign).not.toHaveBeenCalledWith("cmp_open");
+  });
+
+  it("never passes the unpaid-invoice override, even when the request carries one", async () => {
+    setLabels({ po_1: "Acme", po_2: "Globex" });
+
+    await adminBulkReleasePayoutsAction({
+      payoutIds: ["po_1", "po_2"],
+      allowUnpaidInvoice: true,
+    } as never);
+
+    expect(vi.mocked(releasePayout).mock.calls).toEqual([
+      [{ payoutId: "po_1" }],
+      [{ payoutId: "po_2" }],
+    ]);
   });
 
   it("falls back to 'Unknown creator' when the label lookup misses", async () => {

@@ -81,7 +81,7 @@ const brandColumns: ColumnDef<BrandRow>[] = [
         currency={row.original.currency}
       />
     ),
-    meta: { label: "Region" },
+    meta: { label: "Region", hideOnMobile: true },
     size: 120,
   },
   {
@@ -93,7 +93,7 @@ const brandColumns: ColumnDef<BrandRow>[] = [
     cell: ({ row }) => (
       <ActiveCampaignsCell count={row.original.activeCampaignCount} />
     ),
-    meta: { label: "Campaigns" },
+    meta: { label: "Campaigns", mobileSize: 112 },
     size: 120,
   },
   {
@@ -103,7 +103,7 @@ const brandColumns: ColumnDef<BrandRow>[] = [
       <DataTableColumnHeader column={column} label="Created" />
     ),
     cell: ({ row }) => <DateCell date={row.original.createdAt} />,
-    meta: { label: "Created" },
+    meta: { label: "Created", hideOnMobile: true },
     size: 130,
   },
   {
@@ -119,6 +119,7 @@ const brandColumns: ColumnDef<BrandRow>[] = [
     enableSorting: false,
     enableHiding: false,
     size: 56,
+    meta: { hideOnMobile: true },
   },
 ];
 

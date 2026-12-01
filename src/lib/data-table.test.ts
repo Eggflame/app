@@ -4,9 +4,11 @@ import { dataTableConfig } from "@/config/data-table";
 import type { FilterVariant } from "@/types/data-table";
 import {
   FLEXIBLE_COLUMN_MIN_WIDTH,
+  getColumnWidthStyle,
   getDefaultFilterOperator,
   getFilterOperators,
   getFixedTableMinWidth,
+  getMobileColumnClassName,
   isTableFiltered,
 } from "./data-table";
 
@@ -179,5 +181,32 @@ describe("getFixedTableMinWidth", () => {
 
   it("prefers the fixed size over the minimum", () => {
     expect(getFixedTableMinWidth([{ size: 56, minSize: 240 }])).toBe(56);
+  });
+});
+
+describe("getMobileColumnClassName", () => {
+  it("hides a column below md only when it opts in", () => {
+    expect(getMobileColumnClassName({ hideOnMobile: true })).toBe(
+      "max-md:hidden",
+    );
+    expect(getMobileColumnClassName({})).toBeUndefined();
+    expect(getMobileColumnClassName(undefined)).toBeUndefined();
+  });
+});
+
+describe("getColumnWidthStyle", () => {
+  it("uses the desktop size on a phone unless the column has a mobile size", () => {
+    expect(getColumnWidthStyle(140, undefined)).toEqual({
+      "--col-w": "140px",
+      "--col-w-m": "140px",
+    });
+    expect(getColumnWidthStyle(250, 120)).toEqual({
+      "--col-w": "250px",
+      "--col-w-m": "120px",
+    });
+  });
+
+  it("sets no width on a flexible column", () => {
+    expect(getColumnWidthStyle(undefined, undefined)).toEqual({});
   });
 });

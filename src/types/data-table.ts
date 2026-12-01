@@ -15,6 +15,8 @@ declare module "@tanstack/react-table" {
     options?: Option[];
     range?: [number, number];
     unit?: string;
+    hideOnMobile?: boolean;
+    mobileSize?: number;
     icon?: React.FC<React.SVGProps<SVGSVGElement>>;
   }
 }

@@ -11,7 +11,10 @@ import { PayoutDetailBody } from "@/features/payouts/components/admin/payout-det
 import { PayoutReleaseFooter } from "@/features/payouts/components/admin/payout-release-footer";
 import { getPayoutById } from "@/features/payouts/db";
 import { payoutDisplayStatus } from "@/features/payouts/display-status";
-import { releasablePayoutGate } from "@/features/payouts/eligibility";
+import {
+  canReleaseBeforeInvoicePaid,
+  releasablePayoutGate,
+} from "@/features/payouts/eligibility";
 import { requireAdmin } from "@/lib/auth-helpers";
 import { formatCurrency, formatDate } from "@/lib/format";
 import { convertCents } from "@/lib/fx";
@@ -54,22 +57,26 @@ export default async function AdminPayoutDetailPage({
       ? { cents: creatorCurrencyEstimateCents, currency: creatorCurrency }
       : null;
 
-  const gate = isCampaignLocked(payout.campaign)
+  const locked = isCampaignLocked(payout.campaign);
+  const gateInput = {
+    payout: { stripeTransferId: payout.stripeTransferId },
+    invoice: invoice
+      ? {
+          stripeInvoiceStatus: invoice.stripeInvoiceStatus,
+          fundsAvailableAt: invoice.fundsAvailableAt,
+        }
+      : null,
+    deliverable: payout.lineItem?.deliverable ?? null,
+    lineItem: { amount: lineItemAmount },
+  };
+  const gate = locked
     ? ({
         eligible: false,
         reason: lockedReleaseMessage(payout.campaign),
       } as const)
-    : releasablePayoutGate({
-        payout: { stripeTransferId: payout.stripeTransferId },
-        invoice: invoice
-          ? {
-              stripeInvoiceStatus: invoice.stripeInvoiceStatus,
-              fundsAvailableAt: invoice.fundsAvailableAt,
-            }
-          : null,
-        deliverable: payout.lineItem?.deliverable ?? null,
-        lineItem: { amount: lineItemAmount },
-      });
+    : releasablePayoutGate(gateInput);
+  const releasableBeforePaid =
+    !locked && canReleaseBeforeInvoicePaid({ ...gateInput, currency });
 
   return (
     <div className="container mx-auto space-y-6">
@@ -108,6 +115,7 @@ export default async function AdminPayoutDetailPage({
           creatorName={creatorName}
           amountFormatted={formatCurrency(lineItemAmount, currency)}
           invoicePaid={invoicePaid}
+          releasableBeforePaid={releasableBeforePaid}
         />
       )}
     </div>

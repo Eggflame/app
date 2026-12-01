@@ -68,6 +68,7 @@ const creatorColumns: ColumnDef<CreatorRow>[] = [
       CREATOR_STAGES.indexOf(b.original.stage),
     filterFn: (row, id, value: string[]) => value.includes(row.getValue(id)),
     meta: {
+      mobileSize: 108,
       label: "Stage",
       variant: "multiSelect",
       options: CREATOR_STAGES.map((stage) => ({
@@ -102,7 +103,7 @@ const creatorColumns: ColumnDef<CreatorRow>[] = [
       );
     },
     enableSorting: false,
-    meta: { label: "Channels" },
+    meta: { label: "Channels", hideOnMobile: true },
     size: 128,
   },
   {
@@ -117,7 +118,7 @@ const creatorColumns: ColumnDef<CreatorRow>[] = [
         currency={row.original.currency}
       />
     ),
-    meta: { label: "Region" },
+    meta: { label: "Region", hideOnMobile: true },
     size: 120,
   },
   {
@@ -131,7 +132,7 @@ const creatorColumns: ColumnDef<CreatorRow>[] = [
         {row.original.payoutMode}
       </span>
     ),
-    meta: { label: "Payout mode" },
+    meta: { label: "Payout mode", hideOnMobile: true },
     size: 120,
   },
   {
@@ -143,7 +144,7 @@ const creatorColumns: ColumnDef<CreatorRow>[] = [
     cell: ({ row }) => (
       <ActiveCampaignsCell count={row.original.activeCampaignCount} />
     ),
-    meta: { label: "Campaigns" },
+    meta: { label: "Campaigns", hideOnMobile: true },
     size: 120,
   },
   {
@@ -153,7 +154,7 @@ const creatorColumns: ColumnDef<CreatorRow>[] = [
       <DataTableColumnHeader column={column} label="Created" />
     ),
     cell: ({ row }) => <DateCell date={row.original.createdAt} />,
-    meta: { label: "Created" },
+    meta: { label: "Created", hideOnMobile: true },
     size: 130,
   },
   {
@@ -169,6 +170,7 @@ const creatorColumns: ColumnDef<CreatorRow>[] = [
     enableSorting: false,
     enableHiding: false,
     size: 56,
+    meta: { hideOnMobile: true },
   },
 ];
 
