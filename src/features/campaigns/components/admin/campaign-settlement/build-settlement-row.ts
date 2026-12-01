@@ -6,7 +6,10 @@ import {
   deliverableClicks,
   type TrackedLinkCounters,
 } from "@/features/deliverables/tracked-link-clicks";
-import { releasablePayoutGate } from "@/features/payouts/eligibility";
+import {
+  canReleaseBeforeInvoicePaid,
+  releasablePayoutGate,
+} from "@/features/payouts/eligibility";
 import type { VatTreatment } from "@/features/self-billed-invoices/vat-treatment";
 import { estimateInCreatorCurrency } from "@/lib/fx-estimate";
 import type { SettlementRow } from "./types";
@@ -90,6 +93,18 @@ export function buildSettlementRow({
       }
     : null;
 
+  const gateInput = {
+    payout: { stripeTransferId: payout?.stripeTransferId ?? null },
+    invoice: invoiceStatus
+      ? {
+          stripeInvoiceStatus: invoiceStatus,
+          fundsAvailableAt: invoiceFundsAvailableAt,
+        }
+      : null,
+    deliverable,
+    lineItem: { amount: amountCents },
+  };
+
   return {
     lineItemId,
     brief,
@@ -130,19 +145,14 @@ export function buildSettlementRow({
       : null,
     clicks: deliverableClicks(trackedLink),
     payout: payoutShape,
-    eligible: payout
-      ? releasablePayoutGate({
-          payout: { stripeTransferId: payout.stripeTransferId },
-          invoice: invoiceStatus
-            ? {
-                stripeInvoiceStatus: invoiceStatus,
-                fundsAvailableAt: invoiceFundsAvailableAt,
-              }
-            : null,
-          deliverable,
-          lineItem: { amount: amountCents },
-        }).eligible
-      : false,
+    eligible: payout ? releasablePayoutGate(gateInput).eligible : false,
+    releasableBeforePaid:
+      payout != null &&
+      !campaignCancelled &&
+      canReleaseBeforeInvoicePaid({
+        ...gateInput,
+        currency: campaignCurrency,
+      }),
     invoicePaid: invoiceStatus === "paid",
     fundsAvailableAt: invoiceFundsAvailableAt,
     campaignCancelled,

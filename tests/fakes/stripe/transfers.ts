@@ -1,6 +1,7 @@
 import { asNumber, asString, asStringRecord } from "../encoding";
 import { STRIPE_ROUTES } from "../routes";
 import type { FakeRequest, RouteHandlers } from "../service";
+import type { AccountRecord } from "./accounts";
 import { recordCharge } from "./payments";
 import {
   expandsTo,
@@ -88,6 +89,66 @@ function serializeTransfer(
   };
 }
 
+export interface TransferSeed {
+  destination: string;
+  amount: number;
+  currency: string;
+  metadata?: Record<string, string>;
+}
+
+function recordTransfer(
+  store: StripeStore,
+  account: AccountRecord,
+  draft: {
+    amount: number;
+    currency: string;
+    sourceTransaction: string | null;
+    metadata: Record<string, string>;
+  },
+): TransferRecord {
+  const currency = draft.currency.toLowerCase();
+  const converted = account.currency !== currency;
+  const { chargeId: paymentId } = recordCharge(store, {
+    idPrefix: "py",
+    amount: converted
+      ? Math.round(draft.amount * account.fxRate)
+      : draft.amount,
+    currency: account.currency,
+    paymentMethodType: null,
+    transactionType: "payment",
+    exchangeRate: converted ? account.fxRate : null,
+  });
+
+  const transfer: TransferRecord = {
+    id: store.nextId("tr"),
+    amount: draft.amount,
+    currency,
+    destination: account.id,
+    destination_payment: paymentId,
+    source_transaction: draft.sourceTransaction,
+    metadata: draft.metadata,
+    created: nowInSeconds(),
+  };
+  store.transfers.set(transfer.id, transfer);
+  return transfer;
+}
+
+export function seedTransfer(
+  store: StripeStore,
+  seed: TransferSeed,
+): string | null {
+  const account = store.accounts.get(seed.destination);
+  if (!account) {
+    return null;
+  }
+  return recordTransfer(store, account, {
+    amount: seed.amount,
+    currency: seed.currency,
+    sourceTransaction: null,
+    metadata: seed.metadata ?? {},
+  }).id;
+}
+
 export function transferRoutes(store: StripeStore): TransferRoutes {
   return {
     [STRIPE_ROUTES.createTransfer]: (request) => {
@@ -118,32 +179,12 @@ export function transferRoutes(store: StripeStore): TransferRoutes {
         );
       }
 
-      const converted = account.currency !== currency.toLowerCase();
-      const fxRate = converted ? account.fxRate : null;
-      const destinationAmount = converted
-        ? Math.round(amount * account.fxRate)
-        : amount;
-
-      const { chargeId: paymentId } = recordCharge(store, {
-        idPrefix: "py",
-        amount: destinationAmount,
-        currency: account.currency,
-        paymentMethodType: null,
-        transactionType: "payment",
-        exchangeRate: fxRate,
-      });
-
-      const transfer: TransferRecord = {
-        id: store.nextId("tr"),
+      const transfer = recordTransfer(store, account, {
         amount,
-        currency: currency.toLowerCase(),
-        destination,
-        destination_payment: paymentId,
-        source_transaction: asString(request.input.source_transaction) ?? null,
+        currency,
+        sourceTransaction: asString(request.input.source_transaction) ?? null,
         metadata: asStringRecord(request.input.metadata),
-        created: nowInSeconds(),
-      };
-      store.transfers.set(transfer.id, transfer);
+      });
 
       return ok(serializeTransfer(store, transfer, request));
     },

@@ -54,7 +54,7 @@ export function AdminBreadcrumb() {
     .filter((crumb) => !SKIPPED_SEGMENTS.has(crumb.segment));
 
   return (
-    <Breadcrumb>
+    <Breadcrumb className="mb-4">
       <BreadcrumbList>
         <BreadcrumbItem>
           <BreadcrumbLink asChild>

@@ -428,6 +428,58 @@ describe("transfers and balance", () => {
     ).rejects.toMatchObject({ statusCode: 400 });
   });
 
+  it("seeds a dashboard-style transfer the SDK reads back with its destination payment", async () => {
+    const account = await client.seedConnectAccount({
+      verified: true,
+      country: "us",
+      fxRate: 1.1,
+    });
+    await client.setBalance([{ amount: 0, currency: "eur" }]);
+
+    const id = await client.seedTransfer({
+      destination: account,
+      amount: 1000,
+      currency: "EUR",
+    });
+
+    const transfer = await stripe.transfers.retrieve(id, {
+      expand: ["destination_payment"],
+    });
+    expect(transfer).toMatchObject({
+      id,
+      amount: 1000,
+      currency: "eur",
+      destination: account,
+      metadata: {},
+      reversed: false,
+      amount_reversed: 0,
+      source_transaction: null,
+    });
+    const payment = transfer.destination_payment;
+    expect(typeof payment).toBe("object");
+    if (typeof payment === "object" && payment !== null) {
+      expect(payment.amount).toBe(1100);
+      expect(payment.currency).toBe("usd");
+      const transaction = await stripe.balanceTransactions.retrieve(
+        String(payment.balance_transaction),
+        {},
+        { stripeAccount: account },
+      );
+      expect(transaction.exchange_rate).toBe(1.1);
+    }
+    expect(services.requests(STRIPE_ROUTES.createTransfer)).toHaveLength(0);
+  });
+
+  it("refuses to seed a transfer to an unknown account", async () => {
+    await expect(
+      client.seedTransfer({
+        destination: "acct_missing",
+        amount: 1000,
+        currency: "eur",
+      }),
+    ).rejects.toThrow("No such account: acct_missing.");
+  });
+
   it("serves the seeded balance", async () => {
     await client.setBalance([{ amount: 250000, currency: "eur" }]);
     const balance = await stripe.balance.retrieve();

@@ -92,6 +92,7 @@ export const columns: ColumnDef<CampaignRow>[] = [
     filterFn: (row, _id, value: string[]) =>
       matchesCampaignStatusFilter(row.original, value),
     meta: {
+      mobileSize: 108,
       label: "Status",
       variant: "multiSelect",
       options: [
@@ -126,6 +127,7 @@ export const columns: ColumnDef<CampaignRow>[] = [
     sortUndefined: "last",
     filterFn: (row, id, value: string[]) => value.includes(row.getValue(id)),
     meta: {
+      hideOnMobile: true,
       label: "Next up",
       variant: "multiSelect",
       options: WAITING_ON_OPTIONS,
@@ -141,7 +143,7 @@ export const columns: ColumnDef<CampaignRow>[] = [
     ),
     cell: ({ row }) => <CreatorsCell names={row.original.creatorNames} />,
     enableSorting: false,
-    meta: { label: "Creators" },
+    meta: { label: "Creators", hideOnMobile: true },
     size: 170,
   },
   {
@@ -151,7 +153,7 @@ export const columns: ColumnDef<CampaignRow>[] = [
       <DataTableColumnHeader column={column} label="Last activity" />
     ),
     cell: ({ row }) => <DateCell date={row.original.lastActivity} />,
-    meta: { label: "Last activity" },
+    meta: { label: "Last activity", hideOnMobile: true },
     size: 124,
   },
   {
@@ -161,7 +163,7 @@ export const columns: ColumnDef<CampaignRow>[] = [
       <DataTableColumnHeader column={column} label="Created" />
     ),
     cell: ({ row }) => <DateCell date={row.original.createdAt} />,
-    meta: { label: "Created" },
+    meta: { label: "Created", hideOnMobile: true },
     size: 120,
   },
   {
@@ -176,7 +178,7 @@ export const columns: ColumnDef<CampaignRow>[] = [
         currency={row.original.currency}
       />
     ),
-    meta: { label: "Total" },
+    meta: { label: "Total", mobileSize: 104 },
     size: 136,
   },
   {
@@ -193,5 +195,6 @@ export const columns: ColumnDef<CampaignRow>[] = [
     enableSorting: false,
     enableHiding: false,
     size: 56,
+    meta: { hideOnMobile: true },
   },
 ];

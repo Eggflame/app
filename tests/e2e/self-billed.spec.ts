@@ -365,4 +365,48 @@ test.describe("self-billed invoice VAT treatment", () => {
     });
     expect(item.tax_rates).toBeUndefined();
   });
+
+  test("issues the inclusive NL VAT treatment for a linked transfer that includes VAT", async ({
+    page,
+    request,
+    stripe,
+  }) => {
+    const creator = await seedAndSyncCreator(stripe, request, {
+      country: "nl",
+      businessIdNumberTypes: ["nl_kvk", "nl_vat"],
+    });
+    const scenario = await seedPayoutScenario(stripe, {
+      invoiceStatus: "paid",
+      deliverableApproved: true,
+      creator,
+      amountCents: 50_000,
+    });
+    const transferId = await stripe.seedTransfer({
+      destination: creator.stripeAccountId,
+      amount: 60_500,
+      currency: "eur",
+    });
+
+    await page.goto(`/admin/payouts/${scenario.payoutId}`);
+    const main = page.getByRole("main");
+    await main.getByPlaceholder("tr_...").fill(transferId);
+    await main
+      .getByRole("checkbox", { name: "Amount includes 21% VAT" })
+      .check();
+    await main.getByRole("button", { name: "Link", exact: true }).click();
+    await expectToast(page, "Transfer linked");
+
+    expect(
+      (await stripe.lastRequest(STRIPE_ROUTES.createInvoice))?.input,
+    ).toMatchObject({ metadata: { vat_treatment: "nl_vat_inclusive" } });
+    expect(
+      (await stripe.lastRequest(STRIPE_ROUTES.createInvoiceItem))?.input,
+    ).toMatchObject({ amount: "60500" });
+
+    const selfBilled = await prisma.selfBilledInvoice.findUniqueOrThrow({
+      where: { payoutId: scenario.payoutId },
+    });
+    expect(selfBilled.stripeInvoiceAmount).toBe(60_500);
+    expect(selfBilled.stripeInvoiceTax).toBe(10_500);
+  });
 });

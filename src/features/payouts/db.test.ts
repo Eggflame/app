@@ -5,6 +5,7 @@ vi.mock("@/lib/prisma");
 import { db } from "@/lib/prisma";
 import { reject, resolve } from "@/test/helpers";
 import {
+  claimPayoutTransfer,
   ensurePayoutRecords,
   getCampaignIdsWithAvailableFunds,
   getPayoutForRelease,
@@ -434,5 +435,65 @@ describe("ensurePayoutRecords", () => {
       }),
     ).rejects.toThrow("DB down");
     expect(db.payout.findFirst).not.toHaveBeenCalled();
+  });
+});
+
+describe("claimPayoutTransfer", () => {
+  const transferFields = {
+    stripeTransferAmount: 50_000,
+    stripeTransferCurrency: "eur",
+    stripeTransferCreatedAt: TRANSFERRED_AT,
+  };
+  const fxFields = { creatorCurrency: "eur", creatorCurrencyAmount: 50_000 };
+  const claim = () =>
+    claimPayoutTransfer("po_1", "tr_1", transferFields, fxFields);
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    resolve(db.payout.updateMany, { count: 1 });
+    resolve(db.payout.count, 1);
+  });
+
+  it("writes the transfer only while the payout has none", async () => {
+    expect(await claim()).toBe(true);
+
+    expect(db.payout.updateMany).toHaveBeenCalledTimes(1);
+    expect(db.payout.updateMany).toHaveBeenCalledWith({
+      where: {
+        id: "po_1",
+        OR: [
+          { stripeTransferId: null },
+          { stripeTransferId: { isSet: false } },
+        ],
+      },
+      data: { stripeTransferId: "tr_1", ...transferFields, ...fxFields },
+    });
+    expect(db.payout.count).toHaveBeenCalledWith({
+      where: { stripeTransferId: "tr_1" },
+    });
+  });
+
+  it("refuses when another link wrote this payout first", async () => {
+    resolve(db.payout.updateMany, { count: 0 });
+
+    expect(await claim()).toBe(false);
+    expect(db.payout.count).not.toHaveBeenCalled();
+  });
+
+  it("undoes its write when another payout holds the same transfer", async () => {
+    resolve(db.payout.count, 2);
+
+    expect(await claim()).toBe(false);
+    expect(db.payout.updateMany).toHaveBeenLastCalledWith({
+      where: { id: "po_1", stripeTransferId: "tr_1" },
+      data: {
+        stripeTransferId: null,
+        stripeTransferAmount: null,
+        stripeTransferCurrency: null,
+        stripeTransferCreatedAt: null,
+        creatorCurrency: null,
+        creatorCurrencyAmount: null,
+      },
+    });
   });
 });

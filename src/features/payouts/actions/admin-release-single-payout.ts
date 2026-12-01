@@ -20,7 +20,10 @@ export const adminReleaseSinglePayoutAction = adminActionClient
     const campaign = await getPayoutCampaign(parsedInput.payoutId);
     if (!campaign) throw new ActionError("Payout not found");
 
-    const result = await releasePayout({ payoutId: parsedInput.payoutId });
+    const result = await releasePayout({
+      payoutId: parsedInput.payoutId,
+      allowUnpaidInvoice: parsedInput.allowUnpaidInvoice === true,
+    });
 
     if (hasTransfer(result)) {
       try {
