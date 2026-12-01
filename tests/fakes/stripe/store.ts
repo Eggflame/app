@@ -9,7 +9,7 @@ import type {
   ChargeRecord,
 } from "./payments";
 import type { TaxRateRecord } from "./tax-rates";
-import type { TransferRecord } from "./transfers";
+import type { IdempotentTransferOutcome, TransferRecord } from "./transfers";
 
 /**
  * Everything the Stripe fake remembers. The resource modules are stateless
@@ -23,6 +23,7 @@ export interface StripeStore {
   readonly invoices: Map<string, InvoiceRecord>;
   readonly invoiceItems: Map<string, InvoiceItemRecord>;
   readonly transfers: Map<string, TransferRecord>;
+  readonly transferIdempotency: Map<string, IdempotentTransferOutcome>;
   readonly charges: Map<string, ChargeRecord>;
   readonly balanceTransactions: Map<string, BalanceTransactionRecord>;
   readonly accounts: Map<string, AccountRecord>;
@@ -56,6 +57,7 @@ export function createStore(): StripeStore {
     invoices: new Map<string, InvoiceRecord>(),
     invoiceItems: new Map<string, InvoiceItemRecord>(),
     transfers: new Map<string, TransferRecord>(),
+    transferIdempotency: new Map<string, IdempotentTransferOutcome>(),
     charges: new Map<string, ChargeRecord>(),
     balanceTransactions: new Map<string, BalanceTransactionRecord>(),
     accounts: new Map<string, AccountRecord>(),

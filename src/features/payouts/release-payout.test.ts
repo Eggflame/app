@@ -19,6 +19,7 @@ vi.mock("@/features/notifications/admin", () => ({
 
 vi.mock("@/features/payouts/db", () => ({
   getPayoutForRelease: vi.fn(),
+  recordPayoutTransferRefusal: vi.fn(),
   setPayoutSelfBillingStatus: vi.fn(),
   updatePayoutTransfer: vi.fn(),
 }));
@@ -50,6 +51,7 @@ import { getLatestInvoiceForCampaign } from "@/features/invoices/db";
 import { emitAdminEvent } from "@/features/notifications/admin";
 import {
   getPayoutForRelease,
+  recordPayoutTransferRefusal,
   setPayoutSelfBillingStatus,
   updatePayoutTransfer,
 } from "@/features/payouts/db";
@@ -610,6 +612,175 @@ describe("releasePayout", () => {
     expect(updatePayoutTransfer).not.toHaveBeenCalled();
     expect(issueForPayout).not.toHaveBeenCalled();
     expect(emitAdminEvent).not.toHaveBeenCalled();
+  });
+
+  describe("Transfer idempotency key", () => {
+    const balanceInsufficient = {
+      type: "StripeInvalidRequestError",
+      code: "balance_insufficient",
+      message: "Insufficient funds in your platform account",
+    };
+
+    function transferKeys() {
+      return vi
+        .mocked(createStripeTransfer)
+        .mock.calls.map(([params]) => params.idempotencyKey);
+    }
+
+    beforeEach(() => {
+      happyPathSetup();
+      vi.mocked(getStripeAvailableBalance).mockResolvedValue(20_000);
+    });
+
+    it("uses the bare payout key for the first attempt and records nothing on success", async () => {
+      resolve(getPayoutForRelease, buildPayout());
+
+      await releasePayout({ payoutId: "po_1" });
+
+      expect(transferKeys()).toEqual(["payout-po_1"]);
+      expect(recordPayoutTransferRefusal).not.toHaveBeenCalled();
+    });
+
+    it("treats a stored null refusal count as the first attempt", async () => {
+      resolve(getPayoutForRelease, buildPayout({ transferRefusals: null }));
+
+      await releasePayout({ payoutId: "po_1" });
+
+      expect(transferKeys()).toEqual(["payout-po_1"]);
+    });
+
+    it("records the refusal against the count it read when the balance is short", async () => {
+      resolve(getPayoutForRelease, buildPayout());
+      vi.mocked(createStripeTransfer).mockRejectedValue(balanceInsufficient);
+
+      const result = await releasePayout({ payoutId: "po_1" });
+
+      expect(result.kind).toBe("deferred");
+      expect(transferKeys()).toEqual(["payout-po_1"]);
+      expect(recordPayoutTransferRefusal).toHaveBeenCalledExactlyOnceWith(
+        "po_1",
+        0,
+      );
+    });
+
+    it("uses a new key after one refusal", async () => {
+      resolve(getPayoutForRelease, buildPayout({ transferRefusals: 1 }));
+
+      const result = await releasePayout({ payoutId: "po_1" });
+
+      expect(result.kind).toBe("released");
+      expect(transferKeys()).toEqual(["payout-po_1-retry-1"]);
+      expect(recordPayoutTransferRefusal).not.toHaveBeenCalled();
+    });
+
+    it("steps the key again when the retry is refused too", async () => {
+      resolve(getPayoutForRelease, buildPayout({ transferRefusals: 1 }));
+      vi.mocked(createStripeTransfer).mockRejectedValue(balanceInsufficient);
+
+      await releasePayout({ payoutId: "po_1" });
+
+      expect(transferKeys()).toEqual(["payout-po_1-retry-1"]);
+      expect(recordPayoutTransferRefusal).toHaveBeenCalledExactlyOnceWith(
+        "po_1",
+        1,
+      );
+
+      vi.mocked(createStripeTransfer).mockClear();
+      resolve(getPayoutForRelease, buildPayout({ transferRefusals: 2 }));
+      await releasePayout({ payoutId: "po_1" });
+
+      expect(transferKeys()).toEqual(["payout-po_1-retry-2"]);
+    });
+
+    it("sends a normal release with source_transaction on the new key after a refused early release", async () => {
+      resolve(getPayoutForRelease, buildPayout({ transferRefusals: 1 }));
+      resolve(resolveBrandSideSettlement, {
+        kind: "resolved",
+        amountCents: 50_000,
+        currency: "EUR",
+        sourceTransactionId: "ch_1",
+      });
+
+      const result = await releasePayout({ payoutId: "po_1" });
+
+      expect(result.kind).toBe("released");
+      expect(createStripeTransfer).toHaveBeenCalledExactlyOnceWith({
+        amountCents: 50_000,
+        currency: "EUR",
+        stripeAccountId: "acct_1",
+        campaignId: "cmp_1",
+        payoutId: "po_1",
+        sourceTransactionId: "ch_1",
+        idempotencyKey: "payout-po_1-retry-1",
+      });
+    });
+
+    it.each([
+      [
+        "a Stripe 5xx",
+        { type: "StripeAPIError", message: "Stripe is down", statusCode: 500 },
+      ],
+      [
+        "a Stripe connection error",
+        { type: "StripeConnectionError", message: "socket hang up" },
+      ],
+      [
+        "a key still in use by an overlapping request",
+        {
+          type: "StripeIdempotencyError",
+          code: "idempotency_key_in_use",
+          message: "Another request is using this key",
+          statusCode: 409,
+        },
+      ],
+      [
+        "an idempotency_error for changed parameters",
+        {
+          type: "StripeIdempotencyError",
+          message:
+            "Keys for idempotent requests can only be used with the same parameters",
+          statusCode: 400,
+        },
+      ],
+      [
+        "another refusal",
+        {
+          type: "StripeInvalidRequestError",
+          code: "account_invalid",
+          message: "The destination account is invalid",
+        },
+      ],
+    ])("keeps the same key for the retry after %s", async (_label, error) => {
+      for (const transferRefusals of [undefined, 1]) {
+        vi.mocked(createStripeTransfer).mockClear();
+        resolve(getPayoutForRelease, buildPayout({ transferRefusals }));
+        vi.mocked(createStripeTransfer).mockRejectedValueOnce(error);
+
+        const failed = await releasePayout({ payoutId: "po_1" });
+        const retried = await releasePayout({ payoutId: "po_1" });
+
+        const key = transferRefusals ? "payout-po_1-retry-1" : "payout-po_1";
+        expect(failed.kind).toBe("transfer_failed");
+        expect(retried.kind).toBe("released");
+        expect(transferKeys()).toEqual([key, key]);
+      }
+      expect(recordPayoutTransferRefusal).not.toHaveBeenCalled();
+    });
+
+    it("keeps the same key for the retry after a thrown network error", async () => {
+      resolve(getPayoutForRelease, buildPayout());
+      vi.mocked(createStripeTransfer).mockRejectedValueOnce(
+        new Error("ETIMEDOUT"),
+      );
+
+      await expect(releasePayout({ payoutId: "po_1" })).rejects.toThrow(
+        "ETIMEDOUT",
+      );
+      await releasePayout({ payoutId: "po_1" });
+
+      expect(transferKeys()).toEqual(["payout-po_1", "payout-po_1"]);
+      expect(recordPayoutTransferRefusal).not.toHaveBeenCalled();
+    });
   });
 
   it("re-throws non-Stripe errors from Transfer creation", async () => {

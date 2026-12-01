@@ -10,6 +10,7 @@ import {
   getCampaignIdsWithAvailableFunds,
   getPayoutForRelease,
   getPendingPayoutsSummary,
+  recordPayoutTransferRefusal,
   toEnrichedPayout,
   toEnrichedPayouts,
 } from "./db";
@@ -435,6 +436,37 @@ describe("ensurePayoutRecords", () => {
       }),
     ).rejects.toThrow("DB down");
     expect(db.payout.findFirst).not.toHaveBeenCalled();
+  });
+});
+
+describe("recordPayoutTransferRefusal", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    resolve(db.payout.updateMany, { count: 1 });
+  });
+
+  it("moves a payout with no stored count to one, matching null and unset", async () => {
+    await recordPayoutTransferRefusal("po_1", 0);
+
+    expect(db.payout.updateMany).toHaveBeenCalledExactlyOnceWith({
+      where: {
+        id: "po_1",
+        OR: [
+          { transferRefusals: null },
+          { transferRefusals: { isSet: false } },
+        ],
+      },
+      data: { transferRefusals: 1 },
+    });
+  });
+
+  it("moves the count one step only from the value the release read", async () => {
+    await recordPayoutTransferRefusal("po_1", 2);
+
+    expect(db.payout.updateMany).toHaveBeenCalledExactlyOnceWith({
+      where: { id: "po_1", transferRefusals: 2 },
+      data: { transferRefusals: 3 },
+    });
   });
 });
 

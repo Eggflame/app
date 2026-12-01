@@ -134,6 +134,7 @@ Hard-won rules from flake-hunting. [`tests/helpers/ui.ts`](../../tests/helpers/u
 - **`confirm(page, { trigger, title, confirm })` for destructive actions**, which runs the trigger → alertdialog → confirm dance in one call.
 - **`selectComboboxOption(page, placeholder, query, optionName)` for comboboxes.** The listbox is portalled out of any scope, so only the input honours it. Anchor the option pattern: `/United States/` matches three countries, `/United States \(US\)/` matches one.
 - **Blur before asserting submit state.** Edit forms validate `onBlur` and gate the submit button on `isValid`. Playwright's `fill()` never blurs, so call `.blur()` on the last filled input before expecting the submit button to be enabled.
+- **The fake keeps idempotency keys for `POST /v1/transfers` only.** As on Stripe, the same key and parameters replay the first outcome with `idempotent-replayed: true`, a `balance_insufficient` refusal included, and the same key with other parameters is an `idempotency_error`. A request that fails parameter validation and an injected fault keep nothing. No other route models keys yet. Recorded requests carry `idempotencyKey`, so a spec can assert the key.
 - **Injected Stripe faults are consumed one per SDK call.** The fake replies with `stripe-should-retry: false`, so the SDK does not retry an injected failure, and `failNext(route, { times: n })` arms exactly `n` failing calls.
 
 ## Sandbox

@@ -1,6 +1,6 @@
 import { asNumber, asString, asStringRecord } from "../encoding";
 import { STRIPE_ROUTES } from "../routes";
-import type { FakeRequest, RouteHandlers } from "../service";
+import type { FakeReply, FakeRequest, RouteHandlers } from "../service";
 import type { AccountRecord } from "./accounts";
 import { recordCharge } from "./payments";
 import {
@@ -89,6 +89,60 @@ function serializeTransfer(
   };
 }
 
+export interface IdempotentTransferOutcome {
+  fingerprint: string;
+  reply: FakeReply;
+}
+
+function fingerprint(request: FakeRequest): string {
+  const sorted = (value: unknown): unknown => {
+    if (Array.isArray(value)) {
+      return value.map(sorted);
+    }
+    if (typeof value === "object" && value !== null) {
+      return Object.fromEntries(
+        Object.entries(value)
+          .sort(([a], [b]) => a.localeCompare(b))
+          .map(([key, entry]) => [key, sorted(entry)]),
+      );
+    }
+    return value;
+  };
+  return JSON.stringify(sorted(request.input));
+}
+
+function idempotently(
+  store: StripeStore,
+  request: FakeRequest,
+  execute: () => FakeReply,
+): FakeReply {
+  const key = request.headers["idempotency-key"];
+  if (!key) {
+    return execute();
+  }
+
+  const requested = fingerprint(request);
+  const kept = store.transferIdempotency.get(key);
+  if (kept === undefined) {
+    const reply = execute();
+    store.transferIdempotency.set(key, { fingerprint: requested, reply });
+    return reply;
+  }
+
+  if (kept.fingerprint !== requested) {
+    return stripeError(
+      400,
+      "idempotency_error",
+      `Keys for idempotent requests can only be used with the same parameters they were first used with. Try using a key other than '${key}' if you meant to execute a different request.`,
+    );
+  }
+
+  return {
+    ...kept.reply,
+    headers: { ...kept.reply.headers, "idempotent-replayed": "true" },
+  };
+}
+
 export interface TransferSeed {
   destination: string;
   amount: number;
@@ -167,26 +221,28 @@ export function transferRoutes(store: StripeStore): TransferRoutes {
         return invalidRequest(`No such destination: '${destination}'`);
       }
 
-      const balanceEntry = store.balanceAvailable.find(
-        (b) => b.currency === currency.toLowerCase(),
-      );
-      if ((balanceEntry?.amount ?? 0) < amount) {
-        return stripeError(
-          400,
-          "invalid_request_error",
-          "You have insufficient available funds in your Stripe account for this transfer.",
-          "balance_insufficient",
+      return idempotently(store, request, () => {
+        const balanceEntry = store.balanceAvailable.find(
+          (b) => b.currency === currency.toLowerCase(),
         );
-      }
+        if ((balanceEntry?.amount ?? 0) < amount) {
+          return stripeError(
+            400,
+            "invalid_request_error",
+            "You have insufficient available funds in your Stripe account for this transfer.",
+            "balance_insufficient",
+          );
+        }
 
-      const transfer = recordTransfer(store, account, {
-        amount,
-        currency,
-        sourceTransaction: asString(request.input.source_transaction) ?? null,
-        metadata: asStringRecord(request.input.metadata),
+        const transfer = recordTransfer(store, account, {
+          amount,
+          currency,
+          sourceTransaction: asString(request.input.source_transaction) ?? null,
+          metadata: asStringRecord(request.input.metadata),
+        });
+
+        return ok(serializeTransfer(store, transfer, request));
       });
-
-      return ok(serializeTransfer(store, transfer, request));
     },
 
     [STRIPE_ROUTES.getTransfer]: (request) =>

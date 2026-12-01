@@ -345,6 +345,64 @@ test.describe("payout release", () => {
     ).toBeEnabled();
   });
 
+  test("releases with source_transaction on a new key after an early release was refused for balance", async ({
+    page,
+    request,
+    stripe,
+  }) => {
+    const scenario = await seedPayoutScenario(stripe, {
+      deliverableApproved: true,
+    });
+    await stripe.setBalance([{ amount: 20_000, currency: "eur" }]);
+
+    try {
+      await page.goto(`/admin/payouts/${scenario.payoutId}`);
+      const dialog = await openReleaseAnywayDialog(page);
+      await dialog.getByRole("button", { name: "Release anyway" }).click();
+      await expectToast(page, /Stripe balance is .* short\. Top up in Stripe/, {
+        timeout: 30_000,
+      });
+    } finally {
+      await stripe.setBalance([
+        { amount: 100_000_000, currency: "eur" },
+        { amount: 100_000_000, currency: "usd" },
+      ]);
+    }
+
+    const response = await payInvoiceAndDeliverWebhook(
+      request,
+      stripe,
+      scenario.stripeInvoiceId,
+    );
+    expect(response.ok()).toBeTruthy();
+
+    await page.goto(`/admin/payouts/${scenario.payoutId}`);
+    await confirmReleaseFromDetailPage(page, scenario.creator.name);
+    await expectToast(
+      page,
+      new RegExp(`Released .* to ${scenario.creator.name}`),
+      { timeout: 30_000 },
+    );
+
+    const transfers = await stripe.requests(STRIPE_ROUTES.createTransfer);
+    expect(
+      transfers.map((transfer) => ({
+        key: transfer.idempotencyKey,
+        status: transfer.status,
+        pinned: "source_transaction" in transfer.input,
+      })),
+    ).toEqual([
+      { key: `payout-${scenario.payoutId}`, status: 400, pinned: false },
+      { key: `payout-${scenario.payoutId}-retry-1`, status: 200, pinned: true },
+    ]);
+
+    const payout = await prisma.payout.findUniqueOrThrow({
+      where: { id: scenario.payoutId },
+    });
+    expect(payout.stripeTransferId).toMatch(/^tr/);
+    expect(payout.transferRefusals).toBe(1);
+  });
+
   test("offers the early release on the campaign settlement row", async ({
     page,
     stripe,
@@ -558,6 +616,14 @@ test.describe("payout release", () => {
         { timeout: 30_000 },
       )
       .toMatch(/^tr/);
+
+    const transfers = await stripe.requests(STRIPE_ROUTES.createTransfer);
+    expect(
+      transfers.map((transfer) => [transfer.idempotencyKey, transfer.status]),
+    ).toEqual([
+      [`payout-${scenario.payoutId}`, 400],
+      [`payout-${scenario.payoutId}-retry-1`, 200],
+    ]);
   });
 });
 

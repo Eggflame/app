@@ -11,6 +11,7 @@ vi.mock("@/features/notifications/admin", () => ({
 vi.mock("@/features/payouts/db", () => ({
   getPayoutForRelease: vi.fn(),
   getPayoutForIssuance: vi.fn(),
+  recordPayoutTransferRefusal: vi.fn(),
   setPayoutSelfBillingStatus: vi.fn(),
   updatePayoutTransfer: vi.fn(),
 }));
@@ -33,7 +34,9 @@ import { emitAdminEvent } from "@/features/notifications/admin";
 import {
   getPayoutForIssuance,
   getPayoutForRelease,
+  recordPayoutTransferRefusal,
   setPayoutSelfBillingStatus,
+  updatePayoutTransfer,
 } from "@/features/payouts/db";
 import { releasePayout } from "@/features/payouts/release-payout";
 import {
@@ -262,5 +265,131 @@ describe("releasePayout with two overlapping releases of one payout", () => {
         entityId: "po_1",
       }),
     );
+  });
+});
+
+describe("releasePayout with overlapping releases around a short balance", () => {
+  const balanceInsufficient = {
+    type: "StripeInvalidRequestError",
+    code: "balance_insufficient",
+    message: "Insufficient funds in your platform account",
+  };
+
+  let row: { transferRefusals: number | null; stripeTransferId: string | null };
+  let balanceCents: number;
+  let transfersCreated: number;
+
+  function modelStripeIdempotency() {
+    const outcomes = new Map<string, "refused" | "created">();
+    vi.mocked(stripe.transfers.create).mockImplementation((async (
+      params: { amount: number },
+      options: { idempotencyKey: string },
+    ) => {
+      const key = options.idempotencyKey;
+      if (!outcomes.has(key)) {
+        const covered = balanceCents >= params.amount;
+        outcomes.set(key, covered ? "created" : "refused");
+        if (covered) {
+          balanceCents -= params.amount;
+          transfersCreated += 1;
+        }
+      }
+      if (outcomes.get(key) === "refused") throw balanceInsufficient;
+      return { id: "tr_1", amount: 50_000, currency: "eur", created: 0 };
+    }) as never);
+  }
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    setup();
+    row = { transferRefusals: null, stripeTransferId: null };
+    balanceCents = 20_000;
+    transfersCreated = 0;
+    modelStripeIdempotency();
+    vi.mocked(stripe.balance.retrieve).mockImplementation((async () => ({
+      available: [{ amount: balanceCents, currency: "eur" }],
+    })) as never);
+    vi.mocked(getPayoutForRelease).mockImplementation((async () => ({
+      id: "po_1",
+      campaignId: "cmp_1",
+      currency: "EUR",
+      creatorCurrency: null,
+      creatorCurrencyAmount: null,
+      selfBilledInvoice: null,
+      campaign,
+      lineItem,
+      ...row,
+    })) as never);
+    vi.mocked(recordPayoutTransferRefusal).mockImplementation(
+      async (_payoutId, seenRefusals) => {
+        if ((row.transferRefusals ?? 0) === seenRefusals) {
+          row.transferRefusals = seenRefusals + 1;
+        }
+      },
+    );
+    vi.mocked(updatePayoutTransfer).mockImplementation((async (
+      _payoutId: string,
+      stripeTransferId: string,
+    ) => {
+      row.stripeTransferId = stripeTransferId;
+    }) as never);
+  });
+
+  it("moves the key one step when two releases are refused on the same key", async () => {
+    const results = await Promise.all([
+      releasePayout({ payoutId: "po_1" }),
+      releasePayout({ payoutId: "po_1" }),
+    ]);
+
+    expect(results.map((result) => result.kind)).toEqual([
+      "deferred",
+      "deferred",
+    ]);
+    expect(idempotencyKeys(stripe.transfers.create)).toEqual([
+      { idempotencyKey: "payout-po_1" },
+      { idempotencyKey: "payout-po_1" },
+    ]);
+    expect(row.transferRefusals).toBe(1);
+    expect(transfersCreated).toBe(0);
+  });
+
+  it("sends one Transfer when a release that read the old key lands after the new key paid out", async () => {
+    let unblockStale: (account: unknown) => void = () => {};
+    const account = {
+      currentlyDue: [],
+      isMerchantActive: true,
+      isRecipientActive: true,
+      isDetailsSubmitted: true,
+      isVerified: true,
+    };
+    vi.mocked(getCreatorStripeAccount).mockImplementationOnce(
+      () =>
+        new Promise((resolveAccount) => {
+          unblockStale = resolveAccount as (account: unknown) => void;
+        }) as never,
+    );
+
+    const stale = releasePayout({ payoutId: "po_1" });
+    const refused = await releasePayout({ payoutId: "po_1" });
+    balanceCents = 100_000;
+    const paid = await releasePayout({ payoutId: "po_1" });
+    unblockStale(account);
+    const late = await stale;
+
+    expect(refused.kind).toBe("deferred");
+    expect(paid).toEqual({
+      kind: "released",
+      payoutId: "po_1",
+      transferId: "tr_1",
+      amountCents: 50_000,
+    });
+    expect(late.kind).toBe("deferred");
+    expect(idempotencyKeys(stripe.transfers.create)).toEqual([
+      { idempotencyKey: "payout-po_1" },
+      { idempotencyKey: "payout-po_1-retry-1" },
+      { idempotencyKey: "payout-po_1" },
+    ]);
+    expect(transfersCreated).toBe(1);
+    expect(row.transferRefusals).toBe(1);
   });
 });
