@@ -1,10 +1,11 @@
 import type Stripe from "stripe";
 import { emitAdminEvent } from "@/features/notifications/admin";
 import {
+  claimPayoutTransfer,
   getPayoutByTransferId,
   getPayoutForRelease,
+  releasePayoutTransferClaim,
   setPayoutSelfBillingStatus,
-  updatePayoutTransfer,
 } from "@/features/payouts/db";
 import { readCreatorSettlement } from "@/features/payouts/settlement";
 import {
@@ -139,8 +140,7 @@ export async function linkPayoutTransfer({
   const { payout, transfer, settlement } = check;
   const campaignId = payout.campaignId;
 
-  await tagTransferWithPayout({ transferId, campaignId, payoutId });
-  await updatePayoutTransfer(
+  const claimed = await claimPayoutTransfer(
     payoutId,
     transferId,
     extractStripeTransferFields(transfer),
@@ -149,6 +149,22 @@ export async function linkPayoutTransfer({
       creatorCurrencyAmount: settlement.creatorAmountCents,
     },
   );
+  if (!claimed) {
+    return {
+      kind: "rejected",
+      payoutId,
+      transferId,
+      reason:
+        "Another link for this payout or this transfer finished first. Reload the payout and check it before you try again.",
+    };
+  }
+
+  try {
+    await tagTransferWithPayout({ transferId, campaignId, payoutId });
+  } catch (error) {
+    await releasePayoutTransferClaim(payoutId, transferId);
+    throw error;
+  }
 
   try {
     const issued =

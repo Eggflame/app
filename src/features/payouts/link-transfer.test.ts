@@ -4,10 +4,11 @@ vi.mock("@/lib/stripe");
 vi.mock("@/lib/logger");
 
 vi.mock("@/features/payouts/db", () => ({
+  claimPayoutTransfer: vi.fn(),
   getPayoutByTransferId: vi.fn(),
   getPayoutForRelease: vi.fn(),
+  releasePayoutTransferClaim: vi.fn(),
   setPayoutSelfBillingStatus: vi.fn(),
-  updatePayoutTransfer: vi.fn(),
 }));
 
 vi.mock("@/features/payouts/settlement", () => ({
@@ -34,10 +35,11 @@ vi.mock("@/features/notifications/admin", () => ({
 
 import { emitAdminEvent } from "@/features/notifications/admin";
 import {
+  claimPayoutTransfer,
   getPayoutByTransferId,
   getPayoutForRelease,
+  releasePayoutTransferClaim,
   setPayoutSelfBillingStatus,
-  updatePayoutTransfer,
 } from "@/features/payouts/db";
 import {
   checkTransferLink,
@@ -97,6 +99,7 @@ beforeEach(() => {
   vi.clearAllMocks();
   resolve(getPayoutForRelease, buildPayout());
   resolve(getPayoutByTransferId, null);
+  resolve(claimPayoutTransfer, true);
   resolve(tagTransferWithPayout, undefined);
   setTransfer();
   resolve(readCreatorSettlement, {
@@ -110,7 +113,7 @@ beforeEach(() => {
 
 function expectNothingWritten() {
   expect(tagTransferWithPayout).not.toHaveBeenCalled();
-  expect(updatePayoutTransfer).not.toHaveBeenCalled();
+  expect(claimPayoutTransfer).not.toHaveBeenCalled();
   expect(issueForPayout).not.toHaveBeenCalled();
   expect(setPayoutSelfBillingStatus).not.toHaveBeenCalled();
 }
@@ -275,7 +278,7 @@ describe("checkTransferLink", () => {
 });
 
 describe("linkPayoutTransfer", () => {
-  it("tags the transfer on Stripe, then mirrors it and issues", async () => {
+  it("claims the payout, then tags the transfer on Stripe and issues", async () => {
     const result = await linkPayoutTransfer(input);
 
     expect(result).toEqual({
@@ -290,7 +293,7 @@ describe("linkPayoutTransfer", () => {
       campaignId: "cmp_1",
       payoutId: "po_1",
     });
-    expect(updatePayoutTransfer).toHaveBeenCalledWith(
+    expect(claimPayoutTransfer).toHaveBeenCalledWith(
       "po_1",
       "tr_1",
       {
@@ -305,11 +308,12 @@ describe("linkPayoutTransfer", () => {
       vatTreatment: undefined,
     });
 
+    const [claimed] = vi.mocked(claimPayoutTransfer).mock.invocationCallOrder;
     const [tagged] = vi.mocked(tagTransferWithPayout).mock.invocationCallOrder;
-    const [mirrored] = vi.mocked(updatePayoutTransfer).mock.invocationCallOrder;
     const [issued] = vi.mocked(issueForPayout).mock.invocationCallOrder;
-    expect(tagged).toBeLessThan(mirrored ?? 0);
-    expect(mirrored).toBeLessThan(issued ?? 0);
+    expect(claimed).toBeLessThan(tagged ?? 0);
+    expect(tagged).toBeLessThan(issued ?? 0);
+    expect(releasePayoutTransferClaim).not.toHaveBeenCalled();
     expect(setPayoutSelfBillingStatus).not.toHaveBeenCalled();
   });
 
@@ -336,11 +340,28 @@ describe("linkPayoutTransfer", () => {
     expect(issueForPayout).not.toHaveBeenCalled();
   });
 
-  it("does not mirror the link when tagging the transfer fails", async () => {
+  it("rejects when another link claimed the payout or the transfer first", async () => {
+    resolve(claimPayoutTransfer, false);
+
+    const result = await linkPayoutTransfer(input);
+
+    expect(result).toEqual({
+      kind: "rejected",
+      payoutId: "po_1",
+      transferId: "tr_1",
+      reason:
+        "Another link for this payout or this transfer finished first. Reload the payout and check it before you try again.",
+    });
+    expect(tagTransferWithPayout).not.toHaveBeenCalled();
+    expect(issueForPayout).not.toHaveBeenCalled();
+    expect(setPayoutSelfBillingStatus).not.toHaveBeenCalled();
+  });
+
+  it("releases the claim when tagging the transfer fails", async () => {
     reject(tagTransferWithPayout, new Error("Stripe down"));
 
     await expect(linkPayoutTransfer(input)).rejects.toThrow("Stripe down");
-    expect(updatePayoutTransfer).not.toHaveBeenCalled();
+    expect(releasePayoutTransferClaim).toHaveBeenCalledWith("po_1", "tr_1");
     expect(issueForPayout).not.toHaveBeenCalled();
   });
 
@@ -357,7 +378,8 @@ describe("linkPayoutTransfer", () => {
       reason:
         "Transfer linked, but the self-billed invoice could not be issued. The payout is marked retryable.",
     });
-    expect(updatePayoutTransfer).toHaveBeenCalledTimes(1);
+    expect(claimPayoutTransfer).toHaveBeenCalledTimes(1);
+    expect(releasePayoutTransferClaim).not.toHaveBeenCalled();
     expect(setPayoutSelfBillingStatus).toHaveBeenCalledWith("po_1", "failed");
     expect(emitAdminEvent).toHaveBeenCalledWith({
       type: "self_billing_failed",
