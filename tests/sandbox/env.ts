@@ -43,6 +43,7 @@ export const sandboxAppEnv: Record<string, string> = {
   NEXT_PUBLIC_APP_URL: SANDBOX_BASE_URL,
   STRIPE_API_BASE_URL: SANDBOX_FAKE_SERVICES_URL,
   SHORT_LINK_BASE_URL: SANDBOX_SHORT_LINK_BASE_URL,
+  SANDBOX_DEV_ORIGIN: "127.0.0.1",
 };
 
 // The fixture layer reads its targets from the E2E_* overrides at import time,

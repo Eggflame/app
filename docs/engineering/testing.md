@@ -158,6 +158,8 @@ The ports are the e2e ports plus 100, and MongoDB is the e2e port plus 1. Overri
 | 3212  | Fake external services       |
 | 3214  | Redirect service             |
 
+The URLs use `127.0.0.1`, the same host the e2e fixtures sign in on. `next dev` blocks its dev resources for any host but `localhost`, so the sandbox sets `SANDBOX_DEV_ORIGIN=127.0.0.1` and `next.config.ts` passes it to `allowedDevOrigins`. Without it the page never hydrates. The e2e production build never sets it.
+
 Read `.sandbox/demo.json` before you verify. It holds the URLs, the scenario name, the `admin` persona (email, password, session cookie and landing page) and the `seeded` ids of the brand, creator and campaign. `reset` rewrites it, because the session cookie changes.
 
 The `default` scenario in [`tests/sandbox/scenarios.ts`](../../tests/sandbox/scenarios.ts) seeds:
