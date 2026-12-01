@@ -47,6 +47,9 @@ afterEach(() => {
 
 describe("createLinkLookup", () => {
   it("reads the tracked link and daily clicks collections", () => {
+    collection.mockClear();
+    createLinkLookup(db);
+
     expect(collection).toHaveBeenCalledWith(TRACKED_LINK_COLLECTION);
     expect(TRACKED_LINK_COLLECTION).toBe("tracked_link");
     expect(collection).toHaveBeenCalledWith(
