@@ -11,7 +11,6 @@ import { transferRoutes } from "./transfers";
 
 export {
   ACCOUNT_SECTIONS,
-  type AccountSection,
   type ConnectAccountSeed,
   seedAccount,
   setAccountVerified,
@@ -28,7 +27,6 @@ export {
 } from "./invoices";
 export { type BalanceAmount, setBalance, setBalancePending } from "./payments";
 export type { StripeStore } from "./store";
-export { serializeTaxRate, type TaxRateRecord } from "./tax-rates";
 export { seedTransfer, type TransferSeed } from "./transfers";
 
 /**

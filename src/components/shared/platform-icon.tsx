@@ -1,6 +1,5 @@
 import { Globe } from "lucide-react";
 import type * as React from "react";
-import FacebookIcon from "@/components/shared/icons/facebook.svg";
 import InstagramIcon from "@/components/shared/icons/instagram.svg";
 import LinkedInIcon from "@/components/shared/icons/linkedin.svg";
 import SubstackIcon from "@/components/shared/icons/substack.svg";
@@ -55,10 +54,6 @@ export const PLATFORM_URL_PLACEHOLDERS: Record<ChannelPlatform, string> = {
   linkedin: "linkedin.com/in/handle",
   other: "https://",
 };
-
-// Re-export Facebook even though it's not in the schema enum. Keeps callers
-// from re-importing the raw SVG.
-export const FacebookPlatformIcon = FacebookIcon;
 
 interface PlatformIconProps {
   platform: ChannelPlatform;

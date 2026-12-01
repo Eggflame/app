@@ -74,18 +74,6 @@ export async function tagTransferWithPayout({
   });
 }
 
-export async function getStripeTransfer(stripeTransferId: string) {
-  try {
-    return await stripe.transfers.retrieve(stripeTransferId);
-  } catch (error) {
-    logger.error(
-      { error, stripeTransferId },
-      "Failed to retrieve Stripe transfer",
-    );
-    throw new Error("Failed to retrieve transfer from Stripe");
-  }
-}
-
 /** Platform available balance for one currency, in cents (0 on failure). */
 export async function getStripeAvailableBalance(
   currency: string,
