@@ -111,3 +111,20 @@ export function getFixedTableMinWidth(
     0,
   );
 }
+
+export function getMobileColumnClassName(meta?: {
+  hideOnMobile?: boolean;
+}): string | undefined {
+  return meta?.hideOnMobile ? "max-md:hidden" : undefined;
+}
+
+export function getColumnWidthStyle(
+  size: number | undefined,
+  mobileSize: number | undefined,
+): Record<string, string> {
+  if (size == null) return {};
+  return {
+    "--col-w": `${size}px`,
+    "--col-w-m": `${mobileSize ?? size}px`,
+  };
+}
