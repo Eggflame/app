@@ -13,5 +13,3 @@ export type InviteTeammateInput = z.infer<typeof inviteTeammateSchema>;
 export const removeTeammateSchema = z.object({
   memberId: z.string().min(1),
 });
-
-export type RemoveTeammateInput = z.infer<typeof removeTeammateSchema>;

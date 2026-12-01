@@ -63,7 +63,7 @@ import {
 } from "@/features/campaigns/platform-fee";
 import {
   campaignDateSchema,
-  createCampaignFieldsSchema,
+  createCampaignSchema,
   paymentTermsDaysSchema,
   platformFeePercentSchema,
 } from "@/features/campaigns/schema";
@@ -110,7 +110,7 @@ export interface CampaignCreateCreator {
   channels: { platform: ChannelPlatform }[];
 }
 
-const formSchema = createCampaignFieldsSchema.extend({
+const formSchema = createCampaignSchema.extend({
   brandId: z.string().min(1, "Brand is required"),
   brief: z.string(),
   internalNotes: z.string(),

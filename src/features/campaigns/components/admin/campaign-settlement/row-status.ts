@@ -1,14 +1,5 @@
 import type { SettlementRow } from "./types";
 
-/** 0-2 need admin action, 3 is waiting on someone else, 4 is settled. */
-export function actionRank(row: SettlementRow): number {
-  if (row.deliverable && row.deliverable.status !== "approved") return 0;
-  if (row.payout?.selfBilling === "failed" && row.payout.transferId) return 1;
-  if (row.eligible) return 2;
-  if (!row.payout?.transferId) return 3;
-  return 4;
-}
-
 export type StatusTone = "muted" | "ready" | "failure";
 
 export function statusPhrase(row: SettlementRow): {
