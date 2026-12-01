@@ -82,4 +82,6 @@ Creators onboard themselves behind their own session; there is no tokenized publ
 
 Raw Account Links are single-use and expire about five minutes after minting, so one is never stored or shared: every click mints a new one. Both `return_url` and `refresh_url` point at creator Home (`/creator`), so an expired link simply lands the creator back on Home to click again.
 
+The Set up payouts card shows "not connected" only while the creator has no Stripe account. The account is created on the first "Connect with Stripe" click, and the v2 API has no details-submitted flag, so an abandoned onboarding and a requirement that Stripe re-collects later look the same: an account with a blocking requirement. Both show the same "finish your Stripe setup" state, never the first-run state.
+
 Home reconciles the account on load: until `stripeVerified` is true, `loadPayoutSetupState` (`src/features/creator-app/payout-setup.ts`) re-fetches the account through `handleAccountUpdated`, the same handler the Connect webhook uses, so a creator returning from Stripe sees their current state even if the webhook has not landed yet.

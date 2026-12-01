@@ -28,6 +28,12 @@ const connectedStep: Step = {
   hint: "Details submitted",
 };
 
+const accountCreatedStep: Step = {
+  status: "done",
+  title: "Connect with Stripe",
+  hint: "Account created",
+};
+
 const CONTENT: Record<Exclude<PayoutSetupState, "verified">, CardContent> = {
   "not-connected": {
     title: "Set up payouts",
@@ -67,15 +73,15 @@ const CONTENT: Record<Exclude<PayoutSetupState, "verified">, CardContent> = {
     ],
   },
   "action-needed": {
-    title: "Action needed on your Stripe account",
-    description: "Stripe asked for more details before it can verify you.",
+    title: "Finish your Stripe setup",
+    description: "Stripe needs more details before it can verify you.",
     completed: 1,
     steps: [
-      connectedStep,
+      accountCreatedStep,
       {
         status: "attention",
-        title: "Update your Stripe account",
-        hint: "Usually a document or a bank detail. A couple of minutes.",
+        title: "Complete your details on Stripe",
+        hint: "Usually an ID document or a bank detail. A few minutes.",
         trailing: (
           <ConnectStripeButton
             label="Continue on Stripe"

@@ -27,9 +27,14 @@ describe("derivePayoutSetupState", () => {
   it.each([
     ["no account", undefined, "not-connected"],
     [
-      "details not submitted",
+      "account with a blocking requirement",
       account({ isDetailsSubmitted: false, currentlyDue: ["id"] }),
-      "not-connected",
+      "action-needed",
+    ],
+    [
+      "account blocked with no entry for the creator",
+      account({ isDetailsSubmitted: false }),
+      "action-needed",
     ],
     ["submitted, nothing due", account(), "pending"],
     [

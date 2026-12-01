@@ -11,9 +11,11 @@ export type PayoutSetupState =
 export function derivePayoutSetupState(
   account: CreatorStripeAccount | undefined,
 ): PayoutSetupState {
-  if (!account?.isDetailsSubmitted) return "not-connected";
+  if (!account) return "not-connected";
   if (account.isVerified) return "verified";
-  return account.currentlyDue.length > 0 ? "action-needed" : "pending";
+  const needsCreator =
+    !account.isDetailsSubmitted || account.currentlyDue.length > 0;
+  return needsCreator ? "action-needed" : "pending";
 }
 
 export async function loadPayoutSetupState(creator: {
