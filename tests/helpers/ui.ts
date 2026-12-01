@@ -174,6 +174,28 @@ export async function expectToast(
 }
 
 /**
+ * Clicks `trigger` and resolves once the server action it fires has
+ * responded. A toast from an earlier save can still be on screen, so a toast
+ * wait alone does not prove the second save ran. Reading the database after
+ * this barrier is safe.
+ */
+export async function clickAndAwaitServerAction(
+  page: Page,
+  trigger: Locator,
+): Promise<void> {
+  const [response] = await Promise.all([
+    page.waitForResponse(
+      (candidate) =>
+        candidate.request().method() === "POST" &&
+        candidate.request().headers()["next-action"] !== undefined,
+      { timeout: 30_000 },
+    ),
+    trigger.click(),
+  ]);
+  await response.finished();
+}
+
+/**
  * The single `EntityHeader` status badge on a detail page.
  * Scoped to `main` because during hydration the server-rendered copy of the
  * page still exists outside it, and an unscoped lookup trips strict mode.
