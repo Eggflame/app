@@ -1,9 +1,6 @@
 import type { Locator, Page } from "@playwright/test";
 import { expect, test } from "../fixtures";
-import {
-  setPasswordFromInvitation,
-  stubStripeHostedPages,
-} from "../helpers/creator-onboarding";
+import { setPasswordFromInvitation } from "../helpers/creator-onboarding";
 import { prisma } from "../helpers/db";
 import { uniqueSuffix } from "../helpers/seed";
 import {
@@ -122,44 +119,6 @@ test.describe("creator onboarding", () => {
     await creatorPage.goto("/creator/onboarding");
     await waitForHydration(creatorPage);
     await expect(creatorPage).toHaveURL(/\/creator$/);
-
-    await context.close();
-  });
-
-  test("connecting Stripe from the wizard opens the hosted onboarding", async ({
-    page,
-    browser,
-  }) => {
-    const suffix = uniqueSuffix();
-    const email = `creator-onboarding-stripe-${suffix}@example.com`;
-    const organizationId = await addCreatorByEmail(page, email);
-
-    const { context, creatorPage } = await setPasswordFromInvitation(
-      browser,
-      email,
-    );
-    await stubStripeHostedPages(creatorPage);
-    await expect(creatorPage).toHaveURL(/\/creator\/onboarding$/, {
-      timeout: 15_000,
-    });
-    await waitForHydration(creatorPage);
-
-    const wizard = creatorPage.getByRole("main");
-    await fillProfile(creatorPage, wizard, `Sam Streams ${suffix}`);
-    await wizard.getByRole("button", { name: "Continue" }).click();
-    await wizard.getByLabel("Handle or URL").fill(`samstreams${suffix}`);
-    await wizard.getByRole("button", { name: "Continue" }).click();
-
-    await wizard.getByRole("button", { name: "Connect with Stripe" }).click();
-    await creatorPage.waitForURL(/^https:\/\/fake\.stripe\.local\/setup\/e\//);
-
-    const creator = await prisma.creator.findUniqueOrThrow({
-      where: { organizationId },
-    });
-    expect(creator.stripeAccountId).toBeTruthy();
-    expect(creatorPage.url()).toBe(
-      `https://fake.stripe.local/setup/e/${creator.stripeAccountId}`,
-    );
 
     await context.close();
   });

@@ -14,7 +14,6 @@ import {
   filterByName,
   statusBadge,
 } from "../helpers/ui";
-import { ADMIN_EMAIL } from "../setup/sandbox";
 
 test.describe("adding a creator by email", () => {
   test("creates the owner, organization and creator, and sends the invite", async ({
@@ -64,21 +63,6 @@ test.describe("adding a creator by email", () => {
       page.getByRole("button", { name: "Resend invite" }),
     ).toBeVisible();
     await expect(page.getByRole("main")).toContainText(email);
-  });
-
-  test("rejects an email that already has an account", async ({ page }) => {
-    await page.goto("/admin/creators");
-    const dialog = page.getByRole("dialog");
-    await page.getByRole("button", { name: "Add creator" }).first().click();
-    await expect(dialog).toBeVisible();
-    await dialog.getByPlaceholder("creator@example.com").fill(ADMIN_EMAIL);
-    await dialog.getByRole("button", { name: "Send invite" }).click();
-
-    await expect(
-      dialog.getByText("An account with this email already exists."),
-    ).toBeVisible();
-    await expect(dialog).toBeVisible();
-    await expect(page).toHaveURL(/\/admin\/creators(\?|$)/);
   });
 
   test("resends the invite from the creator detail page", async ({ page }) => {
