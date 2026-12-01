@@ -10,6 +10,7 @@ import { DataTableToolbar } from "@/components/data-table/data-table-toolbar";
 import { ActiveCampaignsCell } from "@/components/shared/active-campaigns-cell";
 import { DateCell } from "@/components/shared/date-cell";
 import { EmptyState } from "@/components/shared/empty-state";
+import { IdentityCell } from "@/components/shared/identity-cell";
 import { RegionCell } from "@/components/shared/region-cell";
 import { Button } from "@/components/ui/button";
 import {
@@ -36,35 +37,37 @@ const brandColumns: ColumnDef<BrandRow>[] = [
     id: "name",
     accessorKey: "name",
     header: ({ column }) => (
-      <DataTableColumnHeader column={column} label="Name" />
+      <DataTableColumnHeader column={column} label="Brand" />
     ),
     cell: ({ row }) => (
-      <div className="inline-flex items-center gap-1.5 font-medium">
-        {row.original.name}
-        {!row.original.hasStripeCustomer && (
-          <Tooltip>
-            <TooltipTrigger asChild>
-              <TriangleAlert
-                aria-label="No Stripe customer. Campaigns can't be created until billing is fixed."
-                className="size-3.5 text-warning"
-              />
-            </TooltipTrigger>
-            <TooltipContent>
-              No Stripe customer. Campaigns can&apos;t be created until billing
-              is fixed.
-            </TooltipContent>
-          </Tooltip>
-        )}
-      </div>
+      <IdentityCell
+        primary={row.original.name}
+        adornment={
+          row.original.hasStripeCustomer ? null : (
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <TriangleAlert
+                  aria-label="No Stripe customer. Campaigns can't be created until billing is fixed."
+                  className="size-3.5 shrink-0 text-warning"
+                />
+              </TooltipTrigger>
+              <TooltipContent>
+                No Stripe customer. Campaigns can&apos;t be created until
+                billing is fixed.
+              </TooltipContent>
+            </Tooltip>
+          )
+        }
+      />
     ),
     meta: {
-      label: "Name",
+      label: "Brand",
       placeholder: "Search brands...",
       variant: "text",
       icon: Text,
     },
     enableColumnFilter: true,
-    size: 260,
+    minSize: 220,
   },
   {
     id: "region",

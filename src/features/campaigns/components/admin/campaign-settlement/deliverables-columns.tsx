@@ -9,6 +9,7 @@ import { DataTableColumnHeader } from "@/components/data-table/data-table-column
 import { ConfirmDialog } from "@/components/shared/confirm-dialog";
 import { CopyButton } from "@/components/shared/copy-button";
 import { DateCell } from "@/components/shared/date-cell";
+import { IdentityCell } from "@/components/shared/identity-cell";
 import { MoneyCell } from "@/components/shared/money-cell";
 import { StatusBadge } from "@/components/shared/status-badge";
 import { Button } from "@/components/ui/button";
@@ -28,7 +29,7 @@ import { cn } from "@/lib/utils";
 import { deriveOptimisticStatus, willAutoRelease } from "./derive-row-action";
 import { deliverableStatusPhrase, statusToneClass } from "./row-status";
 import { useSettlementActions } from "./settlement-actions-provider";
-import { NameCell, type SelectionGate, selectColumn } from "./settlement-table";
+import { type SelectionGate, selectColumn } from "./settlement-table";
 import { firstValidationMessage, validateDestination } from "./tracked-link";
 import type { SettlementRow } from "./types";
 
@@ -92,21 +93,18 @@ export function createDeliverableColumns({
       : []),
     {
       id: "creator",
-      accessorFn: (row) => row.creatorName,
+      accessorFn: (row) => `${row.creatorName} ${row.brief}`,
       header: ({ column }) => (
         <DataTableColumnHeader column={column} label="Creator" />
       ),
-      cell: ({ row }) => <NameCell>{row.original.creatorName}</NameCell>,
-      enableHiding: false,
-    },
-    {
-      id: "deliverable",
-      accessorFn: (row) => row.brief,
-      header: ({ column }) => (
-        <DataTableColumnHeader column={column} label="Deliverable" />
+      cell: ({ row }) => (
+        <IdentityCell
+          primary={row.original.creatorName}
+          secondary={row.original.brief}
+        />
       ),
-      cell: ({ row }) => <NameCell>{row.original.brief}</NameCell>,
       enableHiding: false,
+      minSize: 170,
     },
     {
       id: "deadline",
@@ -125,7 +123,7 @@ export function createDeliverableColumns({
         );
       },
       sortUndefined: "last",
-      size: 140,
+      size: 116,
     },
     {
       id: "link",
@@ -135,7 +133,7 @@ export function createDeliverableColumns({
       ),
       cell: ({ row }) => <LinkCell row={row.original} locked={locked} />,
       enableSorting: false,
-      size: 112,
+      size: 104,
     },
     {
       id: "amount",
@@ -146,7 +144,7 @@ export function createDeliverableColumns({
       cell: ({ row }) => (
         <MoneyCell amountCents={row.original.amountCents} currency={currency} />
       ),
-      size: 104,
+      size: 116,
     },
     {
       id: "deliverableStatus",
@@ -154,21 +152,15 @@ export function createDeliverableColumns({
       header: ({ column }) => (
         <DataTableColumnHeader column={column} label="Status" align="right" />
       ),
-      cell: ({ row }) => <StatusCell row={row.original} />,
+      cell: ({ row }) => (
+        <StatusOrApproveCell
+          row={row.original}
+          canApprove={campaignStatus === "active" && !locked}
+        />
+      ),
       sortingFn: (a, b) => signOffRank(a.original) - signOffRank(b.original),
-      size: 120,
+      size: 116,
     },
-    ...(campaignStatus === "active" && !locked
-      ? [
-          {
-            id: "actions",
-            cell: ({ row }) => <RowActions row={row.original} />,
-            enableSorting: false,
-            enableHiding: false,
-            size: 100,
-          } satisfies ColumnDef<SettlementRow>,
-        ]
-      : []),
   ];
 }
 
@@ -320,8 +312,26 @@ function AddLinkCell({
   );
 }
 
-function StatusCell({ row }: { row: SettlementRow }) {
-  const phrase = deliverableStatusPhrase(useOptimisticRow(row));
+function StatusOrApproveCell({
+  row,
+  canApprove,
+}: {
+  row: SettlementRow;
+  canApprove: boolean;
+}) {
+  const optimistic = useOptimisticRow(row);
+  if (
+    canApprove &&
+    row.deliverable &&
+    optimistic.deliverable?.status === "pending"
+  ) {
+    return (
+      <div className="flex items-center justify-end">
+        <ApproveButton row={row} deliverableId={row.deliverable.id} />
+      </div>
+    );
+  }
+  const phrase = deliverableStatusPhrase(optimistic);
   return (
     <p
       className={cn(
@@ -331,17 +341,6 @@ function StatusCell({ row }: { row: SettlementRow }) {
     >
       {phrase.label}
     </p>
-  );
-}
-
-function RowActions({ row }: { row: SettlementRow }) {
-  const optimistic = useOptimisticRow(row);
-  const showApprove = optimistic.deliverable?.status === "pending";
-  if (!showApprove || !row.deliverable) return null;
-  return (
-    <div className="flex items-center justify-end">
-      <ApproveButton row={row} deliverableId={row.deliverable.id} />
-    </div>
   );
 }
 

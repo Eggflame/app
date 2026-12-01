@@ -85,16 +85,3 @@ export function warrantsBulkSelect(
 ): boolean {
   return rows.filter((row) => gate(row).eligible).length >= 2;
 }
-
-export function NameCell({ children }: { children: string }) {
-  return (
-    <div className="min-w-0">
-      <p
-        title={children}
-        className="truncate text-sm font-medium text-foreground/80"
-      >
-        {children}
-      </p>
-    </div>
-  );
-}

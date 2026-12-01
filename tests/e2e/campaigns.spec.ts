@@ -1041,20 +1041,20 @@ test.describe("campaign detail tabs", () => {
     const panel = tabPanel(page, "deliverables");
     const firstRow = panel.getByRole("row").filter({ hasText: first.name });
     const secondRow = panel.getByRole("row").filter({ hasText: second.name });
-    await expect(firstRow.getByText("Awaiting sign-off")).toBeVisible();
-    await expect(secondRow.getByText("Awaiting sign-off")).toBeVisible();
+    const approve = { name: "Approve", exact: true } as const;
+    await expect(firstRow.getByRole("button", approve)).toBeVisible();
+    await expect(secondRow.getByRole("button", approve)).toBeVisible();
 
     await expect(firstRow.getByRole("link", { name: first.name })).toHaveCount(
       0,
     );
 
-    await firstRow
-      .getByRole("button", { name: "Approve", exact: true })
-      .click();
+    await firstRow.getByRole("button", approve).click();
     await expectToast(page, `Approved ${first.name}'s deliverable`);
 
     await expect(firstRow.getByText("Approved", { exact: true })).toBeVisible();
-    await expect(secondRow.getByText("Awaiting sign-off")).toBeVisible();
+    await expect(firstRow.getByRole("button", approve)).toHaveCount(0);
+    await expect(secondRow.getByRole("button", approve)).toBeVisible();
 
     await page.reload();
     await expect(firstRow.getByText("Approved", { exact: true })).toBeVisible();
@@ -1434,25 +1434,25 @@ test.describe("campaigns table state persistence", () => {
     await table.getByRole("button", { name: "Total", exact: true }).click();
     await page.getByRole("menuitemcheckbox", { name: "Desc" }).click();
 
-    const dataRows = table.getByRole("row").filter({ hasNotText: "Name" });
+    const dataRows = table.locator("tbody").getByRole("row");
     await expect(dataRows.nth(0)).toContainText(high.name);
     await expect(dataRows.nth(1)).toContainText(low.name);
 
-    await table.getByRole("button", { name: "Brand", exact: true }).click();
+    await table.getByRole("button", { name: "Creators", exact: true }).click();
     await page.getByRole("menuitemcheckbox", { name: "Hide" }).click();
     await expect(
-      page.getByRole("columnheader", { name: "Brand", exact: true }),
+      page.getByRole("columnheader", { name: "Creators", exact: true }),
     ).not.toBeVisible();
 
     async function assertPersisted() {
       await expect(nameFilter).toHaveValue(suffix);
       await expect(table.getByText(low.name)).toBeVisible();
       await expect(table.getByText(high.name)).toBeVisible();
-      const rows = table.getByRole("row").filter({ hasNotText: "Name" });
+      const rows = table.locator("tbody").getByRole("row");
       await expect(rows.nth(0)).toContainText(high.name);
       await expect(rows.nth(1)).toContainText(low.name);
       await expect(
-        page.getByRole("columnheader", { name: "Brand", exact: true }),
+        page.getByRole("columnheader", { name: "Creators", exact: true }),
       ).not.toBeVisible();
     }
 
@@ -1470,7 +1470,7 @@ test.describe("campaigns table state persistence", () => {
       .click();
     await expect(nameFilter).toHaveValue("");
     await expect(
-      page.getByRole("columnheader", { name: "Brand", exact: true }),
+      page.getByRole("columnheader", { name: "Creators", exact: true }),
     ).toBeVisible();
 
     await table.getByRole("button", { name: "Total", exact: true }).click();

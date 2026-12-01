@@ -31,6 +31,7 @@ export function InvoiceTable({ data }: InvoiceTableProps) {
         { id: "status", desc: false },
         { id: "createdAt", desc: true },
       ],
+      columnVisibility: { createdAt: false },
       pagination: { pageSize: 10, pageIndex: 0 },
     },
     getRowId: (row) => row.id,

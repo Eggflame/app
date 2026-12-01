@@ -327,8 +327,8 @@ export default async function CampaignDetailPage({
           targetDate={campaign.targetDate}
           locked={locked}
         >
-          <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_19rem] lg:items-start">
-            <aside className="order-first lg:sticky lg:top-20 lg:order-last">
+          <div className="grid gap-8 xl:grid-cols-[minmax(0,1fr)_19rem] xl:items-start">
+            <aside className="order-first xl:sticky xl:top-20 xl:order-last">
               <NextActionCard
                 campaign={campaignSummary}
                 locked={locked}

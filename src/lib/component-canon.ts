@@ -162,22 +162,8 @@ export const CANON_RULES: CanonRule[] = [
 // written after the canon landed.
 export const CANON_EXCEPTIONS: Record<string, string[]> = {
   "features/admins/components/people-columns.tsx": ["adhoc-date-in-columns"],
-  "features/campaigns/components/admin/campaigns-sub-columns.tsx": [
-    "em-dash-placeholder",
-    "adhoc-date-in-columns",
-    "hand-rolled-name-cell",
-  ],
-  "features/creators/components/admin/creators-data-table.tsx": [
-    "hand-rolled-name-cell",
-  ],
-  "features/invoices/components/admin/columns.tsx": ["hand-rolled-name-cell"],
   "features/notifications/components/notification-bell-popover.tsx": [
     "hand-rolled-empty-state",
-  ],
-  "features/payouts/components/admin/columns.tsx": ["hand-rolled-name-cell"],
-  "features/platform/components/members-columns.tsx": [
-    "adhoc-date-in-columns",
-    "hand-rolled-name-cell",
   ],
 };
 

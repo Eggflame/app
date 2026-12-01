@@ -72,26 +72,16 @@ export const columns: ColumnDef<AdminNotificationItem>[] = [
     enableColumnFilter: true,
   },
   {
-    id: "type",
-    accessorFn: (row) => TYPE_LABELS[row.type] ?? row.type,
-    header: ({ column }) => (
-      <DataTableColumnHeader column={column} label="Type" />
-    ),
-    cell: ({ row }) => (
-      <span className="text-xs text-muted-foreground">
-        {TYPE_LABELS[row.original.type] ?? row.original.type}
-      </span>
-    ),
-    meta: { label: "Type" },
-  },
-  {
     id: "title",
-    accessorFn: (row) => row.title,
+    accessorFn: (row) => `${TYPE_LABELS[row.type] ?? row.type} ${row.title}`,
     header: ({ column }) => (
       <DataTableColumnHeader column={column} label="Notification" />
     ),
     cell: ({ row }) => (
-      <div className="max-w-xl">
+      <div className="max-w-xl whitespace-normal">
+        <div className="text-xs text-muted-foreground">
+          {TYPE_LABELS[row.original.type] ?? row.original.type}
+        </div>
         <div
           className={cn(
             "text-sm",

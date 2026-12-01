@@ -3,9 +3,10 @@
 import type { ColumnDef } from "@tanstack/react-table";
 import { DataTableColumnHeader } from "@/components/data-table/data-table-column-header";
 import { DateCell } from "@/components/shared/date-cell";
+import { IdentityCell } from "@/components/shared/identity-cell";
 import { formatMoneyCellText, MoneyCell } from "@/components/shared/money-cell";
-import { Placeholder } from "@/components/shared/placeholder";
-import { StatusBadge } from "@/components/shared/status-badge";
+import { PLACEHOLDER_GLYPH } from "@/components/shared/placeholder";
+import { StateCell } from "@/components/shared/state-cell";
 import { Checkbox } from "@/components/ui/checkbox";
 import {
   Tooltip,
@@ -81,7 +82,7 @@ function CreatorCurrencyAmount({
   const locale = useClientLocale();
   return (
     <div className="text-right font-mono text-muted-foreground text-xs tabular-nums">
-      {amount.kind === "estimate" && "~ "}
+      {amount.kind === "estimate" && "≈ "}
       {formatMoneyCellText(amount.cents, amount.currency, locale)}
     </div>
   );
@@ -169,31 +170,21 @@ export const columns: ColumnDef<AdminPayoutRow>[] = [
   },
   {
     id: "creator",
-    accessorFn: (row) => row.creator?.name ?? "",
+    accessorFn: (row) => `${row.creator?.name ?? ""} ${row.campaign.name}`,
     header: ({ column }) => (
       <DataTableColumnHeader column={column} label="Creator" />
     ),
     cell: ({ row }) => (
-      <div>{row.original.creator?.name ?? <Placeholder />}</div>
+      <IdentityCell
+        primary={row.original.creator?.name ?? PLACEHOLDER_GLYPH}
+        secondary={row.original.campaign.name}
+      />
     ),
     meta: {
       label: "Creator",
     },
     enableGlobalFilter: true,
-  },
-  {
-    id: "campaign",
-    accessorFn: (row) => row.campaign.name,
-    header: ({ column }) => (
-      <DataTableColumnHeader column={column} label="Campaign" />
-    ),
-    cell: ({ row }) => (
-      <div className="text-muted-foreground">{row.original.campaign.name}</div>
-    ),
-    meta: {
-      label: "Campaign",
-    },
-    enableGlobalFilter: true,
+    minSize: 240,
   },
   {
     id: "payoutStatus",
@@ -202,7 +193,11 @@ export const columns: ColumnDef<AdminPayoutRow>[] = [
       <DataTableColumnHeader column={column} label="Status" />
     ),
     cell: ({ row }) => (
-      <StatusBadge status={payoutStatusFromRow(row.original)} />
+      <StateCell status={payoutStatusFromRow(row.original)}>
+        {row.original.payout.transferCreatedAt && (
+          <DateCell date={row.original.payout.transferCreatedAt} />
+        )}
+      </StateCell>
     ),
     sortingFn: (a, b) => {
       const ap = PAYOUT_STATUS_PRIORITY[payoutStatusFromRow(a.original)] ?? 99;
@@ -220,25 +215,19 @@ export const columns: ColumnDef<AdminPayoutRow>[] = [
       ],
     },
     enableColumnFilter: true,
-    size: 140,
+    size: 250,
   },
   {
     id: "releasedAt",
     accessorFn: (row) => row.payout.transferCreatedAt ?? new Date(0),
     header: ({ column }) => (
-      <DataTableColumnHeader
-        column={column}
-        label="Released at"
-        align="right"
-      />
+      <DataTableColumnHeader column={column} label="Released" />
     ),
     cell: ({ row }) => (
-      <div className="text-right">
-        <DateCell date={row.original.payout.transferCreatedAt} />
-      </div>
+      <DateCell date={row.original.payout.transferCreatedAt} />
     ),
-    meta: { label: "Released at" },
-    size: 160,
+    meta: { label: "Released" },
+    size: 130,
   },
   {
     id: "creatorAmount",

@@ -1,11 +1,5 @@
 "use client";
 
-import {
-  Banknote,
-  ClipboardCheck,
-  type LucideIcon,
-  Receipt,
-} from "lucide-react";
 import { Placeholder } from "@/components/shared/placeholder";
 import type { WaitingOn } from "@/features/campaigns/waiting-on";
 import { cn } from "@/lib/utils";
@@ -25,18 +19,8 @@ export const WAITING_ON_OPTIONS = [
   { label: "Brand payment", value: "invoice" },
 ];
 
-function waitingOnMeta(w: NonNullable<WaitingOn>): {
-  icon: LucideIcon;
-  own: boolean;
-} {
-  switch (w.kind) {
-    case "release":
-      return { icon: Banknote, own: true };
-    case "review":
-      return { icon: ClipboardCheck, own: true };
-    case "invoice":
-      return { icon: Receipt, own: false };
-  }
+function isOwnAction(w: NonNullable<WaitingOn>): boolean {
+  return w.kind !== "invoice";
 }
 
 function WaitingOnText({ value }: { value: NonNullable<WaitingOn> }) {
@@ -60,19 +44,16 @@ function WaitingOnText({ value }: { value: NonNullable<WaitingOn> }) {
 
 export function WaitingOnCell({ value }: { value: WaitingOn }) {
   if (!value) return <Placeholder tone="faint" />;
-  const { icon: Icon, own } = waitingOnMeta(value);
   return (
-    <span
+    <div
       className={cn(
-        "inline-flex items-center gap-1.5 text-sm",
-        own ? "font-medium text-foreground" : "text-muted-foreground",
+        "truncate",
+        isOwnAction(value)
+          ? "font-medium text-foreground"
+          : "text-muted-foreground",
       )}
     >
-      <Icon
-        aria-hidden
-        className={cn("size-3.5", own ? "text-primary-text" : "opacity-70")}
-      />
       <WaitingOnText value={value} />
-    </span>
+    </div>
   );
 }

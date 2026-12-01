@@ -3,10 +3,11 @@
 import type { ColumnDef } from "@tanstack/react-table";
 import { Text } from "lucide-react";
 import { DataTableColumnHeader } from "@/components/data-table/data-table-column-header";
+import { DateCell } from "@/components/shared/date-cell";
+import { IdentityCell } from "@/components/shared/identity-cell";
 import { StatusBadge } from "@/components/shared/status-badge";
 import { MemberActionsCell } from "@/features/platform/components/members-columns-cells";
 import type { PlatformMember } from "@/features/platform/db";
-import { formatDate } from "@/lib/format";
 
 export function createMembersColumns(
   onEdit: (member: PlatformMember) => void,
@@ -14,30 +15,23 @@ export function createMembersColumns(
   return [
     {
       id: "name",
-      accessorKey: "name",
+      accessorFn: (row) => `${row.name} ${row.email}`,
       header: ({ column }) => (
-        <DataTableColumnHeader column={column} label="Name" />
+        <DataTableColumnHeader column={column} label="Member" />
       ),
-      cell: ({ row }) => <div className="font-medium">{row.original.name}</div>,
+      cell: ({ row }) => (
+        <IdentityCell
+          primary={row.original.name}
+          secondary={row.original.email}
+        />
+      ),
       meta: {
-        label: "Name",
+        label: "Member",
         placeholder: "Search members...",
         variant: "text",
         icon: Text,
       },
       enableColumnFilter: true,
-    },
-    {
-      id: "email",
-      accessorKey: "email",
-      header: ({ column }) => (
-        <DataTableColumnHeader column={column} label="Email" />
-      ),
-      cell: ({ row }) => (
-        <div className="text-muted-foreground">{row.original.email}</div>
-      ),
-      enableSorting: false,
-      meta: { label: "Email" },
     },
     {
       id: "emailVerified",
@@ -59,11 +53,7 @@ export function createMembersColumns(
       header: ({ column }) => (
         <DataTableColumnHeader column={column} label="Joined" />
       ),
-      cell: ({ row }) => (
-        <div className="text-muted-foreground">
-          {formatDate(row.original.createdAt)}
-        </div>
-      ),
+      cell: ({ row }) => <DateCell date={row.original.createdAt} />,
       meta: { label: "Joined" },
     },
     {

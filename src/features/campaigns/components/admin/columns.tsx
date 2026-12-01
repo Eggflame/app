@@ -4,6 +4,7 @@ import type { ColumnDef } from "@tanstack/react-table";
 import { Text } from "lucide-react";
 import { DataTableColumnHeader } from "@/components/data-table/data-table-column-header";
 import { DateCell } from "@/components/shared/date-cell";
+import { IdentityCell } from "@/components/shared/identity-cell";
 import { MoneyCell } from "@/components/shared/money-cell";
 import { StatusBadge } from "@/components/shared/status-badge";
 import { CampaignRowMenu } from "@/features/campaigns/components/admin/campaign-row-menu";
@@ -53,51 +54,25 @@ const CAMPAIGN_STATUS_PRIORITY: Record<
 export const columns: ColumnDef<CampaignRow>[] = [
   {
     id: "name",
-    accessorFn: (row) => `${row.name} ${row.creatorNames.join(" ")}`,
+    accessorFn: (row) =>
+      `${row.name} ${row.brandName ?? ""} ${row.creatorNames.join(" ")}`,
     header: ({ column }) => (
-      <DataTableColumnHeader column={column} label="Name" />
+      <DataTableColumnHeader column={column} label="Campaign" />
     ),
     cell: ({ row }) => (
-      <div className="truncate font-medium" title={row.original.name}>
-        {row.original.name}
-      </div>
+      <IdentityCell
+        primary={row.original.name}
+        secondary={row.original.brandName}
+      />
     ),
     meta: {
-      label: "Name",
+      label: "Campaign",
       placeholder: "Search campaigns...",
       variant: "text",
       icon: Text,
     },
     enableColumnFilter: true,
-    size: 180,
-  },
-  {
-    id: "waitingOn",
-    accessorFn: (row) => row.waitingOn?.kind,
-    header: ({ column }) => (
-      <DataTableColumnHeader column={column} label="Next up" />
-    ),
-    cell: ({ row }) => <WaitingOnCell value={row.original.waitingOn} />,
-    sortingFn: (a, b) => {
-      const aKind = a.original.waitingOn?.kind;
-      const bKind = b.original.waitingOn?.kind;
-      if (!aKind || !bKind) return 0;
-      const priorityDiff =
-        WAITING_ON_PRIORITY[aKind] - WAITING_ON_PRIORITY[bKind];
-      if (priorityDiff !== 0) return priorityDiff;
-      const aTime = a.original.lastActivity?.getTime() ?? 0;
-      const bTime = b.original.lastActivity?.getTime() ?? 0;
-      return bTime - aTime;
-    },
-    sortUndefined: "last",
-    filterFn: (row, id, value: string[]) => value.includes(row.getValue(id)),
-    meta: {
-      label: "Next up",
-      variant: "multiSelect",
-      options: WAITING_ON_OPTIONS,
-    },
-    enableColumnFilter: true,
-    size: 180,
+    minSize: 220,
   },
   {
     id: STATUS_COLUMN_ID,
@@ -125,24 +100,35 @@ export const columns: ColumnDef<CampaignRow>[] = [
       ],
     },
     enableColumnFilter: true,
-    size: 100,
+    size: 124,
   },
   {
-    id: "brand",
-    accessorKey: "brandName",
+    id: "waitingOn",
+    accessorFn: (row) => row.waitingOn?.kind,
     header: ({ column }) => (
-      <DataTableColumnHeader column={column} label="Brand" />
+      <DataTableColumnHeader column={column} label="Next up" />
     ),
-    cell: ({ row }) => (
-      <div
-        className="truncate text-muted-foreground"
-        title={row.original.brandName ?? undefined}
-      >
-        {row.original.brandName}
-      </div>
-    ),
-    meta: { label: "Brand" },
-    size: 110,
+    cell: ({ row }) => <WaitingOnCell value={row.original.waitingOn} />,
+    sortingFn: (a, b) => {
+      const aKind = a.original.waitingOn?.kind;
+      const bKind = b.original.waitingOn?.kind;
+      if (!aKind || !bKind) return 0;
+      const priorityDiff =
+        WAITING_ON_PRIORITY[aKind] - WAITING_ON_PRIORITY[bKind];
+      if (priorityDiff !== 0) return priorityDiff;
+      const aTime = a.original.lastActivity?.getTime() ?? 0;
+      const bTime = b.original.lastActivity?.getTime() ?? 0;
+      return bTime - aTime;
+    },
+    sortUndefined: "last",
+    filterFn: (row, id, value: string[]) => value.includes(row.getValue(id)),
+    meta: {
+      label: "Next up",
+      variant: "multiSelect",
+      options: WAITING_ON_OPTIONS,
+    },
+    enableColumnFilter: true,
+    size: 190,
   },
   {
     id: "creators",
@@ -153,7 +139,7 @@ export const columns: ColumnDef<CampaignRow>[] = [
     cell: ({ row }) => <CreatorsCell names={row.original.creatorNames} />,
     enableSorting: false,
     meta: { label: "Creators" },
-    size: 110,
+    size: 170,
   },
   {
     id: "lastActivity",
@@ -163,7 +149,7 @@ export const columns: ColumnDef<CampaignRow>[] = [
     ),
     cell: ({ row }) => <DateCell date={row.original.lastActivity} />,
     meta: { label: "Last activity" },
-    size: 116,
+    size: 124,
   },
   {
     id: "createdAt",
@@ -188,7 +174,7 @@ export const columns: ColumnDef<CampaignRow>[] = [
       />
     ),
     meta: { label: "Total" },
-    size: 110,
+    size: 136,
   },
   {
     id: "actions",

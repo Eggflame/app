@@ -3,6 +3,7 @@
 import type { ColumnDef } from "@tanstack/react-table";
 import { DataTableColumnHeader } from "@/components/data-table/data-table-column-header";
 import { DateCell } from "@/components/shared/date-cell";
+import { IdentityCell } from "@/components/shared/identity-cell";
 import { MoneyCell } from "@/components/shared/money-cell";
 import { StatusBadge } from "@/components/shared/status-badge";
 import type { EnrichedInvoice } from "@/features/invoices/db";
@@ -18,32 +19,22 @@ const INVOICE_STATUS_PRIORITY: Record<string, number> = {
 
 export const columns: ColumnDef<EnrichedInvoice>[] = [
   {
-    id: "brand",
-    accessorFn: (row) => row.brand.name,
-    header: ({ column }) => (
-      <DataTableColumnHeader column={column} label="Brand" />
-    ),
-    cell: ({ row }) => (
-      <div className="font-medium">{row.original.brand.name}</div>
-    ),
-    meta: {
-      label: "Brand",
-    },
-    enableGlobalFilter: true,
-  },
-  {
     id: "campaign",
-    accessorFn: (row) => row.campaign.name,
+    accessorFn: (row) => `${row.campaign.name} ${row.brand.name}`,
     header: ({ column }) => (
       <DataTableColumnHeader column={column} label="Campaign" />
     ),
     cell: ({ row }) => (
-      <div className="text-muted-foreground">{row.original.campaign.name}</div>
+      <IdentityCell
+        primary={row.original.campaign.name}
+        secondary={row.original.brand.name}
+      />
     ),
     meta: {
       label: "Campaign",
     },
     enableGlobalFilter: true,
+    minSize: 240,
   },
   {
     id: "status",
@@ -70,6 +61,20 @@ export const columns: ColumnDef<EnrichedInvoice>[] = [
       ],
     },
     enableColumnFilter: true,
+    size: 140,
+  },
+  {
+    id: "dueDate",
+    accessorFn: (row) => row.dueDate?.getTime(),
+    header: ({ column }) => (
+      <DataTableColumnHeader column={column} label="Due" />
+    ),
+    cell: ({ row }) => <DateCell date={row.original.dueDate} />,
+    sortUndefined: "last",
+    meta: {
+      label: "Due",
+    },
+    size: 130,
   },
   {
     id: "createdAt",
@@ -81,6 +86,7 @@ export const columns: ColumnDef<EnrichedInvoice>[] = [
     meta: {
       label: "Created",
     },
+    size: 130,
   },
   {
     id: "amountDue",
@@ -98,5 +104,6 @@ export const columns: ColumnDef<EnrichedInvoice>[] = [
     meta: {
       label: "Amount",
     },
+    size: 140,
   },
 ];

@@ -9,6 +9,7 @@ import { DataTableToolbar } from "@/components/data-table/data-table-toolbar";
 import { ActiveCampaignsCell } from "@/components/shared/active-campaigns-cell";
 import { DateCell } from "@/components/shared/date-cell";
 import { EmptyState } from "@/components/shared/empty-state";
+import { IdentityCell } from "@/components/shared/identity-cell";
 import { Placeholder } from "@/components/shared/placeholder";
 import { PlatformIcon } from "@/components/shared/platform-icon";
 import { RegionCell } from "@/components/shared/region-cell";
@@ -41,17 +42,39 @@ const creatorColumns: ColumnDef<CreatorRow>[] = [
     id: "name",
     accessorKey: "name",
     header: ({ column }) => (
-      <DataTableColumnHeader column={column} label="Name" />
+      <DataTableColumnHeader column={column} label="Creator" />
     ),
-    cell: ({ row }) => <div className="font-medium">{row.original.name}</div>,
+    cell: ({ row }) => <IdentityCell primary={row.original.name} />,
     meta: {
-      label: "Name",
+      label: "Creator",
       placeholder: "Search creators...",
       variant: "text",
       icon: Text,
     },
     enableColumnFilter: true,
-    size: 260,
+    minSize: 220,
+  },
+  {
+    id: "stage",
+    accessorKey: "stage",
+    header: ({ column }) => (
+      <DataTableColumnHeader column={column} label="Stage" />
+    ),
+    cell: ({ row }) => <StatusBadge status={row.original.stage} />,
+    sortingFn: (a, b) =>
+      CREATOR_STAGES.indexOf(a.original.stage) -
+      CREATOR_STAGES.indexOf(b.original.stage),
+    filterFn: (row, id, value: string[]) => value.includes(row.getValue(id)),
+    meta: {
+      label: "Stage",
+      variant: "multiSelect",
+      options: CREATOR_STAGES.map((stage) => ({
+        label: CREATOR_STAGE_LABELS[stage],
+        value: stage,
+      })),
+    },
+    enableColumnFilter: true,
+    size: 140,
   },
   {
     id: "channels",
@@ -78,7 +101,7 @@ const creatorColumns: ColumnDef<CreatorRow>[] = [
     },
     enableSorting: false,
     meta: { label: "Channels" },
-    size: 110,
+    size: 128,
   },
   {
     id: "region",
@@ -94,28 +117,6 @@ const creatorColumns: ColumnDef<CreatorRow>[] = [
     ),
     meta: { label: "Region" },
     size: 120,
-  },
-  {
-    id: "stage",
-    accessorKey: "stage",
-    header: ({ column }) => (
-      <DataTableColumnHeader column={column} label="Stage" />
-    ),
-    cell: ({ row }) => <StatusBadge status={row.original.stage} />,
-    sortingFn: (a, b) =>
-      CREATOR_STAGES.indexOf(a.original.stage) -
-      CREATOR_STAGES.indexOf(b.original.stage),
-    filterFn: (row, id, value: string[]) => value.includes(row.getValue(id)),
-    meta: {
-      label: "Stage",
-      variant: "multiSelect",
-      options: CREATOR_STAGES.map((stage) => ({
-        label: CREATOR_STAGE_LABELS[stage],
-        value: stage,
-      })),
-    },
-    enableColumnFilter: true,
-    size: 140,
   },
   {
     id: "payoutMode",

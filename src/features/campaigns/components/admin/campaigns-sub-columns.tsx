@@ -2,14 +2,16 @@
 
 import type { ColumnDef } from "@tanstack/react-table";
 import { Text } from "lucide-react";
-import Link from "next/link";
 import { DataTableColumnHeader } from "@/components/data-table/data-table-column-header";
+import { DateCell } from "@/components/shared/date-cell";
+import { IdentityCell } from "@/components/shared/identity-cell";
 import { StatusBadge } from "@/components/shared/status-badge";
+import { TextCell } from "@/components/shared/text-cell";
+import { CreatorsCell } from "@/features/campaigns/components/admin/creators-cell";
 import {
   ARCHIVED_DISPLAY_STATUS,
   campaignDisplayStatus,
 } from "@/features/campaigns/display-status";
-import { formatDate } from "@/lib/format";
 import { matchesCampaignStatusFilter } from "./campaign-status-filter";
 
 interface Campaign {
@@ -33,64 +35,17 @@ export function createColumns(
       id: "name",
       accessorKey: "name",
       header: ({ column }) => (
-        <DataTableColumnHeader column={column} label="Name" />
+        <DataTableColumnHeader column={column} label="Campaign" />
       ),
-      cell: ({ row }) => (
-        <Link
-          href={`/admin/campaigns/${row.original.id}`}
-          className="font-medium hover:underline"
-        >
-          {row.original.name}
-        </Link>
-      ),
+      cell: ({ row }) => <IdentityCell primary={row.original.name} />,
       meta: {
-        label: "Name",
+        label: "Campaign",
         placeholder: "Search campaigns...",
         variant: "text",
         icon: Text,
       },
       enableColumnFilter: true,
-    },
-    {
-      id: "related",
-      accessorFn: (row) => {
-        if (relatedLabel === "Brand") return row.brand?.name;
-        const names = [
-          ...new Set(
-            row.lineItems?.flatMap((li) =>
-              li.creator?.name ? [li.creator.name] : [],
-            ) ?? [],
-          ),
-        ];
-        return names.join(", ");
-      },
-      header: ({ column }) => (
-        <DataTableColumnHeader
-          column={column}
-          label={relatedLabel === "Creator" ? "Creators" : relatedLabel}
-        />
-      ),
-      cell: ({ row }) => {
-        if (relatedLabel === "Brand") {
-          return (
-            <span className="text-muted-foreground">
-              {row.original.brand?.name || "—"}
-            </span>
-          );
-        }
-        const names = [
-          ...new Set(
-            row.original.lineItems?.flatMap((li) =>
-              li.creator?.name ? [li.creator.name] : [],
-            ) ?? [],
-          ),
-        ];
-        if (names.length === 0)
-          return <span className="text-muted-foreground">—</span>;
-        return (
-          <span className="text-muted-foreground">{names.join(", ")}</span>
-        );
-      },
+      minSize: 220,
     },
     {
       id: "status",
@@ -115,18 +70,46 @@ export function createColumns(
         ],
       },
       enableColumnFilter: true,
+      size: 124,
+    },
+    {
+      id: "related",
+      accessorFn: (row) =>
+        relatedLabel === "Brand"
+          ? row.brand?.name
+          : creatorNames(row).join(", "),
+      header: ({ column }) => (
+        <DataTableColumnHeader
+          column={column}
+          label={relatedLabel === "Creator" ? "Creators" : relatedLabel}
+        />
+      ),
+      cell: ({ row }) =>
+        relatedLabel === "Brand" ? (
+          <TextCell>{row.original.brand?.name}</TextCell>
+        ) : (
+          <CreatorsCell names={creatorNames(row.original)} />
+        ),
+      size: 220,
     },
     {
       id: "createdAt",
       accessorKey: "createdAt",
       header: ({ column }) => (
-        <DataTableColumnHeader column={column} label="Created" align="right" />
+        <DataTableColumnHeader column={column} label="Created" />
       ),
-      cell: ({ row }) => (
-        <span className="text-muted-foreground text-right block">
-          {formatDate(row.original.createdAt)}
-        </span>
-      ),
+      cell: ({ row }) => <DateCell date={row.original.createdAt} />,
+      size: 130,
     },
+  ];
+}
+
+function creatorNames(row: CampaignRow): string[] {
+  return [
+    ...new Set(
+      row.lineItems?.flatMap((li) =>
+        li.creator?.name ? [li.creator.name] : [],
+      ) ?? [],
+    ),
   ];
 }

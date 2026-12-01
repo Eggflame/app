@@ -50,6 +50,7 @@ export function PayoutsDataTable({ data }: PayoutsDataTableProps) {
         { id: "payoutStatus", desc: false },
         { id: "releasedAt", desc: true },
       ] as unknown as ExtendedColumnSort<AdminPayoutRow>[],
+      columnVisibility: { releasedAt: false },
       pagination: { pageSize: 10, pageIndex: 0 },
     },
     getRowId: (row) => row.id,

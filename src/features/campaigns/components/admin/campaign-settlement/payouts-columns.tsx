@@ -16,6 +16,7 @@ import { useState } from "react";
 import { toast } from "sonner";
 import { DataTableColumnHeader } from "@/components/data-table/data-table-column-header";
 import { ConfirmDialog } from "@/components/shared/confirm-dialog";
+import { IdentityCell } from "@/components/shared/identity-cell";
 import { formatMoneyCellText, MoneyCell } from "@/components/shared/money-cell";
 import { Button } from "@/components/ui/button";
 import {
@@ -33,7 +34,7 @@ import { adminReleaseSinglePayoutAction } from "@/features/payouts/actions";
 import { adminRetrySelfBilledInvoiceAction } from "@/features/self-billed-invoices/actions";
 import { cn } from "@/lib/utils";
 import { statusPhrase, statusToneClass } from "./row-status";
-import { NameCell, type SelectionGate, selectColumn } from "./settlement-table";
+import { type SelectionGate, selectColumn } from "./settlement-table";
 import type { SettlementRow } from "./types";
 
 export function releaseGate(
@@ -79,8 +80,9 @@ export function createPayoutColumns({
       header: ({ column }) => (
         <DataTableColumnHeader column={column} label="Creator" />
       ),
-      cell: ({ row }) => <NameCell>{row.original.creatorName}</NameCell>,
+      cell: ({ row }) => <IdentityCell primary={row.original.creatorName} />,
       enableHiding: false,
+      minSize: 200,
     },
     {
       id: "amount",
