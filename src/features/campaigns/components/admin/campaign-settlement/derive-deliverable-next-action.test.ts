@@ -255,19 +255,17 @@ describe("deriveLockNotice", () => {
       archivedAt: null,
       expected: null,
     },
-  ] as const)("$rule", ({
-    campaignStatus,
-    cancelledAt,
-    archivedAt,
-    expected,
-  }) => {
-    expect(
-      deriveLockNotice({
-        campaignStatus,
-        cancelledAt,
-        archivedAt,
-        locale: "en-GB",
-      }),
-    ).toBe(expected);
-  });
+  ] as const)(
+    "$rule",
+    ({ campaignStatus, cancelledAt, archivedAt, expected }) => {
+      expect(
+        deriveLockNotice({
+          campaignStatus,
+          cancelledAt,
+          archivedAt,
+          locale: "en-GB",
+        }),
+      ).toBe(expected);
+    },
+  );
 });

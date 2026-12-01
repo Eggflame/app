@@ -67,22 +67,23 @@ beforeEach(() => {
 });
 
 describe("POST /api/stripe/webhook", () => {
-  it.each(
-    SYNCED_INVOICE_TYPES,
-  )("routes %s to syncInvoiceFromStripe with the invoice id", async (type) => {
-    vi.mocked(stripe.webhooks.constructEvent).mockReturnValue(
-      eventOf(type, { id: "in_1" }) as never,
-    );
+  it.each(SYNCED_INVOICE_TYPES)(
+    "routes %s to syncInvoiceFromStripe with the invoice id",
+    async (type) => {
+      vi.mocked(stripe.webhooks.constructEvent).mockReturnValue(
+        eventOf(type, { id: "in_1" }) as never,
+      );
 
-    const res = await POST(makeRequest());
+      const res = await POST(makeRequest());
 
-    expect(res.status).toBe(200);
-    await expect(res.json()).resolves.toEqual({ received: true });
-    expect(syncInvoiceFromStripe).toHaveBeenCalledTimes(1);
-    expect(syncInvoiceFromStripe).toHaveBeenCalledWith("in_1");
-    expect(handleInvoicePaid).not.toHaveBeenCalled();
-    expect(handleInvoiceDeleted).not.toHaveBeenCalled();
-  });
+      expect(res.status).toBe(200);
+      await expect(res.json()).resolves.toEqual({ received: true });
+      expect(syncInvoiceFromStripe).toHaveBeenCalledTimes(1);
+      expect(syncInvoiceFromStripe).toHaveBeenCalledWith("in_1");
+      expect(handleInvoicePaid).not.toHaveBeenCalled();
+      expect(handleInvoiceDeleted).not.toHaveBeenCalled();
+    },
+  );
 
   it("routes invoice.paid to handleInvoicePaid with the invoice id", async () => {
     vi.mocked(stripe.webhooks.constructEvent).mockReturnValue(

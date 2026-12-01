@@ -9,15 +9,18 @@ describe("payoutDisplayStatus", () => {
     [null, "paid", "pending", "awaiting_sign_off"],
     [null, "paid", null, "awaiting_sign_off"],
     [null, "paid", "approved", "pending"],
-  ] as const)("transfer %s, invoice %s, deliverable %s is %s", (stripeTransferId, invoiceStatus, deliverableStatus, expected) => {
-    expect(
-      payoutDisplayStatus({
-        stripeTransferId,
-        invoiceStatus,
-        deliverableStatus,
-      }),
-    ).toBe(expected);
-  });
+  ] as const)(
+    "transfer %s, invoice %s, deliverable %s is %s",
+    (stripeTransferId, invoiceStatus, deliverableStatus, expected) => {
+      expect(
+        payoutDisplayStatus({
+          stripeTransferId,
+          invoiceStatus,
+          deliverableStatus,
+        }),
+      ).toBe(expected);
+    },
+  );
 
   it("never calls a payout ready while its deliverable is unapproved", () => {
     expect(

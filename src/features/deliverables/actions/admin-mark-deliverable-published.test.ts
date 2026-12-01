@@ -156,26 +156,26 @@ describe("adminMarkDeliverablePublishedAction", () => {
     expect(db.deliverable.update).not.toHaveBeenCalled();
   });
 
-  it.each([
-    "active",
-    "completed",
-  ])("refuses to record publication on an archived %s campaign", async (campaignStatus) => {
-    setDeliverable({
-      campaignStatus,
-      campaignArchivedAt: new Date("2026-03-01T00:00:00.000Z"),
-      channelId: "chn_existing",
-    });
+  it.each(["active", "completed"])(
+    "refuses to record publication on an archived %s campaign",
+    async (campaignStatus) => {
+      setDeliverable({
+        campaignStatus,
+        campaignArchivedAt: new Date("2026-03-01T00:00:00.000Z"),
+        channelId: "chn_existing",
+      });
 
-    const result = await adminMarkDeliverablePublishedAction({
-      deliverableId: "del_1",
-      publishedUrl: "https://youtube.com/watch?v=1",
-    });
+      const result = await adminMarkDeliverablePublishedAction({
+        deliverableId: "del_1",
+        publishedUrl: "https://youtube.com/watch?v=1",
+      });
 
-    expect(result?.serverError).toBe(
-      "This campaign is cancelled or archived. Only the internal notes can be edited.",
-    );
-    expect(db.deliverable.update).not.toHaveBeenCalled();
-  });
+      expect(result?.serverError).toBe(
+        "This campaign is cancelled or archived. Only the internal notes can be edited.",
+      );
+      expect(db.deliverable.update).not.toHaveBeenCalled();
+    },
+  );
 
   it("records publication that arrives after the campaign completed", async () => {
     setDeliverable({ campaignStatus: "completed", channelId: null });
@@ -300,21 +300,24 @@ describe("adminMarkDeliverablePublishedAction", () => {
         { id: "chn_yt_b", platform: "youtube" },
       ],
     ],
-  ] as const)("requires a picked channel on an edit when %s", async (_, channels) => {
-    setDeliverable({
-      channelId: "chn_existing",
-      publishedAt: new Date("2026-01-02T08:00:00.000Z"),
-      channels: [...channels],
-    });
+  ] as const)(
+    "requires a picked channel on an edit when %s",
+    async (_, channels) => {
+      setDeliverable({
+        channelId: "chn_existing",
+        publishedAt: new Date("2026-01-02T08:00:00.000Z"),
+        channels: [...channels],
+      });
 
-    const result = await adminMarkDeliverablePublishedAction({
-      deliverableId: "del_1",
-      publishedUrl: "https://youtube.com/watch?v=2",
-    });
+      const result = await adminMarkDeliverablePublishedAction({
+        deliverableId: "del_1",
+        publishedUrl: "https://youtube.com/watch?v=2",
+      });
 
-    expect(result?.serverError).toBe("Pick a channel for this post");
-    expect(db.deliverable.update).not.toHaveBeenCalled();
-  });
+      expect(result?.serverError).toBe("Pick a channel for this post");
+      expect(db.deliverable.update).not.toHaveBeenCalled();
+    },
+  );
 
   it("saves a picked channel on an edit and keeps the publication date", async () => {
     const originallyPublishedAt = new Date("2026-01-02T08:00:00.000Z");

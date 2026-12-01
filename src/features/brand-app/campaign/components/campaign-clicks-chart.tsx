@@ -217,9 +217,10 @@ export function CampaignClicksChart({
   const renderSegment = (
     series: TrackedDeliverableSeries,
     seriesIdx: number,
+    props: unknown,
   ) => {
     const key = seriesKey(series.id);
-    return function Segment(props: unknown) {
+    {
       const { x, y, width, height, payload } = props as {
         x: number;
         y: number;
@@ -263,7 +264,7 @@ export function CampaignClicksChart({
           className="transition-[fill-opacity] duration-150"
         />
       );
-    };
+    }
   };
 
   const renderXAxisTick = (props: {
@@ -471,7 +472,7 @@ export function CampaignClicksChart({
               dataKey={seriesKey(series.id)}
               stackId="clicks"
               fill={`var(--color-${seriesKey(series.id)})`}
-              shape={renderSegment(series, index)}
+              shape={(props: unknown) => renderSegment(series, index, props)}
               activeBar={false}
               isAnimationActive={false}
             />

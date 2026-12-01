@@ -140,22 +140,22 @@ describe("deriveSettlementStages: released", () => {
   it.each([
     { estimate: "≈ $2,592.48", lead: "≈ $2,592.48 · waiting on the" },
     { estimate: null, lead: "Waiting on the" },
-  ])("is waiting on the brand invoice once approved but unpaid (estimate $estimate)", ({
-    estimate,
-    lead,
-  }) => {
-    const row = makeSettlementRow({ ...approvedRow, invoicePaid: false });
-    expect(
-      deriveSettlementStages(
-        row,
-        params({ estimate, invoiceHref: "/admin/invoices/inv_1" }),
-      ).released,
-    ).toEqual({
-      state: "waiting",
-      lead,
-      invoiceHref: "/admin/invoices/inv_1",
-    });
-  });
+  ])(
+    "is waiting on the brand invoice once approved but unpaid (estimate $estimate)",
+    ({ estimate, lead }) => {
+      const row = makeSettlementRow({ ...approvedRow, invoicePaid: false });
+      expect(
+        deriveSettlementStages(
+          row,
+          params({ estimate, invoiceHref: "/admin/invoices/inv_1" }),
+        ).released,
+      ).toEqual({
+        state: "waiting",
+        lead,
+        invoiceHref: "/admin/invoices/inv_1",
+      });
+    },
+  );
 
   it.each([
     {
@@ -176,43 +176,45 @@ describe("deriveSettlementStages: released", () => {
       fundsAvailableAt: null,
       ineligibleReason: "Payout amount must be greater than 0",
     },
-  ])("is current and $rule", ({
-    eligible,
-    fundsAvailableAt,
-    ineligibleReason,
-  }) => {
-    const row = makeSettlementRow({
-      ...approvedRow,
-      invoicePaid: true,
-      eligible,
-      fundsAvailableAt,
-    });
-    expect(
-      deriveSettlementStages(row, params({ estimate: "≈ $2,592.48" })).released,
-    ).toEqual({
-      state: "current",
-      fact: "≈ $2,592.48 · invoice paid",
-      releasable: eligible,
-      ineligibleReason,
-    });
-  });
+  ])(
+    "is current and $rule",
+    ({ eligible, fundsAvailableAt, ineligibleReason }) => {
+      const row = makeSettlementRow({
+        ...approvedRow,
+        invoicePaid: true,
+        eligible,
+        fundsAvailableAt,
+      });
+      expect(
+        deriveSettlementStages(row, params({ estimate: "≈ $2,592.48" }))
+          .released,
+      ).toEqual({
+        state: "current",
+        fact: "≈ $2,592.48 · invoice paid",
+        releasable: eligible,
+        ineligibleReason,
+      });
+    },
+  );
 
   it.each([
     { rule: "before approval", deliverable: pendingRow.deliverable },
     { rule: "after approval", deliverable: approvedRow.deliverable },
-  ])("is pending with no fact on a cancelled campaign $rule", ({
-    deliverable,
-  }) => {
-    const row = makeSettlementRow({
-      deliverable,
-      invoicePaid: true,
-      eligible: true,
-      campaignCancelled: true,
-    });
-    expect(
-      deriveSettlementStages(row, params({ estimate: "≈ $2,592.48" })).released,
-    ).toEqual({ state: "pending", fact: null });
-  });
+  ])(
+    "is pending with no fact on a cancelled campaign $rule",
+    ({ deliverable }) => {
+      const row = makeSettlementRow({
+        deliverable,
+        invoicePaid: true,
+        eligible: true,
+        campaignCancelled: true,
+      });
+      expect(
+        deriveSettlementStages(row, params({ estimate: "≈ $2,592.48" }))
+          .released,
+      ).toEqual({ state: "pending", fact: null });
+    },
+  );
 });
 
 describe("deriveSettlementStages: selfBilled", () => {
@@ -244,17 +246,18 @@ describe("deriveSettlementStages: selfBilled", () => {
         invoiceNumber: null,
       },
     },
-  ] as const)("is done with $rule once issued", ({
-    payout,
-    invoicedAt,
-    expected,
-  }) => {
-    const row = makeSettlementRow({ payout });
-    expect(
-      deriveSettlementStages(row, params({ dates: { ...noDates, invoicedAt } }))
-        .selfBilled,
-    ).toEqual(expected);
-  });
+  ] as const)(
+    "is done with $rule once issued",
+    ({ payout, invoicedAt, expected }) => {
+      const row = makeSettlementRow({ payout });
+      expect(
+        deriveSettlementStages(
+          row,
+          params({ dates: { ...noDates, invoicedAt } }),
+        ).selfBilled,
+      ).toEqual(expected);
+    },
+  );
 
   it("is an error once issuance fails", () => {
     const row = makeSettlementRow({
@@ -269,16 +272,16 @@ describe("deriveSettlementStages: selfBilled", () => {
   it.each([
     { campaignCancelled: false, fact: "Issues automatically after release" },
     { campaignCancelled: true, fact: null },
-  ])("is pending before the payout releases (cancelled $campaignCancelled)", ({
-    campaignCancelled,
-    fact,
-  }) => {
-    const row = makeSettlementRow({ campaignCancelled });
-    expect(deriveSettlementStages(row, params()).selfBilled).toEqual({
-      state: "pending",
-      fact,
-    });
-  });
+  ])(
+    "is pending before the payout releases (cancelled $campaignCancelled)",
+    ({ campaignCancelled, fact }) => {
+      const row = makeSettlementRow({ campaignCancelled });
+      expect(deriveSettlementStages(row, params()).selfBilled).toEqual({
+        state: "pending",
+        fact,
+      });
+    },
+  );
 });
 
 describe("deriveRailAmount", () => {

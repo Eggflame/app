@@ -1,0 +1,7 @@
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "Stripe idempotency keys asserted in unit tests, when the key is the only thing on its line"
+regexTarget = "line"
+regexes = ['''^\s*\{?\s*idempotencyKey: "[a-z0-9_-]+"\s*\}?,?\s*$''']

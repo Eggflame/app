@@ -81,21 +81,19 @@ describe("adminCreateTrackedLinkAction", () => {
     expect(db.trackedLink.create).not.toHaveBeenCalled();
   });
 
-  it.each([
-    "",
-    "not a url",
-    "javascript:alert(1)",
-    "ftp://brand.test/launch",
-  ])("rejects %o as a destination at the schema boundary", async (input) => {
-    const result = await adminCreateTrackedLinkAction({
-      deliverableId: "del_1",
-      destinationUrl: input,
-    });
+  it.each(["", "not a url", "javascript:alert(1)", "ftp://brand.test/launch"])(
+    "rejects %o as a destination at the schema boundary",
+    async (input) => {
+      const result = await adminCreateTrackedLinkAction({
+        deliverableId: "del_1",
+        destinationUrl: input,
+      });
 
-    expect(result?.validationErrors).toBeDefined();
-    expect(db.deliverable.findUnique).not.toHaveBeenCalled();
-    expect(db.trackedLink.create).not.toHaveBeenCalled();
-  });
+      expect(result?.validationErrors).toBeDefined();
+      expect(db.deliverable.findUnique).not.toHaveBeenCalled();
+      expect(db.trackedLink.create).not.toHaveBeenCalled();
+    },
+  );
 
   it("rejects an empty deliverable id at the schema boundary", async () => {
     const result = await adminCreateTrackedLinkAction({
@@ -231,19 +229,18 @@ describe("adminEditTrackedLinkDestinationAction", () => {
     expect(db.trackedLink.updateMany).not.toHaveBeenCalled();
   });
 
-  it.each([
-    "",
-    "not a url",
-    "javascript:alert(1)",
-  ])("rejects %o as a destination at the schema boundary", async (input) => {
-    const result = await adminEditTrackedLinkDestinationAction({
-      deliverableId: "del_1",
-      destinationUrl: input,
-    });
+  it.each(["", "not a url", "javascript:alert(1)"])(
+    "rejects %o as a destination at the schema boundary",
+    async (input) => {
+      const result = await adminEditTrackedLinkDestinationAction({
+        deliverableId: "del_1",
+        destinationUrl: input,
+      });
 
-    expect(result?.validationErrors).toBeDefined();
-    expect(db.trackedLink.updateMany).not.toHaveBeenCalled();
-  });
+      expect(result?.validationErrors).toBeDefined();
+      expect(db.trackedLink.updateMany).not.toHaveBeenCalled();
+    },
+  );
 
   it("rejects an unknown deliverable", async () => {
     setMissingDeliverable();
@@ -507,25 +504,28 @@ describe("tracked link actions on a locked campaign", () => {
       "archived",
       { status: "active", archivedAt: new Date("2026-03-01T00:00:00.000Z") },
     ],
-  ])("rejects every link change on a %s campaign and writes nothing", async (_state, campaign) => {
-    setDeliverable(null, campaign);
-    const create = await adminCreateTrackedLinkAction(destination);
+  ])(
+    "rejects every link change on a %s campaign and writes nothing",
+    async (_state, campaign) => {
+      setDeliverable(null, campaign);
+      const create = await adminCreateTrackedLinkAction(destination);
 
-    setDeliverable(link, campaign);
-    const edit = await adminEditTrackedLinkDestinationAction(destination);
-    const remove = await adminDeleteTrackedLinkAction({
-      deliverableId: "del_1",
-    });
-    const reset = await adminResetTrackedLinkClicksAction({
-      deliverableId: "del_1",
-    });
+      setDeliverable(link, campaign);
+      const edit = await adminEditTrackedLinkDestinationAction(destination);
+      const remove = await adminDeleteTrackedLinkAction({
+        deliverableId: "del_1",
+      });
+      const reset = await adminResetTrackedLinkClicksAction({
+        deliverableId: "del_1",
+      });
 
-    for (const result of [create, edit, remove, reset]) {
-      expect(result?.serverError).toBe(LOCKED_MESSAGE);
-    }
-    expect(db.trackedLink.create).not.toHaveBeenCalled();
-    expect(db.trackedLink.updateMany).not.toHaveBeenCalled();
-    expect(db.trackedLink.deleteMany).not.toHaveBeenCalled();
-    expect(db.trackedLinkDailyClicks.deleteMany).not.toHaveBeenCalled();
-  });
+      for (const result of [create, edit, remove, reset]) {
+        expect(result?.serverError).toBe(LOCKED_MESSAGE);
+      }
+      expect(db.trackedLink.create).not.toHaveBeenCalled();
+      expect(db.trackedLink.updateMany).not.toHaveBeenCalled();
+      expect(db.trackedLink.deleteMany).not.toHaveBeenCalled();
+      expect(db.trackedLinkDailyClicks.deleteMany).not.toHaveBeenCalled();
+    },
+  );
 });

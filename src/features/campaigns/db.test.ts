@@ -182,17 +182,17 @@ describe("createCampaign", () => {
     });
   });
 
-  it.each([
-    [undefined],
-    [[]],
-  ])("omits the lineItems key when lineItems is %p", async (lineItems) => {
-    await createCampaign("brand_1", { name: "Spring", lineItems });
+  it.each([[undefined], [[]]])(
+    "omits the lineItems key when lineItems is %p",
+    async (lineItems) => {
+      await createCampaign("brand_1", { name: "Spring", lineItems });
 
-    const args = vi.mocked(db.campaign.create).mock.calls[0][0] as {
-      data: Record<string, unknown>;
-    };
-    expect("lineItems" in args.data).toBe(false);
-  });
+      const args = vi.mocked(db.campaign.create).mock.calls[0][0] as {
+        data: Record<string, unknown>;
+      };
+      expect("lineItems" in args.data).toBe(false);
+    },
+  );
 
   it("returns the created campaign with brand and line items included", async () => {
     resolve(db.campaign.create, { id: "cmp_x" });
@@ -227,15 +227,18 @@ describe("updateCampaign", () => {
     ["referenceId", { referenceId: "PO-1" }],
     ["lineItems", { lineItems: [] }],
     ["platformFeeAmount", { platformFeeAmount: 10 }],
-  ])("returns locked when a non-draft campaign touches %s", async (_field, patch) => {
-    setExistingCampaign({ status: "active" });
+  ])(
+    "returns locked when a non-draft campaign touches %s",
+    async (_field, patch) => {
+      setExistingCampaign({ status: "active" });
 
-    const result = await updateCampaign("cmp_1", "brand_1", patch);
+      const result = await updateCampaign("cmp_1", "brand_1", patch);
 
-    expect(result).toEqual({ kind: "locked" });
-    expect(db.$transaction).not.toHaveBeenCalled();
-    expect(db.campaign.findUniqueOrThrow).not.toHaveBeenCalled();
-  });
+      expect(result).toEqual({ kind: "locked" });
+      expect(db.$transaction).not.toHaveBeenCalled();
+      expect(db.campaign.findUniqueOrThrow).not.toHaveBeenCalled();
+    },
+  );
 
   it("treats a null referenceId as touching a locked field", async () => {
     setExistingCampaign({ status: "completed" });

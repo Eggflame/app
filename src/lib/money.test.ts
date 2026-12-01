@@ -93,17 +93,19 @@ describe("toMajor", () => {
 });
 
 describe("round-trips", () => {
-  it.each([
-    0, 1, 5, 99, 100, 1250, 123456, -1, -1250, -123456,
-  ])("toCents(toMajor(%i)) is the identity for integer cents", (cents) => {
-    expect(toCents(toMajor(cents))).toBe(cents);
-  });
+  it.each([0, 1, 5, 99, 100, 1250, 123456, -1, -1250, -123456])(
+    "toCents(toMajor(%i)) is the identity for integer cents",
+    (cents) => {
+      expect(toCents(toMajor(cents))).toBe(cents);
+    },
+  );
 
-  it.each([
-    0, 0.01, 0.1, 1, 12.5, 12.34, 1234.56, -0.01, -12.5, -1234.56,
-  ])("toMajor(toCents(%f)) returns the original two-decimal major amount", (major) => {
-    expect(toMajor(toCents(major))).toBe(major);
-  });
+  it.each([0, 0.01, 0.1, 1, 12.5, 12.34, 1234.56, -0.01, -12.5, -1234.56])(
+    "toMajor(toCents(%f)) returns the original two-decimal major amount",
+    (major) => {
+      expect(toMajor(toCents(major))).toBe(major);
+    },
+  );
 
   it("loses the sub-cent tail on a round-trip through cents", () => {
     expect(toMajor(toCents(12.345))).toBe(12.35);

@@ -92,23 +92,22 @@ describe("adminApproveDeliverableAction", () => {
     expect(db.deliverable.updateMany).not.toHaveBeenCalled();
   });
 
-  it.each([
-    "draft",
-    "completed",
-    "cancelled",
-  ])("refuses to approve while the campaign is %s", async (campaignStatus) => {
-    setDeliverable({ campaignStatus });
+  it.each(["draft", "completed", "cancelled"])(
+    "refuses to approve while the campaign is %s",
+    async (campaignStatus) => {
+      setDeliverable({ campaignStatus });
 
-    const result = await adminApproveDeliverableAction({
-      deliverableId: "del_1",
-    });
+      const result = await adminApproveDeliverableAction({
+        deliverableId: "del_1",
+      });
 
-    expect(result?.serverError).toBe(
-      "Deliverables can only be approved while the campaign is active.",
-    );
-    expect(db.deliverable.updateMany).not.toHaveBeenCalled();
-    expect(reconcileCampaign).not.toHaveBeenCalled();
-  });
+      expect(result?.serverError).toBe(
+        "Deliverables can only be approved while the campaign is active.",
+      );
+      expect(db.deliverable.updateMany).not.toHaveBeenCalled();
+      expect(reconcileCampaign).not.toHaveBeenCalled();
+    },
+  );
 
   it("refuses to approve on an archived campaign that is still active", async () => {
     setDeliverable({
@@ -257,18 +256,19 @@ describe("adminUnapproveDeliverableAction", () => {
     expect(reconcileCampaign).not.toHaveBeenCalled();
   });
 
-  it.each(
-    LOCKED_CAMPAIGNS,
-  )("refuses to un-approve on a %s campaign", async (_state, campaign) => {
-    setDeliverable({ status: "approved", ...campaign });
+  it.each(LOCKED_CAMPAIGNS)(
+    "refuses to un-approve on a %s campaign",
+    async (_state, campaign) => {
+      setDeliverable({ status: "approved", ...campaign });
 
-    const result = await adminUnapproveDeliverableAction({
-      deliverableId: "del_1",
-    });
+      const result = await adminUnapproveDeliverableAction({
+        deliverableId: "del_1",
+      });
 
-    expect(result?.serverError).toBe(LOCKED_MESSAGE);
-    expect(db.deliverable.updateMany).not.toHaveBeenCalled();
-  });
+      expect(result?.serverError).toBe(LOCKED_MESSAGE);
+      expect(db.deliverable.updateMany).not.toHaveBeenCalled();
+    },
+  );
 });
 
 describe("adminEditDeliverableBriefAction", () => {
@@ -326,19 +326,20 @@ describe("adminEditDeliverableBriefAction", () => {
     });
   });
 
-  it.each(
-    LOCKED_CAMPAIGNS,
-  )("refuses to edit the brief on a %s campaign", async (_state, campaign) => {
-    setDeliverable(campaign);
+  it.each(LOCKED_CAMPAIGNS)(
+    "refuses to edit the brief on a %s campaign",
+    async (_state, campaign) => {
+      setDeliverable(campaign);
 
-    const result = await adminEditDeliverableBriefAction({
-      deliverableId: "del_1",
-      description: "New brief",
-    });
+      const result = await adminEditDeliverableBriefAction({
+        deliverableId: "del_1",
+        description: "New brief",
+      });
 
-    expect(result?.serverError).toBe(LOCKED_MESSAGE);
-    expect(db.deliverable.updateMany).not.toHaveBeenCalled();
-  });
+      expect(result?.serverError).toBe(LOCKED_MESSAGE);
+      expect(db.deliverable.updateMany).not.toHaveBeenCalled();
+    },
+  );
 
   it("sets, changes, and clears the deadline with the brief", async () => {
     const setResult = await adminEditDeliverableBriefAction({

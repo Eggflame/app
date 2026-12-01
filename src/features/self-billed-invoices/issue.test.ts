@@ -234,44 +234,45 @@ describe("issueSelfBilledInvoice", () => {
     );
   });
 
-  it.each([
-    50_000, 10_000, 12_345, 3, 9,
-  ])("posts the landed %i cents with the inclusive Dutch VAT rate for nl_vat, so the total equals the transfer", async (landed) => {
-    resolve(findSelfBilledInvoiceByPayoutId, null);
-    resolve(ensureNlVatTaxRate, "txr_nl_inclusive");
-    resolve(createDraftSelfBilledInvoice, { id: "in_vat" });
-    resolve(finalizeSelfBilledInvoice, { id: "in_vat", status: "paid" });
-    resolve(createSelfBilledInvoice, draftRow("in_vat", "sbi_vat"));
+  it.each([50_000, 10_000, 12_345, 3, 9])(
+    "posts the landed %i cents with the inclusive Dutch VAT rate for nl_vat, so the total equals the transfer",
+    async (landed) => {
+      resolve(findSelfBilledInvoiceByPayoutId, null);
+      resolve(ensureNlVatTaxRate, "txr_nl_inclusive");
+      resolve(createDraftSelfBilledInvoice, { id: "in_vat" });
+      resolve(finalizeSelfBilledInvoice, { id: "in_vat", status: "paid" });
+      resolve(createSelfBilledInvoice, draftRow("in_vat", "sbi_vat"));
 
-    const input = baseInput();
-    await issueSelfBilledInvoice({
-      ...input,
-      lineItem: { ...input.lineItem, amountCents: landed },
-      vatTreatment: "nl_vat",
-    });
+      const input = baseInput();
+      await issueSelfBilledInvoice({
+        ...input,
+        lineItem: { ...input.lineItem, amountCents: landed },
+        vatTreatment: "nl_vat",
+      });
 
-    expect(ensureNlVatTaxRate).toHaveBeenCalledWith({
-      inclusive: true,
-      stripeAccountId: "acct_1",
-      idempotencyKey: "creator-cr_1-nl-vat-tax-rate",
-    });
-    expect(createBuyerInvoiceItem).toHaveBeenCalledWith(
-      expect.objectContaining({
-        taxRateId: "txr_nl_inclusive",
-        lineItem: expect.objectContaining({ amountCents: landed }),
-        idempotencyKey: "payout-po_1-invoice-item",
-      }),
-    );
-    expect(createDraftSelfBilledInvoice).toHaveBeenCalledWith(
-      expect.objectContaining({
-        footer:
-          "Self-billing. Invoice issued by the customer on behalf of the supplier.",
-        amountTaxDisplay: "exclude_tax",
-        metadata: expect.objectContaining({ vat_treatment: "nl_vat" }),
-        idempotencyKey: "payout-po_1-invoice",
-      }),
-    );
-  });
+      expect(ensureNlVatTaxRate).toHaveBeenCalledWith({
+        inclusive: true,
+        stripeAccountId: "acct_1",
+        idempotencyKey: "creator-cr_1-nl-vat-tax-rate",
+      });
+      expect(createBuyerInvoiceItem).toHaveBeenCalledWith(
+        expect.objectContaining({
+          taxRateId: "txr_nl_inclusive",
+          lineItem: expect.objectContaining({ amountCents: landed }),
+          idempotencyKey: "payout-po_1-invoice-item",
+        }),
+      );
+      expect(createDraftSelfBilledInvoice).toHaveBeenCalledWith(
+        expect.objectContaining({
+          footer:
+            "Self-billing. Invoice issued by the customer on behalf of the supplier.",
+          amountTaxDisplay: "exclude_tax",
+          metadata: expect.objectContaining({ vat_treatment: "nl_vat" }),
+          idempotencyKey: "payout-po_1-invoice",
+        }),
+      );
+    },
+  );
 
   it("ensures the inclusive Dutch VAT rate and keeps the landed amount for nl_vat_inclusive", async () => {
     resolve(findSelfBilledInvoiceByPayoutId, null);

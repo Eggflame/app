@@ -53,16 +53,15 @@ describe("extractStripeTransferFields", () => {
     ).toBe(0);
   });
 
-  it.each([
-    "eur",
-    "usd",
-    "gbp",
-  ])("forwards currency %s verbatim", (currency) => {
-    expect(
-      extractStripeTransferFields(buildTransfer({ currency }))
-        .stripeTransferCurrency,
-    ).toBe(currency);
-  });
+  it.each(["eur", "usd", "gbp"])(
+    "forwards currency %s verbatim",
+    (currency) => {
+      expect(
+        extractStripeTransferFields(buildTransfer({ currency }))
+          .stripeTransferCurrency,
+      ).toBe(currency);
+    },
+  );
 
   it("ignores unrelated transfer fields such as id and metadata", () => {
     expect(

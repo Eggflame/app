@@ -28,15 +28,14 @@ describe("releasablePayoutGate", () => {
     ).toEqual({ eligible: false, reason: "Payout already released" });
   });
 
-  it.each([
-    "pending",
-    "rejected",
-    "unknown",
-  ])("blocks when the deliverable status is %s (not approved)", (status) => {
-    const out = releasablePayoutGate({ ...happy, deliverable: { status } });
-    expect(out.eligible).toBe(false);
-    if (!out.eligible) expect(out.reason).toMatch(/approve the deliverable/i);
-  });
+  it.each(["pending", "rejected", "unknown"])(
+    "blocks when the deliverable status is %s (not approved)",
+    (status) => {
+      const out = releasablePayoutGate({ ...happy, deliverable: { status } });
+      expect(out.eligible).toBe(false);
+      if (!out.eligible) expect(out.reason).toMatch(/approve the deliverable/i);
+    },
+  );
 
   it("blocks when the deliverable is missing", () => {
     const out = releasablePayoutGate({ ...happy, deliverable: null });
@@ -51,19 +50,17 @@ describe("releasablePayoutGate", () => {
     });
   });
 
-  it.each([
-    "draft",
-    "open",
-    "uncollectible",
-    "void",
-  ])("blocks when invoice status is %s (not paid)", (status) => {
-    const out = releasablePayoutGate({
-      ...happy,
-      invoice: { stripeInvoiceStatus: status, fundsAvailableAt: null },
-    });
-    expect(out.eligible).toBe(false);
-    if (!out.eligible) expect(out.reason).toMatch(/paid/i);
-  });
+  it.each(["draft", "open", "uncollectible", "void"])(
+    "blocks when invoice status is %s (not paid)",
+    (status) => {
+      const out = releasablePayoutGate({
+        ...happy,
+        invoice: { stripeInvoiceStatus: status, fundsAvailableAt: null },
+      });
+      expect(out.eligible).toBe(false);
+      if (!out.eligible) expect(out.reason).toMatch(/paid/i);
+    },
+  );
 
   it("allows even while the invoice funds are still pending on the platform balance", () => {
     expect(
@@ -184,19 +181,17 @@ describe("canReleaseBeforeInvoicePaid", () => {
     );
   });
 
-  it.each([
-    "paid",
-    "draft",
-    "void",
-    "uncollectible",
-  ])("does not offer it on a %s invoice", (stripeInvoiceStatus) => {
-    expect(
-      canReleaseBeforeInvoicePaid({
-        ...offered,
-        invoice: { stripeInvoiceStatus, fundsAvailableAt: null },
-      }),
-    ).toBe(false);
-  });
+  it.each(["paid", "draft", "void", "uncollectible"])(
+    "does not offer it on a %s invoice",
+    (stripeInvoiceStatus) => {
+      expect(
+        canReleaseBeforeInvoicePaid({
+          ...offered,
+          invoice: { stripeInvoiceStatus, fundsAvailableAt: null },
+        }),
+      ).toBe(false);
+    },
+  );
 
   it("does not offer it without an invoice", () => {
     expect(canReleaseBeforeInvoicePaid({ ...offered, invoice: null })).toBe(

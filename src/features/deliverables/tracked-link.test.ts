@@ -53,14 +53,13 @@ describe("generateTrackedLinkSlug", () => {
 });
 
 describe("isReservedSlug", () => {
-  it.each([
-    "health",
-    "favicon.ico",
-    "robots.txt",
-  ])("reserves %s", (reserved) => {
-    expect(isReservedSlug(reserved)).toBe(true);
-    expect(RESERVED_SLUGS.has(reserved)).toBe(true);
-  });
+  it.each(["health", "favicon.ico", "robots.txt"])(
+    "reserves %s",
+    (reserved) => {
+      expect(isReservedSlug(reserved)).toBe(true);
+      expect(RESERVED_SLUGS.has(reserved)).toBe(true);
+    },
+  );
 
   it("leaves ordinary slugs alone", () => {
     expect(isReservedSlug("bcdf1234")).toBe(false);

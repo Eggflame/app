@@ -454,56 +454,62 @@ describe("adminUpdateCampaignAction", () => {
     ["a brief change", "cancelled", { brief: "New brief" }],
     ["a name change", "archived", { name: "Renamed" }],
     ["a line item change", "archived", { lineItems: [] }],
-  ])("rejects %s on a %s campaign and writes nothing", async (_change, state, data) => {
-    resolve(
-      db.campaign.findUnique,
-      existingDraftCampaign(
-        state === "cancelled"
-          ? { status: "cancelled" }
-          : { status: "active", archivedAt: ARCHIVED_AT },
-      ),
-    );
+  ])(
+    "rejects %s on a %s campaign and writes nothing",
+    async (_change, state, data) => {
+      resolve(
+        db.campaign.findUnique,
+        existingDraftCampaign(
+          state === "cancelled"
+            ? { status: "cancelled" }
+            : { status: "active", archivedAt: ARCHIVED_AT },
+        ),
+      );
 
-    const result = await adminUpdateCampaignAction({
-      id: "cmp_1",
-      brandId: "brd_1",
-      data,
-    });
+      const result = await adminUpdateCampaignAction({
+        id: "cmp_1",
+        brandId: "brd_1",
+        data,
+      });
 
-    expect(result).toEqual({ serverError: LOCKED_CAMPAIGN_MESSAGE });
-    expect(db.$transaction).not.toHaveBeenCalled();
-    expect(ensureDraftInvoice).not.toHaveBeenCalled();
-  });
+      expect(result).toEqual({ serverError: LOCKED_CAMPAIGN_MESSAGE });
+      expect(db.$transaction).not.toHaveBeenCalled();
+      expect(ensureDraftInvoice).not.toHaveBeenCalled();
+    },
+  );
 
   it.each([
     ["cancelled", { status: "cancelled" }],
     ["archived", { status: "completed", archivedAt: ARCHIVED_AT }],
-  ])("saves the internal notes on a %s campaign, even when unchanged fields are resent", async (_state, campaign) => {
-    resolve(
-      db.campaign.findUnique,
-      existingDraftCampaign({ ...campaign, brief: "Old brief" }),
-    );
+  ])(
+    "saves the internal notes on a %s campaign, even when unchanged fields are resent",
+    async (_state, campaign) => {
+      resolve(
+        db.campaign.findUnique,
+        existingDraftCampaign({ ...campaign, brief: "Old brief" }),
+      );
 
-    const result = await adminUpdateCampaignAction({
-      id: "cmp_1",
-      brandId: "brd_1",
-      data: {
-        name: "Spring Drop",
-        brief: "Old brief",
-        internalNotes: "New notes",
-      },
-    });
+      const result = await adminUpdateCampaignAction({
+        id: "cmp_1",
+        brandId: "brd_1",
+        data: {
+          name: "Spring Drop",
+          brief: "Old brief",
+          internalNotes: "New notes",
+        },
+      });
 
-    expect(result).toHaveProperty("data");
-    expect(db.campaign.update).toHaveBeenCalledWith({
-      where: { id: "cmp_1" },
-      data: {
-        name: "Spring Drop",
-        brief: "Old brief",
-        internalNotes: "New notes",
-      },
-    });
-  });
+      expect(result).toHaveProperty("data");
+      expect(db.campaign.update).toHaveBeenCalledWith({
+        where: { id: "cmp_1" },
+        data: {
+          name: "Spring Drop",
+          brief: "Old brief",
+          internalNotes: "New notes",
+        },
+      });
+    },
+  );
 
   it("rejects an invalid target date on create and edit", async () => {
     const created = await adminCreateCampaignAction({
@@ -526,27 +532,30 @@ describe("adminUpdateCampaignAction", () => {
   it.each([
     ["cancelled", { status: "cancelled" }],
     ["archived", { status: "completed", archivedAt: ARCHIVED_AT }],
-  ])("saves the internal notes on a %s campaign when its unchanged target date is resent", async (_state, campaign) => {
-    resolve(
-      db.campaign.findUnique,
-      existingDraftCampaign({
-        ...campaign,
-        targetDate: new Date("2026-11-01T00:00:00.000Z"),
-      }),
-    );
+  ])(
+    "saves the internal notes on a %s campaign when its unchanged target date is resent",
+    async (_state, campaign) => {
+      resolve(
+        db.campaign.findUnique,
+        existingDraftCampaign({
+          ...campaign,
+          targetDate: new Date("2026-11-01T00:00:00.000Z"),
+        }),
+      );
 
-    const result = await adminUpdateCampaignAction({
-      id: "cmp_1",
-      brandId: "brd_1",
-      data: {
-        internalNotes: "New notes",
-        targetDate: "2026-11-01",
-      },
-    });
+      const result = await adminUpdateCampaignAction({
+        id: "cmp_1",
+        brandId: "brd_1",
+        data: {
+          internalNotes: "New notes",
+          targetDate: "2026-11-01",
+        },
+      });
 
-    expect(result).toHaveProperty("data");
-    expect(db.campaign.update).toHaveBeenCalled();
-  });
+      expect(result).toHaveProperty("data");
+      expect(db.campaign.update).toHaveBeenCalled();
+    },
+  );
 
   it("rejects a target date change on a cancelled campaign", async () => {
     resolve(
@@ -972,27 +981,30 @@ describe("adminDeleteCampaignAction", () => {
   it.each([
     [1, "This campaign has 1 payout and cannot be deleted."],
     [2, "This campaign has 2 payouts and cannot be deleted."],
-  ])("refuses a draft campaign with %i payouts and changes nothing", async (count, message) => {
-    resolve(db.campaign.findUnique, {
-      id: "cmp_1",
-      brandId: "brd_1",
-      status: "draft",
-    });
-    resolve(db.payout.count, count);
+  ])(
+    "refuses a draft campaign with %i payouts and changes nothing",
+    async (count, message) => {
+      resolve(db.campaign.findUnique, {
+        id: "cmp_1",
+        brandId: "brd_1",
+        status: "draft",
+      });
+      resolve(db.payout.count, count);
 
-    const result = await adminDeleteCampaignAction({
-      id: "cmp_1",
-      brandId: "brd_1",
-    });
+      const result = await adminDeleteCampaignAction({
+        id: "cmp_1",
+        brandId: "brd_1",
+      });
 
-    expect(result).toEqual({ serverError: message });
-    expect(db.payout.count).toHaveBeenCalledWith({
-      where: { campaignId: "cmp_1" },
-    });
-    expect(deleteDraftInvoicesForCampaign).not.toHaveBeenCalled();
-    expect(db.invoice.deleteMany).not.toHaveBeenCalled();
-    expect(db.campaign.delete).not.toHaveBeenCalled();
-  });
+      expect(result).toEqual({ serverError: message });
+      expect(db.payout.count).toHaveBeenCalledWith({
+        where: { campaignId: "cmp_1" },
+      });
+      expect(deleteDraftInvoicesForCampaign).not.toHaveBeenCalled();
+      expect(db.invoice.deleteMany).not.toHaveBeenCalled();
+      expect(db.campaign.delete).not.toHaveBeenCalled();
+    },
+  );
 
   it("rejects a missing campaign", async () => {
     resolve(db.campaign.findUnique, null);
@@ -1023,29 +1035,28 @@ describe("adminDeleteCampaignAction", () => {
     expect(db.campaign.delete).not.toHaveBeenCalled();
   });
 
-  it.each([
-    "active",
-    "completed",
-    "cancelled",
-  ])("refuses to delete a %s campaign", async (status) => {
-    resolve(db.campaign.findUnique, {
-      id: "cmp_1",
-      brandId: "brd_1",
-      status,
-    });
+  it.each(["active", "completed", "cancelled"])(
+    "refuses to delete a %s campaign",
+    async (status) => {
+      resolve(db.campaign.findUnique, {
+        id: "cmp_1",
+        brandId: "brd_1",
+        status,
+      });
 
-    const result = await adminDeleteCampaignAction({
-      id: "cmp_1",
-      brandId: "brd_1",
-    });
+      const result = await adminDeleteCampaignAction({
+        id: "cmp_1",
+        brandId: "brd_1",
+      });
 
-    expect(result).toEqual({
-      serverError:
-        "Only draft campaigns can be deleted. Active or completed campaigns cannot be removed.",
-    });
-    expect(db.campaign.delete).not.toHaveBeenCalled();
-    expect(deleteDraftInvoicesForCampaign).not.toHaveBeenCalled();
-  });
+      expect(result).toEqual({
+        serverError:
+          "Only draft campaigns can be deleted. Active or completed campaigns cannot be removed.",
+      });
+      expect(db.campaign.delete).not.toHaveBeenCalled();
+      expect(deleteDraftInvoicesForCampaign).not.toHaveBeenCalled();
+    },
+  );
 
   it("deletes a draft campaign and returns the deleted row", async () => {
     const existing = { id: "cmp_1", brandId: "brd_1", status: "draft" };

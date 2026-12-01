@@ -94,7 +94,7 @@ export function deriveCampaignInvoiceNotice(
   fallbackCurrency: string,
   today: Date,
 ): BrandInvoiceNotice | null {
-  if (!invoice || invoice.stripeInvoiceStatus !== "open") return null;
+  if (invoice?.stripeInvoiceStatus !== "open") return null;
   const overdue = isBrandInvoiceOverdue(
     invoice.stripeInvoiceStatus,
     invoice.stripeInvoiceDueDate,

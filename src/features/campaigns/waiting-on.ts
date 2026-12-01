@@ -51,7 +51,7 @@ export function deriveWaitingOn(input: DeriveWaitingOnInput): WaitingOn {
     return { kind: "release", count: releasable.length };
   }
 
-  if (!input.invoice || input.invoice.stripeInvoiceStatus !== "paid") {
+  if (input.invoice?.stripeInvoiceStatus !== "paid") {
     return { kind: "invoice" };
   }
 

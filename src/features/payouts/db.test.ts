@@ -248,15 +248,14 @@ describe("toEnrichedPayout", () => {
     });
   });
 
-  it.each([
-    "pending",
-    "issued",
-    "failed",
-  ] as const)("forwards selfBillingStatus %s", (selfBillingStatus) => {
-    expect(
-      toEnrichedPayout(buildPayout({ selfBillingStatus })).selfBillingStatus,
-    ).toBe(selfBillingStatus);
-  });
+  it.each(["pending", "issued", "failed"] as const)(
+    "forwards selfBillingStatus %s",
+    (selfBillingStatus) => {
+      expect(
+        toEnrichedPayout(buildPayout({ selfBillingStatus })).selfBillingStatus,
+      ).toBe(selfBillingStatus);
+    },
+  );
 });
 
 describe("toEnrichedPayouts", () => {

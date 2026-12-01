@@ -75,10 +75,10 @@ const SEGMENT_GAP = 2;
 const SEGMENT_RADIUS = 4;
 const Y_AXIS_WIDTH = 40;
 
-function segmentShape(key: SeriesKey, patternId: string) {
+function renderSegment(key: SeriesKey, patternId: string, props: unknown) {
   const seriesIndex = SERIES.indexOf(key);
   const isShort = key === "short";
-  return function Segment(props: unknown) {
+  {
     const { x, y, width, height, fill, payload, onMouseEnter, onMouseLeave } =
       props as {
         x: number;
@@ -121,7 +121,7 @@ function segmentShape(key: SeriesKey, patternId: string) {
         />
       </g>
     );
-  };
+  }
 }
 
 export function BalanceChart({ rows }: { rows: BalanceRow[] }) {
@@ -148,7 +148,7 @@ export function BalanceChart({ rows }: { rows: BalanceRow[] }) {
     ),
   );
 
-  function CapLabel(props: unknown) {
+  function renderCapLabel(props: unknown) {
     const { x, y, width, index, offset } = props as {
       x: number;
       y: number;
@@ -265,7 +265,7 @@ export function BalanceChart({ rows }: { rows: BalanceRow[] }) {
             dataKey="ready"
             stackId="balance"
             fill="var(--color-ready)"
-            shape={segmentShape("ready", patternId)}
+            shape={(props: unknown) => renderSegment("ready", patternId, props)}
             activeBar={false}
             isAnimationActive={false}
           />
@@ -273,7 +273,7 @@ export function BalanceChart({ rows }: { rows: BalanceRow[] }) {
             dataKey="free"
             stackId="balance"
             fill="var(--color-free)"
-            shape={segmentShape("free", patternId)}
+            shape={(props: unknown) => renderSegment("free", patternId, props)}
             activeBar={false}
             isAnimationActive={false}
           />
@@ -281,7 +281,9 @@ export function BalanceChart({ rows }: { rows: BalanceRow[] }) {
             dataKey="pending"
             stackId="balance"
             fill="var(--color-pending)"
-            shape={segmentShape("pending", patternId)}
+            shape={(props: unknown) =>
+              renderSegment("pending", patternId, props)
+            }
             activeBar={false}
             isAnimationActive={false}
           />
@@ -289,12 +291,12 @@ export function BalanceChart({ rows }: { rows: BalanceRow[] }) {
             dataKey="short"
             stackId="balance"
             fill={`url(#${patternId})`}
-            shape={segmentShape("short", patternId)}
+            shape={(props: unknown) => renderSegment("short", patternId, props)}
             activeBar={false}
             isAnimationActive={false}
             legendType={hasShort ? "square" : "none"}
           >
-            <LabelList content={CapLabel} position="top" offset={8} />
+            <LabelList content={renderCapLabel} position="top" offset={8} />
           </Bar>
         </BarChart>
       </ChartContainer>

@@ -60,22 +60,21 @@ describe("deriveCreatorStripeAccount", () => {
       ).toBe(true);
     });
 
-    it.each([
-      "currently_due",
-      "past_due",
-      "" as string,
-    ])("is false when the minimum deadline status is %s", (status) => {
-      expect(
-        deriveCreatorStripeAccount(
-          buildAccount({
-            requirements: {
-              summary: { minimum_deadline: { status } },
-              entries: [],
-            },
-          }),
-        ).isDetailsSubmitted,
-      ).toBe(false);
-    });
+    it.each(["currently_due", "past_due", "" as string])(
+      "is false when the minimum deadline status is %s",
+      (status) => {
+        expect(
+          deriveCreatorStripeAccount(
+            buildAccount({
+              requirements: {
+                summary: { minimum_deadline: { status } },
+                entries: [],
+              },
+            }),
+          ).isDetailsSubmitted,
+        ).toBe(false);
+      },
+    );
 
     it("is true when requirements is missing entirely", () => {
       expect(

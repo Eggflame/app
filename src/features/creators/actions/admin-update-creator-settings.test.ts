@@ -42,21 +42,21 @@ describe("adminUpdateCreatorSettingsAction", () => {
     });
   });
 
-  it.each([
-    "auto",
-    "manual",
-  ] as const)("writes the %s payout mode against the creator id", async (payoutMode) => {
-    const result = await adminUpdateCreatorSettingsAction({
-      organizationId: "org_1",
-      payoutMode,
-    });
+  it.each(["auto", "manual"] as const)(
+    "writes the %s payout mode against the creator id",
+    async (payoutMode) => {
+      const result = await adminUpdateCreatorSettingsAction({
+        organizationId: "org_1",
+        payoutMode,
+      });
 
-    expect(result).toEqual({ data: { success: true } });
-    expect(db.creator.update).toHaveBeenCalledWith({
-      where: { id: "crt_1" },
-      data: { payoutMode },
-    });
-  });
+      expect(result).toEqual({ data: { success: true } });
+      expect(db.creator.update).toHaveBeenCalledWith({
+        where: { id: "crt_1" },
+        data: { payoutMode },
+      });
+    },
+  );
 
   it("rejects an unsupported payout mode", async () => {
     const result = await adminUpdateCreatorSettingsAction({

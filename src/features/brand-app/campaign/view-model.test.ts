@@ -665,14 +665,14 @@ describe("buildBrandCampaignViewModel posts and invoice", () => {
     expect(vm.invoice).toBeNull();
   });
 
-  it.each([
-    "draft",
-    "void",
-  ])("has no invoice link for a %s invoice", (status) => {
-    const detail = makeDetail();
-    detail.campaign.invoices[0].stripeInvoiceStatus = status;
-    expect(buildBrandCampaignViewModel(detail, TODAY).invoice).toBeNull();
-  });
+  it.each(["draft", "void"])(
+    "has no invoice link for a %s invoice",
+    (status) => {
+      const detail = makeDetail();
+      detail.campaign.invoices[0].stripeInvoiceStatus = status;
+      expect(buildBrandCampaignViewModel(detail, TODAY).invoice).toBeNull();
+    },
+  );
 
   it("marks an open invoice past its due date as overdue", () => {
     const detail = makeDetail();

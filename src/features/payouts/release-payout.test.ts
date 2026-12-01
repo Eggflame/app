@@ -179,24 +179,27 @@ describe("releasePayout", () => {
   it.each([
     ["open", [{ stripeInvoiceStatus: "open", fundsAvailableAt: null }]],
     ["missing", []],
-  ])("refuses to release while the brand invoice is %s", async (_label, invoices) => {
-    happyPathSetup();
-    resolve(
-      getPayoutForRelease,
-      buildPayout({ campaign: { ...buildPayout().campaign, invoices } }),
-    );
+  ])(
+    "refuses to release while the brand invoice is %s",
+    async (_label, invoices) => {
+      happyPathSetup();
+      resolve(
+        getPayoutForRelease,
+        buildPayout({ campaign: { ...buildPayout().campaign, invoices } }),
+      );
 
-    const result = await releasePayout({ payoutId: "po_1" });
+      const result = await releasePayout({ payoutId: "po_1" });
 
-    expect(result).toEqual({
-      kind: "deferred",
-      payoutId: "po_1",
-      reason:
-        "The brand invoice must be paid before this payout can be released",
-    });
-    expect(createStripeTransfer).not.toHaveBeenCalled();
-    expect(issueForPayout).not.toHaveBeenCalled();
-  });
+      expect(result).toEqual({
+        kind: "deferred",
+        payoutId: "po_1",
+        reason:
+          "The brand invoice must be paid before this payout can be released",
+      });
+      expect(createStripeTransfer).not.toHaveBeenCalled();
+      expect(issueForPayout).not.toHaveBeenCalled();
+    },
+  );
 
   describe("with the unpaid-invoice override", () => {
     function setLatestInvoice(stripeInvoiceStatus: string | null) {
@@ -271,31 +274,29 @@ describe("releasePayout", () => {
       expect(issueForPayout).not.toHaveBeenCalled();
     });
 
-    it.each([
-      "draft",
-      "void",
-      "uncollectible",
-      null,
-    ])("still refuses while the latest brand invoice is %s", async (status) => {
-      happyPathSetup();
-      setLatestInvoice(status);
-      resolve(getPayoutForRelease, unpaidPayout());
+    it.each(["draft", "void", "uncollectible", null])(
+      "still refuses while the latest brand invoice is %s",
+      async (status) => {
+        happyPathSetup();
+        setLatestInvoice(status);
+        resolve(getPayoutForRelease, unpaidPayout());
 
-      const result = await releasePayout({
-        payoutId: "po_1",
-        allowUnpaidInvoice: true,
-      });
+        const result = await releasePayout({
+          payoutId: "po_1",
+          allowUnpaidInvoice: true,
+        });
 
-      expect(result).toEqual({
-        kind: "deferred",
-        payoutId: "po_1",
-        reason:
-          "The brand invoice must be paid before this payout can be released",
-      });
-      expect(getLatestInvoiceForCampaign).toHaveBeenCalledWith("cmp_1");
-      expect(createStripeTransfer).not.toHaveBeenCalled();
-      expect(issueForPayout).not.toHaveBeenCalled();
-    });
+        expect(result).toEqual({
+          kind: "deferred",
+          payoutId: "po_1",
+          reason:
+            "The brand invoice must be paid before this payout can be released",
+        });
+        expect(getLatestInvoiceForCampaign).toHaveBeenCalledWith("cmp_1");
+        expect(createStripeTransfer).not.toHaveBeenCalled();
+        expect(issueForPayout).not.toHaveBeenCalled();
+      },
+    );
 
     it("does not read the latest invoice without the override", async () => {
       happyPathSetup();
@@ -324,27 +325,30 @@ describe("releasePayout", () => {
         { status: "cancelled", archivedAt: null },
         "This campaign is cancelled. Payouts can't be released.",
       ],
-    ])("still refuses a payout of a %s campaign", async (_label, lock, reason) => {
-      happyPathSetup();
-      resolve(
-        getPayoutForRelease,
-        buildPayout({
-          campaign: { ...buildPayout().campaign, invoices: [], ...lock },
-        }),
-      );
+    ])(
+      "still refuses a payout of a %s campaign",
+      async (_label, lock, reason) => {
+        happyPathSetup();
+        resolve(
+          getPayoutForRelease,
+          buildPayout({
+            campaign: { ...buildPayout().campaign, invoices: [], ...lock },
+          }),
+        );
 
-      const result = await releasePayout({
-        payoutId: "po_1",
-        allowUnpaidInvoice: true,
-      });
+        const result = await releasePayout({
+          payoutId: "po_1",
+          allowUnpaidInvoice: true,
+        });
 
-      expect(result).toEqual({
-        kind: "ineligible",
-        payoutId: "po_1",
-        reason,
-      });
-      expect(createStripeTransfer).not.toHaveBeenCalled();
-    });
+        expect(result).toEqual({
+          kind: "ineligible",
+          payoutId: "po_1",
+          reason,
+        });
+        expect(createStripeTransfer).not.toHaveBeenCalled();
+      },
+    );
 
     it("still defers while the deliverable is not approved", async () => {
       happyPathSetup();
@@ -425,19 +429,22 @@ describe("releasePayout", () => {
       { status: "cancelled", archivedAt: null },
       "This campaign is cancelled. Payouts can't be released.",
     ],
-  ])("refuses to release a payout of a %s campaign", async (_label, lock, reason) => {
-    happyPathSetup();
-    resolve(
-      getPayoutForRelease,
-      buildPayout({ campaign: { ...buildPayout().campaign, ...lock } }),
-    );
+  ])(
+    "refuses to release a payout of a %s campaign",
+    async (_label, lock, reason) => {
+      happyPathSetup();
+      resolve(
+        getPayoutForRelease,
+        buildPayout({ campaign: { ...buildPayout().campaign, ...lock } }),
+      );
 
-    const result = await releasePayout({ payoutId: "po_1" });
+      const result = await releasePayout({ payoutId: "po_1" });
 
-    expect(result).toEqual({ kind: "ineligible", payoutId: "po_1", reason });
-    expect(createStripeTransfer).not.toHaveBeenCalled();
-    expect(issueForPayout).not.toHaveBeenCalled();
-  });
+      expect(result).toEqual({ kind: "ineligible", payoutId: "po_1", reason });
+      expect(createStripeTransfer).not.toHaveBeenCalled();
+      expect(issueForPayout).not.toHaveBeenCalled();
+    },
+  );
 
   it("releases a payout for a paid invoice on an active campaign", async () => {
     happyPathSetup();

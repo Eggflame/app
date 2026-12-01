@@ -26,9 +26,12 @@ describe("platformFeeFromPercent", () => {
     [5_000, 8.03, 402],
     [1_000, 1.45, 15],
     [50, 1, 1],
-  ])("rounds the half-cent tie of %i at %s%% up to %i", (subtotal, percent, expected) => {
-    expect(platformFeeFromPercent(subtotal, percent)).toBe(expected);
-  });
+  ])(
+    "rounds the half-cent tie of %i at %s%% up to %i",
+    (subtotal, percent, expected) => {
+      expect(platformFeeFromPercent(subtotal, percent)).toBe(expected);
+    },
+  );
 
   it("returns 0 for an empty subtotal or a 0% fee", () => {
     expect(platformFeeFromPercent(0, 25)).toBe(0);
@@ -132,17 +135,12 @@ describe("percentFromText", () => {
     expect(percentFromText(text)).toBe(expected);
   });
 
-  it.each([
-    "100.01",
-    "101",
-    "999",
-    "1000",
-    "12.345",
-    "abc",
-    "-5",
-  ])("rejects %j", (text) => {
-    expect(percentFromText(text)).toBeNull();
-  });
+  it.each(["100.01", "101", "999", "1000", "12.345", "abc", "-5"])(
+    "rejects %j",
+    (text) => {
+      expect(percentFromText(text)).toBeNull();
+    },
+  );
 });
 
 describe("platformFeeFieldsDisabled", () => {

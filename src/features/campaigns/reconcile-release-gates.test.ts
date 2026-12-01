@@ -152,12 +152,15 @@ describe("reconcileCampaign release gates", () => {
   it.each([
     ["archived", { status: "active", archivedAt: new Date("2026-01-01") }],
     ["cancelled", { status: "cancelled", archivedAt: null }],
-  ])("sends no transfer for a %s campaign with a paid invoice", async (_label, campaign) => {
-    setup(campaign);
+  ])(
+    "sends no transfer for a %s campaign with a paid invoice",
+    async (_label, campaign) => {
+      setup(campaign);
 
-    await reconcileCampaign("cmp_1");
+      await reconcileCampaign("cmp_1");
 
-    expect(createStripeTransfer).not.toHaveBeenCalled();
-    expect(issueForPayout).not.toHaveBeenCalled();
-  });
+      expect(createStripeTransfer).not.toHaveBeenCalled();
+      expect(issueForPayout).not.toHaveBeenCalled();
+    },
+  );
 });
