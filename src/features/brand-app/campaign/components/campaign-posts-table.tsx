@@ -11,8 +11,9 @@ import {
 } from "lucide-react";
 import { Fragment, useMemo } from "react";
 import { RichTextContent } from "@/components/rich-text/rich-text-content";
-import { DateCell } from "@/components/shared/date-cell";
+import { formatDateCellText } from "@/components/shared/date-cell";
 import { EmptyState } from "@/components/shared/empty-state";
+import { IdentityCell } from "@/components/shared/identity-cell";
 import { Placeholder } from "@/components/shared/placeholder";
 import { StatusBadge } from "@/components/shared/status-badge";
 import {
@@ -29,10 +30,28 @@ import {
   type BrandPostSortColumn,
   sortBrandPosts,
 } from "@/features/brand-app/campaign/view-model";
-import { useIsMobile } from "@/hooks/use-mobile";
+import { useIsBelow } from "@/hooks/use-mobile";
 import { cn } from "@/lib/utils";
 import { BrandSectionHeading } from "../../components/brand-headings";
 import { utcShortDayOptions } from "../../home";
+
+const TABLE_BREAKPOINT = 1024;
+
+function shortDay(iso: string, locale: string): string {
+  return formatDateCellText(iso, locale, utcShortDayOptions(iso));
+}
+
+/** A post has a deadline until it has a publish date, so one label shows the one that applies. */
+export function postDateLabel(
+  post: Pick<BrandPostRow, "deadlineIso" | "publishedAtIso">,
+  locale: string,
+): string | null {
+  if (post.publishedAtIso) {
+    return `Published ${shortDay(post.publishedAtIso, locale)}`;
+  }
+  if (post.deadlineIso) return `Due ${shortDay(post.deadlineIso, locale)}`;
+  return null;
+}
 
 const INTERACTIVE_SELECTORS =
   "a, button, input, select, textarea, [role='checkbox'], [role='menuitem']";
@@ -58,7 +77,7 @@ function SortHeaderButton({
       type="button"
       onClick={() => onSort(column)}
       className={cn(
-        "inline-flex items-center gap-1 font-medium text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50 rounded-sm",
+        "inline-flex items-center gap-1 font-medium uppercase text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50 rounded-sm",
         align === "right" && "ml-auto justify-end",
         active && "text-foreground",
       )}
@@ -93,7 +112,7 @@ export function CampaignPostsTable({
   onSort: (column: BrandPostSortColumn) => void;
   onRowClick: (postId: string) => void;
 }) {
-  const isMobile = useIsMobile();
+  const isNarrow = useIsBelow(TABLE_BREAKPOINT);
   const sortedPosts = useMemo(() => sortBrandPosts(posts, sort), [posts, sort]);
 
   const maxClicks = useMemo(
@@ -135,12 +154,12 @@ export function CampaignPostsTable({
     <section className="space-y-3">
       <BrandSectionHeading count={posts.length}>Posts</BrandSectionHeading>
       <div className="w-full">
-        <Table className="max-md:table-fixed md:min-w-[680px]">
+        <Table className="table-fixed lg:min-w-[680px]">
           <TableHeader className="bg-transparent">
             <TableRow className="hover:bg-transparent">
               <TableHead
                 aria-sort={ariaSort("creator")}
-                className="normal-case tracking-normal text-xs font-medium pl-1 max-md:pr-1.5"
+                className="pl-1 max-lg:pr-1.5"
               >
                 <SortHeaderButton
                   label="Creator"
@@ -149,32 +168,26 @@ export function CampaignPostsTable({
                   onSort={onSort}
                 />
               </TableHead>
-              <TableHead className="hidden normal-case tracking-normal text-xs font-medium md:table-cell">
-                Channel
-              </TableHead>
-              <TableHead className="hidden normal-case tracking-normal text-xs font-medium md:table-cell">
+              <TableHead className="hidden w-[128px] lg:table-cell">
                 Status
-              </TableHead>
-              <TableHead className="hidden normal-case tracking-normal text-xs font-medium md:table-cell">
-                Deadline
               </TableHead>
               <TableHead
                 aria-sort={ariaSort("publishedAt")}
-                className="hidden normal-case tracking-normal text-xs font-medium md:table-cell"
+                className="hidden w-[148px] lg:table-cell"
               >
                 <SortHeaderButton
-                  label="Published"
+                  label="Date"
                   column="publishedAt"
                   sort={sort}
                   onSort={onSort}
                 />
               </TableHead>
-              <TableHead className="max-md:w-[92px] max-md:px-1.5 normal-case tracking-normal text-xs font-medium">
+              <TableHead className="w-[92px] max-lg:px-1.5 lg:w-[104px]">
                 Post
               </TableHead>
               <TableHead
                 aria-sort={ariaSort("clicks")}
-                className="max-md:w-[84px] max-md:pl-1.5 normal-case tracking-normal text-xs font-medium text-right pr-1"
+                className="w-[84px] pr-1 text-right max-lg:pl-1.5 lg:w-[164px]"
               >
                 <div className="flex justify-end">
                   <SortHeaderButton
@@ -196,6 +209,7 @@ export function CampaignPostsTable({
                 post.clicks !== null && post.clicks > 0 && maxClicks > 0
                   ? Math.max(8, Math.round((post.clicks / maxClicks) * 100))
                   : 0;
+              const dateLabel = postDateLabel(post, locale);
 
               return (
                 <Fragment key={post.id}>
@@ -217,61 +231,44 @@ export function CampaignPostsTable({
                       onRowClick(post.id);
                     }}
                   >
-                    <TableCell className="pl-1 font-medium text-foreground max-md:pr-1.5 max-md:py-2.5">
-                      <span className="flex min-w-0 items-center gap-2">
+                    <TableCell className="pl-1 max-lg:py-2.5 max-lg:pr-1.5">
+                      <div className="flex min-w-0 items-start gap-2">
                         <ChevronRight
                           className={cn(
-                            "size-3.5 shrink-0 text-muted-foreground transition-transform duration-150",
+                            "mt-1 size-3.5 shrink-0 text-muted-foreground transition-transform duration-150",
                             isOpen && "rotate-90 text-foreground",
                           )}
                           aria-hidden
                         />
-                        <span className="truncate">{post.creatorName}</span>
-                      </span>
-                      <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 pl-5.5 font-normal md:hidden">
-                        {post.channelLabel && (
-                          <span className="text-xs text-muted-foreground">
-                            {post.channelLabel}
-                          </span>
-                        )}
-                        <StatusBadge status={post.status} />
+                        <div className="min-w-0 flex-1">
+                          <IdentityCell
+                            primary={post.creatorName}
+                            secondary={post.channelLabel}
+                          />
+                          <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 lg:hidden">
+                            <StatusBadge status={post.status} />
+                            {dateLabel && (
+                              <span className="whitespace-nowrap text-xs text-muted-foreground">
+                                {dateLabel}
+                              </span>
+                            )}
+                          </div>
+                        </div>
                       </div>
                     </TableCell>
-                    <TableCell className="hidden text-muted-foreground md:table-cell">
-                      {post.channelLabel ?? <Placeholder tone="muted" />}
-                    </TableCell>
-                    <TableCell className="hidden md:table-cell">
+                    <TableCell className="hidden lg:table-cell">
                       <StatusBadge status={post.status} />
                     </TableCell>
-                    <TableCell className="hidden font-mono tabular-nums md:table-cell">
-                      <DateCell
-                        date={post.deadlineIso}
-                        locale={locale}
-                        options={
-                          post.deadlineIso
-                            ? utcShortDayOptions(post.deadlineIso)
-                            : undefined
-                        }
-                      />
+                    <TableCell className="hidden text-muted-foreground lg:table-cell">
+                      {dateLabel ?? <Placeholder tone="muted" />}
                     </TableCell>
-                    <TableCell className="hidden font-mono tabular-nums md:table-cell">
-                      <DateCell
-                        date={post.publishedAtIso}
-                        locale={locale}
-                        options={
-                          post.publishedAtIso
-                            ? utcShortDayOptions(post.publishedAtIso)
-                            : undefined
-                        }
-                      />
-                    </TableCell>
-                    <TableCell className="max-md:px-1.5">
+                    <TableCell className="max-lg:px-1.5">
                       {post.publishedUrl ? (
                         <a
                           href={post.publishedUrl}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="inline-flex min-h-9 items-center gap-1 whitespace-nowrap text-xs text-foreground/90 underline-offset-4 hover:text-foreground hover:underline md:min-h-0 md:gap-1.5 md:text-sm"
+                          className="inline-flex min-h-9 items-center gap-1 whitespace-nowrap text-xs text-foreground/90 underline-offset-4 hover:text-foreground hover:underline lg:min-h-0 lg:gap-1.5 lg:text-sm"
                         >
                           <span>View post</span>
                           <ExternalLink
@@ -283,16 +280,16 @@ export function CampaignPostsTable({
                         <Placeholder tone="faint" />
                       )}
                     </TableCell>
-                    <TableCell className="max-md:pl-1.5 pr-1 text-right">
+                    <TableCell className="pr-1 text-right max-lg:pl-1.5">
                       {post.clicks === null && post.status !== "published" ? (
                         <Placeholder tone="faint" />
                       ) : post.clicks === null ? (
-                        <span className="text-xs text-muted-foreground md:text-sm">
+                        <span className="text-xs text-muted-foreground lg:text-sm">
                           Not tracked
                         </span>
                       ) : (
                         <div className="flex items-center justify-end gap-3">
-                          <div className="hidden sm:flex w-28 justify-end">
+                          <div className="hidden w-20 justify-end lg:flex">
                             {barPercent > 0 && (
                               <span
                                 className="block h-1.5 rounded-full transition-opacity duration-150"
@@ -305,7 +302,7 @@ export function CampaignPostsTable({
                               />
                             )}
                           </div>
-                          <span className="text-right font-mono tabular-nums text-foreground md:min-w-12">
+                          <span className="text-right font-mono tabular-nums text-foreground lg:min-w-12">
                             {post.clicks.toLocaleString("en-US")}
                           </span>
                         </div>
@@ -315,10 +312,10 @@ export function CampaignPostsTable({
                   {isOpen && (
                     <TableRow className="bg-muted/20 hover:bg-muted/20">
                       <TableCell
-                        colSpan={isMobile ? 3 : 7}
-                        className="whitespace-normal px-3 py-4 md:px-6 md:py-5"
+                        colSpan={isNarrow ? 3 : 5}
+                        className="whitespace-normal px-3 py-4 lg:px-6 lg:py-5"
                       >
-                        <div className="grid grid-cols-[minmax(0,1fr)] gap-5 md:grid-cols-[minmax(0,1fr)_minmax(220px,300px)]">
+                        <div className="grid grid-cols-[minmax(0,1fr)] gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(220px,300px)]">
                           <div className="space-y-2 min-w-0">
                             <p className="text-xs font-medium text-muted-foreground">
                               Brief
@@ -326,7 +323,7 @@ export function CampaignPostsTable({
                             {post.brief.trim().length > 0 ? (
                               <RichTextContent
                                 markdown={post.brief}
-                                className="text-sm max-md:break-words leading-relaxed text-foreground"
+                                className="text-sm max-lg:break-words leading-relaxed text-foreground"
                               />
                             ) : (
                               <EmptyState
@@ -348,7 +345,7 @@ export function CampaignPostsTable({
                                 target="_blank"
                                 rel="noopener noreferrer"
                                 title={post.trackedLinkDestination}
-                                className="flex min-h-9 max-w-full items-center gap-1.5 font-mono text-xs text-foreground underline-offset-4 hover:underline md:min-h-0"
+                                className="flex min-h-9 max-w-full items-center gap-1.5 font-mono text-xs text-foreground underline-offset-4 hover:underline lg:min-h-0"
                               >
                                 <span className="truncate">
                                   {post.trackedLinkDestination}

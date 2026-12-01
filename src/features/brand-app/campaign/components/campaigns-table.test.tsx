@@ -5,7 +5,7 @@ import { CampaignsTable } from "./campaigns-table";
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }) }));
 
 describe("CampaignsTable", () => {
-  it("hides secondary columns below md so campaign and status fit on a phone", () => {
+  it("keeps campaign and status on a narrow screen and hides the rest", () => {
     const html = renderToString(
       <CampaignsTable
         locale="en-US"
@@ -22,22 +22,45 @@ describe("CampaignsTable", () => {
       />,
     );
 
-    expect(html).toContain("md:min-w-[640px]");
+    expect(html).toContain("table-fixed");
+    expect(html).toContain("lg:min-w-[640px]");
     expect(html).not.toMatch(/\bclass="[^"]*(?<!:)min-w-\[640px\]/);
 
     const heads = [...html.matchAll(/<th\b[^>]*>.*?<\/th>/g)].map((m) => m[0]);
-    expect(heads).toHaveLength(4);
-    expect(heads[0]).not.toContain("md:table-cell");
+    expect(heads.map((head) => head.replace(/<[^>]+>/g, ""))).toEqual([
+      "Campaign",
+      "Status",
+      "Creators",
+      "Target go-live",
+    ]);
     expect(heads[0]).not.toMatch(/(?<![-\w])hidden(?![-\w])/);
-    expect(heads[1]).toContain("hidden");
-    expect(heads[1]).toContain("md:table-cell");
-    expect(heads[2]).toContain("hidden");
-    expect(heads[2]).toContain("md:table-cell");
-    expect(heads[3]).not.toMatch(/(?<![-\w])hidden(?![-\w])/);
+    expect(heads[1]).not.toMatch(/(?<![-\w])hidden(?![-\w])/);
+    expect(heads[2]).toContain("lg:table-cell");
+    expect(heads[3]).toContain("lg:table-cell");
 
-    expect(html).toContain("Vectorbase 2.0 launch");
+    expect(html).toContain('title="Vectorbase 2.0 launch"');
+    expect(html).toContain("5 of 6 posts published");
     expect(html).toContain("Nov 2, 2026");
     expect(html).toMatch(/active/i);
+  });
+
+  it("uses the singular for one post", () => {
+    const html = renderToString(
+      <CampaignsTable
+        locale="en-US"
+        rows={[
+          {
+            id: "cmp_3",
+            name: "One post",
+            status: "active",
+            targetDateIso: null,
+            creators: [],
+            postsPublished: { published: 1, total: 1 },
+          },
+        ]}
+      />,
+    );
+    expect(html).toContain("1 of 1 post published");
   });
 
   it("renders an empty cell when targetDateIso is null", () => {

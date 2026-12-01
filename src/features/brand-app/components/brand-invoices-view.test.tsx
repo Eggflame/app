@@ -35,7 +35,7 @@ describe("BrandInvoicesView", () => {
     expect(html).toMatch(/data-slot="table-container"[^>]*overflow-x-auto/);
   });
 
-  it("lists campaign, status, amount and Pay invoice for phones, and hides the table there", () => {
+  it("lists campaign, status, number, due date, amount and Pay invoice below 1024px, and hides the table there", () => {
     const html = renderToString(
       <BrandInvoicesView
         rows={[sampleRow]}
@@ -45,14 +45,16 @@ describe("BrandInvoicesView", () => {
       />,
     );
 
-    const phoneList = html.match(/<ul[^>]*md:hidden[^>]*>.*?<\/ul>/)?.[0] ?? "";
+    const phoneList = html.match(/<ul[^>]*lg:hidden[^>]*>.*?<\/ul>/)?.[0] ?? "";
     expect(phoneList).toContain("Vectorbase 2.0 launch");
     expect(phoneList).toContain('href="/brand/campaigns/cmp_1"');
     expect(phoneList).toMatch(/overdue/i);
     expect(phoneList).toContain("€18,500.00");
     expect(phoneList).toContain("Pay invoice");
-    expect(phoneList).not.toContain("EGG-0042");
-    expect(html).toMatch(/class="[^"]*max-md:hidden[^"]*"[^>]*>.*<table/);
+    expect(phoneList).toContain("EGG-0042");
+    expect(phoneList).toContain("Nov 20");
+    expect(phoneList).toContain("text-destructive");
+    expect(html).toMatch(/class="[^"]*max-lg:hidden[^"]*"[^>]*>.*<table/);
   });
 
   it("shows only the table empty state when there are no invoices", () => {
@@ -66,7 +68,7 @@ describe("BrandInvoicesView", () => {
     );
 
     expect(html).not.toContain("<ul");
-    expect(html).not.toContain("max-md:hidden");
+    expect(html).not.toContain("max-lg:hidden");
     expect(html).toContain("No invoices yet");
   });
 });

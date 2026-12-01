@@ -16,6 +16,7 @@ import type { BrandInvoiceRow, UnpaidCurrencyTotal } from "../invoices";
 import { BrandPageTitle } from "./brand-headings";
 import {
   BrandInvoiceAction,
+  BrandInvoiceDue,
   createBrandInvoicesColumns,
 } from "./brand-invoices-columns";
 
@@ -85,7 +86,7 @@ export function BrandInvoicesView({
       </header>
 
       {rows.length > 0 && (
-        <ul className="divide-y rounded-lg border md:hidden">
+        <ul className="divide-y rounded-lg border lg:hidden">
           {rows.map((row) => (
             <li
               key={row.id}
@@ -94,11 +95,26 @@ export function BrandInvoicesView({
               <div className="min-w-0 space-y-1.5">
                 <Link
                   href={`/brand/campaigns/${row.campaignId}`}
-                  className="block truncate font-medium text-foreground"
+                  className="block line-clamp-2 font-medium text-foreground wrap-anywhere"
                 >
                   {row.campaignName}
                 </Link>
                 <StatusBadge status={row.status} />
+                {(row.number || row.dueDate) && (
+                  <p className="flex flex-wrap items-center gap-x-1.5 text-xs text-muted-foreground">
+                    {row.number && (
+                      <span className="font-mono tabular-nums wrap-anywhere">
+                        {row.number}
+                      </span>
+                    )}
+                    {row.dueDate && (
+                      <span className="inline-flex items-center gap-1 whitespace-nowrap">
+                        Due
+                        <BrandInvoiceDue row={row} locale={locale} />
+                      </span>
+                    )}
+                  </p>
+                )}
               </div>
               <div className="flex shrink-0 flex-col items-end gap-1.5">
                 <MoneyCell
@@ -115,7 +131,7 @@ export function BrandInvoicesView({
       )}
 
       <DataTable
-        className={rows.length > 0 ? "max-md:hidden" : undefined}
+        className={rows.length > 0 ? "max-lg:hidden" : undefined}
         table={table}
         onRowClick={(row) =>
           router.push(`/brand/campaigns/${row.original.campaignId}`)

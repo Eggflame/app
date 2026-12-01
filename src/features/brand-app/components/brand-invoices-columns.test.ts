@@ -11,10 +11,31 @@ function columnId(column: (typeof columns)[number]) {
 }
 
 describe("brand invoices columns", () => {
-  it("sizes every column so a fixed layout never collapses one to zero", () => {
+  it("gives every column a width or a floor so a fixed layout never collapses one to zero", () => {
     for (const column of columns) {
-      expect(column.size, String(columnId(column))).toBeGreaterThan(0);
+      expect(
+        column.size ?? column.minSize,
+        String(columnId(column)),
+      ).toBeGreaterThan(0);
     }
+  });
+
+  it("fits the content width of a 1024px screen", () => {
+    const width = columns.reduce(
+      (total, column) => total + (column.size ?? column.minSize ?? 0),
+      0,
+    );
+    expect(width).toBeLessThanOrEqual(1024 - 240 - 80);
+  });
+
+  it("puts money last, before the action", () => {
+    expect(columns.map(columnId)).toEqual([
+      "campaignName",
+      "status",
+      "dueDate",
+      "amountDueCents",
+      "actions",
+    ]);
   });
 
   it("leads with the campaign, the column people look for", () => {

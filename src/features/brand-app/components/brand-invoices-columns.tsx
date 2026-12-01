@@ -2,11 +2,13 @@
 
 import type { ColumnDef } from "@tanstack/react-table";
 import { ExternalLink } from "lucide-react";
-import { DateCell } from "@/components/shared/date-cell";
+import { formatDateCellText } from "@/components/shared/date-cell";
+import { IdentityCell } from "@/components/shared/identity-cell";
 import { MoneyCell } from "@/components/shared/money-cell";
 import { Placeholder } from "@/components/shared/placeholder";
 import { StatusBadge } from "@/components/shared/status-badge";
 import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
 import { utcShortDayOptions } from "../home";
 import type { BrandInvoiceRow } from "../invoices";
 
@@ -21,64 +23,12 @@ export function createBrandInvoicesColumns({
     {
       accessorKey: "campaignName",
       header: "Campaign",
-      size: 220,
+      minSize: 180,
       cell: ({ row }) => (
-        <span
-          className="block truncate font-medium text-foreground"
-          title={row.original.campaignName}
-        >
-          {row.original.campaignName}
-        </span>
-      ),
-    },
-    {
-      accessorKey: "number",
-      header: "Invoice",
-      size: 120,
-      cell: ({ row }) =>
-        row.original.number ? (
-          <span className="font-mono text-sm tabular-nums text-muted-foreground">
-            {row.original.number}
-          </span>
-        ) : (
-          <Placeholder tone="muted" />
-        ),
-    },
-    {
-      accessorKey: "issuedAt",
-      header: "Issued",
-      size: 110,
-      cell: ({ row }) => (
-        <DateCell
-          date={row.original.issuedAt}
-          locale={locale}
-          options={
-            row.original.issuedAt
-              ? utcShortDayOptions(row.original.issuedAt)
-              : undefined
-          }
-          className="font-mono text-xs tabular-nums"
-        />
-      ),
-    },
-    {
-      accessorKey: "dueDate",
-      header: "Due",
-      size: 110,
-      cell: ({ row }) => (
-        <DateCell
-          date={row.original.dueDate}
-          locale={locale}
-          options={
-            row.original.dueDate
-              ? utcShortDayOptions(row.original.dueDate)
-              : undefined
-          }
-          className={
-            row.original.isOverdue
-              ? "font-mono text-xs tabular-nums text-destructive font-medium"
-              : "font-mono text-xs tabular-nums"
-          }
+        <IdentityCell
+          primary={row.original.campaignName}
+          secondary={row.original.number}
+          secondaryClassName="font-mono tabular-nums"
         />
       ),
     },
@@ -89,9 +39,15 @@ export function createBrandInvoicesColumns({
       cell: ({ row }) => <StatusBadge status={row.original.status} />,
     },
     {
+      accessorKey: "dueDate",
+      header: "Due",
+      size: 104,
+      cell: ({ row }) => <BrandInvoiceDue row={row.original} locale={locale} />,
+    },
+    {
       accessorKey: "amountDueCents",
       header: () => <div className="text-right">Amount</div>,
-      size: 140,
+      size: 130,
       cell: ({ row }) => (
         <MoneyCell
           amountCents={row.original.amountDueCents}
@@ -115,6 +71,35 @@ export function createBrandInvoicesColumns({
         ) : null,
     },
   ];
+}
+
+function shortDay(date: Date, locale: string): string {
+  return formatDateCellText(date, locale, utcShortDayOptions(date));
+}
+
+export function BrandInvoiceDue({
+  row,
+  locale,
+}: {
+  row: BrandInvoiceRow;
+  locale: string;
+}) {
+  if (!row.dueDate) return <Placeholder tone="muted" />;
+  return (
+    <span
+      title={
+        row.issuedAt ? `Issued ${shortDay(row.issuedAt, locale)}` : undefined
+      }
+      className={cn(
+        "font-mono text-xs tabular-nums",
+        row.isOverdue
+          ? "font-medium text-destructive"
+          : "text-muted-foreground",
+      )}
+    >
+      {shortDay(row.dueDate, locale)}
+    </span>
+  );
 }
 
 export function BrandInvoiceAction({ row }: { row: BrandInvoiceRow }) {

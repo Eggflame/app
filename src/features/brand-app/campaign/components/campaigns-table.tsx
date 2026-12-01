@@ -3,8 +3,9 @@
 import { Megaphone } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { EmptyState } from "@/components/shared/empty-state";
-import { Placeholder } from "@/components/shared/placeholder";
+import { IdentityCell } from "@/components/shared/identity-cell";
 import { StatusBadge } from "@/components/shared/status-badge";
+import { TextCell } from "@/components/shared/text-cell";
 import {
   Table,
   TableBody,
@@ -45,15 +46,17 @@ export function CampaignsTable({
 
   return (
     <div className="w-full overflow-hidden rounded-xl border border-border bg-card">
-      <Table className="max-md:table-fixed md:min-w-[640px]">
+      <Table className="table-fixed lg:min-w-[640px]">
         <TableHeader className="bg-transparent">
           <TableRow className="hover:bg-transparent">
             <TableHead>Campaign</TableHead>
-            <TableHead className="hidden md:table-cell">
+            <TableHead className="w-32">Status</TableHead>
+            <TableHead className="hidden w-[220px] lg:table-cell">
+              Creators
+            </TableHead>
+            <TableHead className="hidden w-[140px] pr-5 lg:table-cell">
               Target go-live
             </TableHead>
-            <TableHead className="hidden md:table-cell">Creators</TableHead>
-            <TableHead className="max-md:w-32 pr-5">Status</TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>
@@ -78,28 +81,24 @@ export function CampaignsTable({
                 }}
               >
                 <TableCell className="py-3.5">
-                  <div className="truncate font-medium text-foreground">
-                    {row.name}
-                  </div>
-                  {row.postsPublished.total > 0 && (
-                    <div className="mt-0.5 truncate text-xs text-muted-foreground tabular-nums">
-                      {row.postsPublished.published} of{" "}
-                      {row.postsPublished.total} posts published
-                    </div>
-                  )}
+                  <IdentityCell
+                    primary={row.name}
+                    secondary={
+                      row.postsPublished.total > 0
+                        ? `${row.postsPublished.published} of ${row.postsPublished.total} ${row.postsPublished.total === 1 ? "post" : "posts"} published`
+                        : null
+                    }
+                    secondaryClassName="tabular-nums"
+                  />
                 </TableCell>
-                <TableCell className="hidden text-muted-foreground tabular-nums md:table-cell">
-                  {targetDate}
-                </TableCell>
-                <TableCell className="hidden text-muted-foreground md:table-cell">
-                  {row.creators.length > 0 ? (
-                    row.creators.join(", ")
-                  ) : (
-                    <Placeholder tone="muted" />
-                  )}
-                </TableCell>
-                <TableCell className="pr-5">
+                <TableCell>
                   <StatusBadge status={row.status} />
+                </TableCell>
+                <TableCell className="hidden lg:table-cell">
+                  <TextCell>{row.creators.join(", ")}</TextCell>
+                </TableCell>
+                <TableCell className="hidden pr-5 text-muted-foreground tabular-nums lg:table-cell">
+                  {targetDate}
                 </TableCell>
               </TableRow>
             );

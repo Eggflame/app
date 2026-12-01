@@ -1,12 +1,12 @@
 import { renderToString } from "react-dom/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { type BrandPostRow, DEFAULT_POST_SORT } from "../view-model";
-import { CampaignPostsTable } from "./campaign-posts-table";
+import { CampaignPostsTable, postDateLabel } from "./campaign-posts-table";
 
-const mobileState = vi.hoisted(() => ({ value: false }));
+const narrowState = vi.hoisted(() => ({ value: false }));
 
 vi.mock("@/hooks/use-mobile", () => ({
-  useIsMobile: () => mobileState.value,
+  useIsBelow: () => narrowState.value,
 }));
 
 function post(overrides: Partial<BrandPostRow>): BrandPostRow {
@@ -48,7 +48,7 @@ function render(
 
 describe("CampaignPostsTable", () => {
   beforeEach(() => {
-    mobileState.value = false;
+    narrowState.value = false;
   });
 
   it("shows a dash, not 'Not tracked', for a post that is not published", () => {
@@ -77,38 +77,67 @@ describe("CampaignPostsTable", () => {
     expect(html.match(/lucide-chevrons-up-down/g)).toHaveLength(2);
   });
 
-  it("hides secondary columns on mobile and shows channel as a subline under the creator", () => {
+  it("groups channel under the creator and keeps status and date on a narrow screen", () => {
     const html = render([
       post({
         status: "published",
         publishedUrl: "https://youtube.com/watch?v=1",
+        publishedAtIso: "2026-11-05T00:00:00.000Z",
+        deadlineIso: "2026-11-01T00:00:00.000Z",
         clicks: 420,
       }),
     ]);
 
-    expect(html).toContain("md:min-w-[680px]");
+    expect(html).toContain("lg:min-w-[680px]");
     expect(html).not.toMatch(/\bclass="[^"]*(?<!:)min-w-\[680px\]/);
 
     const heads = [...html.matchAll(/<th\b[^>]*>.*?<\/th>/g)].map((m) => m[0]);
-    expect(heads).toHaveLength(7);
+    expect(heads.map((head) => head.replace(/<[^>]+>/g, ""))).toEqual([
+      "Creator",
+      "Status",
+      "Date",
+      "Post",
+      "Clicks",
+    ]);
     expect(heads[0]).not.toMatch(/(?<![-\w])hidden(?![-\w])/);
     expect(heads[1]).toMatch(/(?<![-\w])hidden(?![-\w])/);
     expect(heads[2]).toMatch(/(?<![-\w])hidden(?![-\w])/);
-    expect(heads[3]).toMatch(/(?<![-\w])hidden(?![-\w])/);
-    expect(heads[4]).toMatch(/(?<![-\w])hidden(?![-\w])/);
-    expect(heads[5]).not.toMatch(/(?<![-\w])hidden(?![-\w])/);
-    expect(heads[6]).not.toMatch(/(?<![-\w])hidden(?![-\w])/);
+    expect(heads[3]).not.toMatch(/(?<![-\w])hidden(?![-\w])/);
+    expect(heads[4]).not.toMatch(/(?<![-\w])hidden(?![-\w])/);
 
     const firstCell = html.match(/<td[^>]*>.*?<\/td>/)?.[0] ?? "";
     expect(firstCell).toContain("Marcus Lee");
     expect(firstCell).toContain("YouTube");
-    expect(firstCell).toContain("md:hidden");
+    expect(firstCell).toContain("lg:hidden");
+    expect(firstCell).toContain("Published");
+    expect(firstCell).toContain("Published Nov 5");
     expect(html).toContain("View post");
     expect(html).toContain("420");
   });
 
-  it("keeps the expanded brief inside the viewport with mobile colSpan", () => {
-    mobileState.value = true;
+  it("shows the deadline until the post has a publish date", () => {
+    expect(
+      postDateLabel(
+        { deadlineIso: "2026-12-10T00:00:00.000Z", publishedAtIso: null },
+        "en-US",
+      ),
+    ).toBe("Due Dec 10");
+    expect(
+      postDateLabel(
+        {
+          deadlineIso: "2026-12-10T00:00:00.000Z",
+          publishedAtIso: "2026-12-08T00:00:00.000Z",
+        },
+        "en-US",
+      ),
+    ).toBe("Published Dec 8");
+    expect(
+      postDateLabel({ deadlineIso: null, publishedAtIso: null }, "en-US"),
+    ).toBeNull();
+  });
+
+  it("keeps the expanded brief inside the viewport with the narrow colSpan", () => {
+    narrowState.value = true;
     const html = render(
       [
         post({
