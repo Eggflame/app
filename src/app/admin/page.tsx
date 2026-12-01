@@ -11,6 +11,7 @@ import { Heading } from "@/components/shared/navigation/heading";
 import { stripeDashboardUrl } from "@/config/stripe";
 import { getRecentCampaigns } from "@/features/campaigns/db";
 import { getAllInvoices, toEnrichedInvoices } from "@/features/invoices/db";
+import { summarizeOutstandingInvoices } from "@/features/invoices/outstanding";
 import {
   buildBalanceRows,
   unheldReadyTotals,
@@ -43,18 +44,13 @@ export default async function AdminPage() {
       ? (balanceSummary?.available[pendingSummary.currency.toUpperCase()] ?? 0)
       : null;
 
-  const unpaidInvoices = invoices.filter(
-    (inv) => inv.status !== "paid" && inv.status !== "void",
-  );
-  const unpaidTotal = unpaidInvoices.reduce(
-    (sum, inv) => sum + inv.amountDue,
-    0,
-  );
+  const outstanding = summarizeOutstandingInvoices(invoices);
 
   const queue = buildQueue({
-    unpaidCount: unpaidInvoices.length,
-    unpaidTotal,
-    invoiceCurrency: invoices[0]?.currency ?? "eur",
+    unpaidCount: outstanding.count,
+    unpaidTotal: outstanding.total,
+    invoiceCurrency: outstanding.currency,
+    invoiceOtherCurrencies: outstanding.otherCurrencies,
     pendingPayoutCount: pendingSummary.count,
     pendingPayoutTotal: pendingSummary.total,
     payoutCurrency: pendingSummary.currency,

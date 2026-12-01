@@ -5,6 +5,7 @@ const baseQueueInput = {
   unpaidCount: 0,
   unpaidTotal: 0,
   invoiceCurrency: "EUR",
+  invoiceOtherCurrencies: 0,
   pendingPayoutCount: 0,
   pendingPayoutTotal: 0,
   payoutCurrency: "EUR",
@@ -89,6 +90,17 @@ describe("buildQueue", () => {
   it("uses the singular invoice noun for a count of one", () => {
     const invoices = row("invoices", { unpaidCount: 1, unpaidTotal: 5_000 });
     expect(invoices.meta).toBe("Across 1 unpaid invoice");
+  });
+
+  it("names the other currencies instead of adding them into the total", () => {
+    const invoices = row("invoices", {
+      unpaidCount: 3,
+      unpaidTotal: 120_000,
+      invoiceCurrency: "USD",
+      invoiceOtherCurrencies: 1,
+    });
+    expect(invoices.title).toBe("$1,200.00 outstanding");
+    expect(invoices.meta).toBe("Across 3 unpaid invoices (+1 other currency)");
   });
 
   it("shows a muted, unlinked payouts row when nothing is pending", () => {

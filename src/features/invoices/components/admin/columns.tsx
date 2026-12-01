@@ -6,6 +6,7 @@ import { DateCell } from "@/components/shared/date-cell";
 import { MoneyCell } from "@/components/shared/money-cell";
 import { StatusBadge } from "@/components/shared/status-badge";
 import type { EnrichedInvoice } from "@/features/invoices/db";
+import { invoiceListAmountCents } from "@/features/invoices/outstanding";
 
 const INVOICE_STATUS_PRIORITY: Record<string, number> = {
   draft: 0,
@@ -87,21 +88,13 @@ export const columns: ColumnDef<EnrichedInvoice>[] = [
     header: ({ column }) => (
       <DataTableColumnHeader column={column} label="Amount" align="right" />
     ),
-    cell: ({ row, table }) => {
-      // Stripe drafts report amount_due = 0 until finalized; fall back to the
-      // campaign total so the column stays meaningful for draft rows.
-      const amount =
-        row.original.status === "draft" && row.original.amountDue === 0
-          ? row.original.campaign.totalCents
-          : row.original.amountDue;
-      return (
-        <MoneyCell
-          amountCents={amount}
-          currency={row.original.currency}
-          showCurrencyCode={table.options.meta?.showCurrencyCode}
-        />
-      );
-    },
+    cell: ({ row, table }) => (
+      <MoneyCell
+        amountCents={invoiceListAmountCents(row.original)}
+        currency={row.original.currency}
+        showCurrencyCode={table.options.meta?.showCurrencyCode}
+      />
+    ),
     meta: {
       label: "Amount",
     },

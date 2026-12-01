@@ -1,4 +1,5 @@
 import { Banknote, FileText, type LucideIcon } from "lucide-react";
+import { OUTSTANDING_INVOICES_HREF } from "@/features/invoices/outstanding";
 import { computeBalanceShortfall } from "@/features/payouts/balance-shortfall";
 import { formatCurrency } from "@/lib/format";
 
@@ -28,6 +29,7 @@ export function buildQueue({
   unpaidCount,
   unpaidTotal,
   invoiceCurrency,
+  invoiceOtherCurrencies,
   pendingPayoutCount,
   pendingPayoutTotal,
   payoutCurrency,
@@ -37,6 +39,7 @@ export function buildQueue({
   unpaidCount: number;
   unpaidTotal: number;
   invoiceCurrency: string;
+  invoiceOtherCurrencies: number;
   pendingPayoutCount: number;
   pendingPayoutTotal: number;
   payoutCurrency: string;
@@ -57,8 +60,8 @@ export function buildQueue({
       : {
           key: "invoices",
           title: `${formatCurrency(unpaidTotal, invoiceCurrency)} outstanding`,
-          meta: `Across ${unpaidCount} unpaid invoice${unpaidCount === 1 ? "" : "s"}`,
-          href: "/admin/invoices?status=draft,open",
+          meta: `Across ${unpaidCount} unpaid invoice${unpaidCount === 1 ? "" : "s"}${otherCurrenciesSuffix(invoiceOtherCurrencies)}`,
+          href: OUTSTANDING_INVOICES_HREF,
           icon: FileText,
           tone: "warning" as const,
         },
@@ -70,6 +73,11 @@ export function buildQueue({
       payoutAvailableBalanceCents,
     }),
   ];
+}
+
+function otherCurrenciesSuffix(count: number): string {
+  if (count === 0) return "";
+  return ` (+${count} other currenc${count === 1 ? "y" : "ies"})`;
 }
 
 function buildPayoutsRow({
@@ -95,10 +103,7 @@ function buildPayoutsRow({
       tone: "muted",
     };
   }
-  const countMeta =
-    payoutOtherCurrencies > 0
-      ? `Across ${pendingPayoutCount} pending payout${pendingPayoutCount === 1 ? "" : "s"} (+${payoutOtherCurrencies} other currenc${payoutOtherCurrencies === 1 ? "y" : "ies"})`
-      : `Across ${pendingPayoutCount} pending payout${pendingPayoutCount === 1 ? "" : "s"}`;
+  const countMeta = `Across ${pendingPayoutCount} pending payout${pendingPayoutCount === 1 ? "" : "s"}${otherCurrenciesSuffix(payoutOtherCurrencies)}`;
   const shortfall =
     payoutAvailableBalanceCents != null
       ? computeBalanceShortfall({
