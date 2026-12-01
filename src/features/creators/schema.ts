@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { NAME_MAX_LENGTH, NAME_TOO_LONG_MESSAGE } from "@/lib/name-length";
 
 const httpUrl = (error: string) => z.url({ protocol: /^https?$/, error });
 
@@ -78,7 +79,10 @@ export type UpdateCreatorSettingsInput = z.infer<
 
 export const creatorProfileSchema = z.object({
   organizationId: z.string(),
-  name: z.string().min(2, "Name must be at least 2 characters"),
+  name: z
+    .string()
+    .min(2, "Name must be at least 2 characters")
+    .max(NAME_MAX_LENGTH, NAME_TOO_LONG_MESSAGE),
   slug: z.string().min(2, "Slug must be at least 2 characters"),
   linkedin: httpUrl("Invalid LinkedIn URL").optional().or(z.literal("")),
   youtube: httpUrl("Invalid YouTube URL").optional().or(z.literal("")),

@@ -38,6 +38,13 @@ exception list in `src/lib/component-canon.ts`.
 - [ ] Date columns use `DateCell`, not ad-hoc `formatDate` in a cell
 - [ ] Missing scalars render `Placeholder` (en dash), never a hand-typed
       em dash or bare hyphen
+- [ ] The first data column uses `IdentityCell`; a parent name sits on its
+      second line, not in its own column
+- [ ] Other user text uses `TextCell`, never bare text in a cell
+- [ ] A status with a date or detail uses `StateCell`
+- [ ] Columns follow the order select, identity, state, facts, date, money,
+      action; the identity column has `minSize` and no `size`
+- [ ] No icon labels text in a cell
 
 ## Empty states
 

@@ -17,7 +17,11 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { getColumnPinningStyle, isTableFiltered } from "@/lib/data-table";
+import {
+  getColumnPinningStyle,
+  getFixedTableMinWidth,
+  isTableFiltered,
+} from "@/lib/data-table";
 import { cn } from "@/lib/utils";
 
 const INTERACTIVE_SELECTORS =
@@ -49,11 +53,23 @@ export function DataTable<TData>({
   ...props
 }: DataTableProps<TData>) {
   const explicitSizes = new Map<string, number>();
+  const minSizes = new Map<string, number>();
   for (const def of table.options.columns) {
     const id =
       def.id ?? ("accessorKey" in def ? String(def.accessorKey) : undefined);
-    if (id != null && def.size != null) explicitSizes.set(id, def.size);
+    if (id == null) continue;
+    if (def.size != null) explicitSizes.set(id, def.size);
+    if (def.minSize != null) minSizes.set(id, def.minSize);
   }
+  const isFixed = explicitSizes.size > 0;
+  const minWidth = isFixed
+    ? getFixedTableMinWidth(
+        table.getVisibleLeafColumns().map((column) => ({
+          size: explicitSizes.get(column.id),
+          minSize: minSizes.get(column.id),
+        })),
+      )
+    : undefined;
 
   const canGlobalFilter = table
     .getAllColumns()
@@ -73,7 +89,7 @@ export function DataTable<TData>({
     >
       {children}
       <div className="overflow-hidden rounded-lg border border-border/60 shadow-sm">
-        <Table className={cn(explicitSizes.size > 0 && "table-fixed")}>
+        <Table className={cn(isFixed && "table-fixed")} style={{ minWidth }}>
           <TableHeader>
             {table.getHeaderGroups().map((headerGroup) => (
               <TableRow key={headerGroup.id}>

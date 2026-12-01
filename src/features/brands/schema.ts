@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { isEuTaxCountry } from "@/features/brands/eu-tax";
+import { NAME_MAX_LENGTH, NAME_TOO_LONG_MESSAGE } from "@/lib/name-length";
 
 export const currencySchema = z
   .string()
@@ -70,7 +71,10 @@ export type AdminBillingInfoInput = z.infer<typeof adminBillingInfoSchema>;
 // don't pick it. Currency, billingEmail, and billingAddress are required so
 // the brand is invoice-ready from creation (no half-stub records).
 export const createBrandSchema = z.object({
-  name: z.string().min(2, "Name must be at least 2 characters"),
+  name: z
+    .string()
+    .min(2, "Name must be at least 2 characters")
+    .max(NAME_MAX_LENGTH, NAME_TOO_LONG_MESSAGE),
   ownerEmail: z.email("Invalid contact email address"),
   ownerName: z.string().min(2, "Contact name must be at least 2 characters"),
   billingEmail: z.email("Invalid billing email address"),
@@ -90,7 +94,10 @@ export type CreateBrandInput = z.infer<typeof createBrandSchema>;
 
 export const brandProfileSchema = z.object({
   organizationId: z.string(),
-  name: z.string().min(2, "Name must be at least 2 characters"),
+  name: z
+    .string()
+    .min(2, "Name must be at least 2 characters")
+    .max(NAME_MAX_LENGTH, NAME_TOO_LONG_MESSAGE),
   slug: z.string().min(2, "Slug must be at least 2 characters"),
   website: z.url("Invalid URL").optional().or(z.literal("")),
 });

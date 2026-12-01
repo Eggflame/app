@@ -314,7 +314,7 @@ Tailwind scale. Common rhythms:
   `size="sm"` variant drops to 16px.
 - **Dialogs:** 24px padding, 20px gaps, `sm:max-w-md`.
 - **Tables:** dense — 44px header rows, 48px body rows, 12px horizontal cell
-  padding.
+  padding. A row grows to about 56px when its identity cell has a second line.
 - **Controls:** buttons and inputs are **32px** (`h-(--control-height)`),
   small buttons 28px. On a coarse pointer they grow to 36px and 32px
   (`--control-height` and `--control-height-sm`). Inputs pad `4px 10px`.
@@ -445,6 +445,27 @@ per column.
   (`getLocale()`). Client-only column files (already `"use client"`) omit
   `locale`, and it resolves from the `locale` cookie via `useClientLocale`,
   deferred a tick past hydration so SSR and the first client paint match.
+- **Identity cells (`IdentityCell`):** the first data column of a table. The
+  row's name in medium weight, and the parent or qualifier (the brand of a
+  campaign, the campaign of a payout, an invoice number, an email) as a muted
+  12px second line in the same cell, never in its own column. It truncates
+  with a `title`; `overflow="wrap"` is for phone lists, where no hover exists.
+- **Text cells (`TextCell`):** any other user text in a column. Truncates with
+  a `title`. A bare `{row.original.name}` in a cell is a canon violation,
+  because under `table-fixed` it paints over the next column.
+- **State cells (`StateCell`):** a `StatusBadge` plus an optional muted detail
+  that belongs to that status (the release date of a released payout, the paid
+  date of paid work). The detail does not get its own column.
+- **Column order:** select, identity, state, facts, one date, money, action.
+  Money is the last data column and is never truncated. A column header names
+  the entity ("Campaign", "Creator"), not "Name".
+- **Column widths:** the identity column is the flexible one: it sets a
+  `minSize` and no `size`. Status, date, money and action columns set a
+  `size`. `DataTable` sums these into a table minimum width, so a narrow
+  container scrolls the table instead of crushing the flexible column to zero.
+- **Icons in cells:** an icon appears in a cell only when it is the value
+  (a platform logo, a flag), a warning, or an external-link mark. An icon
+  never labels text.
 - **Placeholder (`Placeholder`):** the single glyph for "this value is
   absent," an **en dash** (`–`), never an em dash (banned everywhere in this
   codebase). Three tones cover every existing call site: `default` (bare),

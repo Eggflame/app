@@ -44,6 +44,21 @@ export const CANON_COMPONENTS: CanonComponent[] = [
     sourceFile: "components/shared/date-cell.tsx",
   },
   {
+    name: "IdentityCell",
+    importPath: "@/components/shared/identity-cell",
+    sourceFile: "components/shared/identity-cell.tsx",
+  },
+  {
+    name: "TextCell",
+    importPath: "@/components/shared/text-cell",
+    sourceFile: "components/shared/text-cell.tsx",
+  },
+  {
+    name: "StateCell",
+    importPath: "@/components/shared/state-cell",
+    sourceFile: "components/shared/state-cell.tsx",
+  },
+  {
     name: "EmptyState",
     importPath: "@/components/shared/empty-state",
     sourceFile: "components/shared/empty-state.tsx",
@@ -120,6 +135,17 @@ export const CANON_RULES: CanonRule[] = [
       /\bColumnDef\b/.test(source) && /\bformatDate\(/.test(source),
   },
   {
+    id: "hand-rolled-name-cell",
+    label:
+      "bare text in a table column cell instead of IdentityCell or TextCell, so a long value paints over the next column",
+    replaces: "IdentityCell",
+    check: (source) =>
+      /\bColumnDef\b/.test(source) &&
+      /<(div|span)(\s+className="(font-medium|text-muted-foreground)")?>\s*\{row\.original\.[\w.?]*name\b/i.test(
+        source,
+      ),
+  },
+  {
     id: "em-dash-placeholder",
     label:
       "hand-typed em dash used as a missing-value placeholder instead of Placeholder",
@@ -139,11 +165,20 @@ export const CANON_EXCEPTIONS: Record<string, string[]> = {
   "features/campaigns/components/admin/campaigns-sub-columns.tsx": [
     "em-dash-placeholder",
     "adhoc-date-in-columns",
+    "hand-rolled-name-cell",
   ],
+  "features/creators/components/admin/creators-data-table.tsx": [
+    "hand-rolled-name-cell",
+  ],
+  "features/invoices/components/admin/columns.tsx": ["hand-rolled-name-cell"],
   "features/notifications/components/notification-bell-popover.tsx": [
     "hand-rolled-empty-state",
   ],
-  "features/platform/components/members-columns.tsx": ["adhoc-date-in-columns"],
+  "features/payouts/components/admin/columns.tsx": ["hand-rolled-name-cell"],
+  "features/platform/components/members-columns.tsx": [
+    "adhoc-date-in-columns",
+    "hand-rolled-name-cell",
+  ],
 };
 
 /** This module's own path, relative to src/. Its regex literals contain the

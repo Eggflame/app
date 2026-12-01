@@ -95,3 +95,19 @@ export function isTableFiltered({
     (canGlobalFilter && (globalFilter?.length ?? 0) > 0)
   );
 }
+
+export const FLEXIBLE_COLUMN_MIN_WIDTH = 160;
+
+/**
+ * Under `table-fixed`, a column without a width only gets what the sized
+ * columns leave, down to zero. This floor makes the table scroll instead.
+ */
+export function getFixedTableMinWidth(
+  columns: { size?: number; minSize?: number }[],
+): number {
+  return columns.reduce(
+    (total, column) =>
+      total + (column.size ?? column.minSize ?? FLEXIBLE_COLUMN_MIN_WIDTH),
+    0,
+  );
+}

@@ -3,8 +3,10 @@ import { describe, expect, it } from "vitest";
 import { dataTableConfig } from "@/config/data-table";
 import type { FilterVariant } from "@/types/data-table";
 import {
+  FLEXIBLE_COLUMN_MIN_WIDTH,
   getDefaultFilterOperator,
   getFilterOperators,
+  getFixedTableMinWidth,
   isTableFiltered,
 } from "./data-table";
 
@@ -152,5 +154,30 @@ describe("isTableFiltered", () => {
         canGlobalFilter: true,
       }),
     ).toBe(false);
+  });
+});
+
+describe("getFixedTableMinWidth", () => {
+  it("gives every unsized column a floor so it cannot shrink to nothing", () => {
+    const deliverables = [
+      {},
+      {},
+      { size: 140 },
+      { size: 112 },
+      { size: 104 },
+      { size: 120 },
+      { size: 100 },
+    ];
+    expect(getFixedTableMinWidth(deliverables)).toBe(
+      576 + 2 * FLEXIBLE_COLUMN_MIN_WIDTH,
+    );
+  });
+
+  it("uses a column's own minimum when it declares one", () => {
+    expect(getFixedTableMinWidth([{ minSize: 240 }, { size: 100 }])).toBe(340);
+  });
+
+  it("prefers the fixed size over the minimum", () => {
+    expect(getFixedTableMinWidth([{ size: 56, minSize: 240 }])).toBe(56);
   });
 });

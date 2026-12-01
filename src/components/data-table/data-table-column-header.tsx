@@ -56,7 +56,7 @@ export function DataTableColumnHeader<TData, TValue>({
   const trigger = (
     <DropdownMenuTrigger
       className={cn(
-        "group flex h-8 min-w-0 items-center gap-1.5 rounded-md px-2 py-1.5 hover:bg-accent focus:outline-none focus:ring-1 focus:ring-ring data-[state=open]:bg-accent [&_svg]:size-3.5 [&_svg]:shrink-0 [&_svg]:text-muted-foreground",
+        "group flex h-8 min-w-0 items-center gap-1.5 rounded-md px-2 py-1.5 uppercase hover:bg-accent focus:outline-none focus:ring-1 focus:ring-ring data-[state=open]:bg-accent [&_svg]:size-3.5 [&_svg]:shrink-0 [&_svg]:text-muted-foreground",
         align === "right" && "-mr-2 flex-row-reverse",
         align === "left" && "-ml-2",
         className,

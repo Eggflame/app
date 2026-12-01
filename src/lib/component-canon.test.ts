@@ -162,6 +162,44 @@ describe("adhoc-date-in-columns", () => {
   });
 });
 
+describe("hand-rolled-name-cell", () => {
+  const check = rule("hand-rolled-name-cell").check;
+
+  it("flags a bare name in a column cell", () => {
+    const snippet = `
+      const columns: ColumnDef<Row>[] = [
+        { cell: ({ row }) => <div className="font-medium">{row.original.name}</div> },
+      ];
+    `;
+    expect(check(snippet)).toBe(true);
+  });
+
+  it("flags a bare related name with no class", () => {
+    const snippet = `
+      const columns: ColumnDef<Row>[] = [
+        { cell: ({ row }) => <div>{row.original.creator?.name ?? <Placeholder />}</div> },
+      ];
+    `;
+    expect(check(snippet)).toBe(true);
+  });
+
+  it("passes the shared cells", () => {
+    const snippet = `
+      const columns: ColumnDef<Row>[] = [
+        { cell: ({ row }) => <IdentityCell primary={row.original.name} /> },
+        { cell: ({ row }) => <TextCell>{row.original.brandName}</TextCell> },
+      ];
+    `;
+    expect(check(snippet)).toBe(false);
+  });
+
+  it("ignores files that are not column definitions", () => {
+    expect(
+      check('<div className="font-medium">{row.original.name}</div>'),
+    ).toBe(false);
+  });
+});
+
 describe("em-dash-placeholder", () => {
   const check = rule("em-dash-placeholder").check;
 

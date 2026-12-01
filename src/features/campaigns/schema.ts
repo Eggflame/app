@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { NAME_MAX_LENGTH, NAME_TOO_LONG_MESSAGE } from "@/lib/name-length";
 
 export const CAMPAIGN_STATUSES = [
   "draft",
@@ -62,7 +63,10 @@ export const getCampaignsSchema = z.object({
 export type CampaignSchemaOptions = z.infer<typeof getCampaignsSchema>;
 
 export const createCampaignFieldsSchema = z.object({
-  name: z.string().min(1, "Name is required"),
+  name: z
+    .string()
+    .min(1, "Name is required")
+    .max(NAME_MAX_LENGTH, NAME_TOO_LONG_MESSAGE),
   brief: z.string().max(50_000).optional(),
   internalNotes: z.string().max(50_000).optional(),
   referenceId: z.string().optional(),
@@ -90,7 +94,11 @@ export type UpdateLineItemSnapshotInput = z.infer<
 >;
 
 export const updateCampaignFieldsSchema = z.object({
-  name: z.string().min(1).optional(),
+  name: z
+    .string()
+    .min(1)
+    .max(NAME_MAX_LENGTH, NAME_TOO_LONG_MESSAGE)
+    .optional(),
   brief: z.string().max(50_000).nullable().optional(),
   internalNotes: z.string().max(50_000).nullable().optional(),
   referenceId: z.string().nullable().optional(),
