@@ -1,0 +1,98 @@
+---
+name: sandbox
+description: Look at a change in the running Eggflame app. One command takes screenshots of any route at desktop and phone size in light and dark, and one short script clicks through a flow with screenshots and a video. Use it to verify any UI or flow change, to make before-and-after evidence for a PR, or when asked to show a page.
+---
+
+# Sandbox
+
+The sandbox is this worktree's own copy of the app: `next dev` with hot reload, an in-memory MongoDB, fake Stripe and seeded data. `docs/engineering/testing.md` explains how it works.
+
+## Start
+
+```sh
+pnpm sandbox start   # about 7 s, or instant when it runs already
+```
+
+- It prints `.sandbox/demo.json`: `baseUrl`, `fakeServicesUrl`, the `personas` and the `seeded` ids.
+- Each worktree gets its own ports. Never set a port and never copy a URL from another worktree.
+- It stops itself after 30 minutes without `next dev` output. Set `SANDBOX_IDLE_MINUTES` to change that. Start it again when you need it.
+- Never use `pnpm dev` to verify. It needs a real `.env` and database.
+
+## Look: screenshots
+
+```sh
+pnpm sandbox:shots --out <absolute dir> [--persona brand] [--record] /admin/payouts /admin/campaigns/<id>
+```
+
+- One PNG per route, size and theme: `<route>--<desktop|phone>--<light|dark>.png`. Desktop is 1440x900 and phone is 375x667.
+- It waits until the page is ready, so the files never show a skeleton.
+- It exits 1 when the page or a scroll container scrolls sideways, and it prints the element.
+- `--record` adds a scroll-through `.webm` per route and size.
+- Pass every route in one call. Ten routes take about 7 s.
+- For before and after, run it once before your first edit and once after, into two folders.
+
+## Act: a flow
+
+Write one script per flow in `.sandbox/flows/`. Git ignores that folder.
+
+```ts
+import { visit } from "../../tests/sandbox/browser";
+import { runFlow } from "../../tests/sandbox/flow";
+
+runFlow(
+  { name: "payouts-search", out: process.argv[2], viewport: "phone" },
+  async ({ page, shot }) => {
+    await visit(page, "/admin/payouts");
+    await page.getByPlaceholder("Search payouts...").fill("Sandbox");
+    await page.getByText("Sandbox Creator").waitFor();
+    await shot("filtered");
+  },
+);
+```
+
+```sh
+pnpm exec tsx .sandbox/flows/payouts-search.ts <absolute dir>
+```
+
+- `page` is a Playwright page, logged in as `persona` (default `admin`). The run writes one `.webm` of the whole flow.
+- Use `visit()` to navigate. It waits until the page is ready.
+- After a click, wait for the result you expect to see, then call `shot()`. Wait for the new text, not for the old element to go.
+- Never add a fixed wait. When a wait times out, the selector or the app is wrong.
+- Use the selector helpers in `tests/helpers/ui.ts` for tabs, toasts, comboboxes and confirm dialogs.
+- When the flow proves behavior that must stay, turn it into a spec in `tests/e2e/`.
+
+## Explore
+
+Use agent-browser only to find out what is on a page, for example which roles and labels a flow script can use.
+
+```sh
+pnpm sandbox open /admin/payouts             # as admin
+pnpm sandbox open /brand --persona brand     # as brand
+```
+
+- It logs in, opens the route, waits until the page is ready and prints the snapshot. It needs `agent-browser` on PATH.
+- Each sandbox has its own browser session, `sandbox-<app port>`. Close it with `agent-browser close --session sandbox-<app port>`.
+
+Then write the flow. Do not click through a flow by hand with agent-browser.
+
+## Personas and data
+
+| Persona | Login | Lands on |
+|---|---|---|
+| `admin` | `admin@eggflame.com` | `/admin` |
+| `brand` | `maya@vectorbase.dev`, owner of Vectorbase | `/brand` |
+
+- There is no creator persona. To verify `/creator`, add one to the `default` scenario in `tests/sandbox/scenarios.ts` and `tests/sandbox/seed.ts`.
+- The `default` scenario seeds Acme Brand, Sandbox Creator and the active campaign "Acme Launch" with an open invoice and a pending payout, plus the Vectorbase brand demo.
+- A flow changes the data. Run `pnpm sandbox reset` before a flow that needs the seeded start. Read `demo.json` again after it.
+- To drive fake Stripe (pay an invoice, set the balance, fail the next call), post to `<fakeServicesUrl>/__control/<operation>`. The operations are in `tests/fakes/control.ts`.
+
+## Show it
+
+Show the files in the thread with the `file-pr` skill's `evidence-page.py`. A path alone is not evidence.
+
+## When it fails
+
+- `start` fails or hangs: read `.sandbox/sandbox.log`.
+- `pnpm sandbox:shots` exits 1 with a list of elements: the page or a scroll container scrolls sideways. Fix the layout, then run it again.
+- A flow times out after 10 s on one step: the selector or the app is wrong. Run `pnpm sandbox open <route>` to see the real roles and labels.

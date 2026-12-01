@@ -4,9 +4,11 @@
     "src/scripts/*.ts",
     "tests/sandbox/daemon.ts",
     "tests/sandbox/seed.ts",
+    "tests/sandbox/flow.ts",
     "tests/setup/seed-admin.ts"
   ],
   "ignore": ["services/**"],
+  "ignoreBinaries": ["agent-browser"],
   "ignoreDependencies": ["pino-pretty"],
   "ignoreExportsUsedInFile": true,
   "ignoreIssues": {

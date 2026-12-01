@@ -1,4 +1,5 @@
 import { type ChildProcess, spawn } from "node:child_process";
+import path from "node:path";
 import { MongoMemoryReplSet } from "mongodb-memory-server";
 import { type FakeServices, startFakeServices } from "../fakes";
 import { MONGO_REPLICA_SET } from "../setup/sandbox";
@@ -28,6 +29,9 @@ let fakes: FakeServices | undefined;
 let redirect: ChildProcess | undefined;
 let app: ChildProcess | undefined;
 let shuttingDown = false;
+let lastActivityAt = Date.now();
+
+const IDLE_MS = Number(process.env.SANDBOX_IDLE_MINUTES ?? 30) * 60_000;
 
 const log = (message: string) => console.log(`[sandbox] ${message}`);
 
@@ -44,9 +48,7 @@ const shutdown = async (code: number) => {
   process.exit(code);
 };
 
-const main = async () => {
-  const startedAt = Date.now();
-
+const startDatabase = async () => {
   log(`starting MongoDB replica set on port ${SANDBOX_MONGO_PORT}`);
   replSet = await MongoMemoryReplSet.create({
     replSet: { name: MONGO_REPLICA_SET, count: 1, dbName: SANDBOX_DB_NAME },
@@ -62,10 +64,10 @@ const main = async () => {
     cwd: ROOT_DIR,
     env,
   });
+  log("database ready");
+};
 
-  log(`starting fake external services on port ${SANDBOX_FAKE_PORT}`);
-  fakes = await startFakeServices(SANDBOX_FAKE_PORT);
-
+const startRedirect = async () => {
   log("installing the redirect service");
   await run("pnpm", ["install", "--frozen-lockfile"], {
     cwd: `${ROOT_DIR}/${REDIRECT_SERVICE_DIR}`,
@@ -89,20 +91,48 @@ const main = async () => {
   );
   redirect.on("exit", (code) => shutdown(code ?? 1));
   await waitUntilAnswers(`${SANDBOX_SHORT_LINK_BASE_URL}/health`, 15_000);
+  log("redirect service ready");
+};
 
+const startApp = async () => {
   log(`starting next dev on ${SANDBOX_BASE_URL}`);
   app = spawn(
-    "pnpm",
-    ["exec", "next", "dev", "--turbo", "-p", String(sandboxAppEnv.PORT)],
-    { cwd: ROOT_DIR, env, stdio: "inherit" },
+    path.join(ROOT_DIR, "node_modules/.bin/next"),
+    ["dev", "--turbo", "-p", String(sandboxAppEnv.PORT)],
+    { cwd: ROOT_DIR, env, stdio: ["ignore", "pipe", "pipe"] },
   );
+  for (const stream of [app.stdout, app.stderr]) {
+    stream?.on("data", (chunk: Buffer) => {
+      lastActivityAt = Date.now();
+      process.stdout.write(chunk);
+    });
+  }
   app.on("exit", (code) => shutdown(code ?? 1));
   await waitUntilAnswers(`${SANDBOX_BASE_URL}/login`, 180_000);
+  log("app ready");
+};
 
-  log('seeding scenario "default"');
-  await seedScenario("default");
+const main = async () => {
+  const startedAt = Date.now();
+
+  log(`starting fake external services on port ${SANDBOX_FAKE_PORT}`);
+  fakes = await startFakeServices(SANDBOX_FAKE_PORT);
+
+  await Promise.all([
+    startApp(),
+    startDatabase().then(() => {
+      log('seeding scenario "default"');
+      return Promise.all([startRedirect(), seedScenario("default")]);
+    }),
+  ]);
 
   log(`ready in ${Math.round((Date.now() - startedAt) / 1000)} s`);
+
+  setInterval(() => {
+    if (Date.now() - lastActivityAt < IDLE_MS) return;
+    log("idle, stopping");
+    void shutdown(0);
+  }, 30_000).unref();
 };
 
 for (const signal of ["SIGINT", "SIGTERM"] as const) {

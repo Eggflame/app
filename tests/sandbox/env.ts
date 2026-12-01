@@ -3,13 +3,14 @@ import {
   FAKE_PORT,
   MONGO_PORT,
   MONGO_REPLICA_SET,
+  PORT_BLOCK,
   portFromEnv,
   SHORT_LINK_PORT,
   sandboxEnv,
 } from "../setup/sandbox";
 
-const OFFSET = 100;
-const MONGO_OFFSET = 1;
+const OFFSET = PORT_BLOCK ? 10 : 100;
+const MONGO_OFFSET = PORT_BLOCK ? 10 : 1;
 
 export const SANDBOX_MONGO_PORT = portFromEnv(
   "SANDBOX_MONGO_PORT",

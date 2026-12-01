@@ -4,6 +4,7 @@ import { readFile, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
 import { z } from "zod";
+import { open } from "./open";
 import { DEMO_FILE, LOG_FILE, PID_FILE, ROOT_DIR, SANDBOX_DIR } from "./paths";
 import { answers, seedScenario } from "./process";
 
@@ -61,7 +62,7 @@ const spawnDaemon = async () => {
   return daemon.pid;
 };
 
-const start = async () => {
+const start = async (_args: string[] = []) => {
   const running = await runningDemo();
   if (running) return running;
 
@@ -79,12 +80,12 @@ const start = async () => {
     }
     const demo = await runningDemo();
     if (demo) return demo;
-    await delay(1_000);
+    await delay(100);
   }
   throw new Error(`the sandbox did not get ready in time, see ${LOG_FILE}`);
 };
 
-const stop = async () => {
+const stop = async (_args: string[] = []) => {
   const pid = await readPid();
   if (pid && isAlive(pid)) {
     process.kill(pid, "SIGTERM");
@@ -98,14 +99,14 @@ const stop = async () => {
   return pid ? "stopped" : "not running";
 };
 
-const status = async () => {
+const status = async (_args: string[] = []) => {
   const demo = await runningDemo();
   if (demo) return demo;
   process.exitCode = 1;
   return "not running";
 };
 
-const reset = async (scenario = "default") => {
+const reset = async ([scenario = "default"]: string[]) => {
   if (!(await runningDemo())) {
     throw new Error("the sandbox is not running, run `pnpm sandbox start`");
   }
@@ -113,22 +114,25 @@ const reset = async (scenario = "default") => {
   return readFile(DEMO_FILE, "utf8");
 };
 
-const commands: Record<string, (arg?: string) => Promise<string>> = {
+const commands: Record<string, (args: string[]) => Promise<string>> = {
   start,
   stop,
   status,
   reset,
+  open,
 };
 
-const [name, arg] = process.argv.slice(2);
+const [name, ...args] = process.argv.slice(2);
 const command = name ? commands[name] : undefined;
 
 if (!command) {
-  console.error("usage: pnpm sandbox <start|stop|status|reset [scenario]>");
+  console.error(
+    "usage: pnpm sandbox <start|stop|status|reset [scenario]|open <route> [--persona <name>]>",
+  );
   process.exit(1);
 }
 
-command(arg)
+command(args)
   .then((output) => console.log(output.trimEnd()))
   .catch((error: unknown) => {
     console.error(

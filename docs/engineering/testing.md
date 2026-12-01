@@ -73,10 +73,12 @@ The service takes its Mongo lookup as an argument, so the suite exercises the re
 
 ### Sandbox architecture
 
-[`tests/setup/sandbox.ts`](../../tests/setup/sandbox.ts) is the single source of truth for the sandbox: ports, database URL, admin credentials, and the dummy env the app boots with. Both the Playwright process and the web-server wrapper import it, which is why the ports are fixed rather than random: the connection string must be derivable in both processes without passing state between them.
+[`tests/setup/sandbox.ts`](../../tests/setup/sandbox.ts) is the single source of truth for the sandbox: ports, database URL, admin credentials, and the dummy env the app boots with. Both the Playwright process and the web-server wrapper import it, which is why the ports are derived rather than random: the connection string must be derivable in both processes without passing state between them.
 
-| Port  | What                                        | Override        |
-| ----- | ------------------------------------------- | --------------- |
+The main checkout and CI use the fixed ports below. A linked git worktree (where `.git` is a file) gets its own block of 20 ports, picked from a hash of its path. The block starts at a multiple of 20 between 20000 and 47980, below the macOS ephemeral range. The e2e suite uses block+0 to block+3, in the order of the table. The sandbox uses block+10 to block+13. An `E2E_*` variable still overrides a port.
+
+| Port (main checkout) | What                                        | Override        |
+| -------------------- | ------------------------------------------- | --------------- |
 | 27031 | In-memory MongoDB (not 27017, so a local `mongod` is never touched) | `E2E_MONGO_PORT` |
 | 3110  | App under test (`next start`)               | `E2E_APP_PORT`  |
 | 3112  | Fake external services (Stripe)             | `E2E_FAKE_PORT` |
@@ -146,27 +148,40 @@ The sandbox is a long-lived copy of the app for people and agents who want to lo
 pnpm sandbox start            # boot it, or print demo.json if it already runs
 pnpm sandbox status           # print demo.json, or "not running" with exit 1
 pnpm sandbox reset [scenario] # empty the database, seed the scenario (default: default)
+pnpm sandbox open <route> [--persona <name>] # open a route in agent-browser, print the snapshot
 pnpm sandbox stop             # stop everything and remove demo.json
+pnpm sandbox:shots --out <absolute dir> [--persona admin|brand] [--record] <route>...
 ```
 
-`start` spawns one detached daemon. It runs an in-memory MongoDB replica set, the fake services, the redirect service and `next dev --turbo`, so file changes hot reload. A cold start takes about 20 seconds. The daemon pid is in `.sandbox/daemon.pid` and its output is in `.sandbox/sandbox.log`. Do not stop the sandbox at the end of a session, because other sessions share it.
+`start` spawns one detached daemon. It runs an in-memory MongoDB replica set, the fake services, the redirect service and `next dev --turbo`, so file changes hot reload. The app, the database and the redirect service boot at the same time. A warm start takes about 7 seconds. The daemon pid is in `.sandbox/daemon.pid` and its output is in `.sandbox/sandbox.log`.
 
-The ports are the e2e ports plus 100, and MongoDB is the e2e port plus 1. Override them with `SANDBOX_MONGO_PORT`, `SANDBOX_APP_PORT`, `SANDBOX_FAKE_PORT` and `SANDBOX_SHORT_LINK_PORT` to run a second sandbox from another worktree.
+The sandbox stops itself after 30 minutes without `next dev` output. Set `SANDBOX_IDLE_MINUTES` to change that. Run `pnpm sandbox start` to boot it again.
 
-| Port  | What                         |
-| ----- | ---------------------------- |
-| 27032 | MongoDB, db `eggflame_sandbox` |
-| 3210  | App (`next dev`)             |
-| 3212  | Fake external services       |
-| 3214  | Redirect service             |
+`sandbox:shots` writes a full-page PNG per route, size (desktop 1440x900, phone 375x667) and theme (light, dark), named `<route>--<size>--<theme>.png`. It waits until each page is ready. It exits with 1 and names the element when a page or a scroll container scrolls sideways. `--record` adds a scroll-through `.webm` per route and size.
+
+For a click-through, write a script in the git-ignored `.sandbox/flows/` and call `runFlow` from [`tests/sandbox/flow.ts`](../../tests/sandbox/flow.ts). It gives you a logged-in Playwright page, a `shot(label)` function and one `.webm` of the run. The `sandbox` skill has an example.
+
+`open` needs the external `agent-browser` CLI. It signs in as the persona, opens the route, waits until the page is ready and prints the snapshot. It uses one browser session per sandbox.
+
+A sandbox in the main checkout uses the e2e ports plus 100, and MongoDB uses the e2e port plus 1. A linked worktree uses block+10 to block+13 of its own block, so two worktrees run at the same time with no setup.
+
+| Port (main checkout) | What                         |
+| -------------------- | ---------------------------- |
+| 27032                | MongoDB, db `eggflame_sandbox` |
+| 3210                 | App (`next dev`)             |
+| 3212                 | Fake external services       |
+| 3214                 | Redirect service             |
+
+In a worktree the order is block+10 MongoDB, block+11 app, block+12 fake services and block+13 redirect service. The `SANDBOX_MONGO_PORT`, `SANDBOX_APP_PORT`, `SANDBOX_FAKE_PORT` and `SANDBOX_SHORT_LINK_PORT` variables still override a port.
 
 The URLs use `127.0.0.1`, the same host the e2e fixtures sign in on. `next dev` blocks its dev resources for any host but `localhost`, so the sandbox sets `SANDBOX_DEV_ORIGIN=127.0.0.1` and `next.config.ts` passes it to `allowedDevOrigins`. Without it the page never hydrates. The e2e production build never sets it.
 
-Read `.sandbox/demo.json` before you verify. It holds the URLs, the scenario name, the `admin` persona (email, password, session cookie and landing page) and the `seeded` ids of the brand, creator and campaign. `reset` rewrites it, because the session cookie changes.
+Read `.sandbox/demo.json` before you verify. It holds the URLs, the scenario name, the `admin` and `brand` personas (email, session cookie and landing page) and the `seeded` ids of the brand, creator and campaign. `reset` rewrites it, because the session cookie changes.
 
 The `default` scenario in [`tests/sandbox/scenarios.ts`](../../tests/sandbox/scenarios.ts) seeds:
 
-- the admin `admin@eggflame.com` / `HelloWorld123!`, the only login persona
+- the admin `admin@eggflame.com` / `HelloWorld123!`, persona `admin`
+- the brand owner `maya@vectorbase.dev` of Vectorbase, persona `brand`, who lands on `/brand`
 - the brand "Acme Brand" with a fake Stripe customer
 - the creator "Sandbox Creator", verified on Connect
 - the active campaign "Acme Launch" that links them, with an open brand invoice and a pending payout

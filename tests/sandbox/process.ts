@@ -31,7 +31,7 @@ export const waitUntilAnswers = async (url: string, timeoutMs: number) => {
   const deadline = Date.now() + timeoutMs;
   while (Date.now() < deadline) {
     if (await answers(url)) return;
-    await delay(500);
+    await delay(100);
   }
   throw new Error(`${url} did not answer within ${timeoutMs / 1000} s`);
 };

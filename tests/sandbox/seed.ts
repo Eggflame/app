@@ -13,6 +13,7 @@ import {
 } from "../setup/sandbox";
 import { BRAND_DEMO_EMAIL, BRAND_DEMO_PASSWORD } from "./brand-demo";
 import { DEMO_FILE, SANDBOX_DIR } from "./paths";
+import { waitUntilAnswers } from "./process";
 import { isScenarioName, scenarios } from "./scenarios";
 
 const collectionList = z.object({
@@ -49,6 +50,7 @@ const main = async () => {
   await stripe.reset();
   const seeded = await scenarios[scenario](stripe);
 
+  await waitUntilAnswers(`${BASE_URL}/login`, 180_000);
   const [adminCookies, brandCookies] = await Promise.all([
     signInAsAdmin(),
     signInWithEmail(BRAND_DEMO_EMAIL, BRAND_DEMO_PASSWORD),
