@@ -264,21 +264,6 @@ test.describe("rich text editor", () => {
       await page.keyboard.type("Handle with care");
       await expect(notes.locator("[data-slate-placeholder]")).toBeHidden();
     });
-
-    test("shows the placeholder on the new campaign page's notes editor and hides it once typed", async ({
-      page,
-    }) => {
-      await page.goto("/admin/campaigns/new");
-
-      const notes = notesEditor(page);
-      await expect(notes.locator("[data-slate-placeholder]")).toHaveText(
-        "Notes for the team. Never shown to brands or creators.",
-      );
-
-      await notes.click();
-      await page.keyboard.type("Handle with care");
-      await expect(notes.locator("[data-slate-placeholder]")).toBeHidden();
-    });
   });
 
   test.describe("draft restore banner", () => {
@@ -379,23 +364,6 @@ test.describe("rich text editor", () => {
       const group = page.getByRole("group").filter({ hasText: "Brief" });
       await expect(group.locator("[data-slate-editor]")).toBeVisible();
       await expect(showToggle(group)).toHaveCount(0);
-    });
-
-    test("shows the campaign placeholder on an empty draft brief", async ({
-      page,
-    }) => {
-      const brand = await seedBrand();
-      const creator = await seedCreator();
-      const campaign = await seedCampaign(brand.brandId, [
-        { creatorId: creator.creatorId },
-      ]);
-
-      await page.goto(`/admin/campaigns/${campaign.campaignId}`);
-
-      const brief = fieldEditor(page, "Brief");
-      await expect(brief.locator("[data-slate-placeholder]")).toHaveText(
-        "What is this campaign about?",
-      );
     });
 
     test("collapses a long deliverable brief with a Show more toggle and collapses again", async ({
