@@ -50,9 +50,6 @@ export const STRIPE_CONNECT_COUNTRY_CODES = [
   "US",
 ] as const;
 
-export type StripeConnectCountryCode =
-  (typeof STRIPE_CONNECT_COUNTRY_CODES)[number];
-
 const supportedSet = new Set<string>(STRIPE_CONNECT_COUNTRY_CODES);
 
 export const STRIPE_CONNECT_COUNTRY_OPTIONS: CountryOption[] = COUNTRIES.filter(

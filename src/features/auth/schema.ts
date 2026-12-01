@@ -13,13 +13,9 @@ export const loginSchema = z.object({
   rememberMe: z.boolean().default(false),
 });
 
-export type LoginInput = z.infer<typeof loginSchema>;
-
 export const resendInvitationSchema = z.object({
   email: z.email("Invalid email address"),
 });
-
-export type ResendInvitationInput = z.infer<typeof resendInvitationSchema>;
 
 export const setPasswordSchema = z
   .object({
@@ -31,23 +27,11 @@ export const setPasswordSchema = z
     path: ["confirmPassword"],
   });
 
-export type SetPasswordInput = z.infer<typeof setPasswordSchema>;
-
 export const updateUserSchema = z.object({
   userId: z.string(),
   name: z.string().min(1, "Name is required"),
   email: z.email("Invalid email address").trim(),
 });
-
-export type UpdateUserInput = z.infer<typeof updateUserSchema>;
-
-export const banUserSchema = z.object({
-  userId: z.string(),
-  banReason: z.string().optional(),
-  banExpiresIn: z.number().optional(),
-});
-
-export type BanUserInput = z.infer<typeof banUserSchema>;
 
 export const changePasswordSchema = z
   .object({

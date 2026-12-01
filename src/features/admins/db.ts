@@ -1,26 +1,12 @@
 import type { Organization } from "@/generated/prisma/client";
 import { db } from "@/lib/prisma";
 
-export type OrganizationType = "brand" | "creator" | "platform";
-
 export const getOrganizationBySlug = async (slug: string) => {
   return await db.organization.findUnique({ where: { slug } });
 };
 
 export const getOrganizationById = async (id: string) => {
   return await db.organization.findUnique({ where: { id } });
-};
-
-export const createOrganization = async ({
-  name,
-  slug,
-}: {
-  name: string;
-  slug: string;
-}) => {
-  return await db.organization.create({
-    data: { name, slug, createdAt: new Date() },
-  });
 };
 
 export const updateOrganization = async (

@@ -7,7 +7,7 @@ The ops console for an influencer marketing agency: admins run campaigns, invoic
 - `pnpm install`, then `pnpm db:generate`. Typecheck and tests need the generated Prisma client in `generated/prisma/`.
 - `pnpm dev`: needs a `.env` from `env.example` and a MongoDB.
 - `pnpm typecheck`: runs `next typegen`, then `tsc`.
-- `pnpm lint`: Biome. `pnpm format` writes fixes.
+- `pnpm lint`: Biome, then knip for unused files, exports and dependencies (config in `knip.json`). `pnpm format` writes Biome fixes.
 - `pnpm test`: Vitest. No database, Stripe or network needed.
 - `pnpm build`
 - `services/redirect/` is a separate package with its own lockfile and scripts. Run `pnpm install`, `pnpm typecheck` and `pnpm test` inside it. The root commands and `tsconfig.json` do not see it.

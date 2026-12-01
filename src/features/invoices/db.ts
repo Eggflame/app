@@ -5,10 +5,6 @@ import {
 import { creatorVatSelect } from "@/features/self-billed-invoices/vat-treatment";
 import { db } from "@/lib/prisma";
 
-export type InvoiceWithRelations = Awaited<
-  ReturnType<typeof getInvoiceById>
-> & {};
-
 export type EnrichedInvoice = {
   id: string;
   stripeInvoiceId: string;
@@ -133,14 +129,6 @@ export async function getInvoiceByStripeId(stripeInvoiceId: string) {
   return await db.invoice.findUnique({
     where: { stripeInvoiceId },
     include: invoiceInclude,
-  });
-}
-
-export async function getInvoicesByBrandId(brandId: string) {
-  return await db.invoice.findMany({
-    where: { brandId },
-    include: invoiceInclude,
-    orderBy: { createdAt: "desc" },
   });
 }
 

@@ -15,14 +15,6 @@ export const notArchivedCampaign = {
   OR: [{ archivedAt: null }, { archivedAt: { isSet: false } }],
 } satisfies Prisma.CampaignWhereInput;
 
-export const getCampaigns = async () => {
-  return await db.campaign.findMany({
-    select: { id: true, name: true, status: true, currency: true },
-    orderBy: { createdAt: "desc" },
-    take: 100,
-  });
-};
-
 export const getRecentCampaigns = async (
   take: number = 5,
   statuses?: CampaignStatus[],
@@ -544,15 +536,4 @@ export const deleteCampaign = async (id: string, brandId: string) => {
 
   await db.campaign.delete({ where: { id } });
   return existing;
-};
-
-export const getCreatorDashboardStats = async (creatorId: string) => {
-  const activeCampaigns = await db.campaign.count({
-    where: {
-      status: "active",
-      lineItems: { some: { creatorId } },
-    },
-  });
-
-  return { activeCampaigns };
 };

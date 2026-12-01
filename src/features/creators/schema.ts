@@ -13,16 +13,6 @@ export const channelPlatformSchema = z.enum([
   "other",
 ]);
 
-// Legacy JSON-blob shape kept only for Creator.platformMetadata (read by a few
-// payout helpers). All editing now flows through the Channel model via
-// channelEntrySchema below.
-export const platformEntrySchema = z.object({
-  platform: channelPlatformSchema,
-  followerCount: z.number().int().min(0, "Must be 0 or more"),
-});
-
-export type PlatformEntry = z.infer<typeof platformEntrySchema>;
-
 // `id` is optional so new rows can be added inline alongside existing ones.
 const channelEntryObjectSchema = z.object({
   id: z.string().optional(),
@@ -60,8 +50,6 @@ export const createChannelSchema = channelEntryObjectSchema
   .omit({ id: true })
   .refine(isHandleShapedCorrectly, handleRefinement);
 
-export type CreateChannelInput = z.infer<typeof createChannelSchema>;
-
 export const addCreatorSchema = z.object({
   email: z.email("Enter a valid email address"),
 });
@@ -72,10 +60,6 @@ export const updateCreatorSettingsSchema = z.object({
   organizationId: z.string(),
   payoutMode: z.enum(["auto", "manual"]),
 });
-
-export type UpdateCreatorSettingsInput = z.infer<
-  typeof updateCreatorSettingsSchema
->;
 
 export const creatorProfileSchema = z.object({
   organizationId: z.string(),
@@ -88,5 +72,3 @@ export const creatorProfileSchema = z.object({
   youtube: httpUrl("Invalid YouTube URL").optional().or(z.literal("")),
   substack: httpUrl("Invalid Substack URL").optional().or(z.literal("")),
 });
-
-export type CreatorProfileInput = z.infer<typeof creatorProfileSchema>;
