@@ -9,14 +9,9 @@ FROM base AS deps
 WORKDIR /app
 RUN apk add --no-cache libc6-compat openssl
 
-# Install dependencies based on the preferred package manager
-COPY package.json yarn.lock* package-lock.json* pnpm-lock.yaml* ./
-RUN \
-    if [ -f yarn.lock ]; then yarn --frozen-lockfile; \
-    elif [ -f package-lock.json ]; then npm ci; \
-    elif [ -f pnpm-lock.yaml ]; then npm install -g corepack@latest && corepack enable pnpm && pnpm i; \
-    else echo "No lockfile found, proceeding without lockfile."; \
-    fi
+COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
+ENV MONGOMS_DISABLE_POSTINSTALL=1
+RUN npm install -g corepack@latest && corepack enable pnpm && pnpm install --frozen-lockfile
 
 
 # Rebuild the source code only when needed

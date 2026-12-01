@@ -13,6 +13,7 @@ jobs:
         secrets: inherit
         with:
             service: redirect
+            promote_from: redirect-devserver
             context: services/redirect
             flags: "--min-instances=1 --concurrency=80"
             env_vars: |

@@ -10,6 +10,10 @@ on:
                 required: false
                 type: string
                 default: "."
+            promote_from:
+                required: false
+                type: string
+                default: ""
             flags:
                 required: false
                 type: string
@@ -27,6 +31,7 @@ on:
 env:
     PROJECT_ID: eggflame
     REGION: europe-west1
+    REPOSITORY: europe-west1-docker.pkg.dev/eggflame/app
     IMAGE: europe-west1-docker.pkg.dev/eggflame/app/${{ inputs.service }}
 
 jobs:
@@ -40,15 +45,15 @@ jobs:
             id-token: "write"
         steps:
             - name: Checkout code
-              uses: actions/checkout@v6
+              uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
 
             - name: Authenticate with Google Cloud
-              uses: google-github-actions/auth@v3
+              uses: google-github-actions/auth@7c6bc770dae815cd3e89ee6cdf493a5fab2cc093 # v3.0.0
               with:
                   project_id: ${{ env.PROJECT_ID }}
                   workload_identity_provider: ${{ secrets.WIF_PROVIDER }}
 
-            - uses: google-github-actions/setup-gcloud@v3
+            - uses: google-github-actions/setup-gcloud@aa5489c8933f4cc7a4f7d45035b3b1440c9c10db # v3.0.1
 
             - name: Get Access Token
               id: access-token
@@ -58,20 +63,35 @@ jobs:
                   echo "access-token=$token" >> "$GITHUB_OUTPUT"
 
             - name: Docker Auth
-              uses: docker/login-action@v4
+              uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
               with:
                   username: oauth2accesstoken
                   password: ${{ steps.access-token.outputs.access-token }}
                   registry: ${{ env.REGION }}-docker.pkg.dev
 
+            - name: Promote the image built for this commit
+              id: promote
+              if: inputs.promote_from != ''
+              env:
+                  SOURCE: ${{ env.REPOSITORY }}/${{ inputs.promote_from }}:${{ github.sha }}
+              run: |
+                  if skopeo inspect "docker://$SOURCE" > /dev/null 2>&1; then
+                      skopeo copy --preserve-digests "docker://$SOURCE" "docker://$IMAGE:${{ github.sha }}"
+                      skopeo copy --preserve-digests "docker://$SOURCE" "docker://$IMAGE:latest"
+                      echo "promoted=true" >> "$GITHUB_OUTPUT"
+                  else
+                      echo "::notice::No image at $SOURCE. Building from source."
+                  fi
+
             - name: Build and Push Container
+              if: steps.promote.outputs.promoted != 'true'
               run: |
                   docker build -t "$IMAGE:latest" -t "$IMAGE:${{ github.sha }}" ${{ inputs.context }}
                   docker push "$IMAGE:latest"
                   docker push "$IMAGE:${{ github.sha }}"
 
             - name: Deploy to Cloud Run
-              uses: google-github-actions/deploy-cloudrun@v3
+              uses: google-github-actions/deploy-cloudrun@2028e2d7d30a78c6910e0632e48dd561b064884d # v3.0.1
               with:
                   service: ${{ inputs.service }}
                   region: ${{ env.REGION }}

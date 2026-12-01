@@ -13,6 +13,7 @@ jobs:
         secrets: inherit
         with:
             service: production
+            promote_from: devserver
             env_vars: |
                 NODE_ENV=production
                 BETTER_AUTH_URL=https://app.eggflame.com
