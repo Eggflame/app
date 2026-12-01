@@ -11,10 +11,21 @@ type Result = {
   validationErrors?: unknown;
 };
 
-function isServerValidationError(
-  error: unknown,
-): error is Error & { validationErrors: unknown } {
-  return error instanceof Error && "validationErrors" in error;
+const SERVER_VALIDATION_ERROR_DIGEST =
+  "NEXT_SAFE_ACTION_SERVER_VALIDATION_ERROR;";
+
+function serverValidationErrors(error: unknown): { value: unknown } | null {
+  if (!(error instanceof Error) || !("digest" in error)) return null;
+  const { digest } = error;
+  if (
+    typeof digest !== "string" ||
+    !digest.startsWith(SERVER_VALIDATION_ERROR_DIGEST)
+  ) {
+    return null;
+  }
+  return {
+    value: JSON.parse(digest.slice(SERVER_VALIDATION_ERROR_DIGEST.length)),
+  };
 }
 
 function requireSession(actor: Actor) {
@@ -65,8 +76,9 @@ function createClient(buildCtx: (actor: Actor) => unknown) {
         if (error instanceof ActionError) {
           return { serverError: error.message };
         }
-        if (isServerValidationError(error)) {
-          return { validationErrors: error.validationErrors };
+        const serverValidation = serverValidationErrors(error);
+        if (serverValidation) {
+          return { validationErrors: serverValidation.value };
         }
         throw error;
       }
