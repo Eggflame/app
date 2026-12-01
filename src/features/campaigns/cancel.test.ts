@@ -90,23 +90,22 @@ describe("cancelCampaign", () => {
     expect(stripe.invoices.voidInvoice).not.toHaveBeenCalled();
   });
 
-  it.each([
-    "draft",
-    "completed",
-    "cancelled",
-  ])("refuses to cancel from status %s", async (status) => {
-    setCampaign({ status });
+  it.each(["draft", "completed", "cancelled"])(
+    "refuses to cancel from status %s",
+    async (status) => {
+      setCampaign({ status });
 
-    const result = await cancelCampaign("cmp_1");
+      const result = await cancelCampaign("cmp_1");
 
-    expect(result).toEqual({
-      kind: "failed",
-      reason: `Campaign cannot be cancelled from status "${status}"`,
-    });
-    expect(db.campaign.updateMany).not.toHaveBeenCalled();
-    expect(stripe.invoices.del).not.toHaveBeenCalled();
-    expect(stripe.invoices.voidInvoice).not.toHaveBeenCalled();
-  });
+      expect(result).toEqual({
+        kind: "failed",
+        reason: `Campaign cannot be cancelled from status "${status}"`,
+      });
+      expect(db.campaign.updateMany).not.toHaveBeenCalled();
+      expect(stripe.invoices.del).not.toHaveBeenCalled();
+      expect(stripe.invoices.voidInvoice).not.toHaveBeenCalled();
+    },
+  );
 
   it("refuses when any invoice is already paid", async () => {
     setCampaign({
@@ -152,31 +151,31 @@ describe("cancelCampaign", () => {
     expect(db.campaign.updateMany).not.toHaveBeenCalled();
   });
 
-  it.each([
-    "open",
-    "uncollectible",
-  ])("voids a %s invoice with the campaign-cancel idempotency key", async (status) => {
-    setCampaign({
-      invoices: [
-        buildInvoice({
-          id: "inv_42",
-          stripeInvoiceId: "in_42",
-          stripeInvoiceStatus: status,
-        }),
-      ],
-    });
+  it.each(["open", "uncollectible"])(
+    "voids a %s invoice with the campaign-cancel idempotency key",
+    async (status) => {
+      setCampaign({
+        invoices: [
+          buildInvoice({
+            id: "inv_42",
+            stripeInvoiceId: "in_42",
+            stripeInvoiceStatus: status,
+          }),
+        ],
+      });
 
-    const result = await cancelCampaign("cmp_1");
+      const result = await cancelCampaign("cmp_1");
 
-    expect(result).toEqual({ kind: "cancelled" });
-    expect(stripe.invoices.voidInvoice).toHaveBeenCalledWith(
-      "in_42",
-      {},
-      { idempotencyKey: "invoice-inv_42-campaign-cancel-void" },
-    );
-    expect(stripe.invoices.del).not.toHaveBeenCalled();
-    expect(db.invoice.delete).not.toHaveBeenCalled();
-  });
+      expect(result).toEqual({ kind: "cancelled" });
+      expect(stripe.invoices.voidInvoice).toHaveBeenCalledWith(
+        "in_42",
+        {},
+        { idempotencyKey: "invoice-inv_42-campaign-cancel-void" },
+      );
+      expect(stripe.invoices.del).not.toHaveBeenCalled();
+      expect(db.invoice.delete).not.toHaveBeenCalled();
+    },
+  );
 
   it("mirrors the voided Stripe invoice fields back onto the DB row", async () => {
     setCampaign({ invoices: [buildInvoice({ id: "inv_42" })] });
@@ -196,21 +195,20 @@ describe("cancelCampaign", () => {
     });
   });
 
-  it.each([
-    "void",
-    null,
-    "unknown_status",
-  ])("makes no Stripe call for invoice status %s", async (stripeInvoiceStatus) => {
-    setCampaign({ invoices: [buildInvoice({ stripeInvoiceStatus })] });
+  it.each(["void", null, "unknown_status"])(
+    "makes no Stripe call for invoice status %s",
+    async (stripeInvoiceStatus) => {
+      setCampaign({ invoices: [buildInvoice({ stripeInvoiceStatus })] });
 
-    const result = await cancelCampaign("cmp_1");
+      const result = await cancelCampaign("cmp_1");
 
-    expect(result).toEqual({ kind: "cancelled" });
-    expect(stripe.invoices.del).not.toHaveBeenCalled();
-    expect(stripe.invoices.voidInvoice).not.toHaveBeenCalled();
-    expect(db.invoice.delete).not.toHaveBeenCalled();
-    expect(db.invoice.update).not.toHaveBeenCalled();
-  });
+      expect(result).toEqual({ kind: "cancelled" });
+      expect(stripe.invoices.del).not.toHaveBeenCalled();
+      expect(stripe.invoices.voidInvoice).not.toHaveBeenCalled();
+      expect(db.invoice.delete).not.toHaveBeenCalled();
+      expect(db.invoice.update).not.toHaveBeenCalled();
+    },
+  );
 
   it("unwinds every invoice on the campaign", async () => {
     setCampaign({

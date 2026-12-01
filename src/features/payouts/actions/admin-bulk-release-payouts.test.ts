@@ -115,32 +115,31 @@ describe("adminBulkReleasePayoutsAction", () => {
     expect(result?.data).toEqual({ attempted: 1, succeeded: 1, failed: [] });
   });
 
-  it.each([
-    "deferred",
-    "ineligible",
-    "transfer_failed",
-  ] as const)("records a %s outcome as a failure with its reason", async (kind) => {
-    setLabels({ po_1: "Acme Media" });
-    setResults({
-      po_1: { kind, payoutId: "po_1", reason: `nope: ${kind}` },
-    });
+  it.each(["deferred", "ineligible", "transfer_failed"] as const)(
+    "records a %s outcome as a failure with its reason",
+    async (kind) => {
+      setLabels({ po_1: "Acme Media" });
+      setResults({
+        po_1: { kind, payoutId: "po_1", reason: `nope: ${kind}` },
+      });
 
-    const result = await adminBulkReleasePayoutsAction({
-      payoutIds: ["po_1"],
-    });
+      const result = await adminBulkReleasePayoutsAction({
+        payoutIds: ["po_1"],
+      });
 
-    expect(result?.data).toEqual({
-      attempted: 1,
-      succeeded: 0,
-      failed: [
-        {
-          payoutId: "po_1",
-          creatorName: "Acme Media",
-          reason: `nope: ${kind}`,
-        },
-      ],
-    });
-  });
+      expect(result?.data).toEqual({
+        attempted: 1,
+        succeeded: 0,
+        failed: [
+          {
+            payoutId: "po_1",
+            creatorName: "Acme Media",
+            reason: `nope: ${kind}`,
+          },
+        ],
+      });
+    },
+  );
 
   it("records an issuance_failed outcome as a failure even though the transfer fired", async () => {
     setLabels({ po_1: "Acme Media" });

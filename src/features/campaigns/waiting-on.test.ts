@@ -6,15 +6,14 @@ const PAST = new Date("2026-09-01T00:00:00Z");
 const FUTURE = new Date("2026-09-12T00:00:00Z");
 
 describe("deriveWaitingOn", () => {
-  it.each<CampaignStatus>([
-    "draft",
-    "completed",
-    "cancelled",
-  ])("is null when status is %s", (status) => {
-    expect(
-      deriveWaitingOn({ status, invoice: null, lineItems: [] }),
-    ).toBeNull();
-  });
+  it.each<CampaignStatus>(["draft", "completed", "cancelled"])(
+    "is null when status is %s",
+    (status) => {
+      expect(
+        deriveWaitingOn({ status, invoice: null, lineItems: [] }),
+      ).toBeNull();
+    },
+  );
 
   it("waits on review when a deliverable is not approved", () => {
     const result = deriveWaitingOn({

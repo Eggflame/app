@@ -73,25 +73,16 @@ describe("strongPasswordSchema", () => {
     );
   });
 
-  it.each([
-    "_",
-    "+",
-    "=",
-    "[",
-    "]",
-    ";",
-    "'",
-    "/",
-    "\\",
-    "~",
-    "`",
-  ])("does not count %s as a special character", (char) => {
-    const result = strongPasswordSchema.safeParse(`Password1${char}`);
-    expect(result.success).toBe(false);
-    expect(result.error?.issues.map((i) => i.message)).toContain(
-      "Must include a special character",
-    );
-  });
+  it.each(["_", "+", "=", "[", "]", ";", "'", "/", "\\", "~", "`"])(
+    "does not count %s as a special character",
+    (char) => {
+      const result = strongPasswordSchema.safeParse(`Password1${char}`);
+      expect(result.success).toBe(false);
+      expect(result.error?.issues.map((i) => i.message)).toContain(
+        "Must include a special character",
+      );
+    },
+  );
 
   it("reports every unmet rule at once", () => {
     const result = strongPasswordSchema.safeParse("abc");

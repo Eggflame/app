@@ -11,9 +11,12 @@ describe("deriveCreatorStage", () => {
     [true, false, true, "onboarding"],
     [true, true, false, "stripe_pending"],
     [true, true, true, "verified"],
-  ] as const)("password=%s account=%s verified=%s resolves to %s", (hasPassword, hasStripeAccount, stripeVerified, expected) => {
-    expect(
-      deriveCreatorStage({ hasPassword, hasStripeAccount, stripeVerified }),
-    ).toBe(expected);
-  });
+  ] as const)(
+    "password=%s account=%s verified=%s resolves to %s",
+    (hasPassword, hasStripeAccount, stripeVerified, expected) => {
+      expect(
+        deriveCreatorStage({ hasPassword, hasStripeAccount, stripeVerified }),
+      ).toBe(expected);
+    },
+  );
 });

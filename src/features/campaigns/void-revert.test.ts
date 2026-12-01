@@ -95,22 +95,21 @@ describe("voidRevertCampaign", () => {
     expect(db.campaign.updateMany).not.toHaveBeenCalled();
   });
 
-  it.each([
-    "draft",
-    "cancelled",
-    "completed",
-  ])("leaves a %s campaign alone, so voiding only syncs the mirror", async (status) => {
-    setCampaign({ status });
+  it.each(["draft", "cancelled", "completed"])(
+    "leaves a %s campaign alone, so voiding only syncs the mirror",
+    async (status) => {
+      setCampaign({ status });
 
-    const result = await voidRevertCampaign("cmp_1");
+      const result = await voidRevertCampaign("cmp_1");
 
-    expect(result).toEqual({
-      kind: "skipped",
-      reason: `Campaign is ${status}, nothing to revert`,
-    });
-    expect(db.payout.deleteMany).not.toHaveBeenCalled();
-    expect(db.campaign.updateMany).not.toHaveBeenCalled();
-  });
+      expect(result).toEqual({
+        kind: "skipped",
+        reason: `Campaign is ${status}, nothing to revert`,
+      });
+      expect(db.payout.deleteMany).not.toHaveBeenCalled();
+      expect(db.campaign.updateMany).not.toHaveBeenCalled();
+    },
+  );
 
   it("does nothing on a redelivery once the campaign was re-activated on a fresh invoice", async () => {
     setCampaign({

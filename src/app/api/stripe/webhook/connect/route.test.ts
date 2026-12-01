@@ -60,20 +60,21 @@ beforeEach(() => {
 });
 
 describe("POST /api/stripe/webhook/connect", () => {
-  it.each(
-    ALLOWED_TYPES,
-  )("routes %s to handleAccountUpdated with the related account id", async (type) => {
-    vi.mocked(stripe.parseEventNotification).mockReturnValue(
-      notificationOf(type, "acct_creator_42"),
-    );
+  it.each(ALLOWED_TYPES)(
+    "routes %s to handleAccountUpdated with the related account id",
+    async (type) => {
+      vi.mocked(stripe.parseEventNotification).mockReturnValue(
+        notificationOf(type, "acct_creator_42"),
+      );
 
-    const res = await POST(makeRequest());
+      const res = await POST(makeRequest());
 
-    expect(res.status).toBe(200);
-    await expect(res.json()).resolves.toEqual({ received: true });
-    expect(handleAccountUpdated).toHaveBeenCalledTimes(1);
-    expect(handleAccountUpdated).toHaveBeenCalledWith("acct_creator_42");
-  });
+      expect(res.status).toBe(200);
+      await expect(res.json()).resolves.toEqual({ received: true });
+      expect(handleAccountUpdated).toHaveBeenCalledTimes(1);
+      expect(handleAccountUpdated).toHaveBeenCalledWith("acct_creator_42");
+    },
+  );
 
   it("acknowledges the always-sent ping (200) without resyncing", async () => {
     vi.mocked(stripe.parseEventNotification).mockReturnValue(

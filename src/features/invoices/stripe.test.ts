@@ -132,17 +132,14 @@ describe("extractStripeInvoiceFields", () => {
   });
 
   describe("status", () => {
-    it.each([
-      "draft",
-      "open",
-      "paid",
-      "void",
-      "uncollectible",
-    ])("passes through %s", (status) => {
-      expect(
-        extractStripeInvoiceFields(buildInvoice({ status })),
-      ).toMatchObject({ stripeInvoiceStatus: status });
-    });
+    it.each(["draft", "open", "paid", "void", "uncollectible"])(
+      "passes through %s",
+      (status) => {
+        expect(
+          extractStripeInvoiceFields(buildInvoice({ status })),
+        ).toMatchObject({ stripeInvoiceStatus: status });
+      },
+    );
 
     it("coalesces a null status to null", () => {
       expect(

@@ -21,25 +21,24 @@ describe("adminSetCampaignArchivedAction", () => {
     vi.useRealTimers();
   });
 
-  it.each([
-    "active",
-    "completed",
-    "cancelled",
-  ])("archives a %s campaign by stamping archivedAt", async (status) => {
-    resolve(db.campaign.findUnique, { id: "cmp_1", status });
+  it.each(["active", "completed", "cancelled"])(
+    "archives a %s campaign by stamping archivedAt",
+    async (status) => {
+      resolve(db.campaign.findUnique, { id: "cmp_1", status });
 
-    const result = await adminSetCampaignArchivedAction({
-      campaignId: "cmp_1",
-      archived: true,
-    });
+      const result = await adminSetCampaignArchivedAction({
+        campaignId: "cmp_1",
+        archived: true,
+      });
 
-    expect(result).toEqual({ data: { id: "cmp_1", archivedAt: NOW } });
-    expect(db.campaign.update).toHaveBeenCalledWith({
-      where: { id: "cmp_1" },
-      data: { archivedAt: NOW },
-      select: { id: true, archivedAt: true },
-    });
-  });
+      expect(result).toEqual({ data: { id: "cmp_1", archivedAt: NOW } });
+      expect(db.campaign.update).toHaveBeenCalledWith({
+        where: { id: "cmp_1" },
+        data: { archivedAt: NOW },
+        select: { id: true, archivedAt: true },
+      });
+    },
+  );
 
   it("unarchives a campaign by clearing archivedAt", async () => {
     resolve(db.campaign.findUnique, {

@@ -12,9 +12,12 @@ describe("releaseGate", () => {
         reason: "This campaign is cancelled. Payouts can't be released.",
       },
     ],
-  ])("with release lock %s gates a releasable payout to %o", (releaseLock, expected) => {
-    const row = makeSettlementRow({ invoicePaid: true, eligible: true });
+  ])(
+    "with release lock %s gates a releasable payout to %o",
+    (releaseLock, expected) => {
+      const row = makeSettlementRow({ invoicePaid: true, eligible: true });
 
-    expect(releaseGate(row, releaseLock)).toEqual(expected);
-  });
+      expect(releaseGate(row, releaseLock)).toEqual(expected);
+    },
+  );
 });

@@ -62,21 +62,21 @@ describe("adminRetrySelfBilledInvoiceAction", () => {
     expect(issueForPayout).not.toHaveBeenCalled();
   });
 
-  it.each([
-    "pending",
-    "issued",
-  ] as const)("refuses a payout whose self-billing status is %s", async (status) => {
-    setPayout({ selfBillingStatus: status, stripeTransferId: "tr_1" });
+  it.each(["pending", "issued"] as const)(
+    "refuses a payout whose self-billing status is %s",
+    async (status) => {
+      setPayout({ selfBillingStatus: status, stripeTransferId: "tr_1" });
 
-    const result = await adminRetrySelfBilledInvoiceAction({
-      payoutId: "po_1",
-    });
+      const result = await adminRetrySelfBilledInvoiceAction({
+        payoutId: "po_1",
+      });
 
-    expect(result?.serverError).toBe(
-      `Cannot retry: self-billing status is "${status}", not "failed"`,
-    );
-    expect(issueForPayout).not.toHaveBeenCalled();
-  });
+      expect(result?.serverError).toBe(
+        `Cannot retry: self-billing status is "${status}", not "failed"`,
+      );
+      expect(issueForPayout).not.toHaveBeenCalled();
+    },
+  );
 
   it("delegates issuance to issueForPayout and reports issued", async () => {
     const result = await adminRetrySelfBilledInvoiceAction({

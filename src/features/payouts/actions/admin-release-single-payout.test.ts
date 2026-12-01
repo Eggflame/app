@@ -53,14 +53,17 @@ describe("adminReleaseSinglePayoutAction", () => {
       "ineligible",
       "This campaign is archived. Unarchive it to release payouts.",
     ],
-  ] as const)("shows the %s release reason and does not reconcile", async (kind, reason) => {
-    setResult({ kind, payoutId: "po_1", reason });
+  ] as const)(
+    "shows the %s release reason and does not reconcile",
+    async (kind, reason) => {
+      setResult({ kind, payoutId: "po_1", reason });
 
-    const result = await adminReleaseSinglePayoutAction({ payoutId: "po_1" });
+      const result = await adminReleaseSinglePayoutAction({ payoutId: "po_1" });
 
-    expect(result?.serverError).toBe(reason);
-    expect(reconcileCampaign).not.toHaveBeenCalled();
-  });
+      expect(result?.serverError).toBe(reason);
+      expect(reconcileCampaign).not.toHaveBeenCalled();
+    },
+  );
 
   it("delegates to releasePayout with the parsed id", async () => {
     setResult({
@@ -156,14 +159,17 @@ describe("adminReleaseSinglePayoutAction", () => {
     ["deferred", "Campaign invoice is not paid yet"],
     ["ineligible", "Creator has no connected Stripe account"],
     ["transfer_failed", "Stripe transfer failed: insufficient funds"],
-  ] as const)("surfaces a %s outcome as an ActionError carrying the reason", async (kind, reason) => {
-    setResult({ kind, payoutId: "po_1", reason });
+  ] as const)(
+    "surfaces a %s outcome as an ActionError carrying the reason",
+    async (kind, reason) => {
+      setResult({ kind, payoutId: "po_1", reason });
 
-    const result = await adminReleaseSinglePayoutAction({ payoutId: "po_1" });
+      const result = await adminReleaseSinglePayoutAction({ payoutId: "po_1" });
 
-    expect(result?.serverError).toBe(reason);
-    expect(result?.data).toBeUndefined();
-  });
+      expect(result?.serverError).toBe(reason);
+      expect(result?.data).toBeUndefined();
+    },
+  );
 
   it("surfaces an issuance_failed outcome as an ActionError despite the transfer succeeding", async () => {
     setResult({
@@ -187,37 +193,35 @@ describe("adminReleaseSinglePayoutAction", () => {
     ).rejects.toThrow("stripe exploded");
   });
 
-  it.each([
-    "released",
-    "already_released",
-    "issuance_failed",
-  ] as const)("reconciles the payout's campaign after a %s outcome", async (kind) => {
-    setResult({
-      kind,
-      payoutId: "po_1",
-      transferId: "tr_1",
-      ...(kind === "already_released" ? {} : { amountCents: 5000 }),
-      ...(kind === "issuance_failed"
-        ? { reason: "Self-billed invoice could not be issued" }
-        : {}),
-    } as ReleasePayoutResult);
+  it.each(["released", "already_released", "issuance_failed"] as const)(
+    "reconciles the payout's campaign after a %s outcome",
+    async (kind) => {
+      setResult({
+        kind,
+        payoutId: "po_1",
+        transferId: "tr_1",
+        ...(kind === "already_released" ? {} : { amountCents: 5000 }),
+        ...(kind === "issuance_failed"
+          ? { reason: "Self-billed invoice could not be issued" }
+          : {}),
+      } as ReleasePayoutResult);
 
-    await adminReleaseSinglePayoutAction({ payoutId: "po_1" });
+      await adminReleaseSinglePayoutAction({ payoutId: "po_1" });
 
-    expect(reconcileCampaign).toHaveBeenCalledWith("cmp_1");
-  });
+      expect(reconcileCampaign).toHaveBeenCalledWith("cmp_1");
+    },
+  );
 
-  it.each([
-    "deferred",
-    "ineligible",
-    "transfer_failed",
-  ] as const)("does not reconcile after a %s outcome", async (kind) => {
-    setResult({ kind, payoutId: "po_1", reason: "nope" });
+  it.each(["deferred", "ineligible", "transfer_failed"] as const)(
+    "does not reconcile after a %s outcome",
+    async (kind) => {
+      setResult({ kind, payoutId: "po_1", reason: "nope" });
 
-    await adminReleaseSinglePayoutAction({ payoutId: "po_1" });
+      await adminReleaseSinglePayoutAction({ payoutId: "po_1" });
 
-    expect(reconcileCampaign).not.toHaveBeenCalled();
-  });
+      expect(reconcileCampaign).not.toHaveBeenCalled();
+    },
+  );
 
   it("refuses to release a payout that is not found", async () => {
     resolve(getPayoutCampaign, null);

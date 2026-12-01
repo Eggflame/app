@@ -76,20 +76,18 @@ describe("projectInvoiceForDisplay", () => {
     expect(out.secondary).toMatch(/Was:/);
   });
 
-  it.each([
-    null,
-    "",
-    "garbage",
-    "deleted",
-  ])("unknown status (%s) collapses to safe '—' primary", (status) => {
-    const out = projectInvoiceForDisplay({
-      ...base,
-      status: status as string | null,
-    });
-    expect(out.statusKey).toBe("unknown");
-    expect(out.primary).toBe("—");
-    expect(out.secondary).toBe(null);
-  });
+  it.each([null, "", "garbage", "deleted"])(
+    "unknown status (%s) collapses to safe '—' primary",
+    (status) => {
+      const out = projectInvoiceForDisplay({
+        ...base,
+        status: status as string | null,
+      });
+      expect(out.statusKey).toBe("unknown");
+      expect(out.primary).toBe("—");
+      expect(out.secondary).toBe(null);
+    },
+  );
 
   it("respects non-EUR currency in the formatted amount", () => {
     const out = projectInvoiceForDisplay({
@@ -178,16 +176,14 @@ describe("invoiceIsOverdue", () => {
     expect(invoiceIsOverdue("open", null, now)).toBe(false);
   });
 
-  it.each([
-    "draft",
-    "paid",
-    "void",
-    "uncollectible",
-  ])("%s with a due date in the past: not overdue (only 'open' can be overdue)", (status) => {
-    expect(
-      invoiceIsOverdue(status, new Date("2026-03-01T00:00:00Z"), now),
-    ).toBe(false);
-  });
+  it.each(["draft", "paid", "void", "uncollectible"])(
+    "%s with a due date in the past: not overdue (only 'open' can be overdue)",
+    (status) => {
+      expect(
+        invoiceIsOverdue(status, new Date("2026-03-01T00:00:00Z"), now),
+      ).toBe(false);
+    },
+  );
 
   it("defaults `now` to the current time when omitted", () => {
     const farPast = new Date("2000-01-01T00:00:00Z");
@@ -279,13 +275,12 @@ describe("invoiceDatesLine", () => {
     ).toBe("Marked uncollectible");
   });
 
-  it.each([
-    "",
-    "unknown",
-    "deleted",
-  ])("unrecognised status (%s): empty line", (status) => {
-    expect(invoiceDatesLine({ status, createdAt, dueDate, paidAt: null })).toBe(
-      "",
-    );
-  });
+  it.each(["", "unknown", "deleted"])(
+    "unrecognised status (%s): empty line",
+    (status) => {
+      expect(
+        invoiceDatesLine({ status, createdAt, dueDate, paidAt: null }),
+      ).toBe("");
+    },
+  );
 });

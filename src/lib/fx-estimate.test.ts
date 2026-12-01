@@ -9,16 +9,19 @@ describe("estimateInCreatorCurrency", () => {
       ["EUR", "eur"],
       ["eUr", "EuR"],
       ["usd", "USD"],
-    ])("returns null when campaign %s and creator %s are the same currency", (campaignCurrency, creatorCurrency) => {
-      expect(
-        estimateInCreatorCurrency(
-          10_000,
-          campaignCurrency,
-          creatorCurrency,
-          1.08,
-        ),
-      ).toBeNull();
-    });
+    ])(
+      "returns null when campaign %s and creator %s are the same currency",
+      (campaignCurrency, creatorCurrency) => {
+        expect(
+          estimateInCreatorCurrency(
+            10_000,
+            campaignCurrency,
+            creatorCurrency,
+            1.08,
+          ),
+        ).toBeNull();
+      },
+    );
 
     it("returns null on a currency match even when the rate is absent", () => {
       expect(estimateInCreatorCurrency(10_000, "EUR", "eur", null)).toBeNull();

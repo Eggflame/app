@@ -15,14 +15,12 @@ import {
 } from "./schema";
 
 describe("campaignStatusSchema", () => {
-  it.each([
-    "draft",
-    "active",
-    "completed",
-    "cancelled",
-  ])("accepts %s", (status) => {
-    expect(campaignStatusSchema.safeParse(status).success).toBe(true);
-  });
+  it.each(["draft", "active", "completed", "cancelled"])(
+    "accepts %s",
+    (status) => {
+      expect(campaignStatusSchema.safeParse(status).success).toBe(true);
+    },
+  );
 
   it.each(["archived", "Draft", ""])("rejects %s", (status) => {
     expect(campaignStatusSchema.safeParse(status).success).toBe(false);

@@ -83,23 +83,21 @@ describe("adminVoidInvoiceAction", () => {
     expect(stripe.invoices.voidInvoice).not.toHaveBeenCalled();
   });
 
-  it.each([
-    "draft",
-    "paid",
-    "void",
-    null,
-  ])("refuses to void when Stripe currently reports status %s", async (status) => {
-    vi.mocked(stripe.invoices.retrieve).mockResolvedValue(
-      stripeInvoice({ status }) as never,
-    );
+  it.each(["draft", "paid", "void", null])(
+    "refuses to void when Stripe currently reports status %s",
+    async (status) => {
+      vi.mocked(stripe.invoices.retrieve).mockResolvedValue(
+        stripeInvoice({ status }) as never,
+      );
 
-    const result = await adminVoidInvoiceAction({ invoiceId: "inv_1" });
+      const result = await adminVoidInvoiceAction({ invoiceId: "inv_1" });
 
-    expect(result?.serverError).toBe(
-      `Invoice is ${status ?? "unknown"} and cannot be voided`,
-    );
-    expect(stripe.invoices.voidInvoice).not.toHaveBeenCalled();
-  });
+      expect(result?.serverError).toBe(
+        `Invoice is ${status ?? "unknown"} and cannot be voided`,
+      );
+      expect(stripe.invoices.voidInvoice).not.toHaveBeenCalled();
+    },
+  );
 
   it("corrects a stale row before refusing, instead of failing against Stripe", async () => {
     vi.mocked(stripe.invoices.retrieve).mockResolvedValue(
@@ -117,24 +115,24 @@ describe("adminVoidInvoiceAction", () => {
     expect(stripe.invoices.voidInvoice).not.toHaveBeenCalled();
   });
 
-  it.each([
-    "open",
-    "uncollectible",
-  ])("voids a %s invoice with the admin-void idempotency key", async (status) => {
-    setInvoice({ stripeInvoiceId: "in_42" });
-    vi.mocked(stripe.invoices.retrieve).mockResolvedValue(
-      stripeInvoice({ id: "in_42", status }) as never,
-    );
+  it.each(["open", "uncollectible"])(
+    "voids a %s invoice with the admin-void idempotency key",
+    async (status) => {
+      setInvoice({ stripeInvoiceId: "in_42" });
+      vi.mocked(stripe.invoices.retrieve).mockResolvedValue(
+        stripeInvoice({ id: "in_42", status }) as never,
+      );
 
-    const result = await adminVoidInvoiceAction({ invoiceId: "inv_1" });
+      const result = await adminVoidInvoiceAction({ invoiceId: "inv_1" });
 
-    expect(result?.data).toEqual({ ok: true, reverted: true });
-    expect(stripe.invoices.voidInvoice).toHaveBeenCalledWith(
-      "in_42",
-      {},
-      { idempotencyKey: "invoice-inv_1-admin-void" },
-    );
-  });
+      expect(result?.data).toEqual({ ok: true, reverted: true });
+      expect(stripe.invoices.voidInvoice).toHaveBeenCalledWith(
+        "in_42",
+        {},
+        { idempotencyKey: "invoice-inv_1-admin-void" },
+      );
+    },
+  );
 
   it("mirrors the voided Stripe invoice back onto the DB row", async () => {
     vi.mocked(stripe.invoices.voidInvoice).mockResolvedValue(

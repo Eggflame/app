@@ -184,33 +184,32 @@ describe("web link schemes", () => {
     expect(result.success).toBe(false);
   });
 
-  it.each([
-    "https://example.com/a",
-    "http://example.com",
-  ])("channelEntrySchema accepts url %s", (url) => {
-    const result = channelEntrySchema.safeParse({
-      platform: "other",
-      handle: "my channel",
-      url,
-    });
-    expect(result.success).toBe(true);
-  });
-
-  it.each([
-    "linkedin",
-    "youtube",
-    "substack",
-  ] as const)("creatorProfileSchema rejects an unsafe %s link", (field) => {
-    for (const url of unsafe) {
-      const result = creatorProfileSchema.safeParse({
-        organizationId: "org",
-        name: "Arjan",
-        slug: "arjan",
-        [field]: url,
+  it.each(["https://example.com/a", "http://example.com"])(
+    "channelEntrySchema accepts url %s",
+    (url) => {
+      const result = channelEntrySchema.safeParse({
+        platform: "other",
+        handle: "my channel",
+        url,
       });
-      expect(result.success).toBe(false);
-    }
-  });
+      expect(result.success).toBe(true);
+    },
+  );
+
+  it.each(["linkedin", "youtube", "substack"] as const)(
+    "creatorProfileSchema rejects an unsafe %s link",
+    (field) => {
+      for (const url of unsafe) {
+        const result = creatorProfileSchema.safeParse({
+          organizationId: "org",
+          name: "Arjan",
+          slug: "arjan",
+          [field]: url,
+        });
+        expect(result.success).toBe(false);
+      }
+    },
+  );
 
   it("creatorProfileSchema accepts https links", () => {
     const result = creatorProfileSchema.safeParse({
