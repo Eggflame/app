@@ -76,4 +76,5 @@ export const sandboxEnv: Record<string, string> = {
   SHORT_LINK_BASE_URL,
   DISABLE_RATE_LIMIT: "true",
   API_KEY_RATE_LIMIT_MAX: "20",
+  SKIP_BUILD_TYPECHECK: "true",
 };

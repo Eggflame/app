@@ -1,0 +1,35 @@
+name: Eggflame - App CI Cache
+
+on:
+    push:
+        branches: ["main"]
+        paths:
+            - pnpm-lock.yaml
+            - .github/workflows/app-ci-cache.yaml
+    workflow_dispatch:
+
+concurrency:
+    group: ${{ github.workflow }}
+    cancel-in-progress: true
+
+permissions:
+    contents: read
+
+jobs:
+    warm:
+        runs-on: ubuntu-latest
+        timeout-minutes: 15
+        steps:
+            - uses: actions/checkout@v6
+            - uses: pnpm/action-setup@v4
+            - uses: actions/setup-node@v6
+              with:
+                  node-version: 22
+                  cache: pnpm
+            - run: pnpm install --frozen-lockfile
+            - run: pnpm db:generate
+            - uses: actions/cache@v5
+              with:
+                  path: .next/cache
+                  key: next-build-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}
+            - run: pnpm exec tsx tests/setup/build.ts

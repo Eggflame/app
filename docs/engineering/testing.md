@@ -9,7 +9,9 @@ pnpm test:e2e      # Playwright (boots the whole sandbox)
 pnpm test:e2e:ui   # Playwright UI mode
 ```
 
-CI ([`.github/workflows/app-ci.yaml`](../../.github/workflows/app-ci.yaml)) runs two parallel jobs on every pull request: `quality` (lint, typecheck, unit tests) and `e2e` (the full Playwright suite). The standalone redirect service has its own checks in [`.github/workflows/redirect-devserver.yaml`](../../.github/workflows/redirect-devserver.yaml), since the root install and root config do not reach it. Playwright browsers and MongoDB binaries are cached, so only the first run on a fresh cache pays the download cost.
+CI ([`.github/workflows/app-ci.yaml`](../../.github/workflows/app-ci.yaml)) runs two parallel jobs on every pull request: `quality` (lint, typecheck, unit tests) and `e2e` (the full Playwright suite). The standalone redirect service has its own checks in [`.github/workflows/redirect-devserver.yaml`](../../.github/workflows/redirect-devserver.yaml), since the root install and root config do not reach it.
+
+A branch can read a cache only from itself or from `main`, and these jobs never run on `main`. So [`.github/workflows/app-ci-cache.yaml`](../../.github/workflows/app-ci-cache.yaml) runs on `main` when `pnpm-lock.yaml` changes, and saves the pnpm store and the Next.js build cache there. Pull requests read the build cache and never save it. Playwright browsers and MongoDB binaries are not cached, because the download is faster than the cache restore.
 
 ## Unit tests (Vitest)
 
@@ -86,7 +88,7 @@ Playwright's `webServer.command` runs [`tests/setup/server.ts`](../../tests/setu
 2. `prisma db push --skip-generate` so every index from the schema exists, then `pnpm script:create-payout-line-item-index` for the one index the schema cannot express.
 3. Seed the admin via [`tests/setup/seed-admin.ts`](../../tests/setup/seed-admin.ts): `admin@eggflame.com` / `HelloWorld123!`, plus the Eggflame organization and `Platform` row. The seed marks the user `emailVerified` directly in the DB because sign-in enforces verification and the sandbox has no verification flow.
 4. Install and start the **redirect service** on port 3114, pointed at the same database. It is a standalone package with its own lockfile, so the root install does not cover it and the wrapper runs `pnpm install --frozen-lockfile` inside `services/redirect` first; it is started against the real database rather than faked, because the thing under test is that a slug minted by the app resolves.
-5. `next build`, then `next start` on port 3110.
+5. `next build` through [`tests/setup/build.ts`](../../tests/setup/build.ts), then `next start` on port 3110. The build skips the TypeScript pass (`SKIP_BUILD_TYPECHECK`), because `pnpm typecheck` is the gate for types.
 
 There is **no `globalSetup`**: Playwright starts and awaits `webServer` before global setup runs, and the app needs its database to boot, so the wrapper owns the whole sandbox. `reuseExistingServer` is on outside CI, so a warm sandbox is reused across runs; the webServer timeout is generous (10 minutes) to cover the first MongoDB binary download plus a cold `next build`.
 

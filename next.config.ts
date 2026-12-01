@@ -15,6 +15,9 @@ const nextConfig: NextConfig = {
     typedEnv: true,
   },
   output: "standalone",
+  typescript: {
+    ignoreBuildErrors: process.env.SKIP_BUILD_TYPECHECK === "true",
+  },
   serverExternalPackages: ["pino"],
   turbopack: {
     rules: {

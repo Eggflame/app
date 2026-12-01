@@ -126,7 +126,7 @@ const main = async () => {
   await waitForRedirectService();
 
   console.log("[e2e] building the app");
-  await run("pnpm", ["exec", "next", "build"]);
+  await run("pnpm", ["exec", "tsx", "tests/setup/build.ts"]);
 
   console.log("[e2e] starting the app");
   app = spawn("pnpm", ["exec", "next", "start"], { env, stdio: "inherit" });
