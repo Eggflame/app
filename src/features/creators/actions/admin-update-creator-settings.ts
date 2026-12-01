@@ -1,10 +1,8 @@
 "use server";
 
-import {
-  getCreatorByOrganizationId,
-  updateCreatorSettings,
-} from "@/features/creators/db";
+import { updateCreatorSettings } from "@/features/creators/db";
 import { updateCreatorSettingsSchema } from "@/features/creators/schema";
+import { getCreatorByOrganizationId } from "@/lib/actor-db";
 import { ActionError, adminActionClient } from "@/lib/safe-action";
 
 export const adminUpdateCreatorSettingsAction = adminActionClient

@@ -8,14 +8,6 @@ export const updateUser = async (id: string, data: Prisma.UserUpdateInput) => {
   });
 };
 
-export const hasPassword = async (userId: string) => {
-  const account = await db.account.findFirst({
-    where: { userId, providerId: "credential" },
-    select: { id: true },
-  });
-  return !!account;
-};
-
 export const getUserById = async (id: string) => {
   return await db.user.findUnique({ where: { id } });
 };

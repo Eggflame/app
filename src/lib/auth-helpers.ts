@@ -1,9 +1,11 @@
 import { headers } from "next/headers";
 import { notFound, redirect } from "next/navigation";
 import { cache } from "react";
-import { hasPassword } from "@/features/auth/db";
-import { getBrandByOrganizationId } from "@/features/brands/db";
-import { getCreatorByOrganizationId } from "@/features/creators/db";
+import {
+  getBrandByOrganizationId,
+  getCreatorByOrganizationId,
+  hasPassword,
+} from "@/lib/actor-db";
 import { auth } from "@/lib/auth";
 
 export const isAuthenticated = cache(async () => {

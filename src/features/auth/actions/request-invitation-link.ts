@@ -1,9 +1,10 @@
 "use server";
 
 import { headers } from "next/headers";
-import { getUserByEmail, hasPassword } from "@/features/auth/db";
+import { getUserByEmail } from "@/features/auth/db";
 import { invitationMagicLinkBody } from "@/features/auth/invitation-link";
 import { resendInvitationSchema } from "@/features/auth/schema";
+import { hasPassword } from "@/lib/actor-db";
 import { auth } from "@/lib/auth";
 import { logger } from "@/lib/logger";
 import { rateLimit } from "@/lib/rate-limit";

@@ -11,15 +11,9 @@ vi.mock("@/lib/auth", () => ({
   },
 }));
 
-vi.mock("@/features/auth/db", () => ({
+vi.mock("@/lib/actor-db", () => ({
   hasPassword: vi.fn(),
-}));
-
-vi.mock("@/features/brands/db", () => ({
   getBrandByOrganizationId: vi.fn(),
-}));
-
-vi.mock("@/features/creators/db", () => ({
   getCreatorByOrganizationId: vi.fn(),
 }));
 
@@ -37,9 +31,11 @@ vi.mock("next/navigation", () => ({
 }));
 
 import { notFound, redirect } from "next/navigation";
-import { hasPassword } from "@/features/auth/db";
-import { getBrandByOrganizationId } from "@/features/brands/db";
-import { getCreatorByOrganizationId } from "@/features/creators/db";
+import {
+  getBrandByOrganizationId,
+  getCreatorByOrganizationId,
+  hasPassword,
+} from "@/lib/actor-db";
 import { auth } from "@/lib/auth";
 import { resolve } from "@/test/helpers";
 import {

@@ -1,7 +1,9 @@
 import { redirect } from "next/navigation";
 import { homePathFor } from "@/features/auth/home-path";
-import { getBrandByOrganizationId } from "@/features/brands/db";
-import { getCreatorByOrganizationId } from "@/features/creators/db";
+import {
+  getBrandByOrganizationId,
+  getCreatorByOrganizationId,
+} from "@/lib/actor-db";
 import { requireAuth } from "@/lib/auth-helpers";
 
 async function Homepage() {

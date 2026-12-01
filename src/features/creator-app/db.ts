@@ -2,19 +2,6 @@ import { safeChannelUrl } from "@/features/creators/channel-url";
 import type { ChannelPlatform } from "@/generated/prisma/enums";
 import { db } from "@/lib/prisma";
 
-export const getCreatorForMember = async (
-  userId: string,
-  activeOrganizationId: string | null | undefined,
-) => {
-  return await db.creator.findFirst({
-    where: {
-      organization: { members: { some: { userId } } },
-      ...(activeOrganizationId ? { organizationId: activeOrganizationId } : {}),
-    },
-    include: { organization: true },
-  });
-};
-
 export const creatorHasChannels = async (creatorId: string) => {
   const count = await db.channel.count({ where: { creatorId } });
   return count > 0;

@@ -6,8 +6,10 @@ import {
   deleteOrganizationCascade,
   getOrganizationById,
 } from "@/features/admins/db";
-import { getBrandByOrganizationId } from "@/features/brands/db";
-import { getCreatorByOrganizationId } from "@/features/creators/db";
+import {
+  getBrandByOrganizationId,
+  getCreatorByOrganizationId,
+} from "@/lib/actor-db";
 import { ActionError, adminActionClient } from "@/lib/safe-action";
 
 export const adminDeleteOrganizationAction = adminActionClient

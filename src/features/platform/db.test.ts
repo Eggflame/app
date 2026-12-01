@@ -4,12 +4,7 @@ vi.mock("@/lib/prisma");
 
 import { db } from "@/lib/prisma";
 import { resolve } from "@/test/helpers";
-import {
-  getPlatform,
-  getPlatformByOrganizationId,
-  getPlatformMembers,
-  updatePlatform,
-} from "./db";
+import { getPlatform, getPlatformMembers, updatePlatform } from "./db";
 
 beforeEach(() => {
   vi.clearAllMocks();
@@ -28,21 +23,6 @@ describe("getPlatform", () => {
   it("returns null when no Platform row exists", async () => {
     resolve(db.platform.findFirst, null);
     expect(await getPlatform()).toBeNull();
-  });
-});
-
-describe("getPlatformByOrganizationId", () => {
-  it("looks the Platform up by its organizationId", async () => {
-    resolve(db.platform.findUnique, {
-      id: "plat_1",
-    });
-
-    expect(await getPlatformByOrganizationId("org_admin")).toEqual({
-      id: "plat_1",
-    });
-    expect(db.platform.findUnique).toHaveBeenCalledWith({
-      where: { organizationId: "org_admin" },
-    });
   });
 });
 

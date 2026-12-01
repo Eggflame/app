@@ -6,10 +6,6 @@ export const getPlatform = async () => {
   return db.platform.findFirst();
 };
 
-export const getPlatformByOrganizationId = async (organizationId: string) => {
-  return db.platform.findUnique({ where: { organizationId } });
-};
-
 export const updatePlatform = async (
   id: string,
   data: Prisma.PlatformUpdateInput,

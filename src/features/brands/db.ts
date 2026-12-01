@@ -53,10 +53,6 @@ export function deriveOpenInvoicesSummary(invoices: OpenInvoiceInput[]) {
   return { count: open.length, totalCents };
 }
 
-export const getBrandByOrganizationId = async (organizationId: string) => {
-  return await db.brand.findUnique({ where: { organizationId } });
-};
-
 export const getBrandPaymentSettings = async (brandId: string) => {
   return await db.brand.findUnique({
     where: { id: brandId },

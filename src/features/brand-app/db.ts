@@ -7,30 +7,6 @@ const BRAND_VISIBLE_INVOICE_STATUSES = [
   "uncollectible",
 ] as const;
 
-export const getBrandForMember = async (
-  userId: string,
-  activeOrganizationId: string | null | undefined,
-) => {
-  return await db.brand.findFirst({
-    where: {
-      organization: { members: { some: { userId } } },
-      ...(activeOrganizationId ? { organizationId: activeOrganizationId } : {}),
-    },
-    select: {
-      id: true,
-      organizationId: true,
-      stripeCustomerId: true,
-      billingEmail: true,
-      billingAddress: true,
-      taxId: true,
-      taxIdType: true,
-      currency: true,
-      paymentTerms: true,
-      organization: { select: { id: true, name: true } },
-    },
-  });
-};
-
 export const getBrandActiveCampaignNav = async (organizationId: string) => {
   return await db.campaign.findMany({
     where: {

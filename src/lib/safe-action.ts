@@ -4,9 +4,11 @@ import {
   createSafeActionClient,
   DEFAULT_SERVER_ERROR_MESSAGE,
 } from "next-safe-action";
-import { getBrandForMember } from "@/features/brand-app/db";
-import { getCreatorForMember } from "@/features/creator-app/db";
-import { getPlatformByOrganizationId } from "@/features/platform/db";
+import {
+  getBrandForMember,
+  getCreatorForMember,
+  getPlatformByOrganizationId,
+} from "@/lib/actor-db";
 import { auth } from "@/lib/auth";
 import { logger } from "@/lib/logger";
 

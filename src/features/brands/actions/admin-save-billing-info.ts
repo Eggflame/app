@@ -1,16 +1,13 @@
 "use server";
 
-import {
-  getBrandByOrganizationId,
-  isBrandCurrencyLocked,
-  updateBrand,
-} from "@/features/brands/db";
+import { isBrandCurrencyLocked, updateBrand } from "@/features/brands/db";
 import {
   adminBillingInfoSchema,
   normalizeAddress,
 } from "@/features/brands/schema";
 import { syncBillingToStripe } from "@/features/brands/stripe";
 import { failStep } from "@/lib/action-errors";
+import { getBrandByOrganizationId } from "@/lib/actor-db";
 import { logger } from "@/lib/logger";
 import { ActionError, adminActionClient } from "@/lib/safe-action";
 

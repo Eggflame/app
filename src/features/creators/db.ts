@@ -122,10 +122,6 @@ export const getCreatorsVatByIds = async (ids: string[]) => {
   });
 };
 
-export const getCreatorByOrganizationId = async (organizationId: string) => {
-  return await db.creator.findUnique({ where: { organizationId } });
-};
-
 export const getCreatorWithChannelIds = async (organizationId: string) => {
   return await db.creator.findUnique({
     where: { organizationId },

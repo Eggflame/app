@@ -9,7 +9,6 @@ import {
   getBrandActiveCampaignsForHome,
   getBrandBillingSettings,
   getBrandDailyClicksForLinks,
-  getBrandForMember,
   getBrandInvoices,
   getBrandLatestPosts,
   getBrandUnpaidInvoiceCount,
@@ -18,46 +17,6 @@ import {
 
 beforeEach(() => {
   vi.clearAllMocks();
-});
-
-describe("getBrandForMember", () => {
-  it("scopes by member userId and activeOrganizationId", async () => {
-    resolve(db.brand.findFirst, null);
-
-    await getBrandForMember("usr_1", "org_brand");
-
-    expect(db.brand.findFirst).toHaveBeenCalledWith({
-      where: {
-        organization: { members: { some: { userId: "usr_1" } } },
-        organizationId: "org_brand",
-      },
-      select: {
-        id: true,
-        organizationId: true,
-        stripeCustomerId: true,
-        billingEmail: true,
-        billingAddress: true,
-        taxId: true,
-        taxIdType: true,
-        currency: true,
-        paymentTerms: true,
-        organization: { select: { id: true, name: true } },
-      },
-    });
-  });
-
-  it("omits organizationId filter when activeOrganizationId is absent", async () => {
-    resolve(db.brand.findFirst, null);
-
-    await getBrandForMember("usr_1", null);
-
-    expect(db.brand.findFirst).toHaveBeenCalledWith({
-      where: {
-        organization: { members: { some: { userId: "usr_1" } } },
-      },
-      select: expect.any(Object),
-    });
-  });
 });
 
 describe("getBrandActiveCampaignNav", () => {
