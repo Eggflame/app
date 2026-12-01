@@ -2,6 +2,7 @@ import { z } from "zod";
 
 export const releaseSinglePayoutSchema = z.object({
   payoutId: z.string().min(1, "Payout ID is required"),
+  allowUnpaidInvoice: z.boolean().optional(),
 });
 
 export type ReleaseSinglePayoutInput = z.infer<

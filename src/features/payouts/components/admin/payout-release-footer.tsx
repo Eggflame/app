@@ -8,6 +8,7 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
+import { ReleaseAnywayButton } from "@/features/payouts/components/admin/release-anyway-button";
 import { ReleaseSinglePayoutButton } from "@/features/payouts/components/admin/release-single-payout-button";
 import type { releasablePayoutGate } from "@/features/payouts/eligibility";
 
@@ -19,12 +20,14 @@ export function PayoutReleaseFooter({
   creatorName,
   amountFormatted,
   invoicePaid,
+  releasableBeforePaid,
 }: {
   gate: Gate;
   payoutId: string;
   creatorName: string;
   amountFormatted: string;
   invoicePaid: boolean;
+  releasableBeforePaid: boolean;
 }) {
   return (
     <StickyFooter variant="actions">
@@ -43,6 +46,12 @@ export function PayoutReleaseFooter({
           creatorName={creatorName}
           amountFormatted={amountFormatted}
           variant="labeled"
+        />
+      ) : releasableBeforePaid ? (
+        <ReleaseAnywayButton
+          payoutId={payoutId}
+          creatorName={creatorName}
+          amountFormatted={amountFormatted}
         />
       ) : (
         <Tooltip>

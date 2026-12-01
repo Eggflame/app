@@ -9,6 +9,10 @@ vi.mock("@/features/creators/stripe-account", () => ({
   getCreatorStripeAccount: vi.fn(),
 }));
 
+vi.mock("@/features/invoices/db", () => ({
+  getLatestInvoiceForCampaign: vi.fn(),
+}));
+
 vi.mock("@/features/notifications/admin", () => ({
   emitAdminEvent: vi.fn(),
 }));
@@ -42,6 +46,7 @@ vi.mock("@/features/platform/db", () => ({
 vi.mock("@/lib/logger");
 
 import { getCreatorStripeAccount } from "@/features/creators/stripe-account";
+import { getLatestInvoiceForCampaign } from "@/features/invoices/db";
 import { emitAdminEvent } from "@/features/notifications/admin";
 import {
   getPayoutForRelease,
@@ -189,6 +194,222 @@ describe("releasePayout", () => {
     });
     expect(createStripeTransfer).not.toHaveBeenCalled();
     expect(issueForPayout).not.toHaveBeenCalled();
+  });
+
+  describe("with the unpaid-invoice override", () => {
+    function setLatestInvoice(stripeInvoiceStatus: string | null) {
+      resolve(
+        getLatestInvoiceForCampaign,
+        stripeInvoiceStatus ? { stripeInvoiceStatus } : null,
+      );
+    }
+
+    function unpaidPayout(overrides: Record<string, unknown> = {}) {
+      return buildPayout({
+        campaign: { ...buildPayout().campaign, status: "active", invoices: [] },
+        ...overrides,
+      });
+    }
+
+    beforeEach(() => {
+      setLatestInvoice("open");
+    });
+
+    it("releases on an open invoice with one Transfer at the normal amount and idempotency key, and issues the self-billed invoice", async () => {
+      happyPathSetup();
+      resolve(getPayoutForRelease, unpaidPayout());
+
+      const result = await releasePayout({
+        payoutId: "po_1",
+        allowUnpaidInvoice: true,
+      });
+
+      expect(result).toEqual({
+        kind: "released",
+        payoutId: "po_1",
+        transferId: "tr_1",
+        amountCents: 50_000,
+      });
+      expect(createStripeTransfer).toHaveBeenCalledTimes(1);
+      expect(createStripeTransfer).toHaveBeenCalledWith({
+        amountCents: 50_000,
+        currency: "EUR",
+        stripeAccountId: "acct_1",
+        campaignId: "cmp_1",
+        payoutId: "po_1",
+        sourceTransactionId: null,
+        idempotencyKey: "payout-po_1",
+      });
+      expect(issueForPayout).toHaveBeenCalledWith({ payoutId: "po_1" });
+    });
+
+    it("defers with the shortfall message when the balance is short, and leaves the payout releasable", async () => {
+      happyPathSetup();
+      resolve(getPayoutForRelease, unpaidPayout());
+      vi.mocked(createStripeTransfer).mockRejectedValue({
+        type: "StripeInvalidRequestError",
+        code: "balance_insufficient",
+        message: "Insufficient funds in your platform account",
+      });
+      vi.mocked(getStripeAvailableBalance).mockResolvedValue(20_000);
+
+      const result = await releasePayout({
+        payoutId: "po_1",
+        allowUnpaidInvoice: true,
+      });
+
+      expect(result.kind).toBe("deferred");
+      if (result.kind === "deferred") {
+        expect(result.reason).toMatch(/stripe balance is/i);
+        expect(result.reason).toContain("Top up in Stripe");
+      }
+      expect(createStripeTransfer).toHaveBeenCalledTimes(1);
+      expect(updatePayoutTransfer).not.toHaveBeenCalled();
+      expect(setPayoutSelfBillingStatus).not.toHaveBeenCalled();
+      expect(issueForPayout).not.toHaveBeenCalled();
+    });
+
+    it.each([
+      "draft",
+      "void",
+      "uncollectible",
+      null,
+    ])("still refuses while the latest brand invoice is %s", async (status) => {
+      happyPathSetup();
+      setLatestInvoice(status);
+      resolve(getPayoutForRelease, unpaidPayout());
+
+      const result = await releasePayout({
+        payoutId: "po_1",
+        allowUnpaidInvoice: true,
+      });
+
+      expect(result).toEqual({
+        kind: "deferred",
+        payoutId: "po_1",
+        reason:
+          "The brand invoice must be paid before this payout can be released",
+      });
+      expect(getLatestInvoiceForCampaign).toHaveBeenCalledWith("cmp_1");
+      expect(createStripeTransfer).not.toHaveBeenCalled();
+      expect(issueForPayout).not.toHaveBeenCalled();
+    });
+
+    it("does not read the latest invoice without the override", async () => {
+      happyPathSetup();
+      resolve(getPayoutForRelease, unpaidPayout());
+
+      const result = await releasePayout({ payoutId: "po_1" });
+
+      expect(result).toEqual({
+        kind: "deferred",
+        payoutId: "po_1",
+        reason:
+          "The brand invoice must be paid before this payout can be released",
+      });
+      expect(getLatestInvoiceForCampaign).not.toHaveBeenCalled();
+      expect(createStripeTransfer).not.toHaveBeenCalled();
+    });
+
+    it.each([
+      [
+        "archived",
+        { status: "active", archivedAt: new Date("2026-01-01") },
+        "This campaign is archived. Unarchive it to release payouts.",
+      ],
+      [
+        "cancelled",
+        { status: "cancelled", archivedAt: null },
+        "This campaign is cancelled. Payouts can't be released.",
+      ],
+    ])("still refuses a payout of a %s campaign", async (_label, lock, reason) => {
+      happyPathSetup();
+      resolve(
+        getPayoutForRelease,
+        buildPayout({
+          campaign: { ...buildPayout().campaign, invoices: [], ...lock },
+        }),
+      );
+
+      const result = await releasePayout({
+        payoutId: "po_1",
+        allowUnpaidInvoice: true,
+      });
+
+      expect(result).toEqual({
+        kind: "ineligible",
+        payoutId: "po_1",
+        reason,
+      });
+      expect(createStripeTransfer).not.toHaveBeenCalled();
+    });
+
+    it("still defers while the deliverable is not approved", async () => {
+      happyPathSetup();
+      resolve(
+        getPayoutForRelease,
+        unpaidPayout({
+          lineItem: {
+            ...buildPayout().lineItem,
+            deliverable: { status: "pending" },
+          },
+        }),
+      );
+
+      const result = await releasePayout({
+        payoutId: "po_1",
+        allowUnpaidInvoice: true,
+      });
+
+      expect(result).toEqual({
+        kind: "deferred",
+        payoutId: "po_1",
+        reason:
+          "Deliverable must be approved before this payout can be released",
+      });
+      expect(createStripeTransfer).not.toHaveBeenCalled();
+    });
+
+    it("still refuses a creator who is not verified on Stripe", async () => {
+      happyPathSetup();
+      resolve(getPayoutForRelease, unpaidPayout());
+      resolve(getCreatorStripeAccount, {
+        currentlyDue: ["external_account"],
+        isMerchantActive: false,
+        isRecipientActive: false,
+        isDetailsSubmitted: true,
+        isVerified: false,
+      });
+
+      const result = await releasePayout({
+        payoutId: "po_1",
+        allowUnpaidInvoice: true,
+      });
+
+      expect(result.kind).toBe("ineligible");
+      expect(createStripeTransfer).not.toHaveBeenCalled();
+    });
+
+    it("passes on the deferred reason when the received amount is unknown", async () => {
+      happyPathSetup();
+      resolve(getPayoutForRelease, unpaidPayout({ currency: "GBP" }));
+      resolve(resolveBrandSideSettlement, {
+        kind: "deferred",
+        reason: "The payout amount is unknown until the brand pays",
+      });
+
+      const result = await releasePayout({
+        payoutId: "po_1",
+        allowUnpaidInvoice: true,
+      });
+
+      expect(result).toEqual({
+        kind: "deferred",
+        payoutId: "po_1",
+        reason: "The payout amount is unknown until the brand pays",
+      });
+      expect(createStripeTransfer).not.toHaveBeenCalled();
+    });
   });
 
   it.each([

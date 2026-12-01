@@ -55,6 +55,8 @@ export type SettlementRow = {
   } | null;
   /** Result of `releasablePayoutGate`, computed server-side against the invoice at fetch time. */
   eligible: boolean;
+  /** Result of `canReleaseBeforeInvoicePaid`: the admin may release on the open invoice after a warning. */
+  releasableBeforePaid: boolean;
   /** Whether the brand invoice was paid; used for dialog copy. */
   invoicePaid: boolean;
   /** When the paid invoice's funds land on the platform balance; null when there is nothing to wait for. */

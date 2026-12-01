@@ -293,9 +293,11 @@ describe("resolveBrandSideSettlement", () => {
       taxIdTypes: [],
       taxCountry: null,
     },
+    invoiceStatus = "paid",
   ) {
     resolve(db.invoice.findFirst, {
       stripeInvoiceId: "in_brand_1",
+      stripeInvoiceStatus: invoiceStatus,
     });
     resolve(db.campaign.findUnique, {
       platformFeeAmount,
@@ -357,6 +359,7 @@ describe("resolveBrandSideSettlement", () => {
     mockBrandInvoice(444_800, 123_400, null);
     resolve(db.invoice.findFirst, {
       stripeInvoiceId: "in_brand_nl",
+      stripeInvoiceStatus: "paid",
       stripeInvoiceAmountDue: 687_522,
       stripeInvoiceTax: 119_322,
     });
@@ -389,6 +392,60 @@ describe("resolveBrandSideSettlement", () => {
     expect(result.amountCents).toBe(321_400);
     expect(result.currency).toBe("USD");
     expect(stripe.balanceTransactions.retrieve).not.toHaveBeenCalled();
+  });
+
+  it("EUR brand, open invoice: resolves the line amount from the balance, with no charge lookup", async () => {
+    mockBrandInvoice(444_800, 123_400, null, undefined, "open");
+
+    const result = await resolveBrandSideSettlement({
+      payoutId: "po_eur",
+      campaignId: "camp_eur",
+      brandCurrency: "EUR",
+      lineItemBrandAmountCents: 321_400,
+    });
+
+    expect(result).toEqual({
+      kind: "resolved",
+      amountCents: 321_400,
+      currency: "EUR",
+      sourceTransactionId: null,
+    });
+    expect(stripe.invoices.retrieve).not.toHaveBeenCalled();
+    expect(stripe.charges.retrieve).not.toHaveBeenCalled();
+  });
+
+  it("EUR brand, paid by card: pins the Transfer to the charge", async () => {
+    mockBrandInvoice(444_800, 123_400, null);
+
+    const result = await resolveBrandSideSettlement({
+      payoutId: "po_eur",
+      campaignId: "camp_eur",
+      brandCurrency: "EUR",
+      lineItemBrandAmountCents: 321_400,
+    });
+
+    expect(result).toMatchObject({
+      kind: "resolved",
+      sourceTransactionId: "ch_test",
+    });
+  });
+
+  it("GBP brand, open invoice: defers because the received amount is unknown until the brand pays", async () => {
+    mockBrandInvoice(444_800, 123_400, null, undefined, "open");
+
+    const result = await resolveBrandSideSettlement({
+      payoutId: "po_gbp",
+      campaignId: "camp_gbp",
+      brandCurrency: "GBP",
+      lineItemBrandAmountCents: 321_400,
+    });
+
+    expect(result).toEqual({
+      kind: "deferred",
+      reason:
+        "The brand invoice is in GBP, which Stripe converts when the brand pays. The payout amount is unknown until then, so this payout cannot be released early",
+    });
+    expect(stripe.invoices.retrieve).not.toHaveBeenCalled();
   });
 
   it("GBP brand (unmatched): reads BalanceTransaction and creates Transfer in EUR", async () => {

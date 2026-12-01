@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { CreatorStripeAccount } from "@/features/creators/stripe-account";
 import {
+  canReleaseBeforeInvoicePaid,
   creatorPayoutEligibility,
   type ReleasablePayoutGateInput,
   releasablePayoutGate,
@@ -164,6 +165,76 @@ describe("releasablePayoutGate", () => {
     },
   ])("matrix: $name", ({ input, expected }) => {
     expect(releasablePayoutGate(input)).toEqual(expected);
+  });
+});
+
+describe("canReleaseBeforeInvoicePaid", () => {
+  const offered = {
+    payout: { stripeTransferId: null },
+    invoice: { stripeInvoiceStatus: "open", fundsAvailableAt: null },
+    deliverable: { status: "approved" },
+    lineItem: { amount: 1000 },
+    currency: "EUR",
+  };
+
+  it("offers the override on an open invoice with an approved deliverable", () => {
+    expect(canReleaseBeforeInvoicePaid(offered)).toBe(true);
+    expect(canReleaseBeforeInvoicePaid({ ...offered, currency: "usd" })).toBe(
+      true,
+    );
+  });
+
+  it.each([
+    "paid",
+    "draft",
+    "void",
+    "uncollectible",
+  ])("does not offer it on a %s invoice", (stripeInvoiceStatus) => {
+    expect(
+      canReleaseBeforeInvoicePaid({
+        ...offered,
+        invoice: { stripeInvoiceStatus, fundsAvailableAt: null },
+      }),
+    ).toBe(false);
+  });
+
+  it("does not offer it without an invoice", () => {
+    expect(canReleaseBeforeInvoicePaid({ ...offered, invoice: null })).toBe(
+      false,
+    );
+  });
+
+  it("does not offer it before the deliverable is approved", () => {
+    expect(
+      canReleaseBeforeInvoicePaid({
+        ...offered,
+        deliverable: { status: "pending" },
+      }),
+    ).toBe(false);
+    expect(canReleaseBeforeInvoicePaid({ ...offered, deliverable: null })).toBe(
+      false,
+    );
+  });
+
+  it("does not offer it once the payout is released", () => {
+    expect(
+      canReleaseBeforeInvoicePaid({
+        ...offered,
+        payout: { stripeTransferId: "tr_1" },
+      }),
+    ).toBe(false);
+  });
+
+  it("does not offer it for a zero amount", () => {
+    expect(
+      canReleaseBeforeInvoicePaid({ ...offered, lineItem: { amount: 0 } }),
+    ).toBe(false);
+  });
+
+  it("does not offer it for a currency Stripe does not hold on the balance", () => {
+    expect(canReleaseBeforeInvoicePaid({ ...offered, currency: "GBP" })).toBe(
+      false,
+    );
   });
 });
 
