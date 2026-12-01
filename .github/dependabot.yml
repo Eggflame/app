@@ -15,6 +15,13 @@ updates:
               update-types:
                   - minor
                   - patch
+          major:
+              update-types:
+                  - major
+          security:
+              applies-to: security-updates
+              patterns:
+                  - "*"
 
     - package-ecosystem: github-actions
       directory: /
