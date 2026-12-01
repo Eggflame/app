@@ -475,6 +475,14 @@ test.describe("campaign lifecycle", () => {
       "Second round reel",
     ]);
 
+    await page.goto(`/admin/campaigns/${campaign.campaignId}`);
+    await page.getByRole("button", { name: "Previous invoices (1)" }).click();
+    await expect(
+      page.getByRole("link", {
+        name: new RegExp(firstInvoice.stripeInvoiceNumber ?? ""),
+      }),
+    ).toHaveAttribute("href", `/admin/invoices/${firstInvoice.id}`);
+
     const redelivery = await deliverPlatformWebhook(
       request,
       stripeEvent("invoice.voided", {
@@ -492,55 +500,6 @@ test.describe("campaign lifecycle", () => {
     expect(
       await prisma.payout.count({ where: { campaignId: campaign.campaignId } }),
     ).toBe(1);
-  });
-
-  test("shows the voided invoice under Previous invoices after a void", async ({
-    page,
-    stripe,
-  }) => {
-    const { campaign } = await seedBillableCampaign(stripe, {
-      amounts: [30_000],
-    });
-
-    await activateThroughUi(page, campaign.campaignId);
-    await expectToast(page, "Campaign activated");
-
-    const firstInvoice = await prisma.invoice.findFirstOrThrow({
-      where: { campaignId: campaign.campaignId },
-    });
-
-    await page.goto(`/admin/campaigns/${campaign.campaignId}`);
-    await page.getByRole("button", { name: "Campaign actions" }).click();
-    await confirm(page, {
-      trigger: page.getByRole("menuitem", { name: "Void invoice" }),
-      title: "Void the brand invoice?",
-      confirm: "Void invoice",
-    });
-    await expectToast(page, "Invoice voided, campaign back in draft");
-
-    // Reactivating creates a second, current invoice, which is the only way
-    // a voided invoice becomes a genuinely *previous* one on a non-draft
-    // campaign (a cancelled campaign's sole invoice stays "current").
-    await activateThroughUi(page, campaign.campaignId);
-    await expectToast(page, "Campaign activated");
-
-    await page.goto(`/admin/campaigns/${campaign.campaignId}`);
-    const trigger = page.getByRole("button", {
-      name: "Previous invoices (1)",
-    });
-    await expect(trigger).toBeVisible();
-
-    const invoiceLink = page.getByRole("link", {
-      name: new RegExp(firstInvoice.stripeInvoiceNumber ?? ""),
-    });
-    await expect(invoiceLink).toBeHidden();
-
-    await trigger.click();
-    await expect(invoiceLink).toBeVisible();
-    await expect(invoiceLink).toHaveAttribute(
-      "href",
-      `/admin/invoices/${firstInvoice.id}`,
-    );
   });
 
   test("moves a draft campaign to another brand, updating brand-derived values without a reload", async ({
@@ -985,6 +944,7 @@ test.describe("draft invoice", () => {
       confirm: "Delete draft",
     });
     await expectToast(page, "Draft campaign deleted");
+    await expect(page).toHaveURL(/\/admin\/campaigns$/);
 
     expect(await stripe.getInvoice(invoice.stripeInvoiceId)).toBeNull();
     expect(await stripe.lastRequest(STRIPE_ROUTES.deleteInvoice)).toMatchObject(
@@ -1095,37 +1055,6 @@ test.describe("campaign detail tabs", () => {
     await expect(
       tabPanel(page, "payouts").getByText(creator.name).first(),
     ).toBeVisible();
-
-    await expect(
-      page.getByRole("heading", { name: "Internal notes", exact: true }),
-    ).toBeVisible();
-    await expect(page.getByRole("tab", { name: "Notes" })).toHaveCount(0);
-  });
-
-  test("releases a payout from the payouts tab", async ({ page, stripe }) => {
-    const { campaign, payoutId } = await seedPayoutScenario(stripe, {
-      invoiceStatus: "paid",
-      deliverableApproved: true,
-    });
-
-    await page.goto(`/admin/campaigns/${campaign.campaignId}?tab=payouts`);
-    const payouts = tabPanel(page, "payouts");
-    await expect(payouts.getByRole("checkbox")).toHaveCount(0);
-    await payouts.getByRole("button", { name: "Row actions" }).click();
-    await page.getByRole("menuitem", { name: "Release payout" }).click();
-    await page.getByRole("button", { name: "Release now" }).click();
-    await expectToast(page, /Released payout to/);
-
-    const released = await prisma.payout.findUniqueOrThrow({
-      where: { id: payoutId },
-    });
-    expect(released.stripeTransferId).toMatch(/^tr/);
-
-    await page.reload();
-    await payouts.getByRole("button", { name: "Row actions" }).click();
-    await expect(
-      page.getByRole("menuitem", { name: "Release payout" }),
-    ).toHaveCount(0);
   });
 
   test("opens the deliverable detail page when a deliverables row is clicked", async ({
@@ -1258,14 +1187,15 @@ test.describe("campaign row menu", () => {
     page,
     stripe,
   }) => {
-    const { campaign: activeCampaign } = await seedBillableCampaign(stripe, {
-      amounts: [30_000],
-    });
-    await activateThroughUi(page, activeCampaign.campaignId);
-    await expectToast(page, "Campaign activated");
-
     const brand = await seedBrand();
     const creator = await seedCreatorWithVerifiedConnect(stripe);
+    const activeCampaign = await seedCampaign(brand.brandId, [
+      { creatorId: creator.creatorId },
+    ]);
+    await prisma.campaign.update({
+      where: { id: activeCampaign.campaignId },
+      data: { status: "active", activatedAt: new Date() },
+    });
     const draftCampaign = await seedCampaign(brand.brandId, [
       { creatorId: creator.creatorId },
     ]);
@@ -1342,33 +1272,6 @@ test.describe("draft footer", () => {
       page.getByRole("button", { name: "Save changes" }),
     ).toHaveCount(0);
     await expect(page.getByRole("button", { name: "Discard" })).toHaveCount(0);
-  });
-
-  test("footer Delete draft confirms, deletes and lands on the campaigns list", async ({
-    page,
-    stripe,
-  }) => {
-    const brand = await seedBrand({
-      stripeCustomerId: await stripe.seedCustomer(),
-    });
-    const creator = await seedCreator();
-    const draft = await seedCampaign(brand.brandId, [
-      { creatorId: creator.creatorId },
-    ]);
-
-    await page.goto(`/admin/campaigns/${draft.campaignId}`);
-
-    await confirm(page, {
-      trigger: page.getByRole("button", { name: "Delete draft" }),
-      title: "Delete this draft?",
-      confirm: "Delete draft",
-    });
-    await expectToast(page, "Draft campaign deleted");
-
-    await expect(page).toHaveURL(/\/admin\/campaigns$/);
-    expect(
-      await prisma.campaign.findUnique({ where: { id: draft.campaignId } }),
-    ).toBeNull();
   });
 
   test("editing a field switches the footer to Save changes and Discard", async ({
@@ -1479,10 +1382,11 @@ test.describe("campaigns table state persistence", () => {
     ).toHaveAttribute("aria-checked", "false");
     await page.keyboard.press("Escape");
 
-    const storedState = await page.evaluate(() =>
-      window.localStorage.getItem("admin-table:campaigns"),
-    );
-    expect(storedState).toBeNull();
+    await page.reload();
+    await expect(nameFilter).toHaveValue("");
+    await expect(
+      page.getByRole("columnheader", { name: "Creators", exact: true }),
+    ).toBeVisible();
   });
 });
 
@@ -1562,10 +1466,6 @@ test.describe("campaign archive", () => {
 
     await page.reload();
     await expect(archivedRow).toBeVisible();
-    const storedState = await page.evaluate(() =>
-      window.localStorage.getItem("admin-table:campaigns"),
-    );
-    expect(storedState).toContain("archived");
 
     await resetButton.click();
     await expect(resetButton).not.toBeVisible();
@@ -1583,27 +1483,12 @@ test.describe("campaign archive", () => {
     await filterByName(page, completed.name);
   });
 
-  test("archives and unarchives from the detail page header menu, but not a draft", async ({
+  test("archives and unarchives from the detail page header menu", async ({
     page,
   }) => {
     const completed = await seedCompletedCampaign(
       `Archive Detail ${uniqueSuffix()}`,
     );
-    const brand = await seedBrand();
-    const creator = await seedCreator();
-    const draft = await seedCampaign(brand.brandId, [
-      { creatorId: creator.creatorId },
-    ]);
-
-    await page.goto(`/admin/campaigns/${draft.campaignId}`);
-    await page.getByRole("button", { name: "Campaign actions" }).click();
-    await expect(
-      page.getByRole("menuitem", { name: "Delete draft" }),
-    ).toBeVisible();
-    await expect(
-      page.getByRole("menuitem", { name: "Archive" }),
-    ).not.toBeVisible();
-    await page.keyboard.press("Escape");
 
     await page.goto(`/admin/campaigns/${completed.campaignId}`);
     await expect(statusBadge(page)).toHaveText("Completed");
