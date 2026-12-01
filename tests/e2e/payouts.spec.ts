@@ -2,7 +2,11 @@ import type { APIRequestContext, APIResponse, Page } from "@playwright/test";
 import { type FakeStripeClient, STRIPE_ROUTES } from "../fakes";
 import { expect, test } from "../fixtures";
 import { prisma } from "../helpers/db";
-import { seedCreator, seedPayoutScenario } from "../helpers/seed";
+import {
+  seedCreator,
+  seedCreatorWithVerifiedConnect,
+  seedPayoutScenario,
+} from "../helpers/seed";
 import { confirm, expectToast, tabPanel } from "../helpers/ui";
 import {
   connectAccountNotification,
@@ -47,6 +51,17 @@ async function confirmReleaseFromDetailPage(
     title: "Release payout?",
     confirm: /^Release/,
   });
+}
+
+async function linkTransferFromDetailPage(
+  page: Page,
+  payoutId: string,
+  transferId: string,
+): Promise<void> {
+  await page.goto(`/admin/payouts/${payoutId}`);
+  const main = page.getByRole("main");
+  await main.getByPlaceholder("tr_...").fill(transferId);
+  await main.getByRole("button", { name: "Link", exact: true }).click();
 }
 
 async function seedAutoPayoutWithPendingFunds(
@@ -383,5 +398,99 @@ test.describe("payout release", () => {
         { timeout: 30_000 },
       )
       .toMatch(/^tr/);
+  });
+});
+
+test.describe("linking a dashboard-created transfer", () => {
+  test("links the transfer, issues the self-billed invoice and completes the campaign", async ({
+    page,
+    stripe,
+  }) => {
+    const creator = await seedCreatorWithVerifiedConnect(stripe);
+    const scenario = await seedPayoutScenario(stripe, {
+      invoiceStatus: "paid",
+      deliverableApproved: true,
+      creator,
+    });
+    const transferId = await stripe.seedTransfer({
+      destination: creator.stripeAccountId,
+      amount: 50_000,
+      currency: "eur",
+    });
+
+    await page.goto(`/admin/payouts/${scenario.payoutId}`);
+    await expect(
+      page.getByRole("main").getByText("Amount includes 21% VAT"),
+    ).toHaveCount(0);
+    await linkTransferFromDetailPage(page, scenario.payoutId, transferId);
+    await expectToast(page, "Transfer linked");
+
+    const payout = await prisma.payout.findUniqueOrThrow({
+      where: { id: scenario.payoutId },
+      include: { selfBilledInvoice: true, campaign: true },
+    });
+    expect(payout).toMatchObject({
+      stripeTransferId: transferId,
+      stripeTransferAmount: 50_000,
+      stripeTransferCurrency: "eur",
+      creatorCurrency: "eur",
+      creatorCurrencyAmount: 50_000,
+      selfBillingStatus: "issued",
+      selfBilledInvoice: {
+        stripeAccountId: creator.stripeAccountId,
+        stripeInvoiceStatus: "paid",
+        stripeInvoiceAmount: 50_000,
+      },
+      campaign: { status: "completed" },
+    });
+
+    const tagged = await stripe.requests(STRIPE_ROUTES.updateTransfer);
+    expect(tagged[0]).toMatchObject({
+      path: `/v1/transfers/${transferId}`,
+      input: {
+        metadata: {
+          payout_id: scenario.payoutId,
+          campaign_id: scenario.campaign.campaignId,
+        },
+      },
+    });
+    expect(await stripe.requestCount(STRIPE_ROUTES.createTransfer)).toBe(0);
+
+    const main = page.getByRole("main");
+    await expect(main.getByText("Transfer ID")).toBeVisible();
+    await expect(main.getByText(transferId).first()).toBeVisible();
+    await expect(main.getByPlaceholder("tr_...")).toHaveCount(0);
+  });
+
+  test("shows an inline error for a transfer to another connected account", async ({
+    page,
+    stripe,
+  }) => {
+    const scenario = await seedPayoutScenario(stripe, {
+      invoiceStatus: "paid",
+      deliverableApproved: true,
+    });
+    const otherAccount = await stripe.seedConnectAccount({ verified: true });
+    const transferId = await stripe.seedTransfer({
+      destination: otherAccount,
+      amount: 50_000,
+      currency: "eur",
+    });
+
+    await linkTransferFromDetailPage(page, scenario.payoutId, transferId);
+
+    await expect(
+      page
+        .getByRole("main")
+        .getByRole("alert")
+        .filter({ hasText: `Transfer ${transferId} went to ${otherAccount}` }),
+    ).toBeVisible();
+
+    const payout = await prisma.payout.findUniqueOrThrow({
+      where: { id: scenario.payoutId },
+    });
+    expect(payout.stripeTransferId).toBeNull();
+    expect(payout.selfBillingStatus).not.toBe("failed");
+    expect(await stripe.requestCount(STRIPE_ROUTES.updateTransfer)).toBe(0);
   });
 });

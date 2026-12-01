@@ -13,6 +13,7 @@ import {
   NL_VAT_INCLUSIVE_LABEL,
   vatCents,
 } from "@/features/campaigns/invoice-totals";
+import { LinkTransferForm } from "@/features/payouts/components/admin/link-transfer-form";
 import type { getPayoutById } from "@/features/payouts/db";
 import { RetrySelfBilledInvoiceButton } from "@/features/self-billed-invoices/components/admin/retry-button";
 import { formatCurrency, formatDate, formatDateTime } from "@/lib/format";
@@ -209,8 +210,12 @@ export function PayoutDetailBody({
             )}
           </dl>
         ) : (
-          <div className="rounded-lg border bg-card/50 px-4 py-3 text-sm text-muted-foreground">
-            Not released yet.
+          <div className="rounded-lg border bg-card/50 px-4 py-3 text-sm">
+            <p className="text-muted-foreground">Not released yet.</p>
+            <LinkTransferForm
+              payoutId={payout.id}
+              offerVatInclusive={lineItemVatTreatment === "nl_vat"}
+            />
           </div>
         )}
       </SectionShell>

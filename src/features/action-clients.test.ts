@@ -59,6 +59,7 @@ const EXPECTED: Record<string, Client> = {
     "adminActionClient",
   "notifications/actions/admin-mark-notification-read.ts": "adminActionClient",
   "payouts/actions/admin-bulk-release-payouts.ts": "adminActionClient",
+  "payouts/actions/admin-link-payout-transfer.ts": "adminActionClient",
   "payouts/actions/admin-release-single-payout.ts": "adminActionClient",
   "platform/actions/admin-save-platform-settings.ts": "adminActionClient",
   "self-billed-invoices/actions/admin-retry.ts": "adminActionClient",
