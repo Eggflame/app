@@ -522,6 +522,117 @@ describe("transfers and balance", () => {
     });
     expect(transfer.id).toMatch(/^tr_/);
   });
+
+  describe("with an idempotency key", () => {
+    const params = (destination: string) => ({
+      amount: 4000,
+      currency: "eur",
+      destination,
+    });
+
+    async function verifiedAccount() {
+      return await client.seedConnectAccount({ verified: true, country: "de" });
+    }
+
+    it("replays a balance_insufficient refusal for the same key after a top-up", async () => {
+      const account = await verifiedAccount();
+      await client.setBalance([{ amount: 1000, currency: "eur" }]);
+      await expect(
+        stripe.transfers.create(params(account), { idempotencyKey: "key-1" }),
+      ).rejects.toMatchObject({ code: "balance_insufficient" });
+
+      await client.setBalance([{ amount: 10000, currency: "eur" }]);
+
+      await expect(
+        stripe.transfers.create(params(account), { idempotencyKey: "key-1" }),
+      ).rejects.toMatchObject({
+        statusCode: 400,
+        code: "balance_insufficient",
+        headers: expect.objectContaining({ "idempotent-replayed": "true" }),
+      });
+      expect(services.stripe.store.transfers.size).toBe(0);
+    });
+
+    it("creates the transfer under a new key after a refusal", async () => {
+      const account = await verifiedAccount();
+      await client.setBalance([{ amount: 1000, currency: "eur" }]);
+      await expect(
+        stripe.transfers.create(params(account), { idempotencyKey: "key-1" }),
+      ).rejects.toMatchObject({ code: "balance_insufficient" });
+      await client.setBalance([{ amount: 10000, currency: "eur" }]);
+
+      const transfer = await stripe.transfers.create(params(account), {
+        idempotencyKey: "key-2",
+      });
+
+      expect(transfer.id).toMatch(/^tr_/);
+    });
+
+    it("replays the created transfer for the same key and parameters", async () => {
+      const account = await verifiedAccount();
+
+      const first = await stripe.transfers.create(params(account), {
+        idempotencyKey: "key-1",
+      });
+      const second = await stripe.transfers.create(params(account), {
+        idempotencyKey: "key-1",
+      });
+
+      expect(second.id).toBe(first.id);
+      expect(second.lastResponse.headers["idempotent-replayed"]).toBe("true");
+      expect(first.lastResponse.headers["idempotent-replayed"]).toBeUndefined();
+      expect(services.stripe.store.transfers.size).toBe(1);
+    });
+
+    it("rejects the same key with other parameters as an idempotency_error", async () => {
+      const account = await verifiedAccount();
+      await client.setBalance([{ amount: 1000, currency: "eur" }]);
+      await expect(
+        stripe.transfers.create(params(account), { idempotencyKey: "key-1" }),
+      ).rejects.toMatchObject({ code: "balance_insufficient" });
+      await client.setBalance([{ amount: 10000, currency: "eur" }]);
+
+      await expect(
+        stripe.transfers.create(
+          { ...params(account), source_transaction: "ch_1" },
+          { idempotencyKey: "key-1" },
+        ),
+      ).rejects.toMatchObject({
+        statusCode: 400,
+        type: "StripeIdempotencyError",
+        message: expect.stringContaining(
+          "Keys for idempotent requests can only be used with the same parameters",
+        ),
+      });
+      expect(services.stripe.store.transfers.size).toBe(0);
+    });
+
+    it("keeps nothing for a request that fails parameter validation", async () => {
+      const account = await verifiedAccount();
+      await expect(
+        stripe.transfers.create(params("acct_missing"), {
+          idempotencyKey: "key-1",
+        }),
+      ).rejects.toMatchObject({ statusCode: 400 });
+
+      const transfer = await stripe.transfers.create(params(account), {
+        idempotencyKey: "key-1",
+      });
+
+      expect(transfer.id).toMatch(/^tr_/);
+    });
+
+    it("records the key on the request", async () => {
+      const account = await verifiedAccount();
+      await stripe.transfers.create(params(account), {
+        idempotencyKey: "key-1",
+      });
+
+      expect(services.lastRequest(STRIPE_ROUTES.createTransfer)).toMatchObject({
+        idempotencyKey: "key-1",
+      });
+    });
+  });
 });
 
 describe("v2 core accounts", () => {

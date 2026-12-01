@@ -35,6 +35,7 @@ export interface RecordedRequest {
   json: FormValue;
   /** The Stripe-Account header, when the SDK acted as a connected account. */
   stripeAccount: string | null;
+  idempotencyKey: string | null;
   status: number;
   injectedFailure: boolean;
   at: number;
@@ -320,6 +321,7 @@ export class FakeServices {
       input,
       json,
       stripeAccount: headers["stripe-account"] ?? null,
+      idempotencyKey: headers["idempotency-key"] ?? null,
       status: reply.status,
       injectedFailure: fault !== null,
       at: Date.now(),

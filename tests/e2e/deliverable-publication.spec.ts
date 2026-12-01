@@ -2,7 +2,7 @@ import type { Locator, Page } from "@playwright/test";
 import { expect, test } from "../fixtures";
 import { prisma } from "../helpers/db";
 import { seedChannel, seedPayoutScenario, uniqueSuffix } from "../helpers/seed";
-import { expectToast } from "../helpers/ui";
+import { clickAndAwaitServerAction, expectToast } from "../helpers/ui";
 
 function publicationCell(page: Page): Locator {
   return page.getByRole("main").getByTestId("deliverable-publication");
@@ -104,8 +104,12 @@ test.describe("deliverable publication facts", () => {
     await expect(form.getByRole("combobox", { name: "Channel" })).toHaveCount(
       0,
     );
-    await form.getByRole("button", { name: "Save" }).click();
+    await clickAndAwaitServerAction(
+      page,
+      form.getByRole("button", { name: "Save" }),
+    );
     await expectToast(page, "Deliverable published");
+    await expect(postLink(publicationCell(page), youtubeUrl)).toBeVisible();
     const before = await prisma.deliverable.findUniqueOrThrow({
       where: { lineItemId: scenario.lineItemId },
     });
@@ -129,7 +133,7 @@ test.describe("deliverable publication facts", () => {
       .getByRole("option", { name: new RegExp(`Substack · ${first.handle}`) })
       .click();
     await expect(save).toBeEnabled();
-    await save.click();
+    await clickAndAwaitServerAction(page, save);
 
     await expectToast(page, "Post URL updated");
     const cell = publicationCell(page);

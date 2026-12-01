@@ -12,6 +12,7 @@ import {
 } from "@/features/payouts/balance-shortfall";
 import {
   getPayoutForRelease,
+  recordPayoutTransferRefusal,
   setPayoutSelfBillingStatus,
   updatePayoutTransfer,
 } from "@/features/payouts/db";
@@ -308,6 +309,12 @@ async function prepareTransfer(
   };
 }
 
+function transferIdempotencyKey(payoutId: string, refusals: number) {
+  return stripeIdempotencyKey("payout", payoutId, {
+    step: refusals > 0 ? `retry-${refusals}` : undefined,
+  });
+}
+
 async function executeTransfer(
   prepared: Prepared,
 ): Promise<
@@ -317,6 +324,7 @@ async function executeTransfer(
   const { payout, amountCents, currency, sourceTransactionId } = prepared;
   const creator = payout.lineItem.creator;
   const stripeAccountId = creator.stripeAccountId;
+  const refusals = payout.transferRefusals ?? 0;
 
   let transfer: Awaited<ReturnType<typeof createStripeTransfer>>;
   try {
@@ -327,11 +335,12 @@ async function executeTransfer(
       campaignId: payout.campaignId,
       payoutId: payout.id,
       sourceTransactionId,
-      idempotencyKey: stripeIdempotencyKey("payout", payout.id),
+      idempotencyKey: transferIdempotencyKey(payout.id, refusals),
     });
   } catch (error) {
     if (!isStripeError(error)) throw error;
     if (error.code === "balance_insufficient") {
+      await recordPayoutTransferRefusal(payout.id, refusals);
       const availableCents = await getStripeAvailableBalance(currency);
       const shortfall = computeBalanceShortfall({
         availableCents,

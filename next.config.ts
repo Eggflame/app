@@ -15,6 +15,9 @@ const nextConfig: NextConfig = {
     typedEnv: true,
   },
   output: "standalone",
+  allowedDevOrigins: process.env.SANDBOX_DEV_ORIGIN
+    ? [process.env.SANDBOX_DEV_ORIGIN]
+    : [],
   typescript: {
     ignoreBuildErrors: process.env.SKIP_BUILD_TYPECHECK === "true",
   },

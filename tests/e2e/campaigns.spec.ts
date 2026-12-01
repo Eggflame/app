@@ -15,6 +15,7 @@ import {
 } from "../helpers/seed";
 import {
   clearEditor,
+  clickAndAwaitServerAction,
   confirm,
   expectToast,
   filterByName,
@@ -609,7 +610,10 @@ test.describe("campaign lifecycle", () => {
 
     await expect(termsInput).toHaveValue("");
     await termsInput.fill("21");
-    await page.getByRole("button", { name: "Save changes" }).click();
+    await clickAndAwaitServerAction(
+      page,
+      page.getByRole("button", { name: "Save changes" }),
+    );
     await expectToast(page, "Campaign updated successfully");
     const overridden = await prisma.campaign.findUniqueOrThrow({
       where: { id: campaignId },
@@ -617,7 +621,10 @@ test.describe("campaign lifecycle", () => {
     expect(overridden.paymentTermsDays).toBe(21);
 
     await termsInput.fill("");
-    await page.getByRole("button", { name: "Save changes" }).click();
+    await clickAndAwaitServerAction(
+      page,
+      page.getByRole("button", { name: "Save changes" }),
+    );
     await expectToast(page, "Campaign updated successfully");
     const cleared = await prisma.campaign.findUniqueOrThrow({
       where: { id: campaignId },

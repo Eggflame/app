@@ -498,6 +498,8 @@ model Payout {
   selfBillingStatus SelfBillingStatus  @default(pending)
   selfBilledInvoice SelfBilledInvoice?
 
+  transferRefusals Int?
+
   @@index([campaignId])
   @@index([lineItemId])
   @@map("payout")

@@ -438,6 +438,26 @@ export async function updatePayoutTransfer(
   });
 }
 
+export async function recordPayoutTransferRefusal(
+  payoutId: string,
+  seenRefusals: number,
+): Promise<void> {
+  await db.payout.updateMany({
+    where: {
+      id: payoutId,
+      ...(seenRefusals === 0
+        ? {
+            OR: [
+              { transferRefusals: null },
+              { transferRefusals: { isSet: false } },
+            ],
+          }
+        : { transferRefusals: seenRefusals }),
+    },
+    data: { transferRefusals: seenRefusals + 1 },
+  });
+}
+
 export async function claimPayoutTransfer(
   payoutId: string,
   stripeTransferId: string,

@@ -131,9 +131,11 @@ Hard-won rules from flake-hunting. [`tests/helpers/ui.ts`](../../tests/helpers/u
 - **Scope page-content assertions to `getByRole("main")`.** During hydration the page briefly contains two copies of its content: the server-rendered copy (later removed, and living outside `<main>`) and the client copy. An unscoped `getByText` can resolve to 2 elements and trip strict mode depending on timing. `statusBadge(page)` is the `EntityHeader` status badge scoped this way.
 - **`tabPanel(page, tab)` for anything inside a tab.** Radix ids differ between the server pass (`radix-_R_..._`) and the client pass (`radix-_r_..._`), and CSS id matching is case-sensitive, so matching the lowercase prefix both scopes to the requested tab and waits for the client component to mount.
 - **`expectToast(page, text)` for success/error toasts.** Sonner portals each toast as `[data-sonner-toast]`; scoping to it is what lets a spec assert "Campaign activated" without colliding with the activity feed entry of the same name.
+- **`clickAndAwaitServerAction(page, trigger)` for a second save on the same page.** A toast from the first save stays on screen for seconds, so `expectToast` passes at once and a database read can run before the second save lands. This helper waits for the server action response, so read the database after it.
 - **`confirm(page, { trigger, title, confirm })` for destructive actions**, which runs the trigger → alertdialog → confirm dance in one call.
 - **`selectComboboxOption(page, placeholder, query, optionName)` for comboboxes.** The listbox is portalled out of any scope, so only the input honours it. Anchor the option pattern: `/United States/` matches three countries, `/United States \(US\)/` matches one.
 - **Blur before asserting submit state.** Edit forms validate `onBlur` and gate the submit button on `isValid`. Playwright's `fill()` never blurs, so call `.blur()` on the last filled input before expecting the submit button to be enabled.
+- **The fake keeps idempotency keys for `POST /v1/transfers` only.** As on Stripe, the same key and parameters replay the first outcome with `idempotent-replayed: true`, a `balance_insufficient` refusal included, and the same key with other parameters is an `idempotency_error`. A request that fails parameter validation and an injected fault keep nothing. No other route models keys yet. Recorded requests carry `idempotencyKey`, so a spec can assert the key.
 - **Injected Stripe faults are consumed one per SDK call.** The fake replies with `stripe-should-retry: false`, so the SDK does not retry an injected failure, and `failNext(route, { times: n })` arms exactly `n` failing calls.
 
 ## Sandbox
@@ -157,6 +159,8 @@ The ports are the e2e ports plus 100, and MongoDB is the e2e port plus 1. Overri
 | 3210  | App (`next dev`)             |
 | 3212  | Fake external services       |
 | 3214  | Redirect service             |
+
+The URLs use `127.0.0.1`, the same host the e2e fixtures sign in on. `next dev` blocks its dev resources for any host but `localhost`, so the sandbox sets `SANDBOX_DEV_ORIGIN=127.0.0.1` and `next.config.ts` passes it to `allowedDevOrigins`. Without it the page never hydrates. The e2e production build never sets it.
 
 Read `.sandbox/demo.json` before you verify. It holds the URLs, the scenario name, the `admin` persona (email, password, session cookie and landing page) and the `seeded` ids of the brand, creator and campaign. `reset` rewrites it, because the session cookie changes.
 
