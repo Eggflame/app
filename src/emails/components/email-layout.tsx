@@ -12,6 +12,12 @@ import {
   Text,
 } from "@react-email/components";
 import { APP_NAME, appUrl } from "@/config/app";
+import {
+  emailColors,
+  emailFallbackFonts,
+  emailFontStack,
+  emailFontUrl,
+} from "../tokens";
 
 interface EmailLayoutProps {
   previewText: string;
@@ -29,10 +35,17 @@ export const EmailLayout = ({ previewText, children }: EmailLayoutProps) => {
           theme: {
             extend: {
               colors: {
-                brand: "#FF521B",
-                foreground: "#191716",
-                muted: "#71717a",
-                border: "#e4e4e7",
+                brand: emailColors.primary,
+                "brand-text": emailColors.primaryText,
+                "brand-foreground": emailColors.primaryForeground,
+                foreground: emailColors.foreground,
+                muted: emailColors.mutedForeground,
+                border: emailColors.border,
+                canvas: emailColors.background,
+                card: emailColors.card,
+              },
+              fontFamily: {
+                sans: [emailFontStack],
               },
             },
           },
@@ -40,10 +53,10 @@ export const EmailLayout = ({ previewText, children }: EmailLayoutProps) => {
       >
         <Head>
           <Font
-            fontFamily="Inter"
-            fallbackFontFamily={["Helvetica", "Arial", "sans-serif"]}
+            fontFamily="Instrument Sans"
+            fallbackFontFamily={[...emailFallbackFonts]}
             webFont={{
-              url: "https://fonts.googleapis.com/css2?family=Inter:wght@400;600&display=swap",
+              url: emailFontUrl,
               format: "woff2",
             }}
             fontWeight={400}
@@ -51,7 +64,7 @@ export const EmailLayout = ({ previewText, children }: EmailLayoutProps) => {
           />
         </Head>
         <Preview>{previewText}</Preview>
-        <Body className="bg-[#f4f4f5] font-sans py-10">
+        <Body className="bg-canvas font-sans py-10">
           <Container className="max-w-[560px] mx-auto">
             <Section className="px-6 py-5">
               <Img
@@ -61,7 +74,7 @@ export const EmailLayout = ({ previewText, children }: EmailLayoutProps) => {
                 height="36"
               />
             </Section>
-            <Section className="bg-white rounded-md border border-solid border-border px-10 py-8">
+            <Section className="bg-card rounded-md border border-solid border-border px-10 py-8">
               {children}
             </Section>
             <Section className="px-6 pt-6">
