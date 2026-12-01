@@ -41,7 +41,7 @@ describe("public API v0", () => {
     });
     expect(doc.info.description).toContain("can change without notice");
     expect(doc.info.description).toContain(
-      "API keys come with the brand and creator portals",
+      "creates and revokes API keys under Settings",
     );
     expect(doc.paths["/api/v0/health"].get.security).toEqual([]);
   });

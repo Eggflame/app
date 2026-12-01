@@ -1,4 +1,6 @@
 import { AccountSettings } from "@/features/account/components/account-settings";
+import { ApiKeySettings } from "@/features/api-keys/components/api-key-settings";
+import { getOrganizationApiKeys } from "@/features/api-keys/db";
 import { ConnectStripeButton } from "@/features/creator-app/components/connect-stripe-button";
 import { ChannelsForm } from "@/features/creator-app/components/settings/channels-form";
 import { CountryField } from "@/features/creator-app/components/settings/country-field";
@@ -15,12 +17,14 @@ import { getLocale } from "@/lib/locale";
 
 export default async function CreatorSettingsPage() {
   const { user, organization, creator } = await requireCreator();
-  const [channels, payoutSetup, memberSources, locale] = await Promise.all([
-    getCreatorChannels(creator.id),
-    loadPayoutSetupState(creator),
-    getOrganizationTeamMembers(organization.id),
-    getLocale(),
-  ]);
+  const [channels, payoutSetup, memberSources, apiKeys, locale] =
+    await Promise.all([
+      getCreatorChannels(creator.id),
+      loadPayoutSetupState(creator),
+      getOrganizationTeamMembers(organization.id),
+      getOrganizationApiKeys(organization.id),
+      getLocale(),
+    ]);
   const members = toTeamMemberRows(memberSources, user.id);
 
   return (
@@ -62,6 +66,12 @@ export default async function CreatorSettingsPage() {
           description="Every member has full access to this account."
         >
           <TeamSettings members={members} locale={locale} />
+        </SettingsSection>
+        <SettingsSection
+          title="API keys"
+          description="Keys give read access to your campaigns and payouts through the Eggflame API."
+        >
+          <ApiKeySettings keys={apiKeys} locale={locale} />
         </SettingsSection>
         <SettingsSection title="Account" description="Your name and password.">
           <AccountSettings userName={user.name} />

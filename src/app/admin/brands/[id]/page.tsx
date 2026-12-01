@@ -1,10 +1,13 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { SectionShell } from "@/components/shared/admin/shared/section-shell";
 import { Separator } from "@/components/ui/separator";
 import { stripeDashboardUrl } from "@/config/stripe";
 import { DeleteOrganizationSection } from "@/features/admins/components/delete-organization-section";
 import { OrganizationDetailTabs } from "@/features/admins/components/organization-detail-tabs";
 import { canDeleteOrganization } from "@/features/admins/db";
+import { AdminApiKeys } from "@/features/api-keys/components/admin-api-keys";
+import { getOrganizationApiKeys } from "@/features/api-keys/db";
 import { BrandOverviewForm } from "@/features/brands/components/admin/brand-overview-form";
 import {
   deriveOpenInvoicesSummary,
@@ -16,6 +19,7 @@ import { CampaignsSubDataTable } from "@/features/campaigns/components/admin/cam
 import { NewCampaignButton } from "@/features/campaigns/components/admin/new-campaign-button";
 import { requireAdmin } from "@/lib/auth-helpers";
 import { formatCurrency } from "@/lib/format";
+import { getLocale } from "@/lib/locale";
 
 export default async function BrandDetailPage({
   params,
@@ -33,9 +37,11 @@ export default async function BrandDetailPage({
   }
 
   const brand = org.brand;
-  const [currencyLocked, deletable] = await Promise.all([
+  const [currencyLocked, deletable, apiKeys, locale] = await Promise.all([
     isBrandCurrencyLocked(brand.id),
     canDeleteOrganization(org.id),
+    getOrganizationApiKeys(org.id),
+    getLocale(),
   ]);
 
   const { count: openInvoiceCount, totalCents: outstandingCents } =
@@ -80,6 +86,17 @@ export default async function BrandDetailPage({
             currencyLocked={currencyLocked}
             paymentTerms={brand.paymentTerms}
           />
+          <Separator />
+          <SectionShell
+            title="API keys"
+            description="Members create keys in their Settings. Revoking a key blocks it right away."
+          >
+            <AdminApiKeys
+              organizationId={org.id}
+              keys={apiKeys}
+              locale={locale}
+            />
+          </SectionShell>
           <Separator />
           <DeleteOrganizationSection
             organizationId={org.id}
