@@ -1,7 +1,7 @@
 ARG BUILD_PLATFORM=linux/amd64
-ARG NODE_VERSION=22-alpine
+ARG NODE_IMAGE=node:24-alpine@sha256:06d7adf3e0ef61a13f1d28682726366f97a15aa1888c934d3ecec86c33918b53
 
-FROM --platform=${BUILD_PLATFORM} node:${NODE_VERSION} AS base
+FROM --platform=${BUILD_PLATFORM} ${NODE_IMAGE} AS base
 
 # Install dependencies only when needed
 FROM base AS deps
