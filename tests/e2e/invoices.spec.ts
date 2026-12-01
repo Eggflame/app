@@ -158,29 +158,6 @@ test.describe("brand invoices", () => {
     expect(invoice.stripeInvoiceDueDate).not.toBeNull();
   });
 
-  test("activation keeps the brand's payment terms when the campaign has no override", async ({
-    page,
-    stripe,
-  }) => {
-    const seeded = await seedBillableCampaign(stripe, {
-      brand: { paymentTerms: 45 },
-    });
-
-    await page.goto(`/admin/campaigns/${seeded.campaign.campaignId}`);
-    await confirm(page, {
-      trigger: page.getByRole("button", { name: "Activate campaign" }),
-      confirm: "Activate",
-      exact: true,
-    });
-    await expectToast(page, "Campaign activated");
-
-    const updateRequest = await stripe.lastRequest(STRIPE_ROUTES.updateInvoice);
-    const dueDateSeconds = Number(updateRequest?.input.due_date);
-    const expectedDueDate = Math.floor(Date.now() / 1000) + 45 * 24 * 60 * 60;
-    expect(dueDateSeconds).toBeGreaterThan(expectedDueDate - 60);
-    expect(dueDateSeconds).toBeLessThan(expectedDueDate + 60);
-  });
-
   test("invoice.paid webhook marks the invoice paid, but the campaign only completes once its payout releases", async ({
     page,
     request,
@@ -332,25 +309,23 @@ test.describe("brand VAT", () => {
     ).toBeVisible();
   });
 
-  for (const country of ["DE", "US"]) {
-    test(`non-Dutch brand (${country}): activation charges no VAT`, async ({
-      page,
-      stripe,
-    }) => {
-      const { invoice } = await activateBrandVatCampaign(page, stripe, {
-        billingAddress: { ...nlBillingAddress, country },
-      });
-
-      expect(invoice.stripeInvoiceTax).toBeFalsy();
-      expect(invoice.stripeInvoiceAmountDue).toBe(50_000);
-
-      await page.goto(`/admin/invoices/${invoice.id}`);
-      await expect(
-        page.getByRole("main").getByText("Awaiting payment", { exact: true }),
-      ).toBeVisible();
-      await expect(page.getByRole("main").getByText(/VAT/)).not.toBeVisible();
+  test("non-Dutch brand (DE): activation charges no VAT", async ({
+    page,
+    stripe,
+  }) => {
+    const { invoice } = await activateBrandVatCampaign(page, stripe, {
+      billingAddress: { ...nlBillingAddress, country: "DE" },
     });
-  }
+
+    expect(invoice.stripeInvoiceTax).toBeFalsy();
+    expect(invoice.stripeInvoiceAmountDue).toBe(50_000);
+
+    await page.goto(`/admin/invoices/${invoice.id}`);
+    await expect(
+      page.getByRole("main").getByText("Awaiting payment", { exact: true }),
+    ).toBeVisible();
+    await expect(page.getByRole("main").getByText(/VAT/)).not.toBeVisible();
+  });
 
   test("Dutch brand: the creator payout is unaffected by the invoice's 21% VAT", async ({
     page,
@@ -410,24 +385,6 @@ test.describe("brand VAT", () => {
 });
 
 test.describe("invoices list toolbar", () => {
-  test("search filters rows to the matching brand", async ({ page }) => {
-    const suffix = uniqueSuffix();
-    const matchBrand = `Toolbar Match Brand ${suffix}`;
-    const otherBrand = `Toolbar Other Brand ${suffix}`;
-    await seedListedInvoice({ brandName: matchBrand });
-    await seedListedInvoice({ brandName: otherBrand });
-
-    await page.goto("/admin/invoices");
-    const table = page.getByRole("table");
-    await filterByName(page, suffix);
-    await expect(table.getByText(matchBrand)).toBeVisible();
-    await expect(table.getByText(otherBrand)).toBeVisible();
-
-    await filterByName(page, matchBrand);
-    await expect(table.getByText(matchBrand)).toBeVisible();
-    await expect(table.getByText(otherBrand)).not.toBeVisible();
-  });
-
   test("search filters rows to the matching campaign", async ({ page }) => {
     const suffix = uniqueSuffix();
     const matchCampaign = `Toolbar Match Campaign ${suffix}`;

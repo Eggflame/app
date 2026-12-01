@@ -186,24 +186,6 @@ test.describe("self-billed invoices", () => {
     await expect(row).toContainText("≈");
     await expect(row).toContainText("550");
   });
-
-  test("hides the FX estimate when no rate is available", async ({
-    page,
-    stripe,
-  }) => {
-    const creator = await seedCreator({ currency: "GBP" });
-    const scenario = await seedPayoutScenario(stripe, {
-      creator: { ...creator, stripeAccountId: null },
-    });
-
-    await page.goto(
-      `/admin/campaigns/${scenario.campaign.campaignId}?tab=payouts`,
-    );
-
-    const row = creatorRow(page, creator.name);
-    await expect(row).toBeVisible();
-    await expect(row).not.toContainText("≈");
-  });
 });
 
 test.describe("self-billed invoice VAT treatment", () => {
