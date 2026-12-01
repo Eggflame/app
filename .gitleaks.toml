@@ -1,0 +1,7 @@
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "Stripe idempotency keys asserted in unit tests"
+paths = ['''src/.*\.test\.ts$''']
+regexes = ['''idempotencyKey: "[a-z0-9_-]+"''']
