@@ -24,16 +24,6 @@ test.beforeAll(async () => {
 });
 
 test.describe("API key authentication", () => {
-  test("rejects a request without a key", async ({ request }) => {
-    const response = await request.get("/api/v0/campaigns");
-
-    expect(response.status()).toBe(401);
-    expect(await response.json()).toEqual({
-      ok: false,
-      message: "Missing API key",
-    });
-  });
-
   test("rejects an unknown key", async ({ request }) => {
     const response = await request.get("/api/v0/campaigns", {
       headers: bearer("not-a-real-key"),

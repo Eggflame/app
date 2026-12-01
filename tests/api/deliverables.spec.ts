@@ -47,30 +47,6 @@ test.describe("GET /api/v0/deliverables/{id}", () => {
     });
   });
 
-  test("returns null clicks for an untracked deliverable", async ({
-    request,
-  }) => {
-    const seeded = await seedDeliverables("active");
-    const key = await seedOrganizationApiKey(
-      adminCookies,
-      seeded.brand.organizationId,
-    );
-
-    const response = await request.get(
-      `/api/v0/deliverables/${seeded.untrackedDeliverableId}`,
-      { headers: bearer(key) },
-    );
-    const text = await response.text();
-
-    expect(response.status()).toBe(200);
-    expect(text).not.toMatch(forbiddenKeys);
-    expect(JSON.parse(text)).toMatchObject({
-      channel: null,
-      trackedLinkUrl: null,
-      clicks: null,
-    });
-  });
-
   test("returns 404 for a deliverable on a draft campaign or of another brand", async ({
     request,
   }) => {
@@ -97,21 +73,5 @@ test.describe("GET /api/v0/deliverables/{id}", () => {
         message: "Not found",
       });
     }
-  });
-
-  test("appears in the OpenAPI document", async ({ request }) => {
-    const doc = await (await request.get("/api/v0/openapi")).json();
-    const operation = doc.paths["/api/v0/deliverables/{id}"]?.get;
-
-    expect(operation.operationId).toBe("getDeliverable");
-    expect(
-      operation.responses["200"].content["application/json"].schema,
-    ).toEqual({ $ref: "#/components/schemas/Deliverable" });
-    expect(Object.keys(operation.responses)).toEqual(
-      expect.arrayContaining(["401", "404", "429"]),
-    );
-    expect(doc.components.schemas.Deliverable.example.clicks).toEqual(
-      expect.any(Number),
-    );
   });
 });

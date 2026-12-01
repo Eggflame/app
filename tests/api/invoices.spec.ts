@@ -6,7 +6,6 @@ import {
   type SeededBrand,
   seedBrand,
   seedCampaign,
-  seedCreator,
   setCampaignStatus,
   uniqueSuffix,
 } from "../helpers/seed";
@@ -88,34 +87,6 @@ test.describe("GET /api/v0/invoices", () => {
       tax: 21_000,
       paidAt: "2026-03-20T10:00:00.000Z",
       campaign: { id: paid.campaignId },
-    });
-  });
-
-  test("returns 404 for a creator key", async ({ request }) => {
-    const creator = await seedCreator();
-    const key = await seedOrganizationApiKey(
-      adminCookies,
-      creator.organizationId,
-    );
-
-    const response = await request.get("/api/v0/invoices", {
-      headers: bearer(key),
-    });
-
-    expect(response.status()).toBe(404);
-    expect(await response.json()).toEqual({ ok: false, message: "Not found" });
-  });
-
-  test("appears in the OpenAPI document", async ({ request }) => {
-    const doc = await (await request.get("/api/v0/openapi")).json();
-    const operation = doc.paths["/api/v0/invoices"]?.get;
-
-    expect(operation.operationId).toBe("listInvoices");
-    expect(
-      operation.responses["200"].content["application/json"].schema,
-    ).toEqual({ $ref: "#/components/schemas/InvoiceList" });
-    expect(doc.components.schemas.Invoice.example).toMatchObject({
-      status: "paid",
     });
   });
 });

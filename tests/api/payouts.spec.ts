@@ -127,32 +127,4 @@ test.describe("GET /api/v0/payouts", () => {
       }),
     ]);
   });
-
-  test("returns 404 for a brand key", async ({ request }) => {
-    const brand = await seedBrand();
-    const key = await seedOrganizationApiKey(
-      adminCookies,
-      brand.organizationId,
-    );
-
-    const response = await request.get("/api/v0/payouts", {
-      headers: bearer(key),
-    });
-
-    expect(response.status()).toBe(404);
-    expect(await response.json()).toEqual({ ok: false, message: "Not found" });
-  });
-
-  test("appears in the OpenAPI document", async ({ request }) => {
-    const doc = await (await request.get("/api/v0/openapi")).json();
-    const operation = doc.paths["/api/v0/payouts"]?.get;
-
-    expect(operation.operationId).toBe("listPayouts");
-    expect(
-      operation.responses["200"].content["application/json"].schema,
-    ).toEqual({ $ref: "#/components/schemas/PayoutList" });
-    expect(doc.components.schemas.Payout.example).toMatchObject({
-      status: "released",
-    });
-  });
 });

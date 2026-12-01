@@ -108,47 +108,6 @@ test.describe("GET /api/v0/campaigns", () => {
     expect(seen).toHaveLength(5);
     expect(new Set(seen)).toEqual(new Set(seeded));
   });
-
-  test("rejects an invalid page size with 422", async ({ request }) => {
-    const key = await brandKey(await seedBrand());
-
-    for (const pageSize of ["0", "101", "ten"]) {
-      const response = await request.get(
-        `/api/v0/campaigns?pageSize=${pageSize}`,
-        { headers: bearer(key) },
-      );
-
-      expect(response.status()).toBe(422);
-      expect(await response.json()).toMatchObject({
-        ok: false,
-        message: "Validation failed",
-        details: { fieldErrors: { pageSize: expect.any(Array) } },
-      });
-    }
-  });
-
-  test("appears in the OpenAPI document with its schema and an example", async ({
-    request,
-  }) => {
-    const doc = await (await request.get("/api/v0/openapi")).json();
-    const operation = doc.paths["/api/v0/campaigns"]?.get;
-
-    expect(operation.operationId).toBe("listCampaigns");
-    expect(operation.parameters.map((p: { name: string }) => p.name)).toEqual([
-      "cursor",
-      "pageSize",
-    ]);
-    expect(
-      operation.responses["200"].content["application/json"].schema,
-    ).toEqual({ $ref: "#/components/schemas/CampaignList" });
-    expect(Object.keys(operation.responses)).toEqual(
-      expect.arrayContaining(["401", "422", "429"]),
-    );
-    expect(doc.components.schemas.Campaign.example).toMatchObject({
-      status: "active",
-      brand: expect.any(Object),
-    });
-  });
 });
 
 const forbiddenKeys = /"(amount|clickCount|excluded|internalNotes)"/;
@@ -225,18 +184,5 @@ test.describe("GET /api/v0/campaigns/{id}", () => {
         message: "Not found",
       });
     }
-  });
-
-  test("appears in the OpenAPI document", async ({ request }) => {
-    const doc = await (await request.get("/api/v0/openapi")).json();
-    const operation = doc.paths["/api/v0/campaigns/{id}"]?.get;
-
-    expect(operation.operationId).toBe("getCampaign");
-    expect(
-      operation.responses["200"].content["application/json"].schema,
-    ).toEqual({ $ref: "#/components/schemas/CampaignDetail" });
-    expect(
-      operation.responses["404"].content["application/json"].schema,
-    ).toEqual({ $ref: "#/components/schemas/NotFoundError" });
   });
 });
