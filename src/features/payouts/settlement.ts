@@ -78,11 +78,17 @@ export async function resolveBrandSideSettlement({
   }
 
   const brandCurrencyUpper = brandCurrency.toUpperCase();
+  const invoicePaid = brandInvoice.stripeInvoiceStatus === "paid";
   let receivedCents: number;
   let settlementCurrency: string;
   if (isStripeHeldSettlementCurrency(brandCurrencyUpper)) {
     receivedCents = brandInvoiceTotal;
     settlementCurrency = brandCurrencyUpper;
+  } else if (!invoicePaid) {
+    return {
+      kind: "deferred",
+      reason: `The brand invoice is in ${brandCurrencyUpper}, which Stripe converts when the brand pays. The payout amount is unknown until then, so this payout cannot be released early`,
+    };
   } else {
     let settlement: Awaited<ReturnType<typeof readBrandInvoiceSettlement>>;
     try {
@@ -127,7 +133,9 @@ export async function resolveBrandSideSettlement({
   // ACH/SEPA settle later via webhook, so we defer pinning the Transfer to a charge.
   let sourceTransactionId: string | null = null;
   try {
-    const charge = await readInvoiceCharge(brandInvoice.stripeInvoiceId);
+    const charge = invoicePaid
+      ? await readInvoiceCharge(brandInvoice.stripeInvoiceId)
+      : null;
     if (charge && isCardPayment(charge)) {
       sourceTransactionId = charge.id;
     }

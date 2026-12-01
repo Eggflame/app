@@ -15,14 +15,14 @@ export const InvitationEmail = ({ url }: InvitationEmailProps) => {
         Click the button below to sign in to your Eggflame account.
       </Text>
       <Button
-        className="bg-brand rounded-md text-white text-[15px] font-semibold no-underline text-center px-6 py-3 w-full box-border"
+        className="bg-brand rounded-md text-brand-foreground text-[15px] font-semibold no-underline text-center px-6 py-3 w-full box-border"
         href={url}
       >
         Sign In to Eggflame
       </Button>
       <Text className="text-[14px] leading-6 text-foreground m-0 mt-6">
         Or copy and paste this link:{" "}
-        <Link href={url} className="text-brand underline break-all">
+        <Link href={url} className="text-brand-text underline break-all">
           {url}
         </Link>
       </Text>

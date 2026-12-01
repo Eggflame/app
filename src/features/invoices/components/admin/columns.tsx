@@ -52,6 +52,7 @@ export const columns: ColumnDef<EnrichedInvoice>[] = [
     },
     filterFn: (row, id, value: string[]) => value.includes(row.getValue(id)),
     meta: {
+      mobileSize: 120,
       label: "Status",
       variant: "multiSelect",
       options: [
@@ -74,6 +75,7 @@ export const columns: ColumnDef<EnrichedInvoice>[] = [
     cell: ({ row }) => <DateCell date={row.original.dueDate} />,
     sortUndefined: "last",
     meta: {
+      hideOnMobile: true,
       label: "Due",
     },
     size: 130,
@@ -86,6 +88,7 @@ export const columns: ColumnDef<EnrichedInvoice>[] = [
     ),
     cell: ({ row }) => <DateCell date={row.original.createdAt} />,
     meta: {
+      hideOnMobile: true,
       label: "Created",
     },
     size: 130,
@@ -104,6 +107,7 @@ export const columns: ColumnDef<EnrichedInvoice>[] = [
       />
     ),
     meta: {
+      mobileSize: 112,
       label: "Amount",
     },
     size: 140,

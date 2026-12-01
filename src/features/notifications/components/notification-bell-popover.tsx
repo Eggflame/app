@@ -12,6 +12,7 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from "@/components/ui/popover";
+import { SidebarMenuButton } from "@/components/ui/sidebar";
 import {
   adminMarkAllNotificationsReadAction,
   adminMarkNotificationReadAction,
@@ -54,28 +55,27 @@ export function NotificationBellPopover({ items, unreadCount }: Props) {
   return (
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>
-        <Button
-          variant="ghost"
-          size="icon"
-          className="relative"
+        <SidebarMenuButton
+          tooltip="Notifications"
           aria-label={
             unreadCount > 0
               ? `Notifications (${unreadCount} unread)`
               : "Notifications"
           }
         >
-          <Bell className="size-[1.2rem]" />
+          <Bell />
+          <span>Notifications</span>
           {unreadCount > 0 && (
             <Badge
               variant="destructive"
-              className="absolute -top-1 -right-1 h-4 min-w-4 rounded-full px-1 text-[10px] tabular-nums"
+              className="ml-auto h-4 min-w-4 rounded-full px-1 text-[10px] tabular-nums group-data-[collapsible=icon]:absolute group-data-[collapsible=icon]:-top-1 group-data-[collapsible=icon]:-right-1 group-data-[collapsible=icon]:ml-0"
             >
               {unreadCount > 99 ? "99+" : unreadCount}
             </Badge>
           )}
-        </Button>
+        </SidebarMenuButton>
       </PopoverTrigger>
-      <PopoverContent align="end" className="w-96 p-0">
+      <PopoverContent side="right" align="start" className="w-96 p-0">
         <div className="flex items-center justify-between border-b px-3 py-2">
           <div className="text-sm font-medium">Notifications</div>
           <Button

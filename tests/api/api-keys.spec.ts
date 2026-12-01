@@ -104,31 +104,56 @@ test.describe("API key authentication", () => {
   });
 });
 
-test.describe("API key ownership", () => {
+test.describe("API key management", () => {
   for (const role of ["admin", "member"] as const) {
-    test(`an organization ${role} cannot create or revoke a key`, async ({
+    test(`an organization ${role} creates and revokes a key`, async ({
       request,
     }) => {
       const member = await seedOrganizationMember(organizationId, role);
       const memberCookies = await impersonate(adminCookies, member.userId);
-      const keysBefore = await prisma.apiKey.count({
-        where: { referenceId: organizationId },
-      });
 
-      const create = await requestApiKey(memberCookies, organizationId);
-      expect(create.status).toBe(403);
-      expect(
-        await prisma.apiKey.count({ where: { referenceId: organizationId } }),
-      ).toBe(keysBefore);
-
-      const { id, key } = await createApiKey(ownerCookies, organizationId);
-      const revoke = await revokeApiKey(memberCookies, id);
-      expect(revoke.status).toBe(403);
-
-      const response = await request.get("/api/v0/campaigns", {
+      const { id, key } = await createApiKey(memberCookies, organizationId);
+      const before = await request.get("/api/v0/campaigns", {
         headers: bearer(key),
       });
-      expect(response.status()).toBe(200);
+      expect(before.status()).toBe(200);
+
+      const revoke = await revokeApiKey(memberCookies, id);
+      expect(revoke.status).toBe(200);
+
+      const after = await request.get("/api/v0/campaigns", {
+        headers: bearer(key),
+      });
+      expect(after.status()).toBe(401);
     });
   }
+
+  test("a member of another organization cannot create or revoke a key", async ({
+    request,
+  }) => {
+    const other = await seedBrand();
+    const outsider = await seedOrganizationMember(
+      other.organizationId,
+      "owner",
+    );
+    const outsiderCookies = await impersonate(adminCookies, outsider.userId);
+    const keysBefore = await prisma.apiKey.count({
+      where: { referenceId: organizationId },
+    });
+
+    const create = await requestApiKey(outsiderCookies, organizationId);
+    expect(create.status).toBe(403);
+    expect(
+      await prisma.apiKey.count({ where: { referenceId: organizationId } }),
+    ).toBe(keysBefore);
+
+    const { id, key } = await createApiKey(ownerCookies, organizationId);
+    const revoke = await revokeApiKey(outsiderCookies, id);
+    expect(revoke.status).toBe(403);
+
+    const response = await request.get("/api/v0/campaigns", {
+      headers: bearer(key),
+    });
+    expect(response.status()).toBe(200);
+  });
 });

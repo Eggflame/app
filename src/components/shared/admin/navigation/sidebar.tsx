@@ -9,7 +9,8 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import type * as React from "react";
-import { Suspense } from "react";
+import { type ReactNode, Suspense } from "react";
+import { CommandSearch } from "@/components/shared/admin/navigation/command-search";
 import Brand from "@/components/shared/navigation/brand";
 import { NavMain } from "@/components/shared/navigation/nav-main";
 import { NavUser } from "@/components/shared/navigation/nav-user";
@@ -17,7 +18,10 @@ import {
   Sidebar,
   SidebarContent,
   SidebarFooter,
+  SidebarGroup,
   SidebarHeader,
+  SidebarMenu,
+  SidebarMenuItem,
   SidebarRail,
 } from "@/components/ui/sidebar";
 
@@ -57,7 +61,11 @@ const navMain = [
   },
 ];
 
-export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
+type AppSidebarProps = React.ComponentProps<typeof Sidebar> & {
+  notifications: ReactNode;
+};
+
+export function AppSidebar({ notifications, ...props }: AppSidebarProps) {
   return (
     <Sidebar collapsible="icon" {...props}>
       <SidebarHeader className="h-14 border-b border-sidebar-border px-4 py-2 flex flex-row items-center justify-between">
@@ -71,6 +79,14 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
             Admin panel
           </p>
         </div>
+        <SidebarGroup className="pb-0">
+          <SidebarMenu>
+            <SidebarMenuItem>
+              <CommandSearch />
+            </SidebarMenuItem>
+            <SidebarMenuItem>{notifications}</SidebarMenuItem>
+          </SidebarMenu>
+        </SidebarGroup>
         <Suspense fallback={null}>
           <NavMain items={navMain} />
         </Suspense>

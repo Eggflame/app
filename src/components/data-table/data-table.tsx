@@ -19,7 +19,9 @@ import {
 } from "@/components/ui/table";
 import {
   getColumnPinningStyle,
+  getColumnWidthStyle,
   getFixedTableMinWidth,
+  getMobileColumnClassName,
   isTableFiltered,
 } from "@/lib/data-table";
 import { cn } from "@/lib/utils";
@@ -89,7 +91,14 @@ export function DataTable<TData>({
     >
       {children}
       <div className="overflow-hidden rounded-lg border border-border/60 shadow-sm">
-        <Table className={cn(isFixed && "table-fixed")} style={{ minWidth }}>
+        <Table
+          className={cn(isFixed && "table-fixed", "md:min-w-(--table-min-w)")}
+          style={
+            minWidth == null
+              ? undefined
+              : ({ "--table-min-w": `${minWidth}px` } as React.CSSProperties)
+          }
+        >
           <TableHeader>
             {table.getHeaderGroups().map((headerGroup) => (
               <TableRow key={headerGroup.id}>
@@ -97,11 +106,17 @@ export function DataTable<TData>({
                   <TableHead
                     key={header.id}
                     colSpan={header.colSpan}
+                    className={cn(
+                      getMobileColumnClassName(header.column.columnDef.meta),
+                      explicitSizes.has(header.column.id) &&
+                        "w-(--col-w-m) md:w-(--col-w)",
+                    )}
                     style={{
                       ...getColumnPinningStyle({ column: header.column }),
-                      ...(explicitSizes.has(header.column.id) && {
-                        width: explicitSizes.get(header.column.id),
-                      }),
+                      ...(getColumnWidthStyle(
+                        explicitSizes.get(header.column.id),
+                        header.column.columnDef.meta?.mobileSize,
+                      ) as React.CSSProperties),
                     }}
                   >
                     {header.isPlaceholder
@@ -138,6 +153,9 @@ export function DataTable<TData>({
                     {row.getVisibleCells().map((cell) => (
                       <TableCell
                         key={cell.id}
+                        className={getMobileColumnClassName(
+                          cell.column.columnDef.meta,
+                        )}
                         style={{
                           ...getColumnPinningStyle({ column: cell.column }),
                         }}

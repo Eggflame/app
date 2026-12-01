@@ -44,9 +44,56 @@ describe("buildSettlementRow", () => {
       clicks: { tracked: false },
       payout: null,
       eligible: false,
+      releasableBeforePaid: false,
       invoicePaid: false,
       fundsAvailableAt: null,
       campaignCancelled: false,
+    });
+  });
+
+  describe("releasableBeforePaid", () => {
+    const approvedOnOpenInvoice = {
+      ...baseInput,
+      campaignCurrency: "eur",
+      deliverable: { id: "del_1", status: "approved" as const },
+      payout: {
+        id: "po_1",
+        stripeTransferId: null,
+        transferAmount: null,
+        transferCurrency: null,
+        selfBilling: "pending" as const,
+        selfBilledUrl: null,
+        selfBilledNumber: null,
+      },
+      invoiceStatus: "open",
+    };
+
+    it("is offered on an open invoice with an approved deliverable, and the row is not selectable for bulk release", () => {
+      const row = buildSettlementRow(approvedOnOpenInvoice);
+
+      expect(row.releasableBeforePaid).toBe(true);
+      expect(row.eligible).toBe(false);
+    });
+
+    it.each([
+      ["a paid invoice", { invoiceStatus: "paid" }],
+      ["a draft invoice", { invoiceStatus: "draft" }],
+      [
+        "a pending deliverable",
+        {
+          deliverable: { id: "del_1", status: "pending" as const },
+        },
+      ],
+      ["a cancelled campaign", { campaignCancelled: true }],
+      ["a currency Stripe does not hold", { campaignCurrency: "gbp" }],
+      ["no payout", { payout: null }],
+    ])("is not offered with %s", (_label, overrides) => {
+      const row = buildSettlementRow({
+        ...approvedOnOpenInvoice,
+        ...overrides,
+      });
+
+      expect(row.releasableBeforePaid).toBe(false);
     });
   });
 

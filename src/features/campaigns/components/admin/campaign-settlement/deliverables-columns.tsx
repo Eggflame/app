@@ -84,11 +84,14 @@ export function createDeliverableColumns({
   return [
     ...(selectable
       ? [
-          selectColumn({
-            gate: (row) => approvalGate(row, campaignStatus),
-            allLabel: "Select all deliverables awaiting sign-off",
-            rowLabel: "Select deliverable",
-          }),
+          {
+            ...selectColumn({
+              gate: (row) => approvalGate(row, campaignStatus),
+              allLabel: "Select all deliverables awaiting sign-off",
+              rowLabel: "Select deliverable",
+            }),
+            meta: { hideOnMobile: true },
+          },
         ]
       : []),
     {
@@ -124,6 +127,7 @@ export function createDeliverableColumns({
       },
       sortUndefined: "last",
       size: 116,
+      meta: { hideOnMobile: true },
     },
     {
       id: "link",
@@ -134,6 +138,7 @@ export function createDeliverableColumns({
       cell: ({ row }) => <LinkCell row={row.original} locked={locked} />,
       enableSorting: false,
       size: 104,
+      meta: { hideOnMobile: true },
     },
     {
       id: "amount",
@@ -145,6 +150,7 @@ export function createDeliverableColumns({
         <MoneyCell amountCents={row.original.amountCents} currency={currency} />
       ),
       size: 116,
+      meta: { mobileSize: 112 },
     },
     {
       id: "deliverableStatus",
@@ -160,6 +166,7 @@ export function createDeliverableColumns({
       ),
       sortingFn: (a, b) => signOffRank(a.original) - signOffRank(b.original),
       size: 116,
+      meta: { mobileSize: 116 },
     },
   ];
 }

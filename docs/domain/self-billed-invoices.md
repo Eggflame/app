@@ -47,13 +47,13 @@ Every self-billed invoice carries one `VatTreatment` (`src/features/self-billed-
 `deriveVatTreatment` derives it from the creator's `taxIdTypes` and `taxCountry`, both denormalized onto `Creator` from the connected account's identity every time `handleAccountUpdated` runs (see [`stripe-connect.md`](./stripe-connect.md)). `taxIdTypes` holds every `type` from `business_details.id_numbers` followed by every `type` from `individual.id_numbers`, in that order - for a Dutch company this is typically `["nl_kvk", "nl_vat"]`, the chamber-of-commerce number and the VAT registration side by side. A creator counts as VAT-registered when at least one entry matches the `${country}_vat` suffix pattern Stripe uses across its business id number types (`VatIdNumberType`).
 
 - **`nl_vat`**, when the creator is VAT-registered and `taxCountry` is `NL`: the self-billing statement alone, and 21% BTW included in the landed amount. The line posts the full landed amount with the inclusive tax rate, so the invoice total always equals the Transfer to the cent. See "NL VAT rounding" below.
-- **`nl_vat_inclusive`**, only reachable via `pnpm script:link-transfer <payoutId> <tr_...> --nl-vat`: the same invoice as `nl_vat`, with its own `metadata.vat_treatment` value to mark a treatment forced by the script. Same self-billing-only footer.
+- **`nl_vat_inclusive`**, only reachable when linking a dashboard-created transfer: the "Amount includes 21% VAT" checkbox on the payout detail page (shown only for `nl_vat` creators) or `pnpm script:link-transfer <payoutId> <tr_...> --nl-vat`. The same invoice as `nl_vat`, with its own `metadata.vat_treatment` value to mark a forced treatment. Same self-billing-only footer.
 - **`reverse_charge`**, when the creator is VAT-registered and `taxCountry` is an EU member state other than `NL`: the self-billing statement plus the reverse charge statement, no tax line.
 - **`none`**, for everyone else - individuals, non-EU creators, and EU businesses without a VAT registration: the self-billing statement alone, no tax line.
 
 Both NL treatments resolve the inclusive tax rate through `ensureNlVatTaxRate`, which finds the rate by the `role: nl_vat` metadata the app stamps on creation, creating it on first use keyed `creator-<id>-nl-vat-tax-rate`. Older invoices used an exclusive rate (`role: nl_vat_exclusive`); those rates stay on the connected accounts but are no longer used. Tax rates are always created by the app through the API, never in the Stripe dashboard.
 
-`issueSelfBilledInvoice` accepts a `vatTreatment` override, still used by `pnpm script:link-transfer <payoutId> <tr_...> --nl-vat` to force `nl_vat_inclusive` regardless of what's on file for the creator.
+`issueSelfBilledInvoice` accepts a `vatTreatment` override, used by the transfer link step to force `nl_vat_inclusive`. The script's `--nl-vat` forces it regardless of what's on file for the creator; the admin page offers it only for `nl_vat` creators.
 
 ### NL VAT rounding
 

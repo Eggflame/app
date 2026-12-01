@@ -5,8 +5,9 @@ Decisions behind the read-only REST API for brand and creator organizations, ser
 ## Why `v0` and key lifecycle
 
 - `v0` ships without a design partner so the payload shape can change without notice until a real consumer locks in `/api/v1`.
-- An API key belongs to the organization, not to the user who created it. Only the organization owner creates and revokes keys.
-- API keys never expire. They live until the owner or an admin revokes them, and the key list shows when each key was last used. An expiring key would break a consumer's scheduled job without warning.
+- An API key belongs to the organization, not to the user who created it. Any member of the brand or creator organization creates and revokes keys in Settings, because members have no roles. Admins list and revoke any organization's keys from its admin page, but never create one: there are no admin keys.
+- The secret is shown once, when the key is created. Only its first characters are stored readable, for the key list.
+- API keys never expire. They live until a member or an admin revokes them, and the key list shows when each key was last used. An expiring key would break a consumer's scheduled job without warning.
 - `Organization kind` (`brand` or `creator`, derived from which sibling row exists) is the only authorization input in `v0`.
 
 ## Money visibility follows today's boundary

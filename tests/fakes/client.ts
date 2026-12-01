@@ -9,6 +9,7 @@ import type {
   PayInvoiceOptions,
   StripeCustomerSeed,
   StripeInvoiceSeed,
+  TransferSeed,
 } from "./stripe";
 
 /**
@@ -91,6 +92,11 @@ export class FakeStripeClient {
 
   async seedInvoice(seed: StripeInvoiceSeed): Promise<string> {
     const { id } = await this.call("seedInvoice", seed);
+    return id;
+  }
+
+  async seedTransfer(seed: TransferSeed): Promise<string> {
+    const { id } = await this.call("seedTransfer", seed);
     return id;
   }
 

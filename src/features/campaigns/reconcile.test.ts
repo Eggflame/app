@@ -99,6 +99,25 @@ describe("reconcileCampaign", () => {
     expect(flipCampaignStatus).not.toHaveBeenCalled();
   });
 
+  it("does not complete while the invoice is unpaid, even when every payout was released early", async () => {
+    setContext(
+      context([
+        {
+          deliverable: { status: "approved" },
+          creator: { payoutMode: "manual" },
+          payouts: [{ id: "po_1", stripeTransferId: "tr_early" }],
+        },
+        autoApproved(),
+      ]),
+    );
+    setInvoicePaid(false);
+
+    await reconcileCampaign("cmp_1");
+
+    expect(releasePayout).not.toHaveBeenCalled();
+    expect(flipCampaignStatus).not.toHaveBeenCalled();
+  });
+
   it("never auto-releases manual-mode payouts, and does not complete while one is pending", async () => {
     setContext(
       context([
