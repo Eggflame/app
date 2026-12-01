@@ -7,7 +7,7 @@ Decisions and conventions for building admin UI. Design tokens (colors, spacing,
 - Aesthetic: clean and professional, Linear dashboard as north star.
 - Theme: light + dark mode with a toggle.
 - Principle: clarity above all, every screen immediately understandable, no cognitive load.
-- Layout: left sidebar + top bar (breadcrumbs/actions/user menu).
+- Layout: left sidebar with search, notifications and the account menu. No desktop top bar; phones keep a slim header with the menu button. The breadcrumb sits at the top of the page.
 - Detail/edit forms are full-page navigations, never modals or slide-overs.
 - Data tables are the primary list surface (sortable, filterable, dense).
 - Finance views stay at summary level (campaign totals, budget/spent/remaining, payout status per creator), not transaction logs.

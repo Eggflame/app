@@ -12,7 +12,6 @@ import {
 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
-import { Button } from "@/components/ui/button";
 import {
   CommandDialog,
   CommandEmpty,
@@ -22,6 +21,7 @@ import {
   CommandList,
   CommandSeparator,
 } from "@/components/ui/command";
+import { SidebarMenuButton } from "@/components/ui/sidebar";
 
 const NAV_ITEMS = [
   { label: "Home", icon: Home, href: "/admin" },
@@ -58,18 +58,13 @@ export function CommandSearch() {
 
   return (
     <>
-      <Button
-        variant="outline"
-        size="sm"
-        className="h-8 w-56 justify-start gap-2 text-muted-foreground text-sm font-normal"
-        onClick={() => setOpen(true)}
-      >
-        <Search className="size-3.5" />
+      <SidebarMenuButton tooltip="Search" onClick={() => setOpen(true)}>
+        <Search />
         <span>Search…</span>
-        <kbd className="ml-auto pointer-events-none select-none rounded border border-border/60 bg-muted px-1.5 py-0.5 text-[10px] font-medium text-muted-foreground">
+        <kbd className="ml-auto pointer-events-none select-none rounded border border-border/60 bg-muted px-1.5 py-0.5 text-[10px] font-medium text-muted-foreground group-data-[collapsible=icon]:hidden">
           ⌘K
         </kbd>
-      </Button>
+      </SidebarMenuButton>
       <CommandDialog open={open} onOpenChange={setOpen}>
         <CommandInput placeholder="Type a command or search..." />
         <CommandList>

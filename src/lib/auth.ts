@@ -11,6 +11,10 @@ import { InvitationEmail } from "@/emails/invitation-email";
 import { ResetPasswordEmail } from "@/emails/reset-password-email";
 import { email } from "@/lib/email";
 import { logger } from "@/lib/logger";
+import {
+  organizationAccessControl,
+  organizationRoles,
+} from "@/lib/organization-roles";
 import { db } from "@/lib/prisma";
 
 const authSetup = () =>
@@ -50,6 +54,8 @@ const authSetup = () =>
       admin(),
       organization({
         allowUserToCreateOrganization: false,
+        ac: organizationAccessControl,
+        roles: organizationRoles,
       }),
       magicLink({
         sendMagicLink: async ({ email: to, url }) => {

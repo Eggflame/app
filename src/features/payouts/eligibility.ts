@@ -1,4 +1,5 @@
 import type { CreatorStripeAccount } from "@/features/creators/stripe-account";
+import { isStripeHeldSettlementCurrency } from "@/features/payouts/settlement-currency";
 
 /**
  * UI gate mirroring server-side preconditions in `releasePayout`. Order
@@ -46,6 +47,16 @@ export function releasablePayoutGate(
     };
   }
   return { eligible: true };
+}
+
+export function canReleaseBeforeInvoicePaid(
+  input: ReleasablePayoutGateInput & { currency: string },
+): boolean {
+  if (input.payout.stripeTransferId) return false;
+  if (input.deliverable?.status !== "approved") return false;
+  if (input.invoice?.stripeInvoiceStatus !== "open") return false;
+  if ((input.lineItem?.amount ?? 0) <= 0) return false;
+  return isStripeHeldSettlementCurrency(input.currency);
 }
 
 /**

@@ -46,6 +46,7 @@ export function makeSettlementRow(
     trackedLink: null,
     clicks: { tracked: false },
     payout: basePayout,
+    releasableBeforePaid: false,
     eligible: false,
     invoicePaid: false,
     fundsAvailableAt: null,

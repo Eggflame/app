@@ -17,6 +17,7 @@ export interface SeededBrandUser {
 
 export async function seedBrandUser(
   organizationId: string,
+  role: "owner" | "member" = "owner",
 ): Promise<SeededBrandUser> {
   const suffix = uniqueSuffix();
   const email = `brand-user-${suffix}@example.com`;
@@ -28,7 +29,7 @@ export async function seedBrandUser(
       role: "user",
       emailVerified: true,
       members: {
-        create: { organizationId, role: "owner", createdAt: new Date() },
+        create: { organizationId, role, createdAt: new Date() },
       },
     },
   });

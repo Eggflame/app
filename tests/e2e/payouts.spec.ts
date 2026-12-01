@@ -1,8 +1,17 @@
-import type { APIRequestContext, APIResponse, Page } from "@playwright/test";
+import type {
+  APIRequestContext,
+  APIResponse,
+  Locator,
+  Page,
+} from "@playwright/test";
 import { type FakeStripeClient, STRIPE_ROUTES } from "../fakes";
 import { expect, test } from "../fixtures";
 import { prisma } from "../helpers/db";
-import { seedCreator, seedPayoutScenario } from "../helpers/seed";
+import {
+  seedCreator,
+  seedCreatorWithVerifiedConnect,
+  seedPayoutScenario,
+} from "../helpers/seed";
 import { confirm, expectToast, tabPanel } from "../helpers/ui";
 import {
   connectAccountNotification,
@@ -47,6 +56,26 @@ async function confirmReleaseFromDetailPage(
     title: "Release payout?",
     confirm: /^Release/,
   });
+}
+
+async function linkTransferFromDetailPage(
+  page: Page,
+  payoutId: string,
+  transferId: string,
+): Promise<void> {
+  await page.goto(`/admin/payouts/${payoutId}`);
+  const main = page.getByRole("main");
+  await main.getByPlaceholder("tr_...").fill(transferId);
+  await main.getByRole("button", { name: "Link", exact: true }).click();
+}
+
+async function openReleaseAnywayDialog(page: Page): Promise<Locator> {
+  await page.getByRole("button", { name: "Release anyway" }).click();
+  const dialog = page.getByRole("alertdialog");
+  await expect(
+    dialog.getByText("Release before the brand pays?"),
+  ).toBeVisible();
+  return dialog;
 }
 
 async function seedAutoPayoutWithPendingFunds(
@@ -108,7 +137,9 @@ test.describe("payout release", () => {
     await expect(
       page.getByRole("main").getByText("Waiting on brand invoice payment."),
     ).toBeVisible();
-    await expect(page.getByRole("button", { name: /^Release/ })).toBeDisabled();
+    await expect(
+      page.getByRole("button", { name: "Release anyway" }),
+    ).toBeEnabled();
 
     const response = await payInvoiceAndDeliverWebhook(
       request,
@@ -220,6 +251,150 @@ test.describe("payout release", () => {
     await expect(
       page.getByRole("main").getByText(transferId).first(),
     ).toBeVisible();
+  });
+
+  test("releases before the brand pays after the admin confirms the warning", async ({
+    page,
+    stripe,
+  }) => {
+    const scenario = await seedPayoutScenario(stripe, {
+      deliverableApproved: true,
+    });
+
+    await page.goto(`/admin/payouts/${scenario.payoutId}`);
+    const dialog = await openReleaseAnywayDialog(page);
+    await expect(
+      dialog.getByText("The brand invoice is not paid yet."),
+    ).toBeVisible();
+    await expect(
+      dialog.getByText(
+        "out of the platform's Stripe balance, which can hold funds from other campaigns' invoices",
+      ),
+    ).toBeVisible();
+    await dialog.getByRole("button", { name: "Release anyway" }).click();
+    await expectToast(
+      page,
+      new RegExp(`Released .* to ${scenario.creator.name}`),
+      { timeout: 30_000 },
+    );
+
+    const payout = await prisma.payout.findUniqueOrThrow({
+      where: { id: scenario.payoutId },
+      include: { selfBilledInvoice: true },
+    });
+    expect(payout.stripeTransferId).toMatch(/^tr/);
+    expect(payout.stripeTransferAmount).toBe(50_000);
+    expect(payout.selfBillingStatus).toBe("issued");
+    expect(payout.selfBilledInvoice).not.toBeNull();
+
+    expect(await stripe.requestCount(STRIPE_ROUTES.createTransfer)).toBe(1);
+    const transfer = await stripe.lastRequest(STRIPE_ROUTES.createTransfer);
+    expect(transfer).toMatchObject({
+      input: {
+        destination: scenario.creator.stripeAccountId,
+        amount: "50000",
+        currency: "eur",
+        metadata: { payout_id: scenario.payoutId },
+      },
+    });
+    expect(transfer?.input).not.toHaveProperty("source_transaction");
+
+    const invoice = await prisma.invoice.findUniqueOrThrow({
+      where: { stripeInvoiceId: scenario.stripeInvoiceId },
+    });
+    expect(invoice.stripeInvoiceStatus).toBe("open");
+    const campaign = await prisma.campaign.findUniqueOrThrow({
+      where: { id: scenario.campaign.campaignId },
+    });
+    expect(campaign.status).toBe("active");
+  });
+
+  test("keeps the payout releasable when the balance is short for an early release", async ({
+    page,
+    stripe,
+  }) => {
+    const scenario = await seedPayoutScenario(stripe, {
+      deliverableApproved: true,
+    });
+    await stripe.setBalance([{ amount: 20_000, currency: "eur" }]);
+
+    try {
+      await page.goto(`/admin/payouts/${scenario.payoutId}`);
+      const dialog = await openReleaseAnywayDialog(page);
+      await dialog.getByRole("button", { name: "Release anyway" }).click();
+      await expectToast(page, /Stripe balance is .* short\. Top up in Stripe/, {
+        timeout: 30_000,
+      });
+    } finally {
+      await stripe.setBalance([
+        { amount: 100_000_000, currency: "eur" },
+        { amount: 100_000_000, currency: "usd" },
+      ]);
+    }
+
+    const payout = await prisma.payout.findUniqueOrThrow({
+      where: { id: scenario.payoutId },
+      include: { selfBilledInvoice: true },
+    });
+    expect(payout.stripeTransferId).toBeNull();
+    expect(payout.selfBilledInvoice).toBeNull();
+
+    await page.goto(`/admin/payouts/${scenario.payoutId}`);
+    await expect(
+      page.getByRole("button", { name: "Release anyway" }),
+    ).toBeEnabled();
+  });
+
+  test("offers the early release on the campaign settlement row", async ({
+    page,
+    stripe,
+  }) => {
+    const scenario = await seedPayoutScenario(stripe, {
+      deliverableApproved: true,
+    });
+
+    await page.goto(
+      `/admin/campaigns/${scenario.campaign.campaignId}?tab=payouts`,
+    );
+    await tabPanel(page, "payouts")
+      .getByRole("row")
+      .filter({ hasText: scenario.creator.name })
+      .getByRole("button", { name: "Row actions" })
+      .click();
+    await expect(
+      page.getByRole("menuitem", { name: "Release payout" }),
+    ).toHaveCount(0);
+    const dialog = await confirm(page, {
+      trigger: page.getByRole("menuitem", { name: "Release anyway" }),
+      title: "Release before the brand pays?",
+      confirm: "Release anyway",
+    });
+    await expect(dialog).toBeHidden();
+    await expectToast(
+      page,
+      new RegExp(`Released .* to ${scenario.creator.name}`),
+      { timeout: 30_000 },
+    );
+
+    const payout = await prisma.payout.findUniqueOrThrow({
+      where: { id: scenario.payoutId },
+    });
+    expect(payout.stripeTransferId).toMatch(/^tr/);
+  });
+
+  test("does not offer the early release before the deliverable is approved", async ({
+    page,
+    stripe,
+  }) => {
+    const scenario = await seedPayoutScenario(stripe);
+
+    await page.goto(`/admin/payouts/${scenario.payoutId}`);
+    await expect(
+      page.getByRole("main").getByText("Waiting on brand invoice payment."),
+    ).toBeVisible();
+    await expect(
+      page.getByRole("button", { name: "Release anyway" }),
+    ).toHaveCount(0);
   });
 
   test("refuses release when the creator account is unverified on Stripe", async ({
@@ -383,5 +558,99 @@ test.describe("payout release", () => {
         { timeout: 30_000 },
       )
       .toMatch(/^tr/);
+  });
+});
+
+test.describe("linking a dashboard-created transfer", () => {
+  test("links the transfer, issues the self-billed invoice and completes the campaign", async ({
+    page,
+    stripe,
+  }) => {
+    const creator = await seedCreatorWithVerifiedConnect(stripe);
+    const scenario = await seedPayoutScenario(stripe, {
+      invoiceStatus: "paid",
+      deliverableApproved: true,
+      creator,
+    });
+    const transferId = await stripe.seedTransfer({
+      destination: creator.stripeAccountId,
+      amount: 50_000,
+      currency: "eur",
+    });
+
+    await page.goto(`/admin/payouts/${scenario.payoutId}`);
+    await expect(
+      page.getByRole("main").getByText("Amount includes 21% VAT"),
+    ).toHaveCount(0);
+    await linkTransferFromDetailPage(page, scenario.payoutId, transferId);
+    await expectToast(page, "Transfer linked");
+
+    const payout = await prisma.payout.findUniqueOrThrow({
+      where: { id: scenario.payoutId },
+      include: { selfBilledInvoice: true, campaign: true },
+    });
+    expect(payout).toMatchObject({
+      stripeTransferId: transferId,
+      stripeTransferAmount: 50_000,
+      stripeTransferCurrency: "eur",
+      creatorCurrency: "eur",
+      creatorCurrencyAmount: 50_000,
+      selfBillingStatus: "issued",
+      selfBilledInvoice: {
+        stripeAccountId: creator.stripeAccountId,
+        stripeInvoiceStatus: "paid",
+        stripeInvoiceAmount: 50_000,
+      },
+      campaign: { status: "completed" },
+    });
+
+    const tagged = await stripe.requests(STRIPE_ROUTES.updateTransfer);
+    expect(tagged[0]).toMatchObject({
+      path: `/v1/transfers/${transferId}`,
+      input: {
+        metadata: {
+          payout_id: scenario.payoutId,
+          campaign_id: scenario.campaign.campaignId,
+        },
+      },
+    });
+    expect(await stripe.requestCount(STRIPE_ROUTES.createTransfer)).toBe(0);
+
+    const main = page.getByRole("main");
+    await expect(main.getByText("Transfer ID")).toBeVisible();
+    await expect(main.getByText(transferId).first()).toBeVisible();
+    await expect(main.getByPlaceholder("tr_...")).toHaveCount(0);
+  });
+
+  test("shows an inline error for a transfer to another connected account", async ({
+    page,
+    stripe,
+  }) => {
+    const scenario = await seedPayoutScenario(stripe, {
+      invoiceStatus: "paid",
+      deliverableApproved: true,
+    });
+    const otherAccount = await stripe.seedConnectAccount({ verified: true });
+    const transferId = await stripe.seedTransfer({
+      destination: otherAccount,
+      amount: 50_000,
+      currency: "eur",
+    });
+
+    await linkTransferFromDetailPage(page, scenario.payoutId, transferId);
+
+    await expect(
+      page
+        .getByRole("main")
+        .getByRole("alert")
+        .filter({ hasText: `Transfer ${transferId} went to ${otherAccount}` }),
+    ).toBeVisible();
+
+    const payout = await prisma.payout.findUniqueOrThrow({
+      where: { id: scenario.payoutId },
+    });
+    expect(payout.stripeTransferId).toBeNull();
+    expect(payout.selfBillingStatus).not.toBe("failed");
+    expect(await stripe.requestCount(STRIPE_ROUTES.updateTransfer)).toBe(0);
   });
 });

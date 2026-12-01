@@ -12,11 +12,13 @@ import {
   seedAccount,
   seedCustomer,
   seedInvoice,
+  seedTransfer,
   serializeInvoice,
   setAccountVerified,
   setBalance,
   setBalancePending,
   settleInvoice,
+  type TransferSeed,
 } from "./stripe";
 
 /**
@@ -85,6 +87,14 @@ export function controlOperations(fake: StripeFake, traffic: TrafficControl) {
         throw new ControlError(404, `No such customer: ${input.customer}.`);
       }
       return { id: seedInvoice(fake.store, input) };
+    },
+
+    seedTransfer: (input: TransferSeed) => {
+      const id = seedTransfer(fake.store, input);
+      if (id === null) {
+        throw new ControlError(404, `No such account: ${input.destination}.`);
+      }
+      return { id };
     },
 
     setAccountVerified: (input: { id: string; verified: boolean }) => {

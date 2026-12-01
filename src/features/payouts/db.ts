@@ -472,6 +472,52 @@ export async function updatePayoutTransfer(
   });
 }
 
+export async function claimPayoutTransfer(
+  payoutId: string,
+  stripeTransferId: string,
+  transferFields: {
+    stripeTransferAmount: number;
+    stripeTransferCurrency: string;
+    stripeTransferCreatedAt: Date;
+  },
+  fxFields: {
+    creatorCurrency: string | null;
+    creatorCurrencyAmount: number | null;
+  },
+): Promise<boolean> {
+  const { count } = await db.payout.updateMany({
+    where: {
+      id: payoutId,
+      OR: [{ stripeTransferId: null }, { stripeTransferId: { isSet: false } }],
+    },
+    data: { stripeTransferId, ...transferFields, ...fxFields },
+  });
+  if (count === 0) return false;
+
+  const linked = await db.payout.count({ where: { stripeTransferId } });
+  if (linked === 1) return true;
+
+  await releasePayoutTransferClaim(payoutId, stripeTransferId);
+  return false;
+}
+
+export async function releasePayoutTransferClaim(
+  payoutId: string,
+  stripeTransferId: string,
+) {
+  await db.payout.updateMany({
+    where: { id: payoutId, stripeTransferId },
+    data: {
+      stripeTransferId: null,
+      stripeTransferAmount: null,
+      stripeTransferCurrency: null,
+      stripeTransferCreatedAt: null,
+      creatorCurrency: null,
+      creatorCurrencyAmount: null,
+    },
+  });
+}
+
 export async function setPayoutSelfBillingStatus(
   payoutId: string,
   status: "pending" | "issued" | "failed",

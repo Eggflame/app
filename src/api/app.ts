@@ -16,7 +16,7 @@ export type AppContext = {
 };
 
 const description =
-  "Read-only API for brand and creator organizations. This is `v0`: the shape can change without notice until a stable `v1` ships. API keys come with the brand and creator portals; until then, Eggflame issues keys on request and only this reference is public.";
+  "Read-only API for brand and creator organizations. This is `v0`: the shape can change without notice until a stable `v1` ships. Any member of a brand or creator organization creates and revokes API keys under Settings, in the API keys section of the Eggflame app. Send the key as `Authorization: Bearer <key>`.";
 
 const app = new OpenAPIHono<AppContext>({
   defaultHook: (result, c) => {

@@ -29,6 +29,7 @@ export {
 export { type BalanceAmount, setBalance, setBalancePending } from "./payments";
 export type { StripeStore } from "./store";
 export { serializeTaxRate, type TaxRateRecord } from "./tax-rates";
+export { seedTransfer, type TransferSeed } from "./transfers";
 
 /**
  * The Stripe fake: its route table, its authentication rule, its error shape

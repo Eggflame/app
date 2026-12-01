@@ -31,6 +31,7 @@ import {
   NL_VAT_INCLUSIVE_LABEL,
 } from "@/features/campaigns/invoice-totals";
 import { adminReleaseSinglePayoutAction } from "@/features/payouts/actions";
+import { ReleaseAnywayDialog } from "@/features/payouts/components/admin/release-anyway-dialog";
 import { adminRetrySelfBilledInvoiceAction } from "@/features/self-billed-invoices/actions";
 import { cn } from "@/lib/utils";
 import { statusPhrase, statusToneClass } from "./row-status";
@@ -176,6 +177,7 @@ function PayoutRowMenu({
   releaseLock: string | null;
 }) {
   const [confirming, setConfirming] = useState(false);
+  const [releasingAnyway, setReleasingAnyway] = useState(false);
 
   const release = useAction(adminReleaseSinglePayoutAction, {
     onSuccess: () => toast.success(`Released payout to ${row.creatorName}`),
@@ -195,6 +197,7 @@ function PayoutRowMenu({
   const payout = row.payout;
   const selfBilledUrl = payout?.selfBilledUrl ?? null;
   const showRelease = releaseGate(row, releaseLock).eligible;
+  const showReleaseAnyway = !releaseLock && row.releasableBeforePaid;
   const showRetry =
     payout?.selfBilling === "failed" && payout.transferId != null;
 
@@ -219,6 +222,12 @@ function PayoutRowMenu({
               Release payout
             </DropdownMenuItem>
           )}
+          {showReleaseAnyway && (
+            <DropdownMenuItem onSelect={() => setReleasingAnyway(true)}>
+              <Send />
+              Release anyway
+            </DropdownMenuItem>
+          )}
           {showRetry && payout && (
             <DropdownMenuItem
               onSelect={() => retry.execute({ payoutId: payout.id })}
@@ -227,7 +236,9 @@ function PayoutRowMenu({
               Retry self-billed invoice
             </DropdownMenuItem>
           )}
-          {(showRelease || showRetry) && <DropdownMenuSeparator />}
+          {(showRelease || showReleaseAnyway || showRetry) && (
+            <DropdownMenuSeparator />
+          )}
           <DropdownMenuItem asChild>
             <Link href={`/admin/creators/${row.creatorOrganizationId}`}>
               <User />
@@ -265,6 +276,15 @@ function PayoutRowMenu({
             setConfirming(false);
           }}
           isPending={release.isPending}
+        />
+      )}
+      {showReleaseAnyway && payout && (
+        <ReleaseAnywayDialog
+          payoutId={payout.id}
+          creatorName={row.creatorName}
+          amountFormatted={amountLabel}
+          open={releasingAnyway}
+          onOpenChange={setReleasingAnyway}
         />
       )}
     </div>

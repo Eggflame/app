@@ -1,10 +1,13 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { SectionShell } from "@/components/shared/admin/shared/section-shell";
 import { Separator } from "@/components/ui/separator";
 import { stripeDashboardUrl } from "@/config/stripe";
 import { DeleteOrganizationSection } from "@/features/admins/components/delete-organization-section";
 import { OrganizationDetailTabs } from "@/features/admins/components/organization-detail-tabs";
 import { canDeleteOrganization } from "@/features/admins/db";
+import { AdminApiKeys } from "@/features/api-keys/components/admin-api-keys";
+import { getOrganizationApiKeys } from "@/features/api-keys/db";
 import { getLatestInvitationSentAt } from "@/features/auth/db";
 import { filterCampaignsByStatus } from "@/features/campaigns/components/admin/campaign-status-filter";
 import { CampaignsSubDataTable } from "@/features/campaigns/components/admin/campaigns-sub-data-table";
@@ -20,6 +23,7 @@ import { getCreatorStripeAccount } from "@/features/creators/stripe-account";
 import { deriveVatTreatment } from "@/features/self-billed-invoices/vat-treatment";
 import { requireAdmin } from "@/lib/auth-helpers";
 import { formatCurrency, formatDate } from "@/lib/format";
+import { getLocale } from "@/lib/locale";
 
 export default async function CreatorDetailPage({
   params,
@@ -45,11 +49,14 @@ export default async function CreatorDetailPage({
     stripeVerified: creator.stripeVerified,
   });
 
-  const [deletable, owedPayouts, invitationSentAt] = await Promise.all([
-    canDeleteOrganization(org.id),
-    getOwedPayoutsForCreator(creator.id),
-    owner && !hasPassword ? getLatestInvitationSentAt(owner.email) : null,
-  ]);
+  const [deletable, owedPayouts, invitationSentAt, apiKeys, locale] =
+    await Promise.all([
+      canDeleteOrganization(org.id),
+      getOwedPayoutsForCreator(creator.id),
+      owner && !hasPassword ? getLatestInvitationSentAt(owner.email) : null,
+      getOrganizationApiKeys(org.id),
+      getLocale(),
+    ]);
 
   const owed = deriveOwedByCreator(owedPayouts).get(creator.id) ?? null;
   const vatTreatment = deriveVatTreatment(creator);
@@ -116,6 +123,17 @@ export default async function CreatorDetailPage({
             taxIdTypes={creator.taxIdTypes}
             channels={creator.channels}
           />
+          <Separator />
+          <SectionShell
+            title="API keys"
+            description="Members create keys in their Settings. Revoking a key blocks it right away."
+          >
+            <AdminApiKeys
+              organizationId={org.id}
+              keys={apiKeys}
+              locale={locale}
+            />
+          </SectionShell>
           <Separator />
           <DeleteOrganizationSection
             organizationId={org.id}

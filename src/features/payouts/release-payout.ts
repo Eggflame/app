@@ -4,6 +4,7 @@ import {
   lockedReleaseMessage,
 } from "@/features/campaigns/lock";
 import { getCreatorStripeAccount } from "@/features/creators/stripe-account";
+import { getLatestInvoiceForCampaign } from "@/features/invoices/db";
 import { emitAdminEvent } from "@/features/notifications/admin";
 import {
   balanceShortfallText,
@@ -118,13 +119,15 @@ type Transferred = {
  */
 export async function releasePayout({
   payoutId,
+  allowUnpaidInvoice = false,
 }: {
   payoutId: string;
+  allowUnpaidInvoice?: boolean;
 }): Promise<ReleasePayoutResult> {
   const loaded = await load(payoutId);
   if (loaded.kind !== "continue") return loaded;
 
-  const gated = checkReleaseGates(loaded);
+  const gated = await checkReleaseGates(loaded, allowUnpaidInvoice);
   if (gated.kind !== "continue") return gated;
 
   const checked = checkPreconditions(gated);
@@ -180,7 +183,10 @@ async function load(payoutId: string): Promise<Loaded | ReleasePayoutResult> {
   return { kind: "continue", payout };
 }
 
-function checkReleaseGates(loaded: Loaded): Loaded | ReleasePayoutResult {
+async function checkReleaseGates(
+  loaded: Loaded,
+  allowUnpaidInvoice: boolean,
+): Promise<Loaded | ReleasePayoutResult> {
   const { payout } = loaded;
   if (isCampaignLocked(payout.campaign)) {
     return {
@@ -189,15 +195,18 @@ function checkReleaseGates(loaded: Loaded): Loaded | ReleasePayoutResult {
       reason: lockedReleaseMessage(payout.campaign),
     };
   }
-  if (payout.campaign.invoices[0]?.stripeInvoiceStatus !== "paid") {
-    return {
-      kind: "deferred",
-      payoutId: payout.id,
-      reason:
-        "The brand invoice must be paid before this payout can be released",
-    };
+  if (payout.campaign.invoices[0]?.stripeInvoiceStatus === "paid") {
+    return loaded;
   }
-  return loaded;
+  if (allowUnpaidInvoice) {
+    const latestInvoice = await getLatestInvoiceForCampaign(payout.campaignId);
+    if (latestInvoice?.stripeInvoiceStatus === "open") return loaded;
+  }
+  return {
+    kind: "deferred",
+    payoutId: payout.id,
+    reason: "The brand invoice must be paid before this payout can be released",
+  };
 }
 
 function checkPreconditions(loaded: Loaded): Eligible | ReleasePayoutResult {
