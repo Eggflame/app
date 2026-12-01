@@ -1,16 +1,17 @@
 import { DateCell } from "@/components/shared/date-cell";
+import { IdentityCell } from "@/components/shared/identity-cell";
+import { MoneyCell } from "@/components/shared/money-cell";
+import { StateCell } from "@/components/shared/state-cell";
 import { StatusBadge } from "@/components/shared/status-badge";
 import type { WorkRow } from "@/features/creator-app/work";
 import type { WorkStatus } from "@/features/creator-app/work-status";
 import { UTC_DATE_FORMAT_OPTIONS } from "@/features/deliverables/deadline";
-import { formatCurrency, formatDate } from "@/lib/format";
-import { cn } from "@/lib/utils";
+import { formatDate } from "@/lib/format";
 
-const STATUS_LABEL: Record<WorkStatus["kind"], string> = {
-  pending: "Pending",
-  processing: "Processing",
-  paid: "Paid",
-};
+const HEAD_CLASS =
+  "py-2 text-xs font-medium uppercase tracking-wider text-muted-foreground";
+const HEAD_LEFT = `${HEAD_CLASS} pr-4 text-left`;
+const HEAD_RIGHT = `${HEAD_CLASS} text-right`;
 
 export function WorkTable({
   rows,
@@ -21,105 +22,79 @@ export function WorkTable({
 }) {
   return (
     <>
-      <ul className="divide-y border-t text-[13px] md:hidden">
+      <ul className="divide-y border-t text-[13px] lg:hidden">
         {rows.map((row) => (
           <li key={row.id} className="flex flex-col gap-1.5 py-3.5">
-            <div className="min-w-0">
-              <span className="font-medium">{row.campaignName}</span>
-              <span className="text-muted-foreground"> · {row.brandName}</span>
-            </div>
-            <p className="text-muted-foreground">{row.deliverable}</p>
+            <IdentityCell
+              primary={row.campaignName}
+              secondary={row.brandName}
+              overflow="wrap"
+            />
+            <p className="text-muted-foreground wrap-anywhere">
+              {row.deliverable}
+            </p>
             <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5 pt-0.5">
-              <span className="inline-flex items-center gap-2 text-xs">
-                <DateCell
-                  date={row.deadline}
-                  locale={locale}
-                  options={UTC_DATE_FORMAT_OPTIONS}
-                  className="font-mono tabular-nums"
-                />
-                {row.isOverdue && <StatusBadge status="overdue" />}
-              </span>
-              <div className="flex items-center gap-3">
-                <span className="font-mono font-medium tabular-nums">
-                  {formatCurrency(
-                    row.amount.amount,
-                    row.amount.currency,
-                    locale,
-                  )}
-                </span>
-                <WorkStatusLabel status={row.status} />
+              <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1.5">
+                <StatusBadge status={row.status.kind} />
+                <WorkDetail row={row} locale={locale} />
               </div>
+              <MoneyCell
+                amountCents={row.amount.amount}
+                currency={row.amount.currency}
+                locale={locale}
+                className="ml-auto shrink-0 font-medium"
+              />
             </div>
-            {row.status.kind === "paid" && (
-              <div className="flex items-center justify-between gap-2 text-xs text-muted-foreground">
-                <span className="font-mono tabular-nums">
-                  {formatDate(row.status.paidAt, { locale, year: undefined })}
-                </span>
-                {row.status.invoicePdf && (
-                  <a
-                    href={row.status.invoicePdf}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="inline-flex min-h-9 -my-2 items-center py-2 underline-offset-2 hover:text-foreground hover:underline"
-                  >
-                    Invoice
-                  </a>
-                )}
-              </div>
-            )}
           </li>
         ))}
       </ul>
-      <div className="hidden overflow-x-auto md:block">
-        <table className="w-full min-w-[560px] text-[13px]">
+      <div className="hidden overflow-x-auto lg:block">
+        <table className="w-full min-w-[640px] text-[13px]">
           <thead>
-            <tr className="border-b text-left text-xs text-muted-foreground">
-              <th className="py-2 pr-4 font-medium">Campaign</th>
-              <th className="py-2 pr-4 font-medium">Deliverable</th>
-              <th className="py-2 pr-4 font-medium">Deadline</th>
-              <th className="py-2 pr-4 text-right font-medium">Amount</th>
-              <th className="py-2 pr-4 font-medium">Status</th>
-              <th className="py-2 text-right font-medium">Paid</th>
+            <tr className="border-b">
+              <th className={`${HEAD_LEFT} w-[30%]`}>Campaign</th>
+              <th className={HEAD_LEFT}>Deliverable</th>
+              <th className={HEAD_LEFT}>Deadline</th>
+              <th className={HEAD_LEFT}>Status</th>
+              <th className={HEAD_RIGHT}>Amount</th>
             </tr>
           </thead>
           <tbody>
             {rows.map((row) => (
               <tr key={row.id} className="border-b last:border-b-0">
-                <td className="py-3 pr-4">
-                  <span className="font-medium">{row.campaignName}</span>
-                  <span className="text-muted-foreground">
-                    {" "}
-                    · {row.brandName}
-                  </span>
+                <td className="py-3 pr-4 align-top">
+                  <IdentityCell
+                    primary={row.campaignName}
+                    secondary={row.brandName}
+                    overflow="wrap"
+                  />
                 </td>
-                <td className="py-3 pr-4 text-muted-foreground">
+                <td className="py-3 pr-4 align-top text-muted-foreground wrap-anywhere">
                   {row.deliverable}
                 </td>
-                <td className="py-3 pr-4 whitespace-nowrap">
+                <td className="py-3 pr-4 align-top whitespace-nowrap">
                   <span className="inline-flex items-center gap-2">
                     <DateCell
                       date={row.deadline}
                       locale={locale}
                       options={UTC_DATE_FORMAT_OPTIONS}
-                      className="font-mono tabular-nums"
                     />
                     {row.isOverdue && <StatusBadge status="overdue" />}
                   </span>
                 </td>
-                <td className="py-3 pr-4 text-right font-mono tabular-nums">
-                  {formatCurrency(
-                    row.amount.amount,
-                    row.amount.currency,
-                    locale,
-                  )}
+                <td className="py-3 pr-4 align-top whitespace-nowrap">
+                  <StateCell status={row.status.kind}>
+                    {row.status.kind === "paid" && (
+                      <PaidDetail status={row.status} locale={locale} />
+                    )}
+                  </StateCell>
                 </td>
-                <td className="py-3 pr-4">
-                  <WorkStatusLabel status={row.status} />
-                </td>
-                <td className="py-3 text-right text-xs text-muted-foreground">
-                  {row.status.kind === "paid" && (
-                    <PaidCell status={row.status} locale={locale} />
-                  )}
+                <td className="py-3 align-top whitespace-nowrap">
+                  <MoneyCell
+                    amountCents={row.amount.amount}
+                    currency={row.amount.currency}
+                    locale={locale}
+                  />
                 </td>
               </tr>
             ))}
@@ -130,7 +105,36 @@ export function WorkTable({
   );
 }
 
-function PaidCell({
+function shortDate(date: Date, locale: string): string {
+  const sameYear = date.getUTCFullYear() === new Date().getUTCFullYear();
+  return formatDate(date, { locale, year: sameYear ? undefined : "numeric" });
+}
+
+function WorkDetail({ row, locale }: { row: WorkRow; locale: string }) {
+  if (row.status.kind === "paid") {
+    return (
+      <span className="text-xs text-muted-foreground">
+        <PaidDetail status={row.status} locale={locale} />
+      </span>
+    );
+  }
+  if (!row.deadline) return null;
+  return (
+    <span className="inline-flex items-center gap-2 text-xs text-muted-foreground">
+      <span className="whitespace-nowrap">
+        Due{" "}
+        <DateCell
+          date={row.deadline}
+          locale={locale}
+          options={UTC_DATE_FORMAT_OPTIONS}
+        />
+      </span>
+      {row.isOverdue && <StatusBadge status="overdue" />}
+    </span>
+  );
+}
+
+function PaidDetail({
   status,
   locale,
 }: {
@@ -139,9 +143,7 @@ function PaidCell({
 }) {
   return (
     <span className="whitespace-nowrap">
-      <span className="font-mono tabular-nums">
-        {formatDate(status.paidAt, { locale, year: undefined })}
-      </span>
+      {shortDate(status.paidAt, locale)}
       {status.invoicePdf && (
         <>
           {" · "}
@@ -149,34 +151,12 @@ function PaidCell({
             href={status.invoicePdf}
             target="_blank"
             rel="noreferrer"
-            className="underline-offset-2 hover:text-foreground hover:underline"
+            className="inline-flex items-center underline-offset-2 hover:text-foreground hover:underline max-lg:-my-2 max-lg:min-h-9 max-lg:py-2"
           >
             Invoice
           </a>
         </>
       )}
-    </span>
-  );
-}
-
-export function WorkStatusLabel({ status }: { status: WorkStatus }) {
-  return (
-    <span
-      className={cn(
-        "inline-flex items-center gap-1.5 whitespace-nowrap",
-        status.kind === "pending" && "text-muted-foreground",
-      )}
-    >
-      <span
-        className={cn(
-          "size-1.5 rounded-full",
-          status.kind === "pending" && "bg-muted-foreground/50",
-          status.kind === "processing" &&
-            "bg-foreground animate-[wait-pulse_2.4s_ease-in-out_infinite] motion-reduce:animate-none",
-          status.kind === "paid" && "bg-success",
-        )}
-      />
-      {STATUS_LABEL[status.kind]}
     </span>
   );
 }

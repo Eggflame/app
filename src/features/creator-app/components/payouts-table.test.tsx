@@ -21,7 +21,7 @@ describe("PayoutsTable", () => {
     );
 
     const mobileList =
-      html.match(/<ul[^>]*md:hidden[^>]*>.*?<\/ul>/)?.[0] ?? "";
+      html.match(/<ul[^>]*lg:hidden[^>]*>.*?<\/ul>/)?.[0] ?? "";
     expect(mobileList).toContain("Vectorbase 2.0 launch");
     expect(mobileList).toContain("Vectorbase");
     expect(mobileList).toContain("€4,000.00");
@@ -30,11 +30,20 @@ describe("PayoutsTable", () => {
     expect(mobileList).toContain("min-h-9");
   });
 
-  it("keeps the desktop table hidden below md", () => {
+  it("keeps the desktop table hidden below 1024px, with the amount last", () => {
     const html = renderToString(
       <PayoutsTable rows={sampleRows} locale="en-US" />,
     );
 
-    expect(html).toMatch(/<div class="hidden overflow-x-auto md:block"><table/);
+    expect(html).toMatch(/<div class="hidden overflow-x-auto lg:block"><table/);
+    const heads = [...html.matchAll(/<th\b[^>]*>(.*?)<\/th>/g)].map(
+      (m) => m[1],
+    );
+    expect(heads).toEqual([
+      "Campaign",
+      "Paid",
+      "Self-billed invoice",
+      "Amount",
+    ]);
   });
 });
