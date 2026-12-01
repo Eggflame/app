@@ -39,7 +39,7 @@
   "dependencies": {
     "@ariakit/react": "^0.4.44",
     "@base-ui/react": "^1.9.0",
-    "@better-auth/api-key": "1.7.27",
+    "@better-auth/api-key": "1.7.28",
     "@hono/zod-openapi": "^1.6.3",
     "@hookform/resolvers": "^7.0.9",
     "@platejs/basic-nodes": "^53.0.0",
@@ -58,7 +58,7 @@
     "@scaleway/sdk": "^3.4.4",
     "@scaleway/sdk-client": "^2.18.0",
     "@tanstack/react-table": "^8.21.3",
-    "better-auth": "1.7.27",
+    "better-auth": "1.7.28",
     "bson": "^7.3.4",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
@@ -94,7 +94,7 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
-    "@biomejs/biome": "2.6.8",
+    "@biomejs/biome": "2.6.9",
     "@playwright/test": "^1.65.1",
     "@react-email/ui": "6.11.16",
     "@svgr/webpack": "^8.1.0",
