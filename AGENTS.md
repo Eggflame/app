@@ -9,6 +9,7 @@ The ops console for an influencer marketing agency: admins run campaigns, invoic
 - `pnpm typecheck`: runs `next typegen`, then `tsc`.
 - `pnpm lint`: Biome, then knip for unused files, exports and dependencies (config in `knip.json`). `pnpm format` writes Biome fixes.
 - `pnpm test`: Vitest. No database, Stripe or network needed.
+- `pnpm sandbox start`: this checkout's own copy of the app, with seeded data, fake Stripe and hot reload. `pnpm sandbox:shots` takes screenshots of any routes at desktop and phone size, in light and dark. Use the `sandbox` skill to look at a UI or flow change.
 - `pnpm build`
 - `services/redirect/` is a separate package with its own lockfile and scripts. Run `pnpm install`, `pnpm typecheck` and `pnpm test` inside it. The root commands and `tsconfig.json` do not see it.
 
@@ -32,6 +33,7 @@ The ops console for an influencer marketing agency: admins run campaigns, invoic
 - Unit tests mock `@/lib/prisma`, `@/lib/stripe`, `@/lib/logger` and `@/lib/safe-action` with `vi.mock` and no factory. The shared mocks live in `src/lib/__mocks__/`. Build fixtures with `resolve()` from `src/test/helpers.ts`.
 - `src/lib/component-canon.test.ts` enforces shared UI components such as `StatusBadge` and `EntityHeader`. See `src/lib/component-canon-checklist.md`.
 - Data tables navigate with one `onRowClick` on the table. Cells never hold links.
+- Each linked git worktree gets its own ports for the sandbox and the e2e suite. Never set a port variable to run them side by side.
 - `next dev` writes the Next.js block at the end of this file. Keep it as is, or `next dev` adds it back.
 
 ## Shipping

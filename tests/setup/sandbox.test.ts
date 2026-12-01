@@ -23,13 +23,6 @@ describe("portBlockFor", () => {
     }
   });
 
-  it("keeps the e2e ports and the sandbox ports of one block apart", () => {
-    const e2e = [0, 1, 2, 3];
-    const sandbox = [10, 11, 12, 13];
-    expect(e2e.filter((offset) => sandbox.includes(offset))).toEqual([]);
-    expect(Math.max(...sandbox)).toBeLessThan(20);
-  });
-
   it("spreads different paths over different blocks", () => {
     expect(new Set(paths.map(portBlockFor)).size).toBeGreaterThan(100);
   });

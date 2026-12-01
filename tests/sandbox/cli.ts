@@ -62,7 +62,7 @@ const spawnDaemon = async () => {
   return daemon.pid;
 };
 
-const start = async (_args: string[] = []) => {
+const start = async () => {
   const running = await runningDemo();
   if (running) return running;
 
@@ -85,7 +85,7 @@ const start = async (_args: string[] = []) => {
   throw new Error(`the sandbox did not get ready in time, see ${LOG_FILE}`);
 };
 
-const stop = async (_args: string[] = []) => {
+const stop = async () => {
   const pid = await readPid();
   if (pid && isAlive(pid)) {
     process.kill(pid, "SIGTERM");
@@ -99,7 +99,7 @@ const stop = async (_args: string[] = []) => {
   return pid ? "stopped" : "not running";
 };
 
-const status = async (_args: string[] = []) => {
+const status = async () => {
   const demo = await runningDemo();
   if (demo) return demo;
   process.exitCode = 1;
