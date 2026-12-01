@@ -16,8 +16,6 @@ export const createLineItemSchema = z.object({
   creatorId: z.string().min(1, "Creator is required"),
 });
 
-export type CreateLineItemInput = z.infer<typeof createLineItemSchema>;
-
 export const platformFeePercentSchema = z
   .number()
   .min(0, "Percentage must be between 0 and 100")
@@ -60,9 +58,7 @@ export const getCampaignsSchema = z.object({
   expand: z.array(z.enum(["brand"])).optional(),
 });
 
-export type CampaignSchemaOptions = z.infer<typeof getCampaignsSchema>;
-
-export const createCampaignFieldsSchema = z.object({
+export const createCampaignSchema = z.object({
   name: z
     .string()
     .min(1, "Name is required")
@@ -78,8 +74,6 @@ export const createCampaignFieldsSchema = z.object({
   targetDate: campaignDateSchema.nullable().optional(),
 });
 
-export const createCampaignSchema = createCampaignFieldsSchema;
-
 export type CreateCampaignInput = z.infer<typeof createCampaignSchema>;
 
 export const updateLineItemSnapshotSchema = z.object({
@@ -89,11 +83,7 @@ export const updateLineItemSnapshotSchema = z.object({
   creatorId: z.string().min(1, "Creator is required"),
 });
 
-export type UpdateLineItemSnapshotInput = z.infer<
-  typeof updateLineItemSnapshotSchema
->;
-
-export const updateCampaignFieldsSchema = z.object({
+export const updateCampaignSchema = z.object({
   name: z
     .string()
     .min(1)
@@ -108,8 +98,6 @@ export const updateCampaignFieldsSchema = z.object({
   paymentTermsDays: paymentTermsDaysSchema.nullable().optional(),
   targetDate: campaignDateSchema.nullable().optional(),
 });
-
-export const updateCampaignSchema = updateCampaignFieldsSchema;
 
 export type UpdateCampaignInput = z.infer<typeof updateCampaignSchema>;
 

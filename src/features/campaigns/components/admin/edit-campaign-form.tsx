@@ -57,7 +57,7 @@ import {
   campaignDateSchema,
   formatCampaignDateInput,
   paymentTermsDaysSchema,
-  updateCampaignFieldsSchema,
+  updateCampaignSchema,
 } from "@/features/campaigns/schema";
 import { brandHasStripeCustomer } from "@/features/campaigns/stripe-customer-gate";
 import { useCampaignFxRates } from "@/features/campaigns/use-campaign-fx-rates";
@@ -72,7 +72,7 @@ type BrandWithOrg = {
   organization: { name: string };
 };
 
-const schema = updateCampaignFieldsSchema.extend({
+const schema = updateCampaignSchema.extend({
   brandId: z.string(),
   id: z.string(),
   paymentTermsDays: paymentTermsDaysSchema.nullable(),

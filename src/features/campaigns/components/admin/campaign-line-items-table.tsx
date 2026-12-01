@@ -580,25 +580,3 @@ export function CampaignLineItemsTableEditable<T extends FieldValues>(
     </div>
   );
 }
-
-export interface LineItemPreviewRow {
-  id: string;
-  description: string;
-  /** Cents in campaign currency. */
-  amountCents: number;
-  creator: {
-    name: string;
-    currency: string;
-    primaryChannel: {
-      platform: ChannelPlatform;
-      handle: string;
-      followerCount: number | null;
-    } | null;
-  };
-  /** Cents in creator currency. Null when rate unavailable; ignored when creator currency matches campaign currency. */
-  estimatedAmountCents: number | null;
-  /** Deliverable sign-off state for the inline approve/release controls. */
-  deliverable: { id: string; status: string; description: string } | null;
-  /** Drives the adaptive approve copy (auto-mode approval can release immediately). */
-  payoutMode: "auto" | "manual";
-}

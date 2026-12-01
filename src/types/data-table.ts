@@ -1,4 +1,4 @@
-import type { ColumnSort, Row, RowData } from "@tanstack/react-table";
+import type { ColumnSort, RowData } from "@tanstack/react-table";
 import type { DataTableConfig } from "@/config/data-table";
 
 declare module "@tanstack/react-table" {
@@ -42,9 +42,4 @@ export type FilterVariant = DataTableConfig["filterVariants"][number];
 
 export interface ExtendedColumnSort<TData> extends Omit<ColumnSort, "id"> {
   id: Extract<keyof TData, string>;
-}
-
-export interface DataTableRowAction<TData> {
-  row: Row<TData>;
-  variant: "update" | "delete";
 }
