@@ -7,13 +7,9 @@ const mocks = vi.hoisted(() => ({
   render: vi.fn(async () => "<p>rendered</p>"),
 }));
 
-vi.mock("@scaleway/sdk", () => ({
-  Tem: {
-    v1alpha1: {
-      API: class {
-        createEmail = mocks.createEmail;
-      },
-    },
+vi.mock("@scaleway/sdk-tem/v1alpha1", () => ({
+  API: class {
+    createEmail = mocks.createEmail;
   },
 }));
 
