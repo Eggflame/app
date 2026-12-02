@@ -75,7 +75,7 @@ The service takes its Mongo lookup as an argument, so the suite exercises the re
 
 [`tests/setup/sandbox.ts`](../../tests/setup/sandbox.ts) is the single source of truth for the sandbox: ports, database URL, admin credentials, and the dummy env the app boots with. Both the Playwright process and the web-server wrapper import it, which is why the ports are derived rather than random: the connection string must be derivable in both processes without passing state between them.
 
-The main checkout and CI use the fixed ports below. A linked git worktree (where `.git` is a file) gets its own block of 20 ports, picked from a hash of its path. The block starts at a multiple of 20 between 20000 and 47980, below the macOS ephemeral range. The e2e suite uses block+0 to block+3, in the order of the table. The sandbox uses block+10 to block+13. An `E2E_*` variable still overrides a port.
+The main checkout and CI use the fixed ports below. A linked git worktree (where `.git` is a file) gets its own block of 20 ports, picked from a hash of its path. The block starts at a multiple of 20 between 20000 and 33980, below the macOS ephemeral range. b2b-portal uses 34000 to 47980, so a worktree of each never shares a block. The e2e suite uses block+0 to block+3, in the order of the table. The sandbox uses block+10 to block+13. An `E2E_*` variable still overrides a port.
 
 | Port (main checkout) | What                                        | Override        |
 | -------------------- | ------------------------------------------- | --------------- |

@@ -14,12 +14,12 @@ describe("portBlockFor", () => {
     expect(portBlockFor(paths[0])).toBe(portBlockFor(paths[0]));
   });
 
-  it("stays a multiple of 20 below the ephemeral port range", () => {
+  it("stays a multiple of 20 in the Eggflame half, below the ephemeral port range", () => {
     for (const root of paths) {
       const block = portBlockFor(root);
       expect(block % 20).toBe(0);
       expect(block).toBeGreaterThanOrEqual(20_000);
-      expect(block).toBeLessThanOrEqual(47_980);
+      expect(block).toBeLessThanOrEqual(33_980);
     }
   });
 

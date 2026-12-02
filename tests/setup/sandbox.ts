@@ -20,7 +20,7 @@ export const portFromEnv = (name: string, fallback: number): number => {
 const ROOT_DIR = path.resolve(__dirname, "../..");
 
 const BLOCK_SIZE = 20;
-const BLOCK_COUNT = 1_400;
+const BLOCK_COUNT = 700;
 const FIRST_BLOCK = 20_000;
 
 export const portBlockFor = (root: string): number => {
