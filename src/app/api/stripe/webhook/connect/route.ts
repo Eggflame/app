@@ -29,8 +29,12 @@ import { handleStripeV2Webhook } from "@/lib/stripe-v2-webhook";
 const resyncAccount = async (
   notification: Stripe.V2.Core.EventNotification,
 ) => {
+  const related =
+    "related_object" in notification ? notification.related_object : null;
   const accountId =
-    "related_object" in notification ? notification.related_object?.id : null;
+    related && "id" in related && typeof related.id === "string"
+      ? related.id
+      : null;
   if (!accountId) {
     throw new Error(
       `v2 account event ${notification.type} missing related_object.id`,

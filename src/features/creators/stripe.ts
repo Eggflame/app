@@ -129,7 +129,6 @@ export const createStripeAccountOnboardingLink = async ({
     use_case: {
       type: "account_onboarding",
       account_onboarding: {
-        configurations: ["merchant", "recipient"],
         return_url: returnUrl,
         refresh_url: refreshUrl,
       },

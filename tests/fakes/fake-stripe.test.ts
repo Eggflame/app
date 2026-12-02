@@ -704,7 +704,6 @@ describe("v2 core accounts", () => {
       use_case: {
         type: "account_onboarding",
         account_onboarding: {
-          configurations: ["merchant", "recipient"],
           return_url: "http://127.0.0.1:3110/return",
           refresh_url: "http://127.0.0.1:3110/refresh",
         },
