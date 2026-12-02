@@ -109,4 +109,20 @@ describe("POST /api/stripe/webhook/connect", () => {
     expect(res.status).toBe(500);
     expect(handleAccountUpdated).not.toHaveBeenCalled();
   });
+
+  it("returns 500 when the related_object is a singleton without an id", async () => {
+    vi.mocked(stripe.parseEventNotification).mockReturnValue({
+      id: "evtn_test",
+      object: "v2.core.event",
+      type: "v2.core.account.updated",
+      created: "2026-06-23T00:00:00.000Z",
+      livemode: false,
+      related_object: { type: "account", url: "/v2/core/accounts" },
+    } as unknown as Stripe.V2.Core.EventNotification);
+
+    const res = await POST(makeRequest());
+
+    expect(res.status).toBe(500);
+    expect(handleAccountUpdated).not.toHaveBeenCalled();
+  });
 });

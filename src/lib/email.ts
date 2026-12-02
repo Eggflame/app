@@ -1,6 +1,6 @@
 import { render } from "@react-email/render";
-import { Tem } from "@scaleway/sdk";
 import { createClient } from "@scaleway/sdk-client";
+import { API as TemApi } from "@scaleway/sdk-tem/v1alpha1";
 import type { ReactElement } from "react";
 import { APP_NAME } from "@/config/app";
 import { logger } from "./logger";
@@ -30,8 +30,7 @@ const LoggerProvider: EmailProvider = {
   },
 };
 
-let transactionalEmailClient: InstanceType<typeof Tem.v1alpha1.API> | null =
-  null;
+let transactionalEmailClient: TemApi | null = null;
 
 const getClient = () => {
   if (!transactionalEmailClient) {
@@ -43,7 +42,7 @@ const getClient = () => {
       defaultRegion: "fr-par",
       defaultZone: "fr-par-1",
     });
-    transactionalEmailClient = new Tem.v1alpha1.API(client);
+    transactionalEmailClient = new TemApi(client);
   }
   return transactionalEmailClient;
 };

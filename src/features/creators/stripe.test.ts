@@ -176,7 +176,7 @@ describe("getStripeAccount", () => {
 });
 
 describe("createStripeAccountOnboardingLink", () => {
-  it("creates an onboarding link covering both merchant and recipient configurations", async () => {
+  it("creates an onboarding link", async () => {
     resolve(stripe.v2.core.accountLinks.create, {
       url: "https://connect.stripe.com/setup/x",
     });
@@ -192,7 +192,6 @@ describe("createStripeAccountOnboardingLink", () => {
       use_case: {
         type: "account_onboarding",
         account_onboarding: {
-          configurations: ["merchant", "recipient"],
           return_url: "https://app/return",
           refresh_url: "https://app/refresh",
         },
