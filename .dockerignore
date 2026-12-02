@@ -1,13 +1,37 @@
-.git
-.next
+# Dependencies and build output (reinstalled/rebuilt inside the image)
 node_modules
-docs
-services
+.next
+tsconfig.tsbuildinfo
 
-.agents
-.agent
-.claude
-.kilocode
+# Version control and CI
+.git
 .github
 
-e2e
+# Secrets — never copy local env files into the build context
+.env*
+
+# Repo docs and planning material not needed to build the app
+*.md
+
+# OS cruft
+.DS_Store
+
+# Tests, docs and tooling the build does not read
+tests
+docs
+.agents
+.claude
+.sandbox
+.vscode
+.idea
+playwright-report
+test-results
+playwright.config.ts
+vitest.config.ts
+biome.json
+**/*.test.ts
+**/*.test.tsx
+**/*.spec.ts
+**/*.spec.tsx
+Dockerfile
+.dockerignore
