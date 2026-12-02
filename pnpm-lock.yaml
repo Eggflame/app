@@ -63,14 +63,14 @@ importers:
         specifier: ^0.12.24
         version: 0.12.24(hono@4.13.21)
       '@scaleway/sdk':
-        specifier: ^3.4.4
-        version: 3.4.4
+        specifier: ^4.3.2
+        version: 4.3.2(@scaleway/sdk-client@2.18.0)
       '@scaleway/sdk-client':
         specifier: ^2.18.0
         version: 2.18.0
       '@tanstack/react-table':
-        specifier: ^8.21.3
-        version: 8.21.3(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+        specifier: ^9.3.1
+        version: 9.3.1(@types/react@19.3.1)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       better-auth:
         specifier: 1.7.28
         version: 1.7.28(@opentelemetry/api@1.9.1)(@prisma/client@6.19.2(prisma@6.19.2(typescript@7.0.2))(typescript@7.0.2))(mongodb@7.5.0(socks@2.8.11))(mysql2@3.15.3)(next@16.4.6(@babel/core@7.29.0)(@opentelemetry/api@1.9.1)(@playwright/test@1.65.1)(@types/node@26.6.7)(babel-plugin-react-compiler@1.0.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(prisma@6.19.2(typescript@7.0.2))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(vitest@5.1.1(@opentelemetry/api@1.9.1)(@types/node@26.6.7)(msw@2.13.2(@types/node@26.6.7)(typescript@7.0.2))(vite@8.3.8(@types/node@26.6.7)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1)))
@@ -156,8 +156,8 @@ importers:
         specifier: ^2.0.8
         version: 2.0.8(@types/react@19.3.1)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       stripe:
-        specifier: ^22.0.1
-        version: 22.0.1(@types/node@26.6.7)
+        specifier: ^23.2.0
+        version: 23.2.0(@types/node@26.6.7)
       tailwind-merge:
         specifier: ^3.7.1
         version: 3.7.1
@@ -3241,310 +3241,290 @@ packages:
     resolution: {integrity: sha512-ep4aZE96geACbUjIyx+jr7QCouCs4FUZjVnHrDPYqGQX93LeVyy0K93dtDkb0IDEqyC3iSNF2t0SUhCR2KcQdw==}
     engines: {node: '>=20'}
 
-  '@scaleway/random-name@5.1.4':
-    resolution: {integrity: sha512-+rDbZG1317VGovkE79dLaDe0n1cCwtQUrQ1KxMct8vzzZwRA+viiU6VQePMSmu/MMhed2OUtDSM45tbmwE7BeQ==}
-    engines: {node: '>=20.x'}
+  '@scaleway/random-name@6.0.2':
+    resolution: {integrity: sha512-fhR2aCzxoZlOZcCM42srbALdpdqMy79LwOK5mVf4sGG1uknn095mr5PQ/0/zwfk/FX2KycZwbKJzr4zP6CG3Zg==}
+    engines: {node: '>=24.x'}
 
-  '@scaleway/sdk-account@2.3.3':
-    resolution: {integrity: sha512-Ep8fbeExZKTv1es73YEerikBPwZuG0E2KRW+g+OwAjg65psaynmoms+eykR+yqmKpJyeDkbMXJVKkmQqlSbRxQ==}
-    engines: {node: '>=20.19.6'}
+  '@scaleway/sdk-account@2.18.1':
+    resolution: {integrity: sha512-QZ5iffFEeU2hdCDivSBOYednzQPoCv2KlDR9HGUyXQ+zh5DvNnUsuI2OSX3qvAt8mqthhe3c1bJhnLR0XnVq1g==}
     peerDependencies:
-      '@scaleway/sdk-client': ^2.2.2
+      '@scaleway/sdk-client': ^2.18.0
 
-  '@scaleway/sdk-applesilicon@2.5.0':
-    resolution: {integrity: sha512-ntTGIqy5r/IilX5FFb21FZyji9vPBbpat+2u9pzMmxxTCAlMv21rWqShNDaIamt6sQcPfLMlED8NPPfLky8Hyw==}
-    engines: {node: '>=20.19.6'}
+  '@scaleway/sdk-annotations@1.14.1':
+    resolution: {integrity: sha512-IwNwyyqKvKm7p8vkzVkV1U5TAlpuB4eRNVNgxO2MEAQnV4B6h9mht6v5grvST/AVSceTLDGO8gIePz5ob2MLtA==}
     peerDependencies:
-      '@scaleway/sdk-client': ^2.2.2
+      '@scaleway/sdk-client': ^2.18.0
 
-  '@scaleway/sdk-audit-trail@2.10.0':
-    resolution: {integrity: sha512-+Ee+VsgTWMLfwzdhZLWqO/SO2vfNBcMdQKlM8mSTcUXFJ6DtAFn/LJRbsNZkkVVU2Sl+JSEgLOL8DnudcyPOow==}
-    engines: {node: '>=20.19.6'}
+  '@scaleway/sdk-applesilicon@2.21.1':
+    resolution: {integrity: sha512-obdpP9iHaJh5miPARrA5VW5CpJzF1WCWcnWMJaJoB4MwXzDtAdf+iQp5VF4bDWEl6MuWe9NYpspRQbli93tU1w==}
     peerDependencies:
-      '@scaleway/sdk-client': ^2.2.2
+      '@scaleway/sdk-client': ^2.18.0
 
-  '@scaleway/sdk-autoscaling@2.3.3':
-    resolution: {integrity: sha512-6Ukp0VNphlOId/OZWbPN3W2PHUExfoAyq4B72KajSxr+NUnd6GhwJYV+5FJSZRIhksPW+a54AntClKMgLYqAlw==}
-    engines: {node: '>=20.19.6'}
+  '@scaleway/sdk-audit-trail@2.35.1':
+    resolution: {integrity: sha512-gibQhwkWzLqH8QZ2ojjVuM7/bWPrj4Q1fngSR+nEU6fK4GeCN1C33zp8K/k8oBMPPRyqFJ5rNxor552GQH8kJg==}
     peerDependencies:
-      '@scaleway/sdk-client': ^2.2.2
+      '@scaleway/sdk-client': ^2.18.0
 
-  '@scaleway/sdk-baremetal@2.4.0':
-    resolution: {integrity: sha512-A5TKSJGkFZwNM27ujioD0GCXNox36pJYks0ibx7T4NgXgy4GN/2zJV371rKSeMrjMGY32hP3YvZYmhzyOCIMtg==}
-    engines: {node: '>=20.19.6'}
+  '@scaleway/sdk-autoscaling@2.19.1':
+    resolution: {integrity: sha512-66e4jw5tTmFmwI3a+FA3X4mveOkK8qVjUgdBW8m565J4OoEpxz2f6zikUigdQS0/MbwxBKNs+2o3K/sm5WBr4A==}
     peerDependencies:
-      '@scaleway/sdk-client': ^2.2.2
+      '@scaleway/sdk-client': ^2.18.0
 
-  '@scaleway/sdk-billing@2.3.3':
-    resolution: {integrity: sha512-obFXjqahUYmvJnlHoSBpNLy2SeTcb1Zrsn4JoDJU4HcL+khB0LmQ9/dIAnxQ6iq4tyTtW1jr4UhvzjS6zoCKYA==}
-    engines: {node: '>=20.19.6'}
+  '@scaleway/sdk-baremetal@2.20.1':
+    resolution: {integrity: sha512-lNXKQoVGw4Z/EXy/M0qnOucTRGs6F4T+yibvUi7FQOThVaKoKj0N2LjYJtbpGqHF35QZx98fHlZSDOfjOKwqXA==}
     peerDependencies:
-      '@scaleway/sdk-client': ^2.2.2
+      '@scaleway/sdk-client': ^2.18.0
 
-  '@scaleway/sdk-block@2.4.0':
-    resolution: {integrity: sha512-pI+UaQLQVOvoQZK7tOEKoTfbcOehGtS5xWa5/s+6/WO56ICjB5dEvtf2stv94Y/p85ac3Do92Yhp5Hm2cp7Pig==}
-    engines: {node: '>=20.19.6'}
+  '@scaleway/sdk-billing@2.23.1':
+    resolution: {integrity: sha512-PGjlnENcZnFtT010GM05bHS/kZoVZJnb+s/xkxVpUE+MUSrj8YO6IXwyjM76053GWIjTMk/Ze5MwsYTbWnyISA==}
     peerDependencies:
-      '@scaleway/sdk-client': ^2.2.2
+      '@scaleway/sdk-client': ^2.18.0
+
+  '@scaleway/sdk-block@2.23.1':
+    resolution: {integrity: sha512-jznVyDXebpC4KXzPBFQBps0QTfi/zV7iv6IKNiEj/SEAtMOidCameWZyK/iHgjx6N6hQ8jmiNpbgZZEHXF48hg==}
+    peerDependencies:
+      '@scaleway/sdk-client': ^2.18.0
 
   '@scaleway/sdk-client@2.18.0':
     resolution: {integrity: sha512-3UBm/glXDASfIjJVB5F+Hx5AS3bkjBBAc9wyUaicUSprcV0iTfpmHs135bdJY9VjHYZrFzqCpHcbyqbwvTRSfA==}
 
-  '@scaleway/sdk-cockpit@2.4.1':
-    resolution: {integrity: sha512-X/q4/CTYOFbI9bc2VRgiVtEwQZj+axJXgRcH4KWlJIoXiqn8yhDRg1LlHJznC5Lv2jP5X3/w4dYm8lVPKkI2dg==}
-    engines: {node: '>=20.19.6'}
+  '@scaleway/sdk-cockpit@2.18.1':
+    resolution: {integrity: sha512-7jaA+vEPO3f3qgeCbF71UkvTOTeTlWEhvjyG2Nz4UPRS68Yssap/UE6nR40MfqEa98pPXKlPUsuNe9OrG8e2zQ==}
     peerDependencies:
-      '@scaleway/sdk-client': ^2.2.2
+      '@scaleway/sdk-client': ^2.18.0
 
-  '@scaleway/sdk-container@2.5.0':
-    resolution: {integrity: sha512-uehQWwHOMBdIQaScid3ySx+eI+Cu954Kk9m0KP7kgZGoyr3qb20R9odYqNPTOKnfoIDK3zwkX+EEM8ep92KFtw==}
-    engines: {node: '>=20.19.6'}
+  '@scaleway/sdk-container@2.23.1':
+    resolution: {integrity: sha512-rR5DYrBVfB294sIkBMAF1TK4roKv7hr4wRsOXWgh+IjIOPGiMsDG3aczqCNam3Fz4t0iZQGuPKpaQpsBLBTIVA==}
     peerDependencies:
-      '@scaleway/sdk-client': ^2.2.2
+      '@scaleway/sdk-client': ^2.18.0
 
-  '@scaleway/sdk-datalab@1.3.0':
-    resolution: {integrity: sha512-MxaJuWrPuxQLaGzUzpsnhFOfHQDVbhW6cAbPYw72wcbDquSboTCwUTMXTYPbF+SgpGNaxGW1EK11eVO07J1VFg==}
-    engines: {node: '>=20.18.3'}
+  '@scaleway/sdk-datalab@1.17.1':
+    resolution: {integrity: sha512-8ZgwS7o2G98JBB3FWVPhVEAuNCZsacS0OtnAfk2+prf5GCA1P//yRymMgzjj8Ekhk+AK7seLpZrsYa289Bl8wA==}
     peerDependencies:
-      '@scaleway/sdk-client': ^2.2.2
+      '@scaleway/sdk-client': ^2.18.0
 
-  '@scaleway/sdk-datawarehouse@2.6.0':
-    resolution: {integrity: sha512-AEhZQCIwPT96n0GhjpXANMKQPTHEuEHRtnUn1gvZ55kU/LuCr93dSZn6CVvPs2vSNMDiKW2RppNj8wuXLL1IUw==}
-    engines: {node: '>=20.19.6'}
+  '@scaleway/sdk-dataorchestrator@1.0.0':
+    resolution: {integrity: sha512-FFQmOR8yBYHo1eEEtd1AnD0/DE9kTI9tKJnrwsRaKv8id0ZsTUw4j36Tm6GdWshMD+jRhWt1TZNoEV/jAH533g==}
     peerDependencies:
-      '@scaleway/sdk-client': ^2.2.2
+      '@scaleway/sdk-client': ^2.16.0
 
-  '@scaleway/sdk-dedibox@2.4.0':
-    resolution: {integrity: sha512-qNgZ88w/Y8XKtWn8DMkTcVUZsMe5ti8TeMTOegNMyaptJmzha9tCM/PLZ11YZznwBB5a9Qlc7nCjSiGIGKctSQ==}
-    engines: {node: '>=20.19.6'}
+  '@scaleway/sdk-dataviz@1.15.1':
+    resolution: {integrity: sha512-tGZfuz/ZvOYEhCTdjKUet9A/j/GRtQnqC7397Ki8X/g9Bgh6v+PRj+XcuHbaNk5ybwYR24seZVFORXEIKuTnng==}
     peerDependencies:
-      '@scaleway/sdk-client': ^2.2.2
+      '@scaleway/sdk-client': ^2.18.0
 
-  '@scaleway/sdk-domain@2.5.0':
-    resolution: {integrity: sha512-WDYz70Evk+oFWiYTzW15LeF9B7lqspsd2eCJ3bYotW9Tiow6gKTYZuZYGZWZrrGQ2eV0APUxu7D/kq9o5jWe1Q==}
-    engines: {node: '>=20.19.6'}
+  '@scaleway/sdk-datawarehouse@2.25.0':
+    resolution: {integrity: sha512-7TToaAcP3geQGsbYcRkleDYD7hypnxKTgP8CPbsADwGcuevVhE2hRfy3iqrmbDGQRAJ1uXOzrciYZA+SbNZOfA==}
     peerDependencies:
-      '@scaleway/sdk-client': ^2.2.2
+      '@scaleway/sdk-client': ^2.18.0
 
-  '@scaleway/sdk-edge-services@2.10.0':
-    resolution: {integrity: sha512-LcZ9jzOj/9Iuh5EIZcNVQHG/o417utcm0eOMnYl7hx/Mlk3nvBEBL0fOpwDCK69ee4Vqjdj275rsNbvmYlk36g==}
-    engines: {node: '>=20.19.6'}
+  '@scaleway/sdk-dedibox@2.23.1':
+    resolution: {integrity: sha512-v7OmqTE0jBUsRY2Pi6cAAvgTliu1diJOOsnjaO85kusRgSojfREswVldLepU9ZU8QC6cxjBBdO36Mb725rujcA==}
     peerDependencies:
-      '@scaleway/sdk-client': ^2.2.2
+      '@scaleway/sdk-client': ^2.18.0
 
-  '@scaleway/sdk-environmental-footprint@2.7.1':
-    resolution: {integrity: sha512-53/PwDWbsoj4GZGM9Eoq+YB5HTboGVm84v1Aw9hV0s1DE2auj2bSeXLJnCj2xlMhEaI3xtJxEMTLNnGSvIoNWw==}
-    engines: {node: '>=20.19.6'}
+  '@scaleway/sdk-domain@2.21.1':
+    resolution: {integrity: sha512-tMFA+jmp89sGRzC7jHSIZHekVuMJ4GPYb6p9hbSMuryYNmi0ZRdt40sWYgPV2c+QSFdLMOARg5xs/gpJggf0HQ==}
     peerDependencies:
-      '@scaleway/sdk-client': ^2.2.2
+      '@scaleway/sdk-client': ^2.18.0
 
-  '@scaleway/sdk-file@2.5.0':
-    resolution: {integrity: sha512-Ak+hgnECXOobXao4uIUr6qbd+ELtgKokZXziStmYGs/6UTc0rjLjcQSHauP6nw+EdzuD0oIuvg/xGm4rLJUnqw==}
-    engines: {node: '>=20.19.6'}
+  '@scaleway/sdk-edge-services@2.29.1':
+    resolution: {integrity: sha512-tC+m/6r9/a5FnpUORBxRWjcyJ7fVlQVKZAe8QQDRn4LW/QTc5O0jk9Ogj2IBDXZjc6mcJBIFyLWdEl23makGFQ==}
     peerDependencies:
-      '@scaleway/sdk-client': ^2.2.2
+      '@scaleway/sdk-client': ^2.18.0
 
-  '@scaleway/sdk-flexibleip@2.4.0':
-    resolution: {integrity: sha512-Pa6xxJi2NWL6lMWtdXzoBP/nr1XZgW/MZqDOBfYNgIyxqavscvQ5o5j/YH1/LpslfqhyOrl9UHDcOooLvq7d9w==}
-    engines: {node: '>=20.19.6'}
+  '@scaleway/sdk-environmental-footprint@2.24.1':
+    resolution: {integrity: sha512-8L3JhHg83uId01o7ZsHGxKi0DNTIkBKkCP4zZE8U3Wi617f5EFq/jGDY5v6nkyuzX3hsLL5elpfJdn6eMkG5+Q==}
     peerDependencies:
-      '@scaleway/sdk-client': ^2.2.2
+      '@scaleway/sdk-client': ^2.18.0
 
-  '@scaleway/sdk-function@2.4.0':
-    resolution: {integrity: sha512-ZETjHABTPf67bOCyqTm8k5O6vBHgEXSIF5jewtRi7U/DVS4iX6bUdgBqngXYWDKQP1AzTCS6ApJ+i2kxlrRSWw==}
-    engines: {node: '>=20.19.6'}
+  '@scaleway/sdk-file@2.21.1':
+    resolution: {integrity: sha512-gHWLDkLjjJTHTHVrjXCupO82U92fTQOKw/37IwbcI7hCvVOAGsPCeerPkmPqPkR+JHQpXh6twhdy7tgM0tvQsQ==}
     peerDependencies:
-      '@scaleway/sdk-client': ^2.2.2
+      '@scaleway/sdk-client': ^2.18.0
 
-  '@scaleway/sdk-iam@2.7.0':
-    resolution: {integrity: sha512-3aF5o/m9/93ezWhS+yiCBF13+So0lj0BxECTYeT22rqvKSZSaTuJjwLqAtrqR/ipljQ+Cnhl+zzmwj4cPM/2iw==}
-    engines: {node: '>=20.19.6'}
+  '@scaleway/sdk-flexibleip@2.18.1':
+    resolution: {integrity: sha512-Ax+IfkXPV5OPXUTRsd48xoLd4Yc/yoQoJVQ6EKxr9G/cWzq2/SdSeTHE+ZEEoKDoeFPK2peBYm4EqTY2pDHhig==}
     peerDependencies:
-      '@scaleway/sdk-client': ^2.2.2
+      '@scaleway/sdk-client': ^2.18.0
 
-  '@scaleway/sdk-inference@2.4.0':
-    resolution: {integrity: sha512-4JcsMaZ1Kn97rETRlZwPRloODGoTMFXHf43gmMQh2fdW4OHt74Jf/1fCc/uXdo1RmtrpE1abMktKS7vWyhjLQw==}
-    engines: {node: '>=20.19.6'}
+  '@scaleway/sdk-function@2.20.1':
+    resolution: {integrity: sha512-NCDu+QDErWCecOJunoFJI51RsXmfLxIQN+OBd74bScFZ29Vu5UGCa5U9PEOm1bb76PRICQgobvxJtq5lieoVKw==}
     peerDependencies:
-      '@scaleway/sdk-client': ^2.2.2
+      '@scaleway/sdk-client': ^2.18.0
 
-  '@scaleway/sdk-instance@2.6.0':
-    resolution: {integrity: sha512-4R5fQpZ6EHvIITb+q+p77My7sudyPhx6nW+H0cW9Ze4p4CrUFTdnGj4G8ed/v/vkrcRFEPzvWHJQuJhvN8bryA==}
-    engines: {node: '>=20.19.6'}
+  '@scaleway/sdk-iam@2.23.1':
+    resolution: {integrity: sha512-2mbp01U2HJVCUsJcEf+LE7CArJ2Mgh4vIvH5mCM10hfp8Mz2DrSj/6TvlCIIiFCDjSVHs3n9Cff6Gw0LoHuvaA==}
     peerDependencies:
-      '@scaleway/sdk-client': ^2.2.2
+      '@scaleway/sdk-client': ^2.18.0
 
-  '@scaleway/sdk-interlink@2.4.0':
-    resolution: {integrity: sha512-jDAqoXetntNNLNPKwiSIKONRLVcdEptWqQhk/+wnBvQ+PmvXmd+0tLq04JDpGvgcMtSId2edeHJqCmHqghVzxQ==}
-    engines: {node: '>=20.19.6'}
+  '@scaleway/sdk-inference@2.23.1':
+    resolution: {integrity: sha512-W7Rocy47JpZulih/LJCKz5JbpJ3pNduLk1GIFiGmaBcYYB5VL2ur+9YDQvda+Spz1of7iUTkWgZ9Zmtm+cSCcA==}
     peerDependencies:
-      '@scaleway/sdk-client': ^2.2.2
+      '@scaleway/sdk-client': ^2.18.0
 
-  '@scaleway/sdk-iot@2.4.0':
-    resolution: {integrity: sha512-Yym4c8rqLY3pmTe0sHCtpflOhiDGateemWxlDqUOIAk2mrj39/TXWmNiCJJCVROmMLbqONumESfVoowl9JdhIA==}
-    engines: {node: '>=20.19.6'}
+  '@scaleway/sdk-instance@2.29.0':
+    resolution: {integrity: sha512-9qHd3hx6hgZKyceDS0+daQyBwAxVyTaQo222i75bExfcXKw5A9qyXQpthF+n0yYjWFU4hkMrdgOMPUAJEFbTDw==}
     peerDependencies:
-      '@scaleway/sdk-client': ^2.2.2
+      '@scaleway/sdk-client': ^2.18.0
 
-  '@scaleway/sdk-ipam@2.4.0':
-    resolution: {integrity: sha512-HA8jRTiHd3O8KS40G3f5oV+rsfZxsyXbeAcq5pmGny451QhFbHYbFkQ2EfkRMA+dbkUvuyfkQeHk+tZ95PzjpA==}
-    engines: {node: '>=20.19.6'}
+  '@scaleway/sdk-interlink@2.19.1':
+    resolution: {integrity: sha512-2I0UQs2l6T/XOdlxlQ5YAyuJSrv5SN2Lk3aPIGD182rbenZMrLJVt/nMtdw1CQzXDhAK9fUqm9JxzhrvvLiJ8Q==}
     peerDependencies:
-      '@scaleway/sdk-client': ^2.2.2
+      '@scaleway/sdk-client': ^2.18.0
 
-  '@scaleway/sdk-jobs@2.5.0':
-    resolution: {integrity: sha512-eQIiWdVJqvq9s6IbzBhhdIqq5HxfSB9wL+IxMwAmDA9ucrYjkowD7zOrmXp9EWOS5Un7HASxqOPFcjnuOXM13Q==}
-    engines: {node: '>=20.19.6'}
+  '@scaleway/sdk-iot@2.18.1':
+    resolution: {integrity: sha512-HfekODeuRG0IGjnpJYNCQ91+OV45tNK3IHZR4Fjxl0LzzD4veEBjxTf7tgh4VtrxZXzgjol+3+X/AYDursTopA==}
     peerDependencies:
-      '@scaleway/sdk-client': ^2.2.2
+      '@scaleway/sdk-client': ^2.18.0
 
-  '@scaleway/sdk-k8s@2.8.0':
-    resolution: {integrity: sha512-yxXGx+DVcUtzdzbBRqtXnJ9LL3C5A073tkMIHGAhqpTZouqkcac33G604ivrobZ1SJOaKlJ7zMOYK7B+y0BJbg==}
-    engines: {node: '>=20.19.6'}
+  '@scaleway/sdk-ipam@2.22.1':
+    resolution: {integrity: sha512-nRtEX7VwjQVxOReTs/OeCyH6//Y9MDp6W4BKuKV73VAHRj1iN5+xWKcmS19TRyZPXRcLBjOocAvId41GNgXpsg==}
     peerDependencies:
-      '@scaleway/sdk-client': ^2.2.2
+      '@scaleway/sdk-client': ^2.18.0
 
-  '@scaleway/sdk-kafka@2.5.0':
-    resolution: {integrity: sha512-B5KPhB3ACIadeo6SN7YPH3g9/dWptCGs5FsJHoBaDPqjz4K8BQ+djj55dI0dYHBgy35+4+iU9r6GEYdoqpqU7A==}
-    engines: {node: '>=20.19.6'}
+  '@scaleway/sdk-jobs@2.20.1':
+    resolution: {integrity: sha512-EhDMX8lSYr372CU1lRZPV7M1fg1uZOapKA/Asik5d54LABzgSQKQTwKl/BnyoqK/6JPIofwBNkooKUKVJxJGNw==}
     peerDependencies:
-      '@scaleway/sdk-client': ^2.2.2
+      '@scaleway/sdk-client': ^2.18.0
 
-  '@scaleway/sdk-key-manager@2.4.0':
-    resolution: {integrity: sha512-uWOyDVMyMZi8hqyI17ScIQlLqR2uxRyf8ruz4YGeeGyzIF05OghaFUFNqSvBSlkywKR631b60qW9pUIcI1uiXg==}
-    engines: {node: '>=20.19.6'}
+  '@scaleway/sdk-k8s@2.31.1':
+    resolution: {integrity: sha512-meSZrau0g9+XFUgVap4XdnYeWG8i8XEt5rMl7Cek+OzC/95KILk4EUhevxDh0ZOHEoBeIe842y/0j7oDZEdcFg==}
     peerDependencies:
-      '@scaleway/sdk-client': ^2.2.2
+      '@scaleway/sdk-client': ^2.18.0
 
-  '@scaleway/sdk-lb@2.5.0':
-    resolution: {integrity: sha512-XCHwhqXaI1Hb6snX0fkksoa2isa7gGjPS+4j9bMg65gXFFB47m2/tS5/hyasuryVy8Ywzc++4mWcSF4oMT3xzA==}
-    engines: {node: '>=20.19.6'}
+  '@scaleway/sdk-kafka@2.20.1':
+    resolution: {integrity: sha512-o6uYHeIiEGFJ3uOEhKjXS3nyRkg1ZisD/DFVM8+m7adcphHJixcPihN21zLbFKNow86S0lUjh9MmySqbl52a1g==}
     peerDependencies:
-      '@scaleway/sdk-client': ^2.2.2
+      '@scaleway/sdk-client': ^2.18.0
 
-  '@scaleway/sdk-mailbox@1.2.0':
-    resolution: {integrity: sha512-eJD4u6F4zan0xVsWKB2SKacsnfgGTN9yGTdl+vHzEDLa3q/16cvWVrfsqq9OMEUGPtK4kltV0oLmPE+uI+WpBw==}
-    engines: {node: '>=20.18.3'}
+  '@scaleway/sdk-key-manager@2.24.1':
+    resolution: {integrity: sha512-LChweFZP65UiDo9uusxlt//GetP5HnBmSTqfw/P5ax9TSEcFuusOtNnc5KvZIcg9qFaggzvrBkZPRwxgkrlXuw==}
     peerDependencies:
-      '@scaleway/sdk-client': ^2.2.2
+      '@scaleway/sdk-client': ^2.18.0
 
-  '@scaleway/sdk-marketplace@2.3.3':
-    resolution: {integrity: sha512-Z7XvfniLItCH/WhAO3v8Q8b/gIhjhfGr3ZC70p340BCleuM5Ij8eDzBq/05lpFvT1Bbs30UBnU0G7XamnVy9Tg==}
-    engines: {node: '>=20.19.6'}
+  '@scaleway/sdk-lb@2.21.1':
+    resolution: {integrity: sha512-XhF83p4FO3cSZtCWc9bHfeLhzLhIOoji9u6Uv1cQP+wowWDC2FyHG9S4U/KQn9s0M50Nh4DRe/56sT6wzuvr3A==}
     peerDependencies:
-      '@scaleway/sdk-client': ^2.2.2
+      '@scaleway/sdk-client': ^2.18.0
 
-  '@scaleway/sdk-mnq@2.4.0':
-    resolution: {integrity: sha512-U2rrp6Oy4f1t7NE3PVb5cbnUX+nS9qrAoexczgIIPp55shZcnqy7xsxLqhYB1HremGuRi3pGcNByOvwwOue2Rw==}
-    engines: {node: '>=20.19.6'}
+  '@scaleway/sdk-mailbox@1.20.1':
+    resolution: {integrity: sha512-G84TNRWQvsP1+GNjXqByc0BYvz5P5v0Owtz3hTvvcnPsQPYVdVMwWLLiki3YZcxWwo8pUIsfvBul4pNBXTnhlA==}
     peerDependencies:
-      '@scaleway/sdk-client': ^2.2.2
+      '@scaleway/sdk-client': ^2.18.0
 
-  '@scaleway/sdk-mongodb@2.6.0':
-    resolution: {integrity: sha512-3hTVHC0ae0JUmfYO3V55Ur7iZuB6/5nrA+2Ny5EkLl3H8tt34j2+9O+xdxt838O/FxpeoWs3YHMZWzAZGtZtCQ==}
-    engines: {node: '>=20.19.6'}
+  '@scaleway/sdk-marketplace@2.15.1':
+    resolution: {integrity: sha512-z8ZhgNPIuu3JN5oyhhPK3x1Sk4SU69D/sal6sG/urkOP/eBgYuJDWMGfqJrcD7NfzFG8C5l4RzHKvM5OeztEaA==}
     peerDependencies:
-      '@scaleway/sdk-client': ^2.2.2
+      '@scaleway/sdk-client': ^2.18.0
 
-  '@scaleway/sdk-partner@1.1.3':
-    resolution: {integrity: sha512-AQptvFH+HjpokVjLogyI6CsSb62nVcxc9OfOoseG1L+0w9wOyUJB5RqWweq4XMc3wnnjIKLg6ssAUgsMsYfQGA==}
-    engines: {node: '>=20.18.3'}
+  '@scaleway/sdk-messageq@1.15.1':
+    resolution: {integrity: sha512-fK8lpOyWsRhauX31eEbzrEM65RlFvyFS0iXBhiwCS/8jjHYugpZwo0nG6NnrgZREr2DQDRktkW+uP2j7wdoXBg==}
     peerDependencies:
-      '@scaleway/sdk-client': ^2.2.2
+      '@scaleway/sdk-client': ^2.18.0
 
-  '@scaleway/sdk-product-catalog@2.7.1':
-    resolution: {integrity: sha512-ypiVHEtuyyXHIGIcbzfAj35A4BSrP2HbntGi0Q//DzeyPWvuifATntxlLfEGaMsHJ5EnZxE99GuSNWXJ12cg8w==}
-    engines: {node: '>=20.19.6'}
+  '@scaleway/sdk-mnq@2.18.1':
+    resolution: {integrity: sha512-O8DDYPU2V1ZO+kr5N2nVRv7R9Bialu+ghBjnudFtmMS/jSt6MZKFoIC2cT4AHNVtzn8lXPnLP6yL94njiJ9y8w==}
     peerDependencies:
-      '@scaleway/sdk-client': ^2.2.2
+      '@scaleway/sdk-client': ^2.18.0
 
-  '@scaleway/sdk-qaas@2.4.0':
-    resolution: {integrity: sha512-QuLB48vi707kpqWIOOAtgMHxa0U7DTafBfVwF6VVZ1vWbXXpj3MkviBS4HULa8iJlhulq2sX8klm8DyJYlMRNg==}
-    engines: {node: '>=20.19.6'}
+  '@scaleway/sdk-mongodb@2.24.1':
+    resolution: {integrity: sha512-Kjg2HnldLtrdLpFGYUDq9Wq768gs1Oi0dR0Iw/t8HchLDXA7vNzejoNhMekq2/YlvHNYGHLpiMTRNUsMWC9d6Q==}
     peerDependencies:
-      '@scaleway/sdk-client': ^2.2.2
+      '@scaleway/sdk-client': ^2.18.0
 
-  '@scaleway/sdk-rdb@2.5.0':
-    resolution: {integrity: sha512-LptIK4+72zwH9zFiZp7jybFlU9/gzWmJrgw5Qcw+y08TInEXbc4qlKNicOMXPp1DrU09KlzNVfzBorNvNK2U1g==}
-    engines: {node: '>=20.19.6'}
+  '@scaleway/sdk-partner@1.16.1':
+    resolution: {integrity: sha512-a7tscA5ae19U5gsoBoPMKuo0CejpNB79hE56miLf6uH/OI0VDsKYFkf39v2X9Ejup7iM39lUac6LlxZO+5JfnA==}
     peerDependencies:
-      '@scaleway/sdk-client': ^2.2.2
+      '@scaleway/sdk-client': ^2.18.0
 
-  '@scaleway/sdk-redis@2.4.0':
-    resolution: {integrity: sha512-TYXuv+/wc74SrBPRbWNV6qcLmMGbLNRrxGV0zDJdeqOLCK/lvop04Lb3w/tfN6GXuxFx2U712dmxymKLyeFB3A==}
-    engines: {node: '>=20.19.6'}
+  '@scaleway/sdk-product-catalog@2.34.1':
+    resolution: {integrity: sha512-qwNlzbPonbGgFKrJXzN7mdkqWlpP6pv5+OD9lobpE9kDWUfVst5dlScKaCOznesuNs+TMUWhtdBeHt44kCXuKQ==}
     peerDependencies:
-      '@scaleway/sdk-client': ^2.2.2
+      '@scaleway/sdk-client': ^2.18.0
 
-  '@scaleway/sdk-registry@2.4.0':
-    resolution: {integrity: sha512-9d9UsUGYv5lj1xMlPxdeZDieDK12SBPRWn6oCO1LNOOcxbJl4SJ7YoQhOlpuJYcOMxKQ2j1zmqT90SQ/5TTFRQ==}
-    engines: {node: '>=20.19.6'}
+  '@scaleway/sdk-qaas@2.18.1':
+    resolution: {integrity: sha512-w2iqQV8H+d+QgkLv7/umkYVrmItg8LmKZAeR8kvKjh3dfHHoDJT6IxVT1fSNs4MKdrac8yk4ouHRCnPXn3f+vA==}
     peerDependencies:
-      '@scaleway/sdk-client': ^2.2.2
+      '@scaleway/sdk-client': ^2.18.0
 
-  '@scaleway/sdk-s2s-vpn@2.6.0':
-    resolution: {integrity: sha512-30Nt9XTrRXEqk/pjliDO1WOfaOFA63LANtLsapuf1NQ26UnCmwi0J5PeY85CDiLphWQzWs8zf/Y7ibQOjn63CQ==}
-    engines: {node: '>=20.19.6'}
+  '@scaleway/sdk-rdb@2.22.1':
+    resolution: {integrity: sha512-loxj/YLjC5fqRayIjaZfmLPEx0iwEPNxOdKv/1YZkjrnMGoM72X4d5/nU/hnOWbOplgED9DY5SXAjmw9erUDTg==}
     peerDependencies:
-      '@scaleway/sdk-client': ^2.2.2
+      '@scaleway/sdk-client': ^2.18.0
 
-  '@scaleway/sdk-searchdb@1.3.0':
-    resolution: {integrity: sha512-uVIQ9SwLk3GYKbB8ZfFn4S/Mv7+lv8bFy9rxdK3UCQMW57UxrmEFUpfjfOS1fyK9EIM+5Z7ZcRQvCWZmgsye0w==}
-    engines: {node: '>=20.18.3'}
+  '@scaleway/sdk-redis@2.19.1':
+    resolution: {integrity: sha512-87YlPQnap5CsGmuR3kwVCzg6NjOE5CNXbzE2aL14Q1qZnoI81RYfqcKBPrxttk2Gv0QK/AeVRg/28UFw8DuJew==}
     peerDependencies:
-      '@scaleway/sdk-client': ^2.2.2
+      '@scaleway/sdk-client': ^2.18.0
 
-  '@scaleway/sdk-secret@2.4.0':
-    resolution: {integrity: sha512-KkK5oYnb754mB2BUv/YqAJlAVo5eT2nYrN8eQxFOgvpkrmSIZ+wKmH9K2JtNJFgaRhHdfKoLuQsuZDMop8T+aA==}
-    engines: {node: '>=20.19.6'}
+  '@scaleway/sdk-registry@2.18.1':
+    resolution: {integrity: sha512-B+BMrA2llaYHxCI+i0mpAZS6/YT1TRahiLAZUxxgq7Dnxu/XNKNbnNP0NfJwj0zyc+W1LmNkc6o6sC9HbTdf4g==}
     peerDependencies:
-      '@scaleway/sdk-client': ^2.2.2
+      '@scaleway/sdk-client': ^2.18.0
 
-  '@scaleway/sdk-serverless-sqldb@2.4.0':
-    resolution: {integrity: sha512-HdyMlzvLxGAlyd+wqMMDP+XgYv/phFi6H1vQ38HFdY44HMLSKAp2GQ9uEk0W22w3vmIB/sxVmADaNk6doecXag==}
-    engines: {node: '>=20.19.6'}
+  '@scaleway/sdk-s2s-vpn@2.23.1':
+    resolution: {integrity: sha512-PQJ+/o4wca7c4Wx8rXAgb9JluCwFYr82hv4yvbBQIlXVCZnFaw5EoaDfvnp+Yd/cNte5jHo+owWm7Z8GVo6ZTw==}
     peerDependencies:
-      '@scaleway/sdk-client': ^2.2.2
+      '@scaleway/sdk-client': ^2.18.0
 
-  '@scaleway/sdk-std@2.2.2':
-    resolution: {integrity: sha512-ZHrTzNmu+Mn36v0Ehi49GNDULnZTNOVhTG69BN2FCU2nVul8MiEOOzqLYIn03irVwgRWk245gmFLsUAkqWFqfw==}
-    engines: {node: '>=20.19.6'}
+  '@scaleway/sdk-search@1.20.1':
+    resolution: {integrity: sha512-BgZOgWubHI+Gx9PFAtwF7iCm9a4LUgrVCvKt5zSUgnzBZch94Jj3G9jTHqTn9yGBF8fpGHwHqVKS6iwclfgouQ==}
     peerDependencies:
-      '@scaleway/sdk-client': ^2.2.2
+      '@scaleway/sdk-client': ^2.18.0
 
-  '@scaleway/sdk-tem@2.4.0':
-    resolution: {integrity: sha512-8xbQV5qPvGv7rlqBlj656iZ39hRVhp0Ig2dzgAF2HwDrARsRYUeisBiLtFQgQE6a5J8V+2rHlIRQBaWcj77kmQ==}
-    engines: {node: '>=20.19.6'}
+  '@scaleway/sdk-searchdb@1.20.1':
+    resolution: {integrity: sha512-BgFJIf9uYVlY1qAWJCQGlQb7+UbNTsBRKTWWb7x07URz0k2746/wNBx0YlP2UjpelQd4MyaXmCu7x9AkXVUuHA==}
     peerDependencies:
-      '@scaleway/sdk-client': ^2.2.2
+      '@scaleway/sdk-client': ^2.18.0
 
-  '@scaleway/sdk-test@2.4.0':
-    resolution: {integrity: sha512-55usZGv7dE3v6DBxaJKEToLo9sXp7wKw+XfN3iokZtFZgXE77nJHNXCt5ApPLE+wurBJQYc/Ts//lyVoDdXFQw==}
-    engines: {node: '>=20.19.6'}
+  '@scaleway/sdk-secret@2.19.1':
+    resolution: {integrity: sha512-JzIVPj5e31+iggR/0ZmxhD4FsljEnuW9u6zWwMvusUMsVv662tRpSxLFFm/i+gU61SI1qyFlZxFA5Ni7nLKWsA==}
     peerDependencies:
-      '@scaleway/sdk-client': ^2.2.2
+      '@scaleway/sdk-client': ^2.18.0
 
-  '@scaleway/sdk-vpc@2.4.0':
-    resolution: {integrity: sha512-fIhBExKii/M50t2lyiwrNsSxBdKEDXlnW8O3WfCMv76Q8Ipy+HmFQOwNvsaIL4o5UqmWH/aTRMdlqo5/gUzxiw==}
-    engines: {node: '>=20.19.6'}
+  '@scaleway/sdk-serverless-sqldb@2.20.1':
+    resolution: {integrity: sha512-aZOBmPZq+rPP+lXHtR900IaecI1kLTelE0fyfR1iKl3sC54x3U4vk7WRTMHACA0e5Yqu7G5klr1LAs8/JSJCwQ==}
     peerDependencies:
-      '@scaleway/sdk-client': ^2.2.2
+      '@scaleway/sdk-client': ^2.18.0
 
-  '@scaleway/sdk-vpcgw@2.4.0':
-    resolution: {integrity: sha512-iEktMkMKKJGJydU/GlbupLU5Cf3Ui4DYzfM2xOsTgnLMmdKx5vOSjER7L5wQ4+BHVWnASVrjiBGYb7fEH7v9Vg==}
-    engines: {node: '>=20.19.6'}
+  '@scaleway/sdk-std@2.9.7':
+    resolution: {integrity: sha512-4f3Qo2CjIAv5hBf3X/cPNVpMsMaWhIEP30z9R34fxifdo/BLnh5arxpT7YQICHGyiTavhp+oavmzdClIcS5N2g==}
     peerDependencies:
-      '@scaleway/sdk-client': ^2.2.2
+      '@scaleway/sdk-client': 2.18.0
 
-  '@scaleway/sdk-webhosting@2.6.0':
-    resolution: {integrity: sha512-fPG5Rk1/wpq/CDPofmhINPlDac0dwGU3XdRWxM219I38gLwQ5x3rIY0Zh/duE2kXmZlMSkWDshwC8VmLECx9yg==}
-    engines: {node: '>=20.19.6'}
+  '@scaleway/sdk-tem@2.18.1':
+    resolution: {integrity: sha512-84ut7Amy265Bx0LcaNtqDCnWSUp7nFvvC/i/W69xdoFF7ZClpwsi+tJtUsbvI8WMly7kfgiuVGbhWV9kwXUpVQ==}
     peerDependencies:
-      '@scaleway/sdk-client': ^2.2.2
+      '@scaleway/sdk-client': ^2.18.0
 
-  '@scaleway/sdk@3.4.4':
-    resolution: {integrity: sha512-3uCzJ7FKdDF8cJ1RwDw6i1wS+EugFSIsCN+s/GhG80aauQv1DEgAauzPQiYpr+wV8REXaRo3y4jLIX9S+nMhEw==}
-    engines: {node: '>=20.19.6'}
+  '@scaleway/sdk-test@2.18.1':
+    resolution: {integrity: sha512-LHB3Eq/bhFXta9w9XxjdVmpo1tCGoJ3/VRYU3h1GFC7EAX2e5ycbEctJ6OJjDI5jJOmr21TPq3m2MQyVIt9jEA==}
+    peerDependencies:
+      '@scaleway/sdk-client': ^2.18.0
+
+  '@scaleway/sdk-vpc@2.23.1':
+    resolution: {integrity: sha512-nBmIG4O6z/WPV4I9w5MJ9iaNr4KrPO3gr1nLcA0Jx4ov0DfKIUZMRwHn7aUp2rdPQVj7vtHuOfHMBkwt74a22Q==}
+    peerDependencies:
+      '@scaleway/sdk-client': ^2.18.0
+
+  '@scaleway/sdk-vpcgw@2.20.1':
+    resolution: {integrity: sha512-oIrsUfKhyugSQoDMRP7zJwKU4gQ7Qx2mjdndJCwKp1sl+7b62MW0KPBGZrpAkgsE2YY2OZo5WkCV76aAiswaaA==}
+    peerDependencies:
+      '@scaleway/sdk-client': ^2.18.0
+
+  '@scaleway/sdk-vps@1.0.0':
+    resolution: {integrity: sha512-buLhCOQyUTxN8JG1XFNRKfilz/jqsSEg6k0KgP5qRctXmcSfsDTaXpTVLjxbTpsoB/Kxt8UTTNYhVT9ByOND3Q==}
+    peerDependencies:
+      '@scaleway/sdk-client': ^2.16.0
+
+  '@scaleway/sdk-webhosting@2.25.1':
+    resolution: {integrity: sha512-6/yuZhgfUZV/QhRHGCfY8ot3H/H2w8dEZGwnKHctxNNenDx8qoz22OlgQuAx7F+u30DQqmlIT5VBYLr91zhY8g==}
+    peerDependencies:
+      '@scaleway/sdk-client': ^2.18.0
+
+  '@scaleway/sdk@4.3.2':
+    resolution: {integrity: sha512-8o3x972gdW5F8VRwFxVoXAGFKu/spklQ7HP99I/cXkACW3seNBrbhqg2XWDV8Qc9iHeA4AvH0czclhZamMsKtg==}
 
   '@sec-ant/readable-stream@0.4.1':
     resolution: {integrity: sha512-831qok9r2t8AlxLko40y2ebgSDhenenCatLVeW/uBtnHPyhHOvG0C7TvfgecV+wHzIm5KUICgzmVpWS+IMEAeg==}
@@ -3746,16 +3726,28 @@ packages:
   '@tailwindcss/postcss@4.3.5':
     resolution: {integrity: sha512-FAV37Tlx9wBiT/hkfgVD0Q6CWsP2oUX3lf28nrfjW8+ksILjnpuFulUqWDfNR4/ZiEHHDRBX8DUTzD1Rys687A==}
 
-  '@tanstack/react-table@8.21.3':
-    resolution: {integrity: sha512-5nNMTSETP4ykGegmVkhjcS8tTLW6Vl4axfEGQN3v0zdHYbK4UfoqfPChclTrJ4EoK9QynqAu9oUf8VEmrpZ5Ww==}
-    engines: {node: '>=12'}
+  '@tanstack/react-store@0.11.4':
+    resolution: {integrity: sha512-JAQz7LcABVRbxZ6qCd4u/KqDaqBc1qmcOWz7XBTdav1Ib363HQdihCQF1A755nDhoi9VEd6UqZ5thWVKTwIIXw==}
     peerDependencies:
-      react: '>=16.8'
-      react-dom: '>=16.8'
+      '@types/react': '*'
+      react: ^16.8.0 || ^17.0.0 || ^18.0.0 || ^19.0.0
+      react-dom: ^16.8.0 || ^17.0.0 || ^18.0.0 || ^19.0.0
+    peerDependenciesMeta:
+      '@types/react':
+        optional: true
 
-  '@tanstack/table-core@8.21.3':
-    resolution: {integrity: sha512-ldZXEhOBb8Is7xLs01fR3YEc3DERiz5silj8tnGkFZytt1abEvl/GhUmCE0PMLaMPTa3Jk4HbKmRlHmu+gCftg==}
-    engines: {node: '>=12'}
+  '@tanstack/react-table@9.3.1':
+    resolution: {integrity: sha512-E6Ya5TnY6EaGyZYIUqig/29Lr/gJSAubQkLJFqiWkUl5nRCr0Xr9hvJot+NiRTtG+TzGxHTiqUW3bnLtQxlHug==}
+    engines: {node: '>=20'}
+    peerDependencies:
+      react: '>=18'
+
+  '@tanstack/store@0.11.3':
+    resolution: {integrity: sha512-/Mt3h2Qe67HmRMc5SJ+8jM2Fp7O4fBbwOlS0ujUvx34KgAvkvdLSHrJatv0PJG5fbvlDsACTawMMY4ptCpVI8w==}
+
+  '@tanstack/table-core@9.3.1':
+    resolution: {integrity: sha512-zQvlxSNi2qGM3L4jh85Z6hqMfdIR5qOfD9KHOU32nuKFJGN0RlJ7UvV1lsPb1fPVhpFYI0VP3jJGxLdLDpTKjQ==}
+    engines: {node: '>=20'}
 
   '@ts-morph/common@0.27.0':
     resolution: {integrity: sha512-Wf29UqxWDpc+i61k3oIOzcUfQt79PIT9y/MWfAGlrkjg6lBC1hwDECLXPVJAhWjiGbfBCxZd65F/LIZF3+jeJQ==}
@@ -6416,11 +6408,11 @@ packages:
     resolution: {integrity: sha512-1tB5mhVo7U+ETBKNf92xT4hrQa3pm0MZ0PQvuDnWgAAGHDsfp4lPSpiS6psrSiet87wyGPh9ft6wmhOMQ0hDiw==}
     engines: {node: '>=14.16'}
 
-  stripe@22.0.1:
-    resolution: {integrity: sha512-Yw764pZ6s8Xu4CtUZdD5uWOkw6gc9xzO9OKylCuj1gMhMDLbyGbDtaPNNSFE4mB6njYSHESYIVbF1iIzUfAl2g==}
-    engines: {node: '>=18'}
+  stripe@23.2.0:
+    resolution: {integrity: sha512-0W0J4yA9qFO2rnF61v8Y62OiO2SmAR+Cv04VJaFUMpCxiq8lG5bxEYbeSMSpMDR9ofFZGd+Z/iUIgSFbOolmUw==}
+    engines: {node: '>=20'}
     peerDependencies:
-      '@types/node': '>=18'
+      '@types/node': '>=20'
     peerDependenciesMeta:
       '@types/node':
         optional: true
@@ -6956,7 +6948,7 @@ snapshots:
       '@ariakit/store': 0.1.12
       '@ariakit/utils': 0.2.3
       react: 19.3.1
-      use-sync-external-store: 1.6.0(react@19.3.1)
+      use-sync-external-store: 1.7.0(react@19.3.1)
 
   '@ariakit/react-utils@0.2.9(react@19.3.1)':
     dependencies:
@@ -9903,354 +9895,397 @@ snapshots:
 
   '@scalar/validation@0.6.9': {}
 
-  '@scaleway/random-name@5.1.4': {}
+  '@scaleway/random-name@6.0.2': {}
 
-  '@scaleway/sdk-account@2.3.3(@scaleway/sdk-client@2.18.0)':
+  '@scaleway/sdk-account@2.18.1(@scaleway/sdk-client@2.18.0)':
     dependencies:
-      '@scaleway/random-name': 5.1.4
+      '@scaleway/random-name': 6.0.2
       '@scaleway/sdk-client': 2.18.0
-      '@scaleway/sdk-std': 2.2.2(@scaleway/sdk-client@2.18.0)
+      '@scaleway/sdk-std': 2.9.7(@scaleway/sdk-client@2.18.0)
 
-  '@scaleway/sdk-applesilicon@2.5.0(@scaleway/sdk-client@2.18.0)':
+  '@scaleway/sdk-annotations@1.14.1(@scaleway/sdk-client@2.18.0)':
     dependencies:
-      '@scaleway/random-name': 5.1.4
+      '@scaleway/random-name': 6.0.2
       '@scaleway/sdk-client': 2.18.0
-      '@scaleway/sdk-std': 2.2.2(@scaleway/sdk-client@2.18.0)
+      '@scaleway/sdk-std': 2.9.7(@scaleway/sdk-client@2.18.0)
 
-  '@scaleway/sdk-audit-trail@2.10.0(@scaleway/sdk-client@2.18.0)':
+  '@scaleway/sdk-applesilicon@2.21.1(@scaleway/sdk-client@2.18.0)':
     dependencies:
-      '@scaleway/random-name': 5.1.4
+      '@scaleway/random-name': 6.0.2
       '@scaleway/sdk-client': 2.18.0
-      '@scaleway/sdk-std': 2.2.2(@scaleway/sdk-client@2.18.0)
+      '@scaleway/sdk-std': 2.9.7(@scaleway/sdk-client@2.18.0)
 
-  '@scaleway/sdk-autoscaling@2.3.3(@scaleway/sdk-client@2.18.0)':
+  '@scaleway/sdk-audit-trail@2.35.1(@scaleway/sdk-client@2.18.0)':
     dependencies:
-      '@scaleway/random-name': 5.1.4
+      '@scaleway/random-name': 6.0.2
       '@scaleway/sdk-client': 2.18.0
-      '@scaleway/sdk-std': 2.2.2(@scaleway/sdk-client@2.18.0)
+      '@scaleway/sdk-std': 2.9.7(@scaleway/sdk-client@2.18.0)
 
-  '@scaleway/sdk-baremetal@2.4.0(@scaleway/sdk-client@2.18.0)':
+  '@scaleway/sdk-autoscaling@2.19.1(@scaleway/sdk-client@2.18.0)':
     dependencies:
-      '@scaleway/random-name': 5.1.4
+      '@scaleway/random-name': 6.0.2
       '@scaleway/sdk-client': 2.18.0
-      '@scaleway/sdk-std': 2.2.2(@scaleway/sdk-client@2.18.0)
+      '@scaleway/sdk-std': 2.9.7(@scaleway/sdk-client@2.18.0)
 
-  '@scaleway/sdk-billing@2.3.3(@scaleway/sdk-client@2.18.0)':
+  '@scaleway/sdk-baremetal@2.20.1(@scaleway/sdk-client@2.18.0)':
     dependencies:
-      '@scaleway/random-name': 5.1.4
+      '@scaleway/random-name': 6.0.2
       '@scaleway/sdk-client': 2.18.0
-      '@scaleway/sdk-std': 2.2.2(@scaleway/sdk-client@2.18.0)
+      '@scaleway/sdk-std': 2.9.7(@scaleway/sdk-client@2.18.0)
 
-  '@scaleway/sdk-block@2.4.0(@scaleway/sdk-client@2.18.0)':
+  '@scaleway/sdk-billing@2.23.1(@scaleway/sdk-client@2.18.0)':
     dependencies:
-      '@scaleway/random-name': 5.1.4
+      '@scaleway/random-name': 6.0.2
       '@scaleway/sdk-client': 2.18.0
-      '@scaleway/sdk-std': 2.2.2(@scaleway/sdk-client@2.18.0)
+      '@scaleway/sdk-std': 2.9.7(@scaleway/sdk-client@2.18.0)
+
+  '@scaleway/sdk-block@2.23.1(@scaleway/sdk-client@2.18.0)':
+    dependencies:
+      '@scaleway/random-name': 6.0.2
+      '@scaleway/sdk-client': 2.18.0
+      '@scaleway/sdk-std': 2.9.7(@scaleway/sdk-client@2.18.0)
 
   '@scaleway/sdk-client@2.18.0': {}
 
-  '@scaleway/sdk-cockpit@2.4.1(@scaleway/sdk-client@2.18.0)':
+  '@scaleway/sdk-cockpit@2.18.1(@scaleway/sdk-client@2.18.0)':
     dependencies:
-      '@scaleway/random-name': 5.1.4
+      '@scaleway/random-name': 6.0.2
       '@scaleway/sdk-client': 2.18.0
-      '@scaleway/sdk-std': 2.2.2(@scaleway/sdk-client@2.18.0)
+      '@scaleway/sdk-std': 2.9.7(@scaleway/sdk-client@2.18.0)
 
-  '@scaleway/sdk-container@2.5.0(@scaleway/sdk-client@2.18.0)':
+  '@scaleway/sdk-container@2.23.1(@scaleway/sdk-client@2.18.0)':
     dependencies:
-      '@scaleway/random-name': 5.1.4
+      '@scaleway/random-name': 6.0.2
       '@scaleway/sdk-client': 2.18.0
-      '@scaleway/sdk-std': 2.2.2(@scaleway/sdk-client@2.18.0)
+      '@scaleway/sdk-std': 2.9.7(@scaleway/sdk-client@2.18.0)
 
-  '@scaleway/sdk-datalab@1.3.0(@scaleway/sdk-client@2.18.0)':
+  '@scaleway/sdk-datalab@1.17.1(@scaleway/sdk-client@2.18.0)':
     dependencies:
-      '@scaleway/random-name': 5.1.4
+      '@scaleway/random-name': 6.0.2
       '@scaleway/sdk-client': 2.18.0
-      '@scaleway/sdk-std': 2.2.2(@scaleway/sdk-client@2.18.0)
+      '@scaleway/sdk-std': 2.9.7(@scaleway/sdk-client@2.18.0)
 
-  '@scaleway/sdk-datawarehouse@2.6.0(@scaleway/sdk-client@2.18.0)':
+  '@scaleway/sdk-dataorchestrator@1.0.0(@scaleway/sdk-client@2.18.0)':
     dependencies:
-      '@scaleway/random-name': 5.1.4
+      '@scaleway/random-name': 6.0.2
       '@scaleway/sdk-client': 2.18.0
-      '@scaleway/sdk-std': 2.2.2(@scaleway/sdk-client@2.18.0)
+      '@scaleway/sdk-std': 2.9.7(@scaleway/sdk-client@2.18.0)
 
-  '@scaleway/sdk-dedibox@2.4.0(@scaleway/sdk-client@2.18.0)':
+  '@scaleway/sdk-dataviz@1.15.1(@scaleway/sdk-client@2.18.0)':
     dependencies:
-      '@scaleway/random-name': 5.1.4
+      '@scaleway/random-name': 6.0.2
       '@scaleway/sdk-client': 2.18.0
-      '@scaleway/sdk-std': 2.2.2(@scaleway/sdk-client@2.18.0)
+      '@scaleway/sdk-std': 2.9.7(@scaleway/sdk-client@2.18.0)
 
-  '@scaleway/sdk-domain@2.5.0(@scaleway/sdk-client@2.18.0)':
+  '@scaleway/sdk-datawarehouse@2.25.0(@scaleway/sdk-client@2.18.0)':
     dependencies:
-      '@scaleway/random-name': 5.1.4
+      '@scaleway/random-name': 6.0.2
       '@scaleway/sdk-client': 2.18.0
-      '@scaleway/sdk-std': 2.2.2(@scaleway/sdk-client@2.18.0)
+      '@scaleway/sdk-std': 2.9.7(@scaleway/sdk-client@2.18.0)
 
-  '@scaleway/sdk-edge-services@2.10.0(@scaleway/sdk-client@2.18.0)':
+  '@scaleway/sdk-dedibox@2.23.1(@scaleway/sdk-client@2.18.0)':
     dependencies:
-      '@scaleway/random-name': 5.1.4
+      '@scaleway/random-name': 6.0.2
       '@scaleway/sdk-client': 2.18.0
-      '@scaleway/sdk-std': 2.2.2(@scaleway/sdk-client@2.18.0)
+      '@scaleway/sdk-std': 2.9.7(@scaleway/sdk-client@2.18.0)
 
-  '@scaleway/sdk-environmental-footprint@2.7.1(@scaleway/sdk-client@2.18.0)':
+  '@scaleway/sdk-domain@2.21.1(@scaleway/sdk-client@2.18.0)':
     dependencies:
-      '@scaleway/random-name': 5.1.4
+      '@scaleway/random-name': 6.0.2
       '@scaleway/sdk-client': 2.18.0
-      '@scaleway/sdk-std': 2.2.2(@scaleway/sdk-client@2.18.0)
+      '@scaleway/sdk-std': 2.9.7(@scaleway/sdk-client@2.18.0)
 
-  '@scaleway/sdk-file@2.5.0(@scaleway/sdk-client@2.18.0)':
+  '@scaleway/sdk-edge-services@2.29.1(@scaleway/sdk-client@2.18.0)':
     dependencies:
-      '@scaleway/random-name': 5.1.4
+      '@scaleway/random-name': 6.0.2
       '@scaleway/sdk-client': 2.18.0
-      '@scaleway/sdk-std': 2.2.2(@scaleway/sdk-client@2.18.0)
+      '@scaleway/sdk-std': 2.9.7(@scaleway/sdk-client@2.18.0)
 
-  '@scaleway/sdk-flexibleip@2.4.0(@scaleway/sdk-client@2.18.0)':
+  '@scaleway/sdk-environmental-footprint@2.24.1(@scaleway/sdk-client@2.18.0)':
     dependencies:
-      '@scaleway/random-name': 5.1.4
+      '@scaleway/random-name': 6.0.2
       '@scaleway/sdk-client': 2.18.0
-      '@scaleway/sdk-std': 2.2.2(@scaleway/sdk-client@2.18.0)
+      '@scaleway/sdk-std': 2.9.7(@scaleway/sdk-client@2.18.0)
 
-  '@scaleway/sdk-function@2.4.0(@scaleway/sdk-client@2.18.0)':
+  '@scaleway/sdk-file@2.21.1(@scaleway/sdk-client@2.18.0)':
     dependencies:
-      '@scaleway/random-name': 5.1.4
+      '@scaleway/random-name': 6.0.2
       '@scaleway/sdk-client': 2.18.0
-      '@scaleway/sdk-std': 2.2.2(@scaleway/sdk-client@2.18.0)
+      '@scaleway/sdk-std': 2.9.7(@scaleway/sdk-client@2.18.0)
 
-  '@scaleway/sdk-iam@2.7.0(@scaleway/sdk-client@2.18.0)':
+  '@scaleway/sdk-flexibleip@2.18.1(@scaleway/sdk-client@2.18.0)':
     dependencies:
-      '@scaleway/random-name': 5.1.4
+      '@scaleway/random-name': 6.0.2
       '@scaleway/sdk-client': 2.18.0
-      '@scaleway/sdk-std': 2.2.2(@scaleway/sdk-client@2.18.0)
+      '@scaleway/sdk-std': 2.9.7(@scaleway/sdk-client@2.18.0)
 
-  '@scaleway/sdk-inference@2.4.0(@scaleway/sdk-client@2.18.0)':
+  '@scaleway/sdk-function@2.20.1(@scaleway/sdk-client@2.18.0)':
     dependencies:
-      '@scaleway/random-name': 5.1.4
+      '@scaleway/random-name': 6.0.2
       '@scaleway/sdk-client': 2.18.0
-      '@scaleway/sdk-std': 2.2.2(@scaleway/sdk-client@2.18.0)
+      '@scaleway/sdk-std': 2.9.7(@scaleway/sdk-client@2.18.0)
 
-  '@scaleway/sdk-instance@2.6.0(@scaleway/sdk-client@2.18.0)':
+  '@scaleway/sdk-iam@2.23.1(@scaleway/sdk-client@2.18.0)':
     dependencies:
-      '@scaleway/random-name': 5.1.4
+      '@scaleway/random-name': 6.0.2
       '@scaleway/sdk-client': 2.18.0
-      '@scaleway/sdk-std': 2.2.2(@scaleway/sdk-client@2.18.0)
+      '@scaleway/sdk-std': 2.9.7(@scaleway/sdk-client@2.18.0)
 
-  '@scaleway/sdk-interlink@2.4.0(@scaleway/sdk-client@2.18.0)':
+  '@scaleway/sdk-inference@2.23.1(@scaleway/sdk-client@2.18.0)':
     dependencies:
-      '@scaleway/random-name': 5.1.4
+      '@scaleway/random-name': 6.0.2
       '@scaleway/sdk-client': 2.18.0
-      '@scaleway/sdk-std': 2.2.2(@scaleway/sdk-client@2.18.0)
+      '@scaleway/sdk-std': 2.9.7(@scaleway/sdk-client@2.18.0)
 
-  '@scaleway/sdk-iot@2.4.0(@scaleway/sdk-client@2.18.0)':
+  '@scaleway/sdk-instance@2.29.0(@scaleway/sdk-client@2.18.0)':
     dependencies:
-      '@scaleway/random-name': 5.1.4
+      '@scaleway/random-name': 6.0.2
       '@scaleway/sdk-client': 2.18.0
-      '@scaleway/sdk-std': 2.2.2(@scaleway/sdk-client@2.18.0)
+      '@scaleway/sdk-std': 2.9.7(@scaleway/sdk-client@2.18.0)
 
-  '@scaleway/sdk-ipam@2.4.0(@scaleway/sdk-client@2.18.0)':
+  '@scaleway/sdk-interlink@2.19.1(@scaleway/sdk-client@2.18.0)':
     dependencies:
-      '@scaleway/random-name': 5.1.4
+      '@scaleway/random-name': 6.0.2
       '@scaleway/sdk-client': 2.18.0
-      '@scaleway/sdk-std': 2.2.2(@scaleway/sdk-client@2.18.0)
+      '@scaleway/sdk-std': 2.9.7(@scaleway/sdk-client@2.18.0)
 
-  '@scaleway/sdk-jobs@2.5.0(@scaleway/sdk-client@2.18.0)':
+  '@scaleway/sdk-iot@2.18.1(@scaleway/sdk-client@2.18.0)':
     dependencies:
-      '@scaleway/random-name': 5.1.4
+      '@scaleway/random-name': 6.0.2
       '@scaleway/sdk-client': 2.18.0
-      '@scaleway/sdk-std': 2.2.2(@scaleway/sdk-client@2.18.0)
+      '@scaleway/sdk-std': 2.9.7(@scaleway/sdk-client@2.18.0)
 
-  '@scaleway/sdk-k8s@2.8.0(@scaleway/sdk-client@2.18.0)':
+  '@scaleway/sdk-ipam@2.22.1(@scaleway/sdk-client@2.18.0)':
     dependencies:
-      '@scaleway/random-name': 5.1.4
+      '@scaleway/random-name': 6.0.2
       '@scaleway/sdk-client': 2.18.0
-      '@scaleway/sdk-std': 2.2.2(@scaleway/sdk-client@2.18.0)
+      '@scaleway/sdk-std': 2.9.7(@scaleway/sdk-client@2.18.0)
 
-  '@scaleway/sdk-kafka@2.5.0(@scaleway/sdk-client@2.18.0)':
+  '@scaleway/sdk-jobs@2.20.1(@scaleway/sdk-client@2.18.0)':
     dependencies:
-      '@scaleway/random-name': 5.1.4
+      '@scaleway/random-name': 6.0.2
       '@scaleway/sdk-client': 2.18.0
-      '@scaleway/sdk-std': 2.2.2(@scaleway/sdk-client@2.18.0)
+      '@scaleway/sdk-std': 2.9.7(@scaleway/sdk-client@2.18.0)
 
-  '@scaleway/sdk-key-manager@2.4.0(@scaleway/sdk-client@2.18.0)':
+  '@scaleway/sdk-k8s@2.31.1(@scaleway/sdk-client@2.18.0)':
     dependencies:
-      '@scaleway/random-name': 5.1.4
+      '@scaleway/random-name': 6.0.2
       '@scaleway/sdk-client': 2.18.0
-      '@scaleway/sdk-std': 2.2.2(@scaleway/sdk-client@2.18.0)
+      '@scaleway/sdk-std': 2.9.7(@scaleway/sdk-client@2.18.0)
 
-  '@scaleway/sdk-lb@2.5.0(@scaleway/sdk-client@2.18.0)':
+  '@scaleway/sdk-kafka@2.20.1(@scaleway/sdk-client@2.18.0)':
     dependencies:
-      '@scaleway/random-name': 5.1.4
+      '@scaleway/random-name': 6.0.2
       '@scaleway/sdk-client': 2.18.0
-      '@scaleway/sdk-std': 2.2.2(@scaleway/sdk-client@2.18.0)
+      '@scaleway/sdk-std': 2.9.7(@scaleway/sdk-client@2.18.0)
 
-  '@scaleway/sdk-mailbox@1.2.0(@scaleway/sdk-client@2.18.0)':
+  '@scaleway/sdk-key-manager@2.24.1(@scaleway/sdk-client@2.18.0)':
     dependencies:
-      '@scaleway/random-name': 5.1.4
+      '@scaleway/random-name': 6.0.2
       '@scaleway/sdk-client': 2.18.0
-      '@scaleway/sdk-std': 2.2.2(@scaleway/sdk-client@2.18.0)
+      '@scaleway/sdk-std': 2.9.7(@scaleway/sdk-client@2.18.0)
 
-  '@scaleway/sdk-marketplace@2.3.3(@scaleway/sdk-client@2.18.0)':
+  '@scaleway/sdk-lb@2.21.1(@scaleway/sdk-client@2.18.0)':
     dependencies:
-      '@scaleway/random-name': 5.1.4
+      '@scaleway/random-name': 6.0.2
       '@scaleway/sdk-client': 2.18.0
-      '@scaleway/sdk-std': 2.2.2(@scaleway/sdk-client@2.18.0)
+      '@scaleway/sdk-std': 2.9.7(@scaleway/sdk-client@2.18.0)
 
-  '@scaleway/sdk-mnq@2.4.0(@scaleway/sdk-client@2.18.0)':
+  '@scaleway/sdk-mailbox@1.20.1(@scaleway/sdk-client@2.18.0)':
     dependencies:
-      '@scaleway/random-name': 5.1.4
+      '@scaleway/random-name': 6.0.2
       '@scaleway/sdk-client': 2.18.0
-      '@scaleway/sdk-std': 2.2.2(@scaleway/sdk-client@2.18.0)
+      '@scaleway/sdk-std': 2.9.7(@scaleway/sdk-client@2.18.0)
 
-  '@scaleway/sdk-mongodb@2.6.0(@scaleway/sdk-client@2.18.0)':
+  '@scaleway/sdk-marketplace@2.15.1(@scaleway/sdk-client@2.18.0)':
     dependencies:
-      '@scaleway/random-name': 5.1.4
+      '@scaleway/random-name': 6.0.2
       '@scaleway/sdk-client': 2.18.0
-      '@scaleway/sdk-std': 2.2.2(@scaleway/sdk-client@2.18.0)
+      '@scaleway/sdk-std': 2.9.7(@scaleway/sdk-client@2.18.0)
 
-  '@scaleway/sdk-partner@1.1.3(@scaleway/sdk-client@2.18.0)':
+  '@scaleway/sdk-messageq@1.15.1(@scaleway/sdk-client@2.18.0)':
     dependencies:
-      '@scaleway/random-name': 5.1.4
+      '@scaleway/random-name': 6.0.2
       '@scaleway/sdk-client': 2.18.0
-      '@scaleway/sdk-std': 2.2.2(@scaleway/sdk-client@2.18.0)
+      '@scaleway/sdk-std': 2.9.7(@scaleway/sdk-client@2.18.0)
 
-  '@scaleway/sdk-product-catalog@2.7.1(@scaleway/sdk-client@2.18.0)':
+  '@scaleway/sdk-mnq@2.18.1(@scaleway/sdk-client@2.18.0)':
     dependencies:
-      '@scaleway/random-name': 5.1.4
+      '@scaleway/random-name': 6.0.2
       '@scaleway/sdk-client': 2.18.0
-      '@scaleway/sdk-std': 2.2.2(@scaleway/sdk-client@2.18.0)
+      '@scaleway/sdk-std': 2.9.7(@scaleway/sdk-client@2.18.0)
 
-  '@scaleway/sdk-qaas@2.4.0(@scaleway/sdk-client@2.18.0)':
+  '@scaleway/sdk-mongodb@2.24.1(@scaleway/sdk-client@2.18.0)':
     dependencies:
-      '@scaleway/random-name': 5.1.4
+      '@scaleway/random-name': 6.0.2
       '@scaleway/sdk-client': 2.18.0
-      '@scaleway/sdk-std': 2.2.2(@scaleway/sdk-client@2.18.0)
+      '@scaleway/sdk-std': 2.9.7(@scaleway/sdk-client@2.18.0)
 
-  '@scaleway/sdk-rdb@2.5.0(@scaleway/sdk-client@2.18.0)':
+  '@scaleway/sdk-partner@1.16.1(@scaleway/sdk-client@2.18.0)':
     dependencies:
-      '@scaleway/random-name': 5.1.4
+      '@scaleway/random-name': 6.0.2
       '@scaleway/sdk-client': 2.18.0
-      '@scaleway/sdk-std': 2.2.2(@scaleway/sdk-client@2.18.0)
+      '@scaleway/sdk-std': 2.9.7(@scaleway/sdk-client@2.18.0)
 
-  '@scaleway/sdk-redis@2.4.0(@scaleway/sdk-client@2.18.0)':
+  '@scaleway/sdk-product-catalog@2.34.1(@scaleway/sdk-client@2.18.0)':
     dependencies:
-      '@scaleway/random-name': 5.1.4
+      '@scaleway/random-name': 6.0.2
       '@scaleway/sdk-client': 2.18.0
-      '@scaleway/sdk-std': 2.2.2(@scaleway/sdk-client@2.18.0)
+      '@scaleway/sdk-std': 2.9.7(@scaleway/sdk-client@2.18.0)
 
-  '@scaleway/sdk-registry@2.4.0(@scaleway/sdk-client@2.18.0)':
+  '@scaleway/sdk-qaas@2.18.1(@scaleway/sdk-client@2.18.0)':
     dependencies:
-      '@scaleway/random-name': 5.1.4
+      '@scaleway/random-name': 6.0.2
       '@scaleway/sdk-client': 2.18.0
-      '@scaleway/sdk-std': 2.2.2(@scaleway/sdk-client@2.18.0)
+      '@scaleway/sdk-std': 2.9.7(@scaleway/sdk-client@2.18.0)
 
-  '@scaleway/sdk-s2s-vpn@2.6.0(@scaleway/sdk-client@2.18.0)':
+  '@scaleway/sdk-rdb@2.22.1(@scaleway/sdk-client@2.18.0)':
     dependencies:
-      '@scaleway/random-name': 5.1.4
+      '@scaleway/random-name': 6.0.2
       '@scaleway/sdk-client': 2.18.0
-      '@scaleway/sdk-std': 2.2.2(@scaleway/sdk-client@2.18.0)
+      '@scaleway/sdk-std': 2.9.7(@scaleway/sdk-client@2.18.0)
 
-  '@scaleway/sdk-searchdb@1.3.0(@scaleway/sdk-client@2.18.0)':
+  '@scaleway/sdk-redis@2.19.1(@scaleway/sdk-client@2.18.0)':
     dependencies:
-      '@scaleway/random-name': 5.1.4
+      '@scaleway/random-name': 6.0.2
       '@scaleway/sdk-client': 2.18.0
-      '@scaleway/sdk-std': 2.2.2(@scaleway/sdk-client@2.18.0)
+      '@scaleway/sdk-std': 2.9.7(@scaleway/sdk-client@2.18.0)
 
-  '@scaleway/sdk-secret@2.4.0(@scaleway/sdk-client@2.18.0)':
+  '@scaleway/sdk-registry@2.18.1(@scaleway/sdk-client@2.18.0)':
     dependencies:
-      '@scaleway/random-name': 5.1.4
+      '@scaleway/random-name': 6.0.2
       '@scaleway/sdk-client': 2.18.0
-      '@scaleway/sdk-std': 2.2.2(@scaleway/sdk-client@2.18.0)
+      '@scaleway/sdk-std': 2.9.7(@scaleway/sdk-client@2.18.0)
 
-  '@scaleway/sdk-serverless-sqldb@2.4.0(@scaleway/sdk-client@2.18.0)':
+  '@scaleway/sdk-s2s-vpn@2.23.1(@scaleway/sdk-client@2.18.0)':
     dependencies:
-      '@scaleway/random-name': 5.1.4
+      '@scaleway/random-name': 6.0.2
       '@scaleway/sdk-client': 2.18.0
-      '@scaleway/sdk-std': 2.2.2(@scaleway/sdk-client@2.18.0)
+      '@scaleway/sdk-std': 2.9.7(@scaleway/sdk-client@2.18.0)
 
-  '@scaleway/sdk-std@2.2.2(@scaleway/sdk-client@2.18.0)':
+  '@scaleway/sdk-search@1.20.1(@scaleway/sdk-client@2.18.0)':
+    dependencies:
+      '@scaleway/random-name': 6.0.2
+      '@scaleway/sdk-client': 2.18.0
+      '@scaleway/sdk-std': 2.9.7(@scaleway/sdk-client@2.18.0)
+
+  '@scaleway/sdk-searchdb@1.20.1(@scaleway/sdk-client@2.18.0)':
+    dependencies:
+      '@scaleway/random-name': 6.0.2
+      '@scaleway/sdk-client': 2.18.0
+      '@scaleway/sdk-std': 2.9.7(@scaleway/sdk-client@2.18.0)
+
+  '@scaleway/sdk-secret@2.19.1(@scaleway/sdk-client@2.18.0)':
+    dependencies:
+      '@scaleway/random-name': 6.0.2
+      '@scaleway/sdk-client': 2.18.0
+      '@scaleway/sdk-std': 2.9.7(@scaleway/sdk-client@2.18.0)
+
+  '@scaleway/sdk-serverless-sqldb@2.20.1(@scaleway/sdk-client@2.18.0)':
+    dependencies:
+      '@scaleway/random-name': 6.0.2
+      '@scaleway/sdk-client': 2.18.0
+      '@scaleway/sdk-std': 2.9.7(@scaleway/sdk-client@2.18.0)
+
+  '@scaleway/sdk-std@2.9.7(@scaleway/sdk-client@2.18.0)':
     dependencies:
       '@scaleway/sdk-client': 2.18.0
 
-  '@scaleway/sdk-tem@2.4.0(@scaleway/sdk-client@2.18.0)':
+  '@scaleway/sdk-tem@2.18.1(@scaleway/sdk-client@2.18.0)':
     dependencies:
-      '@scaleway/random-name': 5.1.4
+      '@scaleway/random-name': 6.0.2
       '@scaleway/sdk-client': 2.18.0
-      '@scaleway/sdk-std': 2.2.2(@scaleway/sdk-client@2.18.0)
+      '@scaleway/sdk-std': 2.9.7(@scaleway/sdk-client@2.18.0)
 
-  '@scaleway/sdk-test@2.4.0(@scaleway/sdk-client@2.18.0)':
+  '@scaleway/sdk-test@2.18.1(@scaleway/sdk-client@2.18.0)':
     dependencies:
-      '@scaleway/random-name': 5.1.4
+      '@scaleway/random-name': 6.0.2
       '@scaleway/sdk-client': 2.18.0
-      '@scaleway/sdk-std': 2.2.2(@scaleway/sdk-client@2.18.0)
+      '@scaleway/sdk-std': 2.9.7(@scaleway/sdk-client@2.18.0)
 
-  '@scaleway/sdk-vpc@2.4.0(@scaleway/sdk-client@2.18.0)':
+  '@scaleway/sdk-vpc@2.23.1(@scaleway/sdk-client@2.18.0)':
     dependencies:
-      '@scaleway/random-name': 5.1.4
+      '@scaleway/random-name': 6.0.2
       '@scaleway/sdk-client': 2.18.0
-      '@scaleway/sdk-std': 2.2.2(@scaleway/sdk-client@2.18.0)
+      '@scaleway/sdk-std': 2.9.7(@scaleway/sdk-client@2.18.0)
 
-  '@scaleway/sdk-vpcgw@2.4.0(@scaleway/sdk-client@2.18.0)':
+  '@scaleway/sdk-vpcgw@2.20.1(@scaleway/sdk-client@2.18.0)':
     dependencies:
-      '@scaleway/random-name': 5.1.4
+      '@scaleway/random-name': 6.0.2
       '@scaleway/sdk-client': 2.18.0
-      '@scaleway/sdk-std': 2.2.2(@scaleway/sdk-client@2.18.0)
+      '@scaleway/sdk-std': 2.9.7(@scaleway/sdk-client@2.18.0)
 
-  '@scaleway/sdk-webhosting@2.6.0(@scaleway/sdk-client@2.18.0)':
+  '@scaleway/sdk-vps@1.0.0(@scaleway/sdk-client@2.18.0)':
     dependencies:
-      '@scaleway/random-name': 5.1.4
+      '@scaleway/random-name': 6.0.2
       '@scaleway/sdk-client': 2.18.0
-      '@scaleway/sdk-std': 2.2.2(@scaleway/sdk-client@2.18.0)
+      '@scaleway/sdk-std': 2.9.7(@scaleway/sdk-client@2.18.0)
 
-  '@scaleway/sdk@3.4.4':
+  '@scaleway/sdk-webhosting@2.25.1(@scaleway/sdk-client@2.18.0)':
     dependencies:
-      '@scaleway/sdk-account': 2.3.3(@scaleway/sdk-client@2.18.0)
-      '@scaleway/sdk-applesilicon': 2.5.0(@scaleway/sdk-client@2.18.0)
-      '@scaleway/sdk-audit-trail': 2.10.0(@scaleway/sdk-client@2.18.0)
-      '@scaleway/sdk-autoscaling': 2.3.3(@scaleway/sdk-client@2.18.0)
-      '@scaleway/sdk-baremetal': 2.4.0(@scaleway/sdk-client@2.18.0)
-      '@scaleway/sdk-billing': 2.3.3(@scaleway/sdk-client@2.18.0)
-      '@scaleway/sdk-block': 2.4.0(@scaleway/sdk-client@2.18.0)
+      '@scaleway/random-name': 6.0.2
       '@scaleway/sdk-client': 2.18.0
-      '@scaleway/sdk-cockpit': 2.4.1(@scaleway/sdk-client@2.18.0)
-      '@scaleway/sdk-container': 2.5.0(@scaleway/sdk-client@2.18.0)
-      '@scaleway/sdk-datalab': 1.3.0(@scaleway/sdk-client@2.18.0)
-      '@scaleway/sdk-datawarehouse': 2.6.0(@scaleway/sdk-client@2.18.0)
-      '@scaleway/sdk-dedibox': 2.4.0(@scaleway/sdk-client@2.18.0)
-      '@scaleway/sdk-domain': 2.5.0(@scaleway/sdk-client@2.18.0)
-      '@scaleway/sdk-edge-services': 2.10.0(@scaleway/sdk-client@2.18.0)
-      '@scaleway/sdk-environmental-footprint': 2.7.1(@scaleway/sdk-client@2.18.0)
-      '@scaleway/sdk-file': 2.5.0(@scaleway/sdk-client@2.18.0)
-      '@scaleway/sdk-flexibleip': 2.4.0(@scaleway/sdk-client@2.18.0)
-      '@scaleway/sdk-function': 2.4.0(@scaleway/sdk-client@2.18.0)
-      '@scaleway/sdk-iam': 2.7.0(@scaleway/sdk-client@2.18.0)
-      '@scaleway/sdk-inference': 2.4.0(@scaleway/sdk-client@2.18.0)
-      '@scaleway/sdk-instance': 2.6.0(@scaleway/sdk-client@2.18.0)
-      '@scaleway/sdk-interlink': 2.4.0(@scaleway/sdk-client@2.18.0)
-      '@scaleway/sdk-iot': 2.4.0(@scaleway/sdk-client@2.18.0)
-      '@scaleway/sdk-ipam': 2.4.0(@scaleway/sdk-client@2.18.0)
-      '@scaleway/sdk-jobs': 2.5.0(@scaleway/sdk-client@2.18.0)
-      '@scaleway/sdk-k8s': 2.8.0(@scaleway/sdk-client@2.18.0)
-      '@scaleway/sdk-kafka': 2.5.0(@scaleway/sdk-client@2.18.0)
-      '@scaleway/sdk-key-manager': 2.4.0(@scaleway/sdk-client@2.18.0)
-      '@scaleway/sdk-lb': 2.5.0(@scaleway/sdk-client@2.18.0)
-      '@scaleway/sdk-mailbox': 1.2.0(@scaleway/sdk-client@2.18.0)
-      '@scaleway/sdk-marketplace': 2.3.3(@scaleway/sdk-client@2.18.0)
-      '@scaleway/sdk-mnq': 2.4.0(@scaleway/sdk-client@2.18.0)
-      '@scaleway/sdk-mongodb': 2.6.0(@scaleway/sdk-client@2.18.0)
-      '@scaleway/sdk-partner': 1.1.3(@scaleway/sdk-client@2.18.0)
-      '@scaleway/sdk-product-catalog': 2.7.1(@scaleway/sdk-client@2.18.0)
-      '@scaleway/sdk-qaas': 2.4.0(@scaleway/sdk-client@2.18.0)
-      '@scaleway/sdk-rdb': 2.5.0(@scaleway/sdk-client@2.18.0)
-      '@scaleway/sdk-redis': 2.4.0(@scaleway/sdk-client@2.18.0)
-      '@scaleway/sdk-registry': 2.4.0(@scaleway/sdk-client@2.18.0)
-      '@scaleway/sdk-s2s-vpn': 2.6.0(@scaleway/sdk-client@2.18.0)
-      '@scaleway/sdk-searchdb': 1.3.0(@scaleway/sdk-client@2.18.0)
-      '@scaleway/sdk-secret': 2.4.0(@scaleway/sdk-client@2.18.0)
-      '@scaleway/sdk-serverless-sqldb': 2.4.0(@scaleway/sdk-client@2.18.0)
-      '@scaleway/sdk-std': 2.2.2(@scaleway/sdk-client@2.18.0)
-      '@scaleway/sdk-tem': 2.4.0(@scaleway/sdk-client@2.18.0)
-      '@scaleway/sdk-test': 2.4.0(@scaleway/sdk-client@2.18.0)
-      '@scaleway/sdk-vpc': 2.4.0(@scaleway/sdk-client@2.18.0)
-      '@scaleway/sdk-vpcgw': 2.4.0(@scaleway/sdk-client@2.18.0)
-      '@scaleway/sdk-webhosting': 2.6.0(@scaleway/sdk-client@2.18.0)
+      '@scaleway/sdk-std': 2.9.7(@scaleway/sdk-client@2.18.0)
+
+  '@scaleway/sdk@4.3.2(@scaleway/sdk-client@2.18.0)':
+    dependencies:
+      '@scaleway/sdk-account': 2.18.1(@scaleway/sdk-client@2.18.0)
+      '@scaleway/sdk-annotations': 1.14.1(@scaleway/sdk-client@2.18.0)
+      '@scaleway/sdk-applesilicon': 2.21.1(@scaleway/sdk-client@2.18.0)
+      '@scaleway/sdk-audit-trail': 2.35.1(@scaleway/sdk-client@2.18.0)
+      '@scaleway/sdk-autoscaling': 2.19.1(@scaleway/sdk-client@2.18.0)
+      '@scaleway/sdk-baremetal': 2.20.1(@scaleway/sdk-client@2.18.0)
+      '@scaleway/sdk-billing': 2.23.1(@scaleway/sdk-client@2.18.0)
+      '@scaleway/sdk-block': 2.23.1(@scaleway/sdk-client@2.18.0)
+      '@scaleway/sdk-cockpit': 2.18.1(@scaleway/sdk-client@2.18.0)
+      '@scaleway/sdk-container': 2.23.1(@scaleway/sdk-client@2.18.0)
+      '@scaleway/sdk-datalab': 1.17.1(@scaleway/sdk-client@2.18.0)
+      '@scaleway/sdk-dataorchestrator': 1.0.0(@scaleway/sdk-client@2.18.0)
+      '@scaleway/sdk-dataviz': 1.15.1(@scaleway/sdk-client@2.18.0)
+      '@scaleway/sdk-datawarehouse': 2.25.0(@scaleway/sdk-client@2.18.0)
+      '@scaleway/sdk-dedibox': 2.23.1(@scaleway/sdk-client@2.18.0)
+      '@scaleway/sdk-domain': 2.21.1(@scaleway/sdk-client@2.18.0)
+      '@scaleway/sdk-edge-services': 2.29.1(@scaleway/sdk-client@2.18.0)
+      '@scaleway/sdk-environmental-footprint': 2.24.1(@scaleway/sdk-client@2.18.0)
+      '@scaleway/sdk-file': 2.21.1(@scaleway/sdk-client@2.18.0)
+      '@scaleway/sdk-flexibleip': 2.18.1(@scaleway/sdk-client@2.18.0)
+      '@scaleway/sdk-function': 2.20.1(@scaleway/sdk-client@2.18.0)
+      '@scaleway/sdk-iam': 2.23.1(@scaleway/sdk-client@2.18.0)
+      '@scaleway/sdk-inference': 2.23.1(@scaleway/sdk-client@2.18.0)
+      '@scaleway/sdk-instance': 2.29.0(@scaleway/sdk-client@2.18.0)
+      '@scaleway/sdk-interlink': 2.19.1(@scaleway/sdk-client@2.18.0)
+      '@scaleway/sdk-iot': 2.18.1(@scaleway/sdk-client@2.18.0)
+      '@scaleway/sdk-ipam': 2.22.1(@scaleway/sdk-client@2.18.0)
+      '@scaleway/sdk-jobs': 2.20.1(@scaleway/sdk-client@2.18.0)
+      '@scaleway/sdk-k8s': 2.31.1(@scaleway/sdk-client@2.18.0)
+      '@scaleway/sdk-kafka': 2.20.1(@scaleway/sdk-client@2.18.0)
+      '@scaleway/sdk-key-manager': 2.24.1(@scaleway/sdk-client@2.18.0)
+      '@scaleway/sdk-lb': 2.21.1(@scaleway/sdk-client@2.18.0)
+      '@scaleway/sdk-mailbox': 1.20.1(@scaleway/sdk-client@2.18.0)
+      '@scaleway/sdk-marketplace': 2.15.1(@scaleway/sdk-client@2.18.0)
+      '@scaleway/sdk-messageq': 1.15.1(@scaleway/sdk-client@2.18.0)
+      '@scaleway/sdk-mnq': 2.18.1(@scaleway/sdk-client@2.18.0)
+      '@scaleway/sdk-mongodb': 2.24.1(@scaleway/sdk-client@2.18.0)
+      '@scaleway/sdk-partner': 1.16.1(@scaleway/sdk-client@2.18.0)
+      '@scaleway/sdk-product-catalog': 2.34.1(@scaleway/sdk-client@2.18.0)
+      '@scaleway/sdk-qaas': 2.18.1(@scaleway/sdk-client@2.18.0)
+      '@scaleway/sdk-rdb': 2.22.1(@scaleway/sdk-client@2.18.0)
+      '@scaleway/sdk-redis': 2.19.1(@scaleway/sdk-client@2.18.0)
+      '@scaleway/sdk-registry': 2.18.1(@scaleway/sdk-client@2.18.0)
+      '@scaleway/sdk-s2s-vpn': 2.23.1(@scaleway/sdk-client@2.18.0)
+      '@scaleway/sdk-search': 1.20.1(@scaleway/sdk-client@2.18.0)
+      '@scaleway/sdk-searchdb': 1.20.1(@scaleway/sdk-client@2.18.0)
+      '@scaleway/sdk-secret': 2.19.1(@scaleway/sdk-client@2.18.0)
+      '@scaleway/sdk-serverless-sqldb': 2.20.1(@scaleway/sdk-client@2.18.0)
+      '@scaleway/sdk-std': 2.9.7(@scaleway/sdk-client@2.18.0)
+      '@scaleway/sdk-tem': 2.18.1(@scaleway/sdk-client@2.18.0)
+      '@scaleway/sdk-test': 2.18.1(@scaleway/sdk-client@2.18.0)
+      '@scaleway/sdk-vpc': 2.23.1(@scaleway/sdk-client@2.18.0)
+      '@scaleway/sdk-vpcgw': 2.20.1(@scaleway/sdk-client@2.18.0)
+      '@scaleway/sdk-vps': 1.0.0(@scaleway/sdk-client@2.18.0)
+      '@scaleway/sdk-webhosting': 2.25.1(@scaleway/sdk-client@2.18.0)
+    transitivePeerDependencies:
+      - '@scaleway/sdk-client'
 
   '@sec-ant/readable-stream@0.4.1': {}
 
@@ -10467,13 +10502,29 @@ snapshots:
       postcss: 8.5.33
       tailwindcss: 4.3.5
 
-  '@tanstack/react-table@8.21.3(react-dom@19.3.1(react@19.3.1))(react@19.3.1)':
+  '@tanstack/react-store@0.11.4(@types/react@19.3.1)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)':
     dependencies:
-      '@tanstack/table-core': 8.21.3
+      '@tanstack/store': 0.11.3
       react: 19.3.1
       react-dom: 19.3.1(react@19.3.1)
+      use-sync-external-store: 1.7.0(react@19.3.1)
+    optionalDependencies:
+      '@types/react': 19.3.1
 
-  '@tanstack/table-core@8.21.3': {}
+  '@tanstack/react-table@9.3.1(@types/react@19.3.1)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)':
+    dependencies:
+      '@tanstack/react-store': 0.11.4(@types/react@19.3.1)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+      '@tanstack/table-core': 9.3.1
+      react: 19.3.1
+    transitivePeerDependencies:
+      - '@types/react'
+      - react-dom
+
+  '@tanstack/store@0.11.3': {}
+
+  '@tanstack/table-core@9.3.1':
+    dependencies:
+      '@tanstack/store': 0.11.3
 
   '@ts-morph/common@0.27.0':
     dependencies:
@@ -13389,7 +13440,7 @@ snapshots:
 
   strip-json-comments@5.0.3: {}
 
-  stripe@22.0.1(@types/node@26.6.7):
+  stripe@23.2.0(@types/node@26.6.7):
     optionalDependencies:
       '@types/node': 26.6.7
 
