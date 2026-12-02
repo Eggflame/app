@@ -59,7 +59,7 @@
     "@scalar/hono-api-reference": "^0.12.24",
     "@scaleway/sdk-client": "^2.18.0",
     "@scaleway/sdk-tem": "^2.18.1",
-    "@tanstack/react-table": "^8.21.3",
+    "@tanstack/react-table": "^9.3.1",
     "better-auth": "1.7.28",
     "bson": "^7.3.4",
     "class-variance-authority": "^0.7.1",
