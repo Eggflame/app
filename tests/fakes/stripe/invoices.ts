@@ -687,6 +687,10 @@ export function invoiceRoutes(store: StripeStore): InvoiceRoutes {
 
         finalizeDraft(invoice);
 
+        if (request.input.auto_advance !== undefined) {
+          invoice.auto_advance = request.input.auto_advance === "true";
+        }
+
         return ok(serializeInvoice(store, invoice, request));
       }),
 

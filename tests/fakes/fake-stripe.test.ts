@@ -135,6 +135,23 @@ describe("brand invoices", () => {
     expect(invoice.auto_advance).toBe(true);
   });
 
+  it("turns auto_advance on at finalize when asked", async () => {
+    const customer = await stripe.customers.create({ name: "Brand" });
+    const draft = await stripe.invoices.create({
+      customer: customer.id,
+      collection_method: "send_invoice",
+      days_until_due: 14,
+      auto_advance: false,
+    });
+    expect(draft.auto_advance).toBe(false);
+
+    const finalized = await stripe.invoices.finalizeInvoice(draft.id, {
+      auto_advance: true,
+    });
+    expect(finalized.status).toBe("open");
+    expect(finalized.auto_advance).toBe(true);
+  });
+
   it("runs draft, finalize, send and void", async () => {
     const invoice = await draftInvoice(12500);
     expect(invoice.status).toBe("draft");

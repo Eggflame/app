@@ -62,6 +62,8 @@ Because approval, payment, and release can land in any order, `reconcileCampaign
 
 A campaign's Stripe invoice is created up front, in status `draft`, by the ensure-draft-invoice routine (`ensureDraftInvoice`, see [`./campaigns.md`](./campaigns.md)) the moment the campaign is created, duplicated, or its brand is switched; every later draft save that touches name, reference, line items, platform fee or brand re-syncs that same draft before the campaign row is written. The draft holds exactly one invoice item at all times: amount equal to `campaignInvoiceTotals` (line items and platform fee), description the campaign name; a zero total is mirrored as a zero-amount item, so an empty draft still has a Stripe counterpart. Line items are not itemized on the Stripe invoice, only that one rolled-up amount.
 
+A draft has `auto_advance` off, on create and on every sync. With it on, Stripe finalizes a one-off draft by itself one hour after creation (checked in test mode on API `2026-03-25.dahlia`), and the campaign is still a draft in the app. Finalization turns `auto_advance` on, because Stripe sends no payment reminders without it.
+
 Activation runs the routine once more, then finalizes and sends the existing draft: same Stripe invoice id, no new invoice created. The local `Invoice` row moves `draft` to `open` in place. Due date is set from the brand's payment terms right before finalizing, since terms should count from when the brand is actually billed. There is no in-app pay-invoice surface - brands pay through the Stripe-hosted invoice page (`invoice.hosted_invoice_url`).
 
 ## Settlement math
