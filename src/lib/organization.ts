@@ -1,13 +1,5 @@
 import { db } from "@/lib/prisma";
 
-export const hasPassword = async (userId: string) => {
-  const account = await db.account.findFirst({
-    where: { userId, providerId: "credential" },
-    select: { id: true },
-  });
-  return !!account;
-};
-
 export const getBrandByOrganizationId = async (organizationId: string) => {
   return await db.brand.findUnique({ where: { organizationId } });
 };

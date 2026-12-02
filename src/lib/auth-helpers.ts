@@ -1,12 +1,12 @@
 import { headers } from "next/headers";
 import { notFound, redirect } from "next/navigation";
 import { cache } from "react";
+import { auth } from "@/lib/auth";
 import {
   getBrandByOrganizationId,
   getCreatorByOrganizationId,
-  hasPassword,
-} from "@/lib/actor-db";
-import { auth } from "@/lib/auth";
+} from "@/lib/organization";
+import { db } from "@/lib/prisma";
 
 export const isAuthenticated = cache(async () => {
   const session = await auth.api.getSession({
@@ -57,6 +57,14 @@ export const setActiveOrganization = async () => {
     headers: await headers(),
   });
   return data ?? null;
+};
+
+export const hasPassword = async (userId: string) => {
+  const account = await db.account.findFirst({
+    where: { userId, providerId: "credential" },
+    select: { id: true },
+  });
+  return !!account;
 };
 
 /** Ensures the user is logged in and has set a password. Redirects to /login or /set-password if not. */

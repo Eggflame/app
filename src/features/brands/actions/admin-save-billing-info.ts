@@ -7,8 +7,8 @@ import {
 } from "@/features/brands/schema";
 import { syncBillingToStripe } from "@/features/brands/stripe";
 import { failStep } from "@/lib/action-errors";
-import { getBrandByOrganizationId } from "@/lib/actor-db";
 import { logger } from "@/lib/logger";
+import { getBrandByOrganizationId } from "@/lib/organization";
 import { ActionError, adminActionClient } from "@/lib/safe-action";
 
 export const adminSaveBillingInfoAction = adminActionClient

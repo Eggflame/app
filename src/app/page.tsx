@@ -1,10 +1,10 @@
 import { redirect } from "next/navigation";
 import { homePathFor } from "@/features/auth/home-path";
+import { requireAuth } from "@/lib/auth-helpers";
 import {
   getBrandByOrganizationId,
   getCreatorByOrganizationId,
-} from "@/lib/actor-db";
-import { requireAuth } from "@/lib/auth-helpers";
+} from "@/lib/organization";
 
 async function Homepage() {
   const { user, organization } = await requireAuth();

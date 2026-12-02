@@ -9,7 +9,7 @@ import {
 import {
   getBrandByOrganizationId,
   getCreatorByOrganizationId,
-} from "@/lib/actor-db";
+} from "@/lib/organization";
 import { ActionError, adminActionClient } from "@/lib/safe-action";
 
 export const adminDeleteOrganizationAction = adminActionClient

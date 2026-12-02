@@ -111,7 +111,7 @@ export const creatorContextClient = createClient(async (actor) => {
   if (actor.user.role === "admin") {
     throw new ActionError("Unauthorized");
   }
-  const { getCreatorForMember } = await import("@/lib/actor-db");
+  const { getCreatorForMember } = await import("@/lib/organization");
   const found = await getCreatorForMember(
     actor.user.id,
     actor.session.activeOrganizationId,
@@ -135,7 +135,7 @@ export const brandActionClient = createClient(async (actor) => {
   if (actor.user.role === "admin") {
     throw new ActionError("Unauthorized");
   }
-  const { getBrandForMember } = await import("@/lib/actor-db");
+  const { getBrandForMember } = await import("@/lib/organization");
   const found = await getBrandForMember(
     actor.user.id,
     actor.session.activeOrganizationId,
@@ -161,7 +161,7 @@ export const organizationActionClient = createClient(async (actor) => {
     throw new ActionError("Unauthorized");
   }
   const { getBrandForMember, getCreatorForMember } = await import(
-    "@/lib/actor-db"
+    "@/lib/organization"
   );
   const [brand, creator] = await Promise.all([
     getBrandForMember(actor.user.id, actor.session.activeOrganizationId),

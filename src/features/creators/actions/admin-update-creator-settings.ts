@@ -2,7 +2,7 @@
 
 import { updateCreatorSettings } from "@/features/creators/db";
 import { updateCreatorSettingsSchema } from "@/features/creators/schema";
-import { getCreatorByOrganizationId } from "@/lib/actor-db";
+import { getCreatorByOrganizationId } from "@/lib/organization";
 import { ActionError, adminActionClient } from "@/lib/safe-action";
 
 export const adminUpdateCreatorSettingsAction = adminActionClient
