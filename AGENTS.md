@@ -26,7 +26,7 @@ The ops console for an influencer marketing agency: admins run campaigns, invoic
 
 ## Conventions and gotchas
 
-- Mount every server action on the right client from `src/lib/safe-action.ts`: `actionClient`, `sessionActionClient` or `adminActionClient`. `src/features/action-clients.test.ts` pins each action file to its client, so update its table when you add one.
+- Mount every server action on a client from `src/lib/safe-action.ts`. `src/features/action-clients.test.ts` pins each action file to its client and lists the clients, so add a new action to its table.
 - Money is stored as integer cents. Cross between form values and cents only with `toCents` and `toMajor` in `src/lib/money.ts`.
 - Stripe is the source of truth for invoices and transfers. Call Stripe first, then mirror to the database. Build idempotency keys with `stripeIdempotencyKey` in `src/lib/stripe-idempotency.ts`. Tests assert the exact key, because it makes a retry safe.
 - The Stripe API version is pinned in `src/config/stripe-api-version.ts`. Fakes and fixtures must match it.
