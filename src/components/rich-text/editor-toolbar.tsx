@@ -87,7 +87,7 @@ export function EditorFixedToolbarButtons() {
   const editor = useEditorRef();
 
   return (
-    <div className="flex w-full">
+    <div className="flex w-full flex-wrap">
       <ToolbarGroup>
         <UndoToolbarButton />
         <RedoToolbarButton />
