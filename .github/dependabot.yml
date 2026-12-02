@@ -10,6 +10,14 @@ updates:
       cooldown:
           default-days: 7
       open-pull-requests-limit: 3
+      # Prisma 7 needs a driver adapter and has none for MongoDB. Drop this once it does.
+      ignore:
+          - dependency-name: prisma
+            update-types:
+                - version-update:semver-major
+          - dependency-name: "@prisma/*"
+            update-types:
+                - version-update:semver-major
       groups:
           minor-and-patch:
               update-types:
