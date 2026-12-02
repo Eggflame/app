@@ -9,10 +9,13 @@ The sandbox is this worktree's own copy of the app: `next dev` with hot reload, 
 
 ## Start
 
+A fresh worktree, or a pull that changed `prisma/`, needs `pnpm install && pnpm db:generate` first.
+
 ```sh
-pnpm sandbox start   # about 7 s, or instant when it runs already
+pnpm sandbox start   # about 7 s warm, or instant when it runs already
 ```
 
+- A cold start compiles the app first and can take 2 minutes. It has not hung.
 - It prints `.sandbox/demo.json`: `baseUrl`, `fakeServicesUrl`, the `personas` and the `seeded` ids.
 - Each worktree gets its own ports. Never set a port and never copy a URL from another worktree.
 - It stops itself after 30 minutes without `next dev` output. Set `SANDBOX_IDLE_MINUTES` to change that. Start it again when you need it.
@@ -26,7 +29,7 @@ pnpm sandbox:shots --out <absolute dir> [--persona brand] [--record] /admin/payo
 
 - One PNG per route, size and theme: `<route>--<desktop|phone>--<light|dark>.png`. Desktop is 1440x900 and phone is 375x667.
 - It waits until the page is ready, so the files never show a skeleton.
-- It exits 1 when the page or a scroll container scrolls sideways, and it prints the element.
+- It exits 1 when a page answers HTTP 400 or more, redirects (a wrong persona gets a 404), or scrolls sideways. It prints each problem.
 - `--record` adds a scroll-through `.webm` per route and size.
 - Pass every route in one call. Ten routes take about 7 s.
 - For before and after, run it once before your first edit and once after, into two folders.
@@ -54,7 +57,7 @@ runFlow(
 pnpm exec tsx .sandbox/flows/payouts-search.ts <absolute dir>
 ```
 
-- `page` is a Playwright page, logged in as `persona` (default `admin`). The run writes one `.webm` of the whole flow.
+- `page` is a Playwright page, logged in as `persona` (default `admin`). The run writes one `.webm` of the whole flow, and `<name>--failed.png` when a step throws.
 - Use `visit()` to navigate. It waits until the page is ready.
 - After a click, wait for the result you expect to see, then call `shot()`. Wait for the new text, not for the old element to go.
 - Never add a fixed wait. When a wait times out, the selector or the app is wrong.
@@ -94,5 +97,5 @@ Show the files in the thread with the `file-pr` skill's `evidence-page.py`. A pa
 ## When it fails
 
 - `start` fails or hangs: read `.sandbox/sandbox.log`.
-- `pnpm sandbox:shots` exits 1 with a list of elements: the page or a scroll container scrolls sideways. Fix the layout, then run it again.
+- `pnpm sandbox:shots` exits 1 with a list of problems: an HTTP error, a redirect, or an element that scrolls sideways. Fix the route, the persona or the layout, then run it again.
 - A flow times out after 10 s on one step: the selector or the app is wrong. Run `pnpm sandbox open <route>` to see the real roles and labels.
