@@ -18,11 +18,14 @@ FROM base AS builder
 WORKDIR /app
 COPY --from=deps /app/node_modules ./node_modules
 COPY . .
+# Placeholder required because `next build` evaluates the env schema at build time.
 ENV DATABASE_URL="test"
 RUN pnpm run db:generate
 RUN --mount=type=cache,id=next-cache,target=/app/.next/cache pnpm build
+# Alpine loads the musl builds of the native packages, so the glibc builds never run.
 RUN cd .next/standalone/node_modules/.pnpm \
   && rm -rf @img+sharp-libvips-linux-x64@* @img+sharp-linux-x64@* @node-rs+argon2-linux-x64-gnu@*
+# The app uses the native MongoDB query engine. The WebAssembly engines are for other databases.
 RUN rm -f .next/standalone/node_modules/.pnpm/@prisma+client@*/node_modules/@prisma/client/runtime/query_compiler_bg.* \
   .next/standalone/node_modules/.pnpm/@prisma+client@*/node_modules/@prisma/client/runtime/query_engine_bg.*
 
