@@ -356,7 +356,7 @@ describe("finalizeAndSendStripeInvoice", () => {
     );
     expect(stripe.invoices.finalizeInvoice).toHaveBeenCalledWith(
       "in_1",
-      {},
+      { auto_advance: true },
       { idempotencyKey: "idem-finalize" },
     );
     expect(stripe.invoices.sendInvoice).toHaveBeenCalledWith(
@@ -416,7 +416,7 @@ describe("createStripeDraftInvoice", () => {
       currency: "eur",
       collection_method: "send_invoice",
       days_until_due: 30,
-      auto_advance: true,
+      auto_advance: false,
       pending_invoice_items_behavior: "exclude",
     });
   });
@@ -574,6 +574,7 @@ describe("syncStripeDraftInvoice", () => {
     expect(stripe.invoices.update).toHaveBeenCalledWith("in_1", {
       custom_fields: "",
       default_tax_rates: "",
+      auto_advance: false,
     });
   });
 
@@ -591,6 +592,7 @@ describe("syncStripeDraftInvoice", () => {
     expect(stripe.invoices.update).toHaveBeenCalledWith("in_1", {
       custom_fields: [{ name: "Reference Number", value: "REF-9" }],
       default_tax_rates: ["txr_nl_vat"],
+      auto_advance: false,
     });
   });
 });

@@ -50,7 +50,7 @@ export async function createStripeDraftInvoice(
     currency,
     collection_method: "send_invoice",
     days_until_due: spec.daysUntilDue,
-    auto_advance: true,
+    auto_advance: false,
     pending_invoice_items_behavior: "exclude",
     ...(customFields && { custom_fields: customFields }),
     ...(spec.taxRateId && { default_tax_rates: [spec.taxRateId] }),
@@ -108,6 +108,7 @@ export async function syncStripeDraftInvoice(
   return await stripe.invoices.update(stripeInvoiceId, {
     custom_fields: customFields ?? "",
     default_tax_rates: spec.taxRateId ? [spec.taxRateId] : "",
+    auto_advance: false,
   });
 }
 
@@ -141,7 +142,7 @@ export async function finalizeAndSendStripeInvoice(
 
   const finalized = await stripe.invoices.finalizeInvoice(
     stripeInvoiceId,
-    {},
+    { auto_advance: true },
     reqOpts("finalize"),
   );
   await stripe.invoices.sendInvoice(finalized.id, {}, reqOpts("send"));
