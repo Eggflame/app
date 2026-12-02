@@ -29,7 +29,6 @@ export type InvoiceLine = {
 
 export type CampaignInvoiceTotals = {
   subtotal: number;
-  creatorVat: number;
   platformFee: number;
   total: number;
 };
@@ -58,14 +57,9 @@ export function campaignInvoiceTotals({
   platformFeeAmount: number;
 }): CampaignInvoiceTotals {
   const subtotal = lineItemsSubtotalCents(lines);
-  const creatorVat = lines.reduce(
-    (sum, line) => sum + vatCents(line.amountCents, line.vatTreatment),
-    0,
-  );
   return {
     subtotal,
-    creatorVat,
     platformFee: platformFeeAmount,
-    total: subtotal + creatorVat + platformFeeAmount,
+    total: subtotal + platformFeeAmount,
   };
 }

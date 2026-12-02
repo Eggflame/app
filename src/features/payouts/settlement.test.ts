@@ -377,6 +377,25 @@ describe("resolveBrandSideSettlement", () => {
     expect(result.currency).toBe("EUR");
   });
 
+  it("EUR brand, nl_vat creator: pays the line amount plus creator VAT while the brand total excludes it", async () => {
+    mockBrandInvoice(150_000, 49_500, null, {
+      taxIdTypes: ["nl_kvk", "nl_vat"],
+      taxCountry: "NL",
+    });
+
+    const result = await resolveBrandSideSettlement({
+      payoutId: "po_nl_creator",
+      campaignId: "camp_nl_creator",
+      brandCurrency: "EUR",
+      lineItemBrandAmountCents: 181_500,
+    });
+
+    expect(result.kind).toBe("resolved");
+    if (result.kind !== "resolved") return;
+    expect(result.amountCents).toBe(181_500);
+    expect(result.currency).toBe("EUR");
+  });
+
   it("USD brand: skips BalanceTransaction read, transfer in USD, line-item exactly", async () => {
     mockBrandInvoice(444_800, 123_400, null);
 
@@ -492,18 +511,17 @@ describe("resolveBrandSideSettlement", () => {
     expect(result.currency).toBe("EUR");
   });
 
-  it("splits against the gross total, including creator VAT", async () => {
-    // Brand invoice total is 342_000 (200_000 subtotal + 42_000 creator VAT + 100_000 fee).
-    // The line item's creator is a Dutch VAT-registered business, so
-    // campaignInvoiceTotals derives nl_vat and adds 21% (42_000) for real.
-    // Stripe converts to EUR on the platform balance: BT.amount = 171_000 (half of the total).
+  it("splits against the brand total, which excludes creator VAT", async () => {
+    // Brand invoice total is 300_000 (200_000 subtotal + 100_000 fee).
+    // The creator is a Dutch VAT-registered business, but creator VAT is not billed to the brand.
+    // Stripe converts to EUR on the platform balance: BT.amount = 150_000 (half of the total).
     // This creator's line item, gross of VAT, is 242_000 (200_000 + 42_000).
-    // 171_000 * 242_000 / 342_000 = 121_000 EUR cents.
+    // 150_000 * 242_000 / 300_000 = 121_000 EUR cents.
     mockBrandInvoice(
       200_000,
       100_000,
       {
-        amount: 171_000,
+        amount: 150_000,
         currency: "eur",
         exchange_rate: 0.5,
       },

@@ -1,7 +1,7 @@
 "use client";
 
-import { CornerDownRight, Plus, Trash2 } from "lucide-react";
-import { Fragment, useState } from "react";
+import { Plus, Trash2 } from "lucide-react";
+import { useState } from "react";
 import {
   type Control,
   Controller,
@@ -418,73 +418,45 @@ export function CampaignLineItemsTableEditable<T extends FieldValues>(
             const creator =
               creators.find((c) => c.id === lineItemsValue[index]?.creatorId) ??
               null;
-            const creatorVat =
-              creator?.vatTreatment === "nl_vat"
-                ? vatCents(toCents(amount), "nl_vat")
-                : null;
             return (
-              <Fragment key={row.id}>
-                <tr>
-                  <td className="px-3 py-2 align-top">
-                    <CreatorCombobox
-                      control={control}
-                      index={index}
-                      creators={creators}
-                      onRemove={() => remove(index)}
-                    />
-                  </td>
-                  <td className="px-3 py-2 align-top">
-                    <Controller
-                      control={control}
-                      name={`lineItems.${index}.description`}
-                      render={({ field }) => (
-                        <Input
-                          {...field}
-                          value={field.value ?? ""}
-                          placeholder="e.g. YouTube integration"
-                        />
-                      )}
-                    />
-                  </td>
-                  <td className="px-3 py-2 align-top">
-                    <div className="flex flex-col items-end gap-1">
-                      <MoneyInputController
-                        control={control}
-                        name={`lineItems.${index}.amount`}
-                        currencySymbol={currencySymbol}
+              <tr key={row.id}>
+                <td className="px-3 py-2 align-top">
+                  <CreatorCombobox
+                    control={control}
+                    index={index}
+                    creators={creators}
+                    onRemove={() => remove(index)}
+                  />
+                </td>
+                <td className="px-3 py-2 align-top">
+                  <Controller
+                    control={control}
+                    name={`lineItems.${index}.description`}
+                    render={({ field }) => (
+                      <Input
+                        {...field}
+                        value={field.value ?? ""}
+                        placeholder="e.g. YouTube integration"
                       />
-                      <EstimateLine
-                        creator={creator}
-                        amount={amount}
-                        campaignCurrency={campaignCurrency}
-                        fxRates={fxRates}
-                      />
-                    </div>
-                  </td>
-                </tr>
-                {creator && creatorVat !== null && (
-                  <tr>
-                    <td
-                      colSpan={2}
-                      className="px-3 pb-2 text-xs text-muted-foreground"
-                    >
-                      <span className="flex items-center gap-2 pl-3">
-                        <CornerDownRight
-                          className="size-3 shrink-0"
-                          aria-hidden="true"
-                        />
-                        VAT {NL_VAT_RATE_PERCENT}% charged by {creator.name},
-                        passed through
-                      </span>
-                    </td>
-                    <AmountText
-                      cents={creatorVat}
-                      currency={campaignCurrency}
-                      className="pb-2 text-xs text-muted-foreground"
+                    )}
+                  />
+                </td>
+                <td className="px-3 py-2 align-top">
+                  <div className="flex flex-col items-end gap-1">
+                    <MoneyInputController
+                      control={control}
+                      name={`lineItems.${index}.amount`}
+                      currencySymbol={currencySymbol}
                     />
-                  </tr>
-                )}
-              </Fragment>
+                    <EstimateLine
+                      creator={creator}
+                      amount={amount}
+                      campaignCurrency={campaignCurrency}
+                      fxRates={fxRates}
+                    />
+                  </div>
+                </td>
+              </tr>
             );
           })}
           <tr>

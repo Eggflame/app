@@ -80,7 +80,6 @@ describe("toEnrichedInvoice", () => {
         id: "camp_1",
         name: "Spring",
         totalCents: 120_000,
-        creatorVatCents: 0,
         platformFeeCents: 20_000,
       },
       lineItems: [
@@ -236,7 +235,7 @@ describe("toEnrichedInvoice", () => {
       ).toBe(0);
     });
 
-    it("adds the creator VAT of a Dutch business creator", () => {
+    it("leaves creator VAT out of the total for a Dutch business creator", () => {
       const out = toEnrichedInvoice(
         buildInvoice({
           campaign: {
@@ -257,8 +256,7 @@ describe("toEnrichedInvoice", () => {
           },
         }),
       );
-      expect(out.campaign.creatorVatCents).toBe(2_100);
-      expect(out.campaign.totalCents).toBe(18_100);
+      expect(out.campaign.totalCents).toBe(16_000);
     });
 
     it("handles a negative (credit) line item", () => {
