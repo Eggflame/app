@@ -19,7 +19,6 @@ export type EnrichedInvoice = {
     id: string;
     name: string;
     totalCents: number;
-    creatorVatCents: number;
     platformFeeCents: number;
   };
   lineItems: {
@@ -270,7 +269,6 @@ export function toEnrichedInvoice(
       id: invoice.campaign.id,
       name: invoice.campaign.name,
       totalCents: totals.total,
-      creatorVatCents: totals.creatorVat,
       platformFeeCents: totals.platformFee,
     },
     lineItems: invoice.campaign.lineItems.map((li) => ({

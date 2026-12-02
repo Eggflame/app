@@ -62,7 +62,7 @@ export async function resolveBrandSideSettlement({
   }
 
   // Must match the brand-side Stripe invoice composition in
-  // `checkPreconditions`, including creator VAT, or the platform-fee and VAT
+  // `checkPreconditions`, which excludes creator VAT, or the platform-fee
   // portion of the received amount would be misattributed to creators.
   const campaignData = await getCampaignLineItemsForInvoiceTotals(campaignId);
   const brandInvoiceTotal = campaignInvoiceTotals({

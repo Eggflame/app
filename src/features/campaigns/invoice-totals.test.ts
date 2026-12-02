@@ -41,7 +41,7 @@ describe("netFromGrossCents", () => {
 });
 
 describe("campaignInvoiceTotals", () => {
-  it("sums subtotal, per-line VAT, and platform fee for mixed treatments", () => {
+  it("excludes creator VAT from the total for mixed treatments", () => {
     const totals = campaignInvoiceTotals({
       lines: [
         { amountCents: 10_000, vatTreatment: "nl_vat" },
@@ -52,16 +52,26 @@ describe("campaignInvoiceTotals", () => {
 
     expect(totals).toEqual({
       subtotal: 15_000,
-      creatorVat: 2_100,
       platformFee: 1_500,
-      total: 18_600,
+      total: 16_500,
     });
+  });
+
+  it("does not bill creator VAT to the brand", () => {
+    const totals = campaignInvoiceTotals({
+      lines: [
+        { amountCents: 150_000, vatTreatment: "nl_vat" },
+        { amountCents: 150_000, vatTreatment: "nl_vat" },
+      ],
+      platformFeeAmount: 49_500,
+    });
+
+    expect(totals.total).toBe(349_500);
   });
 
   it("returns zeroes for an empty line list", () => {
     expect(campaignInvoiceTotals({ lines: [], platformFeeAmount: 0 })).toEqual({
       subtotal: 0,
-      creatorVat: 0,
       platformFee: 0,
       total: 0,
     });
