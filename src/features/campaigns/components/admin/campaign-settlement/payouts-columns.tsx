@@ -1,6 +1,5 @@
 "use client";
 
-import type { ColumnDef } from "@tanstack/react-table";
 import {
   ArrowUpRight,
   Banknote,
@@ -33,6 +32,7 @@ import {
 import { adminReleaseSinglePayoutAction } from "@/features/payouts/actions";
 import { ReleaseAnywayDialog } from "@/features/payouts/components/admin/release-anyway-dialog";
 import { adminRetrySelfBilledInvoiceAction } from "@/features/self-billed-invoices/actions";
+import type { ColumnDef } from "@/lib/table-features";
 import { cn } from "@/lib/utils";
 import { statusPhrase, statusToneClass } from "./row-status";
 import { type SelectionGate, selectColumn } from "./settlement-table";
@@ -113,7 +113,7 @@ export function createPayoutColumns({
           </p>
         );
       },
-      sortingFn: (a, b) => releaseRank(a.original) - releaseRank(b.original),
+      sortFn: (a, b) => releaseRank(a.original) - releaseRank(b.original),
       size: 200,
     },
     {

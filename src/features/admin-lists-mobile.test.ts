@@ -1,9 +1,9 @@
-import type { ColumnDef } from "@tanstack/react-table";
 import { describe, expect, it, vi } from "vitest";
 import { createDeliverableColumns } from "@/features/campaigns/components/admin/campaign-settlement/deliverables-columns";
 import { columns as campaigns } from "@/features/campaigns/components/admin/columns";
 import { columns as invoices } from "@/features/invoices/components/admin/columns";
 import { columns as payouts } from "@/features/payouts/components/admin/columns";
+import type { ColumnDef } from "@/lib/table-features";
 
 vi.mock("@/lib/safe-action");
 vi.mock("@/lib/prisma");

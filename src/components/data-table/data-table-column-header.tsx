@@ -1,6 +1,6 @@
 "use client";
 
-import type { Column } from "@tanstack/react-table";
+import type { CellData, RowData } from "@tanstack/react-table";
 import {
   ChevronDown,
   ChevronsUpDown,
@@ -16,16 +16,22 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import type { DataTableColumn } from "@/lib/table-features";
 import { cn } from "@/lib/utils";
 
-interface DataTableColumnHeaderProps<TData, TValue>
-  extends React.ComponentProps<typeof DropdownMenuTrigger> {
-  column: Column<TData, TValue>;
+interface DataTableColumnHeaderProps<
+  TData extends RowData,
+  TValue extends CellData,
+> extends React.ComponentProps<typeof DropdownMenuTrigger> {
+  column: DataTableColumn<TData, TValue>;
   label: string;
   align?: "left" | "center" | "right";
 }
 
-export function DataTableColumnHeader<TData, TValue>({
+export function DataTableColumnHeader<
+  TData extends RowData,
+  TValue extends CellData,
+>({
   column,
   label,
   align = "left",

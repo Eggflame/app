@@ -2,25 +2,22 @@
 
 import {
   type ColumnFiltersState,
-  getCoreRowModel,
-  getFacetedMinMaxValues,
-  getFacetedRowModel,
-  getFacetedUniqueValues,
-  getFilteredRowModel,
-  getPaginationRowModel,
-  getSortedRowModel,
+  type ColumnVisibilityState,
+  type RowData,
   type RowSelectionState,
   type SortingState,
-  type TableOptions,
-  type TableState,
   type Updater,
-  useReactTable,
-  type VisibilityState,
+  useTable,
 } from "@tanstack/react-table";
 import { useSearchParams } from "next/navigation";
 import * as React from "react";
 
 import { useTableQueryState } from "@/hooks/use-table-query-state";
+import {
+  type DataTableOptions,
+  type DataTableState,
+  dataTableFeatures,
+} from "@/lib/table-features";
 import {
   clearStoredTableState,
   mergeColumnFilters,
@@ -38,25 +35,28 @@ const SEARCH_KEY = "q";
 const DEBOUNCE_MS = 300;
 const THROTTLE_MS = 50;
 
-interface UsePersistedDataTableProps<TData>
+interface UsePersistedDataTableProps<TData extends RowData>
   extends Omit<
-    TableOptions<TData>,
+    DataTableOptions<TData>,
     | "state"
     | "pageCount"
-    | "getCoreRowModel"
+    | "features"
     | "manualFiltering"
     | "manualPagination"
     | "manualSorting"
   > {
   storageKey: string;
-  filterData?: (data: TData[], columnFilters: ColumnFiltersState) => TData[];
-  initialState?: Omit<Partial<TableState>, "sorting"> & {
+  filterData?: (
+    data: readonly TData[],
+    columnFilters: ColumnFiltersState,
+  ) => readonly TData[];
+  initialState?: Omit<Partial<DataTableState>, "sorting"> & {
     sorting?: ExtendedColumnSort<TData>[];
   };
   clearOnDefault?: boolean;
 }
 
-export function usePersistedDataTable<TData>(
+export function usePersistedDataTable<TData extends RowData>(
   props: UsePersistedDataTableProps<TData>,
 ) {
   const {
@@ -134,7 +134,7 @@ export function usePersistedDataTable<TData>(
       ),
     );
   const [columnVisibility, setColumnVisibilityState] =
-    React.useState<VisibilityState>(defaults.columnVisibility);
+    React.useState<ColumnVisibilityState>(defaults.columnVisibility);
 
   const visibleData = React.useMemo(
     () => (filterData ? filterData(data, columnFilters) : data),
@@ -199,7 +199,7 @@ export function usePersistedDataTable<TData>(
   );
 
   const onColumnVisibilityChange = React.useCallback(
-    (updaterOrValue: Updater<VisibilityState>) => {
+    (updaterOrValue: Updater<ColumnVisibilityState>) => {
       setColumnVisibilityState((prev) => {
         const next =
           typeof updaterOrValue === "function"
@@ -222,8 +222,9 @@ export function usePersistedDataTable<TData>(
     clearStoredTableState(storageKey);
   }, [storageKey, defaults]);
 
-  const table = useReactTable({
+  const table = useTable({
     ...tableProps,
+    features: dataTableFeatures,
     data: visibleData,
     columns,
     initialState,
@@ -247,13 +248,6 @@ export function usePersistedDataTable<TData>(
     onColumnFiltersChange,
     onGlobalFilterChange,
     onColumnVisibilityChange,
-    getCoreRowModel: getCoreRowModel(),
-    getFilteredRowModel: getFilteredRowModel(),
-    getPaginationRowModel: getPaginationRowModel(),
-    getSortedRowModel: getSortedRowModel(),
-    getFacetedRowModel: getFacetedRowModel(),
-    getFacetedUniqueValues: getFacetedUniqueValues(),
-    getFacetedMinMaxValues: getFacetedMinMaxValues(),
     manualPagination: false,
     meta: {
       ...tableProps.meta,

@@ -1,6 +1,5 @@
 "use client";
 
-import type { ColumnDef } from "@tanstack/react-table";
 import { DataTableColumnHeader } from "@/components/data-table/data-table-column-header";
 import { DateCell } from "@/components/shared/date-cell";
 import { IdentityCell } from "@/components/shared/identity-cell";
@@ -8,6 +7,7 @@ import { MoneyCell } from "@/components/shared/money-cell";
 import { StatusBadge } from "@/components/shared/status-badge";
 import type { EnrichedInvoice } from "@/features/invoices/db";
 import { invoiceListAmountCents } from "@/features/invoices/outstanding";
+import type { ColumnDef } from "@/lib/table-features";
 
 const INVOICE_STATUS_PRIORITY: Record<string, number> = {
   draft: 0,
@@ -45,7 +45,7 @@ export const columns: ColumnDef<EnrichedInvoice>[] = [
     cell: ({ row }) => (
       <StatusBadge status={row.original.status} kind="invoice" />
     ),
-    sortingFn: (a, b) => {
+    sortFn: (a, b) => {
       const ap = INVOICE_STATUS_PRIORITY[a.original.status] ?? 99;
       const bp = INVOICE_STATUS_PRIORITY[b.original.status] ?? 99;
       return ap - bp;

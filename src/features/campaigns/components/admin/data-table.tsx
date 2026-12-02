@@ -59,7 +59,7 @@ export function CampaignsDataTable({ data }: DataTableProps) {
       table={table}
       onRowClick={(row) => router.push(`/admin/campaigns/${row.original.id}`)}
       filteredEmptyState={
-        isArchivedOnlyFilter(table.getState().columnFilters)
+        isArchivedOnlyFilter(table.state.columnFilters)
           ? { icon: Archive, message: "No archived campaigns" }
           : undefined
       }

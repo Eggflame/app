@@ -1,6 +1,5 @@
 "use client";
 
-import type { ColumnDef } from "@tanstack/react-table";
 import { DataTableColumnHeader } from "@/components/data-table/data-table-column-header";
 import { DateCell } from "@/components/shared/date-cell";
 import { IdentityCell } from "@/components/shared/identity-cell";
@@ -28,6 +27,7 @@ import {
   releasablePayoutGate,
 } from "@/features/payouts/eligibility";
 import { useClientLocale } from "@/hooks/use-client-locale";
+import type { ColumnDef } from "@/lib/table-features";
 
 // One row per `Payout`. Build from `getAllPayoutsForAdminList` so derived
 // fields (feeShareCents/amountCents/invoice) are precomputed at server time.
@@ -212,7 +212,7 @@ export const columns: ColumnDef<AdminPayoutRow>[] = [
         )}
       </StateCell>
     ),
-    sortingFn: (a, b) => {
+    sortFn: (a, b) => {
       const ap = PAYOUT_STATUS_PRIORITY[payoutStatusFromRow(a.original)];
       const bp = PAYOUT_STATUS_PRIORITY[payoutStatusFromRow(b.original)];
       return ap - bp;

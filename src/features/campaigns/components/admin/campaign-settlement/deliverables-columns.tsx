@@ -1,6 +1,5 @@
 "use client";
 
-import type { ColumnDef } from "@tanstack/react-table";
 import { Check, Link2, Loader2 } from "lucide-react";
 import { useAction } from "next-safe-action/hooks";
 import { useState } from "react";
@@ -25,6 +24,7 @@ import { adminCreateTrackedLinkAction } from "@/features/deliverables/actions";
 import { ClicksCount } from "@/features/deliverables/components/clicks-count";
 import { UTC_DATE_FORMAT_OPTIONS } from "@/features/deliverables/deadline";
 import type { TrackedLinkSummary } from "@/features/deliverables/tracked-link";
+import type { ColumnDef } from "@/lib/table-features";
 import { cn } from "@/lib/utils";
 import { deriveOptimisticStatus, willAutoRelease } from "./derive-row-action";
 import { deliverableStatusPhrase, statusToneClass } from "./row-status";
@@ -164,7 +164,7 @@ export function createDeliverableColumns({
           canApprove={campaignStatus === "active" && !locked}
         />
       ),
-      sortingFn: (a, b) => signOffRank(a.original) - signOffRank(b.original),
+      sortFn: (a, b) => signOffRank(a.original) - signOffRank(b.original),
       size: 116,
       meta: { mobileSize: 116 },
     },

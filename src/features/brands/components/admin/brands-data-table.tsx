@@ -1,6 +1,5 @@
 "use client";
 
-import type { ColumnDef } from "@tanstack/react-table";
 import { Building2, Plus, Text, TriangleAlert } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -20,6 +19,7 @@ import {
 } from "@/components/ui/tooltip";
 import { AdminDeleteOrgCell } from "@/features/admins/components/admin-delete-org-cell";
 import { usePersistedDataTable } from "@/hooks/use-persisted-data-table";
+import type { ColumnDef } from "@/lib/table-features";
 
 export type BrandRow = {
   id: string;

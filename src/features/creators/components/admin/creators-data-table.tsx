@@ -1,6 +1,5 @@
 "use client";
 
-import type { ColumnDef } from "@tanstack/react-table";
 import { Text, Users } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { DataTable } from "@/components/data-table/data-table";
@@ -22,6 +21,7 @@ import {
 } from "@/features/creators/stage";
 import type { ChannelPlatform } from "@/generated/prisma/enums";
 import { usePersistedDataTable } from "@/hooks/use-persisted-data-table";
+import type { ColumnDef } from "@/lib/table-features";
 import { AddCreatorDialog } from "./add-creator-dialog";
 
 export type CreatorRow = {
@@ -63,7 +63,7 @@ const creatorColumns: ColumnDef<CreatorRow>[] = [
     cell: ({ row }) => (
       <StatusBadge status={row.original.stage} kind="creatorStage" />
     ),
-    sortingFn: (a, b) =>
+    sortFn: (a, b) =>
       CREATOR_STAGES.indexOf(a.original.stage) -
       CREATOR_STAGES.indexOf(b.original.stage),
     filterFn: (row, id, value: string[]) => value.includes(row.getValue(id)),

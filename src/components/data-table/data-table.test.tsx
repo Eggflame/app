@@ -1,10 +1,7 @@
-import {
-  type ColumnDef,
-  getCoreRowModel,
-  useReactTable,
-} from "@tanstack/react-table";
+import { useTable } from "@tanstack/react-table";
 import { renderToString } from "react-dom/server";
 import { describe, expect, it } from "vitest";
+import { type ColumnDef, dataTableFeatures } from "@/lib/table-features";
 import { DataTable } from "./data-table";
 
 type Row = { id: string; name: string; status: string; created: string };
@@ -32,10 +29,10 @@ const data: Row[] = [
 ];
 
 function Harness() {
-  const table = useReactTable({
+  const table = useTable({
+    features: dataTableFeatures,
     data,
     columns,
-    getCoreRowModel: getCoreRowModel(),
     getRowId: (row) => row.id,
   });
   return <DataTable table={table} />;

@@ -1,14 +1,18 @@
-import type { ColumnSort, RowData } from "@tanstack/react-table";
+import type { ColumnSort, RowData, TableFeatures } from "@tanstack/react-table";
 import type { DataTableConfig } from "@/config/data-table";
 
 declare module "@tanstack/react-table" {
-  interface TableMeta<TData extends RowData> {
+  interface TableMeta<TFeatures extends TableFeatures, TData extends RowData> {
     queryKeys?: QueryKeys;
     showCurrencyCode?: boolean;
     resetPersistedState?: () => void;
   }
 
-  interface ColumnMeta<TData extends RowData, TValue> {
+  interface ColumnMeta<
+    TFeatures extends TableFeatures,
+    TData extends RowData,
+    TValue,
+  > {
     label?: string;
     placeholder?: string;
     variant?: FilterVariant;

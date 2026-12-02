@@ -1,20 +1,20 @@
 import type {
   ColumnFiltersState,
+  ColumnVisibilityState,
   SortingState,
-  VisibilityState,
 } from "@tanstack/react-table";
 import { z } from "zod";
 
 export interface StoredTableState {
   sorting?: SortingState;
   columnFilters?: ColumnFiltersState;
-  columnVisibility?: VisibilityState;
+  columnVisibility?: ColumnVisibilityState;
 }
 
 export interface TableDefaults {
   sorting: SortingState;
   columnFilters: ColumnFiltersState;
-  columnVisibility: VisibilityState;
+  columnVisibility: ColumnVisibilityState;
 }
 
 export interface MultiSelectColumn {
@@ -49,10 +49,10 @@ export function mergeSorting(
 }
 
 export function mergeColumnVisibility(
-  defaultVisibility: VisibilityState,
-  stored: VisibilityState | undefined,
+  defaultVisibility: ColumnVisibilityState,
+  stored: ColumnVisibilityState | undefined,
   columnIds: ReadonlySet<string>,
-): VisibilityState {
+): ColumnVisibilityState {
   if (stored === undefined) return defaultVisibility;
   return Object.fromEntries(
     Object.entries(stored).filter(([id]) => columnIds.has(id)),

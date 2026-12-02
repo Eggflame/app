@@ -1,6 +1,5 @@
 "use client";
 
-import type { ColumnDef } from "@tanstack/react-table";
 import { Text } from "lucide-react";
 import { DataTableColumnHeader } from "@/components/data-table/data-table-column-header";
 import { DateCell } from "@/components/shared/date-cell";
@@ -24,6 +23,7 @@ import {
 } from "@/features/campaigns/display-status";
 import type { CampaignStatus } from "@/features/campaigns/status";
 import type { WaitingOn } from "@/features/campaigns/waiting-on";
+import type { ColumnDef } from "@/lib/table-features";
 
 export type CampaignRow = {
   id: string;
@@ -86,7 +86,7 @@ export const columns: ColumnDef<CampaignRow>[] = [
         kind="campaign"
       />
     ),
-    sortingFn: (a, b) =>
+    sortFn: (a, b) =>
       CAMPAIGN_STATUS_PRIORITY[campaignDisplayStatus(a.original)] -
       CAMPAIGN_STATUS_PRIORITY[campaignDisplayStatus(b.original)],
     filterFn: (row, _id, value: string[]) =>
@@ -113,7 +113,7 @@ export const columns: ColumnDef<CampaignRow>[] = [
       <DataTableColumnHeader column={column} label="Next up" />
     ),
     cell: ({ row }) => <WaitingOnCell value={row.original.waitingOn} />,
-    sortingFn: (a, b) => {
+    sortFn: (a, b) => {
       const aKind = a.original.waitingOn?.kind;
       const bKind = b.original.waitingOn?.kind;
       if (!aKind || !bKind) return 0;

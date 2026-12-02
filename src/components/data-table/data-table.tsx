@@ -1,10 +1,6 @@
 "use client";
 
-import {
-  flexRender,
-  type Row,
-  type Table as TanstackTable,
-} from "@tanstack/react-table";
+import { flexRender, type RowData } from "@tanstack/react-table";
 import { Inbox, type LucideIcon, SearchX } from "lucide-react";
 import type * as React from "react";
 import { DataTablePagination } from "@/components/data-table/data-table-pagination";
@@ -18,13 +14,18 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import {
-  getColumnPinningStyle,
   getColumnWidthStyle,
   getFixedTableMinWidth,
   getMobileColumnClassName,
   isTableFiltered,
 } from "@/lib/data-table";
+import type { DataTableInstance, DataTableRow } from "@/lib/table-features";
 import { cn } from "@/lib/utils";
+
+const UNPINNED_CELL_STYLE: React.CSSProperties = {
+  opacity: 1,
+  position: "relative",
+};
 
 const INTERACTIVE_SELECTORS =
   "a, button, input, select, textarea, [role='checkbox'], [role='menuitem']";
@@ -36,15 +37,16 @@ interface DataTableEmptyState {
   action?: React.ReactNode;
 }
 
-interface DataTableProps<TData> extends React.ComponentProps<"div"> {
-  table: TanstackTable<TData>;
-  onRowClick?: (row: Row<TData>) => void;
-  isRowClickable?: (row: Row<TData>) => boolean;
+interface DataTableProps<TData extends RowData>
+  extends React.ComponentProps<"div"> {
+  table: DataTableInstance<TData>;
+  onRowClick?: (row: DataTableRow<TData>) => void;
+  isRowClickable?: (row: DataTableRow<TData>) => boolean;
   emptyState?: DataTableEmptyState;
   filteredEmptyState?: DataTableEmptyState;
 }
 
-export function DataTable<TData>({
+export function DataTable<TData extends RowData>({
   table,
   onRowClick,
   isRowClickable,
@@ -77,9 +79,9 @@ export function DataTable<TData>({
     .getAllColumns()
     .some((column) => column.getCanGlobalFilter());
   const isFiltered = isTableFiltered({
-    columnFilters: table.getState().columnFilters,
+    columnFilters: table.state.columnFilters,
     initialColumnFilters: table.initialState.columnFilters,
-    globalFilter: table.getState().globalFilter,
+    globalFilter: table.state.globalFilter,
     canGlobalFilter,
   });
   const showPagination = table.getPageCount() > 1;
@@ -112,7 +114,7 @@ export function DataTable<TData>({
                         "w-(--col-w-m) md:w-(--col-w)",
                     )}
                     style={{
-                      ...getColumnPinningStyle({ column: header.column }),
+                      ...UNPINNED_CELL_STYLE,
                       ...(getColumnWidthStyle(
                         explicitSizes.get(header.column.id),
                         header.column.columnDef.meta?.mobileSize,
@@ -156,9 +158,7 @@ export function DataTable<TData>({
                         className={getMobileColumnClassName(
                           cell.column.columnDef.meta,
                         )}
-                        style={{
-                          ...getColumnPinningStyle({ column: cell.column }),
-                        }}
+                        style={UNPINNED_CELL_STYLE}
                       >
                         {flexRender(
                           cell.column.columnDef.cell,

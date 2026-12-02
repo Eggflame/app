@@ -1,5 +1,5 @@
-import type { Row } from "@tanstack/react-table";
 import { describe, expect, it } from "vitest";
+import type { DataTableRow } from "@/lib/table-features";
 import { type CampaignRow, createColumns } from "./campaigns-sub-columns";
 
 const statusColumn = createColumns("Brand").find(
@@ -14,10 +14,10 @@ function rowOf(status: string, archived: boolean) {
     createdAt: new Date("2026-01-01T00:00:00.000Z"),
     archived,
   };
-  return { original } as Row<CampaignRow>;
+  return { original } as DataTableRow<CampaignRow>;
 }
 
-function matches(row: Row<CampaignRow>, selected: string[]) {
+function matches(row: DataTableRow<CampaignRow>, selected: string[]) {
   const filterFn = statusColumn?.filterFn;
   if (typeof filterFn !== "function") throw new Error("no status filterFn");
   return filterFn(row, "status", selected, () => undefined);

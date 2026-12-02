@@ -29,7 +29,7 @@ export function selectedCampaignStatuses(
 }
 
 export function filterCampaignsByStatus<T extends FilterableCampaign>(
-  campaigns: T[],
+  campaigns: readonly T[],
   columnFilters: ColumnFiltersState,
 ): T[] {
   const selected = selectedCampaignStatuses(columnFilters);

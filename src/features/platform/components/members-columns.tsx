@@ -1,6 +1,5 @@
 "use client";
 
-import type { ColumnDef } from "@tanstack/react-table";
 import { Text } from "lucide-react";
 import { DataTableColumnHeader } from "@/components/data-table/data-table-column-header";
 import { DateCell } from "@/components/shared/date-cell";
@@ -8,6 +7,7 @@ import { IdentityCell } from "@/components/shared/identity-cell";
 import { StatusBadge } from "@/components/shared/status-badge";
 import { MemberActionsCell } from "@/features/platform/components/members-columns-cells";
 import type { PlatformMember } from "@/features/platform/db";
+import type { ColumnDef } from "@/lib/table-features";
 
 export function createMembersColumns(
   onEdit: (member: PlatformMember) => void,

@@ -1,6 +1,5 @@
 "use client";
 
-import type { ColumnDef } from "@tanstack/react-table";
 import { ExternalLink } from "lucide-react";
 import { formatDateCellText } from "@/components/shared/date-cell";
 import { IdentityCell } from "@/components/shared/identity-cell";
@@ -8,6 +7,7 @@ import { MoneyCell } from "@/components/shared/money-cell";
 import { Placeholder } from "@/components/shared/placeholder";
 import { StatusBadge } from "@/components/shared/status-badge";
 import { Button } from "@/components/ui/button";
+import type { ColumnDef } from "@/lib/table-features";
 import { cn } from "@/lib/utils";
 import { utcShortDayOptions } from "../home";
 import type { BrandInvoiceRow } from "../invoices";

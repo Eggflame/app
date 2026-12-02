@@ -1,11 +1,11 @@
 "use client";
 
-import type { ColumnDef } from "@tanstack/react-table";
 import { Text } from "lucide-react";
 import { DataTableColumnHeader } from "@/components/data-table/data-table-column-header";
 import { Checkbox } from "@/components/ui/checkbox";
 import type { AdminNotificationItem } from "@/features/notifications/db";
 import { formatDateTime } from "@/lib/format";
+import type { ColumnDef } from "@/lib/table-features";
 import { cn } from "@/lib/utils";
 
 const TYPE_LABELS: Record<string, string> = {

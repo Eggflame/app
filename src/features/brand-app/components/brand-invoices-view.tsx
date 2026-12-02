@@ -1,6 +1,6 @@
 "use client";
 
-import { getCoreRowModel, useReactTable } from "@tanstack/react-table";
+import { useTable } from "@tanstack/react-table";
 import { ReceiptText } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -12,6 +12,7 @@ import {
 } from "@/components/shared/money-cell";
 import { StatusBadge } from "@/components/shared/status-badge";
 import { formatCurrency } from "@/lib/format";
+import { dataTableFeatures } from "@/lib/table-features";
 import type { BrandInvoiceRow, UnpaidCurrencyTotal } from "../invoices";
 import { BrandPageTitle } from "./brand-headings";
 import {
@@ -47,11 +48,13 @@ export function BrandInvoicesView({
     [showCurrencyCode, locale],
   );
 
-  const table = useReactTable({
+  const table = useTable({
+    features: dataTableFeatures,
     data: rows,
     columns,
     getRowId: (row) => row.id,
-    getCoreRowModel: getCoreRowModel(),
+    // This list shows every row. The shared features include a paginated row model.
+    manualPagination: true,
   });
 
   return (

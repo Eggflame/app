@@ -1,6 +1,5 @@
 "use client";
 
-import type { ColumnDef } from "@tanstack/react-table";
 import { Text } from "lucide-react";
 import { DataTableColumnHeader } from "@/components/data-table/data-table-column-header";
 import { DateCell } from "@/components/shared/date-cell";
@@ -12,6 +11,7 @@ import {
   ARCHIVED_DISPLAY_STATUS,
   campaignDisplayStatus,
 } from "@/features/campaigns/display-status";
+import type { ColumnDef } from "@/lib/table-features";
 import { matchesCampaignStatusFilter } from "./campaign-status-filter";
 
 interface Campaign {

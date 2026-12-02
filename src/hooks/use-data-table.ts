@@ -1,19 +1,11 @@
 import {
   type ColumnFiltersState,
-  getCoreRowModel,
-  getFacetedMinMaxValues,
-  getFacetedRowModel,
-  getFacetedUniqueValues,
-  getFilteredRowModel,
-  getPaginationRowModel,
-  getSortedRowModel,
+  type ColumnVisibilityState,
+  type RowData,
   type RowSelectionState,
   type SortingState,
-  type TableOptions,
-  type TableState,
   type Updater,
-  useReactTable,
-  type VisibilityState,
+  useTable,
 } from "@tanstack/react-table";
 import {
   parseAsArrayOf,
@@ -28,6 +20,11 @@ import * as React from "react";
 import { useDebouncedCallback } from "@/hooks/use-debounced-callback";
 import { useTableQueryState } from "@/hooks/use-table-query-state";
 import { getSortingStateParser } from "@/lib/parsers";
+import {
+  type DataTableOptions,
+  type DataTableState,
+  dataTableFeatures,
+} from "@/lib/table-features";
 import type { ExtendedColumnSort, QueryKeys } from "@/types/data-table";
 
 const PAGE_KEY = "page";
@@ -40,18 +37,21 @@ const ARRAY_SEPARATOR = ",";
 const DEBOUNCE_MS = 300;
 const THROTTLE_MS = 50;
 
-interface UseDataTableProps<TData>
+interface UseDataTableProps<TData extends RowData>
   extends Omit<
-    TableOptions<TData>,
+    DataTableOptions<TData>,
     | "state"
     | "pageCount"
-    | "getCoreRowModel"
+    | "features"
     | "manualFiltering"
     | "manualPagination"
     | "manualSorting"
   > {
-  filterData?: (data: TData[], columnFilters: ColumnFiltersState) => TData[];
-  initialState?: Omit<Partial<TableState>, "sorting"> & {
+  filterData?: (
+    data: readonly TData[],
+    columnFilters: ColumnFiltersState,
+  ) => readonly TData[];
+  initialState?: Omit<Partial<DataTableState>, "sorting"> & {
     sorting?: ExtendedColumnSort<TData>[];
   };
   queryKeys?: Partial<QueryKeys>;
@@ -64,7 +64,9 @@ interface UseDataTableProps<TData>
   startTransition?: React.TransitionStartFunction;
 }
 
-export function useDataTable<TData>(props: UseDataTableProps<TData>) {
+export function useDataTable<TData extends RowData>(
+  props: UseDataTableProps<TData>,
+) {
   const {
     columns,
     data,
@@ -114,7 +116,7 @@ export function useDataTable<TData>(props: UseDataTableProps<TData>) {
     initialState?.rowSelection ?? {},
   );
   const [columnVisibility, setColumnVisibility] =
-    React.useState<VisibilityState>(initialState?.columnVisibility ?? {});
+    React.useState<ColumnVisibilityState>(initialState?.columnVisibility ?? {});
 
   const {
     pagination,
@@ -255,8 +257,9 @@ export function useDataTable<TData>(props: UseDataTableProps<TData>) {
     [data, filterData, columnFilters],
   );
 
-  const table = useReactTable({
+  const table = useTable({
     ...tableProps,
+    features: dataTableFeatures,
     data: visibleData,
     columns,
     initialState,
@@ -280,13 +283,6 @@ export function useDataTable<TData>(props: UseDataTableProps<TData>) {
     onColumnFiltersChange,
     onGlobalFilterChange,
     onColumnVisibilityChange: setColumnVisibility,
-    getCoreRowModel: getCoreRowModel(),
-    getFilteredRowModel: getFilteredRowModel(),
-    getPaginationRowModel: getPaginationRowModel(),
-    getSortedRowModel: getSortedRowModel(),
-    getFacetedRowModel: getFacetedRowModel(),
-    getFacetedUniqueValues: getFacetedUniqueValues(),
-    getFacetedMinMaxValues: getFacetedMinMaxValues(),
     manualPagination: false,
     autoResetPageIndex: false,
     meta: {

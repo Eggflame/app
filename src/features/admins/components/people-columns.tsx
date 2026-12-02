@@ -1,6 +1,5 @@
 "use client";
 
-import type { ColumnDef } from "@tanstack/react-table";
 import { Text } from "lucide-react";
 import { DataTableColumnHeader } from "@/components/data-table/data-table-column-header";
 import { Badge } from "@/components/ui/badge";
@@ -9,6 +8,7 @@ import {
   MemberActions,
 } from "@/features/admins/components/people-columns-actions";
 import { formatDate } from "@/lib/format";
+import type { ColumnDef } from "@/lib/table-features";
 import { getInitials } from "@/lib/utils";
 
 const ROLE_VARIANT: Record<string, "outline" | "secondary"> = {
