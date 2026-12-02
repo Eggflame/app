@@ -40,9 +40,7 @@ const sideways = (page: Page) =>
       const { overflowX } = getComputedStyle(element);
       const scrolls = overflowX === "auto" || overflowX === "scroll";
       if (scrolls && element.scrollWidth > element.clientWidth + 1) {
-        const name = [element.tagName.toLowerCase(), ...element.classList]
-          .slice(0, 4)
-          .join(".");
+        const name = `${element.tagName.toLowerCase()}.${String(element.className).slice(0, 80)}`;
         found.push(
           `${name} ${element.scrollWidth}px wide in ${element.clientWidth}px`,
         );
@@ -89,7 +87,17 @@ const capture = async (
   const tasks = contexts.flatMap(({ viewport, context }) =>
     routes.map((route) => async () => {
       const page = await context.newPage();
-      await visit(page, route);
+      const response = await visit(page, route);
+      const label = `${slug(route)}--${viewport}`;
+      const problems: string[] = [];
+      if (response && response.status() >= 400) {
+        problems.push(`${label}: HTTP ${response.status()}`);
+      }
+      const landed = new URL(page.url()).pathname;
+      const expected = new URL(route, demo.baseUrl).pathname;
+      if (landed !== expected) {
+        problems.push(`${label}: landed on ${landed}`);
+      }
       const shots: Shot[] = [];
       for (const theme of THEMES) {
         const name = `${slug(route)}--${viewport}--${theme}`;
@@ -98,9 +106,9 @@ const capture = async (
         await page.screenshot({ path: file, fullPage: true });
         shots.push({ file, problems: [] });
       }
-      const problems = (await sideways(page)).map(
-        (issue) => `${slug(route)}--${viewport}: ${issue}`,
-      );
+      for (const issue of await sideways(page)) {
+        problems.push(`${label}: ${issue}`);
+      }
       shots[0].problems.push(...problems);
       await page.close();
       return shots;
@@ -182,7 +190,7 @@ if (!out || !path.isAbsolute(out) || routes.length === 0) {
 main(out)
   .then((problems) => {
     if (problems.length === 0) return;
-    console.error(`\nScrolls sideways:\n${problems.join("\n")}`);
+    console.error(`\nProblems:\n${problems.join("\n")}`);
     process.exit(1);
   })
   .catch((error: unknown) => {

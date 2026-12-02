@@ -4,6 +4,7 @@ import {
   type BrowserContext,
   chromium,
   type Page,
+  type Response,
 } from "@playwright/test";
 import { z } from "zod";
 import { TIMEZONE_COOKIE_NAME } from "@/config/app";
@@ -80,15 +81,29 @@ export const settle = async (page: Page): Promise<void> => {
   await page.evaluate(() => document.fonts.ready);
 };
 
-export const visit = async (page: Page, route: string): Promise<void> => {
-  await page.goto(route);
+export const visit = async (
+  page: Page,
+  route: string,
+): Promise<Response | null> => {
+  const response = await page.goto(route);
   await page.addStyleTag({ content: HIDE_DEV_TOOLS });
   await settle(page);
+  return response;
 };
 
+const nextFrames = (page: Page) =>
+  page.evaluate(
+    () =>
+      new Promise<void>((resolve) => {
+        requestAnimationFrame(() => requestAnimationFrame(() => resolve()));
+      }),
+  );
+
 export const setTheme = async (page: Page, theme: Theme): Promise<void> => {
+  // Pages in one context share localStorage, so writing the theme there
+  // would switch the other open pages too. A dispatched event reaches only
+  // this page.
   await page.evaluate((value) => {
-    localStorage.setItem("theme", value);
     window.dispatchEvent(
       new StorageEvent("storage", { key: "theme", newValue: value }),
     );
@@ -102,4 +117,5 @@ export const setTheme = async (page: Page, theme: Theme): Promise<void> => {
   } catch {
     throw new Error(`the ${theme} theme did not apply on ${page.url()}`);
   }
+  await nextFrames(page);
 };

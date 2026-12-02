@@ -53,6 +53,9 @@ export const runFlow = async (
 
   try {
     await steps({ page, shot });
+  } catch (error) {
+    await shot("failed").catch(() => undefined);
+    throw error;
   } finally {
     await context.close();
     const video = await page.video()?.path();
