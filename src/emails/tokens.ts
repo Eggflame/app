@@ -9,7 +9,7 @@ export const emailColors = {
   primaryForeground: "#ffffff",
 } as const;
 
-export const emailFontFamily = "'Instrument Sans'";
+export const emailFontFamily = "Inter";
 export const emailFallbackFonts = ["Helvetica", "Arial", "sans-serif"] as const;
 export const emailFontStack = [
   emailFontFamily,
@@ -19,4 +19,4 @@ export const emailFontStack = [
   ...emailFallbackFonts,
 ].join(", ");
 export const emailFontUrl =
-  "https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;600&display=swap";
+  "https://fonts.googleapis.com/css2?family=Inter:wght@400;600&display=swap";

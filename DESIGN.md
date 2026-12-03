@@ -4,8 +4,8 @@ name: Eggflame
 description: >-
   Design system for the Eggflame admin platform. A calm, professional,
   data-dense productivity UI built on shadcn/ui (radix-vega) and Tailwind v4,
-  with a warm orange-red brand accent, a Bricolage Grotesque / Instrument Sans /
-  Geist Mono type stack, neutral surfaces, small radii, and flat cards. The
+  with a warm orange-red brand accent, a Blinker / Inter / Geist Mono type
+  stack, neutral surfaces, small radii, and flat cards. The
   admin, brand and creator apps share these tokens. Light theme is canonical;
   a class-based dark theme (next-themes) mirrors every token.
 colors:
@@ -62,55 +62,55 @@ colors:
   nav-on-foreground: "oklch(0.207 0.004 48.53)"
 typography:
   brand-display:
-    fontFamily: Bricolage Grotesque
+    fontFamily: Blinker
     fontSize: 30px
-    fontWeight: 700
+    fontWeight: 600
     lineHeight: 1.2
     letterSpacing: -0.025em
   heading-lg:
-    fontFamily: Bricolage Grotesque
+    fontFamily: Blinker
     fontSize: 24px
-    fontWeight: 700
+    fontWeight: 600
     lineHeight: 1.25
     letterSpacing: -0.02em
   heading-md:
-    fontFamily: Bricolage Grotesque
+    fontFamily: Blinker
     fontSize: 18px
-    fontWeight: 700
+    fontWeight: 600
     lineHeight: 1.3
     letterSpacing: -0.015em
   title:
-    fontFamily: Instrument Sans
+    fontFamily: Inter
     fontSize: 14px
     fontWeight: 600
     lineHeight: 1.43
   body-lg:
-    fontFamily: Instrument Sans
+    fontFamily: Inter
     fontSize: 16px
     fontWeight: 400
     lineHeight: 1.5
   body-md:
-    fontFamily: Instrument Sans
+    fontFamily: Inter
     fontSize: 14px
     fontWeight: 400
     lineHeight: 1.43
   body-muted:
-    fontFamily: Instrument Sans
+    fontFamily: Inter
     fontSize: 13px
     fontWeight: 400
     lineHeight: 1.38
   label-md:
-    fontFamily: Instrument Sans
+    fontFamily: Inter
     fontSize: 13px
     fontWeight: 600
     lineHeight: 1.2
   label-sm:
-    fontFamily: Instrument Sans
+    fontFamily: Inter
     fontSize: 12px
     fontWeight: 600
     lineHeight: 1
   label-caps:
-    fontFamily: Instrument Sans
+    fontFamily: Inter
     fontSize: 12px
     fontWeight: 500
     lineHeight: 1
@@ -290,10 +290,11 @@ unchanged so the brand accent stays constant across themes.
 Three families, each with a clear job. All three load through `next/font` in
 `src/app/layout.tsx`.
 
-- **Bricolage Grotesque (`--font-brand`):** The heading voice. Applied to
+- **Blinker (`--font-brand`):** The heading voice. Applied to
   `h1`–`h3` with tight tracking (h1 `-0.025em`, h2 `-0.02em`, h3 `-0.015em`).
-  Headings run at weight 700.
-- **Instrument Sans (`--font-sans`):** All UI and body text. Body copy runs at
+  Headings run at weight 600, the only Blinker weight we load.
+- **Inter (`--font-sans`):** All UI and body text, with the `cv11` and `ss01`
+  font features. Body copy runs at
   14px on a 20px line with `font-variant-numeric: tabular-nums`. Muted
   secondary lines are 13px on 18px. Emphasis is weight 600.
 - **Geist Mono (`--font-mono`):** Money, numbers, IDs and codes. Money is
@@ -302,7 +303,7 @@ Three families, each with a clear job. All three load through `next/font` in
 The scale is deliberately small and dense. Card and dialog titles are **14px to
 16px `title`** (semibold), table headers are **12px `label-caps`**, and
 badges/metadata use **12px `label-sm`**. Avoid large hero type; hierarchy comes
-from weight, color, and the Bricolage/Instrument contrast rather than size
+from weight, color, and the Blinker/Inter contrast rather than size
 jumps.
 
 ## Layout
@@ -667,7 +668,7 @@ information. The slot set is title plus four optional pieces:
 - **Do** lean on tone and hairline alpha borders for hierarchy before adding
   shadow; cards have no shadow (`shadow-md` for menus, `shadow-2xl` only for
   modals).
-- **Do** use Bricolage Grotesque for `h1`–`h3`, Instrument Sans for text and
+- **Do** use Blinker for `h1`–`h3`, Inter for text and
   Geist Mono for money and numbers; **don't** introduce oversized hero type.
   Density and weight carry hierarchy here.
 - **Do** maintain WCAG AA contrast (4.5:1 body text); the warm neutrals and

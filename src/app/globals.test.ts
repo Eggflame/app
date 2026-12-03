@@ -41,7 +41,7 @@ describe("font theme tokens", () => {
     const layout = readFileSync(LAYOUT_TSX_PATH, "utf8");
     const htmlTag = layout.match(/<html\b[^>]*>/)?.[0] ?? "";
 
-    for (const font of ["instrumentSans", "geistMono", "bricolage"]) {
+    for (const font of ["inter", "geistMono", "blinker"]) {
       expect(htmlTag).toContain(`\${${font}.variable}`);
     }
   });
