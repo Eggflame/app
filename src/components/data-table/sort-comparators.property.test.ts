@@ -60,7 +60,7 @@ const campaignRow = fc.record({
 const invoiceRow = fc.record({
   status: fc.oneof(
     fc.constantFrom("draft", "open", "uncollectible", "paid", "void"),
-    fc.string({ maxLength: 8 }).filter((value) => !(value in Object.prototype)),
+    fc.string({ maxLength: 8 }),
   ),
 });
 
@@ -121,8 +121,8 @@ describe("table sort comparators", () => {
   });
 });
 
-describe("known gap in the invoice status comparator", () => {
-  it.fails("a status named like an Object.prototype member sorts to NaN (toString)", () => {
+describe("invoice status comparator with built-in names", () => {
+  it("a status named like an Object.prototype member sorts like any unknown status", () => {
     const compare = sortFnOf<{ status: string }>(invoiceColumns, "status");
     expect(
       Number.isNaN(compare({ status: "toString" }, { status: "draft" })),

@@ -90,7 +90,7 @@ describe("channel URL sanitization", () => {
     );
   });
 
-  it.fails("buildChannelUrl only produces parseable URLs (known gap: a bare scheme or a host-less URL comes back as is)", () => {
+  it("buildChannelUrl only produces parseable URLs", () => {
     fc.assert(
       fc.property(platform, rawInput, (kind, input) => {
         const url = buildChannelUrl(kind, input);

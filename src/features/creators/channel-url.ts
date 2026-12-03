@@ -47,7 +47,10 @@ export function buildChannelUrl(
 ): string | null {
   const trimmed = handle.trim();
   if (!trimmed) return null;
-  if (isUrlShaped(trimmed)) return withScheme(trimmed);
+  if (isUrlShaped(trimmed)) {
+    const url = parseUrl(trimmed);
+    return url?.hostname ? withScheme(trimmed) : null;
+  }
 
   const h = trimmed.replace(/^@/, "");
   if (!h || /[/:\s]/.test(h)) return null;
