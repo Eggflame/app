@@ -21,6 +21,11 @@ vi.mock("@/features/campaigns/draft-invoice", () => ({
   isStripeDraftInvoiceError: vi.fn(() => false),
 }));
 
+vi.mock("@/features/invoices/stripe", () => ({
+  getStripeInvoice: vi.fn(),
+  voidStripeInvoice: vi.fn(),
+}));
+
 vi.mock("@/features/campaigns/status", async (importOriginal) => {
   const actual =
     await importOriginal<typeof import("@/features/campaigns/status")>();
@@ -42,6 +47,10 @@ import {
 } from "@/features/campaigns/draft-invoice";
 import { canTransition } from "@/features/campaigns/status";
 import { BRAND_WITHOUT_STRIPE_CUSTOMER_MESSAGE } from "@/features/campaigns/stripe-customer-gate";
+import {
+  getStripeInvoice,
+  voidStripeInvoice,
+} from "@/features/invoices/stripe";
 import { db } from "@/lib/prisma";
 import { resolve } from "@/test/helpers";
 
@@ -274,6 +283,66 @@ describe("adminCreateCampaignAction", () => {
     expect(deleteInvoiceOrder).toBeLessThan(deleteCampaignOrder);
   });
 
+  describe("rolling back after the invoice was finalized", () => {
+    beforeEach(() => {
+      resolve(activateCampaign, {
+        kind: "failed",
+        reason: "Payout seeding failed",
+      });
+      resolve(db.invoice.findFirst, {
+        id: "inv_1",
+        stripeInvoiceId: "in_1",
+        stripeInvoiceStatus: "open",
+      });
+      resolve(getStripeInvoice, { id: "in_1", status: "open" });
+      resolve(voidStripeInvoice, { id: "in_1", status: "void" });
+      resolve(db.invoice.delete, {});
+    });
+
+    it("voids the open invoice with a stable key before deleting the campaign", async () => {
+      const result = await adminCreateCampaignAction({
+        brandId: "brd_1",
+        name: "Spring Drop",
+        status: "active",
+      });
+
+      expect(result).toEqual({ serverError: "Payout seeding failed" });
+      expect(voidStripeInvoice).toHaveBeenCalledWith(
+        "in_1",
+        "invoice-inv_1-create-and-activate-rollback-void",
+      );
+      expect(deleteDraftInvoicesForCampaign).not.toHaveBeenCalled();
+      expect(db.invoice.delete).toHaveBeenCalledWith({
+        where: { id: "inv_1" },
+      });
+      expect(db.campaign.delete).toHaveBeenCalledWith({
+        where: { id: "cmp_1" },
+      });
+      const voidOrder =
+        vi.mocked(voidStripeInvoice).mock.invocationCallOrder[0];
+      const deleteRowOrder = vi.mocked(db.invoice.delete).mock
+        .invocationCallOrder[0];
+      const deleteCampaignOrder = vi.mocked(db.campaign.delete).mock
+        .invocationCallOrder[0];
+      expect(voidOrder).toBeLessThan(deleteRowOrder);
+      expect(deleteRowOrder).toBeLessThan(deleteCampaignOrder);
+    });
+
+    it("keeps the draft delete path when the Stripe invoice is still a draft", async () => {
+      resolve(getStripeInvoice, { id: "in_1", status: "draft" });
+
+      await adminCreateCampaignAction({
+        brandId: "brd_1",
+        name: "Spring Drop",
+        status: "active",
+      });
+
+      expect(voidStripeInvoice).not.toHaveBeenCalled();
+      expect(deleteDraftInvoicesForCampaign).toHaveBeenCalledWith("cmp_1");
+      expect(db.campaign.delete).toHaveBeenCalled();
+    });
+  });
+
   it("converts line items and the platform fee to cents on create", async () => {
     await adminCreateCampaignAction({
       brandId: "brd_1",
@@ -427,6 +496,30 @@ describe("adminUpdateCampaignAction", () => {
     expect(result).toEqual({ serverError: "Campaign not found" });
     expect(db.$transaction).not.toHaveBeenCalled();
     expect(ensureDraftInvoice).not.toHaveBeenCalled();
+  });
+
+  it("refuses a draft save while activation holds a fresh claim, before touching Stripe", async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(NOW);
+    resolve(
+      db.campaign.findUnique,
+      existingDraftCampaign({
+        activationStartedAt: new Date(NOW.getTime() - 60_000),
+      }),
+    );
+
+    const result = await adminUpdateCampaignAction({
+      id: "cmp_1",
+      brandId: "brd_1",
+      data: { name: "Renamed" },
+    });
+    vi.useRealTimers();
+
+    expect(result).toEqual({
+      serverError: "This campaign is being activated. Try again in a moment.",
+    });
+    expect(ensureDraftInvoice).not.toHaveBeenCalled();
+    expect(db.$transaction).not.toHaveBeenCalled();
   });
 
   it("maps locked to the void-the-invoice error", async () => {

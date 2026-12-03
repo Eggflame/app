@@ -223,7 +223,8 @@ The Stripe account needs Connect enabled with Custom connected accounts in test 
 | `converted-currency-settlement.contract.test.ts` | Splitting a converted GBP invoice with 21% tax gives creators the net share, not the VAT-inclusive received amount (#567). |
 | `converted-currency-tax.contract.test.ts` | A GBP invoice with 21% exclusive tax settles the tax-inclusive total in the platform currency (#567). |
 | `void-after-transfer.contract.test.ts` | Stripe voids an open invoice after a transfer from balance. The transfer stays and is not reversed, so the app must guard before it calls void (#572). |
-| `test-clock.contract.test.ts` | Records whether advancing a test clock finalizes a one-off draft with `auto_advance: true`. It logs the result and asserts nothing. |
+| `test-clock.contract.test.ts` | Advancing a test clock two hours finalizes a one-off draft with `auto_advance: true` to `open`. |
+| `activation.contract.test.ts` | A finalized invoice reads `open`, not `draft`, so the activation guard sees live status (#573). Voiding a just-finalized invoice leaves it `void`. |
 
 ### Verified Stripe behavior
 

@@ -16,6 +16,7 @@ import {
   getAdminCampaignById,
   getCampaignForDraftInvoice,
   getCampaignWithBrand,
+  isActivationInFlight,
   updateCampaign,
 } from "@/features/campaigns/db";
 import {
@@ -41,15 +42,59 @@ import {
   brandHasStripeCustomer,
 } from "@/features/campaigns/stripe-customer-gate";
 import { getCreatorsVatByIds } from "@/features/creators/db";
-import { deleteInvoicesByCampaignId } from "@/features/invoices/db";
+import {
+  deleteInvoiceById,
+  deleteInvoicesByCampaignId,
+  getLiveInvoiceForCampaign,
+} from "@/features/invoices/db";
 import {
   dueDateFor,
   paymentTermsDaysFor,
 } from "@/features/invoices/payment-terms";
+import {
+  getStripeInvoice,
+  voidStripeInvoice,
+} from "@/features/invoices/stripe";
 import { countPayoutsByCampaignId } from "@/features/payouts/db";
 import { logger } from "@/lib/logger";
 import { toCents } from "@/lib/money";
 import { ActionError, adminActionClient } from "@/lib/safe-action";
+import { stripeIdempotencyKey } from "@/lib/stripe-idempotency";
+
+const CAMPAIGN_BEING_ACTIVATED_MESSAGE =
+  "This campaign is being activated. Try again in a moment.";
+
+/**
+ * Removes the Stripe invoice of a campaign whose create-and-activate failed.
+ * A draft is deleted. An invoice that was already finalized is voided and its
+ * mirror row dropped, so the campaign can be deleted and no open invoice is
+ * left behind in Stripe.
+ */
+async function removeInvoiceOfFailedCreate(campaignId: string) {
+  const live = await getLiveInvoiceForCampaign(campaignId);
+  const stripeInvoice = live
+    ? await getStripeInvoice(live.stripeInvoiceId)
+    : null;
+
+  if (live && stripeInvoice && stripeInvoice.status !== "draft") {
+    if (stripeInvoice.status === "open") {
+      await voidStripeInvoice(
+        live.stripeInvoiceId,
+        stripeIdempotencyKey("invoice", live.id, {
+          step: "create-and-activate-rollback-void",
+        }),
+      );
+    } else {
+      throw new Error(
+        `Invoice is ${stripeInvoice.status} and cannot be voided`,
+      );
+    }
+    await deleteInvoiceById(live.id);
+    return;
+  }
+
+  await deleteDraftInvoicesForCampaign(campaignId);
+}
 
 export const adminCreateCampaignAction = adminActionClient
   .inputSchema(createCampaignSchema.extend({ brandId: z.string() }))
@@ -95,11 +140,11 @@ export const adminCreateCampaignAction = adminActionClient
 
       if (result.kind === "failed") {
         try {
-          await deleteDraftInvoicesForCampaign(campaign.id);
+          await removeInvoiceOfFailedCreate(campaign.id);
         } catch (error) {
           logger.error(
             { error, campaignId: campaign.id },
-            "Failed to delete the Stripe draft invoice while rolling back a failed create-and-activate",
+            "Failed to remove the Stripe invoice while rolling back a failed create-and-activate",
           );
         }
         await deleteCampaignById(campaign.id);
@@ -307,6 +352,9 @@ export const adminUpdateCampaignAction = adminActionClient
     });
 
     if (existing.status === "draft") {
+      if (isActivationInFlight(existing)) {
+        throw new ActionError(CAMPAIGN_BEING_ACTIVATED_MESSAGE);
+      }
       await syncDraftInvoiceForUpdate(existing, {
         brandId: parsedInput.brandId,
         data,
@@ -321,6 +369,9 @@ export const adminUpdateCampaignAction = adminActionClient
 
     if (result.kind === "not_found") {
       throw new ActionError("Campaign not found");
+    }
+    if (result.kind === "activating") {
+      throw new ActionError(CAMPAIGN_BEING_ACTIVATED_MESSAGE);
     }
     if (result.kind === "campaign_locked") {
       throw new ActionError(LOCKED_CAMPAIGN_MESSAGE);

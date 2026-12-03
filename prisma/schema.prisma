@@ -248,23 +248,24 @@ model Channel {
 }
 
 model Campaign {
-  id                 String         @id @default(auto()) @map("_id") @db.ObjectId
-  name               String
-  brief              String?
-  internalNotes      String? // admin-only, never surfaced on invoices or emails
-  referenceId        String?
-  status             CampaignStatus @default(draft)
-  currency           String         @default("EUR") // snapshotted from Brand.currency at creation; never mutated
-  platformFeeAmount  Int            @default(0) // Eggflame platform fee in cents, campaign currency
-  platformFeePercent Float? // percentage of the line item subtotal; null means the fee is a fixed amount
-  paymentTermsDays   Int? // invoice payment terms in days; null means use the brand's terms
-  createdAt          DateTime       @default(now())
-  updatedAt          DateTime       @updatedAt
-  activatedAt        DateTime? // set on draft → active flip
-  completedAt        DateTime? // set on active → completed flip
-  cancelledAt        DateTime? // set on active → cancelled flip
-  archivedAt         DateTime? // null or missing means current
-  targetDate         DateTime? // target go-live date, UTC day
+  id                  String         @id @default(auto()) @map("_id") @db.ObjectId
+  name                String
+  brief               String?
+  internalNotes       String? // admin-only, never surfaced on invoices or emails
+  referenceId         String?
+  status              CampaignStatus @default(draft)
+  currency            String         @default("EUR") // snapshotted from Brand.currency at creation; never mutated
+  platformFeeAmount   Int            @default(0) // Eggflame platform fee in cents, campaign currency
+  platformFeePercent  Float? // percentage of the line item subtotal; null means the fee is a fixed amount
+  paymentTermsDays    Int? // invoice payment terms in days; null means use the brand's terms
+  createdAt           DateTime       @default(now())
+  updatedAt           DateTime       @updatedAt
+  activatedAt         DateTime? // set on draft → active flip
+  activationStartedAt DateTime? // claim held while activation runs; null or missing means no activation in flight
+  completedAt         DateTime? // set on active → completed flip
+  cancelledAt         DateTime? // set on active → cancelled flip
+  archivedAt          DateTime? // null or missing means current
+  targetDate          DateTime? // target go-live date, UTC day
 
   brandId String @db.ObjectId
   brand   Brand  @relation(fields: [brandId], references: [id])
@@ -327,12 +328,12 @@ model Deliverable {
 /// One short link per deliverable. Counters live here, not on `Deliverable`,
 /// so the redirect service can increment them atomically on its own collection.
 model TrackedLink {
-  id                 String    @id @default(auto()) @map("_id") @db.ObjectId
-  slug               String    @unique
+  id                 String   @id @default(auto()) @map("_id") @db.ObjectId
+  slug               String   @unique
   destinationUrl     String
-  clickCount         Int       @default(0)
-  filteredClickCount Int       @default(0)
-  createdAt          DateTime  @default(now())
+  clickCount         Int      @default(0)
+  filteredClickCount Int      @default(0)
+  createdAt          DateTime @default(now())
 
   deliverableId String      @unique @db.ObjectId
   deliverable   Deliverable @relation(fields: [deliverableId], references: [id], onDelete: Cascade)
