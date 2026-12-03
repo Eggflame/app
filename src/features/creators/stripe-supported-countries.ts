@@ -1,6 +1,6 @@
 import { COUNTRIES, type CountryOption } from "@/config/countries";
 
-// ISO-3166 alpha-2 codes (uppercase to match `world-countries` cca2) for
+// ISO-3166 alpha-2 codes (uppercase, as in `COUNTRIES`) for
 // countries where Stripe Connect supports the Accounts v2 API. Extend as
 // Stripe adds support; sourced from Stripe's "Connect availability" reference.
 export const STRIPE_CONNECT_COUNTRY_CODES = [

@@ -85,3 +85,9 @@ export function createDraftStore(options?: {
     },
   };
 }
+
+export const draftStore = createDraftStore();
+
+export function clearRichTextDraft(key: string): void {
+  draftStore.clear(key);
+}

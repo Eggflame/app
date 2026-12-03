@@ -12,7 +12,7 @@ describe("STRIPE_CONNECT_COUNTRY_CODES", () => {
     );
   });
 
-  it("is uppercase ISO-3166 alpha-2 to match world-countries cca2", () => {
+  it("is uppercase ISO-3166 alpha-2 to match the country codes", () => {
     for (const code of STRIPE_CONNECT_COUNTRY_CODES) {
       expect(code).toMatch(/^[A-Z]{2}$/);
     }
