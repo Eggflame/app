@@ -8,6 +8,10 @@ import {
 } from "./channel-url";
 
 describe("buildChannelUrl", () => {
+  it("rejects a plain handle that cannot form a valid host", () => {
+    expect(buildChannelUrl("substack", "\u{10800}\u08c8")).toBeNull();
+  });
+
   it("builds the canonical URL for every known platform", () => {
     expect(buildChannelUrl("youtube", "arjancodes")).toBe(
       "https://youtube.com/@arjancodes",
