@@ -1,0 +1,258 @@
+import fc from "fast-check";
+import { describe, expect, it } from "vitest";
+import {
+  grossCents,
+  NL_VAT_RATE_PERCENT,
+  vatCents,
+} from "@/features/campaigns/invoice-totals";
+import {
+  netReceivedCents,
+  proportionalSplit,
+} from "@/features/payouts/settlement-math";
+import type { VatTreatment } from "@/features/self-billed-invoices/vat-treatment";
+import { estimateInCreatorCurrency } from "@/lib/fx-estimate";
+import { toCents, toMajor } from "@/lib/money";
+
+const RUNS = { numRuns: 200 };
+
+const cents = fc.integer({ min: 0, max: 10_000_000_000 });
+const signedCents = fc.integer({ min: -10_000_000_000, max: 10_000_000_000 });
+const treatment = fc.constantFrom<VatTreatment>(
+  "nl_vat",
+  "nl_vat_inclusive",
+  "reverse_charge",
+  "none",
+);
+
+describe("toCents and toMajor", () => {
+  it("round-trip every integer cent amount", () => {
+    fc.assert(
+      fc.property(signedCents, (value) => {
+        expect(toCents(toMajor(value))).toBe(value);
+      }),
+      RUNS,
+    );
+  });
+
+  it("round-trip every amount typed with at most two decimals", () => {
+    fc.assert(
+      fc.property(
+        fc
+          .tuple(
+            fc.integer({ min: 0, max: 10_000_000 }),
+            fc.integer({ min: 0, max: 99 }),
+          )
+          .map(([whole, fraction]) =>
+            Number(`${whole}.${String(fraction).padStart(2, "0")}`),
+          ),
+        (typed) => {
+          expect(toMajor(toCents(typed))).toBe(typed);
+        },
+      ),
+      RUNS,
+    );
+  });
+
+  it("always return an integer for a finite amount", () => {
+    fc.assert(
+      fc.property(fc.double({ min: -1e9, max: 1e9, noNaN: true }), (major) => {
+        expect(Number.isInteger(toCents(major))).toBe(true);
+      }),
+      RUNS,
+    );
+  });
+});
+
+describe("brand VAT", () => {
+  it("is never negative, never above the rate plus half a cent, and zero unless nl_vat", () => {
+    fc.assert(
+      fc.property(cents, treatment, (net, vatTreatment) => {
+        const vat = vatCents(net, vatTreatment);
+        expect(Number.isInteger(vat)).toBe(true);
+        expect(vat).toBeGreaterThanOrEqual(0);
+        if (vatTreatment !== "nl_vat") {
+          expect(vat).toBe(0);
+        } else {
+          expect(
+            Math.abs(vat - (net * NL_VAT_RATE_PERCENT) / 100),
+          ).toBeLessThanOrEqual(0.5);
+        }
+      }),
+      RUNS,
+    );
+  });
+
+  it("makes gross the net plus VAT and never below the net", () => {
+    fc.assert(
+      fc.property(cents, treatment, (net, vatTreatment) => {
+        expect(grossCents(net, vatTreatment)).toBe(
+          net + vatCents(net, vatTreatment),
+        );
+        expect(grossCents(net, vatTreatment)).toBeGreaterThanOrEqual(net);
+      }),
+      RUNS,
+    );
+  });
+
+  it("grows with the net amount", () => {
+    fc.assert(
+      fc.property(cents, cents, treatment, (a, b, vatTreatment) => {
+        const [low, high] = a <= b ? [a, b] : [b, a];
+        expect(grossCents(low, vatTreatment)).toBeLessThanOrEqual(
+          grossCents(high, vatTreatment),
+        );
+      }),
+      RUNS,
+    );
+  });
+});
+
+describe("FX estimate", () => {
+  it("is null for the same currency in any case and for a missing rate", () => {
+    fc.assert(
+      fc.property(
+        cents,
+        fc.constantFrom("EUR", "GBP", "USD", "eur", "Gbp"),
+        fc.double({ min: 0.01, max: 100, noNaN: true }),
+        (amount, currency, rate) => {
+          expect(
+            estimateInCreatorCurrency(
+              amount,
+              currency,
+              currency.toUpperCase(),
+              rate,
+            ),
+          ).toBeNull();
+          expect(
+            estimateInCreatorCurrency(amount, currency, "JPY", null),
+          ).toBeNull();
+        },
+      ),
+      RUNS,
+    );
+  });
+
+  it("returns a non-negative integer that stays within half a cent of the exact conversion", () => {
+    fc.assert(
+      fc.property(
+        cents,
+        fc.double({ min: 0.01, max: 100, noNaN: true }),
+        (amount, rate) => {
+          const estimate = estimateInCreatorCurrency(
+            amount,
+            "EUR",
+            "USD",
+            rate,
+          );
+          expect(estimate).not.toBeNull();
+          expect(Number.isInteger(estimate)).toBe(true);
+          expect(estimate).toBeGreaterThanOrEqual(0);
+          expect(Math.abs((estimate ?? 0) - amount * rate)).toBeLessThanOrEqual(
+            0.5,
+          );
+        },
+      ),
+      RUNS,
+    );
+  });
+});
+
+describe("settlement split", () => {
+  const lines = fc.array(fc.integer({ min: 1, max: 5_000_000 }), {
+    minLength: 1,
+    maxLength: 12,
+  });
+
+  const settlement = fc
+    .record({
+      lines,
+      fee: fc.integer({ min: 0, max: 2_000_000 }),
+      treatment,
+      rate: fc.double({
+        min: 0.2,
+        max: 5,
+        noNaN: true,
+        noDefaultInfinity: true,
+      }),
+    })
+    .map(({ lines: lineAmounts, fee, treatment: vatTreatment, rate }) => {
+      const net = lineAmounts.reduce((sum, n) => sum + n, 0) + fee;
+      const gross = grossCents(net, vatTreatment);
+      const received = Math.round(gross * rate);
+      return { lineAmounts, net, gross, received };
+    });
+
+  it("never pays more than was received and never pays a negative share", () => {
+    fc.assert(
+      fc.property(settlement, ({ lineAmounts, net, gross, received }) => {
+        const netReceived = netReceivedCents({
+          receivedCents: received,
+          invoiceTotalCents: gross,
+          invoiceTotalExcludingTaxCents: net,
+        });
+        const shares = lineAmounts.map((line) =>
+          proportionalSplit({
+            receivedCents: netReceived,
+            brandInvoiceTotalCents: net,
+            lineItemBrandAmountCents: line,
+          }),
+        );
+
+        expect(netReceived).toBeGreaterThanOrEqual(0);
+        expect(netReceived).toBeLessThanOrEqual(received);
+        for (const share of shares) {
+          expect(share).toBeGreaterThanOrEqual(0);
+          expect(share).toBeLessThanOrEqual(netReceived);
+        }
+        expect(shares.reduce((sum, n) => sum + n, 0)).toBeLessThanOrEqual(
+          netReceived,
+        );
+      }),
+      RUNS,
+    );
+  });
+
+  it("leaves less than one cent per line item on the platform", () => {
+    fc.assert(
+      fc.property(settlement, ({ lineAmounts, net, received }) => {
+        const shares = lineAmounts.map((line) =>
+          proportionalSplit({
+            receivedCents: received,
+            brandInvoiceTotalCents: net,
+            lineItemBrandAmountCents: line,
+          }),
+        );
+        const leftover =
+          (received * lineAmounts.reduce((sum, n) => sum + n, 0)) / net -
+          shares.reduce((sum, n) => sum + n, 0);
+
+        expect(leftover).toBeGreaterThanOrEqual(-1e-6);
+        expect(leftover).toBeLessThan(lineAmounts.length);
+      }),
+      RUNS,
+    );
+  });
+
+  it("pays a bigger line at least as much as a smaller one", () => {
+    fc.assert(
+      fc.property(
+        fc.integer({ min: 0, max: 1_000_000_000 }),
+        fc.integer({ min: 1, max: 5_000_000 }),
+        fc.integer({ min: 0, max: 5_000_000 }),
+        fc.integer({ min: 0, max: 5_000_000 }),
+        (received, total, a, b) => {
+          const small = Math.min(a, b, total);
+          const big = Math.min(Math.max(a, b), total);
+          const split = (line: number) =>
+            proportionalSplit({
+              receivedCents: received,
+              brandInvoiceTotalCents: total,
+              lineItemBrandAmountCents: line,
+            });
+          expect(split(small)).toBeLessThanOrEqual(split(big));
+        },
+      ),
+      RUNS,
+    );
+  });
+});

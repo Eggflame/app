@@ -56,6 +56,24 @@ The actor those guards read is mutable module state in [`src/test/actor.ts`](../
 
 The service takes its Mongo lookup as an argument, so the suite exercises the real Hono app through `app.request()` with a `Map`-backed fake and never needs a live database. The invariant worth protecting there is not the happy-path 302 but that *every* response path stays cookie-free and script-free, so the assertion is applied to the whole route table (redirect, 404, `/health`, `/favicon.ico`, `/robots.txt`) rather than to the redirect alone.
 
+### Property and model tests
+
+fast-check is a dev dependency of the root package and of `services/redirect/`. Property suites are named `*.property.test.ts` and sit next to the code they cover. `src/features/campaigns/lifecycle.model.test.ts` is the one stateful model test. It runs random command sequences (activate, approve, unapprove, pay, void, archive, unarchive, cancel, release with a Stripe outcome, complete check) against a small in-memory app built on the real pure functions, and compares each step with a plain spec of the rules in [`docs/domain/campaigns.md`](../domain/campaigns.md) and [`docs/domain/billing.md`](../domain/billing.md). Rules with no pure function (the void and cancel guards, the transfer key step, adopting a transfer from an earlier attempt) are modelled from those docs, so a change to them needs a change to the model too.
+
+Rules for these suites:
+
+- They run offline inside `pnpm test`, with `numRuns` between 100 and 300 per property, so the whole set stays at a few seconds.
+- Test the domain a rule really covers. The comparator suite feeds only the inputs the table can produce, and a gap found outside that domain is a named `it.fails`, not a silent filter.
+- A property that finds a real bug is not fixed in the test commit. Mark it `it.fails` with the counterexample in the name, and open an issue. Vitest then flags the test when someone fixes the bug, so the marker gets removed.
+
+To replay a failure, copy `seed` and `path` from the fast-check report into the `fc.assert` options of that property:
+
+```ts
+fc.assert(property, { seed: 1809259779, path: "41:0:1", endOnFailure: true });
+```
+
+`path` jumps straight to the shrunk counterexample. Drop both once the bug is fixed. To pin one input for ever, add it as `examples: [[...]]` in the same options.
+
 ## End-to-end tests (Playwright)
 
 **Config:** [`playwright.config.ts`](../../playwright.config.ts). `pnpm test:e2e` is the whole story: no local MongoDB, no Stripe account, no env file needed.
