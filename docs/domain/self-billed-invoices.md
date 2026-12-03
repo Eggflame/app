@@ -94,6 +94,7 @@ Dated domain decisions that govern creator self-billing and VAT treatment:
 - **2026-04-29 — Individual creators accepted at 0% VAT:** Creators without a business or tax ID are accepted as individuals and receive `none` VAT treatment (no tax added).
 - **2026-04-29 — Explicit self-billing agreement during onboarding:** Creators must accept self-billing terms during onboarding giving Eggflame permission to issue invoices on their behalf (`#590`).
 - **2026-05-28 — Three-tier creator VAT:** Dutch VAT-registered businesses receive 21% NL VAT, non-Dutch EU VAT-registered businesses receive reverse charge (`0%`), and individuals or non-EU creators receive no tax.
+- **2026-09-16 — Creator line-item amounts are negotiated ex-VAT:** Dutch 21% VAT is added on top of the agreed line-item amount rather than subtracted from it, except when manually linking an existing transfer with the VAT-inclusive flag (`nl_vat_inclusive`).
 - **2026-12-03 — VAT treatment evaluated at payout release:** Creator VAT treatment is derived from the creator's current Stripe account state at payout release time rather than snapshotted at campaign activation.
 - **2026-12-03 — No separate KOR exemption toggle:** Dutch VAT-registered creators follow the standard `nl_vat` treatment without a separate KOR toggle in the app.
 
