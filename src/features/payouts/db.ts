@@ -4,6 +4,8 @@ import { isPayoutReleased } from "@/features/payouts/transfer-state";
 import {
   creatorVatSelect,
   deriveVatTreatment,
+  isVatTreatment,
+  type VatTreatment,
 } from "@/features/self-billed-invoices/vat-treatment";
 import { db } from "@/lib/prisma";
 
@@ -569,13 +571,25 @@ export async function claimPayoutTransfer(
     creatorCurrency: string | null;
     creatorCurrencyAmount: number | null;
   },
+  vatTreatmentOverride?: VatTreatment,
 ): Promise<boolean> {
+  if (
+    vatTreatmentOverride !== undefined &&
+    !isVatTreatment(vatTreatmentOverride)
+  ) {
+    throw new Error(`"${vatTreatmentOverride}" is not a VAT treatment`);
+  }
   const { count } = await db.payout.updateMany({
     where: {
       id: payoutId,
       OR: [{ stripeTransferId: null }, { stripeTransferId: { isSet: false } }],
     },
-    data: { stripeTransferId, ...transferFields, ...fxFields },
+    data: {
+      stripeTransferId,
+      ...transferFields,
+      ...fxFields,
+      ...(vatTreatmentOverride && { vatTreatmentOverride }),
+    },
   });
   if (count === 0) return false;
 
@@ -599,7 +613,18 @@ export async function releasePayoutTransferClaim(
       stripeTransferCreatedAt: null,
       creatorCurrency: null,
       creatorCurrencyAmount: null,
+      vatTreatmentOverride: null,
     },
+  });
+}
+
+export async function setPayoutCreatorSettlement(
+  payoutId: string,
+  fxFields: { creatorCurrency: string; creatorCurrencyAmount: number },
+) {
+  return await db.payout.update({
+    where: { id: payoutId },
+    data: fxFields,
   });
 }
 

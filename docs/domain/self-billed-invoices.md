@@ -19,6 +19,11 @@ When the Stripe Transfer succeeds but the invoice step fails, `Payout.selfBillin
 1. Asserts `selfBillingStatus === "failed"` AND `stripeTransferId` is set, so the Transfer is never re-run.
 2. Delegates to `issueForPayout` (`src/features/self-billed-invoices/issue-for-payout.ts`). This is double-click safe: idempotency keys are derived from `payoutId` (issuance steps) and `creatorId` (buyer customer), so a repeated call replays cached Stripe successes and resumes at the first step that never reached Stripe, rather than re-executing everything.
 
+Two payout fields keep a retry equal to the first try:
+
+- **Creator settlement.** A payout can hold a `stripeTransferId` without `creatorCurrencyAmount` / `creatorCurrency` (a webhook linked the transfer first, or the app crashed before the release flow wrote them). Every issuance, first try or retry, re-reads the transfer from Stripe with `destination_payment` expanded (`readCreatorSettlement`), writes both fields on the payout, then issues. If Stripe cannot give the settlement, issuance fails with that reason and the payout stays `failed` and retryable.
+- **VAT treatment override.** `Payout.vatTreatmentOverride` holds a treatment forced at link time (the admin "amount includes VAT" flag, or `--nl-vat` in `script:link-transfer`). The claim writes it together with the transfer. Every issuance for the payout uses it instead of deriving the treatment; an explicit treatment passed by the caller wins. Without an override the treatment is derived as before. Releasing a failed claim clears it. A changed treatment on a retry would change the invoice params and clash with the cached Stripe idempotency keys.
+
 Code comments in `admin-retry.ts` link back to this heading by name - keep it exactly "Failure recovery" if this file moves again.
 
 ## Draft first (scripts only)

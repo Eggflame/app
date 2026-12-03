@@ -6,10 +6,16 @@ vi.mock("@/features/creators/buyer-customer", () => ({
 
 vi.mock("@/features/payouts/db", () => ({
   getPayoutForIssuance: vi.fn(),
+  setPayoutCreatorSettlement: vi.fn(),
   setPayoutSelfBillingStatus: vi.fn(),
 }));
 
+vi.mock("@/features/payouts/settlement", () => ({
+  readCreatorSettlement: vi.fn(),
+}));
+
 vi.mock("@/features/payouts/stripe", () => ({
+  getStripeTransferWithDestinationPayment: vi.fn(),
   tagTransferWithSelfBilledInvoice: vi.fn(),
 }));
 
@@ -32,9 +38,14 @@ vi.mock("@/lib/logger");
 import { ensurePlatformBuyerCustomer } from "@/features/creators/buyer-customer";
 import {
   getPayoutForIssuance,
+  setPayoutCreatorSettlement,
   setPayoutSelfBillingStatus,
 } from "@/features/payouts/db";
-import { tagTransferWithSelfBilledInvoice } from "@/features/payouts/stripe";
+import { readCreatorSettlement } from "@/features/payouts/settlement";
+import {
+  getStripeTransferWithDestinationPayment,
+  tagTransferWithSelfBilledInvoice,
+} from "@/features/payouts/stripe";
 import { getPlatform } from "@/features/platform/db";
 import { resolve } from "@/test/helpers";
 import { findSelfBilledInvoiceByPayoutId } from "./db";
@@ -112,6 +123,154 @@ beforeEach(() => {
 });
 
 describe("issueForPayout", () => {
+  describe("missing creator settlement", () => {
+    const transfer = { id: "tr_1", destination_payment: { id: "py_1" } };
+
+    beforeEach(() => {
+      resolve(
+        getPayoutForIssuance,
+        loadedPayout({ creatorCurrency: null, creatorCurrencyAmount: null }),
+      );
+      resolve(getStripeTransferWithDestinationPayment, transfer);
+      resolve(readCreatorSettlement, {
+        creatorAmountCents: 48_000,
+        creatorCurrency: "eur",
+        exchangeRate: 1,
+      });
+    });
+
+    it("reads the transfer from Stripe, persists the settlement and issues in it", async () => {
+      await issueForPayout({ payoutId: "po_1" });
+
+      expect(getStripeTransferWithDestinationPayment).toHaveBeenCalledWith(
+        "tr_1",
+      );
+      expect(readCreatorSettlement).toHaveBeenCalledWith({
+        transfer,
+        stripeAccountId: "acct_1",
+      });
+      expect(setPayoutCreatorSettlement).toHaveBeenCalledWith("po_1", {
+        creatorCurrency: "eur",
+        creatorCurrencyAmount: 48_000,
+      });
+      expect(issueSelfBilledInvoice).toHaveBeenCalledWith(
+        expect.objectContaining({
+          lineItem: expect.objectContaining({
+            amountCents: 48_000,
+            currency: "eur",
+          }),
+        }),
+      );
+      const [persisted] = vi.mocked(setPayoutCreatorSettlement).mock
+        .invocationCallOrder;
+      const [issued] = vi.mocked(issueSelfBilledInvoice).mock
+        .invocationCallOrder;
+      expect(persisted).toBeLessThan(issued ?? 0);
+    });
+
+    it("backfills for a draft too", async () => {
+      await draftForPayout({ payoutId: "po_1" });
+
+      expect(setPayoutCreatorSettlement).toHaveBeenCalledTimes(1);
+      expect(createSelfBilledInvoiceDraft).toHaveBeenCalledWith(
+        expect.objectContaining({
+          lineItem: expect.objectContaining({
+            amountCents: 48_000,
+            currency: "eur",
+          }),
+        }),
+      );
+    });
+
+    it("fails with a clear reason and writes nothing when Stripe cannot give the settlement", async () => {
+      vi.mocked(readCreatorSettlement).mockRejectedValue(
+        new Error("Transfer tr_1 is missing an expanded destination_payment"),
+      );
+
+      await expect(issueForPayout({ payoutId: "po_1" })).rejects.toThrow(
+        /could not read the creator settlement from Stripe transfer tr_1: .*destination_payment/,
+      );
+      expect(setPayoutCreatorSettlement).not.toHaveBeenCalled();
+      expect(issueSelfBilledInvoice).not.toHaveBeenCalled();
+    });
+
+    it("does not read Stripe when the payout already has its settlement", async () => {
+      resolve(getPayoutForIssuance, loadedPayout());
+
+      await issueForPayout({ payoutId: "po_1" });
+
+      expect(getStripeTransferWithDestinationPayment).not.toHaveBeenCalled();
+      expect(setPayoutCreatorSettlement).not.toHaveBeenCalled();
+    });
+  });
+
+  describe("VAT treatment", () => {
+    it("issues with the stored override on a retry that passes no treatment", async () => {
+      resolve(
+        getPayoutForIssuance,
+        loadedPayout({
+          vatTreatmentOverride: "nl_vat_inclusive",
+          lineItem: {
+            description: "Reel post",
+            creator: {
+              id: "cr_1",
+              stripeAccountId: "acct_1",
+              stripeBuyerCustomerId: "cus_buyer_1",
+              taxIdTypes: ["eu_vat"],
+              taxCountry: "NL",
+            },
+          },
+        }),
+      );
+
+      await issueForPayout({ payoutId: "po_1" });
+
+      expect(issueSelfBilledInvoice).toHaveBeenCalledWith({
+        payout: { id: "po_1" },
+        campaign: { id: "cmp_1", referenceId: "REF-1", name: "Spring Drop" },
+        creator: {
+          id: "cr_1",
+          stripeAccountId: "acct_1",
+          taxIdTypes: ["eu_vat"],
+          taxCountry: "NL",
+        },
+        lineItem: {
+          description: "Reel post",
+          amountCents: 50_000,
+          currency: "EUR",
+        },
+        buyerCustomerId: "cus_buyer_1",
+        vatTreatment: "nl_vat_inclusive",
+      });
+    });
+
+    it("applies the stored override to a draft", async () => {
+      resolve(
+        getPayoutForIssuance,
+        loadedPayout({ vatTreatmentOverride: "nl_vat_inclusive" }),
+      );
+
+      await draftForPayout({ payoutId: "po_1" });
+
+      expect(createSelfBilledInvoiceDraft).toHaveBeenCalledWith(
+        expect.objectContaining({ vatTreatment: "nl_vat_inclusive" }),
+      );
+    });
+
+    it("leaves the treatment to derivation when the payout has no override", async () => {
+      resolve(
+        getPayoutForIssuance,
+        loadedPayout({ vatTreatmentOverride: null }),
+      );
+
+      await issueForPayout({ payoutId: "po_1" });
+
+      expect(issueSelfBilledInvoice).toHaveBeenCalledWith(
+        expect.objectContaining({ vatTreatment: undefined }),
+      );
+    });
+  });
+
   it("returns successfully and keeps status issued when transfer-tagging fails (tag is metadata-only)", async () => {
     vi.mocked(tagTransferWithSelfBilledInvoice).mockRejectedValue(
       new Error("Stripe is down"),
@@ -140,18 +299,6 @@ describe("issueForPayout", () => {
     expect(ensurePlatformBuyerCustomer).not.toHaveBeenCalled();
     expect(issueSelfBilledInvoice).not.toHaveBeenCalled();
     expect(setPayoutSelfBillingStatus).not.toHaveBeenCalled();
-  });
-
-  it("throws if creator-side settlement amount/currency is missing", async () => {
-    resolve(
-      getPayoutForIssuance,
-      loadedPayout({ creatorCurrencyAmount: null }),
-    );
-
-    await expect(issueForPayout({ payoutId: "po_1" })).rejects.toThrow(
-      /settlement/,
-    );
-    expect(ensurePlatformBuyerCustomer).not.toHaveBeenCalled();
   });
 
   it("throws if Platform settings are missing", async () => {

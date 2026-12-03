@@ -39,14 +39,18 @@ function customFieldsForReference(
  * dashboard deletion via the invoice.deleted webhook), which would hand back
  * a dead invoice id and block saves for a day. A duplicate draft from a
  * partial failure is a harmless unbilled orphan; a replayed dead id is not.
+ *
+ * The one exception is the replacement invoice, which passes an
+ * `idempotencyKey`: it is created and finalized in a single request, so a
+ * retry must reuse the same Stripe invoice and invoice item, never bill twice.
  */
 export async function createStripeDraftInvoice(
   spec: StripeDraftInvoiceSpec,
+  idempotencyKey?: string,
 ): Promise<Stripe.Invoice> {
   const currency = spec.currency.toLowerCase();
   const customFields = customFieldsForReference(spec.reference);
-
-  const invoice = await stripe.invoices.create({
+  const params: Stripe.InvoiceCreateParams = {
     customer: spec.stripeCustomerId,
     currency,
     collection_method: "send_invoice",
@@ -56,15 +60,28 @@ export async function createStripeDraftInvoice(
     ...(customFields && { custom_fields: customFields }),
     ...(spec.taxRateId && { default_tax_rates: [spec.taxRateId] }),
     ...(spec.footer && { footer: spec.footer }),
-  });
-
-  await stripe.invoiceItems.create({
+  };
+  const itemParams = (invoiceId: string): Stripe.InvoiceItemCreateParams => ({
     customer: spec.stripeCustomerId,
-    invoice: invoice.id,
+    invoice: invoiceId,
     amount: spec.amountCents,
     currency,
     description: spec.description,
   });
+
+  const invoice = idempotencyKey
+    ? await stripe.invoices.create(params, {
+        idempotencyKey: `${idempotencyKey}-create`,
+      })
+    : await stripe.invoices.create(params);
+
+  if (idempotencyKey) {
+    await stripe.invoiceItems.create(itemParams(invoice.id), {
+      idempotencyKey: `${idempotencyKey}-item`,
+    });
+  } else {
+    await stripe.invoiceItems.create(itemParams(invoice.id));
+  }
 
   return await stripe.invoices.retrieve(invoice.id);
 }

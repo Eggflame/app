@@ -1,11 +1,18 @@
 import { isEuCountry } from "@/config/eu-countries";
 import type { Prisma } from "@/generated/prisma/client";
 
-export type VatTreatment =
-  | "nl_vat"
-  | "nl_vat_inclusive"
-  | "reverse_charge"
-  | "none";
+export const VAT_TREATMENTS = [
+  "nl_vat",
+  "nl_vat_inclusive",
+  "reverse_charge",
+  "none",
+] as const;
+
+export type VatTreatment = (typeof VAT_TREATMENTS)[number];
+
+export function isVatTreatment(value: string): value is VatTreatment {
+  return (VAT_TREATMENTS as readonly string[]).includes(value);
+}
 
 export const creatorVatSelect = {
   taxIdTypes: true,

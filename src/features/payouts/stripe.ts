@@ -154,6 +154,14 @@ function toCurrencyRecord(
   return record;
 }
 
+export async function getStripeTransferWithDestinationPayment(
+  transferId: string,
+): Promise<Stripe.Transfer> {
+  return await stripe.transfers.retrieve(transferId, {
+    expand: ["destination_payment"],
+  });
+}
+
 export async function getStripeBalanceTransaction(
   balanceTransactionId: string,
   options?: { stripeAccountId?: string },
