@@ -315,6 +315,18 @@ describe("brand invoices", () => {
     expect(invoice.status_transitions.paid_at).toBeTruthy();
   });
 
+  it("seeds a voided invoice", async () => {
+    const customerId = await client.seedCustomer();
+    const invoiceId = await client.seedInvoice({
+      customer: customerId,
+      status: "void",
+    });
+
+    const invoice = await stripe.invoices.retrieve(invoiceId);
+    expect(invoice.status).toBe("void");
+    expect(invoice.status_transitions.voided_at).toBeTruthy();
+  });
+
   it("refuses to seed an invoice for an unknown customer", async () => {
     await expect(
       client.seedInvoice({ customer: "cus_missing" }),

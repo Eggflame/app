@@ -1,3 +1,4 @@
+import { canIssueReplacementInvoice } from "@/features/campaigns/replacement-gate";
 import type { CampaignStatus } from "@/features/campaigns/status";
 import { willAutoRelease } from "./derive-row-action";
 import type { InvoiceSummary, SettlementRow } from "./types";
@@ -6,7 +7,7 @@ export type NextAction =
   | { kind: "cancelled" }
   | { kind: "activate-draft"; disabled: boolean }
   | { kind: "invoice-missing" }
-  | { kind: "invoice-unresolvable" }
+  | { kind: "invoice-unresolvable"; replaceable: boolean }
   | { kind: "self-billed-failed"; payoutId: string; creatorName: string }
   | {
       kind: "release-payouts";
@@ -59,7 +60,15 @@ export function deriveNextAction({
   if (!invoice) return { kind: "invoice-missing" };
 
   if (invoiceStatus === "uncollectible" || invoiceStatus === "void") {
-    return { kind: "invoice-unresolvable" };
+    return {
+      kind: "invoice-unresolvable",
+      replaceable: canIssueReplacementInvoice({
+        status: campaignStatus,
+        archived: locked,
+        hasReleasedPayout: rows.some((r) => r.payout?.transferId),
+        latestInvoiceStatus: invoiceStatus,
+      }).ok,
+    };
   }
 
   const pendingDeliverables = rows.filter(

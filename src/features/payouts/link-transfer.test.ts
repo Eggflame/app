@@ -343,6 +343,7 @@ describe("linkPayoutTransfer", () => {
         stripeTransferCreatedAt: new Date(0),
       },
       { creatorCurrency: "eur", creatorCurrencyAmount: 50_000 },
+      undefined,
     );
     expect(issueForPayout).toHaveBeenCalledWith({
       payoutId: "po_1",
@@ -356,6 +357,24 @@ describe("linkPayoutTransfer", () => {
     expect(tagged).toBeLessThan(issued ?? 0);
     expect(releasePayoutTransferClaim).not.toHaveBeenCalled();
     expect(setPayoutSelfBillingStatus).not.toHaveBeenCalled();
+  });
+
+  it("stores the inclusive VAT treatment on the payout in the claim", async () => {
+    await linkPayoutTransfer({ ...input, vatTreatment: "nl_vat_inclusive" });
+
+    expect(claimPayoutTransfer).toHaveBeenCalledWith(
+      "po_1",
+      "tr_1",
+      expect.anything(),
+      expect.anything(),
+      "nl_vat_inclusive",
+    );
+  });
+
+  it("stores no override when the link carries no treatment", async () => {
+    await linkPayoutTransfer(input);
+
+    expect(vi.mocked(claimPayoutTransfer).mock.calls[0]?.[4]).toBeUndefined();
   });
 
   it("passes the inclusive VAT treatment to issuance", async () => {

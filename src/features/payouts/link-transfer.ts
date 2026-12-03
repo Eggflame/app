@@ -155,6 +155,7 @@ export async function linkPayoutTransfer({
       creatorCurrency: settlement.creatorCurrency,
       creatorCurrencyAmount: settlement.creatorAmountCents,
     },
+    vatTreatment,
   );
   if (!claimed) {
     return {
