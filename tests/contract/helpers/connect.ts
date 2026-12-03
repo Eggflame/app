@@ -10,9 +10,11 @@ export async function createTransferableAccount() {
     default_currency: "eur",
     business_type: "individual",
     email: "contract-creator@example.com",
-    capabilities: { transfers: { requested: true } },
+    capabilities: {
+      card_payments: { requested: true },
+      transfers: { requested: true },
+    },
     tos_acceptance: {
-      service_agreement: "recipient",
       date: Math.floor(Date.now() / 1000),
       ip: "127.0.0.1",
     },

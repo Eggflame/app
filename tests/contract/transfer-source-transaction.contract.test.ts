@@ -42,7 +42,8 @@ describe("transfer from a card charge", () => {
     if (capped.ok) return;
     expect(capped.error.type).toBe("StripeInvalidRequestError");
     expect(capped.error.statusCode).toBe(400);
-    expect(capped.error.code).toBeTruthy();
+    expect(capped.error.code).toBeUndefined();
+    expect(capped.error.message).toMatch(/must not exceed the source amount/i);
 
     const uncapped = await tryTransfer({
       amount: OVER_CAP_AMOUNT,

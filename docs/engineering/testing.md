@@ -222,6 +222,15 @@ The Stripe account needs Connect enabled with Custom connected accounts in test 
 | `pending-invoice-items.contract.test.ts` | `pending_invoice_items_behavior: "include"` sweeps every pending item of the customer (#570). An item created with `invoice` stays on that draft. |
 | `converted-currency-tax.contract.test.ts` | A GBP invoice with 21% exclusive tax settles the tax-inclusive total in the platform currency (#567). |
 
+### Verified Stripe behavior
+
+First run on 2026-12-03 against an NL sandbox on API `2026-11-18.endive`:
+
+- An NL platform cannot use the `recipient` service agreement for an NL connected account. The test account uses the full agreement with `card_payments` and `transfers`.
+- A transfer over the card charge with `source_transaction` is refused with `StripeInvalidRequestError`, status 400, no `code`, and the message "Transfers using this transaction as a source must not exceed the source amount of €10.00." The same amount without `source_transaction` succeeds.
+- That refusal is stored under its idempotency key: the same request replays it with `idempotent-replayed: true`, and other parameters on the key get `idempotency_error`.
+- `pm_card_bypassPending` on a PaymentIntent did not reach the available EUR balance. A charge with `source: "tok_bypassPending"` did.
+
 ### Test clocks
 
 Not verified yet: whether a Stripe test clock advances a one-off invoice (for example past the one-hour auto-finalization). Do not rely on it until a contract test shows it. This section gets the result when someone runs that test.

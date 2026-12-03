@@ -12,6 +12,9 @@ import {
 import { tryTransfer } from "./helpers/transfer";
 
 const CHARGE_AMOUNT = 1000;
+
+const withoutRequestId = (message: string) =>
+  message.replace(/^\[req_\w+\]\s*/, "");
 const OVER_CAP_AMOUNT = 1500;
 
 describe("transfer idempotency", () => {
@@ -43,7 +46,9 @@ describe("transfer idempotency", () => {
     if (replay.ok) return;
     expect(replay.error.headers?.["idempotent-replayed"]).toBe("true");
     expect(replay.error.code).toBe(first.error.code);
-    expect(replay.error.message).toBe(first.error.message);
+    expect(withoutRequestId(replay.error.message)).toBe(
+      withoutRequestId(first.error.message),
+    );
 
     const changed = await tryTransfer({
       ...request,
