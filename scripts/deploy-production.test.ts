@@ -15,7 +15,10 @@ const git = (...args: string[]) =>
 
 const stub = (name: string, body: string) => {
   const path = join(bin, name);
-  writeFileSync(path, `#!/usr/bin/env bash\necho "${name} $*" >> "${calls}"\n${body}\n`);
+  writeFileSync(
+    path,
+    `#!/usr/bin/env bash\necho "${name} $*" >> "${calls}"\n${body}\n`,
+  );
   chmodSync(path, 0o755);
 };
 
