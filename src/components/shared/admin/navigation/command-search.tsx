@@ -61,9 +61,6 @@ export function CommandSearch() {
       <SidebarMenuButton tooltip="Search" onClick={() => setOpen(true)}>
         <Search />
         <span>Search…</span>
-        <kbd className="ml-auto pointer-events-none select-none rounded border border-border/60 bg-muted px-1.5 py-0.5 text-[10px] font-medium text-muted-foreground group-data-[collapsible=icon]:hidden">
-          ⌘K
-        </kbd>
       </SidebarMenuButton>
       <CommandDialog open={open} onOpenChange={setOpen}>
         <CommandInput placeholder="Type a command or search..." />
