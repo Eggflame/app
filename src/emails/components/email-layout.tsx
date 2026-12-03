@@ -53,7 +53,7 @@ export const EmailLayout = ({ previewText, children }: EmailLayoutProps) => {
       >
         <Head>
           <Font
-            fontFamily="Instrument Sans"
+            fontFamily="Inter"
             fallbackFontFamily={[...emailFallbackFonts]}
             webFont={{
               url: emailFontUrl,

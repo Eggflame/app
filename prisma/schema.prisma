@@ -198,7 +198,7 @@ model Creator {
   currency              String    @default("EUR")
   taxIdTypes            String[]
   taxCountry            String?
-  selfBillingAgreedAt   DateTime? @default(now())
+  selfBillingAgreedAt   DateTime?
   stripeBuyerCustomerId String?
   payoutMode            String    @default("manual")
   platformMetadata      Json?
