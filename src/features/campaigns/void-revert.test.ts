@@ -20,6 +20,7 @@ import { resolve } from "@/test/helpers";
 function setCampaign(
   overrides: {
     status?: string;
+    archivedAt?: Date | null;
     invoices?: { stripeInvoiceStatus: string | null }[];
     payouts?: { id: string; stripeTransferId?: string | null }[];
   } | null = {},
@@ -31,6 +32,7 @@ function setCampaign(
       : {
           id: "cmp_1",
           status: overrides.status ?? "active",
+          archivedAt: overrides.archivedAt ?? null,
           invoices: overrides.invoices ?? [{ stripeInvoiceStatus: "void" }],
           payouts: overrides.payouts ?? [{ id: "pay_1" }],
         },
@@ -49,6 +51,21 @@ beforeEach(() => {
 });
 
 describe("voidRevertCampaign", () => {
+  it("does not revert an archived campaign and warns", async () => {
+    setCampaign({ archivedAt: new Date("2026-07-01") });
+
+    const result = await voidRevertCampaign("cmp_1");
+
+    expect(result.kind).toBe("skipped");
+    expect(db.payout.deleteMany).not.toHaveBeenCalled();
+    expect(db.campaign.updateMany).not.toHaveBeenCalled();
+    expect(ensureDraftInvoice).not.toHaveBeenCalled();
+    expect(logger.warn).toHaveBeenCalledWith(
+      { campaignId: "cmp_1" },
+      expect.stringContaining("archived"),
+    );
+  });
+
   it("drops the pending payouts and flips the campaign back to draft", async () => {
     const result = await voidRevertCampaign("cmp_1");
 

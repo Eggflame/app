@@ -9,6 +9,7 @@ vi.mock("@/features/invoices/sync", () => ({
 }));
 
 import { cancelCampaign } from "@/features/campaigns/cancel";
+import { LOCKED_CAMPAIGN_MESSAGE } from "@/features/campaigns/lock";
 import { syncInvoiceFromStripe } from "@/features/invoices/sync";
 import { db } from "@/lib/prisma";
 import { stripe } from "@/lib/stripe";
@@ -34,6 +35,7 @@ function buildInvoice(overrides: Partial<InvoiceRow> = {}): InvoiceRow {
 function setCampaign(
   overrides: {
     status?: string;
+    archivedAt?: Date | null;
     invoices?: InvoiceRow[];
     payouts?: PayoutRow[];
   } = {},
@@ -47,6 +49,7 @@ function setCampaign(
   resolve(db.campaign.findUnique, {
     id: "cmp_1",
     status: overrides.status ?? "active",
+    archivedAt: overrides.archivedAt ?? null,
     invoices,
     payouts: overrides.payouts ?? [],
   });
@@ -66,6 +69,24 @@ function voidedStripeInvoice() {
     lines: { data: [{ description: "Spring Drop" }] },
   } as unknown as Stripe.Invoice;
 }
+
+describe("cancelCampaign", () => {
+  it("refuses an archived campaign before any Stripe or database write", async () => {
+    setCampaign({
+      archivedAt: new Date("2026-07-01"),
+      invoices: [buildInvoice()],
+      payouts: [{ id: "po_1", stripeTransferId: null }],
+    });
+
+    const result = await cancelCampaign("cmp_1");
+
+    expect(result).toEqual({ kind: "failed", reason: LOCKED_CAMPAIGN_MESSAGE });
+    expect(syncInvoiceFromStripe).not.toHaveBeenCalled();
+    expect(stripe.invoices.voidInvoice).not.toHaveBeenCalled();
+    expect(db.payout.deleteMany).not.toHaveBeenCalled();
+    expect(db.campaign.updateMany).not.toHaveBeenCalled();
+  });
+});
 
 describe("cancelCampaign", () => {
   beforeEach(() => {

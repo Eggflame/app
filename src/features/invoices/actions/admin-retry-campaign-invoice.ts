@@ -3,6 +3,10 @@
 import { z } from "zod";
 import { issueCampaignInvoice } from "@/features/campaigns/activate";
 import { getCampaignForActivation } from "@/features/campaigns/db";
+import {
+  isCampaignLocked,
+  LOCKED_CAMPAIGN_MESSAGE,
+} from "@/features/campaigns/lock";
 import { getLatestInvoiceForCampaign } from "@/features/invoices/db";
 import { dueDateFor } from "@/features/invoices/payment-terms";
 import { logger } from "@/lib/logger";
@@ -17,6 +21,10 @@ export const adminRetryCampaignInvoiceAction = adminActionClient
     if (!campaign) throw new ActionError("Campaign not found");
     if (campaign.status === "draft") {
       throw new ActionError("Activate the campaign to create its invoice");
+    }
+
+    if (isCampaignLocked(campaign)) {
+      throw new ActionError(LOCKED_CAMPAIGN_MESSAGE);
     }
 
     const existing = await getLatestInvoiceForCampaign(campaignId);

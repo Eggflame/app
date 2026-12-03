@@ -43,6 +43,17 @@ export async function voidRevertCampaign(
     };
   }
 
+  if (campaign.archivedAt) {
+    logger.warn(
+      { campaignId },
+      "Campaign is archived, so it was not reverted to draft after its invoice was voided",
+    );
+    return {
+      kind: "skipped",
+      reason: "Campaign is archived. Unarchive it to revert it to draft.",
+    };
+  }
+
   if (campaign.payouts.some((payout) => payout.stripeTransferId)) {
     return {
       kind: "failed",

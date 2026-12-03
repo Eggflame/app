@@ -34,6 +34,14 @@ export async function reconcileCampaign(campaignId: string): Promise<void> {
     return;
   }
 
+  if (context.archivedAt) {
+    logger.info(
+      { campaignId },
+      "reconcileCampaign: campaign is archived, skipping auto-release and auto-completion",
+    );
+    return;
+  }
+
   const invoicePaid = Boolean(await getPaidInvoiceForCampaign(campaignId));
 
   if (invoicePaid) {

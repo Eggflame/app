@@ -196,6 +196,7 @@ export const getCampaignReconciliationContext = async (campaignId: string) => {
     where: { id: campaignId },
     select: {
       status: true,
+      archivedAt: true,
       lineItems: {
         select: {
           deliverable: { select: { status: true } },

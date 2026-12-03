@@ -33,6 +33,7 @@ vi.mock("@/features/notifications/admin", () => ({
   emitAdminEvent: vi.fn(),
 }));
 
+import { LOCKED_CAMPAIGN_MESSAGE } from "@/features/campaigns/lock";
 import { emitAdminEvent } from "@/features/notifications/admin";
 import {
   claimPayoutTransfer,
@@ -62,7 +63,13 @@ function buildPayout(overrides: Record<string, unknown> = {}) {
     campaignId: "cmp_1",
     currency: "EUR",
     stripeTransferId: null,
-    campaign: { id: "cmp_1", name: "Spring Drop", currency: "EUR" },
+    campaign: {
+      id: "cmp_1",
+      name: "Spring Drop",
+      currency: "EUR",
+      status: "active",
+      archivedAt: null,
+    },
     lineItem: {
       amount: 50_000,
       creator: { id: "cr_1", stripeAccountId: ACCOUNT },
@@ -117,6 +124,40 @@ function expectNothingWritten() {
   expect(issueForPayout).not.toHaveBeenCalled();
   expect(setPayoutSelfBillingStatus).not.toHaveBeenCalled();
 }
+
+describe("campaign lock", () => {
+  it.each([
+    ["cancelled", { status: "cancelled", archivedAt: null }],
+    ["archived", { status: "active", archivedAt: new Date("2026-07-01") }],
+  ])(
+    "rejects a payout of a %s campaign before Stripe and the claim",
+    async (_label, lock) => {
+      resolve(
+        getPayoutForRelease,
+        buildPayout({
+          campaign: {
+            id: "cmp_1",
+            name: "Spring Drop",
+            currency: "EUR",
+            ...lock,
+          },
+        }),
+      );
+
+      const result = await linkPayoutTransfer(input);
+
+      expect(result).toEqual({
+        kind: "rejected",
+        payoutId: "po_1",
+        transferId: "tr_1",
+        reason: LOCKED_CAMPAIGN_MESSAGE,
+      });
+      expect(stripe.transfers.retrieve).not.toHaveBeenCalled();
+      expect(claimPayoutTransfer).not.toHaveBeenCalled();
+      expect(tagTransferWithPayout).not.toHaveBeenCalled();
+    },
+  );
+});
 
 describe("linkPayoutTransfer guards", () => {
   it("rejects a payout that does not exist", async () => {

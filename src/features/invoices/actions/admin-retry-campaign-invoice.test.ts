@@ -10,6 +10,7 @@ vi.mock("@/features/campaigns/activate", () => ({
 }));
 
 import { issueCampaignInvoice } from "@/features/campaigns/activate";
+import { LOCKED_CAMPAIGN_MESSAGE } from "@/features/campaigns/lock";
 import { adminRetryCampaignInvoiceAction } from "@/features/invoices/actions/admin-retry-campaign-invoice";
 import { logger } from "@/lib/logger";
 import { db } from "@/lib/prisma";
@@ -20,6 +21,7 @@ const NOW = new Date("2026-07-28T10:00:00.000Z");
 function setCampaign(
   overrides: Partial<{
     status: string;
+    archivedAt: Date | null;
     paymentTermsDays: number | null;
     brand: { stripeCustomerId: string | null; paymentTerms: number | null };
   }> = {},
@@ -27,6 +29,7 @@ function setCampaign(
   resolve(db.campaign.findUnique, {
     id: "cmp_1",
     status: "active",
+    archivedAt: null,
     brandId: "brand_1",
     paymentTermsDays: null,
     brand: {
@@ -85,6 +88,24 @@ describe("adminRetryCampaignInvoiceAction", () => {
     expect(db.invoice.findFirst).not.toHaveBeenCalled();
     expect(issueCampaignInvoice).not.toHaveBeenCalled();
   });
+
+  it.each([
+    ["cancelled", { status: "cancelled" }],
+    ["archived", { archivedAt: new Date("2026-07-01T00:00:00.000Z") }],
+  ])(
+    "refuses a %s campaign before any invoice work",
+    async (_label, overrides) => {
+      setCampaign(overrides);
+
+      const result = await adminRetryCampaignInvoiceAction({
+        campaignId: "cmp_1",
+      });
+
+      expect(result?.serverError).toBe(LOCKED_CAMPAIGN_MESSAGE);
+      expect(db.invoice.findFirst).not.toHaveBeenCalled();
+      expect(issueCampaignInvoice).not.toHaveBeenCalled();
+    },
+  );
 
   it("refuses when the campaign already has an invoice", async () => {
     resolve(db.invoice.findFirst, {

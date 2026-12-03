@@ -1,4 +1,8 @@
 import type Stripe from "stripe";
+import {
+  isCampaignLocked,
+  LOCKED_CAMPAIGN_MESSAGE,
+} from "@/features/campaigns/lock";
 import { emitAdminEvent } from "@/features/notifications/admin";
 import {
   claimPayoutTransfer,
@@ -74,6 +78,9 @@ export async function checkTransferLink({
     return reject(
       `This payout is already linked to transfer ${payout.stripeTransferId}`,
     );
+  }
+  if (isCampaignLocked(payout.campaign)) {
+    return reject(LOCKED_CAMPAIGN_MESSAGE);
   }
   const stripeAccountId = payout.lineItem?.creator?.stripeAccountId;
   if (!stripeAccountId) {

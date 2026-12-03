@@ -35,8 +35,12 @@ type LineItem = {
   payouts: { id: string; stripeTransferId: string | null }[];
 };
 
-function context(lineItems: LineItem[], status = "active") {
-  return { status, lineItems };
+function context(
+  lineItems: LineItem[],
+  status = "active",
+  archivedAt: Date | null = null,
+) {
+  return { status, archivedAt, lineItems };
 }
 
 function autoApproved(): LineItem {
@@ -71,6 +75,16 @@ describe("reconcileCampaign", () => {
     resolve(getCampaignReconciliationContext, null);
     await reconcileCampaign("cmp_missing");
     expect(getPaidInvoiceForCampaign).not.toHaveBeenCalled();
+    expect(releasePayout).not.toHaveBeenCalled();
+    expect(flipCampaignStatus).not.toHaveBeenCalled();
+  });
+
+  it("skips auto-release and auto-completion for an archived campaign", async () => {
+    setContext(context([autoApproved()], "active", new Date("2026-07-01")));
+    setInvoicePaid(true);
+
+    await reconcileCampaign("cmp_1");
+
     expect(releasePayout).not.toHaveBeenCalled();
     expect(flipCampaignStatus).not.toHaveBeenCalled();
   });
