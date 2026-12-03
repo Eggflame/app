@@ -1276,6 +1276,56 @@ describe("pending_invoice_items_behavior", () => {
     expect(invoice.amount_due).toBe(0);
   });
 
+  it("keeps interleaved drafts isolated when each item names its invoice", async () => {
+    const account = await client.seedConnectAccount({ verified: true });
+    const buyer = await stripe.customers.create(
+      { name: "Eggflame Platform" },
+      { stripeAccount: account },
+    );
+    const options = { stripeAccount: account };
+    const draft = () =>
+      stripe.invoices.create(
+        {
+          customer: buyer.id,
+          currency: "eur",
+          collection_method: "send_invoice",
+          days_until_due: 30,
+          pending_invoice_items_behavior: "exclude",
+        },
+        options,
+      );
+    const item = (invoice: string, amount: number) =>
+      stripe.invoiceItems.create(
+        { customer: buyer.id, invoice, amount, currency: "eur" },
+        options,
+      );
+
+    const draftA = await draft();
+    const draftB = await draft();
+    await item(draftA.id, 1000);
+    await item(draftB.id, 2500);
+
+    const a = await stripe.invoices.retrieve(draftA.id, {}, options);
+    const b = await stripe.invoices.retrieve(draftB.id, {}, options);
+    expect(a.amount_due).toBe(1000);
+    expect(b.amount_due).toBe(2500);
+    expect(a.lines.data).toHaveLength(1);
+    expect(b.lines.data).toHaveLength(1);
+  });
+
+  it("rejects an item that names an unknown invoice", async () => {
+    const customer = await stripe.customers.create({ name: "Brand" });
+
+    await expect(
+      stripe.invoiceItems.create({
+        customer: customer.id,
+        invoice: "in_missing",
+        amount: 100,
+        currency: "eur",
+      }),
+    ).rejects.toMatchObject({ statusCode: 400 });
+  });
+
   it("rejects an unknown behaviour value", async () => {
     const customer = await stripe.customers.create({ name: "Brand" });
 
