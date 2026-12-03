@@ -53,7 +53,13 @@ export function NavMain({
                   isActive={checkIsActive(item.url || "")}
                   asChild
                 >
-                  <Link href={item.url || ""} onClick={closeMobile}>
+                  <Link
+                    href={item.url || ""}
+                    onClick={closeMobile}
+                    aria-current={
+                      checkIsActive(item.url || "") ? "page" : undefined
+                    }
+                  >
                     {item.icon && <item.icon />}
                     <span>{item.title}</span>
                   </Link>
@@ -88,7 +94,13 @@ export function NavMain({
                           asChild
                           isActive={checkIsActive(subItem.url)}
                         >
-                          <Link href={subItem.url} onClick={closeMobile}>
+                          <Link
+                            href={subItem.url}
+                            onClick={closeMobile}
+                            aria-current={
+                              checkIsActive(subItem.url) ? "page" : undefined
+                            }
+                          >
                             <span>{subItem.title}</span>
                           </Link>
                         </SidebarMenuSubButton>

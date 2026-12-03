@@ -69,7 +69,11 @@ export function AppSidebar({ notifications, ...props }: AppSidebarProps) {
   return (
     <Sidebar collapsible="icon" {...props}>
       <SidebarHeader className="h-14 border-b border-sidebar-border px-4 py-2 flex flex-row items-center justify-between">
-        <Link href="/admin" className="w-fit flex items-center gap-2">
+        <Link
+          href="/admin"
+          aria-label="Eggflame home"
+          className="w-fit flex items-center gap-2"
+        >
           <Brand className="w-32 h-auto hover:brightness-110 transition-all duration-200" />
         </Link>
       </SidebarHeader>

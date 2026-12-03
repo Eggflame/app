@@ -66,7 +66,7 @@ export function NavUser({ children }: { children?: ReactNode }) {
               className="data-[state=open]:bg-sidebar-accent data-[state=open]:text-sidebar-accent-foreground"
             >
               <Avatar className="size-8">
-                <AvatarImage src={user.image || ""} alt={primaryLabel} />
+                <AvatarImage src={user.image || ""} alt="" />
                 <AvatarFallback className="bg-secondary text-xs font-semibold text-foreground ring-1 ring-inset ring-input">
                   {initials}
                 </AvatarFallback>
@@ -91,7 +91,7 @@ export function NavUser({ children }: { children?: ReactNode }) {
             <DropdownMenuLabel className="p-0 font-normal">
               <div className="flex items-center gap-2 px-1 py-1.5 text-left text-sm">
                 <Avatar className="size-8">
-                  <AvatarImage src={user.image || ""} alt={primaryLabel} />
+                  <AvatarImage src={user.image || ""} alt="" />
                   <AvatarFallback className="bg-secondary text-xs font-semibold text-foreground ring-1 ring-inset ring-input">
                     {initials}
                   </AvatarFallback>

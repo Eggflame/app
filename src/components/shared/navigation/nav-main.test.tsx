@@ -47,6 +47,7 @@ import { NavMain } from "./nav-main";
 interface LinkProps {
   href?: string;
   onClick?: () => void;
+  "aria-current"?: string;
   children?: React.ReactNode;
 }
 
@@ -100,5 +101,23 @@ describe("NavMain", () => {
     expect(setOpenMobile).toHaveBeenNthCalledWith(1, false);
     expect(setOpenMobile).toHaveBeenNthCalledWith(2, false);
     expect(setOpenMobile).toHaveBeenNthCalledWith(3, false);
+  });
+
+  it("marks only the link for the current page with aria-current", () => {
+    const tree = NavMain({
+      items: [
+        { title: "Home", url: "/creator" },
+        { title: "Campaigns", url: "/creator/campaigns" },
+        {
+          title: "Finances",
+          items: [{ title: "Payouts", url: "/creator/payouts" }],
+        },
+      ],
+    });
+
+    const current = collectLinks(tree)
+      .filter((link) => link["aria-current"] === "page")
+      .map((link) => link.href);
+    expect(current).toEqual(["/creator/campaigns"]);
   });
 });
