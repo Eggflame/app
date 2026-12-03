@@ -72,6 +72,26 @@ beforeEach(() => {
 });
 
 describe("issueSelfBilledInvoice", () => {
+  it("creates the draft invoice before its item and attaches the item to that draft", async () => {
+    resolve(findSelfBilledInvoiceByPayoutId, null);
+    resolve(createDraftSelfBilledInvoice, { id: "in_1", status: "draft" });
+    resolve(createSelfBilledInvoice, draftRow("in_1"));
+
+    await createSelfBilledInvoiceDraft(baseInput());
+
+    const draftOrder = vi.mocked(createDraftSelfBilledInvoice).mock
+      .invocationCallOrder[0];
+    const itemOrder = vi.mocked(createBuyerInvoiceItem).mock
+      .invocationCallOrder[0];
+    expect(draftOrder).toBeLessThan(itemOrder ?? 0);
+    expect(createBuyerInvoiceItem).toHaveBeenCalledWith(
+      expect.objectContaining({
+        invoiceId: "in_1",
+        idempotencyKey: "payout-po_1-invoice-item",
+      }),
+    );
+  });
+
   it("runs the full Stripe sequence and persists the row with per-step idempotency keys keyed on payoutId", async () => {
     resolve(findSelfBilledInvoiceByPayoutId, null);
     resolve(createDraftSelfBilledInvoice, {
@@ -103,6 +123,7 @@ describe("issueSelfBilledInvoice", () => {
       expect.objectContaining({
         stripeAccountId: "acct_1",
         customerId: "cus_buyer_1",
+        invoiceId: "in_1",
         lineItem: {
           description: "[Spring Drop] Reel post",
           amountCents: 50_000,

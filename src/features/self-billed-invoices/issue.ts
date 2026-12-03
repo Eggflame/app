@@ -104,7 +104,7 @@ export async function issueSelfBilledInvoice(
 }
 
 /**
- * Creates the invoice item and the draft Stripe invoice, then persists the row
+ * Creates the draft Stripe invoice and attaches its invoice item, then persists the row
  * with the draft status. Returns the existing row untouched when the payout
  * already has one, whatever its status.
  */
@@ -127,14 +127,6 @@ export async function createSelfBilledInvoiceDraft(
   const key = (step: string) =>
     stripeIdempotencyKey("payout", payout.id, { step });
 
-  await createBuyerInvoiceItem({
-    stripeAccountId,
-    customerId: buyerCustomerId,
-    lineItem: { ...lineItem, description },
-    taxRateId,
-    idempotencyKey: key("invoice-item"),
-  });
-
   const invoice = await createDraftSelfBilledInvoice({
     stripeAccountId,
     customerId: buyerCustomerId,
@@ -154,6 +146,15 @@ export async function createSelfBilledInvoiceDraft(
     throw new Error("Stripe invoice creation returned no id");
   }
 
+  await createBuyerInvoiceItem({
+    stripeAccountId,
+    customerId: buyerCustomerId,
+    invoiceId: invoice.id,
+    lineItem: { ...lineItem, description },
+    taxRateId,
+    idempotencyKey: key("invoice-item"),
+  });
+
   const created = await createSelfBilledInvoice({
     stripeInvoiceId: invoice.id,
     stripeAccountId,
@@ -162,7 +163,7 @@ export async function createSelfBilledInvoiceDraft(
     creatorId: creator.id,
     stripeInvoiceNumber: null,
     stripeInvoiceStatus: invoice.status ?? "draft",
-    stripeInvoiceAmount: invoice.amount_due ?? null,
+    stripeInvoiceAmount: lineItem.amountCents,
     stripeInvoiceCurrency: invoice.currency ?? null,
     stripeInvoiceHostedUrl: null,
     stripeInvoicePdf: null,
