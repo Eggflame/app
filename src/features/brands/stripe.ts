@@ -2,10 +2,17 @@ import Stripe from "stripe";
 import type { z } from "zod";
 import { countryTaxIdMap } from "@/config/tax-id-types";
 import type { addressSchema } from "@/features/brands/schema";
+import { deriveBrandVatTreatment } from "@/features/brands/vat-treatment";
 import { logger } from "@/lib/logger";
 import { stripe } from "@/lib/stripe";
 
 type BillingAddress = z.infer<typeof addressSchema>;
+
+function taxExemptFor(billingAddress: BillingAddress): "reverse" | "none" {
+  return deriveBrandVatTreatment({ billingAddress }) === "reverse_charge"
+    ? "reverse"
+    : "none";
+}
 
 export async function updateStripeBillingDetails(
   stripeCustomerId: string,
@@ -21,6 +28,7 @@ export async function updateStripeBillingDetails(
       postal_code: billingAddress.postalCode,
       country: billingAddress.country,
     },
+    tax_exempt: taxExemptFor(billingAddress),
     ...(email ? { email } : {}),
   });
 }
@@ -44,6 +52,7 @@ export async function createStripeCustomer(params: {
       postal_code: billingAddress.postalCode,
       country: billingAddress.country,
     },
+    tax_exempt: taxExemptFor(billingAddress),
     metadata: { currency },
   });
 }

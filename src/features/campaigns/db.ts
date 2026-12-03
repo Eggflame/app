@@ -241,6 +241,7 @@ export const getCampaignForDraftInvoice = async (id: string) => {
         select: {
           stripeCustomerId: true,
           billingAddress: true,
+          taxId: true,
           paymentTerms: true,
         },
       },

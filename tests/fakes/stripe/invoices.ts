@@ -682,6 +682,10 @@ export function invoiceRoutes(store: StripeStore): InvoiceRoutes {
           invoice.description = description;
         }
 
+        if (request.input.footer !== undefined) {
+          invoice.footer = asString(request.input.footer) || null;
+        }
+
         if (request.input.metadata !== undefined) {
           invoice.metadata = asStringRecord(request.input.metadata);
         }

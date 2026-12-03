@@ -1,4 +1,9 @@
 import {
+  deriveBrandVatTreatment,
+  hasValidEuVatId,
+  MISSING_EU_VAT_ID_MESSAGE,
+} from "@/features/brands/vat-treatment";
+import {
   flipCampaignStatus,
   getCampaignForActivation,
   getCampaignForDraftInvoice,
@@ -73,6 +78,13 @@ export async function issueCampaignInvoice(
 
   if (ensured.invoice.stripeInvoiceStatus !== "draft") {
     return { kind: "issued", invoice: ensured.invoice };
+  }
+
+  if (
+    deriveBrandVatTreatment(campaign.brand) === "reverse_charge" &&
+    !hasValidEuVatId(campaign.brand.taxId)
+  ) {
+    return { kind: "failed", reason: MISSING_EU_VAT_ID_MESSAGE };
   }
 
   const finalized = await finalizeAndSendStripeInvoice(

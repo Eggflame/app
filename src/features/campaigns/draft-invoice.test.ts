@@ -219,6 +219,54 @@ describe("ensureDraftInvoice", () => {
     expect(updateInvoiceStripeFields).not.toHaveBeenCalled();
   });
 
+  it("charges no tax rate and prints the reverse-charge footer for a non-Dutch EU brand", async () => {
+    resolve(getLiveInvoiceForCampaign, null);
+    resolve(createStripeDraftInvoice, { id: "in_1", status: "draft" });
+    resolve(createInvoiceRecord, { id: "inv_1" });
+
+    await ensureDraftInvoice(
+      buildCampaign({
+        brand: buildBrand({
+          billingAddress: { country: "DE" },
+          taxId: "DE123456789",
+        }),
+      }),
+    );
+
+    expect(ensureNlVatTaxRate).not.toHaveBeenCalled();
+    expect(createStripeDraftInvoice).toHaveBeenCalledWith({
+      ...baseSpec,
+      taxRateId: undefined,
+      footer:
+        "Reverse charge / BTW verlegd: VAT to be accounted for by the recipient. Customer VAT ID: DE123456789",
+    });
+  });
+
+  it("omits the VAT ID line from the footer when the brand has none", async () => {
+    resolve(getLiveInvoiceForCampaign, {
+      id: "inv_1",
+      stripeInvoiceId: "in_1",
+      stripeInvoiceStatus: "draft",
+    });
+    resolve(syncStripeDraftInvoice, { id: "in_1", status: "draft" });
+    resolve(updateInvoiceStripeFields, { id: "inv_1" });
+
+    await ensureDraftInvoice(
+      buildCampaign({
+        brand: buildBrand({ billingAddress: { country: "DE" }, taxId: null }),
+      }),
+    );
+
+    expect(syncStripeDraftInvoice).toHaveBeenCalledWith(
+      "in_1",
+      expect.objectContaining({
+        footer:
+          "Reverse charge / BTW verlegd: VAT to be accounted for by the recipient.",
+        taxRateId: undefined,
+      }),
+    );
+  });
+
   it("applies the platform's NL VAT tax rate for a Dutch brand", async () => {
     resolve(getLiveInvoiceForCampaign, null);
     resolve(ensureNlVatTaxRate, "txr_nl_vat");

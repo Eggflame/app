@@ -14,6 +14,7 @@ export type StripeDraftInvoiceSpec = {
   /** Stripe insists on a due date for `send_invoice` drafts; finalization overwrites it. */
   daysUntilDue: number;
   taxRateId?: string;
+  footer?: string;
 };
 
 function customFieldsForReference(
@@ -54,6 +55,7 @@ export async function createStripeDraftInvoice(
     pending_invoice_items_behavior: "exclude",
     ...(customFields && { custom_fields: customFields }),
     ...(spec.taxRateId && { default_tax_rates: [spec.taxRateId] }),
+    ...(spec.footer && { footer: spec.footer }),
   });
 
   await stripe.invoiceItems.create({
@@ -108,6 +110,7 @@ export async function syncStripeDraftInvoice(
   return await stripe.invoices.update(stripeInvoiceId, {
     custom_fields: customFields ?? "",
     default_tax_rates: spec.taxRateId ? [spec.taxRateId] : "",
+    footer: spec.footer ?? "",
     auto_advance: false,
   });
 }

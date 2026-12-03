@@ -94,7 +94,13 @@ The math lives in [`src/features/payouts/settlement.ts`](../../src/features/payo
 
 ## Brand VAT
 
-`deriveBrandVatTreatment` (`src/features/brands/vat-treatment.ts`) reads `Brand.billingAddress.country`: `"NL"` (case-insensitive) maps to `"nl_vat"`, everything else (including a missing address) to `"none"`.
+`deriveBrandVatTreatment` (`src/features/brands/vat-treatment.ts`) reads `Brand.billingAddress.country` (trimmed, case-insensitive) and returns one of three cases:
+
+- `"nl_vat"`: the Netherlands. 21% NL VAT (below).
+- `"reverse_charge"`: any other EU member state (`isEuTaxCountry`). 0% VAT, no tax rate on the invoice. Stripe customers of this brand get `tax_exempt: "reverse"`; every other brand gets `"none"`. Both brand create and every billing sync set it from the address. The draft invoice `footer` reads "Reverse charge / BTW verlegd: VAT to be accounted for by the recipient." plus "Customer VAT ID: <`Brand.taxId`>". Each draft sync re-sets or clears the footer.
+- `"none"`: non-EU country or no address. No tax.
+
+A `reverse_charge` brand needs a valid EU VAT ID (`hasValidEuVatId`: two-letter prefix plus 2-12 letters or digits, spaces, dots and dashes ignored; no VIES lookup). `issueCampaignInvoice` checks it after the draft sync and before the Stripe finalize call, so activation and the invoice retry action both refuse with a message that points to the brand's billing settings. Draft saves stay allowed without a VAT ID.
 
 For a Dutch brand, the ensure-draft-invoice routine resolves the platform's shared NL VAT tax rate (`ensureNlVatTaxRate`, idempotency key `platform-nl-vat-tax-rate`, `inclusive: false`) and passes it to Stripe as the invoice's `default_tax_rates` on every sync, re-derived from `Brand.billingAddress` each time so a later address change is picked up on the next draft save, not just at activation. Stripe computes the tax at finalization; the amount is read back via `stripeInvoiceTaxCents` and mirrored onto `Invoice.stripeInvoiceTax`.
 

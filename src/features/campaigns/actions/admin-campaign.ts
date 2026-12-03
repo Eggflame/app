@@ -174,6 +174,7 @@ async function buildDraftInvoiceSnapshot(
       brand: {
         stripeCustomerId: newBrand.stripeCustomerId,
         billingAddress: newBrand.billingAddress,
+        taxId: newBrand.taxId,
         paymentTerms: newBrand.paymentTerms,
       },
     }),

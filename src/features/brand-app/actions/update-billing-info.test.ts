@@ -173,6 +173,7 @@ describe("brandUpdateBillingInfoAction", () => {
         postal_code: "10119",
         country: "DE",
       },
+      tax_exempt: "reverse",
       email: "billing@vectorbase.dev",
     });
     expect(db.brand.update).toHaveBeenCalledWith(
@@ -211,6 +212,7 @@ describe("brandUpdateBillingInfoAction", () => {
         postal_code: "10119",
         country: "DE",
       },
+      tax_exempt: "reverse",
       email: "billing@vectorbase.dev",
     });
     expect(db.brand.update).toHaveBeenCalledWith(

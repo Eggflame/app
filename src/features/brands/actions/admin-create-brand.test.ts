@@ -128,6 +128,7 @@ describe("adminCreateBrandAction", () => {
         postal_code: "1011AB",
         country: "NL",
       },
+      tax_exempt: "none",
       metadata: { currency: "EUR" },
     });
   });
