@@ -15,6 +15,8 @@ const invoice = (
   stripeInvoiceAmountDue: 1000,
   stripeInvoiceAmountPaid: 1000,
   stripeInvoiceCurrency: "eur",
+  amountRefunded: null,
+  amountCredited: null,
   ...overrides,
 });
 
@@ -25,6 +27,7 @@ const payout = (
   stripeTransferId: "tr_1",
   stripeTransferAmount: 500,
   stripeTransferCurrency: "eur",
+  transferAmountReversed: null,
   lineItem: { creator: { stripeAccountId: "acct_1" } },
   selfBilledInvoice: { stripeInvoiceId: "in_sb", stripeAccountId: "acct_1" },
   ...overrides,
@@ -49,7 +52,6 @@ const remoteInvoice = (
   amountPaid: 1000,
   currency: "eur",
   charges: [],
-  refunds: [],
   creditNotes: [],
   ...overrides,
 });
@@ -135,25 +137,65 @@ describe("compareCampaign", () => {
     expect(result).toEqual([]);
   });
 
-  it("reports refunds and issued credit notes but not failed refunds", () => {
+  it("reports a refund and a credit note the database has not recorded", () => {
     const result = compareCampaign(
       campaign(),
       state({
         invoices: {
           in_1: remoteInvoice({
-            refunds: [
-              { id: "re_1", amount: 300, status: "succeeded" },
-              { id: "re_2", amount: 100, status: "failed" },
-            ],
+            charges: [{ id: "ch_1", amount: 1000, amountRefunded: 300 }],
             creditNotes: [{ id: "cn_1", total: 200 }],
           }),
         },
       }),
     );
-    expect(result.map((m) => [m.kind, m.entityId])).toEqual([
-      ["refund_unrecorded", "re_1"],
-      ["credit_note_unrecorded", "cn_1"],
+    expect(result).toEqual([
+      {
+        campaignId: "c1",
+        kind: "refund_unrecorded",
+        entityId: "in_1",
+        db: { amountRefunded: 0 },
+        stripe: { amountRefunded: 300 },
+      },
+      {
+        campaignId: "c1",
+        kind: "credit_note_unrecorded",
+        entityId: "in_1",
+        db: { amountCredited: 0 },
+        stripe: { amountCredited: 200, creditNoteIds: ["cn_1"] },
+      },
     ]);
+  });
+
+  it("reports no refund or credit mismatch when the stored amounts equal Stripe", () => {
+    const result = compareCampaign(
+      campaign({
+        invoices: [invoice({ amountRefunded: 300, amountCredited: 200 })],
+      }),
+      state({
+        invoices: {
+          in_1: remoteInvoice({
+            charges: [{ id: "ch_1", amount: 1000, amountRefunded: 300 }],
+            creditNotes: [{ id: "cn_1", total: 200 }],
+          }),
+        },
+      }),
+    );
+    expect(result).toEqual([]);
+  });
+
+  it("reports a refund when the stored amount is stale", () => {
+    const result = compareCampaign(
+      campaign({ invoices: [invoice({ amountRefunded: 100 })] }),
+      state({
+        invoices: {
+          in_1: remoteInvoice({
+            charges: [{ id: "ch_1", amount: 1000, amountRefunded: 300 }],
+          }),
+        },
+      }),
+    );
+    expect(kinds(result)).toEqual(["refund_unrecorded"]);
   });
 
   it("reports a transfer in Stripe the database does not know", () => {
@@ -201,7 +243,7 @@ describe("compareCampaign", () => {
     expect(kinds(result)).toEqual(["transfer_amount"]);
   });
 
-  it("reports a reversed transfer", () => {
+  it("reports a reversal the database has not recorded", () => {
     const result = compareCampaign(
       campaign(),
       state({
@@ -214,9 +256,22 @@ describe("compareCampaign", () => {
       expect.objectContaining({
         kind: "transfer_reversed",
         entityId: "tr_1",
+        db: { payoutId: "po_1", amountReversed: 0 },
         stripe: { amountReversed: 500, reversalIds: ["trr_1"] },
       }),
     );
+  });
+
+  it("reports no reversal mismatch when the stored amount equals Stripe", () => {
+    const result = compareCampaign(
+      campaign({ payouts: [payout({ transferAmountReversed: 500 })] }),
+      state({
+        transfers: [
+          remoteTransfer({ amountReversed: 500, reversalIds: ["trr_1"] }),
+        ],
+      }),
+    );
+    expect(result).toEqual([]);
   });
 
   it("reports a released payout without any self-billed invoice", () => {

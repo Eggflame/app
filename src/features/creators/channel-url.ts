@@ -45,6 +45,14 @@ export function buildChannelUrl(
   platform: ChannelPlatform,
   handle: string,
 ): string | null {
+  const url = channelUrlCandidate(platform, handle);
+  return url && parseUrl(url)?.hostname ? url : null;
+}
+
+function channelUrlCandidate(
+  platform: ChannelPlatform,
+  handle: string,
+): string | null {
   const trimmed = handle.trim();
   if (!trimmed) return null;
   if (isUrlShaped(trimmed)) return withScheme(trimmed);

@@ -49,23 +49,34 @@ export function compareCampaign(
         },
       );
     }
-    const recorded = {
-      status: invoice.stripeInvoiceStatus,
-      amountPaid: invoice.stripeInvoiceAmountPaid,
-    };
-    for (const refund of remote.refunds) {
-      if (refund.status === "failed" || refund.status === "canceled") continue;
-      add("refund_unrecorded", refund.id, recorded, {
-        invoiceId: id,
-        amount: refund.amount,
-        status: refund.status,
-      });
+    const recordedRefunded = invoice.amountRefunded ?? 0;
+    const remoteRefunded = remote.charges.reduce(
+      (sum, charge) => sum + charge.amountRefunded,
+      0,
+    );
+    if (recordedRefunded !== remoteRefunded) {
+      add(
+        "refund_unrecorded",
+        id,
+        { amountRefunded: recordedRefunded },
+        { amountRefunded: remoteRefunded },
+      );
     }
-    for (const note of remote.creditNotes) {
-      add("credit_note_unrecorded", note.id, recorded, {
-        invoiceId: id,
-        total: note.total,
-      });
+    const recordedCredited = invoice.amountCredited ?? 0;
+    const remoteCredited = remote.creditNotes.reduce(
+      (sum, note) => sum + note.total,
+      0,
+    );
+    if (recordedCredited !== remoteCredited) {
+      add(
+        "credit_note_unrecorded",
+        id,
+        { amountCredited: recordedCredited },
+        {
+          amountCredited: remoteCredited,
+          creditNoteIds: remote.creditNotes.map((note) => note.id),
+        },
+      );
     }
   }
 
@@ -119,11 +130,12 @@ export function compareCampaign(
           { amount: transfer.amount, currency: transfer.currency },
         );
       }
-      if (transfer.amountReversed > 0) {
+      const recordedReversed = payout.transferAmountReversed ?? 0;
+      if (transfer.amountReversed !== recordedReversed) {
         add(
           "transfer_reversed",
           transferId,
-          { payoutId: payout.id, reversed: null },
+          { payoutId: payout.id, amountReversed: recordedReversed },
           {
             amountReversed: transfer.amountReversed,
             reversalIds: transfer.reversalIds,

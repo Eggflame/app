@@ -17,6 +17,12 @@ const INVOICE_STATUS_PRIORITY: Record<string, number> = {
   void: 4,
 };
 
+function statusRank(status: string): number {
+  return Object.hasOwn(INVOICE_STATUS_PRIORITY, status)
+    ? INVOICE_STATUS_PRIORITY[status]
+    : 99;
+}
+
 export const columns: ColumnDef<EnrichedInvoice>[] = [
   {
     id: "campaign",
@@ -46,8 +52,8 @@ export const columns: ColumnDef<EnrichedInvoice>[] = [
       <StatusBadge status={row.original.status} kind="invoice" />
     ),
     sortFn: (a, b) => {
-      const ap = INVOICE_STATUS_PRIORITY[a.original.status] ?? 99;
-      const bp = INVOICE_STATUS_PRIORITY[b.original.status] ?? 99;
+      const ap = statusRank(a.original.status);
+      const bp = statusRank(b.original.status);
       return ap - bp;
     },
     filterFn: (row, id, value: string[]) => value.includes(row.getValue(id)),

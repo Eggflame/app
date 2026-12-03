@@ -23,6 +23,7 @@ export const basePayout: NonNullable<SettlementRow["payout"]> = {
   transferId: null,
   transferUrl: null,
   transferAmount: null,
+  transferAmountReversed: null,
   transferCurrency: null,
   selfBilling: "pending",
   selfBilledUrl: null,

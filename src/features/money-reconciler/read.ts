@@ -60,7 +60,6 @@ async function readInvoice(
   });
 
   const charges: StripeInvoiceState["charges"] = [];
-  const refunds: StripeInvoiceState["refunds"] = [];
   for (const intentId of intentIds) {
     const intentCharges = await drain((startingAfter) =>
       stripe.charges.list({
@@ -74,20 +73,6 @@ async function readInvoice(
         id: charge.id,
         amount: charge.amount,
         amountRefunded: charge.amount_refunded,
-      });
-    }
-    const intentRefunds = await drain((startingAfter) =>
-      stripe.refunds.list({
-        payment_intent: intentId,
-        limit: PAGE_SIZE,
-        starting_after: startingAfter,
-      }),
-    );
-    for (const refund of intentRefunds) {
-      refunds.push({
-        id: refund.id,
-        amount: refund.amount,
-        status: refund.status,
       });
     }
   }
@@ -107,7 +92,6 @@ async function readInvoice(
     amountPaid: invoice.amount_paid,
     currency: invoice.currency,
     charges,
-    refunds,
     creditNotes: notes
       .filter((note) => note.status === "issued")
       .map((note) => ({ id: note.id, total: note.total })),

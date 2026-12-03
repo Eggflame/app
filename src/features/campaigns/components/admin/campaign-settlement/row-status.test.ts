@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { makeSettlementRow } from "./fixtures";
+import { basePayout, makeSettlementRow } from "./fixtures";
 import { deliverableStatusPhrase, statusPhrase } from "./row-status";
 
 describe("statusPhrase", () => {
@@ -26,6 +26,36 @@ describe("statusPhrase", () => {
         }),
       ),
     ).toEqual({ label: "Awaiting payout", tone: "muted" });
+  });
+
+  it("reads reversed when the transfer was fully taken back", () => {
+    expect(
+      statusPhrase(
+        makeSettlementRow({
+          payout: {
+            ...basePayout,
+            transferId: "tr_1",
+            transferAmount: 5000,
+            transferAmountReversed: 5000,
+          },
+        }),
+      ),
+    ).toEqual({ label: "Reversed", tone: "failure" });
+  });
+
+  it("reads partly reversed when part of the transfer was taken back", () => {
+    expect(
+      statusPhrase(
+        makeSettlementRow({
+          payout: {
+            ...basePayout,
+            transferId: "tr_1",
+            transferAmount: 5000,
+            transferAmountReversed: 1000,
+          },
+        }),
+      ),
+    ).toEqual({ label: "Partly reversed", tone: "muted" });
   });
 
   it("reads cancelled on a cancelled campaign, even when the payout would be ready", () => {

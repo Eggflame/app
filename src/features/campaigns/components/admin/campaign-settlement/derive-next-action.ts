@@ -1,6 +1,7 @@
 import { canIssueReplacementInvoice } from "@/features/campaigns/replacement-gate";
 import type { CampaignStatus } from "@/features/campaigns/status";
 import { willAutoRelease } from "./derive-row-action";
+import { isRowPayoutReleased } from "./row-status";
 import type { InvoiceSummary, SettlementRow } from "./types";
 
 export type NextAction =
@@ -65,7 +66,7 @@ export function deriveNextAction({
       replaceable: canIssueReplacementInvoice({
         status: campaignStatus,
         archived: locked,
-        hasReleasedPayout: rows.some((r) => r.payout?.transferId),
+        hasReleasedPayout: rows.some(isRowPayoutReleased),
         latestInvoiceStatus: invoiceStatus,
       }).ok,
     };
@@ -120,7 +121,7 @@ export function deriveNextAction({
   if (invoiceStatus !== "paid") return { kind: "waiting-on-payment" };
 
   const pendingSelfBilled = rows.filter(
-    (r) => r.payout?.transferId && r.payout.selfBilling === "pending",
+    (r) => isRowPayoutReleased(r) && r.payout?.selfBilling === "pending",
   ).length;
   return { kind: "settled", pendingSelfBilled };
 }

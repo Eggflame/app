@@ -60,6 +60,7 @@ describe("money reconciler", () => {
       stripeTransferId,
       stripeTransferAmount: TRANSFER_AMOUNT + 50,
       stripeTransferCurrency: DEFAULT_CURRENCY,
+      transferAmountReversed: null,
       lineItem: { creator: { stripeAccountId: account.id } },
       selfBilledInvoice: null,
     });
@@ -75,6 +76,8 @@ describe("money reconciler", () => {
           stripeInvoiceAmountDue: CHARGE_AMOUNT,
           stripeInvoiceAmountPaid: CHARGE_AMOUNT,
           stripeInvoiceCurrency: DEFAULT_CURRENCY,
+          amountRefunded: null,
+          amountCredited: null,
         },
       ],
       payouts: [dbPayout(stripeTransferId)],
@@ -90,11 +93,9 @@ describe("money reconciler", () => {
     expect(mismatches).toContainEqual(
       expect.objectContaining({
         kind: "refund_unrecorded",
-        entityId: refund.id,
-        stripe: expect.objectContaining({
-          invoiceId: paid.id,
-          amount: REFUND_AMOUNT,
-        }),
+        entityId: paid.id,
+        db: { amountRefunded: 0 },
+        stripe: { amountRefunded: REFUND_AMOUNT },
       }),
     );
     expect(mismatches).toContainEqual(

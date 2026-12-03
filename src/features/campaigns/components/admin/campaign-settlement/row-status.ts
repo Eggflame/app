@@ -1,4 +1,17 @@
+import { statusLabel } from "@/components/shared/status-registry";
+import { isPayoutReleased } from "@/features/payouts/transfer-state";
 import type { SettlementRow } from "./types";
+
+export function isRowPayoutReleased(row: SettlementRow): boolean {
+  return (
+    row.payout != null &&
+    isPayoutReleased({
+      stripeTransferId: row.payout.transferId,
+      stripeTransferAmount: row.payout.transferAmount,
+      transferAmountReversed: row.payout.transferAmountReversed,
+    })
+  );
+}
 
 export type StatusTone = "muted" | "ready" | "failure";
 
@@ -8,6 +21,15 @@ export function statusPhrase(row: SettlementRow): {
 } {
   if (row.campaignCancelled) return { label: "Cancelled", tone: "muted" };
   if (row.payout?.transferId) {
+    if (!isRowPayoutReleased(row)) {
+      return { label: statusLabel("payout", "reversed"), tone: "failure" };
+    }
+    if ((row.payout.transferAmountReversed ?? 0) > 0) {
+      return {
+        label: statusLabel("payout", "partly_reversed"),
+        tone: "muted",
+      };
+    }
     if (row.payout.selfBilling === "failed")
       return { label: "Released · self-billing failed", tone: "failure" };
     if (row.payout.selfBilling === "pending")
