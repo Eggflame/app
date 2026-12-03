@@ -97,6 +97,7 @@ export interface SeedCreatorOptions {
   taxIdTypes?: string[];
   stripeAccountId?: string | null;
   stripeVerified?: boolean;
+  selfBillingAgreedAt?: Date | null;
   channels?: SeedCreatorChannel[];
 }
 
@@ -125,6 +126,10 @@ export async function seedCreator(
       taxIdTypes: options.taxIdTypes ?? [],
       stripeAccountId: options.stripeAccountId ?? null,
       stripeVerified: options.stripeVerified ?? false,
+      selfBillingAgreedAt:
+        options.selfBillingAgreedAt === undefined
+          ? new Date()
+          : options.selfBillingAgreedAt,
       channels: {
         create: channels.map((channel) => ({
           platform: channel.platform,
