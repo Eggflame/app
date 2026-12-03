@@ -428,6 +428,7 @@ describe("resolveBrandSideSettlement", () => {
       amountCents: 321_400,
       currency: "EUR",
       sourceTransactionId: null,
+      sourceAmountCents: null,
     });
     expect(stripe.invoices.retrieve).not.toHaveBeenCalled();
     expect(stripe.charges.retrieve).not.toHaveBeenCalled();
@@ -446,6 +447,22 @@ describe("resolveBrandSideSettlement", () => {
     expect(result).toMatchObject({
       kind: "resolved",
       sourceTransactionId: "ch_test",
+    });
+  });
+
+  it("EUR brand, paid by card: reports the charge amount as the ceiling for tied Transfers", async () => {
+    mockBrandInvoice(444_800, 123_400, { amount: 568_200, currency: "eur" });
+
+    const result = await resolveBrandSideSettlement({
+      payoutId: "po_eur",
+      campaignId: "camp_eur",
+      brandCurrency: "EUR",
+      lineItemBrandAmountCents: 321_400,
+    });
+
+    expect(result).toMatchObject({
+      sourceTransactionId: "ch_test",
+      sourceAmountCents: 568_200,
     });
   });
 

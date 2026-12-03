@@ -438,6 +438,27 @@ export async function updatePayoutTransfer(
   });
 }
 
+export async function getReleasedTransferTotalCents({
+  campaignId,
+  currency,
+  excludePayoutId,
+}: {
+  campaignId: string;
+  currency: string;
+  excludePayoutId: string;
+}): Promise<number> {
+  const result = await db.payout.aggregate({
+    where: {
+      campaignId,
+      id: { not: excludePayoutId },
+      stripeTransferId: { not: null },
+      stripeTransferCurrency: currency.toLowerCase(),
+    },
+    _sum: { stripeTransferAmount: true },
+  });
+  return result._sum.stripeTransferAmount ?? 0;
+}
+
 export async function recordPayoutTransferRefusal(
   payoutId: string,
   seenRefusals: number,
