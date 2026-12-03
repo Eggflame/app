@@ -274,7 +274,8 @@ model Campaign {
   payouts            Payout[]
   selfBilledInvoices SelfBilledInvoice[]
 
-  @@index([brandId])
+  @@index([brandId, status])
+  @@index([status, createdAt])
   @@map("campaign")
 }
 
@@ -452,8 +453,8 @@ model Invoice {
   /// available for transfers. Null means nothing to wait for (out-of-band payments).
   fundsAvailableAt DateTime?
 
-  @@index([brandId])
-  @@index([campaignId])
+  @@index([brandId, stripeInvoiceStatus])
+  @@index([campaignId, stripeInvoiceStatus])
   @@map("invoice")
 }
 
@@ -502,6 +503,8 @@ model Payout {
 
   @@index([campaignId])
   @@index([lineItemId])
+  @@index([stripeTransferId])
+  @@index([createdAt])
   @@map("payout")
 }
 
