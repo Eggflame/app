@@ -33,4 +33,12 @@ const $transaction = vi.fn(async (arg: unknown) =>
     : await Promise.all(arg as unknown[]),
 );
 
+export function calledPrismaMethods(): string[] {
+  return Object.entries(delegates).flatMap(([model, methods]) =>
+    Object.entries(methods)
+      .filter(([, fn]) => fn.mock.calls.length > 0)
+      .map(([method]) => `${model}.${method}`),
+  );
+}
+
 export const db = client as unknown as PrismaClient;

@@ -31,8 +31,8 @@ import {
  *
  * Two creation flows exist in the app: brand invoices create the invoice first
  * and attach items via `invoiceItems.create({ invoice })`; self-billed creator
- * invoices create pending items first and pull them in with
- * `pending_invoice_items_behavior: "include"` at invoice creation.
+ * invoices do the same with `pending_invoice_items_behavior: "exclude"`, so a
+ * floating pending item never lands on them.
  */
 
 export interface InvoiceItemRecord {

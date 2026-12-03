@@ -1,5 +1,9 @@
 import { notArchivedCampaign } from "@/features/campaigns/db";
-import { creatorVatSelect } from "@/features/self-billed-invoices/vat-treatment";
+import { grossCents } from "@/features/campaigns/invoice-totals";
+import {
+  creatorVatSelect,
+  deriveVatTreatment,
+} from "@/features/self-billed-invoices/vat-treatment";
 import { db } from "@/lib/prisma";
 
 export type EnrichedPayout = {
@@ -374,6 +378,10 @@ export async function getPayoutById(id: string) {
  * AND the brand-side invoice is paid. Awaiting-payment payouts are excluded,
  * since they aren't actually ready to release until the brand pays.
  *
+ * Cancelled and archived campaigns are skipped: their payouts cannot be
+ * released. Totals are gross, so Dutch VAT creators count 21% extra, the
+ * amount the transfer takes from the Stripe balance.
+ *
  * Totals are bucketed by currency since payouts span EUR/USD/etc.; the queue
  * row picks the largest bucket and notes "+N more in other currencies", and
  * the balance section below it uses the full per-currency breakdown.
@@ -385,12 +393,18 @@ export async function getPendingPayoutsSummary() {
       // at all, and MongoDB tells missing apart from null.
       OR: [{ stripeTransferId: null }, { stripeTransferId: { isSet: false } }],
       campaign: {
-        invoices: { some: { stripeInvoiceStatus: "paid" } },
+        is: {
+          status: { not: "cancelled" },
+          ...notArchivedCampaign,
+          invoices: { some: { stripeInvoiceStatus: "paid" } },
+        },
       },
     },
     select: {
       currency: true,
-      lineItem: { select: { amount: true } },
+      lineItem: {
+        select: { amount: true, creator: { select: creatorVatSelect } },
+      },
     },
   });
 
@@ -399,7 +413,13 @@ export async function getPendingPayoutsSummary() {
     const c = (p.currency || "EUR").toUpperCase();
     totalsByCurrency.set(
       c,
-      (totalsByCurrency.get(c) ?? 0) + (p.lineItem?.amount ?? 0),
+      (totalsByCurrency.get(c) ?? 0) +
+        (p.lineItem
+          ? grossCents(
+              p.lineItem.amount,
+              deriveVatTreatment(p.lineItem.creator ?? {}),
+            )
+          : 0),
     );
   }
   let primaryCurrency = "EUR";

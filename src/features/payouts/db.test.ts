@@ -281,19 +281,55 @@ describe("toEnrichedPayouts", () => {
 });
 
 describe("getPendingPayoutsSummary", () => {
-  it("keeps the pending payouts of archived campaigns in the summary", async () => {
-    resolve(db.payout.findMany, [
-      { currency: "eur", lineItem: { amount: 40_000 } },
-    ]);
+  it("skips cancelled and archived campaigns in the query", async () => {
+    resolve(db.payout.findMany, []);
 
-    const summary = await getPendingPayoutsSummary();
+    await getPendingPayoutsSummary();
 
     expect(
       vi.mocked(db.payout.findMany).mock.calls[0][0]?.where?.campaign,
     ).toEqual({
-      invoices: { some: { stripeInvoiceStatus: "paid" } },
+      is: {
+        status: { not: "cancelled" },
+        OR: [{ archivedAt: null }, { archivedAt: { isSet: false } }],
+        invoices: { some: { stripeInvoiceStatus: "paid" } },
+      },
     });
-    expect(summary).toMatchObject({ count: 1, total: 40_000, currency: "EUR" });
+  });
+
+  it("sums the gross amount, adding 21% VAT for Dutch VAT creators", async () => {
+    resolve(db.payout.findMany, [
+      {
+        currency: "eur",
+        lineItem: {
+          amount: 100_000,
+          creator: { taxIdTypes: ["eu_vat"], taxCountry: "NL" },
+        },
+      },
+      {
+        currency: "eur",
+        lineItem: {
+          amount: 40_000,
+          creator: { taxIdTypes: [], taxCountry: "NL" },
+        },
+      },
+      {
+        currency: "eur",
+        lineItem: {
+          amount: 10_000,
+          creator: { taxIdTypes: ["eu_vat"], taxCountry: "DE" },
+        },
+      },
+    ]);
+
+    const summary = await getPendingPayoutsSummary();
+
+    expect(summary).toMatchObject({
+      count: 3,
+      total: 171_000,
+      currency: "EUR",
+      totalsByCurrency: { EUR: 171_000 },
+    });
   });
 });
 
