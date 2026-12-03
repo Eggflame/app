@@ -34,13 +34,14 @@ describe("summarizeOutstandingInvoices", () => {
     expect(OUTSTANDING_INVOICES_HREF).toBe("/admin/invoices?status=draft,open");
   });
 
-  it("uses the campaign total for a draft that Stripe reports as zero", () => {
+  it("never adds a draft invoice to the total, whatever Stripe reports as due", () => {
     const summary = summarizeOutstandingInvoices([
-      invoice("draft", 0, "eur", 50_000),
+      invoice("draft", 50_000, "eur", 50_000),
+      invoice("draft", 0, "eur", 30_000),
       invoice("open", 20_000),
     ]);
-    expect(summary.count).toBe(2);
-    expect(summary.total).toBe(70_000);
+    expect(summary.count).toBe(3);
+    expect(summary.total).toBe(20_000);
   });
 
   it("never adds amounts in different currencies", () => {

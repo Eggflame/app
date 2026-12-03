@@ -4,12 +4,14 @@ import { stripe } from "@/lib/stripe";
 export async function createBuyerInvoiceItem({
   stripeAccountId,
   customerId,
+  invoiceId,
   lineItem,
   taxRateId,
   idempotencyKey,
 }: {
   stripeAccountId: string;
   customerId: string;
+  invoiceId: string;
   lineItem: { description: string; amountCents: number; currency: string };
   taxRateId?: string;
   idempotencyKey: string;
@@ -17,6 +19,7 @@ export async function createBuyerInvoiceItem({
   await stripe.invoiceItems.create(
     {
       customer: customerId,
+      invoice: invoiceId,
       currency: lineItem.currency.toLowerCase(),
       amount: lineItem.amountCents,
       description: lineItem.description,
@@ -57,11 +60,9 @@ export async function createDraftSelfBilledInvoice({
       collection_method: "send_invoice",
       days_until_due: 30,
       auto_advance: false,
-      // In recent API versions the default is `exclude` for standalone
-      // (non-subscription) invoices. Without this flag, our pre-created
-      // invoice items are never pulled in and the invoice finalizes at
-      // €0 (then auto-marks `paid` because of the zero amount).
-      pending_invoice_items_behavior: "include",
+      // The item is attached to this draft by id. Excluding pending items
+      // keeps a second payout's floating item from landing on this invoice.
+      pending_invoice_items_behavior: "exclude",
       footer,
       ...(amountTaxDisplay && {
         rendering: { amount_tax_display: amountTaxDisplay },

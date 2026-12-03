@@ -32,6 +32,8 @@ export type OutstandingInvoicesSummary = {
 };
 
 /**
+ * Drafts count towards `count` but never the total: Stripe fills `amount_due`
+ * as soon as a draft item exists, so it is not money anyone owes yet.
  * Amounts in different currencies are never added. The summary names the
  * currency with the largest total and counts the others.
  */
@@ -41,10 +43,11 @@ export function summarizeOutstandingInvoices(
   const outstanding = invoices.filter(isOutstandingInvoice);
   const totalsByCurrency = new Map<string, number>();
   for (const invoice of outstanding) {
+    if (invoice.status === "draft") continue;
     const currency = invoice.currency.toUpperCase();
     totalsByCurrency.set(
       currency,
-      (totalsByCurrency.get(currency) ?? 0) + invoiceListAmountCents(invoice),
+      (totalsByCurrency.get(currency) ?? 0) + invoice.amountDue,
     );
   }
   let currency = "EUR";

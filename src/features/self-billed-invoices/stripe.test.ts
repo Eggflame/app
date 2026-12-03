@@ -16,7 +16,7 @@ beforeEach(() => {
 });
 
 describe("createBuyerInvoiceItem", () => {
-  it("creates the pending invoice item on the connected account with a lowercased currency", async () => {
+  it("creates the invoice item attached to the draft on the connected account with a lowercased currency", async () => {
     resolve(stripe.invoiceItems.create, {});
 
     await createBuyerInvoiceItem({
@@ -27,12 +27,14 @@ describe("createBuyerInvoiceItem", () => {
         amountCents: 50_000,
         currency: "EUR",
       },
+      invoiceId: "in_1",
       idempotencyKey: "payout-po_1-invoice-item",
     });
 
     expect(stripe.invoiceItems.create).toHaveBeenCalledWith(
       {
         customer: "cus_1",
+        invoice: "in_1",
         currency: "eur",
         amount: 50_000,
         description: "Reel post",
@@ -56,6 +58,7 @@ describe("createBuyerInvoiceItem", () => {
         currency: "eur",
       },
       taxRateId: "txr_nl",
+      invoiceId: "in_1",
       idempotencyKey: "k",
     });
 
@@ -75,6 +78,7 @@ describe("createBuyerInvoiceItem", () => {
         stripeAccountId: "acct_1",
         customerId: "cus_1",
         lineItem: { description: "x", amountCents: 1, currency: "eur" },
+        invoiceId: "in_1",
         idempotencyKey: "k",
       }),
     ).toBeUndefined();
@@ -82,7 +86,7 @@ describe("createBuyerInvoiceItem", () => {
 });
 
 describe("createDraftSelfBilledInvoice", () => {
-  it("creates a manual-send draft that includes pending items and self-issues, without on_behalf_of", async () => {
+  it("creates a manual-send draft that excludes pending items and self-issues, without on_behalf_of", async () => {
     resolve(stripe.invoices.create, {
       id: "in_1",
     });
@@ -103,7 +107,7 @@ describe("createDraftSelfBilledInvoice", () => {
         collection_method: "send_invoice",
         days_until_due: 30,
         auto_advance: false,
-        pending_invoice_items_behavior: "include",
+        pending_invoice_items_behavior: "exclude",
         footer: "Self-billed invoice",
         issuer: { type: "self" },
         metadata: { payout_id: "po_1" },
