@@ -5,7 +5,7 @@ Two independent halves that share no entities and no money, linked only by `camp
 - **Invoices** (brand pays Eggflame): a thin mapping to a Stripe Invoice on the platform account.
 - **Payouts** (Eggflame pays creators): a thin mapping to Stripe Transfers, plus a creator-side self-billed invoice (see [`./self-billed-invoices.md`](./self-billed-invoices.md)).
 
-A campaign's `Invoice` row exists from the moment its draft is created (a void-revert adds another, keeping the voided one as history) and produces N `Payout` rows (one per creator-linked line item) at activation. The brand paying does not automatically move money to creators - release is gated separately. See [`./campaigns.md`](./campaigns.md) for the campaign status lifecycle.
+A campaign's `Invoice` row exists from the moment its draft is created (a void-revert or a replacement invoice adds another, keeping the voided one as history) and produces N `Payout` rows (one per creator-linked line item) at activation. The brand paying does not automatically move money to creators - release is gated separately. See [`./campaigns.md`](./campaigns.md) for the campaign status lifecycle.
 
 Creators follow this in the creator app (`/creator`). Each line item shows Pending until its deliverable is approved, Processing once approved but not yet transferred, and Paid with the transfer date once a Transfer exists (`deriveWorkStatus` in `src/features/creator-app/work-status.ts`). Draft and cancelled campaigns are hidden, and Processing never shows a reason or an expected date. Released payouts list the self-billed invoice PDF when Stripe has produced it.
 
@@ -164,6 +164,16 @@ Run it by hand, never on a schedule. Run it after a billing fix, before a releas
 - Code: `src/features/money-reconciler/`. `readStripeState` reads Stripe. `compareCampaign` is pure. The contract test `tests/contract/reconciler.contract.test.ts` checks both against the sandbox.
 
 ## Policy decisions
+
+### Replacement invoice
+
+An early release can leave an active campaign with no live bill: the brand invoice is later voided or marked uncollectible in Stripe, but the transfer already left, so the campaign can neither return to draft nor be cancelled. An admin then issues a replacement brand invoice from the next-action card ("Issue replacement invoice", `adminIssueReplacementInvoiceAction`, `issueReplacementInvoice` in `src/features/campaigns/replacement-invoice.ts`).
+
+- Allowed only when the campaign is `active` and not archived, at least one payout has a transfer id, and the latest invoice is `void` or `uncollectible`. The latest invoice is re-read from Stripe first, so a stale `uncollectible` row that was since paid is refused. Any draft, open or paid invoice refuses it, because a second invoice would bill the brand twice. The pure gate is `canIssueReplacementInvoice` in `replacement-gate.ts`.
+- The invoice is built like activation's: the campaign's current total, brand VAT treatment (NL VAT rate, or the reverse charge footer plus the EU VAT ID check from `#588`), reference and payment terms, via `buildStripeInvoiceSpec`. It is then finalized and sent, and a new `Invoice` row is created. The old row stays as history. Payouts and deliverables are not touched.
+- Idempotency: every Stripe call is keyed `campaign-<campaignId>-replacement-<voidedInvoiceId>` plus `-create`, `-item`, `-due-date`, `-finalize` and `-send`. Unlike draft creation (see the Draft invoice section), this create is keyed on purpose: it is the only create that finalizes in the same request, so a retry after a partial failure must reuse the same Stripe invoice and item. The key follows the voided invoice, so a later void of the replacement gets a fresh key. Stripe replays a key for 24 hours only.
+- `reconcileCampaign` runs afterwards, so the paid replacement completes the campaign through the normal path.
+- Creator payouts are never reversed or clawed back (see the refunds decision below).
 
 Dated domain decisions that govern invoicing, FX, refunds, and VAT handling:
 

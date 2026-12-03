@@ -22,7 +22,10 @@ import {
   invoiceIncludesVat,
   NL_VAT_INCLUSIVE_LABEL,
 } from "@/features/campaigns/invoice-totals";
-import { adminRetryCampaignInvoiceAction } from "@/features/invoices/actions";
+import {
+  adminIssueReplacementInvoiceAction,
+  adminRetryCampaignInvoiceAction,
+} from "@/features/invoices/actions";
 import {
   type BalanceShortfall,
   balanceShortfallParts,
@@ -207,26 +210,40 @@ function renderContent(
         cta: <RetryInvoiceCreationButton campaignId={campaign.id} />,
       };
 
-    case "invoice-unresolvable":
+    case "invoice-unresolvable": {
+      const stripeLink = (
+        <Button variant="outline" asChild>
+          <a
+            href={invoice?.stripeDashboardUrl}
+            target="_blank"
+            rel="noreferrer"
+          >
+            Open in Stripe
+            <ArrowUpRight className="size-3.5" />
+          </a>
+        </Button>
+      );
       return {
         tone: "error",
         eyebrow: "Action needed",
         title: `The invoice is ${invoice?.stripeInvoiceStatus}`,
-        description:
-          "Payments cannot be collected on this invoice. Resolve it in Stripe to keep settlement moving.",
-        cta: (
-          <Button variant="outline" asChild>
-            <a
-              href={invoice?.stripeDashboardUrl}
-              target="_blank"
-              rel="noreferrer"
-            >
-              Open in Stripe
-              <ArrowUpRight className="size-3.5" />
-            </a>
-          </Button>
+        description: action.replaceable
+          ? `A creator payout was already released, so the campaign cannot return to draft. Bill ${brandName} again with a replacement invoice for ${totalLabel}.`
+          : "Payments cannot be collected on this invoice. Resolve it in Stripe to keep settlement moving.",
+        cta: action.replaceable ? (
+          <div className="flex flex-wrap gap-2">
+            <IssueReplacementInvoiceButton
+              campaignId={campaign.id}
+              brandName={brandName}
+              totalLabel={totalLabel}
+            />
+            {stripeLink}
+          </div>
+        ) : (
+          stripeLink
         ),
       };
+    }
 
     case "self-billed-failed":
       return {
@@ -439,6 +456,39 @@ function RetryInvoiceCreationButton({ campaignId }: { campaignId: string }) {
             <RotateCcw className="size-3.5" />
           )}
           Retry invoice creation
+        </Button>
+      }
+    />
+  );
+}
+
+function IssueReplacementInvoiceButton({
+  campaignId,
+  brandName,
+  totalLabel,
+}: {
+  campaignId: string;
+  brandName: string;
+  totalLabel: string;
+}) {
+  const issue = useAction(adminIssueReplacementInvoiceAction, {
+    onSuccess: () => toast.success("Replacement invoice sent"),
+    onError: ({ error }) =>
+      toast.error(error.serverError ?? "Failed to issue replacement invoice"),
+  });
+  const pending = issue.isPending;
+
+  return (
+    <ConfirmDialog
+      title="Issue replacement invoice?"
+      description={`This creates, finalizes and emails a new ${totalLabel} invoice to ${brandName}. The voided invoice stays in history. Payouts and deliverables are not changed.`}
+      confirmLabel="Issue replacement invoice"
+      onConfirm={() => issue.execute({ campaignId })}
+      isPending={pending}
+      trigger={
+        <Button>
+          {pending && <Loader2 className="size-4 animate-spin" />}
+          Issue replacement invoice
         </Button>
       }
     />

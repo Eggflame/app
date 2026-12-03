@@ -542,6 +542,40 @@ describe("claimPayoutTransfer", () => {
     resolve(db.payout.count, 1);
   });
 
+  it("writes the VAT treatment override in the same claim", async () => {
+    await claimPayoutTransfer(
+      "po_1",
+      "tr_1",
+      transferFields,
+      fxFields,
+      "nl_vat_inclusive",
+    );
+
+    expect(db.payout.updateMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: {
+          stripeTransferId: "tr_1",
+          ...transferFields,
+          ...fxFields,
+          vatTreatmentOverride: "nl_vat_inclusive",
+        },
+      }),
+    );
+  });
+
+  it("rejects an override that is not a VAT treatment", async () => {
+    await expect(
+      claimPayoutTransfer(
+        "po_1",
+        "tr_1",
+        transferFields,
+        fxFields,
+        "bogus" as never,
+      ),
+    ).rejects.toThrow(/VAT treatment/);
+    expect(db.payout.updateMany).not.toHaveBeenCalled();
+  });
+
   it("writes the transfer only while the payout has none", async () => {
     expect(await claim()).toBe(true);
 
@@ -581,6 +615,7 @@ describe("claimPayoutTransfer", () => {
         stripeTransferCreatedAt: null,
         creatorCurrency: null,
         creatorCurrencyAmount: null,
+        vatTreatmentOverride: null,
       },
     });
   });

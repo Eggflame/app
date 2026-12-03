@@ -112,6 +112,10 @@ Idempotent by design, which is what makes webhook redelivery safe: a campaign th
 
 `VALID_TRANSITIONS[active]` deliberately still lists only `cancelled`. `active -> draft` is not something `adminTransitionCampaignStatusAction` can carry out, since it has no invoice to void, so listing the edge would let the generic action accept a change it cannot honour.
 
+### Replacement invoice after an early release
+
+Void-revert cannot run once a payout carries a transfer id, and the in-app void action refuses in that case. If such a campaign's invoice still ends up void or uncollectible in Stripe (voided in the dashboard, or marked uncollectible), it stays `active` and the next-action card offers "Issue replacement invoice" instead of "Open in Stripe" alone. The action is available while the campaign is not archived and its latest invoice is dead; it keeps the campaign `active` and adds a new invoice, so the lifecycle diagram has no new edge. Locked (cancelled or archived) campaigns and campaigns with a live invoice refuse it. Payment of the replacement completes the campaign through `reconcileCampaign`. The mechanics are in [`./billing.md`](./billing.md#replacement-invoice).
+
 ## Deliverable sign-off model
 
 A deliverable is deliberately thin (brief + `pending`/`approved` status) because its only job is to be one of two *independent* gates on paying a creator, the other being the brand invoice being paid. Keeping sign-off and payment separate means paid-but-not-delivered and delivered-but-not-paid can both exist without either forcing the other.

@@ -8,6 +8,7 @@ import {
   seedBrand,
   seedCampaign,
   seedCreator,
+  seedPayoutScenario,
   uniqueSuffix,
 } from "../helpers/seed";
 import { confirm, expectToast, filterByName, statusBadge } from "../helpers/ui";
@@ -227,6 +228,65 @@ test.describe("brand invoices", () => {
     expect(completed.status).toBe("completed");
 
     await expect(statusBadge(page)).toHaveText("Completed");
+  });
+
+  test("replacement invoice: bills the brand again after an early payout release and a voided invoice", async ({
+    page,
+    stripe,
+  }) => {
+    const scenario = await seedPayoutScenario(stripe, {
+      invoiceStatus: "void",
+    });
+    await prisma.payout.update({
+      where: { id: scenario.payoutId },
+      data: { stripeTransferId: "tr_early_release" },
+    });
+    await prisma.invoice.updateMany({
+      where: { campaignId: scenario.campaign.campaignId },
+      data: { stripeInvoiceAmountDue: 50_000 },
+    });
+
+    await page.goto(`/admin/campaigns/${scenario.campaign.campaignId}`);
+    await expect(
+      page.getByRole("main").getByText("The invoice is void"),
+    ).toBeVisible();
+    await page.screenshot({
+      path: "test-results/replacement-invoice-before.png",
+      fullPage: true,
+    });
+
+    await confirm(page, {
+      trigger: page.getByRole("button", {
+        name: "Issue replacement invoice",
+      }),
+      title: "Issue replacement invoice?",
+      confirm: "Issue replacement invoice",
+    });
+    await expectToast(page, "Replacement invoice sent");
+
+    const invoices = await prisma.invoice.findMany({
+      where: { campaignId: scenario.campaign.campaignId },
+      orderBy: { createdAt: "asc" },
+    });
+    expect(invoices.map((invoice) => invoice.stripeInvoiceStatus)).toEqual([
+      "void",
+      "open",
+    ]);
+    expect(invoices[1].stripeInvoiceId).not.toBe(scenario.stripeInvoiceId);
+    expect(invoices[1].stripeInvoiceAmountDue).toBe(50_000);
+
+    const payout = await prisma.payout.findUniqueOrThrow({
+      where: { id: scenario.payoutId },
+    });
+    expect(payout.stripeTransferId).toBe("tr_early_release");
+
+    await expect(
+      page.getByRole("button", { name: "Issue replacement invoice" }),
+    ).toHaveCount(0);
+    await page.screenshot({
+      path: "test-results/replacement-invoice-after.png",
+      fullPage: true,
+    });
   });
 });
 

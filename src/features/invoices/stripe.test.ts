@@ -434,6 +434,18 @@ describe("createStripeDraftInvoice", () => {
     expect(stripe.invoices.retrieve).toHaveBeenCalledWith("in_1");
   });
 
+  it("keys the invoice and the invoice item when given an idempotency key", async () => {
+    await createStripeDraftInvoice(spec, "campaign-cmp_1-replacement-inv_old");
+
+    expect(stripe.invoices.create).toHaveBeenCalledWith(expect.any(Object), {
+      idempotencyKey: "campaign-cmp_1-replacement-inv_old-create",
+    });
+    expect(stripe.invoiceItems.create).toHaveBeenCalledWith(
+      expect.objectContaining({ invoice: "in_1", amount: 50_000 }),
+      { idempotencyKey: "campaign-cmp_1-replacement-inv_old-item" },
+    );
+  });
+
   it("attaches the reference as a custom field", async () => {
     await createStripeDraftInvoice({ ...spec, reference: "REF-1" });
 

@@ -497,6 +497,10 @@ model Payout {
   creatorCurrencyAmount Int?
   creatorCurrency       String?
 
+  // Set when an admin links a transfer with a forced VAT treatment. Every
+  // self-billed issuance for this payout, first try or retry, uses it.
+  vatTreatmentOverride String?
+
   selfBillingStatus SelfBillingStatus  @default(pending)
   selfBilledInvoice SelfBilledInvoice?
 
