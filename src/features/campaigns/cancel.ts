@@ -2,6 +2,7 @@ import {
   flipCampaignStatus,
   getCampaignWithInvoicesAndPayouts,
 } from "@/features/campaigns/db";
+import { LOCKED_CAMPAIGN_MESSAGE } from "@/features/campaigns/lock";
 import type { CampaignStatus } from "@/features/campaigns/status";
 import { updateInvoiceStripeFields } from "@/features/invoices/db";
 import {
@@ -43,6 +44,9 @@ export async function cancelCampaign(
   const campaign = await getCampaignWithInvoicesAndPayouts(campaignId);
 
   if (!campaign) return { kind: "failed", reason: "Campaign not found" };
+  if (campaign.archivedAt) {
+    return { kind: "failed", reason: LOCKED_CAMPAIGN_MESSAGE };
+  }
   if (campaign.status !== "active") {
     return {
       kind: "failed",
