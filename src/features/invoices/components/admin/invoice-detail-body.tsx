@@ -11,6 +11,7 @@ import {
   invoiceDatesLine,
 } from "@/features/invoices/display";
 import type { EnrichedPayout } from "@/features/payouts/db";
+import { countReleasedPayouts } from "@/features/payouts/transfer-state";
 import { formatCurrency } from "@/lib/format";
 
 type EnrichedInvoice = Awaited<ReturnType<typeof toEnrichedInvoice>>;
@@ -35,7 +36,7 @@ export function InvoiceDetailBody({
     },
     locale,
   );
-  const releasedPayouts = payouts.filter((p) => p.stripeTransferId).length;
+  const releasedPayouts = countReleasedPayouts(payouts);
   const hasVat = invoiceIncludesVat({ stripeInvoiceTax: invoice.taxCents });
 
   return (

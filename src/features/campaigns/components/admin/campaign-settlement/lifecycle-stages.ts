@@ -4,6 +4,7 @@ import {
 } from "@/features/campaigns/invoice-totals";
 import type { CampaignStatus } from "@/features/campaigns/status";
 import { formatCurrency, formatDate } from "@/lib/format";
+import { isRowPayoutReleased } from "./row-status";
 import type { InvoiceSummary, SettlementRow } from "./types";
 
 export type LifecycleStageKey =
@@ -65,7 +66,7 @@ export function deriveLifecycleStages({
   const invoiceStatus = invoice?.stripeInvoiceStatus ?? null;
   const invoiceSent = invoice != null && invoiceStatus !== "draft";
   const invoicePaid = invoiceStatus === "paid";
-  const paidOut = rows.filter((r) => r.payout?.transferId).length;
+  const paidOut = rows.filter(isRowPayoutReleased).length;
   const settledFraction = rows.length === 0 ? 0 : paidOut / rows.length;
 
   const fractions: Record<LifecycleStageKey, number> = {

@@ -43,6 +43,7 @@ export interface BuildSettlementRowInput {
     id: string;
     stripeTransferId: string | null;
     transferAmount: number | null;
+    transferAmountReversed: number | null;
     transferCurrency: string | null;
     selfBilling: "pending" | "issued" | "failed";
     selfBilledUrl: string | null;
@@ -90,6 +91,7 @@ export function buildSettlementRow({
           ? stripeDashboardUrl(`connect/transfers/${payout.stripeTransferId}`)
           : null,
         transferAmount: payout.transferAmount,
+        transferAmountReversed: payout.transferAmountReversed,
         transferCurrency: payout.transferCurrency,
         selfBilling: payout.selfBilling,
         selfBilledUrl: payout.selfBilledUrl,

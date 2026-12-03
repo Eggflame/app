@@ -25,3 +25,18 @@ export function isPayoutReleased(
 ): boolean {
   return Boolean(payout.stripeTransferId) && !isTransferFullyReversed(payout);
 }
+
+export function countReleasedPayouts(
+  payouts: {
+    stripeTransferId: string | null;
+    transfer: { amount: number; amountReversed: number | null } | null;
+  }[],
+): number {
+  return payouts.filter((payout) =>
+    isPayoutReleased({
+      stripeTransferId: payout.stripeTransferId,
+      stripeTransferAmount: payout.transfer?.amount ?? null,
+      transferAmountReversed: payout.transfer?.amountReversed ?? null,
+    }),
+  ).length;
+}

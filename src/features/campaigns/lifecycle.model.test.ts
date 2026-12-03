@@ -166,10 +166,10 @@ class App {
         value ? "approved" : "pending",
       ),
       invoicePaid: this.invoice === "paid",
-      lineItemPayoutTransferIds: this.scenario.lines.map((_, index) =>
+      lineItemPayoutsReleased: this.scenario.lines.map((_, index) =>
         this.payouts
           .filter((payout) => payout.line === index)
-          .map((payout) => payout.transferId),
+          .map((payout) => payout.transferId !== null),
       ),
     });
     if (complete) this.status = "completed";

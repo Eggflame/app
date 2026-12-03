@@ -32,7 +32,12 @@ import { resolve } from "@/test/helpers";
 type LineItem = {
   deliverable: { status: string } | null;
   creator: { payoutMode: string } | null;
-  payouts: { id: string; stripeTransferId: string | null }[];
+  payouts: {
+    id: string;
+    stripeTransferId: string | null;
+    stripeTransferAmount?: number | null;
+    transferAmountReversed?: number | null;
+  }[];
 };
 
 function context(
@@ -248,6 +253,59 @@ describe("reconcileCampaign", () => {
     await reconcileCampaign("cmp_1");
 
     expect(flipCampaignStatus).not.toHaveBeenCalled();
+  });
+
+  it("does not auto-complete while a line item's only transfer is fully reversed", async () => {
+    setContext(
+      context([
+        {
+          deliverable: { status: "approved" },
+          creator: { payoutMode: "manual" },
+          payouts: [
+            {
+              id: "po_rev",
+              stripeTransferId: "tr_rev",
+              stripeTransferAmount: 5000,
+              transferAmountReversed: 5000,
+            },
+          ],
+        },
+      ]),
+    );
+    setInvoicePaid(true);
+
+    await reconcileCampaign("cmp_1");
+
+    expect(flipCampaignStatus).not.toHaveBeenCalled();
+    expect(releasePayout).not.toHaveBeenCalled();
+  });
+
+  it("auto-completes when a transfer is only partly reversed", async () => {
+    setContext(
+      context([
+        {
+          deliverable: { status: "approved" },
+          creator: { payoutMode: "manual" },
+          payouts: [
+            {
+              id: "po_part",
+              stripeTransferId: "tr_part",
+              stripeTransferAmount: 5000,
+              transferAmountReversed: 1000,
+            },
+          ],
+        },
+      ]),
+    );
+    setInvoicePaid(true);
+
+    await reconcileCampaign("cmp_1");
+
+    expect(flipCampaignStatus).toHaveBeenCalledWith(
+      "cmp_1",
+      "active",
+      "completed",
+    );
   });
 
   it("does not flip when the campaign is no longer active", async () => {

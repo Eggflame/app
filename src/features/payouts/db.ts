@@ -26,6 +26,7 @@ export type EnrichedPayout = {
   transfer: {
     id: string;
     amount: number;
+    amountReversed: number | null;
     currency: string;
     created: Date;
   } | null;
@@ -701,6 +702,7 @@ export function toEnrichedPayout(
         ? {
             id: payout.stripeTransferId,
             amount: payout.stripeTransferAmount,
+            amountReversed: payout.transferAmountReversed,
             currency: payout.stripeTransferCurrency ?? payout.currency,
             created: payout.stripeTransferCreatedAt ?? payout.createdAt,
           }

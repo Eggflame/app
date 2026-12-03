@@ -245,7 +245,14 @@ export const getCampaignReconciliationContext = async (campaignId: string) => {
         select: {
           deliverable: { select: { status: true } },
           creator: { select: { payoutMode: true } },
-          payouts: { select: { id: true, stripeTransferId: true } },
+          payouts: {
+            select: {
+              id: true,
+              stripeTransferId: true,
+              stripeTransferAmount: true,
+              transferAmountReversed: true,
+            },
+          },
         },
       },
     },

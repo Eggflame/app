@@ -58,6 +58,7 @@ function makePayout(overrides: Partial<EnrichedPayout> = {}): EnrichedPayout {
     lineItem: null,
     transfer: {
       id: "tr_1",
+      amountReversed: null,
       amount: 10_000,
       currency: "eur",
       created: TRANSFER_AT,

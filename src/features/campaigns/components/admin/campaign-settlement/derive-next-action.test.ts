@@ -96,6 +96,26 @@ describe("deriveNextAction", () => {
       },
     );
 
+    it("is not offered when the only released payout was fully reversed", () => {
+      expect(
+        deriveNextAction({
+          campaignStatus: "active",
+          locked: false,
+          invoice: makeInvoice({ stripeInvoiceStatus: "void" }),
+          rows: [
+            makeRow({
+              payout: {
+                ...basePayout,
+                transferId: "tr_1",
+                transferAmount: 5000,
+                transferAmountReversed: 5000,
+              },
+            }),
+          ],
+        }),
+      ).toEqual({ kind: "invoice-unresolvable", replaceable: false });
+    });
+
     it("is not offered on an archived campaign", () => {
       expect(
         deriveNextAction({

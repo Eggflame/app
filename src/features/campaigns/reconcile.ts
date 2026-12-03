@@ -9,6 +9,7 @@ import {
   logReleaseResult,
   releasePayout,
 } from "@/features/payouts/release-payout";
+import { isPayoutReleased } from "@/features/payouts/transfer-state";
 import { logger } from "@/lib/logger";
 
 type ReconciliationContext = NonNullable<
@@ -23,7 +24,7 @@ type LineItem = ReconciliationContext["lineItems"][number];
  * each ready auto-mode payout through the idempotent `releasePayout` (a no-op on
  * already-released payouts), then flips `active → completed` once every
  * deliverable is approved, the invoice is paid, and every line item has a payout and every
- * payout (auto or manual) has a Stripe transfer id. A release just made in this same call
+ * payout (auto or manual) is released, meaning a recorded transfer that is not fully reversed. A release just made in this same call
  * counts immediately, so the last payout to release also completes the
  * campaign. Manual-mode payouts are left releasable but never auto-released.
  */
@@ -53,8 +54,8 @@ export async function reconcileCampaign(campaignId: string): Promise<void> {
   const deliverableStatuses = context.lineItems.map(
     (lineItem) => lineItem.deliverable?.status ?? "pending",
   );
-  const lineItemPayoutTransferIds = context.lineItems.map((lineItem) =>
-    lineItem.payouts.map((payout) => payout.stripeTransferId),
+  const lineItemPayoutsReleased = context.lineItems.map((lineItem) =>
+    lineItem.payouts.map(isPayoutReleased),
   );
 
   if (
@@ -62,7 +63,7 @@ export async function reconcileCampaign(campaignId: string): Promise<void> {
     isCampaignComplete({
       deliverableStatuses,
       invoicePaid,
-      lineItemPayoutTransferIds,
+      lineItemPayoutsReleased,
     })
   ) {
     const flipped = await flipCampaignStatus(campaignId, "active", "completed");

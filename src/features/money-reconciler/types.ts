@@ -10,6 +10,8 @@ export const campaignSelect = {
       stripeInvoiceAmountDue: true,
       stripeInvoiceAmountPaid: true,
       stripeInvoiceCurrency: true,
+      amountRefunded: true,
+      amountCredited: true,
     },
   },
   payouts: {
@@ -18,6 +20,7 @@ export const campaignSelect = {
       stripeTransferId: true,
       stripeTransferAmount: true,
       stripeTransferCurrency: true,
+      transferAmountReversed: true,
       lineItem: {
         select: { creator: { select: { stripeAccountId: true } } },
       },
@@ -39,7 +42,6 @@ export type StripeInvoiceState = {
   amountPaid: number;
   currency: string;
   charges: { id: string; amount: number; amountRefunded: number }[];
-  refunds: { id: string; amount: number; status: string | null }[];
   creditNotes: { id: string; total: number }[];
 };
 

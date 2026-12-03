@@ -1,5 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { isPayoutReleased, isTransferFullyReversed } from "./transfer-state";
+import {
+  countReleasedPayouts,
+  isPayoutReleased,
+  isTransferFullyReversed,
+} from "./transfer-state";
 
 describe("isTransferFullyReversed", () => {
   it.each([
@@ -62,5 +66,27 @@ describe("isPayoutReleased", () => {
         transferAmountReversed: null,
       }),
     ).toBe(false);
+  });
+});
+
+describe("countReleasedPayouts", () => {
+  const payout = (
+    stripeTransferId: string | null,
+    amount: number,
+    amountReversed: number | null,
+  ) => ({
+    stripeTransferId,
+    transfer: stripeTransferId ? { amount, amountReversed } : null,
+  });
+
+  it("counts live and partly reversed transfers but not fully reversed or missing ones", () => {
+    expect(
+      countReleasedPayouts([
+        payout("tr_live", 5000, null),
+        payout("tr_part", 5000, 1000),
+        payout("tr_full", 5000, 5000),
+        payout(null, 0, null),
+      ]),
+    ).toBe(2);
   });
 });

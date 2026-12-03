@@ -269,6 +269,7 @@ export default async function CampaignDetailPage({
             id: payout.id,
             stripeTransferId: payout.stripeTransferId,
             transferAmount: payout.transfer?.amount ?? null,
+            transferAmountReversed: payout.transfer?.amountReversed ?? null,
             transferCurrency: payout.transfer?.currency ?? null,
             selfBilling: payout.selfBillingStatus,
             selfBilledUrl: payout.selfBilledInvoice?.hostedUrl ?? null,

@@ -20,6 +20,8 @@ const campaign = {
       stripeInvoiceAmountDue: 1000,
       stripeInvoiceAmountPaid: 1000,
       stripeInvoiceCurrency: "eur",
+      amountRefunded: null,
+      amountCredited: null,
     },
   ],
   payouts: [
@@ -28,6 +30,7 @@ const campaign = {
       stripeTransferId: "tr_1",
       stripeTransferAmount: 500,
       stripeTransferCurrency: "eur",
+      transferAmountReversed: null,
       lineItem: { creator: { stripeAccountId: "acct_1" } },
       selfBilledInvoice: {
         stripeInvoiceId: "in_sb",
@@ -39,7 +42,7 @@ const campaign = {
 
 const empty = { data: [], has_more: false };
 
-function stubStripe(refunds: { id: string; amount: number; status: string }[]) {
+function stubStripe(amountRefunded: number) {
   resolve(stripe.invoices.retrieve, {
     id: "in_1",
     status: "paid",
@@ -52,9 +55,8 @@ function stubStripe(refunds: { id: string; amount: number; status: string }[]) {
     data: [{ payment: { payment_intent: "pi_1" } }],
     has_more: false,
   } as never);
-  vi.mocked(stripe.charges.list).mockResolvedValue(empty as never);
-  vi.mocked(stripe.refunds.list).mockResolvedValue({
-    data: refunds,
+  vi.mocked(stripe.charges.list).mockResolvedValue({
+    data: [{ id: "ch_1", amount: 1000, amount_refunded: amountRefunded }],
     has_more: false,
   } as never);
   vi.mocked(stripe.creditNotes.list).mockResolvedValue(empty as never);
@@ -87,7 +89,7 @@ beforeEach(() => {
 
 describe("runReconciler", () => {
   it("only calls read methods on Prisma and Stripe", async () => {
-    stubStripe([{ id: "re_1", amount: 300, status: "succeeded" }]);
+    stubStripe(300);
 
     await run();
 
@@ -100,7 +102,7 @@ describe("runReconciler", () => {
   });
 
   it("exits 0 and counts zero mismatches when both sides agree", async () => {
-    stubStripe([]);
+    stubStripe(0);
 
     const { code, lines } = await run();
 
@@ -109,29 +111,29 @@ describe("runReconciler", () => {
   });
 
   it("prints one line per mismatch, a summary, and exits 1", async () => {
-    stubStripe([{ id: "re_1", amount: 300, status: "succeeded" }]);
+    stubStripe(300);
 
     const { code, lines } = await run();
 
     expect(code).toBe(EXIT_MISMATCH);
     expect(lines).toHaveLength(2);
-    expect(lines[0]).toContain("campaign c1 refund_unrecorded re_1");
+    expect(lines[0]).toContain("campaign c1 refund_unrecorded in_1");
     expect(lines[1]).toBe("1 mismatches across 1 campaigns checked");
   });
 
   it("prints JSON with --json", async () => {
-    stubStripe([{ id: "re_1", amount: 300, status: "succeeded" }]);
+    stubStripe(300);
 
     const { lines } = await run(["--json"]);
 
     expect(JSON.parse(lines[0] ?? "")).toMatchObject({
       campaigns: 1,
-      mismatches: [{ kind: "refund_unrecorded", entityId: "re_1" }],
+      mismatches: [{ kind: "refund_unrecorded", entityId: "in_1" }],
     });
   });
 
   it("limits the query to one campaign with --campaign", async () => {
-    stubStripe([]);
+    stubStripe(0);
 
     await run(["--campaign", "c1"]);
 
@@ -154,7 +156,7 @@ describe("runReconciler", () => {
   });
 
   it("runs against a live key with --confirm-live", async () => {
-    stubStripe([]);
+    stubStripe(0);
 
     const { code } = await run(["--confirm-live"], {
       STRIPE_API_KEY: "sk_live_abc",
