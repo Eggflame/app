@@ -102,6 +102,9 @@ describe("deploy-production.sh", () => {
     expect(log).toContain(
       `gcloud run deploy production --image ${image} --project eggflame --region europe-west1`,
     );
+    expect(log).toContain(
+      "gcloud run services update-traffic production --to-latest --project eggflame --region europe-west1",
+    );
     expect(log).not.toMatch(/--set-env-vars|--update-env-vars|--set-secrets/);
   });
 

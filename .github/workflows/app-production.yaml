@@ -6,7 +6,17 @@ on:
     workflow_dispatch:
 
 jobs:
+    require-tag:
+        runs-on: ubuntu-latest
+        steps:
+            - name: Refuse a ref that is not a tag
+              if: github.ref_type != 'tag'
+              run: |
+                  echo "::error::Production deploys only a release tag. Start this workflow from a tag, not $GITHUB_REF."
+                  exit 1
+
     deploy:
+        needs: require-tag
         permissions:
             contents: "read"
             id-token: "write"
@@ -14,7 +24,6 @@ jobs:
         secrets: inherit
         with:
             service: production
-            require_tag: true
             promote_from: devserver
             env_vars: |
                 NODE_ENV=production

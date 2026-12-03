@@ -14,7 +14,7 @@ Every database needs the partial unique index on `payout.lineItemId` (see [`../d
 
 Both fallbacks deploy only a release tag, never a branch. Only a person runs them.
 
-**The release event did not start a deploy, but GitHub Actions works.** Start the workflows by hand: in GitHub Actions, open "Eggflame - App Production Deployment" and "Eggflame - Redirect Production Deployment", choose Run workflow, and pick the release tag under "Use workflow from". The run deploys that tag's commit, the same way a published release does. A run from a branch fails before it deploys. GitHub runs the workflow file from the chosen tag, so this works only for tags cut after the manual trigger was added.
+**The release event did not start a deploy, but GitHub Actions works.** Start the workflows by hand: in GitHub Actions, open "Eggflame - App Production Deployment" and "Eggflame - Redirect Production Deployment", choose Run workflow, and pick the release tag under "Use workflow from". The run deploys that tag's commit, the same way a published release does. A run from a branch fails in its first job, before the deploy job starts, so it cannot cancel a running deploy. GitHub runs the workflow file from the chosen tag, so this works only for tags cut after the manual trigger was added.
 
 **GitHub Actions is down.** Deploy from your own machine with `gcloud` and Docker:
 
@@ -23,8 +23,8 @@ scripts/deploy-production.sh app v0.0.20
 scripts/deploy-production.sh redirect v0.0.20
 ```
 
-The script refuses anything that is not a tag. It builds a fresh `linux/amd64` image from a clean copy of the tag's commit, so uncommitted files never reach production, and it works for a hotfix tag on a branch cut from the previous release. It always passes the `eggflame` project and the `europe-west1` region, so your default gcloud project does not matter. It prints the commit, the image, the current revision and the rollback command, and deploys only after you type the tag again. It changes only the image: the service keeps its environment variables and secrets.
+The script refuses anything that is not a tag. It builds a fresh `linux/amd64` image from a clean copy of the tag's commit, so uncommitted files never reach production, and it works for a hotfix tag on a branch cut from the previous release. It always passes the `eggflame` project and the `europe-west1` region, so your default gcloud project does not matter. It prints the commit, the image, the current revision and the rollback command, and deploys only after you type the tag again. It changes only the image: the service keeps its environment variables and secrets. It then sends all traffic to the new revision, also when an earlier rollback pinned traffic to an old one.
 
-The rollback command pins traffic to the previous revision. After a rollback, a new revision gets no traffic until you run `gcloud run services update-traffic <service> --to-latest`.
+The rollback command pins traffic to the previous revision. While traffic is pinned, a deploy through GitHub Actions creates a revision that gets no traffic, so run `gcloud run services update-traffic <service> --to-latest` once the fix is out.
 
 The script builds without the devserver image, so production runs a different digest than the devserver. A later release through GitHub Actions restores the normal path.

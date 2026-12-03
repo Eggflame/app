@@ -76,11 +76,10 @@ docker buildx build \
 	"$workdir/$context"
 
 gcloud run deploy "$service" --image "$image" "${gcloud_target[@]}"
+gcloud run services update-traffic "$service" --to-latest "${gcloud_target[@]}"
 
 cat <<DONE
 Deployed $tag ($commit) to $service.
 To roll back to the previous revision:
   $rollback
-Then send traffic to the latest revision again before the next deploy:
-  gcloud run services update-traffic $service --to-latest --project $PROJECT --region $REGION
 DONE

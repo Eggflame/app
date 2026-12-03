@@ -10,10 +10,6 @@ on:
                 required: false
                 type: string
                 default: "."
-            require_tag:
-                required: false
-                type: boolean
-                default: false
             promote_from:
                 required: false
                 type: string
@@ -48,12 +44,6 @@ jobs:
             contents: "read"
             id-token: "write"
         steps:
-            - name: Refuse a ref that is not a tag
-              if: inputs.require_tag && github.ref_type != 'tag'
-              run: |
-                  echo "::error::Production deploys only a release tag. Start this workflow from a tag, not $GITHUB_REF."
-                  exit 1
-
             - name: Checkout code
               uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
