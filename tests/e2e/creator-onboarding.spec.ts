@@ -34,6 +34,10 @@ test.describe("creator onboarding", () => {
     const email = `creator-onboarding-${suffix}@example.com`;
     const creatorName = `Sam Streams ${suffix}`;
     const organizationId = await addCreatorByEmail(page, email);
+    const invited = await prisma.creator.findUniqueOrThrow({
+      where: { organizationId },
+    });
+    expect(invited.selfBillingAgreedAt).toBeNull();
 
     const { context, creatorPage } = await setPasswordFromInvitation(
       browser,
@@ -92,6 +96,27 @@ test.describe("creator onboarding", () => {
     await handles.fill(`https://youtube.com/@samstreams${suffix}`);
     await handles.blur();
     await expect(handles).toHaveValue(`@samstreams${suffix}`);
+
+    await continueButton.click();
+    await expect(
+      wizard.getByText("Accept the self-billing agreement"),
+    ).toBeVisible();
+    await expect(
+      wizard.getByRole("heading", { name: "Where do you publish?" }),
+    ).toBeVisible();
+    expect(
+      (
+        await prisma.creator.findUniqueOrThrow({
+          where: { organizationId },
+        })
+      ).selfBillingAgreedAt,
+    ).toBeNull();
+
+    await wizard
+      .getByRole("checkbox", {
+        name: /I agree that Eggflame issues invoices on my behalf/,
+      })
+      .click();
     await continueButton.click();
 
     await expect(
@@ -104,6 +129,7 @@ test.describe("creator onboarding", () => {
     });
     expect(organization.name).toBe(creatorName);
     expect(organization.creator?.taxCountry).toBe("DE");
+    expect(organization.creator?.selfBillingAgreedAt).toBeInstanceOf(Date);
     expect(organization.creator?.channels).toMatchObject([
       { platform: "youtube", handle: `@samstreams${suffix}` },
     ]);

@@ -13,6 +13,7 @@ import { filterCampaignsByStatus } from "@/features/campaigns/components/admin/c
 import { CampaignsSubDataTable } from "@/features/campaigns/components/admin/campaigns-sub-data-table";
 import { CreatorOverviewForm } from "@/features/creators/components/admin/creator-overview-form";
 import { InviteButton } from "@/features/creators/components/admin/invite-button";
+import { SelfBillingSection } from "@/features/creators/components/admin/self-billing-section";
 import {
   deriveOwedByCreator,
   getCreatorDetail,
@@ -123,6 +124,8 @@ export default async function CreatorDetailPage({
             taxIdTypes={creator.taxIdTypes}
             channels={creator.channels}
           />
+          <Separator />
+          <SelfBillingSection agreedAt={creator.selfBillingAgreedAt} />
           <Separator />
           <SectionShell
             title="API keys"
