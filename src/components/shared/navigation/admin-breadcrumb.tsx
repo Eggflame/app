@@ -15,7 +15,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { useBreadcrumbOverrides } from "./breadcrumb-context";
 
 // Segments whose route only redirects (no real page), so they never get a crumb.
-const SKIPPED_SEGMENTS = new Set(["deliverables"]);
+const SKIPPED_SEGMENTS = new Set(["deliverables", "settings"]);
 
 const SEGMENT_LABELS: Record<string, string> = {
   admin: "Home",
@@ -26,6 +26,9 @@ const SEGMENT_LABELS: Record<string, string> = {
   invoices: "Invoices",
   payouts: "Payouts",
   settings: "Settings",
+  account: "Account",
+  "legal-entity": "Legal entity",
+  members: "Members",
   notifications: "Notifications",
 };
 
