@@ -314,7 +314,7 @@ export interface ScenarioCreator {
 }
 
 export interface SeedPayoutScenarioOptions {
-  invoiceStatus?: "open" | "paid";
+  invoiceStatus?: "open" | "paid" | "void";
   deliverableApproved?: boolean;
   creator?: ScenarioCreator;
   amountCents?: number;

@@ -23,6 +23,7 @@ import {
   createStripeDraftInvoice,
   deleteStripeDraftInvoice,
   extractStripeInvoiceFields,
+  type StripeDraftInvoiceSpec,
   syncStripeDraftInvoice,
 } from "@/features/invoices/stripe";
 import type { Invoice } from "@/generated/prisma/client";
@@ -49,6 +50,39 @@ export type EnsureDraftInvoiceResult =
   | { kind: "synced"; invoice: Invoice }
   | { kind: "failed"; reason: string };
 
+/** Builds the Stripe invoice spec for a campaign's current total, brand VAT treatment and payment terms. Shared by the draft sync and the replacement invoice so both bill identically. */
+export async function buildStripeInvoiceSpec(
+  campaign: DraftInvoiceCampaign,
+  stripeCustomerId: string,
+): Promise<StripeDraftInvoiceSpec> {
+  const total = campaignInvoiceTotals({
+    lines: campaign.lineItems.map(invoiceLineFromLineItem),
+    platformFeeAmount: campaign.platformFeeAmount,
+  }).total;
+  const vatTreatment = deriveBrandVatTreatment(campaign.brand);
+  const taxRateId =
+    vatTreatment === "nl_vat"
+      ? await ensureNlVatTaxRate({
+          inclusive: false,
+          idempotencyKey: "platform-nl-vat-tax-rate",
+        })
+      : undefined;
+
+  return {
+    stripeCustomerId,
+    currency: campaign.currency,
+    description: campaign.name,
+    amountCents: total,
+    reference: campaign.referenceId,
+    daysUntilDue: paymentTermsDaysFor(campaign, campaign.brand),
+    taxRateId,
+    footer:
+      vatTreatment === "reverse_charge"
+        ? brandReverseChargeFooter(campaign.brand.taxId)
+        : undefined,
+  };
+}
+
 /**
  * Keeps a campaign's draft invoice in sync with its current state: brand,
  * total, and reference. Safe to call repeatedly (on every campaign save) and
@@ -71,35 +105,12 @@ export async function ensureDraftInvoice(
     return { kind: "synced", invoice: live };
   }
 
-  const total = campaignInvoiceTotals({
-    lines: campaign.lineItems.map(invoiceLineFromLineItem),
-    platformFeeAmount: campaign.platformFeeAmount,
-  }).total;
-
   let fresh: Awaited<ReturnType<typeof createStripeDraftInvoice>>;
   try {
-    const vatTreatment = deriveBrandVatTreatment(campaign.brand);
-    const taxRateId =
-      vatTreatment === "nl_vat"
-        ? await ensureNlVatTaxRate({
-            inclusive: false,
-            idempotencyKey: "platform-nl-vat-tax-rate",
-          })
-        : undefined;
-
-    const spec = {
-      stripeCustomerId: campaign.brand.stripeCustomerId,
-      currency: campaign.currency,
-      description: campaign.name,
-      amountCents: total,
-      reference: campaign.referenceId,
-      daysUntilDue: paymentTermsDaysFor(campaign, campaign.brand),
-      taxRateId,
-      footer:
-        vatTreatment === "reverse_charge"
-          ? brandReverseChargeFooter(campaign.brand.taxId)
-          : undefined,
-    };
+    const spec = await buildStripeInvoiceSpec(
+      campaign,
+      campaign.brand.stripeCustomerId,
+    );
 
     fresh = live
       ? await syncStripeDraftInvoice(live.stripeInvoiceId, spec)

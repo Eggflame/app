@@ -74,7 +74,49 @@ describe("deriveNextAction", () => {
         invoice: makeInvoice({ stripeInvoiceStatus: "void" }),
         rows,
       }),
-    ).toEqual({ kind: "invoice-unresolvable" });
+    ).toEqual({ kind: "invoice-unresolvable", replaceable: false });
+  });
+
+  describe("replacement invoice", () => {
+    const released = [
+      makeRow({ payout: { ...basePayout, transferId: "tr_1" } }),
+    ];
+
+    it.each(["void", "uncollectible"])(
+      "is offered when the %s invoice follows a released payout",
+      (stripeInvoiceStatus) => {
+        expect(
+          deriveNextAction({
+            campaignStatus: "active",
+            locked: false,
+            invoice: makeInvoice({ stripeInvoiceStatus }),
+            rows: released,
+          }),
+        ).toEqual({ kind: "invoice-unresolvable", replaceable: true });
+      },
+    );
+
+    it("is not offered on an archived campaign", () => {
+      expect(
+        deriveNextAction({
+          campaignStatus: "active",
+          locked: true,
+          invoice: makeInvoice({ stripeInvoiceStatus: "void" }),
+          rows: released,
+        }),
+      ).toEqual({ kind: "invoice-unresolvable", replaceable: false });
+    });
+
+    it("is not offered without a released payout", () => {
+      expect(
+        deriveNextAction({
+          campaignStatus: "active",
+          locked: false,
+          invoice: makeInvoice({ stripeInvoiceStatus: "void" }),
+          rows: [makeRow({ payout: { ...basePayout, transferId: null } })],
+        }),
+      ).toEqual({ kind: "invoice-unresolvable", replaceable: false });
+    });
   });
 
   it("prioritizes a failed self-billed invoice over releasing eligible payouts", () => {

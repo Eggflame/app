@@ -420,7 +420,7 @@ export interface StripeInvoiceSeed {
   customer: string;
   amountCents?: number;
   currency?: string;
-  status?: "open" | "paid";
+  status?: "open" | "paid" | "void";
   description?: string | null;
 }
 
@@ -428,7 +428,7 @@ export interface StripeInvoiceSeed {
  * Plants a finalized invoice (with one line item) directly in the store, the
  * way `activateCampaign` would have created it through the API. Scenario seeds
  * that write app rows straight to the database use this so the Stripe id on
- * the row resolves against the fake; `status: "paid"` settles it too.
+ * the row resolves against the fake; `status: "paid"` settles it and `status: "void"` voids it.
  */
 export function seedInvoice(
   store: StripeStore,
@@ -476,6 +476,10 @@ export function seedInvoice(
   finalizeDraft(invoice);
   if (seed.status === "paid") {
     settleInvoice(store, invoice);
+  }
+  if (seed.status === "void") {
+    invoice.status = "void";
+    invoice.voided_at = nowInSeconds();
   }
 
   return invoice.id;
