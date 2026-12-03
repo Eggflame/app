@@ -153,7 +153,7 @@ describe("GET /deliverables/{id}", () => {
                   deliverable: { isNot: null },
                 },
               },
-              status: { in: ["active", "completed", "cancelled"] },
+              status: { in: ["active", "completed"] },
             },
           },
         },

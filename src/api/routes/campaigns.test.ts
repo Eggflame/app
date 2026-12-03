@@ -138,7 +138,7 @@ describe("GET /campaigns", () => {
               deliverable: { isNot: null },
             },
           },
-          status: { in: ["active", "completed", "cancelled"] },
+          status: { in: ["active", "completed"] },
         },
       }),
     );
@@ -276,7 +276,7 @@ describe("GET /campaigns/{id}", () => {
               deliverable: { isNot: null },
             },
           },
-          status: { in: ["active", "completed", "cancelled"] },
+          status: { in: ["active", "completed"] },
         },
       }),
     );

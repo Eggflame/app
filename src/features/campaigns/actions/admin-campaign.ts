@@ -329,6 +329,9 @@ export const adminUpdateCampaignAction = adminActionClient
         "Campaign is locked. Void the invoice to edit line items, fees, or reference ID.",
       );
     }
+    if (result.kind === "line_item_not_in_campaign") {
+      throw new ActionError("A line item does not belong to this campaign.");
+    }
     if (result.kind === "brand_locked") {
       throw new ActionError(
         "Brand can only be changed while the campaign is a draft.",

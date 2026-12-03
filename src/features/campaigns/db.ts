@@ -437,6 +437,12 @@ export const updateCampaign = async (
     targetBrandCurrency = targetBrand.currency;
   }
 
+  if (data.lineItems !== undefined) {
+    const ownedIds = new Set(existing.lineItems.map((li) => li.id));
+    const foreign = data.lineItems.some((li) => li.id && !ownedIds.has(li.id));
+    if (foreign) return { kind: "line_item_not_in_campaign" as const };
+  }
+
   const operations: Prisma.PrismaPromise<unknown>[] = [];
 
   // Scalar field updates on Campaign.
@@ -493,7 +499,7 @@ export const updateCampaign = async (
       if (li.id) {
         operations.push(
           db.campaignLineItem.update({
-            where: { id: li.id },
+            where: { id: li.id, campaignId: id },
             data: {
               description: li.description ?? "",
               amount: toCents(li.amount),

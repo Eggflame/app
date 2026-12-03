@@ -2,6 +2,15 @@ import { describe, expect, it } from "vitest";
 import { deriveVatTreatment } from "./vat-treatment";
 
 describe("deriveVatTreatment", () => {
+  it.each(["NL", "nl", " nl ", "Nl\n"])(
+    "treats the Dutch country code %j as nl_vat",
+    (taxCountry) => {
+      expect(deriveVatTreatment({ taxIdTypes: ["nl_vat"], taxCountry })).toBe(
+        "nl_vat",
+      );
+    },
+  );
+
   it("is nl_vat for a Dutch business with a VAT registration", () => {
     expect(
       deriveVatTreatment({

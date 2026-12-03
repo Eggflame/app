@@ -49,15 +49,17 @@ export function getNextStatuses(
 export function isCampaignComplete(input: {
   deliverableStatuses: string[];
   invoicePaid: boolean;
-  payoutTransferIds: (string | null)[];
+  lineItemPayoutTransferIds: (string | null)[][];
 }): boolean {
   if (!input.invoicePaid) return false;
   if (input.deliverableStatuses.length === 0) return false;
   if (!input.deliverableStatuses.every((status) => status === "approved")) {
     return false;
   }
-  if (input.payoutTransferIds.length === 0) return false;
-  return input.payoutTransferIds.every((id) => id !== null);
+  if (input.lineItemPayoutTransferIds.length === 0) return false;
+  return input.lineItemPayoutTransferIds.every(
+    (ids) => ids.length > 0 && ids.every((id) => id !== null),
+  );
 }
 
 const INVOICEABLE_STATUSES = new Set<string>([

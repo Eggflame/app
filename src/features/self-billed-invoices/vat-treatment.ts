@@ -19,13 +19,14 @@ export function deriveVatTreatment({
   taxIdTypes?: string[];
   taxCountry?: string | null;
 }): VatTreatment {
+  const country = taxCountry?.trim().toUpperCase();
   const isEuVatRegisteredBusiness =
     (taxIdTypes ?? []).some((type) => type.endsWith("_vat")) &&
-    isEuCountry(taxCountry);
+    isEuCountry(country);
 
   if (!isEuVatRegisteredBusiness) {
     return "none";
   }
 
-  return taxCountry === "NL" ? "nl_vat" : "reverse_charge";
+  return country === "NL" ? "nl_vat" : "reverse_charge";
 }
