@@ -27,7 +27,7 @@ export const saveCreatorOnboarding = async ({
     }),
     db.creator.update({
       where: { id: creatorId },
-      data: { taxCountry: country },
+      data: { taxCountry: country, selfBillingAgreedAt: new Date() },
     }),
     db.channel.deleteMany({ where: { creatorId } }),
     db.channel.createMany({

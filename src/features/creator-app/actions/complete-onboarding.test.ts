@@ -20,6 +20,7 @@ const input: CompleteOnboardingInput = {
   creatorName: "Sam Streams",
   yourName: "Sam Rivera",
   country: "NL",
+  selfBillingAccepted: true,
   channels: [
     { platform: "youtube", handle: "samstreams", url: "" },
     { platform: "youtube", handle: "samshorts", url: "" },
@@ -67,7 +68,7 @@ describe("completeOnboardingAction", () => {
     });
     expect(db.creator.update).toHaveBeenCalledWith({
       where: { id: "crt_1" },
-      data: { taxCountry: "NL" },
+      data: { taxCountry: "NL", selfBillingAgreedAt: expect.any(Date) },
     });
     expect(storedChannels).toEqual([
       {
@@ -83,6 +84,22 @@ describe("completeOnboardingAction", () => {
         url: "https://youtube.com/@samshorts",
       },
     ]);
+  });
+
+  it("stamps the agreement date on the server when the creator accepts", async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2026-12-03T10:00:00Z"));
+
+    await completeOnboardingAction(input);
+
+    vi.useRealTimers();
+    expect(db.creator.update).toHaveBeenCalledWith({
+      where: { id: "crt_1" },
+      data: {
+        taxCountry: "NL",
+        selfBillingAgreedAt: new Date("2026-12-03T10:00:00Z"),
+      },
+    });
   });
 
   it("replaces the channels instead of duplicating them on a repeat", async () => {
@@ -110,6 +127,8 @@ describe("completeOnboardingAction", () => {
   it.each([
     ["a blank creator name", { creatorName: "  " }],
     ["a country Stripe does not support", { country: "XX" }],
+    ["no self-billing acceptance", { selfBillingAccepted: undefined }],
+    ["a declined self-billing agreement", { selfBillingAccepted: false }],
     ["no channels", { channels: [] }],
     [
       "a channel without a handle",

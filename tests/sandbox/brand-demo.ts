@@ -26,6 +26,7 @@ async function createCreatorWithChannels(
       currency: "EUR",
       taxCountry: "DE",
       taxIdTypes: ["eu_vat"],
+      selfBillingAgreedAt: new Date(),
       channels: {
         create: channels.map((c) => ({
           platform: c.platform,
