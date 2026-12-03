@@ -221,13 +221,15 @@ The Stripe account needs Connect enabled with Custom connected accounts in test 
 | `transfer-idempotency.contract.test.ts` | A refused transfer replays on the same key (`idempotent-replayed`). Other parameters on that key give `idempotency_error`. |
 | `pending-invoice-items.contract.test.ts` | `pending_invoice_items_behavior: "include"` sweeps every pending item of the customer (#570). An item created with `invoice` stays on that draft. |
 | `converted-currency-tax.contract.test.ts` | A GBP invoice with 21% exclusive tax settles the tax-inclusive total in the platform currency (#567). |
+| `void-after-transfer.contract.test.ts` | Stripe voids an open invoice after a transfer from balance. The transfer stays and is not reversed, so the app must guard before it calls void (#572). |
+| `test-clock.contract.test.ts` | Records whether advancing a test clock finalizes a one-off draft with `auto_advance: true`. It logs the result and asserts nothing. |
 
 ### Verified Stripe behavior
 
 First run on 2026-12-03 against an NL sandbox on API `2026-11-18.endive`:
 
 - An NL platform cannot use the `recipient` service agreement for an NL connected account. The test account uses the full agreement with `card_payments` and `transfers`.
-- A transfer over the card charge with `source_transaction` is refused with `StripeInvalidRequestError`, status 400, no `code`, and the message "Transfers using this transaction as a source must not exceed the source amount of €10.00." The same amount without `source_transaction` succeeds.
+- A transfer over the card charge with `source_transaction` is refused with `StripeInvalidRequestError`, status 400, no `code`, and the message "Transfers using this transaction as a source must not exceed the source amount of €10.00." The same amount without `source_transaction` succeeds. The fake refuses the same way, counting earlier transfers tied to the same charge.
 - That refusal is stored under its idempotency key: the same request replays it with `idempotent-replayed: true`, and other parameters on the key get `idempotency_error`.
 - `pm_card_bypassPending` on a PaymentIntent did not reach the available EUR balance. A charge with `source: "tok_bypassPending"` did.
 

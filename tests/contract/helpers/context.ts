@@ -16,7 +16,13 @@ export const contractMetadata = { contract_run: runId } as const;
 
 type Cleanup = { label: string; run: () => Promise<unknown> };
 
-const ORDER = ["invoice", "customer", "tax-rate", "account"] as const;
+const ORDER = [
+  "invoice",
+  "customer",
+  "test-clock",
+  "tax-rate",
+  "account",
+] as const;
 
 type Kind = (typeof ORDER)[number];
 
