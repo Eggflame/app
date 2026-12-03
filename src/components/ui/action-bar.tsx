@@ -13,7 +13,7 @@ const ROOT_NAME = "ActionBar";
 const GROUP_NAME = "ActionBarGroup";
 const ITEM_NAME = "ActionBarItem";
 const CLOSE_NAME = "ActionBarClose";
-const SEPARATOR_NAME = "ActionBarSeparator";
+const _SEPARATOR_NAME = "ActionBarSeparator";
 const ITEM_SELECT = "actionbar.itemSelect";
 const ENTRY_FOCUS = "actionbarFocusGroup.onEntryFocus";
 const EVENT_OPTIONS = { bubbles: false, cancelable: true };
@@ -622,39 +622,6 @@ function ActionBarClose(props: ActionBarCloseProps) {
   );
 }
 
-interface ActionBarSeparatorProps extends DivProps {
-  orientation?: Orientation;
-}
-
-function ActionBarSeparator(props: ActionBarSeparatorProps) {
-  const {
-    orientation: orientationProp,
-    asChild,
-    className,
-    ...separatorProps
-  } = props;
-
-  const context = useActionBarContext(SEPARATOR_NAME);
-  const orientation = orientationProp ?? context.orientation;
-
-  const SeparatorPrimitive = asChild ? Slot : "div";
-
-  return (
-    <SeparatorPrimitive
-      role="separator"
-      aria-orientation={orientation}
-      aria-hidden="true"
-      data-slot="action-bar-separator"
-      {...separatorProps}
-      className={cn(
-        "in-data-[slot=action-bar-selection]:ml-0.5 in-data-[slot=action-bar-selection]:h-4 in-data-[slot=action-bar-selection]:w-px bg-border",
-        orientation === "horizontal" ? "h-6 w-px" : "h-px w-full",
-        className,
-      )}
-    />
-  );
-}
-
 export {
   ActionBar,
   ActionBarClose,
@@ -662,5 +629,4 @@ export {
   ActionBarItem,
   type ActionBarProps,
   ActionBarSelection,
-  ActionBarSeparator,
 };

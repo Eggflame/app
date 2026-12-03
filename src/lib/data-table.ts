@@ -9,9 +9,6 @@ export function getFilterOperators(filterVariant: FilterVariant) {
   > = {
     text: dataTableConfig.textOperators,
     number: dataTableConfig.numericOperators,
-    range: dataTableConfig.numericOperators,
-    date: dataTableConfig.dateOperators,
-    dateRange: dataTableConfig.dateOperators,
     boolean: dataTableConfig.booleanOperators,
     select: dataTableConfig.selectOperators,
     multiSelect: dataTableConfig.multiSelectOperators,
