@@ -18,7 +18,11 @@ import {
   setPayoutSelfBillingStatus,
   updatePayoutTransfer,
 } from "@/features/payouts/db";
-import { creatorPayoutEligibility } from "@/features/payouts/eligibility";
+import {
+  creatorPayoutEligibility,
+  INVOICE_ADJUSTED_REASON,
+  isInvoiceRefundedOrCredited,
+} from "@/features/payouts/eligibility";
 import {
   readCreatorSettlement,
   resolveBrandSideSettlement,
@@ -206,17 +210,32 @@ async function checkReleaseGates(
       reason: lockedReleaseMessage(payout.campaign),
     };
   }
-  if (payout.campaign.invoices[0]?.stripeInvoiceStatus === "paid") {
-    return loaded;
+  const paidInvoice = payout.campaign.invoices[0];
+  if (paidInvoice?.stripeInvoiceStatus === "paid") {
+    return isInvoiceRefundedOrCredited(paidInvoice)
+      ? invoiceAdjusted(payout.id)
+      : loaded;
   }
   if (allowUnpaidInvoice) {
     const latestInvoice = await getLatestInvoiceForCampaign(payout.campaignId);
-    if (latestInvoice?.stripeInvoiceStatus === "open") return loaded;
+    if (latestInvoice?.stripeInvoiceStatus === "open") {
+      return isInvoiceRefundedOrCredited(latestInvoice)
+        ? invoiceAdjusted(payout.id)
+        : loaded;
+    }
   }
   return {
     kind: "deferred",
     payoutId: payout.id,
     reason: "The brand invoice must be paid before this payout can be released",
+  };
+}
+
+function invoiceAdjusted(payoutId: string): ReleasePayoutResult {
+  return {
+    kind: "ineligible",
+    payoutId,
+    reason: INVOICE_ADJUSTED_REASON,
   };
 }
 

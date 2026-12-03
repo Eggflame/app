@@ -135,6 +135,16 @@ export const STATUS_REGISTRY = {
       tone: "done",
       meaning: "Transferred to the creator.",
     },
+    reversed: {
+      label: "Reversed",
+      tone: "failed",
+      meaning: "Stripe took the full transfer back from the creator.",
+    },
+    partly_reversed: {
+      label: "Partly reversed",
+      tone: "late",
+      meaning: "Stripe took part of the transfer back from the creator.",
+    },
   },
   post: {
     in_progress: {

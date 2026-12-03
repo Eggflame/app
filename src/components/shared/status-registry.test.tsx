@@ -54,6 +54,11 @@ describe("STATUS_REGISTRY", () => {
     expect(statusLabel("payout", "awaiting_sign_off")).toBe("Needs sign-off");
   });
 
+  it("names a payout whose transfer Stripe reversed", () => {
+    expect(statusLabel("payout", "reversed")).toBe("Reversed");
+    expect(statusLabel("payout", "partly_reversed")).toBe("Partly reversed");
+  });
+
   it("keeps Stripe's words out of the brand and creator apps", () => {
     const labels = [
       ...Object.values(STATUS_REGISTRY.brandInvoice),

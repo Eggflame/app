@@ -208,6 +208,113 @@ describe("releasePayout", () => {
     },
   );
 
+  describe("with a refunded or credited brand invoice", () => {
+    const REASON =
+      "The brand invoice was refunded or credited. Review the campaign before releasing payouts.";
+
+    function adjustedPayout(adjustment: Record<string, number>) {
+      return buildPayout({
+        campaign: {
+          ...buildPayout().campaign,
+          invoices: [
+            {
+              stripeInvoiceStatus: "paid",
+              fundsAvailableAt: null,
+              amountRefunded: null,
+              amountCredited: null,
+              ...adjustment,
+            },
+          ],
+        },
+      });
+    }
+
+    it.each([
+      ["refunded", { amountRefunded: 1_000 }],
+      ["credited", { amountCredited: 1_000 }],
+    ])(
+      "refuses to release when the invoice is %s",
+      async (_label, adjustment) => {
+        happyPathSetup();
+        resolve(getPayoutForRelease, adjustedPayout(adjustment));
+
+        const result = await releasePayout({ payoutId: "po_1" });
+
+        expect(result).toEqual({
+          kind: "ineligible",
+          payoutId: "po_1",
+          reason: REASON,
+        });
+        expect(createStripeTransfer).not.toHaveBeenCalled();
+        expect(issueForPayout).not.toHaveBeenCalled();
+      },
+    );
+
+    it("refuses even when the admin overrides the unpaid-invoice check", async () => {
+      happyPathSetup();
+      resolve(getPayoutForRelease, adjustedPayout({ amountRefunded: 1_000 }));
+
+      const result = await releasePayout({
+        payoutId: "po_1",
+        allowUnpaidInvoice: true,
+      });
+
+      expect(result).toEqual({
+        kind: "ineligible",
+        payoutId: "po_1",
+        reason: REASON,
+      });
+      expect(createStripeTransfer).not.toHaveBeenCalled();
+    });
+
+    it("refuses the unpaid-invoice override on an open invoice that was credited", async () => {
+      happyPathSetup();
+      resolve(getLatestInvoiceForCampaign, {
+        stripeInvoiceStatus: "open",
+        amountRefunded: null,
+        amountCredited: 5_000,
+      });
+      resolve(
+        getPayoutForRelease,
+        buildPayout({
+          campaign: {
+            ...buildPayout().campaign,
+            status: "active",
+            invoices: [],
+          },
+        }),
+      );
+
+      const result = await releasePayout({
+        payoutId: "po_1",
+        allowUnpaidInvoice: true,
+      });
+
+      expect(result).toEqual({
+        kind: "ineligible",
+        payoutId: "po_1",
+        reason: REASON,
+      });
+      expect(createStripeTransfer).not.toHaveBeenCalled();
+    });
+
+    it("still returns already_released for a payout that went out before the refund", async () => {
+      resolve(getPayoutForRelease, {
+        ...adjustedPayout({ amountRefunded: 1_000 }),
+        stripeTransferId: "tr_existing",
+        selfBilledInvoice: { id: "ci_1" },
+      });
+
+      const result = await releasePayout({ payoutId: "po_1" });
+
+      expect(result).toEqual({
+        kind: "already_released",
+        payoutId: "po_1",
+        transferId: "tr_existing",
+      });
+    });
+  });
+
   describe("with the unpaid-invoice override", () => {
     function setLatestInvoice(stripeInvoiceStatus: string | null) {
       resolve(

@@ -50,6 +50,8 @@ export interface BuildSettlementRowInput {
   } | null;
   invoiceStatus: string | null;
   invoiceFundsAvailableAt: Date | null;
+  invoiceAmountRefunded: number | null;
+  invoiceAmountCredited: number | null;
   campaignCancelled: boolean;
 }
 
@@ -76,6 +78,8 @@ export function buildSettlementRow({
   payout,
   invoiceStatus,
   invoiceFundsAvailableAt,
+  invoiceAmountRefunded,
+  invoiceAmountCredited,
   campaignCancelled,
 }: BuildSettlementRowInput): SettlementRow {
   const payoutShape = payout
@@ -99,6 +103,8 @@ export function buildSettlementRow({
       ? {
           stripeInvoiceStatus: invoiceStatus,
           fundsAvailableAt: invoiceFundsAvailableAt,
+          amountRefunded: invoiceAmountRefunded,
+          amountCredited: invoiceAmountCredited,
         }
       : null,
     deliverable,

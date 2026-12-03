@@ -10,7 +10,12 @@ import {
 describe("releasablePayoutGate", () => {
   const happy: ReleasablePayoutGateInput = {
     payout: { stripeTransferId: null },
-    invoice: { stripeInvoiceStatus: "paid", fundsAvailableAt: null },
+    invoice: {
+      stripeInvoiceStatus: "paid",
+      fundsAvailableAt: null,
+      amountRefunded: null,
+      amountCredited: null,
+    },
     deliverable: { status: "approved" },
     lineItem: { amount: 1000 },
   };
@@ -55,7 +60,12 @@ describe("releasablePayoutGate", () => {
     (status) => {
       const out = releasablePayoutGate({
         ...happy,
-        invoice: { stripeInvoiceStatus: status, fundsAvailableAt: null },
+        invoice: {
+          stripeInvoiceStatus: status,
+          fundsAvailableAt: null,
+          amountRefunded: null,
+          amountCredited: null,
+        },
       });
       expect(out.eligible).toBe(false);
       if (!out.eligible) expect(out.reason).toMatch(/paid/i);
@@ -69,9 +79,65 @@ describe("releasablePayoutGate", () => {
         invoice: {
           stripeInvoiceStatus: "paid",
           fundsAvailableAt: new Date("2999-01-01T00:00:00.000Z"),
+          amountRefunded: null,
+          amountCredited: null,
         },
       }),
     ).toEqual({ eligible: true });
+  });
+
+  describe("refunded or credited brand invoice", () => {
+    const REASON =
+      "The brand invoice was refunded or credited. Review the campaign before releasing payouts.";
+    const paid = {
+      stripeInvoiceStatus: "paid",
+      fundsAvailableAt: null,
+    } as const;
+
+    it.each([
+      [1, null],
+      [null, 1],
+      [2_500, 0],
+      [0, 2_500],
+    ])(
+      "blocks with %s refunded and %s credited",
+      (amountRefunded, amountCredited) => {
+        expect(
+          releasablePayoutGate({
+            ...happy,
+            invoice: { ...paid, amountRefunded, amountCredited },
+          }),
+        ).toEqual({ eligible: false, reason: REASON });
+      },
+    );
+
+    it.each([
+      [null, null],
+      [0, 0],
+    ])(
+      "allows with %s refunded and %s credited",
+      (amountRefunded, amountCredited) => {
+        expect(
+          releasablePayoutGate({
+            ...happy,
+            invoice: { ...paid, amountRefunded, amountCredited },
+          }),
+        ).toEqual({ eligible: true });
+      },
+    );
+
+    it("reports an unapproved deliverable before the refund", () => {
+      expect(
+        releasablePayoutGate({
+          ...happy,
+          deliverable: { status: "pending" },
+          invoice: { ...paid, amountRefunded: 100, amountCredited: null },
+        }),
+      ).toEqual({
+        eligible: false,
+        reason: "Approve the deliverable before releasing this payout",
+      });
+    });
   });
 
   it("blocks when amount is zero or negative", () => {
@@ -127,7 +193,12 @@ describe("releasablePayoutGate", () => {
       name: "invoice unpaid blocks once the deliverable is approved",
       input: {
         ...happy,
-        invoice: { stripeInvoiceStatus: "open", fundsAvailableAt: null },
+        invoice: {
+          stripeInvoiceStatus: "open",
+          fundsAvailableAt: null,
+          amountRefunded: null,
+          amountCredited: null,
+        },
       },
       expected: { eligible: false, reason: "Invoice must be paid first" },
     },
@@ -138,6 +209,8 @@ describe("releasablePayoutGate", () => {
         invoice: {
           stripeInvoiceStatus: "paid",
           fundsAvailableAt: new Date("2999-01-01T00:00:00.000Z"),
+          amountRefunded: null,
+          amountCredited: null,
         },
       },
       expected: { eligible: true },
@@ -168,7 +241,12 @@ describe("releasablePayoutGate", () => {
 describe("canReleaseBeforeInvoicePaid", () => {
   const offered = {
     payout: { stripeTransferId: null },
-    invoice: { stripeInvoiceStatus: "open", fundsAvailableAt: null },
+    invoice: {
+      stripeInvoiceStatus: "open",
+      fundsAvailableAt: null,
+      amountRefunded: null,
+      amountCredited: null,
+    },
     deliverable: { status: "approved" },
     lineItem: { amount: 1000 },
     currency: "EUR",
@@ -187,7 +265,12 @@ describe("canReleaseBeforeInvoicePaid", () => {
       expect(
         canReleaseBeforeInvoicePaid({
           ...offered,
-          invoice: { stripeInvoiceStatus, fundsAvailableAt: null },
+          invoice: {
+            stripeInvoiceStatus,
+            fundsAvailableAt: null,
+            amountRefunded: null,
+            amountCredited: null,
+          },
         }),
       ).toBe(false);
     },
@@ -210,6 +293,26 @@ describe("canReleaseBeforeInvoicePaid", () => {
       false,
     );
   });
+
+  it.each([
+    [100, null],
+    [null, 100],
+  ])(
+    "does not offer it with %s refunded and %s credited",
+    (amountRefunded, amountCredited) => {
+      expect(
+        canReleaseBeforeInvoicePaid({
+          ...offered,
+          invoice: {
+            stripeInvoiceStatus: "open",
+            fundsAvailableAt: null,
+            amountRefunded,
+            amountCredited,
+          },
+        }),
+      ).toBe(false);
+    },
+  );
 
   it("does not offer it once the payout is released", () => {
     expect(

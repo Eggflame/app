@@ -11,6 +11,7 @@ import {
 } from "@/features/invoices/stripe";
 import { syncInvoiceFromStripe } from "@/features/invoices/sync";
 import { deletePayoutsByCampaignId } from "@/features/payouts/db";
+import { isPayoutReleased } from "@/features/payouts/transfer-state";
 import type { Invoice } from "@/generated/prisma/client";
 import { logger } from "@/lib/logger";
 import { stripeIdempotencyKey } from "@/lib/stripe-idempotency";
@@ -80,7 +81,7 @@ export async function cancelCampaign(
         "This campaign's invoice has already been paid. Refund the brand in Stripe before cancelling.",
     };
   }
-  if (campaign.payouts.some((p) => p.stripeTransferId)) {
+  if (campaign.payouts.some(isPayoutReleased)) {
     return {
       kind: "failed",
       reason:

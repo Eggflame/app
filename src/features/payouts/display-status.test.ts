@@ -17,6 +17,8 @@ describe("payoutDisplayStatus", () => {
           stripeTransferId,
           invoiceStatus,
           deliverableStatus,
+          transferAmount: null,
+          transferAmountReversed: null,
         }),
       ).toBe(expected);
     },
@@ -28,7 +30,37 @@ describe("payoutDisplayStatus", () => {
         stripeTransferId: null,
         invoiceStatus: "paid",
         deliverableStatus: "pending",
+        transferAmount: null,
+        transferAmountReversed: null,
       }),
     ).not.toBe("pending");
+  });
+
+  describe("reversed transfers", () => {
+    const released = {
+      stripeTransferId: "tr_1",
+      invoiceStatus: "paid",
+      deliverableStatus: "approved",
+    };
+
+    it.each([
+      [50_000, 50_000, "reversed"],
+      [50_000, 60_000, "reversed"],
+      [50_000, 20_000, "partly_reversed"],
+      [50_000, 0, "released"],
+      [50_000, null, "released"],
+      [null, 50_000, "partly_reversed"],
+    ] as const)(
+      "transfer of %s with %s reversed is %s",
+      (transferAmount, transferAmountReversed, expected) => {
+        expect(
+          payoutDisplayStatus({
+            ...released,
+            transferAmount,
+            transferAmountReversed,
+          }),
+        ).toBe(expected);
+      },
+    );
   });
 });

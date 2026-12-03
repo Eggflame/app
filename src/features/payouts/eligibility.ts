@@ -15,6 +15,8 @@ export type ReleasablePayoutGateInput = {
   invoice: {
     stripeInvoiceStatus: string | null;
     fundsAvailableAt: Date | null;
+    amountRefunded: number | null;
+    amountCredited: number | null;
   } | null;
   deliverable: { status: string } | null;
   lineItem: { amount: number } | null;
@@ -23,6 +25,20 @@ export type ReleasablePayoutGateInput = {
 export type PayoutEligibility =
   | { eligible: true }
   | { eligible: false; reason: string };
+
+export const INVOICE_ADJUSTED_REASON =
+  "The brand invoice was refunded or credited. Review the campaign before releasing payouts.";
+
+export function isInvoiceRefundedOrCredited(
+  invoice: {
+    amountRefunded?: number | null;
+    amountCredited?: number | null;
+  } | null,
+): boolean {
+  return (
+    (invoice?.amountRefunded ?? 0) > 0 || (invoice?.amountCredited ?? 0) > 0
+  );
+}
 
 export function releasablePayoutGate(
   input: ReleasablePayoutGateInput,
@@ -38,6 +54,9 @@ export function releasablePayoutGate(
   }
   if (input.invoice?.stripeInvoiceStatus !== "paid") {
     return { eligible: false, reason: "Invoice must be paid first" };
+  }
+  if (isInvoiceRefundedOrCredited(input.invoice)) {
+    return { eligible: false, reason: INVOICE_ADJUSTED_REASON };
   }
   const amount = input.lineItem?.amount ?? 0;
   if (amount <= 0) {
@@ -55,6 +74,7 @@ export function canReleaseBeforeInvoicePaid(
   if (input.payout.stripeTransferId) return false;
   if (input.deliverable?.status !== "approved") return false;
   if (input.invoice?.stripeInvoiceStatus !== "open") return false;
+  if (isInvoiceRefundedOrCredited(input.invoice)) return false;
   if ((input.lineItem?.amount ?? 0) <= 0) return false;
   return isStripeHeldSettlementCurrency(input.currency);
 }

@@ -43,6 +43,8 @@ export default async function AdminPayoutDetailPage({
     stripeTransferId: payout.stripeTransferId,
     invoiceStatus: invoice?.stripeInvoiceStatus,
     deliverableStatus: payout.lineItem?.deliverable?.status,
+    transferAmount: payout.stripeTransferAmount,
+    transferAmountReversed: payout.transferAmountReversed,
   });
 
   const creatorCurrency = payout.lineItem?.creator?.currency ?? null;
@@ -64,6 +66,8 @@ export default async function AdminPayoutDetailPage({
       ? {
           stripeInvoiceStatus: invoice.stripeInvoiceStatus,
           fundsAvailableAt: invoice.fundsAvailableAt,
+          amountRefunded: invoice.amountRefunded,
+          amountCredited: invoice.amountCredited,
         }
       : null,
     deliverable: payout.lineItem?.deliverable ?? null,

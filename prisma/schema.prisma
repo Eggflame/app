@@ -454,6 +454,12 @@ model Invoice {
   /// available for transfers. Null means nothing to wait for (out-of-band payments).
   fundsAvailableAt DateTime?
 
+  /// Sum of refunds on the paid invoice's charge, in cents. Mirrored from
+  /// Stripe by the refund and credit note webhooks. Null means never mirrored.
+  amountRefunded Int?
+  /// Credit notes issued against the invoice, in cents (pre and post payment).
+  amountCredited Int?
+
   @@index([brandId, stripeInvoiceStatus])
   @@index([campaignId, stripeInvoiceStatus])
   @@map("invoice")
@@ -488,6 +494,11 @@ model Payout {
   stripeTransferAmount    Int?
   stripeTransferCurrency  String?
   stripeTransferCreatedAt DateTime?
+
+  // Mirrored from the Stripe Transfer by the `transfer.reversed` webhook.
+  // `transferReversedAt` is set on the first non-zero reversal and kept.
+  transferAmountReversed Int?
+  transferReversedAt     DateTime?
 
   // FX traceability. `creatorCurrencyAmount` / `creatorCurrency` are the
   // amount actually credited to the connected account, read back from the

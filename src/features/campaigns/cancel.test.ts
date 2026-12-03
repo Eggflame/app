@@ -21,7 +21,12 @@ type InvoiceRow = {
   stripeInvoiceStatus: string | null;
 };
 
-type PayoutRow = { id: string; stripeTransferId: string | null };
+type PayoutRow = {
+  id: string;
+  stripeTransferId: string | null;
+  stripeTransferAmount?: number | null;
+  transferAmountReversed?: number | null;
+};
 
 function buildInvoice(overrides: Partial<InvoiceRow> = {}): InvoiceRow {
   return {
@@ -170,6 +175,24 @@ describe("cancelCampaign", () => {
     expect(stripe.invoices.voidInvoice).not.toHaveBeenCalled();
     expect(db.payout.deleteMany).not.toHaveBeenCalled();
     expect(db.campaign.updateMany).not.toHaveBeenCalled();
+  });
+
+  it("does not refuse for a payout whose transfer was fully reversed", async () => {
+    setCampaign({
+      invoices: [buildInvoice()],
+      payouts: [
+        {
+          id: "po_1",
+          stripeTransferId: "tr_1",
+          stripeTransferAmount: 50_000,
+          transferAmountReversed: 50_000,
+        },
+      ],
+    });
+
+    const result = await cancelCampaign("cmp_1");
+
+    expect(result.kind).not.toBe("failed");
   });
 
   it.each(["open", "uncollectible"])(

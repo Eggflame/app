@@ -1,5 +1,6 @@
 import { notArchivedCampaign } from "@/features/campaigns/db";
 import { grossCents } from "@/features/campaigns/invoice-totals";
+import { isPayoutReleased } from "@/features/payouts/transfer-state";
 import {
   creatorVatSelect,
   deriveVatTreatment,
@@ -106,6 +107,8 @@ const adminPayoutCampaignSelect = {
         stripeInvoiceAmountPaid: true,
         stripeInvoiceTax: true,
         currency: true,
+        amountRefunded: true,
+        amountCredited: true,
       },
       orderBy: { createdAt: "desc" },
       take: 1,
@@ -261,7 +264,12 @@ export async function getPayoutForRelease(payoutId: string) {
         include: {
           invoices: {
             where: { stripeInvoiceStatus: "paid" },
-            select: { stripeInvoiceStatus: true, fundsAvailableAt: true },
+            select: {
+              stripeInvoiceStatus: true,
+              fundsAvailableAt: true,
+              amountRefunded: true,
+              amountCredited: true,
+            },
             orderBy: { createdAt: "desc" },
             take: 1,
           },
@@ -328,9 +336,13 @@ export async function deletePayoutsByCampaignId(campaignId: string) {
 export async function hasReleasedPayoutForCampaign(campaignId: string) {
   const payouts = await db.payout.findMany({
     where: { campaignId },
-    select: { stripeTransferId: true },
+    select: {
+      stripeTransferId: true,
+      stripeTransferAmount: true,
+      transferAmountReversed: true,
+    },
   });
-  return payouts.some((payout) => payout.stripeTransferId);
+  return payouts.some(isPayoutReleased);
 }
 
 export async function getPayoutById(id: string) {
@@ -444,6 +456,22 @@ export async function getPayoutByTransferId(stripeTransferId: string) {
   return await db.payout.findFirst({
     where: { stripeTransferId },
   });
+}
+
+export async function getPayoutWithCampaignByTransferId(
+  stripeTransferId: string,
+) {
+  return await db.payout.findFirst({
+    where: { stripeTransferId },
+    include: { campaign: { select: { id: true, name: true } } },
+  });
+}
+
+export async function updatePayoutTransferReversal(
+  id: string,
+  data: { transferAmountReversed: number; transferReversedAt: Date | null },
+) {
+  return await db.payout.update({ where: { id }, data });
 }
 
 export async function updatePayoutTransfer(

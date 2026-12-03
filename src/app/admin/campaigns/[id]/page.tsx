@@ -168,6 +168,8 @@ export default async function CampaignDetailPage({
         payout: null,
         invoiceStatus: null,
         invoiceFundsAvailableAt: null,
+        invoiceAmountRefunded: null,
+        invoiceAmountCredited: null,
         campaignCancelled: false,
       }),
     );
@@ -275,6 +277,8 @@ export default async function CampaignDetailPage({
         : null,
       invoiceStatus,
       invoiceFundsAvailableAt: invoice?.fundsAvailableAt ?? null,
+      invoiceAmountRefunded: invoice?.amountRefunded ?? null,
+      invoiceAmountCredited: invoice?.amountCredited ?? null,
       campaignCancelled: campaign.status === "cancelled",
     });
   });

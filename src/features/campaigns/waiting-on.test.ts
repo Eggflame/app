@@ -30,7 +30,12 @@ describe("deriveWaitingOn", () => {
   it("waits on release when a payout is eligible", () => {
     const result = deriveWaitingOn({
       status: "active",
-      invoice: { stripeInvoiceStatus: "paid", fundsAvailableAt: PAST },
+      invoice: {
+        stripeInvoiceStatus: "paid",
+        fundsAvailableAt: PAST,
+        amountRefunded: null,
+        amountCredited: null,
+      },
       lineItems: [
         {
           amount: 5000,
@@ -56,7 +61,12 @@ describe("deriveWaitingOn", () => {
   it("waits on invoice when the invoice exists but isn't paid", () => {
     const result = deriveWaitingOn({
       status: "active",
-      invoice: { stripeInvoiceStatus: "open", fundsAvailableAt: null },
+      invoice: {
+        stripeInvoiceStatus: "open",
+        fundsAvailableAt: null,
+        amountRefunded: null,
+        amountCredited: null,
+      },
       lineItems: [
         { amount: 1000, deliverable: { status: "approved" }, payout: null },
       ],
@@ -67,7 +77,12 @@ describe("deriveWaitingOn", () => {
   it("waits on release even when the invoice's funds are not yet available", () => {
     const result = deriveWaitingOn({
       status: "active",
-      invoice: { stripeInvoiceStatus: "paid", fundsAvailableAt: FUTURE },
+      invoice: {
+        stripeInvoiceStatus: "paid",
+        fundsAvailableAt: FUTURE,
+        amountRefunded: null,
+        amountCredited: null,
+      },
       lineItems: [
         {
           amount: 5000,
@@ -82,7 +97,12 @@ describe("deriveWaitingOn", () => {
   it("is null when the only unreleased payout has no positive amount", () => {
     const result = deriveWaitingOn({
       status: "active",
-      invoice: { stripeInvoiceStatus: "paid", fundsAvailableAt: PAST },
+      invoice: {
+        stripeInvoiceStatus: "paid",
+        fundsAvailableAt: PAST,
+        amountRefunded: null,
+        amountCredited: null,
+      },
       lineItems: [
         {
           amount: 0,
@@ -94,10 +114,41 @@ describe("deriveWaitingOn", () => {
     expect(result).toBeNull();
   });
 
+  it.each([
+    [2_000, null],
+    [null, 2_000],
+  ])(
+    "does not wait on release when the invoice has %s refunded and %s credited",
+    (amountRefunded, amountCredited) => {
+      const result = deriveWaitingOn({
+        status: "active",
+        invoice: {
+          stripeInvoiceStatus: "paid",
+          fundsAvailableAt: PAST,
+          amountRefunded,
+          amountCredited,
+        },
+        lineItems: [
+          {
+            amount: 5000,
+            deliverable: { status: "approved" },
+            payout: { stripeTransferId: null },
+          },
+        ],
+      });
+      expect(result).toBeNull();
+    },
+  );
+
   it("is null once everything is settled", () => {
     const result = deriveWaitingOn({
       status: "active",
-      invoice: { stripeInvoiceStatus: "paid", fundsAvailableAt: PAST },
+      invoice: {
+        stripeInvoiceStatus: "paid",
+        fundsAvailableAt: PAST,
+        amountRefunded: null,
+        amountCredited: null,
+      },
       lineItems: [
         {
           amount: 1000,

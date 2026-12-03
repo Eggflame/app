@@ -21,6 +21,8 @@ const baseInput = {
   payout: null,
   invoiceStatus: null,
   invoiceFundsAvailableAt: null,
+  invoiceAmountRefunded: null,
+  invoiceAmountCredited: null,
   campaignCancelled: false,
 } as const;
 

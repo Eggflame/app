@@ -1,12 +1,17 @@
 import type Stripe from "stripe";
 import { reconcileCampaign } from "@/features/campaigns/reconcile";
+import { emitAdminEvent } from "@/features/notifications/admin";
+import { formatCurrency } from "@/lib/format";
 import { logger } from "@/lib/logger";
+import { stripe } from "@/lib/stripe";
 import {
   getCampaignIdsWithAvailableFunds,
   getPayoutById,
   getPayoutByTransferId,
+  getPayoutWithCampaignByTransferId,
   updatePayoutStripeFields,
   updatePayoutTransfer,
+  updatePayoutTransferReversal,
 } from "./db";
 import { extractStripeTransferFields } from "./stripe";
 
@@ -72,4 +77,46 @@ export async function handleBalanceAvailable() {
   for (const campaignId of campaignIds) {
     await reconcileCampaign(campaignId);
   }
+}
+
+/**
+ * Handle Stripe `transfer.reversed`. The transfer is re-read from Stripe and
+ * its absolute `amount_reversed` is stored, so redelivery and out-of-order
+ * delivery converge. The payout keeps its transfer id and is never paid again
+ * automatically. Admins are told only when the stored amount changes.
+ */
+export async function handleTransferReversed(transferId: string) {
+  const payout = await getPayoutWithCampaignByTransferId(transferId);
+  if (!payout) {
+    logger.info(
+      { transferId },
+      "Received transfer.reversed for unknown transfer",
+    );
+    return;
+  }
+
+  const transfer = await stripe.transfers.retrieve(transferId);
+  const previous = payout.transferAmountReversed ?? 0;
+  const current = transfer.amount_reversed;
+  if (payout.transferAmountReversed === current) return;
+
+  await updatePayoutTransferReversal(payout.id, {
+    transferAmountReversed: current,
+    transferReversedAt:
+      payout.transferReversedAt ?? (current > 0 ? new Date() : null),
+  });
+
+  logger.info(
+    { payoutId: payout.id, transferId, amountReversed: current },
+    "Mirrored transfer reversal",
+  );
+
+  if (current <= previous) return;
+  await emitAdminEvent({
+    type: "generic",
+    title: `Creator transfer reversed for ${payout.campaign.name}`,
+    body: `Stripe reversed ${formatCurrency(current, transfer.currency)} of the creator transfer. The payout keeps its transfer and is not paid again automatically.`,
+    entity: "campaign",
+    entityId: payout.campaign.id,
+  });
 }

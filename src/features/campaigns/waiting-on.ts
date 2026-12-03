@@ -19,6 +19,8 @@ export type DeriveWaitingOnInput = {
   invoice: {
     stripeInvoiceStatus: string | null;
     fundsAvailableAt: Date | null;
+    amountRefunded: number | null;
+    amountCredited: number | null;
   } | null;
   lineItems: WaitingOnLineItem[];
 };

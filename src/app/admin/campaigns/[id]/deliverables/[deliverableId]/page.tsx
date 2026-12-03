@@ -112,6 +112,8 @@ export default async function AdminDeliverableDetailPage({
       : null,
     invoiceStatus,
     invoiceFundsAvailableAt: invoiceRaw?.fundsAvailableAt ?? null,
+    invoiceAmountRefunded: invoiceRaw?.amountRefunded ?? null,
+    invoiceAmountCredited: invoiceRaw?.amountCredited ?? null,
     campaignCancelled: campaign.status === "cancelled",
   });
 

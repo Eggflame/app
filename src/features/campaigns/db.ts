@@ -66,6 +66,8 @@ export const getCampaignsForAdminTable = async () => {
         select: {
           stripeInvoiceStatus: true,
           fundsAvailableAt: true,
+          amountRefunded: true,
+          amountCredited: true,
           updatedAt: true,
         },
         orderBy: { createdAt: "desc" },

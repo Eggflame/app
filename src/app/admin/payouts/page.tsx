@@ -132,11 +132,15 @@ export default async function AdminPayoutsPage() {
             amountPaidCents: invoice.stripeInvoiceAmountPaid ?? 0,
             paidAt: invoice.stripeInvoicePaidAt,
             fundsAvailableAt: invoice.fundsAvailableAt,
+            amountRefunded: invoice.amountRefunded,
+            amountCredited: invoice.amountCredited,
           }
         : null,
       payout: {
         stripeTransferId: p.stripeTransferId,
         transferCreatedAt: p.stripeTransferCreatedAt,
+        transferAmount: p.stripeTransferAmount,
+        transferAmountReversed: p.transferAmountReversed,
       },
       selfBilledInvoice: p.selfBilledInvoice
         ? {

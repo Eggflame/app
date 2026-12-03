@@ -117,6 +117,13 @@ export async function updateInvoiceStripeFields(
   });
 }
 
+export async function updateInvoiceAdjustments(
+  id: string,
+  data: { amountRefunded: number; amountCredited: number },
+) {
+  return await db.invoice.update({ where: { id }, data });
+}
+
 export async function getInvoiceById(id: string) {
   return await db.invoice.findUnique({
     where: { id },
@@ -202,6 +209,8 @@ export async function getInvoiceSummaryByCampaignId(campaignId: string) {
       currency: true,
       createdAt: true,
       fundsAvailableAt: true,
+      amountRefunded: true,
+      amountCredited: true,
     },
     orderBy: { createdAt: "desc" },
   });

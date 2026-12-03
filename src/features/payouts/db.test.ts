@@ -11,6 +11,7 @@ import {
   getPayoutForRelease,
   getPendingPayoutsSummary,
   getReleasedTransferTotalCents,
+  hasReleasedPayoutForCampaign,
   recordPayoutTransferAttempt,
   recordPayoutTransferRefusal,
   toEnrichedPayout,
@@ -366,7 +367,12 @@ describe("getPayoutForRelease", () => {
       include: {
         invoices: {
           where: { stripeInvoiceStatus: "paid" },
-          select: { stripeInvoiceStatus: true, fundsAvailableAt: true },
+          select: {
+            stripeInvoiceStatus: true,
+            fundsAvailableAt: true,
+            amountRefunded: true,
+            amountCredited: true,
+          },
           orderBy: { createdAt: "desc" },
           take: 1,
         },
@@ -622,5 +628,67 @@ describe("getReleasedTransferTotalCents", () => {
         excludePayoutId: "po_1",
       }),
     ).toBe(0);
+  });
+});
+
+describe("hasReleasedPayoutForCampaign", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  function payoutWith(overrides: Record<string, unknown>) {
+    return {
+      stripeTransferId: "tr_1",
+      stripeTransferAmount: 50_000,
+      transferAmountReversed: null,
+      ...overrides,
+    };
+  }
+
+  it("is true for a payout with a live transfer", async () => {
+    resolve(db.payout.findMany, [payoutWith({})]);
+
+    expect(await hasReleasedPayoutForCampaign("cmp_1")).toBe(true);
+    expect(db.payout.findMany).toHaveBeenCalledWith({
+      where: { campaignId: "cmp_1" },
+      select: {
+        stripeTransferId: true,
+        stripeTransferAmount: true,
+        transferAmountReversed: true,
+      },
+    });
+  });
+
+  it("is true for a partly reversed transfer", async () => {
+    resolve(db.payout.findMany, [
+      payoutWith({ transferAmountReversed: 10_000 }),
+    ]);
+
+    expect(await hasReleasedPayoutForCampaign("cmp_1")).toBe(true);
+  });
+
+  it("ignores a fully reversed transfer", async () => {
+    resolve(db.payout.findMany, [
+      payoutWith({ transferAmountReversed: 50_000 }),
+    ]);
+
+    expect(await hasReleasedPayoutForCampaign("cmp_1")).toBe(false);
+  });
+
+  it("still sees a live transfer next to a fully reversed one", async () => {
+    resolve(db.payout.findMany, [
+      payoutWith({ transferAmountReversed: 50_000 }),
+      payoutWith({ stripeTransferId: "tr_2" }),
+    ]);
+
+    expect(await hasReleasedPayoutForCampaign("cmp_1")).toBe(true);
+  });
+
+  it("is false when no payout has a transfer", async () => {
+    resolve(db.payout.findMany, [
+      payoutWith({ stripeTransferId: null, stripeTransferAmount: null }),
+    ]);
+
+    expect(await hasReleasedPayoutForCampaign("cmp_1")).toBe(false);
   });
 });

@@ -67,10 +67,14 @@ export type AdminPayoutRow = {
     amountPaidCents: number;
     paidAt: Date | null;
     fundsAvailableAt: Date | null;
+    amountRefunded: number | null;
+    amountCredited: number | null;
   } | null;
   payout: {
     stripeTransferId: string | null;
     transferCreatedAt: Date | null;
+    transferAmount: number | null;
+    transferAmountReversed: number | null;
   };
   selfBilledInvoice: {
     number: string | null;
@@ -98,6 +102,8 @@ function payoutStatusFromRow(row: AdminPayoutRow): PayoutDisplayStatus {
     stripeTransferId: row.payout.stripeTransferId,
     invoiceStatus: row.invoice?.statusKey,
     deliverableStatus: row.deliverable?.status,
+    transferAmount: row.payout.transferAmount,
+    transferAmountReversed: row.payout.transferAmountReversed,
   });
 }
 
@@ -106,10 +112,19 @@ const PAYOUT_STATUS_PRIORITY: Record<PayoutDisplayStatus, number> = {
   awaiting_sign_off: 1,
   awaiting_payment: 2,
   released: 3,
+  partly_reversed: 4,
+  reversed: 5,
 };
 
 const PAYOUT_STATUS_OPTIONS = (
-  ["pending", "awaiting_sign_off", "awaiting_payment", "released"] as const
+  [
+    "pending",
+    "awaiting_sign_off",
+    "awaiting_payment",
+    "released",
+    "partly_reversed",
+    "reversed",
+  ] as const
 ).map((value) => ({ label: statusLabel("payout", value), value }));
 
 /** Exported so the select-all header and bulk-release confirmation share the per-row gate logic. */
@@ -123,6 +138,8 @@ export function rowReleasableGate(row: AdminPayoutRow): PayoutEligibility {
       ? {
           stripeInvoiceStatus: row.invoice.statusKey,
           fundsAvailableAt: row.invoice.fundsAvailableAt,
+          amountRefunded: row.invoice.amountRefunded,
+          amountCredited: row.invoice.amountCredited,
         }
       : null,
     deliverable: row.deliverable,

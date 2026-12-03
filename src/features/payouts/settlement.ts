@@ -226,7 +226,7 @@ async function readInvoiceCharge(
   return await chargeOfInvoice(invoice);
 }
 
-async function chargeOfInvoice(
+export async function chargeOfInvoice(
   invoice: Stripe.Invoice,
 ): Promise<Stripe.Charge | null> {
   // The 2025-03-31.basil API removed `invoice.charge` / `invoice.payment_intent`

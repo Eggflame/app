@@ -33,8 +33,15 @@ function makeRow(
       amountPaidCents: 10000,
       paidAt: new Date("2026-01-01T00:00:00.000Z"),
       fundsAvailableAt: null,
+      amountRefunded: null,
+      amountCredited: null,
     },
-    payout: { stripeTransferId: null, transferCreatedAt: null },
+    payout: {
+      stripeTransferId: null,
+      transferCreatedAt: null,
+      transferAmount: null,
+      transferAmountReversed: null,
+    },
     selfBilledInvoice: null,
   };
 }
@@ -60,5 +67,19 @@ describe("rowReleasableGate", () => {
     ],
   ])("gates a ready payout on a %s campaign", (_label, campaign, expected) => {
     expect(rowReleasableGate(makeRow(campaign))).toEqual(expected);
+  });
+
+  it("gates a ready payout whose brand invoice was refunded", () => {
+    const row = makeRow({});
+    row.invoice = {
+      ...(row.invoice as NonNullable<AdminPayoutRow["invoice"]>),
+      amountRefunded: 5_000,
+    };
+
+    expect(rowReleasableGate(row)).toEqual({
+      eligible: false,
+      reason:
+        "The brand invoice was refunded or credited. Review the campaign before releasing payouts.",
+    });
   });
 });

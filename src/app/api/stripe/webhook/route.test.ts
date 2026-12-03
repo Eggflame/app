@@ -14,7 +14,13 @@ vi.mock("@/features/invoices/webhooks", () => ({
   handleInvoiceVoided: vi.fn(),
 }));
 
+vi.mock("@/features/invoices/adjustments", () => ({
+  handleChargeRefunded: vi.fn(),
+  handleCreditNoteChanged: vi.fn(),
+}));
+
 vi.mock("@/features/payouts/webhooks", () => ({
+  handleTransferReversed: vi.fn(),
   handleTransferUpdate: vi.fn(),
 }));
 
@@ -24,13 +30,20 @@ vi.mock("@/features/brands/webhooks", () => ({
 }));
 
 import { handleBrandCustomerUpdated } from "@/features/brands/webhooks";
+import {
+  handleChargeRefunded,
+  handleCreditNoteChanged,
+} from "@/features/invoices/adjustments";
 import { syncInvoiceFromStripe } from "@/features/invoices/sync";
 import {
   handleInvoiceDeleted,
   handleInvoicePaid,
   handleInvoiceVoided,
 } from "@/features/invoices/webhooks";
-import { handleTransferUpdate } from "@/features/payouts/webhooks";
+import {
+  handleTransferReversed,
+  handleTransferUpdate,
+} from "@/features/payouts/webhooks";
 import { stripe } from "@/lib/stripe";
 import { POST } from "./route";
 
@@ -151,6 +164,44 @@ describe("POST /api/stripe/webhook", () => {
 
     expect(res.status).toBe(200);
     expect(handleTransferUpdate).toHaveBeenCalledWith(transfer);
+  });
+
+  it("routes charge.refunded to handleChargeRefunded with the charge", async () => {
+    const charge = { id: "ch_1", payment_intent: "pi_1" };
+    vi.mocked(stripe.webhooks.constructEvent).mockReturnValue(
+      eventOf("charge.refunded", charge) as never,
+    );
+
+    const res = await POST(makeRequest());
+
+    expect(res.status).toBe(200);
+    expect(handleChargeRefunded).toHaveBeenCalledWith(charge);
+  });
+
+  it.each(["credit_note.created", "credit_note.voided"])(
+    "routes %s to handleCreditNoteChanged with the credit note",
+    async (type) => {
+      const creditNote = { id: "cn_1", invoice: "in_1" };
+      vi.mocked(stripe.webhooks.constructEvent).mockReturnValue(
+        eventOf(type, creditNote) as never,
+      );
+
+      const res = await POST(makeRequest());
+
+      expect(res.status).toBe(200);
+      expect(handleCreditNoteChanged).toHaveBeenCalledWith(creditNote);
+    },
+  );
+
+  it("routes transfer.reversed to handleTransferReversed with the transfer id", async () => {
+    vi.mocked(stripe.webhooks.constructEvent).mockReturnValue(
+      eventOf("transfer.reversed", { id: "tr_1" }) as never,
+    );
+
+    const res = await POST(makeRequest());
+
+    expect(res.status).toBe(200);
+    expect(handleTransferReversed).toHaveBeenCalledWith("tr_1");
   });
 
   it("still routes customer.updated to handleBrandCustomerUpdated", async () => {

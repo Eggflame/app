@@ -118,8 +118,16 @@ describe("adminVoidInvoiceAction", () => {
 
   it("refuses before calling Stripe when a creator payout was already released", async () => {
     resolve(db.payout.findMany, [
-      { stripeTransferId: null },
-      { stripeTransferId: "tr_1" },
+      {
+        stripeTransferId: null,
+        stripeTransferAmount: null,
+        transferAmountReversed: null,
+      },
+      {
+        stripeTransferId: "tr_1",
+        stripeTransferAmount: 50_000,
+        transferAmountReversed: null,
+      },
     ]);
 
     const result = await adminVoidInvoiceAction({ invoiceId: "inv_1" });
@@ -129,10 +137,29 @@ describe("adminVoidInvoiceAction", () => {
     );
     expect(db.payout.findMany).toHaveBeenCalledWith({
       where: { campaignId: "cmp_1" },
-      select: { stripeTransferId: true },
+      select: {
+        stripeTransferId: true,
+        stripeTransferAmount: true,
+        transferAmountReversed: true,
+      },
     });
     expect(stripe.invoices.voidInvoice).not.toHaveBeenCalled();
     expect(voidRevertCampaign).not.toHaveBeenCalled();
+  });
+
+  it("voids when the only released payout was fully reversed in Stripe", async () => {
+    resolve(db.payout.findMany, [
+      {
+        stripeTransferId: "tr_1",
+        stripeTransferAmount: 50_000,
+        transferAmountReversed: 50_000,
+      },
+    ]);
+
+    const result = await adminVoidInvoiceAction({ invoiceId: "inv_1" });
+
+    expect(result?.serverError).toBeUndefined();
+    expect(stripe.invoices.voidInvoice).toHaveBeenCalledTimes(1);
   });
 
   it.each(["open", "uncollectible"])(

@@ -22,7 +22,12 @@ function setCampaign(
     status?: string;
     archivedAt?: Date | null;
     invoices?: { stripeInvoiceStatus: string | null }[];
-    payouts?: { id: string; stripeTransferId?: string | null }[];
+    payouts?: {
+      id: string;
+      stripeTransferId?: string | null;
+      stripeTransferAmount?: number | null;
+      transferAmountReversed?: number | null;
+    }[];
   } | null = {},
 ) {
   resolve(
@@ -116,6 +121,40 @@ describe("voidRevertCampaign", () => {
     });
     expect(db.payout.deleteMany).not.toHaveBeenCalled();
     expect(db.campaign.updateMany).not.toHaveBeenCalled();
+  });
+
+  it("reverts when the only released payout was fully reversed in Stripe", async () => {
+    setCampaign({
+      payouts: [
+        {
+          id: "pay_1",
+          stripeTransferId: "tr_1",
+          stripeTransferAmount: 50_000,
+          transferAmountReversed: 50_000,
+        },
+      ],
+    });
+
+    const result = await voidRevertCampaign("cmp_1");
+
+    expect(result).toEqual({ kind: "reverted" });
+  });
+
+  it("still refuses when a payout was only partly reversed", async () => {
+    setCampaign({
+      payouts: [
+        {
+          id: "pay_1",
+          stripeTransferId: "tr_1",
+          stripeTransferAmount: 50_000,
+          transferAmountReversed: 20_000,
+        },
+      ],
+    });
+
+    const result = await voidRevertCampaign("cmp_1");
+
+    expect(result.kind).toBe("failed");
   });
 
   it.each(["draft", "cancelled", "completed"])(
