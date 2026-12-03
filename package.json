@@ -37,6 +37,7 @@
     "script:resync-creators": "tsx src/scripts/resync-creators.ts",
     "script:check-references": "tsx src/scripts/check-references.ts",
     "script:find-duplicate-payouts": "tsx src/scripts/find-duplicate-payouts.ts",
+    "script:reconcile-money": "tsx src/scripts/reconcile-money.ts",
     "script:create-payout-line-item-index": "tsx src/scripts/create-payout-line-item-index.ts"
   },
   "dependencies": {

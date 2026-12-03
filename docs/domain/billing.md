@@ -146,6 +146,17 @@ Two endpoints (platform account, Connect), each independently signature-verified
 
 Endpoint setup, subscribed event lists, and the Connect v2-vs-v1 rationale live in [`./stripe-connect.md`](./stripe-connect.md).
 
+## Money reconciliation
+
+`pnpm script:reconcile-money [--campaign <id>] [--json]` compares each campaign with Stripe: brand invoice status and amounts, refunds, credit notes, creator transfers (found by `metadata.payout_id` and `campaign_id`), transfer reversals and self-billed invoices. It is read only. It never writes to MongoDB or Stripe. It exits 1 when any mismatch exists, 2 when it refuses to run.
+
+Run it by hand, never on a schedule. Run it after a billing fix, before a release that touches billing, and when a Stripe dashboard action may have bypassed the app. Mismatches are reported, never repaired. Fix each one by hand.
+
+- The database stores no refunds or credit notes. Every refund and issued credit note on a campaign invoice is reported as unrecorded until the app models them.
+- Likewise it reports every transfer with a reversal.
+- A live key (`sk_live_`, `rk_live_`) needs `--confirm-live`. Pass it only with explicit operator approval.
+- Code: `src/features/money-reconciler/`. `readStripeState` reads Stripe. `compareCampaign` is pure. The contract test `tests/contract/reconciler.contract.test.ts` checks both against the sandbox.
+
 ## Policy decisions
 
 Dated domain decisions that govern invoicing, FX, refunds, and VAT handling:
