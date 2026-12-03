@@ -20,18 +20,6 @@ export const dataTableConfig = {
     { label: "Is empty", value: "isEmpty" as const },
     { label: "Is not empty", value: "isNotEmpty" as const },
   ],
-  dateOperators: [
-    { label: "Is", value: "eq" as const },
-    { label: "Is not", value: "ne" as const },
-    { label: "Is before", value: "lt" as const },
-    { label: "Is after", value: "gt" as const },
-    { label: "Is on or before", value: "lte" as const },
-    { label: "Is on or after", value: "gte" as const },
-    { label: "Is between", value: "isBetween" as const },
-    { label: "Is relative to today", value: "isRelativeToToday" as const },
-    { label: "Is empty", value: "isEmpty" as const },
-    { label: "Is not empty", value: "isNotEmpty" as const },
-  ],
   selectOperators: [
     { label: "Is", value: "eq" as const },
     { label: "Is not", value: "ne" as const },
@@ -55,9 +43,6 @@ export const dataTableConfig = {
   filterVariants: [
     "text",
     "number",
-    "range",
-    "date",
-    "dateRange",
     "boolean",
     "select",
     "multiSelect",
@@ -76,6 +61,5 @@ export const dataTableConfig = {
     "gt",
     "gte",
     "isBetween",
-    "isRelativeToToday",
   ] as const,
 };
