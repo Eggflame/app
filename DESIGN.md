@@ -424,7 +424,11 @@ All components are shadcn/ui (`radix-vega` style, `neutral` base), built with th
 - **Sidebar navigation:** the active item has the neutral `--nav-on` tint,
   `--nav-on-foreground` text and weight 600. No orange and no side bar. The
   account avatar in the footer is neutral and round: `bg-secondary`, an inset
-  1px `--input` ring, and initials from the first and last name.
+  1px `--input` ring, and initials from the first and last name. Its menu
+  opens above the trigger and holds the account pages, a Theme submenu and
+  Log out. Settings live there, not in the nav list. Search and the
+  notification bell share one row at the top; the bell is icon-only with a
+  count badge.
 
 **Recurring patterns:** focus rings are always `ring-ring/50` at `ring-[3px]`
 (buttons/badges) or `ring-2` (inputs); invalid state is

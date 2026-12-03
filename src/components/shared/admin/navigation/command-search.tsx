@@ -5,9 +5,11 @@ import {
   Building2,
   FileText,
   Home,
+  Landmark,
   Plus,
   Search,
-  Settings,
+  UserRound,
+  Users,
   Workflow,
 } from "lucide-react";
 import { useRouter } from "next/navigation";
@@ -30,7 +32,13 @@ const NAV_ITEMS = [
   { label: "Campaigns", icon: Workflow, href: "/admin/campaigns" },
   { label: "Invoices", icon: FileText, href: "/admin/invoices" },
   { label: "Payouts", icon: BanknoteArrowDown, href: "/admin/payouts" },
-  { label: "Settings", icon: Settings, href: "/admin/settings" },
+  { label: "Account", icon: UserRound, href: "/admin/settings/account" },
+  {
+    label: "Legal entity",
+    icon: Landmark,
+    href: "/admin/settings/legal-entity",
+  },
+  { label: "Members", icon: Users, href: "/admin/settings/members" },
 ];
 
 export function CommandSearch() {
