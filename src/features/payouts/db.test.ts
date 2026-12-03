@@ -13,6 +13,7 @@ import {
   getReleasedTransferTotalCents,
   recordPayoutTransferAttempt,
   recordPayoutTransferRefusal,
+  releasePayoutTransferClaim,
   toEnrichedPayout,
   toEnrichedPayouts,
   updatePayoutTransfer,
@@ -634,6 +635,31 @@ describe("updatePayoutTransfer", () => {
     );
 
     expect(await updatePayoutTransfer("po_1", "tr_1")).toBe(false);
+  });
+});
+
+describe("releasePayoutTransferClaim", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  it("clears the transfer, its settlement and the VAT override only while this payout holds it", async () => {
+    resolve(db.payout.updateMany, { count: 1 });
+
+    await releasePayoutTransferClaim("po_1", "tr_1");
+
+    expect(db.payout.updateMany).toHaveBeenCalledExactlyOnceWith({
+      where: { id: "po_1", stripeTransferId: "tr_1" },
+      data: {
+        stripeTransferId: null,
+        stripeTransferAmount: null,
+        stripeTransferCurrency: null,
+        stripeTransferCreatedAt: null,
+        creatorCurrency: null,
+        creatorCurrencyAmount: null,
+        vatTreatmentOverride: null,
+      },
+    });
   });
 });
 
