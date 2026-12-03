@@ -19,11 +19,18 @@ export async function handleTransferUpdate(transfer: Stripe.Transfer) {
 
     // Only link a payout that isn't already pointed at a different transfer.
     if (unlinkedPayout && !unlinkedPayout.stripeTransferId) {
-      await updatePayoutTransfer(
+      const linked = await updatePayoutTransfer(
         unlinkedPayout.id,
         transfer.id,
         extractStripeTransferFields(transfer),
       );
+      if (!linked) {
+        logger.warn(
+          { payoutId: unlinkedPayout.id, transferId: transfer.id },
+          "Transfer is already linked to another payout",
+        );
+        return;
+      }
       logger.info(
         { payoutId: unlinkedPayout.id, transferId: transfer.id },
         "Linked transfer to payout via metadata",

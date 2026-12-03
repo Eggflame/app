@@ -16,7 +16,7 @@ import {
 } from "@/features/payouts/webhooks";
 import { logger } from "@/lib/logger";
 import { db } from "@/lib/prisma";
-import { resolve } from "@/test/helpers";
+import { reject, resolve } from "@/test/helpers";
 
 const CREATED = 1_700_000_000;
 
@@ -120,6 +120,22 @@ describe("handleTransferUpdate", () => {
     expect(logger.warn).toHaveBeenCalledWith(
       { transferId: "tr_1" },
       "Received transfer event for unknown payout",
+    );
+  });
+
+  it("warns and stops when another payout already holds the transfer", async () => {
+    setPayoutByTransfer(null);
+    setPayoutById({ id: "po_1", stripeTransferId: null });
+    reject(
+      db.payout.update,
+      Object.assign(new Error("Unique constraint failed"), { code: "P2002" }),
+    );
+
+    await handleTransferUpdate(transfer());
+
+    expect(logger.warn).toHaveBeenCalledWith(
+      { payoutId: "po_1", transferId: "tr_1" },
+      "Transfer is already linked to another payout",
     );
   });
 

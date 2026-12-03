@@ -458,19 +458,25 @@ export async function updatePayoutTransfer(
     creatorCurrency?: string | null;
     creatorCurrencyAmount?: number | null;
   },
-) {
-  return await db.payout.update({
-    where: { id: payoutId },
-    data: {
-      stripeTransferId,
-      ...(transferFields && {
-        stripeTransferAmount: transferFields.stripeTransferAmount,
-        stripeTransferCurrency: transferFields.stripeTransferCurrency,
-        stripeTransferCreatedAt: transferFields.stripeTransferCreatedAt,
-      }),
-      ...(fxFields && fxFields),
-    },
-  });
+): Promise<boolean> {
+  try {
+    await db.payout.update({
+      where: { id: payoutId },
+      data: {
+        stripeTransferId,
+        ...(transferFields && {
+          stripeTransferAmount: transferFields.stripeTransferAmount,
+          stripeTransferCurrency: transferFields.stripeTransferCurrency,
+          stripeTransferCreatedAt: transferFields.stripeTransferCreatedAt,
+        }),
+        ...(fxFields && fxFields),
+      },
+    });
+    return true;
+  } catch (error) {
+    if (isUniqueViolation(error)) return false;
+    throw error;
+  }
 }
 
 export async function getReleasedTransferTotalCents({
@@ -542,20 +548,22 @@ export async function claimPayoutTransfer(
     creatorCurrencyAmount: number | null;
   },
 ): Promise<boolean> {
-  const { count } = await db.payout.updateMany({
-    where: {
-      id: payoutId,
-      OR: [{ stripeTransferId: null }, { stripeTransferId: { isSet: false } }],
-    },
-    data: { stripeTransferId, ...transferFields, ...fxFields },
-  });
-  if (count === 0) return false;
-
-  const linked = await db.payout.count({ where: { stripeTransferId } });
-  if (linked === 1) return true;
-
-  await releasePayoutTransferClaim(payoutId, stripeTransferId);
-  return false;
+  try {
+    const { count } = await db.payout.updateMany({
+      where: {
+        id: payoutId,
+        OR: [
+          { stripeTransferId: null },
+          { stripeTransferId: { isSet: false } },
+        ],
+      },
+      data: { stripeTransferId, ...transferFields, ...fxFields },
+    });
+    return count > 0;
+  } catch (error) {
+    if (isUniqueViolation(error)) return false;
+    throw error;
+  }
 }
 
 export async function releasePayoutTransferClaim(

@@ -539,7 +539,7 @@ async function recordTransfer({
     );
   }
 
-  await updatePayoutTransfer(
+  const recorded = await updatePayoutTransfer(
     payout.id,
     transfer.id,
     extractStripeTransferFields(transfer),
@@ -548,6 +548,11 @@ async function recordTransfer({
       creatorCurrencyAmount: creatorAmountCents,
     },
   );
+  if (!recorded) {
+    throw new Error(
+      `Transfer ${transfer.id} is already linked to another payout, so payout ${payout.id} cannot record it`,
+    );
+  }
 
   return {
     payout,

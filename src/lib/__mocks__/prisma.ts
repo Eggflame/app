@@ -20,12 +20,15 @@ const client = new Proxy({} as Record<string, unknown>, {
   get(_target, key) {
     if (typeof key !== "string") return undefined;
     if (key === "$transaction") return $transaction;
+    if (key === "$runCommandRaw") return $runCommandRaw;
     if (!(key in delegates)) {
       delegates[key] = delegate();
     }
     return delegates[key];
   },
 });
+
+const $runCommandRaw = vi.fn();
 
 const $transaction = vi.fn(async (arg: unknown) =>
   typeof arg === "function"

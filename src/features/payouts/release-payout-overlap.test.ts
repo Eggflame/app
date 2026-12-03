@@ -196,6 +196,7 @@ describe("releasePayout with two overlapping releases of one payout", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     setup();
+    vi.mocked(updatePayoutTransfer).mockResolvedValue(true);
   });
 
   it("releases once and reports the other call as already released", async () => {
@@ -334,6 +335,7 @@ describe("releasePayout with overlapping releases around a short balance", () =>
       stripeTransferId: string,
     ) => {
       row.stripeTransferId = stripeTransferId;
+      return true;
     }) as never);
   });
 

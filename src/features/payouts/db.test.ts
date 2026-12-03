@@ -15,6 +15,7 @@ import {
   recordPayoutTransferRefusal,
   toEnrichedPayout,
   toEnrichedPayouts,
+  updatePayoutTransfer,
 } from "./db";
 
 type PayoutRow = Parameters<typeof toEnrichedPayout>[0];
@@ -539,7 +540,6 @@ describe("claimPayoutTransfer", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     resolve(db.payout.updateMany, { count: 1 });
-    resolve(db.payout.count, 1);
   });
 
   it("writes the transfer only while the payout has none", async () => {
@@ -556,9 +556,6 @@ describe("claimPayoutTransfer", () => {
       },
       data: { stripeTransferId: "tr_1", ...transferFields, ...fxFields },
     });
-    expect(db.payout.count).toHaveBeenCalledWith({
-      where: { stripeTransferId: "tr_1" },
-    });
   });
 
   it("refuses when another link wrote this payout first", async () => {
@@ -568,21 +565,41 @@ describe("claimPayoutTransfer", () => {
     expect(db.payout.count).not.toHaveBeenCalled();
   });
 
-  it("undoes its write when another payout holds the same transfer", async () => {
-    resolve(db.payout.count, 2);
+  it("returns false without throwing when the database says another payout holds the transfer", async () => {
+    reject(
+      db.payout.updateMany,
+      Object.assign(new Error("Unique constraint failed"), { code: "P2002" }),
+    );
 
     expect(await claim()).toBe(false);
-    expect(db.payout.updateMany).toHaveBeenLastCalledWith({
-      where: { id: "po_1", stripeTransferId: "tr_1" },
-      data: {
-        stripeTransferId: null,
-        stripeTransferAmount: null,
-        stripeTransferCurrency: null,
-        stripeTransferCreatedAt: null,
-        creatorCurrency: null,
-        creatorCurrencyAmount: null,
-      },
-    });
+    expect(db.payout.count).not.toHaveBeenCalled();
+  });
+
+  it("rethrows any other database error", async () => {
+    reject(db.payout.updateMany, new Error("connection lost"));
+
+    await expect(claim()).rejects.toThrow("connection lost");
+  });
+});
+
+describe("updatePayoutTransfer", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  it("returns true after writing the transfer", async () => {
+    resolve(db.payout.update, {});
+
+    expect(await updatePayoutTransfer("po_1", "tr_1")).toBe(true);
+  });
+
+  it("returns false when another payout holds the transfer", async () => {
+    reject(
+      db.payout.update,
+      Object.assign(new Error("Unique constraint failed"), { code: "P2002" }),
+    );
+
+    expect(await updatePayoutTransfer("po_1", "tr_1")).toBe(false);
   });
 });
 
