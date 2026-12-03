@@ -191,6 +191,8 @@ class App {
       invoice: {
         stripeInvoiceStatus: this.invoice,
         fundsAvailableAt: null,
+        amountRefunded: null,
+        amountCredited: null,
       },
       deliverable: { status: this.approved[line] ? "approved" : "pending" },
       lineItem: { amount: this.scenario.lines[line].amount },
