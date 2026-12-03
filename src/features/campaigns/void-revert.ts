@@ -22,8 +22,10 @@ export type VoidRevertResult =
  * is true. Called from both the `invoice.voided` webhook and the in-app void
  * action, always after the invoice mirror has been synced from Stripe.
  *
- * The voided Invoice row is kept as history; only the pending payouts are
- * removed, since re-activation seeds fresh ones from the edited line items.
+ * The voided Invoice row is kept as history; only the pending payouts that
+ * never reached Stripe are removed, since re-activation seeds fresh ones from
+ * the edited line items. A payout with a recorded transfer attempt is kept and
+ * reused, so the release retry can still adopt its Transfer.
  * Deliverables, approvals, published URLs and tracked links are untouched.
  *
  * Idempotent by design: a campaign that is not active, or one that already has
@@ -70,6 +72,16 @@ export async function voidRevertCampaign(
       kind: "skipped",
       reason: "Campaign still has a live invoice",
     };
+  }
+
+  const attempted = campaign.payouts.filter(
+    (payout) => payout.transferAttemptedAt && !payout.stripeTransferId,
+  );
+  if (attempted.length > 0) {
+    logger.warn(
+      { campaignId, payoutIds: attempted.map((payout) => payout.id) },
+      "Kept payouts with an unrecorded transfer attempt while reverting a campaign to draft",
+    );
   }
 
   if (campaign.payouts.length > 0) {

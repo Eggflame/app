@@ -12,6 +12,10 @@ import {
 import { syncInvoiceFromStripe } from "@/features/invoices/sync";
 import { deletePayoutsByCampaignId } from "@/features/payouts/db";
 import { isPayoutReleased } from "@/features/payouts/transfer-state";
+import {
+  linkUnrecordedTransfers,
+  UNCONFIRMED_TRANSFER_MESSAGE,
+} from "@/features/payouts/unrecorded-transfers";
 import type { Invoice } from "@/generated/prisma/client";
 import { logger } from "@/lib/logger";
 import { stripeIdempotencyKey } from "@/lib/stripe-idempotency";
@@ -22,8 +26,8 @@ export type CancelResult =
 
 /**
  * Cancels an active campaign and unwinds its billing side effects: the
- * brand-side Stripe invoice is voided, and the seeded but not-yet-transferred
- * payout rows are removed.
+ * brand-side Stripe invoice is voided, and the seeded payout rows that never
+ * reached Stripe are removed. A payout with a recorded transfer attempt stays.
  *
  * Draft campaigns are never cancelled; they are deleted outright
  * (`adminDeleteCampaignAction`), since they carry no invoice, no payouts, and
@@ -87,6 +91,18 @@ export async function cancelCampaign(
       reason:
         "A payout has already been released to a creator. Reverse the transfer in Stripe before cancelling.",
     };
+  }
+
+  const unrecorded = await linkUnrecordedTransfers(campaignId);
+  if (unrecorded.kind === "linked") {
+    return {
+      kind: "failed",
+      reason:
+        "A payout has already been released to a creator. Reverse the transfer in Stripe before cancelling.",
+    };
+  }
+  if (unrecorded.kind === "unconfirmed") {
+    return { kind: "failed", reason: UNCONFIRMED_TRANSFER_MESSAGE };
   }
 
   for (const invoice of invoices) {

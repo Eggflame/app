@@ -92,15 +92,18 @@ class App {
     if (this.archived || !canTransition(this.status, "active")) return false;
     this.status = "active";
     this.invoice = "open";
-    this.payouts = this.scenario.lines.map((line, index) => ({
-      id: `po_${++this.payoutCounter}`,
-      line: index,
-      transferId: null,
-      refusals: 0,
-      attempted: false,
-      paidCents: grossCents(line.amount, line.vat),
-      keys: [],
-    }));
+    this.payouts = this.scenario.lines.map(
+      (line, index) =>
+        this.payouts.find((payout) => payout.line === index) ?? {
+          id: `po_${++this.payoutCounter}`,
+          line: index,
+          transferId: null,
+          refusals: 0,
+          attempted: false,
+          paidCents: grossCents(line.amount, line.vat),
+          keys: [],
+        },
+    );
     return true;
   }
 
@@ -130,12 +133,25 @@ class App {
     return true;
   }
 
+  private hasTransferAfterLookup(): boolean {
+    if (this.payouts.some((payout) => payout.transferId)) return true;
+    for (const payout of this.payouts) {
+      const found = this.createdForPayout.get(payout.id);
+      if (payout.attempted && found) this.record(payout, found);
+    }
+    return this.payouts.some((payout) => payout.transferId);
+  }
+
+  private dropUnattemptedPayouts() {
+    this.payouts = this.payouts.filter((payout) => payout.attempted);
+  }
+
   voidInvoice(): boolean {
     if (this.invoice !== "open") return false;
-    if (this.payouts.some((payout) => payout.transferId)) return false;
+    if (this.hasTransferAfterLookup()) return false;
     this.invoice = "void";
     if (this.status === "active" && !this.archived) {
-      this.payouts = [];
+      this.dropUnattemptedPayouts();
       this.status = "draft";
       this.invoice = "draft";
     }
@@ -152,9 +168,9 @@ class App {
     if (this.archived) return false;
     if (!getNextStatuses(this.status).includes("cancelled")) return false;
     if (this.invoice === "paid") return false;
-    if (this.payouts.some((payout) => payout.transferId)) return false;
+    if (this.hasTransferAfterLookup()) return false;
     if (this.invoice === "open") this.invoice = "void";
-    this.payouts = [];
+    this.dropUnattemptedPayouts();
     this.status = "cancelled";
     return true;
   }
@@ -182,7 +198,7 @@ class App {
     outcome: StripeOutcome,
   ): ReleaseKind {
     const payout = this.payouts.find((candidate) => candidate.line === line);
-    if (!payout) return "ineligible";
+    if (!payout || this.status === "draft") return "ineligible";
     if (payout.transferId) return "already_released";
     if (this.locked) return "ineligible";
 
@@ -304,6 +320,15 @@ const locked = (spec: Spec) => spec.status === "cancelled" || spec.archived;
 const allApprovedAndReleased = (spec: Spec) =>
   spec.approved.every(Boolean) && spec.released.every(Boolean);
 
+function linkOrphans(spec: Spec) {
+  if (spec.released.some(Boolean)) return;
+  spec.orphan.forEach((orphan, index) => {
+    if (!orphan) return;
+    spec.released[index] = true;
+    spec.orphan[index] = false;
+  });
+}
+
 function specReconcile(spec: Spec): boolean {
   const complete =
     !spec.archived &&
@@ -321,6 +346,7 @@ function command<Args>(
   args: Args,
   run: (spec: Spec, app: App, args: Args) => void,
   check: (spec: Spec) => boolean = () => true,
+  mirrorsStripeWhenLocked = false,
 ): Command {
   return {
     check,
@@ -328,7 +354,9 @@ function command<Args>(
       const before = app.protectedSnapshot();
       const wasLocked = app.locked;
       run(spec, app, args);
-      if (wasLocked) expect(app.protectedSnapshot()).toBe(before);
+      if (wasLocked && !mirrorsStripeWhenLocked) {
+        expect(app.protectedSnapshot()).toBe(before);
+      }
       assertInvariants(spec, app);
     },
     toString: () => `${label}(${JSON.stringify(args)})`,
@@ -497,19 +525,30 @@ function def<Args>(
   args: fc.Arbitrary<Args>,
   run: (spec: Spec, app: App, args: Args) => void,
   applicable: (spec: Spec, args: Args) => boolean,
-  options: { weight?: number; always?: (spec: Spec) => boolean } = {},
+  options: {
+    weight?: number;
+    always?: (spec: Spec) => boolean;
+    mirrorsStripeWhenLocked?: boolean;
+  } = {},
 ): fc.Arbitrary<Command>[] {
-  const { weight = 1, always = () => true } = options;
+  const {
+    weight = 1,
+    always = () => true,
+    mirrorsStripeWhenLocked = false,
+  } = options;
   const valid = args.map((chosen) =>
     command(
       label,
       chosen,
       run,
       (spec) => always(spec) && applicable(spec, chosen),
+      mirrorsStripeWhenLocked,
     ),
   );
   return [
-    args.map((chosen) => command(label, chosen, run, always)),
+    args.map((chosen) =>
+      command(label, chosen, run, always, mirrorsStripeWhenLocked),
+    ),
     ...Array.from({ length: weight }, () => valid),
   ];
 }
@@ -581,19 +620,21 @@ function commandsFor(lineCount: number): fc.Arbitrary<Command>[] {
       (spec, app) => {
         const applied = app.voidInvoice();
         const expected =
-          spec.invoice === "open" && !spec.released.some(Boolean);
+          spec.invoice === "open" &&
+          !spec.released.some(Boolean) &&
+          !spec.orphan.some(Boolean);
         expect(applied).toBe(expected);
+        if (spec.invoice === "open") linkOrphans(spec);
         if (!expected) return;
         spec.invoice = "void";
         if (spec.status === "active" && !spec.archived) {
           spec.status = "draft";
           spec.invoice = "draft";
           spec.seeded = false;
-          spec.orphan = spec.orphan.map(() => false);
         }
       },
       (spec) => spec.invoice === "open",
-      { always: (spec) => !spec.orphan.some(Boolean) },
+      { mirrorsStripeWhenLocked: true },
     ),
     ...def(
       "archive",
@@ -620,17 +661,16 @@ function commandsFor(lineCount: number): fc.Arbitrary<Command>[] {
       none,
       (spec, app) => {
         const applied = app.cancel();
+        const allowed =
+          !spec.archived && spec.status === "active" && spec.invoice !== "paid";
         const expected =
-          !spec.archived &&
-          spec.status === "active" &&
-          spec.invoice !== "paid" &&
-          !spec.released.some(Boolean);
+          allowed && !spec.released.some(Boolean) && !spec.orphan.some(Boolean);
         expect(applied).toBe(expected);
+        if (allowed) linkOrphans(spec);
         if (!expected) return;
         if (spec.invoice === "open") spec.invoice = "void";
         spec.status = "cancelled";
         spec.seeded = false;
-        spec.orphan = spec.orphan.map(() => false);
       },
       (spec) => spec.status === "active" && spec.invoice !== "paid",
     ),
@@ -783,7 +823,7 @@ describe("campaign lifecycle model", () => {
     ]);
   });
 
-  it.fails("a Transfer that exists on Stripe but was never recorded survives a void and re-activation, so the line item is paid twice (known gap: the void guard reads only recorded transfer ids)", () => {
+  it("links a Transfer that exists on Stripe but was never recorded, and refuses the void", () => {
     const app = new App({
       lines: [{ amount: 1000, vat: "none" }],
       feeCents: 0,
@@ -794,10 +834,37 @@ describe("campaign lifecycle model", () => {
       kind: "ambiguous-created",
       error: { type: "StripeConnectionError" },
     });
-    app.voidInvoice();
+
+    expect(app.voidInvoice()).toBe(false);
+    expect(app.payouts[0].transferId).toBe("tr_1");
+    expect(app.invoice).toBe("open");
+
     app.activate();
     app.release(0, true, { kind: "success" });
 
     expect(app.transfersCreated.get(0)).toBe(1);
+  });
+
+  it("keeps a payout whose attempt left no Transfer, so the next release reuses its key", () => {
+    const app = new App({
+      lines: [{ amount: 1000, vat: "none" }],
+      feeCents: 0,
+    });
+    app.activate();
+    app.approve(0);
+    app.release(0, true, {
+      kind: "ambiguous-lost",
+      error: { type: "StripeConnectionError" },
+    });
+
+    expect(app.voidInvoice()).toBe(true);
+    expect(app.payouts.map((payout) => payout.id)).toEqual(["po_1"]);
+
+    app.activate();
+    app.approve(0);
+    app.release(0, true, { kind: "success" });
+
+    expect(app.transfersCreated.get(0)).toBe(1);
+    expect(app.payouts.map((payout) => payout.id)).toEqual(["po_1"]);
   });
 });

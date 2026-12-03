@@ -12,6 +12,10 @@ import {
 } from "@/features/invoices/stripe";
 import { syncInvoiceFromStripe } from "@/features/invoices/sync";
 import { hasReleasedPayoutForCampaign } from "@/features/payouts/db";
+import {
+  linkUnrecordedTransfers,
+  UNCONFIRMED_TRANSFER_MESSAGE,
+} from "@/features/payouts/unrecorded-transfers";
 import { logger } from "@/lib/logger";
 import { ActionError, adminActionClient } from "@/lib/safe-action";
 import { stripeIdempotencyKey } from "@/lib/stripe-idempotency";
@@ -43,6 +47,16 @@ export const adminVoidInvoiceAction = adminActionClient
       throw new ActionError(
         "This invoice cannot be voided because a creator payout was already released.",
       );
+    }
+
+    const unrecorded = await linkUnrecordedTransfers(invoice.campaignId);
+    if (unrecorded.kind === "linked") {
+      throw new ActionError(
+        "This invoice cannot be voided because a creator payout was already released.",
+      );
+    }
+    if (unrecorded.kind === "unconfirmed") {
+      throw new ActionError(UNCONFIRMED_TRANSFER_MESSAGE);
     }
 
     const idem = stripeIdempotencyKey("invoice", invoiceId, {

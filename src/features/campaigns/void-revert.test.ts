@@ -24,6 +24,7 @@ function setCampaign(
     invoices?: { stripeInvoiceStatus: string | null }[];
     payouts?: {
       id: string;
+      transferAttemptedAt?: Date | null;
       stripeTransferId?: string | null;
       stripeTransferAmount?: number | null;
       transferAmountReversed?: number | null;
@@ -78,9 +79,19 @@ describe("voidRevertCampaign", () => {
     expect(db.payout.deleteMany).toHaveBeenCalledWith({
       where: {
         campaignId: "cmp_1",
-        OR: [
-          { stripeTransferId: null },
-          { stripeTransferId: { isSet: false } },
+        AND: [
+          {
+            OR: [
+              { stripeTransferId: null },
+              { stripeTransferId: { isSet: false } },
+            ],
+          },
+          {
+            OR: [
+              { transferAttemptedAt: null },
+              { transferAttemptedAt: { isSet: false } },
+            ],
+          },
         ],
       },
     });
@@ -88,6 +99,29 @@ describe("voidRevertCampaign", () => {
       where: { id: "cmp_1", status: "active" },
       data: { status: "draft" },
     });
+  });
+
+  it("keeps a payout with an unrecorded transfer attempt and warns", async () => {
+    setCampaign({
+      payouts: [
+        { id: "pay_1" },
+        { id: "pay_2", transferAttemptedAt: new Date("2026-07-01") },
+      ],
+    });
+
+    const result = await voidRevertCampaign("cmp_1");
+
+    expect(result).toEqual({ kind: "reverted" });
+    expect(logger.warn).toHaveBeenCalledWith(
+      { campaignId: "cmp_1", payoutIds: ["pay_2"] },
+      expect.stringContaining("transfer attempt"),
+    );
+  });
+
+  it("does not warn when no payout has an unrecorded attempt", async () => {
+    await voidRevertCampaign("cmp_1");
+
+    expect(logger.warn).not.toHaveBeenCalled();
   });
 
   it("removes the payouts before the status flip", async () => {

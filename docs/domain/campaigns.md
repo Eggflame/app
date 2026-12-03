@@ -9,8 +9,8 @@ stateDiagram-v2
     [*] --> draft: Create / Duplicate
     draft --> [*]: Delete draft
     draft --> active: Activate (finalizes Stripe invoice, seeds payouts)
-    active --> draft: Void brand invoice (drops pending payouts, mints fresh draft invoice)
-    active --> cancelled: Cancel (voids open invoice, drops pending payouts)
+    active --> draft: Void brand invoice (drops payouts that never reached Stripe, mints fresh draft invoice)
+    active --> cancelled: Cancel (voids open invoice, drops payouts that never reached Stripe)
     active --> completed: Auto via reconcileCampaign (invoice paid + all deliverables approved + all payouts transferred)
 
     state "Non-draft campaigns (active, completed, cancelled)" as NonDraft {
@@ -90,9 +90,9 @@ Activation runs the draft sync once more (adopting a legacy draft with no invoic
 
 Only reachable from `active` (drafts are deleted, never cancelled here).
 
-Refuses up front if the brand invoice is already `paid` (needs a refund first) or if any payout already has a Stripe transfer (needs a reversal first). By the lifecycle rules these conditions only arise on `completed` campaigns, which can't be cancelled anyway, so the payout guard is defensive rather than reachable in practice.
+Refuses up front if the brand invoice is already `paid` (needs a refund first) or if any payout already has a Stripe transfer (needs a reversal first). Before it voids anything, it also looks up every payout that has `transferAttemptedAt` but no transfer id (`linkUnrecordedTransfers`, `src/features/payouts/unrecorded-transfers.ts`). A Transfer found on Stripe is linked to its payout and cancellation refuses with the same "already released" message. If a lookup fails, cancellation refuses with "Could not confirm whether a creator payout was already sent. Try again." Stripe is never asked to void in either case. The lookup matters on `active` campaigns after an early "Release anyway" whose answer was lost.
 
-Unwind steps: `open`/`uncollectible` invoices are voided. Pending (not-yet-transferred) `Payout` rows are deleted. The status flip to `cancelled` is an atomic update guarded by current status, preventing a concurrent double-cancel. The whole sequence is retry-safe: a partial failure leaves state the next run can skip or re-handle idempotently.
+Unwind steps: `open`/`uncollectible` invoices are voided. `Payout` rows with no transfer id and no `transferAttemptedAt` are deleted. A payout with a recorded attempt stays (see the next section). The status flip to `cancelled` is an atomic update guarded by current status, preventing a concurrent double-cancel. The whole sequence is retry-safe: a partial failure leaves state the next run can skip or re-handle idempotently.
 
 ## Void-revert
 
@@ -100,9 +100,9 @@ Voiding the brand invoice (`voidRevertCampaign` in `src/features/campaigns/void-
 
 One routine serves both entry points: the `invoice.voided` webhook (from Stripe itself or from our own void call) and the in-app void action on the campaign header and the invoice detail page. Both sync the invoice mirror from Stripe first, so the campaign is judged on what Stripe currently says, and only then revert.
 
-The in-app void action refuses before it calls Stripe when any payout on the campaign already has a transfer (an early "Release anyway"), because a Stripe void cannot be undone and the revert would then fail. Payout cleanup in both revert and cancellation deletes only rows with no transfer id.
+The in-app void action refuses before it calls Stripe when any payout on the campaign already has a transfer (an early "Release anyway"), because a Stripe void cannot be undone and the revert would then fail. It also refuses when a payout may hold a transfer that was never recorded: a payout with `transferAttemptedAt` and no transfer id. The action looks each one up on Stripe with `findTransferForPayout`, the same lookup the release retry uses (see [`./billing.md`](./billing.md#release-flow)). A Transfer found is linked through the shared recording path (`recordTransferOnPayout`) and the void is refused as "already released". A failed lookup refuses with "could not confirm", and an attempt with no Transfer on Stripe lets the void go on. Payout cleanup in both revert and cancellation deletes only rows with no transfer id and no `transferAttemptedAt`. A payout whose attempt left no Transfer therefore survives a void, and re-activation reuses it (`ensurePayoutRecords` seeds only line items without a payout), so its release retry looks the Transfer up again before it creates one. The `invoice.voided` webhook cannot refuse, so a revert that finds such a payout keeps it and logs at warn.
 
-Revert steps on an active campaign: pending (not-yet-transferred) `Payout` rows are deleted, the status flips `active -> draft` through the same guarded atomic update cancellation uses, and a fresh Stripe draft invoice is minted for the campaign now back in draft (the voided `Invoice` row stays as history, it is not replaced). Re-activation seeds fresh payouts from the edited line items. Deliverables, approvals, published URLs and tracked links are untouched, so work already delivered survives a re-invoice.
+Revert steps on an active campaign: `Payout` rows that never carried a transfer or a transfer attempt are deleted, the status flips `active -> draft` through the same guarded atomic update cancellation uses, and a fresh Stripe draft invoice is minted for the campaign now back in draft (the voided `Invoice` row stays as history, it is not replaced). Re-activation seeds payouts for the edited line items that have none. Deliverables, approvals, published URLs and tracked links are untouched, so work already delivered survives a re-invoice.
 
 The voided `Invoice` row is kept as history: it stays visible on the invoices list, is linked from the draft next-action card, and produces an "Invoice ... voided" activity event. That is why the campaign's invoice reads take the most recent row rather than the first, and why paid-invoice lookups filter on status instead of picking `invoices[0]`.
 

@@ -324,15 +324,56 @@ export async function countPayoutsByCampaignId(campaignId: string) {
   return await db.payout.count({ where: { campaignId } });
 }
 
+/**
+ * Removes the campaign's payouts that never reached Stripe. A payout with a
+ * recorded transfer attempt stays: its Transfer may exist on Stripe without a
+ * row to say so, and activation reuses the payout, so the release retry can
+ * still adopt that Transfer instead of sending a second one.
+ */
 export async function deletePayoutsByCampaignId(campaignId: string) {
   await db.payout.deleteMany({
     where: {
       campaignId,
       // A payout that never carried a transfer has no `stripeTransferId` field
       // at all, and MongoDB tells missing apart from null.
-      OR: [{ stripeTransferId: null }, { stripeTransferId: { isSet: false } }],
+      AND: [
+        {
+          OR: [
+            { stripeTransferId: null },
+            { stripeTransferId: { isSet: false } },
+          ],
+        },
+        {
+          OR: [
+            { transferAttemptedAt: null },
+            { transferAttemptedAt: { isSet: false } },
+          ],
+        },
+      ],
     },
   });
+}
+
+export async function getPayoutsWithUnrecordedTransferAttempt(
+  campaignId: string,
+) {
+  const payouts = await db.payout.findMany({
+    where: { campaignId },
+    select: {
+      id: true,
+      stripeTransferId: true,
+      transferAttemptedAt: true,
+      lineItem: {
+        select: { creator: { select: { stripeAccountId: true } } },
+      },
+    },
+  });
+  return payouts.flatMap(
+    ({ transferAttemptedAt, stripeTransferId, ...rest }) =>
+      transferAttemptedAt && !stripeTransferId
+        ? [{ ...rest, transferAttemptedAt }]
+        : [],
+  );
 }
 
 export async function hasReleasedPayoutForCampaign(campaignId: string) {

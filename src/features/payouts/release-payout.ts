@@ -16,20 +16,16 @@ import {
   recordPayoutTransferAttempt,
   recordPayoutTransferRefusal,
   setPayoutSelfBillingStatus,
-  updatePayoutTransfer,
 } from "@/features/payouts/db";
 import {
   creatorPayoutEligibility,
   INVOICE_ADJUSTED_REASON,
   isInvoiceRefundedOrCredited,
 } from "@/features/payouts/eligibility";
-import {
-  readCreatorSettlement,
-  resolveBrandSideSettlement,
-} from "@/features/payouts/settlement";
+import { recordTransferOnPayout } from "@/features/payouts/record-transfer";
+import { resolveBrandSideSettlement } from "@/features/payouts/settlement";
 import {
   createStripeTransfer,
-  extractStripeTransferFields,
   findTransferForPayout,
   getStripeAvailableBalance,
 } from "@/features/payouts/stripe";
@@ -540,38 +536,11 @@ async function recordTransfer({
   transfer: Awaited<ReturnType<typeof createStripeTransfer>>;
   amountCents: number | null;
 }): Promise<Transferred> {
-  const stripeAccountId = payout.lineItem.creator.stripeAccountId;
-  let creatorAmountCents: number | null = null;
-  let creatorCurrency: string | null = null;
-  try {
-    const settlement = await readCreatorSettlement({
-      transfer,
-      stripeAccountId,
-    });
-    creatorAmountCents = settlement.creatorAmountCents;
-    creatorCurrency = settlement.creatorCurrency;
-  } catch (error) {
-    // Non-fatal: Transfer already succeeded, admins can backfill creator-currency fields later.
-    logger.warn(
-      { error, payoutId: payout.id, transferId: transfer.id },
-      "Could not read creator settlement after successful Transfer",
-    );
-  }
-
-  const recorded = await updatePayoutTransfer(
-    payout.id,
-    transfer.id,
-    extractStripeTransferFields(transfer),
-    {
-      creatorCurrency,
-      creatorCurrencyAmount: creatorAmountCents,
-    },
-  );
-  if (!recorded) {
-    throw new Error(
-      `Transfer ${transfer.id} is already linked to another payout, so payout ${payout.id} cannot record it`,
-    );
-  }
+  const { creatorAmountCents, creatorCurrency } = await recordTransferOnPayout({
+    payoutId: payout.id,
+    stripeAccountId: payout.lineItem.creator.stripeAccountId,
+    transfer,
+  });
 
   return {
     payout,

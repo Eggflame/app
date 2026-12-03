@@ -100,6 +100,7 @@ describe("cancelCampaign", () => {
     resolve(db.invoice.delete, {});
     resolve(db.invoice.update, {});
     resolve(db.payout.deleteMany, { count: 0 });
+    resolve(db.payout.findMany, []);
     resolve(stripe.invoices.del, {});
     vi.mocked(stripe.invoices.voidInvoice).mockResolvedValue(
       voidedStripeInvoice() as never,
@@ -299,11 +300,114 @@ describe("cancelCampaign", () => {
     expect(db.payout.deleteMany).toHaveBeenCalledWith({
       where: {
         campaignId: "cmp_1",
-        OR: [
-          { stripeTransferId: null },
-          { stripeTransferId: { isSet: false } },
+        AND: [
+          {
+            OR: [
+              { stripeTransferId: null },
+              { stripeTransferId: { isSet: false } },
+            ],
+          },
+          {
+            OR: [
+              { transferAttemptedAt: null },
+              { transferAttemptedAt: { isSet: false } },
+            ],
+          },
         ],
       },
+    });
+  });
+
+  describe("a payout with an attempted but unrecorded transfer", () => {
+    const attemptedAt = new Date("2026-07-01T10:00:00Z");
+    const attemptedPayout = {
+      id: "po_1",
+      stripeTransferId: null,
+      transferAttemptedAt: attemptedAt,
+      lineItem: { creator: { stripeAccountId: "acct_1" } },
+    };
+    const foundTransfer = {
+      id: "tr_found",
+      amount: 50_000,
+      currency: "eur",
+      created: 1_782_900_000,
+      reversed: false,
+      metadata: { payout_id: "po_1" },
+      destination_payment: { currency: "eur", amount: 49_500 },
+    };
+
+    function listTransfers(transfers: unknown[]) {
+      vi.mocked(stripe.transfers.list).mockReturnValue({
+        async *[Symbol.asyncIterator]() {
+          yield* transfers;
+        },
+      } as never);
+    }
+
+    beforeEach(() => {
+      setCampaign({
+        invoices: [buildInvoice()],
+        payouts: [{ id: "po_1", stripeTransferId: null }],
+      });
+      resolve(db.payout.findMany, [attemptedPayout]);
+      resolve(db.payout.update, {});
+    });
+
+    it("links a transfer that exists on Stripe and refuses before any void", async () => {
+      listTransfers([foundTransfer]);
+
+      const result = await cancelCampaign("cmp_1");
+
+      expect(result).toEqual({
+        kind: "failed",
+        reason:
+          "A payout has already been released to a creator. Reverse the transfer in Stripe before cancelling.",
+      });
+      expect(db.payout.update).toHaveBeenCalledExactlyOnceWith({
+        where: { id: "po_1" },
+        data: {
+          stripeTransferId: "tr_found",
+          stripeTransferAmount: 50_000,
+          stripeTransferCurrency: "eur",
+          stripeTransferCreatedAt: new Date(1_782_900_000 * 1000),
+          creatorCurrency: "eur",
+          creatorCurrencyAmount: 49_500,
+        },
+      });
+      expect(stripe.invoices.voidInvoice).not.toHaveBeenCalled();
+      expect(db.payout.deleteMany).not.toHaveBeenCalled();
+      expect(db.campaign.updateMany).not.toHaveBeenCalled();
+    });
+
+    it("refuses before any void when the lookup fails", async () => {
+      vi.mocked(stripe.transfers.list).mockImplementation(() => {
+        throw new Error("Stripe is down");
+      });
+
+      const result = await cancelCampaign("cmp_1");
+
+      expect(result).toEqual({
+        kind: "failed",
+        reason:
+          "Could not confirm whether a creator payout was already sent. Try again.",
+      });
+      expect(stripe.invoices.voidInvoice).not.toHaveBeenCalled();
+      expect(db.payout.deleteMany).not.toHaveBeenCalled();
+      expect(db.campaign.updateMany).not.toHaveBeenCalled();
+    });
+
+    it("cancels when Stripe holds no transfer for the payout", async () => {
+      listTransfers([]);
+
+      const result = await cancelCampaign("cmp_1");
+
+      expect(result).toEqual({ kind: "cancelled" });
+      expect(stripe.invoices.voidInvoice).toHaveBeenCalledTimes(1);
+      expect(
+        vi.mocked(stripe.transfers.list).mock.invocationCallOrder[0],
+      ).toBeLessThan(
+        vi.mocked(stripe.invoices.voidInvoice).mock.invocationCallOrder[0],
+      );
     });
   });
 
@@ -389,9 +493,19 @@ describe("cancelCampaign", () => {
       expect(db.payout.deleteMany).toHaveBeenCalledWith({
         where: {
           campaignId: "cmp_1",
-          OR: [
-            { stripeTransferId: null },
-            { stripeTransferId: { isSet: false } },
+          AND: [
+            {
+              OR: [
+                { stripeTransferId: null },
+                { stripeTransferId: { isSet: false } },
+              ],
+            },
+            {
+              OR: [
+                { transferAttemptedAt: null },
+                { transferAttemptedAt: { isSet: false } },
+              ],
+            },
           ],
         },
       });

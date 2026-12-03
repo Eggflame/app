@@ -162,6 +162,100 @@ describe("adminVoidInvoiceAction", () => {
     expect(stripe.invoices.voidInvoice).toHaveBeenCalledTimes(1);
   });
 
+  describe("a payout with an attempted but unrecorded transfer", () => {
+    const attemptedAt = new Date("2026-07-01T10:00:00Z");
+    const attemptedPayout = {
+      id: "po_1",
+      stripeTransferId: null,
+      stripeTransferAmount: null,
+      transferAmountReversed: null,
+      transferAttemptedAt: attemptedAt,
+      lineItem: { creator: { stripeAccountId: "acct_1" } },
+    };
+
+    function listTransfers(transfers: unknown[]) {
+      vi.mocked(stripe.transfers.list).mockReturnValue({
+        async *[Symbol.asyncIterator]() {
+          yield* transfers;
+        },
+      } as never);
+    }
+
+    const foundTransfer = {
+      id: "tr_found",
+      amount: 50_000,
+      currency: "eur",
+      created: 1_782_900_000,
+      reversed: false,
+      metadata: { payout_id: "po_1" },
+      destination_payment: { currency: "eur", amount: 49_500 },
+    };
+
+    beforeEach(() => {
+      resolve(db.payout.findMany, [attemptedPayout]);
+      resolve(db.payout.update, {});
+    });
+
+    it("links a transfer that exists on Stripe and refuses before the Stripe void", async () => {
+      listTransfers([foundTransfer]);
+
+      const result = await adminVoidInvoiceAction({ invoiceId: "inv_1" });
+
+      expect(result?.serverError).toBe(
+        "This invoice cannot be voided because a creator payout was already released.",
+      );
+      expect(stripe.transfers.list).toHaveBeenCalledExactlyOnceWith({
+        destination: "acct_1",
+        created: { gte: Math.floor(attemptedAt.getTime() / 1000) - 86_400 },
+        limit: 100,
+        expand: ["data.destination_payment"],
+      });
+      expect(db.payout.update).toHaveBeenCalledExactlyOnceWith({
+        where: { id: "po_1" },
+        data: {
+          stripeTransferId: "tr_found",
+          stripeTransferAmount: 50_000,
+          stripeTransferCurrency: "eur",
+          stripeTransferCreatedAt: new Date(1_782_900_000 * 1000),
+          creatorCurrency: "eur",
+          creatorCurrencyAmount: 49_500,
+        },
+      });
+      expect(stripe.invoices.voidInvoice).not.toHaveBeenCalled();
+      expect(voidRevertCampaign).not.toHaveBeenCalled();
+    });
+
+    it("refuses before the Stripe void when the lookup fails", async () => {
+      vi.mocked(stripe.transfers.list).mockImplementation(() => {
+        throw new Error("Stripe is down");
+      });
+
+      const result = await adminVoidInvoiceAction({ invoiceId: "inv_1" });
+
+      expect(result?.serverError).toBe(
+        "Could not confirm whether a creator payout was already sent. Try again.",
+      );
+      expect(db.payout.update).not.toHaveBeenCalled();
+      expect(stripe.invoices.voidInvoice).not.toHaveBeenCalled();
+      expect(voidRevertCampaign).not.toHaveBeenCalled();
+    });
+
+    it("voids when Stripe holds no transfer for the payout", async () => {
+      listTransfers([{ ...foundTransfer, metadata: { payout_id: "po_2" } }]);
+
+      const result = await adminVoidInvoiceAction({ invoiceId: "inv_1" });
+
+      expect(result?.serverError).toBeUndefined();
+      expect(db.payout.update).not.toHaveBeenCalled();
+      expect(stripe.invoices.voidInvoice).toHaveBeenCalledTimes(1);
+      expect(
+        vi.mocked(stripe.transfers.list).mock.invocationCallOrder[0],
+      ).toBeLessThan(
+        vi.mocked(stripe.invoices.voidInvoice).mock.invocationCallOrder[0],
+      );
+    });
+  });
+
   it.each(["open", "uncollectible"])(
     "voids a %s invoice with the admin-void idempotency key",
     async (status) => {
