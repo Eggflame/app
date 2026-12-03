@@ -187,3 +187,54 @@ The `default` scenario in [`tests/sandbox/scenarios.ts`](../../tests/sandbox/sce
 - the active campaign "Acme Launch" that links them, with an open brand invoice and a pending payout
 
 Add a scenario only when a verification needs a starting state that `default` does not give. If it needs a seed that does not exist, add the seed to `tests/helpers` so the e2e suite can use it too.
+
+## Stripe contract tests
+
+The fake Stripe server and the unit mocks encode what we believe Stripe does. These tests check that belief against a real Stripe sandbox. They are slow, they need a key, and they are **not** part of `pnpm test`, `pnpm verify` or CI.
+
+```bash
+STRIPE_CONTRACT_SECRET_KEY=sk_test_... pnpm test:contract
+```
+
+The key can also live in `.env`. Config: [`vitest.contract.config.ts`](../../vitest.contract.config.ts). Tests: `tests/contract/*.contract.test.ts`. Helpers: `tests/contract/helpers/`.
+
+### Guard
+
+[`tests/contract/guard.ts`](../../tests/contract/guard.ts), called by [`tests/contract/run.ts`](../../tests/contract/run.ts) (the `pnpm test:contract` entry), stops the run before any test starts when the key is missing, does not start with `sk_test_`, or equals `STRIPE_SECRET_KEY` or `STRIPE_API_KEY`. The harness never reads those two variables for calls. Use a **dedicated sandbox**, not the account the dev app uses.
+
+The Stripe account needs Connect enabled with Custom connected accounts in test mode. Some tests need a platform whose default currency is not GBP, and they skip with a message when it is.
+
+### What a test does
+
+- It builds its own fixtures. Tests do not share Stripe objects.
+- Every object it can tag carries `metadata.contract_run = <runId>`. The run id is a timestamp plus a random suffix, printed at the start.
+- It logs the Stripe object ids it creates with `console.info`, so a run leaves evidence.
+- Cleanup runs in `afterAll`: draft invoices are deleted, open ones are voided, customers are deleted, tax rates are archived, connected accounts are deleted. A failed cleanup step logs a warning and does not fail the run. Paid invoices and charges stay in the sandbox.
+- Money moves only in the sandbox. Tests top up the platform balance with `pm_card_bypassPending`.
+
+### What is covered
+
+| File | Invariant |
+|---|---|
+| `auto-advance.contract.test.ts` | A draft with `auto_advance: false` has no `automatically_finalizes_at`. With `true` it has one ([billing.md](../domain/billing.md)). |
+| `transfer-source-transaction.contract.test.ts` | A transfer with `source_transaction` above the charge is refused. The same amount without it succeeds. |
+| `transfer-idempotency.contract.test.ts` | A refused transfer replays on the same key (`idempotent-replayed`). Other parameters on that key give `idempotency_error`. |
+| `pending-invoice-items.contract.test.ts` | `pending_invoice_items_behavior: "include"` sweeps every pending item of the customer (#570). An item created with `invoice` stays on that draft. |
+| `converted-currency-tax.contract.test.ts` | A GBP invoice with 21% exclusive tax settles the tax-inclusive total in the platform currency (#567). |
+
+### Verified Stripe behavior
+
+First run on 2026-12-03 against an NL sandbox on API `2026-11-18.endive`:
+
+- An NL platform cannot use the `recipient` service agreement for an NL connected account. The test account uses the full agreement with `card_payments` and `transfers`.
+- A transfer over the card charge with `source_transaction` is refused with `StripeInvalidRequestError`, status 400, no `code`, and the message "Transfers using this transaction as a source must not exceed the source amount of €10.00." The same amount without `source_transaction` succeeds.
+- That refusal is stored under its idempotency key: the same request replays it with `idempotent-replayed: true`, and other parameters on the key get `idempotency_error`.
+- `pm_card_bypassPending` on a PaymentIntent did not reach the available EUR balance. A charge with `source: "tok_bypassPending"` did.
+
+### Test clocks
+
+Not verified yet: whether a Stripe test clock advances a one-off invoice (for example past the one-hour auto-finalization). Do not rely on it until a contract test shows it. This section gets the result when someone runs that test.
+
+### When a test fails
+
+Stripe changed, or our belief was wrong. Fix the belief where it lives: the matching fake in `tests/fakes/`, the unit mocks, and the domain doc. Then keep the contract test as the proof.

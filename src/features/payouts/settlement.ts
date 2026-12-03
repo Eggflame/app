@@ -38,6 +38,8 @@ export type BrandSideSettlement =
       /** Currency the Transfer should be created in (the settlement currency). */
       currency: string;
       sourceTransactionId: string | null;
+      /** Charge amount in `currency`, the ceiling for transfers tied to the charge. Null without a source. */
+      sourceAmountCents: number | null;
     }
   | { kind: "deferred"; reason: string }
   | { kind: "ineligible"; reason: string };
@@ -132,12 +134,16 @@ export async function resolveBrandSideSettlement({
   // `source_transaction` only when the brand-side invoice was charged to a card;
   // ACH/SEPA settle later via webhook, so we defer pinning the Transfer to a charge.
   let sourceTransactionId: string | null = null;
+  let sourceAmountCents: number | null = null;
   try {
     const charge = invoicePaid
       ? await readInvoiceCharge(brandInvoice.stripeInvoiceId)
       : null;
     if (charge && isCardPayment(charge)) {
       sourceTransactionId = charge.id;
+      const chargeBalanceTransaction =
+        await resolveChargeBalanceTransaction(charge);
+      sourceAmountCents = chargeBalanceTransaction?.amount ?? charge.amount;
     }
   } catch (error) {
     logger.warn(
@@ -151,6 +157,7 @@ export async function resolveBrandSideSettlement({
     amountCents,
     currency: settlementCurrency,
     sourceTransactionId,
+    sourceAmountCents,
   };
 }
 

@@ -1,4 +1,7 @@
-import { deriveBrandVatTreatment } from "@/features/brands/vat-treatment";
+import {
+  brandReverseChargeFooter,
+  deriveBrandVatTreatment,
+} from "@/features/brands/vat-treatment";
 import type { DraftInvoiceCampaign } from "@/features/campaigns/db";
 import {
   campaignInvoiceTotals,
@@ -75,8 +78,9 @@ export async function ensureDraftInvoice(
 
   let fresh: Awaited<ReturnType<typeof createStripeDraftInvoice>>;
   try {
+    const vatTreatment = deriveBrandVatTreatment(campaign.brand);
     const taxRateId =
-      deriveBrandVatTreatment(campaign.brand) === "nl_vat"
+      vatTreatment === "nl_vat"
         ? await ensureNlVatTaxRate({
             inclusive: false,
             idempotencyKey: "platform-nl-vat-tax-rate",
@@ -91,6 +95,10 @@ export async function ensureDraftInvoice(
       reference: campaign.referenceId,
       daysUntilDue: paymentTermsDaysFor(campaign, campaign.brand),
       taxRateId,
+      footer:
+        vatTreatment === "reverse_charge"
+          ? brandReverseChargeFooter(campaign.brand.taxId)
+          : undefined,
     };
 
     fresh = live

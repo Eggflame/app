@@ -15,6 +15,7 @@ export default defineConfig({
     pool: "threads",
     include: [
       "src/**/*.{test,spec}.{ts,tsx}",
+      "tests/contract/guard.test.ts",
       "tests/fakes/**/*.test.ts",
       "tests/setup/**/*.test.ts",
       "scripts/**/*.test.ts",

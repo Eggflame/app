@@ -340,7 +340,7 @@ describe("updateCampaign", () => {
       {
         op: "lineItem.update",
         args: {
-          where: { id: "li_keep" },
+          where: { id: "li_keep", campaignId: "cmp_1" },
           data: { description: "Kept", amount: 2000, creatorId: "cr_1" },
         },
       },
@@ -388,23 +388,22 @@ describe("updateCampaign", () => {
     });
   });
 
-  it("issues an update for an incoming id the campaign does not own", async () => {
+  it("rejects an incoming line-item id the campaign does not own before any write", async () => {
     setExistingCampaign({ lineItemIds: ["li_1"] });
 
-    await updateCampaign("cmp_1", "brand_1", {
-      lineItems: [{ id: "li_foreign", amount: 1, creatorId: "cr_1" }],
+    const result = await updateCampaign("cmp_1", "brand_1", {
+      name: "Renamed",
+      lineItems: [
+        { id: "li_1", amount: 1, creatorId: "cr_1" },
+        { id: "li_foreign", amount: 1, creatorId: "cr_1" },
+      ],
     });
 
-    expect(batchOps()).toEqual([
-      { op: "lineItem.delete", args: { where: { id: "li_1" } } },
-      {
-        op: "lineItem.update",
-        args: {
-          where: { id: "li_foreign" },
-          data: { description: "", amount: 100, creatorId: "cr_1" },
-        },
-      },
-    ]);
+    expect(result).toEqual({ kind: "line_item_not_in_campaign" });
+    expect(db.$transaction).not.toHaveBeenCalled();
+    expect(db.campaign.update).not.toHaveBeenCalled();
+    expect(db.campaignLineItem.update).not.toHaveBeenCalled();
+    expect(db.campaignLineItem.delete).not.toHaveBeenCalled();
   });
 
   it("puts the scalar update ahead of the line-item operations", async () => {

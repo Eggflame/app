@@ -25,6 +25,7 @@ export interface SeedBrandOptions {
   billingEmail?: string;
   paymentTerms?: number;
   billingAddress?: Address | null;
+  taxId?: string | null;
 }
 
 export interface SeededBrand extends SeededOrganization {
@@ -52,6 +53,7 @@ export async function seedBrand(
       billingEmail,
       paymentTerms: options.paymentTerms ?? 30,
       billingAddress: options.billingAddress ?? undefined,
+      taxId: options.taxId ?? undefined,
     },
   });
 

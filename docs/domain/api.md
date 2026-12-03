@@ -16,3 +16,4 @@ The API shows each organization only the amounts it already sees outside the app
 
 - A brand sees invoice-level amounts only, as on its Stripe invoice: total, tax, paid, due, currency, and status. Deliverables carry no amounts. The Stripe invoice is one rolled-up sum, and per-deliverable amounts would let a brand compute the platform fee.
 - A creator sees its own payouts only: the transfer amount and the landed amount, each with its currency. Never the brand invoice, and never another creator's amount.
+- Campaign and deliverable reads hide draft campaigns from everyone. They also hide cancelled campaigns from creator keys, as the creator app does. Brand keys still see cancelled campaigns.

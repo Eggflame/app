@@ -174,6 +174,7 @@ async function buildDraftInvoiceSnapshot(
       brand: {
         stripeCustomerId: newBrand.stripeCustomerId,
         billingAddress: newBrand.billingAddress,
+        taxId: newBrand.taxId,
         paymentTerms: newBrand.paymentTerms,
       },
     }),
@@ -328,6 +329,9 @@ export const adminUpdateCampaignAction = adminActionClient
       throw new ActionError(
         "Campaign is locked. Void the invoice to edit line items, fees, or reference ID.",
       );
+    }
+    if (result.kind === "line_item_not_in_campaign") {
+      throw new ActionError("A line item does not belong to this campaign.");
     }
     if (result.kind === "brand_locked") {
       throw new ActionError(

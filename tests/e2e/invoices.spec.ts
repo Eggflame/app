@@ -246,12 +246,16 @@ async function activateBrandVatCampaign(
   options: {
     amounts?: number[];
     billingAddress?: SeedBrandOptions["billingAddress"];
+    taxId?: string;
     platformFeeAmount?: number;
   } = {},
 ) {
   const seeded = await seedBillableCampaign(stripe, {
     amounts: options.amounts ?? [50_000],
-    brand: { billingAddress: options.billingAddress ?? null },
+    brand: {
+      billingAddress: options.billingAddress ?? null,
+      taxId: options.taxId ?? null,
+    },
   });
 
   if (options.platformFeeAmount) {
@@ -309,16 +313,19 @@ test.describe("brand VAT", () => {
     ).toBeVisible();
   });
 
-  test("non-Dutch brand (DE): activation charges no VAT", async ({
+  test("non-Dutch EU brand (DE) with a VAT ID: activation reverse charges the invoice", async ({
     page,
     stripe,
   }) => {
     const { invoice } = await activateBrandVatCampaign(page, stripe, {
       billingAddress: { ...nlBillingAddress, country: "DE" },
+      taxId: "DE123456789",
     });
 
     expect(invoice.stripeInvoiceTax).toBeFalsy();
     expect(invoice.stripeInvoiceAmountDue).toBe(50_000);
+    const stripeInvoice = await stripe.getInvoice(invoice.stripeInvoiceId);
+    expect(stripeInvoice?.footer).toMatch(/BTW verlegd.*DE123456789/);
 
     await page.goto(`/admin/invoices/${invoice.id}`);
     await expect(

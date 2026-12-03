@@ -60,9 +60,19 @@ const payoutScopes = {
   (organizationId: string) => Prisma.PayoutWhereInput | null
 >;
 
-const visibleCampaigns = (scope: Prisma.CampaignWhereInput) => ({
+const CREATOR_VISIBLE_CAMPAIGN_STATUSES = ["active", "completed"] as const;
+
+const visibleStatuses = {
+  brand: VISIBLE_CAMPAIGN_STATUSES,
+  creator: CREATOR_VISIBLE_CAMPAIGN_STATUSES,
+} satisfies Record<OrganizationKind, readonly string[]>;
+
+const visibleCampaigns = (
+  scope: Prisma.CampaignWhereInput,
+  kind: OrganizationKind,
+) => ({
   ...scope,
-  status: { in: [...VISIBLE_CAMPAIGN_STATUSES] },
+  status: { in: [...visibleStatuses[kind]] },
 });
 
 const lineItemScopes: Record<
@@ -162,7 +172,7 @@ export const listCampaigns = async ({
 
   const rows = await db.campaign.findMany({
     where: {
-      ...visibleCampaigns(scope),
+      ...visibleCampaigns(scope, kind),
       ...(cursor ? { id: { lt: cursor } } : {}),
     },
     orderBy: { id: "desc" },
@@ -195,7 +205,7 @@ export const findCampaign = async ({
   if (!scope || !lineItemScope || !isObjectId(id)) return null;
 
   const campaign = await db.campaign.findFirst({
-    where: { ...visibleCampaigns(scope), id },
+    where: { ...visibleCampaigns(scope, kind), id },
     select: campaignSelect,
   });
 
@@ -226,7 +236,7 @@ export const findDeliverable = async ({
   const deliverable = await db.deliverable.findFirst({
     where: {
       id,
-      lineItem: { ...lineItemScope, campaign: visibleCampaigns(scope) },
+      lineItem: { ...lineItemScope, campaign: visibleCampaigns(scope, kind) },
     },
     select: deliverableSelect,
   });

@@ -641,8 +641,8 @@ describe("adminUpdateCampaignAction", () => {
         referenceId: null,
         platformFeeAmount: 1_500,
         lineItems: [
-          { amount: 10_000, creatorId: "crt_1", creator: {} },
-          { amount: 5_000, creatorId: "crt_2", creator: {} },
+          { id: "li_1", amount: 10_000, creatorId: "crt_1", creator: {} },
+          { id: "li_2", amount: 5_000, creatorId: "crt_2", creator: {} },
         ],
       }),
     );
@@ -698,7 +698,9 @@ describe("adminUpdateCampaignAction", () => {
     resolve(
       db.campaign.findUnique,
       existingDraftCampaign({
-        lineItems: [{ amount: 10_000, creatorId: "crt_1", creator: {} }],
+        lineItems: [
+          { id: "li_1", amount: 10_000, creatorId: "crt_1", creator: {} },
+        ],
       }),
     );
     resolve(db.creator.findMany, [
@@ -724,7 +726,9 @@ describe("adminUpdateCampaignAction", () => {
       db.campaign.findUnique,
       existingDraftCampaign({
         platformFeeAmount: 0,
-        lineItems: [{ amount: 10_000, creatorId: "crt_1", creator: {} }],
+        lineItems: [
+          { id: "li_1", amount: 10_000, creatorId: "crt_1", creator: {} },
+        ],
       }),
     );
     resolve(db.creator.findMany, [
@@ -761,7 +765,9 @@ describe("adminUpdateCampaignAction", () => {
       existingDraftCampaign({
         platformFeeAmount: 2_500,
         platformFeePercent: 25,
-        lineItems: [{ amount: 10_000, creatorId: "crt_1", creator: {} }],
+        lineItems: [
+          { id: "li_1", amount: 10_000, creatorId: "crt_1", creator: {} },
+        ],
       }),
     );
     resolve(db.creator.findMany, [

@@ -465,6 +465,17 @@ describe("createStripeDraftInvoice", () => {
     const [params] = vi.mocked(stripe.invoices.create).mock.calls[0];
     expect(params).not.toHaveProperty("default_tax_rates");
   });
+
+  it("prints the given footer and omits it otherwise", async () => {
+    await createStripeDraftInvoice({ ...spec, footer: "Reverse charge" });
+    expect(stripe.invoices.create).toHaveBeenLastCalledWith(
+      expect.objectContaining({ footer: "Reverse charge" }),
+    );
+
+    await createStripeDraftInvoice(spec);
+    const [params] = vi.mocked(stripe.invoices.create).mock.calls[1];
+    expect(params).not.toHaveProperty("footer");
+  });
 });
 
 describe("syncStripeDraftInvoice", () => {
@@ -574,6 +585,22 @@ describe("syncStripeDraftInvoice", () => {
     expect(stripe.invoices.update).toHaveBeenCalledWith("in_1", {
       custom_fields: "",
       default_tax_rates: "",
+      footer: "",
+      auto_advance: false,
+    });
+  });
+
+  it("sets the footer and no tax rate for a reverse-charge invoice", async () => {
+    vi.mocked(stripe.invoices.retrieve).mockResolvedValue(
+      buildInvoice({ id: "in_1", lines: { data: [] } }) as never,
+    );
+
+    await syncStripeDraftInvoice("in_1", { ...spec, footer: "Reverse charge" });
+
+    expect(stripe.invoices.update).toHaveBeenCalledWith("in_1", {
+      custom_fields: "",
+      default_tax_rates: "",
+      footer: "Reverse charge",
       auto_advance: false,
     });
   });
@@ -592,6 +619,7 @@ describe("syncStripeDraftInvoice", () => {
     expect(stripe.invoices.update).toHaveBeenCalledWith("in_1", {
       custom_fields: [{ name: "Reference Number", value: "REF-9" }],
       default_tax_rates: ["txr_nl_vat"],
+      footer: "",
       auto_advance: false,
     });
   });

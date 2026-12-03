@@ -156,6 +156,7 @@ describe("adminSaveBillingInfoAction", () => {
         postal_code: "10115",
         country: "DE",
       },
+      tax_exempt: "reverse",
       email: "billing@acme.test",
     });
   });
@@ -268,6 +269,7 @@ describe("adminSaveBillingInfoAction", () => {
         postal_code: "10115",
         country: "DE",
       },
+      tax_exempt: "reverse",
       email: "billing@acme.test",
     });
     expect(db.brand.update).toHaveBeenCalledWith({
@@ -309,6 +311,7 @@ describe("adminSaveBillingInfoAction", () => {
         postal_code: "10115",
         country: "DE",
       },
+      tax_exempt: "reverse",
       email: "billing@acme.test",
     });
     expect(db.brand.update).toHaveBeenCalledWith(

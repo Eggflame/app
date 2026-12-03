@@ -12,6 +12,7 @@ import {
 } from "@/features/payouts/balance-shortfall";
 import {
   getPayoutForRelease,
+  getReleasedTransferTotalCents,
   recordPayoutTransferRefusal,
   setPayoutSelfBillingStatus,
   updatePayoutTransfer,
@@ -305,14 +306,64 @@ async function prepareTransfer(
     payout,
     amountCents: settlement.amountCents,
     currency: settlement.currency,
-    sourceTransactionId: settlement.sourceTransactionId,
+    sourceTransactionId: await tieToChargeIfItFits({
+      payoutId: payout.id,
+      campaignId: payout.campaignId,
+      amountCents: settlement.amountCents,
+      currency: settlement.currency,
+      sourceTransactionId: settlement.sourceTransactionId,
+      sourceAmountCents: settlement.sourceAmountCents,
+    }),
   };
+}
+
+/**
+ * Stripe refuses a Transfer tied to a charge once the tied Transfers add up to
+ * more than the charge. A payout that would cross that line is paid from the
+ * platform balance instead. See docs/domain/billing.md § Release flow.
+ */
+async function tieToChargeIfItFits({
+  payoutId,
+  campaignId,
+  amountCents,
+  currency,
+  sourceTransactionId,
+  sourceAmountCents,
+}: {
+  payoutId: string;
+  campaignId: string;
+  amountCents: number;
+  currency: string;
+  sourceTransactionId: string | null;
+  sourceAmountCents: number | null | undefined;
+}): Promise<string | null> {
+  if (!sourceTransactionId || sourceAmountCents == null) {
+    return sourceTransactionId;
+  }
+  const releasedCents = await getReleasedTransferTotalCents({
+    campaignId,
+    currency,
+    excludePayoutId: payoutId,
+  });
+  return releasedCents + amountCents > sourceAmountCents
+    ? null
+    : sourceTransactionId;
 }
 
 function transferIdempotencyKey(payoutId: string, refusals: number) {
   return stripeIdempotencyKey("payout", payoutId, {
     step: refusals > 0 ? `retry-${refusals}` : undefined,
   });
+}
+
+function isSourceAmountRefusal(error: {
+  type: string;
+  message?: string;
+}): boolean {
+  return (
+    error.type === "StripeInvalidRequestError" &&
+    /must not exceed the source amount/i.test(error.message ?? "")
+  );
 }
 
 async function executeTransfer(
@@ -339,6 +390,25 @@ async function executeTransfer(
     });
   } catch (error) {
     if (!isStripeError(error)) throw error;
+    if (isSourceAmountRefusal(error)) {
+      await recordPayoutTransferRefusal(payout.id, refusals);
+      logger.warn(
+        {
+          error,
+          payoutId: payout.id,
+          amountCents,
+          currency,
+          sourceTransactionId,
+        },
+        "Stripe Transfer refused: it would exceed the source charge. The next attempt is paid from the platform balance",
+      );
+      return {
+        kind: "transfer_failed",
+        payoutId: payout.id,
+        reason:
+          "Stripe refused the transfer because it exceeds the card charge. Retry the release: it will be paid from the platform balance",
+      };
+    }
     if (error.code === "balance_insufficient") {
       await recordPayoutTransferRefusal(payout.id, refusals);
       const availableCents = await getStripeAvailableBalance(currency);

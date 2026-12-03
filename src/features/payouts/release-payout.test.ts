@@ -18,6 +18,7 @@ vi.mock("@/features/notifications/admin", () => ({
 }));
 
 vi.mock("@/features/payouts/db", () => ({
+  getReleasedTransferTotalCents: vi.fn(),
   getPayoutForRelease: vi.fn(),
   recordPayoutTransferRefusal: vi.fn(),
   setPayoutSelfBillingStatus: vi.fn(),
@@ -51,6 +52,7 @@ import { getLatestInvoiceForCampaign } from "@/features/invoices/db";
 import { emitAdminEvent } from "@/features/notifications/admin";
 import {
   getPayoutForRelease,
+  getReleasedTransferTotalCents,
   recordPayoutTransferRefusal,
   setPayoutSelfBillingStatus,
   updatePayoutTransfer,
@@ -787,6 +789,102 @@ describe("releasePayout", () => {
 
       expect(transferKeys()).toEqual(["payout-po_1", "payout-po_1"]);
       expect(recordPayoutTransferRefusal).not.toHaveBeenCalled();
+    });
+  });
+
+  describe("card charge source amount", () => {
+    const sourceAmountRefusal = {
+      type: "StripeInvalidRequestError",
+      message:
+        "Transfers using this transaction as a source must not exceed the source amount of the transaction.",
+    };
+
+    function cardSettlement() {
+      resolve(resolveBrandSideSettlement, {
+        kind: "resolved",
+        amountCents: 50_000,
+        currency: "EUR",
+        sourceTransactionId: "ch_1",
+        sourceAmountCents: 100_000,
+      });
+    }
+
+    beforeEach(() => {
+      happyPathSetup();
+      cardSettlement();
+    });
+
+    it("keeps source_transaction and the bare key when the payout fits in the charge", async () => {
+      resolve(getPayoutForRelease, buildPayout());
+      vi.mocked(getReleasedTransferTotalCents).mockResolvedValue(50_000);
+
+      await releasePayout({ payoutId: "po_1" });
+
+      expect(getReleasedTransferTotalCents).toHaveBeenCalledExactlyOnceWith({
+        campaignId: "cmp_1",
+        currency: "EUR",
+        excludePayoutId: "po_1",
+      });
+      expect(createStripeTransfer).toHaveBeenCalledExactlyOnceWith({
+        amountCents: 50_000,
+        currency: "EUR",
+        stripeAccountId: "acct_1",
+        campaignId: "cmp_1",
+        payoutId: "po_1",
+        sourceTransactionId: "ch_1",
+        idempotencyKey: "payout-po_1",
+      });
+    });
+
+    it("sends the last payout without source_transaction when it would exceed the charge", async () => {
+      resolve(getPayoutForRelease, buildPayout());
+      vi.mocked(getReleasedTransferTotalCents).mockResolvedValue(50_001);
+
+      const result = await releasePayout({ payoutId: "po_1" });
+
+      expect(result.kind).toBe("released");
+      expect(createStripeTransfer).toHaveBeenCalledExactlyOnceWith({
+        amountCents: 50_000,
+        currency: "EUR",
+        stripeAccountId: "acct_1",
+        campaignId: "cmp_1",
+        payoutId: "po_1",
+        sourceTransactionId: null,
+        idempotencyKey: "payout-po_1",
+      });
+    });
+
+    it("advances the key on a source-amount refusal and retries without source_transaction", async () => {
+      resolve(getPayoutForRelease, buildPayout());
+      vi.mocked(getReleasedTransferTotalCents).mockResolvedValue(50_000);
+      vi.mocked(createStripeTransfer).mockRejectedValueOnce(
+        sourceAmountRefusal,
+      );
+
+      const refused = await releasePayout({ payoutId: "po_1" });
+
+      expect(refused.kind).toBe("transfer_failed");
+      expect(recordPayoutTransferRefusal).toHaveBeenCalledExactlyOnceWith(
+        "po_1",
+        0,
+      );
+
+      resolve(getPayoutForRelease, buildPayout({ transferRefusals: 1 }));
+      vi.mocked(getReleasedTransferTotalCents).mockResolvedValue(60_000);
+      vi.mocked(createStripeTransfer).mockClear();
+
+      const retried = await releasePayout({ payoutId: "po_1" });
+
+      expect(retried.kind).toBe("released");
+      expect(createStripeTransfer).toHaveBeenCalledExactlyOnceWith({
+        amountCents: 50_000,
+        currency: "EUR",
+        stripeAccountId: "acct_1",
+        campaignId: "cmp_1",
+        payoutId: "po_1",
+        sourceTransactionId: null,
+        idempotencyKey: "payout-po_1-retry-1",
+      });
     });
   });
 

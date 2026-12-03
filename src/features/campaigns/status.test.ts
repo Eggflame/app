@@ -81,7 +81,7 @@ describe("isCampaignComplete", () => {
       isCampaignComplete({
         deliverableStatuses: ["approved", "approved"],
         invoicePaid: true,
-        payoutTransferIds: ["tr_1", "tr_2"],
+        lineItemPayoutTransferIds: [["tr_1"], ["tr_2"]],
       }),
     ).toBe(true);
   });
@@ -91,7 +91,7 @@ describe("isCampaignComplete", () => {
       isCampaignComplete({
         deliverableStatuses: ["approved", "pending"],
         invoicePaid: true,
-        payoutTransferIds: ["tr_1", "tr_2"],
+        lineItemPayoutTransferIds: [["tr_1"], ["tr_2"]],
       }),
     ).toBe(false);
   });
@@ -101,7 +101,7 @@ describe("isCampaignComplete", () => {
       isCampaignComplete({
         deliverableStatuses: ["approved", "approved"],
         invoicePaid: false,
-        payoutTransferIds: ["tr_1", "tr_2"],
+        lineItemPayoutTransferIds: [["tr_1"], ["tr_2"]],
       }),
     ).toBe(false);
   });
@@ -111,7 +111,7 @@ describe("isCampaignComplete", () => {
       isCampaignComplete({
         deliverableStatuses: [],
         invoicePaid: true,
-        payoutTransferIds: [],
+        lineItemPayoutTransferIds: [],
       }),
     ).toBe(false);
   });
@@ -121,7 +121,17 @@ describe("isCampaignComplete", () => {
       isCampaignComplete({
         deliverableStatuses: ["pending"],
         invoicePaid: false,
-        payoutTransferIds: [null],
+        lineItemPayoutTransferIds: [[null]],
+      }),
+    ).toBe(false);
+  });
+
+  it("is false when a line item has no payout at all", () => {
+    expect(
+      isCampaignComplete({
+        deliverableStatuses: ["approved", "approved"],
+        invoicePaid: true,
+        lineItemPayoutTransferIds: [["tr_1"], []],
       }),
     ).toBe(false);
   });
@@ -131,7 +141,7 @@ describe("isCampaignComplete", () => {
       isCampaignComplete({
         deliverableStatuses: ["approved", "approved"],
         invoicePaid: true,
-        payoutTransferIds: ["tr_1", null],
+        lineItemPayoutTransferIds: [["tr_1"], [null]],
       }),
     ).toBe(false);
   });
@@ -141,7 +151,7 @@ describe("isCampaignComplete", () => {
       isCampaignComplete({
         deliverableStatuses: ["approved"],
         invoicePaid: true,
-        payoutTransferIds: [],
+        lineItemPayoutTransferIds: [],
       }),
     ).toBe(false);
   });

@@ -94,7 +94,13 @@ The math lives in [`src/features/payouts/settlement.ts`](../../src/features/payo
 
 ## Brand VAT
 
-`deriveBrandVatTreatment` (`src/features/brands/vat-treatment.ts`) reads `Brand.billingAddress.country`: `"NL"` (case-insensitive) maps to `"nl_vat"`, everything else (including a missing address) to `"none"`.
+`deriveBrandVatTreatment` (`src/features/brands/vat-treatment.ts`) reads `Brand.billingAddress.country` (trimmed, case-insensitive) and returns one of three cases:
+
+- `"nl_vat"`: the Netherlands. 21% NL VAT (below).
+- `"reverse_charge"`: any other EU member state (`isEuTaxCountry`). 0% VAT, no tax rate on the invoice. Stripe customers of this brand get `tax_exempt: "reverse"`; every other brand gets `"none"`. Both brand create and every billing sync set it from the address. The draft invoice `footer` reads "Reverse charge / BTW verlegd: VAT to be accounted for by the recipient." plus "Customer VAT ID: <`Brand.taxId`>". Each draft sync re-sets or clears the footer.
+- `"none"`: non-EU country or no address. No tax.
+
+A `reverse_charge` brand needs a valid EU VAT ID (`hasValidEuVatId`: two-letter prefix plus 2-12 letters or digits, spaces, dots and dashes ignored; no VIES lookup). `issueCampaignInvoice` checks it after the draft sync and before the Stripe finalize call, so activation and the invoice retry action both refuse with a message that points to the brand's billing settings. Draft saves stay allowed without a VAT ID.
 
 For a Dutch brand, the ensure-draft-invoice routine resolves the platform's shared NL VAT tax rate (`ensureNlVatTaxRate`, idempotency key `platform-nl-vat-tax-rate`, `inclusive: false`) and passes it to Stripe as the invoice's `default_tax_rates` on every sync, re-derived from `Brand.billingAddress` each time so a later address change is picked up on the next draft save, not just at activation. Stripe computes the tax at finalization; the amount is read back via `stripeInvoiceTaxCents` and mirrored onto `Invoice.stripeInvoiceTax`.
 
@@ -107,6 +113,8 @@ Brand VAT sits outside `campaignInvoiceTotals`: that function's `total` is the s
 `releasePayout({ payoutId })` (`src/features/payouts/release-payout.ts`) is the single entry point for both manual and automatic release - same gates (except the confirmed override above), same FX/Transfer/self-billed-invoice sequence, same idempotency keys. It returns a tagged result (`released` / `already_released` / `deferred` / `ineligible` / `issuance_failed`); manual callers map that to an action return value or error, `reconcileCampaign` just moves on to the next payout.
 
 - `source_transaction` is set on the Stripe Transfer only for card-paid brand invoices; ACH/SEPA-paid invoices settle later, so it's left unset and reconciled via webhook.
+- A card-paid payout is tied to the charge only while the released Transfers of the campaign plus this one stay within the charge amount in its settlement currency (the balance transaction amount). Stripe refuses a tied Transfer above that sum. When creator VAT exceeds the platform fee, the last payouts cross the line. They are sent without `source_transaction` and paid from the platform balance. The released total counts every released Transfer of the campaign in that currency, tied or not, so the check errs towards the platform balance.
+- Stripe's refusal "Transfers using this transaction as a source must not exceed the source amount" proves no Transfer exists. It steps the idempotency key like `balance_insufficient` does. The retry recomputes the sum and sends the payout untied. Stripe has no error code for it, so it is matched by that message on a `StripeInvalidRequestError`.
 - If the brand-invoice `BalanceTransaction` isn't available yet, release defers rather than guessing at the conversion.
 - The Transfer idempotency key is `payout-{payoutId}` for the first attempt. Stripe keeps the outcome of a key for 24 hours and replays it, and that includes a `balance_insufficient` refusal: the same key gets the refusal again after a top-up (`idempotent-replayed: true`), and the same key with other parameters gets `idempotency_error`. Checked in test mode on API `2026-03-25.dahlia`. So the key follows one rule:
   - Only a `balance_insufficient` answer from Stripe moves the key. It states that no Transfer exists. `Payout.transferRefusals` counts these refusals, and attempt `n` after a refusal uses `payout-{payoutId}-retry-{n}`.

@@ -59,7 +59,26 @@ describe("updateStripeBillingDetails", () => {
         postal_code: "1011 AB",
         country: "NL",
       },
+      tax_exempt: "none",
     });
+  });
+
+  it("marks a non-Dutch EU customer as reverse-charge tax exempt", async () => {
+    await updateStripeBillingDetails("cus_1", address({ country: "de" }));
+
+    expect(stripe.customers.update).toHaveBeenCalledWith(
+      "cus_1",
+      expect.objectContaining({ tax_exempt: "reverse" }),
+    );
+  });
+
+  it("does not exempt a non-EU customer", async () => {
+    await updateStripeBillingDetails("cus_1", address({ country: "US" }));
+
+    expect(stripe.customers.update).toHaveBeenCalledWith(
+      "cus_1",
+      expect.objectContaining({ tax_exempt: "none" }),
+    );
   });
 
   it("sends empty and missing line2/state as empty strings so Stripe clears them", async () => {
@@ -133,9 +152,25 @@ describe("createStripeCustomer", () => {
         postal_code: "1011 AB",
         country: "NL",
       },
+      tax_exempt: "none",
       metadata: { currency: "USD" },
     });
     expect(result).toEqual({ id: "cus_new" });
+  });
+
+  it("creates a non-Dutch EU customer as reverse-charge tax exempt", async () => {
+    resolve(stripe.customers.create, {});
+
+    await createStripeCustomer({
+      email: "billing@acme.de",
+      name: "Acme GmbH",
+      billingAddress: address({ country: "DE" }),
+      currency: "EUR",
+    });
+
+    expect(stripe.customers.create).toHaveBeenCalledWith(
+      expect.objectContaining({ tax_exempt: "reverse" }),
+    );
   });
 
   it("turns empty and whitespace-only line2/state into undefined", async () => {

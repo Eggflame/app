@@ -1209,6 +1209,24 @@ describe("draft invoice updates", () => {
     expect(cleared.default_tax_rates).toEqual([]);
   });
 
+  it("sets and clears the footer on a draft", async () => {
+    const customer = await stripe.customers.create({ name: "Brand" });
+    const invoice = await stripe.invoices.create({
+      customer: customer.id,
+      currency: "eur",
+      collection_method: "send_invoice",
+      days_until_due: 30,
+    });
+
+    const updated = await stripe.invoices.update(invoice.id, {
+      footer: "Reverse charge / BTW verlegd",
+    });
+    expect(updated.footer).toBe("Reverse charge / BTW verlegd");
+
+    const cleared = await stripe.invoices.update(invoice.id, { footer: "" });
+    expect(cleared.footer).toBeNull();
+  });
+
   it("rejects an unknown tax rate on a default_tax_rates update", async () => {
     const customer = await stripe.customers.create({ name: "Brand" });
     const invoice = await stripe.invoices.create({

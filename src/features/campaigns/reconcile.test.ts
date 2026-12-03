@@ -219,6 +219,23 @@ describe("reconcileCampaign", () => {
     expect(flipCampaignStatus).not.toHaveBeenCalled();
   });
 
+  it("does not complete while a line item has no payout, even when the others are released", async () => {
+    setInvoicePaid(true);
+    setContext(
+      context([
+        {
+          ...autoApproved(),
+          payouts: [{ id: "po_done", stripeTransferId: "tr_done" }],
+        },
+        { ...autoApproved(), payouts: [] },
+      ]),
+    );
+
+    await reconcileCampaign("cmp_1");
+
+    expect(flipCampaignStatus).not.toHaveBeenCalled();
+  });
+
   it("does not flip when the campaign is no longer active", async () => {
     setContext(context([autoApproved()], "completed"));
     setInvoicePaid(true);

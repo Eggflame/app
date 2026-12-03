@@ -159,6 +159,52 @@ describe("issueCampaignInvoice", () => {
     expect(ensureDraftInvoice).not.toHaveBeenCalled();
   });
 
+  it("refuses to finalize a non-Dutch EU brand without a VAT ID", async () => {
+    resolve(
+      db.campaign.findUnique,
+      buildDraftInvoiceCampaign({
+        brand: {
+          stripeCustomerId: "cus_1",
+          billingAddress: { country: "DE" },
+          taxId: null,
+          paymentTerms: 30,
+        },
+      }),
+    );
+    resolve(ensureDraftInvoice, { kind: "synced", invoice: buildInvoice() });
+
+    const result = await issueCampaignInvoice("cmp_1", opts.dueDate);
+
+    expect(result).toEqual({
+      kind: "failed",
+      reason:
+        "Add the brand's EU VAT ID in its billing settings before invoicing. Reverse charge needs it.",
+    });
+    expect(finalizeAndSendStripeInvoice).not.toHaveBeenCalled();
+  });
+
+  it("finalizes a non-Dutch EU brand that has a VAT ID", async () => {
+    resolve(
+      db.campaign.findUnique,
+      buildDraftInvoiceCampaign({
+        brand: {
+          stripeCustomerId: "cus_1",
+          billingAddress: { country: "DE" },
+          taxId: "DE123456789",
+          paymentTerms: 30,
+        },
+      }),
+    );
+    resolve(ensureDraftInvoice, { kind: "synced", invoice: buildInvoice() });
+    resolve(finalizeAndSendStripeInvoice, { id: "in_1", status: "open" });
+    resolve(updateInvoiceStripeFields, { id: "inv_1" });
+
+    const result = await issueCampaignInvoice("cmp_1", opts.dueDate);
+
+    expect(result.kind).toBe("issued");
+    expect(finalizeAndSendStripeInvoice).toHaveBeenCalledTimes(1);
+  });
+
   it("returns the failed result from ensureDraftInvoice without finalizing", async () => {
     resolve(db.campaign.findUnique, buildDraftInvoiceCampaign());
     resolve(ensureDraftInvoice, {
