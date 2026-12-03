@@ -5,8 +5,6 @@ import {
   FileText,
   HandCoins,
   Home,
-  PanelLeftClose,
-  PanelLeftOpen,
   Settings,
   Users,
   Workflow,
@@ -19,7 +17,6 @@ import { CommandSearch } from "@/components/shared/admin/navigation/command-sear
 import LogoMark from "@/components/shared/brand/logo_without_text.svg";
 import { NavMain } from "@/components/shared/navigation/nav-main";
 import { NavUser } from "@/components/shared/navigation/nav-user";
-import { Button } from "@/components/ui/button";
 import {
   Sidebar,
   SidebarContent,
@@ -29,7 +26,6 @@ import {
   SidebarMenu,
   SidebarMenuItem,
   SidebarRail,
-  useSidebar,
 } from "@/components/ui/sidebar";
 
 const navGroups = [
@@ -53,9 +49,10 @@ const navGroups = [
       { title: "Payouts", url: "/admin/payouts", icon: HandCoins },
     ],
   },
-  {
-    items: [{ title: "Settings", url: "/admin/settings", icon: Settings }],
-  },
+];
+
+const secondaryNav = [
+  { title: "Settings", url: "/admin/settings", icon: Settings },
 ];
 
 type AppSidebarProps = React.ComponentProps<typeof Sidebar> & {
@@ -63,38 +60,17 @@ type AppSidebarProps = React.ComponentProps<typeof Sidebar> & {
 };
 
 export function AppSidebar({ notifications, ...props }: AppSidebarProps) {
-  const { isMobile, toggleSidebar } = useSidebar();
-
   return (
     <Sidebar collapsible="icon" {...props}>
-      <SidebarHeader className="h-14 px-4 py-2 flex flex-row items-center justify-between group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:px-2">
+      <SidebarHeader className="h-14 justify-center px-4 group-data-[collapsible=icon]:items-center group-data-[collapsible=icon]:px-2">
         <Link
           href="/admin"
-          aria-label="Eggflame admin"
-          className="w-fit group-data-[collapsible=icon]:hidden"
+          aria-label="Eggflame admin, beta"
+          className="w-fit rounded-md outline-hidden ring-sidebar-ring focus-visible:ring-2"
         >
-          <AdminBrand />
+          <AdminBrand className="group-data-[collapsible=icon]:hidden" />
+          <LogoMark className="hidden h-7 w-auto group-data-[collapsible=icon]:block" />
         </Link>
-        {!isMobile && (
-          <Button
-            variant="ghost"
-            size="icon-sm"
-            aria-label="Collapse sidebar"
-            onClick={toggleSidebar}
-            className="group-data-[collapsible=icon]:hidden"
-          >
-            <PanelLeftClose />
-          </Button>
-        )}
-        <button
-          type="button"
-          aria-label="Expand sidebar"
-          onClick={toggleSidebar}
-          className="group/expand hidden size-8 items-center justify-center rounded-md outline-hidden ring-sidebar-ring hover:bg-sidebar-accent focus-visible:ring-2 group-data-[collapsible=icon]:flex"
-        >
-          <LogoMark className="h-6 w-auto group-hover/expand:hidden group-focus-visible/expand:hidden" />
-          <PanelLeftOpen className="hidden size-4 group-hover/expand:block group-focus-visible/expand:block" />
-        </button>
       </SidebarHeader>
       <SidebarContent>
         <SidebarGroup className="pb-0">
@@ -115,9 +91,10 @@ export function AppSidebar({ notifications, ...props }: AppSidebarProps) {
               items={group.items}
             />
           ))}
+          <NavMain items={secondaryNav} className="mt-auto" />
         </Suspense>
       </SidebarContent>
-      <SidebarFooter className="mt-auto">
+      <SidebarFooter>
         <NavUser />
       </SidebarFooter>
       <SidebarRail />

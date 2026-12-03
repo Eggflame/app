@@ -15,8 +15,10 @@ import {
 export function NavMain({
   label,
   items,
+  className,
 }: {
   label?: string;
+  className?: string;
   items: {
     title: string;
     url: string;
@@ -33,7 +35,7 @@ export function NavMain({
   }
 
   return (
-    <SidebarGroup>
+    <SidebarGroup className={className}>
       {label && <SidebarGroupLabel>{label}</SidebarGroupLabel>}
       <SidebarMenu>
         {items.map((item) => {

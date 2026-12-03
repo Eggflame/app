@@ -11,6 +11,7 @@ import {
   BreadcrumbPage,
   BreadcrumbSeparator,
 } from "@/components/ui/breadcrumb";
+import { Separator } from "@/components/ui/separator";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useBreadcrumbOverrides } from "./breadcrumb-context";
 
@@ -54,40 +55,46 @@ export function AdminBreadcrumb() {
     .filter((crumb) => !SKIPPED_SEGMENTS.has(crumb.segment));
 
   return (
-    <Breadcrumb className="mb-4">
-      <BreadcrumbList>
-        <BreadcrumbItem>
-          <BreadcrumbLink asChild>
-            <Link href="/admin">Home</Link>
-          </BreadcrumbLink>
-        </BreadcrumbItem>
-        {crumbs.map((crumb, index) => (
-          <Fragment key={crumb.path}>
-            <BreadcrumbSeparator />
-            <BreadcrumbItem>
-              {index === crumbs.length - 1 ? (
-                <BreadcrumbPage>
-                  {crumb.loading ? (
-                    <Skeleton className="h-4 w-24" />
-                  ) : (
-                    crumb.displayLabel
-                  )}
-                </BreadcrumbPage>
-              ) : (
-                <BreadcrumbLink asChild>
-                  <Link href={crumb.path}>
+    <>
+      <Separator
+        orientation="vertical"
+        className="mr-2 hidden data-[orientation=vertical]:h-4 md:block"
+      />
+      <Breadcrumb>
+        <BreadcrumbList>
+          <BreadcrumbItem>
+            <BreadcrumbLink asChild>
+              <Link href="/admin">Home</Link>
+            </BreadcrumbLink>
+          </BreadcrumbItem>
+          {crumbs.map((crumb, index) => (
+            <Fragment key={crumb.path}>
+              <BreadcrumbSeparator />
+              <BreadcrumbItem>
+                {index === crumbs.length - 1 ? (
+                  <BreadcrumbPage>
                     {crumb.loading ? (
                       <Skeleton className="h-4 w-24" />
                     ) : (
                       crumb.displayLabel
                     )}
-                  </Link>
-                </BreadcrumbLink>
-              )}
-            </BreadcrumbItem>
-          </Fragment>
-        ))}
-      </BreadcrumbList>
-    </Breadcrumb>
+                  </BreadcrumbPage>
+                ) : (
+                  <BreadcrumbLink asChild>
+                    <Link href={crumb.path}>
+                      {crumb.loading ? (
+                        <Skeleton className="h-4 w-24" />
+                      ) : (
+                        crumb.displayLabel
+                      )}
+                    </Link>
+                  </BreadcrumbLink>
+                )}
+              </BreadcrumbItem>
+            </Fragment>
+          ))}
+        </BreadcrumbList>
+      </Breadcrumb>
+    </>
   );
 }

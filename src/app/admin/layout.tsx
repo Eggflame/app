@@ -7,7 +7,11 @@ import { BreadcrumbProvider } from "@/components/shared/navigation/breadcrumb-co
 import { NavUserProvider } from "@/components/shared/navigation/nav-user-provider";
 import { PageTransition } from "@/components/shared/page-transition";
 import { TimezoneSync } from "@/components/shared/timezone-sync";
-import { SidebarInset, SidebarProvider } from "@/components/ui/sidebar";
+import {
+  SidebarInset,
+  SidebarProvider,
+  SidebarTrigger,
+} from "@/components/ui/sidebar";
 import { TIMEZONE_COOKIE_NAME } from "@/config/app";
 import { NotificationBell } from "@/features/notifications/components/notification-bell";
 import { requireAdmin } from "@/lib/auth-helpers";
@@ -34,7 +38,10 @@ async function Layout(props: Props) {
               </div>
             </header>
             <div className="p-6 max-w-[1400px] mx-auto w-full">
-              <AdminBreadcrumb />
+              <div className="mb-4 flex items-center gap-2">
+                <SidebarTrigger className="-ml-1 hidden md:inline-flex" />
+                <AdminBreadcrumb />
+              </div>
               <PageTransition>{props.children}</PageTransition>
             </div>
           </SidebarInset>
