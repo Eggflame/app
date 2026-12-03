@@ -23,7 +23,7 @@ Code comments in `admin-retry.ts` link back to this heading by name - keep it ex
 
 ## Draft first (scripts only)
 
-The issue flow is two halves (`src/features/self-billed-invoices/issue.ts`): `createSelfBilledInvoiceDraft` creates the invoice item and the draft Stripe invoice and persists the `SelfBilledInvoice` row with `stripeInvoiceStatus = "draft"` (no number, no links yet); `finalizeSelfBilledInvoiceDraft` finalizes it, marks it paid out of band and fills in the number, status, hosted URL, PDF and paid date. `issueSelfBilledInvoice` runs both, and resumes a persisted draft instead of creating a second one.
+The issue flow is two halves (`src/features/self-billed-invoices/issue.ts`): `createSelfBilledInvoiceDraft` creates the draft Stripe invoice, attaches the invoice item to it and persists the `SelfBilledInvoice` row with `stripeInvoiceStatus = "draft"` (no number, no links yet); `finalizeSelfBilledInvoiceDraft` finalizes it, marks it paid out of band and fills in the number, status, hosted URL, PDF and paid date. `issueSelfBilledInvoice` runs both, and resumes a persisted draft instead of creating a second one.
 
 The admin UI always runs both. The scripts can stop in between so an invoice can be reviewed on the connected account before it gets a number:
 
@@ -40,7 +40,8 @@ These are the parts that aren't obvious from reading the Stripe docs in isolatio
 - `issuer: { type: "self" }` on `invoices.create` sets the self-billing posture.
 - `paid_out_of_band: true` on the pay step, since the money already moved via the platform-to-creator Transfer, not through this invoice.
 - **Do not set `on_behalf_of`.** The call already runs with the `Stripe-Account` header set to the connected account. Setting `on_behalf_of` to that same account makes Stripe reject the request: "The 'on_behalf_of' param cannot be set to your own account."
-- **`pending_invoice_items_behavior: "include"` is required** on `invoices.create`. Recent Stripe API versions default standalone (non-subscription) invoices to `exclude`, which silently produces an empty, zero-amount invoice - and Stripe auto-marks zero-amount invoices `paid` on finalize, masking the bug.
+- **Create the draft first, then attach the item.** Every creator's payouts share one buyer customer on the connected account. A floating pending item is swept into the next invoice that includes pending items, so two payouts for one creator, overlapping or retried after a partial failure, merged onto one invoice and left the other at zero. `invoices.create` sets `pending_invoice_items_behavior: "exclude"` (also the API default for standalone invoices, set explicitly), then `invoiceItems.create` passes `invoice: <draftId>`. Never create a floating pending item. `tests/contract/self-billed-isolation.contract.test.ts` pins this.
+- Retry order: the draft key `payout-<id>-invoice` replays the same draft, then the item key `payout-<id>-invoice-item` replays the same item on it. The `SelfBilledInvoice.stripeInvoiceAmount` of a draft is the line amount, because the draft is persisted after the item is attached and the creator's invoice total always equals the landed amount.
 - The pay step is skipped when the finalized invoice is already `paid` (Stripe's own behavior for zero-amount invoices), to avoid a hard "Invoice is already paid" error.
 - The invoice is issued in the creator's settlement currency: whatever actually landed on the connected account per the Transfer's expanded `destination_payment`, not the campaign or brand currency.
 
@@ -72,6 +73,8 @@ For a same-currency payout, where the gross was built as `net + round(net x 21%)
 NL VAT invoices set `rendering.amount_tax_display: "exclude_tax"`, so the PDF prints line amounts without VAT, then the 21% VAT amount and the total. Dutch law requires the amount excluding VAT on the invoice.
 
 Rollout: the switch from exclusive to inclusive changes the params of the `payout-<id>-invoice-item` and `payout-<id>-invoice` calls under the same idempotency keys. Stripe rejects a reused key with new params for 24 hours. Before you deploy, check that no NL VAT payout has `selfBillingStatus = "failed"` from the last 24 hours. Do not change the keys to work around it.
+
+Rollout of draft-first: `payout-<id>-invoice` now sends `exclude` instead of `include`, and `payout-<id>-invoice-item` now sends `invoice`. Same 24 hour rule: a payout that failed between the old item and the old draft call in the last 24 hours gets a key conflict on retry. Check for those before you deploy.
 
 After a change to what gets denormalized from the account's identity, `pnpm script:resync-creators [--dry-run]` re-derives `taxIdTypes` and `taxCountry` for every creator with a Stripe account, the same way a live webhook would.
 

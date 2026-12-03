@@ -88,9 +88,13 @@ The platform fee can be set as a percentage of the line-item subtotal (`Campaign
 
 Creator VAT is not part of that total, but it is part of `lineItemBrandAmount`. Eggflame pays it to the creator on top of the line amount and reclaims it from the tax authority. Under matched-currency settlement `received == brandInvoiceTotal`, so the payout is the exact line amount plus creator VAT. When creator VAT is larger than the platform fee, the payouts of a campaign add up to more than the brand paid, and the difference comes from the platform balance.
 
+The admin home queue and balance rows (`getPendingPayoutsSummary`) sum each pending payout at its gross transfer amount, line amount plus creator VAT, so the shortfall check matches what the Transfers take from the Stripe balance. Payouts of cancelled and archived campaigns are left out, since they cannot be released. The Outstanding invoices total (`summarizeOutstandingInvoices`) never includes draft invoices: Stripe fills `amount_due` on a draft as soon as an item is added.
+
 The brand invoice total is computed by `campaignInvoiceTotals` (`src/features/campaigns/invoice-totals.ts`): sum of line-item amounts plus the resolved platform fee (`platformFeeCents` in `src/features/campaigns/platform-fee.ts`). Creator VAT is not billed to the brand. Campaign activation, brand-side settlement resolution, and every admin totals display call this one function rather than recomputing the sum locally.
 
-The math lives in [`src/features/payouts/settlement.ts`](../../src/features/payouts/settlement.ts): denominator and currency resolution, and the proportional split itself.
+For a converted-currency invoice (e.g. GBP), the received amount is the charge's balance transaction in the settlement currency, and it includes any brand VAT Stripe added. Before the split, `netReceivedCents` scales it to `floor(received * invoice.total_excluding_tax / invoice.total)`, using the Stripe invoice's own totals, so creators never share VAT collected for the tax authority. An invoice without tax is unchanged, and matched-currency invoices already split the net total. Per the 2026-12-03 decision, Dutch brands are billed in EUR only, so this guards historic and edge cases.
+
+The math lives in [`src/features/payouts/settlement-math.ts`](../../src/features/payouts/settlement-math.ts) (`netReceivedCents`, `proportionalSplit`) and [`settlement.ts`](../../src/features/payouts/settlement.ts) (denominator and currency resolution).
 
 ## Brand VAT
 
@@ -145,6 +149,17 @@ Two endpoints (platform account, Connect), each independently signature-verified
 `invoice.deleted` on a campaign-linked draft removes the local `Invoice` row; the next draft save recreates it through the ensure-draft-invoice routine. `invoice.updated` on a draft only refreshes the mirror fields - the campaign stays the single writer of its own draft, so the next save overwrites whatever changed in the Stripe dashboard.
 
 Endpoint setup, subscribed event lists, and the Connect v2-vs-v1 rationale live in [`./stripe-connect.md`](./stripe-connect.md).
+
+## Money reconciliation
+
+`pnpm script:reconcile-money [--campaign <id>] [--json]` compares each campaign with Stripe: brand invoice status and amounts, refunds, credit notes, creator transfers (found by `metadata.payout_id` and `campaign_id`), transfer reversals and self-billed invoices. It is read only. It never writes to MongoDB or Stripe. It exits 1 when any mismatch exists, 2 when it refuses to run.
+
+Run it by hand, never on a schedule. Run it after a billing fix, before a release that touches billing, and when a Stripe dashboard action may have bypassed the app. Mismatches are reported, never repaired. Fix each one by hand.
+
+- The database stores no refunds or credit notes. Every refund and issued credit note on a campaign invoice is reported as unrecorded until the app models them.
+- Likewise it reports every transfer with a reversal.
+- A live key (`sk_live_`, `rk_live_`) needs `--confirm-live`. Pass it only with explicit operator approval.
+- Code: `src/features/money-reconciler/`. `readStripeState` reads Stripe. `compareCampaign` is pure. The contract test `tests/contract/reconciler.contract.test.ts` checks both against the sandbox.
 
 ## Policy decisions
 

@@ -540,6 +540,80 @@ describe("transfers and balance", () => {
     expect(transfer.id).toMatch(/^tr_/);
   });
 
+  describe("with a source_transaction", () => {
+    const tiedTransfer = (
+      destination: string,
+      sourceTransaction: string,
+      amount: number,
+    ) =>
+      stripe.transfers.create({
+        amount,
+        currency: "eur",
+        destination,
+        source_transaction: sourceTransaction,
+      });
+
+    it("refuses transfers that together exceed the charge", async () => {
+      const account = await client.seedConnectAccount({
+        verified: true,
+        country: "de",
+      });
+      await client.setBalance([{ amount: 100_000, currency: "eur" }]);
+      const customer = await stripe.customers.create({ name: "Brand" });
+      const invoice = await stripe.invoices.create({
+        customer: customer.id,
+        currency: "eur",
+        auto_advance: false,
+      });
+      await stripe.invoiceItems.create({
+        customer: customer.id,
+        invoice: invoice.id,
+        amount: 1000,
+        currency: "eur",
+        description: "Campaign fee",
+      });
+      await stripe.invoices.finalizeInvoice(invoice.id);
+      const { chargeId } = await client.payInvoice(invoice.id);
+
+      await expect(tiedTransfer(account, chargeId, 1500)).rejects.toMatchObject(
+        {
+          type: "StripeInvalidRequestError",
+          statusCode: 400,
+          code: undefined,
+          message:
+            "Transfers using this transaction as a source must not exceed the source amount of €10.00.",
+        },
+      );
+
+      const first = await tiedTransfer(account, chargeId, 600);
+      expect(first.source_transaction).toBe(chargeId);
+      await expect(tiedTransfer(account, chargeId, 500)).rejects.toMatchObject({
+        statusCode: 400,
+        message: expect.stringContaining(
+          "Transfers using this transaction as a source must not exceed the source amount",
+        ),
+      });
+      await expect(tiedTransfer(account, chargeId, 400)).resolves.toMatchObject(
+        { amount: 400 },
+      );
+      expect(services.stripe.store.transfers.size).toBe(2);
+    });
+
+    it("lets an untied transfer exceed the charge", async () => {
+      const account = await client.seedConnectAccount({
+        verified: true,
+        country: "de",
+      });
+      await client.setBalance([{ amount: 100_000, currency: "eur" }]);
+      const transfer = await stripe.transfers.create({
+        amount: 1500,
+        currency: "eur",
+        destination: account,
+      });
+      expect(transfer.source_transaction).toBeNull();
+    });
+  });
+
   describe("with an idempotency key", () => {
     const params = (destination: string) => ({
       amount: 4000,
@@ -1274,6 +1348,56 @@ describe("pending_invoice_items_behavior", () => {
 
     expect(invoice.lines.data).toHaveLength(0);
     expect(invoice.amount_due).toBe(0);
+  });
+
+  it("keeps interleaved drafts isolated when each item names its invoice", async () => {
+    const account = await client.seedConnectAccount({ verified: true });
+    const buyer = await stripe.customers.create(
+      { name: "Eggflame Platform" },
+      { stripeAccount: account },
+    );
+    const options = { stripeAccount: account };
+    const draft = () =>
+      stripe.invoices.create(
+        {
+          customer: buyer.id,
+          currency: "eur",
+          collection_method: "send_invoice",
+          days_until_due: 30,
+          pending_invoice_items_behavior: "exclude",
+        },
+        options,
+      );
+    const item = (invoice: string, amount: number) =>
+      stripe.invoiceItems.create(
+        { customer: buyer.id, invoice, amount, currency: "eur" },
+        options,
+      );
+
+    const draftA = await draft();
+    const draftB = await draft();
+    await item(draftA.id, 1000);
+    await item(draftB.id, 2500);
+
+    const a = await stripe.invoices.retrieve(draftA.id, {}, options);
+    const b = await stripe.invoices.retrieve(draftB.id, {}, options);
+    expect(a.amount_due).toBe(1000);
+    expect(b.amount_due).toBe(2500);
+    expect(a.lines.data).toHaveLength(1);
+    expect(b.lines.data).toHaveLength(1);
+  });
+
+  it("rejects an item that names an unknown invoice", async () => {
+    const customer = await stripe.customers.create({ name: "Brand" });
+
+    await expect(
+      stripe.invoiceItems.create({
+        customer: customer.id,
+        invoice: "in_missing",
+        amount: 100,
+        currency: "eur",
+      }),
+    ).rejects.toMatchObject({ statusCode: 400 });
   });
 
   it("rejects an unknown behaviour value", async () => {

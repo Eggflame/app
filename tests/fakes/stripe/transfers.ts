@@ -143,6 +143,34 @@ function idempotently(
   };
 }
 
+function formatAmount(amount: number, currency: string): string {
+  const formatter = new Intl.NumberFormat("en", {
+    style: "currency",
+    currency: currency.toUpperCase(),
+  });
+  const digits = formatter.resolvedOptions().maximumFractionDigits ?? 2;
+  return formatter.format(amount / 10 ** digits);
+}
+
+function exceedsSource(
+  store: StripeStore,
+  sourceTransaction: string | undefined,
+  amount: number,
+): string | null {
+  const charge = sourceTransaction
+    ? store.charges.get(sourceTransaction)
+    : undefined;
+  if (!sourceTransaction || !charge) {
+    return null;
+  }
+  const earlier = [...store.transfers.values()]
+    .filter((transfer) => transfer.source_transaction === sourceTransaction)
+    .reduce((sum, transfer) => sum + transfer.amount, 0);
+  return earlier + amount > charge.amount
+    ? formatAmount(charge.amount, charge.currency)
+    : null;
+}
+
 export interface TransferSeed {
   destination: string;
   amount: number;
@@ -222,6 +250,17 @@ export function transferRoutes(store: StripeStore): TransferRoutes {
       }
 
       return idempotently(store, request, () => {
+        const sourceCap = exceedsSource(
+          store,
+          asString(request.input.source_transaction),
+          amount,
+        );
+        if (sourceCap) {
+          return invalidRequest(
+            `Transfers using this transaction as a source must not exceed the source amount of ${sourceCap}.`,
+          );
+        }
+
         const balanceEntry = store.balanceAvailable.find(
           (b) => b.currency === currency.toLowerCase(),
         );

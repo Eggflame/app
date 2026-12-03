@@ -4,6 +4,7 @@ import { contractMetadata, stripe, track } from "./context";
 export type CreateCustomerOptions = {
   name?: string;
   address?: Stripe.AddressParam;
+  testClock?: string;
   taxId?: { type: Stripe.CustomerCreateParams.TaxIdDatum.Type; value: string };
 };
 
@@ -12,6 +13,7 @@ export async function createCustomer(options: CreateCustomerOptions = {}) {
     name: options.name ?? "Contract Test Brand",
     email: "contract-test@example.com",
     address: options.address,
+    test_clock: options.testClock,
     tax_id_data: options.taxId ? [options.taxId] : undefined,
     metadata: contractMetadata,
   });
