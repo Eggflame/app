@@ -10,6 +10,8 @@ Before you publish, run `pnpm script:check-references` against the production da
 
 Every database needs the partial unique index on `payout.lineItemId` (see [`../domain/campaigns.md`](../domain/campaigns.md)). `pnpm script:find-duplicate-payouts` lists line items with more than one payout and exits 1 while any exist; an admin resolves those by hand. Then `pnpm script:create-payout-line-item-index` creates the index. Both are safe to run again.
 
+Every database also needs the partial unique index on `payout.stripeTransferId`, so one Stripe transfer belongs to one payout. Run `pnpm script:find-duplicate-payout-transfers` first. It lists transfers held by more than one payout and exits 1 while any exist; an admin resolves those by hand. Then run `pnpm script:create-payout-transfer-index`, which refuses to run while duplicates exist. Both are safe to run again.
+
 ## When a release does not deploy
 
 Both fallbacks deploy only a release tag, never a branch. Only a person runs them.

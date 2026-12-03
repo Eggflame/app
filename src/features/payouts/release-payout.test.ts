@@ -153,6 +153,7 @@ function happyPathSetup() {
 describe("releasePayout", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    resolve(updatePayoutTransfer, true);
   });
 
   it("returns ineligible when the payout is not found", async () => {

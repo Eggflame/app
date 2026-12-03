@@ -64,6 +64,10 @@ const startDatabase = async () => {
     cwd: ROOT_DIR,
     env,
   });
+  await run("pnpm", ["script:create-payout-transfer-index"], {
+    cwd: ROOT_DIR,
+    env,
+  });
   log("database ready");
 };
 

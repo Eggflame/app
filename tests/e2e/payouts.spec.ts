@@ -722,3 +722,38 @@ test.describe("linking a dashboard-created transfer", () => {
     expect(await stripe.requestCount(STRIPE_ROUTES.updateTransfer)).toBe(0);
   });
 });
+
+test.describe("payout transfer uniqueness", () => {
+  test("the database refuses a second payout with the same transfer", async ({
+    stripe,
+  }) => {
+    const first = await seedPayoutScenario(stripe, {});
+    const second = await seedPayoutScenario(stripe, {});
+    const transferId = `tr_dup_${first.payoutId}`;
+
+    await prisma.payout.update({
+      where: { id: first.payoutId },
+      data: { stripeTransferId: transferId },
+    });
+
+    await expect(
+      prisma.payout.update({
+        where: { id: second.payoutId },
+        data: { stripeTransferId: transferId },
+      }),
+    ).rejects.toMatchObject({ code: "P2002" });
+
+    await prisma.payout.update({
+      where: { id: first.payoutId },
+      data: { stripeTransferId: null },
+    });
+    await prisma.payout.update({
+      where: { id: second.payoutId },
+      data: { stripeTransferId: null },
+    });
+    const unlinked = await prisma.payout.findMany({
+      where: { id: { in: [first.payoutId, second.payoutId] } },
+    });
+    expect(unlinked).toHaveLength(2);
+  });
+});
