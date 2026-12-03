@@ -10,6 +10,7 @@ on:
             - "!**/*.test.tsx"
             - "!docs/**"
             - "!tests/**"
+            - "!scripts/**"
             - "!.vscode/**"
             - "!.gitignore"
             - "!env.example"

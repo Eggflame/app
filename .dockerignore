@@ -18,6 +18,7 @@ tsconfig.tsbuildinfo
 
 # Tests, docs and tooling the build does not read
 tests
+scripts
 docs
 .agents
 .claude
