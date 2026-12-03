@@ -17,6 +17,7 @@ export default defineConfig({
       "src/**/*.{test,spec}.{ts,tsx}",
       "tests/fakes/**/*.test.ts",
       "tests/setup/**/*.test.ts",
+      "scripts/**/*.test.ts",
     ],
   },
 });
