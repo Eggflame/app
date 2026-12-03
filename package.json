@@ -13,6 +13,7 @@
     "format": "biome format --write",
     "test": "vitest run",
     "test:watch": "vitest",
+    "test:contract": "tsx tests/contract/run.ts",
     "test:e2e": "playwright test",
     "test:e2e:ui": "playwright test --ui",
     "sandbox": "tsx tests/sandbox/cli.ts",
