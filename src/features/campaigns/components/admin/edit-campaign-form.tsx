@@ -12,11 +12,11 @@ import {
 } from "react-hook-form";
 import { toast } from "sonner";
 import { z } from "zod";
-import { draftStorageKey } from "@/components/rich-text/draft-store";
 import {
   clearRichTextDraft,
-  RichTextEditor,
-} from "@/components/rich-text/rich-text-editor";
+  draftStorageKey,
+} from "@/components/rich-text/draft-store";
+import { RichTextEditor } from "@/components/rich-text/rich-text-editor";
 import { SectionShell } from "@/components/shared/admin/shared/section-shell";
 import { ConfirmDialog } from "@/components/shared/confirm-dialog";
 import { FormShell } from "@/components/shared/form-shell";

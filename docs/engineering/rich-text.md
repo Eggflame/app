@@ -12,6 +12,13 @@ A three-variant UI prototype settled these, deviating from the PRD's stated dire
 - Gotcha for future Plate registry pulls: registry components import from the standalone `@radix-ui/react-*` packages while the app uses the unified `radix-ui` package. Mixing the two in one tree (as the pulled `toolbar.tsx` did for Tooltip) splits the React context and crashes portals; rewire pulled components to the app's `@/components/ui` primitives.
 - Second gotcha: registry pulls install the full Plate plugin catalog (tables, math, media, TOC, AI, docx import, and their transitive deps like `pdf-lib` and `react-player`). The app deliberately keeps only the packages its kits import — `platejs`, `@platejs/basic-nodes`, `combobox`, `floating`, `indent`, `link`, `list`, `markdown`, `slash-command` — plus `remark-gfm`. After a pull, prune `package.json` back to that set and strip unused insert helpers from `editor/transforms.ts`.
 
+## Lazy loading
+
+`RichTextEditor` (`rich-text-editor.tsx`) is a thin client wrapper that loads the Plate implementation (`plate-rich-text-editor.tsx`) with `next/dynamic` and `ssr: false`, so routes that never render an editor do not download it. While it loads, a placeholder keeps the frame's size and shows the caller's `containerClassName`, so the layout does not jump.
+
+- Never import `plate-rich-text-editor.tsx` or anything from `@/components/ui/editor` into code that is not itself lazy. Helpers that forms need on every render (`clearRichTextDraft`, `draftStorageKey`) live in `draft-store.ts`, which has no Plate dependency.
+- `RichTextContent` (the read-only renderer) imports Plate's static kit eagerly. Pages that show it, like the campaign detail page, still ship Plate's core chunk but not the editor.
+
 ## Storage
 
 Rich text fields (`Campaign.brief`, `Campaign.internalNotes`) stay `String?` columns. No migration was needed: Markdown is a superset of plain text, so every existing plain-text value is already valid Markdown and opens in the editor unchanged.
