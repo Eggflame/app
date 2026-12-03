@@ -90,7 +90,9 @@ Creator VAT is not part of that total, but it is part of `lineItemBrandAmount`. 
 
 The brand invoice total is computed by `campaignInvoiceTotals` (`src/features/campaigns/invoice-totals.ts`): sum of line-item amounts plus the resolved platform fee (`platformFeeCents` in `src/features/campaigns/platform-fee.ts`). Creator VAT is not billed to the brand. Campaign activation, brand-side settlement resolution, and every admin totals display call this one function rather than recomputing the sum locally.
 
-The math lives in [`src/features/payouts/settlement.ts`](../../src/features/payouts/settlement.ts): denominator and currency resolution, and the proportional split itself.
+For a converted-currency invoice (e.g. GBP), the received amount is the charge's balance transaction in the settlement currency, and it includes any brand VAT Stripe added. Before the split, `netReceivedCents` scales it to `floor(received * invoice.total_excluding_tax / invoice.total)`, using the Stripe invoice's own totals, so creators never share VAT collected for the tax authority. An invoice without tax is unchanged, and matched-currency invoices already split the net total. Per the 2026-12-03 decision, Dutch brands are billed in EUR only, so this guards historic and edge cases.
+
+The math lives in [`src/features/payouts/settlement-math.ts`](../../src/features/payouts/settlement-math.ts) (`netReceivedCents`, `proportionalSplit`) and [`settlement.ts`](../../src/features/payouts/settlement.ts) (denominator and currency resolution).
 
 ## Brand VAT
 
