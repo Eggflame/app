@@ -87,6 +87,16 @@ The line item description is prefixed with the campaign's `referenceId`, falling
 
 **Prerequisite:** `Platform.contactEmail` must be set. Stripe rejects `invoices.create` with `collection_method: send_invoice` if the buyer customer has no email. Configure it in Admin -> Settings.
 
+## Policy decisions
+
+Dated domain decisions that govern creator self-billing and VAT treatment:
+
+- **2026-04-29 — Individual creators accepted at 0% VAT:** Creators without a business or tax ID are accepted as individuals and receive `none` VAT treatment (no tax added).
+- **2026-04-29 — Explicit self-billing agreement during onboarding:** Creators must accept self-billing terms during onboarding giving Eggflame permission to issue invoices on their behalf (`#590`).
+- **2026-05-28 — Three-tier creator VAT:** Dutch VAT-registered businesses receive 21% NL VAT, non-Dutch EU VAT-registered businesses receive reverse charge (`0%`), and individuals or non-EU creators receive no tax.
+- **2026-12-03 — VAT treatment evaluated at payout release:** Creator VAT treatment is derived from the creator's current Stripe account state at payout release time rather than snapshotted at campaign activation.
+- **2026-12-03 — No separate KOR exemption toggle:** Dutch VAT-registered creators follow the standard `nl_vat` treatment without a separate KOR toggle in the app.
+
 ## What you'll see on the connected account in Stripe
 
 Under the connected account's Payments tab, after a successful issuance:

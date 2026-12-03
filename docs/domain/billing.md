@@ -138,6 +138,18 @@ Two endpoints (platform account, Connect), each independently signature-verified
 
 Endpoint setup, subscribed event lists, and the Connect v2-vs-v1 rationale live in [`./stripe-connect.md`](./stripe-connect.md).
 
+## Policy decisions
+
+Dated domain decisions that govern invoicing, FX, refunds, and VAT handling:
+
+- **2026-04-20 — No FX rate lock; shared currency movement:** Campaigns are priced in the brand's currency and converted only at payment and transfer time, so both Eggflame and creators carry FX movement. Eggflame absorbs Stripe's platform-side conversion fees.
+- **2026-05-28 — Three-tier B2B brand VAT:** Eggflame bills B2B only: Dutch brands pay 21% NL VAT, non-Dutch EU brands receive 0% reverse charge (`BTW verlegd`), and non-EU brands receive no tax.
+- **2026-12-03 — EU brand VAT ID required:** Non-Dutch EU brands must provide a valid EU VAT ID before invoicing so reverse-charge invoices are valid (`#588`).
+- **2026-12-03 — Card-paid overflow and quarterly VAT fronting:** When Dutch creator VAT pushes campaign payouts above a card-paid brand invoice, the overflow transfers from the general platform Stripe balance (`#560`). Eggflame fronts creator VAT until quarterly VAT recovery.
+- **2026-12-03 — No Dutch VAT on USD invoices:** Dutch brands are not billed in USD, and Dutch VAT-registered creators do not settle in USD, so foreign-currency invoices do not carry a separate EUR VAT line.
+- **2026-12-03 — Refunds absorbed by Eggflame:** Brand refunds are exceptional and never clawed back from creators. Released creator payouts stay final and any refund comes out of Eggflame's margin, with no self-billed credit-note clawback flow.
+- **2026-12-03 — Replacement invoice after early release and void:** If a payout was released early ("Release anyway") and the open brand invoice is later voided or marked uncollectible, admins can issue a replacement brand invoice on that active campaign rather than reversing the transfer (`#589`).
+
 ## Related docs
 
 - [`./campaigns.md`](./campaigns.md) - status lifecycle, activation
