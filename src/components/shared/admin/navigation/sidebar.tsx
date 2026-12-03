@@ -5,6 +5,8 @@ import {
   FileText,
   HandCoins,
   Home,
+  PanelLeftClose,
+  PanelLeftOpen,
   Settings,
   Users,
   Workflow,
@@ -12,11 +14,12 @@ import {
 import Link from "next/link";
 import type * as React from "react";
 import { type ReactNode, Suspense } from "react";
+import { AdminBrand } from "@/components/shared/admin/navigation/admin-brand";
 import { CommandSearch } from "@/components/shared/admin/navigation/command-search";
 import LogoMark from "@/components/shared/brand/logo_without_text.svg";
-import Brand from "@/components/shared/navigation/brand";
 import { NavMain } from "@/components/shared/navigation/nav-main";
 import { NavUser } from "@/components/shared/navigation/nav-user";
+import { Button } from "@/components/ui/button";
 import {
   Sidebar,
   SidebarContent,
@@ -26,6 +29,7 @@ import {
   SidebarMenu,
   SidebarMenuItem,
   SidebarRail,
+  useSidebar,
 } from "@/components/ui/sidebar";
 
 const navGroups = [
@@ -59,30 +63,48 @@ type AppSidebarProps = React.ComponentProps<typeof Sidebar> & {
 };
 
 export function AppSidebar({ notifications, ...props }: AppSidebarProps) {
+  const { isMobile, toggleSidebar } = useSidebar();
+
   return (
     <Sidebar collapsible="icon" {...props}>
       <SidebarHeader className="h-14 px-4 py-2 flex flex-row items-center justify-between group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:px-2">
         <Link
           href="/admin"
-          aria-label="Eggflame home"
-          className="w-fit flex items-center gap-2"
+          aria-label="Eggflame admin"
+          className="w-fit group-data-[collapsible=icon]:hidden"
         >
-          <Brand className="w-32 h-auto hover:brightness-110 transition-all duration-200" />
-          <LogoMark className="hidden h-7 w-auto group-data-[collapsible=icon]:block" />
+          <AdminBrand />
         </Link>
+        {!isMobile && (
+          <Button
+            variant="ghost"
+            size="icon-sm"
+            aria-label="Collapse sidebar"
+            onClick={toggleSidebar}
+            className="group-data-[collapsible=icon]:hidden"
+          >
+            <PanelLeftClose />
+          </Button>
+        )}
+        <button
+          type="button"
+          aria-label="Expand sidebar"
+          onClick={toggleSidebar}
+          className="group/expand hidden size-8 items-center justify-center rounded-md outline-hidden ring-sidebar-ring hover:bg-sidebar-accent focus-visible:ring-2 group-data-[collapsible=icon]:flex"
+        >
+          <LogoMark className="h-6 w-auto group-hover/expand:hidden group-focus-visible/expand:hidden" />
+          <PanelLeftOpen className="hidden size-4 group-hover/expand:block group-focus-visible/expand:block" />
+        </button>
       </SidebarHeader>
       <SidebarContent>
-        <div className="px-4 pt-3 -mb-2 group-data-[collapsible=icon]:hidden">
-          <p className="text-[10px] font-semibold uppercase tracking-wider text-sidebar-foreground/60">
-            Admin panel
-          </p>
-        </div>
         <SidebarGroup className="pb-0">
-          <SidebarMenu>
-            <SidebarMenuItem>
+          <SidebarMenu className="flex-row items-center gap-1 group-data-[collapsible=icon]:flex-col">
+            <SidebarMenuItem className="min-w-0 flex-1 group-data-[collapsible=icon]:flex-none">
               <CommandSearch />
             </SidebarMenuItem>
-            <SidebarMenuItem>{notifications}</SidebarMenuItem>
+            <SidebarMenuItem className="shrink-0">
+              {notifications}
+            </SidebarMenuItem>
           </SidebarMenu>
         </SidebarGroup>
         <Suspense fallback={null}>
