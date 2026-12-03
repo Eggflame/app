@@ -17,7 +17,6 @@ declare module "@tanstack/react-table" {
     placeholder?: string;
     variant?: FilterVariant;
     options?: Option[];
-    range?: [number, number];
     unit?: string;
     hideOnMobile?: boolean;
     mobileSize?: number;

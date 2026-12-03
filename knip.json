@@ -10,8 +10,5 @@
   "ignore": ["services/**"],
   "ignoreBinaries": ["agent-browser"],
   "ignoreDependencies": ["pino-pretty"],
-  "ignoreExportsUsedInFile": true,
-  "ignoreIssues": {
-    "src/components/ui/**": ["exports", "types"]
-  }
+  "ignoreExportsUsedInFile": true
 }

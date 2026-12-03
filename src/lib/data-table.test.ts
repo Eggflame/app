@@ -16,9 +16,6 @@ describe("getFilterOperators", () => {
   const cases: [FilterVariant, { label: string; value: string }[]][] = [
     ["text", dataTableConfig.textOperators],
     ["number", dataTableConfig.numericOperators],
-    ["range", dataTableConfig.numericOperators],
-    ["date", dataTableConfig.dateOperators],
-    ["dateRange", dataTableConfig.dateOperators],
     ["boolean", dataTableConfig.booleanOperators],
     ["select", dataTableConfig.selectOperators],
     ["multiSelect", dataTableConfig.multiSelectOperators],
@@ -32,14 +29,6 @@ describe("getFilterOperators", () => {
     expect(cases.map(([variant]) => variant)).toEqual([
       ...dataTableConfig.filterVariants,
     ]);
-  });
-
-  it("shares the numeric list between number and range", () => {
-    expect(getFilterOperators("range")).toBe(getFilterOperators("number"));
-  });
-
-  it("shares the date list between date and dateRange", () => {
-    expect(getFilterOperators("dateRange")).toBe(getFilterOperators("date"));
   });
 
   it("falls back to the text operators for an unknown variant", () => {
@@ -59,9 +48,6 @@ describe("getDefaultFilterOperator", () => {
   const cases: [FilterVariant, string][] = [
     ["text", "iLike"],
     ["number", "eq"],
-    ["range", "eq"],
-    ["date", "eq"],
-    ["dateRange", "eq"],
     ["boolean", "eq"],
     ["select", "eq"],
     ["multiSelect", "inArray"],
