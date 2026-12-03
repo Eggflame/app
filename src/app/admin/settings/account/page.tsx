@@ -1,0 +1,19 @@
+import { Heading } from "@/components/shared/navigation/heading";
+import { AccountSettingsView } from "@/features/account/components/account-settings-view";
+import { requireAdmin } from "@/lib/auth-helpers";
+
+async function AccountPage() {
+  const { user } = await requireAdmin();
+
+  return (
+    <div className="container mx-auto space-y-6">
+      <Heading
+        title="Account"
+        description="Your name, password and appearance."
+      />
+      <AccountSettingsView userName={user.name} />
+    </div>
+  );
+}
+
+export default AccountPage;

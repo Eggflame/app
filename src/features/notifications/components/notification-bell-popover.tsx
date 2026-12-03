@@ -56,7 +56,8 @@ export function NotificationBellPopover({ items, unreadCount }: Props) {
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>
         <SidebarMenuButton
-          tooltip="Notifications"
+          tooltip={{ children: "Notifications", hidden: false }}
+          className="relative w-8 justify-center overflow-visible"
           aria-label={
             unreadCount > 0
               ? `Notifications (${unreadCount} unread)`
@@ -64,11 +65,11 @@ export function NotificationBellPopover({ items, unreadCount }: Props) {
           }
         >
           <Bell />
-          <span>Notifications</span>
           {unreadCount > 0 && (
             <Badge
               variant="destructive"
-              className="ml-auto h-4 min-w-4 rounded-full px-1 text-[10px] tabular-nums group-data-[collapsible=icon]:absolute group-data-[collapsible=icon]:-top-1 group-data-[collapsible=icon]:-right-1 group-data-[collapsible=icon]:ml-0"
+              aria-hidden="true"
+              className="absolute -top-1 -right-1 h-4 min-w-4 rounded-full border-transparent bg-destructive px-1 text-destructive-foreground text-[10px] tabular-nums"
             >
               {unreadCount > 99 ? "99+" : unreadCount}
             </Badge>

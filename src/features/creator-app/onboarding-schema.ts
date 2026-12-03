@@ -15,6 +15,7 @@ export const onboardingProfileSchema = z.object({
 
 export const completeOnboardingSchema = onboardingProfileSchema.extend({
   channels: z.array(createChannelSchema).min(1, "Add at least one channel"),
+  selfBillingAccepted: z.literal(true, "Accept the self-billing agreement"),
 });
 
 export type CompleteOnboardingInput = z.infer<typeof completeOnboardingSchema>;

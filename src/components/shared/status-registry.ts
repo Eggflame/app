@@ -192,6 +192,18 @@ export const STATUS_REGISTRY = {
       meaning: "Verified on Stripe. Can be booked and paid.",
     },
   },
+  selfBilling: {
+    agreed: {
+      label: "Agreed",
+      tone: "done",
+      meaning: "The creator accepted that Eggflame issues invoices for them.",
+    },
+    not_agreed: {
+      label: "Not agreed",
+      tone: "not-started",
+      meaning: "No acceptance on record. Payouts are not blocked.",
+    },
+  },
   member: {
     active: {
       label: "Joined",
