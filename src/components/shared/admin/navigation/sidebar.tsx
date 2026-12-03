@@ -1,10 +1,12 @@
 "use client";
 
 import {
-  BanknoteArrowDown,
   Building2,
+  FileText,
+  HandCoins,
   Home,
   Settings,
+  Users,
   Workflow,
 } from "lucide-react";
 import Link from "next/link";
@@ -26,39 +28,29 @@ import {
   SidebarRail,
 } from "@/components/ui/sidebar";
 
-const navMain = [
+const navGroups = [
   {
-    title: "Home",
-    url: "/admin",
-    icon: Home,
-  },
-  {
-    title: "Campaigns",
-    url: "/admin/campaigns",
-    icon: Workflow,
-  },
-  {
-    title: "Organizations",
-    icon: Building2,
     items: [
-      { title: "Brands", url: "/admin/brands" },
-      { title: "Creators", url: "/admin/creators" },
+      { title: "Home", url: "/admin", icon: Home },
+      { title: "Campaigns", url: "/admin/campaigns", icon: Workflow },
     ],
   },
-
   {
-    title: "Finances",
-    icon: BanknoteArrowDown,
+    label: "Organizations",
     items: [
-      { title: "Invoices", url: "/admin/invoices" },
-      { title: "Payouts", url: "/admin/payouts" },
+      { title: "Brands", url: "/admin/brands", icon: Building2 },
+      { title: "Creators", url: "/admin/creators", icon: Users },
     ],
   },
-
   {
-    title: "Settings",
-    url: "/admin/settings",
-    icon: Settings,
+    label: "Finances",
+    items: [
+      { title: "Invoices", url: "/admin/invoices", icon: FileText },
+      { title: "Payouts", url: "/admin/payouts", icon: HandCoins },
+    ],
+  },
+  {
+    items: [{ title: "Settings", url: "/admin/settings", icon: Settings }],
   },
 ];
 
@@ -94,7 +86,13 @@ export function AppSidebar({ notifications, ...props }: AppSidebarProps) {
           </SidebarMenu>
         </SidebarGroup>
         <Suspense fallback={null}>
-          <NavMain items={navMain} />
+          {navGroups.map((group) => (
+            <NavMain
+              key={group.items[0].url}
+              label={group.label}
+              items={group.items}
+            />
+          ))}
         </Suspense>
       </SidebarContent>
       <SidebarFooter className="mt-auto">

@@ -1,13 +1,14 @@
 "use client";
 
 import {
-  BanknoteArrowDown,
   Building2,
   FileText,
+  HandCoins,
   Home,
   Plus,
   Search,
   Settings,
+  Users,
   Workflow,
 } from "lucide-react";
 import { useRouter } from "next/navigation";
@@ -26,10 +27,10 @@ import { SidebarMenuButton } from "@/components/ui/sidebar";
 const NAV_ITEMS = [
   { label: "Home", icon: Home, href: "/admin" },
   { label: "Brands", icon: Building2, href: "/admin/brands" },
-  { label: "Creators", icon: Building2, href: "/admin/creators" },
+  { label: "Creators", icon: Users, href: "/admin/creators" },
   { label: "Campaigns", icon: Workflow, href: "/admin/campaigns" },
   { label: "Invoices", icon: FileText, href: "/admin/invoices" },
-  { label: "Payouts", icon: BanknoteArrowDown, href: "/admin/payouts" },
+  { label: "Payouts", icon: HandCoins, href: "/admin/payouts" },
   { label: "Settings", icon: Settings, href: "/admin/settings" },
 ];
 

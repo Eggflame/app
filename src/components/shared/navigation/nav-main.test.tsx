@@ -1,5 +1,7 @@
+import { Home } from "lucide-react";
 import type * as React from "react";
 import { isValidElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const setOpenMobile = vi.hoisted(() => vi.fn());
@@ -31,14 +33,8 @@ vi.mock("@/components/ui/sidebar", () => ({
   SidebarMenuButton: ({ children }: { children: React.ReactNode }) => (
     <div>{children}</div>
   ),
-  SidebarMenuSub: ({ children }: { children: React.ReactNode }) => (
-    <ul>{children}</ul>
-  ),
-  SidebarMenuSubItem: ({ children }: { children: React.ReactNode }) => (
-    <li>{children}</li>
-  ),
-  SidebarMenuSubButton: ({ children }: { children: React.ReactNode }) => (
-    <div>{children}</div>
+  SidebarGroupLabel: ({ children }: { children: React.ReactNode }) => (
+    <h2>{children}</h2>
   ),
 }));
 
@@ -71,47 +67,35 @@ describe("NavMain", () => {
     setOpenMobile.mockReset();
   });
 
-  it("closes the mobile sidebar when a top-level or nested nav link is clicked", () => {
+  it("closes the mobile sidebar when a nav link is clicked", () => {
     const tree = NavMain({
       items: [
-        { title: "Home", url: "/creator" },
-        {
-          title: "Finances",
-          items: [
-            { title: "Invoices", url: "/admin/invoices" },
-            { title: "Payouts", url: "/admin/payouts" },
-          ],
-        },
+        { title: "Home", url: "/creator", icon: Home },
+        { title: "Payouts", url: "/creator/payouts", icon: Home },
       ],
     });
 
     const links = collectLinks(tree);
     expect(links.map((link) => link.href)).toEqual([
       "/creator",
-      "/admin/invoices",
-      "/admin/payouts",
+      "/creator/payouts",
     ]);
 
     for (const link of links) {
-      expect(link.onClick).toBeTypeOf("function");
       link.onClick?.();
     }
 
-    expect(setOpenMobile).toHaveBeenCalledTimes(3);
+    expect(setOpenMobile).toHaveBeenCalledTimes(2);
     expect(setOpenMobile).toHaveBeenNthCalledWith(1, false);
     expect(setOpenMobile).toHaveBeenNthCalledWith(2, false);
-    expect(setOpenMobile).toHaveBeenNthCalledWith(3, false);
   });
 
   it("marks only the link for the current page with aria-current", () => {
     const tree = NavMain({
       items: [
-        { title: "Home", url: "/creator" },
-        { title: "Campaigns", url: "/creator/campaigns" },
-        {
-          title: "Finances",
-          items: [{ title: "Payouts", url: "/creator/payouts" }],
-        },
+        { title: "Home", url: "/creator", icon: Home },
+        { title: "Campaigns", url: "/creator/campaigns", icon: Home },
+        { title: "Payouts", url: "/creator/payouts", icon: Home },
       ],
     });
 
@@ -119,5 +103,17 @@ describe("NavMain", () => {
       .filter((link) => link["aria-current"] === "page")
       .map((link) => link.href);
     expect(current).toEqual(["/creator/campaigns"]);
+  });
+
+  it("renders the group label above its links", () => {
+    const tree = renderToStaticMarkup(
+      NavMain({
+        label: "Finances",
+        items: [{ title: "Payouts", url: "/creator/payouts", icon: Home }],
+      }),
+    );
+
+    expect(tree).toContain("<h2>Finances</h2>");
+    expect(tree.indexOf("Finances")).toBeLessThan(tree.indexOf("Payouts"));
   });
 });
