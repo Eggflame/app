@@ -253,7 +253,13 @@ describe("cancelCampaign", () => {
 
     expect(result).toEqual({ kind: "cancelled" });
     expect(db.payout.deleteMany).toHaveBeenCalledWith({
-      where: { campaignId: "cmp_1" },
+      where: {
+        campaignId: "cmp_1",
+        OR: [
+          { stripeTransferId: null },
+          { stripeTransferId: { isSet: false } },
+        ],
+      },
     });
   });
 
@@ -337,7 +343,13 @@ describe("cancelCampaign", () => {
       expect(syncInvoiceFromStripe).toHaveBeenCalledWith("in_1");
       expect(stripe.invoices.voidInvoice).not.toHaveBeenCalled();
       expect(db.payout.deleteMany).toHaveBeenCalledWith({
-        where: { campaignId: "cmp_1" },
+        where: {
+          campaignId: "cmp_1",
+          OR: [
+            { stripeTransferId: null },
+            { stripeTransferId: { isSet: false } },
+          ],
+        },
       });
     });
 

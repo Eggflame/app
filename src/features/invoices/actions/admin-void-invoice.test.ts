@@ -49,6 +49,7 @@ beforeEach(() => {
   vi.clearAllMocks();
   setInvoice();
   resolve(voidRevertCampaign, { kind: "reverted" });
+  resolve(db.payout.findMany, []);
   // The pre-guard sync's retrieve() sees the current ("open") status; the
   // void mutation's own retrieve/result then reflects "void".
   vi.mocked(stripe.invoices.retrieve).mockResolvedValue(
@@ -113,6 +114,25 @@ describe("adminVoidInvoiceAction", () => {
       }),
     );
     expect(stripe.invoices.voidInvoice).not.toHaveBeenCalled();
+  });
+
+  it("refuses before calling Stripe when a creator payout was already released", async () => {
+    resolve(db.payout.findMany, [
+      { stripeTransferId: null },
+      { stripeTransferId: "tr_1" },
+    ]);
+
+    const result = await adminVoidInvoiceAction({ invoiceId: "inv_1" });
+
+    expect(result?.serverError).toBe(
+      "This invoice cannot be voided because a creator payout was already released.",
+    );
+    expect(db.payout.findMany).toHaveBeenCalledWith({
+      where: { campaignId: "cmp_1" },
+      select: { stripeTransferId: true },
+    });
+    expect(stripe.invoices.voidInvoice).not.toHaveBeenCalled();
+    expect(voidRevertCampaign).not.toHaveBeenCalled();
   });
 
   it.each(["open", "uncollectible"])(

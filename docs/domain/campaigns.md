@@ -94,6 +94,8 @@ Voiding the brand invoice (`voidRevertCampaign` in `src/features/campaigns/void-
 
 One routine serves both entry points: the `invoice.voided` webhook (from Stripe itself or from our own void call) and the in-app void action on the campaign header and the invoice detail page. Both sync the invoice mirror from Stripe first, so the campaign is judged on what Stripe currently says, and only then revert.
 
+The in-app void action refuses before it calls Stripe when any payout on the campaign already has a transfer (an early "Release anyway"), because a Stripe void cannot be undone and the revert would then fail. Payout cleanup in both revert and cancellation deletes only rows with no transfer id.
+
 Revert steps on an active campaign: pending (not-yet-transferred) `Payout` rows are deleted, the status flips `active -> draft` through the same guarded atomic update cancellation uses, and a fresh Stripe draft invoice is minted for the campaign now back in draft (the voided `Invoice` row stays as history, it is not replaced). Re-activation seeds fresh payouts from the edited line items. Deliverables, approvals, published URLs and tracked links are untouched, so work already delivered survives a re-invoice.
 
 The voided `Invoice` row is kept as history: it stays visible on the invoices list, is linked from the draft next-action card, and produces an "Invoice ... voided" activity event. That is why the campaign's invoice reads take the most recent row rather than the first, and why paid-invoice lookups filter on status instead of picking `invoices[0]`.

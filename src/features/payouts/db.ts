@@ -311,7 +311,22 @@ export async function countPayoutsByCampaignId(campaignId: string) {
 }
 
 export async function deletePayoutsByCampaignId(campaignId: string) {
-  await db.payout.deleteMany({ where: { campaignId } });
+  await db.payout.deleteMany({
+    where: {
+      campaignId,
+      // A payout that never carried a transfer has no `stripeTransferId` field
+      // at all, and MongoDB tells missing apart from null.
+      OR: [{ stripeTransferId: null }, { stripeTransferId: { isSet: false } }],
+    },
+  });
+}
+
+export async function hasReleasedPayoutForCampaign(campaignId: string) {
+  const payouts = await db.payout.findMany({
+    where: { campaignId },
+    select: { stripeTransferId: true },
+  });
+  return payouts.some((payout) => payout.stripeTransferId);
 }
 
 export async function getPayoutById(id: string) {

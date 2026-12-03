@@ -11,6 +11,7 @@ import {
   voidStripeInvoice,
 } from "@/features/invoices/stripe";
 import { syncInvoiceFromStripe } from "@/features/invoices/sync";
+import { hasReleasedPayoutForCampaign } from "@/features/payouts/db";
 import { logger } from "@/lib/logger";
 import { ActionError, adminActionClient } from "@/lib/safe-action";
 import { stripeIdempotencyKey } from "@/lib/stripe-idempotency";
@@ -35,6 +36,12 @@ export const adminVoidInvoiceAction = adminActionClient
     ) {
       throw new ActionError(
         `Invoice is ${synced.stripeInvoiceStatus ?? "unknown"} and cannot be voided`,
+      );
+    }
+
+    if (await hasReleasedPayoutForCampaign(invoice.campaignId)) {
+      throw new ActionError(
+        "This invoice cannot be voided because a creator payout was already released.",
       );
     }
 

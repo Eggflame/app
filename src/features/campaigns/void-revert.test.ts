@@ -54,7 +54,13 @@ describe("voidRevertCampaign", () => {
 
     expect(result).toEqual({ kind: "reverted" });
     expect(db.payout.deleteMany).toHaveBeenCalledWith({
-      where: { campaignId: "cmp_1" },
+      where: {
+        campaignId: "cmp_1",
+        OR: [
+          { stripeTransferId: null },
+          { stripeTransferId: { isSet: false } },
+        ],
+      },
     });
     expect(db.campaign.updateMany).toHaveBeenCalledWith({
       where: { id: "cmp_1", status: "active" },
