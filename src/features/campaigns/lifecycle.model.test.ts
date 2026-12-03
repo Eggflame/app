@@ -2,6 +2,7 @@ import fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { grossCents, vatCents } from "@/features/campaigns/invoice-totals";
 import { isCampaignLocked } from "@/features/campaigns/lock";
+import { canIssueReplacementInvoice } from "@/features/campaigns/replacement-gate";
 import {
   type CampaignStatus,
   canTransition,
@@ -17,7 +18,7 @@ import { isDeterministicRefusal } from "@/features/payouts/transfer-refusal";
 import type { VatTreatment } from "@/features/self-billed-invoices/vat-treatment";
 import { stripeIdempotencyKey } from "@/lib/stripe-idempotency";
 
-type InvoiceStatus = "draft" | "open" | "paid" | "void";
+type InvoiceStatus = "draft" | "open" | "paid" | "void" | "uncollectible";
 type StripeError = { type: string; code?: string; statusCode?: number };
 type StripeOutcome =
   | { kind: "success" }
@@ -50,6 +51,7 @@ class App {
   status: CampaignStatus = "draft";
   archived = false;
   invoice: InvoiceStatus = "draft";
+  history: InvoiceStatus[] = [];
   approved: boolean[];
   payouts: Payout[] = [];
   stripeStored = new Map<
@@ -83,6 +85,7 @@ class App {
         payout.refusals,
         payout.attempted,
       ]),
+      history: this.history,
       stripeCalls: this.stripeCalls,
       created: [...this.transfersCreated],
     });
@@ -155,6 +158,26 @@ class App {
       this.status = "draft";
       this.invoice = "draft";
     }
+    return true;
+  }
+
+  killInvoiceInStripe(kind: "void" | "uncollectible"): boolean {
+    if (this.invoice !== "open") return false;
+    this.invoice = kind;
+    return true;
+  }
+
+  issueReplacementInvoice(): boolean {
+    const gate = canIssueReplacementInvoice({
+      status: this.status,
+      archived: this.archived,
+      hasReleasedPayout: this.payouts.some((payout) => payout.transferId),
+      latestInvoiceStatus: this.invoice,
+    });
+    if (!gate.ok) return false;
+    this.history.push(this.invoice);
+    this.invoice = "open";
+    this.reconcile();
     return true;
   }
 
@@ -289,6 +312,7 @@ type Spec = {
   status: CampaignStatus;
   archived: boolean;
   invoice: InvoiceStatus;
+  replacements: number;
   seeded: boolean;
   approved: boolean[];
   released: boolean[];
@@ -301,6 +325,7 @@ function initialSpec(scenario: Scenario): Spec {
     status: "draft",
     archived: false,
     invoice: "draft",
+    replacements: 0,
     seeded: false,
     approved: [...flags],
     released: [...flags],
@@ -420,6 +445,11 @@ function assertInvariants(spec: Spec, app: App) {
       if (entry.shouldRefuse) refusalsSoFar += 1;
     });
     expect(payout.refusals).toBe(refusalsSoFar);
+  }
+
+  expect(app.history.length).toBe(spec.replacements);
+  for (const dead of app.history) {
+    expect(["void", "uncollectible"]).toContain(dead);
   }
 
   if (app.status === "completed") {
@@ -637,6 +667,39 @@ function commandsFor(lineCount: number): fc.Arbitrary<Command>[] {
       { mirrorsStripeWhenLocked: true },
     ),
     ...def(
+      "killInvoiceInStripe",
+      fc.constantFrom<"void" | "uncollectible">("void", "uncollectible"),
+      (spec, app, kind) => {
+        const applied = app.killInvoiceInStripe(kind);
+        expect(applied).toBe(spec.invoice === "open");
+        if (spec.invoice === "open") spec.invoice = kind;
+      },
+      (spec) => spec.invoice === "open" && spec.released.some(Boolean),
+      { weight: 3 },
+    ),
+    ...def(
+      "issueReplacementInvoice",
+      none,
+      (spec, app) => {
+        const applied = app.issueReplacementInvoice();
+        const expected =
+          spec.status === "active" &&
+          !spec.archived &&
+          spec.released.some(Boolean) &&
+          (spec.invoice === "void" || spec.invoice === "uncollectible");
+        expect(applied).toBe(expected);
+        if (!expected) return;
+        spec.invoice = "open";
+        spec.replacements += 1;
+      },
+      (spec) =>
+        spec.status === "active" &&
+        !spec.archived &&
+        spec.released.some(Boolean) &&
+        (spec.invoice === "void" || spec.invoice === "uncollectible"),
+      { weight: 4 },
+    ),
+    ...def(
       "archive",
       none,
       (spec, app) => {
@@ -749,20 +812,30 @@ describe("campaign lifecycle model", () => {
         scenario.chain((chosen) =>
           fc.tuple(
             fc.constant(chosen),
-            fc.boolean(),
+            fc.constantFrom<"draft" | "active" | "released">(
+              "draft",
+              "active",
+              "released",
+            ),
             fc.commands(commandsFor(chosen.lines.length), {
               maxCommands: 30,
               size: "max",
             }),
           ),
         ),
-        ([chosen, startActive, commands]) => {
+        ([chosen, start, commands]) => {
           fc.modelRun(() => {
             const model = initialSpec(chosen);
             const real = new App(chosen);
-            if (startActive) {
+            if (start !== "draft") {
               real.activate();
               specActivate(model);
+            }
+            if (start === "released") {
+              real.approve(0);
+              real.release(0, true, { kind: "success" });
+              model.approved[0] = true;
+              model.released[0] = true;
             }
             return { model, real };
           }, commands);
