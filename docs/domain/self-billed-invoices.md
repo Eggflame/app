@@ -6,6 +6,12 @@ Each released creator payout issues a self-billed invoice via the Stripe Invoici
 
 This is deliberately decoupled from the brand-side `Invoice` model (how a brand pays the platform). The two have independent lifecycles, recipients, and field sets - a self-billed invoice is proof-of-expense for one payout, not a bill anyone sends to a brand.
 
+## Creator agreement
+
+Self-billing needs the creator's prior agreement. `Creator.selfBillingAgreedAt` has no database default. Onboarding step 2 shows the terms text and a checkbox, and `completeOnboardingAction` requires `selfBillingAccepted: true` (Zod literal). The action stamps `new Date()` on the server in the same transaction that saves the profile. The client never sends the date.
+
+Creators onboarded before this step keep the timestamp they were given at creation. Payout eligibility (`creatorPayoutEligibility`) still refuses a creator with no timestamp ("Creator has not agreed to self-billing"), as before. Existing creators keep their stored timestamp, so nobody already onboarded is newly blocked. The admin creator page shows "Self-billing agreed <date>" or "Self-billing not agreed", so a gap is visible. The terms text is a placeholder until legal supplies the final copy.
+
 ## Failure recovery
 
 When the Stripe Transfer succeeds but the invoice step fails, `Payout.selfBillingStatus` flips to `failed` and a `self_billing_failed` admin notification is emitted. The retry action (`src/features/self-billed-invoices/actions/admin-retry.ts`):

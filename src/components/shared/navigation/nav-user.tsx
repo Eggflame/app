@@ -1,6 +1,6 @@
 "use client";
 
-import { ChevronsUpDown, LogOut } from "lucide-react";
+import { ChevronsUpDown, LogOut, SunMoon } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useTheme } from "next-themes";
 import { type ReactNode, useState } from "react";
@@ -24,6 +24,9 @@ import {
   DropdownMenuRadioGroup,
   DropdownMenuRadioItem,
   DropdownMenuSeparator,
+  DropdownMenuSub,
+  DropdownMenuSubContent,
+  DropdownMenuSubTrigger,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import {
@@ -35,6 +38,40 @@ import {
 import { authClient } from "@/lib/auth-client";
 import { getInitials } from "@/lib/utils";
 
+type NavUserIdentity = {
+  image: string | null | undefined;
+  label: string;
+  initials: string;
+  email: string | null;
+};
+
+function UserAvatar({ image, label, initials }: NavUserIdentity) {
+  return (
+    <Avatar className="size-8">
+      <AvatarImage src={image || ""} alt={label} />
+      <AvatarFallback className="bg-secondary text-xs font-semibold text-foreground ring-1 ring-inset ring-input">
+        {initials}
+      </AvatarFallback>
+    </Avatar>
+  );
+}
+
+function UserIdentity(identity: NavUserIdentity) {
+  return (
+    <>
+      <UserAvatar {...identity} />
+      <div className="grid min-w-0 flex-1 text-left text-sm leading-tight">
+        <span className="truncate font-semibold">{identity.label}</span>
+        {identity.email && (
+          <span className="truncate text-xs text-muted-foreground">
+            {identity.email}
+          </span>
+        )}
+      </div>
+    </>
+  );
+}
+
 export function NavUser({ children }: { children?: ReactNode }) {
   const user = useNavUser();
   const { isMobile } = useSidebar();
@@ -43,7 +80,12 @@ export function NavUser({ children }: { children?: ReactNode }) {
 
   const displayName = user.name.trim();
   const primaryLabel = displayName || user.email;
-  const initials = getInitials(displayName || user.email.split("@")[0] || "");
+  const identity: NavUserIdentity = {
+    image: user.image,
+    label: primaryLabel,
+    initials: getInitials(displayName || user.email.split("@")[0] || ""),
+    email: displayName ? user.email : null,
+  };
 
   const router = useRouter();
   const handleLogout = async () => {
@@ -65,45 +107,19 @@ export function NavUser({ children }: { children?: ReactNode }) {
               size="lg"
               className="data-[state=open]:bg-sidebar-accent data-[state=open]:text-sidebar-accent-foreground"
             >
-              <Avatar className="size-8">
-                <AvatarImage src={user.image || ""} alt={primaryLabel} />
-                <AvatarFallback className="bg-secondary text-xs font-semibold text-foreground ring-1 ring-inset ring-input">
-                  {initials}
-                </AvatarFallback>
-              </Avatar>
-              <div className="grid flex-1 text-left text-sm leading-tight">
-                <span className="truncate font-semibold">{primaryLabel}</span>
-                {displayName && (
-                  <span className="truncate text-xs text-muted-foreground">
-                    {user.email}
-                  </span>
-                )}
-              </div>
+              <UserIdentity {...identity} />
               <ChevronsUpDown className="ml-auto size-4" />
             </SidebarMenuButton>
           </DropdownMenuTrigger>
           <DropdownMenuContent
             className="w-(--radix-dropdown-menu-trigger-width) min-w-56"
-            side={isMobile ? "bottom" : "right"}
-            align="end"
+            side={isMobile ? "bottom" : "top"}
+            align="start"
             sideOffset={4}
           >
-            <DropdownMenuLabel className="p-0 font-normal">
+            <DropdownMenuLabel className="p-0 text-foreground font-normal">
               <div className="flex items-center gap-2 px-1 py-1.5 text-left text-sm">
-                <Avatar className="size-8">
-                  <AvatarImage src={user.image || ""} alt={primaryLabel} />
-                  <AvatarFallback className="bg-secondary text-xs font-semibold text-foreground ring-1 ring-inset ring-input">
-                    {initials}
-                  </AvatarFallback>
-                </Avatar>
-                <div className="grid flex-1 text-left text-sm leading-tight">
-                  <span className="truncate font-semibold">{primaryLabel}</span>
-                  {displayName && (
-                    <span className="truncate text-xs text-muted-foreground">
-                      {user.email}
-                    </span>
-                  )}
-                </div>
+                <UserIdentity {...identity} />
               </div>
             </DropdownMenuLabel>
             <DropdownMenuSeparator />
@@ -113,16 +129,25 @@ export function NavUser({ children }: { children?: ReactNode }) {
                 <DropdownMenuSeparator />
               </>
             )}
-            <DropdownMenuLabel className="text-xs font-normal text-muted-foreground">
-              Theme
-            </DropdownMenuLabel>
-            <DropdownMenuRadioGroup value={theme} onValueChange={setTheme}>
-              <DropdownMenuRadioItem value="light">Light</DropdownMenuRadioItem>
-              <DropdownMenuRadioItem value="dark">Dark</DropdownMenuRadioItem>
-              <DropdownMenuRadioItem value="system">
-                System
-              </DropdownMenuRadioItem>
-            </DropdownMenuRadioGroup>
+            <DropdownMenuSub>
+              <DropdownMenuSubTrigger>
+                <SunMoon />
+                Theme
+              </DropdownMenuSubTrigger>
+              <DropdownMenuSubContent>
+                <DropdownMenuRadioGroup value={theme} onValueChange={setTheme}>
+                  <DropdownMenuRadioItem value="light">
+                    Light
+                  </DropdownMenuRadioItem>
+                  <DropdownMenuRadioItem value="dark">
+                    Dark
+                  </DropdownMenuRadioItem>
+                  <DropdownMenuRadioItem value="system">
+                    System
+                  </DropdownMenuRadioItem>
+                </DropdownMenuRadioGroup>
+              </DropdownMenuSubContent>
+            </DropdownMenuSub>
             <DropdownMenuSeparator />
             <DropdownMenuItem
               onSelect={(e) => {
