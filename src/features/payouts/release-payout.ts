@@ -13,6 +13,7 @@ import {
 import {
   getPayoutForRelease,
   getReleasedTransferTotalCents,
+  recordPayoutTransferAttempt,
   recordPayoutTransferRefusal,
   setPayoutSelfBillingStatus,
   updatePayoutTransfer,
@@ -25,8 +26,10 @@ import {
 import {
   createStripeTransfer,
   extractStripeTransferFields,
+  findTransferForPayout,
   getStripeAvailableBalance,
 } from "@/features/payouts/stripe";
+import { isDeterministicRefusal } from "@/features/payouts/transfer-refusal";
 import { SelfBilledInvoiceExistsError } from "@/features/self-billed-invoices/db";
 import { issueForPayout } from "@/features/self-billed-invoices/issue-for-payout";
 import { deriveVatTreatment } from "@/features/self-billed-invoices/vat-treatment";
@@ -148,11 +151,17 @@ export async function releasePayout({
       creatorCurrency: eligible.payout.creatorCurrency,
     };
   } else {
-    const prepared = await prepareTransfer(eligible);
-    if (prepared.kind !== "continue") return prepared;
-    const executed = await executeTransfer(prepared);
-    if ("kind" in executed) return executed;
-    transferred = executed;
+    const existing = await adoptExistingTransfer(eligible);
+    if (existing) {
+      if ("kind" in existing) return existing;
+      transferred = existing;
+    } else {
+      const prepared = await prepareTransfer(eligible);
+      if (prepared.kind !== "continue") return prepared;
+      const executed = await executeTransfer(prepared);
+      if ("kind" in executed) return executed;
+      transferred = executed;
+    }
   }
 
   const issued = await issueInvoice(transferred);
@@ -350,6 +359,46 @@ async function tieToChargeIfItFits({
     : sourceTransactionId;
 }
 
+/**
+ * A payout with a recorded attempt may have a Transfer on Stripe that never
+ * reached the database, and its idempotency key may have expired. Look before
+ * creating. See docs/domain/billing.md § Release flow.
+ */
+async function adoptExistingTransfer(
+  eligible: Eligible,
+): Promise<Transferred | ReleasePayoutResult | null> {
+  const { payout } = eligible;
+  if (!payout.transferAttemptedAt) return null;
+  const stripeAccountId = payout.lineItem.creator.stripeAccountId;
+
+  let transfer: Awaited<ReturnType<typeof findTransferForPayout>>;
+  try {
+    transfer = await findTransferForPayout({
+      destination: stripeAccountId,
+      payoutId: payout.id,
+      attemptedAt: payout.transferAttemptedAt,
+    });
+  } catch (error) {
+    if (!isStripeError(error)) throw error;
+    const { ref, message } = describeStripeFailureOrRef(
+      error,
+      "Looking up an earlier Stripe Transfer failed",
+    );
+    logger.error(
+      { error, ref, payoutId: payout.id, stripeAccountId },
+      "Looking up an earlier Stripe Transfer failed",
+    );
+    return { kind: "transfer_failed", payoutId: payout.id, reason: message };
+  }
+  if (!transfer) return null;
+
+  logger.warn(
+    { payoutId: payout.id, transferId: transfer.id, stripeAccountId },
+    "Linked a Stripe Transfer from an earlier attempt that was never recorded",
+  );
+  return await recordTransfer({ payout, transfer, amountCents: null });
+}
+
 function transferIdempotencyKey(payoutId: string, refusals: number) {
   return stripeIdempotencyKey("payout", payoutId, {
     step: refusals > 0 ? `retry-${refusals}` : undefined,
@@ -377,6 +426,8 @@ async function executeTransfer(
   const stripeAccountId = creator.stripeAccountId;
   const refusals = payout.transferRefusals ?? 0;
 
+  await recordPayoutTransferAttempt(payout.id);
+
   let transfer: Awaited<ReturnType<typeof createStripeTransfer>>;
   try {
     transfer = await createStripeTransfer({
@@ -390,8 +441,11 @@ async function executeTransfer(
     });
   } catch (error) {
     if (!isStripeError(error)) throw error;
-    if (isSourceAmountRefusal(error)) {
+    const refused = isDeterministicRefusal(error);
+    if (refused) {
       await recordPayoutTransferRefusal(payout.id, refusals);
+    }
+    if (refused && isSourceAmountRefusal(error)) {
       logger.warn(
         {
           error,
@@ -409,8 +463,7 @@ async function executeTransfer(
           "Stripe refused the transfer because it exceeds the card charge. Retry the release: it will be paid from the platform balance",
       };
     }
-    if (error.code === "balance_insufficient") {
-      await recordPayoutTransferRefusal(payout.id, refusals);
+    if (refused && error.code === "balance_insufficient") {
       const availableCents = await getStripeAvailableBalance(currency);
       const shortfall = computeBalanceShortfall({
         availableCents,
@@ -436,6 +489,7 @@ async function executeTransfer(
     const { ref, message } = describeStripeFailureOrRef(
       error,
       "Stripe Transfer creation failed",
+      refused ? error.message : undefined,
     );
     logger.error(
       {
@@ -455,6 +509,19 @@ async function executeTransfer(
     };
   }
 
+  return await recordTransfer({ payout, transfer, amountCents });
+}
+
+async function recordTransfer({
+  payout,
+  transfer,
+  amountCents,
+}: {
+  payout: ValidatedPayout;
+  transfer: Awaited<ReturnType<typeof createStripeTransfer>>;
+  amountCents: number | null;
+}): Promise<Transferred> {
+  const stripeAccountId = payout.lineItem.creator.stripeAccountId;
   let creatorAmountCents: number | null = null;
   let creatorCurrency: string | null = null;
   try {

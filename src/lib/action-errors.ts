@@ -12,6 +12,7 @@ export function isStripeError(e: unknown): e is {
   code?: string;
   requestId?: string;
   message?: string;
+  statusCode?: number;
 } {
   return (
     typeof e === "object" &&

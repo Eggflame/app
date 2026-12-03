@@ -501,6 +501,10 @@ model Payout {
 
   transferRefusals Int?
 
+  // First time a Transfer create went out. Set means a Transfer may exist on
+  // Stripe even when stripeTransferId is empty. See docs/domain/billing.md.
+  transferAttemptedAt DateTime?
+
   @@index([campaignId])
   @@index([lineItemId])
   @@index([stripeTransferId])

@@ -1,4 +1,4 @@
-import { asNumber, asString, asStringRecord } from "../encoding";
+import { asNumber, asRecord, asString, asStringRecord } from "../encoding";
 import { STRIPE_ROUTES } from "../routes";
 import type { FakeReply, FakeRequest, RouteHandlers } from "../service";
 import type { AccountRecord } from "./accounts";
@@ -36,6 +36,7 @@ export interface TransferRecord {
 
 type TransferRoutes = RouteHandlers<
   | typeof STRIPE_ROUTES.createTransfer
+  | typeof STRIPE_ROUTES.listTransfers
   | typeof STRIPE_ROUTES.getTransfer
   | typeof STRIPE_ROUTES.updateTransfer
 >;
@@ -243,6 +244,23 @@ export function transferRoutes(store: StripeStore): TransferRoutes {
 
         return ok(serializeTransfer(store, transfer, request));
       });
+    },
+
+    [STRIPE_ROUTES.listTransfers]: (request) => {
+      const destination = asString(request.input.destination);
+      const createdFrom = asNumber(asRecord(request.input.created).gte);
+
+      const matching = [...store.transfers.values()]
+        .filter(
+          (transfer) =>
+            (destination === undefined ||
+              transfer.destination === destination) &&
+            (createdFrom === undefined || transfer.created >= createdFrom),
+        )
+        .reverse()
+        .map((transfer) => serializeTransfer(store, transfer, request));
+
+      return ok(list(matching, "/v1/transfers"));
     },
 
     [STRIPE_ROUTES.getTransfer]: (request) =>

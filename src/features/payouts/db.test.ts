@@ -11,6 +11,7 @@ import {
   getPayoutForRelease,
   getPendingPayoutsSummary,
   getReleasedTransferTotalCents,
+  recordPayoutTransferAttempt,
   recordPayoutTransferRefusal,
   toEnrichedPayout,
   toEnrichedPayouts,
@@ -436,6 +437,25 @@ describe("ensurePayoutRecords", () => {
       }),
     ).rejects.toThrow("DB down");
     expect(db.payout.findFirst).not.toHaveBeenCalled();
+  });
+});
+
+describe("recordPayoutTransferAttempt", () => {
+  it("sets the time only while no attempt is recorded", async () => {
+    resolve(db.payout.updateMany, { count: 1 });
+
+    await recordPayoutTransferAttempt("po_1");
+
+    expect(db.payout.updateMany).toHaveBeenCalledExactlyOnceWith({
+      where: {
+        id: "po_1",
+        OR: [
+          { transferAttemptedAt: null },
+          { transferAttemptedAt: { isSet: false } },
+        ],
+      },
+      data: { transferAttemptedAt: expect.any(Date) },
+    });
   });
 });
 

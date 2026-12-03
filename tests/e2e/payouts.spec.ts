@@ -401,6 +401,8 @@ test.describe("payout release", () => {
     });
     expect(payout.stripeTransferId).toMatch(/^tr/);
     expect(payout.transferRefusals).toBe(1);
+    expect(payout.transferAttemptedAt).toBeInstanceOf(Date);
+    expect(await stripe.requests(STRIPE_ROUTES.listTransfers)).toHaveLength(1);
   });
 
   test("offers the early release on the campaign settlement row", async ({

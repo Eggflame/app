@@ -405,6 +405,44 @@ describe("transfers and balance", () => {
     expect(typeof fetched.destination_payment).toBe("string");
   });
 
+  it("lists transfers by destination and creation time", async () => {
+    const account = await client.seedConnectAccount({
+      verified: true,
+      country: "de",
+    });
+    const other = await client.seedConnectAccount({
+      verified: true,
+      country: "de",
+    });
+    const mine = await client.seedTransfer({
+      destination: account,
+      amount: 1000,
+      currency: "eur",
+      metadata: { payout_id: "po_1" },
+    });
+    await client.seedTransfer({
+      destination: other,
+      amount: 2000,
+      currency: "eur",
+    });
+
+    const found = await stripe.transfers.list({
+      destination: account,
+      created: { gte: Math.floor(Date.now() / 1000) - 60 },
+      limit: 100,
+      expand: ["data.destination_payment"],
+    });
+    expect(found.data.map((transfer) => transfer.id)).toEqual([mine]);
+    expect(found.data[0].metadata.payout_id).toBe("po_1");
+    expect(typeof found.data[0].destination_payment).toBe("object");
+
+    const later = await stripe.transfers.list({
+      destination: account,
+      created: { gte: Math.floor(Date.now() / 1000) + 3600 },
+    });
+    expect(later.data).toEqual([]);
+  });
+
   it("converts cross-currency transfers with the account fx rate", async () => {
     const account = await client.seedConnectAccount({
       verified: true,

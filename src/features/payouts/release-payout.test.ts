@@ -20,6 +20,7 @@ vi.mock("@/features/notifications/admin", () => ({
 vi.mock("@/features/payouts/db", () => ({
   getReleasedTransferTotalCents: vi.fn(),
   getPayoutForRelease: vi.fn(),
+  recordPayoutTransferAttempt: vi.fn(),
   recordPayoutTransferRefusal: vi.fn(),
   setPayoutSelfBillingStatus: vi.fn(),
   updatePayoutTransfer: vi.fn(),
@@ -39,6 +40,7 @@ vi.mock("@/features/payouts/stripe", () => ({
   })),
   tagTransferWithSelfBilledInvoice: vi.fn(),
   getStripeAvailableBalance: vi.fn(),
+  findTransferForPayout: vi.fn(),
 }));
 
 vi.mock("@/features/platform/db", () => ({
@@ -53,6 +55,7 @@ import { emitAdminEvent } from "@/features/notifications/admin";
 import {
   getPayoutForRelease,
   getReleasedTransferTotalCents,
+  recordPayoutTransferAttempt,
   recordPayoutTransferRefusal,
   setPayoutSelfBillingStatus,
   updatePayoutTransfer,
@@ -64,6 +67,7 @@ import {
 } from "@/features/payouts/settlement";
 import {
   createStripeTransfer,
+  findTransferForPayout,
   getStripeAvailableBalance,
 } from "@/features/payouts/stripe";
 import { getPlatform } from "@/features/platform/db";
@@ -77,6 +81,7 @@ function buildPayout(overrides: Record<string, unknown> = {}) {
     currency: "EUR",
     stripeTransferId: null,
     stripeTransferAmount: null,
+    transferAttemptedAt: null,
     creatorCurrency: null,
     creatorCurrencyAmount: null,
     selfBilledInvoice: null,
@@ -257,6 +262,7 @@ describe("releasePayout", () => {
         type: "StripeInvalidRequestError",
         code: "balance_insufficient",
         message: "Insufficient funds in your platform account",
+        statusCode: 400,
       });
       vi.mocked(getStripeAvailableBalance).mockResolvedValue(20_000);
 
@@ -579,7 +585,7 @@ describe("releasePayout", () => {
     expect(issueForPayout).toHaveBeenCalledOnce();
   });
 
-  it("returns transfer_failed when Stripe Transfer creation throws a non-balance StripeError", async () => {
+  it("returns transfer_failed when Stripe Transfer creation throws a StripeError without an HTTP status", async () => {
     resolve(getPayoutForRelease, buildPayout());
     happyPathSetup();
     vi.mocked(createStripeTransfer).mockRejectedValue({
@@ -608,6 +614,7 @@ describe("releasePayout", () => {
       code: "balance_insufficient",
       message: "Insufficient funds in your platform account",
       requestId: "req_xyz",
+      statusCode: 400,
     });
     vi.mocked(getStripeAvailableBalance).mockResolvedValue(20_000);
 
@@ -628,6 +635,7 @@ describe("releasePayout", () => {
       type: "StripeInvalidRequestError",
       code: "balance_insufficient",
       message: "Insufficient funds in your platform account",
+      statusCode: 400,
     };
 
     function transferKeys() {
@@ -752,7 +760,23 @@ describe("releasePayout", () => {
         },
       ],
       [
-        "another refusal",
+        "a rate limit",
+        {
+          type: "StripeRateLimitError",
+          message: "Too many requests",
+          statusCode: 429,
+        },
+      ],
+      [
+        "a conflict",
+        {
+          type: "StripeInvalidRequestError",
+          message: "Lock timeout",
+          statusCode: 409,
+        },
+      ],
+      [
+        "a refusal without an HTTP status",
         {
           type: "StripeInvalidRequestError",
           code: "account_invalid",
@@ -776,6 +800,71 @@ describe("releasePayout", () => {
       expect(recordPayoutTransferRefusal).not.toHaveBeenCalled();
     });
 
+    it.each([
+      ["a 400 invalid request", "StripeInvalidRequestError", 400],
+      ["a 402 card error", "StripeCardError", 402],
+      ["a 403 permission error", "StripePermissionError", 403],
+      ["a 404 invalid request", "StripeInvalidRequestError", 404],
+    ])("advances the key after %s", async (_label, type, statusCode) => {
+      resolve(getPayoutForRelease, buildPayout());
+      vi.mocked(createStripeTransfer).mockRejectedValueOnce({
+        type,
+        code: "account_invalid",
+        message: "The destination account is invalid",
+        statusCode,
+      });
+
+      const refused = await releasePayout({ payoutId: "po_1" });
+
+      expect(refused).toEqual({
+        kind: "transfer_failed",
+        payoutId: "po_1",
+        reason:
+          "Stripe Transfer creation failed: The destination account is invalid",
+      });
+      expect(recordPayoutTransferRefusal).toHaveBeenCalledExactlyOnceWith(
+        "po_1",
+        0,
+      );
+
+      resolve(getPayoutForRelease, buildPayout({ transferRefusals: 1 }));
+      const retried = await releasePayout({ payoutId: "po_1" });
+
+      expect(retried.kind).toBe("released");
+      expect(transferKeys()).toEqual(["payout-po_1", "payout-po_1-retry-1"]);
+    });
+
+    it("keeps the key on an idempotency_error even with a 400 status", async () => {
+      resolve(getPayoutForRelease, buildPayout());
+      vi.mocked(createStripeTransfer).mockRejectedValueOnce({
+        type: "StripeIdempotencyError",
+        code: "idempotency_error",
+        message:
+          "Keys for idempotent requests can only be used with the same parameters",
+        statusCode: 400,
+      });
+
+      await releasePayout({ payoutId: "po_1" });
+      await releasePayout({ payoutId: "po_1" });
+
+      expect(recordPayoutTransferRefusal).not.toHaveBeenCalled();
+      expect(transferKeys()).toEqual(["payout-po_1", "payout-po_1"]);
+    });
+
+    it("keeps the key on idempotency_key_in_use", async () => {
+      resolve(getPayoutForRelease, buildPayout());
+      vi.mocked(createStripeTransfer).mockRejectedValueOnce({
+        type: "StripeInvalidRequestError",
+        code: "idempotency_key_in_use",
+        message: "Another request is using this key",
+        statusCode: 400,
+      });
+
+      await releasePayout({ payoutId: "po_1" });
+
+      expect(recordPayoutTransferRefusal).not.toHaveBeenCalled();
+    });
+
     it("keeps the same key for the retry after a thrown network error", async () => {
       resolve(getPayoutForRelease, buildPayout());
       vi.mocked(createStripeTransfer).mockRejectedValueOnce(
@@ -792,11 +881,122 @@ describe("releasePayout", () => {
     });
   });
 
+  describe("a previous attempt may have created a Transfer", () => {
+    const earlier = new Date("2026-11-01T10:00:00.000Z");
+    const found = {
+      id: "tr_found",
+      amount: 50_000,
+      currency: "eur",
+      created: 1_700_000_000,
+      metadata: { payout_id: "po_1" },
+    };
+
+    beforeEach(() => {
+      happyPathSetup();
+    });
+
+    it("links the Transfer Stripe already holds and creates no new one", async () => {
+      resolve(
+        getPayoutForRelease,
+        buildPayout({ transferAttemptedAt: earlier }),
+      );
+      resolve(findTransferForPayout, found);
+
+      const result = await releasePayout({ payoutId: "po_1" });
+
+      expect(result).toEqual({
+        kind: "released",
+        payoutId: "po_1",
+        transferId: "tr_found",
+        amountCents: 50_000,
+      });
+      expect(findTransferForPayout).toHaveBeenCalledExactlyOnceWith({
+        destination: "acct_1",
+        payoutId: "po_1",
+        attemptedAt: earlier,
+      });
+      expect(createStripeTransfer).not.toHaveBeenCalled();
+      expect(recordPayoutTransferAttempt).not.toHaveBeenCalled();
+      expect(readCreatorSettlement).toHaveBeenCalledExactlyOnceWith({
+        transfer: found,
+        stripeAccountId: "acct_1",
+      });
+      expect(updatePayoutTransfer).toHaveBeenCalledExactlyOnceWith(
+        "po_1",
+        "tr_found",
+        expect.any(Object),
+        { creatorCurrency: "eur", creatorCurrencyAmount: 49_500 },
+      );
+      expect(issueForPayout).toHaveBeenCalledExactlyOnceWith({
+        payoutId: "po_1",
+      });
+    });
+
+    it("creates the Transfer when Stripe holds none", async () => {
+      resolve(
+        getPayoutForRelease,
+        buildPayout({ transferAttemptedAt: earlier }),
+      );
+      resolve(findTransferForPayout, null);
+
+      const result = await releasePayout({ payoutId: "po_1" });
+
+      expect(result.kind).toBe("released");
+      expect(createStripeTransfer).toHaveBeenCalledOnce();
+      expect(
+        vi.mocked(findTransferForPayout).mock.invocationCallOrder[0],
+      ).toBeLessThan(
+        vi.mocked(recordPayoutTransferAttempt).mock.invocationCallOrder[0],
+      );
+    });
+
+    it("does not look on Stripe for a payout never attempted", async () => {
+      resolve(getPayoutForRelease, buildPayout());
+
+      await releasePayout({ payoutId: "po_1" });
+
+      expect(findTransferForPayout).not.toHaveBeenCalled();
+    });
+
+    it("records the attempt before it creates the Transfer", async () => {
+      resolve(getPayoutForRelease, buildPayout());
+
+      await releasePayout({ payoutId: "po_1" });
+
+      expect(recordPayoutTransferAttempt).toHaveBeenCalledExactlyOnceWith(
+        "po_1",
+      );
+      expect(
+        vi.mocked(recordPayoutTransferAttempt).mock.invocationCallOrder[0],
+      ).toBeLessThan(
+        vi.mocked(createStripeTransfer).mock.invocationCallOrder[0],
+      );
+    });
+
+    it("creates no Transfer when the lookup itself fails", async () => {
+      resolve(
+        getPayoutForRelease,
+        buildPayout({ transferAttemptedAt: earlier }),
+      );
+      vi.mocked(findTransferForPayout).mockRejectedValueOnce({
+        type: "StripeAPIError",
+        message: "Stripe is down",
+        statusCode: 500,
+      });
+
+      const result = await releasePayout({ payoutId: "po_1" });
+
+      expect(result.kind).toBe("transfer_failed");
+      expect(createStripeTransfer).not.toHaveBeenCalled();
+    });
+  });
+
   describe("card charge source amount", () => {
     const sourceAmountRefusal = {
       type: "StripeInvalidRequestError",
       message:
         "Transfers using this transaction as a source must not exceed the source amount of the transaction.",
+      statusCode: 400,
     };
 
     function cardSettlement() {

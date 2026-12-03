@@ -7,6 +7,7 @@ export type TransferInput = {
   destination: string;
   sourceTransaction?: string;
   idempotencyKey?: string;
+  metadata?: Record<string, string>;
 };
 
 export type TransferOutcome =
@@ -23,7 +24,7 @@ export async function tryTransfer(
         currency: input.currency,
         destination: input.destination,
         source_transaction: input.sourceTransaction,
-        metadata: contractMetadata,
+        metadata: { ...contractMetadata, ...input.metadata },
       },
       input.idempotencyKey
         ? { idempotencyKey: input.idempotencyKey }

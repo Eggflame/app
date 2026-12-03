@@ -11,6 +11,7 @@ vi.mock("@/features/notifications/admin", () => ({
 vi.mock("@/features/payouts/db", () => ({
   getPayoutForRelease: vi.fn(),
   getPayoutForIssuance: vi.fn(),
+  recordPayoutTransferAttempt: vi.fn(),
   recordPayoutTransferRefusal: vi.fn(),
   setPayoutSelfBillingStatus: vi.fn(),
   updatePayoutTransfer: vi.fn(),
@@ -273,6 +274,7 @@ describe("releasePayout with overlapping releases around a short balance", () =>
     type: "StripeInvalidRequestError",
     code: "balance_insufficient",
     message: "Insufficient funds in your platform account",
+    statusCode: 400,
   };
 
   let row: { transferRefusals: number | null; stripeTransferId: string | null };

@@ -38,6 +38,38 @@ export async function createStripeTransfer({
   return await stripe.transfers.create(params, { idempotencyKey });
 }
 
+const ONE_DAY_SECONDS = 24 * 60 * 60;
+
+/**
+ * Finds a Transfer a past attempt created for the payout. Stripe forgets an
+ * idempotency key after 24 hours, so a retry past that point cannot rely on it.
+ * Looks one day before `attemptedAt` to cover clock skew. A fully reversed
+ * Transfer does not count.
+ */
+export async function findTransferForPayout(
+  {
+    destination,
+    payoutId,
+    attemptedAt,
+  }: { destination: string; payoutId: string; attemptedAt: Date },
+  client: Stripe = stripe,
+): Promise<Stripe.Transfer | null> {
+  const transfers = client.transfers.list({
+    destination,
+    created: {
+      gte: Math.floor(attemptedAt.getTime() / 1000) - ONE_DAY_SECONDS,
+    },
+    limit: 100,
+    expand: ["data.destination_payment"],
+  });
+  for await (const transfer of transfers) {
+    if (transfer.metadata.payout_id === payoutId && !transfer.reversed) {
+      return transfer;
+    }
+  }
+  return null;
+}
+
 /**
  * Tag the platform-side Transfer with the self-billed invoice it corresponds to,
  * so accounting can reconcile each Transfer to the creator-side invoice.

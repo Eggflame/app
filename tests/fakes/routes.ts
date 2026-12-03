@@ -26,6 +26,7 @@ export const STRIPE_ROUTES = {
   listTaxRates: "GET /v1/tax_rates",
   createTaxRate: "POST /v1/tax_rates",
   createTransfer: "POST /v1/transfers",
+  listTransfers: "GET /v1/transfers",
   getTransfer: "GET /v1/transfers/:id",
   updateTransfer: "POST /v1/transfers/:id",
   getBalance: "GET /v1/balance",

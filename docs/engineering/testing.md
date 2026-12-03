@@ -219,6 +219,7 @@ The Stripe account needs Connect enabled with Custom connected accounts in test 
 | `auto-advance.contract.test.ts` | A draft with `auto_advance: false` has no `automatically_finalizes_at`. With `true` it has one ([billing.md](../domain/billing.md)). |
 | `transfer-source-transaction.contract.test.ts` | A transfer with `source_transaction` above the charge is refused. The same amount without it succeeds. |
 | `transfer-idempotency.contract.test.ts` | A refused transfer replays on the same key (`idempotent-replayed`). Other parameters on that key give `idempotency_error`. |
+| `transfer-retry.contract.test.ts` | `findTransferForPayout` finds a transfer by `metadata.payout_id` and ignores other payouts. A transfer to a missing destination is a deterministic refusal, and a retry on a new key to the right destination succeeds (#568). |
 | `pending-invoice-items.contract.test.ts` | `pending_invoice_items_behavior: "include"` sweeps every pending item of the customer (#570). An item created with `invoice` stays on that draft. |
 | `converted-currency-settlement.contract.test.ts` | Splitting a converted GBP invoice with 21% tax gives creators the net share, not the VAT-inclusive received amount (#567). |
 | `converted-currency-tax.contract.test.ts` | A GBP invoice with 21% exclusive tax settles the tax-inclusive total in the platform currency (#567). |

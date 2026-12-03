@@ -12,6 +12,7 @@ vi.mock("@/features/invoices/db", () => ({
 
 vi.mock("@/features/payouts/db", () => ({
   getPayoutForRelease: vi.fn(),
+  recordPayoutTransferAttempt: vi.fn(),
   setPayoutSelfBillingStatus: vi.fn(),
   updatePayoutTransfer: vi.fn(),
 }));

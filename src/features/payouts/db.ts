@@ -474,6 +474,21 @@ export async function getReleasedTransferTotalCents({
   return result._sum.stripeTransferAmount ?? 0;
 }
 
+export async function recordPayoutTransferAttempt(
+  payoutId: string,
+): Promise<void> {
+  await db.payout.updateMany({
+    where: {
+      id: payoutId,
+      OR: [
+        { transferAttemptedAt: null },
+        { transferAttemptedAt: { isSet: false } },
+      ],
+    },
+    data: { transferAttemptedAt: new Date() },
+  });
+}
+
 export async function recordPayoutTransferRefusal(
   payoutId: string,
   seenRefusals: number,
