@@ -2,9 +2,14 @@
 import { ensurePlatformBuyerCustomer } from "@/features/creators/buyer-customer";
 import {
   getPayoutForIssuance,
+  setPayoutCreatorSettlement,
   setPayoutSelfBillingStatus,
 } from "@/features/payouts/db";
-import { tagTransferWithSelfBilledInvoice } from "@/features/payouts/stripe";
+import { readCreatorSettlement } from "@/features/payouts/settlement";
+import {
+  getStripeTransferWithDestinationPayment,
+  tagTransferWithSelfBilledInvoice,
+} from "@/features/payouts/stripe";
 import { getPlatform } from "@/features/platform/db";
 import { logger } from "@/lib/logger";
 import { findSelfBilledInvoiceByPayoutId } from "./db";
@@ -14,7 +19,7 @@ import {
   type IssueSelfBilledInvoiceInput,
   issueSelfBilledInvoice,
 } from "./issue";
-import type { VatTreatment } from "./vat-treatment";
+import { isVatTreatment, type VatTreatment } from "./vat-treatment";
 
 export type IssueForPayoutResult = {
   stripeInvoiceId: string;
@@ -45,12 +50,11 @@ export async function issueForPayout({
   payoutId: string;
   vatTreatment?: VatTreatment;
 }): Promise<IssueForPayoutResult> {
-  const { input, transferId, stripeAccountId } =
-    await loadIssuanceContext(payoutId);
-  const { stripeInvoiceId } = await issueSelfBilledInvoice({
-    ...input,
+  const { input, transferId, stripeAccountId } = await loadIssuanceContext(
+    payoutId,
     vatTreatment,
-  });
+  );
+  const { stripeInvoiceId } = await issueSelfBilledInvoice(input);
   await markIssued({ payoutId, transferId, stripeInvoiceId, stripeAccountId });
   return { stripeInvoiceId, transferId };
 }
@@ -67,8 +71,11 @@ export async function draftForPayout({
   payoutId: string;
   vatTreatment?: VatTreatment;
 }): Promise<IssueForPayoutResult> {
-  const { input, transferId } = await loadIssuanceContext(payoutId);
-  const draft = await createSelfBilledInvoiceDraft({ ...input, vatTreatment });
+  const { input, transferId } = await loadIssuanceContext(
+    payoutId,
+    vatTreatment,
+  );
+  const draft = await createSelfBilledInvoiceDraft(input);
   return { stripeInvoiceId: draft.stripeInvoiceId, transferId };
 }
 
@@ -102,7 +109,10 @@ export async function finalizeForPayout({
   return { stripeInvoiceId, transferId };
 }
 
-async function loadIssuanceContext(payoutId: string): Promise<IssuanceContext> {
+async function loadIssuanceContext(
+  payoutId: string,
+  vatTreatment: VatTreatment | undefined,
+): Promise<IssuanceContext> {
   const payout = await getPayoutForIssuance(payoutId);
   if (!payout) {
     throw new Error(`Payout ${payoutId} not found`);
@@ -112,15 +122,25 @@ async function loadIssuanceContext(payoutId: string): Promise<IssuanceContext> {
       `Payout ${payoutId} has no stripeTransferId; cannot issue self-billed invoice`,
     );
   }
-  if (payout.creatorCurrencyAmount == null || !payout.creatorCurrency) {
-    throw new Error(
-      `Payout ${payoutId} is missing creator-side settlement amount/currency; cannot denominate the self-billed invoice`,
-    );
-  }
   const creator = payout.lineItem?.creator;
   if (!creator?.stripeAccountId) {
     throw new Error(`Payout ${payoutId} creator has no stripeAccountId`);
   }
+  const settlement =
+    payout.creatorCurrencyAmount != null && payout.creatorCurrency
+      ? {
+          creatorCurrencyAmount: payout.creatorCurrencyAmount,
+          creatorCurrency: payout.creatorCurrency,
+        }
+      : await backfillCreatorSettlement({
+          payoutId,
+          transferId: payout.stripeTransferId,
+          stripeAccountId: creator.stripeAccountId,
+        });
+  const override =
+    payout.vatTreatmentOverride && isVatTreatment(payout.vatTreatmentOverride)
+      ? payout.vatTreatmentOverride
+      : undefined;
   const lineItem = payout.lineItem;
   if (!lineItem) {
     throw new Error(`Payout ${payoutId} has no line item`);
@@ -166,12 +186,39 @@ async function loadIssuanceContext(payoutId: string): Promise<IssuanceContext> {
       },
       lineItem: {
         description: lineItem.description,
-        amountCents: payout.creatorCurrencyAmount,
-        currency: payout.creatorCurrency,
+        amountCents: settlement.creatorCurrencyAmount,
+        currency: settlement.creatorCurrency,
       },
       buyerCustomerId,
+      vatTreatment: vatTreatment ?? override,
     },
   };
+}
+
+async function backfillCreatorSettlement({
+  payoutId,
+  transferId,
+  stripeAccountId,
+}: {
+  payoutId: string;
+  transferId: string;
+  stripeAccountId: string;
+}): Promise<{ creatorCurrency: string; creatorCurrencyAmount: number }> {
+  let settlement: Awaited<ReturnType<typeof readCreatorSettlement>>;
+  try {
+    const transfer = await getStripeTransferWithDestinationPayment(transferId);
+    settlement = await readCreatorSettlement({ transfer, stripeAccountId });
+  } catch (error) {
+    throw new Error(
+      `Payout ${payoutId} is missing creator-side settlement amount/currency; could not read the creator settlement from Stripe transfer ${transferId}: ${error instanceof Error ? error.message : String(error)}`,
+    );
+  }
+  const fxFields = {
+    creatorCurrency: settlement.creatorCurrency,
+    creatorCurrencyAmount: settlement.creatorAmountCents,
+  };
+  await setPayoutCreatorSettlement(payoutId, fxFields);
+  return fxFields;
 }
 
 async function markIssued({
