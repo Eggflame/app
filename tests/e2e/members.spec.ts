@@ -35,10 +35,8 @@ test.describe("members and organization deletion", () => {
     const name = `Invited Member ${suffix}`;
     const email = `member-${suffix}@example.com`;
 
-    await page.goto("/admin/settings?tab=members");
-    await tabPanel(page, "members")
-      .getByRole("button", { name: "Invite member" })
-      .click();
+    await page.goto("/admin/settings/members");
+    await page.getByRole("button", { name: "Invite member" }).click();
 
     const dialog = page.getByRole("dialog");
     await expect(dialog.getByText("Invite a member")).toBeVisible();
@@ -59,9 +57,7 @@ test.describe("members and organization deletion", () => {
     expect(member.role).toBe("member");
 
     // No goto: the admin layout revalidation must refresh the table in place.
-    const row = tabPanel(page, "members")
-      .getByRole("row")
-      .filter({ hasText: email });
+    const row = page.getByRole("row").filter({ hasText: email });
     await expect(row).toBeVisible();
     await expect(row.getByText("Invited", { exact: true })).toBeVisible();
   });

@@ -23,6 +23,7 @@ import { Input } from "@/components/ui/input";
 import { completeOnboardingAction } from "@/features/creator-app/actions/complete-onboarding";
 import { OnboardingChannelRows } from "@/features/creator-app/components/onboarding-channel-rows";
 import { OnboardingPayoutsStep } from "@/features/creator-app/components/onboarding-payouts-step";
+import { OnboardingSelfBillingField } from "@/features/creator-app/components/onboarding-self-billing-field";
 import {
   BackButton,
   FieldHint,
@@ -114,6 +115,7 @@ export function OnboardingWizard({
                   description="Add at least one channel. The same platform can appear more than once."
                 >
                   <OnboardingChannelRows control={form.control} />
+                  <OnboardingSelfBillingField control={form.control} />
                   <div className="flex flex-col gap-2">
                     <Button
                       type="submit"
