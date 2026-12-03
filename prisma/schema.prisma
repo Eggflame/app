@@ -321,7 +321,6 @@ model Deliverable {
   channel   Channel? @relation(fields: [channelId], references: [id])
 
   @@index([channelId])
-  @@index([publishedAt, createdAt])
   @@map("deliverable")
 }
 
