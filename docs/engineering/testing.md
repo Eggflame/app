@@ -235,7 +235,7 @@ First run on 2026-12-03 against an NL sandbox on API `2026-11-18.endive`:
 
 ### Test clocks
 
-Not verified yet: whether a Stripe test clock advances a one-off invoice (for example past the one-hour auto-finalization). Do not rely on it until a contract test shows it. This section gets the result when someone runs that test.
+Verified on 2026-12-03 (`tests/contract/test-clock.contract.test.ts`): a test clock does advance a one-off invoice. A draft with `auto_advance: true` on a clock customer has `automatically_finalizes_at` one hour after creation. Advancing the clock two hours finalizes it to `open`. So a contract test can cover the one-hour draft finalization with a test clock instead of waiting. The 24-hour idempotency window is server time, not clock time, so a test clock does not cover it.
 
 ### When a test fails
 

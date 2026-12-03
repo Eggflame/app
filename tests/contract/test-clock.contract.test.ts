@@ -1,4 +1,4 @@
-import { describe, it } from "vitest";
+import { describe, expect, it } from "vitest";
 import { contractMetadata, stripe, track } from "./helpers/context";
 import { createCustomer } from "./helpers/customer";
 import { createDraftInvoice } from "./helpers/invoice";
@@ -52,6 +52,7 @@ describe("test clock and a one-off draft invoice", () => {
 
     const after = await stripe.invoices.retrieve(draft.id);
     console.info("test clock finalized one-off draft:", after.status);
+    expect(after.status).toBe("open");
     console.info(
       `automatically_finalizes_at after advance: ${after.automatically_finalizes_at ?? null}`,
     );
