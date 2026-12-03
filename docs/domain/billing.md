@@ -88,6 +88,8 @@ The platform fee can be set as a percentage of the line-item subtotal (`Campaign
 
 Creator VAT is not part of that total, but it is part of `lineItemBrandAmount`. Eggflame pays it to the creator on top of the line amount and reclaims it from the tax authority. Under matched-currency settlement `received == brandInvoiceTotal`, so the payout is the exact line amount plus creator VAT. When creator VAT is larger than the platform fee, the payouts of a campaign add up to more than the brand paid, and the difference comes from the platform balance.
 
+The admin home queue and balance rows (`getPendingPayoutsSummary`) sum each pending payout at its gross transfer amount, line amount plus creator VAT, so the shortfall check matches what the Transfers take from the Stripe balance. Payouts of cancelled and archived campaigns are left out, since they cannot be released. The Outstanding invoices total (`summarizeOutstandingInvoices`) never includes draft invoices: Stripe fills `amount_due` on a draft as soon as an item is added.
+
 The brand invoice total is computed by `campaignInvoiceTotals` (`src/features/campaigns/invoice-totals.ts`): sum of line-item amounts plus the resolved platform fee (`platformFeeCents` in `src/features/campaigns/platform-fee.ts`). Creator VAT is not billed to the brand. Campaign activation, brand-side settlement resolution, and every admin totals display call this one function rather than recomputing the sum locally.
 
 The math lives in [`src/features/payouts/settlement.ts`](../../src/features/payouts/settlement.ts): denominator and currency resolution, and the proportional split itself.
