@@ -64,7 +64,11 @@ Legacy draft campaigns with no invoice row acquire one lazily the first time any
 
 ## Activation (`activateCampaign`, `src/features/campaigns/activate.ts`)
 
-Order: sync and finalize the invoice, ensure deliverables, re-read the campaign, ensure payouts, then flip `draft -> active` with a guarded atomic update. Every step before the flip is idempotent, so a failed activation can leave the finalized invoice and pending payouts behind, and a retry reuses them.
+Order: claim the campaign, verify creators, check the invoice is still a draft, sync and finalize the invoice, ensure deliverables, re-read the campaign, ensure payouts, then flip `draft -> active` with a guarded atomic update.
+
+**Claim.** `Campaign.activationStartedAt` is the activation claim. Activation sets it with an `updateMany` guarded on `status: draft` and a claim that is unset, null or older than 10 minutes. A claim count of 0 means "Activation is already running". A failed or thrown activation clears its own claim (matched on the exact timestamp, so a newer claim by another request survives); the flip to `active` clears it too. A claim older than 10 minutes counts as abandoned, so a crashed request never locks the campaign for good. While a fresh claim exists, a draft save is refused with "This campaign is being activated. Try again in a moment.", checked in `adminUpdateCampaignAction` before the Stripe draft sync and again in `updateCampaign`. Without that, a save could change line items or add an unverified creator after the invoice is finalized, and payouts would diverge from the bill.
+
+**Non-draft invoice.** Right before finalizing, activation reads the campaign's live invoice from Stripe, not from the mirror row, which webhooks can leave stale. If its status is not `draft` (finalized or paid in the dashboard, auto-paid at zero), activation refuses and never calls finalize. The admin must void it in Stripe or revert to a new draft. This also means a retry no longer reuses an invoice that a previous attempt finalized: the retry refuses, and the invoice has to be voided first.
 
 The re-read is what payouts are built from: the current line items and currency, not the snapshot from the start of the request. A request that finds the campaign no longer a draft stops there and writes no payouts, so a stale tab can never seed payouts for a deleted line item or realign the currency of an active campaign's payouts.
 
@@ -75,6 +79,8 @@ Preconditions:
 - Every creator-linked line item points at a Stripe-verified creator.
 
 Idempotency: finalize and send are keyed on the Stripe invoice id, same as void and delete. Draft creation itself carries no idempotency key (see the Draft invoice section above): a draft can legitimately be deleted and recreated within Stripe's 24h replay window, and a duplicate orphan draft from a partial failure is harmless and unbilled. Retrying a failed activation re-targets the same draft's finalize/send calls rather than creating a duplicate invoice, and re-activating after a void-revert finalizes the fresh draft that revert already minted.
+
+**Create-and-activate rollback.** When activation fails right after create, the action reads the invoice's live Stripe status. A draft is deleted. An `open` invoice, finalized before a later step failed, is voided (key `invoice-<id>-create-and-activate-rollback-void`) and its mirror row removed, then the campaign is deleted, so no open invoice stays in Stripe. Any other status, or a failed void, is logged and leaves the invoice for an admin to resolve in Stripe.
 
 Result shape: precondition failures the user can fix (no creator line item, unverified creator) return a tagged `{ kind: "failed" }` result; mid-flow infrastructure failures (Stripe/network) throw instead, since those aren't user-actionable in the same way.
 

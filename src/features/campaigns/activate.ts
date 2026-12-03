@@ -4,11 +4,13 @@ import {
   MISSING_EU_VAT_ID_MESSAGE,
 } from "@/features/brands/vat-treatment";
 import {
+  claimCampaignActivation,
   flipCampaignStatus,
   getCampaignForActivation,
   getCampaignForDraftInvoice,
   getCampaignForPayoutSeeding,
   getCampaignWithBrandAndLineItems,
+  releaseCampaignActivation,
 } from "@/features/campaigns/db";
 import {
   ensureDraftInvoice,
@@ -20,10 +22,14 @@ import {
 } from "@/features/campaigns/invoice-totals";
 import { getCreatorStripeAccount } from "@/features/creators/stripe-account";
 import { ensureDeliverablesForCampaign } from "@/features/deliverables/db";
-import { updateInvoiceStripeFields } from "@/features/invoices/db";
+import {
+  getLiveInvoiceForCampaign,
+  updateInvoiceStripeFields,
+} from "@/features/invoices/db";
 import {
   extractStripeInvoiceFields,
   finalizeAndSendStripeInvoice,
+  getStripeInvoice,
 } from "@/features/invoices/stripe";
 import { snapshotPayoutCurrency } from "@/features/payouts/currency-snapshot";
 import { ensurePayoutRecords } from "@/features/payouts/db";
@@ -38,6 +44,11 @@ type ActivatedCampaign = NonNullable<
 const ALREADY_ACTIVATED = {
   kind: "failed",
   reason: "Campaign was already activated by another request.",
+} as const;
+
+const ACTIVATION_RUNNING = {
+  kind: "failed",
+  reason: "Activation is already running",
 } as const;
 
 export type ActivationResult =
@@ -125,8 +136,50 @@ export async function activateCampaign(
   const preconditions = checkPreconditions(campaign);
   if (preconditions.kind === "failed") return preconditions;
 
+  const claimedAt = new Date();
+  const claimed = await claimCampaignActivation(campaign.id, claimedAt);
+  if (claimed === 0) return ACTIVATION_RUNNING;
+
+  let result: ActivationResult;
+  try {
+    result = await runClaimedActivation(
+      campaign,
+      preconditions.totalAmountCents,
+      opts,
+    );
+  } catch (error) {
+    await releaseCampaignActivation(campaign.id, claimedAt);
+    throw error;
+  }
+  if (result.kind === "failed") {
+    await releaseCampaignActivation(campaign.id, claimedAt);
+  }
+  return result;
+}
+
+async function checkInvoiceStillDraft(
+  campaignId: string,
+): Promise<{ kind: "continue" } | { kind: "failed"; reason: string }> {
+  const live = await getLiveInvoiceForCampaign(campaignId);
+  if (!live) return { kind: "continue" };
+  const stripeInvoice = await getStripeInvoice(live.stripeInvoiceId);
+  if (stripeInvoice.status === "draft") return { kind: "continue" };
+  return {
+    kind: "failed",
+    reason: `The brand invoice in Stripe is no longer a draft (status: ${stripeInvoice.status}). Void it in Stripe or create a new draft before activating.`,
+  };
+}
+
+async function runClaimedActivation(
+  campaign: CampaignWithRelations,
+  totalAmountCents: number,
+  opts: { dueDate: Date },
+): Promise<ActivationResult> {
   const verification = await verifyCreators(campaign.lineItems);
   if (verification.kind === "failed") return verification;
+
+  const draftCheck = await checkInvoiceStillDraft(campaign.id);
+  if (draftCheck.kind === "failed") return draftCheck;
 
   const issued = await issueCampaignInvoice(campaign.id, opts.dueDate);
   if (issued.kind === "failed") return issued;
@@ -169,7 +222,7 @@ export async function activateCampaign(
       stripeInvoiceId: issued.invoice.stripeInvoiceId,
       campaignId: campaign.id,
       brandId: campaign.brandId,
-      totalAmountCents: preconditions.totalAmountCents,
+      totalAmountCents,
       lineItemCount: campaign.lineItems.length,
     },
     "Campaign activated: invoice and payouts created",

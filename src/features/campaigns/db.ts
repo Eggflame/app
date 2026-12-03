@@ -168,6 +168,45 @@ export const deleteCampaignById = async (id: string) => {
   await db.campaign.delete({ where: { id } });
 };
 
+export const ACTIVATION_CLAIM_TTL_MS = 10 * 60 * 1000;
+
+export const isActivationInFlight = (
+  campaign: { activationStartedAt?: Date | null },
+  now: Date = new Date(),
+) =>
+  Boolean(campaign.activationStartedAt) &&
+  now.getTime() - (campaign.activationStartedAt as Date).getTime() <
+    ACTIVATION_CLAIM_TTL_MS;
+
+/** Atomically claims a draft campaign for activation; returns rows changed. A claim older than the TTL counts as abandoned. */
+export const claimCampaignActivation = async (id: string, claimedAt: Date) => {
+  const staleBefore = new Date(claimedAt.getTime() - ACTIVATION_CLAIM_TTL_MS);
+  const result = await db.campaign.updateMany({
+    where: {
+      id,
+      status: "draft",
+      OR: [
+        { activationStartedAt: null },
+        { activationStartedAt: { isSet: false } },
+        { activationStartedAt: { lt: staleBefore } },
+      ],
+    },
+    data: { activationStartedAt: claimedAt },
+  });
+  return result.count;
+};
+
+/** Releases only the caller's own claim, so a newer claim by another request survives. */
+export const releaseCampaignActivation = async (
+  id: string,
+  claimedAt: Date,
+) => {
+  await db.campaign.updateMany({
+    where: { id, activationStartedAt: claimedAt },
+    data: { activationStartedAt: null },
+  });
+};
+
 /** Atomic status flip guarded on the current status; returns rows changed. */
 export const flipCampaignStatus = async (
   id: string,
@@ -175,7 +214,10 @@ export const flipCampaignStatus = async (
   toStatus: CampaignStatus,
 ) => {
   const data: Prisma.CampaignUpdateManyMutationInput = { status: toStatus };
-  if (toStatus === "active") data.activatedAt = new Date();
+  if (toStatus === "active") {
+    data.activatedAt = new Date();
+    data.activationStartedAt = null;
+  }
   if (toStatus === "completed") data.completedAt = new Date();
   if (toStatus === "cancelled") data.cancelledAt = new Date();
   const result = await db.campaign.updateMany({
@@ -237,6 +279,7 @@ export const getCampaignForDraftInvoice = async (id: string) => {
       paymentTermsDays: true,
       platformFeePercent: true,
       status: true,
+      activationStartedAt: true,
       brand: {
         select: {
           stripeCustomerId: true,
@@ -398,6 +441,10 @@ export const updateCampaign = async (
     include: { lineItems: { select: { id: true } } },
   });
   if (!existing) return { kind: "not_found" as const };
+
+  if (existing.status === "draft" && isActivationInFlight(existing)) {
+    return { kind: "activating" as const };
+  }
 
   if (
     isCampaignLocked(existing) &&

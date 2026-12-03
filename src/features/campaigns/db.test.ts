@@ -1,13 +1,17 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("@/lib/prisma");
 
 import {
+  ACTIVATION_CLAIM_TTL_MS,
+  claimCampaignActivation,
   createCampaign,
   flipCampaignStatus,
   getAdminCampaignWithRelations,
   getRecentCampaigns,
+  isActivationInFlight,
   notArchivedCampaign,
+  releaseCampaignActivation,
   setCampaignArchivedAt,
   updateCampaign,
 } from "@/features/campaigns/db";
@@ -587,7 +591,11 @@ describe("flipCampaignStatus", () => {
 
     expect(db.campaign.updateMany).toHaveBeenCalledWith({
       where: { id: "cmp_1", status: "draft" },
-      data: { status: "active", activatedAt: new Date("2026-07-28T10:00:00Z") },
+      data: {
+        status: "active",
+        activatedAt: new Date("2026-07-28T10:00:00Z"),
+        activationStartedAt: null,
+      },
     });
     vi.useRealTimers();
   });
@@ -654,5 +662,110 @@ describe("setCampaignArchivedAt", () => {
       data: { archivedAt },
       select: { id: true, archivedAt: true },
     });
+  });
+});
+
+describe("isActivationInFlight", () => {
+  const now = new Date("2026-12-03T12:00:00.000Z");
+
+  it("is false without a claim", () => {
+    expect(isActivationInFlight({ activationStartedAt: null }, now)).toBe(
+      false,
+    );
+    expect(isActivationInFlight({}, now)).toBe(false);
+  });
+
+  it("is true for a claim younger than the TTL", () => {
+    const claimedAt = new Date(now.getTime() - ACTIVATION_CLAIM_TTL_MS + 1);
+    expect(isActivationInFlight({ activationStartedAt: claimedAt }, now)).toBe(
+      true,
+    );
+  });
+
+  it("is false once the claim is as old as the TTL", () => {
+    const claimedAt = new Date(now.getTime() - ACTIVATION_CLAIM_TTL_MS);
+    expect(isActivationInFlight({ activationStartedAt: claimedAt }, now)).toBe(
+      false,
+    );
+  });
+});
+
+describe("claimCampaignActivation", () => {
+  it("claims a draft whose claim is unset, null or older than ten minutes", async () => {
+    const claimedAt = new Date("2026-12-03T12:00:00.000Z");
+
+    const count = await claimCampaignActivation("cmp_1", claimedAt);
+
+    expect(db.campaign.updateMany).toHaveBeenCalledWith({
+      where: {
+        id: "cmp_1",
+        status: "draft",
+        OR: [
+          { activationStartedAt: null },
+          { activationStartedAt: { isSet: false } },
+          { activationStartedAt: { lt: new Date("2026-12-03T11:50:00.000Z") } },
+        ],
+      },
+      data: { activationStartedAt: claimedAt },
+    });
+    expect(count).toBe(1);
+  });
+
+  it("returns 0 when a fresh claim exists", async () => {
+    resolve(db.campaign.updateMany, { count: 0 });
+
+    expect(await claimCampaignActivation("cmp_1", new Date())).toBe(0);
+  });
+});
+
+describe("releaseCampaignActivation", () => {
+  it("clears only the claim it holds", async () => {
+    const claimedAt = new Date("2026-12-03T12:00:00.000Z");
+
+    await releaseCampaignActivation("cmp_1", claimedAt);
+
+    expect(db.campaign.updateMany).toHaveBeenCalledWith({
+      where: { id: "cmp_1", activationStartedAt: claimedAt },
+      data: { activationStartedAt: null },
+    });
+  });
+});
+
+describe("updateCampaign while activation runs", () => {
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  function setClaimedDraft(claimedAt: Date) {
+    resolve(db.campaign.findUnique, {
+      id: "cmp_1",
+      brandId: "brand_1",
+      status: "draft",
+      activationStartedAt: claimedAt,
+      lineItems: [],
+    });
+  }
+
+  it("refuses a draft save while a fresh claim exists and writes nothing", async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2026-12-03T12:00:00.000Z"));
+    setClaimedDraft(new Date("2026-12-03T11:55:00.000Z"));
+
+    const result = await updateCampaign("cmp_1", "brand_1", {
+      lineItems: [],
+    });
+
+    expect(result).toEqual({ kind: "activating" });
+    expect(db.$transaction).not.toHaveBeenCalled();
+  });
+
+  it("allows a draft save once the claim is stale", async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2026-12-03T12:00:00.000Z"));
+    setClaimedDraft(new Date("2026-12-03T11:30:00.000Z"));
+
+    const result = await updateCampaign("cmp_1", "brand_1", { name: "New" });
+
+    expect(result).toMatchObject({ kind: "updated" });
   });
 });

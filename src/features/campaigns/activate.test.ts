@@ -16,11 +16,13 @@ vi.mock("@/features/campaigns/draft-invoice", () => ({
 }));
 
 vi.mock("@/features/invoices/db", () => ({
+  getLiveInvoiceForCampaign: vi.fn(),
   updateInvoiceStripeFields: vi.fn(),
 }));
 
 vi.mock("@/features/invoices/stripe", () => ({
   finalizeAndSendStripeInvoice: vi.fn(),
+  getStripeInvoice: vi.fn(),
   extractStripeInvoiceFields: vi.fn(() => ({
     stripeInvoiceStatus: "open",
     stripeInvoiceAmountDue: 0,
@@ -42,10 +44,14 @@ import {
 } from "@/features/campaigns/draft-invoice";
 import { getCreatorStripeAccount } from "@/features/creators/stripe-account";
 import { ensureDeliverablesForCampaign } from "@/features/deliverables/db";
-import { updateInvoiceStripeFields } from "@/features/invoices/db";
+import {
+  getLiveInvoiceForCampaign,
+  updateInvoiceStripeFields,
+} from "@/features/invoices/db";
 import {
   extractStripeInvoiceFields,
   finalizeAndSendStripeInvoice,
+  getStripeInvoice,
 } from "@/features/invoices/stripe";
 import { db } from "@/lib/prisma";
 import { resolve } from "@/test/helpers";
@@ -306,6 +312,7 @@ describe("issueCampaignInvoice", () => {
 describe("activateCampaign", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    resolve(db.campaign.updateMany, { count: 1 });
   });
 
   it("fails when the campaign does not exist", async () => {
@@ -339,6 +346,7 @@ describe("activateCampaign", () => {
     });
     expect(ensureDraftInvoice).not.toHaveBeenCalled();
     expect(db.payout.create).not.toHaveBeenCalled();
+    expect(db.campaign.updateMany).not.toHaveBeenCalled();
   });
 
   it("fails when the brand has no Stripe customer set up", async () => {
@@ -395,7 +403,11 @@ describe("activateCampaign", () => {
       kind: "failed",
       reason: "Stripe could not save the draft invoice",
     });
-    expect(db.campaign.updateMany).not.toHaveBeenCalled();
+    expect(db.campaign.updateMany).not.toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({ status: "active" }),
+      }),
+    );
   });
 
   it("activates end-to-end: issues the invoice, seeds payouts, and flips status", async () => {
@@ -422,7 +434,11 @@ describe("activateCampaign", () => {
     expect(ensureDeliverablesForCampaign).toHaveBeenCalledWith("cmp_1");
     expect(db.campaign.updateMany).toHaveBeenCalledWith({
       where: { id: "cmp_1", status: "draft" },
-      data: { status: "active", activatedAt: expect.any(Date) },
+      data: {
+        status: "active",
+        activatedAt: expect.any(Date),
+        activationStartedAt: null,
+      },
     });
   });
 
@@ -460,7 +476,7 @@ describe("activateCampaign", () => {
     const ensureOrder = vi.mocked(ensureDeliverablesForCampaign).mock
       .invocationCallOrder[0];
     const flipOrder = vi.mocked(db.campaign.updateMany).mock
-      .invocationCallOrder[0];
+      .invocationCallOrder[1];
     expect(ensureOrder).toBeLessThan(flipOrder);
   });
 
@@ -470,7 +486,9 @@ describe("activateCampaign", () => {
       .mockResolvedValueOnce(buildDraftInvoiceCampaign() as never)
       .mockResolvedValueOnce(buildCampaign() as never);
     happyPath();
-    resolve(db.campaign.updateMany, { count: 0 });
+    vi.mocked(db.campaign.updateMany)
+      .mockResolvedValueOnce({ count: 1 })
+      .mockResolvedValue({ count: 0 });
 
     const result = await activateCampaign("cmp_1", opts);
     expect(result).toMatchObject({
@@ -479,12 +497,178 @@ describe("activateCampaign", () => {
     });
   });
 
+  describe("activation guards", () => {
+    beforeEach(() => {
+      vi.mocked(db.campaign.findUnique).mockReset();
+      vi.mocked(finalizeAndSendStripeInvoice).mockReset();
+    });
+
+    function draftInvoiceRow() {
+      return { id: "inv_1", stripeInvoiceId: "in_1" };
+    }
+
+    function arrangeHappyPath() {
+      vi.mocked(db.campaign.findUnique)
+        .mockResolvedValueOnce(buildCampaign() as never)
+        .mockResolvedValueOnce(buildDraftInvoiceCampaign() as never)
+        .mockResolvedValueOnce(buildCampaign() as never)
+        .mockResolvedValueOnce(buildCampaign({ status: "active" }) as never);
+      happyPath();
+      resolve(getLiveInvoiceForCampaign, draftInvoiceRow());
+      resolve(getStripeInvoice, { id: "in_1", status: "draft" });
+    }
+
+    it.each(["open", "paid", "uncollectible"])(
+      "refuses when the Stripe invoice is already %s and never finalizes",
+      async (status) => {
+        arrangeHappyPath();
+        resolve(getStripeInvoice, { id: "in_1", status });
+
+        const result = await activateCampaign("cmp_1", opts);
+
+        expect(result).toEqual({
+          kind: "failed",
+          reason: `The brand invoice in Stripe is no longer a draft (status: ${status}). Void it in Stripe or create a new draft before activating.`,
+        });
+        expect(getStripeInvoice).toHaveBeenCalledWith("in_1");
+        expect(finalizeAndSendStripeInvoice).not.toHaveBeenCalled();
+        expect(ensureDraftInvoice).not.toHaveBeenCalled();
+        expect(db.payout.create).not.toHaveBeenCalled();
+      },
+    );
+
+    it("reads the live Stripe status before finalizing a draft", async () => {
+      arrangeHappyPath();
+
+      const result = await activateCampaign("cmp_1", opts);
+
+      expect(result.kind).toBe("activated");
+      const readOrder = vi.mocked(getStripeInvoice).mock.invocationCallOrder[0];
+      const finalizeOrder = vi.mocked(finalizeAndSendStripeInvoice).mock
+        .invocationCallOrder[0];
+      expect(readOrder).toBeLessThan(finalizeOrder);
+    });
+
+    it("claims the campaign before any Stripe call", async () => {
+      arrangeHappyPath();
+
+      await activateCampaign("cmp_1", opts);
+
+      const claim = vi.mocked(db.campaign.updateMany).mock.calls[0][0];
+      expect(claim).toEqual({
+        where: {
+          id: "cmp_1",
+          status: "draft",
+          OR: [
+            { activationStartedAt: null },
+            { activationStartedAt: { isSet: false } },
+            { activationStartedAt: { lt: expect.any(Date) } },
+          ],
+        },
+        data: { activationStartedAt: expect.any(Date) },
+      });
+      const claimOrder = vi.mocked(db.campaign.updateMany).mock
+        .invocationCallOrder[0];
+      expect(claimOrder).toBeLessThan(
+        vi.mocked(getCreatorStripeAccount).mock.invocationCallOrder[0],
+      );
+    });
+
+    it("treats a claim older than ten minutes as abandoned", async () => {
+      arrangeHappyPath();
+
+      await activateCampaign("cmp_1", opts);
+
+      const where = vi.mocked(db.campaign.updateMany).mock.calls[0][0]
+        ?.where as {
+        OR: { activationStartedAt: { lt?: Date } }[];
+      };
+      const data = vi.mocked(db.campaign.updateMany).mock.calls[0][0]?.data as {
+        activationStartedAt: Date;
+      };
+      const cutoff = where.OR[2].activationStartedAt.lt as Date;
+      expect(data.activationStartedAt.getTime() - cutoff.getTime()).toBe(
+        10 * 60 * 1000,
+      );
+    });
+
+    it("refuses when another activation holds a fresh claim and touches nothing", async () => {
+      vi.mocked(db.campaign.findUnique).mockResolvedValueOnce(
+        buildCampaign() as never,
+      );
+      resolve(db.campaign.updateMany, { count: 0 });
+
+      const result = await activateCampaign("cmp_1", opts);
+
+      expect(result).toEqual({
+        kind: "failed",
+        reason: "Activation is already running",
+      });
+      expect(getCreatorStripeAccount).not.toHaveBeenCalled();
+      expect(getStripeInvoice).not.toHaveBeenCalled();
+      expect(finalizeAndSendStripeInvoice).not.toHaveBeenCalled();
+      expect(db.campaign.updateMany).toHaveBeenCalledTimes(1);
+    });
+
+    it("releases its own claim when a creator check fails", async () => {
+      vi.mocked(db.campaign.findUnique).mockResolvedValueOnce(
+        buildCampaign() as never,
+      );
+      resolve(db.campaign.updateMany, { count: 1 });
+      resolve(getCreatorStripeAccount, {
+        isVerified: false,
+        isMerchantActive: false,
+        isRecipientActive: false,
+        isDetailsSubmitted: true,
+        currentlyDue: [],
+      });
+
+      await activateCampaign("cmp_1", opts);
+
+      const claim = vi.mocked(db.campaign.updateMany).mock.calls[0][0];
+      const claimedAt = (claim.data as { activationStartedAt: Date })
+        .activationStartedAt;
+      expect(db.campaign.updateMany).toHaveBeenLastCalledWith({
+        where: { id: "cmp_1", activationStartedAt: claimedAt },
+        data: { activationStartedAt: null },
+      });
+    });
+
+    it("releases its claim when the invoice is no longer a draft", async () => {
+      arrangeHappyPath();
+      resolve(getStripeInvoice, { id: "in_1", status: "open" });
+
+      await activateCampaign("cmp_1", opts);
+
+      expect(db.campaign.updateMany).toHaveBeenLastCalledWith({
+        where: { id: "cmp_1", activationStartedAt: expect.any(Date) },
+        data: { activationStartedAt: null },
+      });
+    });
+
+    it("releases its claim and rethrows when a step throws", async () => {
+      arrangeHappyPath();
+      vi.mocked(finalizeAndSendStripeInvoice).mockRejectedValue(
+        new Error("Stripe is down"),
+      );
+
+      await expect(activateCampaign("cmp_1", opts)).rejects.toThrow(
+        "Stripe is down",
+      );
+
+      expect(db.campaign.updateMany).toHaveBeenLastCalledWith({
+        where: { id: "cmp_1", activationStartedAt: expect.any(Date) },
+        data: { activationStartedAt: null },
+      });
+    });
+  });
+
   describe("one payout per line item", () => {
     type StoredPayout = { id: string; lineItemId: string };
 
     beforeEach(() => {
       vi.mocked(db.campaign.findUnique).mockReset();
-      vi.mocked(db.campaign.updateMany).mockReset();
+      resolve(db.campaign.updateMany, { count: 1 });
     });
 
     function payoutCollection({ uniqueLineItem }: { uniqueLineItem: boolean }) {
@@ -570,7 +754,10 @@ describe("activateCampaign", () => {
         .mockResolvedValueOnce(twoLineItems() as never)
         .mockResolvedValueOnce(twoLineItems() as never);
       vi.mocked(db.campaign.updateMany)
+        .mockResolvedValueOnce({ count: 1 })
         .mockRejectedValueOnce(new Error("DB down"))
+        .mockResolvedValueOnce({ count: 1 })
+        .mockResolvedValueOnce({ count: 1 })
         .mockResolvedValueOnce({ count: 1 });
 
       await expect(activateCampaign("cmp_1", opts)).rejects.toThrow("DB down");
@@ -589,7 +776,6 @@ describe("activateCampaign", () => {
   describe("a stale activation", () => {
     beforeEach(() => {
       vi.mocked(db.campaign.findUnique).mockReset();
-      vi.mocked(db.campaign.updateMany).mockReset();
     });
 
     it("writes no payouts once another request activated the campaign in another currency", async () => {
@@ -609,7 +795,11 @@ describe("activateCampaign", () => {
       });
       expect(db.payout.updateMany).not.toHaveBeenCalled();
       expect(db.payout.create).not.toHaveBeenCalled();
-      expect(db.campaign.updateMany).not.toHaveBeenCalled();
+      expect(db.campaign.updateMany).not.toHaveBeenCalledWith(
+        expect.objectContaining({
+          data: expect.objectContaining({ status: "active" }),
+        }),
+      );
     });
 
     it("writes no payouts once the campaign was cancelled meanwhile", async () => {
@@ -663,7 +853,11 @@ describe("activateCampaign", () => {
     );
 
     await expect(activateCampaign("cmp_1", opts)).rejects.toThrow("DB down");
-    expect(db.campaign.updateMany).not.toHaveBeenCalled();
+    expect(db.campaign.updateMany).not.toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({ status: "active" }),
+      }),
+    );
   });
 });
 

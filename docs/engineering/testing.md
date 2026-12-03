@@ -221,6 +221,7 @@ The Stripe account needs Connect enabled with Custom connected accounts in test 
 | `transfer-idempotency.contract.test.ts` | A refused transfer replays on the same key (`idempotent-replayed`). Other parameters on that key give `idempotency_error`. |
 | `pending-invoice-items.contract.test.ts` | `pending_invoice_items_behavior: "include"` sweeps every pending item of the customer (#570). An item created with `invoice` stays on that draft. |
 | `converted-currency-tax.contract.test.ts` | A GBP invoice with 21% exclusive tax settles the tax-inclusive total in the platform currency (#567). |
+| `activation.contract.test.ts` | A finalized invoice reads `open`, not `draft`, so the activation guard sees live status (#573). Voiding a just-finalized invoice leaves it `void`. |
 
 ### Verified Stripe behavior
 
