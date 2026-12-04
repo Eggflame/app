@@ -31,5 +31,5 @@ Show a numbered list (title, blocked by, what it delivers) and ask: is the size 
 
 - Write each body with [issue-template.md](issue-template.md): behavior from the user's view, not a list of changes per layer. Then `gh issue create --title <title> --body-file body.md`.
 - Create in dependency order, blockers first, and link: `gh issue create --parent <n> --blocked-by <n>`. Fix links with `gh issue edit --parent / --add-blocked-by / --add-sub-issue`. When the source was an existing issue, file the slices as its sub-issues and leave its body as it is.
-- Reuse labels from `gh label list`: one type plus one `area:<part>` per moving part.
+- Reuse labels from `gh label list`, never make new ones: one type (`bug`, `enhancement` or `chore`; `prd` on a parent that holds slices), plus one area label per moving part (`campaigns`, `payouts`, `billing`, `portal`, `api`). The `dependencies`, `github_actions` and `javascript` labels are Dependabot's.
 - No file paths or code snippets. They go stale. The exception is a snippet from a prototype that states a decision better than prose (a schema, a type, a state machine). Trim it to the decision and say it came from a prototype.

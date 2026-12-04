@@ -6,7 +6,8 @@
     "tests/sandbox/daemon.ts",
     "tests/sandbox/seed.ts",
     "tests/sandbox/flow.ts",
-    "tests/setup/seed-admin.ts"
+    "tests/setup/seed-admin.ts",
+    ".agents/skills/*/*.ts"
   ],
   "ignore": ["services/**"],
   "ignoreBinaries": ["agent-browser"],
