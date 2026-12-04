@@ -34,8 +34,8 @@ jobs:
             service: devserver
             env_vars: |
                 NODE_ENV=development
-                BETTER_AUTH_URL=https://dev.eggflame.com
-                NEXT_PUBLIC_APP_URL=https://dev.eggflame.com
+                BETTER_AUTH_URL=https://app-dev.eggflame.com
+                NEXT_PUBLIC_APP_URL=https://app-dev.eggflame.com
                 NEXT_PUBLIC_API_URL=https://api-dev.eggflame.com
                 SHORT_LINK_BASE_URL=https://go-dev.eggflame.com
             secrets: |
