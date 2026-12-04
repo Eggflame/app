@@ -1,6 +1,10 @@
 import type { NextConfig } from "next";
 
 const securityHeaders = [
+  // One year, this host only: the short link domain and any other subdomain
+  // decide their own. Browsers ignore HSTS over plain http, so local dev and
+  // the sandbox are unaffected.
+  { key: "Strict-Transport-Security", value: "max-age=31536000" },
   { key: "X-Frame-Options", value: "DENY" },
   { key: "X-Content-Type-Options", value: "nosniff" },
   { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
@@ -15,6 +19,7 @@ const nextConfig: NextConfig = {
     typedEnv: true,
   },
   output: "standalone",
+  poweredByHeader: false,
   allowedDevOrigins: process.env.SANDBOX_DEV_ORIGIN
     ? [process.env.SANDBOX_DEV_ORIGIN]
     : [],

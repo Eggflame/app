@@ -109,9 +109,8 @@ curl -sI http://app.eggflame.com/login
 Look for `Strict-Transport-Security`, `X-Content-Type-Options: nosniff`,
 `Referrer-Policy`, `Permissions-Policy`, `X-Frame-Options` and a
 `Content-Security-Policy`, and no `X-Powered-By`; `http://` should
-redirect to `https://`. Today the app sends the middle four only: no HSTS,
-no CSP, and `X-Powered-By: Next.js` (`poweredByHeader: false` removes
-it). HSTS and turning off `X-Powered-By` are small fixes. A CSP is a
+redirect to `https://`. `next.config.ts` sets all of these but the CSP
+(HSTS for one year, without `includeSubDomains`). A CSP is a
 change to propose in an issue, not to make in an audit: Stripe's hosted
 pages and Connect onboarding, the Scalar API reference and the Plate
 editor all need to keep working with it.

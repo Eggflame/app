@@ -26,7 +26,6 @@ import {
   SidebarHeader,
   SidebarMenu,
   SidebarMenuItem,
-  SidebarRail,
 } from "@/components/ui/sidebar";
 
 const navMain = [
@@ -113,7 +112,6 @@ export function AppSidebar({ notifications, ...props }: AppSidebarProps) {
           ))}
         </NavUser>
       </SidebarFooter>
-      <SidebarRail />
     </Sidebar>
   );
 }

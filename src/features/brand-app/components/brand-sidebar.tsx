@@ -17,7 +17,6 @@ import {
   SidebarMenuSub,
   SidebarMenuSubButton,
   SidebarMenuSubItem,
-  SidebarRail,
   useSidebar,
 } from "@/components/ui/sidebar";
 import { BrandThemeSwitch } from "./brand-theme-switch";
@@ -137,7 +136,6 @@ export function BrandSidebar({
           <BrandThemeSwitch />
         </NavUser>
       </SidebarFooter>
-      <SidebarRail />
     </Sidebar>
   );
 }

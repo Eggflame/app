@@ -76,6 +76,19 @@ function voidedStripeInvoice() {
 }
 
 describe("cancelCampaign", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    resolve(db.campaign.updateMany, { count: 1 });
+    resolve(db.invoice.delete, {});
+    resolve(db.invoice.update, {});
+    resolve(db.payout.deleteMany, { count: 0 });
+    resolve(db.payout.findMany, []);
+    resolve(stripe.invoices.del, {});
+    vi.mocked(stripe.invoices.voidInvoice).mockResolvedValue(
+      voidedStripeInvoice() as never,
+    );
+  });
+
   it("refuses an archived campaign before any Stripe or database write", async () => {
     setCampaign({
       archivedAt: new Date("2026-07-01"),
@@ -90,21 +103,6 @@ describe("cancelCampaign", () => {
     expect(stripe.invoices.voidInvoice).not.toHaveBeenCalled();
     expect(db.payout.deleteMany).not.toHaveBeenCalled();
     expect(db.campaign.updateMany).not.toHaveBeenCalled();
-  });
-});
-
-describe("cancelCampaign", () => {
-  beforeEach(() => {
-    vi.clearAllMocks();
-    resolve(db.campaign.updateMany, { count: 1 });
-    resolve(db.invoice.delete, {});
-    resolve(db.invoice.update, {});
-    resolve(db.payout.deleteMany, { count: 0 });
-    resolve(db.payout.findMany, []);
-    resolve(stripe.invoices.del, {});
-    vi.mocked(stripe.invoices.voidInvoice).mockResolvedValue(
-      voidedStripeInvoice() as never,
-    );
   });
 
   it("fails when the campaign does not exist", async () => {

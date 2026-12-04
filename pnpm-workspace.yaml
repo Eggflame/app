@@ -9,3 +9,11 @@ onlyBuiltDependencies:
   - mongodb-memory-server
   - msw
   - prisma
+
+# Security fixes for transitive dependencies whose parents pin a vulnerable
+# version. Remove each once its parent moves past it (Prisma 7, a Better Auth
+# release that drops the mysql2 peer).
+overrides:
+  '@prisma/config>effect': ^3.22.1
+  '@prisma/config>deepmerge-ts': ^8.0.2
+  'better-auth>mysql2': ^3.23.1

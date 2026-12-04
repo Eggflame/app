@@ -28,6 +28,7 @@ import type { ColumnDef } from "@/lib/table-features";
 import { cn } from "@/lib/utils";
 import { deriveOptimisticStatus, willAutoRelease } from "./derive-row-action";
 import { deliverableStatusPhrase, statusToneClass } from "./row-status";
+import { SectionLabel } from "./section-label";
 import { useSettlementActions } from "./settlement-actions-provider";
 import { type SelectionGate, selectColumn } from "./settlement-table";
 import { firstValidationMessage, validateDestination } from "./tracked-link";
@@ -274,9 +275,7 @@ function AddLinkCell({
             create.execute({ deliverableId, destinationUrl: trimmed });
           }}
         >
-          <h2 className="text-[11px] font-semibold uppercase tracking-[0.18em] text-muted-foreground">
-            Add short link
-          </h2>
+          <SectionLabel>Add short link</SectionLabel>
           <Input
             autoFocus
             type="text"

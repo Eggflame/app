@@ -64,7 +64,6 @@ vi.mock("@/components/ui/sidebar", () => ({
   SidebarMenuSubButton: ({ children }: { children: React.ReactNode }) => (
     <div>{children}</div>
   ),
-  SidebarRail: () => null,
 }));
 
 import { BrandSidebar } from "./brand-sidebar";

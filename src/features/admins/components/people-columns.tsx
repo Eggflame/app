@@ -2,12 +2,12 @@
 
 import { Text } from "lucide-react";
 import { DataTableColumnHeader } from "@/components/data-table/data-table-column-header";
+import { DateCell } from "@/components/shared/date-cell";
 import { Badge } from "@/components/ui/badge";
 import {
   InvitationActions,
   MemberActions,
 } from "@/features/admins/components/people-columns-actions";
-import { formatDate } from "@/lib/format";
 import type { ColumnDef } from "@/lib/table-features";
 import { getInitials } from "@/lib/utils";
 
@@ -115,13 +115,14 @@ export function createPeopleColumns(
       header: ({ column }) => (
         <DataTableColumnHeader column={column} label="Joined" />
       ),
-      cell: ({ row }) => (
-        <span className="text-muted-foreground text-sm">
-          {row.original.status === "invited"
-            ? `Invited ${formatDate(row.original.date)}`
-            : formatDate(row.original.date)}
-        </span>
-      ),
+      cell: ({ row }) =>
+        row.original.status === "invited" ? (
+          <span className="text-muted-foreground text-sm">
+            Invited <DateCell date={row.original.date} />
+          </span>
+        ) : (
+          <DateCell date={row.original.date} className="text-sm" />
+        ),
     },
     {
       id: "actions",

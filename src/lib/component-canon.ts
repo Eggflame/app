@@ -163,7 +163,6 @@ export const CANON_RULES: CanonRule[] = [
 // entirely once the checklist passes; do not add new entries here for code
 // written after the canon landed.
 export const CANON_EXCEPTIONS: Record<string, string[]> = {
-  "features/admins/components/people-columns.tsx": ["adhoc-date-in-columns"],
   "features/notifications/components/notification-bell-popover.tsx": [
     "hand-rolled-empty-state",
   ],

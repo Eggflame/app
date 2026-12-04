@@ -9,7 +9,9 @@ import {
 
 describe("buildChannelUrl", () => {
   it("rejects a plain handle that cannot form a valid host", () => {
-    expect(buildChannelUrl("substack", "\u{10800}\u08c8")).toBeNull();
+    // "<" is a forbidden host code point in the WHATWG URL spec, so every
+    // runtime rejects it (unlike IDNA edge cases, which vary by Node version).
+    expect(buildChannelUrl("substack", "a<b")).toBeNull();
   });
 
   it("builds the canonical URL for every known platform", () => {

@@ -25,6 +25,7 @@ import type { PublicationChannel } from "@/features/deliverables/publication";
 import { markDeliverablePublishedSchema } from "@/features/deliverables/schema";
 import { cn } from "@/lib/utils";
 import { EDITOR_CONTAINER_CLASS } from "./campaign-editor";
+import { SectionLabel } from "./section-label";
 import { firstValidationMessage } from "./tracked-link";
 
 export function validatePostUrl(value: string): string | null {
@@ -193,9 +194,7 @@ export function PostUrlForm({
     >
       {isEdit ? (
         <>
-          <h2 className="text-[11px] font-semibold uppercase tracking-[0.18em] text-muted-foreground">
-            Edit post URL
-          </h2>
+          <SectionLabel>Edit post URL</SectionLabel>
           {editField}
           {channelSelect}
           {message}
