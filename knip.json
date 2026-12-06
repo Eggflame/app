@@ -6,6 +6,7 @@
     "tests/sandbox/daemon.ts",
     "tests/sandbox/seed.ts",
     "tests/sandbox/flow.ts",
+    "tests/sandbox/clock.mjs",
     "tests/setup/seed-admin.ts",
     ".agents/skills/*/*.ts"
   ],

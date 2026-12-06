@@ -3,6 +3,12 @@ import { db } from "@/lib/prisma";
 import type { ChannelPlatform } from "../../generated/prisma/enums";
 import type { FakeStripeClient } from "../fakes";
 
+const inOrder = async <T>(tasks: (() => Promise<T>)[]): Promise<T[]> => {
+  const results: T[] = [];
+  for (const task of tasks) results.push(await task());
+  return results;
+};
+
 export const BRAND_DEMO_EMAIL = "maya@vectorbase.dev";
 export const BRAND_DEMO_PASSWORD = "HelloWorld123!";
 
@@ -187,32 +193,40 @@ export async function seedBrandDemo(
   });
 
   const [priya, jonas, elena, sofia, marcus, daniel, hana, luca] =
-    await Promise.all([
-      createCreatorWithChannels("Priya Raman", "priya-raman", [
-        { platform: "youtube", handle: "@priyaraman" },
-        { platform: "linkedin", handle: "priya-raman" },
-      ]),
-      createCreatorWithChannels("Jonas Weber", "jonas-weber", [
-        { platform: "substack", handle: "jonasweber" },
-      ]),
-      createCreatorWithChannels("Elena Costa", "elena-costa", [
-        { platform: "linkedin", handle: "elena-costa" },
-      ]),
-      createCreatorWithChannels("Sofia Lind", "sofia-lind", [
-        { platform: "youtube", handle: "@sofialind" },
-      ]),
-      createCreatorWithChannels("Marcus Lee", "marcus-lee", [
-        { platform: "youtube", handle: "@marcuslee" },
-      ]),
-      createCreatorWithChannels("Daniel Okafor", "daniel-okafor", [
-        { platform: "youtube", handle: "@danielokafor" },
-      ]),
-      createCreatorWithChannels("Hana Sato", "hana-sato", [
-        { platform: "youtube", handle: "@hanasato" },
-      ]),
-      createCreatorWithChannels("Luca Moretti", "luca-moretti", [
-        { platform: "linkedin", handle: "luca-moretti" },
-      ]),
+    await inOrder([
+      () =>
+        createCreatorWithChannels("Priya Raman", "priya-raman", [
+          { platform: "youtube", handle: "@priyaraman" },
+          { platform: "linkedin", handle: "priya-raman" },
+        ]),
+      () =>
+        createCreatorWithChannels("Jonas Weber", "jonas-weber", [
+          { platform: "substack", handle: "jonasweber" },
+        ]),
+      () =>
+        createCreatorWithChannels("Elena Costa", "elena-costa", [
+          { platform: "linkedin", handle: "elena-costa" },
+        ]),
+      () =>
+        createCreatorWithChannels("Sofia Lind", "sofia-lind", [
+          { platform: "youtube", handle: "@sofialind" },
+        ]),
+      () =>
+        createCreatorWithChannels("Marcus Lee", "marcus-lee", [
+          { platform: "youtube", handle: "@marcuslee" },
+        ]),
+      () =>
+        createCreatorWithChannels("Daniel Okafor", "daniel-okafor", [
+          { platform: "youtube", handle: "@danielokafor" },
+        ]),
+      () =>
+        createCreatorWithChannels("Hana Sato", "hana-sato", [
+          { platform: "youtube", handle: "@hanasato" },
+        ]),
+      () =>
+        createCreatorWithChannels("Luca Moretti", "luca-moretti", [
+          { platform: "linkedin", handle: "luca-moretti" },
+        ]),
     ]);
 
   const launchActivated = utcDayOffset(todayUtc, -18);
@@ -449,149 +463,160 @@ export async function seedBrandDemo(
     }
   }
 
-  const [webinarCampaign, betaCampaign, springCampaign] = await Promise.all([
-    db.campaign.create({
-      data: {
-        name: "Vector search webinar",
-        status: "completed",
-        currency: "EUR",
-        brandId: brand.id,
-        activatedAt: utcDayOffset(todayUtc, -90),
-        completedAt: utcDayOffset(todayUtc, -55),
-        targetDate: utcDayOffset(todayUtc, -90),
-      },
-    }),
-    db.campaign.create({
-      data: {
-        name: "Vectorbase Cloud beta",
-        status: "completed",
-        currency: "EUR",
-        brandId: brand.id,
-        activatedAt: utcDayOffset(todayUtc, -165),
-        completedAt: utcDayOffset(todayUtc, -130),
-        targetDate: utcDayOffset(todayUtc, -165),
-      },
-    }),
-    db.campaign.create({
-      data: {
-        name: "Spring newsletter placements",
-        status: "completed",
-        currency: "EUR",
-        brandId: brand.id,
-        activatedAt: utcDayOffset(todayUtc, -215),
-        completedAt: utcDayOffset(todayUtc, -180),
-        targetDate: utcDayOffset(todayUtc, -215),
-      },
-    }),
+  const [webinarCampaign, betaCampaign, springCampaign] = await inOrder([
+    () =>
+      db.campaign.create({
+        data: {
+          name: "Vector search webinar",
+          status: "completed",
+          currency: "EUR",
+          brandId: brand.id,
+          activatedAt: utcDayOffset(todayUtc, -90),
+          completedAt: utcDayOffset(todayUtc, -55),
+          targetDate: utcDayOffset(todayUtc, -90),
+        },
+      }),
+    () =>
+      db.campaign.create({
+        data: {
+          name: "Vectorbase Cloud beta",
+          status: "completed",
+          currency: "EUR",
+          brandId: brand.id,
+          activatedAt: utcDayOffset(todayUtc, -165),
+          completedAt: utcDayOffset(todayUtc, -130),
+          targetDate: utcDayOffset(todayUtc, -165),
+        },
+      }),
+    () =>
+      db.campaign.create({
+        data: {
+          name: "Spring newsletter placements",
+          status: "completed",
+          currency: "EUR",
+          brandId: brand.id,
+          activatedAt: utcDayOffset(todayUtc, -215),
+          completedAt: utcDayOffset(todayUtc, -180),
+          targetDate: utcDayOffset(todayUtc, -215),
+        },
+      }),
   ]);
 
   // Invoices: 1 open & overdue, 2 paid, 1 uncollectible
-  const [inOpen, inPaid1, inPaid2, inUncollectible] = await Promise.all([
-    stripe.seedInvoice({
-      customer: customerId,
-      amountCents: 1_850_000,
-      currency: "eur",
-      status: "open",
-      description: "Vectorbase 2.0 launch",
-    }),
-    stripe.seedInvoice({
-      customer: customerId,
-      amountCents: 640_000,
-      currency: "eur",
-      status: "paid",
-      description: "Vector search webinar",
-    }),
-    stripe.seedInvoice({
-      customer: customerId,
-      amountCents: 1_200_000,
-      currency: "eur",
-      status: "paid",
-      description: "Vectorbase Cloud beta",
-    }),
-    stripe.seedInvoice({
-      customer: customerId,
-      amountCents: 275_000,
-      currency: "eur",
-      status: "open",
-      description: "Spring newsletter placements",
-    }),
+  const [inOpen, inPaid1, inPaid2, inUncollectible] = await inOrder([
+    () =>
+      stripe.seedInvoice({
+        customer: customerId,
+        amountCents: 1_850_000,
+        currency: "eur",
+        status: "open",
+        description: "Vectorbase 2.0 launch",
+      }),
+    () =>
+      stripe.seedInvoice({
+        customer: customerId,
+        amountCents: 640_000,
+        currency: "eur",
+        status: "paid",
+        description: "Vector search webinar",
+      }),
+    () =>
+      stripe.seedInvoice({
+        customer: customerId,
+        amountCents: 1_200_000,
+        currency: "eur",
+        status: "paid",
+        description: "Vectorbase Cloud beta",
+      }),
+    () =>
+      stripe.seedInvoice({
+        customer: customerId,
+        amountCents: 275_000,
+        currency: "eur",
+        status: "open",
+        description: "Spring newsletter placements",
+      }),
   ]);
 
-  await Promise.all([
-    db.invoice.create({
-      data: {
-        stripeInvoiceId: inOpen,
-        brandId: brand.id,
-        campaignId: launchCampaign.id,
-        currency: "EUR",
-        stripeInvoiceNumber: "EF-0042",
-        stripeInvoiceStatus: "open",
-        stripeInvoiceAmountDue: 1_850_000,
-        stripeInvoiceAmountPaid: 0,
-        stripeInvoiceCurrency: "eur",
-        stripeInvoiceFinalizedAt: utcDayOffset(todayUtc, -18),
-        stripeInvoiceDueDate: utcDayOffset(todayUtc, -4),
-        stripeInvoiceHostedUrl: `https://fake.stripe.local/invoices/${inOpen}`,
-        stripeInvoicePdf: `https://fake.stripe.local/invoices/${inOpen}.pdf`,
-        stripeInvoiceDescription: "Vectorbase 2.0 launch",
-      },
-    }),
-    db.invoice.create({
-      data: {
-        stripeInvoiceId: inPaid1,
-        brandId: brand.id,
-        campaignId: webinarCampaign.id,
-        currency: "EUR",
-        stripeInvoiceNumber: "EF-0031",
-        stripeInvoiceStatus: "paid",
-        stripeInvoiceAmountDue: 640_000,
-        stripeInvoiceAmountPaid: 640_000,
-        stripeInvoiceCurrency: "eur",
-        stripeInvoiceFinalizedAt: utcDayOffset(todayUtc, -85),
-        stripeInvoiceDueDate: utcDayOffset(todayUtc, -55),
-        stripeInvoicePaidAt: utcDayOffset(todayUtc, -60),
-        stripeInvoiceHostedUrl: `https://fake.stripe.local/invoices/${inPaid1}`,
-        stripeInvoicePdf: `https://fake.stripe.local/invoices/${inPaid1}.pdf`,
-        stripeInvoiceDescription: "Vector search webinar",
-      },
-    }),
-    db.invoice.create({
-      data: {
-        stripeInvoiceId: inPaid2,
-        brandId: brand.id,
-        campaignId: betaCampaign.id,
-        currency: "EUR",
-        stripeInvoiceNumber: "EF-0024",
-        stripeInvoiceStatus: "paid",
-        stripeInvoiceAmountDue: 1_200_000,
-        stripeInvoiceAmountPaid: 1_200_000,
-        stripeInvoiceCurrency: "eur",
-        stripeInvoiceFinalizedAt: utcDayOffset(todayUtc, -162),
-        stripeInvoiceDueDate: utcDayOffset(todayUtc, -132),
-        stripeInvoicePaidAt: utcDayOffset(todayUtc, -135),
-        stripeInvoiceHostedUrl: `https://fake.stripe.local/invoices/${inPaid2}`,
-        stripeInvoicePdf: `https://fake.stripe.local/invoices/${inPaid2}.pdf`,
-        stripeInvoiceDescription: "Vectorbase Cloud beta",
-      },
-    }),
-    db.invoice.create({
-      data: {
-        stripeInvoiceId: inUncollectible,
-        brandId: brand.id,
-        campaignId: springCampaign.id,
-        currency: "EUR",
-        stripeInvoiceNumber: "EF-0019",
-        stripeInvoiceStatus: "uncollectible",
-        stripeInvoiceAmountDue: 275_000,
-        stripeInvoiceAmountPaid: 0,
-        stripeInvoiceCurrency: "eur",
-        stripeInvoiceFinalizedAt: utcDayOffset(todayUtc, -211),
-        stripeInvoiceDueDate: utcDayOffset(todayUtc, -181),
-        stripeInvoiceHostedUrl: `https://fake.stripe.local/invoices/${inUncollectible}`,
-        stripeInvoicePdf: `https://fake.stripe.local/invoices/${inUncollectible}.pdf`,
-        stripeInvoiceDescription: "Spring newsletter placements",
-      },
-    }),
+  await inOrder([
+    () =>
+      db.invoice.create({
+        data: {
+          stripeInvoiceId: inOpen,
+          brandId: brand.id,
+          campaignId: launchCampaign.id,
+          currency: "EUR",
+          stripeInvoiceNumber: "EF-0042",
+          stripeInvoiceStatus: "open",
+          stripeInvoiceAmountDue: 1_850_000,
+          stripeInvoiceAmountPaid: 0,
+          stripeInvoiceCurrency: "eur",
+          stripeInvoiceFinalizedAt: utcDayOffset(todayUtc, -18),
+          stripeInvoiceDueDate: utcDayOffset(todayUtc, -4),
+          stripeInvoiceHostedUrl: `https://fake.stripe.local/invoices/${inOpen}`,
+          stripeInvoicePdf: `https://fake.stripe.local/invoices/${inOpen}.pdf`,
+          stripeInvoiceDescription: "Vectorbase 2.0 launch",
+        },
+      }),
+    () =>
+      db.invoice.create({
+        data: {
+          stripeInvoiceId: inPaid1,
+          brandId: brand.id,
+          campaignId: webinarCampaign.id,
+          currency: "EUR",
+          stripeInvoiceNumber: "EF-0031",
+          stripeInvoiceStatus: "paid",
+          stripeInvoiceAmountDue: 640_000,
+          stripeInvoiceAmountPaid: 640_000,
+          stripeInvoiceCurrency: "eur",
+          stripeInvoiceFinalizedAt: utcDayOffset(todayUtc, -85),
+          stripeInvoiceDueDate: utcDayOffset(todayUtc, -55),
+          stripeInvoicePaidAt: utcDayOffset(todayUtc, -60),
+          stripeInvoiceHostedUrl: `https://fake.stripe.local/invoices/${inPaid1}`,
+          stripeInvoicePdf: `https://fake.stripe.local/invoices/${inPaid1}.pdf`,
+          stripeInvoiceDescription: "Vector search webinar",
+        },
+      }),
+    () =>
+      db.invoice.create({
+        data: {
+          stripeInvoiceId: inPaid2,
+          brandId: brand.id,
+          campaignId: betaCampaign.id,
+          currency: "EUR",
+          stripeInvoiceNumber: "EF-0024",
+          stripeInvoiceStatus: "paid",
+          stripeInvoiceAmountDue: 1_200_000,
+          stripeInvoiceAmountPaid: 1_200_000,
+          stripeInvoiceCurrency: "eur",
+          stripeInvoiceFinalizedAt: utcDayOffset(todayUtc, -162),
+          stripeInvoiceDueDate: utcDayOffset(todayUtc, -132),
+          stripeInvoicePaidAt: utcDayOffset(todayUtc, -135),
+          stripeInvoiceHostedUrl: `https://fake.stripe.local/invoices/${inPaid2}`,
+          stripeInvoicePdf: `https://fake.stripe.local/invoices/${inPaid2}.pdf`,
+          stripeInvoiceDescription: "Vectorbase Cloud beta",
+        },
+      }),
+    () =>
+      db.invoice.create({
+        data: {
+          stripeInvoiceId: inUncollectible,
+          brandId: brand.id,
+          campaignId: springCampaign.id,
+          currency: "EUR",
+          stripeInvoiceNumber: "EF-0019",
+          stripeInvoiceStatus: "uncollectible",
+          stripeInvoiceAmountDue: 275_000,
+          stripeInvoiceAmountPaid: 0,
+          stripeInvoiceCurrency: "eur",
+          stripeInvoiceFinalizedAt: utcDayOffset(todayUtc, -211),
+          stripeInvoiceDueDate: utcDayOffset(todayUtc, -181),
+          stripeInvoiceHostedUrl: `https://fake.stripe.local/invoices/${inUncollectible}`,
+          stripeInvoicePdf: `https://fake.stripe.local/invoices/${inUncollectible}.pdf`,
+          stripeInvoiceDescription: "Spring newsletter placements",
+        },
+      }),
   ]);
 
   return {

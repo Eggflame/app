@@ -17,7 +17,7 @@ const PlaceholderPropsContext = React.createContext<RichTextEditorProps | null>(
 function RichTextEditorPlaceholder() {
   const props = React.useContext(PlaceholderPropsContext);
   return (
-    <div>
+    <div aria-busy="true">
       <div
         className={cn(
           RICH_TEXT_FRAME_CLASS,

@@ -21,6 +21,8 @@ export type Theme = (typeof THEMES)[number];
 
 const demoSchema = z.object({
   baseUrl: z.string(),
+  now: z.string().nullish(),
+  seeded: z.object({ campaignId: z.string() }),
   personas: z.record(
     z.string(),
     z.object({ cookie: z.object({ name: z.string(), value: z.string() }) }),
@@ -34,8 +36,10 @@ export const readDemo = async (): Promise<Demo> =>
 
 export const launch = (): Promise<Browser> => chromium.launch();
 
+const TIMEZONE = "UTC";
+
 interface ContextOptions {
-  persona: string;
+  persona?: string;
   viewport: ViewportName;
   theme: Theme;
   recordTo?: string;
@@ -46,33 +50,34 @@ export const openContext = async (
   demo: Demo,
   { persona, viewport, theme, recordTo }: ContextOptions,
 ): Promise<BrowserContext> => {
-  const cookie = demo.personas[persona]?.cookie;
-  if (!cookie) throw new Error(`no persona "${persona}" in ${DEMO_FILE}`);
+  const cookie = persona && demo.personas[persona]?.cookie;
+  if (persona && !cookie) {
+    throw new Error(`no persona "${persona}" in ${DEMO_FILE}`);
+  }
 
   const context = await browser.newContext({
     baseURL: demo.baseUrl,
     viewport: VIEWPORTS[viewport],
     colorScheme: theme,
+    locale: "en-US",
+    timezoneId: TIMEZONE,
     reducedMotion: "reduce",
     recordVideo: recordTo
       ? { dir: recordTo, size: VIEWPORTS[viewport] }
       : undefined,
   });
   await context.addCookies([
-    { ...cookie, url: demo.baseUrl },
-    {
-      name: TIMEZONE_COOKIE_NAME,
-      value: Intl.DateTimeFormat().resolvedOptions().timeZone,
-      url: demo.baseUrl,
-    },
+    ...(cookie ? [{ ...cookie, url: demo.baseUrl }] : []),
+    { name: TIMEZONE_COOKIE_NAME, value: TIMEZONE, url: demo.baseUrl },
   ]);
+  if (demo.now) await context.clock.setFixedTime(demo.now);
   await context.addInitScript((value) => {
     localStorage.setItem("theme", value);
   }, theme);
   return context;
 };
 
-export const READY_EXPRESSION = `Object.keys(document.documentElement).some((key) => key.startsWith("__reactFiber$")) && !document.querySelector('div[hidden][id^="S:"], template[id^="B:"], template[id^="P:"], [data-slot="skeleton"]')`;
+export const READY_EXPRESSION = `Object.keys(document.documentElement).some((key) => key.startsWith("__reactFiber$")) && !document.querySelector('div[hidden][id^="S:"], template[id^="B:"], template[id^="P:"], [data-slot="skeleton"], [aria-busy="true"]')`;
 
 const HIDE_DEV_TOOLS = "nextjs-portal { display: none !important; }";
 

@@ -65,3 +65,78 @@ jobs:
                   path: playwright-report/
                   retention-days: 30
                   if-no-files-found: ignore
+
+    golden:
+        runs-on: ubuntu-24.04
+        timeout-minutes: 20
+        container: mcr.microsoft.com/playwright:v1.65.1-noble
+        env:
+            SANDBOX_NOW: "2026-03-02T15:00:00.000Z"
+            TZ: UTC
+        steps:
+            - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+            - run: git config --global --add safe.directory "$GITHUB_WORKSPACE"
+            - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+            - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+              with:
+                  node-version-file: .node-version
+                  cache: pnpm
+            - run: pnpm install --frozen-lockfile
+            - run: pnpm db:generate
+            - run: pnpm sandbox start
+            - run: pnpm exec playwright test -c playwright.golden.config.ts --update-snapshots=changed
+            - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+              if: ${{ !cancelled() }}
+              with:
+                  name: goldens
+                  path: tests/golden/screens/
+                  retention-days: 30
+                  if-no-files-found: ignore
+            - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+              if: ${{ !cancelled() }}
+              with:
+                  name: flow-video
+                  path: test-results/golden/**/flow.webm
+                  retention-days: 30
+                  if-no-files-found: ignore
+            - name: Fail when the goldens drift
+              run: |
+                  git add -A tests/golden/screens
+                  if ! git diff --cached --quiet -- tests/golden/screens; then
+                      git diff --cached --name-status -- tests/golden/screens
+                      echo "::error::The screens differ from the committed goldens. Check the images in the PR comment, then run: gh run download ${{ github.run_id }} -n goldens -D tests/golden/screens"
+                      exit 1
+                  fi
+            - if: ${{ failure() }}
+              run: tail -n 200 .sandbox/sandbox.log || true
+
+    golden-comment:
+        needs: golden
+        if: ${{ !cancelled() }}
+        runs-on: ubuntu-24.04
+        timeout-minutes: 5
+        permissions:
+            contents: read
+            pull-requests: write
+        env:
+            GH_TOKEN: ${{ github.token }}
+            GH_REPO: ${{ github.repository }}
+            BASE_SHA: ${{ github.event.pull_request.base.sha }}
+            PR: ${{ github.event.pull_request.number }}
+        steps:
+            - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+              with:
+                  fetch-depth: 0
+            - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+              with:
+                  name: goldens
+                  path: rendered
+            - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+              with:
+                  name: flow-video
+                  path: video
+            - name: Install gh 2.105
+              run: |
+                  curl -fsSL https://github.com/cli/cli/releases/download/v2.105.0/gh_2.105.0_linux_amd64.tar.gz | tar -xz -C "$RUNNER_TEMP"
+                  echo "$RUNNER_TEMP/gh_2.105.0_linux_amd64/bin" >> "$GITHUB_PATH"
+            - run: bash .github/scripts/golden-comment.sh

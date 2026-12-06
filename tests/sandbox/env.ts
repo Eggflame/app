@@ -8,6 +8,7 @@ import {
   SHORT_LINK_PORT,
   sandboxEnv,
 } from "../setup/sandbox";
+import { CLOCK_FILE } from "./paths";
 
 const OFFSET = PORT_BLOCK ? 10 : 100;
 const MONGO_OFFSET = PORT_BLOCK ? 10 : 1;
@@ -45,6 +46,7 @@ export const sandboxAppEnv: Record<string, string> = {
   STRIPE_API_BASE_URL: SANDBOX_FAKE_SERVICES_URL,
   SHORT_LINK_BASE_URL: SANDBOX_SHORT_LINK_BASE_URL,
   SANDBOX_DEV_ORIGIN: "127.0.0.1",
+  ...(process.env.SANDBOX_NOW && { NODE_OPTIONS: `--import ${CLOCK_FILE}` }),
 };
 
 // The fixture layer reads its targets from the E2E_* overrides at import time,

@@ -206,6 +206,22 @@ The `default` scenario in [`tests/sandbox/scenarios.ts`](../../tests/sandbox/sce
 
 Add a scenario only when a verification needs a starting state that `default` does not give. If it needs a seed that does not exist, add the seed to `tests/helpers` so the e2e suite can use it too.
 
+## Golden screens
+
+[`tests/golden/`](../../tests/golden) holds a PNG of each main screen at desktop and phone width, in light and dark, and one recorded admin flow. Only CI writes the PNGs: the `golden` job in `app-ci.yaml` runs in the `mcr.microsoft.com/playwright` image of the Playwright version in the lockfile, so the browser and the fonts stay the same. A local run on another OS gives other pixels.
+
+The job starts the sandbox with `SANDBOX_NOW` set. [`tests/sandbox/clock.mjs`](../../tests/sandbox/clock.mjs) then freezes `Date` in the app and the seed, the seed moves the dates that the database stamped to just before that time, and the browser clock, locale and timezone are fixed.
+
+When a screen changes, the job fails and the PR comment shows the images before and after. Commit the new images with the `gh run download` command in that comment. The `golden-approval.yaml` check then waits for the `golden-approved` label, and a later push that changes a golden removes it.
+
+To run it locally, for a quick check only. The flow changes the data, so run `pnpm sandbox reset` with the same `SANDBOX_NOW` before a second run.
+
+```bash
+pnpm sandbox stop
+SANDBOX_NOW=2026-03-02T15:00:00.000Z pnpm sandbox start
+pnpm exec playwright test -c playwright.golden.config.ts
+```
+
 ## Stripe contract tests
 
 The fake Stripe server and the unit mocks encode what we believe Stripe does. These tests check that belief against a real Stripe sandbox. They are slow, they need a key, and they are **not** part of `pnpm test`, `pnpm verify` or CI.

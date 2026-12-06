@@ -28,8 +28,8 @@ export const answers = async (url: string) => {
 };
 
 export const waitUntilAnswers = async (url: string, timeoutMs: number) => {
-  const deadline = Date.now() + timeoutMs;
-  while (Date.now() < deadline) {
+  const deadline = performance.now() + timeoutMs;
+  while (performance.now() < deadline) {
     if (await answers(url)) return;
     await delay(100);
   }

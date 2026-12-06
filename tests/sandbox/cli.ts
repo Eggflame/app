@@ -5,7 +5,14 @@ import path from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
 import { z } from "zod";
 import { open } from "./open";
-import { DEMO_FILE, LOG_FILE, PID_FILE, ROOT_DIR, SANDBOX_DIR } from "./paths";
+import {
+  CLOCK_FILE,
+  DEMO_FILE,
+  LOG_FILE,
+  PID_FILE,
+  ROOT_DIR,
+  SANDBOX_DIR,
+} from "./paths";
 import { answers, seedScenario } from "./process";
 
 const START_TIMEOUT_MS = 5 * 60_000;
@@ -53,7 +60,12 @@ const spawnDaemon = async () => {
   const logFd = openSync(LOG_FILE, "w");
   const daemon = spawn(
     process.execPath,
-    ["--import", "tsx", path.join(ROOT_DIR, "tests/sandbox/daemon.ts")],
+    [
+      ...(process.env.SANDBOX_NOW ? ["--import", CLOCK_FILE] : []),
+      "--import",
+      "tsx",
+      path.join(ROOT_DIR, "tests/sandbox/daemon.ts"),
+    ],
     { cwd: ROOT_DIR, detached: true, stdio: ["ignore", logFd, logFd] },
   );
   daemon.unref();

@@ -1,0 +1,52 @@
+name: Eggflame - Golden approval
+
+on:
+    pull_request:
+        types: [opened, synchronize, reopened, labeled, unlabeled]
+
+concurrency:
+    group: ${{ github.workflow }}-${{ github.ref }}
+    cancel-in-progress: true
+
+permissions:
+    contents: read
+
+jobs:
+    approval:
+        runs-on: ubuntu-24.04
+        timeout-minutes: 5
+        permissions:
+            contents: read
+            pull-requests: write
+        env:
+            GH_TOKEN: ${{ github.token }}
+            GH_REPO: ${{ github.repository }}
+            PR: ${{ github.event.pull_request.number }}
+            BASE_SHA: ${{ github.event.pull_request.base.sha }}
+            HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+            BEFORE_SHA: ${{ github.event.before }}
+            ACTION: ${{ github.event.action }}
+            APPROVED: ${{ contains(github.event.pull_request.labels.*.name, 'golden-approved') }}
+        steps:
+            - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+              with:
+                  fetch-depth: 0
+            - run: |
+                  approved=$APPROVED
+                  if [ "$ACTION" = synchronize ] && [ "$approved" = true ] \
+                      && ! git diff --quiet "$BEFORE_SHA" "$HEAD_SHA" -- tests/golden/screens; then
+                      gh pr edit "$PR" --remove-label golden-approved
+                      echo "A push changed the goldens after approval, so the label is removed."
+                      approved=false
+                  fi
+                  changed=$(git diff --name-only "$BASE_SHA...$HEAD_SHA" -- tests/golden/screens)
+                  if [ -z "$changed" ]; then
+                      echo "No golden changed."
+                      exit 0
+                  fi
+                  echo "$changed"
+                  if [ "$approved" != true ]; then
+                      echo "::error::This PR changes goldens. The owner checks the images in the PR comment and adds the golden-approved label."
+                      exit 1
+                  fi
+                  echo "The owner approved the golden changes."

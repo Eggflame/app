@@ -29,7 +29,7 @@ let fakes: FakeServices | undefined;
 let redirect: ChildProcess | undefined;
 let app: ChildProcess | undefined;
 let shuttingDown = false;
-let lastActivityAt = Date.now();
+let lastActivityAt = performance.now();
 
 const IDLE_MS = Number(process.env.SANDBOX_IDLE_MINUTES ?? 30) * 60_000;
 
@@ -107,7 +107,7 @@ const startApp = async () => {
   );
   for (const stream of [app.stdout, app.stderr]) {
     stream?.on("data", (chunk: Buffer) => {
-      lastActivityAt = Date.now();
+      lastActivityAt = performance.now();
       process.stdout.write(chunk);
     });
   }
@@ -117,7 +117,7 @@ const startApp = async () => {
 };
 
 const main = async () => {
-  const startedAt = Date.now();
+  const startedAt = performance.now();
 
   log(`starting fake external services on port ${SANDBOX_FAKE_PORT}`);
   fakes = await startFakeServices(SANDBOX_FAKE_PORT);
@@ -130,10 +130,10 @@ const main = async () => {
     }),
   ]);
 
-  log(`ready in ${Math.round((Date.now() - startedAt) / 1000)} s`);
+  log(`ready in ${Math.round((performance.now() - startedAt) / 1000)} s`);
 
   setInterval(() => {
-    if (Date.now() - lastActivityAt < IDLE_MS) return;
+    if (performance.now() - lastActivityAt < IDLE_MS) return;
     log("idle, stopping");
     void shutdown(0);
   }, 30_000).unref();
