@@ -1,0 +1,72 @@
+# Decisions
+
+Decisions that shaped the [roadmap](roadmap.md) or the product, newest
+first, with the reason for each. Decisions about how something works go in
+the domain notes ([domain/](domain/)); this file is for the order of the
+work and the choices behind it.
+
+Add an entry when the plan changes: what was decided, why, and what moved.
+
+## 2026-12-06: Agent visibility, with creators closing the gaps
+
+Eggflame will audit how visible a brand is in AI agents
+([agent-visibility-design.md](agent-visibility-design.md)). A scan of the
+market showed AI visibility tools are crowded, well funded and partly
+free, so an audit alone can't be sold. What few do is the loop: audit,
+creator campaigns aimed at the gaps, audit again, with the change tied to
+creator posts. Only Later does that under one roof, and nobody focuses on
+AI brands, Eggflame's customers.
+
+It comes in two versions. A first, limited one, quick to build and
+already useful, became step 2, right after the link tracking work and
+ahead of brand analytics: existing customers try it, and what they think
+decides how much follows. The full review system, which ties audits into
+campaign planning, became step 6, after the campaign work in the portal
+it builds on. The creator media kit moved to step 7. The design note's
+open questions are settled before each version starts. An LLM writes
+each brand's questions from research on its website and other material,
+and they go straight into the audit, which shows them with its results,
+so a first audit doesn't wait on anyone writing or reviewing questions.
+
+## 2026-12-06: Brands see cost and clicks per creator
+
+Brand analytics' cost per click ran into two rules: a brand sees no
+per-deliverable amounts, since they would reveal the platform fee
+([api.md](domain/api.md)), and click efficiency is never compared across
+channels ([tracked-links.md](domain/tracked-links.md)). We decided to be
+open with brands about clicks per creator, and to show cost per click
+based on what the brand pays for each creator, platform fee included.
+
+The brand sees each creator's cost in the app, as part of the campaign,
+with that creator's share of the fee included. The invoice keeps its one
+combined amount. Each creator's cost is their line item plus a share of
+the fee in proportion to the line items, which works for a percentage fee
+and a flat one alike, and the costs add up to the invoice before VAT.
+Cost per click uses the same amounts. The brand never sees the creator's
+own amount or the fee on its own.
+
+A brand can now tell which creators cost relatively more, and with a
+percentage fee work out the rate. That is accepted: creators are chosen on
+their performance, and a campaign's results are never fully predictable,
+so being open about cost and clicks per creator serves the brand better
+than hiding them.
+
+The "Cost per creator" item went into step 2, ahead of cost per click.
+The rules in `api.md` and `tracked-links.md` are rewritten when those
+items are built.
+
+## 2026-12-05: A roadmap from the product plan
+
+The product plan for the coming months became [roadmap.md](roadmap.md),
+as steps without dates: link tracking and the creator dashboard, brand
+analytics, contracts and legal, campaign work in the portal, and the
+creator media kit, with pricing and creator selection under "Later".
+
+Part of the plan is already built, so it is listed as done rather than as
+work: tracked links with daily clicks, the creator portal with campaigns,
+payouts and deadlines, and the brand portal with campaigns, the creators on
+them, clicks per post over time and billing details. The basic brand
+dashboard had nothing left, so it isn't a step.
+
+Cost per click per creator was left open, since it ran into two existing
+rules; settled the next day (above).

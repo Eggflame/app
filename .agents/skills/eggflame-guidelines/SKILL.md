@@ -102,7 +102,10 @@ visible change carries before-and-after evidence (`file-pr` skill).
 ## Tracking work in GitHub issues
 
 Bugs, features and chores are tracked as issues on `Eggflame/app`. How to
-write and split them is in the `file-issue` skill.
+write and split them is in the `file-issue` skill. `docs/roadmap.md` is the
+plan: the order of the work. The reasons for that order, and changes to
+it, go in `docs/decisions.md` as a dated entry. Issues hold the concrete
+work.
 
 - **Before starting work**, look for its issue (`gh issue list --search
   "<words>"`, or `--state all`). If there is none, open one, unless the
@@ -114,6 +117,17 @@ write and split them is in the `file-issue` skill.
   in the PR.
 - **PRs close their issue:** put `Closes #N` in the PR description (one
   line per issue) so merging closes it.
+- **Roadmap items and issues:** when an issue is opened for a roadmap item,
+  add its number to the item (`- [ ] **Media kit.** (#N) …`). Tick the item
+  when the issue closes. Only open issues for roadmap items that are about
+  to be worked on, not the whole list in advance.
+- **Finishing a roadmap item:** tick it in the PR that finishes it and
+  shrink it to one line with the PR numbers. The details belong in the PR
+  and the domain notes (`docs/domain/`); a follow-up the item mentioned
+  becomes an open item or an issue.
+- **The plan changes:** reordering, adding or dropping roadmap items comes
+  with an entry in `docs/decisions.md`: what was decided, why, and what
+  moved.
 - **The repository is private, the data is not ours.** Issues and PRs
   must not contain real data: no real brand or creator names, email
   addresses, bank or tax details, invoice amounts, Stripe ids, tokens or

@@ -22,5 +22,8 @@ Eggflame is an influencer marketing agency for brands in AI, data, and software.
 
 ## Related Documentation
 
+- [`roadmap.md`](./roadmap.md): the order of the work.
+- [`decisions.md`](./decisions.md): why the roadmap is in that order, and when it changed, newest first.
+- [`agent-visibility-design.md`](./agent-visibility-design.md): agent visibility audits, being designed.
 - [`GLOSSARY.md`](./GLOSSARY.md): canonical domain terms and banned synonyms.
 - [`domain/`](./domain/): domain rules and lifecycles ([`billing.md`](./domain/billing.md), [`campaigns.md`](./domain/campaigns.md), [`self-billed-invoices.md`](./domain/self-billed-invoices.md), [`stripe-connect.md`](./domain/stripe-connect.md), [`tracked-links.md`](./domain/tracked-links.md), [`api.md`](./domain/api.md)).

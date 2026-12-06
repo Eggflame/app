@@ -21,6 +21,8 @@ Internal operations console (`/admin`) and creator portal (`/creator`) for Eggfl
 ## Documentation
 
 - [`docs/PRODUCT.md`](./docs/PRODUCT.md): product purpose, principles, and scope boundaries.
+- [`docs/roadmap.md`](./docs/roadmap.md): the order of the work, and [`docs/decisions.md`](./docs/decisions.md): the reasons for it.
+- [`docs/agent-visibility-design.md`](./docs/agent-visibility-design.md): agent visibility audits, being designed.
 - [`docs/GLOSSARY.md`](./docs/GLOSSARY.md): canonical domain terminology and banned synonyms.
 - [`docs/domain/`](./docs/domain/): domain decisions, lifecycles, and invariants:
   - [`billing.md`](./docs/domain/billing.md)
