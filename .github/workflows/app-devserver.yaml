@@ -32,6 +32,7 @@ jobs:
         secrets: inherit
         with:
             service: devserver
+            flags: "--service-account=run-app-dev@eggflame.iam.gserviceaccount.com"
             env_vars: |
                 NODE_ENV=development
                 BETTER_AUTH_URL=https://app-dev.eggflame.com
@@ -40,7 +41,7 @@ jobs:
                 SHORT_LINK_BASE_URL=https://go-dev.eggflame.com
             secrets: |
                 DATABASE_URL=projects/431240483292/secrets/DEV_MONGODB_DATABASE_URI:latest
-                BETTER_AUTH_SECRET=projects/431240483292/secrets/BETTER_AUTH_SECRET:latest
+                BETTER_AUTH_SECRET=projects/431240483292/secrets/DEV_BETTER_AUTH_SECRET:latest
                 STRIPE_API_KEY=projects/431240483292/secrets/SANDBOX_STRIPE_API_KEY:latest
                 STRIPE_PLATFORM_WEBHOOK_SECRET=projects/431240483292/secrets/SANDBOX_STRIPE_WEBHOOK_SECRET:latest
                 STRIPE_CONNECT_WEBHOOK_SECRET=projects/431240483292/secrets/SANDBOX_STRIPE_CONNECT_WEBHOOK_SECRET:latest
