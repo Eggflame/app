@@ -1,6 +1,6 @@
 "use client";
 
-import { format, parseISO } from "date-fns";
+import { format, isValid, parseISO } from "date-fns";
 import { CalendarIcon, XIcon } from "lucide-react";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
@@ -43,7 +43,8 @@ export function DatePicker({
 }: DatePickerProps) {
   const [open, setOpen] = useState(false);
   const locale = useClientLocale();
-  const date = value ? parseISO(value) : undefined;
+  const parsed = parseISO(value);
+  const date = isValid(parsed) ? parsed : undefined;
   const showClear = clearable && value !== "";
 
   return (

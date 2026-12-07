@@ -18,6 +18,10 @@ describe("DatePicker", () => {
     expect(render({ placeholder: "No deadline" })).toContain("No deadline");
   });
 
+  it("shows the placeholder for a value that is not a date", () => {
+    expect(render({ value: "nope" })).toContain("Pick a date");
+  });
+
   it("is a labelled button that announces its date, not a native date input", () => {
     const html = render({ value: "2026-12-17" });
     expect(html).toContain('<button type="button" id="deadline"');
