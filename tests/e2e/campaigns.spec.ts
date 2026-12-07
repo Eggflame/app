@@ -155,6 +155,34 @@ test.describe("campaign lifecycle", () => {
     expect(await stripe.requestCount(STRIPE_ROUTES.sendInvoice)).toBe(1);
   });
 
+  test("blocks activation when a creator has no Stripe account", async ({
+    page,
+    stripe,
+  }) => {
+    const customerId = await stripe.seedCustomer();
+    const brand = await seedBrand({ stripeCustomerId: customerId });
+    const creator = await seedCreator();
+    const campaign = await seedCampaign(brand.brandId, [
+      { creatorId: creator.creatorId },
+    ]);
+
+    await activateThroughUi(page, campaign.campaignId);
+    await expectToast(
+      page,
+      `Creator "${creator.name}" does not have a Stripe account`,
+    );
+
+    const unchanged = await prisma.campaign.findUniqueOrThrow({
+      where: { id: campaign.campaignId },
+    });
+    expect(unchanged.status).toBe("draft");
+    expect(
+      await prisma.invoice.count({
+        where: { campaignId: campaign.campaignId },
+      }),
+    ).toBe(0);
+  });
+
   test("cancels an active campaign, voiding the open invoice and removing payouts", async ({
     page,
     stripe,

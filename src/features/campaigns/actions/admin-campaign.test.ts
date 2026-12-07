@@ -332,6 +332,33 @@ describe("adminCreateCampaignAction", () => {
     });
   });
 
+  it("converts line items and the platform fee to cents on create", async () => {
+    await adminCreateCampaignAction({
+      brandId: "brd_1",
+      name: "Spring Drop",
+      platformFeeAmount: 12.5,
+      lineItems: [{ amount: 100, creatorId: "crt_1", description: "Reel" }],
+    });
+
+    expect(db.campaign.create).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({
+          platformFeeAmount: 1250,
+          lineItems: {
+            create: [
+              {
+                description: "Reel",
+                amount: 10_000,
+                creatorId: "crt_1",
+                deliverable: { create: { description: "" } },
+              },
+            ],
+          },
+        }),
+      }),
+    );
+  });
+
   it("recomputes the platform fee from the percentage and the line items", async () => {
     await adminCreateCampaignAction({
       brandId: "brd_1",
