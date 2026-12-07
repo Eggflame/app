@@ -79,7 +79,12 @@ export default function Loading() {
                         mobileSize: 112,
                         right: true,
                       },
-                      { label: "Status", size: 200, right: true },
+                      {
+                        label: "Status",
+                        size: 200,
+                        right: true,
+                        hideOnMobile: true,
+                      },
                       { size: 48 },
                     ]}
                   />
