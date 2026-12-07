@@ -573,16 +573,19 @@ describe("getRecentCampaigns", () => {
 });
 
 describe("setCampaignArchivedAt", () => {
-  it("writes the archivedAt timestamp", async () => {
+  it("writes the stamp only while the campaign is not archived", async () => {
     const archivedAt = new Date("2026-11-05T09:00:00.000Z");
-    resolve(db.campaign.update, { id: "cmp_1", archivedAt });
+    resolve(db.campaign.updateMany, { count: 1 });
 
-    await setCampaignArchivedAt("cmp_1", archivedAt);
+    expect(await setCampaignArchivedAt("cmp_1", archivedAt)).toBe(1);
 
-    expect(db.campaign.update).toHaveBeenCalledWith({
-      where: { id: "cmp_1" },
+    expect(db.campaign.updateMany).toHaveBeenCalledWith({
+      where: {
+        id: "cmp_1",
+        status: { not: "draft" },
+        ...notArchivedCampaign,
+      },
       data: { archivedAt },
-      select: { id: true, archivedAt: true },
     });
   });
 });

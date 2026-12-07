@@ -184,6 +184,7 @@ function setup() {
     }) as never)
     .mockRejectedValueOnce(payoutIndexViolation());
   resolve(db.selfBilledInvoice.update, draftRow);
+  resolve(db.deliverable.updateMany, { count: 1 });
 }
 
 function idempotencyKeys(fn: unknown) {

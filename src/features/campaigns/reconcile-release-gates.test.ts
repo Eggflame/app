@@ -45,6 +45,7 @@ vi.mock("@/features/notifications/admin", () => ({
 }));
 
 vi.mock("@/lib/logger");
+vi.mock("@/lib/prisma");
 
 import {
   flipCampaignStatus,
@@ -60,6 +61,7 @@ import {
 } from "@/features/payouts/settlement";
 import { createStripeTransfer } from "@/features/payouts/stripe";
 import { issueForPayout } from "@/features/self-billed-invoices/issue-for-payout";
+import { db } from "@/lib/prisma";
 import { resolve } from "@/test/helpers";
 
 function payoutForRelease(campaign: {
@@ -109,6 +111,7 @@ function setup(campaign: { status: string; archivedAt: Date | null }) {
     ],
   });
   resolve(getPaidInvoiceForCampaign, { id: "inv_1" });
+  resolve(db.deliverable.updateMany, { count: 1 });
   resolve(getPayoutForRelease, payoutForRelease(campaign));
   resolve(flipCampaignStatus, 1);
   resolve(getCreatorStripeAccount, {
