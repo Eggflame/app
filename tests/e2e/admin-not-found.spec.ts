@@ -45,3 +45,40 @@ for (const id of [MISSING, "not-an-id"]) {
     await expect(page).toHaveURL(new RegExp(`/admin/campaigns/${campaignId}$`));
   });
 }
+
+const crumbCases = [
+  ["a missing campaign's deliverables", MISSING, "", ["Not found"]],
+  [
+    "a missing campaign's deliverable",
+    MISSING,
+    "/eeeeeeeeeeeeeeeeeeeeeeee",
+    ["Not found", "Deliverable"],
+  ],
+  [
+    "a missing deliverable",
+    null,
+    "/eeeeeeeeeeeeeeeeeeeeeeee",
+    ["Campaign", "Not found"],
+  ],
+] as const;
+
+for (const [name, missingCampaign, rest, crumbs] of crumbCases) {
+  test(`the breadcrumb of ${name} says what is missing`, async ({ page }) => {
+    let campaignId: string | null = missingCampaign;
+    if (!campaignId) {
+      const { brandId } = await seedBrand();
+      ({ campaignId } = await seedCampaign(brandId, []));
+    }
+    const response = await page.goto(
+      `/admin/campaigns/${campaignId}/deliverables${rest}`,
+    );
+    expect(response?.status()).toBe(404);
+
+    await expect(
+      page
+        .getByRole("navigation", { name: "breadcrumb" })
+        .getByRole("listitem")
+        .filter({ hasNot: page.locator("svg") }),
+    ).toHaveText(["Home", "Campaigns", ...crumbs]);
+  });
+}
