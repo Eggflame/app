@@ -32,6 +32,10 @@ async function payInvoiceAndDeliverWebhook(
   );
 }
 
+function releaseStatus(page: Page): Locator {
+  return page.locator("#payout-release-status").getByRole("listitem");
+}
+
 async function approveDeliverableViaCampaignPage(
   page: Page,
   campaignId: string,
@@ -114,9 +118,10 @@ test.describe("payout release", () => {
     const scenario = await seedPayoutScenario(stripe);
 
     await page.goto(`/admin/payouts/${scenario.payoutId}`);
-    await expect(
-      page.getByRole("main").getByText("Waiting on brand invoice payment."),
-    ).toBeVisible();
+    await expect(releaseStatus(page)).toHaveText([
+      "Approve the deliverable before releasing this payout",
+      "Invoice must be paid first",
+    ]);
     await expect(page.getByRole("button", { name: /^Release/ })).toBeDisabled();
 
     await approveDeliverableViaCampaignPage(
@@ -134,9 +139,9 @@ test.describe("payout release", () => {
       .toBe("approved");
 
     await page.goto(`/admin/payouts/${scenario.payoutId}`);
-    await expect(
-      page.getByRole("main").getByText("Waiting on brand invoice payment."),
-    ).toBeVisible();
+    await expect(releaseStatus(page)).toHaveText([
+      "Invoice must be paid first",
+    ]);
     await expect(
       page.getByRole("button", { name: "Release anyway" }),
     ).toBeEnabled();
@@ -449,13 +454,42 @@ test.describe("payout release", () => {
     const scenario = await seedPayoutScenario(stripe);
 
     await page.goto(`/admin/payouts/${scenario.payoutId}`);
-    await expect(
-      page.getByRole("main").getByText("Waiting on brand invoice payment."),
-    ).toBeVisible();
+    await expect(releaseStatus(page)).toHaveText([
+      "Approve the deliverable before releasing this payout",
+      "Invoice must be paid first",
+    ]);
     await expect(
       page.getByRole("button", { name: "Release anyway" }),
     ).toHaveCount(0);
   });
+
+  for (const viewport of [
+    { width: 1440, height: 900 },
+    { width: 375, height: 667 },
+  ]) {
+    test(`keeps the release button next to its blockers at ${viewport.width}px`, async ({
+      page,
+      stripe,
+    }) => {
+      const scenario = await seedPayoutScenario(stripe);
+      await page.setViewportSize(viewport);
+
+      await page.goto(`/admin/payouts/${scenario.payoutId}`);
+      const release = page.getByRole("button", { name: /^Release/ });
+      await expect(release).toBeDisabled();
+      await expect(release).toHaveAccessibleDescription(
+        "Approve the deliverable before releasing this payout Invoice must be paid first",
+      );
+
+      const status = await page.locator("#payout-release-status").boundingBox();
+      const button = await release.boundingBox();
+      expect(status).not.toBeNull();
+      expect(button).not.toBeNull();
+      if (!status || !button) return;
+      expect(button.x - (status.x + status.width)).toBeLessThanOrEqual(24);
+      expect(button.x + button.width).toBeLessThanOrEqual(viewport.width);
+    });
+  }
 
   test("refuses release when the creator account is unverified on Stripe", async ({
     page,

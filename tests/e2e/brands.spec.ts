@@ -2,7 +2,7 @@ import type { Page } from "@playwright/test";
 import { STRIPE_ROUTES } from "../fakes";
 import { expect, test } from "../fixtures";
 import { prisma } from "../helpers/db";
-import { seedBrand, uniqueSuffix } from "../helpers/seed";
+import { seedBrand, seedPayoutScenario, uniqueSuffix } from "../helpers/seed";
 import { clearEditor, expectToast, selectComboboxOption } from "../helpers/ui";
 
 async function createBrandThroughForm(
@@ -118,5 +118,24 @@ test.describe("brand internal notes", () => {
 
     await page.reload();
     await expect(editor).toContainText(noteText);
+  });
+});
+
+test.describe("brand deletion", () => {
+  test("shows why Delete brand is disabled without hover", async ({
+    page,
+    stripe,
+  }) => {
+    const { brand } = await seedPayoutScenario(stripe);
+
+    await page.goto(`/admin/brands/${brand.brandId}`);
+    const remove = page.getByRole("button", { name: "Delete brand" });
+    await expect(remove).toBeDisabled();
+    await expect(
+      page.getByText("Has 1 active/completed campaign"),
+    ).toBeVisible();
+    await expect(remove).toHaveAccessibleDescription(
+      "Has 1 active/completed campaign",
+    );
   });
 });
