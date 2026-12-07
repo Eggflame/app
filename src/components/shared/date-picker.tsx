@@ -2,7 +2,7 @@
 
 import { format, isValid, parseISO } from "date-fns";
 import { CalendarIcon, XIcon } from "lucide-react";
-import { useRef, useState } from "react";
+import { type FocusEvent, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Calendar } from "@/components/ui/calendar";
 import {
@@ -43,13 +43,26 @@ export function DatePicker({
 }: DatePickerProps) {
   const [open, setOpen] = useState(false);
   const triggerRef = useRef<HTMLButtonElement>(null);
+  const contentRef = useRef<HTMLDivElement>(null);
   const locale = useClientLocale();
   const parsed = parseISO(value);
   const date = isValid(parsed) ? parsed : undefined;
   const showClear = clearable && value !== "";
 
+  function handleBlur(event: FocusEvent<HTMLDivElement>) {
+    const next = event.relatedTarget;
+    if (event.currentTarget.contains(next)) return;
+    if (contentRef.current?.contains(next)) return;
+    onBlur?.();
+  }
+
   return (
-    <div data-slot="date-picker" className={cn("relative", className)}>
+    // biome-ignore lint/a11y/noStaticElementInteractions: the wrapper only listens for focus leaving its controls, the portalled calendar included
+    <div
+      data-slot="date-picker"
+      className={cn("relative", className)}
+      onBlur={handleBlur}
+    >
       <Popover open={open} onOpenChange={setOpen}>
         <PopoverTrigger asChild>
           <button
@@ -58,7 +71,6 @@ export function DatePicker({
             id={id}
             aria-describedby={`${id}-value`}
             aria-invalid={ariaInvalid}
-            onBlur={onBlur}
             className={cn(
               "flex h-(--control-height) w-full items-center gap-2 rounded-md border border-input bg-transparent px-2.5 text-left text-base shadow-xs outline-none transition-[color,box-shadow] md:text-sm dark:bg-input/11",
               "focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/50",
@@ -81,7 +93,7 @@ export function DatePicker({
             </span>
           </button>
         </PopoverTrigger>
-        <PopoverContent align="start" className="w-auto p-0">
+        <PopoverContent ref={contentRef} align="start" className="w-auto p-0">
           <Calendar
             mode="single"
             autoFocus
