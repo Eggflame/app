@@ -68,9 +68,14 @@ async function layoutProblems(
           `a table is ${table.offsetWidth}px wide in a ${box.clientWidth}px box`,
         );
       }
-      for (const th of table.querySelectorAll<HTMLElement>("thead th *")) {
-        if (th.children.length > 0 || !th.offsetParent) continue;
-        if (th.scrollWidth > th.clientWidth + 1) {
+      for (const th of table.querySelectorAll<HTMLElement>("thead th")) {
+        if (!th.offsetParent) continue;
+        const clipped = [th, ...th.querySelectorAll<HTMLElement>("*")].some(
+          (el) =>
+            (el === th || getComputedStyle(el).textOverflow === "ellipsis") &&
+            el.scrollWidth > el.clientWidth + 1,
+        );
+        if (clipped) {
           problems.push(`the "${th.textContent?.trim()}" header is cut off`);
         }
       }
