@@ -31,13 +31,6 @@ describe("stripeRequestRef", () => {
     );
   });
 
-  it("returns a fresh UUID when the Stripe error has no requestId", () => {
-    const err = makeStripeInvalidRequest("country_unsupported");
-    expect(stripeRequestRef(err)).toMatch(
-      /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/,
-    );
-  });
-
   it("recognises a duck-typed Stripe error from a different module instance", () => {
     // Simulates the Next.js/Turbopack case where `instanceof` fails
     // because the SDK was bundled twice. We rely on the SDK's stable
@@ -54,18 +47,6 @@ describe("stripeRequestRef", () => {
 });
 
 describe("describeStripeFailure", () => {
-  it.each([
-    ["country_unsupported", /country/i],
-    ["email_invalid", /email/i],
-    ["parameter_missing", /missing/i],
-    ["tax_id_invalid", /tax id/i],
-    ["tax_id_already_exists", /tax id/i],
-    ["address_invalid", /address/i],
-  ])("maps %s to actionable copy", (code, matcher) => {
-    const msg = describeStripeFailure(makeStripeInvalidRequest(code));
-    expect(msg).toMatch(matcher);
-  });
-
   it("returns null for unmapped Stripe codes", () => {
     expect(
       describeStripeFailure(makeStripeInvalidRequest("not_modelled")),

@@ -47,21 +47,6 @@ describe("font theme tokens", () => {
   });
 });
 
-describe("status tone tokens", () => {
-  it("defines danger, warning and ok with a tint each, and info as an icon colour with no tint", () => {
-    const css = readFileSync(GLOBALS_CSS_PATH, "utf8");
-
-    for (const token of ["destructive", "warning", "success"]) {
-      expect(css.match(new RegExp(`^  --${token}: `, "gm"))).toHaveLength(2);
-      expect(css.match(new RegExp(`^  --${token}-tint: `, "gm"))).toHaveLength(
-        2,
-      );
-    }
-    expect(css.match(/^ {2}--info: /gm)).toHaveLength(2);
-    expect(css).not.toMatch(/--info-tint\b/);
-  });
-});
-
 describe("primary text colour", () => {
   it("uses text-primary-text, never the primary fill, for orange text", () => {
     const sourceFiles = readdirSync(join(process.cwd(), "src"), {

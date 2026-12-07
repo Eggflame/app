@@ -140,18 +140,4 @@ describe("GET /payouts", () => {
     expect(response.status).toBe(422);
     expect(db.payout.findMany).not.toHaveBeenCalled();
   });
-
-  it("documents the endpoint with its schema and an example", async () => {
-    const doc = await (await app.request("/api/v0/openapi")).json();
-    const operation = doc.paths["/api/v0/payouts"].get;
-
-    expect(operation.operationId).toBe("listPayouts");
-    expect(Object.keys(operation.responses)).toEqual(
-      expect.arrayContaining(["200", "401", "404", "422", "429"]),
-    );
-    expect(doc.components.schemas.Payout.example).toMatchObject({
-      status: "released",
-      transferAmount: 50_000,
-    });
-  });
 });

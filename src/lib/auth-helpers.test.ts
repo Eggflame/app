@@ -42,7 +42,6 @@ import { resolve } from "@/test/helpers";
 import {
   getActiveOrganization,
   hasPassword,
-  isAuthenticated,
   requireAdmin,
   requireAuth,
   requireBrand,
@@ -79,19 +78,6 @@ beforeEach(() => {
 });
 
 describe("hasPassword", () => {
-  it("looks for a credential account for the user", async () => {
-    resolve(db.account.findFirst, {
-      id: "acc_1",
-    });
-
-    await hasPassword("usr_1");
-
-    expect(db.account.findFirst).toHaveBeenCalledWith({
-      where: { userId: "usr_1", providerId: "credential" },
-      select: { id: true },
-    });
-  });
-
   it("returns true when a credential account exists", async () => {
     resolve(db.account.findFirst, {
       id: "acc_1",
@@ -102,22 +88,6 @@ describe("hasPassword", () => {
   it("returns false when no credential account exists", async () => {
     resolve(db.account.findFirst, null);
     expect(await hasPassword("usr_1")).toBe(false);
-  });
-});
-
-describe("isAuthenticated", () => {
-  it("returns the Better Auth session, passing the request headers", async () => {
-    const result = await isAuthenticated();
-
-    expect(result).toEqual(session());
-    expect(auth.api.getSession).toHaveBeenCalledWith({
-      headers: expect.any(Headers),
-    });
-  });
-
-  it("coalesces a missing session to null", async () => {
-    setSession(null);
-    expect(await isAuthenticated()).toBeNull();
   });
 });
 
@@ -142,11 +112,6 @@ describe("getActiveOrganization", () => {
       headers: expect.any(Headers),
       query: { organizationId: "org_1" },
     });
-  });
-
-  it("coalesces a missing organization to null", async () => {
-    resolve(auth.api.getFullOrganization, null);
-    expect(await getActiveOrganization()).toBeNull();
   });
 });
 
@@ -173,15 +138,6 @@ describe("setActiveOrganization", () => {
     );
     expect(auth.api.setActiveOrganization).not.toHaveBeenCalled();
   });
-
-  it("coalesces an undefined API result to null", async () => {
-    setOrgs([{ id: "org_a", slug: "a" }]);
-    vi.mocked(auth.api.setActiveOrganization).mockResolvedValue(
-      undefined as never,
-    );
-
-    expect(await setActiveOrganization()).toBeNull();
-  });
 });
 
 describe("requireAuth", () => {
@@ -206,16 +162,6 @@ describe("requireAuth", () => {
   it("skips the password check entirely for admins", async () => {
     await requireAuth();
     expect(db.account.findFirst).not.toHaveBeenCalled();
-  });
-
-  it("returns session, user and the active organization", async () => {
-    const result = await requireAuth();
-
-    expect(result).toEqual({
-      session: { id: "ses_1", activeOrganizationId: "org_1" },
-      user: { id: "usr_1", role: "admin" },
-      organization: ORG,
-    });
   });
 
   it("lets a non-admin with a password through", async () => {

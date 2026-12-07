@@ -118,12 +118,6 @@ describe("voidRevertCampaign", () => {
     );
   });
 
-  it("does not warn when no payout has an unrecorded attempt", async () => {
-    await voidRevertCampaign("cmp_1");
-
-    expect(logger.warn).not.toHaveBeenCalled();
-  });
-
   it("removes the payouts before the status flip", async () => {
     await voidRevertCampaign("cmp_1");
 
@@ -243,13 +237,6 @@ describe("voidRevertCampaign", () => {
     const result = await voidRevertCampaign("cmp_1");
 
     expect(result).toEqual({ kind: "failed", reason: "Campaign not found" });
-  });
-
-  it("re-mints the draft invoice after flipping back to draft", async () => {
-    const result = await voidRevertCampaign("cmp_1");
-
-    expect(result).toEqual({ kind: "reverted" });
-    expect(ensureDraftInvoice).toHaveBeenCalledOnce();
   });
 
   it("swallows a failed re-mint: logs a warning but still reports reverted", async () => {

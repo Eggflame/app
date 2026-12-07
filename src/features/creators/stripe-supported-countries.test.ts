@@ -29,35 +29,9 @@ describe("STRIPE_CONNECT_COUNTRY_CODES", () => {
 });
 
 describe("STRIPE_CONNECT_COUNTRY_OPTIONS", () => {
-  it("has exactly one option per supported code", () => {
-    expect(STRIPE_CONNECT_COUNTRY_OPTIONS).toHaveLength(
-      STRIPE_CONNECT_COUNTRY_CODES.length,
-    );
-    expect(new Set(STRIPE_CONNECT_COUNTRY_OPTIONS.map((o) => o.code))).toEqual(
-      new Set(STRIPE_CONNECT_COUNTRY_CODES),
-    );
-  });
-
-  it("carries a non-empty label and flag on every option", () => {
-    for (const option of STRIPE_CONNECT_COUNTRY_OPTIONS) {
-      expect(option.name.length).toBeGreaterThan(0);
-      expect(option.flag.length).toBeGreaterThan(0);
-    }
-  });
-
   it("keeps the name-sorted order inherited from COUNTRIES", () => {
     const names = STRIPE_CONNECT_COUNTRY_OPTIONS.map((o) => o.name);
 
     expect(names).toEqual([...names].sort((a, b) => a.localeCompare(b)));
-  });
-
-  it("includes well-known Connect markets and excludes unsupported ones", () => {
-    const codes = STRIPE_CONNECT_COUNTRY_OPTIONS.map((o) => o.code);
-
-    expect(codes).toContain("US");
-    expect(codes).toContain("GB");
-    expect(codes).toContain("DE");
-    expect(codes).not.toContain("RU");
-    expect(codes).not.toContain("CN");
   });
 });

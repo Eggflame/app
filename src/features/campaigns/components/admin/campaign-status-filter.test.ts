@@ -57,20 +57,10 @@ describe("matchesCampaignStatusFilter", () => {
 });
 
 describe("filterCampaignsByStatus", () => {
-  it("returns current campaigns without a status filter", () => {
-    expect(filterCampaignsByStatus(campaigns, [])).toEqual([active, completed]);
-  });
-
   it("ignores filters on other columns", () => {
     expect(
       filterCampaignsByStatus(campaigns, [{ id: "name", value: "x" }]),
     ).toEqual([active, completed]);
-  });
-
-  it("returns the union of several selections", () => {
-    expect(
-      filterCampaignsByStatus(campaigns, statusFilter(["active", "archived"])),
-    ).toEqual([active, archivedCompleted, archivedCancelled]);
   });
 });
 

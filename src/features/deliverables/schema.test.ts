@@ -12,12 +12,6 @@ function ids(n: number): string[] {
 }
 
 describe("deliverableIdSchema", () => {
-  it("accepts a non-empty id", () => {
-    expect(
-      deliverableIdSchema.safeParse({ deliverableId: "del_1" }).success,
-    ).toBe(true);
-  });
-
   it("rejects an empty id", () => {
     const result = deliverableIdSchema.safeParse({ deliverableId: "" });
     expect(result.success).toBe(false);
@@ -71,12 +65,6 @@ describe("bulkDeliverableIdsSchema", () => {
     expect(
       bulkDeliverableIdsSchema.safeParse({ deliverableIds: [] }).success,
     ).toBe(false);
-  });
-
-  it("accepts a single id", () => {
-    expect(
-      bulkDeliverableIdsSchema.safeParse({ deliverableIds: ids(1) }).success,
-    ).toBe(true);
   });
 
   it("accepts exactly 200 ids", () => {

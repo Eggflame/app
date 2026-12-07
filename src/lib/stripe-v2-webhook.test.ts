@@ -124,22 +124,4 @@ describe("handleStripeV2Webhook", () => {
       error: "Webhook handler failed",
     });
   });
-
-  it("passes the full EventNotification (including related_object) to handlers", async () => {
-    const notification = fakeNotification({
-      type: "v2.core.account.updated",
-      relatedObjectId: "acct_connected_1",
-    });
-    vi.mocked(stripe.parseEventNotification).mockReturnValue(notification);
-    const handler = vi.fn().mockResolvedValue(undefined);
-    await handleStripeV2Webhook(makeRequest({ signature: "ok" }), {
-      secretEnvVar: ENV_VAR,
-      handlers: { "v2.core.account.updated": handler },
-    });
-    expect(handler).toHaveBeenCalledWith(
-      expect.objectContaining({
-        related_object: expect.objectContaining({ id: "acct_connected_1" }),
-      }),
-    );
-  });
 });

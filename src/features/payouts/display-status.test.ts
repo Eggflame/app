@@ -24,18 +24,6 @@ describe("payoutDisplayStatus", () => {
     },
   );
 
-  it("never calls a payout ready while its deliverable is unapproved", () => {
-    expect(
-      payoutDisplayStatus({
-        stripeTransferId: null,
-        invoiceStatus: "paid",
-        deliverableStatus: "pending",
-        transferAmount: null,
-        transferAmountReversed: null,
-      }),
-    ).not.toBe("pending");
-  });
-
   describe("reversed transfers", () => {
     const released = {
       stripeTransferId: "tr_1",

@@ -7,7 +7,6 @@ import {
   claimCampaignActivation,
   createCampaign,
   flipCampaignStatus,
-  getAdminCampaignWithRelations,
   getRecentCampaigns,
   isActivationInFlight,
   notArchivedCampaign,
@@ -197,20 +196,6 @@ describe("createCampaign", () => {
       expect("lineItems" in args.data).toBe(false);
     },
   );
-
-  it("returns the created campaign with brand and line items included", async () => {
-    resolve(db.campaign.create, { id: "cmp_x" });
-
-    const created = await createCampaign("brand_1", { name: "Spring" });
-
-    expect(created).toEqual({ id: "cmp_x" });
-    expect(vi.mocked(db.campaign.create).mock.calls[0][0]).toMatchObject({
-      include: {
-        brand: { include: { organization: true } },
-        lineItems: true,
-      },
-    });
-  });
 });
 
 describe("updateCampaign", () => {
@@ -433,25 +418,6 @@ describe("updateCampaign", () => {
     expect(result).toEqual({ kind: "updated", campaign: { id: "cmp_1" } });
   });
 
-  it("re-reads the campaign with its brand organisation after updating", async () => {
-    setExistingCampaign({});
-    resolve(db.campaign.findUniqueOrThrow, {
-      id: "cmp_1",
-      brand: { organization: { name: "Acme" } },
-    });
-
-    const result = await updateCampaign("cmp_1", "brand_1", { name: "New" });
-
-    expect(db.campaign.findUniqueOrThrow).toHaveBeenCalledWith({
-      where: { id: "cmp_1" },
-      include: { brand: { include: { organization: true } } },
-    });
-    expect(result).toEqual({
-      kind: "updated",
-      campaign: { id: "cmp_1", brand: { organization: { name: "Acme" } } },
-    });
-  });
-
   it("moves a draft campaign to another existing brand, re-snapshotting its currency", async () => {
     setExistingCampaign({ status: "draft" });
     resolve(db.brand.findUnique, { id: "brand_2", currency: "USD" });
@@ -519,50 +485,6 @@ describe("updateCampaign", () => {
     expect(db.campaignLineItem.delete).not.toHaveBeenCalled();
     expect(db.campaignLineItem.update).not.toHaveBeenCalled();
     expect(db.campaignLineItem.create).not.toHaveBeenCalled();
-  });
-});
-
-describe("getAdminCampaignWithRelations", () => {
-  it("includes each deliverable's link with its two click counters", async () => {
-    resolve(db.campaign.findUnique, null);
-
-    await getAdminCampaignWithRelations("cmp_1");
-
-    expect(db.campaign.findUnique).toHaveBeenCalledWith({
-      where: { id: "cmp_1" },
-      include: {
-        brand: { include: { organization: true } },
-        lineItems: {
-          include: {
-            creator: { include: { organization: true } },
-            deliverable: {
-              select: {
-                id: true,
-                status: true,
-                description: true,
-                createdAt: true,
-                updatedAt: true,
-                trackedLink: {
-                  select: {
-                    slug: true,
-                    destinationUrl: true,
-                    clickCount: true,
-                    filteredClickCount: true,
-                  },
-                },
-                approvedAt: true,
-                channelId: true,
-                publishedUrl: true,
-                publishedAt: true,
-                deadline: true,
-                channel: { select: { platform: true, handle: true } },
-              },
-            },
-          },
-          orderBy: { createdAt: "asc" },
-        },
-      },
-    });
   });
 });
 

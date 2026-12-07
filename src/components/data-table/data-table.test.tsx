@@ -61,7 +61,6 @@ describe("DataTable in a narrow container", () => {
     expect(visible.some((cell) => cell.includes("Acme Launch"))).toBe(true);
     expect(visible.some((cell) => cell.includes("Active"))).toBe(true);
   });
-
   it("sizes a column by its mobile size below 40rem and its size from 40rem up", () => {
     expect(html).toContain("--col-w:250px");
     expect(html).toContain("--col-w-m:120px");

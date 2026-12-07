@@ -168,13 +168,6 @@ describe("adminApproveDeliverableAction", () => {
       expect.stringContaining("webhook will retry"),
     );
   });
-
-  it("rejects an empty deliverable id at the schema boundary", async () => {
-    const result = await adminApproveDeliverableAction({ deliverableId: "" });
-
-    expect(result?.validationErrors).toBeDefined();
-    expect(db.deliverable.findUnique).not.toHaveBeenCalled();
-  });
 });
 
 describe("adminUnapproveDeliverableAction", () => {

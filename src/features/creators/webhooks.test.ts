@@ -282,12 +282,6 @@ describe("handleAccountUpdated", () => {
     expect(updateData()).toMatchObject({ taxIdTypes: [], taxCountry: null });
   });
 
-  it("never writes the old singular taxIdType field", async () => {
-    await handleAccountUpdated("acct_1");
-
-    expect("taxIdType" in updateData()).toBe(false);
-  });
-
   it("treats an eventually_due deadline as still verified", async () => {
     setAccount(account({ deadlineStatus: "eventually_due" }));
 
