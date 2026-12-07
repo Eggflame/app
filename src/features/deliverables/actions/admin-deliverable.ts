@@ -70,12 +70,12 @@ export const adminApproveDeliverableAction = adminActionClient
     }
     const after = await getDeliverableLegalityContext(
       parsedInput.deliverableId,
-    );
+    ).catch(() => null);
     return {
       deliverableId: parsedInput.deliverableId,
       status: "approved",
       approvedAt,
-      transferFired: after !== null && !canUnapprove(after),
+      transferFired: !after || !canUnapprove(after),
     };
   });
 

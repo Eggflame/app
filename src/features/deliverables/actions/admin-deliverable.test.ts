@@ -199,6 +199,18 @@ describe("approve reports whether a transfer fired", () => {
   });
 });
 
+it("approve succeeds and reports a transfer when the re-read fails", async () => {
+  vi.mocked(reconcileCampaign).mockImplementation(async () => {
+    vi.mocked(db.deliverable.findUnique).mockRejectedValue(new Error("down"));
+  });
+
+  const result = await adminApproveDeliverableAction({
+    deliverableId: "del_1",
+  });
+
+  expect(result?.data?.transferFired).toBe(true);
+});
+
 describe("adminUnapproveDeliverableAction", () => {
   it("rejects an unknown deliverable", async () => {
     setMissingDeliverable();

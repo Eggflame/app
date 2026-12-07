@@ -125,7 +125,7 @@ class App {
     if (
       !canUnapprove({
         payoutTransferId: payout?.transferId ?? null,
-        transferAttempted: Boolean(payout?.transferId),
+        transferAttempted: payout?.attempted ?? false,
       })
     ) {
       return false;
@@ -628,8 +628,10 @@ function commandsFor(lineCount: number): fc.Arbitrary<Command>[] {
       "unapprove",
       line,
       (spec, app, i) => {
+        const attempted = app.payouts.some((p) => p.line === i && p.attempted);
         const applied = app.unapprove(i);
-        const expected = !locked(spec) && spec.approved[i] && !spec.released[i];
+        const expected =
+          !locked(spec) && spec.approved[i] && !spec.released[i] && !attempted;
         expect(applied).toBe(expected);
         if (expected) spec.approved[i] = false;
       },
