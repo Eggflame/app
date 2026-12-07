@@ -180,6 +180,65 @@ test("the form footer message takes at most two lines on a phone", async ({
   const save = await footer
     .getByRole("button", { name: "Save draft" })
     .boundingBox();
+  expect(discard).not.toBeNull();
+  expect(save).not.toBeNull();
   expect(save?.y).toBe(discard?.y);
   expect((save?.x ?? 0) + (save?.width ?? 0)).toBeLessThanOrEqual(375);
+});
+
+test("a short release blocker is left-aligned above its button on a phone", async ({
+  page,
+  stripe,
+}) => {
+  const { payoutId } = await seedPayoutScenario(stripe, {
+    deliverableApproved: true,
+  });
+  await page.setViewportSize({ width: 375, height: 667 });
+  await page.goto(`/admin/payouts/${payoutId}`);
+  const footer = page.locator('[data-variant="actions"]');
+  const button = footer.getByRole("button", { name: "Release anyway" });
+  await expect(button).toBeVisible();
+  const bar = await footer.boundingBox();
+  const list = await footer.getByRole("list").boundingBox();
+  const release = await button.boundingBox();
+  expect(bar).not.toBeNull();
+  expect(list).not.toBeNull();
+  expect(release).not.toBeNull();
+  expect(release?.y).toBeGreaterThan(list?.y ?? 0);
+  expect(list?.x).toBe(bar?.x);
+});
+
+test("the wrapped save footer does not cover Show less on a phone", async ({
+  page,
+  stripe,
+}) => {
+  const { campaign } = await seedPayoutScenario(stripe);
+  await prisma.campaign.update({
+    where: { id: campaign.campaignId },
+    data: {
+      brief: Array.from({ length: 60 }, (_, i) => `Paragraph ${i}.`).join(
+        "\n\n",
+      ),
+    },
+  });
+  await page.setViewportSize({ width: 375, height: 667 });
+  await page.goto(`/admin/campaigns/${campaign.campaignId}`);
+  await page.getByRole("button", { name: "Show more" }).click();
+  await page.getByRole("textbox", { name: "Brief" }).click();
+  await page.keyboard.type("x");
+  const footer = page.locator('[data-variant="save"]');
+  await expect(
+    footer.getByRole("button", { name: "Save changes" }),
+  ).toBeVisible();
+  await page
+    .getByText("Paragraph 30.")
+    .evaluate((el) => el.scrollIntoView({ block: "center" }));
+  const less = page.getByRole("button", { name: "Show less" });
+  await expect
+    .poll(async () => {
+      const pill = await less.boundingBox();
+      const bar = await footer.boundingBox();
+      return pill && bar ? bar.y - (pill.y + pill.height) : null;
+    })
+    .toBeGreaterThanOrEqual(0);
 });

@@ -22,7 +22,7 @@ export function PayoutReleaseFooter({
     <StickyFooter variant="actions">
       <ul
         id="payout-release-status"
-        className="space-y-0.5 text-sm text-foreground"
+        className="mr-auto space-y-0.5 text-sm text-foreground sm:mr-0"
       >
         {lines.map((line) => (
           <li key={line} className="flex items-center gap-1.5 sm:justify-end">
