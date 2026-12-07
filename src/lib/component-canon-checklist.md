@@ -47,7 +47,8 @@ exception list in `src/lib/component-canon.ts`.
       a new status gets its label, tone and meaning in the status registry
 - [ ] Columns follow the order select, identity, state, facts, date, money,
       action; the identity column has `minSize` and no `size`
-- [ ] No icon labels text in a cell
+- [ ] No decorative icon labels text in a cell; an icon is there only when
+      its shape carries the state, as in `StatusBadge` and the Next up cell
 
 ## Empty states
 

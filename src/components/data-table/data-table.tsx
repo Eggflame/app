@@ -172,7 +172,7 @@ export function DataTable<TData extends RowData>({
                     key={row.id}
                     data-state={row.getIsSelected() && "selected"}
                     className={cn(
-                      "group/row",
+                      "group/row [--row-bg:var(--background)] hover:[--row-bg:color-mix(in_oklab,var(--muted)_50%,var(--background))] data-[state=selected]:[--row-bg:var(--muted)] focus-visible:[--row-bg:color-mix(in_oklab,var(--muted)_50%,var(--background))] has-[button:hover]:[--row-bg:var(--background)]",
                       clickable &&
                         "cursor-pointer outline-none focus-visible:bg-muted/50 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring/50",
                     )}
@@ -180,9 +180,10 @@ export function DataTable<TData extends RowData>({
                     onKeyDown={
                       clickable
                         ? (event) => {
+                            const target = event.target as HTMLElement;
                             if (
                               event.key === "Enter" &&
-                              event.target === event.currentTarget
+                              !target.closest(INTERACTIVE_SELECTORS)
                             ) {
                               onRowClick(row);
                             }

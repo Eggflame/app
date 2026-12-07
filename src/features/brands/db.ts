@@ -1,4 +1,8 @@
 import { deriveBrandVatTreatment } from "@/features/brands/vat-treatment";
+import {
+  tableCreatorSelect,
+  toTableCreator,
+} from "@/features/campaigns/table-creators";
 import type { Prisma } from "@/generated/prisma/client";
 import { db } from "@/lib/prisma";
 
@@ -158,9 +162,7 @@ export const getBrandDetail = async (organizationId: string) => {
               archivedAt: true,
               lineItems: {
                 select: {
-                  creator: {
-                    select: { organization: { select: { name: true } } },
-                  },
+                  creator: { select: tableCreatorSelect },
                 },
               },
             },
@@ -212,7 +214,7 @@ export const getBrandDetail = async (organizationId: string) => {
         createdAt: c.createdAt,
         archived: c.archivedAt != null,
         lineItems: c.lineItems.map((li) => ({
-          creator: li.creator ? { name: li.creator.organization.name } : null,
+          creator: li.creator ? toTableCreator(li.creator) : null,
         })),
       })),
     },
