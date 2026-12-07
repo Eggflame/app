@@ -1,6 +1,7 @@
 import { canIssueReplacementInvoice } from "@/features/campaigns/replacement-gate";
 import type { CampaignStatus } from "@/features/campaigns/status";
 import { isUnresolvableInvoiceStatus } from "@/features/campaigns/waiting-on";
+import { isInvoiceRefundedOrCredited } from "@/features/payouts/eligibility";
 import { willAutoRelease } from "./derive-row-action";
 import { isRowPayoutReleased } from "./row-status";
 import type { InvoiceSummary, SettlementRow } from "./types";
@@ -26,6 +27,10 @@ export type NextAction =
   | { kind: "archived"; pendingCount: number }
   | { kind: "archived-release"; payoutCount: number }
   | { kind: "waiting-on-payment" }
+  | {
+      kind: "payouts-blocked";
+      payouts: { payoutId: string; creatorName: string }[];
+    }
   | { kind: "settled"; pendingSelfBilled: number };
 
 /**
@@ -120,6 +125,20 @@ export function deriveNextAction({
   }
 
   if (invoiceStatus !== "paid") return { kind: "waiting-on-payment" };
+
+  if (isInvoiceRefundedOrCredited(invoice)) {
+    const blocked = rows.flatMap((r) =>
+      r.payout &&
+      !r.payout.transferId &&
+      r.deliverable?.status === "approved" &&
+      r.amountCents > 0
+        ? [{ payoutId: r.payout.id, creatorName: r.creatorName }]
+        : [],
+    );
+    if (blocked.length > 0) {
+      return { kind: "payouts-blocked", payouts: blocked };
+    }
+  }
 
   const pendingSelfBilled = rows.filter(
     (r) => isRowPayoutReleased(r) && r.payout?.selfBilling === "pending",

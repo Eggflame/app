@@ -13,9 +13,9 @@ export type RowAction =
  * releases the instant every gate holds.
  */
 export function willAutoRelease(
-  row: Pick<SettlementRow, "payoutMode" | "invoicePaid">,
+  row: Pick<SettlementRow, "payoutMode" | "invoicePaid" | "invoiceAdjusted">,
 ): boolean {
-  return row.payoutMode === "auto" && row.invoicePaid;
+  return row.payoutMode === "auto" && row.invoicePaid && !row.invoiceAdjusted;
 }
 
 /**

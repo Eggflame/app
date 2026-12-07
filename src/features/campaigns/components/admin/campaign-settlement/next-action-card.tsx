@@ -31,10 +31,15 @@ import {
   balanceShortfallParts,
   computeBalanceShortfall,
 } from "@/features/payouts/balance-shortfall";
+import {
+  INVOICE_ADJUSTED_REASON,
+  isInvoiceRefundedOrCredited,
+} from "@/features/payouts/eligibility";
 import { RetrySelfBilledInvoiceButton } from "@/features/self-billed-invoices/components/admin/retry-button";
 import { formatCurrency, formatDate } from "@/lib/format";
 import { deriveNextAction } from "./derive-next-action";
 import { RailCard, type Tone, ToneEyebrow } from "./rail-card";
+import { isRowPayoutReleased } from "./row-status";
 import { useSettlementActions } from "./settlement-actions-provider";
 import type {
   CampaignSummary,
@@ -48,7 +53,6 @@ interface NextActionCardProps {
   locked: boolean;
   brandName: string;
   invoice: InvoiceSummary | null;
-  subtotal: number;
   invoiceTotal: number;
   rows: SettlementRow[];
   /** Stacks the card as a side rail: timeline above, money below, full-width CTA. */
@@ -70,7 +74,6 @@ export function NextActionCard({
   locked,
   brandName,
   invoice,
-  subtotal,
   invoiceTotal,
   rows,
   rail,
@@ -97,8 +100,7 @@ export function NextActionCard({
     invoice,
     currency,
     totalLabel,
-    subtotal,
-    rowCount: rows.length,
+    rows,
     availableBalanceCents,
     stripeBalanceUrl,
   });
@@ -151,8 +153,7 @@ type RenderContext = {
   invoice: InvoiceSummary | null;
   currency: string;
   totalLabel: string;
-  subtotal: number;
-  rowCount: number;
+  rows: SettlementRow[];
   availableBalanceCents: number | null;
   stripeBalanceUrl: string;
 };
@@ -172,12 +173,30 @@ function renderContent(
     invoice,
     currency,
     totalLabel,
-    subtotal,
-    rowCount,
+    rows,
     availableBalanceCents,
     stripeBalanceUrl,
   }: RenderContext,
 ): Content {
+  const adjusted = isInvoiceRefundedOrCredited(invoice);
+  const adjustments = [
+    [invoice?.amountRefunded, "refunded"],
+    [invoice?.amountCredited, "credited"],
+  ]
+    .flatMap(([cents, verb]) =>
+      typeof cents === "number" && cents > 0
+        ? [`${formatCurrency(cents, invoice?.currency ?? currency)} ${verb}`]
+        : [],
+    )
+    .join(" · ");
+  const released = rows.filter(isRowPayoutReleased);
+  const paidCreators = new Set(released.map((r) => r.creatorOrganizationId))
+    .size;
+  const paidTo = `${formatCurrency(
+    released.reduce((sum, r) => sum + r.amountCents, 0),
+    currency,
+  )} paid to ${paidCreators} creator${paidCreators === 1 ? "" : "s"}`;
+
   switch (action.kind) {
     case "cancelled":
       return {
@@ -304,7 +323,9 @@ function renderContent(
         title: `Approve ${action.deliverableIds.length} deliverable${action.deliverableIds.length === 1 ? "" : "s"}`,
         description: action.awaitingPayment
           ? "Sign-off runs independently of payment. The invoice hasn't been paid yet."
-          : "The invoice is paid, so approving auto-payout creators releases their transfer immediately.",
+          : adjusted
+            ? `The brand invoice has ${adjustments}. Approving does not release a payout.`
+            : "The invoice is paid, so approving auto-payout creators releases their transfer immediately.",
         cta: (
           <ApproveDeliverablesButton
             deliverableIds={action.deliverableIds}
@@ -334,24 +355,58 @@ function renderContent(
         tone: "waiting",
         eyebrow: "Waiting on payment",
         title: `Waiting on ${brandName}`,
-        description:
-          "All deliverables are signed off. Payouts release as soon as the invoice is paid.",
+        description: adjusted
+          ? `All deliverables are signed off. The brand invoice has ${adjustments}, so payouts stay blocked after payment.`
+          : "All deliverables are signed off. Payouts release as soon as the invoice is paid.",
       };
+
+    case "payouts-blocked": {
+      const single = action.payouts.length === 1;
+      return {
+        tone: "error",
+        eyebrow: "Action needed",
+        title: single
+          ? "Payout blocked"
+          : `${action.payouts.length} payouts blocked`,
+        description: `${adjustments}. ${INVOICE_ADJUSTED_REASON}${released.length > 0 ? ` ${paidTo}.` : ""}`,
+        cta: (
+          <div className="flex flex-wrap gap-2">
+            {action.payouts.map((payout) => (
+              <Button key={payout.payoutId} variant="outline" asChild>
+                <Link href={`/admin/payouts/${payout.payoutId}`}>
+                  {single ? "Review payout" : `Review ${payout.creatorName}`}
+                </Link>
+              </Button>
+            ))}
+          </div>
+        ),
+      };
+    }
 
     case "settled": {
       const vatSuffix =
         invoice && invoiceIncludesVat(invoice)
           ? ` (${NL_VAT_INCLUSIVE_LABEL})`
           : "";
+      const reversed = rows.filter(
+        (r) => r.payout?.transferId && !isRowPayoutReleased(r),
+      ).length;
+      const reversedLabel =
+        reversed === 1 ? "Payout reversed" : `${reversed} payouts reversed`;
       return {
-        tone: "success",
-        eyebrow: "Settled",
-        title: "Fully settled",
-        description: `${totalLabel} collected${vatSuffix} · ${formatCurrency(subtotal, currency)} paid to ${rowCount} creator${rowCount === 1 ? "" : "s"}${
+        tone: reversed > 0 ? "error" : "success",
+        eyebrow: reversed > 0 ? "Reversed" : "Settled",
+        title: reversed > 0 ? reversedLabel : "Fully settled",
+        description: `${[
+          `${totalLabel} collected${vatSuffix}`,
+          adjustments,
+          released.length > 0 ? paidTo : "",
           action.pendingSelfBilled > 0
-            ? ` · ${action.pendingSelfBilled} self-billed invoice${action.pendingSelfBilled === 1 ? "" : "s"} pending`
-            : ""
-        }.`,
+            ? `${action.pendingSelfBilled} self-billed invoice${action.pendingSelfBilled === 1 ? "" : "s"} pending`
+            : "",
+        ]
+          .filter(Boolean)
+          .join(" · ")}.`,
       };
     }
   }

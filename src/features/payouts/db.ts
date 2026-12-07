@@ -1,5 +1,6 @@
 import { notArchivedCampaign } from "@/features/campaigns/db";
 import { grossCents } from "@/features/campaigns/invoice-totals";
+import { releaseBlockers } from "@/features/payouts/eligibility";
 import { isPayoutReleased } from "@/features/payouts/transfer-state";
 import {
   creatorVatSelect,
@@ -430,9 +431,10 @@ export async function getPayoutById(id: string) {
 }
 
 /**
- * "Pending release" matches the data-table's `Pending` status: no transfer yet
- * AND the brand-side invoice is paid. Awaiting-payment payouts are excluded,
- * since they aren't actually ready to release until the brand pays.
+ * Counts only payouts `releaseBlockers` lets an admin release now: approved,
+ * a paid and unadjusted brand invoice (the latest paid one, as the release
+ * reads), and an amount above 0. This matches the payouts list's `Pending`
+ * status.
  *
  * Cancelled and archived campaigns are skipped: their payouts cannot be
  * released. Totals are gross, so Dutch VAT creators count 21% extra, the
@@ -443,7 +445,7 @@ export async function getPayoutById(id: string) {
  * the balance section below it uses the full per-currency breakdown.
  */
 export async function getPendingPayoutsSummary() {
-  const pending = await db.payout.findMany({
+  const candidates = await db.payout.findMany({
     where: {
       // A payout that never carried a transfer has no `stripeTransferId` field
       // at all, and MongoDB tells missing apart from null.
@@ -459,10 +461,38 @@ export async function getPendingPayoutsSummary() {
     select: {
       currency: true,
       lineItem: {
-        select: { amount: true, creator: { select: creatorVatSelect } },
+        select: {
+          amount: true,
+          deliverable: { select: { status: true } },
+          creator: { select: creatorVatSelect },
+        },
+      },
+      campaign: {
+        select: {
+          invoices: {
+            where: { stripeInvoiceStatus: "paid" },
+            select: {
+              stripeInvoiceStatus: true,
+              fundsAvailableAt: true,
+              amountRefunded: true,
+              amountCredited: true,
+            },
+            orderBy: { createdAt: "desc" },
+            take: 1,
+          },
+        },
       },
     },
   });
+  const pending = candidates.filter(
+    (p) =>
+      releaseBlockers({
+        payout: { stripeTransferId: null },
+        invoice: p.campaign.invoices[0] ?? null,
+        deliverable: p.lineItem?.deliverable ?? null,
+        lineItem: p.lineItem,
+      }).length === 0,
+  );
 
   const totalsByCurrency = new Map<string, number>();
   for (const p of pending) {
@@ -470,12 +500,10 @@ export async function getPendingPayoutsSummary() {
     totalsByCurrency.set(
       c,
       (totalsByCurrency.get(c) ?? 0) +
-        (p.lineItem
-          ? grossCents(
-              p.lineItem.amount,
-              deriveVatTreatment(p.lineItem.creator ?? {}),
-            )
-          : 0),
+        grossCents(
+          p.lineItem?.amount ?? 0,
+          deriveVatTreatment(p.lineItem?.creator ?? {}),
+        ),
     );
   }
   let primaryCurrency = "EUR";

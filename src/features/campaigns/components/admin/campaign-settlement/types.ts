@@ -17,6 +17,8 @@ export type InvoiceSummary = {
   createdAt: Date;
   /** When the paid invoice's funds land on the platform balance; null when there is nothing to wait for. */
   fundsAvailableAt: Date | null;
+  amountRefunded: number | null;
+  amountCredited: number | null;
 };
 
 /** One settlement row = one line item with its deliverable and payout. */
@@ -60,6 +62,7 @@ export type SettlementRow = {
   releasableBeforePaid: boolean;
   /** Whether the brand invoice was paid; used for dialog copy. */
   invoicePaid: boolean;
+  invoiceAdjusted: boolean;
   /** When the paid invoice's funds land on the platform balance; null when there is nothing to wait for. */
   fundsAvailableAt: Date | null;
   campaignCancelled: boolean;
