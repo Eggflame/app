@@ -17,8 +17,9 @@ import {
 import { requireAdmin } from "@/lib/auth-helpers";
 import { formatDate } from "@/lib/format";
 import { getLocale } from "@/lib/locale";
+import { whenObjectId } from "@/lib/object-id";
 
-const loadInvoice = cache(getInvoiceById);
+const loadInvoice = cache(whenObjectId(getInvoiceById));
 
 export async function generateMetadata({
   params,

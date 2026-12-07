@@ -59,8 +59,9 @@ import { requireAdmin } from "@/lib/auth-helpers";
 import { formatDate } from "@/lib/format";
 import { getRatesForBase } from "@/lib/fx";
 import { getLocale, getTimeZone } from "@/lib/locale";
+import { whenObjectId } from "@/lib/object-id";
 
-const loadCampaign = cache(getAdminCampaignWithRelations);
+const loadCampaign = cache(whenObjectId(getAdminCampaignWithRelations));
 
 export async function generateMetadata({
   params,
