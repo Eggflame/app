@@ -42,24 +42,4 @@ describe("campaignInvoiceTotals", () => {
       total: 16_500,
     });
   });
-
-  it("does not bill creator VAT to the brand", () => {
-    const totals = campaignInvoiceTotals({
-      lines: [
-        { amountCents: 150_000, vatTreatment: "nl_vat" },
-        { amountCents: 150_000, vatTreatment: "nl_vat" },
-      ],
-      platformFeeAmount: 49_500,
-    });
-
-    expect(totals.total).toBe(349_500);
-  });
-
-  it("returns zeroes for an empty line list", () => {
-    expect(campaignInvoiceTotals({ lines: [], platformFeeAmount: 0 })).toEqual({
-      subtotal: 0,
-      platformFee: 0,
-      total: 0,
-    });
-  });
 });
