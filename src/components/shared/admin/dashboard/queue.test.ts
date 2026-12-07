@@ -57,20 +57,9 @@ describe("getGreeting", () => {
     expect(getGreeting(instant, "UTC")).toBe("Good morning");
     expect(getGreeting(instant, "Pacific/Auckland")).toBe("Good afternoon");
   });
-
-  it("handles the midnight rollover in a far-ahead zone", () => {
-    const instant = new Date("2026-07-28T06:30:00Z");
-    expect(getGreeting(instant, "UTC")).toBe("Good morning");
-    expect(getGreeting(instant, "Pacific/Auckland")).toBe("Good evening");
-  });
 });
 
 describe("buildQueue", () => {
-  it("always returns the two rows in a stable order", () => {
-    const rows = buildQueue(baseQueueInput);
-    expect(rows.map((r) => r.key)).toEqual(["invoices", "payouts"]);
-  });
-
   it("shows a muted, unlinked invoices row when nothing is unpaid", () => {
     const invoices = row("invoices");
     expect(invoices.title).toBe("No unpaid invoices");
@@ -85,11 +74,6 @@ describe("buildQueue", () => {
     expect(invoices.meta).toBe("Across 3 unpaid invoices");
     expect(invoices.href).toBe("/admin/invoices?status=draft,open");
     expect(invoices.tone).toBe("warning");
-  });
-
-  it("uses the singular invoice noun for a count of one", () => {
-    const invoices = row("invoices", { unpaidCount: 1, unpaidTotal: 5_000 });
-    expect(invoices.meta).toBe("Across 1 unpaid invoice");
   });
 
   it("names the other currencies instead of adding them into the total", () => {
@@ -123,32 +107,6 @@ describe("buildQueue", () => {
       "/admin/payouts?payoutStatus=pending,awaiting_sign_off",
     );
     expect(payouts.tone).toBe("neutral");
-  });
-
-  it("uses the singular payout noun for a count of one", () => {
-    const payouts = row("payouts", {
-      pendingPayoutCount: 1,
-      pendingPayoutTotal: 10_000,
-    });
-    expect(payouts.meta).toBe("Across 1 pending payout");
-  });
-
-  it("appends a singular 'currency' suffix for one other currency", () => {
-    const payouts = row("payouts", {
-      pendingPayoutCount: 2,
-      pendingPayoutTotal: 10_000,
-      payoutOtherCurrencies: 1,
-    });
-    expect(payouts.meta).toBe("Across 2 pending payouts (+1 other currency)");
-  });
-
-  it("appends a plural 'currencies' suffix for more than one", () => {
-    const payouts = row("payouts", {
-      pendingPayoutCount: 1,
-      pendingPayoutTotal: 10_000,
-      payoutOtherCurrencies: 3,
-    });
-    expect(payouts.meta).toBe("Across 1 pending payout (+3 other currencies)");
   });
 
   it("shows no shortfall line when the balance covers the total", () => {

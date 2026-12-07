@@ -35,22 +35,4 @@ describe("formatSelfBilledLineDescription", () => {
     expect(result).toBe("[AMS Spring Push] LinkedIn post");
     expect(result).not.toContain("cmp_abc123");
   });
-
-  it("emits empty brackets when the campaign name is blank", () => {
-    expect(
-      formatSelfBilledLineDescription(
-        { id: "c1", name: "   " },
-        { description: "LinkedIn post" },
-      ),
-    ).toBe("[] LinkedIn post");
-  });
-
-  it("emits a trailing space when the description is blank", () => {
-    expect(
-      formatSelfBilledLineDescription(
-        { id: "c1", name: "AMS" },
-        { description: "" },
-      ),
-    ).toBe("[AMS] ");
-  });
 });

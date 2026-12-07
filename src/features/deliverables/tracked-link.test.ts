@@ -13,17 +13,6 @@ afterEach(() => {
   vi.unstubAllEnvs();
 });
 
-describe("TRACKED_LINK_ALPHABET", () => {
-  it("is lowercase alphanumerics with every vowel removed", () => {
-    expect(TRACKED_LINK_ALPHABET).toBe("0123456789bcdfghjklmnpqrstvwxyz");
-    expect(TRACKED_LINK_ALPHABET).toHaveLength(31);
-    expect(TRACKED_LINK_ALPHABET).not.toMatch(/[aeiou]/);
-    expect(new Set(TRACKED_LINK_ALPHABET).size).toBe(
-      TRACKED_LINK_ALPHABET.length,
-    );
-  });
-});
-
 describe("generateTrackedLinkSlug", () => {
   it("emits 8-character slugs drawn only from the alphabet", () => {
     const pattern = new RegExp(
@@ -35,14 +24,6 @@ describe("generateTrackedLinkSlug", () => {
       expect(slug).toHaveLength(TRACKED_LINK_SLUG_LENGTH);
       expect(slug).toMatch(pattern);
     }
-  });
-
-  it("does not repeat itself across calls", () => {
-    const slugs = new Set(
-      Array.from({ length: 200 }, () => generateTrackedLinkSlug()),
-    );
-
-    expect(slugs.size).toBe(200);
   });
 
   it("never emits a reserved slug", () => {

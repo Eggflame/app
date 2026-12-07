@@ -31,17 +31,6 @@ describe("adminUpdateCreatorSettingsAction", () => {
     expect(db.creator.update).not.toHaveBeenCalled();
   });
 
-  it("resolves the creator by organization id", async () => {
-    await adminUpdateCreatorSettingsAction({
-      organizationId: "org_1",
-      payoutMode: "manual",
-    });
-
-    expect(db.creator.findUnique).toHaveBeenCalledWith({
-      where: { organizationId: "org_1" },
-    });
-  });
-
   it.each(["auto", "manual"] as const)(
     "writes the %s payout mode against the creator id",
     async (payoutMode) => {

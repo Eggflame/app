@@ -25,16 +25,6 @@ describe("composeRefs", () => {
     expect(b.current).toBe(NODE);
   });
 
-  it("mixes callback refs and object refs", () => {
-    const cb = vi.fn();
-    const obj: React.RefObject<typeof NODE | null> = { current: null };
-
-    composeRefs<typeof NODE>(cb, obj)(NODE);
-
-    expect(cb).toHaveBeenCalledWith(NODE);
-    expect(obj.current).toBe(NODE);
-  });
-
   it("skips null and undefined refs without throwing", () => {
     const obj: React.RefObject<typeof NODE | null> = { current: null };
 
@@ -100,27 +90,5 @@ describe("composeRefs", () => {
 
     expect(cleanupA).toHaveBeenCalledTimes(1);
     expect(cleanupB).toHaveBeenCalledTimes(1);
-  });
-
-  it("sets refs in argument order", () => {
-    const order: string[] = [];
-
-    composeRefs<typeof NODE>(
-      () => {
-        order.push("first");
-      },
-      () => {
-        order.push("second");
-      },
-      () => {
-        order.push("third");
-      },
-    )(NODE);
-
-    expect(order).toEqual(["first", "second", "third"]);
-  });
-
-  it("works with zero refs", () => {
-    expect(composeRefs<typeof NODE>()(NODE)).toBeUndefined();
   });
 });

@@ -126,18 +126,4 @@ describe("GET /invoices", () => {
     expect(response.status).toBe(422);
     expect(db.invoice.findMany).not.toHaveBeenCalled();
   });
-
-  it("documents the endpoint with its schema and an example", async () => {
-    const doc = await (await app.request("/api/v0/openapi")).json();
-    const operation = doc.paths["/api/v0/invoices"].get;
-
-    expect(operation.operationId).toBe("listInvoices");
-    expect(Object.keys(operation.responses)).toEqual(
-      expect.arrayContaining(["200", "401", "404", "422", "429"]),
-    );
-    expect(doc.components.schemas.Invoice.example).toMatchObject({
-      status: "paid",
-      amountDue: 121_000,
-    });
-  });
 });

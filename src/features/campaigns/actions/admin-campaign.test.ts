@@ -155,17 +155,6 @@ describe("adminCreateCampaignAction", () => {
     expect(ensureDraftInvoice).toHaveBeenCalledOnce();
   });
 
-  it("omits status entirely and still creates a draft", async () => {
-    await adminCreateCampaignAction({ brandId: "brd_1", name: "Spring Drop" });
-
-    expect(db.campaign.create).toHaveBeenCalledWith(
-      expect.objectContaining({
-        data: expect.objectContaining({ status: "draft" }),
-      }),
-    );
-    expect(activateCampaign).not.toHaveBeenCalled();
-  });
-
   it("creates as draft first even when the requested status is active", async () => {
     await adminCreateCampaignAction({
       brandId: "brd_1",

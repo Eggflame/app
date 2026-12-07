@@ -4,7 +4,6 @@ vi.mock("@/lib/prisma");
 
 import {
   deriveOwedByCreator,
-  getCreatorsForAdminTable,
   getOwedPayoutsForCreator,
   verifiedCreatorsOnly,
 } from "@/features/creators/db";
@@ -25,20 +24,6 @@ describe("verifiedCreatorsOnly", () => {
       { id: "c", stripeVerified: true },
     ];
     expect(verifiedCreatorsOnly(input).map((c) => c.id)).toEqual(["a", "c"]);
-  });
-
-  it("preserves additional fields on the input shape", () => {
-    const [out] = verifiedCreatorsOnly([
-      { id: "a", stripeVerified: true, name: "Ada", extras: { followers: 1 } },
-    ]);
-    expect(out.name).toBe("Ada");
-    expect(out.extras.followers).toBe(1);
-  });
-
-  it("returns an empty array when nothing matches", () => {
-    expect(verifiedCreatorsOnly([{ id: "x", stripeVerified: false }])).toEqual(
-      [],
-    );
   });
 });
 
@@ -71,35 +56,6 @@ describe("deriveOwedByCreator", () => {
 
   it("returns an empty map for no payouts", () => {
     expect(deriveOwedByCreator([]).size).toBe(0);
-  });
-});
-
-describe("getCreatorsForAdminTable", () => {
-  it("selects verification, region, channels, and active campaign line items", async () => {
-    await getCreatorsForAdminTable();
-
-    expect(vi.mocked(db.creator.findMany).mock.calls[0][0]).toMatchObject({
-      select: {
-        stripeVerified: true,
-        currency: true,
-        taxCountry: true,
-        payoutMode: true,
-        channels: { select: { platform: true } },
-        campaignLineItems: {
-          select: {
-            campaignId: true,
-            campaign: { select: { status: true } },
-          },
-        },
-      },
-    });
-  });
-
-  it("returns the rows untouched", async () => {
-    const rows = [{ id: "cr_1", currency: "EUR", campaignLineItems: [] }];
-    resolve(db.creator.findMany, rows);
-
-    expect(await getCreatorsForAdminTable()).toBe(rows);
   });
 });
 

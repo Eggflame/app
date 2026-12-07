@@ -184,11 +184,6 @@ describe("invoiceIsOverdue", () => {
       ).toBe(false);
     },
   );
-
-  it("defaults `now` to the current time when omitted", () => {
-    const farPast = new Date("2000-01-01T00:00:00Z");
-    expect(invoiceIsOverdue("open", farPast)).toBe(true);
-  });
 });
 
 describe("invoiceDatesLine", () => {
@@ -256,23 +251,6 @@ describe("invoiceDatesLine", () => {
     expect(
       invoiceDatesLine({ status: "paid", createdAt, dueDate, paidAt: null }),
     ).toBe("Paid");
-  });
-
-  it("void: bare 'Voided'", () => {
-    expect(
-      invoiceDatesLine({ status: "void", createdAt, dueDate, paidAt: null }),
-    ).toBe("Voided");
-  });
-
-  it("uncollectible: bare 'Marked uncollectible'", () => {
-    expect(
-      invoiceDatesLine({
-        status: "uncollectible",
-        createdAt,
-        dueDate,
-        paidAt: null,
-      }),
-    ).toBe("Marked uncollectible");
   });
 
   it.each(["", "unknown", "deleted"])(

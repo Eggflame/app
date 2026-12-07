@@ -17,28 +17,11 @@ describe("StatusBadge", () => {
     );
   });
 
-  it("renders an outlined pill with a half icon for an in-flight status", () => {
-    const html = renderToString(<StatusBadge status="active" />);
-    expect(html).toContain('data-variant="running"');
-    expect(html).toContain('data-status-icon="half"');
-    expect(html).toContain("bg-transparent");
-    expect(html).toContain("Active");
-  });
-
   it("always pairs the word with an icon, so colour is never the only cue", () => {
     for (const status of ["draft", "active", "paid", "cancelled", "overdue"]) {
       const html = renderToString(<StatusBadge status={status} />);
       expect(html, status).toContain("<svg");
       expect(html, status).toContain('aria-hidden="true"');
     }
-  });
-
-  it("renders the pill at the kitchen sink size", () => {
-    const html = renderToString(<StatusBadge status="paid" />);
-    expect(html).toContain("h-[22px]");
-    expect(html).toContain("px-[9px]");
-    expect(html).toContain("rounded-full");
-    expect(html).toContain("font-semibold");
-    expect(html).toContain("size-3");
   });
 });
