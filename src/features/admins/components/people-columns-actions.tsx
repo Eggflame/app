@@ -95,7 +95,7 @@ export function MemberActions({
             <Button
               variant="ghost"
               size="icon-sm"
-              aria-label="Member actions"
+              aria-label={`Actions for ${person.name || person.email}`}
               className="text-muted-foreground"
               disabled={disabled}
             >

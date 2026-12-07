@@ -69,6 +69,7 @@ export function PayoutsTable({
     <>
       <DataTable
         table={table}
+        isRowClickable={(row) => row.original.payout != null}
         onRowClick={(row) => {
           if (!row.original.payout) return;
           router.push(`/admin/payouts/${row.original.payout.id}`);

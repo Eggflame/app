@@ -286,6 +286,7 @@ export const columns: ColumnDef<AdminPayoutRow>[] = [
         <PayoutRowMenu
           payoutId={payout.id}
           creatorName={payout.creator?.name ?? "the creator"}
+          campaignName={payout.campaign.name}
           amountFormatted={formatMoneyCellText(
             payout.creatorAmountCents,
             payout.currency,

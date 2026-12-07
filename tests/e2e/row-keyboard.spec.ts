@@ -25,6 +25,11 @@ test("opens a campaign from the list with the keyboard only", async ({
 
   await page.keyboard.press("Tab");
   await expect(menu).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("menu")).toBeVisible();
+  await expect(page).toHaveURL("/admin/campaigns");
+  await page.keyboard.press("Escape");
+  await expect(menu).toBeFocused();
   await page.keyboard.press("Shift+Tab");
   await expect(row).toBeFocused();
 

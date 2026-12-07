@@ -41,7 +41,7 @@ export function MemberActionsCell({
           <Button
             variant="ghost"
             size="icon-sm"
-            aria-label="Member actions"
+            aria-label={`Actions for ${member.name || member.email}`}
             className="text-muted-foreground"
             disabled={isResending}
           >
