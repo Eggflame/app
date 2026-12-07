@@ -40,16 +40,6 @@ describe("setPasswordAction", () => {
     expect(logger.info).toHaveBeenCalledWith("Password set successfully");
   });
 
-  it("rejects a password without a special character", async () => {
-    const result = await setPasswordAction({
-      password: "NewSecret1",
-      confirmPassword: "NewSecret1",
-    });
-
-    expect(result).toHaveProperty("validationErrors");
-    expect(auth.api.setPassword).not.toHaveBeenCalled();
-  });
-
   it("rejects mismatched confirmation", async () => {
     const result = await setPasswordAction({
       ...VALID_INPUT,

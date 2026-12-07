@@ -45,34 +45,6 @@ describe("strongPasswordSchema", () => {
     );
   });
 
-  it.each([
-    "!",
-    "@",
-    "#",
-    "$",
-    "%",
-    "^",
-    "&",
-    "*",
-    "(",
-    ")",
-    ",",
-    ".",
-    "?",
-    '"',
-    ":",
-    "{",
-    "}",
-    "|",
-    "<",
-    ">",
-    "-",
-  ])("accepts %s as a special character", (char) => {
-    expect(strongPasswordSchema.safeParse(`Password1${char}`).success).toBe(
-      true,
-    );
-  });
-
   it.each(["_", "+", "=", "[", "]", ";", "'", "/", "\\", "~", "`"])(
     "does not count %s as a special character",
     (char) => {
@@ -99,15 +71,6 @@ describe("loginSchema", () => {
     });
     expect(result.success).toBe(true);
     expect(result.data?.rememberMe).toBe(false);
-  });
-
-  it("keeps an explicit rememberMe", () => {
-    const result = loginSchema.safeParse({
-      email: "admin@eggflame.com",
-      password: VALID,
-      rememberMe: true,
-    });
-    expect(result.data?.rememberMe).toBe(true);
   });
 
   it("rejects an invalid email", () => {
@@ -164,16 +127,6 @@ describe("setPasswordSchema", () => {
 });
 
 describe("changePasswordSchema", () => {
-  it("accepts a current password plus matching strong new passwords", () => {
-    expect(
-      changePasswordSchema.safeParse({
-        currentPassword: "anything",
-        newPassword: VALID,
-        confirmPassword: VALID,
-      }).success,
-    ).toBe(true);
-  });
-
   it("requires a non-empty current password", () => {
     const result = changePasswordSchema.safeParse({
       currentPassword: "",

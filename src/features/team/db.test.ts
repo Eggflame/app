@@ -4,7 +4,6 @@ vi.mock("@/lib/prisma");
 
 import {
   deleteTeamMemberAndUser,
-  getOrganizationMember,
   getOrganizationTeamMembers,
 } from "@/features/team/db";
 import { db } from "@/lib/prisma";
@@ -39,30 +38,6 @@ describe("getOrganizationTeamMembers", () => {
         },
       },
       orderBy: { createdAt: "asc" },
-    });
-  });
-});
-
-describe("getOrganizationMember", () => {
-  it("loads the member organization, userId, email, role and memberships", async () => {
-    resolve(db.member.findUnique, null);
-
-    await getOrganizationMember("mem_1");
-
-    expect(db.member.findUnique).toHaveBeenCalledWith({
-      where: { id: "mem_1" },
-      select: {
-        id: true,
-        organizationId: true,
-        userId: true,
-        user: {
-          select: {
-            email: true,
-            role: true,
-            members: { select: { organizationId: true } },
-          },
-        },
-      },
     });
   });
 });

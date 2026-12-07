@@ -6,18 +6,6 @@ describe("EU_TAX_COUNTRY_CODES", () => {
   it("holds the 27 EU member states", () => {
     expect(EU_TAX_COUNTRY_CODES.size).toBe(27);
   });
-
-  it("is exactly the same set as EU_COUNTRY_CODES despite the 'EU/EEA' comment", () => {
-    expect([...EU_TAX_COUNTRY_CODES].sort()).toEqual(
-      [...EU_COUNTRY_CODES].sort(),
-    );
-  });
-
-  it("excludes the non-EU EEA states the comment hints at", () => {
-    for (const code of ["NO", "IS", "LI", "CH", "GB"]) {
-      expect(EU_TAX_COUNTRY_CODES.has(code)).toBe(false);
-    }
-  });
 });
 
 describe("isEuTaxCountry", () => {

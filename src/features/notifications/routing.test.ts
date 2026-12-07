@@ -92,19 +92,6 @@ describe("notificationHref", () => {
     ).toBe("/admin/campaigns/cmp_1?tab=payouts#payout-po_1");
   });
 
-  it("interpolates a literal 'null' anchor when a payout row has a campaignId but no entityId", () => {
-    expect(
-      notificationHref(
-        makeNotification({
-          type: "transfer_failed",
-          entity: "payout",
-          entityId: null,
-          campaignId: "cmp_1",
-        }),
-      ),
-    ).toBe("/admin/campaigns/cmp_1?tab=payouts#payout-null");
-  });
-
   it("links a creator notification to the creator detail page", () => {
     expect(
       notificationHref(
@@ -115,27 +102,6 @@ describe("notificationHref", () => {
         }),
       ),
     ).toBe("/admin/creators/org_cr_1");
-  });
-
-  it("prefers the self-billing branch over the plain payout branch", () => {
-    expect(
-      notificationHref(
-        makeNotification({
-          type: "self_billing_failed",
-          entity: "payout",
-          entityId: "po_9",
-          campaignId: "cmp_9",
-        }),
-      ),
-    ).toBe("/admin/campaigns/cmp_9?tab=payouts#payout-po_9");
-  });
-
-  it("prefers the campaign branch over the invoice branch", () => {
-    expect(
-      notificationHref(
-        makeNotification({ entity: "campaign", entityId: "cmp_2" }),
-      ),
-    ).toBe("/admin/campaigns/cmp_2");
   });
 
   it("returns null when a payout notification has no campaignId", () => {

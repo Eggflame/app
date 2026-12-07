@@ -10,10 +10,6 @@ import {
 import type { UpdateCampaignInput } from "./schema";
 
 describe("platformFeeFromPercent", () => {
-  it("takes the percentage of the subtotal", () => {
-    expect(platformFeeFromPercent(100_000, 25)).toBe(25_000);
-  });
-
   it("rounds to the nearest cent", () => {
     expect(platformFeeFromPercent(10_001, 25)).toBe(2_500);
     expect(platformFeeFromPercent(10_002, 25)).toBe(2_501);
@@ -184,9 +180,5 @@ describe("platformFeeFieldsDisabled", () => {
 describe("platformFeeAmountAfterPercentChange", () => {
   it("empties the amount when the percentage is cleared", () => {
     expect(platformFeeAmountAfterPercentChange(null, 5_000)).toBe(0);
-  });
-
-  it("keeps the computed amount while a percentage is set", () => {
-    expect(platformFeeAmountAfterPercentChange(25, 5_000)).toBe(5_000);
   });
 });

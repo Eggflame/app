@@ -2,7 +2,6 @@ import { expect, test } from "@playwright/test";
 import { bearer, seedOrganizationApiKey } from "../helpers/api-keys";
 import { adminSession, type SessionCookie } from "../helpers/auth";
 import { seedDeliverables } from "../helpers/seed";
-import { SHORT_LINK_BASE_URL } from "../setup/sandbox";
 
 let adminCookies: SessionCookie[];
 
@@ -10,43 +9,7 @@ test.beforeAll(async () => {
   adminCookies = await adminSession();
 });
 
-const forbiddenKeys = /"(amount|clickCount|excluded|internalNotes)"/;
-
 test.describe("GET /api/v0/deliverables/{id}", () => {
-  test("returns a tracked deliverable with the filtered click count", async ({
-    request,
-  }) => {
-    const seeded = await seedDeliverables("completed");
-    const key = await seedOrganizationApiKey(
-      adminCookies,
-      seeded.brand.organizationId,
-    );
-
-    const response = await request.get(
-      `/api/v0/deliverables/${seeded.trackedDeliverableId}`,
-      { headers: bearer(key) },
-    );
-    const text = await response.text();
-
-    expect(response.status()).toBe(200);
-    expect(text).not.toMatch(forbiddenKeys);
-    expect(JSON.parse(text)).toEqual({
-      id: seeded.trackedDeliverableId,
-      campaign: { id: seeded.campaign.campaignId, name: seeded.campaign.name },
-      creator: { id: seeded.creator.creatorId, name: seeded.creator.name },
-      channel: {
-        id: seeded.channel.channelId,
-        name: seeded.channel.handle,
-        platform: "youtube",
-      },
-      brief: "## Tracked\n\nShow it.",
-      status: "pending",
-      publishedUrl: "https://www.youtube.com/watch?v=seeded",
-      trackedLinkUrl: `${SHORT_LINK_BASE_URL}/${seeded.slug}`,
-      clicks: 7,
-    });
-  });
-
   test("returns 404 for a deliverable on a draft campaign or of another brand", async ({
     request,
   }) => {

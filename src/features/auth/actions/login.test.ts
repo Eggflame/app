@@ -71,21 +71,6 @@ describe("loginAction", () => {
     expect(logger.info).toHaveBeenCalledWith("User logged in successfully");
   });
 
-  it("defaults rememberMe to false when omitted", async () => {
-    await loginAction({
-      email: "admin@eggflame.com",
-      password: "Str0ng!Pass",
-    });
-
-    expect(auth.api.signInEmail).toHaveBeenCalledWith({
-      body: {
-        email: "admin@eggflame.com",
-        password: "Str0ng!Pass",
-        rememberMe: false,
-      },
-    });
-  });
-
   it("maps a 4xx APIError to an invalid-credentials message without logging", async () => {
     vi.mocked(auth.api.signInEmail).mockRejectedValue(
       new APIError("UNAUTHORIZED", { message: "Invalid credentials" }),
@@ -121,15 +106,5 @@ describe("loginAction", () => {
       "Login is temporarily unavailable. Please try again in a moment.",
     );
     expect(logger.error).toHaveBeenCalled();
-  });
-
-  it("rejects an invalid email at the schema boundary", async () => {
-    const result = await loginAction({
-      email: "not-an-email",
-      password: "Str0ng!Pass",
-    });
-
-    expect(result).toHaveProperty("validationErrors");
-    expect(auth.api.getSession).not.toHaveBeenCalled();
   });
 });

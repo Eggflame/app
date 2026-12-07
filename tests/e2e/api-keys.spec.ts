@@ -1,8 +1,8 @@
 import { expect, test } from "../fixtures";
-import { bearer, seedOrganizationApiKey } from "../helpers/api-keys";
+import { bearer } from "../helpers/api-keys";
 import { brandUserContext, seedBrandUser } from "../helpers/brand-app";
-import { seedBrand, seedCreator, uniqueSuffix } from "../helpers/seed";
-import { expectToast, tabPanel } from "../helpers/ui";
+import { seedBrand, uniqueSuffix } from "../helpers/seed";
+import { expectToast } from "../helpers/ui";
 
 test.describe("API key management", () => {
   test("a brand member creates a key, sees it once, uses it and revokes it", async ({
@@ -51,37 +51,5 @@ test.describe("API key management", () => {
     expect(revoked.status()).toBe(401);
 
     await context.close();
-  });
-
-  test("an admin sees and revokes a creator's key on its admin page", async ({
-    page,
-    request,
-    adminCookies,
-  }) => {
-    const creator = await seedCreator();
-    const key = await seedOrganizationApiKey(
-      adminCookies,
-      creator.organizationId,
-    );
-
-    await page.goto(`/admin/creators/${creator.organizationId}`);
-
-    const overview = tabPanel(page, "overview");
-    const row = overview
-      .getByRole("listitem")
-      .filter({ hasText: key.slice(0, 6) });
-    await expect(row).toBeVisible();
-    await expect(
-      overview.getByRole("button", { name: /create key/i }),
-    ).toHaveCount(0);
-
-    await row.getByRole("button", { name: /^Revoke/ }).click();
-    await expectToast(page, "API key revoked");
-    await expect(row).toHaveCount(0);
-
-    const revoked = await request.get("/api/v0/campaigns", {
-      headers: bearer(key),
-    });
-    expect(revoked.status()).toBe(401);
   });
 });

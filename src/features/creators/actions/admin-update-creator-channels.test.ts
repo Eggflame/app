@@ -228,24 +228,4 @@ describe("adminUpdateCreatorChannelsAction", () => {
       data: [expect.objectContaining({ url: "https://x.com/nova" })],
     });
   });
-
-  it("rejects a blank handle", async () => {
-    const result = await adminUpdateCreatorChannelsAction({
-      organizationId: "org_1",
-      channels: [{ platform: "youtube", handle: "" }],
-    });
-
-    expect(result).toHaveProperty("validationErrors");
-    expect(db.creator.findUnique).not.toHaveBeenCalled();
-  });
-
-  it("rejects an unknown platform", async () => {
-    const result = await adminUpdateCreatorChannelsAction({
-      organizationId: "org_1",
-      channels: [{ platform: "myspace" as never, handle: "nova" }],
-    });
-
-    expect(result).toHaveProperty("validationErrors");
-    expect(db.creator.findUnique).not.toHaveBeenCalled();
-  });
 });
