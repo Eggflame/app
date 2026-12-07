@@ -99,7 +99,7 @@ export function DataTable<TData extends RowData>({
         <Table
           className={cn(
             isFixed && "table-fixed",
-            "@min-[40rem]:min-w-(--table-min-w)",
+            "@min-[40rem]:min-w-(--table-min-w) @max-[40rem]:[&_td,&_th]:px-2",
           )}
           style={
             minWidth == null

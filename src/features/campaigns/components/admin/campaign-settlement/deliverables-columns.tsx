@@ -151,6 +151,7 @@ export function createDeliverableColumns({
         <MoneyCell amountCents={row.original.amountCents} currency={currency} />
       ),
       size: 116,
+      meta: { mobileSize: 112 },
     },
     {
       id: "deliverableStatus",
@@ -166,7 +167,7 @@ export function createDeliverableColumns({
       ),
       sortFn: (a, b) => signOffRank(a.original) - signOffRank(b.original),
       size: 116,
-      meta: { mobileSize: 100 },
+      meta: { mobileSize: 108 },
     },
   ];
 }

@@ -75,4 +75,10 @@ describe("DataTable in a narrow container", () => {
     expect(html).toContain("--table-min-w:580px");
     expect(html).not.toMatch(/<table[^>]*style="[^"]*(?<!-)min-width/);
   });
+
+  it("tightens cell padding below 40rem", () => {
+    expect(html).toMatch(
+      /<table[^>]*@max-\[40rem\]:\[&amp;_td,&amp;_th\]:px-2/,
+    );
+  });
 });
