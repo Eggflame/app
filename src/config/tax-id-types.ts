@@ -69,6 +69,12 @@ export const countryTaxIdMap = new Map<
   ["ZA", ["za_vat"]],
 ]);
 
+export function resolveTaxIdType(country: string, taxIdType?: string | null) {
+  return (taxIdType || countryTaxIdMap.get(country)?.[0]) as
+    | Stripe.CustomerCreateTaxIdParams.Type
+    | undefined;
+}
+
 export interface TaxIdTypeOption {
   /** Stripe tax id type code, e.g. "eu_vat", "us_ein". */
   code: string;

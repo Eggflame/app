@@ -3,7 +3,7 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { ExternalLink } from "lucide-react";
 import { useAction } from "next-safe-action/hooks";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Controller, useForm } from "react-hook-form";
 import { toast } from "sonner";
 import { z } from "zod";
@@ -27,6 +27,7 @@ import { adminUpdateOrganizationAction } from "@/features/admins/actions";
 import { InternalNotesField } from "@/features/admins/components/internal-notes-field";
 import { adminSaveBillingInfoAction } from "@/features/brands/actions";
 import { isEuTaxCountry } from "@/features/brands/eu-tax";
+import { refuseUnsupportedTaxId } from "@/features/brands/schema";
 import { useEditFormShell } from "@/hooks/use-edit-form-shell";
 import { cn } from "@/lib/utils";
 
@@ -62,6 +63,10 @@ const schema = z
         message: "Tax ID is required for EU brands",
       });
     }
+    refuseUnsupportedTaxId(
+      { billingAddress: val, taxId: val.taxId.trim() },
+      ctx,
+    );
   });
 
 type FormValues = z.infer<typeof schema>;
@@ -138,6 +143,9 @@ export function BrandOverviewForm({
 
   const countryValue = form.watch("country");
   const taxRequired = isEuTaxCountry(countryValue);
+  useEffect(() => {
+    if (countryValue && form.getValues("taxId")) form.trigger("taxId");
+  }, [countryValue, form]);
 
   const { handleSubmit, formShellProps } = useEditFormShell({
     form,
