@@ -9,6 +9,7 @@ import { useEffect, useState } from "react";
 import { Controller, useForm, useWatch } from "react-hook-form";
 import { toast } from "sonner";
 import { useMotionTransition } from "@/components/shared/motion";
+import { NameInput } from "@/components/shared/name-input";
 import Brand from "@/components/shared/navigation/brand";
 import { ModeToggle } from "@/components/shared/navigation/mode-toggle";
 import { Button } from "@/components/ui/button";
@@ -191,7 +192,7 @@ function ProfileStep({
                 >
                   Creator name
                 </FieldLabel>
-                <Input
+                <NameInput
                   {...field}
                   id="creatorName"
                   placeholder="How brands know you"

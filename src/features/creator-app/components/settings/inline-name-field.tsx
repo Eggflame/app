@@ -6,8 +6,8 @@ import { useAction } from "next-safe-action/hooks";
 import { useId } from "react";
 import { Controller, useForm } from "react-hook-form";
 import { toast } from "sonner";
+import { NameInput } from "@/components/shared/name-input";
 import { Field, FieldError, FieldLabel } from "@/components/ui/field";
-import { Input } from "@/components/ui/input";
 import { updateCreatorNameAction } from "@/features/creator-app/actions/update-creator-name";
 import { creatorNameSchema } from "@/features/creator-app/schema";
 
@@ -48,7 +48,7 @@ export function InlineNameField({ defaultValue }: { defaultValue: string }) {
         render={({ field, fieldState }) => (
           <Field data-invalid={fieldState.invalid || undefined}>
             <FieldLabel htmlFor={id}>Creator name</FieldLabel>
-            <Input
+            <NameInput
               {...field}
               id={id}
               onBlur={() => {
