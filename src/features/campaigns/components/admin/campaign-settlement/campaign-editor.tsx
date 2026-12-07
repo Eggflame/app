@@ -21,7 +21,7 @@ import {
 import { SectionLabel } from "./section-label";
 
 export const EDITOR_CONTAINER_CLASS =
-  "border-input/50 bg-transparent hover:border-input hover:bg-muted/40 dark:hover:bg-input/11";
+  "border-input bg-transparent hover:bg-muted/40 dark:hover:bg-input/11";
 
 const EditorContext = createContext<{
   control: Control<CampaignEditorValues>;
