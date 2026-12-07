@@ -81,12 +81,13 @@ test.describe("account settings", () => {
 
     const error = page.locator('[data-sonner-toast][data-type="error"]');
     await expect(error).toBeVisible({ timeout: 30_000 });
-    await page.clock.fastForward(60_000);
+    await page.clock.runFor(60_000);
     await expect(error).toBeVisible();
 
     await expect
       .poll(async () => (await error.boundingBox())?.y)
       .toBeGreaterThanOrEqual(64);
+    expect((await error.boundingBox())?.y).toBeLessThan(160);
 
     await page.keyboard.press("Alt+KeyT");
     await page.keyboard.press("Tab");
