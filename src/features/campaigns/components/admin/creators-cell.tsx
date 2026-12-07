@@ -13,7 +13,8 @@ import { cn, getInitials } from "@/lib/utils";
 
 const MAX_AVATARS = 3;
 
-const STACKED = "size-7 ring-2 ring-background";
+const STACKED =
+  "size-7 ring-2 ring-(--row-bg) transition-[--tw-ring-color] duration-100";
 
 function CreatorAvatar({
   creator,
@@ -49,7 +50,7 @@ export function CreatorsCell({ creators }: { creators: TableCreator[] }) {
           aria-label={creators.map((creator) => creator.name).join(", ")}
           // biome-ignore lint/a11y/noNoninteractiveTabindex: the card opens on focus, and a button here would swallow the row click
           tabIndex={0}
-          className="inline-flex items-center -space-x-1 rounded-full align-middle outline-none focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+          className="inline-flex items-center -space-x-2 rounded-full align-middle outline-none focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:ring-offset-2 focus-visible:ring-offset-background"
         >
           {shown.map((creator) => (
             <CreatorAvatar key={creator.id} creator={creator} stacked />
@@ -66,7 +67,10 @@ export function CreatorsCell({ creators }: { creators: TableCreator[] }) {
           )}
         </span>
       </HoverCardTrigger>
-      <HoverCardContent onClick={(event) => event.stopPropagation()}>
+      <HoverCardContent
+        className="max-h-[min(20rem,var(--radix-hover-card-content-available-height))] overflow-y-auto"
+        onClick={(event) => event.stopPropagation()}
+      >
         <ul className="flex flex-col gap-3">
           {creators.map((creator) => (
             <li key={creator.id} className="flex min-w-0 items-start gap-2.5">
@@ -82,7 +86,7 @@ export function CreatorsCell({ creators }: { creators: TableCreator[] }) {
                   <div className="mt-0.5 flex flex-wrap gap-x-3 gap-y-0.5 text-xs text-muted-foreground">
                     {creator.channels.map((channel) => (
                       <ChannelHandle
-                        key={channel.platform + channel.handle}
+                        key={channel.id}
                         platform={channel.platform}
                         handle={channel.handle}
                       />

@@ -5,7 +5,7 @@ export const tableCreatorSelect = {
   id: true,
   organization: { select: { name: true, logo: true } },
   channels: {
-    select: { platform: true, handle: true },
+    select: { id: true, platform: true, handle: true },
     orderBy: { createdAt: "asc" },
   },
 } satisfies Prisma.CreatorSelect;
@@ -14,7 +14,7 @@ export interface TableCreator {
   id: string;
   name: string;
   image: string | null;
-  channels: { platform: ChannelPlatform; handle: string }[];
+  channels: { id: string; platform: ChannelPlatform; handle: string }[];
 }
 
 export function toTableCreator(

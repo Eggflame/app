@@ -228,6 +228,11 @@ test.describe("campaign lifecycle", () => {
     await expect(group).toContainText("+1");
     await expect(row.getByRole("link")).toHaveCount(0);
 
+    const avatars = group.locator('[data-slot="avatar"]');
+    const first = await avatars.nth(0).boundingBox();
+    const second = await avatars.nth(1).boundingBox();
+    expect((first?.x ?? 0) + (first?.width ?? 0) - (second?.x ?? 0)).toBe(8);
+
     const card = page.locator('[data-slot="hover-card-content"]');
     await group.hover();
     for (const creator of creators) {
@@ -242,7 +247,48 @@ test.describe("campaign lifecycle", () => {
     await group.focus();
     await expect(card).toContainText(creators[3].name);
 
+    await card.getByText(creators[0].name).click();
+    await expect(card).toBeVisible();
+    await expect(page).toHaveURL(/\/admin\/campaigns$/);
+
     await group.click();
+    await expect(page).toHaveURL(
+      new RegExp(`/admin/campaigns/${campaign.campaignId}`),
+    );
+  });
+
+  test("the creators card scrolls inside the viewport for a long list, and Enter on the row opens the campaign", async ({
+    page,
+  }) => {
+    const brand = await seedBrand();
+    const creators = await Promise.all(
+      Array.from({ length: 16 }, () => seedCreator()),
+    );
+    const campaign = await seedCampaign(
+      brand.brandId,
+      creators.map(({ creatorId }) => ({ creatorId })),
+    );
+
+    await page.goto("/admin/campaigns");
+    const row = await filterByName(page, campaign.name);
+    const card = page.locator('[data-slot="hover-card-content"]');
+    await row.getByRole("img").hover();
+    await expect(card).toContainText(creators[0].name);
+
+    const viewport = page.viewportSize();
+    const box = await card.boundingBox();
+    expect(box?.y).toBeGreaterThanOrEqual(0);
+    expect((box?.y ?? 0) + (box?.height ?? 0)).toBeLessThanOrEqual(
+      viewport?.height ?? 0,
+    );
+    expect(
+      await card.evaluate((node) => node.scrollHeight > node.clientHeight),
+    ).toBe(true);
+    await card.getByText(creators[15].name).scrollIntoViewIfNeeded();
+    await expect(card.getByText(creators[15].name)).toBeInViewport();
+
+    await row.focus();
+    await page.keyboard.press("Enter");
     await expect(page).toHaveURL(
       new RegExp(`/admin/campaigns/${campaign.campaignId}`),
     );
@@ -1004,5 +1050,31 @@ test.describe("campaign archive", () => {
 
     await resetButton.click();
     await filterByName(page, completed.name);
+  });
+});
+
+test.describe("campaigns list on a touch tablet", () => {
+  test.use({
+    viewport: { width: 1024, height: 768 },
+    hasTouch: true,
+    isMobile: true,
+  });
+
+  test("a tap on the creators cell opens the campaign", async ({ page }) => {
+    const brand = await seedBrand();
+    const creator = await seedCreator();
+    const campaign = await seedCampaign(brand.brandId, [
+      { creatorId: creator.creatorId },
+    ]);
+
+    await page.goto("/admin/campaigns");
+    const row = await filterByName(page, campaign.name);
+    const group = row.getByRole("img", { name: creator.name });
+    await expect(group).toBeVisible();
+
+    await group.tap();
+    await expect(page).toHaveURL(
+      new RegExp(`/admin/campaigns/${campaign.campaignId}`),
+    );
   });
 });
