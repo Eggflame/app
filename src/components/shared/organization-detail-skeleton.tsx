@@ -23,14 +23,16 @@ export function OrganizationDetailSkeleton({
       />
       <div className="flex flex-col gap-2 space-y-6">
         <TabsSkeleton
-          tabs={[
-            "Overview",
-            <>
-              People
-              {kind === "brand" && <Skeleton className="h-4 w-5" />}
-            </>,
-            "Campaigns",
-          ]}
+          tabs={{
+            overview: "Overview",
+            people: (
+              <>
+                People
+                {kind === "brand" && <Skeleton className="h-4 w-5" />}
+              </>
+            ),
+            campaigns: "Campaigns",
+          }}
         />
         <div className="space-y-10">
           <SectionShell

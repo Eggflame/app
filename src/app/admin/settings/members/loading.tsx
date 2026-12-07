@@ -1,6 +1,6 @@
-import { LoadingPage } from "@/components/shared/skeletons";
 import { DataTableSkeleton } from "@/components/data-table/data-table-skeleton";
 import { Heading } from "@/components/shared/navigation/heading";
+import { LoadingPage } from "@/components/shared/skeletons";
 
 export default function Loading() {
   return (

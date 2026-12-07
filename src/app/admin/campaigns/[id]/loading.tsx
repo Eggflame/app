@@ -22,13 +22,15 @@ export default function Loading() {
         <div className="min-w-0 space-y-8">
           <div className="flex flex-col gap-2 space-y-6">
             <TabsSkeleton
-              tabs={[
-                <>
-                  Deliverables
-                  <Skeleton className="h-4 w-5" />
-                </>,
-                "Payouts",
-              ]}
+              tabs={{
+                deliverables: (
+                  <>
+                    Deliverables
+                    <Skeleton className="h-4 w-5" />
+                  </>
+                ),
+                payouts: "Payouts",
+              }}
             />
             <div className="space-y-6 pb-10">
               <section className="space-y-2">

@@ -20,16 +20,20 @@ export function LoadingPage({
   );
 }
 
-export function TabsSkeleton({ tabs }: { tabs: React.ReactNode[] }) {
+export function TabsSkeleton({
+  tabs,
+}: {
+  tabs: Record<string, React.ReactNode>;
+}) {
   return (
     <div className="border-b border-border">
       <div
         data-tabs
         className="-mb-px inline-flex h-9 w-fit items-center gap-1 p-[3px]"
       >
-        {tabs.map((tab, index) => (
+        {Object.entries(tabs).map(([name, tab], index) => (
           <span
-            key={index}
+            key={name}
             className={cn(
               "relative inline-flex h-[calc(100%-1px)] flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-md border border-transparent px-2 py-1 text-sm font-medium",
               index === 0
