@@ -14,7 +14,31 @@ import { db } from "@/lib/prisma";
 import { setActor } from "@/test/actor";
 
 const organization = { id: "org_creator", name: "sam@example.com" };
-const creator = { id: "crt_1", stripeAccountId: null, taxCountry: null };
+const creator = {
+  id: "crt_1",
+  stripeAccountId: null as string | null,
+  taxCountry: null as string | null,
+  taxIdTypes: [] as string[],
+  selfBillingAgreedAt: null as Date | null,
+};
+
+const connectedCreator = {
+  ...creator,
+  stripeAccountId: "acct_1",
+  taxCountry: "DE",
+  taxIdTypes: ["eu_vat"],
+  selfBillingAgreedAt: new Date("2026-01-15T09:00:00Z"),
+};
+
+const actAs = (row: typeof creator) => {
+  vi.mocked(db.creator.findFirst).mockImplementation((async () => ({
+    ...row,
+    organization,
+  })) as never);
+};
+
+const creatorUpdateData = () =>
+  vi.mocked(db.creator.update).mock.calls[0]?.[0].data;
 
 const input: CompleteOnboardingInput = {
   creatorName: "Sam Streams",
@@ -39,10 +63,7 @@ describe("completeOnboardingAction", () => {
       platform: null,
     });
     storedChannels = [];
-    vi.mocked(db.creator.findFirst).mockImplementation((async () => ({
-      ...creator,
-      organization,
-    })) as never);
+    actAs(creator);
     vi.mocked(db.channel.deleteMany).mockImplementation((async () => {
       storedChannels = [];
     }) as never);
@@ -152,6 +173,41 @@ describe("completeOnboardingAction", () => {
 
     expect(result).toEqual({ serverError: "Unauthorized" });
     expect(db.$transaction).not.toHaveBeenCalled();
+  });
+
+  it("a creator with a Stripe account cannot change their tax country through onboarding", async () => {
+    actAs(connectedCreator);
+
+    const result = await completeOnboardingAction({ ...input, country: "NL" });
+
+    expect(result).toEqual({ data: undefined });
+    expect(db.creator.update).toHaveBeenCalledTimes(1);
+    expect(creatorUpdateData()?.taxCountry).toBeUndefined();
+  });
+
+  it.each([
+    ["with", connectedCreator],
+    ["without", { ...creator, selfBillingAgreedAt: new Date("2026-01-15") }],
+  ])(
+    "re-running onboarding keeps the first self-billing agreement date (%s a Stripe account)",
+    async (_, row) => {
+      actAs(row);
+
+      const result = await completeOnboardingAction(input);
+
+      expect(result).toEqual({ data: undefined });
+      expect(db.creator.update).toHaveBeenCalledTimes(1);
+      expect(creatorUpdateData()?.selfBillingAgreedAt).toBeUndefined();
+    },
+  );
+
+  it("a creator without a Stripe account still sets their tax country in onboarding", async () => {
+    await completeOnboardingAction({ ...input, country: "BE" });
+
+    expect(creatorUpdateData()).toMatchObject({
+      taxCountry: "BE",
+      selfBillingAgreedAt: expect.any(Date),
+    });
   });
 
   it("rejects admins", async () => {
