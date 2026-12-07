@@ -452,6 +452,26 @@ test.describe("brand VAT", () => {
 });
 
 test.describe("invoices list toolbar", () => {
+  test("an open invoice with no synced amount shows a placeholder, not a zero", async ({
+    page,
+  }) => {
+    const suffix = uniqueSuffix();
+    const brandName = `Unsynced Brand ${suffix}`;
+    const { invoice } = await seedListedInvoice({ brandName });
+    await prisma.invoice.update({
+      where: { id: invoice.id },
+      data: { stripeInvoiceAmountDue: null },
+    });
+
+    await page.goto("/admin/invoices");
+    await filterByName(page, suffix);
+    const amount = page
+      .getByRole("row", { name: new RegExp(brandName) })
+      .getByRole("cell")
+      .last();
+    await expect(amount).toHaveText("–");
+  });
+
   test("search filters rows to the matching campaign", async ({ page }) => {
     const suffix = uniqueSuffix();
     const matchCampaign = `Toolbar Match Campaign ${suffix}`;

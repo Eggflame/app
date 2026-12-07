@@ -289,6 +289,29 @@ test.describe("campaign lifecycle", () => {
     expect(await prisma.payout.count({ where: { campaignId } })).toBe(0);
   });
 
+  test("the money rail labels planned amounts, not money that moved", async ({
+    page,
+  }) => {
+    const brand = await seedBrand();
+    const creator = await seedCreator();
+    const campaign = await seedCampaign(brand.brandId, [
+      { creatorId: creator.creatorId, amountCents: 60_000 },
+    ]);
+    await prisma.campaign.update({
+      where: { id: campaign.campaignId },
+      data: { status: "active" },
+    });
+
+    await page.goto(`/admin/campaigns/${campaign.campaignId}`);
+    await expect(
+      page.getByText("Payouts planned", { exact: true }),
+    ).toBeVisible();
+    await expect(
+      page.getByText("Invoice total", { exact: true }),
+    ).toBeVisible();
+    await expect(page.getByText(/^Money (in|out)$/)).toHaveCount(0);
+  });
+
   test("blocks activation when the brand has no Stripe customer", async ({
     page,
     stripe,

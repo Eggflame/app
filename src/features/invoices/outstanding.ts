@@ -12,8 +12,10 @@ type InvoiceAmountFacts = Pick<EnrichedInvoice, "status" | "amountDue"> & {
  * Stripe reports `amount_due = 0` on a draft until it is finalized, so a
  * draft falls back to the campaign total.
  */
-export function invoiceListAmountCents(invoice: InvoiceAmountFacts): number {
-  return invoice.status === "draft" && invoice.amountDue === 0
+export function invoiceListAmountCents(
+  invoice: InvoiceAmountFacts,
+): number | null {
+  return invoice.status === "draft" && !invoice.amountDue
     ? invoice.campaign.totalCents
     : invoice.amountDue;
 }
@@ -47,7 +49,7 @@ export function summarizeOutstandingInvoices(
     const currency = invoice.currency.toUpperCase();
     totalsByCurrency.set(
       currency,
-      (totalsByCurrency.get(currency) ?? 0) + invoice.amountDue,
+      (totalsByCurrency.get(currency) ?? 0) + (invoice.amountDue ?? 0),
     );
   }
   let currency = "EUR";

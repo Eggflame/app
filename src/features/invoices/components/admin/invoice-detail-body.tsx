@@ -123,7 +123,9 @@ export function InvoiceDetailBody({
                 <td className="px-4 py-2.5 font-medium">Total</td>
                 <td className="px-4 py-2.5 text-right font-mono tabular-nums font-medium">
                   {formatCurrency(
-                    hasVat ? invoice.amountDue : invoice.campaign.totalCents,
+                    hasVat
+                      ? (invoice.amountDue ?? 0)
+                      : invoice.campaign.totalCents,
                     invoice.currency,
                   )}
                 </td>

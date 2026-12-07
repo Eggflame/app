@@ -7,7 +7,7 @@ import {
 
 const invoice = (
   status: string,
-  amountDue: number,
+  amountDue: number | null,
   currency = "eur",
   campaignTotalCents = 0,
 ) => ({
@@ -72,5 +72,17 @@ describe("summarizeOutstandingInvoices", () => {
 describe("invoiceListAmountCents", () => {
   it("keeps a real zero on a finalized invoice", () => {
     expect(invoiceListAmountCents(invoice("open", 0, "eur", 50_000))).toBe(0);
+  });
+
+  it("shows no amount for an open invoice whose amount has not synced", () => {
+    expect(
+      invoiceListAmountCents(invoice("open", null, "eur", 50_000)),
+    ).toBeNull();
+  });
+
+  it("falls back to the campaign total for a draft with no synced amount", () => {
+    expect(invoiceListAmountCents(invoice("draft", null, "eur", 50_000))).toBe(
+      50_000,
+    );
   });
 });
