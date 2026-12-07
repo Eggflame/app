@@ -55,17 +55,19 @@ export function postLinkLabel(url: string): {
   if (!platform || !kind) return { platform: null, label: "View post" };
   const { hostname, pathname } = new URL(url.trim());
   const [first, second] = pathname.split("/").filter(Boolean);
-  const subdomain = hostname
-    .toLowerCase()
-    .match(/^([^.]+)\.substack\.com$/)?.[1];
-  const handle =
-    platform === "substack"
-      ? subdomain !== "www" && subdomain !== "open" && subdomain
-      : first?.startsWith("@") || second === "status"
-        ? first
-        : null;
+  const host = hostname.toLowerCase().replace(/^(www|m)\./, "");
+  const subdomain = host.match(/^([^.]+)\.substack\.com$/)?.[1];
+  const atName = first?.startsWith("@") ? first.slice(1) : null;
+  let handle = atName;
+  if (platform === "substack") {
+    if (host !== "substack.com") {
+      handle = subdomain && subdomain !== "open" ? subdomain : null;
+    }
+  } else if (platform === "twitter") {
+    handle = second === "status" && first !== "i" ? first : null;
+  }
   return {
     platform,
-    label: handle ? `${handle.replace(/^@/, "")} · ${kind}` : kind,
+    label: handle ? `${handle} · ${kind}` : kind,
   };
 }

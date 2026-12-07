@@ -8,6 +8,7 @@ import {
 } from "@/features/deliverables/tracked-link-clicks";
 import {
   canReleaseBeforeInvoicePaid,
+  isInvoiceRefundedOrCredited,
   releasablePayoutGate,
 } from "@/features/payouts/eligibility";
 import type { VatTreatment } from "@/features/self-billed-invoices/vat-treatment";
@@ -162,6 +163,7 @@ export function buildSettlementRow({
         currency: campaignCurrency,
       }),
     invoicePaid: invoiceStatus === "paid",
+    invoiceAdjusted: isInvoiceRefundedOrCredited(gateInput.invoice),
     fundsAvailableAt: invoiceFundsAvailableAt,
     campaignCancelled,
   };

@@ -134,6 +134,16 @@ describe("brandUpdateBillingInfoAction", () => {
     expect(db.brand.update).not.toHaveBeenCalled();
   });
 
+  it("brand billing save (brand app) re-creates a Tax ID that the DB has but Stripe lacks", async () => {
+    await brandUpdateBillingInfoAction(VALID_INPUT);
+
+    expect(stripe.taxIds.create).toHaveBeenCalledWith({
+      type: "eu_vat",
+      value: "DE314159265",
+      owner: { type: "customer", customer: "cus_vb" },
+    });
+  });
+
   it("recreates Stripe tax id when taxId changes", async () => {
     resolve(stripe.customers.listTaxIds, { data: [{ id: "txi_old" }] });
 

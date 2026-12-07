@@ -10,12 +10,14 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from "@/components/ui/popover";
+import { safeChannelUrl } from "@/features/creators/channel-url";
 import { postLinkLabel } from "@/features/deliverables/post-url";
 import type {
   DeliverablePublication,
   PublicationChannel,
 } from "@/features/deliverables/publication";
 import { formatDate } from "@/lib/format";
+import { cn } from "@/lib/utils";
 import { LabeledRow } from "./labeled-row";
 import { PostUrlForm, type SavedPublication } from "./post-url-form";
 
@@ -73,6 +75,15 @@ export function PublicationRow({
 
   const { channel } = current;
   const post = postLinkLabel(current.url);
+  const href = safeChannelUrl(current.url);
+  const postClass =
+    "flex w-fit max-w-full items-center gap-1 text-sm font-medium";
+  const postContent = (
+    <>
+      {post.platform && <PlatformIcon platform={post.platform} size={14} />}
+      <span className="min-w-0 truncate">{post.label}</span>
+    </>
+  );
 
   return (
     <LabeledRow
@@ -107,16 +118,19 @@ export function PublicationRow({
         )
       }
     >
-      <a
-        href={current.url}
-        target="_blank"
-        rel="noreferrer"
-        className="flex w-fit max-w-full items-center gap-1 text-sm font-medium text-link"
-      >
-        {post.platform && <PlatformIcon platform={post.platform} size={14} />}
-        <span className="min-w-0 truncate">{post.label}</span>
-        <ArrowUpRight className="size-3.5 shrink-0 text-muted-foreground" />
-      </a>
+      {href ? (
+        <a
+          href={href}
+          target="_blank"
+          rel="noopener noreferrer"
+          className={cn(postClass, "text-link")}
+        >
+          {postContent}
+          <ArrowUpRight className="size-3.5 shrink-0 text-muted-foreground" />
+        </a>
+      ) : (
+        <span className={postClass}>{postContent}</span>
+      )}
       <div className="mt-1 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-small text-muted-foreground">
         {channel && (
           <>

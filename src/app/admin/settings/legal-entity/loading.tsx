@@ -4,12 +4,13 @@ import {
   AddressSkeleton,
   ControlSkeleton,
   FieldSkeleton,
+  LoadingPage,
 } from "@/components/shared/skeletons";
 import { FieldGroup } from "@/components/ui/field";
 
 export default function Loading() {
   return (
-    <div className="container mx-auto space-y-6">
+    <LoadingPage className="container mx-auto space-y-6">
       <Heading
         title="Legal entity"
         description="The company name, address and tax ID Eggflame uses on invoices."
@@ -44,6 +45,6 @@ export default function Loading() {
           </div>
         </SectionShell>
       </div>
-    </div>
+    </LoadingPage>
   );
 }

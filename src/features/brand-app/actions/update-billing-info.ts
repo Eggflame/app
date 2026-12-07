@@ -16,10 +16,6 @@ export const brandUpdateBillingInfoAction = brandActionClient
     const { billingEmail, billingAddress, taxId, taxIdType } = parsedInput;
     const { brand } = ctx;
 
-    const taxIdChanged =
-      (taxId || null) !== (brand.taxId || null) ||
-      (taxIdType || null) !== (brand.taxIdType || null);
-
     if (brand.stripeCustomerId) {
       try {
         await syncBillingToStripe(
@@ -28,7 +24,6 @@ export const brandUpdateBillingInfoAction = brandActionClient
           taxId,
           billingEmail,
           taxIdType,
-          taxIdChanged,
         );
       } catch (error) {
         failStep("Stripe billing sync", error, {

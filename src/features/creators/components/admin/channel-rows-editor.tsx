@@ -34,7 +34,6 @@ import {
 } from "@/components/ui/tooltip";
 import { canDeleteChannel } from "@/features/creators/channel-rules";
 import {
-  buildChannelUrl,
   detectPlatformFromUrl,
   parseChannelHandleInput,
   resolveChannelUrl,
@@ -64,7 +63,7 @@ export function ChannelRowsEditor<T extends FieldValues>({
 }: ChannelRowsEditorProps<T>) {
   const { fields, append, remove } = useFieldArray({ control, name });
   const gridCols = showFollowers
-    ? "grid-cols-[minmax(0,8rem)_minmax(0,1fr)_96px_36px] @2xl:grid-cols-[200px_minmax(0,1fr)_140px_40px]"
+    ? "grid-cols-[minmax(0,8rem)_minmax(0,1fr)_96px_36px] @max-[26rem]:grid-cols-[minmax(0,1fr)_96px_36px] @max-[26rem]:*:first:col-span-full @2xl:grid-cols-[200px_minmax(0,1fr)_140px_40px]"
     : "grid-cols-[minmax(0,8rem)_minmax(0,1fr)_36px] @2xl:grid-cols-[200px_minmax(0,1fr)_40px]";
   const rowPath = (index: number, key: string) =>
     `${name}.${index}.${key}` as FieldPath<T>;
@@ -255,18 +254,10 @@ export function ChannelInputs<T extends FieldValues>({
           onChange={handleField.onChange}
           onBlur={() => {
             const raw = handleField.value;
-            const detected = detectPlatformFromUrl(raw);
-            if (detected && detected.platform !== platform) {
-              platformField.onChange(detected.platform);
-              handleField.onChange(detected.handle);
-              urlField.onChange(
-                buildChannelUrl(detected.platform, detected.handle) ?? "",
-              );
-              handleField.onBlur();
-              return;
-            }
+            const next = detectPlatformFromUrl(raw)?.platform ?? platform;
+            if (next !== platform) platformField.onChange(next);
 
-            const parsed = parseChannelHandleInput(platform, raw);
+            const parsed = parseChannelHandleInput(next, raw);
             handleField.onChange(parsed.handle);
             urlField.onChange(parsed.url ?? "");
             handleField.onBlur();

@@ -1,9 +1,10 @@
 import { DataTableSkeleton } from "@/components/data-table/data-table-skeleton";
 import { Heading } from "@/components/shared/navigation/heading";
+import { LoadingPage } from "@/components/shared/skeletons";
 
 export default function Loading() {
   return (
-    <div className="container mx-auto space-y-6">
+    <LoadingPage className="container mx-auto space-y-6">
       <Heading
         title="Payouts"
         description="Manage creator payouts and release transfers."
@@ -18,6 +19,6 @@ export default function Loading() {
         ]}
         filters={["w-24"]}
       />
-    </div>
+    </LoadingPage>
   );
 }
