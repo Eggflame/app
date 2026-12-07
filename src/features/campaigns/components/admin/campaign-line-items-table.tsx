@@ -376,7 +376,7 @@ export function CampaignLineItemsTableEditable<T extends FieldValues>(
   });
 
   const addLineRef = useRef<HTMLButtonElement>(null);
-  const lineRemovedRef = useRef(false);
+  const focusAfterConfirmRef = useRef<HTMLElement | null>(null);
   const [confirmRemoveIndex, setConfirmRemoveIndex] = useState<number | null>(
     null,
   );
@@ -386,9 +386,10 @@ export function CampaignLineItemsTableEditable<T extends FieldValues>(
     addLineRef.current?.focus();
   }
 
-  function requestRemoveLine(index: number) {
+  function requestRemoveLine(index: number, button: HTMLElement) {
     const line = lineItemsValue[index];
     if (line?.creatorId || line?.description || Number(line?.amount)) {
+      focusAfterConfirmRef.current = button;
       setConfirmRemoveIndex(index);
     } else {
       removeLine(index);
@@ -473,7 +474,9 @@ export function CampaignLineItemsTableEditable<T extends FieldValues>(
                     size="icon"
                     aria-label={`Remove line ${index + 1}`}
                     className="text-muted-foreground hover:text-destructive"
-                    onClick={() => requestRemoveLine(index)}
+                    onClick={(event) =>
+                      requestRemoveLine(index, event.currentTarget)
+                    }
                   >
                     <Trash2 />
                   </Button>
@@ -585,16 +588,14 @@ export function CampaignLineItemsTableEditable<T extends FieldValues>(
         description="The creator, description and amount on this line are removed."
         confirmLabel="Remove"
         onCloseAutoFocus={(event) => {
-          if (!lineRemovedRef.current) return;
-          lineRemovedRef.current = false;
           event.preventDefault();
-          addLineRef.current?.focus();
+          focusAfterConfirmRef.current?.focus();
         }}
         variant="destructive"
         onConfirm={() => {
           if (confirmRemoveIndex !== null) {
             removeLine(confirmRemoveIndex);
-            lineRemovedRef.current = true;
+            focusAfterConfirmRef.current = addLineRef.current;
           }
           setConfirmRemoveIndex(null);
         }}
