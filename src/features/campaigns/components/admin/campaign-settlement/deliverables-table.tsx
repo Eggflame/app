@@ -97,6 +97,7 @@ export function DeliverablesTable({
         <ActionBarSelection>{selected.length} selected</ActionBarSelection>
         <ActionBarGroup>
           <ActionBarItem
+            onSelect={(event) => event.preventDefault()}
             disabled={approvePending}
             onClick={() =>
               confirmApprove({
