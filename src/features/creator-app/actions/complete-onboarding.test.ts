@@ -7,10 +7,8 @@ vi.mock("next/headers", () => ({
   headers: vi.fn(async () => new Headers({ cookie: "session=1" })),
 }));
 
-import { grossCents } from "@/features/campaigns/invoice-totals";
 import { completeOnboardingAction } from "@/features/creator-app/actions/complete-onboarding";
 import type { CompleteOnboardingInput } from "@/features/creator-app/onboarding-schema";
-import { deriveVatTreatment } from "@/features/self-billed-invoices/vat-treatment";
 import { auth } from "@/lib/auth";
 import { db } from "@/lib/prisma";
 import { setActor } from "@/test/actor";
@@ -180,18 +178,28 @@ describe("completeOnboardingAction", () => {
   it("a creator with a Stripe account cannot change their tax country through onboarding", async () => {
     actAs(connectedCreator);
 
-    await completeOnboardingAction({ ...input, country: "NL" });
+    const result = await completeOnboardingAction({ ...input, country: "NL" });
 
+    expect(result).toEqual({ data: undefined });
+    expect(db.creator.update).toHaveBeenCalledTimes(1);
     expect(creatorUpdateData()?.taxCountry).toBeUndefined();
   });
 
-  it("re-running onboarding keeps the first self-billing agreement date", async () => {
-    actAs(connectedCreator);
+  it.each([
+    ["with", connectedCreator],
+    ["without", { ...creator, selfBillingAgreedAt: new Date("2026-01-15") }],
+  ])(
+    "re-running onboarding keeps the first self-billing agreement date (%s a Stripe account)",
+    async (_, row) => {
+      actAs(row);
 
-    await completeOnboardingAction(input);
+      const result = await completeOnboardingAction(input);
 
-    expect(creatorUpdateData()?.selfBillingAgreedAt).toBeUndefined();
-  });
+      expect(result).toEqual({ data: undefined });
+      expect(db.creator.update).toHaveBeenCalledTimes(1);
+      expect(creatorUpdateData()?.selfBillingAgreedAt).toBeUndefined();
+    },
+  );
 
   it("a creator without a Stripe account still sets their tax country in onboarding", async () => {
     await completeOnboardingAction({ ...input, country: "BE" });
@@ -200,20 +208,6 @@ describe("completeOnboardingAction", () => {
       taxCountry: "BE",
       selfBillingAgreedAt: expect.any(Date),
     });
-  });
-
-  it("a payout released after a refused country change uses the original VAT treatment", async () => {
-    actAs(connectedCreator);
-
-    await completeOnboardingAction({ ...input, country: "NL" });
-
-    const { taxCountry = connectedCreator.taxCountry } =
-      creatorUpdateData() as {
-        taxCountry?: string;
-      };
-    const stored = { ...connectedCreator, taxCountry };
-    expect(deriveVatTreatment(stored)).toBe("reverse_charge");
-    expect(grossCents(10_000, deriveVatTreatment(stored))).toBe(10_000);
   });
 
   it("rejects admins", async () => {

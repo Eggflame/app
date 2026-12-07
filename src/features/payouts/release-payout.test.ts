@@ -156,6 +156,30 @@ describe("releasePayout", () => {
     resolve(updatePayoutTransfer, true);
   });
 
+  it.each([
+    ["DE", ["eu_vat"], 50_000],
+    ["NL", ["nl_vat"], 60_500],
+  ])(
+    "a payout released after a refused country change uses the original VAT treatment (stored %s)",
+    async (taxCountry, taxIdTypes, brandAmountCents) => {
+      happyPathSetup();
+      const payout = buildPayout();
+      resolve(getPayoutForRelease, {
+        ...payout,
+        lineItem: {
+          ...payout.lineItem,
+          creator: { ...payout.lineItem.creator, taxCountry, taxIdTypes },
+        },
+      });
+
+      await releasePayout({ payoutId: "po_1" });
+
+      expect(resolveBrandSideSettlement).toHaveBeenCalledWith(
+        expect.objectContaining({ lineItemBrandAmountCents: brandAmountCents }),
+      );
+    },
+  );
+
   it("returns ineligible when the payout is not found", async () => {
     resolve(getPayoutForRelease, null);
     const result = await releasePayout({ payoutId: "po_missing" });
