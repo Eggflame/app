@@ -374,7 +374,7 @@ export function CampaignCreatePage({
   }
 
   return (
-    <div className="pb-32">
+    <div>
       <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-10">
         <Heading title="New campaign" description="Draft until created" />
 

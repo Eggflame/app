@@ -115,7 +115,7 @@ export function BrandCreatePage() {
   }
 
   return (
-    <div className="pb-32">
+    <div>
       <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-10">
         <Heading title="New brand" description="Draft until created" />
 

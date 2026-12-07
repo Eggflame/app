@@ -11,7 +11,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 
 export default function Loading() {
   return (
-    <LoadingPage className="space-y-10 pb-32">
+    <LoadingPage className="space-y-10">
       <Heading title="New campaign" description="Draft until created" />
       <SectionShell title="Details">
         <FieldGroup>

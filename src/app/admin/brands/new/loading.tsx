@@ -10,7 +10,7 @@ import { FieldGroup } from "@/components/ui/field";
 
 export default function Loading() {
   return (
-    <LoadingPage className="space-y-10 pb-32">
+    <LoadingPage className="space-y-10">
       <Heading title="New brand" description="Draft until created" />
       <SectionShell
         title="Identity"

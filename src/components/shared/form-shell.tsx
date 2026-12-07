@@ -91,22 +91,24 @@ export function FormShell({
           message={resolvedStatus}
           blocking={Boolean(statusMessage) && submitDisabled && !submitPending}
         />
-        <div className="flex items-center gap-2">
+        <div className="ml-auto flex flex-wrap items-center justify-end gap-2">
           {children}
-          <Button
-            type="button"
-            variant="ghost"
-            onClick={handleDiscardClick}
-            disabled={discardDisabled}
-          >
-            Discard
-          </Button>
-          <Button type="submit" form={submitFormId} disabled={submitDisabled}>
-            {submitPending ? (
-              <Loader2 className="mr-1.5 size-4 animate-spin" />
-            ) : null}
-            {submitLabel}
-          </Button>
+          <div className="flex items-center gap-2">
+            <Button
+              type="button"
+              variant="ghost"
+              onClick={handleDiscardClick}
+              disabled={discardDisabled}
+            >
+              Discard
+            </Button>
+            <Button type="submit" form={submitFormId} disabled={submitDisabled}>
+              {submitPending ? (
+                <Loader2 className="mr-1.5 size-4 animate-spin" />
+              ) : null}
+              {submitLabel}
+            </Button>
+          </div>
         </div>
       </StickyFooter>
 
