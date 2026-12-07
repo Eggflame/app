@@ -1,7 +1,7 @@
-import Link from "next/link";
 import { DetailRow } from "@/components/shared/admin/shared/detail-row";
 import { SectionShell } from "@/components/shared/admin/shared/section-shell";
 import { PLACEHOLDER_GLYPH } from "@/components/shared/placeholder";
+import { TextLink } from "@/components/shared/text-link";
 import {
   invoiceIncludesVat,
   NL_VAT_RATE_PERCENT,
@@ -139,13 +139,13 @@ export function InvoiceDetailBody({
 
         {payouts.length > 0 && (
           <div className="flex justify-end px-1 text-xs text-muted-foreground">
-            <Link
+            <TextLink
               href={`/admin/campaigns/${invoice.campaign.id}`}
-              className="hover:text-foreground hover:underline"
+              className="hover:text-foreground"
             >
               {payouts.length} {payouts.length === 1 ? "payout" : "payouts"},{" "}
               {releasedPayouts} released
-            </Link>
+            </TextLink>
           </div>
         )}
       </SectionShell>

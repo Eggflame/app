@@ -3,13 +3,13 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Loader2 } from "lucide-react";
 import * as motion from "motion/react-client";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useAction } from "next-safe-action/hooks";
 import { Controller, useForm } from "react-hook-form";
 import { toast } from "sonner";
 import { z } from "zod";
 import { PageTitle } from "@/components/shared/page-title";
+import { TextLink } from "@/components/shared/text-link";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -104,12 +104,12 @@ export function LoginForm({ className }: React.ComponentProps<"div">) {
                   <Field data-invalid={fieldState.invalid}>
                     <div className="flex items-center">
                       <FieldLabel htmlFor="password">Password</FieldLabel>
-                      <Link
+                      <TextLink
                         href="/forgot-password"
-                        className="ml-auto text-sm underline-offset-4 hover:underline"
+                        className="ml-auto text-sm"
                       >
                         Forgot your password?
-                      </Link>
+                      </TextLink>
                     </div>
                     <Input {...field} id="password" type="password" required />
                     {fieldState.invalid && (

@@ -44,7 +44,7 @@ export function ActivityLog({ events }: { events: ActivityEvent[] }) {
                 href={event.action.href}
                 target="_blank"
                 rel="noreferrer"
-                className="inline-flex shrink-0 items-center gap-0.5 text-xs text-muted-foreground underline-offset-4 transition-colors hover:text-foreground hover:underline"
+                className="inline-flex shrink-0 items-center gap-0.5 text-xs text-muted-foreground transition-colors hover:text-foreground text-link"
               >
                 {event.action.label}
                 <ArrowUpRight className="size-3" />
@@ -60,7 +60,7 @@ export function ActivityLog({ events }: { events: ActivityEvent[] }) {
         <button
           type="button"
           onClick={() => setShowAll(true)}
-          className="mt-1 text-xs text-muted-foreground underline-offset-4 transition-colors hover:text-foreground hover:underline"
+          className="mt-1 text-xs text-muted-foreground transition-colors hover:text-foreground text-link"
         >
           Show all {newestFirst.length}
         </button>

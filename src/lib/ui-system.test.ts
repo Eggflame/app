@@ -190,3 +190,34 @@ describe("status colours", () => {
     }
   });
 });
+
+describe("links and blocking text", () => {
+  const source = (file: string) =>
+    sources.find((entry) => entry.file === file)?.text ?? "";
+
+  it("underlines text links at rest", () => {
+    expect(
+      filesMatching(/hover:underline/).filter(
+        (file) => !file.startsWith("components/ui/"),
+      ),
+    ).toEqual([]);
+    expect(css).toMatch(
+      /@utility text-link \{\s*text-decoration-line: underline;/,
+    );
+    expect(source("components/shared/text-link.tsx")).toContain("text-link");
+  });
+
+  it("keeps link text at weight 500 or lighter", () => {
+    expect(filesMatching(/<(a|Link)\b[^>]*font-(semibold|bold)/)).toEqual([]);
+    expect(source("components/shared/row-link.tsx")).toContain("font-medium");
+  });
+
+  it.each([
+    "features/payouts/components/admin/payout-release-footer.tsx",
+    "components/ui/sticky-footer.tsx",
+  ])("shows the blocking reason in %s at 14 px with a warning icon", (file) => {
+    expect(source(file)).toContain("TriangleAlert");
+    expect(source(file)).toContain("text-sm text-foreground");
+    expect(source(file)).not.toMatch(/text-(xs|micro|small)\b/);
+  });
+});

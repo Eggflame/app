@@ -8,7 +8,7 @@ const HEAD_LEFT = `${HEAD_CLASS} pr-4 text-left`;
 const HEAD_RIGHT = `${HEAD_CLASS} text-right`;
 
 const INVOICE_LINK_CLASS =
-  "inline-flex items-center text-xs text-muted-foreground underline-offset-2 hover:text-foreground hover:underline";
+  "inline-flex items-center text-xs text-muted-foreground hover:text-foreground text-link";
 
 export function PayoutsTable({
   rows,

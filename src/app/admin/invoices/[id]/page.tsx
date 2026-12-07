@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { cache } from "react";
 import { EntityHeader } from "@/components/shared/admin/shared/entity-header";
 import { BreadcrumbOverride } from "@/components/shared/navigation/breadcrumb-context";
+import { TextLink } from "@/components/shared/text-link";
 import { stripeDashboardUrl } from "@/config/stripe";
 import { InvoiceDetailActions } from "@/features/invoices/components/admin/invoice-detail-actions";
 import { InvoiceDetailBody } from "@/features/invoices/components/admin/invoice-detail-body";
@@ -75,12 +75,12 @@ export default async function AdminInvoiceDetailPage({
         status={enriched.status}
         statusKind="invoice"
         fact={
-          <Link
+          <TextLink
             href={`/admin/campaigns/${enriched.campaign.id}`}
-            className="hover:text-foreground hover:underline"
+            className="hover:text-foreground"
           >
             {enriched.campaign.name}
-          </Link>
+          </TextLink>
         }
         createdAt={formatDate(enriched.createdAt, { locale })}
         actions={

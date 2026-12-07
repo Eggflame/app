@@ -150,7 +150,7 @@ function PaidDetail({
             href={status.invoicePdf}
             target="_blank"
             rel="noreferrer"
-            className="inline-flex items-center underline-offset-2 hover:text-foreground hover:underline max-lg:-my-2 max-lg:min-h-9 max-lg:py-2"
+            className="inline-flex items-center hover:text-foreground text-link max-lg:-my-2 max-lg:min-h-9 max-lg:py-2"
           >
             Invoice
           </a>

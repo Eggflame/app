@@ -350,7 +350,7 @@ export function TrackedLink({
             title={destination}
             target="_blank"
             rel="noreferrer"
-            className="underline-offset-4 hover:text-foreground hover:underline"
+            className="hover:text-foreground text-link"
           >
             {destination}
           </a>

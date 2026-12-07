@@ -268,7 +268,7 @@ export function CampaignPostsTable({
                           href={post.publishedUrl}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="inline-flex min-h-9 items-center gap-1 whitespace-nowrap text-xs text-foreground/90 underline-offset-4 hover:text-foreground hover:underline lg:min-h-0 lg:gap-1.5 lg:text-sm"
+                          className="inline-flex min-h-9 items-center gap-1 whitespace-nowrap text-xs text-foreground/90 hover:text-foreground text-link lg:min-h-0 lg:gap-1.5 lg:text-sm"
                         >
                           <span>View post</span>
                           <ExternalLink
@@ -345,7 +345,7 @@ export function CampaignPostsTable({
                                 target="_blank"
                                 rel="noopener noreferrer"
                                 title={post.trackedLinkDestination}
-                                className="flex min-h-9 max-w-full items-center gap-1.5 font-mono text-xs text-foreground underline-offset-4 hover:underline lg:min-h-0"
+                                className="flex min-h-9 max-w-full items-center gap-1.5 font-mono text-xs text-foreground text-link lg:min-h-0"
                               >
                                 <span className="truncate">
                                   {post.trackedLinkDestination}

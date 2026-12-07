@@ -18,6 +18,7 @@ import { RichTextEditor } from "@/components/rich-text/rich-text-editor";
 import { SectionShell } from "@/components/shared/admin/shared/section-shell";
 import { FormShell } from "@/components/shared/form-shell";
 import { Heading } from "@/components/shared/navigation/heading";
+import { TextLink } from "@/components/shared/text-link";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -466,12 +467,12 @@ export function CampaignCreatePage({
                 <p className="text-sm font-medium">No brands yet</p>
                 <p className="mt-1 text-xs text-muted-foreground">
                   Create one to start a campaign{" "}
-                  <Link
+                  <TextLink
                     href="/admin/brands/new"
-                    className="text-foreground underline underline-offset-2"
+                    className="text-foreground"
                   >
                     →
-                  </Link>
+                  </TextLink>
                 </p>
               </div>
             ) : !selectedBrand ? (
@@ -526,7 +527,7 @@ export function CampaignCreatePage({
                           form.setValue("brandId", "", { shouldDirty: true });
                           replace([]);
                         }}
-                        className="text-xs text-muted-foreground underline underline-offset-2 hover:text-foreground"
+                        className="text-xs text-muted-foreground text-link hover:text-foreground"
                       >
                         Change brand
                       </button>

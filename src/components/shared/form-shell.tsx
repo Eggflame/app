@@ -87,7 +87,10 @@ export function FormShell({
   return (
     <>
       <StickyFooter variant="save" visible={visible}>
-        <StickyFooterStatus message={resolvedStatus} />
+        <StickyFooterStatus
+          message={resolvedStatus}
+          blocking={Boolean(statusMessage) && submitDisabled && !submitPending}
+        />
         <div className="flex items-center gap-2">
           {children}
           <Button

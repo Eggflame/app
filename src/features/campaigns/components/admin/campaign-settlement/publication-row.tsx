@@ -118,7 +118,7 @@ export function PublicationRow({
         target="_blank"
         rel="noreferrer"
         title={current.url}
-        className="flex w-fit max-w-full items-start gap-0.5 text-sm font-medium underline-offset-4 hover:underline"
+        className="flex w-fit max-w-full items-start gap-0.5 text-sm font-medium text-link"
       >
         <span className="line-clamp-2 min-w-0 break-all">
           {formatPostUrlText(current.url)}

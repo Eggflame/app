@@ -2,6 +2,7 @@ import Link from "next/link";
 import Brand from "@/components/shared/navigation/brand";
 import { ModeToggle } from "@/components/shared/navigation/mode-toggle";
 import { PageTitle } from "@/components/shared/page-title";
+import { TextLink } from "@/components/shared/text-link";
 import { isAuthenticated } from "@/lib/auth-helpers";
 
 export default async function NotFound() {
@@ -22,9 +23,9 @@ export default async function NotFound() {
       <div className="flex grow flex-col items-center justify-center gap-4 p-6 md:p-10">
         <PageTitle>404</PageTitle>
         <p className="text-muted-foreground">This page could not be found.</p>
-        <Link href={href} className="text-sm underline underline-offset-4">
+        <TextLink href={href} className="text-sm">
           {label}
-        </Link>
+        </TextLink>
       </div>
     </div>
   );

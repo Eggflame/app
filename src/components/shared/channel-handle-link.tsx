@@ -32,7 +32,7 @@ export function ChannelHandleLink({
       rel="noopener noreferrer"
       title={title}
       className={cn(
-        "underline-offset-4 transition-colors hover:text-foreground hover:underline",
+        "transition-colors hover:text-foreground text-link",
         className,
       )}
     >

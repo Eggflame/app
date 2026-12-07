@@ -5,6 +5,7 @@ import { useMemo, useState } from "react";
 import { BreadcrumbOverride } from "@/components/shared/navigation/breadcrumb-context";
 import { PageTitle } from "@/components/shared/page-title";
 import { Placeholder } from "@/components/shared/placeholder";
+import { RowLink } from "@/components/shared/row-link";
 import { StatusBadge } from "@/components/shared/status-badge";
 import { Button } from "@/components/ui/button";
 import { CampaignClicksChart } from "@/features/brand-app/campaign/components/campaign-clicks-chart";
@@ -205,15 +206,14 @@ export function CampaignDetail({
                 />
               )}
               {campaign.invoice.hostedUrl && (
-                <a
+                <RowLink
                   href={campaign.invoice.hostedUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex min-h-9 -my-2 items-center gap-1 py-2 text-small font-semibold text-muted-foreground transition-colors hover:text-foreground md:my-0 md:min-h-0 md:py-0"
                 >
                   View invoice
                   <ExternalLink className="size-3.5" aria-hidden />
-                </a>
+                </RowLink>
               )}
             </div>
           </div>

@@ -7,11 +7,11 @@ import {
   Loader2,
   RotateCcw,
 } from "lucide-react";
-import Link from "next/link";
 import { useAction } from "next-safe-action/hooks";
 import { useState } from "react";
 import { toast } from "sonner";
 import { ConfirmDialog } from "@/components/shared/confirm-dialog";
+import { TextLink } from "@/components/shared/text-link";
 import { Button } from "@/components/ui/button";
 import {
   Collapsible,
@@ -377,7 +377,7 @@ function BalanceShortfallLine({
         href={stripeBalanceUrl}
         target="_blank"
         rel="noreferrer"
-        className="underline underline-offset-4 hover:text-foreground"
+        className="text-link hover:text-foreground"
       >
         {linkLabel}
       </a>
@@ -403,10 +403,10 @@ function PreviousInvoicesList({
       </CollapsibleTrigger>
       <CollapsibleContent className="mt-2 space-y-2">
         {invoices.map((invoice) => (
-          <Link
+          <TextLink
             key={invoice.id}
             href={`/admin/invoices/${invoice.id}`}
-            className="flex flex-col text-small hover:underline underline-offset-4"
+            className="flex flex-col text-small"
           >
             <span className="flex items-center justify-between gap-3">
               <span className="truncate">
@@ -426,7 +426,7 @@ function PreviousInvoicesList({
                 Voided {formatDate(invoice.stripeInvoiceVoidedAt)}
               </span>
             )}
-          </Link>
+          </TextLink>
         ))}
       </CollapsibleContent>
     </Collapsible>

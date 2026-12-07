@@ -1,8 +1,8 @@
-import Link from "next/link";
 import type { ReactNode } from "react";
 import { PageTitle } from "@/components/shared/page-title";
 import { StatusBadge } from "@/components/shared/status-badge";
 import type { StatusKind } from "@/components/shared/status-registry";
+import { TextLink } from "@/components/shared/text-link";
 
 export function EntityHeader({
   name,
@@ -28,13 +28,7 @@ export function EntityHeader({
       <div className="min-w-0 flex-1">
         <div className="flex items-center gap-2">
           <PageTitle className="truncate">
-            {nameHref ? (
-              <Link href={nameHref} className="hover:underline">
-                {name}
-              </Link>
-            ) : (
-              name
-            )}
+            {nameHref ? <TextLink href={nameHref}>{name}</TextLink> : name}
           </PageTitle>
           {titleAction}
           {status && (

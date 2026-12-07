@@ -640,7 +640,9 @@ one `DropdownMenuSeparator` when both kinds are present (a draft's menu is
 action that is temporarily blocked but will become available once some
 condition resolves (payout release before the brand invoice is paid). There,
 the action stays visible and disabled, with the reasons listed beside it in
-body-size foreground text, see `payout-release-footer.tsx`.
+14px foreground text, each behind a `warning` triangle, see
+`payout-release-footer.tsx`. A save footer marks its status the same way when
+the status is what blocks the submit button.
 This differs from the invoice case above in kind, not just surface: a payout
 either becomes eligible or it doesn't (there's one gate, one action, worth
 explaining while you wait), whereas an invoice's void/delete/edit/finalize
@@ -657,6 +659,16 @@ only populates `hostedInvoiceUrl` on finalize). The link itself is not a
 business action, so it renders as a muted `link`-variant button rather than
 competing with real actions, and it's part of the secondary cluster
 described above, not gated behind the overflow menu.
+
+## Links
+
+- **`TextLink`** (`src/components/shared/text-link.tsx`) is the link inside
+  text. It carries a quiet underline at rest and a full one on hover. An `<a>`
+  that cannot be a `TextLink` takes the same `text-link` class. No link shows
+  its underline only on hover.
+- **`RowLink`** (`src/components/shared/row-link.tsx`) is the action link at
+  the end of a row or heading ("View post", "All campaigns"). It is muted,
+  weight 500 and ends with an icon. Link text is never heavier than 500.
 
 ## Detail Header
 

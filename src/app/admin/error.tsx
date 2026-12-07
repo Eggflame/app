@@ -28,7 +28,7 @@ export default function AdminError({
       <button
         type="button"
         onClick={() => reset()}
-        className="text-sm underline underline-offset-4"
+        className="text-sm text-link"
       >
         Try again
       </button>

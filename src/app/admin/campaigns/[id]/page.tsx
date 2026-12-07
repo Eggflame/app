@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { cache } from "react";
 import { EntityHeader } from "@/components/shared/admin/shared/entity-header";
 import { BreadcrumbOverride } from "@/components/shared/navigation/breadcrumb-context";
+import { TextLink } from "@/components/shared/text-link";
 import { stripeDashboardUrl } from "@/config/stripe";
 import { getAllBrands } from "@/features/brands/db";
 import { deriveBrandVatTreatment } from "@/features/brands/vat-treatment";
@@ -122,12 +122,12 @@ export default async function CampaignDetailPage({
       })}
       statusKind="campaign"
       fact={
-        <Link
+        <TextLink
           href={`/admin/brands/${campaign.brand.organizationId}`}
-          className="underline-offset-4 hover:text-foreground hover:underline"
+          className="hover:text-foreground"
         >
           {brandName}
-        </Link>
+        </TextLink>
       }
       createdAt={formatDate(campaign.createdAt, { locale })}
       actions={

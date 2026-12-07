@@ -2,8 +2,8 @@
 
 import { AlertTriangle, ArrowUpRight, Clock, Loader2 } from "lucide-react";
 import { motion } from "motion/react";
-import Link from "next/link";
 import type { ReactNode } from "react";
+import { TextLink } from "@/components/shared/text-link";
 import { cn } from "@/lib/utils";
 import type { SettlementStages } from "./settlement-stages";
 
@@ -77,12 +77,9 @@ function ReleasedFact({ stage }: { stage: SettlementStages["released"] }) {
       <p className="text-small leading-snug text-muted-foreground">
         {stage.lead}{" "}
         {stage.invoiceHref ? (
-          <Link
-            href={stage.invoiceHref}
-            className="underline-offset-4 hover:text-foreground hover:underline"
-          >
+          <TextLink href={stage.invoiceHref} className="hover:text-foreground">
             brand invoice
-          </Link>
+          </TextLink>
         ) : (
           "brand invoice"
         )}
@@ -231,7 +228,7 @@ function RailLink({ href, children }: { href: string; children: ReactNode }) {
       href={href}
       target="_blank"
       rel="noreferrer"
-      className="mt-0.5 flex w-fit items-center gap-0.5 text-xs text-muted-foreground underline-offset-4 transition-colors hover:text-foreground hover:underline"
+      className="mt-0.5 flex w-fit items-center gap-0.5 text-xs text-muted-foreground transition-colors hover:text-foreground text-link"
     >
       {children}
       <ArrowUpRight className="size-3" />

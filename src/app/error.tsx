@@ -1,7 +1,7 @@
 "use client";
 
-import Link from "next/link";
 import { PageTitle } from "@/components/shared/page-title";
+import { TextLink } from "@/components/shared/text-link";
 
 export default function GlobalError({
   reset,
@@ -19,13 +19,13 @@ export default function GlobalError({
         <button
           type="button"
           onClick={() => reset()}
-          className="text-sm underline underline-offset-4"
+          className="text-sm text-link"
         >
           Try again
         </button>
-        <Link href="/" className="text-sm underline underline-offset-4">
+        <TextLink href="/" className="text-sm">
           Go back home
-        </Link>
+        </TextLink>
       </div>
     </div>
   );

@@ -304,7 +304,7 @@ function CardLink({
       href={href}
       target="_blank"
       rel="noreferrer"
-      className="inline-flex items-center gap-0.5 text-xs text-muted-foreground underline-offset-4 transition-colors hover:text-foreground hover:underline"
+      className="inline-flex items-center gap-0.5 text-xs text-muted-foreground transition-colors hover:text-foreground text-link"
     >
       {children}
       <ArrowUpRight className="size-3" />

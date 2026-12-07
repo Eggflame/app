@@ -1,13 +1,13 @@
 "use client";
 
 import { Check, Loader2, Lock, MoreVertical, Undo2 } from "lucide-react";
-import Link from "next/link";
 import { useAction } from "next-safe-action/hooks";
 import { useRef, useState } from "react";
 import { toast } from "sonner";
 import { EntityHeader } from "@/components/shared/admin/shared/entity-header";
 import { ConfirmDialog } from "@/components/shared/confirm-dialog";
 import { StatusBadge } from "@/components/shared/status-badge";
+import { TextLink } from "@/components/shared/text-link";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -269,12 +269,12 @@ export function DeliverableDetail({
             : deriveHeaderStatus(optimisticStatus, row.campaignCancelled)
         }
         fact={
-          <Link
+          <TextLink
             href={`/admin/creators/${row.creatorOrganizationId}`}
-            className="hover:text-foreground hover:underline"
+            className="hover:text-foreground"
           >
             {row.creatorName}
-          </Link>
+          </TextLink>
         }
         createdAt={
           row.createdAt ? formatDate(row.createdAt, { locale }) : undefined
@@ -313,12 +313,12 @@ export function DeliverableDetail({
         <div className="flex items-start gap-3 rounded-lg border bg-muted/40 px-4 py-3 text-sm">
           <Lock className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
           <p className="min-w-0 flex-1">{lockNotice}</p>
-          <Link
+          <TextLink
             href={`/admin/campaigns/${campaignId}`}
-            className="shrink-0 font-medium underline underline-offset-4"
+            className="shrink-0 font-medium"
           >
             Open campaign
-          </Link>
+          </TextLink>
         </div>
       )}
 

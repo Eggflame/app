@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import { TextLink } from "@/components/shared/text-link";
 import { FieldError } from "@/components/ui/field";
 import { BRAND_WITHOUT_STRIPE_CUSTOMER_MESSAGE } from "@/features/campaigns/stripe-customer-gate";
 
@@ -15,12 +15,12 @@ export function BrandStripeCustomerError({
   return (
     <FieldError>
       {MESSAGE_BEFORE_LINK}
-      <Link
+      <TextLink
         href={`/admin/brands/${organizationId}`}
-        className="underline underline-offset-2 hover:text-foreground"
+        className="hover:text-foreground"
       >
         brand&apos;s billing settings
-      </Link>
+      </TextLink>
       {MESSAGE_AFTER_LINK}
     </FieldError>
   );

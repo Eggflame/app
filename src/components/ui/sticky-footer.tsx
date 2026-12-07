@@ -1,5 +1,6 @@
 "use client";
 
+import { TriangleAlert } from "lucide-react";
 import type * as React from "react";
 import { cn } from "@/lib/utils";
 
@@ -66,11 +67,18 @@ export function StickyFooter({
 
 interface StickyFooterStatusProps {
   message?: React.ReactNode;
+  blocking?: boolean;
 }
 
-export function StickyFooterStatus({ message }: StickyFooterStatusProps) {
+export function StickyFooterStatus({
+  message,
+  blocking,
+}: StickyFooterStatusProps) {
   return (
-    <div className="flex items-center gap-2 text-xs text-muted-foreground">
+    <div className="flex items-center gap-1.5 text-sm text-foreground">
+      {message && blocking ? (
+        <TriangleAlert className="size-4 shrink-0 text-warning" aria-hidden />
+      ) : null}
       {message ? <span>{message}</span> : null}
     </div>
   );

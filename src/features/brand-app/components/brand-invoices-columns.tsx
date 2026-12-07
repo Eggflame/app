@@ -124,7 +124,7 @@ export function BrandInvoiceAction({ row }: { row: BrandInvoiceRow }) {
       href={hostedUrl}
       target="_blank"
       rel="noopener noreferrer"
-      className="inline-flex items-center gap-1 text-small font-semibold text-muted-foreground hover:text-foreground transition-colors max-md:min-h-9"
+      className="inline-flex items-center gap-1 text-small font-medium text-muted-foreground hover:text-foreground transition-colors max-md:min-h-9"
     >
       View
       <ExternalLink className="size-3.5" aria-hidden />

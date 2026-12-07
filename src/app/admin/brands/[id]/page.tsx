@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { cache } from "react";
 import { SectionShell } from "@/components/shared/admin/shared/section-shell";
+import { TextLink } from "@/components/shared/text-link";
 import { stripeDashboardUrl } from "@/config/stripe";
 import { DeleteOrganizationSection } from "@/features/admins/components/delete-organization-section";
 import { OrganizationDetailTabs } from "@/features/admins/components/organization-detail-tabs";
@@ -71,14 +71,11 @@ export default async function BrandDetailPage({
       invitations={org.invitations}
       campaignsCount={filterCampaignsByStatus(brand.campaigns, []).length}
       fact={
-        <Link
-          href={invoicesHref}
-          className="hover:text-foreground hover:underline"
-        >
+        <TextLink href={invoicesHref} className="hover:text-foreground">
           {openInvoiceCount === 0
             ? "No unpaid invoices"
             : `${formatCurrency(outstandingCents, brand.currency)} unpaid · ${openInvoiceCount} open invoice${openInvoiceCount === 1 ? "" : "s"}`}
-        </Link>
+        </TextLink>
       }
       overview={
         <div className="space-y-10">
