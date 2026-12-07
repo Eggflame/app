@@ -11,6 +11,10 @@ import {
   ARCHIVED_DISPLAY_STATUS,
   campaignDisplayStatus,
 } from "@/features/campaigns/display-status";
+import {
+  type TableCreator,
+  uniqueCreators,
+} from "@/features/campaigns/table-creators";
 import type { ColumnDef } from "@/lib/table-features";
 import { matchesCampaignStatusFilter } from "./campaign-status-filter";
 
@@ -24,7 +28,7 @@ interface Campaign {
 
 export type CampaignRow = Campaign & {
   brand?: { name: string } | null;
-  lineItems?: { creator: { name: string } | null }[];
+  lineItems?: { creator: TableCreator | null }[];
 };
 
 export function createColumns(
@@ -80,7 +84,9 @@ export function createColumns(
       accessorFn: (row) =>
         relatedLabel === "Brand"
           ? row.brand?.name
-          : creatorNames(row).join(", "),
+          : creators(row)
+              .map((creator) => creator.name)
+              .join(", "),
       header: ({ column }) => (
         <DataTableColumnHeader
           column={column}
@@ -91,7 +97,7 @@ export function createColumns(
         relatedLabel === "Brand" ? (
           <TextCell>{row.original.brand?.name}</TextCell>
         ) : (
-          <CreatorsCell names={creatorNames(row.original)} />
+          <CreatorsCell creators={creators(row.original)} />
         ),
       size: 220,
       meta: { hideOnMobile: true },
@@ -109,12 +115,6 @@ export function createColumns(
   ];
 }
 
-function creatorNames(row: CampaignRow): string[] {
-  return [
-    ...new Set(
-      row.lineItems?.flatMap((li) =>
-        li.creator?.name ? [li.creator.name] : [],
-      ) ?? [],
-    ),
-  ];
+function creators(row: CampaignRow): TableCreator[] {
+  return uniqueCreators(row.lineItems?.map((li) => li.creator) ?? []);
 }

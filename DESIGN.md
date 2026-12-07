@@ -532,8 +532,9 @@ per column.
   `size`. `DataTable` sums these into a table minimum width, so a narrow
   container scrolls the table instead of crushing the flexible column to zero.
 - **Icons in cells:** an icon appears in a cell only when it is the value
-  (a platform logo, a flag), a warning, or an external-link mark. An icon
-  never labels text.
+  (a platform logo, a flag), a warning, an external-link mark, or the
+  Next up status tile, whose fill tells blocked, your action and waiting
+  apart. Any other icon never labels text.
 - **Placeholder (`Placeholder`):** the single glyph for "this value is
   absent," an **en dash** (`–`), never an em dash (banned everywhere in this
   codebase). Two tones cover every existing call site: `default` (bare) and
