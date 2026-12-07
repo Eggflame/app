@@ -8,12 +8,17 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { getColumnWidthStyle } from "@/lib/data-table";
+import {
+  getColumnWidthStyle,
+  getFixedTableMinWidth,
+  NARROW_FLEXIBLE_COLUMN_MIN_WIDTH,
+} from "@/lib/data-table";
 import { cn } from "@/lib/utils";
 
 export interface SkeletonColumn {
   label?: string;
   size?: number;
+  minSize?: number;
   mobileSize?: number;
   hideOnMobile?: boolean;
   twoLines?: boolean;
@@ -35,6 +40,7 @@ export function DataTableSkeleton({
   filters = [],
   action,
   searchLast = false,
+  toolbar = true,
 }: {
   columns: SkeletonColumn[];
   rows?: number;
@@ -42,28 +48,46 @@ export function DataTableSkeleton({
   filters?: string[];
   action?: string;
   searchLast?: boolean;
+  toolbar?: boolean;
 }) {
   const searchInput = search && (
     <ControlSkeleton className="h-8 w-40 lg:w-56" />
   );
 
+  const minWidths = {
+    "--table-min-w": `${getFixedTableMinWidth(columns)}px`,
+    "--table-min-w-m": `${getFixedTableMinWidth(
+      columns
+        .filter((column) => !column.hideOnMobile)
+        .map((column) => ({
+          size: column.mobileSize ?? column.size,
+          minSize: NARROW_FLEXIBLE_COLUMN_MIN_WIDTH,
+        })),
+    )}px`,
+  } as React.CSSProperties;
+
   return (
     <div className="@container flex w-full flex-col gap-2.5 overflow-auto">
-      <div className="flex w-full items-start justify-between gap-2 p-1">
-        <div className="flex flex-1 flex-wrap items-center gap-2">
-          {!searchLast && searchInput}
-          {filters.map((width) => (
-            <ControlSkeleton key={width} className={width} />
-          ))}
-          {searchLast && searchInput}
+      {toolbar && (
+        <div className="flex w-full items-start justify-between gap-2 p-1">
+          <div className="flex flex-1 flex-wrap items-center gap-2">
+            {!searchLast && searchInput}
+            {filters.map((width) => (
+              <ControlSkeleton key={width} className={width} />
+            ))}
+            {searchLast && searchInput}
+          </div>
+          <div className="flex items-center gap-2">
+            {action && <ControlSkeleton className={action} />}
+            <Skeleton className="hidden h-8 w-18 lg:block" />
+          </div>
         </div>
-        <div className="flex items-center gap-2">
-          {action && <ControlSkeleton className={action} />}
-          <Skeleton className="hidden h-8 w-18 lg:block" />
-        </div>
-      </div>
+      )}
       <div className="overflow-hidden rounded-lg border border-border/60">
-        <Table className="table-fixed @max-[40rem]:[&_td,&_th]:px-2">
+        <Table
+          className="table-fixed min-w-(--table-min-w-m) @min-[40rem]:min-w-(--table-min-w) @max-[40rem]:[&_td,&_th]:px-2"
+          style={minWidths}
+        >
           <TableHeader>
             <TableRow>
               {columns.map((column, index) => (

@@ -12,23 +12,27 @@ export default function Loading() {
       />
       <div className="space-y-10">
         <SectionShell title="Profile" description="Your name and password.">
-          <FieldGroup>
-            <FieldSkeleton label="Your name" />
-            <ControlSkeleton className="w-24" />
+          <FieldGroup className="max-w-sm">
+            <div className="space-y-4">
+              <FieldSkeleton label="Your name" />
+              <ControlSkeleton className="w-24" />
+            </div>
             <FieldSkeleton label="Current password" />
             <FieldSkeleton
               label="New password"
               description="At least 8 characters, with an uppercase letter, a number and a special character."
             />
-            <FieldSkeleton label="Confirm new password" />
-            <ControlSkeleton className="w-36" />
+            <div className="space-y-4">
+              <FieldSkeleton label="Confirm new password" />
+              <ControlSkeleton className="w-36" />
+            </div>
           </FieldGroup>
         </SectionShell>
         <SectionShell
           title="Appearance"
           description="Choose how Eggflame looks on this device."
         >
-          <FieldSkeleton label="Theme" />
+          <FieldSkeleton label="Theme" control="max-w-sm" />
         </SectionShell>
       </div>
     </div>

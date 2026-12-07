@@ -10,12 +10,11 @@ export default function Loading() {
       />
       <DataTableSkeleton
         columns={[
-          { label: "Campaign", twoLines: true },
+          { label: "Campaign", minSize: 220, twoLines: true },
           { label: "Status", size: 124, mobileSize: 108 },
           { label: "Next up", size: 190, hideOnMobile: true },
           { label: "Creators", size: 170, hideOnMobile: true },
           { label: "Last activity", size: 124, hideOnMobile: true },
-          { label: "Created", size: 120, hideOnMobile: true },
           { label: "Total", size: 136, mobileSize: 104, right: true },
           { size: 56, hideOnMobile: true },
         ]}

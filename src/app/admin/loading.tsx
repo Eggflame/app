@@ -29,7 +29,7 @@ export default function Loading() {
           <TextSkeleton className="page-title" width="w-64" />
           <TextSkeleton width="w-48" />
         </div>
-        <TextSkeleton className="text-small" width="w-36" />
+        <TextSkeleton className="text-base sm:text-small" width="w-36" />
       </div>
       <DashboardSection title="Your queue">
         <Rows rows={2} icon />

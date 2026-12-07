@@ -50,7 +50,7 @@ export default function Loading() {
               description="Defaults to the country's primary type if blank."
             />
           </div>
-          <FieldSkeleton label="Payment terms (days)" control="w-24" />
+          <FieldSkeleton label="Payment terms (days)" control="max-w-32" />
         </FieldGroup>
       </SectionShell>
       <NotesSkeleton />

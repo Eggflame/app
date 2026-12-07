@@ -2,6 +2,7 @@ import { DetailRow } from "@/components/shared/admin/shared/detail-row";
 import { SectionShell } from "@/components/shared/admin/shared/section-shell";
 import {
   EntityHeaderSkeleton,
+  FieldSkeleton,
   TextSkeleton,
 } from "@/components/shared/skeletons";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -22,13 +23,14 @@ export default function Loading() {
           title="Brand invoice"
           description="The invoice the brand pays. Payout unlocks once it is paid."
         >
-          <Skeleton className="h-16 w-full rounded-lg" />
+          <Skeleton className="h-19 w-full rounded-lg sm:h-14.5" />
         </SectionShell>
         <SectionShell
           title="Transfer"
           description="Stripe Connect transfer from the platform to the creator's connected account."
         >
-          <TextSkeleton width="w-32" />
+          <p className="text-sm text-muted-foreground">Not released yet.</p>
+          <FieldSkeleton label="Link a transfer made in the Stripe dashboard" />
         </SectionShell>
         <SectionShell
           title="Self-billed invoice"

@@ -11,7 +11,7 @@ export default function Loading() {
       <DataTableSkeleton
         columns={[
           { size: 32, hideOnMobile: true },
-          { label: "Creator", twoLines: true },
+          { label: "Creator", minSize: 240, twoLines: true },
           { label: "Status", size: 250, mobileSize: 136 },
           { label: "Amount", size: 140, mobileSize: 112, right: true },
           { size: 56, hideOnMobile: true },

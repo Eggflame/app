@@ -1,3 +1,4 @@
+import { DataTableSkeleton } from "@/components/data-table/data-table-skeleton";
 import {
   ActivitySkeleton,
   ControlSkeleton,
@@ -21,11 +22,14 @@ export default function Loading() {
           <Tabs value="deliverables" className="w-full space-y-6">
             <div className="border-b border-border/60">
               <TabsList className="justify-start -mb-px" variant="line">
-                <TabsTrigger value="deliverables">Deliverables</TabsTrigger>
+                <TabsTrigger value="deliverables">
+                  Deliverables
+                  <Skeleton className="h-4 w-5" />
+                </TabsTrigger>
                 <TabsTrigger value="payouts">Payouts</TabsTrigger>
               </TabsList>
             </div>
-            <div className="space-y-6">
+            <div className="space-y-6 pb-10">
               <section className="space-y-2">
                 <h2 className="caps text-muted-foreground">
                   Target go-live date
@@ -36,7 +40,17 @@ export default function Loading() {
                 <h2 className="caps text-muted-foreground">Brief</h2>
                 <Skeleton className="h-12 w-full" />
               </section>
-              <Skeleton className="h-96 w-full rounded-lg" />
+              <DataTableSkeleton
+                toolbar={false}
+                rows={6}
+                columns={[
+                  { label: "Creator", minSize: 170, twoLines: true },
+                  { label: "Deadline", size: 116, hideOnMobile: true },
+                  { label: "Link", size: 104, hideOnMobile: true },
+                  { label: "Amount", size: 116, mobileSize: 112, right: true },
+                  { label: "Status", size: 116, mobileSize: 108, right: true },
+                ]}
+              />
             </div>
           </Tabs>
           <section className="space-y-2">

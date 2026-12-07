@@ -23,7 +23,7 @@ export default function Loading() {
             <FieldSkeleton label="Legal name" />
             <FieldSkeleton
               label="Billing contact email"
-              description="Stamped on the buyer customer record Stripe uses for self-billed invoices. Required by Stripe before invoices can be issued."
+              hint="Stamped on the buyer customer record Stripe uses for self-billed invoices. Required by Stripe before invoices can be issued."
             />
           </FieldGroup>
         </SectionShell>

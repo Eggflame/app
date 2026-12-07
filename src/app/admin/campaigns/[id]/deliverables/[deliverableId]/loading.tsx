@@ -25,8 +25,8 @@ export default function Loading() {
           <section className="order-3">
             <h2 className="caps text-muted-foreground">Distribution</h2>
             <div className="mt-3 max-w-[35rem] space-y-5">
-              <ControlSkeleton className="h-16" />
-              <ControlSkeleton className="h-20" />
+              <ControlSkeleton className="h-17" />
+              <ControlSkeleton className="h-23" />
             </div>
           </section>
           <div className="order-5">

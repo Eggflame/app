@@ -7,7 +7,7 @@ export default function Loading() {
       <Heading title="Brands" description="Manage your brands and users." />
       <DataTableSkeleton
         columns={[
-          { label: "Brand" },
+          { label: "Brand", minSize: 220 },
           { label: "Region", size: 120, hideOnMobile: true },
           { label: "Campaigns", size: 120, mobileSize: 112 },
           { label: "Created", size: 130, hideOnMobile: true },

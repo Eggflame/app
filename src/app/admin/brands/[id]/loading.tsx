@@ -6,7 +6,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 
 export default function Loading() {
   return (
-    <OrganizationDetailSkeleton>
+    <OrganizationDetailSkeleton kind="brand">
       <SectionShell
         title="Stripe customer"
         description="A Stripe customer record exists for this brand and is used to issue invoices."
@@ -22,17 +22,22 @@ export default function Loading() {
           <AddressSkeleton />
         </FieldGroup>
       </SectionShell>
-      <SectionShell
-        title="Tax & invoicing"
-        description="Tax identification and how invoices are issued."
-      >
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-          <FieldSkeleton label="Tax ID" />
-          <FieldSkeleton label="Tax ID type" />
-          <FieldSkeleton label="Currency" />
-          <FieldSkeleton label="Payment terms (days)" />
-        </div>
-      </SectionShell>
+      <div className="pb-10.5">
+        <SectionShell
+          title="Tax & invoicing"
+          description="Tax identification and how invoices are issued."
+        >
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <FieldSkeleton label="Tax ID" />
+            <FieldSkeleton label="Tax ID type" />
+            <FieldSkeleton
+              label="Currency"
+              description="Locked by the first finalized invoice."
+            />
+            <FieldSkeleton label="Payment terms (days)" />
+          </div>
+        </SectionShell>
+      </div>
     </OrganizationDetailSkeleton>
   );
 }

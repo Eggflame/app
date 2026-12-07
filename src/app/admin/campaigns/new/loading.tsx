@@ -15,26 +15,28 @@ export default function Loading() {
       <SectionShell title="Details">
         <FieldGroup>
           <FieldSkeleton label="Campaign name" />
-          <FieldSkeleton label="Brief" control="h-24" />
+          <FieldSkeleton label="Brief" control="h-28.5" />
           <FieldSkeleton
             label="Reference"
             description="Appears on the invoice."
           />
           <FieldSkeleton label="Target go-live date" control="max-w-48" />
-          <FieldSkeleton label="Payment terms (days)" control="w-24" />
+          <FieldSkeleton label="Payment terms (days)" control="max-w-32" />
         </FieldGroup>
       </SectionShell>
       <SectionShell
         title="Brand"
         description="Pick the customer for this campaign."
       >
-        <ControlSkeleton />
+        <div className="pb-6">
+          <ControlSkeleton />
+        </div>
       </SectionShell>
       <SectionShell
         title="Line items"
         description="Pick a brand first. Currency and tax follow the brand."
       >
-        <Skeleton className="h-28 w-full rounded-lg" />
+        <Skeleton className="h-40 w-full rounded-lg sm:h-33" />
       </SectionShell>
       <NotesSkeleton />
     </div>

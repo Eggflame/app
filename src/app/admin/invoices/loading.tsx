@@ -7,7 +7,7 @@ export default function Loading() {
       <Heading title="Invoices" description="Manage invoices sent to brands." />
       <DataTableSkeleton
         columns={[
-          { label: "Campaign", twoLines: true },
+          { label: "Campaign", minSize: 240, twoLines: true },
           { label: "Status", size: 140, mobileSize: 120 },
           { label: "Due", size: 130, hideOnMobile: true },
           { label: "Amount", size: 140, mobileSize: 112, right: true },

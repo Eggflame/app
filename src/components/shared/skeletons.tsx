@@ -1,5 +1,5 @@
 import { SectionShell } from "@/components/shared/admin/shared/section-shell";
-import { Field, FieldLabel } from "@/components/ui/field";
+import { Field, FieldDescription, FieldLabel } from "@/components/ui/field";
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
 
@@ -24,19 +24,20 @@ export function ControlSkeleton({ className }: { className?: string }) {
 export function FieldSkeleton({
   label,
   description,
+  hint,
   control,
 }: {
   label: string;
   description?: string;
+  hint?: string;
   control?: string;
 }) {
   return (
     <Field>
       <FieldLabel>{label}</FieldLabel>
       <ControlSkeleton className={control} />
-      {description && (
-        <p className="text-xs text-muted-foreground">{description}</p>
-      )}
+      {description && <FieldDescription>{description}</FieldDescription>}
+      {hint && <p className="text-xs text-muted-foreground">{hint}</p>}
     </Field>
   );
 }
@@ -61,7 +62,7 @@ export function AddressSkeleton() {
 export function NotesSkeleton() {
   return (
     <SectionShell title="Internal notes">
-      <Skeleton className="h-24 w-full" />
+      <Skeleton className="h-28.5 w-full" />
     </SectionShell>
   );
 }
@@ -69,9 +70,11 @@ export function NotesSkeleton() {
 export function EntityHeaderSkeleton({
   status = false,
   action,
+  phoneLines = 0,
 }: {
   status?: boolean;
   action?: string;
+  phoneLines?: number;
 }) {
   return (
     <div className="flex items-center gap-4">
@@ -81,6 +84,13 @@ export function EntityHeaderSkeleton({
           {status && <Skeleton className="h-5 w-16 shrink-0 rounded-full" />}
         </div>
         <TextSkeleton className="mt-1 text-small" width="w-56" />
+        {[...Array(phoneLines).keys()].map((line) => (
+          <TextSkeleton
+            key={line}
+            className="text-small sm:hidden"
+            width="w-24"
+          />
+        ))}
       </div>
       {action && <ControlSkeleton className={cn("shrink-0", action)} />}
     </div>
