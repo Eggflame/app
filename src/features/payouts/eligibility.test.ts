@@ -298,6 +298,22 @@ describe("releaseBlockers", () => {
     ]);
   });
 
+  it("lists a credit note on an unpaid invoice after the payment", () => {
+    expect(
+      releaseBlockers({
+        ...happy,
+        invoice: {
+          ...paidInvoice,
+          stripeInvoiceStatus: "open",
+          amountCredited: 100,
+        },
+      }),
+    ).toEqual([
+      "Invoice must be paid first",
+      "The brand invoice was refunded or credited. Review the campaign before releasing payouts.",
+    ]);
+  });
+
   it("reports only the release once the payout is transferred", () => {
     expect(
       releaseBlockers({

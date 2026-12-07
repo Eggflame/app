@@ -48,7 +48,8 @@ export function releaseBlockers(input: ReleasablePayoutGateInput): string[] {
   }
   if (input.invoice?.stripeInvoiceStatus !== "paid") {
     blockers.push("Invoice must be paid first");
-  } else if (isInvoiceRefundedOrCredited(input.invoice)) {
+  }
+  if (isInvoiceRefundedOrCredited(input.invoice)) {
     blockers.push(INVOICE_ADJUSTED_REASON);
   }
   if ((input.lineItem?.amount ?? 0) <= 0) {

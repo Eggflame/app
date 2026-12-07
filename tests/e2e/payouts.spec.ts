@@ -486,7 +486,10 @@ test.describe("payout release", () => {
       expect(status).not.toBeNull();
       expect(button).not.toBeNull();
       if (!status || !button) return;
-      expect(button.x - (status.x + status.width)).toBeLessThanOrEqual(24);
+      const gap = button.x - (status.x + status.width);
+      expect(gap).toBeGreaterThanOrEqual(0);
+      expect(gap).toBeLessThanOrEqual(24);
+      expect(status.x).toBeGreaterThanOrEqual(0);
       expect(button.x + button.width).toBeLessThanOrEqual(viewport.width);
     });
   }
