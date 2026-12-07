@@ -70,8 +70,8 @@ export const CANON_COMPONENTS: CanonComponent[] = [
   },
   {
     name: "EntityHeader",
-    importPath: "@/components/shared/admin/shared/entity-header",
-    sourceFile: "components/shared/admin/shared/entity-header.tsx",
+    importPath: "@/components/shared/entity-header",
+    sourceFile: "components/shared/entity-header.tsx",
   },
   {
     name: "StickyFooter",
