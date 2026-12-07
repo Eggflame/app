@@ -180,7 +180,7 @@ export const columns: ColumnDef<AdminPayoutRow>[] = [
           checked={row.getIsSelected()}
           disabled={!gate.eligible}
           onCheckedChange={(value) => row.toggleSelected(!!value)}
-          aria-label="Select payout"
+          aria-label={`Select payout to ${row.original.creator?.name ?? "the creator"} for ${row.original.campaign.name}`}
         />
       );
       if (gate.eligible) return checkbox;

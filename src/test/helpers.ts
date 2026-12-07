@@ -1,4 +1,7 @@
+import type { CellContext, ColumnDef } from "@tanstack/react-table";
 import type { Logger } from "pino";
+import type { ReactElement } from "react";
+import { renderToString } from "react-dom/server";
 import { vi } from "vitest";
 
 type DeepPartial<T> = T extends (...args: never[]) => unknown
@@ -44,4 +47,15 @@ export function loggedText(
       }),
     )
     .join("\n");
+}
+
+export function selectCellLabel<Row>(column: ColumnDef<Row>, original: Row) {
+  if (typeof column.cell !== "function") throw new Error("no cell renderer");
+  const context = {
+    row: { original, getIsSelected: () => false, toggleSelected: () => {} },
+  } as unknown as CellContext<Row, unknown>;
+  const html = renderToString(column.cell(context) as ReactElement);
+  return html
+    .match(/<button[^>]*role="checkbox"[^>]*>/)?.[0]
+    .match(/aria-label="([^"]*)"/)?.[1];
 }

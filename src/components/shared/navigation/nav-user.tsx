@@ -105,6 +105,7 @@ export function NavUser({ children }: { children?: ReactNode }) {
           <DropdownMenuTrigger asChild>
             <SidebarMenuButton
               size="lg"
+              title={primaryLabel}
               className="data-[state=open]:bg-sidebar-accent data-[state=open]:text-sidebar-accent-foreground"
             >
               <UserIdentity {...identity} />
