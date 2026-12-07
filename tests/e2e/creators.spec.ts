@@ -1,7 +1,7 @@
 import { STRIPE_ROUTES } from "../fakes";
 import { expect, test } from "../fixtures";
 import { prisma } from "../helpers/db";
-import { uniqueSuffix } from "../helpers/seed";
+import { seedCreator, uniqueSuffix } from "../helpers/seed";
 import { addCreatorByEmail, statusBadge } from "../helpers/ui";
 
 test.describe("adding a creator by email", () => {
@@ -92,4 +92,17 @@ test.describe("expired invitation", () => {
       "/login",
     );
   });
+});
+
+test("the channel editor keeps the handle field usable on a phone", async ({
+  page,
+}) => {
+  const creator = await seedCreator();
+  await page.setViewportSize({ width: 375, height: 812 });
+
+  await page.goto(`/admin/creators/${creator.organizationId}`);
+
+  const handle = page.getByRole("textbox", { name: "Handle or URL" });
+  await expect(handle).toBeVisible();
+  expect((await handle.boundingBox())?.width).toBeGreaterThanOrEqual(120);
 });
