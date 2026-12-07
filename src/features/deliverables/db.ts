@@ -48,10 +48,13 @@ export const getDeliverableLegalityContext = async (deliverableId: string) => {
 };
 
 /** Guarded status flips return the rows changed (0 if the guard failed). */
-export const approveDeliverable = async (deliverableId: string) => {
+export const approveDeliverable = async (
+  deliverableId: string,
+  approvedAt = new Date(),
+) => {
   const result = await db.deliverable.updateMany({
     where: { id: deliverableId, status: "pending" },
-    data: { status: "approved", approvedAt: new Date() },
+    data: { status: "approved", approvedAt },
   });
   return result.count;
 };
@@ -65,7 +68,10 @@ export const approveDeliverable = async (deliverableId: string) => {
  * authoritative in the gate and reconcile, so a lost race only yields a cosmetic
  * released-payout / pending-deliverable state, never a double-pay.
  */
-export const unapproveDeliverable = async (deliverableId: string) => {
+export const unapproveDeliverable = async (
+  deliverableId: string,
+  approvedAt?: Date,
+) => {
   const released = await db.payout.findFirst({
     where: {
       lineItem: { deliverable: { id: deliverableId } },
@@ -76,7 +82,7 @@ export const unapproveDeliverable = async (deliverableId: string) => {
   if (released) return 0;
 
   const result = await db.deliverable.updateMany({
-    where: { id: deliverableId, status: "approved" },
+    where: { id: deliverableId, status: "approved", approvedAt },
     data: { status: "pending", approvedAt: null },
   });
   return result.count;

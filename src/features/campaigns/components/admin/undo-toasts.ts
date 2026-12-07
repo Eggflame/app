@@ -1,0 +1,47 @@
+import { toast } from "sonner";
+import { adminSetCampaignArchivedAction } from "@/features/campaigns/actions";
+import { adminUnapproveDeliverableAction } from "@/features/deliverables/actions";
+
+function undoToast(message: string, onUndo: () => void) {
+  toast.success(message, {
+    duration: 10_000,
+    action: { label: "Undo", onClick: onUndo },
+  });
+}
+
+export function approvedToast({
+  deliverableId,
+  creatorName,
+  approvedAt,
+}: {
+  deliverableId: string;
+  creatorName: string;
+  approvedAt: Date;
+}) {
+  undoToast(`Approved ${creatorName}'s deliverable`, async () => {
+    const result = await adminUnapproveDeliverableAction({
+      deliverableId,
+      approvedAt,
+    });
+    if (!result?.data) {
+      toast.error(result?.serverError ?? "Failed to un-approve deliverable");
+      return;
+    }
+    toast.success(`Reverted ${creatorName}'s deliverable to pending`);
+  });
+}
+
+export function archivedToast(campaignId: string, archivedAt: Date) {
+  undoToast("Campaign archived", async () => {
+    const result = await adminSetCampaignArchivedAction({
+      campaignId,
+      archived: false,
+      archivedAt,
+    });
+    if (!result?.data) {
+      toast.error(result?.serverError ?? "Failed to update campaign");
+      return;
+    }
+    toast.success("Campaign unarchived");
+  });
+}

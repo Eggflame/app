@@ -144,6 +144,7 @@ describe("adminApproveDeliverableAction", () => {
     expect(result?.data).toEqual({
       deliverableId: "del_1",
       status: "approved",
+      approvedAt: expect.any(Date),
     });
     expect(db.deliverable.updateMany).toHaveBeenCalledWith({
       where: { id: "del_1", status: "pending" },
@@ -162,6 +163,7 @@ describe("adminApproveDeliverableAction", () => {
     expect(result?.data).toEqual({
       deliverableId: "del_1",
       status: "approved",
+      approvedAt: expect.any(Date),
     });
     expect(logger.error).toHaveBeenCalledWith(
       expect.objectContaining({ campaignId: "cmp_1", deliverableId: "del_1" }),
@@ -370,5 +372,60 @@ describe("adminEditDeliverableBriefAction", () => {
         deadline: null,
       },
     });
+  });
+});
+
+describe("Approve then Undo", () => {
+  async function approve() {
+    const result = await adminApproveDeliverableAction({
+      deliverableId: "del_1",
+    });
+    const approvedAt = result?.data?.approvedAt as Date;
+    setDeliverable({ status: "approved" });
+    return approvedAt;
+  }
+
+  it("returns the deliverable to pending, matching only that approval", async () => {
+    const approvedAt = await approve();
+
+    const result = await adminUnapproveDeliverableAction({
+      deliverableId: "del_1",
+      approvedAt,
+    });
+
+    expect(result?.data?.status).toBe("pending");
+    expect(db.deliverable.updateMany).toHaveBeenNthCalledWith(1, {
+      where: { id: "del_1", status: "pending" },
+      data: { status: "approved", approvedAt },
+    });
+    expect(db.deliverable.updateMany).toHaveBeenLastCalledWith({
+      where: { id: "del_1", status: "approved", approvedAt },
+      data: { status: "pending", approvedAt: null },
+    });
+  });
+
+  it("refuses once the payout is released", async () => {
+    const approvedAt = await approve();
+    setDeliverable({ status: "approved", payoutTransferIds: ["tr_1"] });
+
+    const result = await adminUnapproveDeliverableAction({
+      deliverableId: "del_1",
+      approvedAt,
+    });
+
+    expect(result?.serverError).toContain("already been released");
+    expect(db.deliverable.updateMany).toHaveBeenCalledTimes(1);
+  });
+
+  it("refuses when a newer approval replaced the one being undone", async () => {
+    const approvedAt = await approve();
+    setUpdateCount(0);
+
+    const result = await adminUnapproveDeliverableAction({
+      deliverableId: "del_1",
+      approvedAt,
+    });
+
+    expect(result?.serverError).toBe(RACE_MESSAGE);
   });
 });
