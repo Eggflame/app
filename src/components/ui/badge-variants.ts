@@ -19,7 +19,7 @@ export const badgeVariants = cva(
         "not-started":
           "border-dashed border-neutral-border bg-transparent text-neutral-text",
         running: "border-neutral-border bg-transparent text-foreground",
-        done: "bg-transparent text-foreground",
+        done: "border-neutral-border bg-transparent text-foreground",
         stopped: "bg-neutral-tint text-neutral-text",
         late: "bg-destructive-tint text-destructive",
         failed: "bg-destructive-tint text-destructive",
