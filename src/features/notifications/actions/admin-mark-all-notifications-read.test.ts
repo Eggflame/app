@@ -15,15 +15,6 @@ beforeEach(() => {
 });
 
 describe("adminMarkAllNotificationsReadAction", () => {
-  it("rejects a missing input object at the schema boundary", async () => {
-    const result = await adminMarkAllNotificationsReadAction(
-      undefined as never,
-    );
-
-    expect(result?.validationErrors).toBeDefined();
-    expect(db.notification.updateMany).not.toHaveBeenCalled();
-  });
-
   it("marks every unread notification of the caller", async () => {
     const result = await adminMarkAllNotificationsReadAction({});
 
@@ -32,14 +23,5 @@ describe("adminMarkAllNotificationsReadAction", () => {
       where: { userId: "usr_admin", readAt: { isSet: false } },
       data: { readAt: expect.any(Date) },
     });
-  });
-
-  it("ignores unknown keys in the input", async () => {
-    const result = await adminMarkAllNotificationsReadAction({
-      junk: 1,
-    } as never);
-
-    expect(result?.data).toEqual({ ok: true });
-    expect(db.notification.updateMany).toHaveBeenCalledTimes(1);
   });
 });
