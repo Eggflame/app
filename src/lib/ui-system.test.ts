@@ -433,3 +433,52 @@ describe("fewer boxes", () => {
     ).not.toContain("text-destructive");
   });
 });
+
+describe("platform logos", () => {
+  const source = (file: string) =>
+    sources.find((entry) => entry.file === file)?.text ?? "";
+
+  it("shows a platform name only next to its logo", () => {
+    expect(
+      filesMatching(/PLATFORM_LABELS/, [
+        "components/shared/platform-icon.tsx",
+      ]).filter((file) => !/PlatformIcon|PlatformLabel/.test(source(file))),
+    ).toEqual([]);
+    expect(
+      sources
+        .filter(({ text }) =>
+          /Record<ChannelPlatform, string>\s*=\s*\{\s*youtube: "YouTube"/.test(
+            text,
+          ),
+        )
+        .map(({ file }) => file),
+    ).toEqual(["components/shared/platform-icon.tsx"]);
+  });
+
+  it("shows a channel handle only through channelDisplayHandle", () => {
+    expect(
+      sources
+        .filter(({ file }) => file.endsWith(".tsx"))
+        .filter(({ text }) => /(?<!=)\{\s*[\w.?]+\.handle\s*\}/.test(text))
+        .map(({ file }) => file),
+    ).toEqual([]);
+  });
+
+  it("lets the theme colour every platform logo", () => {
+    const icons = join(SRC, "components/shared/icons");
+    const logos = [
+      ...source("components/shared/platform-icon.tsx").matchAll(
+        /icons\/([\w-]+\.svg)/g,
+      ),
+    ].map(([, name]) => name);
+    expect(logos).toHaveLength(6);
+    for (const name of logos) {
+      expect(readFileSync(join(icons, name), "utf8")).not.toMatch(
+        /fill=|stroke=|style=/,
+      );
+    }
+    expect(source("components/shared/platform-icon.tsx")).toContain(
+      "fill-muted-foreground",
+    );
+  });
+});

@@ -3,7 +3,7 @@ import Link from "next/link";
 import { EmptyState } from "@/components/shared/empty-state";
 import { PageTitle } from "@/components/shared/page-title";
 import { Placeholder } from "@/components/shared/placeholder";
-import { PLATFORM_LABELS } from "@/components/shared/platform-icon";
+import { PlatformLabel } from "@/components/shared/platform-icon";
 import { RowLink } from "@/components/shared/row-link";
 import { StatusBadge } from "@/components/shared/status-badge";
 import { TextLink } from "@/components/shared/text-link";
@@ -232,7 +232,7 @@ export function BrandHomeView({
                 <Placeholder tone="muted" />
               );
               const platform = post.platform ? (
-                PLATFORM_LABELS[post.platform]
+                <PlatformLabel platform={post.platform} />
               ) : (
                 <Placeholder tone="muted" />
               );

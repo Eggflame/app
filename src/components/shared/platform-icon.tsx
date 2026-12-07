@@ -9,8 +9,6 @@ import YouTubeIcon from "@/components/shared/icons/youtube.svg";
 import type { ChannelPlatform } from "@/generated/prisma/enums";
 import { cn } from "@/lib/utils";
 
-// SVGs in this project are loaded via @svgr/webpack, so each import resolves
-// to a React component (not a StaticImageData URL).
 type SvgComponent = React.ComponentType<React.SVGProps<SVGSVGElement>>;
 
 const PLATFORM_ICONS: Partial<Record<ChannelPlatform, SvgComponent>> = {
@@ -22,7 +20,6 @@ const PLATFORM_ICONS: Partial<Record<ChannelPlatform, SvgComponent>> = {
   linkedin: LinkedInIcon,
 };
 
-// Schema enum value `twitter` is rendered as `X` in UI; everything else maps 1:1.
 export const PLATFORM_LABELS: Record<ChannelPlatform, string> = {
   youtube: "YouTube",
   instagram: "Instagram",
@@ -43,8 +40,6 @@ export const PLATFORM_OPTIONS: ChannelPlatform[] = [
   "other",
 ];
 
-// Example URLs by platform — used as input placeholders to hint at the
-// expected format. Not used for validation.
 export const PLATFORM_URL_PLACEHOLDERS: Record<ChannelPlatform, string> = {
   youtube: "youtube.com/@handle",
   instagram: "instagram.com/handle",
@@ -83,5 +78,22 @@ export function PlatformIcon({
       className={cn("inline-block shrink-0 fill-muted-foreground", className)}
       aria-hidden
     />
+  );
+}
+
+export function PlatformLabel({
+  platform,
+  className,
+}: {
+  platform: ChannelPlatform;
+  className?: string;
+}) {
+  return (
+    <span
+      className={cn("inline-flex items-center gap-1.5 align-bottom", className)}
+    >
+      <PlatformIcon platform={platform} size={14} />
+      {PLATFORM_LABELS[platform]}
+    </span>
   );
 }

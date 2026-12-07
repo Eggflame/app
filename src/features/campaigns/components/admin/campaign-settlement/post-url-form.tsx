@@ -19,6 +19,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { channelDisplayHandle } from "@/features/creators/channel-url";
 import { adminMarkDeliverablePublishedAction } from "@/features/deliverables/actions";
 import { resolveChannelForPostUrl } from "@/features/deliverables/post-url";
 import type { PublicationChannel } from "@/features/deliverables/publication";
@@ -144,7 +145,8 @@ export function PostUrlForm({
           <SelectItem key={channel.id} value={channel.id}>
             <span className="inline-flex items-center gap-2">
               <PlatformIcon platform={channel.platform} size={14} />
-              {PLATFORM_LABELS[channel.platform]} · {channel.handle}
+              {PLATFORM_LABELS[channel.platform]} ·{" "}
+              {channelDisplayHandle(channel.platform, channel.handle)}
             </span>
           </SelectItem>
         ))}

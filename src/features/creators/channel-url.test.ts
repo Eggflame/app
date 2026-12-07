@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   buildChannelUrl,
+  channelDisplayHandle,
   detectPlatformFromUrl,
   parseChannelHandleInput,
   resolveChannelUrl,
@@ -398,5 +399,36 @@ describe("safeChannelUrl", () => {
     expect(safeChannelUrl("javascript:alert(1)")).toBe("");
     expect(safeChannelUrl(null)).toBe("");
     expect(safeChannelUrl(undefined)).toBe("");
+  });
+});
+
+describe("channelDisplayHandle", () => {
+  it.each([
+    ["youtube", "https://www.youtube.com/@priyaraman/videos", "@priyaraman"],
+    ["instagram", "https://instagram.com/priyaraman/", "priyaraman"],
+    ["tiktok", "tiktok.com/@priyaraman?lang=en", "@priyaraman"],
+    ["twitter", "https://twitter.com/priyaraman", "priyaraman"],
+    ["substack", "https://priyaraman.substack.com/p/a-post", "priyaraman"],
+    ["linkedin", "https://www.linkedin.com/in/priyaraman/", "priyaraman"],
+    ["other", "https://www.priyaraman.dev/blog?page=2", "priyaraman.dev"],
+  ] as const)(
+    "shows a %s channel URL as its handle",
+    (platform, value, shown) => {
+      expect(channelDisplayHandle(platform, value)).toBe(shown);
+    },
+  );
+
+  it("shows the bare domain when a URL holds no handle for the platform", () => {
+    expect(
+      channelDisplayHandle("youtube", "https://www.priyaraman.dev/videos"),
+    ).toBe("priyaraman.dev");
+    expect(channelDisplayHandle("linkedin", "https://linkedin.com/feed")).toBe(
+      "linkedin.com",
+    );
+  });
+
+  it("keeps a plain handle as it is", () => {
+    expect(channelDisplayHandle("youtube", "@priyaraman")).toBe("@priyaraman");
+    expect(channelDisplayHandle("other", "priyaraman")).toBe("priyaraman");
   });
 });

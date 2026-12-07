@@ -3,7 +3,7 @@ import { cn } from "@/lib/utils";
 
 interface IdentityCellProps {
   primary: string;
-  secondary?: string | null;
+  secondary?: React.ReactNode;
   adornment?: React.ReactNode;
   overflow?: "truncate" | "wrap";
   secondaryClassName?: string;
@@ -40,7 +40,9 @@ export function IdentityCell({
             overflowClass,
             secondaryClassName,
           )}
-          title={truncates ? secondary : undefined}
+          title={
+            truncates && typeof secondary === "string" ? secondary : undefined
+          }
         >
           {secondary}
         </div>
