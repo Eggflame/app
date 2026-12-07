@@ -182,7 +182,7 @@ const main = async (out: string) => {
 const out = values.out;
 if (!out || !path.isAbsolute(out) || routes.length === 0) {
   console.error(
-    "usage: pnpm sandbox:shots --out <absolute dir> [--persona admin|brand] [--record] <route>...",
+    "usage: pnpm sandbox:shots --out <absolute dir> [--persona admin|brand|creator] [--record] <route>...",
   );
   process.exit(2);
 }
