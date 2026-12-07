@@ -202,6 +202,51 @@ test.describe("campaign lifecycle", () => {
     ).toBeVisible();
   });
 
+  test("the list shows creators as avatars, with a card of names and handles on hover and on focus", async ({
+    page,
+  }) => {
+    const brand = await seedBrand();
+    const creators = await Promise.all(
+      ["Ada Stone", "Ben Okoro", "Cleo Marin", "Dev Anand"].map((name, index) =>
+        seedCreator({
+          name: `${name} ${uniqueSuffix()}`,
+          channels: [{ platform: "youtube", handle: `@channel-${index}` }],
+        }),
+      ),
+    );
+    const campaign = await seedCampaign(
+      brand.brandId,
+      creators.map(({ creatorId }) => ({ creatorId })),
+    );
+
+    await page.goto("/admin/campaigns");
+    const row = await filterByName(page, campaign.name);
+    const group = row.getByRole("img", {
+      name: creators.map(({ name }) => name).join(", "),
+    });
+    await expect(group).toContainText("+1");
+    await expect(row.getByRole("link")).toHaveCount(0);
+
+    const card = page.locator('[data-slot="hover-card-content"]');
+    await group.hover();
+    for (const creator of creators) {
+      await expect(card).toContainText(creator.name);
+    }
+    await expect(card).toContainText("YouTube channel-3");
+    await expect(card).not.toContainText("@");
+    await expect(card.getByRole("link")).toHaveCount(0);
+
+    await page.getByPlaceholder("Search campaigns...").hover();
+    await expect(card).toBeHidden();
+    await group.focus();
+    await expect(card).toContainText(creators[3].name);
+
+    await group.click();
+    await expect(page).toHaveURL(
+      new RegExp(`/admin/campaigns/${campaign.campaignId}`),
+    );
+  });
+
   test("each line item has its own remove button, and removing a filled line asks first", async ({
     page,
     stripe,
