@@ -33,19 +33,27 @@ async function lineItemsLayout(page: Page) {
     };
     const box = (el: Element | null | undefined) => {
       if (!el) throw new Error("missing element");
-      const { left, right, width } = el.getBoundingClientRect();
-      return { left, right, width };
+      const { left, right, top, bottom } = el.getBoundingClientRect();
+      return { left, right, top, bottom };
     };
     const creator = field("Creator, line 1");
     const card = creator.closest("table")?.parentElement;
+    const feeLabel = [...(card?.querySelectorAll("label, span, td") ?? [])]
+      .filter((el) => el.textContent?.trim() === "Platform fee")
+      .at(-1);
     return {
       cardScrollPx: (card?.scrollWidth ?? 0) - (card?.clientWidth ?? 0),
+      pageScrollPx:
+        document.documentElement.scrollWidth -
+        document.documentElement.clientWidth,
       card: box(card),
       remove: box(document.querySelector('[aria-label="Remove line 1"]')),
       creatorHiddenPx: creator.scrollWidth - creator.clientWidth,
+      creator: box(creator),
       deliverable: box(field("Deliverable, line 1")),
       amount: box(field("Amount, line 1").closest("[data-slot=input-group]")),
       fee: box(field("Platform fee amount").closest("[data-slot=input-group]")),
+      feeLabel: box(feeLabel),
     };
   });
 }
@@ -54,29 +62,36 @@ function expectRoom(layout: Awaited<ReturnType<typeof lineItemsLayout>>) {
   expect(layout.creatorHiddenPx, "the creator name is cut").toBeLessThanOrEqual(
     0,
   );
-  expect(layout.remove.left).toBeGreaterThanOrEqual(layout.card.left);
+  expect(layout.deliverable.top, "one row").toBeLessThan(layout.creator.bottom);
+  expect(layout.amount.top, "one row").toBeLessThan(layout.creator.bottom);
+  expect(layout.deliverable.left).toBeGreaterThan(layout.creator.right);
+  expect(layout.amount.left).toBeGreaterThan(layout.deliverable.right);
   expect(layout.remove.right).toBeLessThanOrEqual(layout.card.right);
-  expect(layout.deliverable.width).toBeGreaterThanOrEqual(240);
+  expect(layout.cardScrollPx).toBeLessThanOrEqual(0);
   expect(layout.fee.left).toBeCloseTo(layout.amount.left, 0);
   expect(layout.fee.right).toBeCloseTo(layout.amount.right, 0);
 }
 
-test.use({ viewport: { width: 1280, height: 900 } });
-
-test("the edit form gives each line item column the room its content needs", async ({
-  page,
-  stripe,
-}) => {
+async function openDraft(page: Page, stripe: FakeStripeClient) {
   const brand = await seedBrand();
   const creator = await seedWideCreator(stripe);
   const draft = await seedCampaign(brand.brandId, [
     { creatorId: creator.creatorId },
   ]);
   await page.goto(`/admin/campaigns/${draft.campaignId}`);
+}
+
+test.use({ viewport: { width: 1280, height: 900 } });
+
+test("the edit form shows the whole creator name with deliverable and amount on its row at 1280", async ({
+  page,
+  stripe,
+}) => {
+  await openDraft(page, stripe);
   expectRoom(await lineItemsLayout(page));
 });
 
-test("the new form gives each line item column the room its content needs", async ({
+test("the new form shows the whole creator name with deliverable and amount on its row at 1280", async ({
   page,
   stripe,
 }) => {
@@ -99,21 +114,48 @@ test("the new form gives each line item column the room its content needs", asyn
   expectRoom(await lineItemsLayout(page));
 });
 
-for (const width of [700, 900, 1024]) {
-  test(`the line items card holds every control without a sideways scroll at ${width}`, async ({
+for (const width of [320, 375, 768, 1024]) {
+  test(`the campaign form does not scroll sideways and keeps every line item control in the card at ${width}`, async ({
     page,
     stripe,
   }) => {
-    const brand = await seedBrand();
-    const creator = await seedWideCreator(stripe);
-    const draft = await seedCampaign(brand.brandId, [
-      { creatorId: creator.creatorId },
-    ]);
     await page.setViewportSize({ width, height: 900 });
-    await page.goto(`/admin/campaigns/${draft.campaignId}`);
+    await openDraft(page, stripe);
     const layout = await lineItemsLayout(page);
+    expect(layout.pageScrollPx).toBeLessThanOrEqual(0);
     expect(layout.cardScrollPx).toBeLessThanOrEqual(0);
-    expect(layout.remove.right).toBeLessThanOrEqual(layout.card.right);
-    expect(layout.deliverable.width).toBeGreaterThanOrEqual(120);
+    for (const control of [
+      layout.creator,
+      layout.deliverable,
+      layout.amount,
+      layout.remove,
+      layout.fee,
+      layout.feeLabel,
+    ]) {
+      expect(control.left).toBeGreaterThanOrEqual(layout.card.left);
+      expect(control.right).toBeLessThanOrEqual(layout.card.right);
+    }
   });
 }
+
+test("every section of the campaign form starts its label and its fields on the same two edges", async ({
+  page,
+  stripe,
+}) => {
+  await openDraft(page, stripe);
+  await expect(page.getByLabel("Creator, line 1")).toHaveValue(CREATOR_NAME);
+  const sections = await page.evaluate(() =>
+    [...document.querySelectorAll("main section > div")]
+      .filter((grid) => grid.children.length === 2)
+      .map((grid) => ({
+        label: Math.round(grid.children[0].getBoundingClientRect().left),
+        fieldLeft: Math.round(grid.children[1].getBoundingClientRect().left),
+        fieldRight: Math.round(grid.children[1].getBoundingClientRect().right),
+      })),
+  );
+  expect(sections.length).toBeGreaterThanOrEqual(3);
+  expect(new Set(sections.map((s) => s.label)).size).toBe(1);
+  expect(new Set(sections.map((s) => s.fieldLeft)).size).toBe(1);
+  expect(new Set(sections.map((s) => s.fieldRight)).size).toBe(1);
+  expect(sections[0].fieldLeft).toBeGreaterThan(sections[0].label + 200);
+});

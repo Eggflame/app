@@ -323,6 +323,7 @@ export function EditCampaignForm({
                       id="referenceId"
                       value={field.value || ""}
                       placeholder="e.g. PO-2024-001"
+                      className="max-w-sm"
                     />
                     <FieldError errors={[fieldState.error]} />
                   </Field>
@@ -374,7 +375,6 @@ export function EditCampaignForm({
         </SectionShell>
 
         <SectionShell
-          wide
           title="Line items"
           description={`One row per creator engagement, billed in ${currency}. Tax comes from the brand.`}
         >

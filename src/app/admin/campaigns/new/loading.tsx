@@ -20,6 +20,7 @@ export default function Loading() {
           <FieldSkeleton
             label="Reference"
             description="Appears on the invoice."
+            control="max-w-sm"
           />
           <FieldSkeleton label="Target go-live date" control="max-w-48" />
           <FieldSkeleton label="Payment terms (days)" control="max-w-32" />
@@ -34,7 +35,6 @@ export default function Loading() {
         </div>
       </SectionShell>
       <SectionShell
-        wide
         title="Line items"
         description="Pick a brand first. Currency and tax follow the brand."
       >

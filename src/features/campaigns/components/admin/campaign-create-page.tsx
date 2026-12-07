@@ -426,7 +426,7 @@ export function CampaignCreatePage({
                     id="referenceId"
                     {...field}
                     placeholder="e.g. PO-123"
-                    className="font-mono"
+                    className="max-w-sm font-mono"
                   />
                   <FieldDescription>Appears on the invoice.</FieldDescription>
                 </Field>
@@ -611,7 +611,6 @@ export function CampaignCreatePage({
         </SectionShell>
 
         <SectionShell
-          wide
           title="Line items"
           description={
             selectedBrand
