@@ -38,11 +38,13 @@ function Harness() {
   return <DataTable table={table} />;
 }
 
-describe("DataTable on a phone", () => {
+describe("DataTable in a narrow container", () => {
   const html = renderToString(<Harness />);
 
-  it("hides opted-in columns below md in the header and every row", () => {
-    const hidden = html.match(/<(?:th|td)[^>]*max-md:hidden[^>]*>[^<]*/g);
+  it("hides opted-in columns below 40rem in the header and every row", () => {
+    const hidden = html.match(
+      /<(?:th|td)[^>]*@max-\[40rem\]:hidden[^>]*>[^<]*/g,
+    );
     expect(hidden).toHaveLength(2);
     expect(
       hidden?.every(
@@ -53,19 +55,23 @@ describe("DataTable on a phone", () => {
 
   it("keeps the other columns visible", () => {
     const cells = html.match(/<(?:th|td)[^>]*>[^<]*/g) ?? [];
-    const visible = cells.filter((cell) => !cell.includes("max-md:hidden"));
+    const visible = cells.filter(
+      (cell) => !cell.includes("@max-[40rem]:hidden"),
+    );
     expect(visible.some((cell) => cell.includes("Acme Launch"))).toBe(true);
     expect(visible.some((cell) => cell.includes("Active"))).toBe(true);
   });
 
-  it("sizes a column by its mobile size below md and its size from md up", () => {
+  it("sizes a column by its mobile size below 40rem and its size from 40rem up", () => {
     expect(html).toContain("--col-w:250px");
     expect(html).toContain("--col-w-m:120px");
-    expect(html).toMatch(/<th[^>]*w-\(--col-w-m\) md:w-\(--col-w\)/);
+    expect(html).toMatch(
+      /<th[^>]*w-\(--col-w-m\) @min-\[40rem\]:w-\(--col-w\)/,
+    );
   });
 
-  it("applies the table minimum width from md up only", () => {
-    expect(html).toContain("md:min-w-(--table-min-w)");
+  it("applies the table minimum width from 40rem up only", () => {
+    expect(html).toContain("@min-[40rem]:min-w-(--table-min-w)");
     expect(html).toContain("--table-min-w:580px");
     expect(html).not.toMatch(/<table[^>]*style="[^"]*(?<!-)min-width/);
   });

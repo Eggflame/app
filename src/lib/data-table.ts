@@ -81,7 +81,7 @@ export function getFixedTableMinWidth(
 export function getMobileColumnClassName(meta?: {
   hideOnMobile?: boolean;
 }): string | undefined {
-  return meta?.hideOnMobile ? "max-md:hidden" : undefined;
+  return meta?.hideOnMobile ? "@max-[40rem]:hidden" : undefined;
 }
 
 export function getColumnWidthStyle(

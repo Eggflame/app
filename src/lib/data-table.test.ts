@@ -171,9 +171,9 @@ describe("getFixedTableMinWidth", () => {
 });
 
 describe("getMobileColumnClassName", () => {
-  it("hides a column below md only when it opts in", () => {
+  it("hides a column below 40rem only when it opts in", () => {
     expect(getMobileColumnClassName({ hideOnMobile: true })).toBe(
-      "max-md:hidden",
+      "@max-[40rem]:hidden",
     );
     expect(getMobileColumnClassName({})).toBeUndefined();
     expect(getMobileColumnClassName(undefined)).toBeUndefined();

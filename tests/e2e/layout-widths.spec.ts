@@ -3,7 +3,7 @@ import { expect, test } from "../fixtures";
 import { prisma } from "../helpers/db";
 import { seedPayoutScenario } from "../helpers/seed";
 
-const WIDTHS = [768, 1024];
+const WIDTHS = [375, 768, 1024];
 const THEMES = ["light", "dark"] as const;
 
 async function layoutProblems(
@@ -61,6 +61,14 @@ async function layoutProblems(
         }
       }
     }
+    for (const table of main.querySelectorAll("table")) {
+      const box = table.parentElement;
+      if (box && table.offsetWidth > box.clientWidth + 1) {
+        problems.push(
+          `a table is ${table.offsetWidth}px wide in a ${box.clientWidth}px box`,
+        );
+      }
+    }
     if (expectsMoney && amounts === 0) problems.push("shows no amounts");
     return problems;
   }, expectsMoney);
@@ -86,22 +94,23 @@ test.describe("admin detail and settings pages between breakpoints", () => {
           where: { lineItemId: scenario.lineItemId },
         });
         const campaign = `/admin/campaigns/${scenario.campaign.campaignId}`;
-        const routes: [string, boolean][] = [
-          [`/admin/invoices/${invoice.id}`, true],
-          [`/admin/payouts/${scenario.payoutId}`, true],
-          [campaign, true],
-          [`${campaign}/deliverables/${deliverable.id}`, true],
-          [`/admin/brands/${scenario.brand.organizationId}`, false],
-          [`/admin/creators/${creator.organizationId}`, false],
-          ["/admin/settings/legal-entity", false],
-          ["/admin/settings/account", false],
-          ["/admin/settings/members", false],
+        const routes: [string, boolean, boolean][] = [
+          [`/admin/invoices/${invoice.id}`, true, true],
+          [`/admin/payouts/${scenario.payoutId}`, true, true],
+          [campaign, true, true],
+          [`${campaign}/deliverables/${deliverable.id}`, true, true],
+          [`/admin/brands/${scenario.brand.organizationId}`, false, true],
+          [`/admin/creators/${creator.organizationId}`, false, false],
+          ["/admin/settings/legal-entity", false, true],
+          ["/admin/settings/account", false, true],
+          ["/admin/settings/members", false, true],
         ];
 
         await page.emulateMedia({ colorScheme: theme });
         await page.setViewportSize({ width, height: 900 });
         const failures: string[] = [];
-        for (const [route, expectsMoney] of routes) {
+        for (const [route, expectsMoney, onPhone] of routes) {
+          if (width < 768 && !onPhone) continue;
           await page.goto(route);
           await expect(page.locator("html")).toHaveClass(
             new RegExp(`\\b${theme}\\b`),

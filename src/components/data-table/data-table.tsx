@@ -88,13 +88,19 @@ export function DataTable<TData extends RowData>({
 
   return (
     <div
-      className={cn("flex w-full flex-col gap-2.5 overflow-auto", className)}
+      className={cn(
+        "@container flex w-full flex-col gap-2.5 overflow-auto",
+        className,
+      )}
       {...props}
     >
       {children}
       <div className="overflow-hidden rounded-lg border border-border/60 shadow-sm">
         <Table
-          className={cn(isFixed && "table-fixed", "md:min-w-(--table-min-w)")}
+          className={cn(
+            isFixed && "table-fixed",
+            "@min-[40rem]:min-w-(--table-min-w)",
+          )}
           style={
             minWidth == null
               ? undefined
@@ -111,7 +117,7 @@ export function DataTable<TData extends RowData>({
                     className={cn(
                       getMobileColumnClassName(header.column.columnDef.meta),
                       explicitSizes.has(header.column.id) &&
-                        "w-(--col-w-m) md:w-(--col-w)",
+                        "w-(--col-w-m) @min-[40rem]:w-(--col-w)",
                     )}
                     style={{
                       ...UNPINNED_CELL_STYLE,
