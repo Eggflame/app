@@ -110,7 +110,10 @@ describe("deriveDeliverableNextAction", () => {
       tone: "error",
       eyebrow: "Reversed",
       title: "Payout reversed",
+      description:
+        "Stripe reversed the transfer. Pay the creator again outside the app.",
       cta: null,
+      step: "released",
     };
 
     it("a fully reversed payout shows Reversed, not Settled, and offers no release", () => {

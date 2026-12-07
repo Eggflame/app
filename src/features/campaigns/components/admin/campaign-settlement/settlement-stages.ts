@@ -1,4 +1,5 @@
 import { formatCurrency, formatDate } from "@/lib/format";
+import { isRowPayoutReleased } from "./row-status";
 import type { SettlementRow } from "./types";
 
 export type ApprovedStage =
@@ -8,6 +9,7 @@ export type ApprovedStage =
 
 export type ReleasedStage =
   | { state: "done"; fact: string; transferUrl: string | null }
+  | { state: "error"; fact: string; transferUrl: string | null }
   | { state: "loading"; fact: string }
   | { state: "pending"; fact: string | null }
   | { state: "waiting"; lead: string; invoiceHref: string | null }
@@ -74,7 +76,8 @@ export function deriveSettlementStages(
   },
 ): SettlementStages {
   const approved = row.deliverable?.status === "approved";
-  const released = Boolean(row.payout?.transferId);
+  const transferred = Boolean(row.payout?.transferId);
+  const reversed = transferred && !isRowPayoutReleased(row);
   const selfBilling = row.payout?.selfBilling ?? "pending";
   const dateOf = (date: Date | null) =>
     date ? formatDate(date, { locale }) : null;
@@ -85,15 +88,22 @@ export function deriveSettlementStages(
       ? { state: "current", fact: "Waiting on your review" }
       : { state: "pending", fact: null };
 
+  const transferAmountLabel =
+    row.payout?.transferAmount != null && row.payout.transferCurrency != null
+      ? formatCurrency(row.payout.transferAmount, row.payout.transferCurrency)
+      : amountLabel;
+
   let releasedStage: ReleasedStage;
-  if (released) {
-    const credited =
-      row.payout?.transferAmount != null && row.payout.transferCurrency != null
-        ? formatCurrency(row.payout.transferAmount, row.payout.transferCurrency)
-        : amountLabel;
+  if (reversed) {
+    releasedStage = {
+      state: "error",
+      fact: `${transferAmountLabel} reversed`,
+      transferUrl: row.payout?.transferUrl ?? null,
+    };
+  } else if (transferred) {
     releasedStage = {
       state: "done",
-      fact: [dateOf(dates.releasedAt), `${credited} credited`]
+      fact: [dateOf(dates.releasedAt), `${transferAmountLabel} credited`]
         .filter(Boolean)
         .join(" · "),
       transferUrl: row.payout?.transferUrl ?? null,
@@ -137,7 +147,7 @@ export function deriveSettlementStages(
         }
       : selfBilling === "failed"
         ? { state: "error", fact: "Issuance failed after the transfer" }
-        : row.campaignCancelled
+        : row.campaignCancelled || reversed
           ? { state: "pending", fact: null }
           : { state: "pending", fact: "Issues automatically after release" };
 
@@ -160,6 +170,13 @@ export function deriveRailAmount(
     "payout" | "campaignCancelled" | "payoutMode" | "creatorName"
   >,
 ): RailAmount {
+  if (row.payout?.transferId && !isRowPayoutReleased(row)) {
+    return {
+      caption: `Transfer to ${row.creatorName} reversed`,
+      tone: "destructive",
+      struck: false,
+    };
+  }
   if (row.payout?.selfBilling === "failed") {
     return {
       caption: `Paid to ${row.creatorName}. Self-billed invoice failed.`,

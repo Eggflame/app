@@ -78,7 +78,7 @@ export function deriveDeliverableNextAction(
       description:
         "Stripe reversed the transfer. Pay the creator again outside the app.",
       cta: null,
-      step: null,
+      step: "released",
     };
   }
   if (row.payout?.selfBilling === "failed") {
