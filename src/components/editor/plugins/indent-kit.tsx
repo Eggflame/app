@@ -17,15 +17,21 @@ export const IndentKit = [
         KEYS.img,
       ],
     },
+    handlers: {
+      onBlur: ({ editor }) => {
+        escaped.delete(editor);
+      },
+      onKeyDown: ({ editor, event }) => {
+        if (event.key !== "Escape" && event.key !== "Tab") {
+          escaped.delete(editor);
+        }
+      },
+    },
     options: {
       offset: 24,
     },
-  }).overrideEditor(({ editor, tf: { apply, escape: onEscape, tab } }) => ({
+  }).overrideEditor(({ editor, tf: { escape: onEscape, tab } }) => ({
     transforms: {
-      apply(operation) {
-        escaped.delete(editor);
-        apply(operation);
-      },
       escape() {
         escaped.add(editor);
         return onEscape();

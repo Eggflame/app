@@ -437,7 +437,9 @@ test.describe("rich text editor", () => {
       await page.keyboard.press("Shift+Tab");
       await expect(brief).toBeFocused();
       await page.keyboard.press("Shift+Tab");
-      await expect(brief).not.toBeFocused();
+      await expect(toolbar.locator(":focus")).toHaveCount(1);
+      await page.keyboard.press("Shift+Tab");
+      await expect(page.getByLabel("Campaign name")).toBeFocused();
     });
 
     test("Tab indents only inside a list, and Escape then Tab leaves", async ({
@@ -464,6 +466,12 @@ test.describe("rich text editor", () => {
       await expect
         .poll(() => indentOf("second"))
         .toBeGreaterThan(await indentOf("first"));
+
+      await page.keyboard.press("Escape");
+      await page.keyboard.press("ArrowLeft");
+      await page.keyboard.press("Shift+Tab");
+      await expect(brief).toBeFocused();
+      await expect.poll(() => indentOf("second")).toBe(await indentOf("first"));
 
       await page.keyboard.press("Escape");
       await page.keyboard.press("Tab");
