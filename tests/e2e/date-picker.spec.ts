@@ -1,3 +1,4 @@
+import type { Locator } from "@playwright/test";
 import { expect, test } from "../fixtures";
 import { prisma } from "../helpers/db";
 import { seedPayoutScenario } from "../helpers/seed";
@@ -33,6 +34,8 @@ test.describe("date picker", () => {
     const trigger = main.getByRole("button", { name: "Deadline", exact: true });
     const save = page.getByRole("button", { name: "Save changes" });
     await expect(trigger).toHaveText("Pick a date");
+    const width = async () => (await trigger.boundingBox())?.width;
+    const emptyWidth = await width();
 
     await trigger.focus();
     await page.keyboard.press("Enter");
@@ -57,15 +60,62 @@ test.describe("date picker", () => {
         year: "numeric",
       }).format(tomorrow),
     );
+    expect(await width()).toBe(emptyWidth);
 
     await clickAndAwaitServerAction(page, save);
     expect((await readDeadline())?.toISOString()).toBe(
       `${dateInputValue(tomorrow)}T00:00:00.000Z`,
     );
 
-    await main.getByRole("button", { name: "Clear date" }).click();
+    await trigger.focus();
+    await page.keyboard.press("Tab");
+    await expect(
+      main.getByRole("button", { name: "Clear date" }),
+    ).toBeFocused();
+    await page.keyboard.press("Enter");
     await expect(trigger).toHaveText("Pick a date");
+    await expect(trigger).toBeFocused();
+    await expect(calendar).toBeHidden();
     await clickAndAwaitServerAction(page, save);
     expect(await readDeadline()).toBeNull();
+  });
+
+  test("the chosen day keeps its own hover colour in dark mode", async ({
+    page,
+    stripe,
+  }) => {
+    const scenario = await seedPayoutScenario(stripe);
+    const deliverable = await prisma.deliverable.update({
+      where: { lineItemId: scenario.lineItemId },
+      data: { deadline: new Date("2026-12-15T00:00:00.000Z") },
+      select: { id: true },
+    });
+    await page.emulateMedia({ colorScheme: "dark" });
+    await page.goto(
+      `/admin/campaigns/${scenario.campaign.campaignId}/deliverables/${deliverable.id}`,
+    );
+    await page
+      .getByRole("main")
+      .getByRole("button", { name: "Deadline", exact: true })
+      .click();
+    await expect(page.locator("html")).toHaveClass(/\bdark\b/);
+    const dialog = page.getByRole("dialog");
+    const hoverColour = async (day: Locator) => {
+      await day.hover();
+      return day.evaluate(async (element) => {
+        await Promise.all(
+          element.getAnimations().map((animation) => animation.finished),
+        );
+        return getComputedStyle(element).backgroundColor;
+      });
+    };
+
+    const selected = await hoverColour(
+      dialog.getByRole("button", { name: /December 15th/ }),
+    );
+    const other = await hoverColour(
+      dialog.getByRole("button", { name: /December 16th/ }),
+    );
+    expect(selected).not.toBe(other);
   });
 });

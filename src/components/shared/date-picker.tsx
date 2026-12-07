@@ -2,7 +2,7 @@
 
 import { format, isValid, parseISO } from "date-fns";
 import { CalendarIcon, XIcon } from "lucide-react";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Calendar } from "@/components/ui/calendar";
 import {
@@ -42,6 +42,7 @@ export function DatePicker({
   "aria-invalid": ariaInvalid,
 }: DatePickerProps) {
   const [open, setOpen] = useState(false);
+  const triggerRef = useRef<HTMLButtonElement>(null);
   const locale = useClientLocale();
   const parsed = parseISO(value);
   const date = isValid(parsed) ? parsed : undefined;
@@ -52,6 +53,7 @@ export function DatePicker({
       <Popover open={open} onOpenChange={setOpen}>
         <PopoverTrigger asChild>
           <button
+            ref={triggerRef}
             type="button"
             id={id}
             aria-describedby={`${id}-value`}
@@ -99,7 +101,10 @@ export function DatePicker({
           size="icon-xs"
           aria-label="Clear date"
           className="absolute top-1/2 right-1 -translate-y-1/2 text-muted-foreground"
-          onClick={() => onChange("")}
+          onClick={() => {
+            triggerRef.current?.focus();
+            onChange("");
+          }}
         >
           <XIcon aria-hidden="true" />
         </Button>
