@@ -47,7 +47,7 @@ async function approveDeliverableViaCampaignPage(
 
 function releaseButton(page: Page, creatorName: string) {
   return page.getByRole("button", {
-    name: new RegExp(`^Release \\S+ to ${creatorName}$`),
+    name: new RegExp(`^Release \\S*\\d\\S* to ${creatorName}$`),
   });
 }
 
