@@ -38,6 +38,17 @@ test("keeps the status filter in the URL", async ({ page }) => {
   await expect(main.getByText(READ)).toHaveCount(0);
 
   await main.getByRole("button", { name: "Reset filters" }).click();
+  await main.getByRole("button", { name: /^Status/ }).click();
+  await page.getByRole("option", { name: "Read", exact: true }).click();
+  await page.keyboard.press("Escape");
+  await expect(page).toHaveURL("/admin/notifications?status=read");
+
+  await page.goto("/admin/notifications?status=unread");
+  await expect(main.getByText(UNREAD)).toBeVisible();
+  await expect(main.getByText(READ)).toHaveCount(0);
+  await expect(page).toHaveURL("/admin/notifications?status=unread");
+
+  await main.getByRole("button", { name: "Reset filters" }).click();
   await expect(page).toHaveURL("/admin/notifications");
   await expect(main.getByText(READ)).toBeVisible();
 });
