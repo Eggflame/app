@@ -89,6 +89,29 @@ describe("adminUpdateUserAction", () => {
     expect(text).not.toContain(NEW_EMAIL);
   });
 
+  it("matches and renames the organization within the name limit", async () => {
+    const long = `${"a".repeat(64)}@${"b".repeat(60)}.io`;
+
+    await adminUpdateUserAction({ ...VALID_INPUT, email: long });
+
+    expect(db.organization.updateMany).toHaveBeenCalledWith(
+      expect.objectContaining({ data: { name: long.slice(0, 120) } }),
+    );
+  });
+
+  it("finds the organization of a user whose old email exceeds the limit", async () => {
+    const long = `${"a".repeat(64)}@${"b".repeat(60)}.io`;
+    stubUserLookups({ current: { id: "usr_1", email: long } });
+
+    await adminUpdateUserAction(VALID_INPUT);
+
+    expect(db.organization.updateMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: expect.objectContaining({ name: long.slice(0, 120) }),
+      }),
+    );
+  });
+
   it("carries the placeholder name along when it is still the old email", async () => {
     await adminUpdateUserAction({ ...VALID_INPUT, name: OLD_EMAIL });
 

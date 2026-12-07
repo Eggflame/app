@@ -55,12 +55,29 @@ export function signOffRank(row: SettlementRow) {
   return row.deliverable.status === "approved" ? 1 : 0;
 }
 
+export function createHeldSignOffRank() {
+  const ranks = new Map<string, number>();
+  let heldFor = "";
+  return {
+    sync(sorting: unknown) {
+      const next = JSON.stringify(sorting);
+      if (next !== heldFor) ranks.clear();
+      heldFor = next;
+    },
+    rank(row: SettlementRow) {
+      const held = ranks.get(row.lineItemId) ?? signOffRank(row);
+      ranks.set(row.lineItemId, held);
+      return held;
+    },
+  };
+}
+
 function useOptimisticRow(row: SettlementRow): SettlementRow {
-  const { approvingIds, revertingIds } = useSettlementActions();
+  const { approvingIds } = useSettlementActions();
   const id = row.deliverable?.id;
   const status = deriveOptimisticStatus(row.deliverable?.status ?? null, {
     approving: id != null && approvingIds.has(id),
-    reverting: id != null && revertingIds.has(id),
+    reverting: false,
   });
   return {
     ...row,
@@ -76,11 +93,13 @@ export function createDeliverableColumns({
   currency,
   selectable,
   locked,
+  rankOf = signOffRank,
 }: {
   campaignStatus: CampaignStatus;
   currency: string;
   selectable: boolean;
   locked: boolean;
+  rankOf?: (row: SettlementRow) => number;
 }): ColumnDef<SettlementRow>[] {
   return [
     ...(selectable
@@ -166,7 +185,7 @@ export function createDeliverableColumns({
           canApprove={campaignStatus === "active" && !locked}
         />
       ),
-      sortFn: (a, b) => signOffRank(a.original) - signOffRank(b.original),
+      sortFn: (a, b) => rankOf(a.original) - rankOf(b.original),
       size: 116,
       meta: { mobileSize: 108 },
     },

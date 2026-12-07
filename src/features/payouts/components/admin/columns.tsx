@@ -240,7 +240,7 @@ export const columns: ColumnDef<AdminPayoutRow>[] = [
     },
     filterFn: (row, id, value: string[]) => value.includes(row.getValue(id)),
     meta: {
-      mobileSize: 136,
+      mobileSize: 148,
       label: "Status",
       variant: "multiSelect",
       options: PAYOUT_STATUS_OPTIONS,
@@ -278,7 +278,7 @@ export const columns: ColumnDef<AdminPayoutRow>[] = [
         )}
       </div>
     ),
-    meta: { label: "Creator amount", mobileSize: 112 },
+    meta: { label: "Creator amount", mobileSize: 100 },
     size: 140,
   },
   {

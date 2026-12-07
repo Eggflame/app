@@ -50,6 +50,10 @@ export function releaseGate(
   return { eligible: false, reason: "Not ready to release" };
 }
 
+function rowName(row: SettlementRow) {
+  return [row.creatorName, row.brief.trim()].filter(Boolean).join(": ");
+}
+
 /** Ready to release first, then still-waiting rows, then everything settled. */
 export function releaseRank(row: SettlementRow) {
   if (row.eligible) return 0;
@@ -71,18 +75,44 @@ export function createPayoutColumns({
           selectColumn({
             gate: (row: SettlementRow) => releaseGate(row, releaseLock),
             allLabel: "Select all releasable payouts",
-            rowLabel: (row) =>
-              `Select payout to ${[row.creatorName, row.brief.trim()].filter(Boolean).join(": ")}`,
+            rowLabel: (row) => `Select payout to ${rowName(row)}`,
           }),
         ]
       : []),
     {
       id: "creator",
-      accessorFn: (row) => row.creatorName,
+      accessorFn: (row) => `${row.creatorName} ${row.brief}`,
       header: ({ column }) => (
         <DataTableColumnHeader column={column} label="Creator" />
       ),
-      cell: ({ row }) => <IdentityCell primary={row.original.creatorName} />,
+      cell: ({ row }) => {
+        const phrase = statusPhrase(row.original);
+        return (
+          <IdentityCell
+            primary={row.original.creatorName}
+            secondary={
+              <>
+                {row.original.brief && (
+                  <span className="block truncate" title={row.original.brief}>
+                    {row.original.brief}
+                  </span>
+                )}
+                <span
+                  className={cn(
+                    "block whitespace-normal @min-[40rem]:hidden",
+                    statusToneClass(phrase.tone),
+                  )}
+                >
+                  {phrase.label}
+                </span>
+              </>
+            }
+            secondaryClassName={cn(
+              !row.original.brief && "@min-[40rem]:hidden",
+            )}
+          />
+        );
+      },
       enableHiding: false,
       minSize: 200,
     },
@@ -117,6 +147,7 @@ export function createPayoutColumns({
       },
       sortFn: (a, b) => releaseRank(a.original) - releaseRank(b.original),
       size: 200,
+      meta: { hideOnMobile: true },
     },
     {
       id: "actions",
@@ -210,7 +241,7 @@ function PayoutRowMenu({
           <Button
             variant="ghost"
             size="icon-sm"
-            aria-label={`Actions for ${row.creatorName}, ${amountLabel}`}
+            aria-label={`Actions for ${rowName(row)}, ${amountLabel}`}
             className="text-muted-foreground"
             disabled={release.isPending || retry.isPending}
           >

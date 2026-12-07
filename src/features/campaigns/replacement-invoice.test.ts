@@ -185,6 +185,26 @@ describe("issueReplacementInvoice", () => {
     expect(reconcileCampaign).toHaveBeenCalledWith("cmp_1");
   });
 
+  it("a replacement invoice above the limit is refused before Stripe is called", async () => {
+    setup({
+      campaign: buildCampaign({
+        lineItems: [
+          { amount: 90_000_000, creator: { taxIdTypes: [], taxCountry: null } },
+        ],
+      }),
+    });
+
+    const result = await issueReplacementInvoice("cmp_1");
+
+    expect(result).toEqual({
+      kind: "failed",
+      reason: "Invoice total can be at most 999,999.99",
+    });
+    expect(ensureNlVatTaxRate).not.toHaveBeenCalled();
+    expect(createStripeDraftInvoice).not.toHaveBeenCalled();
+    expect(createInvoiceRecord).not.toHaveBeenCalled();
+  });
+
   it("applies the reverse charge footer and no VAT rate for a non-Dutch EU brand", async () => {
     setup({
       campaign: buildCampaign(

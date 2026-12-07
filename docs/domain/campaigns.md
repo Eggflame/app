@@ -122,7 +122,7 @@ A deliverable is deliberately thin (brief + `pending`/`approved` status) because
 
 Strict 1-1 with `CampaignLineItem` (`lineItemId` is `@unique`, `onDelete: Cascade`): a line item can never have zero or two deliverables once created.
 
-There is no `rejected` state. Un-approving just returns status to `pending`. `canUnapprove` only permits this while no payout transfer has fired for the line item (`payoutTransferId === null`); once money has moved, sign-off freezes. The brief is editable only while `pending`.
+There is no `rejected` state. Un-approving just returns status to `pending`. `canUnapprove` only permits this while no payout transfer was attempted for the line item (no `transferAttemptedAt` and no transfer id); once money may have moved, sign-off freezes. A release claim (`releaseClaimedAt`) freezes it too, see [`./billing.md`](./billing.md). The brief is editable only while `pending`.
 
 Status flips (`approveDeliverable` / `unapproveDeliverable`) are guarded atomic `updateMany` calls matched on expected current status. A returned count of `0` means the row changed under us, so the action surfaces a race error rather than silently no-op.
 

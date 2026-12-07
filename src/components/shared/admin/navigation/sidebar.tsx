@@ -1,22 +1,13 @@
 "use client";
 
-import {
-  BanknoteArrowDown,
-  Building2,
-  Clapperboard,
-  FileText,
-  Home,
-  Landmark,
-  UserRound,
-  Users,
-  Workflow,
-} from "lucide-react";
+import { Landmark, UserRound, Users } from "lucide-react";
 import Link from "next/link";
 import type * as React from "react";
 import { type ReactNode, Suspense } from "react";
 import Favicon from "@/app/icon.svg";
 import { AdminBrand } from "@/components/shared/admin/navigation/admin-brand";
 import { CommandSearch } from "@/components/shared/admin/navigation/command-search";
+import { adminNavGroups } from "@/components/shared/admin/navigation/nav-groups";
 import { NavMain } from "@/components/shared/navigation/nav-main";
 import { NavUser } from "@/components/shared/navigation/nav-user";
 import { DropdownMenuItem } from "@/components/ui/dropdown-menu";
@@ -29,23 +20,6 @@ import {
   SidebarMenu,
   SidebarMenuItem,
 } from "@/components/ui/sidebar";
-
-const navMain = [
-  {
-    title: "Home",
-    url: "/admin",
-    icon: Home,
-  },
-  {
-    title: "Campaigns",
-    url: "/admin/campaigns",
-    icon: Workflow,
-  },
-  { title: "Brands", url: "/admin/brands", icon: Building2 },
-  { title: "Creators", url: "/admin/creators", icon: Clapperboard },
-  { title: "Invoices", url: "/admin/invoices", icon: FileText },
-  { title: "Payouts", url: "/admin/payouts", icon: BanknoteArrowDown },
-];
 
 const accountMenu = [
   { title: "Account", href: "/admin/settings/account", icon: UserRound },
@@ -86,7 +60,7 @@ export function AppSidebar({ notifications, ...props }: AppSidebarProps) {
           </SidebarMenu>
         </SidebarGroup>
         <Suspense fallback={null}>
-          <NavMain items={navMain} />
+          <NavMain groups={adminNavGroups} />
         </Suspense>
       </SidebarContent>
       <SidebarFooter className="mt-auto">

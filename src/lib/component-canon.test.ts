@@ -60,6 +60,20 @@ describe("dot-plus-text-status", () => {
   });
 });
 
+describe("native-date-input", () => {
+  const check = rule("native-date-input").check;
+
+  it("flags a browser-styled date input", () => {
+    expect(check('<Input id="deadline" type="date" {...field} />')).toBe(true);
+  });
+
+  it("passes canonical DatePicker usage", () => {
+    expect(check('<DatePicker id="deadline" value={field.value} />')).toBe(
+      false,
+    );
+  });
+});
+
 describe("hand-rolled-empty-state", () => {
   const check = rule("hand-rolled-empty-state").check;
 

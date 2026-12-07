@@ -9,7 +9,7 @@ import {
 export default function Loading() {
   return (
     <LoadingPage className="container mx-auto space-y-6">
-      <EntityHeaderSkeleton status action="w-32" phoneLines={2} />
+      <EntityHeaderSkeleton status action="w-32" />
       <SectionShell title="Invoice" description="Campaign">
         <dl className="divide-y divide-border text-sm">
           {["Amount", "Number", "Dates"].map((label) => (

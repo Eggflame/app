@@ -23,7 +23,7 @@ export default defineConfig({
   retries: 0,
   workers: 1,
   reporter: process.env.CI
-    ? [["list"], ["html", { open: "never" }]]
+    ? [["list"], ["blob"]]
     : [["html", { open: "on-failure" }]],
 
   // Server actions round-trip through a production build and revalidate, so

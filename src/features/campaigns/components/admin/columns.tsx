@@ -178,7 +178,7 @@ export const columns: ColumnDef<CampaignRow>[] = [
         currency={row.original.currency}
       />
     ),
-    meta: { label: "Total", mobileSize: 104 },
+    meta: { label: "Total", mobileSize: 120 },
     size: 136,
   },
   {
