@@ -12,6 +12,10 @@ type Window = { count: number; resetAt: number };
 
 const windows = new Map<string, Window>();
 
+const SWEEP_AT = 10_000;
+
+export const trackedKeyCount = () => windows.size;
+
 /**
  * Records a hit against `key` and returns whether it is allowed under the
  * given limit/window. Fixed window: the count resets `windowMs` after the
@@ -25,6 +29,11 @@ export function rateLimit(
   const existing = windows.get(key);
 
   if (!existing || now >= existing.resetAt) {
+    if (windows.size >= SWEEP_AT) {
+      for (const [k, w] of windows) {
+        if (now >= w.resetAt) windows.delete(k);
+      }
+    }
     windows.set(key, { count: 1, resetAt: now + windowMs });
     return { allowed: true };
   }

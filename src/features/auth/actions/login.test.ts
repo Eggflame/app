@@ -27,6 +27,8 @@ const VALID_INPUT = {
 describe("loginAction", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(Date.now() + 60 * 60_000);
     resolve(auth.api.getSession, null);
     resolve(auth.api.signInEmail, {});
   });
@@ -40,6 +42,23 @@ describe("loginAction", () => {
     expect(result).toHaveProperty("validationErrors");
     expect(auth.api.getSession).not.toHaveBeenCalled();
     expect(auth.api.signInEmail).not.toHaveBeenCalled();
+  });
+
+  it("stops a sixth login attempt for the same email within a minute", async () => {
+    const email = `limited-${Date.now()}@eggflame.com`;
+
+    for (let i = 0; i < 5; i += 1) {
+      await loginAction({ ...VALID_INPUT, email });
+    }
+    const result = await loginAction({
+      ...VALID_INPUT,
+      email: email.toUpperCase(),
+    });
+
+    expect(result).toEqual({
+      serverError: "Too many requests. Please try again in a moment.",
+    });
+    expect(auth.api.signInEmail).toHaveBeenCalledTimes(5);
   });
 
   it("refuses to sign in when a session already exists", async () => {

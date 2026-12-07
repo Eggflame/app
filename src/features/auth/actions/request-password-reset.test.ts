@@ -13,6 +13,8 @@ import { resolve } from "@/test/helpers";
 describe("requestPasswordResetAction", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(Date.now() + 60 * 60_000);
     resolve(auth.api.requestPasswordReset, {});
   });
 
@@ -25,6 +27,20 @@ describe("requestPasswordResetAction", () => {
     expect(auth.api.requestPasswordReset).toHaveBeenCalledWith({
       body: { email: "admin@eggflame.com", redirectTo: "/reset-password" },
     });
+  });
+
+  it("stops a fourth reset request for the same email within five minutes", async () => {
+    const email = `limited-${Date.now()}@eggflame.com`;
+
+    for (let i = 0; i < 3; i += 1) {
+      await requestPasswordResetAction({ email });
+    }
+    const result = await requestPasswordResetAction({ email });
+
+    expect(result).toEqual({
+      serverError: "Too many requests. Please try again in a moment.",
+    });
+    expect(auth.api.requestPasswordReset).toHaveBeenCalledTimes(3);
   });
 
   it("rejects an invalid email at the schema boundary", async () => {

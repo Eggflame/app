@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { rateLimit } from "./rate-limit";
+import { rateLimit, trackedKeyCount } from "./rate-limit";
 
 const opts = { limit: 3, windowMs: 60_000 };
 
@@ -54,5 +54,13 @@ describe("rateLimit", () => {
     }
     expect(rateLimit("iso-a", opts, 0).allowed).toBe(false);
     expect(rateLimit("iso-b", opts, 0).allowed).toBe(true);
+  });
+
+  it("drops expired keys once many keys are tracked", () => {
+    for (let i = 0; i < 10_000; i++) {
+      rateLimit(`spray-${i}`, opts, 0);
+    }
+    rateLimit("after-spray", opts, 60_000);
+    expect(trackedKeyCount()).toBeLessThan(100);
   });
 });
