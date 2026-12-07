@@ -187,7 +187,10 @@ function CreatorCombobox({
               field.onChange(v ? (v as CampaignTableCreator).id : "")
             }
           >
-            <ComboboxInput placeholder="Select creator">
+            <ComboboxInput
+              aria-label={`Creator, line ${index + 1}`}
+              placeholder="Select creator"
+            >
               {selected?.taxCountry && (
                 <InputGroupAddon align="inline-start">
                   <CreatorFlag creator={selected} />
@@ -436,6 +439,7 @@ export function CampaignLineItemsTableEditable<T extends FieldValues>(
                       <Input
                         {...field}
                         value={field.value ?? ""}
+                        aria-label={`Deliverable, line ${index + 1}`}
                         placeholder="e.g. YouTube integration"
                       />
                     )}
@@ -446,6 +450,7 @@ export function CampaignLineItemsTableEditable<T extends FieldValues>(
                     <MoneyInputController
                       control={control}
                       name={`lineItems.${index}.amount`}
+                      aria-label={`Amount, line ${index + 1}`}
                       currencySymbol={currencySymbol}
                     />
                     <EstimateLine

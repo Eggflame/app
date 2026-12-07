@@ -45,14 +45,18 @@ async function approveDeliverableViaCampaignPage(
   await expectToast(page, `Approved ${creatorName}'s deliverable`);
 }
 
+function releaseButton(page: Page, creatorName: string) {
+  return page.getByRole("button", {
+    name: new RegExp(`^Release \\S+ to ${creatorName}$`),
+  });
+}
+
 async function confirmReleaseFromDetailPage(
   page: Page,
   creatorName: string,
 ): Promise<void> {
   await confirm(page, {
-    trigger: page.getByRole("button", {
-      name: `Release payout to ${creatorName}`,
-    }),
+    trigger: releaseButton(page, creatorName),
     title: "Release payout?",
     confirm: /^Release/,
   });
@@ -158,11 +162,7 @@ test.describe("payout release", () => {
     await expect(
       page.getByRole("main").getByText("Ready to release."),
     ).toBeVisible();
-    await expect(
-      page.getByRole("button", {
-        name: `Release payout to ${scenario.creator.name}`,
-      }),
-    ).toBeEnabled();
+    await expect(releaseButton(page, scenario.creator.name)).toBeEnabled();
   });
 
   test("gates release until approval and payment, paying first", async ({
@@ -197,11 +197,7 @@ test.describe("payout release", () => {
     await expect(
       page.getByRole("main").getByText("Ready to release."),
     ).toBeVisible();
-    await expect(
-      page.getByRole("button", {
-        name: `Release payout to ${scenario.creator.name}`,
-      }),
-    ).toBeEnabled();
+    await expect(releaseButton(page, scenario.creator.name)).toBeEnabled();
   });
 
   test("releases an eligible payout and records the transfer", async ({

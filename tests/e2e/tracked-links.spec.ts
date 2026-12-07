@@ -54,6 +54,10 @@ test.describe("tracked links", () => {
     await expect(mint).toBeEnabled();
     await mint.click();
     await expectToast(page, "Short link minted");
+    await expect(
+      page.getByRole("figure", { name: "Daily clicks, last 28 days" }),
+    ).toBeVisible();
+    await expect(page.locator(".recharts-surface[tabindex]")).toHaveCount(0);
 
     const link = await prisma.trackedLink.findUniqueOrThrow({
       where: { deliverableId: deliverable.id },
@@ -80,7 +84,9 @@ test.describe("tracked links", () => {
     });
     await editButton.click();
     const popover = page.getByRole("dialog");
-    await popover.getByRole("textbox").fill("https://brand.test/relaunch");
+    await popover
+      .getByRole("textbox", { name: "Edit destination URL" })
+      .fill("https://brand.test/relaunch");
     await popover.getByRole("button", { name: "Save" }).click();
 
     const confirm = page.getByRole("alertdialog");

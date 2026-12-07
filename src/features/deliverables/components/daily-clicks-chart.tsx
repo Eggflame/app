@@ -106,10 +106,10 @@ export function DailyClicksChart({
         config={chartConfig}
         role="figure"
         aria-label="Daily clicks, last 28 days"
-        className="aspect-auto h-[220px] w-full rounded-md has-[.recharts-surface:focus-visible]:ring-2 has-[.recharts-surface:focus-visible]:ring-ring/50 has-[.recharts-surface:focus-visible]:ring-offset-2 has-[.recharts-surface:focus-visible]:ring-offset-background [&_.recharts-rectangle.recharts-tooltip-cursor]:fill-(--color-cursor) [&_.recharts-yAxis_text]:text-[10px] [&_.recharts-yAxis_text]:tabular-nums"
+        className="aspect-auto h-[220px] w-full rounded-md [&_.recharts-rectangle.recharts-tooltip-cursor]:fill-(--color-cursor) [&_.recharts-yAxis_text]:text-[10px] [&_.recharts-yAxis_text]:tabular-nums"
       >
         <BarChart
-          accessibilityLayer
+          accessibilityLayer={false}
           data={days}
           margin={{ top: 10, right: 12, bottom: 0, left: 0 }}
           barCategoryGap="20%"

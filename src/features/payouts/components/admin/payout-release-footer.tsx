@@ -45,7 +45,6 @@ export function PayoutReleaseFooter({
           payoutId={payoutId}
           creatorName={creatorName}
           amountFormatted={amountFormatted}
-          variant="labeled"
         />
       ) : releasableBeforePaid ? (
         <ReleaseAnywayButton
