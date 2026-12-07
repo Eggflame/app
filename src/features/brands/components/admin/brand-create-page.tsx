@@ -11,6 +11,7 @@ import { RichTextEditor } from "@/components/rich-text/rich-text-editor";
 import { SectionShell } from "@/components/shared/admin/shared/section-shell";
 import { BillingAddressFields } from "@/components/shared/billing-address-fields";
 import { FormShell } from "@/components/shared/form-shell";
+import { NameInput } from "@/components/shared/name-input";
 import { Heading } from "@/components/shared/navigation/heading";
 import { CurrencyCombobox } from "@/components/ui/currency-combobox";
 import {
@@ -131,7 +132,7 @@ export function BrandCreatePage() {
                   <FieldLabel htmlFor="name" required>
                     Brand name
                   </FieldLabel>
-                  <Input
+                  <NameInput
                     id="name"
                     {...field}
                     placeholder="e.g. Acme Co."

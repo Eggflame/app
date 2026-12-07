@@ -16,7 +16,7 @@ export default function Loading() {
           { label: "Next up", size: 190, hideOnMobile: true },
           { label: "Creators", size: 170, hideOnMobile: true },
           { label: "Last activity", size: 124, hideOnMobile: true },
-          { label: "Total", size: 136, mobileSize: 104, right: true },
+          { label: "Total", size: 136, mobileSize: 120, right: true },
           { size: 56, hideOnMobile: true },
         ]}
         filters={["w-24", "w-28"]}

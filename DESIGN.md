@@ -578,6 +578,15 @@ old "always-open editor with conditional Save/Cancel" pattern is retired.
   scoped to just that field. Shared implementation lives in
   `InlineEditPopover` (`src/components/shared/inline-edit-popover.tsx`); Save
   only enables once the value has actually changed and isn't empty.
+- **Date field:** every date field is the shared `DatePicker`
+  (`src/components/shared/date-picker.tsx`), never a native date input. It is
+  a 32px text input in an `InputGroup` that shows the date through
+  `formatDate` and reads a typed date on blur or Enter. Text that is not a
+  date stays in the field and the form rejects it. A calendar button at
+  the end of the input opens the calendar, after a clear button when the field
+  is optional. The calendar spends
+  colour on two things only: the chosen day is filled with `primary`, and
+  today is set in `primary-text`.
 - **Batched form:** for anything with more than a couple of fields, or fields
   that are meaningfully related (a brief and its notes, a full brand or
   campaign record). The whole section is a form; changes accumulate locally
@@ -686,7 +695,8 @@ these pages is identified by initials only, there is no uploaded logo or
 photo anywhere in the product, so a monogram chip would be decoration, not
 information. The slot set is title plus four optional pieces:
 
-- **Title:** `name`, the `h1`. Truncates rather than wraps.
+- **Title:** `name`, the `h1`. Truncates rather than wraps, and shows the full
+  name on hover.
 - **Status badge:** `status`, shown only for entities with a real
   lifecycle (invoice, payout, campaign, deliverable), renders the shared
   `StatusBadge`, which owns the status→color mapping and the flip
@@ -701,7 +711,7 @@ information. The slot set is title plus four optional pieces:
   `ReactNode`, so a consumer cannot hand it more than the design allows.
   `fact?: ReactNode` is the one fact that disambiguates this record from
   its siblings (the brand on a campaign, the creator on a deliverable or
-  payout, the campaign on an invoice), never a second fact, never amounts,
+  payout, the brand on an invoice), never a second fact, never amounts,
   FX estimates, or payout method (those belong to the cards/panels below,
   not the header). `createdAt?: string` is the preformatted creation date
   (callers format with `formatDate` before passing it, keeping locale
@@ -713,7 +723,8 @@ information. The slot set is title plus four optional pieces:
   (`InlineEditPopover`) on campaign and deliverable, the two entities an
   admin renames/edits from the header itself; the other four pages pass
   nothing.
-- **`actions`:** a single right-aligned slot for the record-scoped
+- **`actions`:** a single slot, right of the title or below it when the title
+  would get too narrow, for the record-scoped
   controls described under "Editing & Actions": buttons (e.g.
   deliverable's "Approve deliverable"), an overflow trigger alone (e.g.
   campaign's `MoreVertical` cancel/copy-link menu), or a button plus

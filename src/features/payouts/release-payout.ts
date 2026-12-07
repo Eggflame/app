@@ -4,6 +4,7 @@ import {
   lockedReleaseMessage,
 } from "@/features/campaigns/lock";
 import { getCreatorStripeAccount } from "@/features/creators/stripe-account";
+import { claimDeliverableForRelease } from "@/features/deliverables/db";
 import { getLatestInvoiceForCampaign } from "@/features/invoices/db";
 import { emitAdminEvent } from "@/features/notifications/admin";
 import {
@@ -35,6 +36,7 @@ import { issueForPayout } from "@/features/self-billed-invoices/issue-for-payout
 import { deriveVatTreatment } from "@/features/self-billed-invoices/vat-treatment";
 import { describeStripeFailureOrRef, isStripeError } from "@/lib/action-errors";
 import { logger } from "@/lib/logger";
+import { MAX_AMOUNT_CENTS, toMajor } from "@/lib/money";
 import { stripeIdempotencyKey } from "@/lib/stripe-idempotency";
 
 // See docs/domain/billing.md and docs/domain/self-billed-invoices.md
@@ -235,6 +237,14 @@ function invoiceAdjusted(payoutId: string): ReleasePayoutResult {
   };
 }
 
+function deliverableNotApproved(payoutId: string) {
+  return {
+    kind: "deferred" as const,
+    payoutId,
+    reason: "Deliverable must be approved before this payout can be released",
+  };
+}
+
 function checkPreconditions(loaded: Loaded): Eligible | ReleasePayoutResult {
   const { payout } = loaded;
   if (!payout.lineItem) {
@@ -245,11 +255,7 @@ function checkPreconditions(loaded: Loaded): Eligible | ReleasePayoutResult {
     };
   }
   if (payout.lineItem.deliverable?.status !== "approved") {
-    return {
-      kind: "deferred",
-      payoutId: payout.id,
-      reason: "Deliverable must be approved before this payout can be released",
-    };
+    return deliverableNotApproved(payout.id);
   }
   if (!payout.lineItem.creator?.stripeAccountId) {
     return {
@@ -322,6 +328,13 @@ async function prepareTransfer(
       kind: settlement.kind,
       payoutId: payout.id,
       reason: settlement.reason,
+    };
+  }
+  if (settlement.amountCents > MAX_AMOUNT_CENTS) {
+    return {
+      kind: "ineligible",
+      payoutId: payout.id,
+      reason: `Payout amount can be at most ${toMajor(MAX_AMOUNT_CENTS).toLocaleString("en-US")}`,
     };
   }
 
@@ -441,6 +454,9 @@ async function executeTransfer(
   const stripeAccountId = creator.stripeAccountId;
   const refusals = payout.transferRefusals ?? 0;
 
+  if (!(await claimDeliverableForRelease(payout.lineItem.id))) {
+    return deliverableNotApproved(payout.id);
+  }
   await recordPayoutTransferAttempt(payout.id);
 
   let transfer: Awaited<ReturnType<typeof createStripeTransfer>>;

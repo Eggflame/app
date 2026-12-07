@@ -1,7 +1,10 @@
 import { describe, expect, it } from "vitest";
 import { getFixedTableMinWidth } from "@/lib/data-table";
 import { selectCellLabel } from "@/test/helpers";
-import { createDeliverableColumns } from "./deliverables-columns";
+import {
+  createDeliverableColumns,
+  createHeldSignOffRank,
+} from "./deliverables-columns";
 import { makeSettlementRow } from "./fixtures";
 
 const SIDEBAR = 240;
@@ -37,5 +40,24 @@ describe("createDeliverableColumns", () => {
   it("leaves out an empty brief", () => {
     const row = makeSettlementRow({ creatorName: "Priya Raman", brief: " " });
     expect(selectCellLabel(columns(true)[0], row)).toBe("Select Priya Raman");
+  });
+});
+
+describe("createHeldSignOffRank", () => {
+  const row = (status: "pending" | "approved") =>
+    makeSettlementRow({
+      deliverable: { ...makeSettlementRow({}).deliverable, status } as never,
+    });
+
+  it("keeps an approved row's rank until the user re-sorts", () => {
+    const held = createHeldSignOffRank();
+    held.sync([{ id: "deliverableStatus", desc: false }]);
+    expect(held.rank(row("pending"))).toBe(0);
+
+    held.sync([{ id: "deliverableStatus", desc: false }]);
+    expect(held.rank(row("approved"))).toBe(0);
+
+    held.sync([{ id: "deliverableStatus", desc: true }]);
+    expect(held.rank(row("approved"))).toBe(1);
   });
 });

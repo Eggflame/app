@@ -85,6 +85,14 @@ test.describe("deliverable publication facts", () => {
     );
     await expect(approveButton(page)).toBeVisible();
 
+    await page.setViewportSize({ width: 1440, height: 900 });
+    const [post, pencil] = await Promise.all([
+      postLink(cell, url).boundingBox(),
+      cell.getByRole("button", { name: /^Edit .+ publication$/ }).boundingBox(),
+    ]);
+    if (!post || !pencil) throw new Error("publication row did not render");
+    expect(pencil.x - (post.x + post.width)).toBeLessThanOrEqual(16);
+
     const deliverable = await prisma.deliverable.findUniqueOrThrow({
       where: { lineItemId: scenario.lineItemId },
     });

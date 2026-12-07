@@ -4,6 +4,7 @@ vi.mock("@/lib/safe-action");
 vi.mock("@/lib/prisma");
 
 import { adminSetCampaignArchivedAction } from "@/features/campaigns/actions/admin-set-campaign-archived";
+import { notArchivedCampaign } from "@/features/campaigns/db";
 import { db } from "@/lib/prisma";
 import { resolve } from "@/test/helpers";
 
@@ -14,7 +15,7 @@ describe("adminSetCampaignArchivedAction", () => {
     vi.clearAllMocks();
     vi.useFakeTimers();
     vi.setSystemTime(NOW);
-    resolve(db.campaign.update, { id: "cmp_1", archivedAt: NOW });
+    resolve(db.campaign.updateMany, { count: 1 });
   });
 
   afterEach(() => {
@@ -32,10 +33,13 @@ describe("adminSetCampaignArchivedAction", () => {
       });
 
       expect(result).toEqual({ data: { id: "cmp_1", archivedAt: NOW } });
-      expect(db.campaign.update).toHaveBeenCalledWith({
-        where: { id: "cmp_1" },
+      expect(db.campaign.updateMany).toHaveBeenCalledWith({
+        where: {
+          id: "cmp_1",
+          status: { not: "draft" },
+          ...notArchivedCampaign,
+        },
         data: { archivedAt: NOW },
-        select: { id: true, archivedAt: true },
       });
     },
   );
@@ -46,18 +50,15 @@ describe("adminSetCampaignArchivedAction", () => {
       status: "completed",
       archivedAt: NOW,
     });
-    resolve(db.campaign.update, { id: "cmp_1", archivedAt: null });
-
     const result = await adminSetCampaignArchivedAction({
       campaignId: "cmp_1",
       archived: false,
     });
 
     expect(result).toEqual({ data: { id: "cmp_1", archivedAt: null } });
-    expect(db.campaign.update).toHaveBeenCalledWith({
-      where: { id: "cmp_1" },
+    expect(db.campaign.updateMany).toHaveBeenCalledWith({
+      where: { id: "cmp_1", status: { not: "draft" } },
       data: { archivedAt: null },
-      select: { id: true, archivedAt: true },
     });
   });
 
@@ -72,7 +73,7 @@ describe("adminSetCampaignArchivedAction", () => {
     expect(result).toEqual({
       serverError: "Drafts cannot be archived. Delete them instead.",
     });
-    expect(db.campaign.update).not.toHaveBeenCalled();
+    expect(db.campaign.updateMany).not.toHaveBeenCalled();
   });
 
   it("rejects an unknown campaign", async () => {
@@ -84,6 +85,53 @@ describe("adminSetCampaignArchivedAction", () => {
     });
 
     expect(result).toEqual({ serverError: "Campaign not found" });
-    expect(db.campaign.update).not.toHaveBeenCalled();
+    expect(db.campaign.updateMany).not.toHaveBeenCalled();
   });
+
+  it("Archive then Undo clears the stamp that archive set", async () => {
+    resolve(db.campaign.findUnique, { id: "cmp_1", status: "active" });
+    const archived = await adminSetCampaignArchivedAction({
+      campaignId: "cmp_1",
+      archived: true,
+    });
+    resolve(db.campaign.findUnique, {
+      id: "cmp_1",
+      status: "active",
+      archivedAt: NOW,
+    });
+
+    await adminSetCampaignArchivedAction({
+      campaignId: "cmp_1",
+      archived: false,
+      archivedAt: archived?.data?.archivedAt as Date,
+    });
+
+    expect(db.campaign.updateMany).toHaveBeenLastCalledWith({
+      where: { id: "cmp_1", status: { not: "draft" }, archivedAt: NOW },
+      data: { archivedAt: null },
+    });
+  });
+
+  it.each([
+    [true, "Campaign is already archived"],
+    [false, "changed since it was archived"],
+  ])(
+    "refuses when another call won the race (archived: %s)",
+    async (archived, message) => {
+      resolve(db.campaign.findUnique, {
+        id: "cmp_1",
+        status: "active",
+        archivedAt: archived ? null : NOW,
+      });
+      resolve(db.campaign.updateMany, { count: 0 });
+
+      const result = await adminSetCampaignArchivedAction({
+        campaignId: "cmp_1",
+        archived,
+        ...(!archived && { archivedAt: NOW }),
+      });
+
+      expect(result?.serverError).toContain(message);
+    },
+  );
 });

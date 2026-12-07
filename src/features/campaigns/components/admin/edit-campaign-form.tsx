@@ -19,7 +19,9 @@ import {
 import { RichTextEditor } from "@/components/rich-text/rich-text-editor";
 import { SectionShell } from "@/components/shared/admin/shared/section-shell";
 import { ConfirmDialog } from "@/components/shared/confirm-dialog";
+import { DatePicker } from "@/components/shared/date-picker";
 import { FormShell } from "@/components/shared/form-shell";
+import { NameInput } from "@/components/shared/name-input";
 import { Button } from "@/components/ui/button";
 import {
   Field,
@@ -54,6 +56,7 @@ import {
 import { DeleteDraftDialog } from "@/features/campaigns/components/admin/delete-draft-dialog";
 import { PaymentTermsField } from "@/features/campaigns/components/admin/payment-terms-field";
 import {
+  amountLimitMessage,
   campaignDateSchema,
   formatCampaignDateInput,
   paymentTermsDaysSchema,
@@ -72,7 +75,7 @@ type BrandWithOrg = {
   organization: { name: string };
 };
 
-const schema = updateCampaignSchema.extend({
+const schema = updateCampaignSchema.safeExtend({
   brandId: z.string(),
   id: z.string(),
   paymentTermsDays: paymentTermsDaysSchema.nullable(),
@@ -208,8 +211,20 @@ export function EditCampaignForm({
   const isValid = form.formState.isValid;
   const isSubmitting = status === "executing";
   const hasLineItems = fields.length > 0;
+  const amountProblem = amountLimitMessage(
+    {
+      lineItems: form.watch("lineItems"),
+      platformFeeAmount: form.watch("platformFeeAmount"),
+      platformFeePercent: form.watch("platformFeePercent"),
+    },
+    vatTreatment,
+  );
   const activatable =
-    hasLineItems && invoiceTotal > 0 && isValid && !brandBlocked;
+    hasLineItems &&
+    invoiceTotal > 0 &&
+    isValid &&
+    !brandBlocked &&
+    !amountProblem;
 
   useDirtyGuard(isDirty);
 
@@ -270,7 +285,7 @@ export function EditCampaignForm({
                 render={({ field, fieldState }) => (
                   <Field data-invalid={fieldState.invalid}>
                     <FieldLabel htmlFor="name">Campaign name</FieldLabel>
-                    <Input id="name" {...field} />
+                    <NameInput id="name" {...field} />
                     <FieldError errors={[fieldState.error]} />
                   </Field>
                 )}
@@ -322,12 +337,15 @@ export function EditCampaignForm({
                     <FieldLabel htmlFor="targetDate">
                       Target go-live date
                     </FieldLabel>
-                    <Input
+                    <DatePicker
                       id="targetDate"
-                      type="date"
+                      label="Target go-live date"
                       className="max-w-48"
-                      {...field}
+                      clearable
                       value={field.value ?? ""}
+                      onChange={field.onChange}
+                      onBlur={field.onBlur}
+                      aria-invalid={fieldState.invalid || undefined}
                     />
                     <FieldError errors={[fieldState.error]} />
                   </Field>
@@ -402,12 +420,15 @@ export function EditCampaignForm({
       {isDirty ? (
         <FormShell
           isDirty
+          statusMessage={amountProblem ?? undefined}
           discardTitle="Discard changes?"
           discardDescription="Your changes haven't been saved. This will revert the form to the last saved state."
           onDiscard={discardChanges}
           discardDisabled={isSubmitting}
           submitLabel="Save changes"
-          submitDisabled={!isValid || isSubmitting || brandBlocked}
+          submitDisabled={
+            !isValid || isSubmitting || brandBlocked || Boolean(amountProblem)
+          }
           submitPending={isSubmitting}
           submitFormId={FORM_ID}
         />
@@ -424,9 +445,10 @@ export function EditCampaignForm({
         <FormShell
           isDirty={false}
           statusMessage={
-            hasLineItems
+            amountProblem ??
+            (hasLineItems
               ? undefined
-              : "Add at least one creator line item to activate."
+              : "Add at least one creator line item to activate.")
           }
           onDiscard={discardChanges}
           discardDisabled

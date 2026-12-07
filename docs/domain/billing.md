@@ -40,7 +40,7 @@ sequenceDiagram
 
 A payout is releasable once **both** hold, in either order:
 
-1. Deliverable approved (see [`./campaigns.md`](./campaigns.md)) - unapproval is forbidden once a payout transfer has fired for that line item; money moving freezes sign-off.
+1. Deliverable approved (see [`./campaigns.md`](./campaigns.md)) - unapproval is forbidden once a payout transfer was attempted for that line item (`transferAttemptedAt` or a transfer id), because money may have moved. A refused attempt counts too. Right before the attempt, `releasePayout` claims the approval on the deliverable (`releaseClaimedAt`), and a claimed deliverable cannot be unapproved. The claim and the unapproval are conditional updates of the same document, so only one of them wins.
 2. Brand invoice paid (the campaign's latest `Invoice` has status `paid`).
 
 A cancelled or archived campaign blocks release whatever the gates say. `releasePayout` checks the lock and the paid invoice itself, so manual, bulk and automatic releases all refuse the same way: `ineligible` with the lock message, or `deferred` while the invoice is unpaid. No Transfer is created.

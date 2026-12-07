@@ -10,7 +10,7 @@ export default function Loading() {
         title="Channels & reach"
         description="Where this creator publishes content and audience size."
       >
-        <Skeleton className="h-41.5 w-full rounded-lg sm:h-29" />
+        <Skeleton className="h-45 w-full rounded-lg sm:h-29" />
       </SectionShell>
       <SectionShell
         title="Payout mode"

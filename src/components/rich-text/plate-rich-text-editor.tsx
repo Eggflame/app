@@ -288,7 +288,7 @@ export function PlateRichTextEditor({
         >
           {editorTree}
           {showToggle && (
-            <div className="pointer-events-none sticky bottom-16 z-10 flex h-0 items-end justify-center">
+            <div className="pointer-events-none sticky bottom-24 z-10 sm:bottom-16 flex h-0 items-end justify-center">
               <Button
                 type="button"
                 size="sm"

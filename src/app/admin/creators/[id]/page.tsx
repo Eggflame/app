@@ -26,8 +26,9 @@ import { deriveVatTreatment } from "@/features/self-billed-invoices/vat-treatmen
 import { requireAdmin } from "@/lib/auth-helpers";
 import { formatCurrency, formatDate } from "@/lib/format";
 import { getLocale } from "@/lib/locale";
+import { whenObjectId } from "@/lib/object-id";
 
-const loadCreator = cache(getCreatorDetail);
+const loadCreator = cache(whenObjectId(getCreatorDetail));
 
 export async function generateMetadata({
   params,

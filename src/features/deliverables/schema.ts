@@ -6,6 +6,10 @@ export const deliverableIdSchema = z.object({
   deliverableId: z.string().min(1, "Deliverable is required"),
 });
 
+export const unapproveDeliverableSchema = deliverableIdSchema.extend({
+  approvedAt: z.date().optional(),
+});
+
 export const editDeliverableBriefSchema = deliverableIdSchema.extend({
   description: z.string(),
   deadline: campaignDateSchema.nullable().optional(),

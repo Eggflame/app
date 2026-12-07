@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  amountLimitMessage,
   campaignDateSchema,
   campaignStatusSchema,
   createCampaignSchema,
@@ -269,6 +270,13 @@ describe("transitionCampaignStatusSchema", () => {
 });
 
 describe("campaignDateSchema & helpers", () => {
+  it("rejects a day that is not on the calendar", () => {
+    expect(
+      campaignDateSchema.safeParse("2026-02-31").error?.issues[0].message,
+    ).toBe("Enter a valid date");
+    expect(campaignDateSchema.safeParse("2028-02-29").success).toBe(true);
+  });
+
   it("accepts YYYY-MM-DD dates and rejects invalid strings", () => {
     expect(campaignDateSchema.safeParse("2026-10-20").success).toBe(true);
     expect(campaignDateSchema.safeParse("20-10-2026").success).toBe(false);
@@ -297,5 +305,70 @@ describe("targetDate", () => {
     expect(
       schema.safeParse({ ...base, targetDate: "not-a-date" }).success,
     ).toBe(false);
+  });
+});
+
+describe("amount limit", () => {
+  const line = (amount: number) => ({ creatorId: "cre_1", amount });
+  const parse = (data: object) => [
+    createCampaignSchema.safeParse({ name: "Spring", ...data }).success,
+    updateCampaignSchema.safeParse(data).success,
+  ];
+
+  it("an amount above the limit is rejected in the schema", () => {
+    expect(parse({ lineItems: [line(1_000_000)] })).toEqual([false, false]);
+    expect(parse({ platformFeeAmount: 1_000_000 })).toEqual([false, false]);
+  });
+
+  it("the limit itself is accepted", () => {
+    expect(
+      parse({
+        lineItems: [line(999_999.99)],
+        platformFeeAmount: 999_999.99,
+      }),
+    ).toEqual([true, true]);
+  });
+
+  it("a percentage fee that passes EUR 999,999.99 is rejected", () => {
+    expect(
+      parse({
+        lineItems: [line(999_999.99), line(999_999.99)],
+        platformFeePercent: 100,
+      }),
+    ).toEqual([false, false]);
+  });
+});
+
+describe("amountLimitMessage", () => {
+  it.each<
+    [string, Parameters<typeof amountLimitMessage>[0], "none" | "nl_vat"]
+  >([
+    [
+      "two lines",
+      { lineItems: [{ amount: 600_000 }, { amount: 600_000 }] },
+      "none",
+    ],
+    ["brand VAT", { lineItems: [{ amount: 900_000 }] }, "nl_vat"],
+    [
+      "the percentage fee",
+      { lineItems: [{ amount: 900_000 }], platformFeePercent: 25 },
+      "none",
+    ],
+  ])(
+    "refuses an invoice total above the limit through %s",
+    (_name, amounts, treatment) => {
+      expect(amountLimitMessage(amounts, treatment)).toBe(
+        "Invoice total can be at most 999,999.99",
+      );
+    },
+  );
+
+  it("accepts an invoice total at the limit", () => {
+    expect(
+      amountLimitMessage(
+        { lineItems: [{ amount: 999_999 }], platformFeeAmount: 0.99 },
+        "none",
+      ),
+    ).toBeNull();
   });
 });

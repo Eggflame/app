@@ -16,8 +16,10 @@ import {
 } from "@/components/rich-text/draft-store";
 import { RichTextEditor } from "@/components/rich-text/rich-text-editor";
 import { SectionShell } from "@/components/shared/admin/shared/section-shell";
+import { DatePicker } from "@/components/shared/date-picker";
 import { EmptyState } from "@/components/shared/empty-state";
 import { FormShell } from "@/components/shared/form-shell";
+import { NameInput } from "@/components/shared/name-input";
 import { Heading } from "@/components/shared/navigation/heading";
 import {
   AlertDialog,
@@ -65,6 +67,8 @@ import {
   platformFeeCents,
 } from "@/features/campaigns/platform-fee";
 import {
+  amountLimitMessage,
+  amountSchema,
   campaignDateSchema,
   createCampaignSchema,
   paymentTermsDaysSchema,
@@ -113,7 +117,7 @@ export interface CampaignCreateCreator {
   channels: { platform: ChannelPlatform }[];
 }
 
-const formSchema = createCampaignSchema.extend({
+const formSchema = createCampaignSchema.safeExtend({
   brandId: z.string().min(1, "Brand is required"),
   brief: z.string(),
   internalNotes: z.string(),
@@ -126,7 +130,7 @@ const formSchema = createCampaignSchema.extend({
   lineItems: z.array(
     z.object({
       description: z.string(),
-      amount: z.number(),
+      amount: amountSchema,
       creatorId: z.string(),
     }),
   ),
@@ -264,10 +268,21 @@ export function CampaignCreatePage({
   );
   const activateReady =
     draftReady && hasLineItems && allLineItemsValid && totalCents > 0;
+  const amountProblem = amountLimitMessage(
+    {
+      lineItems: lineItemsValue,
+      platformFeeAmount: platformFeeValue,
+      platformFeePercent,
+    },
+    brandVatTreatment,
+  );
   const ready =
-    (status === "active" ? activateReady : draftReady) && !brandBlocked;
+    (status === "active" ? activateReady : draftReady) &&
+    !brandBlocked &&
+    !amountProblem;
 
   const readinessMessage = (() => {
+    if (amountProblem) return amountProblem;
     if (brandBlocked) return "Resolve the brand's billing setup to continue.";
     if (status !== "active") {
       return draftReady
@@ -373,7 +388,7 @@ export function CampaignCreatePage({
                   <FieldLabel htmlFor="name" required>
                     Campaign name
                   </FieldLabel>
-                  <Input
+                  <NameInput
                     id="name"
                     {...field}
                     placeholder="e.g. Spring launch"
@@ -425,11 +440,14 @@ export function CampaignCreatePage({
                   <FieldLabel htmlFor="targetDate">
                     Target go-live date
                   </FieldLabel>
-                  <Input
+                  <DatePicker
                     id="targetDate"
-                    type="date"
+                    label="Target go-live date"
                     className="max-w-48"
-                    {...field}
+                    clearable
+                    value={field.value}
+                    onChange={field.onChange}
+                    onBlur={field.onBlur}
                     aria-invalid={fieldState.invalid || undefined}
                   />
                   {fieldState.error?.message ? (

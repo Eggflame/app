@@ -5,13 +5,17 @@ import { LoadingPage } from "@/components/shared/skeletons";
 export default function Loading() {
   return (
     <LoadingPage className="container mx-auto space-y-6">
-      <Heading title="Invoices" description="Manage invoices sent to brands." />
+      <Heading
+        title="Payouts"
+        description="Manage creator payouts and release transfers."
+      />
       <DataTableSkeleton
         columns={[
-          { label: "Campaign", minSize: 240, twoLines: true },
-          { label: "Status", size: 140, mobileSize: 120 },
-          { label: "Due", size: 130, hideOnMobile: true },
-          { label: "Amount", size: 140, mobileSize: 112, right: true },
+          { size: 32, hideOnMobile: true },
+          { label: "Creator", minSize: 240, twoLines: true },
+          { label: "Status", size: 250, mobileSize: 148 },
+          { label: "Amount", size: 140, mobileSize: 100, right: true },
+          { size: 56, hideOnMobile: true },
         ]}
         filters={["w-24"]}
       />
