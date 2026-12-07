@@ -62,7 +62,7 @@ async function expectNoContrastIssues(page: import("@playwright/test").Page) {
   const { violations } = await new AxeBuilder({ page })
     .withRules(["color-contrast"])
     .analyze();
-  expect(
+  expect.soft(
     violations.flatMap((violation) =>
       violation.nodes.map(
         (node) => `${page.url()} ${node.html} ${node.failureSummary}`,
