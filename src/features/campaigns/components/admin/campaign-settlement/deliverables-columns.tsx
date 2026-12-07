@@ -89,7 +89,8 @@ export function createDeliverableColumns({
             ...selectColumn({
               gate: (row) => approvalGate(row, campaignStatus),
               allLabel: "Select all deliverables awaiting sign-off",
-              rowLabel: "Select deliverable",
+              rowLabel: (row) =>
+                `Select ${[row.creatorName, row.brief.trim()].filter(Boolean).join(": ")}`,
             }),
             meta: { hideOnMobile: true },
           },
@@ -167,7 +168,7 @@ export function createDeliverableColumns({
       ),
       sortFn: (a, b) => signOffRank(a.original) - signOffRank(b.original),
       size: 116,
-      meta: { mobileSize: 116 },
+      meta: { mobileSize: 108 },
     },
   ];
 }

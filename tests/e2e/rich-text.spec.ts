@@ -177,4 +177,85 @@ test.describe("rich text editor", () => {
       await expect(fieldEditor(page, "Brief")).toContainText(draftText);
     });
   });
+
+  test.describe("keyboard and names", () => {
+    test("Tab passes through the brief and every toolbar control has a name", async ({
+      page,
+    }) => {
+      await page.goto("/admin/campaigns/new");
+      const brief = page.getByRole("textbox", { name: "Brief" });
+      await expect(brief).toBeVisible();
+
+      await page.getByLabel("Campaign name").focus();
+      await page.keyboard.press("Tab");
+      await expect(brief).toBeFocused();
+
+      const toolbar = page.getByRole("toolbar");
+      await expect(toolbar.getByRole("radio", { name: "Bold" })).toBeVisible();
+      const controls = toolbar.locator("button");
+      await expect(controls).not.toHaveCount(0);
+      for (const control of await controls.all()) {
+        await expect(control).toHaveAccessibleName(/\S/);
+      }
+
+      await page.keyboard.press("Tab");
+      await expect(page.getByLabel("Reference")).toBeFocused();
+
+      await page.keyboard.press("Shift+Tab");
+      await expect(brief).toBeFocused();
+      await page.keyboard.press("Shift+Tab");
+      await expect(toolbar.locator(":focus")).toHaveCount(1);
+      await page.keyboard.press("Shift+Tab");
+      await expect(page.getByLabel("Campaign name")).toBeFocused();
+    });
+
+    test("Tab indents only inside a list, and Escape then Tab leaves", async ({
+      page,
+    }) => {
+      await page.goto("/admin/campaigns/new");
+      const brief = page.getByRole("textbox", { name: "Brief" });
+      await clearEditor(page, brief);
+      await page.keyboard.type("* first");
+      await page.keyboard.press("Enter");
+      await page.keyboard.type("second");
+      await page.keyboard.press("Tab");
+      await expect(brief).toBeFocused();
+      const indentOf = (text: string) =>
+        brief
+          .getByText(text)
+          .evaluate((node) =>
+            Number.parseFloat(
+              getComputedStyle(
+                node.closest("[data-slate-node='element']") ?? node,
+              ).marginLeft,
+            ),
+          );
+      await expect
+        .poll(() => indentOf("second"))
+        .toBeGreaterThan(await indentOf("first"));
+
+      await page.keyboard.press("Escape");
+      await page.keyboard.press("ArrowLeft");
+      await page.keyboard.press("Shift+Tab");
+      await expect(brief).toBeFocused();
+      await expect.poll(() => indentOf("second")).toBe(await indentOf("first"));
+
+      await page.keyboard.press("Escape");
+      await page.keyboard.press("Tab");
+      await expect(page.getByLabel("Reference")).toBeFocused();
+    });
+
+    test("names the notes editor by its label on the brand page", async ({
+      page,
+      stripe,
+    }) => {
+      const brand = await seedBrand({
+        stripeCustomerId: await stripe.seedCustomer(),
+      });
+      await page.goto(`/admin/brands/${brand.organizationId}`);
+      await expect(
+        page.getByRole("textbox", { name: "Internal notes" }),
+      ).toBeVisible();
+    });
+  });
 });

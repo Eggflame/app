@@ -69,6 +69,7 @@ export function PayoutsTable({
     <>
       <DataTable
         table={table}
+        isRowClickable={(row) => row.original.payout != null}
         onRowClick={(row) => {
           if (!row.original.payout) return;
           router.push(`/admin/payouts/${row.original.payout.id}`);
@@ -85,6 +86,7 @@ export function PayoutsTable({
         <ActionBarSelection>{selected.length} selected</ActionBarSelection>
         <ActionBarGroup>
           <ActionBarItem
+            onSelect={(event) => event.preventDefault()}
             disabled={releasePending}
             onClick={() =>
               confirmRelease({

@@ -57,7 +57,11 @@ export const getCampaignsForAdminTable = async () => {
           creator: { select: { organization: { select: { name: true } } } },
           deliverable: { select: { status: true, updatedAt: true } },
           payouts: {
-            select: { stripeTransferId: true, updatedAt: true },
+            select: {
+              stripeTransferId: true,
+              selfBillingStatus: true,
+              updatedAt: true,
+            },
             orderBy: { createdAt: "desc" },
           },
         },

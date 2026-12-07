@@ -8,18 +8,20 @@ type Client =
   | "actionClient"
   | "sessionActionClient"
   | "adminActionClient"
+  | "adminContextClient"
   | "creatorContextClient"
   | "creatorActionClient"
   | "brandActionClient"
   | "organizationActionClient";
 
 const EXPECTED: Record<string, Client> = {
-  "account/actions/change-password.ts": "organizationActionClient",
+  "account/actions/change-password.ts": "sessionActionClient",
   "account/actions/update-name.ts": "organizationActionClient",
   "admins/actions/admin-cancel-invitation.ts": "adminActionClient",
   "admins/actions/admin-delete-organization.ts": "adminActionClient",
   "admins/actions/admin-invite-member.ts": "adminActionClient",
   "admins/actions/admin-remove-member.ts": "adminActionClient",
+  "admins/actions/admin-search-records.ts": "adminContextClient",
   "admins/actions/admin-update-organization.ts": "adminActionClient",
   "api-keys/actions/admin-revoke-api-key.ts": "adminActionClient",
   "api-keys/actions/create-api-key.ts": "organizationActionClient",
@@ -75,6 +77,7 @@ const MATCHERS: Record<Client, RegExp> = {
   actionClient: /(?<![A-Za-z])actionClient\b/,
   sessionActionClient: /\bsessionActionClient\b/,
   adminActionClient: /\badminActionClient\b/,
+  adminContextClient: /\badminContextClient\b/,
   creatorContextClient: /\bcreatorContextClient\b/,
   creatorActionClient: /\bcreatorActionClient\b/,
   brandActionClient: /\bbrandActionClient\b/,

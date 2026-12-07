@@ -25,7 +25,7 @@ export function RegionCell({
           <span>{country.toUpperCase()}</span>
         </>
       ) : (
-        <Placeholder tone="faint" />
+        <Placeholder tone="muted" />
       )}
       <span className="text-muted-foreground/60">·</span>
       <span className="text-muted-foreground">

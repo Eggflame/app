@@ -26,35 +26,90 @@ const columns: ColumnDef<Row>[] = [
 
 const data: Row[] = [
   { id: "1", name: "Acme Launch", status: "Active", created: "Dec 1" },
+  { id: "2", name: "Beta Launch", status: "Draft", created: "Dec 2" },
 ];
 
-function Harness() {
+function Harness(props: Omit<Parameters<typeof DataTable<Row>>[0], "table">) {
   const table = useTable({
     features: dataTableFeatures,
     data,
     columns,
     getRowId: (row) => row.id,
   });
-  return <DataTable table={table} />;
+  return <DataTable table={table} {...props} />;
 }
 
-describe("DataTable on a phone", () => {
+describe("DataTable in a narrow container", () => {
   const html = renderToString(<Harness />);
 
-  it("hides opted-in columns below md in the header and every row", () => {
-    const hidden = html.match(/<(?:th|td)[^>]*max-md:hidden[^>]*>[^<]*/g);
-    expect(hidden).toHaveLength(2);
+  it("hides opted-in columns below 40rem in the header and every row", () => {
+    const hidden = html.match(
+      /<(?:th|td)[^>]*@max-\[40rem\]:hidden[^>]*>[^<]*/g,
+    );
+    expect(hidden).toHaveLength(3);
     expect(
       hidden?.every(
-        (cell) => cell.includes("Created") || cell.includes("Dec 1"),
+        (cell) => cell.includes("Created") || cell.includes("Dec "),
       ),
     ).toBe(true);
   });
 
   it("keeps the other columns visible", () => {
     const cells = html.match(/<(?:th|td)[^>]*>[^<]*/g) ?? [];
-    const visible = cells.filter((cell) => !cell.includes("max-md:hidden"));
+    const visible = cells.filter(
+      (cell) => !cell.includes("@max-[40rem]:hidden"),
+    );
     expect(visible.some((cell) => cell.includes("Acme Launch"))).toBe(true);
     expect(visible.some((cell) => cell.includes("Active"))).toBe(true);
+  });
+  it("sizes a column by its mobile size below 40rem and its size from 40rem up", () => {
+    expect(html).toContain("--col-w:250px");
+    expect(html).toContain("--col-w-m:120px");
+    expect(html).toMatch(
+      /<th[^>]*w-\(--col-w-m\) @min-\[40rem\]:w-\(--col-w\)/,
+    );
+  });
+
+  it("applies the table minimum width from 40rem up only", () => {
+    expect(html).toContain("@min-[40rem]:min-w-(--table-min-w)");
+    expect(html).toContain("--table-min-w:580px");
+    expect(html).not.toMatch(/<table[^>]*style="[^"]*(?<!-)min-width/);
+  });
+
+  it("keeps a narrow minimum width from the columns it shows below 40rem", () => {
+    expect(html).toContain("--table-min-w-m:216px");
+    expect(html).toMatch(/<table[^>]*class="[^"]*min-w-\(--table-min-w-m\)/);
+  });
+
+  it("tightens cell padding below 40rem", () => {
+    expect(html).toMatch(
+      /<table[^>]*@max-\[40rem\]:\[&amp;_td,&amp;_th\]:px-2/,
+    );
+  });
+});
+
+describe("DataTable rows and the keyboard", () => {
+  const focusableRows = (html: string) =>
+    html.match(/<tr[^>]*tabindex="0"[^>]*>.*?<\/tr>/g) ?? [];
+
+  it("makes no row a tab stop without a row click", () => {
+    expect(focusableRows(renderToString(<Harness />))).toHaveLength(0);
+  });
+
+  it("makes each clickable row a tab stop", () => {
+    const html = renderToString(<Harness onRowClick={() => {}} />);
+    expect(focusableRows(html)).toHaveLength(2);
+  });
+
+  it("skips rows that cannot open", () => {
+    const html = renderToString(
+      <Harness
+        onRowClick={() => {}}
+        isRowClickable={(row) => row.original.status === "Active"}
+      />,
+    );
+    const rows = focusableRows(html);
+    expect(rows).toHaveLength(1);
+    expect(rows[0]).toContain("Acme Launch");
   });
 });

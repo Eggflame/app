@@ -1,7 +1,10 @@
+import type { Metadata } from "next";
 import { Heading } from "@/components/shared/navigation/heading";
 import { InvoiceTable } from "@/features/invoices/components/admin/data-table";
 import { getAllInvoices, toEnrichedInvoices } from "@/features/invoices/db";
 import { requireAdmin } from "@/lib/auth-helpers";
+
+export const metadata: Metadata = { title: "Invoices" };
 
 export default async function AdminInvoicesPage() {
   await requireAdmin();
@@ -11,10 +14,7 @@ export default async function AdminInvoicesPage() {
 
   return (
     <div className="container mx-auto space-y-6">
-      <Heading
-        title="Invoices"
-        description="Manage invoices sent to brands and payouts to creators."
-      />
+      <Heading title="Invoices" description="Manage invoices sent to brands." />
 
       <InvoiceTable data={enriched} />
     </div>

@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { DetailRow } from "@/components/shared/admin/shared/detail-row";
 import { SectionShell } from "@/components/shared/admin/shared/section-shell";
+import { PLACEHOLDER_GLYPH } from "@/components/shared/placeholder";
 import {
   invoiceIncludesVat,
   NL_VAT_RATE_PERCENT,
@@ -122,10 +123,14 @@ export function InvoiceDetailBody({
               <tr className="border-t">
                 <td className="px-4 py-2.5 font-medium">Total</td>
                 <td className="px-4 py-2.5 text-right font-mono tabular-nums font-medium">
-                  {formatCurrency(
-                    hasVat ? invoice.amountDue : invoice.campaign.totalCents,
-                    invoice.currency,
-                  )}
+                  {hasVat && invoice.amountDue === null
+                    ? PLACEHOLDER_GLYPH
+                    : formatCurrency(
+                        hasVat
+                          ? (invoice.amountDue ?? 0)
+                          : invoice.campaign.totalCents,
+                        invoice.currency,
+                      )}
                 </td>
               </tr>
             </tfoot>

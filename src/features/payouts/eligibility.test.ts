@@ -5,6 +5,7 @@ import {
   creatorPayoutEligibility,
   type ReleasablePayoutGateInput,
   releasablePayoutGate,
+  releaseBlockers,
 } from "./eligibility";
 
 describe("releasablePayoutGate", () => {
@@ -235,6 +236,93 @@ describe("releasablePayoutGate", () => {
     },
   ])("matrix: $name", ({ input, expected }) => {
     expect(releasablePayoutGate(input)).toEqual(expected);
+  });
+});
+
+describe("releaseBlockers", () => {
+  const paidInvoice = {
+    stripeInvoiceStatus: "paid",
+    fundsAvailableAt: null,
+    amountRefunded: null,
+    amountCredited: null,
+  };
+  const happy: ReleasablePayoutGateInput = {
+    payout: { stripeTransferId: null },
+    invoice: paidInvoice,
+    deliverable: { status: "approved" },
+    lineItem: { amount: 1000 },
+  };
+
+  it("returns no blockers when every gate passes", () => {
+    expect(releaseBlockers(happy)).toEqual([]);
+  });
+
+  it("lists an unapproved deliverable and an unpaid invoice together, in order", () => {
+    expect(
+      releaseBlockers({
+        ...happy,
+        deliverable: { status: "pending" },
+        invoice: { ...paidInvoice, stripeInvoiceStatus: "open" },
+      }),
+    ).toEqual([
+      "Approve the deliverable before releasing this payout",
+      "Invoice must be paid first",
+    ]);
+  });
+
+  it("lists every failing gate", () => {
+    expect(
+      releaseBlockers({
+        ...happy,
+        deliverable: null,
+        invoice: null,
+        lineItem: { amount: 0 },
+      }),
+    ).toEqual([
+      "Approve the deliverable before releasing this payout",
+      "Invoice must be paid first",
+      "Payout amount must be greater than 0",
+    ]);
+  });
+
+  it("lists a refunded paid invoice after an unapproved deliverable", () => {
+    expect(
+      releaseBlockers({
+        ...happy,
+        deliverable: { status: "pending" },
+        invoice: { ...paidInvoice, amountRefunded: 100 },
+      }),
+    ).toEqual([
+      "Approve the deliverable before releasing this payout",
+      "The brand invoice was refunded or credited. Review the campaign before releasing payouts.",
+    ]);
+  });
+
+  it("lists a credit note on an unpaid invoice after the payment", () => {
+    expect(
+      releaseBlockers({
+        ...happy,
+        invoice: {
+          ...paidInvoice,
+          stripeInvoiceStatus: "open",
+          amountCredited: 100,
+        },
+      }),
+    ).toEqual([
+      "Invoice must be paid first",
+      "The brand invoice was refunded or credited. Review the campaign before releasing payouts.",
+    ]);
+  });
+
+  it("reports only the release once the payout is transferred", () => {
+    expect(
+      releaseBlockers({
+        payout: { stripeTransferId: "tr_1" },
+        invoice: null,
+        deliverable: null,
+        lineItem: null,
+      }),
+    ).toEqual(["Payout already released"]);
   });
 });
 

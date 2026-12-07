@@ -15,7 +15,12 @@ vi.mock("next/cache", () => ({
 
 import { auth } from "@/lib/auth";
 import { db } from "@/lib/prisma";
-import { ActionError, organizationActionClient } from "@/lib/safe-action";
+import {
+  ActionError,
+  adminActionClient,
+  adminContextClient,
+  organizationActionClient,
+} from "@/lib/safe-action";
 import { resolve } from "@/test/helpers";
 
 function setSession(overrides?: {
@@ -148,5 +153,42 @@ describe("organizationActionClient", () => {
 
     expect(result).toEqual({ serverError: "Nope" });
     expect(revalidatePath).not.toHaveBeenCalled();
+  });
+});
+
+describe("admin clients", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    resolve(db.platform.findUnique, { id: "plt_1" });
+  });
+
+  it("refuses non-admin callers", async () => {
+    setSession();
+    const handler = vi.fn();
+
+    const result = await adminContextClient.action(handler)();
+
+    expect(result).toEqual({ serverError: "Unauthorized" });
+    expect(handler).not.toHaveBeenCalled();
+  });
+
+  it("adminContextClient passes the platform through and does not revalidate", async () => {
+    setSession({ role: "admin" });
+
+    const result = await adminContextClient.action(async ({ ctx }) => ({
+      platform: ctx.platform,
+    }))();
+
+    expect(result).toEqual({ data: { platform: { id: "plt_1" } } });
+    expect(revalidatePath).not.toHaveBeenCalled();
+  });
+
+  it("adminActionClient revalidates /admin on success", async () => {
+    setSession({ role: "admin" });
+
+    const result = await adminActionClient.action(async () => "ok")();
+
+    expect(result).toEqual({ data: "ok" });
+    expect(revalidatePath).toHaveBeenCalledWith("/admin", "layout");
   });
 });

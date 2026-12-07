@@ -76,7 +76,7 @@ export function DataTableColumnHeader<
         ) : column.getIsSorted() === "asc" ? (
           <ChevronUp />
         ) : (
-          <ChevronsUpDown className="opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100 group-data-[state=open]:opacity-100" />
+          <ChevronsUpDown className="opacity-0 transition-opacity @max-[40rem]:hidden group-hover:opacity-100 group-focus-visible:opacity-100 group-data-[state=open]:opacity-100" />
         ))}
     </DropdownMenuTrigger>
   );

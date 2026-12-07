@@ -32,6 +32,10 @@ async function payInvoiceAndDeliverWebhook(
   );
 }
 
+function releaseStatus(page: Page): Locator {
+  return page.locator("#payout-release-status").getByRole("listitem");
+}
+
 async function approveDeliverableViaCampaignPage(
   page: Page,
   campaignId: string,
@@ -45,14 +49,18 @@ async function approveDeliverableViaCampaignPage(
   await expectToast(page, `Approved ${creatorName}'s deliverable`);
 }
 
+function releaseButton(page: Page, creatorName: string) {
+  return page.getByRole("button", {
+    name: new RegExp(`^Release \\S*\\d\\S* to ${creatorName}$`),
+  });
+}
+
 async function confirmReleaseFromDetailPage(
   page: Page,
   creatorName: string,
 ): Promise<void> {
   await confirm(page, {
-    trigger: page.getByRole("button", {
-      name: `Release payout to ${creatorName}`,
-    }),
+    trigger: releaseButton(page, creatorName),
     title: "Release payout?",
     confirm: /^Release/,
   });
@@ -114,9 +122,10 @@ test.describe("payout release", () => {
     const scenario = await seedPayoutScenario(stripe);
 
     await page.goto(`/admin/payouts/${scenario.payoutId}`);
-    await expect(
-      page.getByRole("main").getByText("Waiting on brand invoice payment."),
-    ).toBeVisible();
+    await expect(releaseStatus(page)).toHaveText([
+      "Approve the deliverable before releasing this payout",
+      "Invoice must be paid first",
+    ]);
     await expect(page.getByRole("button", { name: /^Release/ })).toBeDisabled();
 
     await approveDeliverableViaCampaignPage(
@@ -134,9 +143,9 @@ test.describe("payout release", () => {
       .toBe("approved");
 
     await page.goto(`/admin/payouts/${scenario.payoutId}`);
-    await expect(
-      page.getByRole("main").getByText("Waiting on brand invoice payment."),
-    ).toBeVisible();
+    await expect(releaseStatus(page)).toHaveText([
+      "Invoice must be paid first",
+    ]);
     await expect(
       page.getByRole("button", { name: "Release anyway" }),
     ).toBeEnabled();
@@ -158,11 +167,7 @@ test.describe("payout release", () => {
     await expect(
       page.getByRole("main").getByText("Ready to release."),
     ).toBeVisible();
-    await expect(
-      page.getByRole("button", {
-        name: `Release payout to ${scenario.creator.name}`,
-      }),
-    ).toBeEnabled();
+    await expect(releaseButton(page, scenario.creator.name)).toBeEnabled();
   });
 
   test("releases an eligible payout and records the transfer", async ({

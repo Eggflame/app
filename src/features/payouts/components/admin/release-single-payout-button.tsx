@@ -16,11 +16,6 @@ import {
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipTrigger,
-} from "@/components/ui/tooltip";
 import { adminReleaseSinglePayoutAction } from "@/features/payouts/actions";
 
 interface ReleaseSinglePayoutButtonProps {
@@ -28,8 +23,6 @@ interface ReleaseSinglePayoutButtonProps {
   creatorName: string;
   amountFormatted: string;
   disabled?: boolean;
-  /** "icon" (default) shows a compact send icon for table rows; "labeled" shows a full primary button with amount; "plain" shows a small primary button labeled just "Release". */
-  variant?: "icon" | "labeled" | "plain";
 }
 
 export function ReleaseSinglePayoutButton({
@@ -37,7 +30,6 @@ export function ReleaseSinglePayoutButton({
   creatorName,
   amountFormatted,
   disabled,
-  variant = "icon",
 }: ReleaseSinglePayoutButtonProps) {
   const [open, setOpen] = useState(false);
 
@@ -55,44 +47,16 @@ export function ReleaseSinglePayoutButton({
 
   return (
     <AlertDialog open={open} onOpenChange={setOpen}>
-      {variant === "labeled" ? (
-        <AlertDialogTrigger asChild>
-          <Button
-            size="sm"
-            disabled={disabled}
-            aria-label={`Release payout to ${creatorName}`}
-          >
-            <Send />
-            Release {amountFormatted}
-          </Button>
-        </AlertDialogTrigger>
-      ) : variant === "plain" ? (
-        <AlertDialogTrigger asChild>
-          <Button
-            size="sm"
-            disabled={disabled}
-            aria-label={`Release payout to ${creatorName}`}
-          >
-            Release
-          </Button>
-        </AlertDialogTrigger>
-      ) : (
-        <Tooltip>
-          <TooltipTrigger asChild>
-            <AlertDialogTrigger asChild>
-              <Button
-                variant="ghost"
-                size="icon-sm"
-                disabled={disabled}
-                aria-label={`Release payout to ${creatorName}`}
-              >
-                <Send />
-              </Button>
-            </AlertDialogTrigger>
-          </TooltipTrigger>
-          <TooltipContent>Release {amountFormatted}</TooltipContent>
-        </Tooltip>
-      )}
+      <AlertDialogTrigger asChild>
+        <Button
+          size="sm"
+          disabled={disabled}
+          aria-label={`Release ${amountFormatted} to ${creatorName}`}
+        >
+          <Send />
+          Release {amountFormatted}
+        </Button>
+      </AlertDialogTrigger>
       <AlertDialogContent>
         <AlertDialogHeader>
           <AlertDialogTitle>Release payout?</AlertDialogTitle>
