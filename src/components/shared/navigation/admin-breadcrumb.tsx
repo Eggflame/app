@@ -72,7 +72,9 @@ export function AdminBreadcrumb() {
               className={crumb.named ? "max-w-fit flex-1" : undefined}
             >
               {index === crumbs.length - 1 ? (
-                <BreadcrumbPage title={crumb.displayLabel}>
+                <BreadcrumbPage
+                  title={crumb.loading ? undefined : crumb.displayLabel}
+                >
                   {crumb.loading ? (
                     <Skeleton className="h-4 w-24" />
                   ) : (
@@ -81,7 +83,10 @@ export function AdminBreadcrumb() {
                 </BreadcrumbPage>
               ) : (
                 <BreadcrumbLink asChild>
-                  <Link href={crumb.path} title={crumb.displayLabel}>
+                  <Link
+                    href={crumb.path}
+                    title={crumb.loading ? undefined : crumb.displayLabel}
+                  >
                     {crumb.loading ? (
                       <Skeleton className="h-4 w-24" />
                     ) : (

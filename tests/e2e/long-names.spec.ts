@@ -15,7 +15,7 @@ function longName(prefix: string) {
   return `${prefix} ${uniqueSuffix()} `.padEnd(MAX_NAME, "Longname ");
 }
 
-async function seedLongNames() {
+async function seedLongNames(campaignName = longName("Campaign")) {
   const brand = await seedBrand({ name: longName("Brand") });
   const creator = await seedCreator();
   const channel = await seedChannel(creator.creatorId, {
@@ -25,7 +25,7 @@ async function seedLongNames() {
   const campaign = await seedCampaign(
     brand.brandId,
     [{ creatorId: creator.creatorId, description: longName("Brief") }],
-    { name: longName("Campaign") },
+    { name: campaignName },
   );
   const deliverable = await prisma.deliverable.update({
     where: { lineItemId: campaign.lineItemIds[0] },
@@ -48,18 +48,20 @@ async function expectOneLineBreadcrumb(page: Page) {
     .locator("ol");
   await expect(list.locator("[aria-current=page]")).not.toBeEmpty();
   const layout = await list.evaluate((ol) => {
-    const tops = [...ol.children].map((li) =>
-      Math.round(li.getBoundingClientRect().top + li.clientHeight / 2),
-    );
+    const oneLine = Number.parseFloat(getComputedStyle(ol).lineHeight) * 1.5;
     return {
-      lines: new Set(tops).size,
+      tallest: Math.max(
+        ol.getBoundingClientRect().height,
+        ...[...ol.children].map((li) => li.getBoundingClientRect().height),
+      ),
+      oneLine,
       pageOverflow:
         document.documentElement.scrollWidth -
         document.documentElement.clientWidth,
       title: ol.querySelector("[aria-current=page]")?.getAttribute("title"),
     };
   });
-  expect(layout.lines).toBe(1);
+  expect(layout.tallest).toBeLessThanOrEqual(layout.oneLine);
   expect(layout.pageOverflow).toBeLessThanOrEqual(0);
   return layout.title;
 }
@@ -75,6 +77,25 @@ test.describe("long names on narrow screens", () => {
         const title = await expectOneLineBreadcrumb(page);
         expect(title?.length).toBeGreaterThanOrEqual(MAX_NAME - 1);
       }
+    });
+  }
+
+  for (const width of [375, 768]) {
+    test(`keeps a short campaign name whole beside a long brief at ${width}`, async ({
+      page,
+    }) => {
+      const seeded = await seedLongNames("Q4 Launch");
+      await page.setViewportSize({ width, height: 800 });
+      await page.goto(seeded.deliverablePath);
+      await expectOneLineBreadcrumb(page);
+
+      const campaign = page
+        .getByRole("navigation", { name: "breadcrumb" })
+        .getByRole("link", { name: "Q4 Launch" });
+      const clipped = await campaign.evaluate(
+        (link) => link.scrollWidth - link.clientWidth,
+      );
+      expect(clipped).toBeLessThanOrEqual(0);
     });
   }
 
