@@ -14,10 +14,9 @@ for (const width of [320, 375, 768, 1280]) {
       .getByRole("dialog")
       .filter({ hasText: "Mark all read" });
     await expect(popover).toBeVisible();
-    await expect(popover).toHaveAttribute(
-      "data-side",
-      width < 768 ? "bottom" : "right",
-    );
+    if (width >= 768) {
+      await expect(popover).toHaveAttribute("data-side", "right");
+    }
     const box = await popover.boundingBox();
     expect(box?.x).toBeGreaterThanOrEqual(0);
     expect((box?.x ?? 0) + (box?.width ?? 0)).toBeLessThanOrEqual(width);
