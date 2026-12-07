@@ -12,7 +12,6 @@ import {
   addCreatorByEmail,
   confirm,
   expectToast,
-  expectTooltip,
   filterByName,
   openRowMenu,
   tabPanel,
@@ -193,13 +192,11 @@ test.describe("members and organization deletion", () => {
       name: "Delete brand",
     });
     await expect(deleteButton).toBeDisabled();
-
-    // The disabled button drops pointer events, so hover its tooltip-trigger
-    // wrapper instead.
-    await expectTooltip(
-      page,
-      deleteButton.locator(".."),
-      /Has 1 active\/completed campaign/,
+    await expect(
+      tabPanel(page, "overview").getByText("Has 1 active/completed campaign"),
+    ).toBeVisible();
+    await expect(deleteButton).toHaveAccessibleDescription(
+      "Has 1 active/completed campaign",
     );
   });
 
