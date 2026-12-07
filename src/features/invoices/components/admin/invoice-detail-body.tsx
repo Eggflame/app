@@ -48,7 +48,7 @@ export function InvoiceDetailBody({
           invoice.description || "Issued to the brand for this campaign."
         }
       >
-        <dl className="divide-y divide-border/60 text-sm">
+        <dl className="divide-y divide-border text-sm">
           <DetailRow label="Amount">
             <div className="flex flex-col items-end leading-tight">
               <span
@@ -81,7 +81,7 @@ export function InvoiceDetailBody({
 
         <div>
           <table className="w-full text-sm">
-            <tbody className="divide-y divide-border/60">
+            <tbody className="divide-y divide-border">
               {invoice.lineItems.map((li) => (
                 <tr key={li.id}>
                   <td className="py-2.5">
