@@ -34,7 +34,6 @@ import {
 } from "@/components/ui/tooltip";
 import { canDeleteChannel } from "@/features/creators/channel-rules";
 import {
-  buildChannelUrl,
   detectPlatformFromUrl,
   parseChannelHandleInput,
   resolveChannelUrl,
@@ -255,18 +254,10 @@ export function ChannelInputs<T extends FieldValues>({
           onChange={handleField.onChange}
           onBlur={() => {
             const raw = handleField.value;
-            const detected = detectPlatformFromUrl(raw);
-            if (detected && detected.platform !== platform) {
-              platformField.onChange(detected.platform);
-              handleField.onChange(detected.handle);
-              urlField.onChange(
-                buildChannelUrl(detected.platform, detected.handle) ?? "",
-              );
-              handleField.onBlur();
-              return;
-            }
+            const next = detectPlatformFromUrl(raw)?.platform ?? platform;
+            if (next !== platform) platformField.onChange(next);
 
-            const parsed = parseChannelHandleInput(platform, raw);
+            const parsed = parseChannelHandleInput(next, raw);
             handleField.onChange(parsed.handle);
             urlField.onChange(parsed.url ?? "");
             handleField.onBlur();
