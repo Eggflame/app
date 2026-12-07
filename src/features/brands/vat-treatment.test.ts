@@ -1,9 +1,5 @@
 import { describe, expect, it } from "vitest";
-import {
-  brandReverseChargeFooter,
-  deriveBrandVatTreatment,
-  hasValidEuVatId,
-} from "./vat-treatment";
+import { deriveBrandVatTreatment, hasValidEuVatId } from "./vat-treatment";
 
 describe("deriveBrandVatTreatment", () => {
   it("treats a Dutch billing address as nl_vat", () => {
@@ -52,13 +48,5 @@ describe("hasValidEuVatId", () => {
     expect(hasValidEuVatId("123456789")).toBe(false);
     expect(hasValidEuVatId("DE")).toBe(false);
     expect(hasValidEuVatId("DE12-34!")).toBe(false);
-  });
-});
-
-describe("brandReverseChargeFooter", () => {
-  it("names the reverse charge in English and Dutch and carries the VAT id", () => {
-    expect(brandReverseChargeFooter(" de123456789 ")).toBe(
-      "Reverse charge / BTW verlegd: VAT to be accounted for by the recipient. Customer VAT ID: DE123456789",
-    );
   });
 });

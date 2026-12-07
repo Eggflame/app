@@ -1,51 +1,37 @@
 import { Button } from "@/components/ui/button";
-import {
-  StickyFooter,
-  StickyFooterStatus,
-} from "@/components/ui/sticky-footer";
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipTrigger,
-} from "@/components/ui/tooltip";
+import { StickyFooter } from "@/components/ui/sticky-footer";
 import { ReleaseAnywayButton } from "@/features/payouts/components/admin/release-anyway-button";
 import { ReleaseSinglePayoutButton } from "@/features/payouts/components/admin/release-single-payout-button";
-import type { releasablePayoutGate } from "@/features/payouts/eligibility";
-
-type Gate = ReturnType<typeof releasablePayoutGate>;
 
 export function PayoutReleaseFooter({
-  gate,
+  blockers,
   payoutId,
   creatorName,
   amountFormatted,
-  invoicePaid,
   releasableBeforePaid,
 }: {
-  gate: Gate;
+  blockers: string[];
   payoutId: string;
   creatorName: string;
   amountFormatted: string;
-  invoicePaid: boolean;
   releasableBeforePaid: boolean;
 }) {
+  const lines = blockers.length > 0 ? blockers : ["Ready to release."];
   return (
-    <StickyFooter variant="actions">
-      <StickyFooterStatus
-        message={
-          gate.eligible
-            ? "Ready to release."
-            : invoicePaid
-              ? gate.reason
-              : "Waiting on brand invoice payment."
-        }
-      />
-      {gate.eligible ? (
+    <StickyFooter variant="actions" className="justify-end">
+      <ul
+        id="payout-release-status"
+        className="space-y-0.5 text-right text-xs text-muted-foreground"
+      >
+        {lines.map((line) => (
+          <li key={line}>{line}</li>
+        ))}
+      </ul>
+      {blockers.length === 0 ? (
         <ReleaseSinglePayoutButton
           payoutId={payoutId}
           creatorName={creatorName}
           amountFormatted={amountFormatted}
-          variant="labeled"
         />
       ) : releasableBeforePaid ? (
         <ReleaseAnywayButton
@@ -54,16 +40,14 @@ export function PayoutReleaseFooter({
           amountFormatted={amountFormatted}
         />
       ) : (
-        <Tooltip>
-          <TooltipTrigger asChild>
-            <span>
-              <Button size="sm" disabled>
-                Release {amountFormatted}
-              </Button>
-            </span>
-          </TooltipTrigger>
-          <TooltipContent>{gate.reason}</TooltipContent>
-        </Tooltip>
+        <Button
+          size="sm"
+          className="shrink-0"
+          disabled
+          aria-describedby="payout-release-status"
+        >
+          Release {amountFormatted}
+        </Button>
       )}
     </StickyFooter>
   );

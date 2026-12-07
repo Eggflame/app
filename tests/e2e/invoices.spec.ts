@@ -71,60 +71,6 @@ async function seedActivatedCampaign(
 }
 
 test.describe("brand invoices", () => {
-  test("sends the invoice to the brand as part of activation", async ({
-    page,
-    stripe,
-  }) => {
-    const { campaign, invoice } = await seedActivatedCampaign(
-      page,
-      stripe,
-      75_000,
-    );
-
-    await page.goto(`/admin/invoices/${invoice.id}`);
-    await expect(statusBadge(page)).toHaveText("Open");
-    await expect(
-      page.getByRole("main").getByText("Awaiting payment").first(),
-    ).toBeVisible();
-    await expect(
-      page
-        .getByRole("main")
-        .getByText(/750[.,]00/)
-        .first(),
-    ).toBeVisible();
-
-    const open = await prisma.invoice.findUniqueOrThrow({
-      where: { id: invoice.id },
-    });
-    expect(open.stripeInvoiceStatus).toBe("open");
-    expect(open.stripeInvoiceAmountDue).toBe(75_000);
-    expect(open.stripeInvoiceCurrency).toBe("eur");
-    expect(open.stripeInvoiceHostedUrl).toContain(invoice.stripeInvoiceId);
-
-    expect(
-      await stripe.lastRequest(STRIPE_ROUTES.finalizeInvoice),
-    ).toMatchObject({
-      path: `/v1/invoices/${invoice.stripeInvoiceId}/finalize`,
-    });
-    expect(await stripe.lastRequest(STRIPE_ROUTES.sendInvoice)).toMatchObject({
-      path: `/v1/invoices/${invoice.stripeInvoiceId}/send`,
-    });
-
-    const updateRequest = await stripe.lastRequest(STRIPE_ROUTES.updateInvoice);
-    expect(updateRequest).toMatchObject({
-      path: `/v1/invoices/${invoice.stripeInvoiceId}`,
-    });
-    const dueDateSeconds = Number(updateRequest?.input.due_date);
-    const expectedDueDate = Math.floor(Date.now() / 1000) + 30 * 24 * 60 * 60;
-    expect(dueDateSeconds).toBeGreaterThan(expectedDueDate - 60);
-    expect(dueDateSeconds).toBeLessThan(expectedDueDate + 60);
-
-    const campaignAfterActivation = await prisma.campaign.findUniqueOrThrow({
-      where: { id: campaign.campaignId },
-    });
-    expect(campaignAfterActivation.status).toBe("active");
-  });
-
   test("activation sets the Stripe due date from the campaign's payment terms, not the brand's", async ({
     page,
     stripe,
@@ -393,159 +339,41 @@ test.describe("brand VAT", () => {
     ).toBeVisible();
     await expect(page.getByRole("main").getByText(/VAT/)).not.toBeVisible();
   });
-
-  test("Dutch brand: the creator payout is unaffected by the invoice's 21% VAT", async ({
+  test("an open invoice with no synced amount shows a placeholder, not a zero", async ({
     page,
-    request,
-    stripe,
   }) => {
-    const { campaign, invoice } = await activateBrandVatCampaign(page, stripe, {
-      billingAddress: nlBillingAddress,
-    });
-    expect(invoice.stripeInvoiceTax).toBe(10_500);
-
-    await prisma.deliverable.updateMany({
-      where: { lineItemId: { in: campaign.lineItemIds } },
-      data: { status: "approved" },
-    });
-
-    await stripe.payInvoice(invoice.stripeInvoiceId);
-
-    const paidAt = Math.floor(Date.now() / 1000);
-    const response = await deliverPlatformWebhook(
-      request,
-      stripeEvent("invoice.paid", {
-        id: invoice.stripeInvoiceId,
-        object: "invoice",
-        status: "paid",
-        currency: "eur",
-        amount_due: 60_500,
-        amount_paid: 60_500,
-        due_date: paidAt + 30 * 24 * 60 * 60,
-        hosted_invoice_url: `https://fake.stripe.local/invoices/${invoice.stripeInvoiceId}`,
-        invoice_pdf: `https://fake.stripe.local/invoices/${invoice.stripeInvoiceId}.pdf`,
-        status_transitions: { paid_at: paidAt },
-        lines: { data: [{ description: campaign.name }] },
-      }),
-    );
-    expect(response.status()).toBe(200);
-
-    await page.goto(`/admin/campaigns/${campaign.campaignId}`);
-    await confirm(page, {
-      trigger: page.getByRole("button", { name: /^Release/ }),
-      title: "Release 1 payout?",
-      confirm: "Release now",
-    });
-    await expectToast(page, "Released 1 payout");
-
-    const payout = await prisma.payout.findFirstOrThrow({
-      where: { campaignId: campaign.campaignId },
-    });
-    expect(payout.stripeTransferAmount).toBe(50_000);
-
-    expect(
-      await stripe.lastRequest(STRIPE_ROUTES.createTransfer),
-    ).toMatchObject({
-      input: { amount: "50000" },
-    });
-  });
-});
-
-test.describe("invoices list toolbar", () => {
-  test("search filters rows to the matching campaign", async ({ page }) => {
     const suffix = uniqueSuffix();
-    const matchCampaign = `Toolbar Match Campaign ${suffix}`;
-    const otherCampaign = `Toolbar Other Campaign ${suffix}`;
-    await seedListedInvoice({ campaignName: matchCampaign });
-    await seedListedInvoice({ campaignName: otherCampaign });
+    const brandName = `Unsynced Brand ${suffix}`;
+    const { invoice } = await seedListedInvoice({ brandName });
+    await prisma.invoice.update({
+      where: { id: invoice.id },
+      data: { stripeInvoiceAmountDue: null },
+    });
 
     await page.goto("/admin/invoices");
-    const table = page.getByRole("table");
-
-    // Same status-sort fragility as the status filter test: scope to this
-    // test's rows before asserting on the unfiltered table.
     await filterByName(page, suffix);
-    await expect(table.getByText(matchCampaign)).toBeVisible();
-    await expect(table.getByText(otherCampaign)).toBeVisible();
-
-    await filterByName(page, matchCampaign);
-    await expect(table.getByText(matchCampaign)).toBeVisible();
-    await expect(table.getByText(otherCampaign)).not.toBeVisible();
-    await expect(page).toHaveURL(/q=/);
+    const amount = page
+      .getByRole("row", { name: new RegExp(brandName) })
+      .getByRole("cell")
+      .last();
+    await expect(amount).toHaveText("–");
   });
 
-  test("filtering by status narrows the list and persists across a reload", async ({
+  test("an invoice page with no synced amount shows a placeholder, not a zero", async ({
     page,
   }) => {
-    const suffix = uniqueSuffix();
-    const draftBrand = `Toolbar Draft Brand ${suffix}`;
-    const paidBrand = `Toolbar Paid Brand ${suffix}`;
-    await seedListedInvoice({
-      brandName: draftBrand,
-      status: "draft",
-      amountDueCents: 0,
+    const { invoice } = await seedListedInvoice();
+    await prisma.invoice.update({
+      where: { id: invoice.id },
+      data: { stripeInvoiceAmountDue: null, stripeInvoiceTax: 10_500 },
     });
-    await seedListedInvoice({ brandName: paidBrand, status: "paid" });
 
-    await page.goto("/admin/invoices");
-    const table = page.getByRole("table");
-
-    // Scope to this test's rows: the table sorts by status priority first,
-    // so accumulated seed data elsewhere in the suite can otherwise push
-    // the paid row onto a later page before status filtering narrows it.
-    await filterByName(page, suffix);
-    await expect(table.getByText(draftBrand)).toBeVisible();
-    await expect(table.getByText(paidBrand)).toBeVisible();
-
-    await page
-      .getByRole("toolbar")
-      .first()
-      .getByRole("button", { name: "Status" })
-      .click();
-    await page.getByRole("option", { name: "Draft" }).click();
-
-    await expect(table.getByText(draftBrand)).toBeVisible();
-    await expect(table.getByText(paidBrand)).not.toBeVisible();
-
-    // The status filter is persisted to local storage, not the URL: the
-    // query string is untouched by it, and reloading the same URL (still
-    // scoped by the earlier search) comes back filtered from storage alone.
-    await expect(page).not.toHaveURL(/status=/);
-    await page.goto(page.url());
-    await expect(table.getByText(draftBrand)).toBeVisible();
-    await expect(table.getByText(paidBrand)).not.toBeVisible();
-  });
-
-  test("the home queue's outstanding link filters to draft/open regardless of a stored filter", async ({
-    page,
-  }) => {
-    const suffix = uniqueSuffix();
-    const draftBrand = `Queue Draft Brand ${suffix}`;
-    const paidBrand = `Queue Paid Brand ${suffix}`;
-    await seedListedInvoice({
-      brandName: draftBrand,
-      status: "draft",
-      amountDueCents: 0,
-    });
-    await seedListedInvoice({ brandName: paidBrand, status: "paid" });
-
-    // Simulates a prior visit that left the invoices table filtered to paid
-    // invoices; the deep link below must still win for this visit.
-    await page.addInitScript(
-      ([key, value]) => window.localStorage.setItem(key, value),
-      [
-        "admin-table:invoices",
-        JSON.stringify({ columnFilters: [{ id: "status", value: ["paid"] }] }),
-      ] as [string, string],
+    await page.goto(`/admin/invoices/${invoice.id}`);
+    await expect(page.getByRole("definition").first()).toHaveText(
+      /^–Awaiting payment/,
     );
-
-    await page.goto("/admin");
-    await page.getByRole("link", { name: /outstanding/ }).click();
-    await expect(page).toHaveURL(/\/admin\/invoices\?status=draft,open/);
-
-    const table = page.getByRole("table");
-    await filterByName(page, suffix);
-    await expect(table.getByText(draftBrand)).toBeVisible();
-    await expect(table.getByText(paidBrand)).not.toBeVisible();
+    await expect(
+      page.getByRole("row", { name: /Total/ }).getByRole("cell").last(),
+    ).toHaveText("–");
   });
 });

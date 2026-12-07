@@ -3,12 +3,11 @@ import { cn } from "@/lib/utils";
 // En dash, not an em dash: em dashes are banned everywhere in this codebase.
 export const PLACEHOLDER_GLYPH = "–";
 
-type PlaceholderTone = "default" | "muted" | "faint";
+type PlaceholderTone = "default" | "muted";
 
 const TONE_CLASSES: Record<PlaceholderTone, string> = {
   default: "",
   muted: "text-muted-foreground",
-  faint: "text-muted-foreground/60",
 };
 
 interface PlaceholderProps {

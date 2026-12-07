@@ -1,5 +1,7 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { cache } from "react";
 import { EntityHeader } from "@/components/shared/admin/shared/entity-header";
 import { BreadcrumbOverride } from "@/components/shared/navigation/breadcrumb-context";
 import { stripeDashboardUrl } from "@/config/stripe";
@@ -16,6 +18,22 @@ import { requireAdmin } from "@/lib/auth-helpers";
 import { formatDate } from "@/lib/format";
 import { getLocale } from "@/lib/locale";
 
+const loadInvoice = cache(getInvoiceById);
+
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ id: string }>;
+}): Promise<Metadata> {
+  await requireAdmin();
+  const { id } = await params;
+  const invoice = await loadInvoice(id);
+  if (!invoice) return { title: "Invoices" };
+  return {
+    title: `${invoice.brand.organization.name}, ${invoice.campaign.name} · Invoices`,
+  };
+}
+
 export default async function AdminInvoiceDetailPage({
   params,
 }: {
@@ -24,10 +42,7 @@ export default async function AdminInvoiceDetailPage({
   await requireAdmin();
 
   const { id } = await params;
-  const [invoice, locale] = await Promise.all([
-    getInvoiceById(id),
-    getLocale(),
-  ]);
+  const [invoice, locale] = await Promise.all([loadInvoice(id), getLocale()]);
 
   if (!invoice) {
     notFound();

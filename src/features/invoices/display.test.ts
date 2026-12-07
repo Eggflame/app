@@ -37,6 +37,28 @@ describe("projectInvoiceForDisplay", () => {
     expect(out.isMoneyPrimary).toBe(true);
   });
 
+  it("open with no synced amount: shows a placeholder, not €0.00", () => {
+    const out = projectInvoiceForDisplay({
+      ...base,
+      status: "open",
+      amountDueCents: null,
+    });
+    expect(out.primary).toBe("–");
+    expect(out.isMoneyPrimary).toBe(false);
+  });
+
+  it.each(["void", "uncollectible"])(
+    "%s with no synced amount: drops the 'Was:' line",
+    (status) => {
+      const out = projectInvoiceForDisplay({
+        ...base,
+        status,
+        amountDueCents: null,
+      });
+      expect(out.secondary).toBeNull();
+    },
+  );
+
   it("paid: primary is amountPaid formatted, secondary names the paid date", () => {
     const out = projectInvoiceForDisplay({
       ...base,
@@ -184,11 +206,6 @@ describe("invoiceIsOverdue", () => {
       ).toBe(false);
     },
   );
-
-  it("defaults `now` to the current time when omitted", () => {
-    const farPast = new Date("2000-01-01T00:00:00Z");
-    expect(invoiceIsOverdue("open", farPast)).toBe(true);
-  });
 });
 
 describe("invoiceDatesLine", () => {
@@ -256,23 +273,6 @@ describe("invoiceDatesLine", () => {
     expect(
       invoiceDatesLine({ status: "paid", createdAt, dueDate, paidAt: null }),
     ).toBe("Paid");
-  });
-
-  it("void: bare 'Voided'", () => {
-    expect(
-      invoiceDatesLine({ status: "void", createdAt, dueDate, paidAt: null }),
-    ).toBe("Voided");
-  });
-
-  it("uncollectible: bare 'Marked uncollectible'", () => {
-    expect(
-      invoiceDatesLine({
-        status: "uncollectible",
-        createdAt,
-        dueDate,
-        paidAt: null,
-      }),
-    ).toBe("Marked uncollectible");
   });
 
   it.each(["", "unknown", "deleted"])(

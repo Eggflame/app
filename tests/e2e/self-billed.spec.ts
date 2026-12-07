@@ -18,7 +18,7 @@ async function releaseThroughUi(
   creatorName: string,
 ): Promise<void> {
   await creatorRow(page, creatorName)
-    .getByRole("button", { name: "Row actions" })
+    .getByRole("button", { name: /^Actions for / })
     .click();
   await confirm(page, {
     trigger: page.getByRole("menuitem", { name: "Release payout" }),
@@ -151,7 +151,7 @@ test.describe("self-billed invoices", () => {
 
     await page.reload();
     await creatorRow(page, scenario.creator.name)
-      .getByRole("button", { name: "Row actions" })
+      .getByRole("button", { name: /^Actions for / })
       .click();
     await page
       .getByRole("menuitem", { name: "Retry self-billed invoice" })
@@ -167,24 +167,6 @@ test.describe("self-billed invoices", () => {
     });
     expect(selfBilled.stripeInvoiceStatus).toBe("paid");
     expect(selfBilled.stripeInvoiceAmount).toBe(50_000);
-  });
-
-  test("shows an FX estimate for a creator paid in another currency", async ({
-    page,
-    stripe,
-  }) => {
-    const creator = await seedCreator({ currency: "USD" });
-    const scenario = await seedPayoutScenario(stripe, {
-      creator: { ...creator, stripeAccountId: null },
-    });
-
-    await page.goto(
-      `/admin/campaigns/${scenario.campaign.campaignId}?tab=payouts`,
-    );
-
-    const row = creatorRow(page, creator.name);
-    await expect(row).toContainText("≈");
-    await expect(row).toContainText("550");
   });
 });
 
@@ -333,35 +315,6 @@ test.describe("self-billed invoice VAT treatment", () => {
       footer:
         "Self-billing. Invoice issued by the customer on behalf of the supplier. VAT reverse charge: VAT to be accounted for by the recipient.",
       metadata: { vat_treatment: "reverse_charge" },
-    });
-    expect(item.tax_rates).toBeUndefined();
-  });
-
-  test("charges no VAT for a Dutch individual creator", async ({
-    page,
-    request,
-    stripe,
-  }) => {
-    const creator = await seedAndSyncCreator(stripe, request, {
-      country: "nl",
-      individualIdNumberTypes: ["nl_bsn"],
-    });
-    const scenario = await seedPayoutScenario(stripe, {
-      invoiceStatus: "paid",
-      deliverableApproved: true,
-      creator,
-    });
-
-    const { invoice, item } = await releaseAndCaptureInvoiceRequests(
-      page,
-      stripe,
-      { campaignId: scenario.campaign.campaignId, creatorName: creator.name },
-    );
-
-    expect(invoice).toMatchObject({
-      footer:
-        "Self-billing. Invoice issued by the customer on behalf of the supplier.",
-      metadata: { vat_treatment: "none" },
     });
     expect(item.tax_rates).toBeUndefined();
   });

@@ -25,23 +25,29 @@ export function NavMain({
   }
 
   return (
-    <SidebarGroup>
-      <SidebarMenu>
-        {items.map((item) => (
-          <SidebarMenuItem key={item.title}>
-            <SidebarMenuButton
-              tooltip={item.title}
-              isActive={checkIsActive(item.url)}
-              asChild
-            >
-              <Link href={item.url} onClick={() => setOpenMobile(false)}>
-                <item.icon />
-                <span>{item.title}</span>
-              </Link>
-            </SidebarMenuButton>
-          </SidebarMenuItem>
-        ))}
-      </SidebarMenu>
-    </SidebarGroup>
+    <nav aria-label="Main">
+      <SidebarGroup>
+        <SidebarMenu>
+          {items.map((item) => (
+            <SidebarMenuItem key={item.title}>
+              <SidebarMenuButton
+                tooltip={item.title}
+                isActive={checkIsActive(item.url)}
+                asChild
+              >
+                <Link
+                  href={item.url}
+                  onClick={() => setOpenMobile(false)}
+                  aria-current={checkIsActive(item.url) ? "page" : undefined}
+                >
+                  <item.icon />
+                  <span>{item.title}</span>
+                </Link>
+              </SidebarMenuButton>
+            </SidebarMenuItem>
+          ))}
+        </SidebarMenu>
+      </SidebarGroup>
+    </nav>
   );
 }

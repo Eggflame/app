@@ -41,7 +41,7 @@ colors:
   success-tint: "oklch(0.62 0.14 162 / 0.22)"
   # Lines & focus (alpha-tinted)
   border: "oklch(0.15 0.005 48 / 0.1)"
-  input: "oklch(0.15 0.005 48 / 0.22)"
+  input: "oklch(0.15 0.005 48 / 0.47)"
   ring: "oklch(0.62 0.2 36.18)"
   # Data visualisation
   chart-1: "oklch(0.62 0.2 36.18)"
@@ -274,11 +274,14 @@ exceptions. Roles map directly to shadcn/ui token names.
   out when most rows have none. Amber (`warning`) is not a status colour:
   people read it as "caution, about to change", not as "late". It stays for
   warnings outside badges. `info` is an icon colour only and has no tint.
-- **Border / Input (`oklch(... / 0.1)` and `/ 0.22`):** Lines are alpha-tinted
+- **Border / Input (`oklch(... / 0.1)` and `/ 0.47`):** Lines are alpha-tinted
   ink, never solid gray, so they stay quiet on any surface. In dark mode they
-  become alpha-tinted white.
+  become alpha-tinted white (`input` is `/ 0.38`). `input` reaches 3:1 against
+  the page in both themes, so fills built from it use low alphas (`bg-input/11`).
 - **Charts:** `chart-1` is the brand Ember; `chart-2`–`chart-5` add a muted blue,
-  warm yellow, light gray, and ink for categorical series.
+  warm yellow, light gray, and ink for categorical series. A series whose fill
+  is under 3:1 against the card (the balance chart's Pending) gets a
+  `muted-foreground` outline on its bar and legend mark.
 
 Dark theme keeps identical hue roles at inverted lightness: background
 `oklch(0.155 0.003 60)`, sidebar `0.165`, cards `0.185`, popovers `0.22`,
@@ -388,7 +391,7 @@ All components are shadcn/ui (`radix-vega` style, `neutral` base), built with th
   neutral), `secondary`, `ghost`, `link`, and a **soft-tinted `destructive`**
   (`bg-destructive-tint text-destructive`). Only one solid-primary button per
   view. Row verbs are small, outlined and never coloured.
-- **Inputs:** 36px tall, `rounded-md`, transparent (`dark:bg-input/30`),
+- **Inputs:** 36px tall, `rounded-md`, transparent (`dark:bg-input/11`),
   `shadow-xs`, hairline `border-input`. Focus shows `border-ring` +
   `ring-ring/50 ring-2`; invalid shows `ring-destructive/20 ring-[3px]`. Support
   `startAdornment`/`endAdornment` via an input-group wrapper with divider
@@ -481,8 +484,8 @@ per column.
   never labels text.
 - **Placeholder (`Placeholder`):** the single glyph for "this value is
   absent," an **en dash** (`–`), never an em dash (banned everywhere in this
-  codebase). Three tones cover every existing call site: `default` (bare),
-  `muted` (`text-muted-foreground`), `faint` (`text-muted-foreground/60`).
+  codebase). Two tones cover every existing call site: `default` (bare) and
+  `muted` (`text-muted-foreground`). Never fade muted text below it.
   `MoneyCell` and `DateCell` fall back to it automatically; use it directly
   for any other absent scalar (missing creator, missing self-billed invoice,
   and so on).

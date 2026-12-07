@@ -13,8 +13,8 @@ export function MoneyRows({
   ourShare: number;
 }) {
   const rows = [
-    ["Money in", moneyIn],
-    ["Money out", moneyOut],
+    ["Invoice total", moneyIn],
+    ["Payouts planned", moneyOut],
     ["Our share", ourShare],
   ] as const;
   return (

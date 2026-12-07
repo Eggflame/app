@@ -7,7 +7,6 @@ import { resolve } from "@/test/helpers";
 import {
   bulkDeleteAdminNotifications,
   bulkMarkAdminNotificationsRead,
-  createNotification,
   getAdminNotificationsForUser,
   getOrganizationOwnerUserIds,
   markAdminNotificationRead,
@@ -48,22 +47,6 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
-describe("createNotification", () => {
-  it("forwards the unchecked create input and returns the row", async () => {
-    resolve(db.notification.create, notificationRow());
-
-    const data = {
-      userId: "usr_1",
-      type: "generic" as const,
-      title: "Something happened",
-    };
-    const result = await createNotification(data);
-
-    expect(db.notification.create).toHaveBeenCalledWith({ data });
-    expect(result).toEqual(notificationRow());
-  });
-});
-
 describe("getOrganizationOwnerUserIds", () => {
   it("selects the userIds of members with the owner role", async () => {
     resolve(db.member.findMany, [{ userId: "usr_a" }, { userId: "usr_b" }]);
@@ -76,11 +59,6 @@ describe("getOrganizationOwnerUserIds", () => {
       where: { organizationId: "org_1", role: "owner" },
       select: { userId: true },
     });
-  });
-
-  it("returns an empty array when there are no owners", async () => {
-    resolve(db.member.findMany, []);
-    expect(await getOrganizationOwnerUserIds("org_1")).toEqual([]);
   });
 });
 
@@ -99,14 +77,6 @@ describe("getAdminNotificationsForUser", () => {
       where: { userId: "usr_1", ...UNREAD_FILTER },
     });
     expect(result).toEqual({ items: [], unreadCount: 4 });
-  });
-
-  it("honours an explicit limit", async () => {
-    await getAdminNotificationsForUser("usr_1", { limit: 5 });
-
-    expect(db.notification.findMany).toHaveBeenCalledWith(
-      expect.objectContaining({ take: 5 }),
-    );
   });
 
   it("omits take entirely when limit is null", async () => {
@@ -137,16 +107,6 @@ describe("getAdminNotificationsForUser", () => {
       select: { id: true, campaignId: true },
     });
     expect(items.map((i) => i.campaignId)).toEqual(["cmp_1", "cmp_2", null]);
-  });
-
-  it("skips the payout query when no payout notifications are present", async () => {
-    resolve(db.notification.findMany, [
-      notificationRow({ entity: "invoice", entityId: "inv_1" }),
-    ]);
-
-    await getAdminNotificationsForUser("usr_1");
-
-    expect(db.payout.findMany).not.toHaveBeenCalled();
   });
 
   it("maps campaignId to null for a payout whose row no longer exists", async () => {

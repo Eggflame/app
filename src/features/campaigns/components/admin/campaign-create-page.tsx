@@ -402,6 +402,7 @@ export function CampaignCreatePage({
                 <Field>
                   <FieldLabel>Brief</FieldLabel>
                   <RichTextEditor
+                    label="Brief"
                     defaultMarkdown={field.value ?? ""}
                     onMarkdownChange={field.onChange}
                     draftKey={BRIEF_DRAFT_KEY}
@@ -501,7 +502,10 @@ export function CampaignCreatePage({
                       handleBrandChange(v ? (v as CampaignCreateBrand).id : "")
                     }
                   >
-                    <ComboboxInput placeholder="Select a brand…" />
+                    <ComboboxInput
+                      aria-label="Brand"
+                      placeholder="Select a brand…"
+                    />
                     <ComboboxContent>
                       <ComboboxList>
                         {(b: CampaignCreateBrand) => (
@@ -637,6 +641,7 @@ export function CampaignCreatePage({
             render={({ field }) => (
               <Field>
                 <RichTextEditor
+                  label="Internal notes"
                   defaultMarkdown={field.value ?? ""}
                   onMarkdownChange={field.onChange}
                   draftKey={NOTES_DRAFT_KEY}

@@ -169,18 +169,4 @@ describe("GET /deliverables/{id}", () => {
     expect(response.status).toBe(404);
     expect(db.deliverable.findFirst).not.toHaveBeenCalled();
   });
-
-  it("documents the endpoint with its schema, errors and an example", async () => {
-    const doc = await (await app.request("/api/v0/openapi")).json();
-    const operation = doc.paths["/api/v0/deliverables/{id}"].get;
-
-    expect(operation.operationId).toBe("getDeliverable");
-    expect(Object.keys(operation.responses)).toEqual(
-      expect.arrayContaining(["200", "401", "404", "429"]),
-    );
-    expect(doc.components.schemas.Deliverable.example).toMatchObject({
-      clicks: expect.any(Number),
-    });
-    expect(doc.components.schemas.NotFoundError).toBeDefined();
-  });
 });

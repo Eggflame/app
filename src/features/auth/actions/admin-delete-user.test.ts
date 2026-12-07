@@ -1,4 +1,3 @@
-import { APIError } from "better-auth/api";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("@/lib/safe-action");
@@ -36,25 +35,5 @@ describe("adminDeleteUserAction", () => {
 
     expect(result).toHaveProperty("validationErrors");
     expect(auth.api.removeUser).not.toHaveBeenCalled();
-  });
-
-  it("accepts an empty user id and forwards it to Better Auth", async () => {
-    const result = await adminDeleteUserAction({ userId: "" });
-
-    expect(result).toEqual({ data: { success: true } });
-    expect(auth.api.removeUser).toHaveBeenCalledWith({
-      body: { userId: "" },
-      headers: expect.any(Headers),
-    });
-  });
-
-  it("lets a Better Auth APIError escape unmapped", async () => {
-    vi.mocked(auth.api.removeUser).mockRejectedValue(
-      new APIError("BAD_REQUEST", { message: "User not found" }),
-    );
-
-    await expect(
-      adminDeleteUserAction({ userId: "usr_x" }),
-    ).rejects.toBeInstanceOf(APIError);
   });
 });

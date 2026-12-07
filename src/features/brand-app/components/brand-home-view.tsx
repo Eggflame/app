@@ -150,7 +150,7 @@ export function BrandHomeView({
                       </p>
                     )}
                     {campaign.creators.length > 0 && (
-                      <p className="text-xs text-muted-foreground/80 truncate">
+                      <p className="text-xs text-muted-foreground truncate">
                         {campaign.creators.join(", ")}
                       </p>
                     )}

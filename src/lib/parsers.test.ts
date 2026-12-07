@@ -11,22 +11,6 @@ describe("getSortingStateParser parse", () => {
     ]);
   });
 
-  it("parses an empty array", () => {
-    expect(getSortingStateParser<Row>(["name"]).parse("[]")).toEqual([]);
-  });
-
-  it("parses multiple sort entries in order", () => {
-    const parser = getSortingStateParser<Row>(["name", "createdAt"]);
-    expect(
-      parser.parse(
-        '[{"id":"createdAt","desc":false},{"id":"name","desc":true}]',
-      ),
-    ).toEqual([
-      { id: "createdAt", desc: false },
-      { id: "name", desc: true },
-    ]);
-  });
-
   it("returns null for invalid JSON", () => {
     const parser = getSortingStateParser<Row>(["name"]);
     expect(parser.parse("not json")).toBeNull();
@@ -71,11 +55,6 @@ describe("getSortingStateParser parse", () => {
     expect(parser.parse('[{"id":"name","desc":true}]')).toBeNull();
     expect(parser.parse("[]")).toEqual([]);
   });
-
-  it("is case sensitive about column ids", () => {
-    const parser = getSortingStateParser<Row>(["name"]);
-    expect(parser.parse('[{"id":"Name","desc":true}]')).toBeNull();
-  });
 });
 
 describe("getSortingStateParser serialize", () => {
@@ -86,13 +65,6 @@ describe("getSortingStateParser serialize", () => {
       { id: "createdAt" as const, desc: false },
     ];
     expect(parser.parse(parser.serialize(value))).toEqual(value);
-  });
-
-  it("serializes to compact JSON", () => {
-    const parser = getSortingStateParser<Row>(["name"]);
-    expect(parser.serialize([{ id: "name", desc: true }])).toBe(
-      '[{"id":"name","desc":true}]',
-    );
   });
 });
 

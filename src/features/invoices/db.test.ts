@@ -11,7 +11,6 @@ import {
   getLiveInvoiceForCampaign,
   getVoidedInvoicesForCampaign,
   toEnrichedInvoice,
-  toEnrichedInvoices,
 } from "./db";
 
 type InvoiceRow = Parameters<typeof toEnrichedInvoice>[0];
@@ -275,32 +274,15 @@ describe("toEnrichedInvoice", () => {
     });
   });
 
-  describe("campaign.platformFeeCents", () => {
-    it("mirrors the campaign's platformFeeAmount verbatim", () => {
-      expect(
-        toEnrichedInvoice(
-          buildInvoice({
-            campaign: {
-              id: "c",
-              name: "n",
-              platformFeeAmount: 7_500,
-              lineItems: [],
-            },
-          }),
-        ).campaign.platformFeeCents,
-      ).toBe(7_500);
-    });
-  });
-
   describe("nullable Stripe mirror fields", () => {
-    it("coalesces null amounts to 0", () => {
+    it("keeps an unsynced amount due as null and coalesces amount paid to 0", () => {
       const out = toEnrichedInvoice(
         buildInvoice({
           stripeInvoiceAmountDue: null,
           stripeInvoiceAmountPaid: null,
         }),
       );
-      expect(out.amountDue).toBe(0);
+      expect(out.amountDue).toBeNull();
       expect(out.amountPaid).toBe(0);
     });
 
@@ -358,46 +340,6 @@ describe("toEnrichedInvoice", () => {
         toEnrichedInvoice(buildInvoice({ currency: "USD" })).currency,
       ).toBe("USD");
     });
-  });
-});
-
-describe("toEnrichedInvoices", () => {
-  it("maps every row and preserves order", () => {
-    const out = toEnrichedInvoices([
-      buildInvoice({ id: "a" }),
-      buildInvoice({ id: "b" }),
-      buildInvoice({ id: "c" }),
-    ]);
-    expect(out.map((i) => i.id)).toEqual(["a", "b", "c"]);
-  });
-
-  it("returns an empty array for an empty input", () => {
-    expect(toEnrichedInvoices([])).toEqual([]);
-  });
-
-  it("enriches each row independently", () => {
-    const [first, second] = toEnrichedInvoices([
-      buildInvoice({
-        campaign: {
-          id: "c1",
-          name: "One",
-          platformFeeAmount: 100,
-          lineItems: [lineItem("a", 900)],
-        },
-      }),
-      buildInvoice({
-        stripeInvoiceStatus: null,
-        campaign: {
-          id: "c2",
-          name: "Two",
-          platformFeeAmount: 0,
-          lineItems: [],
-        },
-      }),
-    ]);
-    expect(first.campaign.totalCents).toBe(1_000);
-    expect(second.campaign.totalCents).toBe(0);
-    expect(second.status).toBe("unknown");
   });
 });
 

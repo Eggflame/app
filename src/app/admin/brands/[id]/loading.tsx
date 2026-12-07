@@ -26,13 +26,15 @@ function OverviewSection({
   children: React.ReactNode;
 }) {
   return (
-    <section className="grid gap-x-12 gap-y-4 md:grid-cols-[260px_1fr]">
-      <div className="space-y-1.5">
-        <Skeleton className={cn("h-3.5", titleWidth)} />
-        <Skeleton className="h-3.5 w-full max-w-56" />
-        {descLines === 2 && <Skeleton className="h-3.5 w-2/3 max-w-40" />}
+    <section className="@container">
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-x-12 gap-y-4 @2xl:grid-cols-[260px_minmax(0,1fr)]">
+        <div className="space-y-1.5">
+          <Skeleton className={cn("h-3.5", titleWidth)} />
+          <Skeleton className="h-3.5 w-full max-w-56" />
+          {descLines === 2 && <Skeleton className="h-3.5 w-2/3 max-w-40" />}
+        </div>
+        <div className="space-y-4">{children}</div>
       </div>
-      <div className="space-y-4">{children}</div>
     </section>
   );
 }

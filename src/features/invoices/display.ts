@@ -1,3 +1,4 @@
+import { PLACEHOLDER_GLYPH } from "@/components/shared/placeholder";
 import {
   invoiceIncludesVat,
   NL_VAT_INCLUSIVE_LABEL,
@@ -58,7 +59,7 @@ export function projectInvoiceForDisplay(
   input: InvoiceDisplayInput,
 ): InvoiceDisplay {
   const statusKey = normaliseStatus(input.status);
-  const amountDue = input.amountDueCents ?? 0;
+  const amountDue = input.amountDueCents;
   const amountPaid = input.amountPaidCents ?? 0;
   const vatSuffix = invoiceIncludesVat({ stripeInvoiceTax: input.taxCents })
     ? ` (${NL_VAT_INCLUSIVE_LABEL})`
@@ -75,9 +76,12 @@ export function projectInvoiceForDisplay(
     case "open":
       return {
         statusKey,
-        primary: formatCurrency(amountDue, input.currency),
+        primary:
+          amountDue === null
+            ? PLACEHOLDER_GLYPH
+            : formatCurrency(amountDue, input.currency),
         secondary: `Awaiting payment${vatSuffix}`,
-        isMoneyPrimary: true,
+        isMoneyPrimary: amountDue !== null,
       };
     case "paid":
       return {
@@ -90,14 +94,20 @@ export function projectInvoiceForDisplay(
       return {
         statusKey,
         primary: "Voided",
-        secondary: `Was: ${formatCurrency(amountDue, input.currency)}`,
+        secondary:
+          amountDue === null
+            ? null
+            : `Was: ${formatCurrency(amountDue, input.currency)}`,
         isMoneyPrimary: false,
       };
     case "uncollectible":
       return {
         statusKey,
         primary: "Uncollectible",
-        secondary: `Was: ${formatCurrency(amountDue, input.currency)}`,
+        secondary:
+          amountDue === null
+            ? null
+            : `Was: ${formatCurrency(amountDue, input.currency)}`,
         isMoneyPrimary: false,
       };
     default:

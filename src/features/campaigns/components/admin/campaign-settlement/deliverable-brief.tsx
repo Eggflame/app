@@ -197,6 +197,7 @@ function BriefEditor({
             name="description"
             render={({ field }) => (
               <RichTextEditor
+                label="Brief"
                 key={resetKey}
                 defaultMarkdown={field.value}
                 onMarkdownChange={field.onChange}

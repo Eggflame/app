@@ -80,7 +80,7 @@ export function AdminDeleteOrgCell({
           <Button
             variant="ghost"
             size="icon-sm"
-            aria-label="Open menu"
+            aria-label={`Actions for ${name}`}
             className="text-muted-foreground"
             disabled={isDeleting}
           >

@@ -94,7 +94,7 @@ export function MoneyInput({
       {padding && (
         <InputGroupAddon
           align="inline-end"
-          className="pr-2.5 font-normal tabular-nums text-muted-foreground/60"
+          className="pr-2.5 font-normal tabular-nums text-muted-foreground"
         >
           {padding}
         </InputGroupAddon>

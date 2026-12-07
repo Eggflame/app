@@ -21,9 +21,7 @@ export function CreatorsCell({ names }: { names: string[] }) {
       title={rest === 0 ? names.join(", ") : undefined}
     >
       {shown.join(", ")}
-      {rest > 0 && (
-        <span className="ml-1 text-muted-foreground/60">+{rest}</span>
-      )}
+      {rest > 0 && <span className="ml-1">+{rest}</span>}
     </div>
   );
   if (rest === 0) return cell;

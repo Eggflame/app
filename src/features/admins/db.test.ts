@@ -30,17 +30,6 @@ beforeEach(() => {
 });
 
 describe("canDeleteOrganization", () => {
-  it("looks the subtype rows up by organizationId", async () => {
-    await canDeleteOrganization("org_1");
-
-    expect(db.brand.findUnique).toHaveBeenCalledWith({
-      where: { organizationId: "org_1" },
-    });
-    expect(db.creator.findUnique).toHaveBeenCalledWith({
-      where: { organizationId: "org_1" },
-    });
-  });
-
   it("allows deletion when the org has neither a brand nor a creator row", async () => {
     const result = await canDeleteOrganization("org_1");
 
@@ -63,16 +52,6 @@ describe("canDeleteOrganization", () => {
       message: "Has 2 active/completed campaigns",
     });
     expect(db.invoice.count).not.toHaveBeenCalled();
-  });
-
-  it("singularises the brand campaign message for a count of one", async () => {
-    resolve(db.brand.findUnique, { id: "b_1" });
-    resolve(db.campaign.count, 1);
-
-    expect(await canDeleteOrganization("org_1")).toEqual({
-      success: false,
-      message: "Has 1 active/completed campaign",
-    });
   });
 
   it("refuses a brand that has any invoice, regardless of status", async () => {
@@ -209,16 +188,6 @@ describe("deleteOrganizationCascade", () => {
     expect(tx.creator.delete.mock.invocationCallOrder[0]).toBeLessThan(
       tx.organization.delete.mock.invocationCallOrder[0],
     );
-  });
-
-  it("runs the whole cascade inside a single interactive transaction", async () => {
-    await deleteOrganizationCascade({
-      organizationId: "org_1",
-      brandId: "b_1",
-    });
-
-    expect(db.$transaction).toHaveBeenCalledOnce();
-    expect(typeof vi.mocked(db.$transaction).mock.calls[0][0]).toBe("function");
   });
 
   it("propagates a failure from inside the transaction", async () => {

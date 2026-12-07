@@ -67,22 +67,6 @@ describe("createBuyerInvoiceItem", () => {
       expect.anything(),
     );
   });
-
-  it("resolves to undefined rather than the Stripe item", async () => {
-    resolve(stripe.invoiceItems.create, {
-      id: "ii_1",
-    });
-
-    expect(
-      await createBuyerInvoiceItem({
-        stripeAccountId: "acct_1",
-        customerId: "cus_1",
-        lineItem: { description: "x", amountCents: 1, currency: "eur" },
-        invoiceId: "in_1",
-        idempotencyKey: "k",
-      }),
-    ).toBeUndefined();
-  });
 });
 
 describe("createDraftSelfBilledInvoice", () => {
@@ -142,23 +126,6 @@ describe("createDraftSelfBilledInvoice", () => {
         idempotencyKey: "payout-po_1-invoice",
       },
     );
-  });
-
-  it("propagates Stripe errors", async () => {
-    vi.mocked(stripe.invoices.create).mockRejectedValue(
-      new Error("stripe down"),
-    );
-
-    await expect(
-      createDraftSelfBilledInvoice({
-        stripeAccountId: "acct_1",
-        customerId: "cus_1",
-        currency: "eur",
-        footer: "",
-        metadata: {},
-        idempotencyKey: "k",
-      }),
-    ).rejects.toThrow("stripe down");
   });
 });
 

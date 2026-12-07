@@ -21,7 +21,9 @@ export function InvoiceFacts({
           <span className="font-mono text-xs">{referenceId}</span>
         </RailFact>
       )}
-      <RailFact label="Payment terms">{paymentTermsDays} days</RailFact>
+      <RailFact label="Payment terms">
+        {paymentTermsDays} {paymentTermsDays === 1 ? "day" : "days"}
+      </RailFact>
       {dueDate && !paid && (
         <RailFact label="Due">{formatDate(dueDate, { locale })}</RailFact>
       )}

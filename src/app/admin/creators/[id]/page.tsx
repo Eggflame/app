@@ -1,5 +1,7 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { cache } from "react";
 import { SectionShell } from "@/components/shared/admin/shared/section-shell";
 import { Separator } from "@/components/ui/separator";
 import { stripeDashboardUrl } from "@/config/stripe";
@@ -26,6 +28,19 @@ import { requireAdmin } from "@/lib/auth-helpers";
 import { formatCurrency, formatDate } from "@/lib/format";
 import { getLocale } from "@/lib/locale";
 
+const loadCreator = cache(getCreatorDetail);
+
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ id: string }>;
+}): Promise<Metadata> {
+  await requireAdmin();
+  const { id } = await params;
+  const org = await loadCreator(id);
+  return { title: org ? `${org.name} · Creators` : "Creators" };
+}
+
 export default async function CreatorDetailPage({
   params,
 }: {
@@ -35,7 +50,7 @@ export default async function CreatorDetailPage({
 
   const { id } = await params;
 
-  const org = await getCreatorDetail(id);
+  const org = await loadCreator(id);
 
   if (!org?.creator) {
     notFound();

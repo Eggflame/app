@@ -141,7 +141,24 @@ export function DataTable<TData extends RowData>({
                   <TableRow
                     key={row.id}
                     data-state={row.getIsSelected() && "selected"}
-                    className={cn("group/row", clickable && "cursor-pointer")}
+                    className={cn(
+                      "group/row",
+                      clickable &&
+                        "cursor-pointer outline-none focus-visible:bg-muted/50 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring/50",
+                    )}
+                    tabIndex={clickable ? 0 : undefined}
+                    onKeyDown={
+                      clickable
+                        ? (event) => {
+                            if (
+                              event.key === "Enter" &&
+                              event.target === event.currentTarget
+                            ) {
+                              onRowClick(row);
+                            }
+                          }
+                        : undefined
+                    }
                     onClick={
                       clickable
                         ? (event) => {

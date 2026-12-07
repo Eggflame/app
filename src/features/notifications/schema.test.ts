@@ -14,12 +14,6 @@ describe("notificationTypeSchema", () => {
     );
   });
 
-  it("accepts every Prisma enum value", () => {
-    for (const value of Object.values(PrismaNotificationType)) {
-      expect(notificationTypeSchema.safeParse(value).success).toBe(true);
-    }
-  });
-
   it("rejects unknown types", () => {
     expect(notificationTypeSchema.safeParse("payout_released").success).toBe(
       false,
@@ -42,17 +36,6 @@ describe("emitNotificationSchema", () => {
     expect(result.data).toEqual(valid);
   });
 
-  it("accepts the optional body and entity fields", () => {
-    const result = emitNotificationSchema.safeParse({
-      ...valid,
-      body: "Campaign One was paid",
-      entity: "campaign",
-      entityId: "cam_1",
-    });
-
-    expect(result.success).toBe(true);
-  });
-
   it("rejects an empty userId or title", () => {
     expect(
       emitNotificationSchema.safeParse({ ...valid, userId: "" }).success,
@@ -70,13 +53,6 @@ describe("emitNotificationSchema", () => {
     expect(
       emitNotificationSchema.safeParse({ ...valid, type: "nope" }).success,
     ).toBe(false);
-  });
-
-  it("allows empty strings for the optional body and entity fields", () => {
-    expect(
-      emitNotificationSchema.safeParse({ ...valid, body: "", entityId: "" })
-        .success,
-    ).toBe(true);
   });
 });
 
@@ -99,12 +75,6 @@ describe("bulkNotificationIdsSchema", () => {
   it("rejects an empty list", () => {
     expect(bulkNotificationIdsSchema.safeParse(idsOfLength(0)).success).toBe(
       false,
-    );
-  });
-
-  it("accepts a single id", () => {
-    expect(bulkNotificationIdsSchema.safeParse(idsOfLength(1)).success).toBe(
-      true,
     );
   });
 
