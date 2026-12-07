@@ -45,7 +45,7 @@ jobs:
                 STRIPE_API_KEY=projects/431240483292/secrets/SANDBOX_STRIPE_API_KEY:latest
                 STRIPE_PLATFORM_WEBHOOK_SECRET=projects/431240483292/secrets/SANDBOX_STRIPE_WEBHOOK_SECRET:latest
                 STRIPE_CONNECT_WEBHOOK_SECRET=projects/431240483292/secrets/SANDBOX_STRIPE_CONNECT_WEBHOOK_SECRET:latest
-                SCW_ACCESS_KEY=projects/431240483292/secrets/SCW_ACCESS_KEY:latest
-                SCW_SECRET_KEY=projects/431240483292/secrets/SCW_SECRET_KEY:latest
+                SCW_ACCESS_KEY=projects/431240483292/secrets/DEV_SCW_ACCESS_KEY:latest
+                SCW_SECRET_KEY=projects/431240483292/secrets/DEV_SCW_SECRET_KEY:latest
                 SCW_DEFAULT_ORGANIZATION_ID=projects/431240483292/secrets/SCW_DEFAULT_ORGANIZATION_ID:latest
                 SCW_DEFAULT_PROJECT_ID=projects/431240483292/secrets/SCW_DEFAULT_PROJECT_ID:latest
