@@ -1,80 +1,52 @@
-import { Skeleton } from "@/components/ui/skeleton";
-
-function MediaRowSkeleton() {
-  return (
-    <div className="flex items-center gap-3 border-t py-3 first:border-t-0 first:pt-0">
-      <Skeleton className="size-[34px] shrink-0 rounded-md" />
-      <div className="min-w-0 flex-1 space-y-1.5">
-        <Skeleton className="h-3.5 w-48" />
-        <Skeleton className="h-3 w-64" />
-      </div>
-      <Skeleton className="h-3.5 w-16 shrink-0" />
-    </div>
-  );
-}
-
-function RailStageSkeleton({ isLast }: { isLast?: boolean }) {
-  return (
-    <div className="flex gap-3">
-      <div className="flex flex-col items-center">
-        <Skeleton className="size-[17px] shrink-0 rounded-full" />
-        {!isLast && <span className="my-1 min-h-4 w-px flex-1 bg-border" />}
-      </div>
-      <div className={isLast ? "min-w-0 flex-1" : "min-w-0 flex-1 pb-4"}>
-        <Skeleton className="h-3.5 w-24" />
-        <Skeleton className="mt-1.5 h-3 w-40" />
-      </div>
-    </div>
-  );
-}
+import {
+  ActivitySkeleton,
+  ControlSkeleton,
+  EntityHeaderSkeleton,
+  LoadingPage,
+  RailStagesSkeleton,
+  TextSkeleton,
+} from "@/components/shared/skeletons";
 
 export default function Loading() {
   return (
-    <div className="container mx-auto max-w-4xl space-y-6">
-      <Skeleton className="h-5 w-40" />
-
-      <div className="flex items-center gap-4">
-        <div className="min-w-0 flex-1 space-y-2">
-          <div className="flex items-center gap-2">
-            <Skeleton className="h-[18px] w-64" />
-            <Skeleton className="h-5 w-20 rounded-full" />
+    <LoadingPage className="container mx-auto space-y-6">
+      <EntityHeaderSkeleton status />
+      <div className="flex flex-col gap-8 lg:grid lg:grid-cols-[minmax(0,1fr)_19rem] lg:items-start">
+        <div className="contents lg:block lg:min-w-0 lg:space-y-8">
+          <div className="order-2 space-y-6 pb-6">
+            <section className="space-y-2">
+              <h2 className="caps text-muted-foreground">Deadline</h2>
+              <ControlSkeleton className="h-8 w-40" />
+            </section>
+            <section className="space-y-2">
+              <h2 className="caps text-muted-foreground">Brief</h2>
+              <ControlSkeleton className="h-13.5" />
+            </section>
           </div>
-          <Skeleton className="h-3.5 w-56" />
-        </div>
-        <Skeleton className="h-8 w-36 shrink-0 rounded-md" />
-      </div>
-
-      <section className="rounded-lg border p-4">
-        <Skeleton className="h-3 w-20" />
-        <div className="mt-3">
-          <MediaRowSkeleton />
-          <MediaRowSkeleton />
-        </div>
-      </section>
-
-      <section className="rounded-lg border p-4">
-        <Skeleton className="h-3 w-20" />
-        <div className="mt-4 flex flex-col">
-          <RailStageSkeleton />
-          <RailStageSkeleton />
-          <RailStageSkeleton isLast />
-        </div>
-      </section>
-
-      <section>
-        <Skeleton className="h-3 w-16" />
-        <div className="mt-3 space-y-3">
-          {Array.from({ length: 3 }, (_, i) => `activity-${i}`).map((key) => (
-            <div
-              key={key}
-              className="flex items-baseline gap-3 border-l py-1.5 pl-4"
-            >
-              <Skeleton className="h-3 w-44" />
-              <Skeleton className="h-3.5 w-56" />
+          <section className="order-3">
+            <h2 className="caps text-muted-foreground">Distribution</h2>
+            <div className="mt-3 max-w-[35rem] space-y-5">
+              <ControlSkeleton className="h-17" />
+              <ControlSkeleton className="h-23" />
             </div>
-          ))}
+          </section>
+          <div className="order-5">
+            <ActivitySkeleton rows={1} />
+          </div>
         </div>
-      </section>
-    </div>
+        <div className="contents lg:block">
+          <div className="order-1 lg:mb-6">
+            <TextSkeleton className="stat" width="w-32" />
+            <TextSkeleton className="text-small" width="w-52" />
+          </div>
+          <section className="order-4">
+            <h2 className="caps mb-3 text-muted-foreground lg:hidden">
+              Payout
+            </h2>
+            <RailStagesSkeleton stages={3} />
+          </section>
+        </div>
+      </div>
+    </LoadingPage>
   );
 }

@@ -1,97 +1,50 @@
-import { Skeleton } from "@/components/ui/skeleton";
+import { DetailRow } from "@/components/shared/admin/shared/detail-row";
+import { SectionShell } from "@/components/shared/admin/shared/section-shell";
+import {
+  EntityHeaderSkeleton,
+  LoadingPage,
+  TextSkeleton,
+} from "@/components/shared/skeletons";
 
 export default function Loading() {
   return (
-    <div className="container mx-auto space-y-6">
-      <div className="flex items-center gap-4">
-        <div className="min-w-0 flex-1 space-y-2">
-          <div className="flex items-center gap-2">
-            <Skeleton className="h-[18px] w-48" />
-            <Skeleton className="h-5 w-16 rounded-full" />
-          </div>
-          <Skeleton className="h-3.5 w-64" />
-        </div>
-      </div>
-
-      <div className="space-y-8">
-        <section className="@container">
-          <div className="grid grid-cols-[minmax(0,1fr)] gap-x-12 gap-y-4 @2xl:grid-cols-[260px_minmax(0,1fr)]">
-            <div className="space-y-2">
-              <Skeleton className="h-3.5 w-16" />
-              <Skeleton className="h-3.5 w-40" />
-            </div>
-            <div className="space-y-4">
-              <div className="divide-y divide-border">
-                {Array.from({ length: 3 }, (_, i) => `dl-${i}`).map((key) => (
-                  <div
-                    key={key}
-                    className="flex items-center justify-between gap-4 px-4 py-3"
-                  >
-                    <Skeleton className="h-3.5 w-20" />
-                    <Skeleton className="h-3.5 w-28" />
-                  </div>
-                ))}
+    <LoadingPage className="container mx-auto space-y-6">
+      <EntityHeaderSkeleton status action="w-32" phoneLines={2} />
+      <SectionShell title="Invoice" description="Campaign">
+        <dl className="divide-y divide-border text-sm">
+          {["Amount", "Number", "Dates"].map((label) => (
+            <DetailRow key={label} label={label}>
+              <TextSkeleton className="justify-end text-sm" width="w-28" />
+              {label === "Amount" && (
+                <TextSkeleton className="justify-end text-xs" width="w-20" />
+              )}
+              {label !== "Amount" && (
+                <TextSkeleton
+                  className="justify-end text-sm sm:hidden"
+                  width="w-24"
+                />
+              )}
+            </DetailRow>
+          ))}
+        </dl>
+        <div className="divide-y divide-border">
+          {[0, 1, 2, 3].map((line) => (
+            <div key={line} className="flex justify-between gap-4 py-2.5">
+              <div className="leading-tight">
+                <TextSkeleton width="w-28" />
+                <TextSkeleton className="text-xs" width="w-52" />
               </div>
-
-              <div>
-                <div className="divide-y divide-border">
-                  {Array.from({ length: 2 }, (_, i) => `li-${i}`).map((key) => (
-                    <div
-                      key={key}
-                      className="flex items-center justify-between gap-4 px-4 py-2.5"
-                    >
-                      <div className="flex flex-col gap-1.5">
-                        <Skeleton className="h-3.5 w-32" />
-                        <Skeleton className="h-3 w-44" />
-                      </div>
-                      <Skeleton className="h-3.5 w-16" />
-                    </div>
-                  ))}
-                  <div className="flex items-center justify-between gap-4 px-4 py-2.5">
-                    <Skeleton className="h-3.5 w-24" />
-                    <Skeleton className="h-3.5 w-16" />
-                  </div>
-                </div>
-                <div className="flex items-center justify-between gap-4 border-t px-4 py-2.5">
-                  <Skeleton className="h-3.5 w-16" />
-                  <Skeleton className="h-3.5 w-20" />
-                </div>
-              </div>
+              <TextSkeleton width="w-16" />
             </div>
-          </div>
-        </section>
-
-        <section className="@container">
-          <div className="grid grid-cols-[minmax(0,1fr)] gap-x-12 gap-y-4 @2xl:grid-cols-[260px_minmax(0,1fr)]">
-            <div className="space-y-2">
-              <Skeleton className="h-3.5 w-28" />
-              <Skeleton className="h-3.5 w-48" />
+          ))}
+          {["Platform fee", "Total"].map((label) => (
+            <div key={label} className="flex justify-between gap-4 py-2.5">
+              <span className="text-sm">{label}</span>
+              <TextSkeleton width="w-16" />
             </div>
-            <div className="divide-y divide-border">
-              {Array.from({ length: 3 }, (_, i) => `payout-${i}`).map((key) => (
-                <div
-                  key={key}
-                  className="flex items-center justify-between gap-4 px-4 py-3"
-                >
-                  <Skeleton className="h-3.5 w-32" />
-                  <div className="flex items-center gap-3">
-                    <Skeleton className="h-3.5 w-16" />
-                    <Skeleton className="h-3.5 w-14" />
-                  </div>
-                </div>
-              ))}
-            </div>
-          </div>
-        </section>
-      </div>
-
-      <div className="mt-8 flex items-center justify-between gap-4 border-t py-3">
-        <Skeleton className="h-3 w-32" />
-        <div className="flex items-center gap-1">
-          <Skeleton className="h-8 w-32 rounded-md" />
-          <Skeleton className="size-8 shrink-0 rounded-md" />
+          ))}
         </div>
-      </div>
-    </div>
+      </SectionShell>
+    </LoadingPage>
   );
 }

@@ -1,16 +1,20 @@
 import { DataTableSkeleton } from "@/components/data-table/data-table-skeleton";
-import { Skeleton } from "@/components/ui/skeleton";
+import { Heading } from "@/components/shared/navigation/heading";
+import { LoadingPage } from "@/components/shared/skeletons";
 
 export default function Loading() {
   return (
-    <div className="container mx-auto space-y-6">
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between pb-2">
-        <div className="space-y-1">
-          <Skeleton className="h-8 w-32" />
-          <Skeleton className="h-4 w-64" />
-        </div>
-      </div>
-      <DataTableSkeleton columnCount={5} rowCount={10} filterCount={1} />
-    </div>
+    <LoadingPage className="container mx-auto space-y-6">
+      <Heading title="Invoices" description="Manage invoices sent to brands." />
+      <DataTableSkeleton
+        columns={[
+          { label: "Campaign", minSize: 240, twoLines: true },
+          { label: "Status", size: 140, mobileSize: 120 },
+          { label: "Due", size: 130, hideOnMobile: true },
+          { label: "Amount", size: 140, mobileSize: 112, right: true },
+        ]}
+        filters={["w-24"]}
+      />
+    </LoadingPage>
   );
 }

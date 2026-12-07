@@ -1,21 +1,27 @@
 import { DataTableSkeleton } from "@/components/data-table/data-table-skeleton";
-import { Skeleton } from "@/components/ui/skeleton";
+import { Heading } from "@/components/shared/navigation/heading";
+import { LoadingPage } from "@/components/shared/skeletons";
 
 export default function Loading() {
   return (
-    <div className="container mx-auto space-y-6">
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between pb-2">
-        <div className="space-y-1">
-          <Skeleton className="h-8 w-40" />
-          <Skeleton className="h-4 w-72" />
-        </div>
-      </div>
-      <DataTableSkeleton
-        columnCount={5}
-        rowCount={10}
-        filterCount={2}
-        withPrimaryAction
+    <LoadingPage className="container mx-auto space-y-6">
+      <Heading
+        title="Campaigns"
+        description="Manage marketing campaigns across creators and brands."
       />
-    </div>
+      <DataTableSkeleton
+        columns={[
+          { label: "Campaign", minSize: 220, twoLines: true },
+          { label: "Status", size: 124, mobileSize: 108 },
+          { label: "Next up", size: 190, hideOnMobile: true },
+          { label: "Creators", size: 170, hideOnMobile: true },
+          { label: "Last activity", size: 124, hideOnMobile: true },
+          { label: "Total", size: 136, mobileSize: 104, right: true },
+          { size: 56, hideOnMobile: true },
+        ]}
+        filters={["w-24", "w-28"]}
+        action="w-9 sm:w-32"
+      />
+    </LoadingPage>
   );
 }

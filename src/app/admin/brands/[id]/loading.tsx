@@ -1,116 +1,43 @@
+import { SectionShell } from "@/components/shared/admin/shared/section-shell";
+import { OrganizationDetailSkeleton } from "@/components/shared/organization-detail-skeleton";
+import { AddressSkeleton, FieldSkeleton } from "@/components/shared/skeletons";
+import { FieldGroup } from "@/components/ui/field";
 import { Skeleton } from "@/components/ui/skeleton";
-import { cn } from "@/lib/utils";
-
-function FieldSkeleton({
-  labelWidth,
-  className,
-}: {
-  labelWidth: string;
-  className?: string;
-}) {
-  return (
-    <div className={cn("space-y-1.5", className)}>
-      <Skeleton className={cn("h-3.5", labelWidth)} />
-      <Skeleton className="h-9 w-full" />
-    </div>
-  );
-}
-
-function OverviewSection({
-  titleWidth,
-  descLines,
-  children,
-}: {
-  titleWidth: string;
-  descLines: 1 | 2;
-  children: React.ReactNode;
-}) {
-  return (
-    <section className="@container">
-      <div className="grid grid-cols-[minmax(0,1fr)] gap-x-12 gap-y-4 @2xl:grid-cols-[260px_minmax(0,1fr)]">
-        <div className="space-y-1.5">
-          <Skeleton className={cn("h-3.5", titleWidth)} />
-          <Skeleton className="h-3.5 w-full max-w-56" />
-          {descLines === 2 && <Skeleton className="h-3.5 w-2/3 max-w-40" />}
-        </div>
-        <div className="space-y-4">{children}</div>
-      </div>
-    </section>
-  );
-}
 
 export default function Loading() {
   return (
-    <div className="container mx-auto space-y-6">
-      <div className="flex items-center gap-4">
-        <div className="min-w-0 flex-1 space-y-2">
-          <Skeleton className="h-[18px] w-48" />
-          <Skeleton className="h-3.5 w-64" />
-        </div>
-      </div>
-
-      <div className="border-b border-border">
-        <div className="flex gap-1 -mb-px">
-          <Skeleton className="h-9 w-20 rounded-md" />
-          <Skeleton className="h-9 w-20 rounded-md" />
-          <Skeleton className="h-9 w-24 rounded-md" />
-          <Skeleton className="h-9 w-28 rounded-md" />
-        </div>
-      </div>
-
-      <div className="space-y-8 pt-2">
-        <OverviewSection titleWidth="w-16" descLines={1}>
-          <FieldSkeleton labelWidth="w-10" />
-        </OverviewSection>
-
-        <div className="h-px w-full bg-border" />
-
-        <OverviewSection titleWidth="w-28" descLines={2}>
-          <div className="flex items-center justify-between gap-4 rounded-lg border bg-card/50 px-4 py-3">
-            <div className="flex items-center gap-2.5">
-              <Skeleton className="size-2 rounded-full" />
-              <Skeleton className="h-3.5 w-24" />
-            </div>
-            <Skeleton className="h-3.5 w-32" />
-          </div>
-        </OverviewSection>
-
-        <div className="h-px w-full bg-border" />
-
-        <OverviewSection titleWidth="w-28" descLines={2}>
-          <FieldSkeleton labelWidth="w-24" />
+    <OrganizationDetailSkeleton kind="brand">
+      <SectionShell
+        title="Stripe customer"
+        description="A Stripe customer record exists for this brand and is used to issue invoices."
+      >
+        <Skeleton className="h-11.5 w-full rounded-lg" />
+      </SectionShell>
+      <SectionShell
+        title="Billing address"
+        description="Where invoices will be addressed. Synced to Stripe."
+      >
+        <FieldGroup>
+          <FieldSkeleton label="Billing email" />
+          <AddressSkeleton />
+        </FieldGroup>
+      </SectionShell>
+      <div className="pb-10.5">
+        <SectionShell
+          title="Tax & invoicing"
+          description="Tax identification and how invoices are issued."
+        >
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-            <FieldSkeleton labelWidth="w-28" />
-            <FieldSkeleton labelWidth="w-32" />
-            <FieldSkeleton labelWidth="w-10" />
-            <FieldSkeleton labelWidth="w-32" />
-            <FieldSkeleton labelWidth="w-20" />
-            <FieldSkeleton labelWidth="w-16" />
+            <FieldSkeleton label="Tax ID" />
+            <FieldSkeleton label="Tax ID type" />
+            <FieldSkeleton
+              label="Currency"
+              description="Locked by the first finalized invoice."
+            />
+            <FieldSkeleton label="Payment terms (days)" />
           </div>
-        </OverviewSection>
-
-        <div className="h-px w-full bg-border" />
-
-        <OverviewSection titleWidth="w-28" descLines={2}>
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-            <FieldSkeleton labelWidth="w-14" />
-            <FieldSkeleton labelWidth="w-24" />
-            <div className="space-y-1.5">
-              <Skeleton className="h-3.5 w-16" />
-              <Skeleton className="h-9 w-full" />
-              <Skeleton className="h-3 w-40" />
-            </div>
-            <FieldSkeleton labelWidth="w-32" />
-          </div>
-          <div className="flex items-center justify-between rounded-lg border p-4">
-            <div className="space-y-1.5">
-              <Skeleton className="h-3.5 w-40" />
-              <Skeleton className="h-3.5 w-56" />
-            </div>
-            <Skeleton className="h-[18px] w-8 rounded-full" />
-          </div>
-        </OverviewSection>
+        </SectionShell>
       </div>
-    </div>
+    </OrganizationDetailSkeleton>
   );
 }
