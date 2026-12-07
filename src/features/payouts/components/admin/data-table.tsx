@@ -117,7 +117,10 @@ export function PayoutsDataTable({ data }: PayoutsDataTableProps) {
         <DataTableToolbar table={table} searchPlaceholder="Search payouts..." />
       </DataTable>
 
-      <ActionBar open={selectionCount > 0}>
+      <ActionBar
+        open={selectionCount > 0}
+        onEscapeKeyDown={() => table.resetRowSelection()}
+      >
         <ActionBarSelection>{selectionCount} selected</ActionBarSelection>
         <ActionBarGroup>
           <ActionBarItem

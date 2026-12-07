@@ -170,6 +170,35 @@ test.describe("payout release", () => {
     await expect(releaseButton(page, scenario.creator.name)).toBeEnabled();
   });
 
+  test("clears the bulk selection with Esc, after the release dialog", async ({
+    page,
+    stripe,
+  }) => {
+    const scenario = await seedPayoutScenario(stripe, {
+      invoiceStatus: "paid",
+      deliverableApproved: true,
+    });
+    await page.goto(
+      `/admin/payouts?q=${encodeURIComponent(scenario.creator.name)}`,
+    );
+    const checkbox = page.getByRole("checkbox", {
+      name: new RegExp(`^Select payout to ${scenario.creator.name} for `),
+    });
+    await checkbox.click();
+    await page
+      .getByRole("toolbar")
+      .getByRole("button", { name: "Release 1 payout" })
+      .click();
+    await expect(page.getByRole("alertdialog")).toBeVisible();
+
+    await page.keyboard.press("Escape");
+    await expect(page.getByRole("alertdialog")).toHaveCount(0);
+    await expect(checkbox).toBeChecked();
+
+    await page.keyboard.press("Escape");
+    await expect(checkbox).not.toBeChecked();
+  });
+
   test("releases an eligible payout and records the transfer", async ({
     page,
     stripe,
