@@ -2,10 +2,11 @@ import { SectionShell } from "@/components/shared/admin/shared/section-shell";
 import {
   EntityHeaderSkeleton,
   FieldSkeleton,
+  LoadingPage,
+  TabsSkeleton,
 } from "@/components/shared/skeletons";
 import { FieldGroup } from "@/components/ui/field";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
 export function OrganizationDetailSkeleton({
   children,
@@ -15,22 +16,24 @@ export function OrganizationDetailSkeleton({
   children: React.ReactNode;
 }) {
   return (
-    <div className="container mx-auto space-y-6">
+    <LoadingPage className="container mx-auto space-y-6">
       <EntityHeaderSkeleton
         status={kind === "creator"}
         phoneLines={kind === "brand" ? 1 : 0}
       />
-      <Tabs value="overview" className="w-full space-y-6">
-        <div className="border-b border-border">
-          <TabsList className="justify-start -mb-px" variant="line">
-            <TabsTrigger value="overview">Overview</TabsTrigger>
-            <TabsTrigger value="people">
-              People
-              {kind === "brand" && <Skeleton className="h-4 w-5" />}
-            </TabsTrigger>
-            <TabsTrigger value="campaigns">Campaigns</TabsTrigger>
-          </TabsList>
-        </div>
+      <div className="flex flex-col gap-2 space-y-6">
+        <TabsSkeleton
+          tabs={{
+            overview: "Overview",
+            people: (
+              <>
+                People
+                {kind === "brand" && <Skeleton className="h-4 w-5" />}
+              </>
+            ),
+            campaigns: "Campaigns",
+          }}
+        />
         <div className="space-y-10">
           <SectionShell
             title="Details"
@@ -57,7 +60,7 @@ export function OrganizationDetailSkeleton({
             <Skeleton className="h-21 w-full" />
           </SectionShell>
         </div>
-      </Tabs>
-    </div>
+      </div>
+    </LoadingPage>
   );
 }

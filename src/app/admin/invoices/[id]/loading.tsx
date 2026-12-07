@@ -2,12 +2,13 @@ import { DetailRow } from "@/components/shared/admin/shared/detail-row";
 import { SectionShell } from "@/components/shared/admin/shared/section-shell";
 import {
   EntityHeaderSkeleton,
+  LoadingPage,
   TextSkeleton,
 } from "@/components/shared/skeletons";
 
 export default function Loading() {
   return (
-    <div className="container mx-auto space-y-6">
+    <LoadingPage className="container mx-auto space-y-6">
       <EntityHeaderSkeleton status action="w-32" phoneLines={2} />
       <SectionShell title="Invoice" description="Campaign">
         <dl className="divide-y divide-border text-sm">
@@ -44,6 +45,6 @@ export default function Loading() {
           ))}
         </div>
       </SectionShell>
-    </div>
+    </LoadingPage>
   );
 }
