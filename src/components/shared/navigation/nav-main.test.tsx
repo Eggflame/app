@@ -1,5 +1,5 @@
 import { FileText, HandCoins, Home } from "lucide-react";
-import type * as React from "react";
+import * as React from "react";
 import { isValidElement } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -23,9 +23,10 @@ vi.mock("@/components/ui/sidebar", () => ({
   SidebarGroup: ({ children }: { children: React.ReactNode }) => (
     <div>{children}</div>
   ),
-  SidebarMenu: ({ children }: { children: React.ReactNode }) => (
-    <ul>{children}</ul>
+  SidebarGroupLabel: (props: React.ComponentProps<"div">) => (
+    <div data-label {...props} />
   ),
+  SidebarMenu: (props: React.ComponentProps<"ul">) => <ul {...props} />,
   SidebarMenuItem: ({ children }: { children: React.ReactNode }) => (
     <li>{children}</li>
   ),
@@ -42,20 +43,29 @@ interface LinkProps {
   children?: React.ReactNode;
 }
 
-function collectLinks(node: React.ReactNode): LinkProps[] {
+function collect<P extends { children?: React.ReactNode }>(
+  node: React.ReactNode,
+  matches: (element: React.ReactElement<P>) => boolean,
+): React.ReactElement<P>[] {
   if (!node) return [];
-  if (Array.isArray(node)) return node.flatMap(collectLinks);
-  if (!isValidElement<LinkProps>(node)) return [];
-
-  const found: LinkProps[] = [];
-  if (typeof node.props.href === "string") {
-    found.push(node.props);
-  }
-  if (node.props.children) {
-    found.push(...collectLinks(node.props.children));
-  }
-  return found;
+  if (Array.isArray(node))
+    return node.flatMap((child) => collect(child, matches));
+  if (!isValidElement<P>(node)) return [];
+  const resolved =
+    typeof node.type === "function" && node.type !== React.Fragment
+      ? (node.type as (props: P) => React.ReactNode)(node.props)
+      : null;
+  if (resolved) return collect(resolved, matches);
+  return [
+    ...(matches(node) ? [node] : []),
+    ...collect(node.props.children, matches),
+  ];
 }
+
+const collectLinks = (node: React.ReactNode): LinkProps[] =>
+  collect<LinkProps>(node, (el) => typeof el.props.href === "string").map(
+    (el) => el.props,
+  );
 
 describe("NavMain", () => {
   beforeEach(() => {
@@ -64,10 +74,15 @@ describe("NavMain", () => {
 
   it("closes the mobile sidebar when a nav link is clicked", () => {
     const tree = NavMain({
-      items: [
-        { title: "Home", url: "/creator", icon: Home },
-        { title: "Invoices", url: "/admin/invoices", icon: FileText },
-        { title: "Payouts", url: "/admin/payouts", icon: HandCoins },
+      groups: [
+        { items: [{ title: "Home", url: "/creator", icon: Home }] },
+        {
+          title: "Money",
+          items: [
+            { title: "Invoices", url: "/admin/invoices", icon: FileText },
+            { title: "Payouts", url: "/admin/payouts", icon: HandCoins },
+          ],
+        },
       ],
     });
 
@@ -87,5 +102,39 @@ describe("NavMain", () => {
     expect(setOpenMobile).toHaveBeenNthCalledWith(1, false);
     expect(setOpenMobile).toHaveBeenNthCalledWith(2, false);
     expect(setOpenMobile).toHaveBeenNthCalledWith(3, false);
+  });
+
+  it("renders a titled group as a list named by its title", () => {
+    const tree = NavMain({
+      groups: [
+        { items: [{ title: "Home", url: "/admin", icon: Home }] },
+        {
+          title: "Money",
+          items: [
+            { title: "Invoices", url: "/admin/invoices", icon: FileText },
+            { title: "Payouts", url: "/admin/payouts", icon: HandCoins },
+          ],
+        },
+      ],
+    });
+
+    type ListProps = React.ComponentProps<"ul">;
+    const lists = collect<ListProps>(tree, (el) => el.type === "ul");
+    expect(
+      lists.map((list) => [
+        list.props["aria-label"],
+        collectLinks(list).map((link) => link.href),
+      ]),
+    ).toEqual([
+      [undefined, ["/admin"]],
+      ["Money", ["/admin/invoices", "/admin/payouts"]],
+    ]);
+
+    type LabelProps = React.ComponentProps<"div"> & { "data-label"?: boolean };
+    const titles = collect<LabelProps>(tree, (el) => !!el.props["data-label"]);
+    expect(titles.map((title) => title.props.children)).toEqual(["Money"]);
+    for (const title of titles) {
+      expect(title.props["aria-hidden"]).toBe(true);
+    }
   });
 });
