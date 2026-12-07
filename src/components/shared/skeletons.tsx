@@ -20,32 +20,6 @@ export function LoadingPage({
   );
 }
 
-export function TabsSkeleton({
-  tabs,
-}: {
-  tabs: Record<string, React.ReactNode>;
-}) {
-  return (
-    <div className="border-b border-border">
-      <div className="-mb-px inline-flex h-9 w-fit items-center gap-1 p-[3px]">
-        {Object.entries(tabs).map(([name, tab], index) => (
-          <span
-            key={name}
-            className={cn(
-              "relative inline-flex h-[calc(100%-1px)] flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-md border border-transparent px-2 py-1 text-sm font-medium",
-              index === 0
-                ? "text-foreground after:absolute after:inset-x-0 after:bottom-[-5px] after:h-0.5 after:bg-foreground"
-                : "text-foreground/60 dark:text-muted-foreground",
-            )}
-          >
-            {tab}
-          </span>
-        ))}
-      </div>
-    </div>
-  );
-}
-
 export function TextSkeleton({
   className = "text-sm",
   width,
