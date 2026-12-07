@@ -85,12 +85,34 @@ export function createPayoutColumns({
       header: ({ column }) => (
         <DataTableColumnHeader column={column} label="Creator" />
       ),
-      cell: ({ row }) => (
-        <IdentityCell
-          primary={row.original.creatorName}
-          secondary={row.original.brief}
-        />
-      ),
+      cell: ({ row }) => {
+        const phrase = statusPhrase(row.original);
+        return (
+          <IdentityCell
+            primary={row.original.creatorName}
+            secondary={
+              <>
+                {row.original.brief && (
+                  <span className="block truncate" title={row.original.brief}>
+                    {row.original.brief}
+                  </span>
+                )}
+                <span
+                  className={cn(
+                    "block whitespace-normal @min-[40rem]:hidden",
+                    statusToneClass(phrase.tone),
+                  )}
+                >
+                  {phrase.label}
+                </span>
+              </>
+            }
+            secondaryClassName={cn(
+              !row.original.brief && "@min-[40rem]:hidden",
+            )}
+          />
+        );
+      },
       enableHiding: false,
       minSize: 200,
     },
@@ -125,6 +147,7 @@ export function createPayoutColumns({
       },
       sortFn: (a, b) => releaseRank(a.original) - releaseRank(b.original),
       size: 200,
+      meta: { hideOnMobile: true },
     },
     {
       id: "actions",

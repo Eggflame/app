@@ -302,6 +302,8 @@ function PercentInput({
   );
 }
 
+const STACKED_ROW = "max-sm:grid max-sm:grid-cols-[minmax(0,1fr)_auto]";
+
 function Th({
   children,
   align = "left",
@@ -408,14 +410,14 @@ export function CampaignLineItemsTableEditable<T extends FieldValues>(
 
   return (
     <div className="relative overflow-x-auto rounded-lg border">
-      <table className="w-full min-w-[600px] table-fixed border-collapse text-sm">
+      <table className="w-full table-fixed border-collapse text-sm max-sm:block sm:min-w-[560px]">
         <colgroup>
-          <col className="w-[36%]" />
+          <col className="w-[32%]" />
           <col />
-          <col className="w-[216px]" />
+          <col className="w-[228px]" />
           <col className="w-11" />
         </colgroup>
-        <thead className="border-b caps text-muted-foreground">
+        <thead className="border-b caps text-muted-foreground max-sm:sr-only">
           <tr>
             <Th required>Creator</Th>
             <Th>Deliverable</Th>
@@ -427,14 +429,14 @@ export function CampaignLineItemsTableEditable<T extends FieldValues>(
             </th>
           </tr>
         </thead>
-        <tbody>
+        <tbody className="max-sm:block">
           {fields.map((row, index) => {
             const amount = Number(lineItemsValue[index]?.amount) || 0;
             const creator =
               creators.find((c) => c.id === lineItemsValue[index]?.creatorId) ??
               null;
             return (
-              <tr key={row.id}>
+              <tr key={row.id} className={STACKED_ROW}>
                 <td className="px-3 py-2 align-top">
                   <CreatorCombobox
                     control={control}
@@ -442,7 +444,7 @@ export function CampaignLineItemsTableEditable<T extends FieldValues>(
                     creators={creators}
                   />
                 </td>
-                <td className="px-3 py-2 align-top">
+                <td className="px-3 py-2 align-top max-sm:col-span-2">
                   <Controller
                     control={control}
                     name={`lineItems.${index}.description`}
@@ -456,7 +458,7 @@ export function CampaignLineItemsTableEditable<T extends FieldValues>(
                     )}
                   />
                 </td>
-                <td className="px-3 py-2 align-top">
+                <td className="px-3 py-2 align-top max-sm:col-span-2">
                   <div className="flex flex-col items-end gap-1">
                     <MoneyInputController
                       control={control}
@@ -472,7 +474,7 @@ export function CampaignLineItemsTableEditable<T extends FieldValues>(
                     />
                   </div>
                 </td>
-                <td className="py-2 pr-2 align-top">
+                <td className="py-2 pr-2 align-top max-sm:col-start-2 max-sm:row-start-1">
                   <Button
                     type="button"
                     variant="ghost"
@@ -489,8 +491,8 @@ export function CampaignLineItemsTableEditable<T extends FieldValues>(
               </tr>
             );
           })}
-          <tr>
-            <td colSpan={4} className="px-3 pt-1 pb-2">
+          <tr className="max-sm:block">
+            <td colSpan={4} className="px-3 pt-1 pb-2 max-sm:block">
               <Button
                 ref={addLineRef}
                 type="button"
@@ -507,8 +509,8 @@ export function CampaignLineItemsTableEditable<T extends FieldValues>(
             </td>
           </tr>
         </tbody>
-        <tfoot className="border-t">
-          <tr>
+        <tfoot className="border-t max-sm:block">
+          <tr className={STACKED_ROW}>
             <td
               colSpan={2}
               className="px-3 pt-2 pb-1 text-right text-muted-foreground"
@@ -532,16 +534,16 @@ export function CampaignLineItemsTableEditable<T extends FieldValues>(
                   aria-label="Platform fee amount"
                   currencySymbol={currencySymbol}
                   className={cn(
-                    "w-27 shrink-0 [&_input]:flex-1",
+                    "w-30 shrink-0 [&_input]:flex-1",
                     FEE_BOX_DISABLED,
                   )}
                   disabled={feeDisabled.amount}
                 />
               </div>
             </td>
-            <td />
+            <td className="max-sm:hidden" />
           </tr>
-          <tr>
+          <tr className={STACKED_ROW}>
             <td
               colSpan={2}
               className="px-3 pt-1 pb-1 text-right text-muted-foreground"
@@ -553,10 +555,10 @@ export function CampaignLineItemsTableEditable<T extends FieldValues>(
               currency={campaignCurrency}
               className="pt-1 pb-1 text-muted-foreground"
             />
-            <td />
+            <td className="max-sm:hidden" />
           </tr>
           {brandVatTreatment === "nl_vat" && (
-            <tr>
+            <tr className={STACKED_ROW}>
               <td
                 colSpan={2}
                 className="px-3 pt-1 pb-3 text-right text-muted-foreground"
@@ -568,10 +570,10 @@ export function CampaignLineItemsTableEditable<T extends FieldValues>(
                 currency={campaignCurrency}
                 className="pt-1 pb-3 text-muted-foreground"
               />
-              <td />
+              <td className="max-sm:hidden" />
             </tr>
           )}
-          <tr className="border-t">
+          <tr className={cn("border-t", STACKED_ROW)}>
             <td colSpan={2} className="px-3 py-3 text-right font-medium">
               Total
             </td>
@@ -580,7 +582,7 @@ export function CampaignLineItemsTableEditable<T extends FieldValues>(
               currency={campaignCurrency}
               className="py-3 text-base font-semibold"
             />
-            <td />
+            <td className="max-sm:hidden" />
           </tr>
         </tfoot>
       </table>

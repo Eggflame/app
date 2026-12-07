@@ -66,6 +66,8 @@ import {
   platformFeeCents,
 } from "@/features/campaigns/platform-fee";
 import {
+  amountLimitMessage,
+  amountSchema,
   campaignDateSchema,
   createCampaignSchema,
   paymentTermsDaysSchema,
@@ -114,7 +116,7 @@ export interface CampaignCreateCreator {
   channels: { platform: ChannelPlatform }[];
 }
 
-const formSchema = createCampaignSchema.extend({
+const formSchema = createCampaignSchema.safeExtend({
   brandId: z.string().min(1, "Brand is required"),
   brief: z.string(),
   internalNotes: z.string(),
@@ -127,7 +129,7 @@ const formSchema = createCampaignSchema.extend({
   lineItems: z.array(
     z.object({
       description: z.string(),
-      amount: z.number(),
+      amount: amountSchema,
       creatorId: z.string(),
     }),
   ),
@@ -265,10 +267,21 @@ export function CampaignCreatePage({
   );
   const activateReady =
     draftReady && hasLineItems && allLineItemsValid && totalCents > 0;
+  const amountProblem = amountLimitMessage(
+    {
+      lineItems: lineItemsValue,
+      platformFeeAmount: platformFeeValue,
+      platformFeePercent,
+    },
+    brandVatTreatment,
+  );
   const ready =
-    (status === "active" ? activateReady : draftReady) && !brandBlocked;
+    (status === "active" ? activateReady : draftReady) &&
+    !brandBlocked &&
+    !amountProblem;
 
   const readinessMessage = (() => {
+    if (amountProblem) return amountProblem;
     if (brandBlocked) return "Resolve the brand's billing setup to continue.";
     if (status !== "active") {
       return draftReady

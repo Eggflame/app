@@ -105,9 +105,9 @@ test.describe("self-billed invoices", () => {
 
     await page.reload();
     await expect(
-      tabPanel(page, "payouts").getByText("Released · self-billed", {
-        exact: true,
-      }),
+      tabPanel(page, "payouts")
+        .getByText("Released · self-billed", { exact: true })
+        .filter({ visible: true }),
     ).toBeVisible();
   });
 

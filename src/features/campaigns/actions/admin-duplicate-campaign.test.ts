@@ -88,6 +88,63 @@ describe("adminDuplicateCampaignAction", () => {
     expect(ensureDraftInvoice).not.toHaveBeenCalled();
   });
 
+  it("duplicating a campaign with an amount above the limit is refused", async () => {
+    resolve(
+      db.campaign.findUnique,
+      sourceCampaign({
+        lineItems: [
+          {
+            id: "li_1",
+            description: "Reel",
+            amount: 100_000_000,
+            creatorId: "crt_1",
+          },
+        ],
+      }),
+    );
+
+    const result = await adminDuplicateCampaignAction({ id: "cmp_1" });
+
+    expect(result).toEqual({
+      serverError: "Line 1 amount can be at most 999,999.99",
+    });
+    expect(db.campaign.create).not.toHaveBeenCalled();
+    expect(ensureDraftInvoice).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    [
+      "the invoice total with brand VAT",
+      {
+        brand: { stripeCustomerId: "cus_1", billingAddress: { country: "NL" } },
+        lineItems: [
+          {
+            id: "li_1",
+            description: "Reel",
+            amount: 90_000_000,
+            creatorId: "crt_1",
+          },
+        ],
+      },
+      "Invoice total can be at most 999,999.99",
+    ],
+    [
+      "a stored fee that no longer matches its percentage",
+      { platformFeeAmount: 100_000_000, platformFeePercent: 25 },
+      "Platform fee can be at most 999,999.99",
+    ],
+  ])(
+    "refuses a duplicate over the limit through %s, before creating anything",
+    async (_name, overrides, message) => {
+      resolve(db.campaign.findUnique, sourceCampaign(overrides));
+
+      const result = await adminDuplicateCampaignAction({ id: "cmp_1" });
+
+      expect(result).toEqual({ serverError: message });
+      expect(db.campaign.create).not.toHaveBeenCalled();
+    },
+  );
+
   it("creates a draft copy with a suffixed name, the line items, fee and brief", async () => {
     await adminDuplicateCampaignAction({ id: "cmp_1" });
 

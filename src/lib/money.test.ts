@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { toCents, toMajor } from "./money";
+import { MAX_AMOUNT_CENTS, toCents, toMajor } from "./money";
 
 describe("toCents", () => {
   it("converts whole and simple decimal major units", () => {
@@ -111,5 +111,13 @@ describe("round-trips", () => {
     expect(toMajor(toCents(12.345))).toBe(12.35);
     expect(toMajor(toCents(1.005))).toBe(1);
     expect(toMajor(toCents(12.3449))).toBe(12.34);
+  });
+});
+
+describe("amount limit", () => {
+  it("cents round-trip unchanged at the limit via toCents and toMajor", () => {
+    expect(MAX_AMOUNT_CENTS).toBe(99_999_999);
+    expect(toMajor(MAX_AMOUNT_CENTS)).toBe(999_999.99);
+    expect(toCents(toMajor(MAX_AMOUNT_CENTS))).toBe(MAX_AMOUNT_CENTS);
   });
 });
