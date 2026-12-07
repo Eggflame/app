@@ -183,6 +183,7 @@ export function CampaignTargetDateField() {
               </FieldLabel>
               <DatePicker
                 id="campaign-target-date"
+                label="Target go-live date"
                 clearable
                 value={field.value}
                 onChange={field.onChange}

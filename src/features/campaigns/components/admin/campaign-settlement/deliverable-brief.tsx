@@ -160,6 +160,7 @@ function BriefEditor({
                 </FieldLabel>
                 <DatePicker
                   id="deliverable-deadline"
+                  label="Deadline"
                   clearable
                   value={field.value}
                   onChange={field.onChange}

@@ -83,7 +83,7 @@ test.describe("date picker", () => {
     expect(await readDeadline()).toBeNull();
   });
 
-  test("a typed date is saved, text that is not a date keeps the last date, and a calendar pick replaces it", async ({
+  test("a typed date is saved, text that is not a date blocks Save, and a calendar pick replaces it", async ({
     page,
     stripe,
   }) => {
@@ -116,25 +116,72 @@ test.describe("date picker", () => {
       "2027-12-07T00:00:00.000Z",
     );
 
-    await input.fill("nope");
-    await input.blur();
-    await expect(input).toHaveAttribute("aria-invalid", "true");
-    await expect(input).toHaveValue("nope");
+    for (const text of ["31 Feb 2026", "12/17/26"]) {
+      await input.fill(text);
+      await input.blur();
+      await expect(input).toHaveValue(text);
+      await expect(input).toHaveAttribute("aria-invalid", "true");
+      await expect(main.getByRole("alert")).toHaveText("Enter a valid date");
+      await expect(save).toBeDisabled();
+    }
 
     await main.getByRole("button", { name: "Open calendar" }).click();
-    const dialog = page.getByRole("dialog");
-    await expect(
-      dialog.getByRole("button", { name: /December 7th, 2027/ }),
-    ).toHaveAttribute("data-selected", "true");
-    await dialog.getByRole("button", { name: /December 8th, 2027/ }).click();
+    const dialog = page.getByRole("dialog", { name: "Choose Deadline" });
+    await dialog.locator('[data-day$="-15"] button').first().click();
     await expect(dialog).toBeHidden();
-    await expect(input).toHaveValue("Dec 8, 2027");
+    await expect(input).toHaveValue(/ 15, \d{4}$/);
     await expect(input).not.toHaveAttribute("aria-invalid", "true");
+    await expect(main.getByRole("alert")).toBeHidden();
     await expect(input).toBeFocused();
+    await input.fill("8 dec 2027");
+    await input.blur();
     await clickAndAwaitServerAction(page, save);
     expect((await readDeadline())?.toISOString()).toBe(
       "2027-12-08T00:00:00.000Z",
     );
+  });
+
+  test("picking the day the field already holds replaces typed text", async ({
+    page,
+  }) => {
+    await page.goto("/admin/campaigns/new");
+    const main = page.getByRole("main");
+    const input = main.getByRole("textbox", {
+      name: "Target go-live date",
+      exact: true,
+    });
+    const today = new Date();
+    await input.fill(dateInputValue(today));
+    await input.blur();
+    const shown = await input.inputValue();
+
+    await input.fill("nope");
+    await main.getByRole("button", { name: "Open calendar" }).click();
+    const dialog = page.getByRole("dialog");
+    await dialog.getByRole("button", { name: /^Today/ }).click();
+    await expect(dialog).toBeHidden();
+    await expect(input).toHaveValue(shown);
+  });
+
+  test("emptying the field and pressing Tab keeps focus in the field", async ({
+    page,
+  }) => {
+    await page.goto("/admin/campaigns/new");
+    const main = page.getByRole("main");
+    const input = main.getByRole("textbox", {
+      name: "Target go-live date",
+      exact: true,
+    });
+    await input.fill("2026-12-17");
+    await input.blur();
+    await input.focus();
+    await input.press("ControlOrMeta+a");
+    await input.press("Backspace");
+    await input.press("Tab");
+    await expect(
+      main.getByRole("button", { name: "Open calendar" }),
+    ).toBeFocused();
+    await expect(input).toHaveValue("");
   });
 
   test("a click outside the open calendar keeps focus where the click landed, and unchanged text is not read again", async ({

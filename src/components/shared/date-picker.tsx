@@ -22,7 +22,9 @@ import { parseTypedDate, toDateValue } from "./date-text";
 
 interface DatePickerProps {
   id: string;
-  /** A `yyyy-MM-dd` string, or `""` for no date. The same value a native date input holds. */
+  /** The field label, which names the calendar dialog. */
+  label: string;
+  /** A `yyyy-MM-dd` string, `""` for no date, or typed text that is not a date, for the form to reject. */
   value: string;
   onChange: (value: string) => void;
   onBlur?: () => void;
@@ -35,6 +37,7 @@ interface DatePickerProps {
 /** The one date field: a text input with a calendar button that opens the themed calendar. */
 export function DatePicker({
   id,
+  label,
   value,
   onChange,
   onBlur,
@@ -45,19 +48,18 @@ export function DatePicker({
 }: DatePickerProps) {
   const [open, setOpen] = useState(false);
   const [draft, setDraft] = useState<string | null>(null);
-  const [unreadable, setUnreadable] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
   const contentRef = useRef<HTMLDivElement>(null);
   const closedFromOutside = useRef(false);
   const locale = useClientLocale();
   const parsed = parseISO(value);
-  const date = isValid(parsed) ? parsed : undefined;
-  const shown = date ? formatDate(date, { locale }) : "";
-  const showClear = clearable && value !== "";
+  const date =
+    /^\d{4}-\d{2}-\d{2}$/.test(value) && isValid(parsed) ? parsed : undefined;
+  const shown = date ? formatDate(date, { locale }) : value;
+  const showClear = clearable && (draft ?? value).trim() !== "";
 
   function set(next: string) {
     setDraft(null);
-    setUnreadable(false);
     onChange(next);
   }
 
@@ -65,12 +67,9 @@ export function DatePicker({
     if (draft === null) return;
     if (draft === shown || (draft.trim() === "" && !clearable)) {
       setDraft(null);
-      setUnreadable(false);
       return;
     }
-    const typed = parseTypedDate(draft, locale);
-    if (typed === null) setUnreadable(true);
-    else set(typed);
+    set(parseTypedDate(draft, locale) ?? draft);
   }
 
   function handleKeyDown(event: KeyboardEvent<HTMLInputElement>) {
@@ -104,7 +103,7 @@ export function DatePicker({
               type="text"
               autoComplete="off"
               placeholder={placeholder}
-              aria-invalid={ariaInvalid || unreadable || undefined}
+              aria-invalid={ariaInvalid}
               className="tabular-nums"
               value={draft ?? shown}
               onChange={(event) => setDraft(event.target.value)}
@@ -135,6 +134,7 @@ export function DatePicker({
         <PopoverContent
           ref={contentRef}
           align="start"
+          aria-label={`Choose ${label}`}
           className="w-auto p-0"
           onInteractOutside={() => {
             closedFromOutside.current = true;
@@ -149,11 +149,12 @@ export function DatePicker({
         >
           <Calendar
             mode="single"
+            required
             autoFocus
             selected={date}
             defaultMonth={date}
             onSelect={(selected) => {
-              if (selected) set(toDateValue(selected));
+              set(toDateValue(selected));
               setOpen(false);
             }}
           />

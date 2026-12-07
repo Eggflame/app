@@ -581,7 +581,8 @@ old "always-open editor with conditional Save/Cancel" pattern is retired.
 - **Date field:** every date field is the shared `DatePicker`
   (`src/components/shared/date-picker.tsx`), never a native date input. It is
   a 32px text input in an `InputGroup` that shows the date through
-  `formatDate` and reads a typed date on blur or Enter. A calendar button at
+  `formatDate` and reads a typed date on blur or Enter. Text that is not a
+  date stays in the field and the form rejects it. A calendar button at
   the end of the input opens the calendar, after a clear button when the field
   is optional. The calendar spends
   colour on two things only: the chosen day is filled with `primary`, and

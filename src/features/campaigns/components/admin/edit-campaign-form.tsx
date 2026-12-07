@@ -325,6 +325,7 @@ export function EditCampaignForm({
                     </FieldLabel>
                     <DatePicker
                       id="targetDate"
+                      label="Target go-live date"
                       className="max-w-48"
                       clearable
                       value={field.value ?? ""}

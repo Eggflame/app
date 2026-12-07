@@ -4,7 +4,13 @@ import { DatePicker } from "./date-picker";
 
 function render(props: Partial<Parameters<typeof DatePicker>[0]>) {
   return renderToString(
-    <DatePicker id="deadline" value="" onChange={() => {}} {...props} />,
+    <DatePicker
+      id="deadline"
+      label="Deadline"
+      value=""
+      onChange={() => {}}
+      {...props}
+    />,
   );
 }
 
@@ -27,8 +33,10 @@ describe("DatePicker", () => {
     );
   });
 
-  it("shows the placeholder for a value that is not a date", () => {
-    expect(input(render({ value: "nope" }))).toContain('value=""');
+  it("shows a value that is not a date as it was typed", () => {
+    for (const value of ["nope", "2026-02-31", "2026"]) {
+      expect(input(render({ value }))).toContain(`value="${value}"`);
+    }
   });
 
   it("is a text input that carries the field id, not a native date input", () => {
