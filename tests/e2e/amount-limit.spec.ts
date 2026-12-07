@@ -56,6 +56,31 @@ async function clippedAmounts(page: Page, scrollTables: boolean) {
   );
 }
 
+async function seedTwoReleasablePayouts(stripe: FakeStripeClient) {
+  const { brand, creator, campaign } = await seedPayoutScenario(stripe, {
+    amountCents: AMOUNT_CENTS,
+    invoiceStatus: "paid",
+    deliverableApproved: true,
+  });
+  const second = await seedCampaign(brand.brandId, [
+    { creatorId: creator.creatorId, amountCents: AMOUNT_CENTS },
+  ]);
+  const lineItemId = second.lineItemIds[0];
+  const campaignId = campaign.campaignId;
+  await prisma.campaignLineItem.update({
+    where: { id: lineItemId },
+    data: { campaignId },
+  });
+  await prisma.deliverable.update({
+    where: { lineItemId },
+    data: { status: "approved" },
+  });
+  await prisma.payout.create({
+    data: { campaignId, lineItemId, currency: campaign.currency },
+  });
+  return `/admin/campaigns/${campaignId}?tab=payouts`;
+}
+
 async function seedLargestAmounts(stripe: FakeStripeClient) {
   const scenario = await seedPayoutScenario(stripe, {
     amountCents: AMOUNT_CENTS,
@@ -151,14 +176,21 @@ test("the payouts tab and line items fit a 375 screen", async ({
   stripe,
 }) => {
   const { draft, routes } = await seedLargestAmounts(stripe);
+  const bulkPayouts = await seedTwoReleasablePayouts(stripe);
   await page.setViewportSize({ width: 375, height: 800 });
   const targets = [
+    bulkPayouts,
     routes.find(([route]) => route.endsWith("?tab=payouts"))?.[0] ?? "",
     `/admin/campaigns/${draft.campaignId}`,
   ];
   for (const route of targets) {
     await page.goto(route);
     await expect(page.locator("main table:visible").first()).toBeVisible();
+    if (route === bulkPayouts) {
+      await expect(
+        page.getByRole("checkbox", { name: "Select all releasable payouts" }),
+      ).toBeVisible();
+    }
     const scrolling = await page.evaluate(() =>
       [...document.querySelectorAll("main table")]
         .filter((table) => table.getClientRects().length > 0)

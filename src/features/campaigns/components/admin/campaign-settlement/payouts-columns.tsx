@@ -82,7 +82,19 @@ export function createPayoutColumns({
       header: ({ column }) => (
         <DataTableColumnHeader column={column} label="Creator" />
       ),
-      cell: ({ row }) => <IdentityCell primary={row.original.creatorName} />,
+      cell: ({ row }) => {
+        const phrase = statusPhrase(row.original);
+        return (
+          <IdentityCell
+            primary={row.original.creatorName}
+            secondary={phrase.label}
+            secondaryClassName={cn(
+              "whitespace-normal @min-[40rem]:hidden",
+              statusToneClass(phrase.tone),
+            )}
+          />
+        );
+      },
       enableHiding: false,
       minSize: 200,
     },
@@ -117,7 +129,7 @@ export function createPayoutColumns({
       },
       sortFn: (a, b) => releaseRank(a.original) - releaseRank(b.original),
       size: 200,
-      meta: { mobileSize: 88 },
+      meta: { hideOnMobile: true },
     },
     {
       id: "actions",
