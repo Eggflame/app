@@ -72,7 +72,7 @@ type BrandWithOrg = {
   organization: { name: string };
 };
 
-const schema = updateCampaignSchema.extend({
+const schema = updateCampaignSchema.safeExtend({
   brandId: z.string(),
   id: z.string(),
   paymentTermsDays: paymentTermsDaysSchema.nullable(),

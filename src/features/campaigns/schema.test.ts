@@ -299,3 +299,35 @@ describe("targetDate", () => {
     ).toBe(false);
   });
 });
+
+describe("amount limit", () => {
+  const line = (amount: number) => ({ creatorId: "cre_1", amount });
+  const parse = (data: object) => [
+    createCampaignSchema.safeParse({ name: "Spring", ...data }).success,
+    updateCampaignSchema.safeParse(data).success,
+  ];
+
+  it("an amount above the limit is rejected in the schema", () => {
+    expect(parse({ lineItems: [line(1_000_000)] })).toEqual([false, false]);
+    expect(parse({ platformFeeAmount: 1_000_000 })).toEqual([false, false]);
+  });
+
+  it("the limit itself is accepted", () => {
+    expect(
+      parse({
+        lineItems: [line(999_999.99)],
+        platformFeeAmount: 999_999.99,
+      }),
+    ).toEqual([true, true]);
+  });
+
+  it("a fee derived from a percentage may exceed the limit", () => {
+    expect(
+      parse({
+        lineItems: [line(999_999.99), line(999_999.99)],
+        platformFeePercent: 100,
+        platformFeeAmount: 1_999_999.98,
+      }),
+    ).toEqual([true, true]);
+  });
+});

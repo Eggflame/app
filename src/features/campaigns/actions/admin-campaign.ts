@@ -97,7 +97,7 @@ async function removeInvoiceOfFailedCreate(campaignId: string) {
 }
 
 export const adminCreateCampaignAction = adminActionClient
-  .inputSchema(createCampaignSchema.extend({ brandId: z.string() }))
+  .inputSchema(createCampaignSchema.safeExtend({ brandId: z.string() }))
   .action(async ({ parsedInput }) => {
     const { brandId, ...input } = parsedInput;
     const data = withPlatformFeeFromPercent(input);

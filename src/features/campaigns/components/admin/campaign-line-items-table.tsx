@@ -408,11 +408,11 @@ export function CampaignLineItemsTableEditable<T extends FieldValues>(
 
   return (
     <div className="relative overflow-x-auto rounded-lg border">
-      <table className="w-full min-w-[600px] table-fixed border-collapse text-sm">
+      <table className="w-full min-w-[560px] table-fixed border-collapse text-sm">
         <colgroup>
-          <col className="w-[36%]" />
+          <col className="w-[32%]" />
           <col />
-          <col className="w-[216px]" />
+          <col className="w-[228px]" />
           <col className="w-11" />
         </colgroup>
         <thead className="border-b caps text-muted-foreground">
@@ -532,7 +532,7 @@ export function CampaignLineItemsTableEditable<T extends FieldValues>(
                   aria-label="Platform fee amount"
                   currencySymbol={currencySymbol}
                   className={cn(
-                    "w-27 shrink-0 [&_input]:flex-1",
+                    "w-30 shrink-0 [&_input]:flex-1",
                     FEE_BOX_DISABLED,
                   )}
                   disabled={feeDisabled.amount}

@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { MAX_AMOUNT_CENTS, toMajor } from "@/lib/money";
 import { NAME_MAX_LENGTH, NAME_TOO_LONG_MESSAGE } from "@/lib/name-length";
 
 export const CAMPAIGN_STATUSES = [
@@ -10,9 +11,31 @@ export const CAMPAIGN_STATUSES = [
 
 export const campaignStatusSchema = z.enum(CAMPAIGN_STATUSES);
 
+const MAX_AMOUNT = toMajor(MAX_AMOUNT_CENTS);
+const MAX_AMOUNT_MESSAGE = "Amount can be at most 999,999.99";
+
+export const amountSchema = z.number().max(MAX_AMOUNT, MAX_AMOUNT_MESSAGE);
+
+function limitFlatPlatformFee(
+  data: {
+    platformFeeAmount?: number;
+    platformFeePercent?: number | null;
+  },
+  ctx: z.RefinementCtx,
+) {
+  if (typeof data.platformFeePercent === "number") return;
+  if ((data.platformFeeAmount ?? 0) > MAX_AMOUNT) {
+    ctx.addIssue({
+      code: "custom",
+      path: ["platformFeeAmount"],
+      message: MAX_AMOUNT_MESSAGE,
+    });
+  }
+}
+
 export const createLineItemSchema = z.object({
   description: z.string().optional(),
-  amount: z.number().min(0.01, "Amount must be at least 0.01"),
+  amount: amountSchema.min(0.01, "Amount must be at least 0.01"),
   creatorId: z.string().min(1, "Creator is required"),
 });
 
@@ -58,46 +81,50 @@ export const getCampaignsSchema = z.object({
   expand: z.array(z.enum(["brand"])).optional(),
 });
 
-export const createCampaignSchema = z.object({
-  name: z
-    .string()
-    .min(1, "Name is required")
-    .max(NAME_MAX_LENGTH, NAME_TOO_LONG_MESSAGE),
-  brief: z.string().max(50_000).optional(),
-  internalNotes: z.string().max(50_000).optional(),
-  referenceId: z.string().optional(),
-  status: campaignStatusSchema.optional(),
-  lineItems: z.array(createLineItemSchema).optional(),
-  platformFeeAmount: z.number().min(0, "Fee must be non-negative").optional(),
-  platformFeePercent: platformFeePercentSchema.nullable().optional(),
-  paymentTermsDays: paymentTermsDaysSchema.nullable().optional(),
-  targetDate: campaignDateSchema.nullable().optional(),
-});
+export const createCampaignSchema = z
+  .object({
+    name: z
+      .string()
+      .min(1, "Name is required")
+      .max(NAME_MAX_LENGTH, NAME_TOO_LONG_MESSAGE),
+    brief: z.string().max(50_000).optional(),
+    internalNotes: z.string().max(50_000).optional(),
+    referenceId: z.string().optional(),
+    status: campaignStatusSchema.optional(),
+    lineItems: z.array(createLineItemSchema).optional(),
+    platformFeeAmount: z.number().min(0, "Fee must be non-negative").optional(),
+    platformFeePercent: platformFeePercentSchema.nullable().optional(),
+    paymentTermsDays: paymentTermsDaysSchema.nullable().optional(),
+    targetDate: campaignDateSchema.nullable().optional(),
+  })
+  .superRefine(limitFlatPlatformFee);
 
 export type CreateCampaignInput = z.infer<typeof createCampaignSchema>;
 
 export const updateLineItemSnapshotSchema = z.object({
   id: z.string().optional(),
   description: z.string().optional(),
-  amount: z.number().min(0.01, "Amount must be at least 0.01"),
+  amount: amountSchema.min(0.01, "Amount must be at least 0.01"),
   creatorId: z.string().min(1, "Creator is required"),
 });
 
-export const updateCampaignSchema = z.object({
-  name: z
-    .string()
-    .min(1)
-    .max(NAME_MAX_LENGTH, NAME_TOO_LONG_MESSAGE)
-    .optional(),
-  brief: z.string().max(50_000).nullable().optional(),
-  internalNotes: z.string().max(50_000).nullable().optional(),
-  referenceId: z.string().nullable().optional(),
-  lineItems: z.array(updateLineItemSnapshotSchema).optional(),
-  platformFeeAmount: z.number().min(0, "Fee must be non-negative").optional(),
-  platformFeePercent: platformFeePercentSchema.nullable().optional(),
-  paymentTermsDays: paymentTermsDaysSchema.nullable().optional(),
-  targetDate: campaignDateSchema.nullable().optional(),
-});
+export const updateCampaignSchema = z
+  .object({
+    name: z
+      .string()
+      .min(1)
+      .max(NAME_MAX_LENGTH, NAME_TOO_LONG_MESSAGE)
+      .optional(),
+    brief: z.string().max(50_000).nullable().optional(),
+    internalNotes: z.string().max(50_000).nullable().optional(),
+    referenceId: z.string().nullable().optional(),
+    lineItems: z.array(updateLineItemSnapshotSchema).optional(),
+    platformFeeAmount: z.number().min(0, "Fee must be non-negative").optional(),
+    platformFeePercent: platformFeePercentSchema.nullable().optional(),
+    paymentTermsDays: paymentTermsDaysSchema.nullable().optional(),
+    targetDate: campaignDateSchema.nullable().optional(),
+  })
+  .superRefine(limitFlatPlatformFee);
 
 export type UpdateCampaignInput = z.infer<typeof updateCampaignSchema>;
 
