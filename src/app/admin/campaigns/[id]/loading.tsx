@@ -3,14 +3,15 @@ import {
   ActivitySkeleton,
   ControlSkeleton,
   EntityHeaderSkeleton,
+  LoadingPage,
   RailStagesSkeleton,
+  TabsSkeleton,
 } from "@/components/shared/skeletons";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
 export default function Loading() {
   return (
-    <div className="container mx-auto space-y-6">
+    <LoadingPage className="container mx-auto space-y-6">
       <EntityHeaderSkeleton status action="w-8" />
       <div className="grid gap-8 xl:grid-cols-[minmax(0,1fr)_19rem] xl:items-start">
         <aside className="order-first space-y-6 rounded-lg border bg-card p-4 xl:order-last">
@@ -19,16 +20,18 @@ export default function Loading() {
           <Skeleton className="h-36 w-full" />
         </aside>
         <div className="min-w-0 space-y-8">
-          <Tabs value="deliverables" className="w-full space-y-6">
-            <div className="border-b border-border/60">
-              <TabsList className="justify-start -mb-px" variant="line">
-                <TabsTrigger value="deliverables">
-                  Deliverables
-                  <Skeleton className="h-4 w-5" />
-                </TabsTrigger>
-                <TabsTrigger value="payouts">Payouts</TabsTrigger>
-              </TabsList>
-            </div>
+          <div className="flex flex-col gap-2 space-y-6">
+            <TabsSkeleton
+              tabs={{
+                deliverables: (
+                  <>
+                    Deliverables
+                    <Skeleton className="h-4 w-5" />
+                  </>
+                ),
+                payouts: "Payouts",
+              }}
+            />
             <div className="space-y-6 pb-10">
               <section className="space-y-2">
                 <h2 className="caps text-muted-foreground">
@@ -52,7 +55,7 @@ export default function Loading() {
                 ]}
               />
             </div>
-          </Tabs>
+          </div>
           <section className="space-y-2">
             <h2 className="caps text-muted-foreground">Internal notes</h2>
             <Skeleton className="h-12 w-full" />
@@ -60,6 +63,6 @@ export default function Loading() {
           <ActivitySkeleton rows={5} />
         </div>
       </div>
-    </div>
+    </LoadingPage>
   );
 }

@@ -173,7 +173,7 @@ describe("deriveWaitingOn", () => {
           },
         ],
       });
-      expect(result).toBeNull();
+      expect(result).toEqual({ kind: "blocked", count: 1 });
     },
   );
 

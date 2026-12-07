@@ -130,6 +130,11 @@ export const STATUS_REGISTRY = {
       tone: "yours",
       meaning: "The invoice is paid and the deliverable is approved.",
     },
+    blocked: {
+      label: "Blocked",
+      tone: "failed",
+      meaning: "The brand invoice was refunded or credited.",
+    },
     released: {
       label: "Released",
       tone: "done",

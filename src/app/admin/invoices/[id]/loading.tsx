@@ -2,15 +2,16 @@ import { DetailRow } from "@/components/shared/admin/shared/detail-row";
 import { SectionShell } from "@/components/shared/admin/shared/section-shell";
 import {
   EntityHeaderSkeleton,
+  LoadingPage,
   TextSkeleton,
 } from "@/components/shared/skeletons";
 
 export default function Loading() {
   return (
-    <div className="container mx-auto space-y-6">
+    <LoadingPage className="container mx-auto space-y-6">
       <EntityHeaderSkeleton status action="w-32" />
       <SectionShell title="Invoice" description="Campaign">
-        <dl className="divide-y divide-border/60 text-sm">
+        <dl className="divide-y divide-border text-sm">
           {["Amount", "Number", "Dates"].map((label) => (
             <DetailRow key={label} label={label}>
               <TextSkeleton className="justify-end text-sm" width="w-28" />
@@ -26,7 +27,7 @@ export default function Loading() {
             </DetailRow>
           ))}
         </dl>
-        <div className="divide-y divide-border/60">
+        <div className="divide-y divide-border">
           {[0, 1, 2, 3].map((line) => (
             <div key={line} className="flex justify-between gap-4 py-2.5">
               <div className="leading-tight">
@@ -44,6 +45,6 @@ export default function Loading() {
           ))}
         </div>
       </SectionShell>
-    </div>
+    </LoadingPage>
   );
 }

@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   addressSchema,
+  adminBillingInfoSchema,
   brandBillingInfoSchema,
   brandProfileSchema,
   createBrandSchema,
@@ -223,4 +224,24 @@ describe("brandBillingInfoSchema", () => {
       }).success,
     ).toBe(true);
   });
+});
+
+it("a Tax ID for a country with no Stripe tax ID type is refused by the create and billing forms", () => {
+  const input = {
+    ...validBrand,
+    organizationId: "org_1",
+    billingAddress: { ...validBrand.billingAddress, country: "AF" },
+    taxId: "123456",
+    taxIdType: "",
+  };
+  for (const schema of [
+    createBrandSchema,
+    brandBillingInfoSchema,
+    adminBillingInfoSchema,
+  ]) {
+    expect(schema.safeParse(input).error?.issues).toEqual([
+      expect.objectContaining({ path: ["taxId"] }),
+    ]);
+    expect(schema.safeParse({ ...input, taxId: "" }).success).toBe(true);
+  }
 });

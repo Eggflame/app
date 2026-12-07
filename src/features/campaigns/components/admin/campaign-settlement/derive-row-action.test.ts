@@ -3,6 +3,7 @@ import {
   deriveHeaderStatus,
   deriveOptimisticStatus,
   deriveRowAction,
+  willAutoRelease,
 } from "./derive-row-action";
 import { basePayout, makeSettlementRow } from "./fixtures";
 
@@ -139,5 +140,17 @@ describe("deriveHeaderStatus", () => {
     expect(deriveHeaderStatus("pending", false)).toBe("pending");
     expect(deriveHeaderStatus("approved", false)).toBe("approved");
     expect(deriveHeaderStatus(null, false)).toBeUndefined();
+  });
+});
+
+describe("willAutoRelease on an adjusted invoice", () => {
+  it("is false, so approving promises no transfer", () => {
+    expect(
+      willAutoRelease({
+        payoutMode: "auto",
+        invoicePaid: true,
+        invoiceAdjusted: true,
+      }),
+    ).toBe(false);
   });
 });

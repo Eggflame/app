@@ -294,22 +294,11 @@ describe("createStripeTaxId", () => {
 });
 
 describe("syncBillingToStripe", () => {
-  it("only updates billing details when the tax id is unchanged", async () => {
-    await syncBillingToStripe(
-      "cus_1",
-      address(),
-      "NL123",
-      "billing@acme.com",
-      "eu_vat",
-      false,
-    );
-
-    expect(stripe.customers.update).toHaveBeenCalledTimes(1);
-    expect(stripe.customers.listTaxIds).not.toHaveBeenCalled();
-    expect(stripe.taxIds.create).not.toHaveBeenCalled();
+  beforeEach(() => {
+    resolve(stripe.customers.listTaxIds, { data: [] });
   });
 
-  it("deletes all existing tax ids and recreates the new one by default", async () => {
+  it("deletes all existing tax ids and recreates the new one", async () => {
     resolve(stripe.customers.listTaxIds, {
       data: [{ id: "txi_old_1" }, { id: "txi_old_2" }],
     });
@@ -371,6 +360,42 @@ describe("syncBillingToStripe", () => {
 
     expect(stripe.taxIds.create).toHaveBeenCalledWith(
       expect.objectContaining({ type: "gb_vat", value: "GB123" }),
+    );
+  });
+
+  it("a refused Tax ID edit keeps the old Tax ID on Stripe", async () => {
+    resolve(stripe.customers.listTaxIds, {
+      data: [{ id: "txi_old", value: "DE123456789", type: "eu_vat" }],
+    });
+    vi.mocked(stripe.taxIds.create).mockRejectedValue(new Error("invalid"));
+
+    await expect(
+      syncBillingToStripe("cus_1", address({ country: "DE" }), "DEbad"),
+    ).rejects.toThrow("invalid");
+
+    expect(stripe.customers.deleteTaxId).not.toHaveBeenCalled();
+  });
+
+  it("deletes the old Tax IDs only after the new one is created", async () => {
+    resolve(stripe.customers.listTaxIds, {
+      data: [{ id: "txi_old", value: "DE123456789", type: "eu_vat" }],
+    });
+    resolve(stripe.taxIds.create, {});
+
+    await syncBillingToStripe(
+      "cus_1",
+      address({ country: "DE" }),
+      "DE987654321",
+    );
+
+    expect(
+      vi.mocked(stripe.taxIds.create).mock.invocationCallOrder[0],
+    ).toBeLessThan(
+      vi.mocked(stripe.customers.deleteTaxId).mock.invocationCallOrder[0],
+    );
+    expect(stripe.customers.deleteTaxId).toHaveBeenCalledWith(
+      "cus_1",
+      "txi_old",
     );
   });
 });

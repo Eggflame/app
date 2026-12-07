@@ -78,7 +78,7 @@ export function PayoutDetailBody({
           "Line-item payout owed to the creator."
         }
       >
-        <dl className="divide-y divide-border/60 text-sm">
+        <dl className="divide-y divide-border text-sm">
           <DetailRow label="Creator amount">
             <div className="flex flex-col items-end leading-tight">
               <span className="font-mono tabular-nums font-medium">
@@ -178,7 +178,7 @@ export function PayoutDetailBody({
         description="Stripe Connect transfer from the platform to the creator's connected account."
       >
         {released ? (
-          <dl className="divide-y divide-border/60 text-sm">
+          <dl className="divide-y divide-border text-sm">
             <DetailRow label="Transfer ID">
               <CardLink
                 href={stripeDashboardUrl(
@@ -228,7 +228,7 @@ export function PayoutDetailBody({
         }
       >
         {sbi ? (
-          <dl className="divide-y divide-border/60 text-sm">
+          <dl className="divide-y divide-border text-sm">
             {sbi.stripeInvoiceNumber && (
               <DetailRow label="Number">
                 {sbi.stripeInvoiceHostedUrl ? (
