@@ -92,6 +92,7 @@ test("opens a row clicked as soon as the filter applies", async ({ page }) => {
     campaign.name,
   );
 
+  await page.evaluate(() => localStorage.clear());
   await page.goBack();
   await expect(page).toHaveURL(
     (url) => url.searchParams.get("name") === campaign.name,
@@ -112,6 +113,7 @@ test("opens a row clicked as soon as the search applies", async ({
     scenario.creator.name,
   );
 
+  await page.evaluate(() => localStorage.clear());
   await page.goBack();
   await expect(page).toHaveURL(
     (url) => url.searchParams.get("q") === scenario.creator.name,
@@ -149,6 +151,44 @@ test("keeps the filter, search and page through back and forward", async ({
   await expect(page).toHaveURL("/admin");
   await page.goBack();
   await expect(page).toHaveURL(kept);
+});
+
+test("writes a typed name filter to the URL once", async ({ page }) => {
+  await page.goto("/admin/campaigns");
+  await expect(page.getByRole("main").locator("tbody")).toBeVisible();
+  await page.evaluate(() => {
+    const replace = history.replaceState.bind(history);
+    history.replaceState = (data, unused, url) => {
+      if (String(url).includes("name=")) {
+        document.body.dataset.writes = `${document.body.dataset.writes ?? ""}.`;
+      }
+      replace(data, unused, url);
+    };
+  });
+
+  await searchInput(page).pressSequentially("Seed Brand", { delay: 30 });
+
+  await expect(page).toHaveURL(/name=Seed(\+|%20)Brand$/);
+  await expect(page.locator("body")).toHaveAttribute(
+    "data-writes",
+    /^\.{1,2}$/,
+  );
+});
+
+test("returns to the first page when a search starts", async ({
+  page,
+  stripe,
+}) => {
+  const scenario = await seedPayoutScenario(stripe);
+  await seedPayoutScenario(stripe);
+  await page.goto("/admin/payouts?page=2&perPage=1");
+
+  await searchInput(page).fill(scenario.creator.name);
+
+  await expect(page).toHaveURL((url) => !url.searchParams.has("page"));
+  await expect(
+    page.getByRole("main").locator("tbody").getByRole("row"),
+  ).toContainText(scenario.creator.name);
 });
 
 test("ignores a status in the URL that is not an option", async ({ page }) => {
