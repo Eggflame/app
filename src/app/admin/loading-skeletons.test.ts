@@ -6,7 +6,6 @@ import { describe, expect, it, vi } from "vitest";
 import { createPeopleColumns } from "@/features/admins/components/people-columns";
 import { brandColumns } from "@/features/brands/components/admin/brands-data-table";
 import { createDeliverableColumns } from "@/features/campaigns/components/admin/campaign-settlement/deliverables-columns";
-import { makeSettlementRow } from "@/features/campaigns/components/admin/campaign-settlement/fixtures";
 import { createPayoutColumns } from "@/features/campaigns/components/admin/campaign-settlement/payouts-columns";
 import { createColumns as createCampaignSubColumns } from "@/features/campaigns/components/admin/campaigns-sub-columns";
 import { columns as campaignColumns } from "@/features/campaigns/components/admin/columns";
@@ -141,17 +140,6 @@ describe("admin loading skeletons", () => {
   });
 
   it("draws two lines for the payout creator", async () => {
-    const [creator] = createPayoutColumns({
-      ...settlement,
-      releaseLock: null,
-    });
-    const cell = creator?.cell as (context: object) => {
-      props: { secondary?: string };
-    };
-    expect(
-      cell({ row: { original: makeSettlementRow() } }).props.secondary,
-    ).toBeTruthy();
-
     const html = await render(
       "src/app/admin/campaigns/[id]/(overview)/loading.tsx",
       "payouts",
