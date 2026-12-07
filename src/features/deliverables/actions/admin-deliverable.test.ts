@@ -35,6 +35,7 @@ function setDeliverable(
     campaignStatus?: string;
     campaignArchivedAt?: Date | null;
     payoutTransferIds?: (string | null)[];
+    transferAttemptedAt?: Date;
   } = {},
 ) {
   resolve(db.deliverable.findUnique, {
@@ -46,7 +47,10 @@ function setDeliverable(
         archivedAt: overrides.campaignArchivedAt ?? null,
       },
       payouts: (overrides.payoutTransferIds ?? [null]).map(
-        (stripeTransferId) => ({ stripeTransferId }),
+        (stripeTransferId) => ({
+          stripeTransferId,
+          transferAttemptedAt: overrides.transferAttemptedAt ?? null,
+        }),
       ),
     },
   });
@@ -144,6 +148,8 @@ describe("adminApproveDeliverableAction", () => {
     expect(result?.data).toEqual({
       deliverableId: "del_1",
       status: "approved",
+      approvedAt: expect.any(Date),
+      transferFired: false,
     });
     expect(db.deliverable.updateMany).toHaveBeenCalledWith({
       where: { id: "del_1", status: "pending" },
@@ -162,12 +168,47 @@ describe("adminApproveDeliverableAction", () => {
     expect(result?.data).toEqual({
       deliverableId: "del_1",
       status: "approved",
+      approvedAt: expect.any(Date),
+      transferFired: false,
     });
     expect(logger.error).toHaveBeenCalledWith(
       expect.objectContaining({ campaignId: "cmp_1", deliverableId: "del_1" }),
       expect.stringContaining("webhook will retry"),
     );
   });
+});
+
+describe("approve reports whether a transfer fired", () => {
+  it.each([
+    ["releases the payout", async () => {}],
+    [
+      "throws after the transfer left",
+      async () => Promise.reject(new Error("db down")),
+    ],
+  ])("is true when reconcile %s", async (_, outcome) => {
+    vi.mocked(reconcileCampaign).mockImplementation(() => {
+      setDeliverable({ status: "approved", transferAttemptedAt: new Date() });
+      return outcome();
+    });
+
+    const result = await adminApproveDeliverableAction({
+      deliverableId: "del_1",
+    });
+
+    expect(result?.data?.transferFired).toBe(true);
+  });
+});
+
+it("approve succeeds and reports a transfer when the re-read fails", async () => {
+  vi.mocked(reconcileCampaign).mockImplementation(async () => {
+    vi.mocked(db.deliverable.findUnique).mockRejectedValue(new Error("down"));
+  });
+
+  const result = await adminApproveDeliverableAction({
+    deliverableId: "del_1",
+  });
+
+  expect(result?.data?.transferFired).toBe(true);
 });
 
 describe("adminUnapproveDeliverableAction", () => {
@@ -243,7 +284,14 @@ describe("adminUnapproveDeliverableAction", () => {
 
     expect(result?.data).toEqual({ deliverableId: "del_1", status: "pending" });
     expect(db.deliverable.updateMany).toHaveBeenCalledWith({
-      where: { id: "del_1", status: "approved" },
+      where: {
+        id: "del_1",
+        status: "approved",
+        OR: [
+          { releaseClaimedAt: null },
+          { releaseClaimedAt: { isSet: false } },
+        ],
+      },
       data: { status: "pending", approvedAt: null },
     });
     expect(reconcileCampaign).not.toHaveBeenCalled();
@@ -370,5 +418,81 @@ describe("adminEditDeliverableBriefAction", () => {
         deadline: null,
       },
     });
+  });
+});
+
+describe("Approve then Undo", () => {
+  async function approve() {
+    const result = await adminApproveDeliverableAction({
+      deliverableId: "del_1",
+    });
+    const approvedAt = result?.data?.approvedAt as Date;
+    setDeliverable({ status: "approved" });
+    return approvedAt;
+  }
+
+  it("returns the deliverable to pending, matching only that approval", async () => {
+    const approvedAt = await approve();
+
+    const result = await adminUnapproveDeliverableAction({
+      deliverableId: "del_1",
+      approvedAt,
+    });
+
+    expect(result?.data?.status).toBe("pending");
+    expect(db.deliverable.updateMany).toHaveBeenNthCalledWith(1, {
+      where: { id: "del_1", status: "pending" },
+      data: { status: "approved", approvedAt },
+    });
+    expect(db.deliverable.updateMany).toHaveBeenLastCalledWith({
+      where: {
+        id: "del_1",
+        status: "approved",
+        approvedAt,
+        OR: [
+          { releaseClaimedAt: null },
+          { releaseClaimedAt: { isSet: false } },
+        ],
+      },
+      data: { status: "pending", approvedAt: null },
+    });
+  });
+
+  it("refuses once the payout is released", async () => {
+    const approvedAt = await approve();
+    setDeliverable({ status: "approved", payoutTransferIds: ["tr_1"] });
+
+    const result = await adminUnapproveDeliverableAction({
+      deliverableId: "del_1",
+      approvedAt,
+    });
+
+    expect(result?.serverError).toContain("already been released");
+    expect(db.deliverable.updateMany).toHaveBeenCalledTimes(1);
+  });
+
+  it("Undo is refused once a transfer was attempted, even before it is recorded", async () => {
+    const approvedAt = await approve();
+    setDeliverable({ status: "approved", transferAttemptedAt: new Date() });
+
+    const result = await adminUnapproveDeliverableAction({
+      deliverableId: "del_1",
+      approvedAt,
+    });
+
+    expect(result?.serverError).toContain("transfer for this payout");
+    expect(db.deliverable.updateMany).toHaveBeenCalledTimes(1);
+  });
+
+  it("refuses when a newer approval replaced the one being undone", async () => {
+    const approvedAt = await approve();
+    setUpdateCount(0);
+
+    const result = await adminUnapproveDeliverableAction({
+      deliverableId: "del_1",
+      approvedAt,
+    });
+
+    expect(result?.serverError).toBe(RACE_MESSAGE);
   });
 });

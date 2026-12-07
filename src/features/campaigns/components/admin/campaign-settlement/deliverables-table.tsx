@@ -2,7 +2,7 @@
 
 import { Check } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import { DataTable } from "@/components/data-table/data-table";
 import {
   ActionBar,
@@ -14,7 +14,11 @@ import { useTabPanelActive } from "@/components/ui/animated-tabs";
 import type { CampaignStatus } from "@/features/campaigns/status";
 import { useDataTable } from "@/hooks/use-data-table";
 import type { ExtendedColumnSort } from "@/types/data-table";
-import { approvalGate, createDeliverableColumns } from "./deliverables-columns";
+import {
+  approvalGate,
+  createDeliverableColumns,
+  createHeldSignOffRank,
+} from "./deliverables-columns";
 import { willAutoRelease } from "./derive-row-action";
 import { useSettlementActions } from "./settlement-actions-provider";
 import { warrantsBulkSelect } from "./settlement-table";
@@ -42,6 +46,7 @@ export function DeliverablesTable({
   const router = useRouter();
   const { confirmApprove, approvePending } = useSettlementActions();
   const panelActive = useTabPanelActive();
+  const [heldRank] = useState(createHeldSignOffRank);
 
   const selectable =
     !locked &&
@@ -53,8 +58,9 @@ export function DeliverablesTable({
         currency,
         selectable,
         locked,
+        rankOf: heldRank.rank,
       }),
-    [campaignStatus, currency, selectable, locked],
+    [campaignStatus, currency, selectable, locked, heldRank],
   );
 
   const { table } = useDataTable({
@@ -69,6 +75,8 @@ export function DeliverablesTable({
     getRowId: (row) => row.lineItemId,
     queryKeys: QUERY_KEYS,
   });
+
+  heldRank.sync(table.state.sorting);
 
   const selected = table.getSelectedRowModel().rows.map((r) => r.original);
   const selectedIds = selected.flatMap((row) =>

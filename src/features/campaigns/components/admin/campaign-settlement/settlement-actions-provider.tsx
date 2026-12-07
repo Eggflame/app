@@ -10,10 +10,10 @@ import {
 } from "react";
 import { toast } from "sonner";
 import { ConfirmDialog } from "@/components/shared/confirm-dialog";
+import { approvedToast } from "@/features/campaigns/components/admin/undo-toasts";
 import {
   adminApproveDeliverableAction,
   adminBulkApproveDeliverablesAction,
-  adminUnapproveDeliverableAction,
 } from "@/features/deliverables/actions";
 import { adminBulkReleasePayoutsAction } from "@/features/payouts/actions";
 import {
@@ -33,12 +33,9 @@ interface SettlementActions {
     onConfirmed?: () => void;
   }) => void;
   approveOne: (input: SingleDeliverableInput) => void;
-  undoApproval: (input: SingleDeliverableInput) => void;
   approvePending: boolean;
   /** Deliverable ids optimistically shown as approved while an approve is in flight. */
   approvingIds: ReadonlySet<string>;
-  /** Deliverable ids optimistically shown as pending while an undo is in flight. */
-  revertingIds: ReadonlySet<string>;
   confirmRelease: (input: {
     payoutIds: string[];
     creatorNames: string[];
@@ -78,42 +75,24 @@ export function SettlementActionsProvider({
     releasePayoutToasts,
   );
   const approve = useAction(adminApproveDeliverableAction, {
-    onSuccess: ({ input }) =>
-      toast.success(
-        `Approved ${creatorNames.current.get(input.deliverableId)}'s deliverable`,
-      ),
+    onSuccess: ({ data, input }) =>
+      approvedToast({
+        deliverableId: input.deliverableId,
+        creatorName: creatorNames.current.get(input.deliverableId) ?? "",
+        approvedAt: data.approvedAt,
+        transferFired: data.transferFired,
+      }),
     onError: ({ error }) =>
       toast.error(error.serverError ?? "Failed to approve deliverable"),
   });
-  const unapprove = useAction(adminUnapproveDeliverableAction, {
-    onSuccess: ({ input }) =>
-      toast.success(
-        `Reverted ${creatorNames.current.get(input.deliverableId)}'s deliverable to pending`,
-      ),
-    onError: ({ error }) =>
-      toast.error(error.serverError ?? "Failed to un-approve deliverable"),
-  });
-
   const requestConfirm = (copy: BulkConfirmCopy, run: () => void) => {
     setConfirm({ copy, run });
     setConfirmOpen(true);
   };
 
-  const runSingle = (
-    action: typeof approve | typeof unapprove,
-    { deliverableId, creatorName }: SingleDeliverableInput,
-  ) => {
-    creatorNames.current.set(deliverableId, creatorName);
-    action.execute({ deliverableId });
-  };
-
   const approvingIds = new Set(bulkApprove.optimisticState.approvingIds);
   if (approve.isPending && approve.input) {
     approvingIds.add(approve.input.deliverableId);
-  }
-  const revertingIds = new Set<string>();
-  if (unapprove.isPending && unapprove.input) {
-    revertingIds.add(unapprove.input.deliverableId);
   }
 
   return (
@@ -127,11 +106,12 @@ export function SettlementActionsProvider({
               onConfirmed?.();
             },
           ),
-        approveOne: (input) => runSingle(approve, input),
-        undoApproval: (input) => runSingle(unapprove, input),
+        approveOne: ({ deliverableId, creatorName }) => {
+          creatorNames.current.set(deliverableId, creatorName);
+          approve.execute({ deliverableId });
+        },
         approvePending: bulkApprove.isPending,
         approvingIds,
-        revertingIds,
         confirmRelease: ({ payoutIds, creatorNames, sumLabel, onConfirmed }) =>
           requestConfirm(
             releasePayoutsConfirm(payoutIds.length, sumLabel, creatorNames),

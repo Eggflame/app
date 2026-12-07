@@ -30,7 +30,9 @@ export const getDeliverableLegalityContext = async (deliverableId: string) => {
         select: {
           campaignId: true,
           campaign: { select: { status: true, archivedAt: true } },
-          payouts: { select: { stripeTransferId: true } },
+          payouts: {
+            select: { stripeTransferId: true, transferAttemptedAt: true },
+          },
         },
       },
     },
@@ -44,39 +46,55 @@ export const getDeliverableLegalityContext = async (deliverableId: string) => {
     payoutTransferId:
       deliverable.lineItem.payouts.find((p) => p.stripeTransferId)
         ?.stripeTransferId ?? null,
+    transferAttempted: deliverable.lineItem.payouts.some(
+      (p) => p.transferAttemptedAt,
+    ),
   };
 };
 
 /** Guarded status flips return the rows changed (0 if the guard failed). */
-export const approveDeliverable = async (deliverableId: string) => {
+export const approveDeliverable = async (
+  deliverableId: string,
+  approvedAt = new Date(),
+) => {
   const result = await db.deliverable.updateMany({
     where: { id: deliverableId, status: "pending" },
-    data: { status: "approved", approvedAt: new Date() },
+    data: { status: "approved", approvedAt },
   });
   return result.count;
 };
 
-/**
- * Re-checks the freeze invariant ("no payout transfer has fired") here, one DB
- * round-trip before the flip, rather than trusting the action's read-time
- * snapshot — a transfer can fire mid-request via reconcileCampaign. The
- * deliverable and its payouts are separate documents, so this narrows the race
- * window but cannot fully close it on a document store; `stripeTransferId` stays
- * authoritative in the gate and reconcile, so a lost race only yields a cosmetic
- * released-payout / pending-deliverable state, never a double-pay.
- */
-export const unapproveDeliverable = async (deliverableId: string) => {
-  const released = await db.payout.findFirst({
+export const claimDeliverableForRelease = async (lineItemId: string) => {
+  const result = await db.deliverable.updateMany({
+    where: { lineItemId, status: "approved" },
+    data: { releaseClaimedAt: new Date() },
+  });
+  return result.count > 0;
+};
+
+export const unapproveDeliverable = async (
+  deliverableId: string,
+  approvedAt?: Date,
+) => {
+  const frozen = await db.payout.findFirst({
     where: {
       lineItem: { deliverable: { id: deliverableId } },
-      stripeTransferId: { not: null },
+      OR: [
+        { stripeTransferId: { not: null } },
+        { transferAttemptedAt: { not: null } },
+      ],
     },
     select: { id: true },
   });
-  if (released) return 0;
+  if (frozen) return 0;
 
   const result = await db.deliverable.updateMany({
-    where: { id: deliverableId, status: "approved" },
+    where: {
+      id: deliverableId,
+      status: "approved",
+      approvedAt,
+      OR: [{ releaseClaimedAt: null }, { releaseClaimedAt: { isSet: false } }],
+    },
     data: { status: "pending", approvedAt: null },
   });
   return result.count;
