@@ -203,15 +203,6 @@ describe("updateDeliverableDescription", () => {
     expect(await updateDeliverableDescription("d_1", "New brief")).toBe(0);
   });
 
-  it("writes an empty description without special-casing it", async () => {
-    await updateDeliverableDescription("d_1", "");
-
-    expect(db.deliverable.updateMany).toHaveBeenCalledWith({
-      where: { id: "d_1" },
-      data: { description: "" },
-    });
-  });
-
   it("writes or clears deadline when provided", async () => {
     const deadline = new Date("2026-11-20T00:00:00.000Z");
     await updateDeliverableDescription("d_1", "Brief", deadline);

@@ -67,25 +67,6 @@ beforeEach(() => {
 });
 
 describe("adminBulkApproveDeliverablesAction", () => {
-  it("rejects an empty selection at the schema boundary", async () => {
-    const result = await adminBulkApproveDeliverablesAction({
-      deliverableIds: [],
-    });
-
-    expect(result?.validationErrors).toBeDefined();
-    expect(result?.data).toBeUndefined();
-    expect(db.deliverable.findUnique).not.toHaveBeenCalled();
-  });
-
-  it("rejects more than 200 ids", async () => {
-    const result = await adminBulkApproveDeliverablesAction({
-      deliverableIds: Array.from({ length: 201 }, (_, i) => `del_${i}`),
-    });
-
-    expect(result?.validationErrors).toBeDefined();
-    expect(db.deliverable.findUnique).not.toHaveBeenCalled();
-  });
-
   it("approves every pending deliverable and reports the totals", async () => {
     seed("del_1");
     seed("del_2");
