@@ -65,8 +65,8 @@ export function ChannelRowsEditor<T extends FieldValues>({
 }: ChannelRowsEditorProps<T>) {
   const { fields, append, remove } = useFieldArray({ control, name });
   const gridCols = showFollowers
-    ? "grid-cols-[minmax(0,8rem)_minmax(0,1fr)_96px_36px] sm:grid-cols-[200px_1fr_140px_40px]"
-    : "grid-cols-[minmax(0,8rem)_minmax(0,1fr)_36px] sm:grid-cols-[200px_1fr_40px]";
+    ? "grid-cols-[minmax(0,8rem)_minmax(0,1fr)_96px_36px] sm:grid-cols-[minmax(0,200px)_minmax(0,1fr)_140px_40px]"
+    : "grid-cols-[minmax(0,8rem)_minmax(0,1fr)_36px] sm:grid-cols-[minmax(0,200px)_minmax(0,1fr)_40px]";
   const rowPath = (index: number, key: string) =>
     `${name}.${index}.${key}` as FieldPath<T>;
 
