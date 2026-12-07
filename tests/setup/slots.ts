@@ -3,6 +3,7 @@ import {
   mkdirSync,
   readFileSync,
   rmSync,
+  statSync,
   writeFileSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
@@ -11,6 +12,7 @@ import { setTimeout as delay } from "node:timers/promises";
 
 export const SLOT_COUNT = 3;
 const SLOT_DIR = path.join(tmpdir(), "eggflame-sandbox-slots");
+const LOCK_STALE_MS = 10_000;
 
 type SlotOptions = {
   dir?: string;
@@ -51,12 +53,39 @@ const create = (file: string, pid: number) => {
   }
 };
 
+const withLock = (file: string, action: () => boolean) => {
+  const lock = `${file}.lock`;
+  try {
+    mkdirSync(lock);
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code !== "EEXIST") throw error;
+    const held = statSync(lock, { throwIfNoEntry: false });
+    if (held && Date.now() - held.mtimeMs > LOCK_STALE_MS) {
+      rmSync(lock, { recursive: true, force: true });
+    }
+    return false;
+  }
+  try {
+    return action();
+  } finally {
+    rmSync(lock, { recursive: true, force: true });
+  }
+};
+
 const take = (file: string, pid: number) => {
   if (create(file, pid)) return true;
+  return withLock(file, () => {
+    const owner = ownerOf(file);
+    if (owner === undefined) return create(file, pid);
+    if (isAlive(owner)) return false;
+    rmSync(file, { force: true });
+    return create(file, pid);
+  });
+};
+
+const isHeld = (file: string) => {
   const owner = ownerOf(file);
-  if (owner === undefined || isAlive(owner)) return false;
-  rmSync(file, { force: true });
-  return create(file, pid);
+  return owner !== undefined && isAlive(owner);
 };
 
 const slotFiles = (dir: string, count: number) =>
@@ -66,6 +95,11 @@ export const ownsSlot = (
   pid: number,
   { dir = SLOT_DIR, count = SLOT_COUNT }: SlotOptions = {},
 ) => slotFiles(dir, count).some((file) => ownerOf(file) === pid);
+
+export const slotsFull = ({
+  dir = SLOT_DIR,
+  count = SLOT_COUNT,
+}: SlotOptions = {}) => slotFiles(dir, count).every(isHeld);
 
 export const acquireSlot = async ({
   dir = SLOT_DIR,

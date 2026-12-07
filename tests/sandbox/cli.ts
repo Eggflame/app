@@ -4,7 +4,7 @@ import { readFile, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
 import { z } from "zod";
-import { ownsSlot } from "../setup/slots";
+import { ownsSlot, slotsFull } from "../setup/slots";
 import { open } from "./open";
 import { DEMO_FILE, LOG_FILE, PID_FILE, ROOT_DIR, SANDBOX_DIR } from "./paths";
 import { answers, seedScenario } from "./process";
@@ -80,7 +80,7 @@ const start = async () => {
     if (!isAlive(pid)) {
       throw new Error(`the sandbox daemon exited, see ${LOG_FILE}`);
     }
-    if (!ownsSlot(pid)) {
+    if (!ownsSlot(pid) && slotsFull()) {
       if (!waiting) console.error("[sandbox] waiting for a free sandbox slot");
       waiting = true;
       deadline = Date.now() + START_TIMEOUT_MS;

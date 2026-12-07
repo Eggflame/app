@@ -1,10 +1,16 @@
 import { spawnSync } from "node:child_process";
-import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import {
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
 import { describe, expect, it } from "vitest";
-import { acquireSlot, ownsSlot } from "./slots";
+import { acquireSlot, ownsSlot, slotsFull } from "./slots";
 
 const newDir = () => mkdtempSync(path.join(tmpdir(), "slots-test-"));
 
@@ -64,5 +70,38 @@ describe("acquireSlot", () => {
     expect(readFileSync(path.join(dir, "0"), "utf8")).toBe(String(process.pid));
     release();
     expect(ownsSlot(process.pid, { dir })).toBe(false);
+  });
+
+  it("does not take a dead slot while another process holds its lock", async () => {
+    const dir = newDir();
+    const deadPid = spawnSync("true").pid;
+    writeFileSync(path.join(dir, "0"), String(deadPid));
+    mkdirSync(path.join(dir, "0.lock"));
+
+    let taken = false;
+    const pending = acquireSlot({ dir, count: 1, pollMs: 5 }).then(() => {
+      taken = true;
+    });
+    await delay(50);
+    expect(taken).toBe(false);
+
+    rmSync(path.join(dir, "0.lock"), { recursive: true });
+    await pending;
+    expect(readFileSync(path.join(dir, "0"), "utf8")).toBe(String(process.pid));
+  });
+});
+
+describe("slotsFull", () => {
+  it("is true only when every slot has a live owner", () => {
+    const dir = newDir();
+    const deadPid = spawnSync("true").pid;
+    for (const index of [0, 1]) {
+      writeFileSync(path.join(dir, String(index)), String(process.pid));
+    }
+    writeFileSync(path.join(dir, "2"), String(deadPid));
+    expect(slotsFull({ dir })).toBe(false);
+
+    writeFileSync(path.join(dir, "2"), String(process.pid));
+    expect(slotsFull({ dir })).toBe(true);
   });
 });
