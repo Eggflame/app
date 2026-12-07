@@ -103,3 +103,10 @@ describe("deliverableStatusPhrase", () => {
     ).toEqual({ label: "Cancelled", tone: "muted" });
   });
 });
+
+describe("statusPhrase on an adjusted invoice", () => {
+  it("shows an approved, unreleased payout as Blocked", () => {
+    const row = makeSettlementRow({ invoicePaid: true, invoiceAdjusted: true });
+    expect(statusPhrase(row)).toMatchObject({ label: "Blocked" });
+  });
+});
