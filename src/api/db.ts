@@ -1,6 +1,7 @@
 import { trackedLinkUrl } from "@/features/deliverables/tracked-link";
 import { deliverableClicks } from "@/features/deliverables/tracked-link-clicks";
 import type { Prisma } from "@/generated/prisma/client";
+import { isObjectId } from "@/lib/object-id";
 import { db } from "@/lib/prisma";
 
 export type OrganizationKind = "brand" | "creator";
@@ -82,8 +83,6 @@ const lineItemScopes: Record<
   brand: () => ({}),
   creator: (organizationId) => ({ creator: { organizationId } }),
 };
-
-const isObjectId = (id: string) => /^[0-9a-f]{24}$/.test(id);
 
 const campaignSelect = {
   id: true,
