@@ -1,5 +1,11 @@
 "use client";
 
+import {
+  ArrowRight,
+  Clock,
+  type LucideIcon,
+  TriangleAlert,
+} from "lucide-react";
 import { Placeholder } from "@/components/shared/placeholder";
 import type { WaitingOn } from "@/features/campaigns/waiting-on";
 import { cn } from "@/lib/utils";
@@ -25,9 +31,37 @@ export const WAITING_ON_OPTIONS = [
   { label: "Brand payment", value: "invoice" },
 ];
 
-function isOwnAction(w: NonNullable<WaitingOn>): boolean {
-  return w.kind !== "invoice";
-}
+type WaitingOnTone = "destructive" | "primary" | "muted";
+
+const WAITING_ON_TONE: Record<NonNullable<WaitingOn>["kind"], WaitingOnTone> = {
+  "fix-invoice": "destructive",
+  "fix-self-billing": "destructive",
+  blocked: "destructive",
+  release: "primary",
+  review: "primary",
+  invoice: "muted",
+};
+
+const TONE_VISUALS: Record<
+  WaitingOnTone,
+  { icon: LucideIcon; iconClass: string; textClass: string }
+> = {
+  destructive: {
+    icon: TriangleAlert,
+    iconClass: "text-destructive-text",
+    textClass: "font-medium text-destructive-text",
+  },
+  primary: {
+    icon: ArrowRight,
+    iconClass: "text-primary-text",
+    textClass: "font-medium text-foreground",
+  },
+  muted: {
+    icon: Clock,
+    iconClass: "text-muted-foreground/70",
+    textClass: "text-muted-foreground",
+  },
+};
 
 function WaitingOnText({ value }: { value: NonNullable<WaitingOn> }) {
   switch (value.kind) {
@@ -60,16 +94,14 @@ function WaitingOnText({ value }: { value: NonNullable<WaitingOn> }) {
 
 export function WaitingOnCell({ value }: { value: WaitingOn }) {
   if (!value) return <Placeholder tone="muted" />;
+  const tone = WAITING_ON_TONE[value.kind];
+  const { icon: Icon, iconClass, textClass } = TONE_VISUALS[tone];
   return (
-    <div
-      className={cn(
-        "truncate",
-        isOwnAction(value)
-          ? "font-medium text-foreground"
-          : "text-muted-foreground",
-      )}
-    >
-      <WaitingOnText value={value} />
+    <div className="flex min-w-0 items-center gap-1.5" data-tone={tone}>
+      <Icon aria-hidden className={cn("size-3.5 shrink-0", iconClass)} />
+      <span className={cn("truncate", textClass)}>
+        <WaitingOnText value={value} />
+      </span>
     </div>
   );
 }
