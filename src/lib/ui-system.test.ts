@@ -164,19 +164,26 @@ describe("status colours", () => {
     ["light", light],
     ["dark", dark],
   ])("keeps destructive apart from primary in the %s theme", (_, body) => {
-    const primary = oklch(token(body, "primary"));
     const destructive = oklch(token(body, "destructive"));
-    const hueGap = Math.abs(primary.h - destructive.h);
-    expect(
-      Math.min(hueGap, 360 - hueGap) >= 25 ||
-        distance(primary.lab, destructive.lab) >= 0.15,
-    ).toBe(true);
+    for (const name of ["primary", "primary-text", "ring"]) {
+      const ember = oklch(token(body, name));
+      const hueGap = Math.abs(ember.h - destructive.h);
+      expect(
+        Math.min(hueGap, 360 - hueGap) >= 25 ||
+          distance(ember.lab, destructive.lab) >= 0.15,
+      ).toBe(true);
+    }
   });
 
-  it("takes chart series from tokens that stay apart under deuteranopia", () => {
+  it("takes chart series from oklch tokens only", () => {
     expect(filesMatching(/["'`]oklch\(/)).toEqual([]);
+  });
 
-    const series = [...light.matchAll(/--chart-series-\d: ([^;]+);/g)].map(
+  it.each([
+    ["light", light],
+    ["dark", dark],
+  ])("keeps the %s chart series apart under deuteranopia", (_, body) => {
+    const series = [...body.matchAll(/--chart-series-\d: ([^;]+);/g)].map(
       ([, value]) => oklch(value).lab,
     );
     expect(series).toHaveLength(8);
@@ -188,6 +195,159 @@ describe("status colours", () => {
         ).toBeGreaterThanOrEqual(0.1);
       }
     }
+  });
+});
+
+describe("contrast", () => {
+  const tokens = (selector: string) =>
+    Object.fromEntries(
+      [
+        ...(
+          css.match(new RegExp(`\\n${selector} \\{([^}]*)\\}`))?.[1] ?? ""
+        ).matchAll(/--([\w-]+): ([^;]+);/g),
+      ].map(([, name, value]) => [name, value]),
+    );
+  const light = tokens(":root");
+  const themes = { light, dark: { ...light, ...tokens("\\.dark") } };
+  const roles = ["success", "warning", "destructive", "info", "neutral"];
+  const surfaces = ["background", "card", "popover"];
+
+  type Colour = { rgb: number[]; alpha: number };
+  const colour = (theme: Record<string, string>, name: string): Colour => {
+    const value = theme[name].replace(
+      /^var\(--([\w-]+)\)$/,
+      (_, to) => theme[to],
+    );
+    const [l, c, h, alpha = 1] = (value.match(/[\d.]+/g) ?? []).map(Number);
+    const a = c * Math.cos((h * Math.PI) / 180);
+    const b = c * Math.sin((h * Math.PI) / 180);
+    const x = (l + 0.3963377774 * a + 0.2158037573 * b) ** 3;
+    const y = (l - 0.1055613458 * a - 0.0638541728 * b) ** 3;
+    const z = (l - 0.0894841775 * a - 1.291485548 * b) ** 3;
+    return {
+      alpha,
+      rgb: [
+        4.0767416621 * x - 3.3077115913 * y + 0.2309699292 * z,
+        -1.2684380046 * x + 2.6097574011 * y - 0.3413193965 * z,
+        -0.0041960863 * x - 0.7034186147 * y + 1.707614701 * z,
+      ]
+        .map((channel) => Math.min(1, Math.max(0, channel)))
+        .map((channel) =>
+          channel <= 0.0031308
+            ? 12.92 * channel
+            : 1.055 * channel ** (1 / 2.4) - 0.055,
+        ),
+    };
+  };
+  const over = (top: Colour, under: Colour): Colour => ({
+    alpha: 1,
+    rgb: top.rgb.map(
+      (channel, index) =>
+        channel * top.alpha + under.rgb[index] * (1 - top.alpha),
+    ),
+  });
+  const luminance = ({ rgb }: Colour) => {
+    const [r, g, b] = rgb.map((channel) =>
+      channel <= 0.04045 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4,
+    );
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+  };
+  const ratio = (
+    theme: Record<string, string>,
+    top: string,
+    ...under: string[]
+  ) => {
+    const base = under
+      .map((name) => colour(theme, name))
+      .reduceRight((lower, layer) => over(layer, lower));
+    const [high, low] = [
+      luminance(over(colour(theme, top), base)),
+      luminance(base),
+    ].sort((a, b) => b - a);
+    return (high + 0.05) / (low + 0.05);
+  };
+  const below = (
+    theme: Record<string, string>,
+    floor: number,
+    pairs: string[][],
+  ) =>
+    pairs
+      .map(([top, ...under]) => ({
+        pair: [top, ...under].join(" on "),
+        ratio: Number(ratio(theme, top, ...under).toFixed(2)),
+      }))
+      .filter((entry) => entry.ratio < floor);
+
+  it.each(Object.entries(themes))(
+    "keeps %s text at 4.5:1 on every surface",
+    (_, theme) => {
+      expect(
+        below(theme, 4.5, [
+          ...[...surfaces, "muted", "sidebar"].flatMap((surface) =>
+            ["foreground", "muted-foreground", "primary-text"].map((text) => [
+              text,
+              surface,
+            ]),
+          ),
+          ...surfaces.map((surface) => ["muted-foreground", "accent", surface]),
+          ["nav-on-foreground", "nav-on", "sidebar"],
+          ["primary-foreground", "primary"],
+          ...roles.flatMap((role) => [
+            [`${role}-text`, "background"],
+            [`${role}-text`, "card"],
+            [`${role}-text`, `${role}-tint`, "background"],
+            [`${role}-text`, `${role}-tint`, "card"],
+          ]),
+        ]),
+      ).toEqual([]);
+    },
+  );
+
+  it.each(Object.entries(themes))(
+    "keeps %s control borders, focus rings and badge outlines at 3:1",
+    (_, theme) => {
+      expect(
+        below(
+          theme,
+          3,
+          surfaces.flatMap((surface) => [
+            ["input", surface],
+            ["ring", surface],
+            ["primary", surface],
+            ...roles.map((role) => [`${role}-border`, surface]),
+          ]),
+        ),
+      ).toEqual([]);
+    },
+  );
+
+  it("keeps dark dividers and surface steps visible", () => {
+    expect(
+      below(themes.dark, 1.25, [
+        ...surfaces.map((surface) => ["border", surface]),
+        ["sidebar-border", "sidebar"],
+      ]),
+    ).toEqual([]);
+    expect(
+      below(themes.dark, 1.06, [
+        ["card", "background"],
+        ["popover", "card"],
+      ]),
+    ).toEqual([]);
+  });
+
+  it("keeps dark chart colours at 3:1 on every dark surface", () => {
+    expect(
+      below(
+        themes.dark,
+        3,
+        surfaces.flatMap((surface) =>
+          Object.keys(themes.dark)
+            .filter((name) => /^chart-(series-)?\d$/.test(name))
+            .map((name) => [name, surface]),
+        ),
+      ),
+    ).toEqual([]);
   });
 });
 

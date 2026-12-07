@@ -33,25 +33,25 @@ colors:
   destructive: "oklch(0.51 0.2 10)"
   destructive-foreground: "oklch(1 0 0)"
   destructive-tint: "oklch(0.6 0.2 10 / 0.16)"
-  destructive-border: "oklch(0.51 0.2 10 / 0.4)"
+  destructive-border: "oklch(0.51 0.2 10 / 0.6)"
   destructive-text: "oklch(0.51 0.2 10)"
   warning: "oklch(0.5 0.13 62)"
   warning-foreground: "oklch(1 0 0)"
   warning-tint: "oklch(0.75 0.15 70 / 0.26)"
-  warning-border: "oklch(0.5 0.13 62 / 0.5)"
+  warning-border: "oklch(0.5 0.13 62 / 0.7)"
   warning-text: "oklch(0.5 0.13 62)"
   success: "oklch(0.42 0.12 160)"
   success-foreground: "oklch(1 0 0)"
   success-tint: "oklch(0.62 0.14 162 / 0.22)"
-  success-border: "oklch(0.42 0.12 160 / 0.4)"
+  success-border: "oklch(0.42 0.12 160 / 0.65)"
   success-text: "oklch(0.42 0.12 160)"
   info: "oklch(0.47 0.13 255)"
   info-tint: "oklch(0.6 0.13 255 / 0.16)"
-  info-border: "oklch(0.47 0.13 255 / 0.4)"
+  info-border: "oklch(0.47 0.13 255 / 0.7)"
   info-text: "oklch(0.47 0.13 255)"
   neutral: "oklch(0.45 0.005 60)"
   neutral-tint: "oklch(0.15 0.005 48 / 0.07)"
-  neutral-border: "oklch(0.15 0.005 48 / 0.25)"
+  neutral-border: "oklch(0.15 0.005 48 / 0.47)"
   neutral-text: "oklch(0.45 0.02 260)"
   # Lines & focus (alpha-tinted)
   border: "oklch(0.15 0.005 48 / 0.1)"
@@ -302,22 +302,28 @@ exceptions. Roles map directly to shadcn/ui token names.
   `neutral`) has a solid, a `-tint`, a `-border` and a `-text` token in both
   themes. Never put an opacity suffix on a status colour. `destructive` sits
   26° of hue away from Ember, so an overdue mark never reads as the primary
-  button. `src/lib/ui-system.test.ts` checks all three rules.
+  button. Each `-border` reaches 3:1 on page, card and popover in both
+  themes. `src/lib/ui-system.test.ts` checks all four rules.
 - **Border / Input (`oklch(... / 0.1)` and `/ 0.47`):** Lines are alpha-tinted
   ink, never solid gray, so they stay quiet on any surface. In dark mode they
-  become alpha-tinted white (`input` is `/ 0.38`). `input` reaches 3:1 against
+  become alpha-tinted white (`border` is `/ 0.11`, `input` is `/ 0.38`). A dark
+  divider keeps at least 1.25:1 on every surface. `input` reaches 3:1 against
   the page in both themes, so fills built from it use low alphas (`bg-input/11`).
 - **Charts:** `chart-1` is the brand Ember; `chart-2`–`chart-5` add a muted blue,
   warm yellow, light gray, and ink for categorical series. A series whose fill
   is under 3:1 against the card (the balance chart's Pending) gets a
   `muted-foreground` outline on its bar and legend mark. A chart with one
   series per deliverable takes `chart-series-1` to `chart-series-8`. They step
-  in lightness as well as hue, so they stay apart under deuteranopia.
+  in lightness as well as hue, so they stay apart under deuteranopia. The dark
+  theme has its own eight, each at 3:1 or more on every dark surface. The
+  light eight do not all reach 3:1 on the card.
 
 Dark theme keeps identical hue roles at inverted lightness: background
-`oklch(0.155 0.003 60)`, sidebar `0.165`, cards `0.185`, popovers `0.22`,
+`oklch(0.115 0.003 60)`, sidebar `0.135`, cards `0.17`, popovers `0.205`,
 foreground `oklch(0.89 0.003 90)`, muted text `oklch(0.64 0.005 90)`. Primary is
-unchanged so the brand accent stays constant across themes.
+unchanged so the brand accent stays constant across themes. The page is
+darker than before so the card step grows (1.05 to 1.07), and muted text keeps
+4.5:1 on a hovered row in a popover. Cards still need their border.
 
 ## Typography
 
