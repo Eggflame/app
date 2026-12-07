@@ -68,7 +68,7 @@ export function MoneyCell({
   return (
     <div
       className={cn(
-        "text-right font-mono tabular-nums",
+        "text-right font-mono tabular-nums @max-[40rem]:text-xs",
         amountCents === 0 && "text-muted-foreground",
         className,
       )}

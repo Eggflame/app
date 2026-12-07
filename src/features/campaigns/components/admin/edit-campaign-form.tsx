@@ -55,6 +55,7 @@ import {
 import { DeleteDraftDialog } from "@/features/campaigns/components/admin/delete-draft-dialog";
 import { PaymentTermsField } from "@/features/campaigns/components/admin/payment-terms-field";
 import {
+  amountLimitMessage,
   campaignDateSchema,
   formatCampaignDateInput,
   paymentTermsDaysSchema,
@@ -73,7 +74,7 @@ type BrandWithOrg = {
   organization: { name: string };
 };
 
-const schema = updateCampaignSchema.extend({
+const schema = updateCampaignSchema.safeExtend({
   brandId: z.string(),
   id: z.string(),
   paymentTermsDays: paymentTermsDaysSchema.nullable(),
@@ -209,8 +210,20 @@ export function EditCampaignForm({
   const isValid = form.formState.isValid;
   const isSubmitting = status === "executing";
   const hasLineItems = fields.length > 0;
+  const amountProblem = amountLimitMessage(
+    {
+      lineItems: form.watch("lineItems"),
+      platformFeeAmount: form.watch("platformFeeAmount"),
+      platformFeePercent: form.watch("platformFeePercent"),
+    },
+    vatTreatment,
+  );
   const activatable =
-    hasLineItems && invoiceTotal > 0 && isValid && !brandBlocked;
+    hasLineItems &&
+    invoiceTotal > 0 &&
+    isValid &&
+    !brandBlocked &&
+    !amountProblem;
 
   useDirtyGuard(isDirty);
 
@@ -403,12 +416,15 @@ export function EditCampaignForm({
       {isDirty ? (
         <FormShell
           isDirty
+          statusMessage={amountProblem ?? undefined}
           discardTitle="Discard changes?"
           discardDescription="Your changes haven't been saved. This will revert the form to the last saved state."
           onDiscard={discardChanges}
           discardDisabled={isSubmitting}
           submitLabel="Save changes"
-          submitDisabled={!isValid || isSubmitting || brandBlocked}
+          submitDisabled={
+            !isValid || isSubmitting || brandBlocked || Boolean(amountProblem)
+          }
           submitPending={isSubmitting}
           submitFormId={FORM_ID}
         />
@@ -425,9 +441,10 @@ export function EditCampaignForm({
         <FormShell
           isDirty={false}
           statusMessage={
-            hasLineItems
+            amountProblem ??
+            (hasLineItems
               ? undefined
-              : "Add at least one creator line item to activate."
+              : "Add at least one creator line item to activate.")
           }
           onDiscard={discardChanges}
           discardDisabled

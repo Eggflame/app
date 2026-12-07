@@ -95,6 +95,45 @@ describe("ensureDraftInvoice", () => {
     vi.clearAllMocks();
   });
 
+  it("an invoice whose total passes the limit is refused before Stripe is called", async () => {
+    resolve(getLiveInvoiceForCampaign, null);
+
+    const result = await ensureDraftInvoice(
+      buildCampaign({
+        brand: buildBrand({ billingAddress: { country: "NL" } }),
+        lineItems: [buildLineItem(99_999_999)],
+        platformFeeAmount: 1,
+      }),
+    );
+
+    expect(result).toEqual({
+      kind: "failed",
+      reason: "Invoice total can be at most 999,999.99",
+    });
+    expect(ensureNlVatTaxRate).not.toHaveBeenCalled();
+    expect(createStripeDraftInvoice).not.toHaveBeenCalled();
+    expect(syncStripeDraftInvoice).not.toHaveBeenCalled();
+  });
+
+  it("an invoice whose total passes the limit only with VAT is refused before Stripe is called", async () => {
+    resolve(getLiveInvoiceForCampaign, null);
+
+    const result = await ensureDraftInvoice(
+      buildCampaign({
+        brand: buildBrand({ billingAddress: { country: "NL" } }),
+        lineItems: [buildLineItem(82_644_628)],
+      }),
+    );
+
+    expect(result).toEqual({
+      kind: "failed",
+      reason: "Invoice total can be at most 999,999.99",
+    });
+    expect(ensureNlVatTaxRate).not.toHaveBeenCalled();
+    expect(createStripeDraftInvoice).not.toHaveBeenCalled();
+    expect(syncStripeDraftInvoice).not.toHaveBeenCalled();
+  });
+
   it("passes the brand's payment terms as the placeholder due window", async () => {
     resolve(getLiveInvoiceForCampaign, null);
     resolve(createStripeDraftInvoice, { id: "in_1", status: "draft" });
