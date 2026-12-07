@@ -70,7 +70,7 @@ export function NotificationBellPopover({ items, unreadCount }: Props) {
             <Badge
               variant="destructive"
               aria-hidden="true"
-              className="absolute -top-1 -right-1 h-4 min-w-4 rounded-full border-transparent bg-destructive px-1 text-destructive-foreground text-[10px] tabular-nums"
+              className="absolute -top-1 -right-1 h-4 min-w-4 rounded-full border-transparent bg-destructive px-1 text-destructive-foreground text-micro tabular-nums"
             >
               {unreadCount > 99 ? "99+" : unreadCount}
             </Badge>
@@ -127,7 +127,7 @@ export function NotificationBellPopover({ items, unreadCount }: Props) {
                           {n.body}
                         </div>
                       )}
-                      <div className="mt-1 text-[11px] text-muted-foreground">
+                      <div className="mt-1 text-micro text-muted-foreground">
                         {formatDateTime(n.createdAt)}
                       </div>
                     </div>

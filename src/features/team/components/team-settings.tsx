@@ -153,8 +153,8 @@ function TeamMemberItem({
           aria-hidden
           className={
             member.isPending
-              ? "flex size-8 shrink-0 items-center justify-center rounded-full border border-dashed border-border text-[11px] font-medium text-muted-foreground"
-              : "flex size-8 shrink-0 items-center justify-center rounded-full bg-muted text-[11px] font-medium text-muted-foreground"
+              ? "flex size-8 shrink-0 items-center justify-center rounded-full border border-dashed border-border text-micro font-medium text-muted-foreground"
+              : "flex size-8 shrink-0 items-center justify-center rounded-full bg-muted text-micro font-medium text-muted-foreground"
           }
         >
           {member.initials}

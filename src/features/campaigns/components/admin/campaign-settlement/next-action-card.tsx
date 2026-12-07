@@ -126,7 +126,7 @@ export function NextActionCard({
           <ToneEyebrow tone={content.tone}>{content.eyebrow}</ToneEyebrow>
           <p className="mt-1 text-sm font-medium">{content.title}</p>
           {content.description && (
-            <p className="mt-0.5 text-[13px] text-muted-foreground">
+            <p className="mt-0.5 text-small text-muted-foreground">
               {content.description}
             </p>
           )}
@@ -395,7 +395,7 @@ function PreviousInvoicesList({
 
   return (
     <Collapsible open={open} onOpenChange={setOpen}>
-      <CollapsibleTrigger className="flex w-full items-center justify-between text-[13px] text-muted-foreground hover:text-foreground">
+      <CollapsibleTrigger className="flex w-full items-center justify-between text-small text-muted-foreground hover:text-foreground">
         Previous invoices ({invoices.length})
         <ChevronDown
           className={`size-3.5 transition-transform ${open ? "rotate-180" : ""}`}
@@ -406,7 +406,7 @@ function PreviousInvoicesList({
           <Link
             key={invoice.id}
             href={`/admin/invoices/${invoice.id}`}
-            className="flex flex-col text-[13px] hover:underline underline-offset-4"
+            className="flex flex-col text-small hover:underline underline-offset-4"
           >
             <span className="flex items-center justify-between gap-3">
               <span className="truncate">

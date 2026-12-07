@@ -20,7 +20,6 @@ import {
 import { Button } from "@/components/ui/button";
 import { FieldError } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import {
   Select,
   SelectContent,
@@ -74,18 +73,15 @@ export function ChannelRowsEditor<T extends FieldValues>({
     <div className="@container rounded-md border">
       <div
         className={cn(
-          "grid gap-2 border-b px-2 py-2 font-[family-name:var(--font-sans)] text-[11px] font-semibold tracking-[0.18em] text-muted-foreground sm:gap-3 sm:px-3",
+          "caps grid gap-2 border-b px-2 py-2 text-muted-foreground sm:gap-3 sm:px-3",
           gridCols,
         )}
       >
-        <span>PLATFORM</span>
-        <Label
-          required
-          className="text-[11px] font-semibold tracking-[0.18em] text-muted-foreground"
-        >
-          HANDLE OR URL
-        </Label>
-        {showFollowers ? <span className="text-right">FOLLOWERS</span> : null}
+        <span>Platform</span>
+        <span>
+          Handle or URL <span aria-hidden="true">*</span>
+        </span>
+        {showFollowers ? <span className="text-right">Followers</span> : null}
         <span />
       </div>
 

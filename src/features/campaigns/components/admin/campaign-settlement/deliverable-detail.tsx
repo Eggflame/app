@@ -370,7 +370,7 @@ export function DeliverableDetail({
           <div className="order-1 lg:mb-6">
             <p
               className={cn(
-                "text-2xl leading-tight font-semibold tracking-tight tabular-nums",
+                "stat",
                 railAmount.struck && "text-muted-foreground line-through",
               )}
             >
@@ -379,7 +379,7 @@ export function DeliverableDetail({
             {railAmount.caption && (
               <p
                 className={cn(
-                  "mt-1 text-[13px]",
+                  "mt-1 text-small",
                   railAmount.tone === "destructive"
                     ? "text-destructive"
                     : "text-muted-foreground",

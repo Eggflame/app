@@ -75,7 +75,7 @@ export function HomeCampaignSparkline({
           );
         })}
       </svg>
-      <div className="mt-1 flex items-center justify-between font-mono text-[10px] tabular-nums text-muted-foreground">
+      <div className="mt-1 flex items-center justify-between font-mono text-micro tabular-nums text-muted-foreground">
         <span>{formatUtcShortDay(period.start, locale)}</span>
         <span>{formatUtcShortDay(period.end, locale)}</span>
       </div>

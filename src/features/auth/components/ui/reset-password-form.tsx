@@ -7,6 +7,7 @@ import { useState } from "react";
 import { Controller, useForm } from "react-hook-form";
 import { toast } from "sonner";
 import { z } from "zod";
+import { PageTitle } from "@/components/shared/page-title";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Field, FieldGroup, FieldLabel } from "@/components/ui/field";
@@ -90,7 +91,7 @@ export function ResetPasswordForm({ token }: { token: string }) {
   return (
     <Card className="w-full max-w-lg mx-auto">
       <CardHeader className="text-center">
-        <h1 className="text-2xl font-bold">Set your new password</h1>
+        <PageTitle>Set your new password</PageTitle>
         <p className="text-muted-foreground mt-2">
           Your password must be at least 8 characters long and include a mix of
           character types for maximum security.
@@ -149,7 +150,7 @@ export function ResetPasswordForm({ token }: { token: string }) {
             />
 
             <div>
-              <p className="text-muted-foreground mb-2 text-xs font-semibold uppercase tracking-wider">
+              <p className="text-muted-foreground mb-2 caps">
                 Security Checklist
               </p>
               <div className="flex flex-col gap-2 mb-4">

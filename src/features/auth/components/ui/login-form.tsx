@@ -9,13 +9,13 @@ import { useAction } from "next-safe-action/hooks";
 import { Controller, useForm } from "react-hook-form";
 import { toast } from "sonner";
 import { z } from "zod";
+import { PageTitle } from "@/components/shared/page-title";
 import { Button } from "@/components/ui/button";
 import {
   Card,
   CardContent,
   CardDescription,
   CardHeader,
-  CardTitle,
 } from "@/components/ui/card";
 import { Checkbox } from "@/components/ui/checkbox";
 import {
@@ -70,7 +70,7 @@ export function LoginForm({ className }: React.ComponentProps<"div">) {
     >
       <Card>
         <CardHeader>
-          <CardTitle className="text-2xl font-brand">Welcome back</CardTitle>
+          <PageTitle>Welcome back</PageTitle>
           <CardDescription>
             Enter your email below to login to your account
           </CardDescription>

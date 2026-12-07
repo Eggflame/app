@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { PageTitle } from "@/components/shared/page-title";
 import { NotificationsDataTable } from "@/features/notifications/components/admin/data-table";
 import { getAdminNotificationsForUser } from "@/features/notifications/db";
 import { requireAdmin } from "@/lib/auth-helpers";
@@ -14,7 +15,7 @@ async function NotificationsPage() {
   return (
     <div className="container mx-auto space-y-6">
       <header>
-        <h1 className="text-[22px] font-semibold">Notifications</h1>
+        <PageTitle>Notifications</PageTitle>
         <p className="mt-0.5 text-sm text-muted-foreground">
           {unreadCount === 0 ? "All caught up." : `${unreadCount} unread`}
         </p>

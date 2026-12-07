@@ -46,9 +46,7 @@ export function EmptyState({
               <Icon />
             </EmptyMedia>
           )}
-          <EmptyTitle className="text-sm font-medium tracking-normal">
-            {message}
-          </EmptyTitle>
+          <EmptyTitle className="text-sm font-medium">{message}</EmptyTitle>
           {description && (
             <EmptyDescription className="text-xs">
               {description}

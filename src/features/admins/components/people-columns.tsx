@@ -58,7 +58,7 @@ export function createPeopleColumns(
         return (
           <div className="flex items-center gap-3">
             <div
-              className={`flex size-7 shrink-0 items-center justify-center rounded-full text-[11px] font-medium ${
+              className={`flex size-7 shrink-0 items-center justify-center rounded-full text-micro font-medium ${
                 isInvitation
                   ? "bg-muted/50 text-muted-foreground border border-dashed"
                   : "bg-muted text-muted-foreground"

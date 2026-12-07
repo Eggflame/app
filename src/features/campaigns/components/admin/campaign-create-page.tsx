@@ -1,7 +1,7 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
-import { ArrowLeft, ArrowUpRight } from "lucide-react";
+import { ArrowUpRight } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useAction } from "next-safe-action/hooks";
@@ -17,6 +17,7 @@ import {
 import { RichTextEditor } from "@/components/rich-text/rich-text-editor";
 import { SectionShell } from "@/components/shared/admin/shared/section-shell";
 import { FormShell } from "@/components/shared/form-shell";
+import { Heading } from "@/components/shared/navigation/heading";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -357,21 +358,8 @@ export function CampaignCreatePage({
 
   return (
     <div className="pb-32">
-      <Link
-        href="/admin/campaigns"
-        className="inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground"
-      >
-        <ArrowLeft className="size-4" />
-        Campaigns
-      </Link>
-
-      <form onSubmit={form.handleSubmit(onSubmit)} className="mt-6 space-y-10">
-        <header className="space-y-1">
-          <h1 className="font-[family-name:var(--font-brand),var(--font-sans),system-ui] text-3xl font-semibold leading-[1.1]">
-            New campaign
-          </h1>
-          <p className="text-xs text-muted-foreground">Draft until created</p>
-        </header>
+      <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-10">
+        <Heading title="New campaign" description="Draft until created" />
 
         <SectionShell title="Details">
           <FieldGroup>
@@ -526,9 +514,7 @@ export function CampaignCreatePage({
               <div className="rounded-lg border bg-muted/20 p-4">
                 <div className="flex flex-col gap-6 sm:flex-row sm:items-start">
                   <div className="min-w-0 flex-1 space-y-1.5">
-                    <p className="text-[11px] font-semibold tracking-[0.18em] text-muted-foreground">
-                      BRAND
-                    </p>
+                    <p className="caps text-muted-foreground">Brand</p>
                     <p className="text-sm font-medium">{selectedBrand.name}</p>
                     <p className="font-mono text-xs text-muted-foreground">
                       {selectedBrand.slug}
@@ -555,8 +541,8 @@ export function CampaignCreatePage({
                     </div>
                   </div>
                   <div className="min-w-0 flex-1 space-y-1.5">
-                    <p className="text-[11px] font-semibold tracking-[0.18em] text-muted-foreground">
-                      BILLING ADDRESS
+                    <p className="caps text-muted-foreground">
+                      Billing address
                     </p>
                     {selectedBrand.billingAddress ? (
                       <div className="space-y-0.5 text-sm">
@@ -580,8 +566,8 @@ export function CampaignCreatePage({
                     )}
                   </div>
                   <div className="min-w-0 flex-1 space-y-1.5">
-                    <p className="text-[11px] font-semibold tracking-[0.18em] text-muted-foreground">
-                      TAX · STRIPE CUSTOMER
+                    <p className="caps text-muted-foreground">
+                      Tax · Stripe customer
                     </p>
                     {selectedBrand.taxId ? (
                       <p className="text-sm">{selectedBrand.taxId}</p>

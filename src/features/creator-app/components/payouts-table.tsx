@@ -3,8 +3,7 @@ import { IdentityCell } from "@/components/shared/identity-cell";
 import { MoneyCell } from "@/components/shared/money-cell";
 import type { PayoutRow } from "@/features/creator-app/work";
 
-const HEAD_CLASS =
-  "py-2 text-xs font-medium uppercase tracking-wider text-muted-foreground";
+const HEAD_CLASS = "py-2 caps text-muted-foreground";
 const HEAD_LEFT = `${HEAD_CLASS} pr-4 text-left`;
 const HEAD_RIGHT = `${HEAD_CLASS} text-right`;
 
@@ -20,7 +19,7 @@ export function PayoutsTable({
 }) {
   return (
     <>
-      <ul className="divide-y border-t text-[13px] lg:hidden">
+      <ul className="divide-y border-t text-small lg:hidden">
         {rows.map((row) => (
           <li key={row.id} className="flex flex-col gap-1.5 py-3.5">
             <div className="flex items-start justify-between gap-3">
@@ -56,7 +55,7 @@ export function PayoutsTable({
         ))}
       </ul>
       <div className="hidden overflow-x-auto lg:block">
-        <table className="w-full min-w-[520px] text-[13px]">
+        <table className="w-full min-w-[520px] text-small">
           <thead>
             <tr className="border-b">
               <th className={HEAD_LEFT}>Campaign</th>

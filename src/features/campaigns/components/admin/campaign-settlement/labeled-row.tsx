@@ -9,7 +9,7 @@ export function LabeledRow({
 }: ComponentProps<"div"> & { label: string; end?: ReactNode }) {
   return (
     <div className={className} {...rest}>
-      <p className="mb-2 text-[13px] text-muted-foreground">{label}</p>
+      <p className="mb-2 text-small text-muted-foreground">{label}</p>
       <div className="flex items-start gap-3">
         <div className="min-w-0 flex-1">{children}</div>
         {end && (

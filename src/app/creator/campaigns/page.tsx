@@ -1,3 +1,4 @@
+import { PageTitle } from "@/components/shared/page-title";
 import { EmptyRows } from "@/features/creator-app/components/empty-rows";
 import { WorkTable } from "@/features/creator-app/components/work-table";
 import { getCreatorWorkItems } from "@/features/creator-app/db";
@@ -15,7 +16,7 @@ export default async function CreatorCampaignsPage() {
 
   return (
     <div className="flex flex-col gap-6">
-      <h1 className="text-[22px] font-semibold">Campaigns</h1>
+      <PageTitle>Campaigns</PageTitle>
       {rows.length > 0 ? (
         <WorkTable rows={rows} locale={locale} />
       ) : (

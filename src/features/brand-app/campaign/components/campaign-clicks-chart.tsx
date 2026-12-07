@@ -335,8 +335,8 @@ export function CampaignClicksChart({
             textAnchor={textAnchor}
             className={
               isToday
-                ? "fill-foreground text-[11px] font-medium"
-                : "fill-muted-foreground text-[11px] font-mono tabular-nums"
+                ? "fill-foreground text-micro font-medium"
+                : "fill-muted-foreground text-micro font-mono tabular-nums"
             }
           >
             {label}
@@ -352,7 +352,7 @@ export function CampaignClicksChart({
         config={chartConfig}
         role="figure"
         aria-label="Daily clicks over the campaign period"
-        className="aspect-auto h-[240px] w-full rounded-md has-[.recharts-surface:focus-visible]:ring-2 has-[.recharts-surface:focus-visible]:ring-ring/50 has-[.recharts-surface:focus-visible]:ring-offset-2 has-[.recharts-surface:focus-visible]:ring-offset-background [&_.recharts-rectangle.recharts-tooltip-cursor]:fill-(--color-cursor) [&_.recharts-yAxis_text]:font-mono [&_.recharts-yAxis_text]:text-[11px] [&_.recharts-yAxis_text]:tabular-nums"
+        className="aspect-auto h-[240px] w-full rounded-md has-[.recharts-surface:focus-visible]:ring-2 has-[.recharts-surface:focus-visible]:ring-ring/50 has-[.recharts-surface:focus-visible]:ring-offset-2 has-[.recharts-surface:focus-visible]:ring-offset-background [&_.recharts-rectangle.recharts-tooltip-cursor]:fill-(--color-cursor) [&_.recharts-yAxis_text]:font-mono [&_.recharts-yAxis_text]:text-micro [&_.recharts-yAxis_text]:tabular-nums"
       >
         <BarChart
           accessibilityLayer

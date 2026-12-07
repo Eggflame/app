@@ -10,12 +10,12 @@ const headingVariants = cva(
   {
     variants: {
       variant: {
-        h1: "mt-[1.6em] pb-1 font-bold font-heading text-xl",
-        h2: "mt-[1.4em] pb-px font-heading font-semibold text-lg tracking-tight",
-        h3: "mt-[1em] pb-px font-heading font-semibold text-base tracking-tight",
-        h4: "mt-[0.75em] font-heading font-semibold text-sm tracking-tight",
-        h5: "mt-[0.75em] font-semibold text-sm tracking-tight",
-        h6: "mt-[0.75em] font-semibold text-sm tracking-tight",
+        h1: "page-title mt-[1.6em] pb-1",
+        h2: "heading mt-[1.4em] pb-px",
+        h3: "mt-[1em] pb-px font-semibold text-base",
+        h4: "mt-[0.75em] font-semibold text-sm",
+        h5: "mt-[0.75em] font-semibold text-sm",
+        h6: "mt-[0.75em] font-semibold text-sm",
       },
     },
   },

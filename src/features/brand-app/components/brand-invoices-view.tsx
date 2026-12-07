@@ -10,11 +10,11 @@ import {
   hasAmbiguousCurrencySymbols,
   MoneyCell,
 } from "@/components/shared/money-cell";
+import { PageTitle } from "@/components/shared/page-title";
 import { StatusBadge } from "@/components/shared/status-badge";
 import { formatCurrency } from "@/lib/format";
 import { dataTableFeatures } from "@/lib/table-features";
 import type { BrandInvoiceRow, UnpaidCurrencyTotal } from "../invoices";
-import { BrandPageTitle } from "./brand-headings";
 import {
   BrandInvoiceAction,
   BrandInvoiceDue,
@@ -61,7 +61,7 @@ export function BrandInvoicesView({
     <div className="flex flex-col gap-8">
       <header className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div className="space-y-1.5">
-          <BrandPageTitle>Invoices</BrandPageTitle>
+          <PageTitle>Invoices</PageTitle>
           <p className="text-sm text-muted-foreground">
             Each campaign has one invoice. Payment runs through Stripe.
           </p>
@@ -70,16 +70,13 @@ export function BrandInvoicesView({
         <div className="sm:text-right">
           <p className="text-xs text-muted-foreground">To pay</p>
           {unpaidTotals.length === 0 ? (
-            <p className="font-mono text-2xl/8 font-semibold tabular-nums text-muted-foreground">
+            <p className="stat text-muted-foreground">
               {formatCurrency(0, defaultCurrency, locale)}
             </p>
           ) : (
             <div className="flex flex-col gap-0.5 sm:items-end">
               {unpaidTotals.map((total) => (
-                <p
-                  key={total.currency}
-                  className="font-mono text-2xl/8 font-semibold tabular-nums text-foreground"
-                >
+                <p key={total.currency} className="stat text-foreground">
                   {formatCurrency(total.totalCents, total.currency, locale)}
                 </p>
               ))}

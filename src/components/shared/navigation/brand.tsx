@@ -13,7 +13,7 @@ export default function Brand(props: { className?: string }) {
       <div className="relative w-full">
         <LogoDark className="hidden dark:block w-full h-auto" />
         <LogoLight className="block dark:hidden w-full h-auto" />
-        <span className="absolute -top-1 -right-6 rounded-sm border border-border px-1 py-px text-[9px] font-semibold uppercase leading-none tracking-wide text-muted-foreground">
+        <span className="absolute -top-1 -right-6 rounded-sm border border-border px-1 py-px caps leading-none text-muted-foreground">
           Beta
         </span>
       </div>

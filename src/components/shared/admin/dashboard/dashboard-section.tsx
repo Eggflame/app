@@ -15,9 +15,7 @@ export function DashboardSection({
   return (
     <section className={cn("space-y-3", className)}>
       <div className="flex items-baseline justify-between">
-        <h2 className="text-[11px] font-semibold uppercase tracking-[0.08em] text-muted-foreground">
-          {title}
-        </h2>
+        <h2 className="caps text-muted-foreground">{title}</h2>
         {action}
       </div>
       {children}

@@ -8,13 +8,13 @@ import { useState } from "react";
 import { Controller, useForm } from "react-hook-form";
 import { toast } from "sonner";
 import { z } from "zod";
+import { PageTitle } from "@/components/shared/page-title";
 import { Button } from "@/components/ui/button";
 import {
   Card,
   CardContent,
   CardDescription,
   CardHeader,
-  CardTitle,
 } from "@/components/ui/card";
 import {
   Field,
@@ -55,7 +55,7 @@ export function ForgotPasswordForm() {
     return (
       <Card>
         <CardHeader>
-          <CardTitle>Check your email</CardTitle>
+          <PageTitle>Check your email</PageTitle>
           <CardDescription>
             If an account exists with that email address, we sent a link to
             reset your password.
@@ -87,7 +87,7 @@ export function ForgotPasswordForm() {
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Reset your password</CardTitle>
+        <PageTitle>Reset your password</PageTitle>
         <CardDescription>
           Enter your email address and we&apos;ll send you a link to reset your
           password.

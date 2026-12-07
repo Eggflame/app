@@ -23,7 +23,7 @@ export function OnboardingPayoutsStep({ onBack }: { onBack: () => void }) {
               className="flex h-12 items-center justify-between gap-4 border-b border-border/60"
             >
               <span className="text-sm font-medium">{item.title}</span>
-              <span className="text-right text-[13px] text-muted-foreground">
+              <span className="text-right text-small text-muted-foreground">
                 {item.detail}
               </span>
             </li>

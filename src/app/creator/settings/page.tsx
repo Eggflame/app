@@ -1,3 +1,4 @@
+import { PageTitle } from "@/components/shared/page-title";
 import { AccountSettings } from "@/features/account/components/account-settings";
 import { ApiKeySettings } from "@/features/api-keys/components/api-key-settings";
 import { getOrganizationApiKeys } from "@/features/api-keys/db";
@@ -29,7 +30,7 @@ export default async function CreatorSettingsPage() {
 
   return (
     <div className="flex flex-col gap-6">
-      <h1 className="text-[22px] font-semibold">Settings</h1>
+      <PageTitle>Settings</PageTitle>
       <div className="flex flex-col">
         <SettingsSection
           title="Profile"

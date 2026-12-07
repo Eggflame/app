@@ -1,4 +1,5 @@
 import { SectionShell } from "@/components/shared/admin/shared/section-shell";
+import { PageTitle } from "@/components/shared/page-title";
 import { Separator } from "@/components/ui/separator";
 import { AccountSettings } from "@/features/account/components/account-settings";
 import { ApiKeySettings } from "@/features/api-keys/components/api-key-settings";
@@ -7,7 +8,6 @@ import { TeamSettings } from "@/features/team/components/team-settings";
 import type { TeamMemberRow } from "@/features/team/members";
 import { formatBrandPaymentTerms } from "../settings";
 import { BrandBillingForm } from "./brand-billing-form";
-import { BrandPageTitle } from "./brand-headings";
 
 interface BrandSettingsViewProps {
   brandName: string;
@@ -46,7 +46,7 @@ export function BrandSettingsView({
   return (
     <div className="flex flex-col gap-10">
       <header className="space-y-1">
-        <BrandPageTitle>Settings</BrandPageTitle>
+        <PageTitle>Settings</PageTitle>
         <p className="text-sm text-muted-foreground">{brandName}</p>
       </header>
 

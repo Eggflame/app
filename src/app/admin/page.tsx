@@ -99,7 +99,7 @@ export default async function AdminPage() {
             href={stripeDashboardUrl("")}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex items-center gap-1 text-[13px] text-muted-foreground transition-colors hover:text-foreground"
+            className="inline-flex items-center gap-1 text-small text-muted-foreground transition-colors hover:text-foreground"
           >
             Open Stripe dashboard
             <ExternalLink className="size-3.5" />

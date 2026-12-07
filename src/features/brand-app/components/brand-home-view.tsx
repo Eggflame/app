@@ -1,6 +1,7 @@
 import { ChevronRight, ExternalLink, FileText, Megaphone } from "lucide-react";
 import Link from "next/link";
 import { EmptyState } from "@/components/shared/empty-state";
+import { PageTitle } from "@/components/shared/page-title";
 import { Placeholder } from "@/components/shared/placeholder";
 import { PLATFORM_LABELS } from "@/components/shared/platform-icon";
 import { StatusBadge } from "@/components/shared/status-badge";
@@ -14,7 +15,7 @@ import {
   type LatestPostRow,
 } from "../home";
 import type { BrandInvoiceRow } from "../invoices";
-import { BrandPageTitle, BrandSectionHeading } from "./brand-headings";
+import { BrandSectionHeading } from "./brand-headings";
 import { HomeCampaignSparkline } from "./home-campaign-sparkline";
 
 interface BrandHomeViewProps {
@@ -37,7 +38,7 @@ export function BrandHomeView({
   return (
     <div className="flex flex-col gap-10">
       <header className="space-y-1.5">
-        <BrandPageTitle>{greeting}</BrandPageTitle>
+        <PageTitle>{greeting}</PageTitle>
         <p className="text-sm text-muted-foreground">{summaryLine}</p>
       </header>
 
@@ -115,7 +116,7 @@ export function BrandHomeView({
           </BrandSectionHeading>
           <Link
             href="/brand/campaigns"
-            className="inline-flex min-h-9 -my-2 items-center gap-1 py-2 text-[13px] font-semibold text-muted-foreground transition-colors hover:text-foreground md:my-0 md:min-h-0 md:py-0"
+            className="inline-flex min-h-9 -my-2 items-center gap-1 py-2 text-small font-semibold text-muted-foreground transition-colors hover:text-foreground md:my-0 md:min-h-0 md:py-0"
           >
             All campaigns
             <ChevronRight className="size-3.5" aria-hidden />
@@ -193,7 +194,7 @@ export function BrandHomeView({
                   <div className="flex items-center justify-between gap-4 xl:justify-end">
                     {campaign.hasTrackedLinks ? (
                       <div className="text-left xl:text-right">
-                        <p className="text-xl/6 font-bold tracking-[-0.02em] tabular-nums text-foreground">
+                        <p className="stat text-foreground">
                           {campaign.totalClicks.toLocaleString("en-US")}
                         </p>
                         <p className="text-xs text-muted-foreground">
@@ -249,7 +250,7 @@ export function BrandHomeView({
                   href={post.publishedUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex min-h-9 -my-2 items-center gap-1 whitespace-nowrap py-2 text-[13px] font-semibold text-muted-foreground transition-colors hover:text-foreground md:my-0 md:min-h-0 md:py-0"
+                  className="inline-flex min-h-9 -my-2 items-center gap-1 whitespace-nowrap py-2 text-small font-semibold text-muted-foreground transition-colors hover:text-foreground md:my-0 md:min-h-0 md:py-0"
                 >
                   View post
                   <ExternalLink className="size-3.5" aria-hidden />

@@ -1,8 +1,6 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
-import { ArrowLeft } from "lucide-react";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useAction } from "next-safe-action/hooks";
 import * as React from "react";
@@ -12,6 +10,7 @@ import { RichTextEditor } from "@/components/rich-text/rich-text-editor";
 import { SectionShell } from "@/components/shared/admin/shared/section-shell";
 import { BillingAddressFields } from "@/components/shared/billing-address-fields";
 import { FormShell } from "@/components/shared/form-shell";
+import { Heading } from "@/components/shared/navigation/heading";
 import { CurrencyCombobox } from "@/components/ui/currency-combobox";
 import {
   Field,
@@ -111,21 +110,8 @@ export function BrandCreatePage() {
 
   return (
     <div className="pb-32">
-      <Link
-        href="/admin/brands"
-        className="inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground"
-      >
-        <ArrowLeft className="size-4" />
-        Brands
-      </Link>
-
-      <form onSubmit={form.handleSubmit(onSubmit)} className="mt-6 space-y-10">
-        <header className="space-y-1">
-          <h1 className="font-[family-name:var(--font-brand),var(--font-sans),system-ui] text-3xl font-semibold leading-[1.1]">
-            New brand
-          </h1>
-          <p className="text-xs text-muted-foreground">Draft until created</p>
-        </header>
+      <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-10">
+        <Heading title="New brand" description="Draft until created" />
 
         <SectionShell
           title="Identity"

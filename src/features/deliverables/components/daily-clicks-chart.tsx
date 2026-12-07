@@ -106,7 +106,7 @@ export function DailyClicksChart({
         config={chartConfig}
         role="figure"
         aria-label="Daily clicks, last 28 days"
-        className="aspect-auto h-[220px] w-full rounded-md [&_.recharts-rectangle.recharts-tooltip-cursor]:fill-(--color-cursor) [&_.recharts-yAxis_text]:text-[10px] [&_.recharts-yAxis_text]:tabular-nums"
+        className="aspect-auto h-[220px] w-full rounded-md [&_.recharts-rectangle.recharts-tooltip-cursor]:fill-(--color-cursor) [&_.recharts-yAxis_text]:text-micro [&_.recharts-yAxis_text]:tabular-nums"
       >
         <BarChart
           accessibilityLayer={false}

@@ -31,7 +31,7 @@ export function ActivityLog({ events }: { events: ActivityEvent[] }) {
             key={event.id}
             className="flex items-baseline gap-3 border-t py-2.5"
           >
-            <span className="min-w-0 flex-1 text-[13px]">{event.label}</span>
+            <span className="min-w-0 flex-1 text-small">{event.label}</span>
             {event.copy && (
               <CopyButton
                 text={event.copy.text}

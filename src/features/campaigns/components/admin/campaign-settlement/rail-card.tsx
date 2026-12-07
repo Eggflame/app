@@ -20,7 +20,7 @@ export function ToneEyebrow({
   return (
     <p
       className={cn(
-        "flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.18em]",
+        "flex items-center gap-2 caps",
         tone === "error" ? "text-destructive" : "text-muted-foreground",
       )}
     >
@@ -58,7 +58,7 @@ export function RailCard({
         <ToneEyebrow tone={next.tone}>{next.eyebrow}</ToneEyebrow>
         <p className="mt-2 text-sm font-medium">{next.title}</p>
         {next.description && (
-          <p className="mt-1 text-[13px] text-muted-foreground">
+          <p className="mt-1 text-small text-muted-foreground">
             {next.description}
           </p>
         )}
@@ -86,7 +86,7 @@ export function RailFact({
 }) {
   return (
     <div className="flex items-baseline justify-between gap-4 py-1.5">
-      <dt className="text-[13px] text-muted-foreground">{label}</dt>
+      <dt className="text-small text-muted-foreground">{label}</dt>
       <dd className="text-sm tabular-nums">{children}</dd>
     </div>
   );

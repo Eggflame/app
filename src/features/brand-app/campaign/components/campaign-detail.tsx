@@ -3,6 +3,7 @@
 import { ExternalLink } from "lucide-react";
 import { useMemo, useState } from "react";
 import { BreadcrumbOverride } from "@/components/shared/navigation/breadcrumb-context";
+import { PageTitle } from "@/components/shared/page-title";
 import { Placeholder } from "@/components/shared/placeholder";
 import { StatusBadge } from "@/components/shared/status-badge";
 import { Button } from "@/components/ui/button";
@@ -21,7 +22,6 @@ import {
 import { formatTargetDate } from "@/features/brand-app/campaign-period";
 import { formatCurrency, formatDate } from "@/lib/format";
 import { cn } from "@/lib/utils";
-import { BrandPageTitle } from "../../components/brand-headings";
 import { utcShortDayOptions } from "../../home";
 
 export function CampaignDetail({
@@ -135,7 +135,7 @@ export function CampaignDetail({
 
       <header className="space-y-1.5">
         <div className="flex flex-wrap items-center gap-3">
-          <BrandPageTitle>{campaign.name}</BrandPageTitle>
+          <PageTitle>{campaign.name}</PageTitle>
           <StatusBadge status={campaign.status} kind="campaign" />
         </div>
         {targetDateLabel && (
@@ -151,22 +151,20 @@ export function CampaignDetail({
             {clicksSummary.clicksLabel}
           </p>
           {hasTrackedDeliverables ? (
-            <p className="mt-1 text-[28px]/8 font-bold tracking-[-0.02em] tabular-nums">
+            <p className="stat mt-1">
               {clicksSummary.visibleTotalClicks.toLocaleString("en-US")}
             </p>
           ) : campaign.posts.length > 0 ? (
-            <p className="mt-1 text-[28px]/8 font-bold tracking-[-0.02em] text-muted-foreground">
-              Not tracked
-            </p>
+            <p className="stat mt-1 text-muted-foreground">Not tracked</p>
           ) : (
-            <p className="mt-1 text-[28px]/8 font-bold text-muted-foreground">
+            <p className="stat mt-1 text-muted-foreground">
               <Placeholder tone="muted" />
             </p>
           )}
         </div>
         <div>
           <p className="text-xs text-muted-foreground">Posts published</p>
-          <p className="mt-1 text-[28px]/8 font-bold tracking-[-0.02em] tabular-nums">
+          <p className="stat mt-1">
             {campaign.postsPublished.published} of{" "}
             {campaign.postsPublished.total}
           </p>
@@ -178,7 +176,7 @@ export function CampaignDetail({
               : "Campaign total"}
           </p>
           {campaign.campaignTotal.amountDueCents !== null ? (
-            <p className="mt-1 font-mono text-xl/8 font-semibold tabular-nums">
+            <p className="stat mt-1">
               {formatCurrency(
                 campaign.campaignTotal.amountDueCents,
                 campaign.campaignTotal.currency,
@@ -196,7 +194,7 @@ export function CampaignDetail({
             <p className="text-xs text-muted-foreground">Invoice</p>
             <div className="mt-1 flex min-h-8 flex-wrap items-center gap-x-3 gap-y-1">
               {campaign.invoice.number && (
-                <span className="font-mono text-[13px] font-medium tabular-nums">
+                <span className="font-mono text-small font-medium tabular-nums">
                   {campaign.invoice.number}
                 </span>
               )}
@@ -211,7 +209,7 @@ export function CampaignDetail({
                   href={campaign.invoice.hostedUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex min-h-9 -my-2 items-center gap-1 py-2 text-[13px] font-semibold text-muted-foreground transition-colors hover:text-foreground md:my-0 md:min-h-0 md:py-0"
+                  className="inline-flex min-h-9 -my-2 items-center gap-1 py-2 text-small font-semibold text-muted-foreground transition-colors hover:text-foreground md:my-0 md:min-h-0 md:py-0"
                 >
                   View invoice
                   <ExternalLink className="size-3.5" aria-hidden />

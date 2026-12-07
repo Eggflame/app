@@ -8,6 +8,7 @@ import { useState } from "react";
 import { Controller, useForm } from "react-hook-form";
 import { toast } from "sonner";
 import { z } from "zod";
+import { PageTitle } from "@/components/shared/page-title";
 import { Button } from "@/components/ui/button";
 import { Field, FieldGroup, FieldLabel, FieldSet } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
@@ -91,7 +92,7 @@ export function CreatePasswordForm({
 
   return (
     <div className="w-full max-w-[400px] mx-auto flex flex-col gap-7">
-      <h1 className="text-2xl font-semibold text-center">Set your password</h1>
+      <PageTitle className="text-center">Set your password</PageTitle>
       <form onSubmit={form.handleSubmit(onSubmit)}>
         <FieldSet>
           <FieldGroup>
@@ -152,7 +153,7 @@ export function CreatePasswordForm({
             />
 
             <div>
-              <p className="text-muted-foreground mb-2 text-xs font-semibold uppercase tracking-wider">
+              <p className="text-muted-foreground mb-2 caps">
                 Security Checklist
               </p>
               <div className="flex flex-col gap-2 mb-4">

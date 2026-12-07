@@ -41,7 +41,7 @@ export function OnboardingSelfBillingField({
             <div className="flex flex-col gap-1">
               <FieldLabel
                 htmlFor="selfBillingAccepted"
-                className="text-[13px] leading-snug"
+                className="text-small leading-snug"
               >
                 I agree that Eggflame issues invoices on my behalf
                 (self-billing)

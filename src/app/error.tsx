@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { PageTitle } from "@/components/shared/page-title";
 
 export default function GlobalError({
   reset,
@@ -10,7 +11,7 @@ export default function GlobalError({
 }) {
   return (
     <div className="flex min-h-svh flex-col items-center justify-center gap-4">
-      <h1 className="text-4xl font-bold">Something went wrong</h1>
+      <PageTitle>Something went wrong</PageTitle>
       <p className="text-muted-foreground">
         An unexpected error occurred. Please try again.
       </p>

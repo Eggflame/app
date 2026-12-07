@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { getInitials } from "@/lib/utils";
+import { cn, getInitials } from "@/lib/utils";
 
 describe("getInitials", () => {
   it("returns an empty string for an empty or whitespace-only name", () => {
@@ -28,5 +28,14 @@ describe("getInitials", () => {
 
   it("uses the first character even when it is not a letter", () => {
     expect(getInitials("42 Labs")).toBe("4L");
+  });
+});
+
+describe("cn", () => {
+  it("keeps a named text size next to a text colour", () => {
+    expect(cn("text-small", "text-muted-foreground")).toBe(
+      "text-small text-muted-foreground",
+    );
+    expect(cn("text-sm", "text-micro")).toBe("text-micro");
   });
 });

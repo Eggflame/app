@@ -8,8 +8,7 @@ import type { WorkStatus } from "@/features/creator-app/work-status";
 import { UTC_DATE_FORMAT_OPTIONS } from "@/features/deliverables/deadline";
 import { formatDate } from "@/lib/format";
 
-const HEAD_CLASS =
-  "py-2 text-xs font-medium uppercase tracking-wider text-muted-foreground";
+const HEAD_CLASS = "py-2 caps text-muted-foreground";
 const HEAD_LEFT = `${HEAD_CLASS} pr-4 text-left`;
 const HEAD_RIGHT = `${HEAD_CLASS} text-right`;
 
@@ -22,7 +21,7 @@ export function WorkTable({
 }) {
   return (
     <>
-      <ul className="divide-y border-t text-[13px] lg:hidden">
+      <ul className="divide-y border-t text-small lg:hidden">
         {rows.map((row) => (
           <li key={row.id} className="flex flex-col gap-1.5 py-3.5">
             <IdentityCell
@@ -49,7 +48,7 @@ export function WorkTable({
         ))}
       </ul>
       <div className="hidden overflow-x-auto lg:block">
-        <table className="w-full min-w-[640px] text-[13px]">
+        <table className="w-full min-w-[640px] text-small">
           <thead>
             <tr className="border-b">
               <th className={`${HEAD_LEFT} w-[30%]`}>Campaign</th>

@@ -9,13 +9,6 @@ export function SectionLabel({
   className?: string;
 }) {
   return (
-    <h2
-      className={cn(
-        "text-[11px] font-semibold uppercase tracking-[0.18em] text-muted-foreground",
-        className,
-      )}
-    >
-      {children}
-    </h2>
+    <h2 className={cn("caps text-muted-foreground", className)}>{children}</h2>
   );
 }

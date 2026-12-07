@@ -31,7 +31,7 @@ export function PayoutStatus({ state }: { state: PayoutSetupState }) {
   const status = STATUS[state];
   return (
     <div className="flex min-w-0 flex-col gap-0.5">
-      <p className="inline-flex items-center gap-1.5 text-[13px] font-medium">
+      <p className="inline-flex items-center gap-1.5 text-small font-medium">
         <span className={cn("size-1.5 rounded-full", status.dot)} />
         {status.label}
       </p>

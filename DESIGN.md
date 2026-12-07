@@ -61,24 +61,21 @@ colors:
   nav-on: "oklch(0.15 0.005 48 / 0.07)"
   nav-on-foreground: "oklch(0.207 0.004 48.53)"
 typography:
-  brand-display:
-    fontFamily: Blinker
-    fontSize: 30px
-    fontWeight: 600
-    lineHeight: 1.2
-    letterSpacing: -0.025em
-  heading-lg:
+  page-title:
     fontFamily: Blinker
     fontSize: 24px
     fontWeight: 600
     lineHeight: 1.25
-    letterSpacing: -0.02em
-  heading-md:
+  heading:
     fontFamily: Blinker
     fontSize: 18px
     fontWeight: 600
-    lineHeight: 1.3
-    letterSpacing: -0.015em
+    lineHeight: 1.33
+  stat:
+    fontFamily: Inter
+    fontSize: 24px
+    fontWeight: 600
+    lineHeight: 1.33
   title:
     fontFamily: Inter
     fontSize: 14px
@@ -103,18 +100,23 @@ typography:
     fontFamily: Inter
     fontSize: 13px
     fontWeight: 600
-    lineHeight: 1.2
+    lineHeight: 1.38
   label-sm:
     fontFamily: Inter
     fontSize: 12px
     fontWeight: 600
-    lineHeight: 1
-  label-caps:
+    lineHeight: 1.33
+  micro:
     fontFamily: Inter
-    fontSize: 12px
+    fontSize: 11px
     fontWeight: 500
-    lineHeight: 1
-    letterSpacing: 0.05em
+    lineHeight: 1.45
+  caps:
+    fontFamily: Inter
+    fontSize: 11px
+    fontWeight: 600
+    lineHeight: 1.45
+    letterSpacing: 0.08em
   mono:
     fontFamily: Geist Mono
     fontSize: 13px
@@ -202,7 +204,7 @@ components:
   table-head:
     backgroundColor: "oklch(0.965 0.002 90 / 0.3)"
     textColor: "{colors.muted-foreground}"
-    typography: "{typography.label-caps}"
+    typography: "{typography.caps}"
     height: 44px
   table-cell:
     textColor: "{colors.foreground}"
@@ -293,22 +295,34 @@ unchanged so the brand accent stays constant across themes.
 Three families, each with a clear job. All three load through `next/font` in
 `src/app/layout.tsx`.
 
-- **Blinker (`--font-brand`):** The heading voice. Applied to
-  `h1`–`h3` at normal letter-spacing. A test in `src/app/globals.test.ts`
-  keeps negative tracking off headings.
-  Headings run at weight 600, the only Blinker weight we load.
+- **Blinker (`--font-heading`):** The heading voice, only at 18px and up.
+  It comes only from two utilities: `page-title` (24px) and `heading` (18px).
+  Weight 600 is the only Blinker weight we load.
 - **Inter (`--font-sans`):** All UI and body text, with the `cv11` and `ss01`
   font features. Body copy runs at
-  14px on a 20px line with `font-variant-numeric: tabular-nums`. Muted
-  secondary lines are 13px on 18px. Emphasis is weight 600.
-- **Geist Mono (`--font-mono`):** Money, numbers, IDs and codes. Money is
-  always mono, with the currency sign and two decimals.
+  14px on a 20px line with `font-variant-numeric: tabular-nums`. Section
+  titles are 14px weight 600. Emphasis is weight 600.
+- **Geist Mono (`--font-mono`):** Money in tables and rows, IDs and codes.
+  Money always shows the currency sign and two decimals.
 
-The scale is deliberately small and dense. Card and dialog titles are **14px to
-16px `title`** (semibold), table headers are **12px `label-caps`**, and
-badges/metadata use **12px `label-sm`**. Avoid large hero type; hierarchy comes
-from weight, color, and the Blinker/Inter contrast rather than size
-jumps.
+The scale has named steps only. `src/lib/ui-system.test.ts` refuses any other
+font size, any heading font outside the two utilities and any letter-spacing
+outside `caps`.
+
+| Style | Class | Size |
+| --- | --- | --- |
+| Page title | `page-title`, through `PageTitle` (the only `h1`) | 24px, 600, Blinker |
+| Heading | `heading` | 18px, 600, Blinker |
+| Key figure | `stat` | 24px, 600, Inter, tabular |
+| Large body | `text-lg`, `text-base` | 18px, 16px |
+| Body and section title | `text-sm` | 14px |
+| Muted line | `text-small` | 13px |
+| Label and badge | `text-xs` | 12px |
+| Micro | `text-micro` | 11px |
+| Capital label | `caps` | 11px, 600, 0.08em, uppercase |
+
+List, detail, create, auth and error pages all open with the same
+`PageTitle`. A key figure has one size and one family on every page.
 
 ## Layout
 
@@ -407,7 +421,7 @@ All components are shadcn/ui (`radix-vega` style, `neutral` base), built with th
   `zoom-in-95`/fade animation, `bg-black/60` overlay. Close is a `ghost`
   `icon-sm` button (lucide `XIcon`) top-right with an `sr-only` label.
 - **Tables:** `text-sm`, `overflow-x-auto`. Header `bg-muted/30`; `TableHead` is
-  `text-xs font-medium uppercase tracking-wider text-muted-foreground`, 44px
+  `caps text-muted-foreground`, 44px
   tall. Rows hover `bg-muted/50`, selected `bg-muted`; cells 48px, `px-3 py-2`.
 - **Badges:** pills (`rounded-full`, 22px tall, `0 9px` padding, 12px weight
   600). The eight status variants (`not-started`, `running`, `done`,
@@ -677,8 +691,8 @@ information. The slot set is title plus four optional pieces:
 - **Do** lean on tone and hairline alpha borders for hierarchy before adding
   shadow; cards have no shadow (`shadow-md` for menus, `shadow-2xl` only for
   modals).
-- **Do** use Blinker for `h1`–`h3`, Inter for text and
-  Geist Mono for money and numbers; **don't** introduce oversized hero type.
+- **Do** use Blinker only through `page-title` and `heading`, Inter for
+  text and Geist Mono for money in rows; **don't** introduce oversized hero type.
   Density and weight carry hierarchy here.
 - **Do** maintain WCAG AA contrast (4.5:1 body text); the warm neutrals and
   status hues are tuned for it in both themes.

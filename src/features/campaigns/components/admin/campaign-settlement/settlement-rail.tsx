@@ -74,7 +74,7 @@ function ReleasedFact({ stage }: { stage: SettlementStages["released"] }) {
   }
   if (stage.state === "waiting") {
     return (
-      <p className="text-[13px] leading-snug text-muted-foreground">
+      <p className="text-small leading-snug text-muted-foreground">
         {stage.lead}{" "}
         {stage.invoiceHref ? (
           <Link
@@ -145,7 +145,7 @@ export function RailStage({
       <div className={cn("min-w-0 flex-1", !isLast && "pb-4")}>
         <p
           className={cn(
-            "text-[13px] leading-none font-medium",
+            "text-small leading-none font-medium",
             muted && "text-muted-foreground",
           )}
         >
@@ -216,7 +216,7 @@ function Fact({
   return (
     <p
       className={cn(
-        "text-[13px] leading-snug",
+        "text-small leading-snug",
         tone === "destructive" ? "text-destructive" : "text-muted-foreground",
       )}
     >

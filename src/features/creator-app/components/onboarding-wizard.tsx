@@ -187,7 +187,7 @@ function ProfileStep({
                 <FieldLabel
                   htmlFor="creatorName"
                   required
-                  className="text-[13px]"
+                  className="text-small"
                 >
                   Creator name
                 </FieldLabel>
@@ -210,7 +210,7 @@ function ProfileStep({
             name="yourName"
             render={({ field, fieldState }) => (
               <Field data-invalid={fieldState.invalid} className="gap-2">
-                <FieldLabel htmlFor="yourName" required className="text-[13px]">
+                <FieldLabel htmlFor="yourName" required className="text-small">
                   Your name
                 </FieldLabel>
                 <Input
@@ -233,7 +233,7 @@ function ProfileStep({
             name="country"
             render={({ field, fieldState }) => (
               <Field data-invalid={fieldState.invalid} className="gap-2">
-                <FieldLabel required className="text-[13px]">
+                <FieldLabel required className="text-small">
                   Country
                 </FieldLabel>
                 <CountryCombobox

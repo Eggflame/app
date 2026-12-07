@@ -23,7 +23,7 @@ export function OpenCampaignsCard({
       action={
         <Link
           href="/admin/campaigns"
-          className="inline-flex items-center gap-1 text-[13px] text-muted-foreground transition-colors hover:text-foreground"
+          className="inline-flex items-center gap-1 text-small text-muted-foreground transition-colors hover:text-foreground"
         >
           View all
           <ArrowRight className="size-3.5" />

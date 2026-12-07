@@ -1,3 +1,4 @@
+import { PageTitle } from "@/components/shared/page-title";
 import { EmptyRows } from "@/features/creator-app/components/empty-rows";
 import { PayoutsTable } from "@/features/creator-app/components/payouts-table";
 import { formatTotals } from "@/features/creator-app/components/work-stats";
@@ -24,7 +25,7 @@ export default async function CreatorPayoutsPage() {
   return (
     <div className="flex flex-col gap-6">
       <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-        <h1 className="text-[22px] font-semibold">Payouts</h1>
+        <PageTitle>Payouts</PageTitle>
         {rows.length > 0 && (
           <p className="text-xs text-muted-foreground">
             Paid out this year{" "}

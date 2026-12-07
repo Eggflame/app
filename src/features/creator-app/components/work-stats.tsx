@@ -61,7 +61,7 @@ function Stat({
   return (
     <div className="flex min-w-0 flex-col gap-1 px-4 py-3.5">
       <dt className="text-xs text-muted-foreground">{label}</dt>
-      <dd className="flex flex-col font-mono text-lg font-semibold tabular-nums">
+      <dd className="stat flex flex-col">
         {values.map((value) => (
           <span key={value} className="whitespace-nowrap">
             {value}

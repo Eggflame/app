@@ -125,7 +125,7 @@ export function PublicationRow({
         </span>
         <ArrowUpRight className="mt-0.5 size-3.5 shrink-0 text-muted-foreground" />
       </a>
-      <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[13px] text-muted-foreground">
+      <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-small text-muted-foreground">
         {channel && platform && (
           <span className="flex min-w-0 max-w-full items-center gap-1.5">
             <span

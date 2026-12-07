@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
+import { PageTitle } from "@/components/shared/page-title";
 
 export default function AdminError({
   error,
@@ -15,7 +16,7 @@ export default function AdminError({
 
   return (
     <div className="flex min-h-svh flex-col items-center justify-center gap-4">
-      <h1 className="text-4xl font-bold">Something went wrong</h1>
+      <PageTitle>Something went wrong</PageTitle>
       <p className="text-muted-foreground">
         An error occurred in the admin panel.
       </p>

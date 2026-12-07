@@ -1,3 +1,4 @@
+import { PageTitle } from "@/components/shared/page-title";
 import { PayoutSetupCard } from "@/features/creator-app/components/payout-setup-card";
 import { WorkSection } from "@/features/creator-app/components/work-section";
 import { WorkStats } from "@/features/creator-app/components/work-stats";
@@ -30,7 +31,7 @@ export default async function CreatorHomePage() {
 
   return (
     <div className="flex flex-col gap-8">
-      <h1 className="text-[22px] font-semibold">{greetingFor(user.name)}</h1>
+      <PageTitle>{greetingFor(user.name)}</PageTitle>
       {!isVerified && <PayoutSetupCard state={payoutSetup} />}
       {hasWork && (
         <WorkStats

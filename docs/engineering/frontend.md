@@ -22,15 +22,9 @@ Propose deviations explicitly rather than drifting from these defaults.
   - `EntityHeader` (`entity-header.tsx`): the one header for every detail page. No avatar; nothing in the product has a real uploaded image, only derived initials, so a monogram chip added visual weight without adding information. One optional `status` slot renders the shared `StatusBadge` for lifecycle entities (invoice, payout, campaign, deliverable); brand and creator pass no status and render no badge, since the sidebar and breadcrumbs already identify them as a brand or creator. The subtitle is a typed `fact?: ReactNode` plus `createdAt?: string` (preformatted), never a free-form subtitle node, so it's structurally impossible to pass more than one fact plus the creation date; amounts, FX estimates, and payout method live in the page's cards, not the header. Optional `titleAction` (e.g. an `InlineEditPopover` rename pencil) and a single `actions` slot (buttons or an overflow trigger). Used on all six detail pages: invoice, payout, campaign, brand, creator, deliverable. See `DESIGN.md`'s "Detail Header" section for the full slot contract.
   - `DetailRow` (`detail-row.tsx`): the `<dl>` grid row (label left, value right) inside detail section cards.
 
-## Micro-typography scale (dense settlement/lifecycle UI)
+## Type scale
 
-Exactly three tiers, to stop drift between `text-[9px]`/`text-[10px]`/`text-[11px]`/`text-xs`:
-
-- Section eyebrow: always the shared `SectionLabel` component. Every section heading (Brief, Money in, Deliverables, Money out, Settlement progress) uses it; never hand-roll an uppercase label.
-- Micro chip/marker: `text-[10px]`, the only place this size is allowed (timeline step markers, "Action needed" chip).
-- Meta/data text: `text-xs` for all secondary lines (sublines, amount detail, hints). Avatar initials keep `text-[11px]` purely to fit the circle, a sizing exception, not a text tier.
-
-Why: one predictable ladder keeps dense views legible. How to apply: reach for `SectionLabel` + `text-xs` first; propose a new tier explicitly rather than adding a stray pixel size.
+`DESIGN.md` lists the named text styles and `src/lib/ui-system.test.ts` enforces them. Section eyebrows in settlement views use the shared `SectionLabel`. To add a size, add a named step to `globals.css` and to the table in `DESIGN.md`.
 
 ## Charts
 

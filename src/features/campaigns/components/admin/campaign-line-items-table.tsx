@@ -314,7 +314,7 @@ function Th({
   return (
     <th
       className={cn(
-        "px-3 py-2 font-semibold",
+        "px-3 py-2",
         align === "right" ? "text-right" : "text-left",
       )}
     >
@@ -415,12 +415,12 @@ export function CampaignLineItemsTableEditable<T extends FieldValues>(
           <col className="w-[216px]" />
           <col className="w-11" />
         </colgroup>
-        <thead className="border-b text-[11px] font-semibold tracking-[0.18em] text-muted-foreground">
+        <thead className="border-b caps text-muted-foreground">
           <tr>
-            <Th required>CREATOR</Th>
-            <Th>DELIVERABLE</Th>
+            <Th required>Creator</Th>
+            <Th>Deliverable</Th>
             <Th align="right" required>
-              AMOUNT
+              Amount
             </Th>
             <th>
               <span className="sr-only">Actions</span>

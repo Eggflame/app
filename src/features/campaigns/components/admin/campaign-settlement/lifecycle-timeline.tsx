@@ -26,7 +26,7 @@ export function LifecycleTimeline({ stages }: { stages: LifecycleStage[] }) {
             {stage.caption && (
               <p
                 className={cn(
-                  "text-[13px] leading-snug",
+                  "text-small leading-snug",
                   stage.state === "stopped"
                     ? "text-destructive"
                     : "text-muted-foreground",

@@ -87,9 +87,7 @@ export function InlineEditPopover({
             save();
           }}
         >
-          <h2 className="text-[11px] font-semibold uppercase tracking-[0.18em] text-muted-foreground">
-            {title}
-          </h2>
+          <h2 className="caps text-muted-foreground">{title}</h2>
           {multiline ? (
             <Textarea
               aria-label={title}
