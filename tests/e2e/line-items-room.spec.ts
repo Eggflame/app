@@ -10,9 +10,10 @@ import { selectComboboxOption } from "../helpers/ui";
 
 const CREATOR_NAME = "Maximiliane Hafenschmidt";
 
-function seedWideCreator(stripe: FakeStripeClient) {
+function seedWideCreator(stripe: FakeStripeClient, currency?: string) {
   return seedCreatorWithVerifiedConnect(stripe, {
     name: CREATOR_NAME,
+    currency,
     channels: [
       { platform: "youtube", handle: "@maximiliane" },
       { platform: "instagram", handle: "@maximiliane" },
@@ -33,8 +34,8 @@ async function lineItemsLayout(page: Page) {
     };
     const box = (el: Element | null | undefined) => {
       if (!el) throw new Error("missing element");
-      const { left, right, top, bottom } = el.getBoundingClientRect();
-      return { left, right, top, bottom };
+      const { left, right, top, bottom, width } = el.getBoundingClientRect();
+      return { left, right, top, bottom, width };
     };
     const creator = field("Creator, line 1");
     const card = creator.closest("table")?.parentElement;
@@ -159,3 +160,89 @@ test("every section of the campaign form starts its label and its fields on the 
   expect(new Set(sections.map((s) => s.fieldRight)).size).toBe(1);
   expect(sections[0].fieldLeft).toBeGreaterThan(sections[0].label + 200);
 });
+
+test("max amount €999,999.99 total and a cross-currency estimate stay inside their column", async ({
+  page,
+  stripe,
+}) => {
+  const brand = await seedBrand({ currency: "EUR" });
+  const creator = await seedWideCreator(stripe, "USD");
+  const draft = await seedCampaign(brand.brandId, [
+    { creatorId: creator.creatorId, amountCents: 99_999_999 },
+  ]);
+  await page.goto(`/admin/campaigns/${draft.campaignId}`);
+  await expect(page.getByText(/to creator/)).toBeVisible();
+
+  const boxes = await page.evaluate(() => {
+    const box = (el: Element | null | undefined) => {
+      if (!el) throw new Error("missing element");
+      const { left, right } = el.getBoundingClientRect();
+      return { left, right };
+    };
+    const amountGroup = document
+      .querySelector('[aria-label="Amount, line 1"]')
+      ?.closest("[data-slot=input-group]");
+    const amountTd = amountGroup?.closest("td");
+    const estimateEl = [...(amountTd?.querySelectorAll("span") ?? [])].find(
+      (el) => el.textContent?.includes("to creator"),
+    );
+    const totalRow = [...document.querySelectorAll("tfoot tr")].at(-1);
+    const totalTd = totalRow?.querySelectorAll("td")[1];
+    return {
+      deliverable: box(
+        document.querySelector('[aria-label="Deliverable, line 1"]'),
+      ),
+      amountTd: box(amountTd),
+      estimate: box(estimateEl),
+      totalTd: box(totalTd),
+      totalText: box(totalTd?.querySelector("span")),
+      remove: box(document.querySelector('[aria-label="Remove line 1"]')),
+    };
+  });
+
+  expect(boxes.estimate.left).toBeGreaterThanOrEqual(boxes.amountTd.left);
+  expect(boxes.estimate.right).toBeLessThanOrEqual(boxes.amountTd.right);
+  expect(boxes.estimate.left).toBeGreaterThan(boxes.deliverable.right);
+  expect(boxes.totalText.left).toBeGreaterThanOrEqual(boxes.totalTd.left);
+  expect(boxes.totalText.right).toBeLessThanOrEqual(boxes.totalTd.right);
+  expect(boxes.totalText.right).toBeLessThan(boxes.remove.left);
+
+  // Long currency symbol (CHF "Fr.") at max amount also stays inside its column.
+  const chfBrand = await seedBrand({ currency: "CHF" });
+  const chfDraft = await seedCampaign(chfBrand.brandId, [
+    { creatorId: creator.creatorId, amountCents: 99_999_999 },
+  ]);
+  await page.goto(`/admin/campaigns/${chfDraft.campaignId}`);
+  await expect(page.getByText(/999,999\.99/).first()).toBeVisible();
+
+  const chfBoxes = await page.evaluate(() => {
+    const box = (el: Element | null | undefined) => {
+      if (!el) throw new Error("missing element");
+      const { left, right } = el.getBoundingClientRect();
+      return { left, right };
+    };
+    const totalRow = [...document.querySelectorAll("tfoot tr")].at(-1);
+    const totalTd = totalRow?.querySelectorAll("td")[1];
+    return {
+      totalTd: box(totalTd),
+      totalText: box(totalTd?.querySelector("span")),
+      remove: box(document.querySelector('[aria-label="Remove line 1"]')),
+    };
+  });
+
+  expect(chfBoxes.totalText.left).toBeGreaterThanOrEqual(chfBoxes.totalTd.left);
+  expect(chfBoxes.totalText.right).toBeLessThanOrEqual(chfBoxes.totalTd.right);
+  expect(chfBoxes.totalText.right).toBeLessThan(chfBoxes.remove.left);
+});
+
+for (const width of [640, 720, 768, 950, 1024, 1280]) {
+  test(`deliverable keeps a minimum width at ${width}`, async ({
+    page,
+    stripe,
+  }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await openDraft(page, stripe);
+    const layout = await lineItemsLayout(page);
+    expect(layout.deliverable.width).toBeGreaterThanOrEqual(176);
+  });
+}
