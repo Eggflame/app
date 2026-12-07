@@ -12,7 +12,9 @@ for (const colorScheme of ["light", "dark"] as const) {
       const campaign = await seedCampaign(brand.brandId, []);
 
       await page.goto("/admin");
-      await expect(page.locator("html")).toHaveClass(new RegExp(`\\b${colorScheme}\\b`));
+      await expect(page.locator("html")).toHaveClass(
+        new RegExp(`\\b${colorScheme}\\b`),
+      );
       await expectNoContrastIssues(page);
 
       await page.goto("/admin/campaigns");
@@ -31,7 +33,9 @@ async function expectNoContrastIssues(page: import("@playwright/test").Page) {
     .analyze();
   expect(
     violations.flatMap((violation) =>
-      violation.nodes.map((node) => `${page.url()} ${node.html} ${node.failureSummary}`),
+      violation.nodes.map(
+        (node) => `${page.url()} ${node.html} ${node.failureSummary}`,
+      ),
     ),
   ).toEqual([]);
 }
