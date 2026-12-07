@@ -104,7 +104,7 @@ function CalendarDayButton({
       size="icon"
       data-selected={modifiers.selected || undefined}
       className={cn(
-        "size-(--cell-size) border-0 font-[inherit] tabular-nums group-data-[focused=true]/day:ring-[3px] group-data-[focused=true]/day:ring-ring/50 data-selected:bg-primary data-selected:font-semibold data-selected:text-primary-foreground data-selected:hover:bg-primary-hover data-selected:hover:text-primary-foreground",
+        "size-(--cell-size) border-0 font-[inherit] tabular-nums group-data-[focused=true]/day:ring-[3px] group-data-[focused=true]/day:ring-ring/50 data-selected:bg-primary data-selected:font-semibold data-selected:text-primary-foreground data-selected:hover:bg-primary-hover data-selected:hover:text-primary-foreground dark:data-selected:hover:bg-primary-hover",
         className,
       )}
       {...props}
