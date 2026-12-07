@@ -404,9 +404,9 @@ describe("safeChannelUrl", () => {
 
 describe("channelDisplayHandle", () => {
   it.each([
-    ["youtube", "https://www.youtube.com/@priyaraman/videos", "@priyaraman"],
+    ["youtube", "https://www.youtube.com/@priyaraman/videos", "priyaraman"],
     ["instagram", "https://instagram.com/priyaraman/", "priyaraman"],
-    ["tiktok", "tiktok.com/@priyaraman?lang=en", "@priyaraman"],
+    ["tiktok", "tiktok.com/@priyaraman?lang=en", "priyaraman"],
     ["twitter", "https://twitter.com/priyaraman", "priyaraman"],
     ["substack", "https://priyaraman.substack.com/p/a-post", "priyaraman"],
     ["linkedin", "https://www.linkedin.com/in/priyaraman/", "priyaraman"],
@@ -427,8 +427,8 @@ describe("channelDisplayHandle", () => {
     );
   });
 
-  it("keeps a plain handle as it is", () => {
-    expect(channelDisplayHandle("youtube", "@priyaraman")).toBe("@priyaraman");
+  it("shows a plain handle without its @", () => {
+    expect(channelDisplayHandle("youtube", "@priyaraman")).toBe("priyaraman");
     expect(channelDisplayHandle("other", "priyaraman")).toBe("priyaraman");
   });
 });

@@ -65,7 +65,7 @@ test.describe("deliverable publication facts", () => {
 
     const cell = publicationCell(page);
     await expect(postLink(cell, url)).toHaveAttribute("href", url);
-    await expect(cell).toContainText(channel.handle);
+    await expect(cell).toContainText(channel.handle.slice(1));
     await expect(approveButton(page)).toBeVisible();
 
     const deliverable = await prisma.deliverable.findUniqueOrThrow({
@@ -128,7 +128,9 @@ test.describe("deliverable publication facts", () => {
 
     await channelSelect.click();
     await page
-      .getByRole("option", { name: new RegExp(`Substack · ${first.handle}`) })
+      .getByRole("option", {
+        name: new RegExp(`Substack · ${first.handle.slice(1)}`),
+      })
       .click();
     await expect(save).toBeEnabled();
     await clickAndAwaitServerAction(page, save);
@@ -136,7 +138,7 @@ test.describe("deliverable publication facts", () => {
     await expectToast(page, "Post URL updated");
     const cell = publicationCell(page);
     await expect(cell).toContainText("Substack post");
-    await expect(cell).toContainText(first.handle);
+    await expect(cell).toContainText(first.handle.slice(1));
     await expect(postLink(cell, substackUrl)).toHaveAttribute(
       "href",
       substackUrl,

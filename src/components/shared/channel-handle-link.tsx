@@ -14,6 +14,7 @@ interface ChannelHandleLinkProps {
   handle: string;
   url?: string | null;
   className?: string;
+  logo?: boolean;
 }
 
 export function ChannelHandleLink({
@@ -21,17 +22,22 @@ export function ChannelHandleLink({
   handle,
   url,
   className,
+  logo = true,
 }: ChannelHandleLinkProps) {
   const href = resolveChannelUrl(platform, handle, url);
   const text = channelDisplayHandle(platform, handle);
   const layout = cn(
-    "inline-flex min-w-0 max-w-full items-center gap-1.5 align-bottom",
+    "inline-flex min-w-0 max-w-full items-center gap-1 align-bottom",
     className,
   );
   const content = (
     <>
-      <PlatformIcon platform={platform} size={14} />
-      <span className="sr-only">{PLATFORM_LABELS[platform]}</span>
+      {logo && (
+        <>
+          <PlatformIcon platform={platform} size={14} />
+          <span className="sr-only">{PLATFORM_LABELS[platform]}</span>
+        </>
+      )}
       <span className="truncate">{text}</span>
     </>
   );
