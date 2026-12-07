@@ -99,7 +99,15 @@ const KNOWN_PLATFORMS: Array<Exclude<ChannelPlatform, "other">> = [
 
 function firstPathSegment(pathname: string): string | null {
   const segment = pathname.split("/").filter(Boolean)[0];
-  return segment ? decodeURIComponent(segment) : null;
+  return segment ? decodeSegment(segment) : null;
+}
+
+function decodeSegment(segment: string): string | null {
+  try {
+    return decodeURIComponent(segment);
+  } catch {
+    return null;
+  }
 }
 
 // Substack channels can be reached three ways: a subdomain
@@ -113,7 +121,7 @@ function parseSubstackUrl(url: URL): string | null {
     const segments = url.pathname.split("/").filter(Boolean);
     const pubIndex = segments.indexOf("pub");
     if (pubIndex === -1 || !segments[pubIndex + 1]) return null;
-    return decodeURIComponent(segments[pubIndex + 1]);
+    return decodeSegment(segments[pubIndex + 1]);
   }
 
   if (host === "substack.com") {
@@ -128,21 +136,38 @@ function parseSubstackUrl(url: URL): string | null {
   return subdomain;
 }
 
+function isPlatformHost(
+  platform: keyof typeof KNOWN_PLATFORM_HOSTS,
+  url: URL,
+): boolean {
+  const host = url.hostname.toLowerCase().replace(/^(www|m|mobile)\./, "");
+  return KNOWN_PLATFORM_HOSTS[platform].includes(host);
+}
+
 function parseKnownPlatformUrl(
   platform: Exclude<ChannelPlatform, "other">,
   url: URL,
 ): string | null {
   if (platform === "substack") return parseSubstackUrl(url);
+  if (!isPlatformHost(platform, url)) return null;
 
-  const host = stripWww(url.hostname).toLowerCase();
-  if (!KNOWN_PLATFORM_HOSTS[platform].includes(host)) return null;
   if (platform === "linkedin") {
     const segments = url.pathname.split("/").filter(Boolean);
     const inIndex = segments.indexOf("in");
     if (inIndex === -1 || !segments[inIndex + 1]) return null;
-    return decodeURIComponent(segments[inIndex + 1]);
+    return decodeSegment(segments[inIndex + 1]);
   }
-  return firstPathSegment(url.pathname);
+  const first = firstPathSegment(url.pathname);
+  const isYoutubePage = ["channel", "c", "user"].includes(first ?? "");
+  return platform === "youtube" && isYoutubePage ? null : first;
+}
+
+function parseNamedPageUrl(platform: ChannelPlatform, url: URL): string | null {
+  if (platform !== "youtube" && platform !== "linkedin") return null;
+  if (!isPlatformHost(platform, url)) return null;
+  const [kind, name] = url.pathname.split("/").filter(Boolean);
+  const kinds = platform === "youtube" ? ["c", "user"] : ["company"];
+  return name && kinds.includes(kind) ? decodeSegment(name) : null;
 }
 
 /**
@@ -156,7 +181,8 @@ export function detectPlatformFromUrl(
   const url = parseUrl(value);
   if (!url) return null;
   for (const platform of KNOWN_PLATFORMS) {
-    const handle = parseKnownPlatformUrl(platform, url);
+    const handle =
+      parseKnownPlatformUrl(platform, url) ?? parseNamedPageUrl(platform, url);
     if (handle) return { platform, handle };
   }
   return null;
@@ -179,6 +205,8 @@ export function parseChannelHandleInput(
   if (platform !== "other") {
     const handle = parseKnownPlatformUrl(platform, url);
     if (handle) return { handle, url: buildChannelUrl(platform, handle) };
+    const name = parseNamedPageUrl(platform, url);
+    if (name) return { handle: name, url: url.toString() };
   }
 
   url.hostname = stripWww(url.hostname);
@@ -192,11 +220,6 @@ export function channelDisplayHandle(
   return parseChannelHandleInput(platform, handle).handle.replace(/^@/, "");
 }
 
-/**
- * Resolve the URL a channel links to. A URL-shaped handle prefers the stored
- * URL (which keeps the full path) over the handle itself; a plain handle
- * builds the platform URL and only falls back to the stored one for `other`.
- */
 function httpUrlOrNull(value: string | null | undefined): string | null {
   const trimmed = value?.trim();
   if (!trimmed) return null;
@@ -214,6 +237,12 @@ export function safeChannelUrl(value: string | null | undefined): string {
   return httpUrlOrNull(value) ?? "";
 }
 
+/**
+ * Resolve the URL a channel links to. A URL-shaped handle prefers the stored
+ * URL (which keeps the full path) over the handle itself, as does a handle
+ * that names the stored company or legacy channel page. Any other plain handle
+ * builds the platform URL and only falls back to the stored one for `other`.
+ */
 export function resolveChannelUrl(
   platform: ChannelPlatform,
   handle: string,
@@ -221,5 +250,7 @@ export function resolveChannelUrl(
 ): string | null {
   const stored = httpUrlOrNull(url);
   if (isUrlShaped(handle)) return stored || buildChannelUrl(platform, handle);
+  const page = stored ? parseNamedPageUrl(platform, new URL(stored)) : null;
+  if (page === handle.trim()) return stored;
   return buildChannelUrl(platform, handle) ?? stored;
 }

@@ -99,6 +99,74 @@ describe("deriveDeliverableNextAction", () => {
     ).toMatchObject({ tone: "error", cta: "retry" });
   });
 
+  describe("a reversed transfer", () => {
+    const reversed = {
+      ...basePayout,
+      transferId: "tr_1",
+      transferAmount: 10_000,
+      transferAmountReversed: 10_000,
+    };
+    const reversedAction = {
+      tone: "error",
+      eyebrow: "Reversed",
+      title: "Payout reversed",
+      description:
+        "Stripe reversed the transfer. Pay the creator again outside the app.",
+      cta: null,
+      step: "released",
+    };
+
+    it("a fully reversed payout shows Reversed, not Settled, and offers no release", () => {
+      expect(
+        deriveDeliverableNextAction(
+          makeSettlementRow({
+            payout: reversed,
+            invoicePaid: true,
+            eligible: true,
+          }),
+          ctx,
+        ),
+      ).toMatchObject(reversedAction);
+    });
+
+    it("a reversed payout whose self-billed invoice failed shows Reversed, not Retry", () => {
+      expect(
+        deriveDeliverableNextAction(
+          makeSettlementRow({ payout: { ...reversed, selfBilling: "failed" } }),
+          ctx,
+        ),
+      ).toMatchObject(reversedAction);
+    });
+
+    it.each(["completed", "cancelled"] as const)(
+      "a reversed payout on a %s campaign shows Reversed",
+      (campaignStatus) => {
+        expect(
+          deriveDeliverableNextAction(makeSettlementRow({ payout: reversed }), {
+            ...ctx,
+            campaignStatus,
+          }),
+        ).toMatchObject(reversedAction);
+      },
+    );
+
+    it("a partly reversed payout still shows Settled", () => {
+      expect(
+        deriveDeliverableNextAction(
+          makeSettlementRow({
+            payout: { ...reversed, transferAmountReversed: 4_000 },
+          }),
+          ctx,
+        ),
+      ).toMatchObject({
+        tone: "success",
+        eyebrow: "Settled",
+        title: "Payout released",
+        cta: null,
+      });
+    });
+  });
+
   it("offers no approval on an archived campaign that is still active", () => {
     const action = deriveDeliverableNextAction(
       makeSettlementRow({ deliverable: pending }),
@@ -266,6 +334,28 @@ describe("deriveLockNotice", () => {
           locale: "en-GB",
         }),
       ).toBe(expected);
+    },
+  );
+});
+
+describe("deliverable on an adjusted invoice", () => {
+  it.each(["pending", "approved"] as const)(
+    "names the refund or credit blocker for a %s deliverable",
+    (status) => {
+      const action = deriveDeliverableNextAction(
+        makeSettlementRow({
+          invoicePaid: true,
+          invoiceAdjusted: true,
+          deliverable: { id: "del_1", status },
+        }),
+        {
+          campaignStatus: "active",
+          locked: false,
+          brandName: "Acme",
+          amountLabel: "€100.00",
+        },
+      );
+      expect(action.description).toContain("refunded or credited");
     },
   );
 });

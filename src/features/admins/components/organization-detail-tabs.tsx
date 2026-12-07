@@ -72,7 +72,7 @@ export function OrganizationDetailTabs({
         tabs={["overview", "people", "campaigns"]}
         className="w-full space-y-6"
       >
-        <div className="border-b border-border/60">
+        <div className="border-b border-border">
           <TabsList className="justify-start -mb-px" variant="line">
             <TabsTrigger value="overview">Overview</TabsTrigger>
             <TabsTrigger value="people">

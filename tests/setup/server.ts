@@ -36,6 +36,7 @@ import {
   SHORT_LINK_PORT,
   sandboxEnv,
 } from "./sandbox";
+import { acquireSlot, SLOT_COUNT } from "./slots";
 
 const env = { ...process.env, ...sandboxEnv };
 
@@ -95,6 +96,12 @@ const shutdown = async (code: number) => {
 };
 
 const main = async () => {
+  const release = await acquireSlot({
+    onWait: () =>
+      console.log(`[e2e] all ${SLOT_COUNT} sandbox slots are busy, waiting`),
+  });
+  process.on("exit", release);
+
   console.log(`[e2e] starting MongoDB replica set on port ${MONGO_PORT}`);
   replSet = await MongoMemoryReplSet.create({
     replSet: { name: MONGO_REPLICA_SET, count: 1, dbName: MONGO_DB_NAME },

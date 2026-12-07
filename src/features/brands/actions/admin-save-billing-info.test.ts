@@ -161,10 +161,23 @@ describe("adminSaveBillingInfoAction", () => {
     });
   });
 
-  it("leaves Stripe tax ids untouched when the tax id is unchanged", async () => {
+  it("admin billing save re-creates a Tax ID that the DB has but Stripe lacks, even when the form value did not change", async () => {
     await adminSaveBillingInfoAction(VALID_INPUT);
 
-    expect(stripe.customers.listTaxIds).not.toHaveBeenCalled();
+    expect(stripe.taxIds.create).toHaveBeenCalledWith({
+      type: "eu_vat",
+      value: "DE123456789",
+      owner: { type: "customer", customer: "cus_1" },
+    });
+  });
+
+  it("billing save with an unchanged Tax ID that Stripe already holds does not delete or re-create it", async () => {
+    resolve(stripe.customers.listTaxIds, {
+      data: [{ id: "txi_1", type: "eu_vat", value: "DE123456789" }],
+    });
+
+    await adminSaveBillingInfoAction({ ...VALID_INPUT, taxIdType: "" });
+
     expect(stripe.customers.deleteTaxId).not.toHaveBeenCalled();
     expect(stripe.taxIds.create).not.toHaveBeenCalled();
   });
@@ -192,11 +205,13 @@ describe("adminSaveBillingInfoAction", () => {
   });
 
   it("treats a tax id type change alone as a tax id change", async () => {
-    setBrand({ taxIdType: null });
+    resolve(stripe.customers.listTaxIds, {
+      data: [{ id: "txi_1", type: "de_stn", value: "DE123456789" }],
+    });
 
     await adminSaveBillingInfoAction(VALID_INPUT);
 
-    expect(stripe.customers.listTaxIds).toHaveBeenCalledOnce();
+    expect(stripe.customers.deleteTaxId).toHaveBeenCalledWith("cus_1", "txi_1");
     expect(stripe.taxIds.create).toHaveBeenCalledOnce();
   });
 

@@ -1,9 +1,13 @@
 import type { CampaignStatus } from "@/features/campaigns/status";
 import type { DeliverableStatus } from "@/features/deliverables/status";
-import { releasablePayoutGate } from "@/features/payouts/eligibility";
+import {
+  isInvoiceRefundedOrCredited,
+  releasablePayoutGate,
+} from "@/features/payouts/eligibility";
 
 export type WaitingOn =
   | { kind: "release"; count: number }
+  | { kind: "blocked"; count: number }
   | { kind: "review"; count: number }
   | { kind: "invoice" }
   | { kind: "fix-invoice" }
@@ -78,6 +82,17 @@ export function deriveWaitingOn(input: DeriveWaitingOnInput): WaitingOn {
 
   if (input.invoice?.stripeInvoiceStatus !== "paid") {
     return { kind: "invoice" };
+  }
+
+  if (!input.archived && isInvoiceRefundedOrCredited(input.invoice)) {
+    const blocked = input.lineItems.filter(
+      (li) =>
+        li.payout &&
+        !li.payout.stripeTransferId &&
+        li.deliverable?.status === "approved" &&
+        li.amount > 0,
+    );
+    if (blocked.length > 0) return { kind: "blocked", count: blocked.length };
   }
 
   return null;

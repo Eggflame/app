@@ -106,6 +106,19 @@ describe("postLinkLabel", () => {
       "substack",
       "Substack post",
     ],
+    ["https://x.com/i/status/1", "twitter", "X post"],
+    ["https://www.tiktok.com/@/video/1", "tiktok", "TikTok video"],
+    ["https://www.instagram.com/p/status", "instagram", "Instagram post"],
+    [
+      "https://www.priyaraman.substack.com/p/post",
+      "substack",
+      "priyaraman · Substack post",
+    ],
+    [
+      "https://substack.com/@priyaraman/note/c-1",
+      "substack",
+      "priyaraman · Substack post",
+    ],
   ] as const)("labels %s without its URL", (url, platform, label) => {
     expect(postLinkLabel(url)).toEqual({ platform, label });
   });

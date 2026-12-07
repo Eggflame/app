@@ -14,6 +14,8 @@ export function makeInvoice(
     currency: "usd",
     createdAt: new Date("2026-01-01T00:00:00.000Z"),
     fundsAvailableAt: null,
+    amountRefunded: null,
+    amountCredited: null,
     ...overrides,
   };
 }
@@ -50,6 +52,7 @@ export function makeSettlementRow(
     releasableBeforePaid: false,
     eligible: false,
     invoicePaid: false,
+    invoiceAdjusted: false,
     fundsAvailableAt: null,
     campaignCancelled: false,
     ...overrides,

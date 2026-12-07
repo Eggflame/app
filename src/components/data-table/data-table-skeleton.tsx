@@ -83,7 +83,7 @@ export function DataTableSkeleton({
           </div>
         </div>
       )}
-      <div className="overflow-hidden rounded-lg border border-border/60">
+      <div className="overflow-hidden rounded-lg border border-border">
         <Table
           className="table-fixed min-w-(--table-min-w-m) @min-[40rem]:min-w-(--table-min-w) @max-[40rem]:[&_td,&_th]:px-2"
           style={minWidths}
@@ -107,20 +107,24 @@ export function DataTableSkeleton({
                 {columns.map((column, index) => (
                   <TableCell key={index} className={columnClassName(column)}>
                     {column.label && (
-                      <div
-                        className={cn(
-                          "flex flex-col",
-                          column.right && "items-end",
-                        )}
-                      >
-                        <TextSkeleton width="w-3/4 max-w-32" />
+                      <>
+                        <TextSkeleton
+                          className={cn(
+                            "text-sm",
+                            column.right && "justify-end",
+                          )}
+                          width="w-3/4 max-w-32"
+                        />
                         {column.twoLines && (
                           <TextSkeleton
-                            className="text-xs"
+                            className={cn(
+                              "text-xs",
+                              column.right && "justify-end",
+                            )}
                             width="w-1/2 max-w-24"
                           />
                         )}
-                      </div>
+                      </>
                     )}
                   </TableCell>
                 ))}

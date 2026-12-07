@@ -10,6 +10,7 @@ import {
 import { createBrand } from "@/features/brands/db";
 import { createBrandSchema, normalizeAddress } from "@/features/brands/schema";
 import { createStripeCustomer } from "@/features/brands/stripe";
+import { failStep, isStripeError } from "@/lib/action-errors";
 import { auth } from "@/lib/auth";
 import { logger } from "@/lib/logger";
 import { ActionError, adminActionClient } from "@/lib/safe-action";
@@ -36,6 +37,27 @@ export const adminCreateBrandAction = adminActionClient
         name,
         async (candidate) => (await getOrganizationBySlug(candidate)) !== null,
       );
+
+      let customer: Awaited<ReturnType<typeof createStripeCustomer>>;
+      try {
+        customer = await createStripeCustomer({
+          email: billingEmail,
+          name,
+          billingAddress,
+          currency,
+          taxId,
+          taxIdType,
+        });
+      } catch (error) {
+        failStep(
+          "Stripe customer creation",
+          error,
+          { slug },
+          isStripeError(error) && error.type === "StripeInvalidRequestError"
+            ? error.message
+            : null,
+        );
+      }
 
       let result: Awaited<ReturnType<typeof auth.api.createUser>>;
       try {
@@ -86,32 +108,17 @@ export const adminCreateBrandAction = adminActionClient
         });
       }
 
-      let stripeCustomerId: string | null = null;
-      try {
-        const customer = await createStripeCustomer({
-          email: billingEmail,
-          name,
-          billingAddress,
-          currency,
-        });
-        stripeCustomerId = customer.id;
-        logger.info(
-          `Created stripe customer ${customer.id} for brand ${organization.id}`,
-        );
-      } catch (e) {
-        logger.error(
-          { error: e, organizationId: organization.id },
-          "Failed to create Stripe customer for brand",
-        );
-      }
+      logger.info(
+        `Created stripe customer ${customer.id} for brand ${organization.id}`,
+      );
 
       await createBrand({
         organizationId: organization.id,
-        stripeCustomerId,
+        stripeCustomerId: customer.id,
         currency,
         paymentTerms,
         billingEmail,
-        taxId: taxId ?? null,
+        taxId: taxId || null,
         taxIdType: taxIdType || null,
         billingAddress: normalizeAddress(billingAddress),
       });

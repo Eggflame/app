@@ -23,6 +23,7 @@ import {
   payoutDisplayStatus,
 } from "@/features/payouts/display-status";
 import {
+  isInvoiceRefundedOrCredited,
   type PayoutEligibility,
   releasablePayoutGate,
 } from "@/features/payouts/eligibility";
@@ -102,22 +103,25 @@ function payoutStatusFromRow(row: AdminPayoutRow): PayoutDisplayStatus {
     stripeTransferId: row.payout.stripeTransferId,
     invoiceStatus: row.invoice?.statusKey,
     deliverableStatus: row.deliverable?.status,
+    invoiceAdjusted: isInvoiceRefundedOrCredited(row.invoice),
     transferAmount: row.payout.transferAmount,
     transferAmountReversed: row.payout.transferAmountReversed,
   });
 }
 
 const PAYOUT_STATUS_PRIORITY: Record<PayoutDisplayStatus, number> = {
-  pending: 0,
-  awaiting_sign_off: 1,
-  awaiting_payment: 2,
-  released: 3,
-  partly_reversed: 4,
-  reversed: 5,
+  blocked: 0,
+  pending: 1,
+  awaiting_sign_off: 2,
+  awaiting_payment: 3,
+  released: 4,
+  partly_reversed: 5,
+  reversed: 6,
 };
 
 const PAYOUT_STATUS_OPTIONS = (
   [
+    "blocked",
     "pending",
     "awaiting_sign_off",
     "awaiting_payment",
