@@ -22,6 +22,7 @@
 import "dotenv/config";
 import { getFirstStripeTaxId } from "@/features/brands/stripe";
 import { logger } from "@/lib/logger";
+import { clampName } from "@/lib/name-length";
 import { db } from "@/lib/prisma";
 import { resolveUniqueSlug } from "@/lib/slug";
 import { stripe } from "@/lib/stripe";
@@ -168,7 +169,7 @@ async function backfillCustomer(
 
   const now = new Date();
   const organization = await db.organization.create({
-    data: { name, slug, createdAt: now },
+    data: { name: clampName(name), slug, createdAt: now },
     select: { id: true },
   });
 

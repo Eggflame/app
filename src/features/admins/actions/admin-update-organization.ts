@@ -3,11 +3,16 @@
 import { z } from "zod";
 import { getOrganizationById, updateOrganization } from "@/features/admins/db";
 import type { Organization } from "@/generated/prisma/client";
+import { NAME_MAX_LENGTH, NAME_TOO_LONG_MESSAGE } from "@/lib/name-length";
 import { ActionError, adminActionClient } from "@/lib/safe-action";
 
 const updateOrganizationSchema = z.object({
   id: z.string(),
-  name: z.string().min(2, "Name must be at least 2 characters").optional(),
+  name: z
+    .string()
+    .min(2, "Name must be at least 2 characters")
+    .max(NAME_MAX_LENGTH, NAME_TOO_LONG_MESSAGE)
+    .optional(),
   internalNotes: z.string().max(50_000).nullable().optional(),
 });
 

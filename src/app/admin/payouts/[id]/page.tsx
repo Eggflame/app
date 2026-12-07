@@ -22,8 +22,9 @@ import { requireAdmin } from "@/lib/auth-helpers";
 import { formatCurrency, formatDate } from "@/lib/format";
 import { convertCents } from "@/lib/fx";
 import { getLocale } from "@/lib/locale";
+import { whenObjectId } from "@/lib/object-id";
 
-const loadPayout = cache(getPayoutById);
+const loadPayout = cache(whenObjectId(getPayoutById));
 
 export async function generateMetadata({
   params,
