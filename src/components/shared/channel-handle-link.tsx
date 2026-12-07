@@ -35,7 +35,7 @@ export function ChannelHandleLink({
       {logo && (
         <>
           <PlatformIcon platform={platform} size={14} />
-          <span className="sr-only">{PLATFORM_LABELS[platform]}</span>
+          <span className="sr-only">{`${PLATFORM_LABELS[platform]} `}</span>
         </>
       )}
       <span className="truncate">{text}</span>

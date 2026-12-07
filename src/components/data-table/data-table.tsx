@@ -109,7 +109,7 @@ export function DataTable<TData extends RowData>({
       {...props}
     >
       {children}
-      <div className="overflow-hidden rounded-lg border border-border/60">
+      <div className="overflow-hidden rounded-lg border border-border">
         {rows.length > 0 ? (
           <Table
             className={cn(

@@ -9,21 +9,10 @@ vi.mock("@/features/creators/webhooks", () => ({
 
 vi.mock("@/lib/logger");
 
+import { CONNECT_WEBHOOK_EVENTS } from "@/config/stripe-webhook-events";
 import { handleAccountUpdated } from "@/features/creators/webhooks";
 import { stripe } from "@/lib/stripe";
 import { POST } from "./route";
-
-// The Stripe event destination should be subscribed to exactly these types;
-// any other verified type is acknowledged (200) without processing so Stripe
-// doesn't retry it. This list is the operational contract under test.
-const ALLOWED_TYPES = [
-  "v2.core.account.updated",
-  "v2.core.account[configuration.merchant].capability_status_updated",
-  "v2.core.account[configuration.recipient].capability_status_updated",
-  "v2.core.account[requirements].updated",
-  "v2.core.account[identity].updated",
-  "v2.core.account[defaults].updated",
-];
 
 function makeRequest(): Request {
   return new Request("https://example.com/api/stripe/webhook/connect", {
@@ -60,7 +49,7 @@ beforeEach(() => {
 });
 
 describe("POST /api/stripe/webhook/connect", () => {
-  it.each(ALLOWED_TYPES)(
+  it.each(CONNECT_WEBHOOK_EVENTS)(
     "routes %s to handleAccountUpdated with the related account id",
     async (type) => {
       vi.mocked(stripe.parseEventNotification).mockReturnValue(

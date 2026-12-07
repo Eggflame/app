@@ -1,5 +1,5 @@
 import { DashboardSection } from "@/components/shared/admin/dashboard/dashboard-section";
-import { TextSkeleton } from "@/components/shared/skeletons";
+import { LoadingPage, TextSkeleton } from "@/components/shared/skeletons";
 import { Skeleton } from "@/components/ui/skeleton";
 
 function Rows({ rows, icon }: { rows: number; icon?: boolean }) {
@@ -23,7 +23,7 @@ export default function Loading() {
   const action = <TextSkeleton className="text-small" width="w-24" />;
 
   return (
-    <div className="container mx-auto space-y-6">
+    <LoadingPage className="container mx-auto space-y-6">
       <div className="flex flex-col gap-4 pb-2 sm:flex-row sm:items-end sm:justify-between">
         <div className="space-y-1">
           <TextSkeleton className="page-title" width="w-64" />
@@ -50,6 +50,6 @@ export default function Loading() {
           <Rows rows={3} />
         </DashboardSection>
       </div>
-    </div>
+    </LoadingPage>
   );
 }
