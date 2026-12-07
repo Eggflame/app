@@ -3,6 +3,48 @@ import { Field, FieldDescription, FieldLabel } from "@/components/ui/field";
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
 
+export function LoadingPage({
+  className,
+  children,
+}: {
+  className: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <div aria-busy="true" className={className}>
+      <span role="status" className="sr-only">
+        Loading
+      </span>
+      {children}
+    </div>
+  );
+}
+
+export function TabsSkeleton({ tabs }: { tabs: React.ReactNode[] }) {
+  return (
+    <div className="border-b border-border">
+      <div
+        data-tabs
+        className="-mb-px inline-flex h-9 w-fit items-center gap-1 p-[3px]"
+      >
+        {tabs.map((tab, index) => (
+          <span
+            key={index}
+            className={cn(
+              "relative inline-flex h-[calc(100%-1px)] flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-md border border-transparent px-2 py-1 text-sm font-medium",
+              index === 0
+                ? "text-foreground after:absolute after:inset-x-0 after:bottom-[-5px] after:h-0.5 after:bg-foreground"
+                : "text-foreground/60 dark:text-muted-foreground",
+            )}
+          >
+            {tab}
+          </span>
+        ))}
+      </div>
+    </div>
+  );
+}
+
 export function TextSkeleton({
   className = "text-sm",
   width,
@@ -11,7 +53,7 @@ export function TextSkeleton({
   width: string;
 }) {
   return (
-    <div className={cn("flex h-lh items-center", className)}>
+    <div className={cn("flex h-lh min-w-0 items-center", className)}>
       <Skeleton className={cn("h-[0.8em]", width)} />
     </div>
   );
@@ -83,7 +125,7 @@ export function EntityHeaderSkeleton({
           <TextSkeleton className="page-title" width="w-56 max-w-full" />
           {status && <Skeleton className="h-5 w-16 shrink-0 rounded-full" />}
         </div>
-        <TextSkeleton className="mt-1 text-small" width="w-56" />
+        <TextSkeleton className="mt-1 text-small" width="w-56 max-w-full" />
         {[...Array(phoneLines).keys()].map((line) => (
           <TextSkeleton
             key={line}

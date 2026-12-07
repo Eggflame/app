@@ -107,20 +107,24 @@ export function DataTableSkeleton({
                 {columns.map((column, index) => (
                   <TableCell key={index} className={columnClassName(column)}>
                     {column.label && (
-                      <div
-                        className={cn(
-                          "flex flex-col",
-                          column.right && "items-end",
-                        )}
-                      >
-                        <TextSkeleton width="w-3/4 max-w-32" />
+                      <>
+                        <TextSkeleton
+                          className={cn(
+                            "text-sm",
+                            column.right && "justify-end",
+                          )}
+                          width="w-3/4 max-w-32"
+                        />
                         {column.twoLines && (
                           <TextSkeleton
-                            className="text-xs"
+                            className={cn(
+                              "text-xs",
+                              column.right && "justify-end",
+                            )}
                             width="w-1/2 max-w-24"
                           />
                         )}
-                      </div>
+                      </>
                     )}
                   </TableCell>
                 ))}

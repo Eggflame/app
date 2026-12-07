@@ -1,9 +1,10 @@
+import { LoadingPage } from "@/components/shared/skeletons";
 import { DataTableSkeleton } from "@/components/data-table/data-table-skeleton";
 import { Heading } from "@/components/shared/navigation/heading";
 
 export default function Loading() {
   return (
-    <div className="container mx-auto space-y-6">
+    <LoadingPage className="container mx-auto space-y-6">
       <Heading title="Brands" description="Manage your brands and users." />
       <DataTableSkeleton
         columns={[
@@ -15,6 +16,6 @@ export default function Loading() {
         ]}
         action="w-28"
       />
-    </div>
+    </LoadingPage>
   );
 }

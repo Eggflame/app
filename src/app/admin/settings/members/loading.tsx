@@ -1,9 +1,10 @@
+import { LoadingPage } from "@/components/shared/skeletons";
 import { DataTableSkeleton } from "@/components/data-table/data-table-skeleton";
 import { Heading } from "@/components/shared/navigation/heading";
 
 export default function Loading() {
   return (
-    <div className="container mx-auto space-y-6">
+    <LoadingPage className="container mx-auto space-y-6">
       <Heading
         title="Members"
         description="The people who can sign in to the Eggflame admin."
@@ -18,6 +19,6 @@ export default function Loading() {
         rows={2}
         action="w-32"
       />
-    </div>
+    </LoadingPage>
   );
 }
