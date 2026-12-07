@@ -49,13 +49,30 @@ function ShortIcon() {
   );
 }
 
+const PENDING_FILL =
+  "color-mix(in oklch, var(--muted-foreground) 30%, transparent)";
+
+function PendingIcon() {
+  return (
+    <svg viewBox="0 0 10 10" className="size-2.5 shrink-0" aria-hidden="true">
+      <rect
+        x={1}
+        y={1}
+        width={8}
+        height={8}
+        rx={2}
+        fill={PENDING_FILL}
+        stroke="var(--muted-foreground)"
+        strokeWidth={1.5}
+      />
+    </svg>
+  );
+}
+
 const chartConfig = {
   ready: { label: "Reserved for payouts", color: "var(--chart-2)" },
   free: { label: "Available", color: "var(--success)" },
-  pending: {
-    label: "Pending",
-    color: "color-mix(in oklch, var(--muted-foreground) 30%, transparent)",
-  },
+  pending: { label: "Pending", color: PENDING_FILL, icon: PendingIcon },
   short: { label: "Short", color: "var(--warning)", icon: ShortIcon },
 } satisfies ChartConfig;
 
@@ -78,6 +95,11 @@ const Y_AXIS_WIDTH = 40;
 function renderSegment(key: SeriesKey, patternId: string, props: unknown) {
   const seriesIndex = SERIES.indexOf(key);
   const isShort = key === "short";
+  const outline = isShort
+    ? "var(--warning)"
+    : key === "pending"
+      ? "var(--muted-foreground)"
+      : undefined;
   {
     const { x, y, width, height, fill, payload, onMouseEnter, onMouseLeave } =
       props as {
@@ -113,8 +135,8 @@ function renderSegment(key: SeriesKey, patternId: string, props: unknown) {
         <path
           d={d}
           fill={isShort ? `url(#${patternId})` : fill}
-          stroke={isShort ? "var(--warning)" : undefined}
-          strokeWidth={isShort ? 1 : undefined}
+          stroke={outline}
+          strokeWidth={outline ? 1 : undefined}
           strokeDasharray={isShort ? "3 3" : undefined}
           strokeLinejoin={isShort ? "round" : undefined}
           className="transition-[fill-opacity] duration-150"

@@ -43,7 +43,7 @@ function WaitingOnText({ value }: { value: NonNullable<WaitingOn> }) {
 }
 
 export function WaitingOnCell({ value }: { value: WaitingOn }) {
-  if (!value) return <Placeholder tone="faint" />;
+  if (!value) return <Placeholder tone="muted" />;
   return (
     <div
       className={cn(
