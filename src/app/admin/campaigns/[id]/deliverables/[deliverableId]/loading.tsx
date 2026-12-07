@@ -16,7 +16,7 @@ export default function Loading() {
           <div className="order-2 space-y-6 pb-6">
             <section className="space-y-2">
               <h2 className="caps text-muted-foreground">Deadline</h2>
-              <ControlSkeleton className="h-8 w-40" />
+              <ControlSkeleton className="w-48" />
             </section>
             <section className="space-y-2">
               <h2 className="caps text-muted-foreground">Brief</h2>

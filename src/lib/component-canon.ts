@@ -29,6 +29,11 @@ export const CANON_COMPONENTS: CanonComponent[] = [
     sourceFile: "components/shared/inline-edit-popover.tsx",
   },
   {
+    name: "DatePicker",
+    importPath: "@/components/shared/date-picker",
+    sourceFile: "components/shared/date-picker.tsx",
+  },
+  {
     name: "Placeholder",
     importPath: "@/components/shared/placeholder",
     sourceFile: "components/shared/placeholder.tsx",
@@ -146,6 +151,12 @@ export const CANON_RULES: CanonRule[] = [
       /<(div|span)(\s+className="(font-medium|text-muted-foreground)")?>\s*\{row\.original\.[\w.?]*name\b/i.test(
         source,
       ),
+  },
+  {
+    id: "native-date-input",
+    label: "browser-styled date input instead of DatePicker",
+    replaces: "DatePicker",
+    check: (source) => /type="(date|datetime-local)"/.test(source),
   },
   {
     id: "em-dash-placeholder",
