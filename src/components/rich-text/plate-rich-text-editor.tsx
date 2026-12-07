@@ -43,7 +43,7 @@ const FocusToolbarPlugin = createPlatePlugin({
   render: {
     beforeEditable: () => (
       <div className="grid grid-rows-[0fr] transition-[grid-template-rows] duration-(--duration-slow) ease-(--ease-out) group-focus-within/rich-text:grid-rows-[1fr]">
-        <div className="min-h-0 overflow-hidden">
+        <div className="invisible min-h-0 overflow-hidden group-focus-within/rich-text:visible">
           <FixedToolbar>
             <EditorFixedToolbarButtons />
           </FixedToolbar>
@@ -73,6 +73,7 @@ export function PlateRichTextEditor({
   defaultMarkdown,
   draftBaseline,
   draftKey,
+  label,
   onMarkdownChange,
   placeholder,
 }: {
@@ -83,6 +84,7 @@ export function PlateRichTextEditor({
   defaultMarkdown: string;
   draftBaseline?: number;
   draftKey?: string;
+  label: string;
   onMarkdownChange: (markdown: string) => void;
   placeholder?: string;
 }) {
@@ -236,6 +238,7 @@ export function PlateRichTextEditor({
         >
           <Editor
             ref={editableRef}
+            aria-label={label}
             autoFocus={autoFocus}
             className={cn(
               "min-h-28 px-3 py-2.5 text-base md:text-sm",

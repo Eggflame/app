@@ -146,6 +146,7 @@ export function CampaignBriefField() {
           name="brief"
           render={({ field }) => (
             <RichTextEditor
+              label="Brief"
               key={`brief-${resetKey}`}
               defaultMarkdown={field.value}
               onMarkdownChange={field.onChange}
@@ -210,6 +211,7 @@ export function CampaignNotesField() {
           name="internalNotes"
           render={({ field }) => (
             <RichTextEditor
+              label="Internal notes"
               key={`notes-${resetKey}`}
               defaultMarkdown={field.value}
               onMarkdownChange={field.onChange}

@@ -3,6 +3,8 @@
 import { IndentPlugin } from "@platejs/indent/react";
 import { KEYS } from "platejs";
 
+const escaped = new WeakSet<object>();
+
 export const IndentKit = [
   IndentPlugin.configure({
     inject: {
@@ -18,5 +20,21 @@ export const IndentKit = [
     options: {
       offset: 24,
     },
-  }),
+  }).overrideEditor(({ editor, tf: { apply, escape, tab } }) => ({
+    transforms: {
+      apply(operation) {
+        escaped.delete(editor);
+        apply(operation);
+      },
+      escape() {
+        escaped.add(editor);
+        return escape();
+      },
+      tab(options) {
+        if (escaped.delete(editor)) return false;
+        if (!editor.api.block()?.[0][KEYS.listType]) return false;
+        return tab(options);
+      },
+    },
+  })),
 ];

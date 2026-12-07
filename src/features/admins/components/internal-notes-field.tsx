@@ -18,6 +18,7 @@ export function InternalNotesField({
     <Field>
       <FieldLabel>Internal notes</FieldLabel>
       <RichTextEditor
+        label="Internal notes"
         key={resetKey}
         defaultMarkdown={value}
         onMarkdownChange={onChange}

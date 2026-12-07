@@ -402,6 +402,7 @@ export function CampaignCreatePage({
                 <Field>
                   <FieldLabel>Brief</FieldLabel>
                   <RichTextEditor
+                    label="Brief"
                     defaultMarkdown={field.value ?? ""}
                     onMarkdownChange={field.onChange}
                     draftKey={BRIEF_DRAFT_KEY}
@@ -637,6 +638,7 @@ export function CampaignCreatePage({
             render={({ field }) => (
               <Field>
                 <RichTextEditor
+                  label="Internal notes"
                   defaultMarkdown={field.value ?? ""}
                   onMarkdownChange={field.onChange}
                   draftKey={NOTES_DRAFT_KEY}
