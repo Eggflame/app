@@ -23,20 +23,19 @@ export const adminSetCampaignArchivedAction = adminActionClient
     if (campaign.status === "draft") {
       throw new ActionError("Drafts cannot be archived. Delete them instead.");
     }
-    if (parsedInput.archived && campaign.archivedAt) {
-      throw new ActionError("Campaign is already archived");
-    }
-    if (
-      parsedInput.archivedAt &&
-      campaign.archivedAt?.getTime() !== parsedInput.archivedAt.getTime()
-    ) {
+
+    const archivedAt = parsedInput.archived ? new Date() : null;
+    const count = await setCampaignArchivedAt(
+      campaign.id,
+      archivedAt,
+      parsedInput.archivedAt,
+    );
+    if (count === 0) {
       throw new ActionError(
-        "Campaign changed since it was archived. Refresh and try again.",
+        parsedInput.archived
+          ? "Campaign is already archived"
+          : "Campaign changed since it was archived. Refresh and try again.",
       );
     }
-
-    return await setCampaignArchivedAt(
-      campaign.id,
-      parsedInput.archived ? new Date() : null,
-    );
+    return { id: campaign.id, archivedAt };
   });
