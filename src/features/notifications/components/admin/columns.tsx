@@ -37,7 +37,7 @@ export const columns: ColumnDef<AdminNotificationItem>[] = [
       <Checkbox
         checked={row.getIsSelected()}
         onCheckedChange={(v) => row.toggleSelected(!!v)}
-        aria-label="Select notification"
+        aria-label={`Select notification: ${row.original.title}`}
       />
     ),
     enableSorting: false,

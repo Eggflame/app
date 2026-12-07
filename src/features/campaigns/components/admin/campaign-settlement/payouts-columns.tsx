@@ -72,7 +72,7 @@ export function createPayoutColumns({
             gate: (row: SettlementRow) => releaseGate(row, releaseLock),
             allLabel: "Select all releasable payouts",
             rowLabel: (row) =>
-              `Select payout to ${row.creatorName}: ${row.brief}`,
+              `Select payout to ${[row.creatorName, row.brief.trim()].filter(Boolean).join(": ")}`,
           }),
         ]
       : []),

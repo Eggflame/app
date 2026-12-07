@@ -44,4 +44,9 @@ describe("createDeliverableColumns", () => {
       "Select Priya Raman: Reel",
     );
   });
+
+  it("leaves out an empty brief", () => {
+    const row = makeSettlementRow({ creatorName: "Priya Raman", brief: " " });
+    expect(selectCellLabel(columns(true)[0], row)).toBe("Select Priya Raman");
+  });
 });

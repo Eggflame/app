@@ -37,5 +37,8 @@ describe("createPayoutColumns", () => {
     expect(selectCellLabel(select, row)).toBe(
       "Select payout to Priya Raman: Reel",
     );
+    expect(selectCellLabel(select, { ...row, brief: "" })).toBe(
+      "Select payout to Priya Raman",
+    );
   });
 });
