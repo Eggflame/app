@@ -18,7 +18,12 @@ describe("deriveWaitingOn", () => {
   it("waits on review when a deliverable is not approved", () => {
     const result = deriveWaitingOn({
       status: "active",
-      invoice: null,
+      invoice: {
+        stripeInvoiceStatus: "open",
+        fundsAvailableAt: null,
+        amountRefunded: null,
+        amountCredited: null,
+      },
       lineItems: [
         { amount: 1000, deliverable: { status: "pending" }, payout: null },
         { amount: 2000, deliverable: { status: "approved" }, payout: null },
@@ -47,16 +52,35 @@ describe("deriveWaitingOn", () => {
     expect(result).toEqual({ kind: "release", count: 1 });
   });
 
-  it("waits on invoice when there is no invoice yet", () => {
+  it("asks to fix a missing invoice before pending approvals", () => {
     const result = deriveWaitingOn({
       status: "active",
       invoice: null,
       lineItems: [
-        { amount: 1000, deliverable: { status: "approved" }, payout: null },
+        { amount: 1000, deliverable: { status: "pending" }, payout: null },
       ],
     });
-    expect(result).toEqual({ kind: "invoice" });
+    expect(result).toEqual({ kind: "fix-invoice" });
   });
+
+  it.each(["void", "uncollectible"])(
+    "asks to fix a %s invoice before pending approvals",
+    (stripeInvoiceStatus) => {
+      const result = deriveWaitingOn({
+        status: "active",
+        invoice: {
+          stripeInvoiceStatus,
+          fundsAvailableAt: null,
+          amountRefunded: null,
+          amountCredited: null,
+        },
+        lineItems: [
+          { amount: 1000, deliverable: { status: "pending" }, payout: null },
+        ],
+      });
+      expect(result).toEqual({ kind: "fix-invoice" });
+    },
+  );
 
   it("waits on invoice when the invoice exists but isn't paid", () => {
     const result = deriveWaitingOn({

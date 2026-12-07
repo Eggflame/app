@@ -6,7 +6,12 @@ export type WaitingOn =
   | { kind: "release"; count: number }
   | { kind: "review"; count: number }
   | { kind: "invoice" }
+  | { kind: "fix-invoice" }
   | null;
+
+export function isUnresolvableInvoiceStatus(status: string | null): boolean {
+  return status === "uncollectible" || status === "void";
+}
 
 type WaitingOnLineItem = {
   amount: number;
@@ -32,6 +37,13 @@ export type DeriveWaitingOnInput = {
  */
 export function deriveWaitingOn(input: DeriveWaitingOnInput): WaitingOn {
   if (input.status !== "active") return null;
+
+  if (
+    !input.invoice ||
+    isUnresolvableInvoiceStatus(input.invoice.stripeInvoiceStatus)
+  ) {
+    return { kind: "fix-invoice" };
+  }
 
   const pendingReview = input.lineItems.filter(
     (li) => li.deliverable != null && li.deliverable.status !== "approved",

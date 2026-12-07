@@ -8,12 +8,14 @@ export const WAITING_ON_PRIORITY: Record<
   NonNullable<WaitingOn>["kind"],
   number
 > = {
-  release: 0,
-  review: 1,
-  invoice: 2,
+  "fix-invoice": 0,
+  release: 1,
+  review: 2,
+  invoice: 3,
 };
 
 export const WAITING_ON_OPTIONS = [
+  { label: "Fix invoice", value: "fix-invoice" },
   { label: "Release payouts", value: "release" },
   { label: "Approve deliverables", value: "review" },
   { label: "Brand payment", value: "invoice" },
@@ -39,6 +41,8 @@ function WaitingOnText({ value }: { value: NonNullable<WaitingOn> }) {
       );
     case "invoice":
       return <>Brand payment</>;
+    case "fix-invoice":
+      return <>Fix invoice</>;
   }
 }
 

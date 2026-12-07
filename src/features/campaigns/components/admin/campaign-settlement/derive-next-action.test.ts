@@ -63,6 +63,17 @@ describe("deriveNextAction", () => {
     ).toEqual({ kind: "invoice-missing" });
   });
 
+  it("returns invoice-missing ahead of pending approvals", () => {
+    expect(
+      deriveNextAction({
+        campaignStatus: "active",
+        locked: false,
+        invoice: null,
+        rows: [makeRow({ deliverable: { id: "del_1", status: "pending" } })],
+      }),
+    ).toEqual({ kind: "invoice-missing" });
+  });
+
   it("returns invoice-unresolvable when void, even with a failed self-billed row", () => {
     const rows = [
       makeRow({ payout: { ...basePayout, selfBilling: "failed" } }),

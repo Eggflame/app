@@ -289,6 +289,30 @@ test.describe("campaign lifecycle", () => {
     expect(await prisma.payout.count({ where: { campaignId } })).toBe(0);
   });
 
+  test("the list Next up matches the page when the invoice is missing and approvals are pending", async ({
+    page,
+  }) => {
+    const brand = await seedBrand();
+    const creator = await seedCreator();
+    const campaign = await seedCampaign(brand.brandId, [
+      { creatorId: creator.creatorId },
+    ]);
+    await prisma.campaign.update({
+      where: { id: campaign.campaignId },
+      data: { status: "active" },
+    });
+
+    await page.goto("/admin/campaigns");
+    const row = await filterByName(page, campaign.name);
+    await expect(row).toContainText("Fix invoice");
+    await expect(row).not.toContainText("Approve");
+
+    await row.click();
+    await expect(
+      page.getByText("The Stripe invoice was never created"),
+    ).toBeVisible();
+  });
+
   test("blocks activation when the brand has no Stripe customer", async ({
     page,
     stripe,
