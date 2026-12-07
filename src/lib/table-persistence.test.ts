@@ -8,6 +8,7 @@ import {
   mergeSorting,
   parseUrlColumnFilters,
   readStoredTableState,
+  toUrlColumnFilters,
   writeStoredTableState,
 } from "./table-persistence";
 
@@ -169,6 +170,34 @@ describe("parseUrlColumnFilters", () => {
     expect(
       parseUrlColumnFilters(params, [{ id: "status", multiSelect: true }]),
     ).toEqual([]);
+  });
+});
+
+describe("toUrlColumnFilters", () => {
+  const columns = [
+    { id: "status", multiSelect: true },
+    { id: "title", multiSelect: false },
+  ];
+  const ids = columns.map((column) => column.id);
+
+  it("writes a status filter that parseUrlColumnFilters reads back", () => {
+    const filters: ColumnFiltersState = [
+      { id: "status", value: ["unread", "read"] },
+      { id: "title", value: "two words" },
+    ];
+    const params = new URLSearchParams(
+      Object.entries(toUrlColumnFilters(ids, filters)) as [string, string][],
+    );
+
+    expect(params.get("status")).toBe("unread,read");
+    expect(parseUrlColumnFilters(params, columns)).toEqual(filters);
+  });
+
+  it("removes the parameter of a cleared filter", () => {
+    expect(toUrlColumnFilters(ids, [{ id: "status", value: [] }])).toEqual({
+      status: null,
+      title: null,
+    });
   });
 });
 

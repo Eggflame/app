@@ -114,6 +114,18 @@ export function parseUrlColumnFilters(
   return filters;
 }
 
+export function toUrlColumnFilters(
+  filterColumnIds: string[],
+  filters: ColumnFiltersState,
+): Record<string, string | null> {
+  return Object.fromEntries(
+    filterColumnIds.map((id) => {
+      const value = filters.find((filter) => filter.id === id)?.value;
+      return [id, value ? String(value) || null : null];
+    }),
+  );
+}
+
 function resolveStorage(storage?: StorageLike): StorageLike | null {
   if (storage) return storage;
   if (typeof window === "undefined") return null;

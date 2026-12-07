@@ -10,6 +10,7 @@ import {
   useTable,
 } from "@tanstack/react-table";
 import { useSearchParams } from "next/navigation";
+import { parseAsString, useQueryStates } from "nuqs";
 import * as React from "react";
 
 import { useTableQueryState } from "@/hooks/use-table-query-state";
@@ -25,6 +26,7 @@ import {
   parseUrlColumnFilters,
   readStoredTableState,
   type StoredTableState,
+  toUrlColumnFilters,
   writeStoredTableState,
 } from "@/lib/table-persistence";
 import type { ExtendedColumnSort } from "@/types/data-table";
@@ -135,6 +137,22 @@ export function usePersistedDataTable<TData extends RowData>(
     );
   const [columnVisibility, setColumnVisibilityState] =
     React.useState<ColumnVisibilityState>(defaults.columnVisibility);
+
+  const [, setUrlFilters] = useQueryStates(
+    Object.fromEntries(
+      filterableColumns.map((column) => [column.id ?? "", parseAsString]),
+    ),
+    { history: "replace", scroll: false, shallow: true },
+  );
+
+  React.useEffect(() => {
+    void setUrlFilters(
+      toUrlColumnFilters(
+        filterableColumns.map((column) => column.id ?? ""),
+        columnFilters,
+      ),
+    );
+  }, [columnFilters, filterableColumns, setUrlFilters]);
 
   const visibleData = React.useMemo(
     () => (filterData ? filterData(data, columnFilters) : data),
