@@ -37,6 +37,7 @@ env:
 jobs:
     deploy:
         runs-on: ubuntu-latest
+        environment: ${{ inputs.service }}
         concurrency:
             group: deploy-${{ inputs.service }}
             cancel-in-progress: true
