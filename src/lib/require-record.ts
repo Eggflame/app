@@ -6,6 +6,8 @@ export async function requireRecord(
   ids: string[],
   find: () => Promise<unknown>,
 ) {
+  const record = ids.every(isObjectId) ? find() : Promise.resolve(null);
+  record.catch(() => {});
   await requireAdmin();
-  if (!ids.every(isObjectId) || !(await find())) notFound();
+  if (!(await record)) notFound();
 }
