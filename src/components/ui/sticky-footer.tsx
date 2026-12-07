@@ -23,7 +23,7 @@ interface StickyFooterProps {
 }
 
 const FOOTER_CHROME =
-  "flex items-center justify-between gap-4 border-t bg-background/85 py-3 backdrop-blur-sm";
+  "flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-t bg-background/85 py-3 backdrop-blur-sm";
 
 /**
  * Page chrome footer for create/edit pages and record-level action bars. Pins
