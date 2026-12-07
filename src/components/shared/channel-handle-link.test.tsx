@@ -11,8 +11,8 @@ describe("ChannelHandleLink", () => {
         url="https://example.com"
       />,
     );
-    const link = html.match(/<a [^>]*>(.*)<\/a>/)?.[1];
-
-    expect(link?.replace(/<[^>]*>/g, "")).toBe("Other priyaraman");
+    expect(html).toContain(
+      '<span class="sr-only">Other </span><span class="truncate">priyaraman</span>',
+    );
   });
 });
