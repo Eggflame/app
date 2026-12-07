@@ -13,8 +13,8 @@ export function TabsSkeleton({
   const active = Object.hasOwn(tabs, requested) ? requested : names[0];
 
   return (
-    <>
-      <div className="border-b border-border">
+    <div className="flex flex-col gap-2">
+      <div className="mb-6 border-b border-border">
         <div className="-mb-px inline-flex h-9 w-fit items-center gap-1 p-[3px]">
           {Object.entries(tabs).map(([name, tab]) => (
             <span
@@ -34,6 +34,6 @@ export function TabsSkeleton({
       <div className={cn(active !== names.at(-1) && "mb-6")}>
         {tabs[active].panel}
       </div>
-    </>
+    </div>
   );
 }

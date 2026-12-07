@@ -20,75 +20,73 @@ export default function Loading() {
           <Skeleton className="h-36 w-full" />
         </aside>
         <div className="min-w-0 space-y-8">
-          <div className="flex flex-col gap-2 space-y-6">
-            <TabsSkeleton
-              tabs={{
-                deliverables: {
-                  label: (
-                    <>
-                      Deliverables
-                      <Skeleton className="h-4 w-5" />
-                    </>
-                  ),
-                  panel: (
-                    <div className="space-y-6 pb-4">
-                      <section className="space-y-2">
-                        <h2 className="caps text-muted-foreground">
-                          Target go-live date
-                        </h2>
-                        <ControlSkeleton className="w-40" />
-                      </section>
-                      <section className="space-y-2">
-                        <h2 className="caps text-muted-foreground">Brief</h2>
-                        <Skeleton className="h-13.5 w-full sm:h-12.5" />
-                      </section>
-                      <DataTableSkeleton
-                        toolbar={false}
-                        rows={6}
-                        columns={[
-                          { label: "Creator", minSize: 170, twoLines: true },
-                          { label: "Deadline", size: 116, hideOnMobile: true },
-                          { label: "Link", size: 104, hideOnMobile: true },
-                          {
-                            label: "Amount",
-                            size: 116,
-                            mobileSize: 112,
-                            right: true,
-                          },
-                          {
-                            label: "Status",
-                            size: 116,
-                            mobileSize: 108,
-                            right: true,
-                          },
-                        ]}
-                      />
-                    </div>
-                  ),
-                },
-                payouts: {
-                  label: "Payouts",
-                  panel: (
+          <TabsSkeleton
+            tabs={{
+              deliverables: {
+                label: (
+                  <>
+                    Deliverables
+                    <Skeleton className="h-4 w-5" />
+                  </>
+                ),
+                panel: (
+                  <div className="space-y-6 pb-4">
+                    <section className="space-y-2">
+                      <h2 className="caps text-muted-foreground">
+                        Target go-live date
+                      </h2>
+                      <ControlSkeleton className="w-40" />
+                    </section>
+                    <section className="space-y-2">
+                      <h2 className="caps text-muted-foreground">Brief</h2>
+                      <Skeleton className="h-13.5 w-full sm:h-12.5" />
+                    </section>
                     <DataTableSkeleton
                       toolbar={false}
                       rows={6}
                       columns={[
-                        { label: "Creator", minSize: 200 },
+                        { label: "Creator", minSize: 170, twoLines: true },
+                        { label: "Deadline", size: 116, hideOnMobile: true },
+                        { label: "Link", size: 104, hideOnMobile: true },
                         {
                           label: "Amount",
-                          size: 140,
+                          size: 116,
                           mobileSize: 112,
                           right: true,
                         },
-                        { label: "Status", size: 200, right: true },
-                        { size: 48 },
+                        {
+                          label: "Status",
+                          size: 116,
+                          mobileSize: 108,
+                          right: true,
+                        },
                       ]}
                     />
-                  ),
-                },
-              }}
-            />
-          </div>
+                  </div>
+                ),
+              },
+              payouts: {
+                label: "Payouts",
+                panel: (
+                  <DataTableSkeleton
+                    toolbar={false}
+                    rows={6}
+                    columns={[
+                      { label: "Creator", minSize: 200, twoLines: true },
+                      {
+                        label: "Amount",
+                        size: 140,
+                        mobileSize: 112,
+                        right: true,
+                      },
+                      { label: "Status", size: 200, right: true },
+                      { size: 48 },
+                    ]}
+                  />
+                ),
+              },
+            }}
+          />
           <section className="space-y-2">
             <h2 className="caps text-muted-foreground">Internal notes</h2>
             <Skeleton className="h-13.5 w-full sm:h-12.5" />
