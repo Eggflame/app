@@ -132,6 +132,13 @@ export function DataTable<TData extends RowData>({
                     <TableHead
                       key={header.id}
                       colSpan={header.colSpan}
+                      aria-sort={
+                        header.column.getSortIndex() === 0
+                          ? header.column.getIsSorted() === "desc"
+                            ? "descending"
+                            : "ascending"
+                          : undefined
+                      }
                       className={cn(
                         getMobileColumnClassName(header.column.columnDef.meta),
                         explicitSizes.has(header.column.id) &&

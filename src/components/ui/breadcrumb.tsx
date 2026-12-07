@@ -53,7 +53,7 @@ function BreadcrumbLink({
     <Comp
       data-slot="breadcrumb-link"
       className={cn(
-        "hover:text-foreground truncate transition-colors",
+        "hover:text-foreground focus-visible:ring-ring/50 -my-0.5 truncate rounded-sm py-0.5 outline-none transition-colors focus-visible:ring-[3px]",
         className,
       )}
       {...props}

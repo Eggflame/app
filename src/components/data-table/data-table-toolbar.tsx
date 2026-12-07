@@ -38,7 +38,12 @@ export function DataTableToolbar<TData extends RowData>({
 
   const columns = table
     .getAllColumns()
-    .filter((column) => column.getCanFilter());
+    .filter((column) => column.getCanFilter())
+    .sort(
+      (a, b) =>
+        Number(b.columnDef.meta?.variant === "text") -
+        Number(a.columnDef.meta?.variant === "text"),
+    );
 
   const onReset = React.useCallback(() => {
     const resetPersistedState = table.options.meta?.resetPersistedState;

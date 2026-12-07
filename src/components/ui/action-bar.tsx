@@ -162,7 +162,7 @@ function ActionBar(props: ActionBarProps) {
     const ownerDocument = rootRef.current?.ownerDocument ?? document;
 
     function onKeyDown(event: KeyboardEvent) {
-      if (event.key === "Escape") {
+      if (event.key === "Escape" && !event.defaultPrevented) {
         propsRef.current.onEscapeKeyDown?.(event);
         if (!event.defaultPrevented) {
           propsRef.current.onOpenChange?.(false);

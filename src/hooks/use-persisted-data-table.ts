@@ -12,6 +12,7 @@ import {
 import { useSearchParams } from "next/navigation";
 import * as React from "react";
 
+import { useDeferredUrlWrite } from "@/hooks/use-deferred-url-write";
 import { useTableQueryState } from "@/hooks/use-table-query-state";
 import {
   type DataTableOptions,
@@ -25,6 +26,7 @@ import {
   parseUrlColumnFilters,
   readStoredTableState,
   type StoredTableState,
+  toUrlColumnFilters,
   writeStoredTableState,
 } from "@/lib/table-persistence";
 import type { ExtendedColumnSort } from "@/types/data-table";
@@ -114,11 +116,11 @@ export function usePersistedDataTable<TData extends RowData>(
   }));
 
   const [urlColumnFilters] = React.useState<ColumnFiltersState>(() => {
-    const multiSelectColumns = filterableColumns.map((column) => ({
+    const urlFilterColumns = filterableColumns.map((column) => ({
       id: column.id ?? "",
-      multiSelect: Boolean(column.meta?.options),
+      options: column.meta?.options?.map((option) => option.value),
     }));
-    return parseUrlColumnFilters(searchParams, multiSelectColumns);
+    return parseUrlColumnFilters(searchParams, urlFilterColumns);
   });
 
   const [sorting, setSortingState] = React.useState<SortingState>(
@@ -135,6 +137,13 @@ export function usePersistedDataTable<TData extends RowData>(
     );
   const [columnVisibility, setColumnVisibilityState] =
     React.useState<ColumnVisibilityState>(defaults.columnVisibility);
+
+  const writeUrl = useDeferredUrlWrite(DEBOUNCE_MS);
+
+  React.useEffect(() => {
+    const ids = filterableColumns.map((column) => column.id ?? "");
+    writeUrl(toUrlColumnFilters(ids, columnFilters));
+  }, [columnFilters, filterableColumns, writeUrl]);
 
   const visibleData = React.useMemo(
     () => (filterData ? filterData(data, columnFilters) : data),
