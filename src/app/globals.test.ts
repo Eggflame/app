@@ -82,7 +82,9 @@ describe("shadow tokens", () => {
 describe("heading letter-spacing", () => {
   it("leaves the h1 to h3 rules at normal letter-spacing", () => {
     const css = readFileSync(GLOBALS_CSS_PATH, "utf8");
-    const headingRules = [...css.matchAll(/(?:^|\})\s*([^{}]*\bh[1-3]\b[^{}]*)\{([^}]*)\}/g)];
+    const headingRules = [
+      ...css.matchAll(/(?:^|\})\s*([^{}]*\bh[1-3]\b[^{}]*)\{([^}]*)\}/g),
+    ];
     expect(headingRules.length).toBeGreaterThan(0);
 
     for (const [, , body] of headingRules) {
