@@ -1,3 +1,4 @@
+import { ControlSkeleton, TextSkeleton } from "@/components/shared/skeletons";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
   Table,
@@ -7,87 +8,96 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { getColumnWidthStyle } from "@/lib/data-table";
 import { cn } from "@/lib/utils";
 
-interface DataTableSkeletonProps extends React.ComponentProps<"div"> {
-  columnCount: number;
-  rowCount?: number;
-  filterCount?: number;
-  cellWidths?: string[];
-  withViewOptions?: boolean;
-  withPrimaryAction?: boolean;
-  withPagination?: boolean;
-  shrinkZero?: boolean;
+export interface SkeletonColumn {
+  label?: string;
+  size?: number;
+  mobileSize?: number;
+  hideOnMobile?: boolean;
+  twoLines?: boolean;
+  right?: boolean;
+}
+
+function columnClassName({ size, hideOnMobile, right }: SkeletonColumn) {
+  return cn(
+    hideOnMobile && "@max-[40rem]:hidden",
+    size && "w-(--col-w-m) @min-[40rem]:w-(--col-w)",
+    right && "text-right",
+  );
 }
 
 export function DataTableSkeleton({
-  columnCount,
-  rowCount = 10,
-  filterCount = 0,
-  cellWidths = ["auto"],
-  withViewOptions = true,
-  withPrimaryAction = false,
-  withPagination = true,
-  shrinkZero = false,
-  className,
-  ...props
-}: DataTableSkeletonProps) {
-  const cozyCellWidths = Array.from(
-    { length: columnCount },
-    (_, index) => cellWidths[index % cellWidths.length] ?? "auto",
+  columns,
+  rows = 5,
+  search = true,
+  filters = [],
+  action,
+  searchLast = false,
+}: {
+  columns: SkeletonColumn[];
+  rows?: number;
+  search?: boolean;
+  filters?: string[];
+  action?: string;
+  searchLast?: boolean;
+}) {
+  const searchInput = search && (
+    <ControlSkeleton className="h-8 w-40 lg:w-56" />
   );
 
   return (
-    <div
-      className={cn("flex w-full flex-col gap-2.5 overflow-auto", className)}
-      {...props}
-    >
-      <div className="flex w-full items-center justify-between gap-2 overflow-auto p-1">
-        <div className="flex flex-1 items-center gap-2">
-          {filterCount > 0
-            ? Array.from({ length: filterCount }).map((_, i) => (
-                <Skeleton key={i} className="h-7 w-18 border-dashed" />
-              ))
-            : null}
+    <div className="@container flex w-full flex-col gap-2.5 overflow-auto">
+      <div className="flex w-full items-start justify-between gap-2 p-1">
+        <div className="flex flex-1 flex-wrap items-center gap-2">
+          {!searchLast && searchInput}
+          {filters.map((width) => (
+            <ControlSkeleton key={width} className={width} />
+          ))}
+          {searchLast && searchInput}
         </div>
-        <div className="ml-auto flex items-center gap-2">
-          {withPrimaryAction ? <Skeleton className="h-7 w-28" /> : null}
-          {withViewOptions ? (
-            <Skeleton className="hidden h-7 w-18 lg:flex" />
-          ) : null}
+        <div className="flex items-center gap-2">
+          {action && <ControlSkeleton className={action} />}
+          <Skeleton className="hidden h-8 w-18 lg:block" />
         </div>
       </div>
-      <div className="rounded-md border">
-        <Table>
+      <div className="overflow-hidden rounded-lg border border-border/60">
+        <Table className="table-fixed @max-[40rem]:[&_td,&_th]:px-2">
           <TableHeader>
-            {Array.from({ length: 1 }).map((_, i) => (
-              <TableRow key={i} className="hover:bg-transparent">
-                {Array.from({ length: columnCount }).map((_, j) => (
-                  <TableHead
-                    key={j}
-                    style={{
-                      width: cozyCellWidths[j],
-                      minWidth: shrinkZero ? cozyCellWidths[j] : "auto",
-                    }}
-                  >
-                    <Skeleton className="h-6 w-full" />
-                  </TableHead>
-                ))}
-              </TableRow>
-            ))}
+            <TableRow>
+              {columns.map((column, index) => (
+                <TableHead
+                  key={index}
+                  className={columnClassName(column)}
+                  style={getColumnWidthStyle(column.size, column.mobileSize)}
+                >
+                  {column.label}
+                </TableHead>
+              ))}
+            </TableRow>
           </TableHeader>
           <TableBody>
-            {Array.from({ length: rowCount }).map((_, i) => (
-              <TableRow key={i} className="hover:bg-transparent">
-                {Array.from({ length: columnCount }).map((_, j) => (
-                  <TableCell
-                    key={j}
-                    style={{
-                      width: cozyCellWidths[j],
-                      minWidth: shrinkZero ? cozyCellWidths[j] : "auto",
-                    }}
-                  >
-                    <Skeleton className="h-6 w-full" />
+            {Array.from({ length: rows }, (_, row) => (
+              <TableRow key={row}>
+                {columns.map((column, index) => (
+                  <TableCell key={index} className={columnClassName(column)}>
+                    {column.label && (
+                      <div
+                        className={cn(
+                          "flex flex-col",
+                          column.right && "items-end",
+                        )}
+                      >
+                        <TextSkeleton width="w-3/4 max-w-32" />
+                        {column.twoLines && (
+                          <TextSkeleton
+                            className="text-xs"
+                            width="w-1/2 max-w-24"
+                          />
+                        )}
+                      </div>
+                    )}
                   </TableCell>
                 ))}
               </TableRow>
@@ -95,26 +105,6 @@ export function DataTableSkeleton({
           </TableBody>
         </Table>
       </div>
-      {withPagination ? (
-        <div className="flex w-full items-center justify-between gap-4 overflow-auto p-1 sm:gap-8">
-          <Skeleton className="h-7 w-40 shrink-0" />
-          <div className="flex items-center gap-4 sm:gap-6 lg:gap-8">
-            <div className="flex items-center gap-2">
-              <Skeleton className="h-7 w-24" />
-              <Skeleton className="h-7 w-18" />
-            </div>
-            <div className="flex items-center justify-center font-medium text-sm">
-              <Skeleton className="h-7 w-20" />
-            </div>
-            <div className="flex items-center gap-2">
-              <Skeleton className="hidden size-7 lg:block" />
-              <Skeleton className="size-7" />
-              <Skeleton className="size-7" />
-              <Skeleton className="hidden size-7 lg:block" />
-            </div>
-          </div>
-        </div>
-      ) : null}
     </div>
   );
 }

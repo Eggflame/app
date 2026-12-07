@@ -1,0 +1,36 @@
+import { SectionShell } from "@/components/shared/admin/shared/section-shell";
+import { Heading } from "@/components/shared/navigation/heading";
+import { ControlSkeleton, FieldSkeleton } from "@/components/shared/skeletons";
+import { FieldGroup } from "@/components/ui/field";
+
+export default function Loading() {
+  return (
+    <div className="container mx-auto space-y-6">
+      <Heading
+        title="Account"
+        description="Your name, password and appearance."
+      />
+      <div className="space-y-10">
+        <SectionShell title="Profile" description="Your name and password.">
+          <FieldGroup>
+            <FieldSkeleton label="Your name" />
+            <ControlSkeleton className="w-24" />
+            <FieldSkeleton label="Current password" />
+            <FieldSkeleton
+              label="New password"
+              description="At least 8 characters, with an uppercase letter, a number and a special character."
+            />
+            <FieldSkeleton label="Confirm new password" />
+            <ControlSkeleton className="w-36" />
+          </FieldGroup>
+        </SectionShell>
+        <SectionShell
+          title="Appearance"
+          description="Choose how Eggflame looks on this device."
+        >
+          <FieldSkeleton label="Theme" />
+        </SectionShell>
+      </div>
+    </div>
+  );
+}
