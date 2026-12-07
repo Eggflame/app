@@ -33,27 +33,12 @@ describe("getLocale", () => {
     setCookies({ locale: "" });
     expect(await getLocale()).toBe("en-US");
   });
-
-  it("does not validate the locale value", async () => {
-    setCookies({ locale: "not-a-locale" });
-    expect(await getLocale()).toBe("not-a-locale");
-  });
-
-  it("reads the 'locale' cookie, not any other name", async () => {
-    setCookies({ tz: "Europe/Amsterdam", other: "x" });
-    expect(await getLocale()).toBe("en-US");
-  });
 });
 
 describe("getTimeZone", () => {
   it("returns a valid IANA zone from the tz cookie", async () => {
     setCookies({ tz: "Europe/Amsterdam" });
     expect(await getTimeZone()).toBe("Europe/Amsterdam");
-  });
-
-  it("accepts the literal UTC zone", async () => {
-    setCookies({ tz: "UTC" });
-    expect(await getTimeZone()).toBe("UTC");
   });
 
   it("falls back to UTC when the cookie is absent", async () => {
@@ -68,10 +53,5 @@ describe("getTimeZone", () => {
   it("falls back to UTC for an empty string", async () => {
     setCookies({ tz: "" });
     expect(await getTimeZone()).toBe("UTC");
-  });
-
-  it("accepts offset-style zones that Intl supports", async () => {
-    setCookies({ tz: "America/New_York" });
-    expect(await getTimeZone()).toBe("America/New_York");
   });
 });

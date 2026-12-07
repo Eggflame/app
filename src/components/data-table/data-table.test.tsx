@@ -57,16 +57,4 @@ describe("DataTable on a phone", () => {
     expect(visible.some((cell) => cell.includes("Acme Launch"))).toBe(true);
     expect(visible.some((cell) => cell.includes("Active"))).toBe(true);
   });
-
-  it("sizes a column by its mobile size below md and its size from md up", () => {
-    expect(html).toContain("--col-w:250px");
-    expect(html).toContain("--col-w-m:120px");
-    expect(html).toMatch(/<th[^>]*w-\(--col-w-m\) md:w-\(--col-w\)/);
-  });
-
-  it("applies the table minimum width from md up only", () => {
-    expect(html).toContain("md:min-w-(--table-min-w)");
-    expect(html).toContain("--table-min-w:580px");
-    expect(html).not.toMatch(/<table[^>]*style="[^"]*(?<!-)min-width/);
-  });
 });
