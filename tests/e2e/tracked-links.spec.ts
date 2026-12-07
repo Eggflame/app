@@ -70,6 +70,18 @@ test.describe("tracked links", () => {
       page.getByRole("main").getByText(shortUrlDisplay, { exact: true }),
     ).toBeVisible();
 
+    await page.setViewportSize({ width: 1440, height: 900 });
+    const [copy, pencil] = await Promise.all([
+      copyButton(page, creatorName).boundingBox(),
+      page
+        .getByRole("button", {
+          name: `Edit short link destination for ${creatorName}`,
+        })
+        .boundingBox(),
+    ]);
+    if (!copy || !pencil) throw new Error("short link row did not render");
+    expect(pencil.x - (copy.x + copy.width)).toBeLessThanOrEqual(16);
+
     await copyButton(page, creatorName).click();
     await expectToast(page, "Copied to clipboard");
     await expect

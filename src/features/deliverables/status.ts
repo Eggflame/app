@@ -19,11 +19,12 @@ export function canMarkPublished(input: { campaignStatus: string }): boolean {
   );
 }
 
-/** Un-approval freezes once any payout transfer for the line item has fired. */
+/** Un-approval freezes once a payout transfer for the line item was attempted: money may have moved. */
 export function canUnapprove(input: {
   payoutTransferId: string | null;
+  transferAttempted: boolean;
 }): boolean {
-  return input.payoutTransferId === null;
+  return input.payoutTransferId === null && !input.transferAttempted;
 }
 
 /**

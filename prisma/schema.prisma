@@ -309,6 +309,8 @@ model Deliverable {
   createdAt   DateTime          @default(now())
   updatedAt   DateTime          @updatedAt
 
+  releaseClaimedAt DateTime?
+
   publishedUrl String?
   publishedAt  DateTime?
   deadline     DateTime? // UTC day
