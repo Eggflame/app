@@ -294,22 +294,11 @@ describe("createStripeTaxId", () => {
 });
 
 describe("syncBillingToStripe", () => {
-  it("only updates billing details when the tax id is unchanged", async () => {
-    await syncBillingToStripe(
-      "cus_1",
-      address(),
-      "NL123",
-      "billing@acme.com",
-      "eu_vat",
-      false,
-    );
-
-    expect(stripe.customers.update).toHaveBeenCalledTimes(1);
-    expect(stripe.customers.listTaxIds).not.toHaveBeenCalled();
-    expect(stripe.taxIds.create).not.toHaveBeenCalled();
+  beforeEach(() => {
+    resolve(stripe.customers.listTaxIds, { data: [] });
   });
 
-  it("deletes all existing tax ids and recreates the new one by default", async () => {
+  it("deletes all existing tax ids and recreates the new one", async () => {
     resolve(stripe.customers.listTaxIds, {
       data: [{ id: "txi_old_1" }, { id: "txi_old_2" }],
     });

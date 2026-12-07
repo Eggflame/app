@@ -273,10 +273,18 @@ export function BrandCreatePage() {
               <Controller
                 control={form.control}
                 name="taxId"
-                render={({ field }) => (
-                  <Field>
+                render={({ field, fieldState }) => (
+                  <Field data-invalid={fieldState.invalid || undefined}>
                     <FieldLabel htmlFor="taxId">Tax ID</FieldLabel>
-                    <Input {...field} id="taxId" value={field.value ?? ""} />
+                    <Input
+                      {...field}
+                      id="taxId"
+                      value={field.value ?? ""}
+                      aria-invalid={fieldState.invalid}
+                    />
+                    {fieldState.error && (
+                      <FieldError>{fieldState.error.message}</FieldError>
+                    )}
                   </Field>
                 )}
               />

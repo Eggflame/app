@@ -1,6 +1,6 @@
 import Stripe from "stripe";
 import type { z } from "zod";
-import { countryTaxIdMap } from "@/config/tax-id-types";
+import { resolveTaxIdType } from "@/config/tax-id-types";
 import type { addressSchema } from "@/features/brands/schema";
 import { deriveBrandVatTreatment } from "@/features/brands/vat-treatment";
 import { logger } from "@/lib/logger";
@@ -39,8 +39,11 @@ export async function createStripeCustomer(params: {
   billingAddress: BillingAddress;
   /** Recorded in metadata only; Stripe's Customer.currency locks on first finalized invoice. */
   currency: string;
+  taxId?: string | null;
+  taxIdType?: string | null;
 }): Promise<Stripe.Customer> {
-  const { email, name, billingAddress, currency } = params;
+  const { email, name, billingAddress, currency, taxId, taxIdType } = params;
+  const type = resolveTaxIdType(billingAddress.country, taxIdType);
   return await stripe.customers.create({
     email,
     name,
@@ -54,6 +57,7 @@ export async function createStripeCustomer(params: {
     },
     tax_exempt: taxExemptFor(billingAddress),
     metadata: { currency },
+    ...(taxId && type ? { tax_id_data: [{ type, value: taxId }] } : {}),
   });
 }
 
@@ -75,10 +79,7 @@ export async function createStripeTaxId(
   country: string,
   taxIdType?: string | null,
 ) {
-  const countryTypes = countryTaxIdMap.get(country);
-  const resolvedType = (taxIdType || countryTypes?.[0]) as
-    | Stripe.CustomerCreateTaxIdParams.Type
-    | undefined;
+  const resolvedType = resolveTaxIdType(country, taxIdType);
   if (!resolvedType) {
     if (taxId) {
       logger.warn(`Tax ID provided for unsupported country: ${country}`);
@@ -124,18 +125,22 @@ async function deleteAllStripeTaxIds(stripeCustomerId: string) {
   );
 }
 
-/** Sync billing address and tax id to Stripe; tax id is delete+recreate when `taxIdChanged`. */
+/** Sync billing address and tax id to Stripe; tax id is delete+recreate when Stripe holds a different one. */
 export async function syncBillingToStripe(
   stripeCustomerId: string,
   billingAddress: BillingAddress,
   taxId?: string | null,
   email?: string | null,
   taxIdType?: string | null,
-  taxIdChanged = true,
 ) {
   await updateStripeBillingDetails(stripeCustomerId, billingAddress, email);
 
-  if (!taxIdChanged) return;
+  const held = await getFirstStripeTaxId(stripeCustomerId);
+  const unchanged = taxId
+    ? held?.value === taxId &&
+      held.type === resolveTaxIdType(billingAddress.country, taxIdType)
+    : !held;
+  if (unchanged) return;
 
   await deleteAllStripeTaxIds(stripeCustomerId);
   if (taxId) {
