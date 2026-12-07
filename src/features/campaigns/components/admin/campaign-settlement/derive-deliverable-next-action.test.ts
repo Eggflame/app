@@ -269,3 +269,25 @@ describe("deriveLockNotice", () => {
     },
   );
 });
+
+describe("deliverable on an adjusted invoice", () => {
+  it.each(["pending", "approved"] as const)(
+    "names the refund or credit blocker for a %s deliverable",
+    (status) => {
+      const action = deriveDeliverableNextAction(
+        makeSettlementRow({
+          invoicePaid: true,
+          invoiceAdjusted: true,
+          deliverable: { id: "del_1", status },
+        }),
+        {
+          campaignStatus: "active",
+          locked: false,
+          brandName: "Acme",
+          amountLabel: "€100.00",
+        },
+      );
+      expect(action.description).toContain("refunded or credited");
+    },
+  );
+});

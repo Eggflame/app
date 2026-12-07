@@ -41,6 +41,8 @@ export function statusPhrase(row: SettlementRow): {
     return { label: "Awaiting sign-off", tone: "muted" };
   if (!row.invoicePaid)
     return { label: "Awaiting invoice payment", tone: "muted" };
+  if (row.invoiceAdjusted)
+    return { label: statusLabel("payout", "blocked"), tone: "failure" };
   return { label: "Awaiting payout", tone: "muted" };
 }
 

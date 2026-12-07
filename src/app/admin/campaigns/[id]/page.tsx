@@ -355,7 +355,6 @@ export default async function CampaignDetailPage({
                 locked={locked}
                 brandName={brandName}
                 invoice={invoice}
-                subtotal={subtotal}
                 invoiceTotal={invoiceTotal}
                 rows={rows}
                 availableBalanceCents={availableBalanceCents}

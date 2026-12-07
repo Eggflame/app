@@ -15,6 +15,7 @@ import { getPayoutById } from "@/features/payouts/db";
 import { payoutDisplayStatus } from "@/features/payouts/display-status";
 import {
   canReleaseBeforeInvoicePaid,
+  isInvoiceRefundedOrCredited,
   releaseBlockers,
 } from "@/features/payouts/eligibility";
 import { requireAdmin } from "@/lib/auth-helpers";
@@ -61,6 +62,7 @@ export default async function AdminPayoutDetailPage({
     stripeTransferId: payout.stripeTransferId,
     invoiceStatus: invoice?.stripeInvoiceStatus,
     deliverableStatus: payout.lineItem?.deliverable?.status,
+    invoiceAdjusted: isInvoiceRefundedOrCredited(invoice),
     transferAmount: payout.stripeTransferAmount,
     transferAmountReversed: payout.transferAmountReversed,
   });
