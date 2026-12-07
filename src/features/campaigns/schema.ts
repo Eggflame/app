@@ -93,9 +93,7 @@ export const paymentTermsDaysSchema = z
   .min(0, "Payment terms must be between 0 and 365 days")
   .max(365, "Payment terms must be between 0 and 365 days");
 
-export const campaignDateSchema = z
-  .string()
-  .regex(/^\d{4}-\d{2}-\d{2}$/, "Enter a valid date");
+export const campaignDateSchema = z.iso.date("Enter a valid date");
 
 export function parseCampaignDate(
   value: string | null | undefined,

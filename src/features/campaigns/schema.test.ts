@@ -270,6 +270,13 @@ describe("transitionCampaignStatusSchema", () => {
 });
 
 describe("campaignDateSchema & helpers", () => {
+  it("rejects a day that is not on the calendar", () => {
+    expect(
+      campaignDateSchema.safeParse("2026-02-31").error?.issues[0].message,
+    ).toBe("Enter a valid date");
+    expect(campaignDateSchema.safeParse("2028-02-29").success).toBe(true);
+  });
+
   it("accepts YYYY-MM-DD dates and rejects invalid strings", () => {
     expect(campaignDateSchema.safeParse("2026-10-20").success).toBe(true);
     expect(campaignDateSchema.safeParse("20-10-2026").success).toBe(false);

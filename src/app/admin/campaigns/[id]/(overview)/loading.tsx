@@ -37,7 +37,7 @@ export default function Loading() {
                 <h2 className="caps text-muted-foreground">
                   Target go-live date
                 </h2>
-                <ControlSkeleton className="w-40" />
+                <ControlSkeleton className="w-48" />
               </section>
               <section className="space-y-2">
                 <h2 className="caps text-muted-foreground">Brief</h2>
