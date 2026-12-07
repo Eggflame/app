@@ -1,11 +1,26 @@
 import { useRef } from "react";
 
-function returnTarget(active: Element | null): HTMLElement | null {
+type Saved = { element: HTMLElement; menuButtonId: string | null };
+
+function save(active: Element | null): Saved | null {
   if (!(active instanceof HTMLElement) || active === document.body) return null;
   const menu = active.closest('[role="menu"]');
-  const labelledBy = menu?.getAttribute("aria-labelledby");
-  if (!menu) return active;
-  return labelledBy ? document.getElementById(labelledBy) : null;
+  return {
+    element: active,
+    menuButtonId: menu?.getAttribute("aria-labelledby") ?? null,
+  };
+}
+
+function restore({ element, menuButtonId }: Saved) {
+  if (document.activeElement && document.activeElement !== document.body) {
+    return;
+  }
+  const target = element.isConnected
+    ? element
+    : menuButtonId
+      ? document.getElementById(menuButtonId)
+      : null;
+  target?.focus();
 }
 
 export function useReturnFocus({
@@ -15,19 +30,18 @@ export function useReturnFocus({
   onOpenAutoFocus?: (event: Event) => void;
   onCloseAutoFocus?: (event: Event) => void;
 }) {
-  const target = useRef<HTMLElement | null>(null);
+  const saved = useRef<Saved | null>(null);
   return {
     onOpenAutoFocus: (event: Event) => {
-      target.current = returnTarget(document.activeElement);
+      saved.current = save(document.activeElement);
       onOpenAutoFocus?.(event);
     },
     onCloseAutoFocus: (event: Event) => {
       onCloseAutoFocus?.(event);
-      const element = target.current;
-      target.current = null;
-      if (event.defaultPrevented || !element?.isConnected) return;
-      event.preventDefault();
-      element.focus();
+      const current = saved.current;
+      saved.current = null;
+      if (event.defaultPrevented || !current) return;
+      setTimeout(() => restore(current));
     },
   };
 }

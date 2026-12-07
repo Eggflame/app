@@ -25,12 +25,14 @@ test.describe("dialog focus return", () => {
     await page.keyboard.press("Enter");
     await page.getByRole("menuitem", { name: "Void invoice" }).press("Enter");
     await expect(dialog).toBeVisible();
+    await expect(page.getByRole("menu")).toBeHidden();
     await page.keyboard.press("Escape");
     await expect(dialog).toBeHidden();
     await expect(actions).toBeFocused();
 
     await actions.click();
     await page.getByRole("menuitem", { name: "Void invoice" }).click();
+    await expect(page.getByRole("menu")).toBeHidden();
     await dialog.getByRole("button", { name: "Cancel" }).click();
     await expect(dialog).toBeHidden();
     await expect(actions).toBeFocused();
@@ -83,5 +85,42 @@ test.describe("dialog focus return", () => {
     await page.keyboard.press("Escape");
     await expect(dialog).toBeHidden();
     await expect(search).toBeFocused();
+  });
+
+  test("a dialog opened from a menu that stays open keeps focus in the menu", async ({
+    page,
+  }) => {
+    await page.goto("/admin");
+    await page.getByRole("button", { name: /@/ }).click();
+    const logOut = page.getByRole("menuitem", { name: "Log out" });
+    const dialog = page.getByRole("alertdialog");
+
+    await logOut.click();
+    await expect(dialog).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(dialog).toBeHidden();
+    await expect(logOut).toBeVisible();
+    await expect
+      .poll(() =>
+        page.evaluate(
+          () => document.activeElement?.closest('[role="menu"]') != null,
+        ),
+      )
+      .toBe(true);
+  });
+
+  test("a dialog with a trigger returns focus to it even when a click did not focus it", async ({
+    page,
+  }) => {
+    await page.goto("/admin/settings/members");
+    const invite = page.getByRole("button", { name: "Invite member" });
+    const dialog = page.getByRole("dialog");
+
+    await page.getByRole("link", { name: "Home" }).first().focus();
+    await invite.evaluate((element: HTMLElement) => element.click());
+    await expect(dialog).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(dialog).toBeHidden();
+    await expect(invite).toBeFocused();
   });
 });
