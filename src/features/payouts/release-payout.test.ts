@@ -48,6 +48,7 @@ vi.mock("@/features/platform/db", () => ({
 }));
 
 vi.mock("@/lib/logger");
+vi.mock("@/lib/prisma");
 
 import { getCreatorStripeAccount } from "@/features/creators/stripe-account";
 import { getLatestInvoiceForCampaign } from "@/features/invoices/db";
@@ -72,6 +73,7 @@ import {
 } from "@/features/payouts/stripe";
 import { getPlatform } from "@/features/platform/db";
 import { issueForPayout } from "@/features/self-billed-invoices/issue-for-payout";
+import { db } from "@/lib/prisma";
 import { resolve } from "@/test/helpers";
 
 function buildPayout(overrides: Record<string, unknown> = {}) {
@@ -154,6 +156,7 @@ describe("releasePayout", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     resolve(updatePayoutTransfer, true);
+    resolve(db.deliverable.updateMany, { count: 1 });
   });
 
   it.each([
@@ -1120,6 +1123,66 @@ describe("releasePayout", () => {
 
       expect(result.kind).toBe("transfer_failed");
       expect(createStripeTransfer).not.toHaveBeenCalled();
+    });
+  });
+
+  describe("claim against Undo", () => {
+    const claim = {
+      where: { lineItemId: "li_1", status: "approved" },
+      data: { releaseClaimedAt: expect.any(Date) },
+    };
+
+    it("release claims the payout before Stripe is called", async () => {
+      resolve(getPayoutForRelease, buildPayout());
+      happyPathSetup();
+
+      await releasePayout({ payoutId: "po_1" });
+
+      expect(db.deliverable.updateMany).toHaveBeenCalledExactlyOnceWith(claim);
+      expect(
+        vi.mocked(db.deliverable.updateMany).mock.invocationCallOrder[0],
+      ).toBeLessThan(
+        vi.mocked(createStripeTransfer).mock.invocationCallOrder[0],
+      );
+    });
+
+    it("release does not call Stripe when Undo won the race", async () => {
+      resolve(getPayoutForRelease, buildPayout());
+      happyPathSetup();
+      resolve(db.deliverable.updateMany, { count: 0 });
+
+      const result = await releasePayout({ payoutId: "po_1" });
+
+      expect(result).toMatchObject({ kind: "deferred", payoutId: "po_1" });
+      expect(createStripeTransfer).not.toHaveBeenCalled();
+      expect(recordPayoutTransferAttempt).not.toHaveBeenCalled();
+    });
+
+    it("a retry after a claim with no recorded transfer sends the transfer with the same idempotency key", async () => {
+      resolve(getPayoutForRelease, buildPayout());
+      happyPathSetup();
+      vi.mocked(createStripeTransfer).mockRejectedValueOnce(
+        new Error("process died"),
+      );
+      await expect(releasePayout({ payoutId: "po_1" })).rejects.toThrow();
+      resolve(
+        getPayoutForRelease,
+        buildPayout({ transferAttemptedAt: new Date() }),
+      );
+      resolve(findTransferForPayout, null);
+
+      const result = await releasePayout({ payoutId: "po_1" });
+
+      expect(result.kind).toBe("released");
+      expect(vi.mocked(db.deliverable.updateMany).mock.calls).toEqual([
+        [claim],
+        [claim],
+      ]);
+      expect(
+        vi
+          .mocked(createStripeTransfer)
+          .mock.calls.map(([params]) => params.idempotencyKey),
+      ).toEqual(["payout-po_1", "payout-po_1"]);
     });
   });
 

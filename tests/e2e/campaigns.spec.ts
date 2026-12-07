@@ -21,6 +21,7 @@ import {
   selectComboboxOption,
   statusBadge,
   tabPanel,
+  toast,
 } from "../helpers/ui";
 import { deliverPlatformWebhook, stripeEvent } from "../helpers/webhooks";
 
@@ -766,7 +767,7 @@ test.describe("draft invoice", () => {
 });
 
 test.describe("campaign detail tabs", () => {
-  test("approves a deliverable inline and updates the status in place", async ({
+  test("approves a deliverable inline, keeps the row in place and undoes it from the toast", async ({
     page,
     stripe,
   }) => {
@@ -794,15 +795,56 @@ test.describe("campaign detail tabs", () => {
       0,
     );
 
-    await firstRow.getByRole("button", approve).click();
-    await expectToast(page, `Approved ${first.name}'s deliverable`);
+    const topRow = panel.getByRole("row").nth(1);
+    const topName = (await topRow.innerText()).includes(first.name)
+      ? first.name
+      : second.name;
+    const topApproved = topRow.getByText("Approved", { exact: true });
 
-    await expect(firstRow.getByText("Approved", { exact: true })).toBeVisible();
-    await expect(firstRow.getByRole("button", approve)).toHaveCount(0);
-    await expect(secondRow.getByRole("button", approve)).toBeVisible();
+    await topRow.getByRole("button", approve).click();
+    await expectToast(page, `Approved ${topName}'s deliverable`);
+    await expect(
+      page.getByRole("main").getByText(`Approved ${topName}'s deliverable`),
+    ).toBeVisible();
+    await expect(topApproved).toBeVisible();
+    await expect(topRow).toContainText(topName);
+
+    await toast(page, `Approved ${topName}'s deliverable`)
+      .getByRole("button", { name: "Undo" })
+      .click();
+    await expectToast(page, `Reverted ${topName}'s deliverable to pending`);
+    await expect(topRow.getByRole("button", approve)).toBeVisible();
+    expect(
+      await prisma.deliverable.count({
+        where: {
+          status: "approved",
+          lineItem: { campaignId: campaign.campaignId },
+        },
+      }),
+    ).toBe(0);
+
+    const approvedNotice = toast(page, `Approved ${topName}'s deliverable`);
+    await expect(approvedNotice).toHaveCount(0);
+    await topRow.getByRole("button", approve).click();
+    await expect(approvedNotice).toBeVisible();
+    await expect(topApproved).toBeVisible();
+
+    const status = panel.getByRole("button", { name: "Status" });
+    for (const direction of ["Desc", "Asc"]) {
+      await status.click();
+      await page.getByRole("menuitemcheckbox", { name: direction }).click();
+    }
+    const otherName = topName === first.name ? second.name : first.name;
+    await expect(topRow).toContainText(otherName);
+    await expect(topRow.getByRole("button", approve)).toBeVisible();
 
     await page.reload();
-    await expect(firstRow.getByText("Approved", { exact: true })).toBeVisible();
+    await expect(
+      panel
+        .getByRole("row")
+        .filter({ hasText: topName })
+        .getByText("Approved", { exact: true }),
+    ).toBeVisible();
   });
 });
 
@@ -829,6 +871,26 @@ test.describe("campaign archive", () => {
     });
     return campaign.archivedAt;
   }
+
+  test("undoes an archive from the toast after the row left the list", async ({
+    page,
+  }) => {
+    const campaign = await seedCompletedCampaign(`Undo Me ${uniqueSuffix()}`);
+
+    await page.goto("/admin/campaigns");
+    const row = await filterByName(page, campaign.name);
+    await openRowMenu(row);
+    await page.getByRole("menuitem", { name: "Archive" }).click();
+    await expectToast(page, "Campaign archived");
+    await expect(row).not.toBeVisible();
+
+    await toast(page, "Campaign archived")
+      .getByRole("button", { name: "Undo" })
+      .click();
+    await expectToast(page, "Campaign unarchived");
+    await expect(row).toBeVisible();
+    expect(await archivedAt(campaign.campaignId)).toBeNull();
+  });
 
   test("archives from the row menu, finds it through the Status filter across reloads and Reset, and unarchives it", async ({
     page,

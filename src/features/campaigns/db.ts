@@ -162,12 +162,19 @@ export const getCampaignWithInvoicesAndPayouts = async (id: string) => {
 export const setCampaignArchivedAt = async (
   id: string,
   archivedAt: Date | null,
+  expectedArchivedAt?: Date,
 ) => {
-  return await db.campaign.update({
-    where: { id },
+  const result = await db.campaign.updateMany({
+    where: {
+      id,
+      status: { not: "draft" },
+      ...(archivedAt
+        ? notArchivedCampaign
+        : { archivedAt: expectedArchivedAt }),
+    },
     data: { archivedAt },
-    select: { id: true, archivedAt: true },
   });
+  return result.count;
 };
 
 export const deleteCampaignById = async (id: string) => {
