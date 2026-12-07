@@ -71,11 +71,16 @@ export async function seedCreatorDemo(stripe: FakeStripeClient) {
     },
   });
 
-  const brand = await seedBrand({ name: "Northwind Labs" });
+  const customerId = await stripe.seedCustomer({ name: "Northwind Labs" });
+  const brand = await seedBrand({
+    name: "Northwind Labs",
+    stripeCustomerId: customerId,
+  });
 
   const seedCampaign = async (
     name: string,
     status: "active" | "completed",
+    activatedInDays: number,
     specs: DeliverableSpec[],
   ) => {
     const campaign = await db.campaign.create({
@@ -84,8 +89,29 @@ export async function seedCreatorDemo(stripe: FakeStripeClient) {
         status,
         currency: "EUR",
         brandId: brand.brandId,
-        activatedAt: day(-30),
+        activatedAt: day(activatedInDays),
         completedAt: status === "completed" ? day(-20) : null,
+      },
+    });
+    const amountCents = specs.reduce((sum, spec) => sum + spec.amount, 0);
+    const invoiceStatus = status === "completed" ? "paid" : "open";
+    const stripeInvoiceId = await stripe.seedInvoice({
+      customer: customerId,
+      amountCents,
+      status: invoiceStatus,
+    });
+    await db.invoice.create({
+      data: {
+        stripeInvoiceId,
+        brandId: brand.brandId,
+        campaignId: campaign.id,
+        currency: "EUR",
+        stripeInvoiceStatus: invoiceStatus,
+        stripeInvoiceAmountDue: amountCents,
+        stripeInvoiceAmountPaid: invoiceStatus === "paid" ? amountCents : 0,
+        stripeInvoiceCurrency: "eur",
+        stripeInvoiceFinalizedAt: day(activatedInDays),
+        stripeInvoicePaidAt: invoiceStatus === "paid" ? day(-35) : null,
       },
     });
     for (const spec of specs) {
@@ -105,7 +131,10 @@ export async function seedCreatorDemo(stripe: FakeStripeClient) {
           approvedAt:
             spec.approvedInDays === undefined ? null : day(spec.approvedInDays),
           deadline: day(spec.deadlineInDays),
-          channelId: channelId(spec.platform),
+          channelId:
+            spec.publishedInDays === undefined
+              ? null
+              : channelId(spec.platform),
           publishedAt:
             spec.publishedInDays === undefined
               ? null
@@ -128,6 +157,9 @@ export async function seedCreatorDemo(stripe: FakeStripeClient) {
                 stripeTransferAmount: spec.amount,
                 stripeTransferCurrency: "eur",
                 stripeTransferCreatedAt: day(spec.paidInDays),
+                creatorCurrency: "eur",
+                creatorCurrencyAmount: spec.amount,
+                selfBillingStatus: "issued",
               }),
         },
       });
@@ -139,7 +171,13 @@ export async function seedCreatorDemo(stripe: FakeStripeClient) {
             payoutId: payout.id,
             campaignId: campaign.id,
             creatorId: creator.creatorId,
+            stripeInvoiceNumber: "NF-0001",
             stripeInvoiceStatus: "paid",
+            stripeInvoiceAmount: spec.amount,
+            stripeInvoiceCurrency: "eur",
+            stripeInvoiceTax: 0,
+            stripeInvoicePaidAt: day(spec.paidInDays),
+            stripeInvoiceHostedUrl: `https://fake.stripe.local/invoices/in_demo_${lineItem.id}`,
             stripeInvoicePdf: `https://fake.stripe.local/invoices/in_demo_${lineItem.id}.pdf`,
           },
         });
@@ -147,7 +185,7 @@ export async function seedCreatorDemo(stripe: FakeStripeClient) {
     }
   };
 
-  await seedCampaign("Northwind spring launch", "active", [
+  await seedCampaign("Northwind spring launch", "active", -30, [
     {
       description:
         "**Hook:** open with the latency chart.\n\nLink the [launch post](https://northwind.example/launch) in the description.",
@@ -170,7 +208,7 @@ export async function seedCreatorDemo(stripe: FakeStripeClient) {
       approvedInDays: -5,
     },
   ]);
-  await seedCampaign("Northwind webinar", "completed", [
+  await seedCampaign("Northwind webinar", "completed", -50, [
     {
       description: "Webinar recap post with the recording link.",
       amount: 75_000,
