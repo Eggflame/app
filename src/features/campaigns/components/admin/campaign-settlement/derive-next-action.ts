@@ -1,5 +1,6 @@
 import { canIssueReplacementInvoice } from "@/features/campaigns/replacement-gate";
 import type { CampaignStatus } from "@/features/campaigns/status";
+import { isUnresolvableInvoiceStatus } from "@/features/campaigns/waiting-on";
 import { willAutoRelease } from "./derive-row-action";
 import { isRowPayoutReleased } from "./row-status";
 import type { InvoiceSummary, SettlementRow } from "./types";
@@ -60,7 +61,7 @@ export function deriveNextAction({
 
   if (!invoice) return { kind: "invoice-missing" };
 
-  if (invoiceStatus === "uncollectible" || invoiceStatus === "void") {
+  if (isUnresolvableInvoiceStatus(invoiceStatus)) {
     return {
       kind: "invoice-unresolvable",
       replaceable: canIssueReplacementInvoice({

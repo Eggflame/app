@@ -177,6 +177,80 @@ test.describe("campaign lifecycle", () => {
     ).toBeVisible();
     await expect(page.getByText(/^Money (in|out)$/)).toHaveCount(0);
   });
+
+  test("the list Next up matches the page when the invoice is missing and approvals are pending", async ({
+    page,
+  }) => {
+    const brand = await seedBrand();
+    const creator = await seedCreator();
+    const campaign = await seedCampaign(brand.brandId, [
+      { creatorId: creator.creatorId },
+    ]);
+    await prisma.campaign.update({
+      where: { id: campaign.campaignId },
+      data: { status: "active" },
+    });
+
+    await page.goto("/admin/campaigns");
+    const row = await filterByName(page, campaign.name);
+    await expect(row).toContainText("Fix invoice");
+    await expect(row).not.toContainText("Approve");
+
+    await row.click();
+    await expect(
+      page.getByText("The Stripe invoice was never created"),
+    ).toBeVisible();
+  });
+
+  test("each line item has its own remove button, and removing a filled line asks first", async ({
+    page,
+    stripe,
+  }) => {
+    const customerId = await stripe.seedCustomer();
+    const brand = await seedBrand({ stripeCustomerId: customerId });
+    const creator = await seedCreatorWithVerifiedConnect(stripe);
+
+    await page.goto("/admin/campaigns/new");
+    await selectComboboxOption(
+      page,
+      "Select a brand…",
+      brand.name,
+      new RegExp(brand.name),
+    );
+    const addLine = page.getByRole("button", { name: "Add line" });
+    await addLine.click();
+    await addLine.click();
+    await addLine.click();
+    const descriptions = page.getByPlaceholder("e.g. YouTube integration");
+    await descriptions.nth(0).fill("First reel");
+    await page.getByPlaceholder("0.00").nth(0).fill("100");
+    await descriptions.nth(1).fill("Second reel");
+
+    await page.getByPlaceholder("Select creator").first().click();
+    await page.getByPlaceholder("Select creator").first().fill(creator.name);
+    await expect(page.getByText("Remove row")).toHaveCount(0);
+    await page.getByRole("option", { name: new RegExp(creator.name) }).click();
+
+    await page.getByRole("button", { name: "Remove line 3" }).click();
+    await expect(page.getByRole("alertdialog")).toHaveCount(0);
+    await expect(descriptions).toHaveCount(2);
+    await expect(addLine).toBeFocused();
+
+    await page.getByRole("button", { name: "Remove line 1" }).click();
+    const dialog = page.getByRole("alertdialog", { name: "Remove line 1?" });
+    await dialog.getByRole("button", { name: "Cancel" }).click();
+    await expect(
+      page.getByRole("button", { name: "Remove line 1" }),
+    ).toBeFocused();
+    await expect(descriptions).toHaveCount(2);
+    await expect(descriptions.nth(0)).toHaveValue("First reel");
+
+    await page.getByRole("button", { name: "Remove line 1" }).click();
+    await dialog.getByRole("button", { name: "Remove" }).click();
+    await expect(descriptions).toHaveCount(1);
+    await expect(descriptions.first()).toHaveValue("Second reel");
+    await expect(addLine).toBeFocused();
+  });
   test("blocks activation when a creator has no Stripe account", async ({
     page,
     stripe,
