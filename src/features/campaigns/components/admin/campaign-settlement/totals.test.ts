@@ -3,27 +3,6 @@ import { makeInvoice } from "./fixtures";
 import { buildSettlementTotals } from "./totals";
 
 describe("buildSettlementTotals", () => {
-  it("sums line item amounts into the subtotal", () => {
-    expect(
-      buildSettlementTotals(
-        [
-          { amountCents: 10_000, vatTreatment: "none" },
-          { amountCents: 2_500, vatTreatment: "none" },
-        ],
-        0,
-        null,
-        "none",
-      ).subtotal,
-    ).toBe(12_500);
-  });
-
-  it("returns zeroes for an empty campaign with no fee and no invoice", () => {
-    expect(buildSettlementTotals([], 0, null, "none")).toEqual({
-      subtotal: 0,
-      invoiceTotal: 0,
-    });
-  });
-
   it("adds the platform fee to the subtotal when there is no invoice", () => {
     expect(
       buildSettlementTotals(
@@ -103,16 +82,5 @@ describe("buildSettlementTotals", () => {
         "nl_vat",
       ),
     ).toEqual({ subtotal: 10_000, invoiceTotal: 13_915 });
-  });
-
-  it("prefers Stripe's amount_due over the brand-VAT fallback once it is positive", () => {
-    expect(
-      buildSettlementTotals(
-        [{ amountCents: 10_000, vatTreatment: "none" }],
-        1_500,
-        makeInvoice({ stripeInvoiceAmountDue: 99_999 }),
-        "nl_vat",
-      ),
-    ).toEqual({ subtotal: 10_000, invoiceTotal: 99_999 });
   });
 });

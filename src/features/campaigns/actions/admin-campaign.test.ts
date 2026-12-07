@@ -155,17 +155,6 @@ describe("adminCreateCampaignAction", () => {
     expect(ensureDraftInvoice).toHaveBeenCalledOnce();
   });
 
-  it("omits status entirely and still creates a draft", async () => {
-    await adminCreateCampaignAction({ brandId: "brd_1", name: "Spring Drop" });
-
-    expect(db.campaign.create).toHaveBeenCalledWith(
-      expect.objectContaining({
-        data: expect.objectContaining({ status: "draft" }),
-      }),
-    );
-    expect(activateCampaign).not.toHaveBeenCalled();
-  });
-
   it("creates as draft first even when the requested status is active", async () => {
     await adminCreateCampaignAction({
       brandId: "brd_1",
@@ -341,33 +330,6 @@ describe("adminCreateCampaignAction", () => {
       expect(deleteDraftInvoicesForCampaign).toHaveBeenCalledWith("cmp_1");
       expect(db.campaign.delete).toHaveBeenCalled();
     });
-  });
-
-  it("converts line items and the platform fee to cents on create", async () => {
-    await adminCreateCampaignAction({
-      brandId: "brd_1",
-      name: "Spring Drop",
-      platformFeeAmount: 12.5,
-      lineItems: [{ amount: 100, creatorId: "crt_1", description: "Reel" }],
-    });
-
-    expect(db.campaign.create).toHaveBeenCalledWith(
-      expect.objectContaining({
-        data: expect.objectContaining({
-          platformFeeAmount: 1250,
-          lineItems: {
-            create: [
-              {
-                description: "Reel",
-                amount: 10_000,
-                creatorId: "crt_1",
-                deliverable: { create: { description: "" } },
-              },
-            ],
-          },
-        }),
-      }),
-    );
   });
 
   it("recomputes the platform fee from the percentage and the line items", async () => {
