@@ -75,18 +75,26 @@ export function PublicationRow({
   const post = postLinkLabel(current.url);
 
   return (
-    <LabeledRow
-      label="Published post"
-      data-testid="deliverable-publication"
-      end={
-        interactive && (
+    <LabeledRow label="Published post" data-testid="deliverable-publication">
+      <div className="flex items-center gap-1">
+        <a
+          href={current.url}
+          target="_blank"
+          rel="noreferrer"
+          className="flex min-w-0 items-center gap-1 text-sm font-medium text-link"
+        >
+          {post.platform && <PlatformIcon platform={post.platform} size={14} />}
+          <span className="min-w-0 truncate">{post.label}</span>
+          <ArrowUpRight className="size-3.5 shrink-0 text-muted-foreground" />
+        </a>
+        {interactive && (
           <Popover open={editing} onOpenChange={setEditing}>
             <PopoverTrigger asChild>
               <Button
                 variant="ghost"
                 size="icon-sm"
                 aria-label={`Edit ${creatorName}'s publication`}
-                className="shrink-0 text-muted-foreground hover:text-foreground"
+                className="-my-1.5 shrink-0 text-muted-foreground hover:text-foreground"
               >
                 <Pencil className="size-3.5" />
               </Button>
@@ -104,19 +112,8 @@ export function PublicationRow({
               />
             </PopoverContent>
           </Popover>
-        )
-      }
-    >
-      <a
-        href={current.url}
-        target="_blank"
-        rel="noreferrer"
-        className="flex w-fit max-w-full items-center gap-1 text-sm font-medium text-link"
-      >
-        {post.platform && <PlatformIcon platform={post.platform} size={14} />}
-        <span className="min-w-0 truncate">{post.label}</span>
-        <ArrowUpRight className="size-3.5 shrink-0 text-muted-foreground" />
-      </a>
+        )}
+      </div>
       <div className="mt-1 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-small text-muted-foreground">
         {channel && (
           <>

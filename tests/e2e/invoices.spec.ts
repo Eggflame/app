@@ -359,6 +359,26 @@ test.describe("brand VAT", () => {
     await expect(amount).toHaveText("–");
   });
 
+  test("an invoice page leads with its campaign in the heading and breadcrumb", async ({
+    page,
+  }) => {
+    const { brand, campaign, invoice } = await seedListedInvoice();
+
+    await page.goto(`/admin/invoices/${invoice.id}`);
+
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+      campaign.name,
+    );
+    await expect(
+      page
+        .getByRole("navigation", { name: "breadcrumb" })
+        .locator("[aria-current=page]"),
+    ).toHaveText(campaign.name);
+    await expect(
+      page.getByRole("main").getByRole("link", { name: brand.name }),
+    ).toBeVisible();
+  });
+
   test("an invoice page with no synced amount shows a placeholder, not a zero", async ({
     page,
   }) => {

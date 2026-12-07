@@ -82,7 +82,12 @@ export function createPayoutColumns({
       header: ({ column }) => (
         <DataTableColumnHeader column={column} label="Creator" />
       ),
-      cell: ({ row }) => <IdentityCell primary={row.original.creatorName} />,
+      cell: ({ row }) => (
+        <IdentityCell
+          primary={row.original.creatorName}
+          secondary={row.original.brief}
+        />
+      ),
       enableHiding: false,
       minSize: 200,
     },
