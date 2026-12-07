@@ -91,9 +91,11 @@ export const adminUnapproveDeliverableAction = adminActionClient
     if (ctx.status !== "approved") {
       throw new ActionError("Only approved deliverables can be un-approved.");
     }
-    if (!canUnapprove({ payoutTransferId: ctx.payoutTransferId })) {
+    if (!canUnapprove(ctx)) {
       throw new ActionError(
-        "This payout has already been released; the deliverable can no longer be un-approved.",
+        ctx.payoutTransferId
+          ? "This payout has already been released; the deliverable can no longer be un-approved."
+          : "A transfer for this payout was already started; the deliverable can no longer be un-approved.",
       );
     }
 

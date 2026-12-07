@@ -122,7 +122,12 @@ class App {
     if (this.locked) return false;
     if (!this.approved[line]) return false;
     const payout = this.payouts.find((candidate) => candidate.line === line);
-    if (!canUnapprove({ payoutTransferId: payout?.transferId ?? null })) {
+    if (
+      !canUnapprove({
+        payoutTransferId: payout?.transferId ?? null,
+        transferAttempted: Boolean(payout?.transferId),
+      })
+    ) {
       return false;
     }
     this.approved[line] = false;

@@ -35,6 +35,7 @@ function setDeliverable(
     campaignStatus?: string;
     campaignArchivedAt?: Date | null;
     payoutTransferIds?: (string | null)[];
+    transferAttemptedAt?: Date;
   } = {},
 ) {
   resolve(db.deliverable.findUnique, {
@@ -46,7 +47,10 @@ function setDeliverable(
         archivedAt: overrides.campaignArchivedAt ?? null,
       },
       payouts: (overrides.payoutTransferIds ?? [null]).map(
-        (stripeTransferId) => ({ stripeTransferId }),
+        (stripeTransferId) => ({
+          stripeTransferId,
+          transferAttemptedAt: overrides.transferAttemptedAt ?? null,
+        }),
       ),
     },
   });
@@ -414,6 +418,19 @@ describe("Approve then Undo", () => {
     });
 
     expect(result?.serverError).toContain("already been released");
+    expect(db.deliverable.updateMany).toHaveBeenCalledTimes(1);
+  });
+
+  it("Undo is refused once a transfer was attempted, even before it is recorded", async () => {
+    const approvedAt = await approve();
+    setDeliverable({ status: "approved", transferAttemptedAt: new Date() });
+
+    const result = await adminUnapproveDeliverableAction({
+      deliverableId: "del_1",
+      approvedAt,
+    });
+
+    expect(result?.serverError).toContain("transfer for this payout");
     expect(db.deliverable.updateMany).toHaveBeenCalledTimes(1);
   });
 

@@ -106,6 +106,7 @@ describe("getDeliverableLegalityContext", () => {
       campaignStatus: "active",
       campaignArchivedAt: ARCHIVED_AT,
       payoutTransferId: "tr_9",
+      transferAttempted: false,
     });
   });
 
@@ -146,13 +147,16 @@ describe("approveDeliverable", () => {
 });
 
 describe("unapproveDeliverable", () => {
-  it("re-checks for a released payout before flipping", async () => {
+  it("re-checks for a transfer or an attempt before flipping", async () => {
     await unapproveDeliverable("d_1");
 
     expect(db.payout.findFirst).toHaveBeenCalledWith({
       where: {
         lineItem: { deliverable: { id: "d_1" } },
-        stripeTransferId: { not: null },
+        OR: [
+          { stripeTransferId: { not: null } },
+          { transferAttemptedAt: { not: null } },
+        ],
       },
       select: { id: true },
     });

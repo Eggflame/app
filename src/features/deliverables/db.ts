@@ -30,7 +30,9 @@ export const getDeliverableLegalityContext = async (deliverableId: string) => {
         select: {
           campaignId: true,
           campaign: { select: { status: true, archivedAt: true } },
-          payouts: { select: { stripeTransferId: true } },
+          payouts: {
+            select: { stripeTransferId: true, transferAttemptedAt: true },
+          },
         },
       },
     },
@@ -44,6 +46,9 @@ export const getDeliverableLegalityContext = async (deliverableId: string) => {
     payoutTransferId:
       deliverable.lineItem.payouts.find((p) => p.stripeTransferId)
         ?.stripeTransferId ?? null,
+    transferAttempted: deliverable.lineItem.payouts.some(
+      (p) => p.transferAttemptedAt,
+    ),
   };
 };
 
@@ -60,7 +65,7 @@ export const approveDeliverable = async (
 };
 
 /**
- * Re-checks the freeze invariant ("no payout transfer has fired") here, one DB
+ * Re-checks the freeze invariant ("no payout transfer was attempted") here, one DB
  * round-trip before the flip, rather than trusting the action's read-time
  * snapshot — a transfer can fire mid-request via reconcileCampaign. The
  * deliverable and its payouts are separate documents, so this narrows the race
@@ -72,14 +77,17 @@ export const unapproveDeliverable = async (
   deliverableId: string,
   approvedAt?: Date,
 ) => {
-  const released = await db.payout.findFirst({
+  const frozen = await db.payout.findFirst({
     where: {
       lineItem: { deliverable: { id: deliverableId } },
-      stripeTransferId: { not: null },
+      OR: [
+        { stripeTransferId: { not: null } },
+        { transferAttemptedAt: { not: null } },
+      ],
     },
     select: { id: true },
   });
-  if (released) return 0;
+  if (frozen) return 0;
 
   const result = await db.deliverable.updateMany({
     where: { id: deliverableId, status: "approved", approvedAt },
