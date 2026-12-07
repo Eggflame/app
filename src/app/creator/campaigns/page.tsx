@@ -15,7 +15,7 @@ export default async function CreatorCampaignsPage() {
 
   return (
     <div className="flex flex-col gap-6">
-      <h1 className="text-[22px] font-semibold tracking-tight">Campaigns</h1>
+      <h1 className="text-[22px] font-semibold">Campaigns</h1>
       {rows.length > 0 ? (
         <WorkTable rows={rows} locale={locale} />
       ) : (

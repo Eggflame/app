@@ -367,7 +367,7 @@ export function CampaignCreatePage({
 
       <form onSubmit={form.handleSubmit(onSubmit)} className="mt-6 space-y-10">
         <header className="space-y-1">
-          <h1 className="font-[family-name:var(--font-brand),var(--font-sans),system-ui] text-3xl font-semibold leading-[1.1] tracking-[-0.03em]">
+          <h1 className="font-[family-name:var(--font-brand),var(--font-sans),system-ui] text-3xl font-semibold leading-[1.1]">
             New campaign
           </h1>
           <p className="text-xs text-muted-foreground">Draft until created</p>

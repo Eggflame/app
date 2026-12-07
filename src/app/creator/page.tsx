@@ -30,9 +30,7 @@ export default async function CreatorHomePage() {
 
   return (
     <div className="flex flex-col gap-8">
-      <h1 className="text-[22px] font-semibold tracking-tight">
-        {greetingFor(user.name)}
-      </h1>
+      <h1 className="text-[22px] font-semibold">{greetingFor(user.name)}</h1>
       {!isVerified && <PayoutSetupCard state={payoutSetup} />}
       {hasWork && (
         <WorkStats

@@ -294,7 +294,8 @@ Three families, each with a clear job. All three load through `next/font` in
 `src/app/layout.tsx`.
 
 - **Blinker (`--font-brand`):** The heading voice. Applied to
-  `h1`–`h3` with tight tracking (h1 `-0.025em`, h2 `-0.02em`, h3 `-0.015em`).
+  `h1`–`h3` at normal letter-spacing. A test in `src/app/globals.test.ts`
+  keeps negative tracking off headings.
   Headings run at weight 600, the only Blinker weight we load.
 - **Inter (`--font-sans`):** All UI and body text, with the `cv11` and `ss01`
   font features. Body copy runs at
@@ -342,7 +343,7 @@ things that float: menus, popovers, hover cards, sheets and dialogs.
 --shadow-xs: 0 1px 2px oklch(0 0 0 / 0.04);
 --shadow-sm: 0 1px 3px oklch(0 0 0 / 0.06), 0 1px 2px oklch(0 0 0 / 0.04);
 --shadow-md: 0 6px 16px oklch(0 0 0 / 0.08), 0 1px 2px oklch(0 0 0 / 0.05);
---shadow-lg: 0 6px 16px oklch(0 0 0 / 0.08), 0 1px 2px oklch(0 0 0 / 0.05);
+--shadow-lg: 0 16px 40px oklch(0 0 0 / 0.12), 0 4px 8px oklch(0 0 0 / 0.06);
 ```
 
 Elevation ladder:
@@ -350,11 +351,13 @@ Elevation ladder:
 - **Inputs:** `shadow-xs` (a hairline lift).
 - **Cards:** no shadow.
 - **Menus and popovers:** `shadow-md`.
+- **Sheets, selects and the floating action bar:** `shadow-lg`.
 - **Dialogs / modals:** `shadow-2xl` plus a `bg-black/60` overlay with an
   optional `backdrop-blur-sm`.
 
-In dark mode `shadow-md` and `shadow-lg` are `0 8px 20px oklch(0 0 0 / 0.45)`,
-since low-alpha black reads weakly on dark surfaces.
+In dark mode the steps are darker, since low-alpha black reads weakly on dark
+surfaces. `shadow-md` is `0 8px 20px oklch(0 0 0 / 0.45)` and `shadow-lg` is
+`0 20px 48px oklch(0 0 0 / 0.6), 0 4px 10px oklch(0 0 0 / 0.35)`.
 
 ## Shapes
 
@@ -418,7 +421,7 @@ All components are shadcn/ui (`radix-vega` style, `neutral` base), built with th
   unconfirmed email), so `src/components/shared/status-registry.ts` holds the
   label, the look and a one-line meaning for every status of every kind. The
   meaning is the pill's `title`. The look depends on the reader: an overdue
-  invoice is solid red for the brand that must pay it. Every pill has an icon
+  invoice is red text on a red tint for the brand that must pay it. Every pill has an icon
   and a word, so colour is never the only cue. A draft (dashed, empty) never
   looks like a cancelled or void thing (filled grey, slashed). A status
   without a `kind`, such as the "Overdue" flag beside a date, falls back to

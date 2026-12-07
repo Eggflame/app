@@ -91,9 +91,7 @@ export function CreatePasswordForm({
 
   return (
     <div className="w-full max-w-[400px] mx-auto flex flex-col gap-7">
-      <h1 className="text-2xl font-semibold tracking-tight text-center">
-        Set your password
-      </h1>
+      <h1 className="text-2xl font-semibold text-center">Set your password</h1>
       <form onSubmit={form.handleSubmit(onSubmit)}>
         <FieldSet>
           <FieldGroup>

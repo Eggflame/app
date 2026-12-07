@@ -9,12 +9,7 @@ export function BrandPageTitle({
   className?: string;
 }) {
   return (
-    <h1
-      className={cn(
-        "text-[26px]/8 font-bold tracking-[-0.025em] md:text-[30px]/9",
-        className,
-      )}
-    >
+    <h1 className={cn("text-[26px]/8 font-bold md:text-[30px]/9", className)}>
       {children}
     </h1>
   );

@@ -65,12 +65,17 @@ describe("primary text colour", () => {
 });
 
 describe("shadow tokens", () => {
-  it("gives each shadow step its own value in every theme", () => {
+  it("gives each shadow step its own value in the light and dark themes", () => {
     const css = readFileSync(GLOBALS_CSS_PATH, "utf8");
-    const blocks = [...css.matchAll(/\{([^{}]*--shadow-md[^{}]*)\}/g)];
-    expect(blocks.length).toBeGreaterThanOrEqual(2);
+    const blocks = [
+      ...css.matchAll(/([^{}]+)\{([^{}]*--shadow-md[^{}]*)\}/g),
+    ].map(([, selector, body]) => ({ selector: selector.trim(), body }));
+    expect(blocks.map((block) => block.selector)).toEqual(
+      expect.arrayContaining([":root", ".dark"]),
+    );
 
-    for (const [, body] of blocks) {
+    for (const { selector, body } of blocks) {
+      if (selector !== ":root" && selector !== ".dark") continue;
       const values = [...body.matchAll(/--shadow-[a-z]+\s*:\s*([^;]+);/g)].map(
         ([, value]) => value.trim(),
       );
@@ -83,12 +88,25 @@ describe("heading letter-spacing", () => {
   it("leaves the h1 to h3 rules at normal letter-spacing", () => {
     const css = readFileSync(GLOBALS_CSS_PATH, "utf8");
     const headingRules = [
-      ...css.matchAll(/(?:^|\})\s*([^{}]*\bh[1-3]\b[^{}]*)\{([^}]*)\}/g),
+      ...css.matchAll(/([^{}]*\bh[1-3]\b[^{}]*)\{([^{}]*)\}/g),
     ];
     expect(headingRules.length).toBeGreaterThan(0);
 
     for (const [, , body] of headingRules) {
       expect(body).not.toMatch(/letter-spacing/);
     }
+  });
+
+  it("gives no h1 to h3 element negative tracking", () => {
+    const files = readdirSync(join(process.cwd(), "src"), {
+      recursive: true,
+      encoding: "utf8",
+    }).filter((file) => file.endsWith(".tsx"));
+    const offenders = files.filter((file) =>
+      /<h[1-3]\b[^>]*tracking-(tight|tighter|\[-)/.test(
+        readFileSync(join(process.cwd(), "src", file), "utf8"),
+      ),
+    );
+    expect(offenders).toEqual([]);
   });
 });

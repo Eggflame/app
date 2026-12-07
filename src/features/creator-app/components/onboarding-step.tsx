@@ -15,7 +15,7 @@ export function StepLayout({
   return (
     <div className="flex flex-col gap-7">
       <div>
-        <h1 className="text-[26px] font-semibold tracking-tight">{title}</h1>
+        <h1 className="text-[26px] font-semibold">{title}</h1>
         <p className="mt-2 text-sm text-muted-foreground">{description}</p>
       </div>
       {children}

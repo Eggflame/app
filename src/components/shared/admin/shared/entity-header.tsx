@@ -26,7 +26,7 @@ export function EntityHeader({
     <div className="flex items-center gap-4">
       <div className="min-w-0 flex-1">
         <div className="flex items-center gap-2">
-          <h1 className="text-[18px] font-semibold tracking-tight truncate leading-tight">
+          <h1 className="text-[18px] font-semibold truncate leading-tight">
             {nameHref ? (
               <Link href={nameHref} className="hover:underline">
                 {name}

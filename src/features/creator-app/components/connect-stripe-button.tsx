@@ -10,10 +10,12 @@ export function ConnectStripeButton({
   label,
   className,
   variant = "default",
+  size = "sm",
 }: {
   label: string;
   className?: string;
   variant?: "default" | "outline";
+  size?: "sm" | "default";
 }) {
   const { executeAsync, isPending, hasSucceeded } =
     useAction(connectStripeAction);
@@ -30,7 +32,7 @@ export function ConnectStripeButton({
 
   return (
     <Button
-      size="sm"
+      size={size}
       variant={variant}
       onClick={connect}
       disabled={isBusy}

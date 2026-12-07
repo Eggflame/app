@@ -38,6 +38,7 @@ export function OnboardingPayoutsStep({ onBack }: { onBack: () => void }) {
       <div className="flex flex-col gap-2">
         <ConnectStripeButton
           label="Connect with Stripe"
+          size="default"
           className="w-full gap-1.5"
         />
         <div className="flex items-center justify-between">

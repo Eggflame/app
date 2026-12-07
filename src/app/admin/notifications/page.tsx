@@ -14,9 +14,7 @@ async function NotificationsPage() {
   return (
     <div className="container mx-auto space-y-6">
       <header>
-        <h1 className="text-[22px] font-semibold tracking-tight">
-          Notifications
-        </h1>
+        <h1 className="text-[22px] font-semibold">Notifications</h1>
         <p className="mt-0.5 text-sm text-muted-foreground">
           {unreadCount === 0 ? "All caught up." : `${unreadCount} unread`}
         </p>
