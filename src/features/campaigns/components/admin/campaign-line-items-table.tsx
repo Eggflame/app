@@ -1,17 +1,19 @@
 "use client";
 
 import { Plus, Trash2 } from "lucide-react";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import {
   type Control,
   Controller,
   type FieldArrayWithId,
   type FieldValues,
   type UseFieldArrayAppend,
+  type UseFieldArrayInsert,
   type UseFieldArrayRemove,
   useController,
   useWatch,
 } from "react-hook-form";
+import { toast } from "sonner";
 import {
   MoneyInput,
   MoneyInputController,
@@ -25,7 +27,6 @@ import {
   ComboboxInput,
   ComboboxItem,
   ComboboxList,
-  ComboboxSeparator,
 } from "@/components/ui/combobox";
 import { Input } from "@/components/ui/input";
 import {
@@ -82,6 +83,8 @@ interface EditableProps<T extends FieldValues> {
   // a blank row, so `any` is the pragmatic boundary here.
   // biome-ignore lint/suspicious/noExplicitAny: see note above
   append: UseFieldArrayAppend<any, "lineItems">;
+  // biome-ignore lint/suspicious/noExplicitAny: same boundary as `append`
+  insert: UseFieldArrayInsert<any, "lineItems">;
   remove: UseFieldArrayRemove;
   creators: CampaignTableCreator[];
   campaignCurrency: string;
@@ -164,12 +167,10 @@ function CreatorCombobox({
   control,
   index,
   creators,
-  onRemove,
 }: {
   control: Control<FieldValues>;
   index: number;
   creators: CampaignTableCreator[];
-  onRemove: () => void;
 }) {
   return (
     <Controller
@@ -210,17 +211,6 @@ function CreatorCombobox({
                 )}
               </ComboboxList>
               <ComboboxEmpty>No creators match.</ComboboxEmpty>
-              <div className="p-1">
-                <ComboboxSeparator className="mt-0" />
-                <button
-                  type="button"
-                  onClick={onRemove}
-                  className="flex w-full items-center gap-2 rounded-sm px-2 py-1.5 text-xs text-muted-foreground hover:bg-accent hover:text-destructive"
-                >
-                  <Trash2 className="size-3.5" />
-                  Remove row
-                </button>
-              </div>
             </ComboboxContent>
           </Combobox>
         );
@@ -345,6 +335,7 @@ export function CampaignLineItemsTableEditable<T extends FieldValues>(
     control,
     fields,
     append,
+    insert,
     remove,
     creators,
     campaignCurrency,
@@ -388,6 +379,20 @@ export function CampaignLineItemsTableEditable<T extends FieldValues>(
     amountCents: feeCents,
   });
 
+  const addLineRef = useRef<HTMLButtonElement>(null);
+
+  function removeLine(index: number) {
+    const line = lineItemsValue[index];
+    remove(index);
+    addLineRef.current?.focus();
+    if (!line?.creatorId && !line?.description && !Number(line?.amount)) {
+      return;
+    }
+    toast(`Line ${index + 1} removed`, {
+      action: { label: "Undo", onClick: () => insert(index, line) },
+    });
+  }
+
   function changeFeePercent(percent: number | null) {
     feeAmountField.onChange(
       toMajor(platformFeeAmountAfterPercentChange(percent, feeCents)),
@@ -402,6 +407,7 @@ export function CampaignLineItemsTableEditable<T extends FieldValues>(
           <col className="w-[36%]" />
           <col />
           <col className="w-[216px]" />
+          <col className="w-11" />
         </colgroup>
         <thead className="border-b text-[11px] font-semibold tracking-[0.18em] text-muted-foreground">
           <tr>
@@ -410,6 +416,7 @@ export function CampaignLineItemsTableEditable<T extends FieldValues>(
             <Th align="right" required>
               AMOUNT
             </Th>
+            <Th />
           </tr>
         </thead>
         <tbody>
@@ -425,7 +432,6 @@ export function CampaignLineItemsTableEditable<T extends FieldValues>(
                     control={control}
                     index={index}
                     creators={creators}
-                    onRemove={() => remove(index)}
                   />
                 </td>
                 <td className="px-3 py-2 align-top">
@@ -456,12 +462,25 @@ export function CampaignLineItemsTableEditable<T extends FieldValues>(
                     />
                   </div>
                 </td>
+                <td className="py-2 pr-2 align-top">
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon"
+                    aria-label={`Remove line ${index + 1}`}
+                    className="text-muted-foreground hover:text-destructive"
+                    onClick={() => removeLine(index)}
+                  >
+                    <Trash2 />
+                  </Button>
+                </td>
               </tr>
             );
           })}
           <tr>
-            <td colSpan={3} className="px-3 pt-1 pb-2">
+            <td colSpan={4} className="px-3 pt-1 pb-2">
               <Button
+                ref={addLineRef}
                 type="button"
                 variant="ghost"
                 size="sm"
