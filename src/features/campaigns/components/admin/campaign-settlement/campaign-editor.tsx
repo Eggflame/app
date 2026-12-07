@@ -7,9 +7,9 @@ import { type Control, Controller, useForm } from "react-hook-form";
 import { toast } from "sonner";
 import { RichTextContent } from "@/components/rich-text/rich-text-content";
 import { RichTextEditor } from "@/components/rich-text/rich-text-editor";
+import { DatePicker } from "@/components/shared/date-picker";
 import { FormShell } from "@/components/shared/form-shell";
 import { Field, FieldError, FieldLabel } from "@/components/ui/field";
-import { Input } from "@/components/ui/input";
 import { adminUpdateCampaignAction } from "@/features/campaigns/actions";
 import { formatCampaignDateInput } from "@/features/campaigns/schema";
 import { useEditFormShell } from "@/hooks/use-edit-form-shell";
@@ -176,16 +176,18 @@ export function CampaignTargetDateField() {
           render={({ field, fieldState }) => (
             <Field
               data-invalid={fieldState.invalid || undefined}
-              className="w-40"
+              className="w-48"
             >
               <FieldLabel htmlFor="campaign-target-date" className="sr-only">
                 Target go-live date
               </FieldLabel>
-              <Input
+              <DatePicker
                 id="campaign-target-date"
-                type="date"
-                className="h-8"
-                {...field}
+                label="Target go-live date"
+                clearable
+                value={field.value}
+                onChange={field.onChange}
+                onBlur={field.onBlur}
                 aria-invalid={fieldState.invalid || undefined}
               />
               {fieldState.error?.message ? (

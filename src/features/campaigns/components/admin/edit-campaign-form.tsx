@@ -19,6 +19,7 @@ import {
 import { RichTextEditor } from "@/components/rich-text/rich-text-editor";
 import { SectionShell } from "@/components/shared/admin/shared/section-shell";
 import { ConfirmDialog } from "@/components/shared/confirm-dialog";
+import { DatePicker } from "@/components/shared/date-picker";
 import { FormShell } from "@/components/shared/form-shell";
 import { NameInput } from "@/components/shared/name-input";
 import { Button } from "@/components/ui/button";
@@ -336,12 +337,15 @@ export function EditCampaignForm({
                     <FieldLabel htmlFor="targetDate">
                       Target go-live date
                     </FieldLabel>
-                    <Input
+                    <DatePicker
                       id="targetDate"
-                      type="date"
+                      label="Target go-live date"
                       className="max-w-48"
-                      {...field}
+                      clearable
                       value={field.value ?? ""}
+                      onChange={field.onChange}
+                      onBlur={field.onBlur}
+                      aria-invalid={fieldState.invalid || undefined}
                     />
                     <FieldError errors={[fieldState.error]} />
                   </Field>
