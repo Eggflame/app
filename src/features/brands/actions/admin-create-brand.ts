@@ -53,7 +53,9 @@ export const adminCreateBrandAction = adminActionClient
           "Stripe customer creation",
           error,
           { slug },
-          isStripeError(error) ? error.message : null,
+          isStripeError(error) && error.type === "StripeInvalidRequestError"
+            ? error.message
+            : null,
         );
       }
 

@@ -108,24 +108,7 @@ export async function createStripeTaxId(
   }
 }
 
-// Stripe tax ids are immutable, so changing type/value requires delete + recreate.
-async function deleteAllStripeTaxIds(stripeCustomerId: string) {
-  const list = await stripe.customers.listTaxIds(stripeCustomerId, {
-    limit: 100,
-  });
-  await Promise.all(
-    list.data.map((t) =>
-      stripe.customers.deleteTaxId(stripeCustomerId, t.id).catch((error) => {
-        logger.warn(
-          { error, stripeCustomerId, taxIdId: t.id },
-          "Failed to delete existing Stripe tax id; continuing",
-        );
-      }),
-    ),
-  );
-}
-
-/** Sync billing address and tax id to Stripe; tax id is delete+recreate when Stripe holds a different one. */
+/** Sync billing address and tax id to Stripe. A new tax id is created before the old ones are deleted, so a refused edit keeps the old id. */
 export async function syncBillingToStripe(
   stripeCustomerId: string,
   billingAddress: BillingAddress,
@@ -135,15 +118,14 @@ export async function syncBillingToStripe(
 ) {
   await updateStripeBillingDetails(stripeCustomerId, billingAddress, email);
 
-  const held = await getFirstStripeTaxId(stripeCustomerId);
-  const unchanged = taxId
-    ? held?.value === taxId &&
-      held.type === resolveTaxIdType(billingAddress.country, taxIdType)
-    : !held;
-  if (unchanged) return;
-
-  await deleteAllStripeTaxIds(stripeCustomerId);
-  if (taxId) {
+  const { data: held } = await stripe.customers.listTaxIds(stripeCustomerId, {
+    limit: 100,
+  });
+  const type = resolveTaxIdType(billingAddress.country, taxIdType);
+  const kept = taxId
+    ? held.find((t) => t.value === taxId && t.type === type)
+    : undefined;
+  if (taxId && !kept) {
     await createStripeTaxId(
       stripeCustomerId,
       taxId,
@@ -151,4 +133,17 @@ export async function syncBillingToStripe(
       taxIdType,
     );
   }
+
+  await Promise.all(
+    held
+      .filter((t) => t !== kept)
+      .map((t) =>
+        stripe.customers.deleteTaxId(stripeCustomerId, t.id).catch((error) => {
+          logger.warn(
+            { error, stripeCustomerId, taxIdId: t.id },
+            "Failed to delete existing Stripe tax id; continuing",
+          );
+        }),
+      ),
+  );
 }
