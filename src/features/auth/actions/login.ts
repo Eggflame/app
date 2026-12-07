@@ -5,12 +5,21 @@ import { headers } from "next/headers";
 import { loginSchema } from "@/features/auth/schema";
 import { auth } from "@/lib/auth";
 import { logger } from "@/lib/logger";
+import { rateLimit } from "@/lib/rate-limit";
 import { ActionError, actionClient } from "@/lib/safe-action";
 
 export const loginAction = actionClient
   .inputSchema(loginSchema)
   .action(async ({ parsedInput }) => {
     const { email, password, rememberMe } = parsedInput;
+
+    const { allowed } = rateLimit(`login:${email.toLowerCase()}`, {
+      limit: 5,
+      windowMs: 60_000,
+    });
+    if (!allowed) {
+      throw new ActionError("Too many requests. Please try again in a moment.");
+    }
 
     const session = await auth.api.getSession({
       headers: await headers(),
