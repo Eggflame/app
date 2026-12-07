@@ -396,3 +396,28 @@ describe("deriveNextAction", () => {
     ).toEqual({ kind: "settled", pendingSelfBilled: 1 });
   });
 });
+
+describe("deriveNextAction on an adjusted invoice", () => {
+  const blockedFor = (amounts: {
+    amountRefunded?: number;
+    amountCredited?: number;
+  }) =>
+    deriveNextAction({
+      campaignStatus: "active",
+      locked: false,
+      invoice: makeInvoice({ stripeInvoiceStatus: "paid", ...amounts }),
+      rows: [makeRow({ invoicePaid: true, invoiceAdjusted: true })],
+    });
+  const blocked = {
+    kind: "payouts-blocked",
+    payouts: [{ payoutId: basePayout.id, creatorName: "Creator One" }],
+  };
+
+  it("a paid invoice with a credit note and an approved, unreleased payout is payouts-blocked, not settled", () => {
+    expect(blockedFor({ amountCredited: 1_000 })).toEqual(blocked);
+  });
+
+  it("a paid invoice with a refund and an approved, unreleased payout is payouts-blocked, not settled", () => {
+    expect(blockedFor({ amountRefunded: 1_000 })).toEqual(blocked);
+  });
+});
