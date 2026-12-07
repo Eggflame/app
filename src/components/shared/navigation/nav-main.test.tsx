@@ -1,7 +1,12 @@
-import { FileText, HandCoins, Home } from "lucide-react";
 import * as React from "react";
 import { isValidElement } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import {
+  CampaignsIcon,
+  HomeIcon,
+  InvoicesIcon,
+  PayoutsIcon,
+} from "@/components/icons";
 
 const setOpenMobile = vi.hoisted(() => vi.fn());
 
@@ -75,12 +80,12 @@ describe("NavMain", () => {
   it("closes the mobile sidebar when a nav link is clicked", () => {
     const tree = NavMain({
       groups: [
-        { items: [{ title: "Home", url: "/creator", icon: Home }] },
+        { items: [{ title: "Home", url: "/creator", icon: HomeIcon }] },
         {
           title: "Money",
           items: [
-            { title: "Invoices", url: "/admin/invoices", icon: FileText },
-            { title: "Payouts", url: "/admin/payouts", icon: HandCoins },
+            { title: "Invoices", url: "/admin/invoices", icon: InvoicesIcon },
+            { title: "Payouts", url: "/admin/payouts", icon: PayoutsIcon },
           ],
         },
       ],
@@ -107,12 +112,12 @@ describe("NavMain", () => {
   it("renders a titled group as a list named by its title", () => {
     const tree = NavMain({
       groups: [
-        { items: [{ title: "Home", url: "/admin", icon: Home }] },
+        { items: [{ title: "Home", url: "/admin", icon: HomeIcon }] },
         {
           title: "Money",
           items: [
-            { title: "Invoices", url: "/admin/invoices", icon: FileText },
-            { title: "Payouts", url: "/admin/payouts", icon: HandCoins },
+            { title: "Invoices", url: "/admin/invoices", icon: InvoicesIcon },
+            { title: "Payouts", url: "/admin/payouts", icon: PayoutsIcon },
           ],
         },
       ],
@@ -136,5 +141,31 @@ describe("NavMain", () => {
     for (const title of titles) {
       expect(title.props["aria-hidden"]).toBe(true);
     }
+  });
+
+  it("fills the icon of the active item and leaves the others regular", () => {
+    const tree = NavMain({
+      groups: [
+        {
+          items: [
+            { title: "Home", url: "/creator", icon: HomeIcon },
+            {
+              title: "Campaigns",
+              url: "/creator/campaigns",
+              icon: CampaignsIcon,
+            },
+            { title: "Payouts", url: "/creator/payouts", icon: PayoutsIcon },
+          ],
+        },
+      ],
+    });
+
+    type IconProps = { weight?: string; children?: React.ReactNode };
+    const icons = collect<IconProps>(tree, (el) => "weight" in el.props);
+    expect(icons.map((icon) => [icon.type, icon.props.weight])).toEqual([
+      [HomeIcon, "regular"],
+      [CampaignsIcon, "fill"],
+      [PayoutsIcon, "regular"],
+    ]);
   });
 });

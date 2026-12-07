@@ -1,9 +1,9 @@
 "use client";
 
-import { AlertTriangle, MoreVertical, Trash2 } from "lucide-react";
 import { useAction } from "next-safe-action/hooks";
 import { useState } from "react";
 import { toast } from "sonner";
+import { DeleteIcon, MoreIcon, WarningIcon } from "@/components/icons";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -54,7 +54,7 @@ export function AdminDeleteOrgCell({
         <AlertDialogContent>
           <AlertDialogHeader>
             <AlertDialogMedia className="bg-destructive-tint text-destructive">
-              <AlertTriangle />
+              <WarningIcon />
             </AlertDialogMedia>
             <AlertDialogTitle>Delete this {type}?</AlertDialogTitle>
             <AlertDialogDescription>
@@ -84,13 +84,13 @@ export function AdminDeleteOrgCell({
             className="text-muted-foreground"
             disabled={isDeleting}
           >
-            <MoreVertical />
+            <MoreIcon />
           </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end">
           {deleteBlocker ? (
             <DropdownMenuItem variant="destructive" disabled>
-              <Trash2 />
+              <DeleteIcon />
               <div className="flex flex-col">
                 <span>Delete {type}</span>
                 <span className="text-xs text-muted-foreground">
@@ -106,7 +106,7 @@ export function AdminDeleteOrgCell({
                 setDeleteOpen(true);
               }}
             >
-              <Trash2 />
+              <DeleteIcon />
               Delete {type}
             </DropdownMenuItem>
           )}

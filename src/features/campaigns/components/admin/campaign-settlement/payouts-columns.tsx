@@ -1,19 +1,19 @@
 "use client";
 
-import {
-  ArrowUpRight,
-  Banknote,
-  FileText,
-  MoreVertical,
-  RotateCcw,
-  Send,
-  User,
-} from "lucide-react";
 import Link from "next/link";
 import { useAction } from "next-safe-action/hooks";
 import { useState } from "react";
 import { toast } from "sonner";
 import { DataTableColumnHeader } from "@/components/data-table/data-table-column-header";
+import {
+  CreatorsIcon,
+  ExternalLinkIcon,
+  InvoicesIcon,
+  MoreIcon,
+  PayoutsIcon,
+  RetryIcon,
+  SendIcon,
+} from "@/components/icons";
 import { ConfirmDialog } from "@/components/shared/confirm-dialog";
 import { IdentityCell } from "@/components/shared/identity-cell";
 import { formatMoneyCellText, MoneyCell } from "@/components/shared/money-cell";
@@ -245,19 +245,19 @@ function PayoutRowMenu({
             className="text-muted-foreground"
             disabled={release.isPending || retry.isPending}
           >
-            <MoreVertical className="size-4" />
+            <MoreIcon className="size-4" />
           </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" className="min-w-48">
           {showRelease && (
             <DropdownMenuItem onSelect={() => setConfirming(true)}>
-              <Send />
+              <SendIcon />
               Release payout
             </DropdownMenuItem>
           )}
           {showReleaseAnyway && (
             <DropdownMenuItem onSelect={() => setReleasingAnyway(true)}>
-              <Send />
+              <SendIcon />
               Release anyway
             </DropdownMenuItem>
           )}
@@ -265,7 +265,7 @@ function PayoutRowMenu({
             <DropdownMenuItem
               onSelect={() => retry.execute({ payoutId: payout.id })}
             >
-              <RotateCcw />
+              <RetryIcon />
               Retry self-billed invoice
             </DropdownMenuItem>
           )}
@@ -274,14 +274,14 @@ function PayoutRowMenu({
           )}
           <DropdownMenuItem asChild>
             <Link href={`/admin/creators/${row.creatorOrganizationId}`}>
-              <User />
+              <CreatorsIcon />
               View creator
             </Link>
           </DropdownMenuItem>
           {payout && (
             <DropdownMenuItem asChild>
               <Link href={`/admin/payouts/${payout.id}`}>
-                <Banknote />
+                <PayoutsIcon />
                 View payout
               </Link>
             </DropdownMenuItem>
@@ -289,9 +289,9 @@ function PayoutRowMenu({
           {selfBilledUrl && (
             <DropdownMenuItem asChild>
               <a href={selfBilledUrl} target="_blank" rel="noreferrer">
-                <FileText />
+                <InvoicesIcon />
                 View self-billed invoice
-                <ArrowUpRight className="ml-auto size-3.5 text-muted-foreground" />
+                <ExternalLinkIcon className="ml-auto size-3.5 text-muted-foreground" />
               </a>
             </DropdownMenuItem>
           )}

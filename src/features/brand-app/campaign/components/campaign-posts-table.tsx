@@ -1,15 +1,15 @@
 "use client";
 
-import {
-  ArrowDown,
-  ArrowUp,
-  ChevronRight,
-  ChevronsUpDown,
-  ExternalLink,
-  FileText,
-  Inbox,
-} from "lucide-react";
 import { Fragment, useMemo } from "react";
+import {
+  ChevronRightIcon,
+  ChevronUpDownIcon,
+  EmptyIcon,
+  ExternalLinkIcon,
+  PostIcon,
+  SortAscendingIcon,
+  SortDescendingIcon,
+} from "@/components/icons";
 import { RichTextContent } from "@/components/rich-text/rich-text-content";
 import { formatDateCellText } from "@/components/shared/date-cell";
 import { EmptyState } from "@/components/shared/empty-state";
@@ -71,7 +71,8 @@ function SortHeaderButton({
   onSort: (column: BrandPostSortColumn) => void;
 }) {
   const active = sort.column === column;
-  const Icon = sort.direction === "asc" ? ArrowUp : ArrowDown;
+  const Icon =
+    sort.direction === "asc" ? SortAscendingIcon : SortDescendingIcon;
 
   return (
     <button
@@ -87,7 +88,7 @@ function SortHeaderButton({
       {active ? (
         <Icon className="size-3.5 shrink-0" aria-hidden />
       ) : (
-        <ChevronsUpDown
+        <ChevronUpDownIcon
           className="size-3.5 shrink-0 text-muted-foreground/50"
           aria-hidden
         />
@@ -135,14 +136,14 @@ export function CampaignPostsTable({
         {campaignStatus === "completed" ? (
           <EmptyState
             variant="panel"
-            icon={Inbox}
+            icon={EmptyIcon}
             message="No posts recorded"
             description="No posts were linked to this campaign."
           />
         ) : (
           <EmptyState
             variant="panel"
-            icon={Inbox}
+            icon={EmptyIcon}
             message="No posts yet"
             description="Posts for this campaign will appear here."
           />
@@ -234,7 +235,7 @@ export function CampaignPostsTable({
                   >
                     <TableCell className="pl-1 max-lg:py-2.5 max-lg:pr-1.5">
                       <div className="flex min-w-0 items-start gap-2">
-                        <ChevronRight
+                        <ChevronRightIcon
                           className={cn(
                             "mt-1 size-3.5 shrink-0 text-muted-foreground transition-transform duration-150",
                             isOpen && "rotate-90 text-foreground",
@@ -276,7 +277,7 @@ export function CampaignPostsTable({
                           className="inline-flex min-h-9 items-center gap-1 whitespace-nowrap text-xs text-foreground/90 hover:text-foreground text-link lg:min-h-0 lg:gap-1.5 lg:text-sm"
                         >
                           <span>View post</span>
-                          <ExternalLink
+                          <ExternalLinkIcon
                             className="size-3.5 text-muted-foreground"
                             aria-hidden
                           />
@@ -333,7 +334,7 @@ export function CampaignPostsTable({
                             ) : (
                               <EmptyState
                                 variant="panel"
-                                icon={FileText}
+                                icon={PostIcon}
                                 message="No brief yet"
                                 description="No brief has been added for this post."
                                 className="p-4"
@@ -355,7 +356,7 @@ export function CampaignPostsTable({
                                 <span className="truncate">
                                   {post.trackedLinkDestination}
                                 </span>
-                                <ExternalLink
+                                <ExternalLinkIcon
                                   className="size-3 shrink-0 text-muted-foreground"
                                   aria-hidden
                                 />

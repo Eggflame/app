@@ -1,5 +1,5 @@
-import { ExternalLink } from "lucide-react";
 import type { Metadata } from "next";
+import { ExternalLinkIcon } from "@/components/icons";
 import { BalanceSection } from "@/components/shared/admin/dashboard/balance-section";
 import { DashboardSection } from "@/components/shared/admin/dashboard/dashboard-section";
 import { OpenCampaignsCard } from "@/components/shared/admin/dashboard/open-campaigns-card";
@@ -102,7 +102,7 @@ export default async function AdminPage() {
             className="inline-flex items-center gap-1 text-small text-muted-foreground transition-colors hover:text-foreground"
           >
             Open Stripe dashboard
-            <ExternalLink className="size-3.5" />
+            <ExternalLinkIcon className="size-3.5" />
           </a>
         }
       />

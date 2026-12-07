@@ -1,7 +1,7 @@
 "use client";
 
-import { Megaphone } from "lucide-react";
 import { useRouter } from "next/navigation";
+import { CampaignsIcon } from "@/components/icons";
 import { EmptyState } from "@/components/shared/empty-state";
 import { IdentityCell } from "@/components/shared/identity-cell";
 import { StatusBadge } from "@/components/shared/status-badge";
@@ -37,7 +37,7 @@ export function CampaignsTable({
     return (
       <EmptyState
         variant="page"
-        icon={Megaphone}
+        icon={CampaignsIcon}
         message="No campaigns yet"
         description="Your active and completed campaigns will appear here."
       />

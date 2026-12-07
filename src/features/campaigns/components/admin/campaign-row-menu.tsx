@@ -1,16 +1,16 @@
 "use client";
 
-import {
-  AlertTriangle,
-  Archive,
-  ArchiveRestore,
-  CopyPlus,
-  MoreVertical,
-  Trash2,
-} from "lucide-react";
 import { useAction } from "next-safe-action/hooks";
 import { useState } from "react";
 import { toast } from "sonner";
+import {
+  ArchiveIcon,
+  DeleteIcon,
+  DuplicateIcon,
+  MoreIcon,
+  UnarchiveIcon,
+  WarningIcon,
+} from "@/components/icons";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -84,7 +84,7 @@ export function CampaignRowMenu({
         <AlertDialogContent>
           <AlertDialogHeader>
             <AlertDialogMedia className="bg-destructive-tint text-destructive">
-              <AlertTriangle />
+              <WarningIcon />
             </AlertDialogMedia>
             <AlertDialogTitle>Delete this campaign?</AlertDialogTitle>
             <AlertDialogDescription>
@@ -116,17 +116,17 @@ export function CampaignRowMenu({
             className="text-muted-foreground"
             disabled={isPending}
           >
-            <MoreVertical />
+            <MoreIcon />
           </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end">
           <DropdownMenuItem onSelect={duplicateCampaign}>
-            <CopyPlus />
+            <DuplicateIcon />
             Duplicate
           </DropdownMenuItem>
           {!isDraft && (
             <DropdownMenuItem onSelect={() => archive.setArchived(!archived)}>
-              {archived ? <ArchiveRestore /> : <Archive />}
+              {archived ? <UnarchiveIcon /> : <ArchiveIcon />}
               {archived ? "Unarchive" : "Archive"}
             </DropdownMenuItem>
           )}
@@ -135,7 +135,7 @@ export function CampaignRowMenu({
               variant="destructive"
               onSelect={() => setDeleteOpen(true)}
             >
-              <Trash2 />
+              <DeleteIcon />
               Delete
             </DropdownMenuItem>
           )}

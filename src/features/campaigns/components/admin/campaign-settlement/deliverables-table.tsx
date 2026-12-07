@@ -1,6 +1,5 @@
 "use client";
 
-import { Check } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
 import { DataTable } from "@/components/data-table/data-table";
@@ -116,7 +115,6 @@ export function DeliverablesTable({
               })
             }
           >
-            <Check />
             Approve {selected.length}
           </ActionBarItem>
         </ActionBarGroup>

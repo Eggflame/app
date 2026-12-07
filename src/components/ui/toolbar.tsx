@@ -1,9 +1,9 @@
 "use client";
 
 import { cva, type VariantProps } from "class-variance-authority";
-import { ChevronDown } from "lucide-react";
 import { Toolbar as ToolbarPrimitive } from "radix-ui";
 import * as React from "react";
+import { ChevronDownIcon } from "@/components/icons";
 
 import { Separator } from "@/components/ui/separator";
 import {
@@ -123,7 +123,7 @@ export const ToolbarButton = withTooltip(function ToolbarButton({
               {children}
             </div>
             <div>
-              <ChevronDown
+              <ChevronDownIcon
                 className="size-3.5 text-muted-foreground"
                 data-icon
               />

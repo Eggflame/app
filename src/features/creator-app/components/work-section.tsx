@@ -1,5 +1,5 @@
-import { ArrowRight, Megaphone } from "lucide-react";
 import Link from "next/link";
+import { CampaignsIcon, NextIcon } from "@/components/icons";
 import { EmptyState } from "@/components/shared/empty-state";
 import { WorkTable } from "@/features/creator-app/components/work-table";
 import type { WorkRow } from "@/features/creator-app/work";
@@ -25,7 +25,7 @@ export function WorkSection({
             className="inline-flex min-h-9 -my-2 items-center gap-1 py-2 text-xs text-muted-foreground hover:text-foreground md:my-0 md:min-h-0 md:py-0"
           >
             All campaigns
-            <ArrowRight className="size-3" />
+            <NextIcon className="size-3" />
           </Link>
         )}
       </div>
@@ -34,7 +34,7 @@ export function WorkSection({
       ) : (
         <EmptyState
           variant="panel"
-          icon={Megaphone}
+          icon={CampaignsIcon}
           message="Nothing booked yet"
           description={
             isVerified

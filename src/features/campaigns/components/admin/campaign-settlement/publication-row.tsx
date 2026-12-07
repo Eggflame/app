@@ -1,7 +1,7 @@
 "use client";
 
-import { ArrowUpRight, Pencil } from "lucide-react";
 import { useState } from "react";
+import { EditIcon, ExternalLinkIcon } from "@/components/icons";
 import { ChannelHandleLink } from "@/components/shared/channel-handle-link";
 import { PlatformIcon } from "@/components/shared/platform-icon";
 import { Button } from "@/components/ui/button";
@@ -95,7 +95,7 @@ export function PublicationRow({
             className={cn(postClass, "text-link")}
           >
             {postContent}
-            <ArrowUpRight className="size-3.5 shrink-0 text-muted-foreground" />
+            <ExternalLinkIcon className="size-3.5 shrink-0 text-muted-foreground" />
           </a>
         ) : (
           <span className={postClass}>{postContent}</span>
@@ -109,7 +109,7 @@ export function PublicationRow({
                 aria-label={`Edit ${creatorName}'s publication`}
                 className="-my-1.5 shrink-0 text-muted-foreground hover:text-foreground"
               >
-                <Pencil className="size-3.5" />
+                <EditIcon className="size-3.5" />
               </Button>
             </PopoverTrigger>
             <PopoverContent align="start" className="w-80 rounded-xl shadow-lg">

@@ -66,12 +66,41 @@ vi.mock("@/components/ui/sidebar", () => ({
   ),
 }));
 
+import {
+  CampaignsIcon,
+  HomeIcon,
+  InvoicesIcon,
+  SettingsIcon,
+} from "@/components/icons";
+import { adminNavGroups } from "@/components/shared/admin/navigation/nav-groups";
+import { creatorNavItems } from "@/features/creator-app/components/creator-sidebar";
 import { BrandSidebar } from "./brand-sidebar";
 
 interface LinkProps {
   href?: string;
   onClick?: () => void;
   children?: React.ReactNode;
+}
+
+interface IconElement {
+  type: unknown;
+  weight?: string;
+}
+
+function brandNavIcons(): Record<string, IconElement> {
+  const tree = BrandSidebar({ activeCampaigns: [], unpaidInvoiceCount: 0 });
+  const icons: Record<string, IconElement> = {};
+  for (const link of collectLinks(tree)) {
+    const children = Array.isArray(link.children) ? link.children : [];
+    const icon = children.find(
+      (child) =>
+        isValidElement<{ weight?: string }>(child) && "weight" in child.props,
+    );
+    if (link.href && isValidElement<{ weight?: string }>(icon)) {
+      icons[link.href] = { type: icon.type, weight: icon.props.weight };
+    }
+  }
+  return icons;
 }
 
 function collectLinks(node: React.ReactNode): LinkProps[] {
@@ -123,5 +152,34 @@ describe("BrandSidebar", () => {
     for (let i = 1; i <= 7; i++) {
       expect(setOpenMobile).toHaveBeenNthCalledWith(i, false);
     }
+  });
+
+  it("fills the icon of the active item and leaves the others regular", () => {
+    expect(brandNavIcons()).toEqual({
+      "/brand": { type: HomeIcon, weight: "regular" },
+      "/brand/campaigns": { type: CampaignsIcon, weight: "fill" },
+      "/brand/invoices": { type: InvoicesIcon, weight: "regular" },
+      "/brand/settings": { type: SettingsIcon, weight: "regular" },
+    });
+  });
+
+  it("uses the same icon as admin and creator for a shared nav item", () => {
+    const admin = Object.fromEntries(
+      adminNavGroups.flatMap((group) =>
+        group.items.map((item) => [item.title, item.icon]),
+      ),
+    );
+    const creator = Object.fromEntries(
+      creatorNavItems.map((item) => [item.title, item.icon]),
+    );
+    const brand = brandNavIcons();
+
+    expect(creator.Home).toBe(admin.Home);
+    expect(brand["/brand"].type).toBe(admin.Home);
+    expect(creator.Campaigns).toBe(admin.Campaigns);
+    expect(brand["/brand/campaigns"].type).toBe(admin.Campaigns);
+    expect(brand["/brand/invoices"].type).toBe(admin.Invoices);
+    expect(creator.Payouts).toBe(admin.Payouts);
+    expect(brand["/brand/settings"].type).toBe(creator.Settings);
   });
 });

@@ -1,9 +1,14 @@
 "use client";
 
-import { FileText, Loader2, MoreVertical, Send } from "lucide-react";
 import { useAction } from "next-safe-action/hooks";
 import { useState } from "react";
 import { toast } from "sonner";
+import {
+  InvoicesIcon,
+  MoreIcon,
+  SendIcon,
+  SpinnerIcon,
+} from "@/components/icons";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -68,7 +73,7 @@ export function PayoutRowMenu({
           <AlertDialogFooter>
             <AlertDialogCancel disabled={isPending}>Cancel</AlertDialogCancel>
             <AlertDialogAction onClick={release} disabled={isPending}>
-              {isPending && <Loader2 className="size-3.5 animate-spin" />}
+              {isPending && <SpinnerIcon className="size-3.5 animate-spin" />}
               Release {amountFormatted}
             </AlertDialogAction>
           </AlertDialogFooter>
@@ -84,7 +89,7 @@ export function PayoutRowMenu({
             className="text-muted-foreground"
             disabled={isPending}
           >
-            <MoreVertical />
+            <MoreIcon />
           </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end">
@@ -96,7 +101,7 @@ export function PayoutRowMenu({
               }
             }}
           >
-            <FileText />
+            <InvoicesIcon />
             View self-billed invoice
           </DropdownMenuItem>
           <DropdownMenuItem
@@ -106,7 +111,7 @@ export function PayoutRowMenu({
               setConfirmOpen(true);
             }}
           >
-            <Send />
+            <SendIcon />
             Release payout
           </DropdownMenuItem>
         </DropdownMenuContent>

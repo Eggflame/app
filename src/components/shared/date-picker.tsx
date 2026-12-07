@@ -1,8 +1,8 @@
 "use client";
 
 import { isValid, parseISO } from "date-fns";
-import { CalendarIcon, XIcon } from "lucide-react";
 import { type FocusEvent, type KeyboardEvent, useRef, useState } from "react";
+import { CalendarIcon, CloseIcon } from "@/components/icons";
 import { Calendar } from "@/components/ui/calendar";
 import {
   InputGroup,
@@ -120,7 +120,7 @@ export function DatePicker({
                     set("");
                   }}
                 >
-                  <XIcon aria-hidden="true" />
+                  <CloseIcon aria-hidden="true" />
                 </InputGroupButton>
               ) : null}
               <PopoverTrigger asChild>

@@ -1,8 +1,13 @@
 "use client";
 
-import { HandCoins, Home, Settings, Workflow } from "lucide-react";
 import Link from "next/link";
 import { Suspense } from "react";
+import {
+  CampaignsIcon,
+  HomeIcon,
+  PayoutsIcon,
+  SettingsIcon,
+} from "@/components/icons";
 import Brand from "@/components/shared/navigation/brand";
 import { NavMain } from "@/components/shared/navigation/nav-main";
 import { NavUser } from "@/components/shared/navigation/nav-user";
@@ -14,11 +19,11 @@ import {
   useSidebar,
 } from "@/components/ui/sidebar";
 
-const navMain = [
-  { title: "Home", url: "/creator", icon: Home },
-  { title: "Campaigns", url: "/creator/campaigns", icon: Workflow },
-  { title: "Payouts", url: "/creator/payouts", icon: HandCoins },
-  { title: "Settings", url: "/creator/settings", icon: Settings },
+export const creatorNavItems = [
+  { title: "Home", url: "/creator", icon: HomeIcon },
+  { title: "Campaigns", url: "/creator/campaigns", icon: CampaignsIcon },
+  { title: "Payouts", url: "/creator/payouts", icon: PayoutsIcon },
+  { title: "Settings", url: "/creator/settings", icon: SettingsIcon },
 ];
 
 export function CreatorSidebar() {
@@ -37,7 +42,7 @@ export function CreatorSidebar() {
       </SidebarHeader>
       <SidebarContent>
         <Suspense fallback={null}>
-          <NavMain groups={[{ items: navMain }]} />
+          <NavMain groups={[{ items: creatorNavItems }]} />
         </Suspense>
       </SidebarContent>
       <SidebarFooter className="mt-auto">

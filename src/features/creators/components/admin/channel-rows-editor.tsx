@@ -1,6 +1,5 @@
 "use client";
 
-import { ExternalLink, Plus, Trash2 } from "lucide-react";
 import {
   type Control,
   Controller,
@@ -11,6 +10,7 @@ import {
   useController,
   useFieldArray,
 } from "react-hook-form";
+import { DeleteIcon, ExternalLinkIcon } from "@/components/icons";
 import {
   PLATFORM_LABELS,
   PLATFORM_OPTIONS,
@@ -113,7 +113,6 @@ export function ChannelRowsEditor<T extends FieldValues>({
           >)
         }
       >
-        <Plus className="size-3.5" />
         Add channel
       </Button>
     </div>
@@ -151,7 +150,7 @@ function ChannelRow<T extends FieldValues>({
       disabled={!canRemove}
       aria-label="Remove channel"
     >
-      <Trash2 className="size-3.5" />
+      <DeleteIcon className="size-3.5" />
     </Button>
   );
 
@@ -275,10 +274,10 @@ export function ChannelInputs<T extends FieldValues>({
                 aria-label="Open channel"
                 className="-ml-1.5 -mr-2.5 flex size-9 items-center justify-center text-muted-foreground transition-colors hover:text-foreground md:ml-0 md:mr-0 md:size-auto"
               >
-                <ExternalLink className="size-3.5" />
+                <ExternalLinkIcon className="size-3.5" />
               </a>
             ) : (
-              <ExternalLink
+              <ExternalLinkIcon
                 aria-hidden
                 className="size-3.5 text-muted-foreground/40"
               />

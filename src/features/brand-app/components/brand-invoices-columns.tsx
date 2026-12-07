@@ -1,6 +1,6 @@
 "use client";
 
-import { ExternalLink } from "lucide-react";
+import { ExternalLinkIcon } from "@/components/icons";
 import { formatDateCellText } from "@/components/shared/date-cell";
 import { IdentityCell } from "@/components/shared/identity-cell";
 import { MoneyCell } from "@/components/shared/money-cell";
@@ -107,7 +107,7 @@ export function BrandInvoiceAction({ row }: { row: BrandInvoiceRow }) {
       <Button asChild size="sm" className="max-md:h-9">
         <a href={hostedUrl} target="_blank" rel="noopener noreferrer">
           Pay invoice
-          <ExternalLink className="size-3.5" aria-hidden />
+          <ExternalLinkIcon className="size-3.5" aria-hidden />
         </a>
       </Button>
     );
@@ -121,7 +121,7 @@ export function BrandInvoiceAction({ row }: { row: BrandInvoiceRow }) {
       className="inline-flex items-center gap-1 text-small font-medium text-muted-foreground hover:text-foreground transition-colors max-md:min-h-9"
     >
       View
-      <ExternalLink className="size-3.5" aria-hidden />
+      <ExternalLinkIcon className="size-3.5" aria-hidden />
     </a>
   );
 }

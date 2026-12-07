@@ -1,9 +1,9 @@
 "use client";
 
-import { Check, Loader2 } from "lucide-react";
 import { useAction } from "next-safe-action/hooks";
 import { useState } from "react";
 import { toast } from "sonner";
+import { CheckIcon, SpinnerIcon } from "@/components/icons";
 import { PageTitle } from "@/components/shared/page-title";
 import { TextLink } from "@/components/shared/text-link";
 import { Button } from "@/components/ui/button";
@@ -40,7 +40,7 @@ export function InvitationExpiredCard({ email }: { email: string | null }) {
           {email && sent ? (
             <div className="bg-muted/50 flex items-center gap-3 rounded-md p-3">
               <div className="bg-primary text-primary-foreground flex size-5 shrink-0 items-center justify-center rounded-full">
-                <Check className="size-3" />
+                <CheckIcon className="size-3" />
               </div>
               <span className="text-sm">New link sent. Check your email.</span>
             </div>
@@ -51,7 +51,7 @@ export function InvitationExpiredCard({ email }: { email: string | null }) {
               disabled={isPending}
               onClick={() => execute({ email })}
             >
-              {isPending && <Loader2 className="size-4 animate-spin" />}
+              {isPending && <SpinnerIcon className="size-4 animate-spin" />}
               Email me a new link
             </Button>
           ) : null}

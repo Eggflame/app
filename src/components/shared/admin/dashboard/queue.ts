@@ -1,4 +1,4 @@
-import { Banknote, FileText, type LucideIcon } from "lucide-react";
+import { type Icon, InvoicesIcon, PayoutsIcon } from "@/components/icons";
 import { OUTSTANDING_INVOICES_HREF } from "@/features/invoices/outstanding";
 import { computeBalanceShortfall } from "@/features/payouts/balance-shortfall";
 import { formatCurrency } from "@/lib/format";
@@ -8,7 +8,7 @@ export type QueueRow = {
   title: string;
   meta: string;
   href: string | null;
-  icon: LucideIcon;
+  icon: Icon;
   tone: "warning" | "neutral" | "muted";
 };
 
@@ -54,7 +54,7 @@ export function buildQueue({
           title: "No unpaid invoices",
           meta: "All invoices are settled.",
           href: null,
-          icon: FileText,
+          icon: InvoicesIcon,
           tone: "muted" as const,
         }
       : {
@@ -62,7 +62,7 @@ export function buildQueue({
           title: `${formatCurrency(unpaidTotal, invoiceCurrency)} outstanding`,
           meta: `Across ${unpaidCount} unpaid invoice${unpaidCount === 1 ? "" : "s"}${otherCurrenciesSuffix(invoiceOtherCurrencies)}`,
           href: OUTSTANDING_INVOICES_HREF,
-          icon: FileText,
+          icon: InvoicesIcon,
           tone: "warning" as const,
         },
     buildPayoutsRow({
@@ -99,7 +99,7 @@ function buildPayoutsRow({
       title: "No payouts pending release",
       meta: "Creators are up to date.",
       href: null,
-      icon: Banknote,
+      icon: PayoutsIcon,
       tone: "muted",
     };
   }
@@ -125,7 +125,7 @@ function buildPayoutsRow({
       ? `${countMeta}. Stripe balance is ${available}, ${short} short.`
       : countMeta,
     href: "/admin/payouts?payoutStatus=pending",
-    icon: Banknote,
+    icon: PayoutsIcon,
     tone: shortfall ? "warning" : "neutral",
   };
 }

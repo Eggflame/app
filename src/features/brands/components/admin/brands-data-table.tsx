@@ -1,11 +1,11 @@
 "use client";
 
-import { Building2, Plus, Text, TriangleAlert } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { DataTable } from "@/components/data-table/data-table";
 import { DataTableColumnHeader } from "@/components/data-table/data-table-column-header";
 import { DataTableToolbar } from "@/components/data-table/data-table-toolbar";
+import { BrandsIcon, WarningIcon } from "@/components/icons";
 import { ActiveCampaignsCell } from "@/components/shared/active-campaigns-cell";
 import { DateCell } from "@/components/shared/date-cell";
 import { EmptyState } from "@/components/shared/empty-state";
@@ -46,7 +46,7 @@ export const brandColumns: ColumnDef<BrandRow>[] = [
           row.original.hasStripeCustomer ? null : (
             <Tooltip>
               <TooltipTrigger asChild>
-                <TriangleAlert
+                <WarningIcon
                   aria-label="No Stripe customer. Campaigns can't be created until billing is fixed."
                   className="size-3.5 shrink-0 text-warning"
                 />
@@ -64,7 +64,6 @@ export const brandColumns: ColumnDef<BrandRow>[] = [
       label: "Brand",
       placeholder: "Search brands...",
       variant: "text",
-      icon: Text,
     },
     enableColumnFilter: true,
     minSize: 220,
@@ -138,17 +137,14 @@ export function BrandsDataTable({ data }: { data: BrandRow[] }) {
 
   const addBrandButton = (
     <Button asChild>
-      <Link href="/admin/brands/new">
-        <Plus data-icon="inline-start" />
-        Add brand
-      </Link>
+      <Link href="/admin/brands/new">Add brand</Link>
     </Button>
   );
 
   if (data.length === 0) {
     return (
       <EmptyState
-        icon={Building2}
+        icon={BrandsIcon}
         message="No brands yet"
         action={addBrandButton}
       />

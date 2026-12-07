@@ -1,11 +1,11 @@
 "use client";
 
-import { Receipt } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useMemo } from "react";
 import { DataTable } from "@/components/data-table/data-table";
 import { DataTableToolbar } from "@/components/data-table/data-table-toolbar";
+import { InvoicesIcon } from "@/components/icons";
 import { EmptyState } from "@/components/shared/empty-state";
 import { hasAmbiguousCurrencySymbols } from "@/components/shared/money-cell";
 import type { EnrichedInvoice } from "@/features/invoices/db";
@@ -41,7 +41,7 @@ export function InvoiceTable({ data }: InvoiceTableProps) {
   if (data.length === 0) {
     return (
       <EmptyState
-        icon={Receipt}
+        icon={InvoicesIcon}
         message="No invoices yet"
         description={
           <>

@@ -1,4 +1,4 @@
-import { Banknote } from "lucide-react";
+import { PayoutsIcon } from "@/components/icons";
 import { EmptyState } from "@/components/shared/empty-state";
 import { PageTitle } from "@/components/shared/page-title";
 import { PayoutsTable } from "@/features/creator-app/components/payouts-table";
@@ -41,7 +41,7 @@ export default async function CreatorPayoutsPage() {
       ) : (
         <EmptyState
           variant="panel"
-          icon={Banknote}
+          icon={PayoutsIcon}
           message="No payouts yet"
           description="Payouts appear here once your approved work is paid."
         />

@@ -1,4 +1,4 @@
-import { KeyRound, Loader2 } from "lucide-react";
+import { ApiKeyIcon, SpinnerIcon } from "@/components/icons";
 import { EmptyState } from "@/components/shared/empty-state";
 import { Button } from "@/components/ui/button";
 import type { ApiKeyRow } from "@/features/api-keys/db";
@@ -21,7 +21,7 @@ export function ApiKeyList({
     return (
       <EmptyState
         variant="panel"
-        icon={KeyRound}
+        icon={ApiKeyIcon}
         message="No API keys yet"
         description="Create a key above to call the API."
       />
@@ -58,7 +58,7 @@ export function ApiKeyList({
               onClick={() => onRevoke(apiKey.id)}
               aria-label={`Revoke ${apiKey.name || "Unnamed key"}`}
             >
-              {isRevoking && <Loader2 className="size-4 animate-spin" />}
+              {isRevoking && <SpinnerIcon className="size-4 animate-spin" />}
               Revoke
             </Button>
           </li>

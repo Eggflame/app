@@ -1,5 +1,5 @@
-import { Globe } from "lucide-react";
 import type * as React from "react";
+import { WebsiteIcon } from "@/components/icons";
 import InstagramIcon from "@/components/shared/icons/instagram.svg";
 import LinkedInIcon from "@/components/shared/icons/linkedin.svg";
 import SubstackIcon from "@/components/shared/icons/substack.svg";
@@ -64,7 +64,7 @@ export function PlatformIcon({
   const Icon = PLATFORM_ICONS[platform];
   if (!Icon) {
     return (
-      <Globe
+      <WebsiteIcon
         className={cn("text-muted-foreground", className)}
         style={{ width: size, height: size }}
         aria-hidden

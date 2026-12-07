@@ -1,4 +1,4 @@
-import { MousePointerClick } from "lucide-react";
+import { ClicksIcon } from "@/components/icons";
 import {
   Tooltip,
   TooltipContent,
@@ -28,7 +28,7 @@ export function ClicksCount({
         className,
       )}
     >
-      <MousePointerClick aria-hidden className="size-3" />
+      <ClicksIcon aria-hidden className="size-3" />
       {clicksCountLabel(clicks.clicks)}
     </span>
   );

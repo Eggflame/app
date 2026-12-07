@@ -1,5 +1,5 @@
-import { ArrowRight, type LucideIcon } from "lucide-react";
 import Link from "next/link";
+import { type Icon, NextIcon } from "@/components/icons";
 import type { QueueRow } from "@/components/shared/admin/dashboard/queue";
 import { cn } from "@/lib/utils";
 
@@ -30,7 +30,7 @@ export function QueueList({ rows }: { rows: QueueRow[] }) {
               </p>
             </div>
             {isInteractive ? (
-              <ArrowRight className="size-4 shrink-0 text-muted-foreground/60 transition-all duration-150 group-hover:translate-x-0.5 group-hover:text-foreground" />
+              <NextIcon className="size-4 shrink-0 text-muted-foreground/60 transition-all duration-150 group-hover:translate-x-0.5 group-hover:text-foreground" />
             ) : null}
           </div>
         );
@@ -59,7 +59,7 @@ function ToneIcon({
   icon: Icon,
   tone,
 }: {
-  icon: LucideIcon;
+  icon: Icon;
   tone: "warning" | "neutral" | "muted";
 }) {
   const styles =

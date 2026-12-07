@@ -1,6 +1,5 @@
 "use client";
 
-import { Send } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useMemo } from "react";
 import { DataTable } from "@/components/data-table/data-table";
@@ -99,7 +98,6 @@ export function PayoutsTable({
               })
             }
           >
-            <Send />
             Release {sumLabel}
           </ActionBarItem>
         </ActionBarGroup>

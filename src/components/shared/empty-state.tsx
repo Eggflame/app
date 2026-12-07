@@ -1,4 +1,4 @@
-import type { LucideIcon } from "lucide-react";
+import type { Icon } from "@/components/icons";
 import {
   Empty,
   EmptyContent,
@@ -10,7 +10,7 @@ import {
 import { cn } from "@/lib/utils";
 
 interface EmptyStateProps {
-  icon?: LucideIcon;
+  icon?: Icon;
   message: string;
   description?: React.ReactNode;
   action?: React.ReactNode;

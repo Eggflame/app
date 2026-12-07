@@ -1,16 +1,14 @@
 "use client";
 
-import {
-  ArrowUpRight,
-  Check,
-  ChevronDown,
-  Loader2,
-  RotateCcw,
-} from "lucide-react";
 import Link from "next/link";
 import { useAction } from "next-safe-action/hooks";
 import { useState } from "react";
 import { toast } from "sonner";
+import {
+  ChevronDownIcon,
+  ExternalLinkIcon,
+  SpinnerIcon,
+} from "@/components/icons";
 import { ConfirmDialog } from "@/components/shared/confirm-dialog";
 import { TextLink } from "@/components/shared/text-link";
 import { Button } from "@/components/ui/button";
@@ -239,7 +237,7 @@ function renderContent(
             rel="noreferrer"
           >
             Open in Stripe
-            <ArrowUpRight className="size-3.5" />
+            <ExternalLinkIcon className="size-3.5" />
           </a>
         </Button>
       );
@@ -453,7 +451,7 @@ function PreviousInvoicesList({
     <Collapsible open={open} onOpenChange={setOpen}>
       <CollapsibleTrigger className="flex w-full items-center justify-between text-small text-muted-foreground hover:text-foreground">
         Previous invoices ({invoices.length})
-        <ChevronDown
+        <ChevronDownIcon
           className={`size-3.5 transition-transform ${open ? "rotate-180" : ""}`}
         />
       </CollapsibleTrigger>
@@ -506,11 +504,7 @@ function RetryInvoiceCreationButton({ campaignId }: { campaignId: string }) {
       isPending={pending}
       trigger={
         <Button variant="outline">
-          {pending ? (
-            <Loader2 className="size-4 animate-spin" />
-          ) : (
-            <RotateCcw className="size-3.5" />
-          )}
+          {pending && <SpinnerIcon className="size-4 animate-spin" />}
           Retry invoice creation
         </Button>
       }
@@ -543,7 +537,7 @@ function IssueReplacementInvoiceButton({
       isPending={pending}
       trigger={
         <Button>
-          {pending && <Loader2 className="size-4 animate-spin" />}
+          {pending && <SpinnerIcon className="size-4 animate-spin" />}
           Issue replacement invoice
         </Button>
       }
@@ -567,7 +561,7 @@ function ReleasePayoutsButton({
       disabled={releasePending}
       onClick={() => confirmRelease({ payoutIds, creatorNames, sumLabel })}
     >
-      {releasePending && <Loader2 className="size-4 animate-spin" />}
+      {releasePending && <SpinnerIcon className="size-4 animate-spin" />}
       Release {sumLabel}
     </Button>
   );
@@ -587,11 +581,7 @@ function ApproveDeliverablesButton({
       disabled={approvePending}
       onClick={() => confirmApprove({ deliverableIds, autoRelease })}
     >
-      {approvePending ? (
-        <Loader2 className="size-4 animate-spin" />
-      ) : (
-        <Check className="size-3.5" />
-      )}
+      {approvePending && <SpinnerIcon className="size-4 animate-spin" />}
       Approve all
     </Button>
   );

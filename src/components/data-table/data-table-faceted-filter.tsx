@@ -1,8 +1,8 @@
 "use client";
 
 import type { CellData, RowData } from "@tanstack/react-table";
-import { Check, PlusCircle, XCircle } from "lucide-react";
 import * as React from "react";
+import { CheckIcon, ClearIcon, FilterIcon } from "@/components/icons";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -97,10 +97,10 @@ export function DataTableFacetedFilter<
               className="rounded-sm opacity-70 transition-opacity hover:opacity-100 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
               onClick={onReset}
             >
-              <XCircle />
+              <ClearIcon />
             </div>
           ) : (
-            <PlusCircle />
+            <FilterIcon />
           )}
           {title}
           <Separator
@@ -168,7 +168,7 @@ export function DataTableFacetedFilter<
                           : "opacity-50 [&_svg]:invisible",
                       )}
                     >
-                      <Check />
+                      <CheckIcon />
                     </div>
                     {option.icon && <option.icon />}
                     <span>{option.label}</span>

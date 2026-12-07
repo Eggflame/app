@@ -1,12 +1,12 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Loader2, Plus } from "lucide-react";
 import { useSearchParams } from "next/navigation";
 import { useAction } from "next-safe-action/hooks";
 import { useState } from "react";
 import { Controller, useForm } from "react-hook-form";
 import { toast } from "sonner";
+import { SpinnerIcon } from "@/components/icons";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -64,10 +64,7 @@ export function AddCreatorDialog() {
       }}
     >
       <DialogTrigger asChild>
-        <Button size="sm">
-          <Plus data-icon="inline-start" />
-          Add creator
-        </Button>
+        <Button size="sm">Add creator</Button>
       </DialogTrigger>
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
@@ -103,7 +100,7 @@ export function AddCreatorDialog() {
               </Button>
             </DialogClose>
             <Button type="submit" disabled={isPending}>
-              {isPending && <Loader2 className="size-4 animate-spin" />}
+              {isPending && <SpinnerIcon className="size-4 animate-spin" />}
               Send invite
             </Button>
           </DialogFooter>

@@ -1,8 +1,8 @@
 "use client";
 
-import { AlertTriangle } from "lucide-react";
 import { useAction } from "next-safe-action/hooks";
 import { toast } from "sonner";
+import { WarningIcon } from "@/components/icons";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -43,7 +43,7 @@ export function DeleteUserDialog({
       <AlertDialogContent>
         <AlertDialogHeader>
           <AlertDialogMedia className="bg-destructive-tint text-destructive">
-            <AlertTriangle />
+            <WarningIcon />
           </AlertDialogMedia>
           <AlertDialogTitle>Delete this user?</AlertDialogTitle>
           <AlertDialogDescription>

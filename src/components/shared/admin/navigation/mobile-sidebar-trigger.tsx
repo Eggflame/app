@@ -1,6 +1,6 @@
 "use client";
 
-import { Menu } from "lucide-react";
+import { MenuIcon } from "@/components/icons";
 import { Button } from "@/components/ui/button";
 import { useSidebar } from "@/components/ui/sidebar";
 
@@ -13,7 +13,7 @@ export function MobileSidebarTrigger() {
       className="size-11 md:hidden"
       onClick={toggleSidebar}
     >
-      <Menu />
+      <MenuIcon />
       <span className="sr-only">Toggle Sidebar</span>
     </Button>
   );

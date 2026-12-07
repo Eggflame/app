@@ -73,6 +73,7 @@ export {
   TextHThreeIcon as Heading3Icon,
   TextHTwoIcon as Heading2Icon,
   TextItalicIcon as ItalicIcon,
+  TextTIcon as TextIcon,
   TrashIcon as DeleteIcon,
   TrayIcon as EmptyIcon,
   UserCircleIcon as AccountIcon,

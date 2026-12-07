@@ -1,7 +1,7 @@
 "use client";
 
-import { Pencil } from "lucide-react";
 import { useState } from "react";
+import { EditIcon } from "@/components/icons";
 import { Button } from "@/components/ui/button";
 import { FieldError } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
@@ -75,7 +75,7 @@ export function InlineEditPopover({
             aria-label={ariaLabel}
             className="-my-2 shrink-0 text-muted-foreground hover:text-foreground"
           >
-            <Pencil className="size-3.5" />
+            <EditIcon className="size-3.5" />
           </Button>
         )}
       </PopoverTrigger>

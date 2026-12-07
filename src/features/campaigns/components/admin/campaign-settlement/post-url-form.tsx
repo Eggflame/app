@@ -1,9 +1,9 @@
 "use client";
 
-import { Check, Loader2 } from "lucide-react";
 import { useAction } from "next-safe-action/hooks";
 import { type ChangeEvent, type ComponentProps, useState } from "react";
 import { toast } from "sonner";
+import { SpinnerIcon } from "@/components/icons";
 import {
   PLATFORM_LABELS,
   PlatformIcon,
@@ -162,11 +162,7 @@ export function PostUrlForm({
       className={cn("shrink-0", !isEdit && "mr-1.5 h-8")}
       disabled={!canSubmit}
     >
-      {save.isPending ? (
-        <Loader2 className="size-3.5 animate-spin" />
-      ) : (
-        <Check className="size-3.5" />
-      )}
+      {save.isPending && <SpinnerIcon className="size-3.5 animate-spin" />}
       Save
     </Button>
   );

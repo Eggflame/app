@@ -1,13 +1,13 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Loader2 } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import { useRouter } from "next/navigation";
 import { useAction } from "next-safe-action/hooks";
 import { useEffect, useState } from "react";
 import { Controller, useForm, useWatch } from "react-hook-form";
 import { toast } from "sonner";
+import { SpinnerIcon } from "@/components/icons";
 import { useMotionTransition } from "@/components/shared/motion";
 import { NameInput } from "@/components/shared/name-input";
 import Brand from "@/components/shared/navigation/brand";
@@ -124,7 +124,7 @@ export function OnboardingWizard({
                       disabled={isPending}
                     >
                       Continue
-                      {isPending && <Loader2 className="animate-spin" />}
+                      {isPending && <SpinnerIcon className="animate-spin" />}
                     </Button>
                     <BackButton onClick={() => setStep(1)} />
                   </div>

@@ -1,9 +1,9 @@
 "use client";
 
-import { Mail, MoreVertical, Pencil, Trash2 } from "lucide-react";
 import { useAction } from "next-safe-action/hooks";
 import { useState } from "react";
 import { toast } from "sonner";
+import { DeleteIcon, EditIcon, EmailIcon, MoreIcon } from "@/components/icons";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -45,17 +45,17 @@ export function MemberActionsCell({
             className="text-muted-foreground"
             disabled={isResending}
           >
-            <MoreVertical />
+            <MoreIcon />
           </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end">
           <DropdownMenuItem onSelect={onEdit}>
-            <Pencil />
+            <EditIcon />
             Edit user
           </DropdownMenuItem>
           {!member.emailVerified && (
             <DropdownMenuItem onSelect={() => resend({ email: member.email })}>
-              <Mail />
+              <EmailIcon />
               Resend invite
             </DropdownMenuItem>
           )}
@@ -67,7 +67,7 @@ export function MemberActionsCell({
               setDeleteOpen(true);
             }}
           >
-            <Trash2 />
+            <DeleteIcon />
             Delete user
           </DropdownMenuItem>
         </DropdownMenuContent>

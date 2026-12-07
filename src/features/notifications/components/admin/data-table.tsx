@@ -1,12 +1,12 @@
 "use client";
 
-import { Bell, Loader2 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useAction } from "next-safe-action/hooks";
 import { useState } from "react";
 import { toast } from "sonner";
 import { DataTable } from "@/components/data-table/data-table";
 import { DataTableToolbar } from "@/components/data-table/data-table-toolbar";
+import { NotificationsIcon, SpinnerIcon } from "@/components/icons";
 import {
   ActionBar,
   ActionBarGroup,
@@ -97,7 +97,7 @@ export function NotificationsDataTable({ data }: Props) {
         table={table}
         onRowClick={handleRowClick}
         emptyState={{
-          icon: Bell,
+          icon: NotificationsIcon,
           message: "No notifications yet",
           description: "Payout failures and paid invoices will show up here.",
         }}
@@ -147,7 +147,9 @@ export function NotificationsDataTable({ data }: Props) {
               disabled={del.isExecuting}
               onClick={() => del.execute({ ids: selectedIds })}
             >
-              {del.isExecuting && <Loader2 className="size-3.5 animate-spin" />}
+              {del.isExecuting && (
+                <SpinnerIcon className="size-3.5 animate-spin" />
+              )}
               Delete {selectionCount}
             </AlertDialogAction>
           </AlertDialogFooter>

@@ -1,9 +1,9 @@
 "use client";
 
-import { Loader2, Send } from "lucide-react";
 import { useAction } from "next-safe-action/hooks";
 import { useState } from "react";
 import { toast } from "sonner";
+import { SpinnerIcon } from "@/components/icons";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -53,7 +53,6 @@ export function ReleaseSinglePayoutButton({
           disabled={disabled}
           aria-label={`Release ${amountFormatted} to ${creatorName}`}
         >
-          <Send />
           Release {amountFormatted}
         </Button>
       </AlertDialogTrigger>
@@ -68,7 +67,7 @@ export function ReleaseSinglePayoutButton({
         <AlertDialogFooter>
           <AlertDialogCancel disabled={isPending}>Cancel</AlertDialogCancel>
           <AlertDialogAction onClick={release} disabled={isPending}>
-            {isPending && <Loader2 className="size-3.5 animate-spin" />}
+            {isPending && <SpinnerIcon className="size-3.5 animate-spin" />}
             Release {amountFormatted}
           </AlertDialogAction>
         </AlertDialogFooter>

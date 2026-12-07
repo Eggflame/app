@@ -1,9 +1,9 @@
 "use client";
 
-import { AlertTriangle, Loader2 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useAction } from "next-safe-action/hooks";
 import { toast } from "sonner";
+import { SpinnerIcon, WarningIcon } from "@/components/icons";
 import { SectionShell } from "@/components/shared/admin/shared/section-shell";
 import {
   AlertDialog,
@@ -87,7 +87,7 @@ export function DeleteOrganizationSection({
                 disabled={isPending}
               >
                 {isPending ? (
-                  <Loader2 className="size-4 animate-spin" />
+                  <SpinnerIcon className="size-4 animate-spin" />
                 ) : (
                   `Delete ${type}`
                 )}
@@ -96,7 +96,7 @@ export function DeleteOrganizationSection({
             <AlertDialogContent>
               <AlertDialogHeader>
                 <AlertDialogMedia className="bg-destructive-tint text-destructive">
-                  <AlertTriangle />
+                  <WarningIcon />
                 </AlertDialogMedia>
                 <AlertDialogTitle>Delete this {type}?</AlertDialogTitle>
                 <AlertDialogDescription>

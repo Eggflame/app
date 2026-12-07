@@ -433,7 +433,7 @@ Don't mix radii arbitrarily within one composition.
 
 All components are shadcn/ui (`radix-vega` style, `neutral` base), built with the
 `cn()` helper, `data-slot` attributes, and CVA variant maps kept in dedicated
-`*-variants.ts` files. Icons are **lucide-react**, auto-sized by their container
+`*-variants.ts` files. Icons are **Phosphor**, imported from `@/components/icons` and auto-sized by their container
 (`size-4` in buttons, `size-3` in badges).
 
 - **Buttons:** `rounded-md` (8px), 13px weight 600, `0 12px` padding, default
@@ -454,7 +454,7 @@ All components are shadcn/ui (`radix-vega` style, `neutral` base), built with th
   `CardFooter`. A `size="sm"` prop compacts padding and title.
 - **Dialogs:** centered, `rounded-2xl` (14px), `p-6`, `ring-1 ring-border shadow-2xl`,
   `zoom-in-95`/fade animation, `bg-black/60` overlay. Close is a `ghost`
-  `icon-sm` button (lucide `XIcon`) top-right with an `sr-only` label.
+  `icon-sm` button (`CloseIcon`) top-right with an `sr-only` label.
 - **Tables:** `text-sm`, `overflow-x-auto`. Header `bg-muted/30`; `TableHead` is
   `caps text-muted-foreground`, 44px
   tall. Rows hover `bg-muted/50`, selected `bg-muted`; cells 48px, `px-3 py-2`.
@@ -812,8 +812,8 @@ primitive.
 
 ## Iconography
 
-Icons come from **lucide-react** (`iconLibrary: "lucide"`), line-based to match
-the system's hairline borders and restrained tone. Let container components size
+Icons come from **Phosphor** through the map in `@/components/icons`, in the
+`regular` weight, with `fill` for the active nav item. Let container components size
 them (buttons `size-4`, badges/small controls `size-3`) rather than setting sizes
 ad hoc, and pair interactive icons with accessible labels (`sr-only` text) as the
 dialog close button does.

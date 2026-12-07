@@ -1,12 +1,12 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Loader2 } from "lucide-react";
 import { useAction } from "next-safe-action/hooks";
 import { useEffect } from "react";
 import { Controller, useForm } from "react-hook-form";
 import { toast } from "sonner";
 import type { z } from "zod";
+import { SpinnerIcon } from "@/components/icons";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -150,7 +150,7 @@ export function EditUserDialog({
               </Button>
             </DialogClose>
             <Button type="submit" disabled={isSaving} className="px-4">
-              {isSaving && <Loader2 className="size-4 animate-spin" />}
+              {isSaving && <SpinnerIcon className="size-4 animate-spin" />}
               Save changes
             </Button>
           </DialogFooter>

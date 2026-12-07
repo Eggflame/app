@@ -1,4 +1,4 @@
-import { Settings } from "lucide-react";
+import { SettingsIcon } from "@/components/icons";
 import { EmptyState } from "@/components/shared/empty-state";
 import { Card, CardContent } from "@/components/ui/card";
 
@@ -7,7 +7,7 @@ export function NoPlatformState() {
     <Card>
       <CardContent className="py-8">
         <EmptyState
-          icon={Settings}
+          icon={SettingsIcon}
           message="No Platform row found. Run `pnpm script:migrate-admin-org-to-platform` to create one."
         />
       </CardContent>

@@ -1,4 +1,3 @@
-import { ChevronLeft } from "lucide-react";
 import type { ReactNode } from "react";
 import { PageTitle } from "@/components/shared/page-title";
 import { Button } from "@/components/ui/button";
@@ -41,7 +40,6 @@ export function BackButton({ onClick }: { onClick: () => void }) {
       onClick={onClick}
       className="self-start text-muted-foreground"
     >
-      <ChevronLeft />
       Back
     </Button>
   );
