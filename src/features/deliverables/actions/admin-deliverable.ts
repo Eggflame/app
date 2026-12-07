@@ -15,6 +15,7 @@ import {
 import {
   deliverableIdSchema,
   editDeliverableBriefSchema,
+  unapproveDeliverableSchema,
 } from "@/features/deliverables/schema";
 import { canApprove, canUnapprove } from "@/features/deliverables/status";
 import { logger } from "@/lib/logger";
@@ -45,7 +46,11 @@ export const adminApproveDeliverableAction = adminActionClient
       throw new ActionError(LOCKED_CAMPAIGN_MESSAGE);
     }
 
-    const count = await approveDeliverable(parsedInput.deliverableId);
+    const approvedAt = new Date();
+    const count = await approveDeliverable(
+      parsedInput.deliverableId,
+      approvedAt,
+    );
     if (count === 0) throw new ActionError(RACE_MESSAGE);
 
     // Approval is one of the two gates: reconcile auto-releases the payout and
@@ -63,11 +68,19 @@ export const adminApproveDeliverableAction = adminActionClient
         "reconcileCampaign after deliverable approval threw; the invoice.paid webhook will retry",
       );
     }
-    return { deliverableId: parsedInput.deliverableId, status: "approved" };
+    const after = await getDeliverableLegalityContext(
+      parsedInput.deliverableId,
+    ).catch(() => null);
+    return {
+      deliverableId: parsedInput.deliverableId,
+      status: "approved",
+      approvedAt,
+      transferFired: !after || !canUnapprove(after),
+    };
   });
 
 export const adminUnapproveDeliverableAction = adminActionClient
-  .inputSchema(deliverableIdSchema)
+  .inputSchema(unapproveDeliverableSchema)
   .action(async ({ parsedInput }) => {
     const ctx = await getDeliverableLegalityContext(parsedInput.deliverableId);
     if (!ctx) throw new ActionError("Deliverable not found");
@@ -82,13 +95,18 @@ export const adminUnapproveDeliverableAction = adminActionClient
     if (ctx.status !== "approved") {
       throw new ActionError("Only approved deliverables can be un-approved.");
     }
-    if (!canUnapprove({ payoutTransferId: ctx.payoutTransferId })) {
+    if (!canUnapprove(ctx)) {
       throw new ActionError(
-        "This payout has already been released; the deliverable can no longer be un-approved.",
+        ctx.payoutTransferId
+          ? "This payout has already been released; the deliverable can no longer be un-approved."
+          : "A transfer for this payout was already started; the deliverable can no longer be un-approved.",
       );
     }
 
-    const count = await unapproveDeliverable(parsedInput.deliverableId);
+    const count = await unapproveDeliverable(
+      parsedInput.deliverableId,
+      parsedInput.approvedAt,
+    );
     if (count === 0) throw new ActionError(RACE_MESSAGE);
     return { deliverableId: parsedInput.deliverableId, status: "pending" };
   });

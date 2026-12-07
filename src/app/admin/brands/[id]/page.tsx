@@ -21,8 +21,9 @@ import { NewCampaignButton } from "@/features/campaigns/components/admin/new-cam
 import { requireAdmin } from "@/lib/auth-helpers";
 import { formatCurrency } from "@/lib/format";
 import { getLocale } from "@/lib/locale";
+import { whenObjectId } from "@/lib/object-id";
 
-const loadBrand = cache(getBrandDetail);
+const loadBrand = cache(whenObjectId(getBrandDetail));
 
 export async function generateMetadata({
   params,
