@@ -37,8 +37,10 @@ async function lineItemsLayout(page: Page) {
       return { left, right, width };
     };
     const creator = field("Creator, line 1");
+    const card = creator.closest("table")?.parentElement;
     return {
-      card: box(creator.closest("table")?.parentElement),
+      cardScrollPx: (card?.scrollWidth ?? 0) - (card?.clientWidth ?? 0),
+      card: box(card),
       remove: box(document.querySelector('[aria-label="Remove line 1"]')),
       creatorHiddenPx: creator.scrollWidth - creator.clientWidth,
       deliverable: box(field("Deliverable, line 1")),
@@ -96,3 +98,22 @@ test("the new form gives each line item column the room its content needs", asyn
   await page.getByRole("option", { name: CREATOR_NAME }).first().click();
   expectRoom(await lineItemsLayout(page));
 });
+
+for (const width of [700, 900, 1024]) {
+  test(`the line items card holds every control without a sideways scroll at ${width}`, async ({
+    page,
+    stripe,
+  }) => {
+    const brand = await seedBrand();
+    const creator = await seedWideCreator(stripe);
+    const draft = await seedCampaign(brand.brandId, [
+      { creatorId: creator.creatorId },
+    ]);
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto(`/admin/campaigns/${draft.campaignId}`);
+    const layout = await lineItemsLayout(page);
+    expect(layout.cardScrollPx).toBeLessThanOrEqual(0);
+    expect(layout.remove.right).toBeLessThanOrEqual(layout.card.right);
+    expect(layout.deliverable.width).toBeGreaterThanOrEqual(120);
+  });
+}
