@@ -18,6 +18,7 @@ vi.mock("@/lib/logger");
 vi.mock("next/navigation", () => ({ redirect: vi.fn() }));
 
 import { adminCreateBrandAction } from "@/features/brands/actions/admin-create-brand";
+import { handleBrandCustomerUpdated } from "@/features/brands/webhooks";
 import { auth } from "@/lib/auth";
 import { logger } from "@/lib/logger";
 import { db } from "@/lib/prisma";
@@ -57,20 +58,113 @@ describe("adminCreateBrandAction", () => {
     resolve(db.brand.create, { id: "brd_1" });
   });
 
-  it("creates the user, organization, Stripe customer and brand in order", async () => {
+  it("creates the Stripe customer, user, organization and brand in order", async () => {
     await adminCreateBrandAction(VALID_INPUT);
 
     expect(redirect).toHaveBeenCalledWith("/admin/brands/org_1");
-    const userOrder = vi.mocked(auth.api.createUser).mock
-      .invocationCallOrder[0];
-    const orgOrder = vi.mocked(auth.api.createOrganization).mock
-      .invocationCallOrder[0];
-    const stripeOrder = vi.mocked(stripe.customers.create).mock
-      .invocationCallOrder[0];
-    const brandOrder = vi.mocked(db.brand.create).mock.invocationCallOrder[0];
+    const [stripeOrder, userOrder, orgOrder, brandOrder] = [
+      stripe.customers.create,
+      auth.api.createUser,
+      auth.api.createOrganization,
+      db.brand.create,
+    ].map((fn) => vi.mocked(fn).mock.invocationCallOrder[0]);
+    expect(stripeOrder).toBeLessThan(userOrder);
     expect(userOrder).toBeLessThan(orgOrder);
-    expect(orgOrder).toBeLessThan(stripeOrder);
-    expect(stripeOrder).toBeLessThan(brandOrder);
+    expect(orgOrder).toBeLessThan(brandOrder);
+  });
+
+  it.each([
+    [
+      "a brand created with a DE VAT ID has that Tax ID on its Stripe customer",
+      "DE",
+      "DE123456789",
+    ],
+    [
+      "a brand created with an NL VAT ID has that Tax ID on its Stripe customer",
+      "NL",
+      "NL123456789B01",
+    ],
+  ])("%s", async (_name, country, taxId) => {
+    await adminCreateBrandAction({
+      ...VALID_INPUT,
+      billingAddress: { ...VALID_INPUT.billingAddress, country },
+      taxId,
+      taxIdType: "",
+    });
+
+    expect(stripe.customers.create).toHaveBeenCalledWith(
+      expect.objectContaining({
+        tax_id_data: [{ type: "eu_vat", value: taxId }],
+      }),
+    );
+    expect(db.brand.create).toHaveBeenCalledWith({
+      data: expect.objectContaining({ taxId, stripeCustomerId: "cus_1" }),
+    });
+  });
+
+  it("customer.updated after the first draft invoice keeps the brand's Tax ID", async () => {
+    await adminCreateBrandAction({ ...VALID_INPUT, taxId: "NL123456789B01" });
+    const [params] = vi.mocked(stripe.customers.create).mock.calls[0];
+    resolve(stripe.customers.listTaxIds, {
+      data: params?.tax_id_data?.map((d) => ({ ...d })) ?? [],
+    });
+    resolve(db.brand.findFirst, { id: "brd_1", billingAddress: null });
+    resolve(db.brand.update, { id: "brd_1" });
+
+    await handleBrandCustomerUpdated({
+      id: "cus_1",
+      email: "billing@acme.test",
+      address: null,
+    } as never);
+
+    expect(db.brand.update).toHaveBeenCalledWith({
+      where: { id: "brd_1" },
+      data: expect.objectContaining({
+        taxId: "NL123456789B01",
+        taxIdType: "eu_vat",
+      }),
+    });
+  });
+
+  it("a brand created without a Tax ID sends no tax_id_data to Stripe", async () => {
+    await adminCreateBrandAction({ ...VALID_INPUT, taxId: "", taxIdType: "" });
+
+    const [params] = vi.mocked(stripe.customers.create).mock.calls[0];
+    expect(params).not.toHaveProperty("tax_id_data");
+  });
+
+  it("a Tax ID that Stripe rejects creates no user, organization or brand, and shows Stripe's message", async () => {
+    vi.mocked(stripe.customers.create).mockRejectedValue({
+      type: "StripeInvalidRequestError",
+      code: "tax_id_invalid",
+      message: "Invalid value for eu_vat.",
+    });
+
+    const result = await adminCreateBrandAction({
+      ...VALID_INPUT,
+      taxId: "NLbad",
+    });
+
+    expect(result).toEqual({
+      serverError: "Stripe customer creation failed: Invalid value for eu_vat.",
+    });
+    expect(auth.api.createUser).not.toHaveBeenCalled();
+    expect(auth.api.createOrganization).not.toHaveBeenCalled();
+    expect(db.brand.create).not.toHaveBeenCalled();
+  });
+
+  it("a Stripe failure at brand create creates no brand without a Stripe customer", async () => {
+    vi.mocked(stripe.customers.create).mockRejectedValue(
+      new Error("Stripe is down"),
+    );
+
+    const result = await adminCreateBrandAction(VALID_INPUT);
+
+    expect(result).toMatchObject({
+      serverError: expect.stringContaining("Stripe customer creation failed"),
+    });
+    expect(auth.api.createUser).not.toHaveBeenCalled();
+    expect(db.brand.create).not.toHaveBeenCalled();
   });
 
   it("creates the owner as a plain user, never an admin", async () => {
@@ -196,23 +290,6 @@ describe("adminCreateBrandAction", () => {
     expect(db.organization.update).not.toHaveBeenCalled();
   });
 
-  it("still creates the brand with a null Stripe customer when Stripe fails", async () => {
-    vi.mocked(stripe.customers.create).mockRejectedValue(
-      new Error("Stripe is down"),
-    );
-
-    await adminCreateBrandAction(VALID_INPUT);
-
-    expect(redirect).toHaveBeenCalledWith("/admin/brands/org_1");
-    expect(logger.error).toHaveBeenCalledWith(
-      expect.objectContaining({ organizationId: "org_1" }),
-      "Failed to create Stripe customer for brand",
-    );
-    expect(db.brand.create).toHaveBeenCalledWith({
-      data: expect.objectContaining({ stripeCustomerId: null }),
-    });
-  });
-
   it("maps a duplicate-user API error to a friendly message", async () => {
     vi.mocked(auth.api.createUser).mockRejectedValue(
       new APIError("BAD_REQUEST", { message: "User already exists" }),
@@ -266,7 +343,6 @@ describe("adminCreateBrandAction", () => {
     const result = await adminCreateBrandAction(VALID_INPUT);
 
     expect(result).toEqual({ serverError: "Failed to create organization" });
-    expect(stripe.customers.create).not.toHaveBeenCalled();
     expect(db.brand.create).not.toHaveBeenCalled();
   });
 

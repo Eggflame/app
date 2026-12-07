@@ -6,6 +6,7 @@ export type PayoutDisplayStatus =
   | "partly_reversed"
   | "awaiting_payment"
   | "awaiting_sign_off"
+  | "blocked"
   | "pending";
 
 /**
@@ -18,6 +19,7 @@ export function payoutDisplayStatus(facts: {
   stripeTransferId: string | null;
   invoiceStatus: string | null | undefined;
   deliverableStatus: string | null | undefined;
+  invoiceAdjusted: boolean;
   transferAmount: number | null;
   transferAmountReversed: number | null;
 }): PayoutDisplayStatus {
@@ -35,5 +37,6 @@ export function payoutDisplayStatus(facts: {
   }
   if (facts.invoiceStatus !== "paid") return "awaiting_payment";
   if (facts.deliverableStatus !== "approved") return "awaiting_sign_off";
+  if (facts.invoiceAdjusted) return "blocked";
   return "pending";
 }
