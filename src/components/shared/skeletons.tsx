@@ -80,7 +80,10 @@ export function EntityHeaderSkeleton({
     <div className="flex flex-wrap items-center gap-4">
       <div className="min-w-56 flex-1">
         <div className="flex items-center gap-2">
-          <TextSkeleton className="page-title" width="w-56 max-w-full" />
+          <TextSkeleton
+            className="page-title min-w-0"
+            width="w-56 max-w-full"
+          />
           {status && <Skeleton className="h-5 w-16 shrink-0 rounded-full" />}
         </div>
         <TextSkeleton className="mt-1 text-small" width="w-56" />
