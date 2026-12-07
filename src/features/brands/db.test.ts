@@ -210,7 +210,7 @@ describe("getBrandDetail", () => {
     expect(await getBrandDetail("org_1")).toBeNull();
   });
 
-  it("reshapes campaign line items down to a creator name", async () => {
+  it("reshapes campaign line items down to the creator the table shows", async () => {
     resolve(db.organization.findFirst, {
       id: "org_1",
       name: "Acme",
@@ -224,7 +224,13 @@ describe("getBrandDetail", () => {
             status: "active",
             createdAt: new Date("2026-01-01"),
             lineItems: [
-              { creator: { organization: { name: "Ada" } } },
+              {
+                creator: {
+                  id: "cr_1",
+                  organization: { name: "Ada", logo: null },
+                  channels: [{ platform: "youtube", handle: "@ada" }],
+                },
+              },
               { creator: null },
             ],
           },
@@ -245,7 +251,17 @@ describe("getBrandDetail", () => {
             id: "cmp_1",
             name: "Spring",
             status: "active",
-            lineItems: [{ creator: { name: "Ada" } }, { creator: null }],
+            lineItems: [
+              {
+                creator: {
+                  id: "cr_1",
+                  name: "Ada",
+                  image: null,
+                  channels: [{ platform: "youtube", handle: "@ada" }],
+                },
+              },
+              { creator: null },
+            ],
           },
         ],
       },

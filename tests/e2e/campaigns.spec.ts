@@ -203,6 +203,126 @@ test.describe("campaign lifecycle", () => {
     ).toBeVisible();
   });
 
+  test("the list shows creators as avatars, with a card of names and handles on hover and on focus", async ({
+    page,
+  }) => {
+    const brand = await seedBrand();
+    const creators = await Promise.all(
+      ["Ada Stone", "Ben Okoro", "Cleo Marin", "Dev Anand"].map((name, index) =>
+        seedCreator({
+          name: `${name} ${uniqueSuffix()}`,
+          channels: [{ platform: "youtube", handle: `@channel-${index}` }],
+        }),
+      ),
+    );
+    const campaign = await seedCampaign(
+      brand.brandId,
+      creators.map(({ creatorId }) => ({ creatorId })),
+    );
+
+    await page.goto("/admin/campaigns");
+    const row = await filterByName(page, campaign.name);
+    const group = row.getByRole("img", {
+      name: creators.map(({ name }) => name).join(", "),
+    });
+    await expect(group).toContainText("+1");
+    await expect(row.getByRole("link")).toHaveCount(0);
+
+    const avatars = group.locator('[data-slot="avatar"]');
+    const first = await avatars.nth(0).boundingBox();
+    const second = await avatars.nth(1).boundingBox();
+    expect((first?.x ?? 0) + (first?.width ?? 0) - (second?.x ?? 0)).toBe(4);
+
+    const initials = group.locator('[data-slot="avatar-fallback"]');
+    await expect(initials).toHaveText(["AS", "BO", "CM"]);
+    for (const index of [0, 1, 2]) {
+      const initialRight = await initials.nth(index).evaluate((element) => {
+        const range = document.createRange();
+        range.selectNodeContents(element);
+        return range.getBoundingClientRect().right;
+      });
+      const next = await group
+        .locator(":scope > *")
+        .nth(index + 1)
+        .boundingBox();
+      expect(initialRight).toBeLessThanOrEqual(next?.x ?? 0);
+    }
+
+    const card = page.locator('[data-slot="hover-card-content"]');
+    await group.hover();
+    for (const creator of creators) {
+      await expect(card).toContainText(creator.name);
+    }
+    await expect(card).toContainText("YouTube channel-3");
+    await expect(card).not.toContainText("@");
+    await expect(card.getByRole("link")).toHaveCount(0);
+
+    await page.getByPlaceholder("Search campaigns...").hover();
+    await expect(card).toBeHidden();
+    await group.focus();
+    await expect(card).toContainText(creators[3].name);
+
+    await card.getByText(creators[0].name).click();
+    await expect(card).toBeVisible();
+    await expect(page).toHaveURL(/\/admin\/campaigns(\?|$)/);
+
+    await group.click();
+    await expect(page).toHaveURL(
+      new RegExp(`/admin/campaigns/${campaign.campaignId}`),
+    );
+  });
+
+  test("the creators card scrolls inside the viewport for a long list and scrolls by arrow keys, and Enter on the group or the row opens the campaign", async ({
+    page,
+  }) => {
+    const brand = await seedBrand();
+    const creators = await Promise.all(
+      Array.from({ length: 16 }, () => seedCreator()),
+    );
+    const campaign = await seedCampaign(
+      brand.brandId,
+      creators.map(({ creatorId }) => ({ creatorId })),
+    );
+
+    await page.goto("/admin/campaigns");
+    const row = await filterByName(page, campaign.name);
+    const card = page.locator('[data-slot="hover-card-content"]');
+    await row.getByRole("img").hover();
+    await expect(card).toContainText(creators[0].name);
+
+    const viewport = page.viewportSize();
+    const box = await card.boundingBox();
+    expect(box?.y).toBeGreaterThanOrEqual(0);
+    expect((box?.y ?? 0) + (box?.height ?? 0)).toBeLessThanOrEqual(
+      viewport?.height ?? 0,
+    );
+    expect(
+      await card.evaluate((node) => node.scrollHeight > node.clientHeight),
+    ).toBe(true);
+    await page.getByPlaceholder("Search campaigns...").hover();
+    await expect(card).toBeHidden();
+    const group = row.getByRole("img");
+    await group.focus();
+    await expect(card).toContainText(creators[0].name);
+    for (let step = 0; step < 20; step++)
+      await page.keyboard.press("ArrowDown");
+    await expect(card.getByText(creators[15].name)).toBeInViewport();
+    await expect(page).toHaveURL(/\/admin\/campaigns(\?|$)/);
+
+    await page.keyboard.press("Enter");
+    await expect(page).toHaveURL(
+      new RegExp(`/admin/campaigns/${campaign.campaignId}`),
+    );
+
+    await page.goto("/admin/campaigns");
+    const sameRow = await filterByName(page, campaign.name);
+    await sameRow.focus();
+    await page.keyboard.press("Enter");
+    await expect(page).toHaveURL(
+      new RegExp(`/admin/campaigns/${campaign.campaignId}`),
+    );
+  });
+
   test("each line item has its own remove button, and removing a filled line asks first", async ({
     page,
     stripe,
@@ -959,5 +1079,31 @@ test.describe("campaign archive", () => {
 
     await resetButton.click();
     await filterByName(page, completed.name);
+  });
+});
+
+test.describe("campaigns list on a touch tablet", () => {
+  test.use({
+    viewport: { width: 1024, height: 768 },
+    hasTouch: true,
+    isMobile: true,
+  });
+
+  test("a tap on the creators cell opens the campaign", async ({ page }) => {
+    const brand = await seedBrand();
+    const creator = await seedCreator();
+    const campaign = await seedCampaign(brand.brandId, [
+      { creatorId: creator.creatorId },
+    ]);
+
+    await page.goto("/admin/campaigns");
+    const row = await filterByName(page, campaign.name);
+    const group = row.getByRole("img", { name: creator.name });
+    await expect(group).toBeVisible();
+
+    await group.tap();
+    await expect(page).toHaveURL(
+      new RegExp(`/admin/campaigns/${campaign.campaignId}`),
+    );
   });
 });

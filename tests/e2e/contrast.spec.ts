@@ -18,7 +18,7 @@ for (const colorScheme of ["light", "dark"] as const) {
       const tag = `Contrast ${uniqueSuffix()}`;
       const brand = await seedBrand();
       const creators = await Promise.all(
-        ["Ann", "Bo", "Cy"].map((name) => seedCreator({ name })),
+        ["Ann", "Bo", "Cy", "Di"].map((name) => seedCreator({ name })),
       );
       await seedCampaign(brand.brandId, [], { name: `${tag} empty` });
       await seedCampaign(
