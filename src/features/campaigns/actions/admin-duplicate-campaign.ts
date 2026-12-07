@@ -17,7 +17,10 @@ import {
   brandHasStripeCustomer,
 } from "@/features/campaigns/stripe-customer-gate";
 import { toMajor } from "@/lib/money";
+import { clampName, NAME_MAX_LENGTH } from "@/lib/name-length";
 import { ActionError, adminActionClient } from "@/lib/safe-action";
+
+const COPY_SUFFIX = " (copy)";
 
 export const adminDuplicateCampaignAction = adminActionClient
   .inputSchema(z.object({ id: z.string() }))
@@ -33,7 +36,7 @@ export const adminDuplicateCampaignAction = adminActionClient
     }
 
     const campaign = await createCampaign(source.brandId, {
-      name: `${source.name} (copy)`,
+      name: `${clampName(source.name, NAME_MAX_LENGTH - COPY_SUFFIX.length)}${COPY_SUFFIX}`,
       brief: source.brief ?? undefined,
       status: "draft",
       platformFeeAmount: toMajor(source.platformFeeAmount),
