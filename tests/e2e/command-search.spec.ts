@@ -18,9 +18,13 @@ test("command search finds a brand and its campaigns by name", async ({
   await input.fill(word.toLowerCase());
 
   const dialog = page.getByRole("dialog");
-  const brandHit = dialog.getByRole("option", { name: `${word} Labs` });
+  const brandHit = dialog.getByRole("option", {
+    name: `${word} Labs`,
+    exact: true,
+  });
   const campaignHit = dialog.getByRole("option", {
     name: `${word} spring launch ${word} Labs`,
+    exact: true,
   });
   await expect(brandHit).toBeVisible();
   await expect(campaignHit).toBeVisible();
