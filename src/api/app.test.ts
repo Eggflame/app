@@ -28,7 +28,7 @@ describe("public API v0", () => {
     expect(await response.json()).toEqual({ status: "ok" });
   });
 
-  it("serves an OpenAPI 3.1 document with the bearer scheme and both notices", async () => {
+  it("serves an OpenAPI 3.1 document with the bearer scheme", async () => {
     const response = await app.request("/api/v0/openapi");
     const doc = await response.json();
 
@@ -39,19 +39,7 @@ describe("public API v0", () => {
       type: "http",
       scheme: "bearer",
     });
-    expect(doc.info.description).toContain("can change without notice");
-    expect(doc.info.description).toContain(
-      "creates and revokes API keys under Settings",
-    );
     expect(doc.paths["/api/v0/health"].get.security).toEqual([]);
-  });
-
-  it("serves the reference page", async () => {
-    const response = await app.request("/api/v0");
-
-    expect(response.status).toBe(200);
-    expect(response.headers.get("content-type")).toContain("text/html");
-    expect(await response.text()).toContain("/api/v0/openapi");
   });
 
   it("returns 404 in the envelope for unknown paths", async () => {

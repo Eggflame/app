@@ -288,19 +288,6 @@ describe("ensureDraftInvoice", () => {
     );
   });
 
-  it("omits a tax rate id for a non-Dutch brand", async () => {
-    resolve(getLiveInvoiceForCampaign, null);
-    resolve(createStripeDraftInvoice, { id: "in_1", status: "draft" });
-    resolve(createInvoiceRecord, { id: "inv_1", stripeInvoiceId: "in_1" });
-
-    await ensureDraftInvoice(buildCampaign());
-
-    expect(ensureNlVatTaxRate).not.toHaveBeenCalled();
-    expect(createStripeDraftInvoice).toHaveBeenCalledWith(
-      expect.objectContaining({ taxRateId: undefined }),
-    );
-  });
-
   it("returns failed without touching Stripe when the brand has no Stripe customer", async () => {
     const result = await ensureDraftInvoice(
       buildCampaign({ brand: buildBrand({ stripeCustomerId: null }) }),

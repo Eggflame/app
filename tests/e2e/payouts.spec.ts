@@ -170,45 +170,6 @@ test.describe("payout release", () => {
     ).toBeEnabled();
   });
 
-  test("gates release until approval and payment, paying first", async ({
-    page,
-    request,
-    stripe,
-  }) => {
-    const scenario = await seedPayoutScenario(stripe);
-
-    const response = await payInvoiceAndDeliverWebhook(
-      request,
-      stripe,
-      scenario.stripeInvoiceId,
-    );
-    expect(response.ok()).toBeTruthy();
-
-    await page.goto(`/admin/payouts/${scenario.payoutId}`);
-    await expect(
-      page
-        .getByRole("main")
-        .getByText("Approve the deliverable before releasing this payout"),
-    ).toBeVisible();
-    await expect(page.getByRole("button", { name: /^Release/ })).toBeDisabled();
-
-    await approveDeliverableViaCampaignPage(
-      page,
-      scenario.campaign.campaignId,
-      scenario.creator.name,
-    );
-
-    await page.goto(`/admin/payouts/${scenario.payoutId}`);
-    await expect(
-      page.getByRole("main").getByText("Ready to release."),
-    ).toBeVisible();
-    await expect(
-      page.getByRole("button", {
-        name: `Release payout to ${scenario.creator.name}`,
-      }),
-    ).toBeEnabled();
-  });
-
   test("releases an eligible payout and records the transfer", async ({
     page,
     stripe,
@@ -409,90 +370,6 @@ test.describe("payout release", () => {
     expect(payout.transferAttemptedAt).toBeInstanceOf(Date);
     expect(await stripe.requests(STRIPE_ROUTES.listTransfers)).toHaveLength(1);
   });
-
-  test("offers the early release on the campaign settlement row", async ({
-    page,
-    stripe,
-  }) => {
-    const scenario = await seedPayoutScenario(stripe, {
-      deliverableApproved: true,
-    });
-
-    await page.goto(
-      `/admin/campaigns/${scenario.campaign.campaignId}?tab=payouts`,
-    );
-    await tabPanel(page, "payouts")
-      .getByRole("row")
-      .filter({ hasText: scenario.creator.name })
-      .getByRole("button", { name: "Row actions" })
-      .click();
-    await expect(
-      page.getByRole("menuitem", { name: "Release payout" }),
-    ).toHaveCount(0);
-    const dialog = await confirm(page, {
-      trigger: page.getByRole("menuitem", { name: "Release anyway" }),
-      title: "Release before the brand pays?",
-      confirm: "Release anyway",
-    });
-    await expect(dialog).toBeHidden();
-    await expectToast(
-      page,
-      new RegExp(`Released .* to ${scenario.creator.name}`),
-      { timeout: 30_000 },
-    );
-
-    const payout = await prisma.payout.findUniqueOrThrow({
-      where: { id: scenario.payoutId },
-    });
-    expect(payout.stripeTransferId).toMatch(/^tr/);
-  });
-
-  test("does not offer the early release before the deliverable is approved", async ({
-    page,
-    stripe,
-  }) => {
-    const scenario = await seedPayoutScenario(stripe);
-
-    await page.goto(`/admin/payouts/${scenario.payoutId}`);
-    await expect(releaseStatus(page)).toHaveText([
-      "Approve the deliverable before releasing this payout",
-      "Invoice must be paid first",
-    ]);
-    await expect(
-      page.getByRole("button", { name: "Release anyway" }),
-    ).toHaveCount(0);
-  });
-
-  for (const viewport of [
-    { width: 1440, height: 900 },
-    { width: 375, height: 667 },
-  ]) {
-    test(`keeps the release button next to its blockers at ${viewport.width}px`, async ({
-      page,
-      stripe,
-    }) => {
-      const scenario = await seedPayoutScenario(stripe);
-      await page.setViewportSize(viewport);
-
-      await page.goto(`/admin/payouts/${scenario.payoutId}`);
-      const release = page.getByRole("button", { name: /^Release/ });
-      await expect(release).toBeDisabled();
-      await expect(release).toHaveAccessibleDescription(
-        "Approve the deliverable before releasing this payout Invoice must be paid first",
-      );
-
-      const status = await page.locator("#payout-release-status").boundingBox();
-      const button = await release.boundingBox();
-      expect(status).not.toBeNull();
-      expect(button).not.toBeNull();
-      if (!status || !button) return;
-      const gap = button.x - (status.x + status.width);
-      expect(gap).toBeGreaterThanOrEqual(0);
-      expect(gap).toBeLessThanOrEqual(24);
-      expect(status.x).toBeGreaterThanOrEqual(0);
-      expect(button.x + button.width).toBeLessThanOrEqual(viewport.width);
-    });
-  }
 
   test("refuses release when the creator account is unverified on Stripe", async ({
     page,

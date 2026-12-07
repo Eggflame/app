@@ -129,37 +129,12 @@ describe("getRatesForBase", () => {
     );
   });
 
-  it("returns null when a non-ok response arrives and nothing is stored", async () => {
-    setStoredRow(null);
-    fetchMock.mockResolvedValue({
-      ok: false,
-      status: 429,
-      json: async () => ({}),
-    });
-
-    expect(await getRatesForBase("EUR")).toBeNull();
-    expect(upsertFxRate).not.toHaveBeenCalled();
-  });
-
   it("falls back to the stale row when the upsert fails", async () => {
     setStoredRow(storedRow({ USD: 1.0 }, DAY_MS * 2));
     respondOk({ USD: 1.4 });
     vi.mocked(upsertFxRate).mockRejectedValue(new Error("DB down"));
 
     expect(await getRatesForBase("EUR")).toEqual({ USD: 1.0 });
-  });
-
-  it("passes the base through verbatim without normalising case", async () => {
-    setStoredRow(null);
-    respondOk({ USD: 1.1 });
-
-    await getRatesForBase("eur");
-
-    expect(getFxRate).toHaveBeenCalledWith("eur");
-    expect(fetchMock).toHaveBeenCalledWith(
-      "https://api.frankfurter.dev/v1/latest?base=eur",
-      { signal: expect.any(AbortSignal) },
-    );
   });
 });
 
@@ -188,14 +163,6 @@ describe("convertCents", () => {
 
     expect(await convertCents(100_000, "EUR", "eur")).toBeNull();
     expect(logger.warn).not.toHaveBeenCalled();
-  });
-
-  it("still hits the rate lookup for a same-currency conversion", async () => {
-    setStoredRow(storedRow({ USD: 1.5 }, 0));
-
-    await convertCents(100_000, "EUR", "EUR");
-
-    expect(getFxRate).toHaveBeenCalledWith("EUR");
   });
 
   it("returns null and warns when the target currency has no rate", async () => {

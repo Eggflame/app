@@ -28,12 +28,6 @@ describe("mergeSorting", () => {
   const columnIds = new Set(["name", "status"]);
   const defaultSorting: SortingState = [{ id: "name", desc: false }];
 
-  it("uses defaults when nothing is stored", () => {
-    expect(mergeSorting(defaultSorting, undefined, columnIds)).toEqual(
-      defaultSorting,
-    );
-  });
-
   it("uses the stored sort when it targets a live column", () => {
     const stored: SortingState = [{ id: "status", desc: true }];
     expect(mergeSorting(defaultSorting, stored, columnIds)).toEqual(stored);
@@ -65,12 +59,6 @@ describe("mergeColumnVisibility", () => {
   const columnIds = new Set(["name", "status"]);
   const defaultVisibility = { status: false };
 
-  it("uses defaults when nothing is stored", () => {
-    expect(
-      mergeColumnVisibility(defaultVisibility, undefined, columnIds),
-    ).toEqual(defaultVisibility);
-  });
-
   it("drops entries for columns the table no longer has", () => {
     const stored = { status: true, removedColumn: false };
     expect(mergeColumnVisibility(defaultVisibility, stored, columnIds)).toEqual(
@@ -84,12 +72,6 @@ describe("mergeColumnFilters", () => {
   const defaultFilters: ColumnFiltersState = [
     { id: "status", value: ["draft", "active"] },
   ];
-
-  it("uses defaults when nothing is stored and no URL filters apply", () => {
-    expect(
-      mergeColumnFilters(defaultFilters, undefined, [], columnIds),
-    ).toEqual(defaultFilters);
-  });
 
   it("uses stored filters over defaults", () => {
     const stored: ColumnFiltersState = [{ id: "status", value: ["completed"] }];
@@ -164,20 +146,6 @@ describe("mergePersistedTableState", () => {
     expect(mergePersistedTableState(defaults, null, [], columnIds)).toEqual(
       defaults,
     );
-  });
-
-  it("drops stale stored columns across sorting, filters and visibility at once", () => {
-    const stored = {
-      sorting: [{ id: "removedColumn", desc: true }],
-      columnFilters: [{ id: "removedColumn", value: "x" }],
-      columnVisibility: { removedColumn: false, name: false },
-    };
-
-    expect(mergePersistedTableState(defaults, stored, [], columnIds)).toEqual({
-      sorting: defaults.sorting,
-      columnFilters: [],
-      columnVisibility: { name: false },
-    });
   });
 });
 

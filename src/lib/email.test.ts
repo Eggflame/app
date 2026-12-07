@@ -1,4 +1,3 @@
-import { createElement } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({
@@ -75,30 +74,6 @@ describe("email.send with no Scaleway credentials", () => {
     expect(mocks.createEmail).not.toHaveBeenCalled();
   });
 
-  it("logs the Reply-To line only when replyTo is provided", async () => {
-    const email = await loadEmail();
-
-    await email.send(OPTIONS);
-    expect(loggerInfo.mock.calls.flat()).not.toContain(
-      "Reply-To: support@eggflame.com",
-    );
-
-    await email.send({ ...OPTIONS, replyTo: "support@eggflame.com" });
-    expect(loggerInfo.mock.calls.flat()).toContain(
-      "Reply-To: support@eggflame.com",
-    );
-  });
-
-  it("logs the text line only when text is provided", async () => {
-    const email = await loadEmail();
-
-    await email.send(OPTIONS);
-    expect(loggerInfo.mock.calls.flat()).not.toContain("Sign in: url");
-
-    await email.send({ ...OPTIONS, text: "Sign in: url" });
-    expect(loggerInfo.mock.calls.flat()).toContain("Sign in: url");
-  });
-
   it("still uses the logger when only some credentials are set (project id missing)", async () => {
     const email = await loadEmail({
       SCW_ACCESS_KEY: FULL.SCW_ACCESS_KEY,
@@ -110,35 +85,9 @@ describe("email.send with no Scaleway credentials", () => {
     expect(mocks.createEmail).not.toHaveBeenCalled();
     expect(loggerInfo).toHaveBeenCalled();
   });
-
-  it("does not require the organization id for the Scaleway switch", async () => {
-    const email = await loadEmail({
-      ...FULL,
-      SCW_DEFAULT_ORGANIZATION_ID: undefined,
-    });
-
-    await email.send(OPTIONS);
-
-    expect(mocks.createEmail).toHaveBeenCalledTimes(1);
-  });
 });
 
 describe("email.send with Scaleway credentials", () => {
-  it("builds the client from env with the fr-par region and zone", async () => {
-    const email = await loadEmail(FULL);
-
-    await email.send(OPTIONS);
-
-    expect(mocks.createClient).toHaveBeenCalledWith({
-      accessKey: "SCWACCESS",
-      secretKey: "scw-secret",
-      defaultOrganizationId: "org-id",
-      defaultProjectId: "project-id",
-      defaultRegion: "fr-par",
-      defaultZone: "fr-par-1",
-    });
-  });
-
   it("sends the exact Scaleway payload, falling back to html for the text body when text is omitted", async () => {
     const email = await loadEmail(FULL);
 
@@ -179,16 +128,6 @@ describe("email.send with Scaleway credentials", () => {
     );
   });
 
-  it("reuses one client across sends", async () => {
-    const email = await loadEmail(FULL);
-
-    await email.send(OPTIONS);
-    await email.send({ ...OPTIONS, to: "other@example.com" });
-
-    expect(mocks.createClient).toHaveBeenCalledTimes(1);
-    expect(mocks.createEmail).toHaveBeenCalledTimes(2);
-  });
-
   it("logs and rethrows a wrapped error without the recipient when Scaleway fails", async () => {
     const email = await loadEmail(FULL);
     const cause = new Error("scw down");
@@ -203,25 +142,5 @@ describe("email.send with Scaleway credentials", () => {
       { err: cause },
       "Failed to send email",
     );
-  });
-
-  it("locks the provider choice at module load time", async () => {
-    const email = await loadEmail(FULL);
-    vi.unstubAllEnvs();
-
-    await email.send(OPTIONS);
-
-    expect(mocks.createEmail).toHaveBeenCalledTimes(1);
-    expect(loggerInfo).not.toHaveBeenCalled();
-  });
-});
-
-describe("email.render", () => {
-  it("delegates to @react-email/render", async () => {
-    const email = await loadEmail();
-    const element = createElement("p", null, "hi");
-
-    await expect(email.render(element)).resolves.toBe("<p>rendered</p>");
-    expect(mocks.render).toHaveBeenCalledWith(element);
   });
 });

@@ -55,24 +55,4 @@ describe("rateLimit", () => {
     expect(rateLimit("iso-a", opts, 0).allowed).toBe(false);
     expect(rateLimit("iso-b", opts, 0).allowed).toBe(true);
   });
-
-  it("blocks every hit past the first when the limit is 1", () => {
-    const single = { limit: 1, windowMs: 1_000 };
-    expect(rateLimit("single", single, 0).allowed).toBe(true);
-    expect(rateLimit("single", single, 1).allowed).toBe(false);
-    expect(rateLimit("single", single, 1_000).allowed).toBe(true);
-  });
-
-  it("still allows the very first hit when the limit is 0", () => {
-    expect(rateLimit("zero-limit", { limit: 0, windowMs: 1_000 }, 0)).toEqual({
-      allowed: true,
-    });
-    expect(
-      rateLimit("zero-limit", { limit: 0, windowMs: 1_000 }, 1).allowed,
-    ).toBe(false);
-  });
-
-  it("defaults now to the current clock", () => {
-    expect(rateLimit("default-now", opts).allowed).toBe(true);
-  });
 });

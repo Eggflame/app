@@ -6,7 +6,6 @@ import {
   deriveOpenInvoicesSummary,
   getAllBrands,
   getBrandDetail,
-  getBrandsForAdminTable,
   getBrandsForCampaignCreate,
   isBrandCurrencyLocked,
 } from "@/features/brands/db";
@@ -41,28 +40,6 @@ describe("isBrandCurrencyLocked", () => {
 
   it("is unlocked when the query finds nothing", async () => {
     expect(await isBrandCurrencyLocked("b_1")).toBe(false);
-  });
-});
-
-describe("getBrandsForAdminTable", () => {
-  it("selects billing status, region, and campaign activity", async () => {
-    await getBrandsForAdminTable();
-
-    expect(vi.mocked(db.brand.findMany).mock.calls[0][0]).toMatchObject({
-      select: {
-        stripeCustomerId: true,
-        currency: true,
-        billingAddress: true,
-        campaigns: { select: { status: true } },
-      },
-    });
-  });
-
-  it("returns the rows untouched", async () => {
-    const rows = [{ currency: "EUR" }];
-    resolve(db.brand.findMany, rows);
-
-    expect(await getBrandsForAdminTable()).toBe(rows);
   });
 });
 

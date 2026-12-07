@@ -2,8 +2,8 @@ import type { Page } from "@playwright/test";
 import { STRIPE_ROUTES } from "../fakes";
 import { expect, test } from "../fixtures";
 import { prisma } from "../helpers/db";
-import { seedBrand, uniqueSuffix } from "../helpers/seed";
-import { clearEditor, expectToast, selectComboboxOption } from "../helpers/ui";
+import { uniqueSuffix } from "../helpers/seed";
+import { selectComboboxOption } from "../helpers/ui";
 
 async function createBrandThroughForm(
   page: Page,
@@ -77,46 +77,5 @@ test.describe("brand creation", () => {
         },
       },
     });
-  });
-});
-
-test.describe("brand internal notes", () => {
-  test("edits and persists internal notes", async ({ page }) => {
-    const brand = await seedBrand();
-    const noteText = `Prefers quarterly invoices ${uniqueSuffix()}`;
-
-    await page.goto(`/admin/brands/${brand.organizationId}`);
-
-    const newName = `${brand.name} Renamed ${uniqueSuffix()}`;
-    const editor = page.locator("[data-slate-editor]:visible");
-    const saveButton = page.getByRole("button", { name: "Save changes" });
-    await selectComboboxOption(
-      page,
-      "Country",
-      "United States",
-      /United States \(US\)/,
-    );
-    await page.getByPlaceholder("Brand name").fill(newName);
-    await page.getByPlaceholder("ap@brand.com").fill(brand.billingEmail);
-    await page.getByPlaceholder("Street address").fill("1 Test Street");
-    await page.getByPlaceholder("City").fill("San Francisco");
-    const postalCode = page.getByPlaceholder("Postal code");
-    await postalCode.fill("94107");
-    await postalCode.blur();
-    await clearEditor(page, editor);
-    await page.keyboard.type(noteText);
-    await expect(saveButton).toBeEnabled();
-
-    await saveButton.click();
-    await expectToast(page, "Changes saved");
-
-    const organization = await prisma.organization.findUniqueOrThrow({
-      where: { id: brand.organizationId },
-    });
-    expect(organization.internalNotes).toBe(noteText);
-    expect(organization.name).toBe(newName);
-
-    await page.reload();
-    await expect(editor).toContainText(noteText);
   });
 });

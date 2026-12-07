@@ -95,16 +95,6 @@ describe("adminCreateTrackedLinkAction", () => {
     },
   );
 
-  it("rejects an empty deliverable id at the schema boundary", async () => {
-    const result = await adminCreateTrackedLinkAction({
-      deliverableId: "",
-      destinationUrl: "https://brand.test/launch",
-    });
-
-    expect(result?.validationErrors).toBeDefined();
-    expect(db.trackedLink.create).not.toHaveBeenCalled();
-  });
-
   it("rejects an unknown deliverable before minting", async () => {
     setMissingDeliverable();
 

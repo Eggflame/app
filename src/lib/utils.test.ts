@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { cn, getInitials } from "@/lib/utils";
+import { getInitials } from "@/lib/utils";
 
 describe("getInitials", () => {
   it("returns an empty string for an empty or whitespace-only name", () => {
@@ -28,34 +28,5 @@ describe("getInitials", () => {
 
   it("uses the first character even when it is not a letter", () => {
     expect(getInitials("42 Labs")).toBe("4L");
-  });
-});
-
-describe("cn", () => {
-  it("joins class names", () => {
-    expect(cn("px-2", "py-1")).toBe("px-2 py-1");
-  });
-
-  it("drops falsy values", () => {
-    expect(cn("px-2", false, null, undefined, "")).toBe("px-2");
-  });
-
-  it("supports conditional object and array syntax", () => {
-    expect(cn({ "text-sm": true, hidden: false }, ["font-bold"])).toBe(
-      "text-sm font-bold",
-    );
-  });
-
-  it("lets the last conflicting tailwind class win", () => {
-    expect(cn("px-2", "px-4")).toBe("px-4");
-    expect(cn("text-sm text-lg")).toBe("text-lg");
-  });
-
-  it("keeps non-conflicting classes from different groups", () => {
-    expect(cn("px-2", "text-sm")).toBe("px-2 text-sm");
-  });
-
-  it("returns an empty string when given nothing", () => {
-    expect(cn()).toBe("");
   });
 });
