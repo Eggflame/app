@@ -122,6 +122,18 @@ describe("adminDuplicateCampaignAction", () => {
     expect(ensureDraftInvoice).toHaveBeenCalledOnce();
   });
 
+  it("shortens a long source name so the copy fits the name limit", async () => {
+    resolve(db.campaign.findUnique, sourceCampaign({ name: "a".repeat(120) }));
+
+    await adminDuplicateCampaignAction({ id: "cmp_1" });
+
+    expect(db.campaign.create).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({ name: `${"a".repeat(113)} (copy)` }),
+      }),
+    );
+  });
+
   it("copies the platform fee percentage", async () => {
     resolve(
       db.campaign.findUnique,

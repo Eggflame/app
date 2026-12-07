@@ -22,8 +22,9 @@ import { requireAdmin } from "@/lib/auth-helpers";
 import { formatCurrency } from "@/lib/format";
 import { getRatesForBase } from "@/lib/fx";
 import { getLocale } from "@/lib/locale";
+import { whenObjectId } from "@/lib/object-id";
 
-const loadDeliverable = cache(getAdminDeliverableDetail);
+const loadDeliverable = cache(whenObjectId(getAdminDeliverableDetail));
 
 export async function generateMetadata({
   params,

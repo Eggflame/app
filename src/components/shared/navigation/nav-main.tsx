@@ -5,17 +5,19 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
   SidebarGroup,
+  SidebarGroupLabel,
   SidebarMenu,
   SidebarMenuButton,
   SidebarMenuItem,
   useSidebar,
 } from "@/components/ui/sidebar";
 
-export function NavMain({
-  items,
-}: {
+export interface NavGroup {
+  title?: string;
   items: { title: string; url: string; icon: LucideIcon }[];
-}) {
+}
+
+export function NavMain({ groups }: { groups: NavGroup[] }) {
   const pathname = usePathname();
   const { setOpenMobile } = useSidebar();
 
@@ -26,28 +28,33 @@ export function NavMain({
 
   return (
     <nav aria-label="Main">
-      <SidebarGroup>
-        <SidebarMenu>
-          {items.map((item) => (
-            <SidebarMenuItem key={item.title}>
-              <SidebarMenuButton
-                tooltip={item.title}
-                isActive={checkIsActive(item.url)}
-                asChild
-              >
-                <Link
-                  href={item.url}
-                  onClick={() => setOpenMobile(false)}
-                  aria-current={checkIsActive(item.url) ? "page" : undefined}
+      {groups.map((group) => (
+        <SidebarGroup key={group.title ?? group.items[0]?.url}>
+          {group.title && (
+            <SidebarGroupLabel aria-hidden>{group.title}</SidebarGroupLabel>
+          )}
+          <SidebarMenu aria-label={group.title}>
+            {group.items.map((item) => (
+              <SidebarMenuItem key={item.title}>
+                <SidebarMenuButton
+                  tooltip={item.title}
+                  isActive={checkIsActive(item.url)}
+                  asChild
                 >
-                  <item.icon />
-                  <span>{item.title}</span>
-                </Link>
-              </SidebarMenuButton>
-            </SidebarMenuItem>
-          ))}
-        </SidebarMenu>
-      </SidebarGroup>
+                  <Link
+                    href={item.url}
+                    onClick={() => setOpenMobile(false)}
+                    aria-current={checkIsActive(item.url) ? "page" : undefined}
+                  >
+                    <item.icon />
+                    <span>{item.title}</span>
+                  </Link>
+                </SidebarMenuButton>
+              </SidebarMenuItem>
+            ))}
+          </SidebarMenu>
+        </SidebarGroup>
+      ))}
     </nav>
   );
 }
