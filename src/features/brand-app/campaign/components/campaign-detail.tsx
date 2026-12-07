@@ -200,10 +200,12 @@ export function CampaignDetail({
                   {campaign.invoice.number}
                 </span>
               )}
-              <StatusBadge
-                status={campaign.invoice.status}
-                kind="brandInvoice"
-              />
+              {!notice && (
+                <StatusBadge
+                  status={campaign.invoice.status}
+                  kind="brandInvoice"
+                />
+              )}
               {campaign.invoice.hostedUrl && (
                 <a
                   href={campaign.invoice.hostedUrl}

@@ -96,7 +96,7 @@ function AccountNameForm({ defaultName }: { defaultName: string }) {
         </FieldGroup>
       </FieldSet>
       <div>
-        <Button type="submit" disabled={isPending}>
+        <Button type="submit" variant="outline" disabled={isPending}>
           {isPending && <Loader2 className="size-4 animate-spin" />}
           Save name
         </Button>
@@ -161,7 +161,7 @@ function AccountPasswordForm() {
         </FieldGroup>
       </FieldSet>
       <div>
-        <Button type="submit" disabled={isPending}>
+        <Button type="submit" variant="outline" disabled={isPending}>
           {isPending && <Loader2 className="size-4 animate-spin" />}
           Change password
         </Button>

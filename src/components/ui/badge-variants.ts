@@ -24,7 +24,7 @@ export const badgeVariants = cva(
         late: "bg-destructive-tint text-destructive",
         failed: "bg-destructive-tint text-destructive",
         yours: "bg-foreground text-background",
-        "yours-late": "bg-destructive text-destructive-foreground",
+        "yours-late": "bg-destructive-tint text-destructive",
       },
     },
     defaultVariants: {

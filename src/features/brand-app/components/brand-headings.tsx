@@ -28,7 +28,7 @@ export function BrandSectionHeading({
   count?: number;
 }) {
   return (
-    <h2 className="flex items-baseline gap-2 text-lg/6 font-bold tracking-[-0.015em]">
+    <h2 className="flex items-baseline gap-2 text-lg/6 font-bold">
       <span>{children}</span>
       {count !== undefined && (
         <span className="font-sans text-sm font-medium tracking-normal text-muted-foreground tabular-nums">

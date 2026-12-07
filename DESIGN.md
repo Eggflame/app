@@ -593,9 +593,8 @@ one `DropdownMenuSeparator` when both kinds are present (a draft's menu is
 **Disabled-with-reason survives in exactly one shape:** a standalone primary
 action that is temporarily blocked but will become available once some
 condition resolves (payout release before the brand invoice is paid). There,
-the action stays visible and disabled with a `Tooltip` explaining why, wrapped
-in a `<span>` inside `TooltipTrigger asChild` (disabled elements don't fire
-the pointer events a tooltip trigger needs), see `payout-release-footer.tsx`.
+the action stays visible and disabled, with the reasons listed beside it in
+body-size foreground text, see `payout-release-footer.tsx`.
 This differs from the invoice case above in kind, not just surface: a payout
 either becomes eligible or it doesn't (there's one gate, one action, worth
 explaining while you wait), whereas an invoice's void/delete/edit/finalize

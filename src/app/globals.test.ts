@@ -63,3 +63,30 @@ describe("primary text colour", () => {
     expect(offenders).toEqual([]);
   });
 });
+
+describe("shadow tokens", () => {
+  it("gives each shadow step its own value in every theme", () => {
+    const css = readFileSync(GLOBALS_CSS_PATH, "utf8");
+    const blocks = [...css.matchAll(/\{([^{}]*--shadow-md[^{}]*)\}/g)];
+    expect(blocks.length).toBeGreaterThanOrEqual(2);
+
+    for (const [, body] of blocks) {
+      const values = [...body.matchAll(/--shadow-[a-z]+\s*:\s*([^;]+);/g)].map(
+        ([, value]) => value.trim(),
+      );
+      expect(new Set(values).size).toBe(values.length);
+    }
+  });
+});
+
+describe("heading letter-spacing", () => {
+  it("leaves the h1 to h3 rules at normal letter-spacing", () => {
+    const css = readFileSync(GLOBALS_CSS_PATH, "utf8");
+    const headingRules = [...css.matchAll(/(?:^|\})\s*([^{}]*\bh[1-3]\b[^{}]*)\{([^}]*)\}/g)];
+    expect(headingRules.length).toBeGreaterThan(0);
+
+    for (const [, , body] of headingRules) {
+      expect(body).not.toMatch(/letter-spacing/);
+    }
+  });
+});

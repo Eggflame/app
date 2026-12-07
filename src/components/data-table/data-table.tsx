@@ -108,7 +108,7 @@ export function DataTable<TData extends RowData>({
       {...props}
     >
       {children}
-      <div className="overflow-hidden rounded-lg border border-border/60 shadow-sm">
+      <div className="overflow-hidden rounded-lg border border-border/60">
         <Table
           className={cn(
             isFixed && "table-fixed",
@@ -213,6 +213,7 @@ export function DataTable<TData extends RowData>({
                 <TableCell colSpan={table.getVisibleLeafColumns().length}>
                   <EmptyState
                     variant="panel"
+                    className="border-0"
                     icon={
                       isFiltered
                         ? (filteredEmptyState?.icon ?? SearchX)

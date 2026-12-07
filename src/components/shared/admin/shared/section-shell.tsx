@@ -18,7 +18,7 @@ export function SectionShell({
             <p className="text-sm text-muted-foreground">{description}</p>
           )}
         </header>
-        <div className="min-w-0 space-y-4">
+        <div className="min-w-0 max-w-xl space-y-4">
           {children}
           {action && <div className="flex justify-end">{action}</div>}
         </div>

@@ -119,7 +119,7 @@ export function OnboardingWizard({
                   <div className="flex flex-col gap-2">
                     <Button
                       type="submit"
-                      className="h-[38px] w-full"
+                      className="w-full"
                       disabled={isPending}
                     >
                       Continue
@@ -255,7 +255,7 @@ function ProfileStep({
             )}
           />
         </FieldGroup>
-        <Button type="submit" className="h-[38px] w-full" disabled={!isFilled}>
+        <Button type="submit" className="w-full" disabled={!isFilled}>
           Continue
         </Button>
       </StepLayout>
