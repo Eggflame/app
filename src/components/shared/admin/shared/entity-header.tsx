@@ -24,10 +24,10 @@ export function EntityHeader({
   actions?: ReactNode;
 }) {
   return (
-    <div className="flex items-center gap-4">
-      <div className="min-w-0 flex-1">
+    <div className="flex flex-wrap items-center gap-4">
+      <div className="min-w-56 flex-1">
         <div className="flex items-center gap-2">
-          <PageTitle className="truncate">
+          <PageTitle className="truncate" title={name}>
             {nameHref ? <TextLink href={nameHref}>{name}</TextLink> : name}
           </PageTitle>
           {titleAction}

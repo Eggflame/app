@@ -1,3 +1,5 @@
+import { createElement } from "react";
+import { renderToString } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { selectCellLabel } from "@/test/helpers";
 import { makeSettlementRow } from "./fixtures";
@@ -39,6 +41,45 @@ describe("createPayoutColumns", () => {
     );
     expect(selectCellLabel(select, { ...row, brief: "" })).toBe(
       "Select payout to Priya Raman",
+    );
+  });
+
+  it("shows the line item under the creator name", () => {
+    const columns = createPayoutColumns({
+      currency: "EUR",
+      selectable: false,
+      releaseLock: null,
+    });
+    const creator = columns.find((column) => column.id === "creator");
+    if (typeof creator?.cell !== "function") throw new Error("no creator cell");
+    const original = makeSettlementRow({
+      creatorName: "Priya Raman",
+      brief: "Reel",
+    });
+    const cell = creator.cell({ row: { original } } as never);
+
+    expect(renderToString(createElement("div", null, cell))).toContain("Reel");
+  });
+
+  it("sorts and names the row menu by creator and line item", () => {
+    const columns = createPayoutColumns({
+      currency: "EUR",
+      selectable: false,
+      releaseLock: null,
+    });
+    const creator = columns.find((column) => column.id === "creator");
+    const actions = columns.find((column) => column.id === "actions");
+    if (!creator || !("accessorFn" in creator)) throw new Error("no accessor");
+    if (typeof actions?.cell !== "function") throw new Error("no actions cell");
+    const original = makeSettlementRow({
+      creatorName: "Priya Raman",
+      brief: "Reel",
+    });
+    const menu = actions.cell({ row: { original } } as never);
+
+    expect(creator.accessorFn?.(original, 0)).toBe("Priya Raman Reel");
+    expect(renderToString(createElement("div", null, menu))).toContain(
+      'aria-label="Actions for Priya Raman: Reel, ',
     );
   });
 });
