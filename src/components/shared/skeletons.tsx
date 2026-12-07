@@ -27,10 +27,7 @@ export function TabsSkeleton({
 }) {
   return (
     <div className="border-b border-border">
-      <div
-        data-tabs
-        className="-mb-px inline-flex h-9 w-fit items-center gap-1 p-[3px]"
-      >
+      <div className="-mb-px inline-flex h-9 w-fit items-center gap-1 p-[3px]">
         {Object.entries(tabs).map(([name, tab], index) => (
           <span
             key={name}
@@ -129,7 +126,7 @@ export function EntityHeaderSkeleton({
           <TextSkeleton className="page-title" width="w-56 max-w-full" />
           {status && <Skeleton className="h-5 w-16 shrink-0 rounded-full" />}
         </div>
-        <TextSkeleton className="mt-1 text-small" width="w-56 max-w-full" />
+        <TextSkeleton className="mt-1 text-small" width="w-56" />
         {[...Array(phoneLines).keys()].map((line) => (
           <TextSkeleton
             key={line}
