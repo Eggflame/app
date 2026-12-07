@@ -166,7 +166,14 @@ describe("unapproveDeliverable", () => {
     const count = await unapproveDeliverable("d_1");
 
     expect(db.deliverable.updateMany).toHaveBeenCalledWith({
-      where: { id: "d_1", status: "approved" },
+      where: {
+        id: "d_1",
+        status: "approved",
+        OR: [
+          { releaseClaimedAt: null },
+          { releaseClaimedAt: { isSet: false } },
+        ],
+      },
       data: { status: "pending", approvedAt: null },
     });
     expect(count).toBe(1);

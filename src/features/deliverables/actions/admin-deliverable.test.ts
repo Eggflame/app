@@ -284,7 +284,14 @@ describe("adminUnapproveDeliverableAction", () => {
 
     expect(result?.data).toEqual({ deliverableId: "del_1", status: "pending" });
     expect(db.deliverable.updateMany).toHaveBeenCalledWith({
-      where: { id: "del_1", status: "approved" },
+      where: {
+        id: "del_1",
+        status: "approved",
+        OR: [
+          { releaseClaimedAt: null },
+          { releaseClaimedAt: { isSet: false } },
+        ],
+      },
       data: { status: "pending", approvedAt: null },
     });
     expect(reconcileCampaign).not.toHaveBeenCalled();
@@ -438,7 +445,15 @@ describe("Approve then Undo", () => {
       data: { status: "approved", approvedAt },
     });
     expect(db.deliverable.updateMany).toHaveBeenLastCalledWith({
-      where: { id: "del_1", status: "approved", approvedAt },
+      where: {
+        id: "del_1",
+        status: "approved",
+        approvedAt,
+        OR: [
+          { releaseClaimedAt: null },
+          { releaseClaimedAt: { isSet: false } },
+        ],
+      },
       data: { status: "pending", approvedAt: null },
     });
   });
