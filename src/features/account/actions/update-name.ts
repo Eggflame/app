@@ -5,9 +5,9 @@ import { headers } from "next/headers";
 import { accountNameSchema } from "@/features/account/schema";
 import { auth } from "@/lib/auth";
 import { logger } from "@/lib/logger";
-import { ActionError, organizationActionClient } from "@/lib/safe-action";
+import { ActionError, sessionActionClient } from "@/lib/safe-action";
 
-export const updateAccountNameAction = organizationActionClient
+export const updateAccountNameAction = sessionActionClient
   .inputSchema(accountNameSchema)
   .action(async ({ parsedInput }) => {
     try {
