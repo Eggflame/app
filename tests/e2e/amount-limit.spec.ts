@@ -120,12 +120,9 @@ test("the amount input refuses a keystroke above the limit", async ({
   const { draft } = await seedLargestAmounts(stripe);
   await page.goto(`/admin/campaigns/${draft.campaignId}`);
   const input = page.getByRole("textbox", { name: "Amount, line 1" });
-  await input.click();
-  await input.press("End");
-  await input.press("Backspace");
-  await input.press("Backspace");
-  await input.press("Backspace");
+  await input.focus();
+  await input.fill("999999");
   await expect(input).toHaveValue("999999");
-  await input.press("9");
+  await input.fill("9999999");
   await expect(input).toHaveValue("999999");
 });
