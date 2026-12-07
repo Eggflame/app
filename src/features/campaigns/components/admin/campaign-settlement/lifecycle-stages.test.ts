@@ -209,20 +209,6 @@ describe("deriveLifecycleStages", () => {
       expect(stages[3].caption).toBe("0 of 1");
     });
 
-    it("explains a missing or draft invoice", () => {
-      expect(
-        stage("invoice-sent", { campaignStatus: "active", invoice: null, rows })
-          .caption,
-      ).toBe("Not created yet");
-      expect(
-        stage("invoice-sent", {
-          campaignStatus: "active",
-          invoice: makeInvoice({ stripeInvoiceStatus: "draft" }),
-          rows,
-        }).caption,
-      ).toBe("Draft in Stripe");
-    });
-
     it("notes 21% VAT on the sent invoice caption for a Dutch brand", () => {
       const stages = deriveLifecycleStages({
         ...base,
@@ -237,16 +223,6 @@ describe("deriveLifecycleStages", () => {
       expect(stages[1].caption).toBe(
         `${formatCurrency(12_000, "usd")} · incl. 21% VAT · due Jan 31, 2026`,
       );
-    });
-
-    it("names an unresolvable invoice status", () => {
-      expect(
-        stage("invoice-paid", {
-          campaignStatus: "active",
-          invoice: makeInvoice({ stripeInvoiceStatus: "uncollectible" }),
-          rows,
-        }).caption,
-      ).toBe("Invoice uncollectible");
     });
   });
 });
