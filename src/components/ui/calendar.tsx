@@ -27,6 +27,7 @@ function Calendar({
   return (
     <DayPicker
       showOutsideDays
+      weekStartsOn={1}
       className={cn("group/calendar p-3 [--cell-size:--spacing(8)]", className)}
       classNames={{
         root: cn("w-fit", defaultClassNames.root),
