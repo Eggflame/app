@@ -40,7 +40,8 @@
     "script:reconcile-money": "tsx src/scripts/reconcile-money.ts",
     "script:create-payout-line-item-index": "tsx src/scripts/create-payout-line-item-index.ts",
     "script:find-duplicate-payout-transfers": "tsx src/scripts/find-duplicate-payout-transfers.ts",
-    "script:create-payout-transfer-index": "tsx src/scripts/create-payout-transfer-index.ts"
+    "script:create-payout-transfer-index": "tsx src/scripts/create-payout-transfer-index.ts",
+    "script:check-webhook-events": "tsx src/scripts/check-webhook-events.ts"
   },
   "dependencies": {
     "@ariakit/react": "^0.4.44",

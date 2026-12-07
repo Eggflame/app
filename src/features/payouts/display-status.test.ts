@@ -17,6 +17,7 @@ describe("payoutDisplayStatus", () => {
           stripeTransferId,
           invoiceStatus,
           deliverableStatus,
+          invoiceAdjusted: false,
           transferAmount: null,
           transferAmountReversed: null,
         }),
@@ -44,6 +45,7 @@ describe("payoutDisplayStatus", () => {
         expect(
           payoutDisplayStatus({
             ...released,
+            invoiceAdjusted: false,
             transferAmount,
             transferAmountReversed,
           }),

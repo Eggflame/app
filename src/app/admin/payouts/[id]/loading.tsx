@@ -13,7 +13,7 @@ export default function Loading() {
       <EntityHeaderSkeleton status />
       <div className="space-y-8">
         <SectionShell title="Payout" description="Line item">
-          <dl className="divide-y divide-border/60 text-sm">
+          <dl className="divide-y divide-border text-sm">
             <DetailRow label="Creator amount">
               <TextSkeleton className="justify-end text-sm" width="w-20" />
             </DetailRow>

@@ -39,7 +39,13 @@ export function SettlementRail({
       </RailStage>
       <RailStage
         state={stages.released.state}
-        label={stages.released.state === "done" ? "Released" : "Release"}
+        label={
+          stages.released.state === "done"
+            ? "Released"
+            : stages.released.state === "error"
+              ? "Reversed"
+              : "Release"
+        }
       >
         <ReleasedFact stage={stages.released} />
         <StageSlot>{slots.released}</StageSlot>
@@ -62,10 +68,12 @@ function StageSlot({ children }: { children?: ReactNode }) {
 }
 
 function ReleasedFact({ stage }: { stage: SettlementStages["released"] }) {
-  if (stage.state === "done") {
+  if (stage.state === "done" || stage.state === "error") {
     return (
       <>
-        <Fact>{stage.fact}</Fact>
+        <Fact tone={stage.state === "error" ? "destructive" : undefined}>
+          {stage.fact}
+        </Fact>
         {stage.transferUrl && (
           <RailLink href={stage.transferUrl}>Stripe transfer</RailLink>
         )}
