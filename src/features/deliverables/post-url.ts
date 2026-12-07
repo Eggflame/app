@@ -64,5 +64,8 @@ export function postLinkLabel(url: string): {
       : first?.startsWith("@") || second === "status"
         ? first
         : null;
-  return { platform, label: handle ? `${handle} · ${kind}` : kind };
+  return {
+    platform,
+    label: handle ? `${handle.replace(/^@/, "")} · ${kind}` : kind,
+  };
 }

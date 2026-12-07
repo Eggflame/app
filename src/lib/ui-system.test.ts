@@ -346,26 +346,6 @@ describe("contrast", () => {
     ).toEqual([]);
   });
 
-  it.each(Object.entries(themes))(
-    "keeps %s platform logo colours at 3:1 on every surface",
-    (_, theme) => {
-      expect(
-        below(
-          theme,
-          3,
-          surfaces.flatMap((surface) =>
-            Object.keys(theme)
-              .filter((name) => name.startsWith("logo-"))
-              .map((name) => [name, surface]),
-          ),
-        ),
-      ).toEqual([]);
-      expect(
-        Object.keys(theme).filter((name) => name.startsWith("logo-")),
-      ).toHaveLength(4);
-    },
-  );
-
   it("keeps dark chart colours at 3:1 on every dark surface", () => {
     expect(
       below(
@@ -484,42 +464,21 @@ describe("platform logos", () => {
     ).toEqual([]);
   });
 
-  it("gives each platform logo its own colour and leaves X and TikTok to the text colour", () => {
+  it("lets the theme colour every platform logo", () => {
     const icons = join(SRC, "components/shared/icons");
-    const fills = Object.fromEntries(
-      [
-        ...source("components/shared/platform-icon.tsx").matchAll(
-          /icons\/([\w-]+)\.svg/g,
-        ),
-      ].map(([, name]) => [
-        name,
-        readFileSync(join(icons, `${name}.svg`), "utf8").match(
-          /(?:fill|stroke|style)="[^"]*"/g,
-        ),
-      ]),
-    );
-    expect(fills).toEqual({
-      instagram: null,
-      linkedin: null,
-      substack: null,
-      tiktok: null,
-      x: null,
-      youtube: ['fill="#fff"'],
-    });
-    expect(
-      [
-        ...source("components/shared/platform-icon.tsx").matchAll(
-          /(\w+): "fill-logo-(\w+)"/g,
-        ),
-      ].map(([, platform, token]) => `${platform} ${token}`),
-    ).toEqual([
-      "youtube youtube",
-      "instagram instagram",
-      "substack substack",
-      "linkedin linkedin",
-    ]);
+    const logos = [
+      ...source("components/shared/platform-icon.tsx").matchAll(
+        /icons\/([\w-]+\.svg)/g,
+      ),
+    ].map(([, name]) => name);
+    expect(logos).toHaveLength(6);
+    for (const name of logos) {
+      expect(readFileSync(join(icons, name), "utf8")).not.toMatch(
+        /fill=|stroke=|style=/,
+      );
+    }
     expect(source("components/shared/platform-icon.tsx")).toContain(
-      '?? "fill-current"',
+      "fill-muted-foreground",
     );
   });
 });

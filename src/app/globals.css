@@ -28,10 +28,6 @@
   --color-chart-4: var(--chart-4);
   --color-chart-3: var(--chart-3);
   --color-chart-2: var(--chart-2);
-  --color-logo-youtube: var(--logo-youtube);
-  --color-logo-instagram: var(--logo-instagram);
-  --color-logo-substack: var(--logo-substack);
-  --color-logo-linkedin: var(--logo-linkedin);
   --color-chart-1: var(--chart-1);
   --color-ring: var(--ring);
   --color-input: var(--input);
@@ -128,10 +124,6 @@
   --chart-series-6: oklch(0.74 0.13 15);
   --chart-series-7: oklch(0.5 0.1 135);
   --chart-series-8: oklch(0.62 0.13 75);
-  --logo-youtube: oklch(0.628 0.258 29.23);
-  --logo-instagram: oklch(0.639 0.256 9.6);
-  --logo-substack: oklch(0.66 0.2 42.16);
-  --logo-linkedin: oklch(0.516 0.163 254.73);
   --radius: 0.5rem;
   --control-height: 2rem;
   --control-height-sm: 1.75rem;
@@ -218,7 +210,6 @@
   --chart-series-6: oklch(0.72 0.1 5);
   --chart-series-7: oklch(0.86 0.1 150);
   --chart-series-8: oklch(0.6 0.1 70);
-  --logo-substack: oklch(0.698 0.201 42.16);
   --sidebar: oklch(0.135 0.003 60);
   --sidebar-foreground: oklch(0.89 0.003 90);
   --sidebar-primary: oklch(0.585 0.2 36.18);

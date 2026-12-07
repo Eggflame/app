@@ -87,7 +87,7 @@ describe("postLinkLabel", () => {
     [
       "https://www.tiktok.com/@priyaraman/video/1",
       "tiktok",
-      "@priyaraman · TikTok video",
+      "priyaraman · TikTok video",
     ],
     ["https://x.com/priyaraman/status/1", "twitter", "priyaraman · X post"],
     ["https://twitter.com/i", "twitter", "X post"],

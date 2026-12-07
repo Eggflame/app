@@ -189,7 +189,7 @@ export function channelDisplayHandle(
   platform: ChannelPlatform,
   handle: string,
 ): string {
-  return parseChannelHandleInput(platform, handle).handle;
+  return parseChannelHandleInput(platform, handle).handle.replace(/^@/, "");
 }
 
 /**

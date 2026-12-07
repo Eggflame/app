@@ -111,19 +111,23 @@ export function PublicationRow({
         href={current.url}
         target="_blank"
         rel="noreferrer"
-        className="flex w-fit max-w-full items-center gap-1.5 text-sm font-medium text-link"
+        className="flex w-fit max-w-full items-center gap-1 text-sm font-medium text-link"
       >
         {post.platform && <PlatformIcon platform={post.platform} size={14} />}
         <span className="min-w-0 truncate">{post.label}</span>
         <ArrowUpRight className="size-3.5 shrink-0 text-muted-foreground" />
       </a>
-      <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-small text-muted-foreground">
+      <div className="mt-1 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-small text-muted-foreground">
         {channel && (
-          <ChannelHandleLink
-            platform={channel.platform}
-            handle={channel.handle}
-            url={channel.url}
-          />
+          <>
+            <ChannelHandleLink
+              platform={channel.platform}
+              handle={channel.handle}
+              url={channel.url}
+              logo={post.platform !== channel.platform}
+            />
+            <span aria-hidden>·</span>
+          </>
         )}
         <span className="shrink-0">
           Published {formatDate(current.publishedAt)}
