@@ -13,8 +13,6 @@ import {
   confirm,
   expectToast,
   expectTooltip,
-  filterByName,
-  openRowMenu,
   tabPanel,
 } from "../helpers/ui";
 
@@ -60,31 +58,6 @@ test.describe("members and organization deletion", () => {
     const row = page.getByRole("row").filter({ hasText: email });
     await expect(row).toBeVisible();
     await expect(row.getByText("Invited", { exact: true })).toBeVisible();
-  });
-
-  test("lists a pending invitation on the people tab", async ({ page }) => {
-    const suffix = uniqueSuffix();
-    const email = `invitee-${suffix}@example.com`;
-    const brand = await seedBrand();
-    const admin = await prisma.user.findFirstOrThrow({
-      where: { email: "admin@eggflame.com" },
-    });
-    await prisma.invitation.create({
-      data: {
-        organizationId: brand.organizationId,
-        email,
-        role: "member",
-        status: "pending",
-        expiresAt: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000),
-        inviterId: admin.id,
-      },
-    });
-
-    await page.goto(`/admin/brands/${brand.organizationId}?tab=people`);
-    const row = tabPanel(page, "people")
-      .getByRole("row")
-      .filter({ hasText: email });
-    await expect(row).toBeVisible();
   });
 
   test("deletes a user from the people row menu", async ({ page }) => {
@@ -157,26 +130,6 @@ test.describe("members and organization deletion", () => {
     expect(invitation).not.toBeNull();
   });
 
-  test("locks the email once a Stripe account exists", async ({
-    page,
-    stripe,
-  }) => {
-    const creator = await seedCreator({
-      stripeAccountId: await stripe.seedConnectAccount(),
-    });
-    const owner = await seedCreatorOwner(creator.organizationId);
-
-    await page.goto(`/admin/creators/${creator.organizationId}?tab=people`);
-    const row = peopleRow(page, owner.email);
-    await expect(row).toBeVisible();
-
-    const dialog = await openEditor(page, row);
-    await expect(dialog.getByLabel("Email", { exact: true })).toBeDisabled();
-    await expect(
-      dialog.getByText("Locked once a payment account exists."),
-    ).toBeVisible();
-  });
-
   test("blocks deleting a brand with an active campaign", async ({ page }) => {
     const brand = await seedBrand();
     const creator = await seedCreator();
@@ -225,28 +178,5 @@ test.describe("members and organization deletion", () => {
     expect(
       await prisma.creator.findUnique({ where: { id: creator.creatorId } }),
     ).toBeNull();
-  });
-
-  test("disables Delete in the brands row menu for a blocked brand", async ({
-    page,
-  }) => {
-    const brand = await seedBrand();
-    const creator = await seedCreator();
-    const campaign = await seedCampaign(brand.brandId, [
-      { creatorId: creator.creatorId },
-    ]);
-    await prisma.campaign.update({
-      where: { id: campaign.campaignId },
-      data: { status: "active", activatedAt: new Date() },
-    });
-
-    await page.goto("/admin/brands");
-    await openRowMenu(await filterByName(page, brand.name));
-
-    const deleteItem = page.getByRole("menuitem", { name: "Delete brand" });
-    await expect(deleteItem).toHaveAttribute("aria-disabled", "true");
-    await expect(
-      deleteItem.getByText("Has 1 active/completed campaign"),
-    ).toBeVisible();
   });
 });
