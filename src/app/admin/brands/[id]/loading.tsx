@@ -34,7 +34,7 @@ export default function Loading() {
               label="Currency"
               description="Locked by the first finalized invoice."
             />
-            <FieldSkeleton label="Payment terms (days)" />
+            <FieldSkeleton label="Payment terms (days)" control="max-w-32" />
           </div>
         </SectionShell>
       </div>

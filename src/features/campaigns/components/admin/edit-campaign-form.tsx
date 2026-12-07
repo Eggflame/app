@@ -323,6 +323,7 @@ export function EditCampaignForm({
                       id="referenceId"
                       value={field.value || ""}
                       placeholder="e.g. PO-2024-001"
+                      className="max-w-sm"
                     />
                     <FieldError errors={[fieldState.error]} />
                   </Field>

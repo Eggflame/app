@@ -64,7 +64,7 @@ export function LinkTransferForm({
             <FieldLabel htmlFor="link-transfer-id">
               Link a transfer made in the Stripe dashboard
             </FieldLabel>
-            <div className="flex gap-2">
+            <div className="flex max-w-md gap-2">
               <Input
                 {...field}
                 id="link-transfer-id"
