@@ -17,12 +17,6 @@ export function getFilterOperators(filterVariant: FilterVariant) {
   return operatorMap[filterVariant] ?? dataTableConfig.textOperators;
 }
 
-export function getDefaultFilterOperator(filterVariant: FilterVariant) {
-  const operators = getFilterOperators(filterVariant);
-
-  return operators[0]?.value ?? (filterVariant === "text" ? "iLike" : "eq");
-}
-
 function normalizeFilterValue(value: unknown): string | string[] {
   return Array.isArray(value) ? [...value].sort() : (value as string);
 }

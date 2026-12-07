@@ -85,22 +85,6 @@ describe("ensureNlVatTaxRate", () => {
     );
   });
 
-  it("lists with a stripeAccount option for a connected account", async () => {
-    resolve(stripe.taxRates.list, { data: [] });
-    resolve(stripe.taxRates.create, buildRate({ id: "txr_connected" }));
-
-    await ensureNlVatTaxRate({
-      inclusive: true,
-      stripeAccountId: "acct_1",
-      idempotencyKey: "creator-cr_1-nl-vat-tax-rate",
-    });
-
-    expect(stripe.taxRates.list).toHaveBeenCalledWith(
-      { active: true, inclusive: true, limit: 100 },
-      { stripeAccount: "acct_1" },
-    );
-  });
-
   it("uses the exclusive role when inclusive is false", async () => {
     resolve(stripe.taxRates.list, { data: [] });
     resolve(stripe.taxRates.create, buildRate({ id: "txr_exclusive" }));

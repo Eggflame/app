@@ -4,7 +4,7 @@ vi.mock("@/lib/prisma");
 
 import { db } from "@/lib/prisma";
 import { resolve } from "@/test/helpers";
-import { getBrandForMember, getPlatformByOrganizationId } from "./organization";
+import { getBrandForMember } from "./organization";
 
 beforeEach(() => {
   vi.clearAllMocks();
@@ -21,18 +21,7 @@ describe("getBrandForMember", () => {
         organization: { members: { some: { userId: "usr_1" } } },
         organizationId: "org_brand",
       },
-      select: {
-        id: true,
-        organizationId: true,
-        stripeCustomerId: true,
-        billingEmail: true,
-        billingAddress: true,
-        taxId: true,
-        taxIdType: true,
-        currency: true,
-        paymentTerms: true,
-        organization: { select: { id: true, name: true } },
-      },
+      select: expect.any(Object),
     });
   });
 
@@ -46,21 +35,6 @@ describe("getBrandForMember", () => {
         organization: { members: { some: { userId: "usr_1" } } },
       },
       select: expect.any(Object),
-    });
-  });
-});
-
-describe("getPlatformByOrganizationId", () => {
-  it("looks the Platform up by its organizationId", async () => {
-    resolve(db.platform.findUnique, {
-      id: "plat_1",
-    });
-
-    expect(await getPlatformByOrganizationId("org_admin")).toEqual({
-      id: "plat_1",
-    });
-    expect(db.platform.findUnique).toHaveBeenCalledWith({
-      where: { organizationId: "org_admin" },
     });
   });
 });

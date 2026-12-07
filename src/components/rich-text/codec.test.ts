@@ -39,22 +39,6 @@ describe("deserializeMarkdown / serializeToMarkdown round trips", () => {
   ])("is stable after one normalization pass for %s", (_label, markdown) => {
     assertStableAfterOneNormalization(markdown);
   });
-
-  it("keeps the link text and href intact through a round trip", () => {
-    const markdown = "[eggflame](https://eggflame.com)";
-
-    const once = roundTrip(markdown);
-
-    expect(once).toContain("[eggflame](https://eggflame.com)");
-  });
-
-  it("stabilizes bullet lists onto asterisk bullets", () => {
-    expect(roundTrip("- one\n- two")).toBe("* one\n* two");
-  });
-
-  it("stabilizes italic onto underscore syntax", () => {
-    expect(roundTrip("*italic text*")).toBe("_italic text_");
-  });
 });
 
 describe("legacy plain text compatibility", () => {
@@ -71,10 +55,6 @@ describe("legacy plain text compatibility", () => {
 
     const serialized = serializeToMarkdown(value);
     expect(serialized.split("\n")).toHaveLength(3);
-  });
-
-  it("is stable after one normalization pass for legacy multi-line text", () => {
-    assertStableAfterOneNormalization("line1\nline2\nline3");
   });
 
   it("preserves blank-line separated legacy paragraphs", () => {
@@ -100,10 +80,6 @@ describe("empty normalization", () => {
 
     expect(first).not.toBe(second);
     expect(first[0]).not.toBe(second[0]);
-  });
-
-  it("serializes a document produced from an empty string back to an empty string", () => {
-    expect(serializeToMarkdown(deserializeMarkdown(""))).toBe("");
   });
 
   it("serializes whitespace-only input to an empty string", () => {

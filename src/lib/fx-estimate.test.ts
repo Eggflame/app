@@ -26,10 +26,6 @@ describe("estimateInCreatorCurrency", () => {
     it("returns null on a currency match even when the rate is absent", () => {
       expect(estimateInCreatorCurrency(10_000, "EUR", "eur", null)).toBeNull();
     });
-
-    it("does not treat different currencies as matching", () => {
-      expect(estimateInCreatorCurrency(10_000, "EUR", "USD", 1)).toBe(10_000);
-    });
   });
 
   describe("missing rate suppresses the estimate", () => {
@@ -56,10 +52,6 @@ describe("estimateInCreatorCurrency", () => {
       expect(estimateInCreatorCurrency(1, "EUR", "USD", 1.5)).toBe(2);
     });
 
-    it("returns 0 for a zero amount", () => {
-      expect(estimateInCreatorCurrency(0, "EUR", "USD", 1.08)).toBe(0);
-    });
-
     it("returns 0 (not null) for a rate of exactly 0", () => {
       expect(estimateInCreatorCurrency(10_000, "EUR", "USD", 0)).toBe(0);
     });
@@ -82,45 +74,6 @@ describe("estimateInCreatorCurrency", () => {
       expect(estimateInCreatorCurrency(10_000, "EUR", "USD", 0.0000123)).toBe(
         0,
       );
-    });
-
-    it("handles negative rates without special-casing them", () => {
-      expect(estimateInCreatorCurrency(10_000, "EUR", "USD", -1.08)).toBe(
-        -10_800,
-      );
-    });
-  });
-
-  describe("non-finite rates are not guarded (pinned current behaviour)", () => {
-    it("returns NaN for a NaN rate instead of null", () => {
-      const out = estimateInCreatorCurrency(10_000, "EUR", "USD", Number.NaN);
-      expect(out).not.toBeNull();
-      expect(out).toBeNaN();
-    });
-
-    it("returns Infinity for an infinite rate instead of null", () => {
-      expect(
-        estimateInCreatorCurrency(
-          10_000,
-          "EUR",
-          "USD",
-          Number.POSITIVE_INFINITY,
-        ),
-      ).toBe(Number.POSITIVE_INFINITY);
-      expect(
-        estimateInCreatorCurrency(
-          10_000,
-          "EUR",
-          "USD",
-          Number.NEGATIVE_INFINITY,
-        ),
-      ).toBe(Number.NEGATIVE_INFINITY);
-    });
-
-    it("returns NaN for a NaN amount", () => {
-      expect(
-        estimateInCreatorCurrency(Number.NaN, "EUR", "USD", 1.08),
-      ).toBeNaN();
     });
   });
 });

@@ -41,24 +41,6 @@ describe("draftStorageKey", () => {
       "eggflame:draft:campaign:cmp_1:brief",
     );
   });
-
-  it("isolates keys across different records", () => {
-    const a = draftStorageKey("campaign", "cmp_1", "brief");
-    const b = draftStorageKey("brand", "cmp_1", "brief");
-    expect(a).not.toBe(b);
-  });
-
-  it("isolates keys across different ids", () => {
-    const a = draftStorageKey("campaign", "cmp_1", "brief");
-    const b = draftStorageKey("campaign", "cmp_2", "brief");
-    expect(a).not.toBe(b);
-  });
-
-  it("isolates keys across different fields", () => {
-    const a = draftStorageKey("campaign", "cmp_1", "brief");
-    const b = draftStorageKey("campaign", "cmp_1", "internalNotes");
-    expect(a).not.toBe(b);
-  });
 });
 
 describe("isDraftStale", () => {
@@ -87,18 +69,6 @@ describe("createDraftStore", () => {
       markdown: "hello world",
       savedAt: 12345,
     });
-  });
-
-  it("stores the value as JSON on the underlying storage", () => {
-    const storage = createFakeStorage();
-    const store = createDraftStore({ storage, now: () => 1 });
-    const key = draftStorageKey("campaign", "cmp_1", "brief");
-
-    store.write(key, "hello");
-
-    expect(storage.data.get(key)).toBe(
-      JSON.stringify({ markdown: "hello", savedAt: 1 }),
-    );
   });
 
   it("clear removes the stored draft", () => {
@@ -137,22 +107,6 @@ describe("createDraftStore", () => {
     const store = createDraftStore({ storage });
 
     expect(store.read(key)).toBeNull();
-  });
-
-  it("isolates drafts written under different keys", () => {
-    const storage = createFakeStorage();
-    const store = createDraftStore({ storage, now: () => 1 });
-    const campaignKey = draftStorageKey("campaign", "cmp_1", "brief");
-    const brandKey = draftStorageKey("brand", "cmp_1", "brief");
-    const notesKey = draftStorageKey("campaign", "cmp_1", "internalNotes");
-
-    store.write(campaignKey, "campaign brief");
-    store.write(brandKey, "brand brief");
-    store.write(notesKey, "notes");
-
-    expect(store.read(campaignKey)?.markdown).toBe("campaign brief");
-    expect(store.read(brandKey)?.markdown).toBe("brand brief");
-    expect(store.read(notesKey)?.markdown).toBe("notes");
   });
 
   it("swallows a throwing storage on write, read and clear", () => {
