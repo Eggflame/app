@@ -33,9 +33,9 @@ Two endpoints, two signing secrets. Both verify `stripe-signature`; a verified e
 
 ### Platform endpoint
 
-`POST /api/stripe/webhook` (`src/app/api/stripe/webhook/route.ts`), verified with `STRIPE_PLATFORM_WEBHOOK_SECRET`. Subscribed to seven `invoice.*` event types, plus `balance.available`, `transfer.created`, `transfer.updated`, `transfer.reversed`, `charge.refunded`, `credit_note.created`, `credit_note.voided`, `customer.updated`, `customer.tax_id.*`.
+`POST /api/stripe/webhook` (`src/app/api/stripe/webhook/route.ts`), verified with `STRIPE_PLATFORM_WEBHOOK_SECRET`. The events to enable on each endpoint are in `src/config/stripe-webhook-events.ts`. `pnpm script:check-webhook-events` compares them with the Stripe account.
 
-Stripe is the source of truth for a brand invoice: the `Invoice.stripeInvoice*` columns are a cache of Stripe's object, never an independent state machine. Six of the seven events re-fetch the invoice from Stripe (`stripe.invoices.retrieve`, not the event payload) and write the fresh values onto the matching row via `syncInvoiceFromStripe`; re-fetching rather than trusting the payload means an out-of-order or replayed event still converges on whatever Stripe currently says.
+Stripe is the source of truth for a brand invoice: the `Invoice.stripeInvoice*` columns are a cache of Stripe's object, never an independent state machine. Six of the seven `invoice.*` events re-fetch the invoice from Stripe (`stripe.invoices.retrieve`, not the event payload) and write the fresh values onto the matching row via `syncInvoiceFromStripe`; re-fetching rather than trusting the payload means an out-of-order or replayed event still converges on whatever Stripe currently says.
 
 | Event | What it does |
 | --- | --- |
@@ -50,7 +50,7 @@ Stripe is the source of truth for a brand invoice: the `Invoice.stripeInvoice*` 
 | `credit_note.created`, `credit_note.voided` | Re-reads the credit note's invoice and stores `Invoice.amountCredited` (pre plus post payment credit notes, cents). Notifies admins when the stored amount rises. |
 | `transfer.reversed` | Re-reads the transfer and stores `Payout.transferAmountReversed` (`amount_reversed`) and `Payout.transferReversedAt` (first non-zero reversal, kept). Notifies admins when the stored amount rises. The payout keeps its transfer id. |
 
-The three refund, credit note and reversal handlers write absolute values read from Stripe, never deltas from the payload, and notify only when the stored value changes, so redelivery and out-of-order delivery change nothing. An invoice or transfer that is not ours is acknowledged `200` and logged at info. `charge.refunded`, `credit_note.*` and `transfer.reversed` must be enabled on the platform endpoint in the Stripe dashboard.
+The three refund, credit note and reversal handlers write absolute values read from Stripe, never deltas from the payload, and notify only when the stored value changes, so redelivery and out-of-order delivery change nothing. An invoice or transfer that is not ours is acknowledged `200` and logged at info.
 
 `balance.available` fires when Stripe moves funds from pending to available on the platform balance. The event carries no invoice reference, so `handleBalanceAvailable` sweeps every campaign holding an unreleased auto-mode payout on a paid invoice, with no `fundsAvailableAt` filter, and runs `reconcileCampaign` for each; this is what releases a payout that was previously deferred for `balance_insufficient` once the balance covers it. A redelivered event is a no-op because released payouts already carry a `stripeTransferId`.
 
@@ -64,7 +64,7 @@ The admin void action calls `syncInvoiceFromStripe` before checking status, so a
 
 **The `events_from` gotcha:** the destination must be created with `events_from: "@self"` (the platform account), not `@accounts`. For platform-controlled v2 accounts, capability/identity/requirements changes fire in the platform's own event context (`context` is `null`), so an `@accounts`-only destination silently receives nothing but the manual ping. `events_from` is immutable, so a destination created with the wrong value must be recreated from scratch, rotating its signing secret.
 
-Subscribed event types, all carrying the account as `related_object` and routed to the same account-refetch-and-rederive handler:
+Why each event is subscribed. All carry the account as `related_object` and route to the same account-refetch-and-rederive handler:
 
 | Event | Why subscribed |
 | --- | --- |

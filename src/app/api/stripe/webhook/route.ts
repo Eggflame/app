@@ -1,4 +1,5 @@
 import type Stripe from "stripe";
+import type { PLATFORM_WEBHOOK_EVENTS } from "@/config/stripe-webhook-events";
 import {
   handleBrandCustomerTaxIdChanged,
   handleBrandCustomerUpdated,
@@ -18,7 +19,10 @@ import {
   handleTransferReversed,
   handleTransferUpdate,
 } from "@/features/payouts/webhooks";
-import { handleStripeWebhook } from "@/lib/stripe-webhook";
+import {
+  handleStripeWebhook,
+  type StripeWebhookHandler,
+} from "@/lib/stripe-webhook";
 
 /**
  * Platform-account Stripe webhook.
@@ -65,6 +69,9 @@ export async function POST(req: Request) {
         handleBrandCustomerTaxIdChanged(event.data.object as Stripe.TaxId),
       "customer.tax_id.deleted": (event) =>
         handleBrandCustomerTaxIdChanged(event.data.object as Stripe.TaxId),
-    },
+    } satisfies Record<
+      (typeof PLATFORM_WEBHOOK_EVENTS)[number],
+      StripeWebhookHandler
+    >,
   });
 }
