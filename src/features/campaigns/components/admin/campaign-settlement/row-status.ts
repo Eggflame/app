@@ -2,7 +2,9 @@ import { statusLabel } from "@/components/shared/status-registry";
 import { isPayoutReleased } from "@/features/payouts/transfer-state";
 import type { SettlementRow } from "./types";
 
-export function isRowPayoutReleased(row: SettlementRow): boolean {
+export function isRowPayoutReleased(
+  row: Pick<SettlementRow, "payout">,
+): boolean {
   return (
     row.payout != null &&
     isPayoutReleased({

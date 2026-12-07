@@ -124,7 +124,7 @@ function buildPayoutsRow({
     meta: shortfall
       ? `${countMeta}. Stripe balance is ${available}, ${short} short.`
       : countMeta,
-    href: "/admin/payouts?payoutStatus=pending,awaiting_sign_off,blocked",
+    href: "/admin/payouts?payoutStatus=pending",
     icon: Banknote,
     tone: shortfall ? "warning" : "neutral",
   };

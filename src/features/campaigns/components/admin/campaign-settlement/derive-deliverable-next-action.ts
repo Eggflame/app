@@ -3,6 +3,7 @@ import { INVOICE_ADJUSTED_REASON } from "@/features/payouts/eligibility";
 import { formatDate } from "@/lib/format";
 import { willAutoRelease } from "./derive-row-action";
 import type { Tone } from "./rail-card";
+import { isRowPayoutReleased } from "./row-status";
 import type { SettlementRow } from "./types";
 
 export type DeliverableCta = "approve" | "release" | "retry";
@@ -69,6 +70,17 @@ export function deriveDeliverableNextAction(
     amountLabel: string;
   },
 ): DeliverableNextAction {
+  if (row.payout?.transferId && !isRowPayoutReleased(row)) {
+    return {
+      tone: "error",
+      eyebrow: "Reversed",
+      title: "Payout reversed",
+      description:
+        "Stripe reversed the transfer. Pay the creator again outside the app.",
+      cta: null,
+      step: null,
+    };
+  }
   if (row.payout?.selfBilling === "failed") {
     return {
       tone: "error",
