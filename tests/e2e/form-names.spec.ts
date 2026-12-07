@@ -3,10 +3,7 @@ import { expect, test } from "../fixtures";
 import { seedBrand, seedCampaign } from "../helpers/seed";
 import { selectComboboxOption } from "../helpers/ui";
 
-type Control = [
-  role: "textbox" | "combobox" | "spinbutton" | "button",
-  name: string,
-];
+type Control = [role: "textbox" | "combobox" | "spinbutton", name: string];
 
 async function expectNamed(page: Page, controls: Control[]): Promise<void> {
   const main = page.getByRole("main");
@@ -81,7 +78,7 @@ test.describe("form controls are named by their labels", () => {
       ["combobox", "Brand"],
       ["textbox", "Campaign name"],
       ["textbox", "Reference ID"],
-      ["button", "Target go-live date"],
+      ["textbox", "Target go-live date"],
     ]);
   });
 });

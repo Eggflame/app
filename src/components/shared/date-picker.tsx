@@ -1,22 +1,24 @@
 "use client";
 
-import { format, isValid, parseISO } from "date-fns";
+import { isValid, parseISO } from "date-fns";
 import { CalendarIcon, XIcon } from "lucide-react";
-import { type FocusEvent, useRef, useState } from "react";
-import { Button } from "@/components/ui/button";
+import { type FocusEvent, type KeyboardEvent, useRef, useState } from "react";
 import { Calendar } from "@/components/ui/calendar";
 import {
+  InputGroup,
+  InputGroupAddon,
+  InputGroupButton,
+  InputGroupInput,
+} from "@/components/ui/input-group";
+import {
   Popover,
+  PopoverAnchor,
   PopoverContent,
   PopoverTrigger,
 } from "@/components/ui/popover";
 import { useClientLocale } from "@/hooks/use-client-locale";
 import { formatDate } from "@/lib/format";
-import { cn } from "@/lib/utils";
-
-export function toDateValue(date: Date): string {
-  return format(date, "yyyy-MM-dd");
-}
+import { parseTypedDate, toDateValue } from "./date-text";
 
 interface DatePickerProps {
   id: string;
@@ -30,7 +32,7 @@ interface DatePickerProps {
   "aria-invalid"?: boolean;
 }
 
-/** The one date field: a 32 px trigger that opens the themed calendar. */
+/** The one date field: a text input with a calendar button that opens the themed calendar. */
 export function DatePicker({
   id,
   value,
@@ -42,12 +44,48 @@ export function DatePicker({
   "aria-invalid": ariaInvalid,
 }: DatePickerProps) {
   const [open, setOpen] = useState(false);
-  const triggerRef = useRef<HTMLButtonElement>(null);
+  const [draft, setDraft] = useState<string | null>(null);
+  const [unreadable, setUnreadable] = useState(false);
+  const inputRef = useRef<HTMLInputElement>(null);
   const contentRef = useRef<HTMLDivElement>(null);
   const locale = useClientLocale();
   const parsed = parseISO(value);
   const date = isValid(parsed) ? parsed : undefined;
   const showClear = clearable && value !== "";
+
+  function set(next: string) {
+    setDraft(null);
+    setUnreadable(false);
+    onChange(next);
+  }
+
+  function commitDraft(): boolean {
+    if (draft === null) return true;
+    const typed = parseTypedDate(draft, locale);
+    if (typed === null) {
+      setUnreadable(true);
+      return false;
+    }
+    if (typed === "" && !clearable) {
+      setDraft(null);
+      setUnreadable(false);
+    } else {
+      set(typed);
+    }
+    return true;
+  }
+
+  function handleKeyDown(event: KeyboardEvent<HTMLInputElement>) {
+    if (event.key === "ArrowDown") {
+      event.preventDefault();
+      commitDraft();
+      setOpen(true);
+    }
+    if (event.key === "Enter" && draft !== null) {
+      event.preventDefault();
+      commitDraft();
+    }
+  }
 
   function handleBlur(event: FocusEvent<HTMLDivElement>) {
     const next = event.relatedTarget;
@@ -58,69 +96,65 @@ export function DatePicker({
 
   return (
     // biome-ignore lint/a11y/noStaticElementInteractions: the wrapper only listens for focus leaving its controls, the portalled calendar included
-    <div
-      data-slot="date-picker"
-      className={cn("relative", className)}
-      onBlur={handleBlur}
-    >
+    <div data-slot="date-picker" className={className} onBlur={handleBlur}>
       <Popover open={open} onOpenChange={setOpen}>
-        <PopoverTrigger asChild>
-          <button
-            ref={triggerRef}
-            type="button"
-            id={id}
-            aria-describedby={`${id}-value`}
-            aria-invalid={ariaInvalid}
-            className={cn(
-              "flex h-(--control-height) w-full items-center gap-2 rounded-md border border-input bg-transparent px-2.5 text-left text-base shadow-xs outline-none transition-[color,box-shadow] md:text-sm dark:bg-input/11",
-              "focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/50",
-              "aria-invalid:border-destructive aria-invalid:ring-[3px] aria-invalid:ring-destructive-tint",
-              showClear && "pr-8",
-            )}
-          >
-            <CalendarIcon
-              aria-hidden="true"
-              className="size-4 shrink-0 text-muted-foreground"
+        <PopoverAnchor asChild>
+          <InputGroup className="has-[[data-slot=input-group-control]:focus-visible]:ring-2">
+            <InputGroupInput
+              ref={inputRef}
+              id={id}
+              type="text"
+              autoComplete="off"
+              placeholder={placeholder}
+              aria-invalid={ariaInvalid || unreadable || undefined}
+              className="tabular-nums"
+              value={draft ?? (date ? formatDate(date, { locale }) : "")}
+              onChange={(event) => setDraft(event.target.value)}
+              onBlur={commitDraft}
+              onKeyDown={handleKeyDown}
             />
-            <span
-              id={`${id}-value`}
-              className={cn(
-                "truncate tabular-nums",
-                !date && "text-muted-foreground",
-              )}
-            >
-              {date ? formatDate(date, { locale }) : placeholder}
-            </span>
-          </button>
-        </PopoverTrigger>
-        <PopoverContent ref={contentRef} align="start" className="w-auto p-0">
+            <InputGroupAddon align="inline-end" className="gap-0.5">
+              {showClear ? (
+                <InputGroupButton
+                  size="icon-xs"
+                  aria-label="Clear date"
+                  onClick={() => {
+                    inputRef.current?.focus();
+                    set("");
+                  }}
+                >
+                  <XIcon aria-hidden="true" />
+                </InputGroupButton>
+              ) : null}
+              <PopoverTrigger asChild>
+                <InputGroupButton size="icon-xs" aria-label="Open calendar">
+                  <CalendarIcon aria-hidden="true" />
+                </InputGroupButton>
+              </PopoverTrigger>
+            </InputGroupAddon>
+          </InputGroup>
+        </PopoverAnchor>
+        <PopoverContent
+          ref={contentRef}
+          align="start"
+          className="w-auto p-0"
+          onCloseAutoFocus={(event) => {
+            event.preventDefault();
+            inputRef.current?.focus();
+          }}
+        >
           <Calendar
             mode="single"
             autoFocus
             selected={date}
             defaultMonth={date}
             onSelect={(selected) => {
-              if (selected) onChange(toDateValue(selected));
+              if (selected) set(toDateValue(selected));
               setOpen(false);
             }}
           />
         </PopoverContent>
       </Popover>
-      {showClear ? (
-        <Button
-          type="button"
-          variant="ghost"
-          size="icon-xs"
-          aria-label="Clear date"
-          className="absolute top-1/2 right-1 -translate-y-1/2 text-muted-foreground"
-          onClick={() => {
-            triggerRef.current?.focus();
-            onChange("");
-          }}
-        >
-          <XIcon aria-hidden="true" />
-        </Button>
-      ) : null}
     </div>
   );
 }

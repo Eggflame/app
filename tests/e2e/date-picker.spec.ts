@@ -31,35 +31,38 @@ test.describe("date picker", () => {
       `/admin/campaigns/${scenario.campaign.campaignId}/deliverables/${deliverable.id}`,
     );
     const main = page.getByRole("main");
-    const trigger = main.getByRole("button", { name: "Deadline", exact: true });
+    const input = main.getByRole("textbox", { name: "Deadline", exact: true });
     const save = page.getByRole("button", { name: "Save changes" });
-    await expect(trigger).toHaveText("Pick a date");
-    const width = async () => (await trigger.boundingBox())?.width;
+    await expect(input).toHaveValue("");
+    await expect(input).toHaveAttribute("placeholder", "Pick a date");
+    const field = main.locator('[data-slot="date-picker"]');
+    const width = async () => (await field.boundingBox())?.width;
     const emptyWidth = await width();
 
-    await trigger.focus();
-    await page.keyboard.press("Enter");
+    await input.focus();
+    await page.keyboard.press("ArrowDown");
     const calendar = page.getByRole("dialog").getByRole("grid");
     await expect(calendar).toBeVisible();
     await expect(calendar).toHaveAccessibleName(/\w+ \d{4}/);
     await page.keyboard.press("Escape");
     await expect(calendar).toBeHidden();
-    await expect(trigger).toBeFocused();
+    await expect(input).toBeFocused();
 
     const tomorrow = new Date();
     tomorrow.setDate(tomorrow.getDate() + 1);
-    await page.keyboard.press("Enter");
+    await page.keyboard.press("ArrowDown");
     await expect(calendar).toBeVisible();
     await page.keyboard.press("ArrowRight");
     await page.keyboard.press("Enter");
     await expect(calendar).toBeHidden();
-    await expect(trigger).toHaveText(
+    await expect(input).toHaveValue(
       new Intl.DateTimeFormat("en-US", {
         month: "short",
         day: "numeric",
         year: "numeric",
       }).format(tomorrow),
     );
+    await expect(input).toBeFocused();
     expect(await width()).toBe(emptyWidth);
 
     await clickAndAwaitServerAction(page, save);
@@ -67,17 +70,71 @@ test.describe("date picker", () => {
       `${dateInputValue(tomorrow)}T00:00:00.000Z`,
     );
 
-    await trigger.focus();
+    await input.focus();
     await page.keyboard.press("Tab");
     await expect(
       main.getByRole("button", { name: "Clear date" }),
     ).toBeFocused();
     await page.keyboard.press("Enter");
-    await expect(trigger).toHaveText("Pick a date");
-    await expect(trigger).toBeFocused();
+    await expect(input).toHaveValue("");
+    await expect(input).toBeFocused();
     await expect(calendar).toBeHidden();
     await clickAndAwaitServerAction(page, save);
     expect(await readDeadline()).toBeNull();
+  });
+
+  test("a typed date is saved, text that is not a date keeps the last date, and a calendar pick replaces it", async ({
+    page,
+    stripe,
+  }) => {
+    const scenario = await seedPayoutScenario(stripe);
+    const deliverable = await prisma.deliverable.findUniqueOrThrow({
+      where: { lineItemId: scenario.lineItemId },
+      select: { id: true },
+    });
+    const readDeadline = async () =>
+      (
+        await prisma.deliverable.findUniqueOrThrow({
+          where: { id: deliverable.id },
+          select: { deadline: true },
+        })
+      ).deadline;
+
+    await page.goto(
+      `/admin/campaigns/${scenario.campaign.campaignId}/deliverables/${deliverable.id}`,
+    );
+    const main = page.getByRole("main");
+    const input = main.getByRole("textbox", { name: "Deadline", exact: true });
+    const save = page.getByRole("button", { name: "Save changes" });
+
+    await input.fill("7 dec 2027");
+    await page.keyboard.press("Enter");
+    await expect(input).toHaveValue("Dec 7, 2027");
+    await expect(input).not.toHaveAttribute("aria-invalid", "true");
+    await clickAndAwaitServerAction(page, save);
+    expect((await readDeadline())?.toISOString()).toBe(
+      "2027-12-07T00:00:00.000Z",
+    );
+
+    await input.fill("nope");
+    await input.blur();
+    await expect(input).toHaveAttribute("aria-invalid", "true");
+    await expect(input).toHaveValue("nope");
+
+    await main.getByRole("button", { name: "Open calendar" }).click();
+    const dialog = page.getByRole("dialog");
+    await expect(
+      dialog.getByRole("button", { name: /December 7th, 2027/ }),
+    ).toHaveAttribute("data-selected", "true");
+    await dialog.getByRole("button", { name: /December 8th, 2027/ }).click();
+    await expect(dialog).toBeHidden();
+    await expect(input).toHaveValue("Dec 8, 2027");
+    await expect(input).not.toHaveAttribute("aria-invalid", "true");
+    await expect(input).toBeFocused();
+    await clickAndAwaitServerAction(page, save);
+    expect((await readDeadline())?.toISOString()).toBe(
+      "2027-12-08T00:00:00.000Z",
+    );
   });
 
   test("the chosen day keeps its own hover colour in dark mode", async ({
@@ -96,7 +153,7 @@ test.describe("date picker", () => {
     );
     await page
       .getByRole("main")
-      .getByRole("button", { name: "Deadline", exact: true })
+      .getByRole("button", { name: "Open calendar" })
       .click();
     await expect(page.locator("html")).toHaveClass(/\bdark\b/);
     const dialog = page.getByRole("dialog");

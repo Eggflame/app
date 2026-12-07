@@ -579,9 +579,11 @@ old "always-open editor with conditional Save/Cancel" pattern is retired.
   `InlineEditPopover` (`src/components/shared/inline-edit-popover.tsx`); Save
   only enables once the value has actually changed and isn't empty.
 - **Date field:** every date field is the shared `DatePicker`
-  (`src/components/shared/date-picker.tsx`), never a native date input. The
-  trigger is a 32px control that shows the date through `formatDate`, with a
-  clear button inside it when the field is optional. The calendar spends
+  (`src/components/shared/date-picker.tsx`), never a native date input. It is
+  a 32px text input in an `InputGroup` that shows the date through
+  `formatDate` and reads a typed date on blur or Enter. A calendar button at
+  the end of the input opens the calendar, after a clear button when the field
+  is optional. The calendar spends
   colour on two things only: the chosen day is filled with `primary`, and
   today is set in `primary-text`.
 - **Batched form:** for anything with more than a couple of fields, or fields
