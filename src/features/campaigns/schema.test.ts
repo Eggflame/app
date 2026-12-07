@@ -321,13 +321,12 @@ describe("amount limit", () => {
     ).toEqual([true, true]);
   });
 
-  it("a fee derived from a percentage may exceed the limit", () => {
+  it("a percentage fee that passes EUR 999,999.99 is rejected", () => {
     expect(
       parse({
         lineItems: [line(999_999.99), line(999_999.99)],
         platformFeePercent: 100,
-        platformFeeAmount: 1_999_999.98,
       }),
-    ).toEqual([true, true]);
+    ).toEqual([false, false]);
   });
 });

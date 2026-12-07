@@ -1,5 +1,7 @@
 import { z } from "zod";
-import { MAX_AMOUNT_CENTS, toMajor } from "@/lib/money";
+import { lineItemsSubtotalCents } from "@/features/campaigns/invoice-totals";
+import { platformFeeFromPercent } from "@/features/campaigns/platform-fee";
+import { MAX_AMOUNT_CENTS, toCents, toMajor } from "@/lib/money";
 import { NAME_MAX_LENGTH, NAME_TOO_LONG_MESSAGE } from "@/lib/name-length";
 
 export const CAMPAIGN_STATUSES = [
@@ -12,24 +14,50 @@ export const CAMPAIGN_STATUSES = [
 export const campaignStatusSchema = z.enum(CAMPAIGN_STATUSES);
 
 const MAX_AMOUNT = toMajor(MAX_AMOUNT_CENTS);
-const MAX_AMOUNT_MESSAGE = `Amount can be at most ${MAX_AMOUNT.toLocaleString("en-US")}`;
+const AT_MOST = `can be at most ${MAX_AMOUNT.toLocaleString("en-US")}`;
 
-export const amountSchema = z.number().max(MAX_AMOUNT, MAX_AMOUNT_MESSAGE);
+export const amountSchema = z.number().max(MAX_AMOUNT, `Amount ${AT_MOST}`);
 
-function limitFlatPlatformFee(
-  data: {
-    platformFeeAmount?: number;
-    platformFeePercent?: number | null;
-  },
-  ctx: z.RefinementCtx,
-) {
-  if (typeof data.platformFeePercent === "number") return;
-  if ((data.platformFeeAmount ?? 0) > MAX_AMOUNT) {
-    ctx.addIssue({
-      code: "custom",
-      path: ["platformFeeAmount"],
-      message: MAX_AMOUNT_MESSAGE,
-    });
+type CampaignAmounts = {
+  lineItems?: { amount?: number }[];
+  platformFeeAmount?: number;
+  platformFeePercent?: number | null;
+};
+
+function platformFeeLimitMessage({
+  lineItems = [],
+  platformFeeAmount = 0,
+  platformFeePercent,
+}: CampaignAmounts): string | null {
+  const fee =
+    typeof platformFeePercent === "number"
+      ? toMajor(
+          platformFeeFromPercent(
+            lineItemsSubtotalCents(
+              lineItems.map((item) => ({
+                amountCents: toCents(item.amount ?? 0),
+              })),
+            ),
+            platformFeePercent,
+          ),
+        )
+      : platformFeeAmount;
+  return fee > MAX_AMOUNT ? `Platform fee ${AT_MOST}` : null;
+}
+
+export function amountLimitMessage(data: CampaignAmounts): string | null {
+  const line = (data.lineItems ?? []).findIndex(
+    (item) => (item.amount ?? 0) > MAX_AMOUNT,
+  );
+  return line === -1
+    ? platformFeeLimitMessage(data)
+    : `Line ${line + 1} amount ${AT_MOST}`;
+}
+
+function limitPlatformFee(data: CampaignAmounts, ctx: z.RefinementCtx) {
+  const message = platformFeeLimitMessage(data);
+  if (message) {
+    ctx.addIssue({ code: "custom", path: ["platformFeeAmount"], message });
   }
 }
 
@@ -97,7 +125,7 @@ export const createCampaignSchema = z
     paymentTermsDays: paymentTermsDaysSchema.nullable().optional(),
     targetDate: campaignDateSchema.nullable().optional(),
   })
-  .superRefine(limitFlatPlatformFee);
+  .superRefine(limitPlatformFee);
 
 export type CreateCampaignInput = z.infer<typeof createCampaignSchema>;
 
@@ -124,7 +152,7 @@ export const updateCampaignSchema = z
     paymentTermsDays: paymentTermsDaysSchema.nullable().optional(),
     targetDate: campaignDateSchema.nullable().optional(),
   })
-  .superRefine(limitFlatPlatformFee);
+  .superRefine(limitPlatformFee);
 
 export type UpdateCampaignInput = z.infer<typeof updateCampaignSchema>;
 
