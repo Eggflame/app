@@ -158,3 +158,28 @@ test.describe("admin detail and settings pages between breakpoints", () => {
     }
   }
 });
+
+test("the form footer message takes at most two lines on a phone", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 375, height: 667 });
+  await page.goto("/admin/campaigns/new");
+  const footer = page.locator('[data-variant="save"]');
+  const message = footer.getByText("Add a name and pick a brand");
+  await expect(message).toBeVisible();
+  const lines = await message.evaluate(
+    (el) =>
+      el.getBoundingClientRect().height /
+      Number.parseFloat(getComputedStyle(el).lineHeight),
+  );
+  expect(lines).toBeLessThanOrEqual(2);
+
+  const discard = await footer
+    .getByRole("button", { name: "Discard" })
+    .boundingBox();
+  const save = await footer
+    .getByRole("button", { name: "Save draft" })
+    .boundingBox();
+  expect(save?.y).toBe(discard?.y);
+  expect((save?.x ?? 0) + (save?.width ?? 0)).toBeLessThanOrEqual(375);
+});
