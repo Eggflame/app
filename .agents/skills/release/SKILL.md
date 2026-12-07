@@ -19,7 +19,7 @@ Asked only how risky a release is: do steps 1 to 4 and report.
 
 ## 1. Check main
 
-- `git fetch origin`. The release is the commit `origin/main` is at now:
+- `git fetch origin --tags` (a hotfix tag is on no branch). The release is the commit `origin/main` is at now:
   note its SHA (`git rev-parse origin/main`) and release exactly that.
 - The runs for that commit passed: `gh run list --commit <sha>` shows the
   devserver deploys (and the CI run of its PR). A cancelled devserver run
@@ -48,15 +48,15 @@ Asked only how risky a release is: do steps 1 to 4 and report.
 ## 3. Judge the risk
 
 `git diff --stat <tag> <sha>` gives the size. Read the diff by area. For
-a large diff, give each area to a worker with the commands below and
-the questions, and have it report findings with file and PR.
+a large diff, give each area to a worker with `git diff <tag> <sha> --
+<paths>` and the questions, and have it report findings with file and PR.
 
 | Area | Paths | Ask |
 | --- | --- | --- |
 | Money | `src/features/{payouts,invoices,self-billed-invoices,money-reconciler}/`, every `stripe.ts` and `webhooks.ts`, `src/app/api/stripe/`, `src/lib/money.ts`, `src/lib/stripe-idempotency.ts`, `src/config/stripe-api-version.ts` | Can a retry, a webhook or a changed idempotency key move money twice or not at all? Do records made by the old code still pass the new rules? |
 | Data | `prisma/schema.prisma`, `src/scripts/` | Do documents written by the old code still read? Does the old revision still work after the new scripts ran? |
-| Deploy path | `.github/workflows/*production*`, `deploy-cloud-run.yaml`, `Dockerfile`, `next.config.ts` | The devserver does not test the production jobs: the release is their first run. |
-| Access | `src/features/auth/`, `src/config/auth.ts`, `src/api/`, `src/lib/safe-action.ts`, `src/proxy.ts`, roles | Can someone get in who could not before, or is a user locked out? |
+| Deploy path | `.github/workflows/*production*`, `.github/workflows/deploy-cloud-run.yaml`, `Dockerfile`, `services/redirect/Dockerfile`, `next.config.ts` | The devserver does not test the production jobs: the release is their first run. |
+| Access | `src/features/auth/`, `src/lib/auth.ts`, `src/lib/auth-helpers.ts`, `src/lib/organization-roles.ts`, `src/api/`, `src/lib/safe-action.ts`, `src/proxy.ts` | Can someone get in who could not before, or is a user locked out? |
 | Redirect | `services/redirect/` | Do live short links still resolve? |
 
 Then give a verdict:
@@ -83,9 +83,10 @@ List each with the order to do it in:
 - Database: always `pnpm script:check-references`, plus each new index,
   backfill or migration script under `src/scripts/` and in
   `docs/engineering/releasing.md`.
-- Environment and secrets: `git diff <tag> <sha> -- env.example` and new
+- Environment and secrets: `git diff <tag> <sha> -- env.example
+  services/redirect/env.example` and new
   reads in `git diff <tag> <sha> -- src services | grep -E
-  '^\+.*process\.env\.'`. Each needs a value on the production
+  '^\+.*process\.env[.[]'`. Each needs a value on the production
   Cloud Run service.
 - Stripe: a change to the webhook events in `env.example` or the
   handlers means the production endpoints must subscribe to them. A
