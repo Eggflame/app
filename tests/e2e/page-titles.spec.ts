@@ -1,16 +1,17 @@
+import type { Page } from "@playwright/test";
 import { expect, test } from "../fixtures";
 import { prisma } from "../helpers/db";
 import { seedPayoutScenario } from "../helpers/seed";
 
-const LIST_ROUTES = [
-  "/admin",
-  "/admin/campaigns",
-  "/admin/campaigns/new",
-  "/admin/brands",
-  "/admin/brands/new",
-  "/admin/creators",
-  "/admin/invoices",
-  "/admin/payouts",
+const LIST_ROUTES: [string, string][] = [
+  ["/admin", "Home"],
+  ["/admin/campaigns", "Campaigns"],
+  ["/admin/campaigns/new", "Campaigns"],
+  ["/admin/brands", "Brands"],
+  ["/admin/brands/new", "Brands"],
+  ["/admin/creators", "Creators"],
+  ["/admin/invoices", "Invoices"],
+  ["/admin/payouts", "Payouts"],
 ];
 
 const OUTSIDE_NAV_ROUTES = [
@@ -40,16 +41,25 @@ test("every admin page has its own title and marks its sidebar item", async ({
       select: { id: true },
     }),
   ]);
-  const detailRoutes: [string, string][] = [
-    [`/admin/brands/${scenario.brand.organizationId}`, scenario.brand.name],
-    [`/admin/creators/${creator.organizationId}`, scenario.creator.name],
-    [`/admin/campaigns/${campaign.campaignId}`, campaign.name],
+  const detailRoutes: [string, string, string][] = [
+    [
+      `/admin/brands/${scenario.brand.organizationId}`,
+      "Brands",
+      scenario.brand.name,
+    ],
+    [
+      `/admin/creators/${creator.organizationId}`,
+      "Creators",
+      scenario.creator.name,
+    ],
+    [`/admin/campaigns/${campaign.campaignId}`, "Campaigns", campaign.name],
     [
       `/admin/campaigns/${campaign.campaignId}/deliverables/${deliverable.id}`,
+      "Campaigns",
       campaign.name,
     ],
-    [`/admin/invoices/${invoice.id}`, campaign.name],
-    [`/admin/payouts/${scenario.payoutId}`, scenario.creator.name],
+    [`/admin/invoices/${invoice.id}`, "Invoices", campaign.name],
+    [`/admin/payouts/${scenario.payoutId}`, "Payouts", scenario.creator.name],
   ];
 
   const titles = new Map<string, string>();
@@ -59,12 +69,11 @@ test("every admin page has its own title and marks its sidebar item", async ({
     titles.set(route, await page.title());
   };
 
-  for (const route of [...LIST_ROUTES, ...detailRoutes.map(([r]) => r)]) {
+  for (const [route, item] of [...LIST_ROUTES, ...detailRoutes]) {
     await visit(route);
-    const nav = page.getByRole("navigation", { name: "Main" });
-    await expect(nav.locator('[aria-current="page"]')).toHaveCount(1);
+    await expectCurrentItem(page, item);
   }
-  for (const [route, name] of detailRoutes) {
+  for (const [route, , name] of detailRoutes) {
     expect(titles.get(route)).toContain(name);
   }
   for (const route of OUTSIDE_NAV_ROUTES) {
@@ -77,14 +86,44 @@ test("every admin page has its own title and marks its sidebar item", async ({
   expect(duplicates).toEqual([]);
 });
 
-test("the first Tab shows a skip link that moves focus to the content", async ({
+test("the sidebar marks a nested item after in-app navigation", async ({
   page,
 }) => {
-  await page.goto("/admin/campaigns");
-  await page.keyboard.press("Tab");
-  const skip = page.getByRole("link", { name: "Skip to content" });
-  await expect(skip).toBeFocused();
-  await expect(skip).toBeInViewport();
-  await page.keyboard.press("Enter");
-  await expect(page.getByRole("main")).toBeFocused();
+  await page.goto("/admin");
+  await page.getByRole("button", { name: "Search…" }).click();
+  await page.getByRole("option", { name: "Brands" }).click();
+  await expect(page).toHaveURL(/\/admin\/brands$/);
+  await expectCurrentItem(page, "Brands");
 });
+
+for (const viewport of [
+  { width: 1280, height: 800 },
+  { width: 375, height: 667 },
+]) {
+  test(`the first Tab shows a skip link that moves focus to the content at ${viewport.width}px`, async ({
+    page,
+  }) => {
+    await page.setViewportSize(viewport);
+    await page.goto("/admin/campaigns");
+    await page.keyboard.press("Tab");
+    const skip = page.getByRole("link", { name: "Skip to content" });
+    await expect(skip).toBeFocused();
+    const box = await skip.boundingBox();
+    expect(box?.width).toBeGreaterThan(40);
+    expect(box?.height).toBeGreaterThan(20);
+    await page.keyboard.press("Enter");
+    await expect(page.locator("#main-content")).toBeFocused();
+    await page.keyboard.press("Tab");
+    await expect(
+      page.locator("#main-content").getByRole("link", { name: "Home" }),
+    ).toBeFocused();
+  });
+}
+
+async function expectCurrentItem(page: Page, name: string) {
+  const current = page
+    .getByRole("navigation", { name: "Main" })
+    .locator('[aria-current="page"]');
+  await expect(current).toHaveCount(1);
+  await expect(current).toHaveText(name);
+}

@@ -31,9 +31,11 @@ export async function generateMetadata({
   params: Promise<{ id: string; deliverableId: string }>;
 }): Promise<Metadata> {
   await requireAdmin();
-  const { deliverableId } = await params;
+  const { id, deliverableId } = await params;
   const deliverable = await loadDeliverable(deliverableId);
-  if (!deliverable) return { title: "Campaigns" };
+  if (!deliverable || deliverable.lineItem.campaignId !== id) {
+    return { title: "Campaigns" };
+  }
   const { lineItem } = deliverable;
   return {
     title: `${lineItem.description}, ${lineItem.creator.organization.name} · ${lineItem.campaign.name}`,

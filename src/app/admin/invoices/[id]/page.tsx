@@ -29,8 +29,9 @@ export async function generateMetadata({
   const { id } = await params;
   const invoice = await loadInvoice(id);
   if (!invoice) return { title: "Invoices" };
-  const { brand, campaign } = toEnrichedInvoice(invoice);
-  return { title: `${brand.name}, ${campaign.name} · Invoices` };
+  return {
+    title: `${invoice.brand.organization.name}, ${invoice.campaign.name} · Invoices`,
+  };
 }
 
 export default async function AdminInvoiceDetailPage({

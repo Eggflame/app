@@ -32,18 +32,18 @@ async function Layout(props: Props) {
             Skip to content
           </a>
           <AppSidebar notifications={<NotificationBell userId={user.id} />} />
-          <SidebarInset
-            id="main-content"
-            tabIndex={-1}
-            className="outline-none"
-          >
+          <SidebarInset>
             <header className="sticky top-0 z-30 flex h-14 shrink-0 items-center gap-3 border-b border-sidebar-border bg-sidebar px-4 md:hidden">
               <MobileSidebarTrigger />
               <div className="absolute left-1/2 -translate-x-1/2">
                 <AdminBrand />
               </div>
             </header>
-            <div className="p-6 max-w-[1400px] mx-auto w-full">
+            <div
+              id="main-content"
+              tabIndex={-1}
+              className="p-6 max-w-[1400px] mx-auto w-full outline-none"
+            >
               <AdminBreadcrumb />
               <PageTransition>{props.children}</PageTransition>
             </div>

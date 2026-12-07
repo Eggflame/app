@@ -3,6 +3,7 @@
 import { ChevronRight, type LucideIcon } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { useState } from "react";
 import {
   Collapsible,
   CollapsibleContent,
@@ -70,11 +71,9 @@ export function NavMain({
             }
 
             return (
-              <Collapsible
+              <NavGroup
                 key={item.title}
-                asChild
-                defaultOpen={item.items.some((i) => checkIsActive(i.url))}
-                className="group/collapsible"
+                active={item.items.some((i) => checkIsActive(i.url))}
               >
                 <SidebarMenuItem>
                   <CollapsibleTrigger asChild>
@@ -110,11 +109,36 @@ export function NavMain({
                     </SidebarMenuSub>
                   </CollapsibleContent>
                 </SidebarMenuItem>
-              </Collapsible>
+              </NavGroup>
             );
           })}
         </SidebarMenu>
       </SidebarGroup>
     </nav>
+  );
+}
+
+function NavGroup({
+  active,
+  children,
+}: {
+  active: boolean;
+  children: React.ReactNode;
+}) {
+  const [open, setOpen] = useState(active);
+  const [wasActive, setWasActive] = useState(active);
+  if (active !== wasActive) {
+    setWasActive(active);
+    if (active) setOpen(true);
+  }
+  return (
+    <Collapsible
+      asChild
+      open={open}
+      onOpenChange={setOpen}
+      className="group/collapsible"
+    >
+      {children}
+    </Collapsible>
   );
 }
