@@ -9,13 +9,15 @@ export const WAITING_ON_PRIORITY: Record<
   number
 > = {
   "fix-invoice": 0,
-  release: 1,
-  review: 2,
-  invoice: 3,
+  "fix-self-billing": 1,
+  release: 2,
+  review: 3,
+  invoice: 4,
 };
 
 export const WAITING_ON_OPTIONS = [
   { label: "Fix invoice", value: "fix-invoice" },
+  { label: "Fix self-billing", value: "fix-self-billing" },
   { label: "Release payouts", value: "release" },
   { label: "Approve deliverables", value: "review" },
   { label: "Brand payment", value: "invoice" },
@@ -43,6 +45,8 @@ function WaitingOnText({ value }: { value: NonNullable<WaitingOn> }) {
       return <>Brand payment</>;
     case "fix-invoice":
       return <>Fix invoice</>;
+    case "fix-self-billing":
+      return <>Fix self-billing</>;
   }
 }
 

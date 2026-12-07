@@ -6,11 +6,16 @@ const PAST = new Date("2026-09-01T00:00:00Z");
 const FUTURE = new Date("2026-09-12T00:00:00Z");
 
 describe("deriveWaitingOn", () => {
-  it.each<CampaignStatus>(["draft", "completed", "cancelled"])(
+  it.each<CampaignStatus>(["draft", "cancelled"])(
     "is null when status is %s",
     (status) => {
       expect(
-        deriveWaitingOn({ status, invoice: null, lineItems: [] }),
+        deriveWaitingOn({
+          status,
+          archived: false,
+          invoice: null,
+          lineItems: [],
+        }),
       ).toBeNull();
     },
   );
@@ -18,6 +23,7 @@ describe("deriveWaitingOn", () => {
   it("waits on review when a deliverable is not approved", () => {
     const result = deriveWaitingOn({
       status: "active",
+      archived: false,
       invoice: {
         stripeInvoiceStatus: "open",
         fundsAvailableAt: null,
@@ -35,6 +41,7 @@ describe("deriveWaitingOn", () => {
   it("waits on release when a payout is eligible", () => {
     const result = deriveWaitingOn({
       status: "active",
+      archived: false,
       invoice: {
         stripeInvoiceStatus: "paid",
         fundsAvailableAt: PAST,
@@ -45,7 +52,7 @@ describe("deriveWaitingOn", () => {
         {
           amount: 5000,
           deliverable: { status: "approved" },
-          payout: { stripeTransferId: null },
+          payout: { stripeTransferId: null, selfBillingStatus: "pending" },
         },
       ],
     });
@@ -55,6 +62,7 @@ describe("deriveWaitingOn", () => {
   it("asks to fix a missing invoice before pending approvals", () => {
     const result = deriveWaitingOn({
       status: "active",
+      archived: false,
       invoice: null,
       lineItems: [
         { amount: 1000, deliverable: { status: "pending" }, payout: null },
@@ -68,6 +76,7 @@ describe("deriveWaitingOn", () => {
     (stripeInvoiceStatus) => {
       const result = deriveWaitingOn({
         status: "active",
+        archived: false,
         invoice: {
           stripeInvoiceStatus,
           fundsAvailableAt: null,
@@ -85,6 +94,7 @@ describe("deriveWaitingOn", () => {
   it("waits on invoice when the invoice exists but isn't paid", () => {
     const result = deriveWaitingOn({
       status: "active",
+      archived: false,
       invoice: {
         stripeInvoiceStatus: "open",
         fundsAvailableAt: null,
@@ -101,6 +111,7 @@ describe("deriveWaitingOn", () => {
   it("waits on release even when the invoice's funds are not yet available", () => {
     const result = deriveWaitingOn({
       status: "active",
+      archived: false,
       invoice: {
         stripeInvoiceStatus: "paid",
         fundsAvailableAt: FUTURE,
@@ -111,7 +122,7 @@ describe("deriveWaitingOn", () => {
         {
           amount: 5000,
           deliverable: { status: "approved" },
-          payout: { stripeTransferId: null },
+          payout: { stripeTransferId: null, selfBillingStatus: "pending" },
         },
       ],
     });
@@ -121,6 +132,7 @@ describe("deriveWaitingOn", () => {
   it("is null when the only unreleased payout has no positive amount", () => {
     const result = deriveWaitingOn({
       status: "active",
+      archived: false,
       invoice: {
         stripeInvoiceStatus: "paid",
         fundsAvailableAt: PAST,
@@ -131,7 +143,7 @@ describe("deriveWaitingOn", () => {
         {
           amount: 0,
           deliverable: { status: "approved" },
-          payout: { stripeTransferId: null },
+          payout: { stripeTransferId: null, selfBillingStatus: "pending" },
         },
       ],
     });
@@ -146,6 +158,7 @@ describe("deriveWaitingOn", () => {
     (amountRefunded, amountCredited) => {
       const result = deriveWaitingOn({
         status: "active",
+        archived: false,
         invoice: {
           stripeInvoiceStatus: "paid",
           fundsAvailableAt: PAST,
@@ -156,7 +169,7 @@ describe("deriveWaitingOn", () => {
           {
             amount: 5000,
             deliverable: { status: "approved" },
-            payout: { stripeTransferId: null },
+            payout: { stripeTransferId: null, selfBillingStatus: "pending" },
           },
         ],
       });
@@ -167,6 +180,7 @@ describe("deriveWaitingOn", () => {
   it("is null once everything is settled", () => {
     const result = deriveWaitingOn({
       status: "active",
+      archived: false,
       invoice: {
         stripeInvoiceStatus: "paid",
         fundsAvailableAt: PAST,
@@ -177,10 +191,70 @@ describe("deriveWaitingOn", () => {
         {
           amount: 1000,
           deliverable: { status: "approved" },
-          payout: { stripeTransferId: "tr_123" },
+          payout: { stripeTransferId: "tr_123", selfBillingStatus: "issued" },
         },
       ],
     });
     expect(result).toBeNull();
+  });
+
+  it("asks to fix an uncollectible invoice on a completed campaign", () => {
+    const result = deriveWaitingOn({
+      status: "completed",
+      archived: false,
+      invoice: {
+        stripeInvoiceStatus: "uncollectible",
+        fundsAvailableAt: null,
+        amountRefunded: null,
+        amountCredited: null,
+      },
+      lineItems: [
+        { amount: 1000, deliverable: { status: "approved" }, payout: null },
+      ],
+    });
+    expect(result).toEqual({ kind: "fix-invoice" });
+  });
+
+  it("is null for an archived campaign with pending reviews", () => {
+    const result = deriveWaitingOn({
+      status: "active",
+      archived: true,
+      invoice: {
+        stripeInvoiceStatus: "open",
+        fundsAvailableAt: null,
+        amountRefunded: null,
+        amountCredited: null,
+      },
+      lineItems: [
+        { amount: 1000, deliverable: { status: "pending" }, payout: null },
+      ],
+    });
+    expect(result).toBeNull();
+  });
+
+  it("asks to fix a failed self-billed invoice before a release", () => {
+    const result = deriveWaitingOn({
+      status: "active",
+      archived: false,
+      invoice: {
+        stripeInvoiceStatus: "paid",
+        fundsAvailableAt: PAST,
+        amountRefunded: null,
+        amountCredited: null,
+      },
+      lineItems: [
+        {
+          amount: 5000,
+          deliverable: { status: "approved" },
+          payout: { stripeTransferId: "tr_1", selfBillingStatus: "failed" },
+        },
+        {
+          amount: 5000,
+          deliverable: { status: "approved" },
+          payout: { stripeTransferId: null, selfBillingStatus: "pending" },
+        },
+      ],
+    });
+    expect(result).toEqual({ kind: "fix-self-billing" });
   });
 });
