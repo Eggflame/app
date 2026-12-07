@@ -7,14 +7,40 @@ vi.mock("next/headers", () => ({
   headers: vi.fn(async () => new Headers({ cookie: "session=1" })),
 }));
 
+import { grossCents } from "@/features/campaigns/invoice-totals";
 import { completeOnboardingAction } from "@/features/creator-app/actions/complete-onboarding";
 import type { CompleteOnboardingInput } from "@/features/creator-app/onboarding-schema";
+import { deriveVatTreatment } from "@/features/self-billed-invoices/vat-treatment";
 import { auth } from "@/lib/auth";
 import { db } from "@/lib/prisma";
 import { setActor } from "@/test/actor";
 
 const organization = { id: "org_creator", name: "sam@example.com" };
-const creator = { id: "crt_1", stripeAccountId: null, taxCountry: null };
+const creator = {
+  id: "crt_1",
+  stripeAccountId: null as string | null,
+  taxCountry: null as string | null,
+  taxIdTypes: [] as string[],
+  selfBillingAgreedAt: null as Date | null,
+};
+
+const connectedCreator = {
+  ...creator,
+  stripeAccountId: "acct_1",
+  taxCountry: "DE",
+  taxIdTypes: ["eu_vat"],
+  selfBillingAgreedAt: new Date("2026-01-15T09:00:00Z"),
+};
+
+const actAs = (row: typeof creator) => {
+  vi.mocked(db.creator.findFirst).mockImplementation((async () => ({
+    ...row,
+    organization,
+  })) as never);
+};
+
+const creatorUpdateData = () =>
+  vi.mocked(db.creator.update).mock.calls[0]?.[0].data;
 
 const input: CompleteOnboardingInput = {
   creatorName: "Sam Streams",
@@ -39,10 +65,7 @@ describe("completeOnboardingAction", () => {
       platform: null,
     });
     storedChannels = [];
-    vi.mocked(db.creator.findFirst).mockImplementation((async () => ({
-      ...creator,
-      organization,
-    })) as never);
+    actAs(creator);
     vi.mocked(db.channel.deleteMany).mockImplementation((async () => {
       storedChannels = [];
     }) as never);
@@ -152,6 +175,45 @@ describe("completeOnboardingAction", () => {
 
     expect(result).toEqual({ serverError: "Unauthorized" });
     expect(db.$transaction).not.toHaveBeenCalled();
+  });
+
+  it("a creator with a Stripe account cannot change their tax country through onboarding", async () => {
+    actAs(connectedCreator);
+
+    await completeOnboardingAction({ ...input, country: "NL" });
+
+    expect(creatorUpdateData()?.taxCountry).toBeUndefined();
+  });
+
+  it("re-running onboarding keeps the first self-billing agreement date", async () => {
+    actAs(connectedCreator);
+
+    await completeOnboardingAction(input);
+
+    expect(creatorUpdateData()?.selfBillingAgreedAt).toBeUndefined();
+  });
+
+  it("a creator without a Stripe account still sets their tax country in onboarding", async () => {
+    await completeOnboardingAction({ ...input, country: "BE" });
+
+    expect(creatorUpdateData()).toMatchObject({
+      taxCountry: "BE",
+      selfBillingAgreedAt: expect.any(Date),
+    });
+  });
+
+  it("a payout released after a refused country change uses the original VAT treatment", async () => {
+    actAs(connectedCreator);
+
+    await completeOnboardingAction({ ...input, country: "NL" });
+
+    const { taxCountry = connectedCreator.taxCountry } =
+      creatorUpdateData() as {
+        taxCountry?: string;
+      };
+    const stored = { ...connectedCreator, taxCountry };
+    expect(deriveVatTreatment(stored)).toBe("reverse_charge");
+    expect(grossCents(10_000, deriveVatTreatment(stored))).toBe(10_000);
   });
 
   it("rejects admins", async () => {

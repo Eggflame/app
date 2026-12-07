@@ -18,7 +18,10 @@ export const completeOnboardingAction = creatorActionClient
         creatorId: creator.id,
         organizationId: organization.id,
         creatorName,
-        country,
+        taxCountry: creator.stripeAccountId ? undefined : country,
+        selfBillingAgreedAt: creator.selfBillingAgreedAt
+          ? undefined
+          : new Date(),
         channels: channels.map(({ platform, handle, url }) => ({
           platform,
           handle,
