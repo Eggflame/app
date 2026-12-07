@@ -997,6 +997,42 @@ describe("adminUpdateCampaignAction", () => {
     expect(ensureOrder).toBeLessThan(updateOrder);
   });
 
+  it("a brand switch over the limit keeps the existing Stripe draft", async () => {
+    resolve(
+      db.campaign.findUnique,
+      existingDraftCampaign({
+        lineItems: [
+          {
+            amount: 90_000_000,
+            creatorId: "cre_1",
+            creator: { taxIdTypes: [], taxCountry: null },
+          },
+        ],
+      }),
+    );
+    resolve(
+      db.brand.findUnique,
+      draftInvoiceBrand({
+        id: "brd_2",
+        stripeCustomerId: "cus_2",
+        billingAddress: { country: "NL" },
+      }),
+    );
+
+    const result = await adminUpdateCampaignAction({
+      id: "cmp_1",
+      brandId: "brd_2",
+      data: {},
+    });
+
+    expect(result).toEqual({
+      serverError: "Invoice total can be at most 999,999.99",
+    });
+    expect(deleteDraftInvoicesForCampaign).not.toHaveBeenCalled();
+    expect(ensureDraftInvoice).not.toHaveBeenCalled();
+    expect(db.campaign.update).not.toHaveBeenCalled();
+  });
+
   it("gates a brand switch on the new brand having a Stripe customer, before any Stripe call", async () => {
     resolve(db.campaign.findUnique, existingDraftCampaign());
     resolve(
