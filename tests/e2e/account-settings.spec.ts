@@ -95,6 +95,19 @@ test.describe("account settings", () => {
     await page.keyboard.press("Tab");
     const close = error.getByRole("button", { name: "Close toast" });
     await expect(close).toBeFocused();
+    const toastBox = await error.boundingBox();
+    const closeBox = await close.boundingBox();
+    const viewport = page.viewportSize();
+    if (!toastBox || !closeBox || !viewport) throw new Error("no layout");
+    expect(toastBox.x + toastBox.width).toBeGreaterThan(viewport.width - 48);
+    expect(closeBox.x).toBeGreaterThanOrEqual(toastBox.x);
+    expect(closeBox.y).toBeGreaterThanOrEqual(toastBox.y);
+    expect(closeBox.x + closeBox.width).toBeLessThanOrEqual(
+      toastBox.x + toastBox.width,
+    );
+    expect(closeBox.y + closeBox.height).toBeLessThanOrEqual(
+      toastBox.y + toastBox.height,
+    );
     await page.keyboard.press("Enter");
     await expect(error).toHaveCount(0);
     await context.close();

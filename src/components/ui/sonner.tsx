@@ -44,13 +44,15 @@ const Toaster = ({ ...props }: ToasterProps) => {
           toast:
             "!bg-popover/95 !text-popover-foreground !border-border shadow-xl ring-1 ring-foreground/5 backdrop-blur-md relative overflow-hidden before:absolute before:inset-y-0 before:left-0 before:w-[3px]",
           success: "before:bg-success",
-          error: "before:bg-destructive",
+          error: "before:bg-destructive !pr-10",
           warning: "before:bg-warning",
           info: "before:bg-muted-foreground",
           title: "text-sm font-medium",
           description: "!text-muted-foreground text-xs",
           actionButton: "!bg-primary !text-primary-foreground",
           cancelButton: "!bg-muted !text-muted-foreground",
+          closeButton:
+            "!left-auto !right-2 !top-1/2 !size-6 !-translate-y-1/2 ![transform:none] !border-0 !bg-transparent !text-muted-foreground hover:!text-foreground focus-visible:!ring-2 focus-visible:!ring-ring",
         },
       }}
       {...props}

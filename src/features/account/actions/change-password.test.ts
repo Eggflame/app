@@ -2,7 +2,6 @@ import { APIError } from "better-auth/api";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("@/lib/safe-action");
-vi.mock("@/lib/prisma");
 vi.mock("@/lib/logger");
 vi.mock("@/lib/auth", () => ({
   auth: { api: { changePassword: vi.fn() } },
@@ -14,7 +13,6 @@ vi.mock("next/headers", () => ({
 import { changeAccountPasswordAction } from "@/features/account/actions/change-password";
 import { auth } from "@/lib/auth";
 import { logger } from "@/lib/logger";
-import { db } from "@/lib/prisma";
 import { setActor } from "@/test/actor";
 import { resolve } from "@/test/helpers";
 
@@ -31,12 +29,6 @@ function signInAsBrandMember() {
     session: { activeOrganizationId: "org_brand" },
     platform: null,
   });
-  resolve(db.brand.findFirst, {
-    id: "brd_1",
-    organizationId: "org_brand",
-    organization: { id: "org_brand", name: "Acme" },
-  });
-  resolve(db.creator.findFirst, null);
 }
 
 function signInAsCreatorMember() {
@@ -46,19 +38,11 @@ function signInAsCreatorMember() {
     session: { activeOrganizationId: "org_creator" },
     platform: null,
   });
-  resolve(db.brand.findFirst, null);
-  resolve(db.creator.findFirst, {
-    id: "crt_1",
-    organizationId: "org_creator",
-    organization: { id: "org_creator", name: "Sam Studio" },
-  });
 }
 
 describe("changeAccountPasswordAction", () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    resolve(db.brand.findFirst, null);
-    resolve(db.creator.findFirst, null);
     resolve(auth.api.changePassword, {});
   });
 
