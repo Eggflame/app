@@ -281,6 +281,7 @@ export function EditCampaignForm({
                   <Field data-invalid={fieldState.invalid}>
                     <FieldLabel>Brief</FieldLabel>
                     <RichTextEditor
+                      label="Brief"
                       key={editorResetKey}
                       defaultMarkdown={field.value ?? ""}
                       onMarkdownChange={field.onChange}
@@ -376,6 +377,7 @@ export function EditCampaignForm({
                 render={({ field, fieldState }) => (
                   <Field data-invalid={fieldState.invalid}>
                     <RichTextEditor
+                      label="Internal notes"
                       key={editorResetKey}
                       defaultMarkdown={field.value ?? ""}
                       onMarkdownChange={field.onChange}

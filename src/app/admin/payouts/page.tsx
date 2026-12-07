@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { Heading } from "@/components/shared/navigation/heading";
 import type { AdminPayoutRow } from "@/features/payouts/components/admin/columns";
 import { PayoutsTable } from "@/features/payouts/components/admin/payouts-table";
@@ -6,6 +7,8 @@ import { distributePlatformFeeAcrossPayouts } from "@/features/payouts/transfer-
 import { requireAdmin } from "@/lib/auth-helpers";
 import { getRatesForBase } from "@/lib/fx";
 import { estimateInCreatorCurrency } from "@/lib/fx-estimate";
+
+export const metadata: Metadata = { title: "Payouts" };
 
 export default async function AdminPayoutsPage() {
   await requireAdmin();

@@ -331,6 +331,7 @@ export function BrandCreatePage() {
             render={({ field }) => (
               <Field>
                 <RichTextEditor
+                  label="Internal notes"
                   defaultMarkdown={field.value ?? ""}
                   onMarkdownChange={field.onChange}
                   placeholder="Notes for the team. Never shown to brands or creators."

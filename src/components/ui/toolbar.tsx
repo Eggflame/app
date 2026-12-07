@@ -214,7 +214,15 @@ function withTooltip<T extends React.ElementType>(Component: T) {
       setMounted(true);
     }, []);
 
-    const component = <Component {...(props as React.ComponentProps<T>)} />;
+    const label =
+      typeof tooltip === "string"
+        ? tooltip.replace(/\s*\(.*\)$/, "")
+        : undefined;
+    const component = (
+      <Component
+        {...({ "aria-label": label, ...props } as React.ComponentProps<T>)}
+      />
+    );
 
     if (tooltip && mounted) {
       return (

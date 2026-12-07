@@ -260,7 +260,7 @@ function percentFromRaw(raw: string) {
 }
 
 const FEE_BOX_DISABLED =
-  "data-[disabled=true]:bg-muted data-[disabled=true]:shadow-none dark:data-[disabled=true]:bg-input/80 [&_input:disabled]:text-muted-foreground [&_input:disabled]:opacity-100 [&_[data-slot=input-group-addon]]:opacity-100!";
+  "data-[disabled=true]:bg-muted data-[disabled=true]:shadow-none dark:data-[disabled=true]:bg-input/30 [&_input:disabled]:text-muted-foreground [&_input:disabled]:opacity-100 [&_[data-slot=input-group-addon]]:opacity-100!";
 
 function PercentInput({
   value,
@@ -330,7 +330,7 @@ function Th({
     >
       {children}
       {required && (
-        <span aria-hidden="true" className="text-muted-foreground/70">
+        <span aria-hidden="true" className="text-muted-foreground">
           *
         </span>
       )}

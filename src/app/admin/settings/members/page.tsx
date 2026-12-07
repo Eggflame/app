@@ -1,8 +1,11 @@
+import type { Metadata } from "next";
 import { Heading } from "@/components/shared/navigation/heading";
 import { MembersDataTable } from "@/features/platform/components/members-data-table";
 import { NoPlatformState } from "@/features/platform/components/no-platform-state";
 import { getPlatform, getPlatformMembers } from "@/features/platform/db";
 import { requireAdmin } from "@/lib/auth-helpers";
+
+export const metadata: Metadata = { title: "Members · Settings" };
 
 async function MembersPage() {
   await requireAdmin();

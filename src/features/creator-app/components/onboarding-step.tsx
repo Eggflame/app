@@ -25,7 +25,7 @@ export function StepLayout({
 
 export function FieldHint({ children }: { children: ReactNode }) {
   return (
-    <FieldDescription className="text-xs text-muted-foreground/70">
+    <FieldDescription className="text-xs text-muted-foreground">
       {children}
     </FieldDescription>
   );

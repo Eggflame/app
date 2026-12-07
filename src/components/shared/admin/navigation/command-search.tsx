@@ -69,7 +69,7 @@ export function CommandSearch() {
       <SidebarMenuButton
         tooltip="Search"
         onClick={() => setOpen(true)}
-        className="border border-input bg-transparent text-muted-foreground shadow-xs dark:bg-input/30 group-data-[collapsible=icon]:border-transparent group-data-[collapsible=icon]:bg-transparent group-data-[collapsible=icon]:shadow-none"
+        className="border border-input bg-transparent text-muted-foreground shadow-xs dark:bg-input/11 group-data-[collapsible=icon]:border-transparent group-data-[collapsible=icon]:bg-transparent group-data-[collapsible=icon]:shadow-none"
       >
         <Search />
         <span>Search…</span>

@@ -14,7 +14,7 @@ type Client =
   | "organizationActionClient";
 
 const EXPECTED: Record<string, Client> = {
-  "account/actions/change-password.ts": "organizationActionClient",
+  "account/actions/change-password.ts": "sessionActionClient",
   "account/actions/update-name.ts": "organizationActionClient",
   "admins/actions/admin-cancel-invitation.ts": "adminActionClient",
   "admins/actions/admin-delete-organization.ts": "adminActionClient",

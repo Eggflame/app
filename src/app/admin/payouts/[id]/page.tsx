@@ -1,5 +1,7 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { cache } from "react";
 import { EntityHeader } from "@/components/shared/admin/shared/entity-header";
 import { BreadcrumbOverride } from "@/components/shared/navigation/breadcrumb-context";
 import { PLACEHOLDER_GLYPH } from "@/components/shared/placeholder";
@@ -20,6 +22,23 @@ import { formatCurrency, formatDate } from "@/lib/format";
 import { convertCents } from "@/lib/fx";
 import { getLocale } from "@/lib/locale";
 
+const loadPayout = cache(getPayoutById);
+
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ id: string }>;
+}): Promise<Metadata> {
+  await requireAdmin();
+  const { id } = await params;
+  const payout = await loadPayout(id);
+  if (!payout) return { title: "Payouts" };
+  const creatorName = payout.lineItem?.creator?.organization.name;
+  return {
+    title: `${creatorName ? `${creatorName}, ` : ""}${payout.campaign.name} · Payouts`,
+  };
+}
+
 export default async function AdminPayoutDetailPage({
   params,
 }: {
@@ -28,7 +47,7 @@ export default async function AdminPayoutDetailPage({
   await requireAdmin();
 
   const { id } = await params;
-  const [payout, locale] = await Promise.all([getPayoutById(id), getLocale()]);
+  const [payout, locale] = await Promise.all([loadPayout(id), getLocale()]);
   if (!payout) notFound();
 
   const invoice = payout.campaign.invoices[0] ?? null;
