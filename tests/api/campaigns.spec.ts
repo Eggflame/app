@@ -108,8 +108,6 @@ test.describe("GET /api/v0/campaigns", () => {
   });
 });
 
-const _forbiddenKeys = /"(amount|clickCount|excluded|internalNotes)"/;
-
 test.describe("GET /api/v0/campaigns/{id}", () => {
   test("returns 404 for a draft campaign and another brand's campaign", async ({
     request,

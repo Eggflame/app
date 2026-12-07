@@ -79,5 +79,3 @@ test.describe("brand creation", () => {
     });
   });
 });
-
-test.describe("brand internal notes", () => {});

@@ -55,8 +55,6 @@ test.describe("adding a creator by email", () => {
   });
 });
 
-test.describe("creator stage", () => {});
-
 test.describe("expired invitation", () => {
   test("a bad magic link lands on the expired page and can request a new link", async ({
     page,
@@ -95,7 +93,3 @@ test.describe("expired invitation", () => {
     );
   });
 });
-
-test.describe("creator channels", () => {});
-
-test.describe("creator internal notes", () => {});

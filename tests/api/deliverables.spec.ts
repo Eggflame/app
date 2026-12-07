@@ -9,8 +9,6 @@ test.beforeAll(async () => {
   adminCookies = await adminSession();
 });
 
-const _forbiddenKeys = /"(amount|clickCount|excluded|internalNotes)"/;
-
 test.describe("GET /api/v0/deliverables/{id}", () => {
   test("returns 404 for a deliverable on a draft campaign or of another brand", async ({
     request,

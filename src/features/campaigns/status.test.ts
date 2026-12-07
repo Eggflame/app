@@ -1,13 +1,11 @@
 import { describe, expect, it } from "vitest";
 import {
-  CampaignStatus,
+  type CampaignStatus,
   canTransition,
   getNextStatuses,
   invoiceableCampaigns,
   isCampaignComplete,
 } from "./status";
-
-const _ALL_STATUSES = Object.values(CampaignStatus);
 
 describe("canTransition", () => {
   it.each<[CampaignStatus, CampaignStatus, boolean]>([

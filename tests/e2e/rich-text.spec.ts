@@ -7,12 +7,6 @@ import { clearEditor, expectToast, selectComboboxOption } from "../helpers/ui";
 
 const BRIEF_DRAFT_KEY = "eggflame:draft:campaign:new:brief";
 
-const _LONG_BRIEF = Array.from(
-  { length: 14 },
-  (_, index) =>
-    `Paragraph ${index + 1} carries enough copy to push the rendered brief well past the collapsed height so the toggle has to appear.`,
-).join("\n\n");
-
 function readBriefDraft(page: Page): Promise<string | null> {
   return page.evaluate(
     (key) => window.localStorage.getItem(key),
@@ -49,48 +43,6 @@ function draftBanner(page: Page): Locator {
   return page
     .getByText("You have an unsaved draft from earlier.", { exact: true })
     .locator("xpath=../..");
-}
-
-function _showToggle(scope: Locator): Locator {
-  return scope.getByRole("button", { name: /^Show (more|less)$/ });
-}
-
-/**
- * The rich-text editor's collapse wrapper is always rendered (collapsed or
- * not), tagged with `data-slot` so the clipped-vs-full height assertions
- * below have a stable element to measure. Its height animates on toggle, so
- * callers poll it rather than reading it once.
- */
-function _collapseContainer(scope: Locator): Locator {
-  return scope.locator('[data-slot="rich-text-collapse"]');
-}
-
-function _heightOf(container: Locator): () => Promise<number> {
-  return async () => (await container.boundingBox())?.height ?? 0;
-}
-
-/**
- * The toggle floats on the sticky bottom edge of the animating frame, so it
- * moves until the height morph ends. Playwright can see it as stable while it
- * is stuck to the viewport, scroll it unstuck, and then press and release on
- * different targets, which drops the click.
- */
-async function _expectMorphSettled(container: Locator): Promise<void> {
-  await expect
-    .poll(() =>
-      container.evaluate(
-        (element) => element.getAnimations({ subtree: true }).length,
-      ),
-    )
-    .toBe(0);
-}
-
-async function _deliverableIdFor(lineItemId: string): Promise<string> {
-  const deliverable = await prisma.deliverable.findUniqueOrThrow({
-    where: { lineItemId },
-    select: { id: true },
-  });
-  return deliverable.id;
 }
 
 /**
@@ -225,6 +177,4 @@ test.describe("rich text editor", () => {
       await expect(fieldEditor(page, "Brief")).toContainText(draftText);
     });
   });
-
-  test.describe("collapsible brief", () => {});
 });

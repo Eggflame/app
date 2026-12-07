@@ -682,12 +682,6 @@ test.describe("campaign detail tabs", () => {
   });
 });
 
-test.describe("campaign row menu", () => {});
-
-test.describe("draft footer", () => {});
-
-test.describe("campaigns table state persistence", () => {});
-
 test.describe("campaign archive", () => {
   async function seedCompletedCampaign(name: string) {
     const brand = await seedBrand();
