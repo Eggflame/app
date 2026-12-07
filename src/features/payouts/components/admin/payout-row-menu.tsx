@@ -78,7 +78,7 @@ export function PayoutRowMenu({
           <Button
             variant="ghost"
             size="icon-sm"
-            aria-label="Open menu"
+            aria-label={`Actions for ${creatorName}`}
             className="text-muted-foreground"
             disabled={isPending}
           >

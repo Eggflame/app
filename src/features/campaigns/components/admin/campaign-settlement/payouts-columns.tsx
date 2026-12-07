@@ -208,7 +208,7 @@ function PayoutRowMenu({
           <Button
             variant="ghost"
             size="icon-sm"
-            aria-label="Row actions"
+            aria-label={`Actions for ${row.creatorName}`}
             className="text-muted-foreground"
             disabled={release.isPending || retry.isPending}
           >

@@ -419,7 +419,7 @@ test.describe("payout release", () => {
     await tabPanel(page, "payouts")
       .getByRole("row")
       .filter({ hasText: scenario.creator.name })
-      .getByRole("button", { name: "Row actions" })
+      .getByRole("button", { name: /^Actions for / })
       .click();
     await expect(
       page.getByRole("menuitem", { name: "Release payout" }),

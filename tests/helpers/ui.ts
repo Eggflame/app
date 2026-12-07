@@ -76,7 +76,7 @@ export async function filterByName(
 }
 
 export async function openRowMenu(row: Locator): Promise<void> {
-  await row.getByRole("button", { name: "Open menu" }).click();
+  await row.getByRole("button", { name: /^Actions for / }).click();
 }
 
 /**
