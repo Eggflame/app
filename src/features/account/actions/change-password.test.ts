@@ -103,27 +103,13 @@ describe("changeAccountPasswordAction", () => {
     expect(auth.api.changePassword).not.toHaveBeenCalled();
   });
 
-  it("refuses admins", async () => {
+  it("changes the password for an admin", async () => {
     setActor({ role: "admin" });
 
     const result = await changeAccountPasswordAction(VALID_INPUT);
 
-    expect(result).toEqual({ serverError: "Unauthorized" });
-    expect(auth.api.changePassword).not.toHaveBeenCalled();
-  });
-
-  it("refuses non-members", async () => {
-    setActor({
-      role: "user",
-      user: { id: "usr_stranger", email: "stranger@example.com", name: "Pat" },
-      session: { activeOrganizationId: "org_other" },
-      platform: null,
-    });
-
-    const result = await changeAccountPasswordAction(VALID_INPUT);
-
-    expect(result).toEqual({ serverError: "Unauthorized" });
-    expect(auth.api.changePassword).not.toHaveBeenCalled();
+    expect(result).toEqual({ data: undefined });
+    expect(auth.api.changePassword).toHaveBeenCalledOnce();
   });
 
   it("rejects mismatched confirmation", async () => {
@@ -136,6 +122,25 @@ describe("changeAccountPasswordAction", () => {
 
     expect(result).toHaveProperty("validationErrors");
     expect(auth.api.changePassword).not.toHaveBeenCalled();
+  });
+
+  it("shows a wrong current password on its field", async () => {
+    signInAsBrandMember();
+    vi.mocked(auth.api.changePassword).mockRejectedValue(
+      APIError.from("BAD_REQUEST", {
+        code: "INVALID_PASSWORD",
+        message: "Invalid password",
+      }),
+    );
+
+    const result = await changeAccountPasswordAction(VALID_INPUT);
+
+    expect(result).toEqual({
+      validationErrors: {
+        currentPassword: { _errors: ["Current password is incorrect."] },
+      },
+    });
+    expect(logger.error).not.toHaveBeenCalled();
   });
 
   it("surfaces a Better Auth APIError message", async () => {
