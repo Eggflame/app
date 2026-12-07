@@ -224,8 +224,11 @@ export function BrandCreatePage() {
                 name="currency"
                 render={({ field, fieldState }) => (
                   <Field data-invalid={fieldState.invalid || undefined}>
-                    <FieldLabel required>Currency</FieldLabel>
+                    <FieldLabel htmlFor="currency" required>
+                      Currency
+                    </FieldLabel>
                     <CurrencyCombobox
+                      id="currency"
                       value={field.value}
                       onChange={field.onChange}
                       invalid={fieldState.invalid}

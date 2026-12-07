@@ -1,6 +1,6 @@
 import type { Page } from "@playwright/test";
 import { expect, test } from "../fixtures";
-import { seedBrand } from "../helpers/seed";
+import { seedBrand, seedCampaign } from "../helpers/seed";
 import { selectComboboxOption } from "../helpers/ui";
 
 type Control = [role: "textbox" | "combobox" | "spinbutton", name: string];
@@ -8,7 +8,16 @@ type Control = [role: "textbox" | "combobox" | "spinbutton", name: string];
 async function expectNamed(page: Page, controls: Control[]): Promise<void> {
   const main = page.getByRole("main");
   for (const [role, name] of controls) {
-    await expect(main.getByRole(role, { name, exact: true })).toBeVisible();
+    const control = main.getByRole(role, { name, exact: true });
+    await expect(control).toBeVisible();
+    expect(
+      await control.evaluate(
+        (el) =>
+          ((el as HTMLInputElement).labels?.length ?? 0) > 0 ||
+          el.hasAttribute("aria-label"),
+      ),
+      `${name} is named by a label, not its placeholder`,
+    ).toBe(true);
   }
 }
 
@@ -58,6 +67,18 @@ test.describe("form controls are named by their labels", () => {
       ["combobox", "Creator, line 2"],
       ["textbox", "Deliverable, line 2"],
       ["textbox", "Amount, line 2"],
+    ]);
+  });
+
+  test("draft campaign", async ({ page }) => {
+    const brand = await seedBrand();
+    const campaign = await seedCampaign(brand.brandId, []);
+    await page.goto(`/admin/campaigns/${campaign.campaignId}`);
+    await expectNamed(page, [
+      ["combobox", "Brand"],
+      ["textbox", "Campaign name"],
+      ["textbox", "Reference ID"],
+      ["textbox", "Target go-live date"],
     ]);
   });
 });

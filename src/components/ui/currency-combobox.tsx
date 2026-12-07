@@ -16,6 +16,7 @@ import {
 import { cn } from "@/lib/utils";
 
 interface CurrencyComboboxProps {
+  id?: string;
   value?: string;
   onChange?: (code: string) => void;
   placeholder?: string;
@@ -26,6 +27,7 @@ interface CurrencyComboboxProps {
 }
 
 export function CurrencyCombobox({
+  id,
   value,
   onChange,
   placeholder = "Currency",
@@ -47,6 +49,7 @@ export function CurrencyCombobox({
       onValueChange={(v) => onChange?.(v ? v.code : "")}
     >
       <ComboboxInput
+        id={id}
         disabled={disabled}
         aria-invalid={invalid || undefined}
         placeholder={placeholder}

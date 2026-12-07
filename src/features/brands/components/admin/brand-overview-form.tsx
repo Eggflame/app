@@ -335,8 +335,11 @@ export function BrandOverviewForm({
                 name="currency"
                 render={({ field, fieldState }) => (
                   <Field data-invalid={fieldState.invalid}>
-                    <FieldLabel required>Currency</FieldLabel>
+                    <FieldLabel htmlFor="currency" required>
+                      Currency
+                    </FieldLabel>
                     <CurrencyCombobox
+                      id="currency"
                       value={field.value}
                       onChange={field.onChange}
                       disabled={currencyLocked}
