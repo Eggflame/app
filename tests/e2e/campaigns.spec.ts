@@ -823,13 +823,25 @@ test.describe("campaign detail tabs", () => {
       }),
     ).toBe(0);
 
-    await firstRow.getByRole("button", approve).click();
-    await expect(firstRow.getByText("Approved", { exact: true })).toBeVisible();
-    await expect(firstRow.getByRole("button", approve)).toHaveCount(0);
-    await expect(secondRow.getByRole("button", approve)).toBeVisible();
+    await topRow.getByRole("button", approve).click();
+    await expect(topApproved).toBeVisible();
+
+    const status = panel.getByRole("button", { name: "Status" });
+    for (const direction of ["Desc", "Asc"]) {
+      await status.click();
+      await page.getByRole("menuitemcheckbox", { name: direction }).click();
+    }
+    const otherName = topName === first.name ? second.name : first.name;
+    await expect(topRow).toContainText(otherName);
+    await expect(topRow.getByRole("button", approve)).toBeVisible();
 
     await page.reload();
-    await expect(firstRow.getByText("Approved", { exact: true })).toBeVisible();
+    await expect(
+      panel
+        .getByRole("row")
+        .filter({ hasText: topName })
+        .getByText("Approved", { exact: true }),
+    ).toBeVisible();
   });
 });
 
