@@ -9,11 +9,12 @@ export default async function DeliverableLayout({
   params: Promise<{ id: string; deliverableId: string }>;
 }) {
   const { id, deliverableId } = await params;
-  await requireRecord([id, deliverableId], () =>
-    db.deliverable.findFirst({
-      where: { id: deliverableId, lineItem: { campaignId: id } },
-      select: { id: true },
-    }),
-  );
+  await requireRecord([id, deliverableId], async () => {
+    const deliverable = await db.deliverable.findUnique({
+      where: { id: deliverableId },
+      select: { lineItem: { select: { campaignId: true } } },
+    });
+    return deliverable?.lineItem.campaignId === id;
+  });
   return children;
 }

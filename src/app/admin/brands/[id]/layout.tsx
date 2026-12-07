@@ -10,8 +10,8 @@ export default async function BrandLayout({
 }) {
   const { id } = await params;
   await requireRecord([id], () =>
-    db.organization.findFirst({
-      where: { id, brand: { isNot: null } },
+    db.brand.findUnique({
+      where: { organizationId: id },
       select: { id: true },
     }),
   );

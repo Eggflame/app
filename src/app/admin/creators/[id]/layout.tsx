@@ -10,8 +10,8 @@ export default async function CreatorLayout({
 }) {
   const { id } = await params;
   await requireRecord([id], () =>
-    db.organization.findFirst({
-      where: { id, creator: { isNot: null } },
+    db.creator.findUnique({
+      where: { organizationId: id },
       select: { id: true },
     }),
   );
