@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
-import { cache } from "react";
 import { notFound } from "next/navigation";
+import { cache } from "react";
 import { ChannelHandleLink } from "@/components/shared/channel-handle-link";
 import { BreadcrumbOverride } from "@/components/shared/navigation/breadcrumb-context";
 import { buildSettlementRow } from "@/features/campaigns/components/admin/campaign-settlement/build-settlement-row";

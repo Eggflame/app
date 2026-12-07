@@ -1,5 +1,5 @@
-import type { Metadata } from "next";
 import { ExternalLink } from "lucide-react";
+import type { Metadata } from "next";
 import { BalanceSection } from "@/components/shared/admin/dashboard/balance-section";
 import { DashboardSection } from "@/components/shared/admin/dashboard/dashboard-section";
 import { OpenCampaignsCard } from "@/components/shared/admin/dashboard/open-campaigns-card";

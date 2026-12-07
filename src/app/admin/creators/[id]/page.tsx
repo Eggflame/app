@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
-import { cache } from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { cache } from "react";
 import { SectionShell } from "@/components/shared/admin/shared/section-shell";
 import { Separator } from "@/components/ui/separator";
 import { stripeDashboardUrl } from "@/config/stripe";
