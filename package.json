@@ -49,6 +49,7 @@
     "@better-auth/api-key": "1.7.28",
     "@hono/zod-openapi": "^1.6.3",
     "@hookform/resolvers": "^7.0.9",
+    "@phosphor-icons/react": "^2.1.10",
     "@platejs/basic-nodes": "^53.0.0",
     "@platejs/combobox": "^53.0.0",
     "@platejs/floating": "^53.0.0",
