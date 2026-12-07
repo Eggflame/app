@@ -1,3 +1,5 @@
+import type { Metadata } from "next";
+import { cache } from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { EntityHeader } from "@/components/shared/admin/shared/entity-header";
@@ -58,6 +60,19 @@ import { formatDate } from "@/lib/format";
 import { getRatesForBase } from "@/lib/fx";
 import { getLocale, getTimeZone } from "@/lib/locale";
 
+const loadCampaign = cache(getAdminCampaignWithRelations);
+
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ id: string }>;
+}): Promise<Metadata> {
+  await requireAdmin();
+  const { id } = await params;
+  const campaign = await loadCampaign(id);
+  return { title: campaign ? `${campaign.name} · Campaigns` : "Campaigns" };
+}
+
 export default async function CampaignDetailPage({
   params,
 }: {
@@ -68,7 +83,7 @@ export default async function CampaignDetailPage({
   const { id } = await params;
 
   const [campaign, locale, timeZone] = await Promise.all([
-    getAdminCampaignWithRelations(id),
+    loadCampaign(id),
     getLocale(),
     getTimeZone(),
   ]);

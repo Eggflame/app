@@ -1,6 +1,9 @@
+import type { Metadata } from "next";
 import { NotificationsDataTable } from "@/features/notifications/components/admin/data-table";
 import { getAdminNotificationsForUser } from "@/features/notifications/db";
 import { requireAdmin } from "@/lib/auth-helpers";
+
+export const metadata: Metadata = { title: "Notifications" };
 
 async function NotificationsPage() {
   const { user } = await requireAdmin();

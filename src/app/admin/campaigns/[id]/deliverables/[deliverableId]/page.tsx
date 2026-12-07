@@ -1,3 +1,5 @@
+import type { Metadata } from "next";
+import { cache } from "react";
 import { notFound } from "next/navigation";
 import { ChannelHandleLink } from "@/components/shared/channel-handle-link";
 import { BreadcrumbOverride } from "@/components/shared/navigation/breadcrumb-context";
@@ -21,6 +23,23 @@ import { formatCurrency } from "@/lib/format";
 import { getRatesForBase } from "@/lib/fx";
 import { getLocale } from "@/lib/locale";
 
+const loadDeliverable = cache(getAdminDeliverableDetail);
+
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ id: string; deliverableId: string }>;
+}): Promise<Metadata> {
+  await requireAdmin();
+  const { deliverableId } = await params;
+  const deliverable = await loadDeliverable(deliverableId);
+  if (!deliverable) return { title: "Campaigns" };
+  const { lineItem } = deliverable;
+  return {
+    title: `${lineItem.description}, ${lineItem.creator.organization.name} · ${lineItem.campaign.name}`,
+  };
+}
+
 export default async function AdminDeliverableDetailPage({
   params,
 }: {
@@ -30,7 +49,7 @@ export default async function AdminDeliverableDetailPage({
 
   const { id, deliverableId } = await params;
 
-  const deliverable = await getAdminDeliverableDetail(deliverableId);
+  const deliverable = await loadDeliverable(deliverableId);
   if (!deliverable || deliverable.lineItem.campaignId !== id) {
     notFound();
   }

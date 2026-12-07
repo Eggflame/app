@@ -1,7 +1,10 @@
+import type { Metadata } from "next";
 import { Heading } from "@/components/shared/navigation/heading";
 import { InvoiceTable } from "@/features/invoices/components/admin/data-table";
 import { getAllInvoices, toEnrichedInvoices } from "@/features/invoices/db";
 import { requireAdmin } from "@/lib/auth-helpers";
+
+export const metadata: Metadata = { title: "Invoices" };
 
 export default async function AdminInvoicesPage() {
   await requireAdmin();

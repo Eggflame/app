@@ -1,8 +1,11 @@
+import type { Metadata } from "next";
 import { Heading } from "@/components/shared/navigation/heading";
 import { NoPlatformState } from "@/features/platform/components/no-platform-state";
 import { PlatformSettingsForm } from "@/features/platform/components/platform-settings-form";
 import { getPlatform } from "@/features/platform/db";
 import { requireAdmin } from "@/lib/auth-helpers";
+
+export const metadata: Metadata = { title: "Legal entity · Settings" };
 
 async function LegalEntityPage() {
   await requireAdmin();

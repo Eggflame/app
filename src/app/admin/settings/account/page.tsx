@@ -1,6 +1,9 @@
+import type { Metadata } from "next";
 import { Heading } from "@/components/shared/navigation/heading";
 import { AccountSettingsView } from "@/features/account/components/account-settings-view";
 import { requireAdmin } from "@/lib/auth-helpers";
+
+export const metadata: Metadata = { title: "Account · Settings" };
 
 async function AccountPage() {
   const { user } = await requireAdmin();

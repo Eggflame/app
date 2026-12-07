@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { ExternalLink } from "lucide-react";
 import { BalanceSection } from "@/components/shared/admin/dashboard/balance-section";
 import { DashboardSection } from "@/components/shared/admin/dashboard/dashboard-section";
@@ -22,6 +23,8 @@ import { getStripeBalanceSummary } from "@/features/payouts/stripe";
 import { requireAdmin } from "@/lib/auth-helpers";
 import { convertCents } from "@/lib/fx";
 import { getLocale, getTimeZone } from "@/lib/locale";
+
+export const metadata: Metadata = { title: "Home" };
 
 export default async function AdminPage() {
   const [auth, locale, timeZone] = await Promise.all([
