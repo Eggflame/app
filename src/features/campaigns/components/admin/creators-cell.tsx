@@ -31,7 +31,9 @@ function CreatorAvatar({
           stacked ? "text-micro" : "text-xs",
         )}
       >
-        {getInitials(creator.name)}
+        {stacked
+          ? getInitials(creator.name).charAt(0)
+          : getInitials(creator.name)}
       </AvatarFallback>
     </Avatar>
   );

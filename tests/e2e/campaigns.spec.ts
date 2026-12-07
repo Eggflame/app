@@ -233,6 +233,21 @@ test.describe("campaign lifecycle", () => {
     const second = await avatars.nth(1).boundingBox();
     expect((first?.x ?? 0) + (first?.width ?? 0) - (second?.x ?? 0)).toBe(8);
 
+    const initials = group.locator('[data-slot="avatar-fallback"]');
+    await expect(initials).toHaveText(["A", "B", "C"]);
+    for (const index of [0, 1, 2]) {
+      const initialRight = await initials.nth(index).evaluate((element) => {
+        const range = document.createRange();
+        range.selectNodeContents(element);
+        return range.getBoundingClientRect().right;
+      });
+      const next = await group
+        .locator(":scope > *")
+        .nth(index + 1)
+        .boundingBox();
+      expect(initialRight).toBeLessThanOrEqual(next?.x ?? 0);
+    }
+
     const card = page.locator('[data-slot="hover-card-content"]');
     await group.hover();
     for (const creator of creators) {
