@@ -18,6 +18,7 @@ import { RichTextEditor } from "@/components/rich-text/rich-text-editor";
 import { SectionShell } from "@/components/shared/admin/shared/section-shell";
 import { EmptyState } from "@/components/shared/empty-state";
 import { FormShell } from "@/components/shared/form-shell";
+import { NameInput } from "@/components/shared/name-input";
 import { Heading } from "@/components/shared/navigation/heading";
 import {
   AlertDialog,
@@ -373,7 +374,7 @@ export function CampaignCreatePage({
                   <FieldLabel htmlFor="name" required>
                     Campaign name
                   </FieldLabel>
-                  <Input
+                  <NameInput
                     id="name"
                     {...field}
                     placeholder="e.g. Spring launch"

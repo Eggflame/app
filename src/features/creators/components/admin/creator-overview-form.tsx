@@ -8,6 +8,7 @@ import { toast } from "sonner";
 import { z } from "zod";
 import { SectionShell } from "@/components/shared/admin/shared/section-shell";
 import { FormShell } from "@/components/shared/form-shell";
+import { NameInput } from "@/components/shared/name-input";
 import {
   Field,
   FieldError,
@@ -15,7 +16,6 @@ import {
   FieldLabel,
   FieldSet,
 } from "@/components/ui/field";
-import { Input } from "@/components/ui/input";
 import {
   Select,
   SelectContent,
@@ -164,7 +164,7 @@ export function CreatorOverviewForm({
                   <FieldLabel htmlFor="creator-name" required>
                     Creator name
                   </FieldLabel>
-                  <Input
+                  <NameInput
                     {...field}
                     id="creator-name"
                     placeholder="Creator name"

@@ -10,6 +10,7 @@ import { z } from "zod";
 import { SectionShell } from "@/components/shared/admin/shared/section-shell";
 import { BillingAddressFields } from "@/components/shared/billing-address-fields";
 import { FormShell } from "@/components/shared/form-shell";
+import { NameInput } from "@/components/shared/name-input";
 import { CurrencyCombobox } from "@/components/ui/currency-combobox";
 import {
   Field,
@@ -189,7 +190,7 @@ export function BrandOverviewForm({
                   <FieldLabel htmlFor="name" required>
                     Name
                   </FieldLabel>
-                  <Input {...field} id="name" placeholder="Brand name" />
+                  <NameInput {...field} id="name" placeholder="Brand name" />
                   <FieldError errors={[fieldState.error]} />
                 </Field>
               )}
