@@ -153,14 +153,13 @@ function BriefEditor({
             render={({ field, fieldState }) => (
               <Field
                 data-invalid={fieldState.invalid || undefined}
-                className="w-auto"
+                className="w-48"
               >
                 <FieldLabel htmlFor="deliverable-deadline" className="sr-only">
                   Deadline
                 </FieldLabel>
                 <DatePicker
                   id="deliverable-deadline"
-                  className="w-48"
                   clearable
                   value={field.value}
                   onChange={field.onChange}
