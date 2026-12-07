@@ -27,9 +27,9 @@ export function NavMain({ groups }: { groups: NavGroup[] }) {
   }
 
   return (
-    <nav aria-label="Main" className="flex flex-col gap-2">
+    <nav aria-label="Main">
       {groups.map((group) => (
-        <SidebarGroup key={group.title ?? ""}>
+        <SidebarGroup key={group.title ?? group.items[0]?.url}>
           {group.title && (
             <SidebarGroupLabel aria-hidden>{group.title}</SidebarGroupLabel>
           )}

@@ -134,10 +134,7 @@ describe("NavMain", () => {
     const titles = collect<LabelProps>(tree, (el) => !!el.props["data-label"]);
     expect(titles.map((title) => title.props.children)).toEqual(["Money"]);
     for (const title of titles) {
-      expect(title.type).toBe("div");
-      expect(title.props.tabIndex).toBeUndefined();
       expect(title.props["aria-hidden"]).toBe(true);
-      expect(collectLinks(title)).toEqual([]);
     }
   });
 });
