@@ -57,7 +57,7 @@ export function isTableFiltered({
 }
 
 export const FLEXIBLE_COLUMN_MIN_WIDTH = 160;
-export const NARROW_FLEXIBLE_COLUMN_MIN_WIDTH = 96;
+export const NARROW_FLEXIBLE_COLUMN_MIN_WIDTH = 76;
 
 /**
  * Under `table-fixed`, a column without a width only gets what the sized

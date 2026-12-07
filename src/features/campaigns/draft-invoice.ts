@@ -6,6 +6,7 @@ import type { DraftInvoiceCampaign } from "@/features/campaigns/db";
 import {
   campaignInvoiceTotals,
   invoiceLineFromLineItem,
+  invoiceTotalLimitMessage,
 } from "@/features/campaigns/invoice-totals";
 import {
   BRAND_WITHOUT_STRIPE_CUSTOMER_MESSAGE,
@@ -104,6 +105,9 @@ export async function ensureDraftInvoice(
   if (live && live.stripeInvoiceStatus !== "draft") {
     return { kind: "synced", invoice: live };
   }
+
+  const overLimit = invoiceTotalLimitMessage(campaign);
+  if (overLimit) return { kind: "failed", reason: overLimit };
 
   let fresh: Awaited<ReturnType<typeof createStripeDraftInvoice>>;
   try {

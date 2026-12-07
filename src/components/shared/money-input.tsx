@@ -12,6 +12,7 @@ import {
   InputGroupAddon,
   InputGroupInput,
 } from "@/components/ui/input-group";
+import { MAX_AMOUNT_CENTS, toCents } from "@/lib/money";
 import { cn } from "@/lib/utils";
 
 const MONEY_TEXT = /^\d*\.?\d{0,2}$/;
@@ -73,6 +74,9 @@ export function MoneyInput({
         onChange={(e) => {
           const next = e.target.value.replace(",", ".");
           if (!MONEY_TEXT.test(next)) return;
+          const cents = toCents(Number(next) || 0);
+          if (cents > MAX_AMOUNT_CENTS && cents > toCents(Number(raw) || 0))
+            return;
           setRaw(next);
           onChange(next === "" || next === "." ? 0 : Number(next));
         }}

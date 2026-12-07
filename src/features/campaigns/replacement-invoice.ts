@@ -5,6 +5,7 @@ import {
 } from "@/features/brands/vat-treatment";
 import { getCampaignForDraftInvoice } from "@/features/campaigns/db";
 import { buildStripeInvoiceSpec } from "@/features/campaigns/draft-invoice";
+import { invoiceTotalLimitMessage } from "@/features/campaigns/invoice-totals";
 import { reconcileCampaign } from "@/features/campaigns/reconcile";
 import { canIssueReplacementInvoice } from "@/features/campaigns/replacement-gate";
 import {
@@ -71,6 +72,9 @@ export async function issueReplacementInvoice(
   ) {
     return { kind: "failed", reason: MISSING_EU_VAT_ID_MESSAGE };
   }
+
+  const overLimit = invoiceTotalLimitMessage(campaign);
+  if (overLimit) return { kind: "failed", reason: overLimit };
 
   const key = stripeIdempotencyKey("campaign", campaignId, {
     step: `replacement-${current.id}`,

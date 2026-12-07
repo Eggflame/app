@@ -24,7 +24,10 @@ import {
   ensureDraftInvoice,
   isStripeDraftInvoiceError,
 } from "@/features/campaigns/draft-invoice";
-import { lineItemsSubtotalCents } from "@/features/campaigns/invoice-totals";
+import {
+  invoiceTotalLimitMessage,
+  lineItemsSubtotalCents,
+} from "@/features/campaigns/invoice-totals";
 import { LOCKED_CAMPAIGN_MESSAGE } from "@/features/campaigns/lock";
 import { withPlatformFeeFromPercent } from "@/features/campaigns/platform-fee";
 import {
@@ -97,7 +100,7 @@ async function removeInvoiceOfFailedCreate(campaignId: string) {
 }
 
 export const adminCreateCampaignAction = adminActionClient
-  .inputSchema(createCampaignSchema.extend({ brandId: z.string() }))
+  .inputSchema(createCampaignSchema.safeExtend({ brandId: z.string() }))
   .action(async ({ parsedInput }) => {
     const { brandId, ...input } = parsedInput;
     const data = withPlatformFeeFromPercent(input);
@@ -313,6 +316,8 @@ async function syncDraftInvoiceForUpdate(
     parsedInput.data,
     newBrand,
   );
+  const overLimit = invoiceTotalLimitMessage(snapshot);
+  if (overLimit) throw new ActionError(overLimit);
 
   try {
     if (brandChanged) {

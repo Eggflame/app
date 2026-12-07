@@ -183,6 +183,45 @@ describe("releasePayout", () => {
     },
   );
 
+  it("a transfer above the limit is refused before Stripe is called", async () => {
+    happyPathSetup();
+    resolve(getPayoutForRelease, buildPayout());
+    resolve(resolveBrandSideSettlement, {
+      kind: "resolved",
+      amountCents: 100_000_000,
+      currency: "EUR",
+      sourceTransactionId: null,
+    });
+
+    const result = await releasePayout({ payoutId: "po_1" });
+
+    expect(result).toEqual({
+      kind: "ineligible",
+      payoutId: "po_1",
+      reason: "Payout amount can be at most 999,999.99",
+    });
+    expect(db.deliverable.updateMany).not.toHaveBeenCalled();
+    expect(recordPayoutTransferAttempt).not.toHaveBeenCalled();
+    expect(createStripeTransfer).not.toHaveBeenCalled();
+  });
+
+  it("a transfer at the limit is created", async () => {
+    happyPathSetup();
+    resolve(getPayoutForRelease, buildPayout());
+    resolve(resolveBrandSideSettlement, {
+      kind: "resolved",
+      amountCents: 99_999_999,
+      currency: "EUR",
+      sourceTransactionId: null,
+    });
+
+    await releasePayout({ payoutId: "po_1" });
+
+    expect(createStripeTransfer).toHaveBeenCalledWith(
+      expect.objectContaining({ amountCents: 99_999_999 }),
+    );
+  });
+
   it("returns ineligible when the payout is not found", async () => {
     resolve(getPayoutForRelease, null);
     const result = await releasePayout({ payoutId: "po_missing" });

@@ -113,7 +113,7 @@ export const columns: ColumnDef<EnrichedInvoice>[] = [
       />
     ),
     meta: {
-      mobileSize: 112,
+      mobileSize: 120,
       label: "Amount",
     },
     size: 140,
