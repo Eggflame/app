@@ -13,12 +13,19 @@ export function approvedToast({
   deliverableId,
   creatorName,
   approvedAt,
+  transferFired,
 }: {
   deliverableId: string;
   creatorName: string;
   approvedAt: Date;
+  transferFired: boolean;
 }) {
-  undoToast(`Approved ${creatorName}'s deliverable`, async () => {
+  const message = `Approved ${creatorName}'s deliverable`;
+  if (transferFired) {
+    toast.success(message);
+    return;
+  }
+  undoToast(message, async () => {
     const result = await adminUnapproveDeliverableAction({
       deliverableId,
       approvedAt,

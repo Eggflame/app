@@ -149,6 +149,7 @@ describe("adminApproveDeliverableAction", () => {
       deliverableId: "del_1",
       status: "approved",
       approvedAt: expect.any(Date),
+      transferFired: false,
     });
     expect(db.deliverable.updateMany).toHaveBeenCalledWith({
       where: { id: "del_1", status: "pending" },
@@ -168,11 +169,33 @@ describe("adminApproveDeliverableAction", () => {
       deliverableId: "del_1",
       status: "approved",
       approvedAt: expect.any(Date),
+      transferFired: false,
     });
     expect(logger.error).toHaveBeenCalledWith(
       expect.objectContaining({ campaignId: "cmp_1", deliverableId: "del_1" }),
       expect.stringContaining("webhook will retry"),
     );
+  });
+});
+
+describe("approve reports whether a transfer fired", () => {
+  it.each([
+    ["releases the payout", async () => {}],
+    [
+      "throws after the transfer left",
+      async () => Promise.reject(new Error("db down")),
+    ],
+  ])("is true when reconcile %s", async (_, outcome) => {
+    vi.mocked(reconcileCampaign).mockImplementation(() => {
+      setDeliverable({ status: "approved", transferAttemptedAt: new Date() });
+      return outcome();
+    });
+
+    const result = await adminApproveDeliverableAction({
+      deliverableId: "del_1",
+    });
+
+    expect(result?.data?.transferFired).toBe(true);
   });
 });
 

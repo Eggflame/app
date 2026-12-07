@@ -80,6 +80,7 @@ export function SettlementActionsProvider({
         deliverableId: input.deliverableId,
         creatorName: creatorNames.current.get(input.deliverableId) ?? "",
         approvedAt: data.approvedAt,
+        transferFired: data.transferFired,
       }),
     onError: ({ error }) =>
       toast.error(error.serverError ?? "Failed to approve deliverable"),

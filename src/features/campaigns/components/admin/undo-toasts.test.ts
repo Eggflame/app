@@ -35,6 +35,7 @@ describe("approvedToast", () => {
     deliverableId: "del_1",
     creatorName: "Marcus Lee",
     approvedAt: AT,
+    transferFired: false,
   };
 
   it("offers Undo for 10 seconds that reverts that approval", async () => {
@@ -50,6 +51,14 @@ describe("approvedToast", () => {
     expect(toast.success).toHaveBeenLastCalledWith(
       "Reverted Marcus Lee's deliverable to pending",
     );
+  });
+
+  it("offers no Undo when the approval already released the payout", () => {
+    approvedToast({ ...approval, transferFired: true });
+
+    expect(vi.mocked(toast.success).mock.calls).toEqual([
+      ["Approved Marcus Lee's deliverable"],
+    ]);
   });
 
   it("shows why the server refused the Undo", async () => {

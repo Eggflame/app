@@ -68,10 +68,14 @@ export const adminApproveDeliverableAction = adminActionClient
         "reconcileCampaign after deliverable approval threw; the invoice.paid webhook will retry",
       );
     }
+    const after = await getDeliverableLegalityContext(
+      parsedInput.deliverableId,
+    );
     return {
       deliverableId: parsedInput.deliverableId,
       status: "approved",
       approvedAt,
+      transferFired: after !== null && !canUnapprove(after),
     };
   });
 
