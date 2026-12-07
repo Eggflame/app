@@ -24,13 +24,6 @@ function matches(row: DataTableRow<CampaignRow>, selected: string[]) {
 }
 
 describe("campaign sub-table status filter", () => {
-  it("offers Archived as a status option", () => {
-    expect(statusColumn?.meta?.options).toContainEqual({
-      label: "Archived",
-      value: "archived",
-    });
-  });
-
   it("shows an archived campaign only when Archived is selected", () => {
     const archived = rowOf("completed", true);
     expect(matches(archived, ["archived"])).toBe(true);

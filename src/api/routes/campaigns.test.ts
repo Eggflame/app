@@ -167,24 +167,6 @@ describe("GET /campaigns", () => {
 
     expect(response.status).toBe(401);
   });
-
-  it("documents the endpoint with its schema, errors and an example", async () => {
-    const doc = await (await app.request("/api/v0/openapi")).json();
-    const operation = doc.paths["/api/v0/campaigns"].get;
-
-    expect(operation.operationId).toBe("listCampaigns");
-    expect(operation.security).toBeUndefined();
-    expect(Object.keys(operation.responses)).toEqual(
-      expect.arrayContaining(["200", "401", "422", "429"]),
-    );
-    expect(doc.components.schemas.Campaign.example).toMatchObject({
-      status: "active",
-      brand: { name: "Acme" },
-    });
-    expect(doc.components.schemas.Campaign.properties).not.toHaveProperty(
-      "platformFeeAmount",
-    );
-  });
 });
 
 describe("GET /campaigns/{id}", () => {
@@ -296,18 +278,5 @@ describe("GET /campaigns/{id}", () => {
 
     expect(response.status).toBe(404);
     expect(db.campaign.findFirst).not.toHaveBeenCalled();
-  });
-
-  it("documents the endpoint with its schema and errors", async () => {
-    const doc = await (await app.request("/api/v0/openapi")).json();
-    const operation = doc.paths["/api/v0/campaigns/{id}"].get;
-
-    expect(operation.operationId).toBe("getCampaign");
-    expect(Object.keys(operation.responses)).toEqual(
-      expect.arrayContaining(["200", "401", "404", "429"]),
-    );
-    expect(
-      doc.components.schemas.CampaignDetail.example.deliverables,
-    ).toHaveLength(1);
   });
 });

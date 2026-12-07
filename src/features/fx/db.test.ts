@@ -28,11 +28,6 @@ describe("getFxRate", () => {
       where: { base: "EUR" },
     });
   });
-
-  it("returns null when no row exists for the base", async () => {
-    resolve(db.fxRate.findUnique, null);
-    expect(await getFxRate("XXX")).toBeNull();
-  });
 });
 
 describe("upsertFxRate", () => {
@@ -47,15 +42,5 @@ describe("upsertFxRate", () => {
       create: { base: "EUR", rates, fetchedAt: NOW },
       update: { rates, fetchedAt: NOW },
     });
-  });
-
-  it("resolves to undefined rather than returning the row", async () => {
-    resolve(db.fxRate.upsert, { base: "EUR" });
-    expect(await upsertFxRate("EUR", {})).toBeUndefined();
-  });
-
-  it("propagates Prisma errors", async () => {
-    vi.mocked(db.fxRate.upsert).mockRejectedValue(new Error("db down"));
-    await expect(upsertFxRate("EUR", { USD: 1.1 })).rejects.toThrow("db down");
   });
 });

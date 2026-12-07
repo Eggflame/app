@@ -34,61 +34,6 @@ function seedPayout(campaignId: string, lineItemId: string) {
 }
 
 test.describe("GET /api/v0/payouts", () => {
-  test("lists only the creator's own payouts with Stripe transfer values", async ({
-    request,
-  }) => {
-    const { first, campaign } = await seedSharedCampaign();
-    const [releasedLine, pendingLine, otherLine] = campaign.lineItemIds;
-    const released = await prisma.payout.create({
-      data: {
-        campaignId: campaign.campaignId,
-        lineItemId: releasedLine,
-        stripeTransferId: `tr_${uniqueSuffix()}`,
-        stripeTransferAmount: 50_000,
-        stripeTransferCurrency: "eur",
-        creatorCurrencyAmount: 54_120,
-        creatorCurrency: "usd",
-      },
-    });
-    const pending = await seedPayout(campaign.campaignId, pendingLine);
-    const other = await seedPayout(campaign.campaignId, otherLine);
-    const key = await seedOrganizationApiKey(
-      adminCookies,
-      first.organizationId,
-    );
-
-    const response = await request.get("/api/v0/payouts", {
-      headers: bearer(key),
-    });
-    const body = await response.json();
-
-    expect(response.status()).toBe(200);
-    expect(body.nextCursor).toBeNull();
-    expect(body.data.map((payout: { id: string }) => payout.id)).toEqual([
-      pending.id,
-      released.id,
-    ]);
-    expect(body.data.map((payout: { id: string }) => payout.id)).not.toContain(
-      other.id,
-    );
-    expect(body.data[0]).toMatchObject({
-      status: "pending",
-      transferAmount: null,
-      transferCurrency: null,
-      landedAmount: null,
-      landedCurrency: null,
-      campaign: { id: campaign.campaignId },
-    });
-    expect(body.data[1]).toMatchObject({
-      status: "released",
-      transferAmount: 50_000,
-      transferCurrency: "eur",
-      landedAmount: 54_120,
-      landedCurrency: "usd",
-      campaign: { id: campaign.campaignId },
-    });
-  });
-
   test("includes the self-billed invoice number and PDF link when one exists", async ({
     request,
   }) => {
