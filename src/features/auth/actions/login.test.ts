@@ -27,6 +27,8 @@ const VALID_INPUT = {
 describe("loginAction", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(Date.now() + 60 * 60_000);
     resolve(auth.api.getSession, null);
     resolve(auth.api.signInEmail, {});
   });

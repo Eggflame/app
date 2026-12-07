@@ -13,6 +13,8 @@ import { resolve } from "@/test/helpers";
 describe("requestPasswordResetAction", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(Date.now() + 60 * 60_000);
     resolve(auth.api.requestPasswordReset, {});
   });
 
