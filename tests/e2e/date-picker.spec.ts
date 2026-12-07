@@ -137,6 +137,41 @@ test.describe("date picker", () => {
     );
   });
 
+  test("a click outside the open calendar keeps focus where the click landed, and unchanged text is not read again", async ({
+    page,
+  }) => {
+    await page.goto("/admin/campaigns/new");
+    const main = page.getByRole("main");
+    const input = main.getByRole("textbox", {
+      name: "Target go-live date",
+      exact: true,
+    });
+    const reference = main.getByRole("textbox", { name: "Reference" });
+
+    await main.getByRole("button", { name: "Open calendar" }).click();
+    const dialog = page.getByRole("dialog");
+    await expect(dialog.getByRole("grid")).toBeVisible();
+    await reference.click();
+    await expect(dialog).toBeHidden();
+    await page.keyboard.type("PO-1");
+    await expect(reference).toHaveValue("PO-1");
+    await expect(reference).toBeFocused();
+
+    await page
+      .context()
+      .addCookies([{ name: "locale", value: "pt-BR", url: page.url() }]);
+    await page.reload();
+    await input.fill("2026-12-17");
+    await input.blur();
+    await expect(input).toHaveValue("17 de dez. de 2026");
+    await input.press("End");
+    await input.pressSequentially("x");
+    await input.press("Backspace");
+    await input.blur();
+    await expect(input).toHaveValue("17 de dez. de 2026");
+    await expect(input).not.toHaveAttribute("aria-invalid", "true");
+  });
+
   test("the chosen day keeps its own hover colour in dark mode", async ({
     page,
     stripe,

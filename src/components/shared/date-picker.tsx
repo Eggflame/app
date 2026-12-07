@@ -48,9 +48,11 @@ export function DatePicker({
   const [unreadable, setUnreadable] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
   const contentRef = useRef<HTMLDivElement>(null);
+  const closedFromOutside = useRef(false);
   const locale = useClientLocale();
   const parsed = parseISO(value);
   const date = isValid(parsed) ? parsed : undefined;
+  const shown = date ? formatDate(date, { locale }) : "";
   const showClear = clearable && value !== "";
 
   function set(next: string) {
@@ -59,20 +61,16 @@ export function DatePicker({
     onChange(next);
   }
 
-  function commitDraft(): boolean {
-    if (draft === null) return true;
-    const typed = parseTypedDate(draft, locale);
-    if (typed === null) {
-      setUnreadable(true);
-      return false;
-    }
-    if (typed === "" && !clearable) {
+  function commitDraft() {
+    if (draft === null) return;
+    if (draft === shown || (draft.trim() === "" && !clearable)) {
       setDraft(null);
       setUnreadable(false);
-    } else {
-      set(typed);
+      return;
     }
-    return true;
+    const typed = parseTypedDate(draft, locale);
+    if (typed === null) setUnreadable(true);
+    else set(typed);
   }
 
   function handleKeyDown(event: KeyboardEvent<HTMLInputElement>) {
@@ -108,7 +106,7 @@ export function DatePicker({
               placeholder={placeholder}
               aria-invalid={ariaInvalid || unreadable || undefined}
               className="tabular-nums"
-              value={draft ?? (date ? formatDate(date, { locale }) : "")}
+              value={draft ?? shown}
               onChange={(event) => setDraft(event.target.value)}
               onBlur={commitDraft}
               onKeyDown={handleKeyDown}
@@ -138,9 +136,15 @@ export function DatePicker({
           ref={contentRef}
           align="start"
           className="w-auto p-0"
+          onInteractOutside={() => {
+            closedFromOutside.current = true;
+          }}
           onCloseAutoFocus={(event) => {
-            event.preventDefault();
-            inputRef.current?.focus();
+            if (!closedFromOutside.current) {
+              event.preventDefault();
+              inputRef.current?.focus();
+            }
+            closedFromOutside.current = false;
           }}
         >
           <Calendar
