@@ -40,6 +40,8 @@ const waitingOn = fc.oneof(
     count: fc.integer({ min: 1, max: 20 }),
   }),
   fc.constant({ kind: "invoice" as const }),
+  fc.constant({ kind: "fix-invoice" as const }),
+  fc.constant({ kind: "fix-self-billing" as const }),
 );
 const activity = fc.option(
   fc.date({

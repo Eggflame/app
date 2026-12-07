@@ -1,3 +1,4 @@
+import { FileText, HandCoins, Home } from "lucide-react";
 import type * as React from "react";
 import { isValidElement } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -31,15 +32,6 @@ vi.mock("@/components/ui/sidebar", () => ({
   SidebarMenuButton: ({ children }: { children: React.ReactNode }) => (
     <div>{children}</div>
   ),
-  SidebarMenuSub: ({ children }: { children: React.ReactNode }) => (
-    <ul>{children}</ul>
-  ),
-  SidebarMenuSubItem: ({ children }: { children: React.ReactNode }) => (
-    <li>{children}</li>
-  ),
-  SidebarMenuSubButton: ({ children }: { children: React.ReactNode }) => (
-    <div>{children}</div>
-  ),
 }));
 
 import { NavMain } from "./nav-main";
@@ -70,17 +62,12 @@ describe("NavMain", () => {
     setOpenMobile.mockReset();
   });
 
-  it("closes the mobile sidebar when a top-level or nested nav link is clicked", () => {
+  it("closes the mobile sidebar when a nav link is clicked", () => {
     const tree = NavMain({
       items: [
-        { title: "Home", url: "/creator" },
-        {
-          title: "Finances",
-          items: [
-            { title: "Invoices", url: "/admin/invoices" },
-            { title: "Payouts", url: "/admin/payouts" },
-          ],
-        },
+        { title: "Home", url: "/creator", icon: Home },
+        { title: "Invoices", url: "/admin/invoices", icon: FileText },
+        { title: "Payouts", url: "/admin/payouts", icon: HandCoins },
       ],
     });
 

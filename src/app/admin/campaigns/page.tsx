@@ -37,6 +37,7 @@ export default async function CampaignsPage() {
       ],
       waitingOn: deriveWaitingOn({
         status: campaign.status,
+        archived: campaign.archivedAt != null,
         invoice,
         lineItems,
       }),

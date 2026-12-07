@@ -46,6 +46,7 @@ export function createMembersColumns(
         />
       ),
       enableSorting: false,
+      size: 112,
       meta: { label: "Status" },
     },
     {
@@ -55,7 +56,8 @@ export function createMembersColumns(
         <DataTableColumnHeader column={column} label="Joined" />
       ),
       cell: ({ row }) => <DateCell date={row.original.createdAt} />,
-      meta: { label: "Joined" },
+      size: 130,
+      meta: { label: "Joined", hideOnMobile: true },
     },
     {
       id: "actions",
@@ -67,6 +69,7 @@ export function createMembersColumns(
       ),
       enableSorting: false,
       enableHiding: false,
+      size: 56,
     },
   ];
 }

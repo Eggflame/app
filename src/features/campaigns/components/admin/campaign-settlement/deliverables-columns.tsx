@@ -168,7 +168,7 @@ export function createDeliverableColumns({
       ),
       sortFn: (a, b) => signOffRank(a.original) - signOffRank(b.original),
       size: 116,
-      meta: { mobileSize: 116 },
+      meta: { mobileSize: 108 },
     },
   ];
 }

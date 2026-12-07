@@ -57,6 +57,7 @@ export function isTableFiltered({
 }
 
 export const FLEXIBLE_COLUMN_MIN_WIDTH = 160;
+export const NARROW_FLEXIBLE_COLUMN_MIN_WIDTH = 96;
 
 /**
  * Under `table-fixed`, a column without a width only gets what the sized
@@ -75,7 +76,7 @@ export function getFixedTableMinWidth(
 export function getMobileColumnClassName(meta?: {
   hideOnMobile?: boolean;
 }): string | undefined {
-  return meta?.hideOnMobile ? "max-md:hidden" : undefined;
+  return meta?.hideOnMobile ? "@max-[40rem]:hidden" : undefined;
 }
 
 export function getColumnWidthStyle(

@@ -1,7 +1,7 @@
 "use client";
 
 import { Plus, Trash2 } from "lucide-react";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import {
   type Control,
   Controller,
@@ -12,6 +12,7 @@ import {
   useController,
   useWatch,
 } from "react-hook-form";
+import { ConfirmDialog } from "@/components/shared/confirm-dialog";
 import {
   MoneyInput,
   MoneyInputController,
@@ -25,7 +26,6 @@ import {
   ComboboxInput,
   ComboboxItem,
   ComboboxList,
-  ComboboxSeparator,
 } from "@/components/ui/combobox";
 import { Input } from "@/components/ui/input";
 import {
@@ -164,12 +164,10 @@ function CreatorCombobox({
   control,
   index,
   creators,
-  onRemove,
 }: {
   control: Control<FieldValues>;
   index: number;
   creators: CampaignTableCreator[];
-  onRemove: () => void;
 }) {
   return (
     <Controller
@@ -213,17 +211,6 @@ function CreatorCombobox({
                 )}
               </ComboboxList>
               <ComboboxEmpty>No creators match.</ComboboxEmpty>
-              <div className="p-1">
-                <ComboboxSeparator className="mt-0" />
-                <button
-                  type="button"
-                  onClick={onRemove}
-                  className="flex w-full items-center gap-2 rounded-sm px-2 py-1.5 text-xs text-muted-foreground hover:bg-accent hover:text-destructive"
-                >
-                  <Trash2 className="size-3.5" />
-                  Remove row
-                </button>
-              </div>
             </ComboboxContent>
           </Combobox>
         );
@@ -391,6 +378,27 @@ export function CampaignLineItemsTableEditable<T extends FieldValues>(
     amountCents: feeCents,
   });
 
+  const addLineRef = useRef<HTMLButtonElement>(null);
+  const focusAfterConfirmRef = useRef<HTMLElement | null>(null);
+  const [confirmRemoveIndex, setConfirmRemoveIndex] = useState<number | null>(
+    null,
+  );
+
+  function removeLine(index: number) {
+    remove(index);
+    addLineRef.current?.focus();
+  }
+
+  function requestRemoveLine(index: number, button: HTMLElement) {
+    const line = lineItemsValue[index];
+    if (line?.creatorId || line?.description || Number(line?.amount)) {
+      focusAfterConfirmRef.current = button;
+      setConfirmRemoveIndex(index);
+    } else {
+      removeLine(index);
+    }
+  }
+
   function changeFeePercent(percent: number | null) {
     feeAmountField.onChange(
       toMajor(platformFeeAmountAfterPercentChange(percent, feeCents)),
@@ -399,12 +407,13 @@ export function CampaignLineItemsTableEditable<T extends FieldValues>(
   }
 
   return (
-    <div className="rounded-lg border">
-      <table className="w-full table-fixed border-collapse text-sm">
+    <div className="relative overflow-x-auto rounded-lg border">
+      <table className="w-full min-w-[600px] table-fixed border-collapse text-sm">
         <colgroup>
           <col className="w-[36%]" />
           <col />
           <col className="w-[216px]" />
+          <col className="w-11" />
         </colgroup>
         <thead className="border-b text-[11px] font-semibold tracking-[0.18em] text-muted-foreground">
           <tr>
@@ -413,6 +422,9 @@ export function CampaignLineItemsTableEditable<T extends FieldValues>(
             <Th align="right" required>
               AMOUNT
             </Th>
+            <th>
+              <span className="sr-only">Actions</span>
+            </th>
           </tr>
         </thead>
         <tbody>
@@ -428,7 +440,6 @@ export function CampaignLineItemsTableEditable<T extends FieldValues>(
                     control={control}
                     index={index}
                     creators={creators}
-                    onRemove={() => remove(index)}
                   />
                 </td>
                 <td className="px-3 py-2 align-top">
@@ -461,12 +472,27 @@ export function CampaignLineItemsTableEditable<T extends FieldValues>(
                     />
                   </div>
                 </td>
+                <td className="py-2 pr-2 align-top">
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon"
+                    aria-label={`Remove line ${index + 1}`}
+                    className="text-muted-foreground hover:text-destructive"
+                    onClick={(event) =>
+                      requestRemoveLine(index, event.currentTarget)
+                    }
+                  >
+                    <Trash2 />
+                  </Button>
+                </td>
               </tr>
             );
           })}
           <tr>
-            <td colSpan={3} className="px-3 pt-1 pb-2">
+            <td colSpan={4} className="px-3 pt-1 pb-2">
               <Button
+                ref={addLineRef}
                 type="button"
                 variant="ghost"
                 size="sm"
@@ -513,6 +539,7 @@ export function CampaignLineItemsTableEditable<T extends FieldValues>(
                 />
               </div>
             </td>
+            <td />
           </tr>
           <tr>
             <td
@@ -526,6 +553,7 @@ export function CampaignLineItemsTableEditable<T extends FieldValues>(
               currency={campaignCurrency}
               className="pt-1 pb-1 text-muted-foreground"
             />
+            <td />
           </tr>
           {brandVatTreatment === "nl_vat" && (
             <tr>
@@ -540,6 +568,7 @@ export function CampaignLineItemsTableEditable<T extends FieldValues>(
                 currency={campaignCurrency}
                 className="pt-1 pb-3 text-muted-foreground"
               />
+              <td />
             </tr>
           )}
           <tr className="border-t">
@@ -551,9 +580,31 @@ export function CampaignLineItemsTableEditable<T extends FieldValues>(
               currency={campaignCurrency}
               className="py-3 text-base font-semibold"
             />
+            <td />
           </tr>
         </tfoot>
       </table>
+      <ConfirmDialog
+        open={confirmRemoveIndex !== null}
+        onOpenChange={(open) => {
+          if (!open) setConfirmRemoveIndex(null);
+        }}
+        title={`Remove line ${(confirmRemoveIndex ?? 0) + 1}?`}
+        description="The creator, description and amount on this line are removed."
+        confirmLabel="Remove"
+        onCloseAutoFocus={(event) => {
+          event.preventDefault();
+          focusAfterConfirmRef.current?.focus();
+        }}
+        variant="destructive"
+        onConfirm={() => {
+          if (confirmRemoveIndex !== null) {
+            removeLine(confirmRemoveIndex);
+            focusAfterConfirmRef.current = addLineRef.current;
+          }
+          setConfirmRemoveIndex(null);
+        }}
+      />
     </div>
   );
 }

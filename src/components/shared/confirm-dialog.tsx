@@ -25,6 +25,7 @@ interface ConfirmDialogProps {
   isPending?: boolean;
   open?: boolean;
   onOpenChange?: (open: boolean) => void;
+  onCloseAutoFocus?: (event: Event) => void;
 }
 
 export function ConfirmDialog({
@@ -37,13 +38,14 @@ export function ConfirmDialog({
   isPending = false,
   open,
   onOpenChange,
+  onCloseAutoFocus,
 }: ConfirmDialogProps) {
   return (
     <AlertDialog open={open} onOpenChange={onOpenChange}>
       {trigger != null && (
         <AlertDialogTrigger asChild>{trigger}</AlertDialogTrigger>
       )}
-      <AlertDialogContent>
+      <AlertDialogContent onCloseAutoFocus={onCloseAutoFocus}>
         <AlertDialogHeader>
           <AlertDialogTitle>{title}</AlertDialogTitle>
           <AlertDialogDescription>{description}</AlertDialogDescription>

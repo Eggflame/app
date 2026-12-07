@@ -18,6 +18,7 @@ import {
   getFixedTableMinWidth,
   getMobileColumnClassName,
   isTableFiltered,
+  NARROW_FLEXIBLE_COLUMN_MIN_WIDTH,
 } from "@/lib/data-table";
 import type { DataTableInstance, DataTableRow } from "@/lib/table-features";
 import { cn } from "@/lib/utils";
@@ -74,6 +75,18 @@ export function DataTable<TData extends RowData>({
         })),
       )
     : undefined;
+  const narrowMinWidth = isFixed
+    ? getFixedTableMinWidth(
+        table
+          .getVisibleLeafColumns()
+          .filter((column) => !column.columnDef.meta?.hideOnMobile)
+          .map((column) => ({
+            size:
+              column.columnDef.meta?.mobileSize ?? explicitSizes.get(column.id),
+            minSize: NARROW_FLEXIBLE_COLUMN_MIN_WIDTH,
+          })),
+      )
+    : undefined;
 
   const canGlobalFilter = table
     .getAllColumns()
@@ -88,17 +101,26 @@ export function DataTable<TData extends RowData>({
 
   return (
     <div
-      className={cn("flex w-full flex-col gap-2.5 overflow-auto", className)}
+      className={cn(
+        "@container flex w-full flex-col gap-2.5 overflow-auto",
+        className,
+      )}
       {...props}
     >
       {children}
       <div className="overflow-hidden rounded-lg border border-border/60 shadow-sm">
         <Table
-          className={cn(isFixed && "table-fixed", "md:min-w-(--table-min-w)")}
+          className={cn(
+            isFixed && "table-fixed",
+            "min-w-(--table-min-w-m) @min-[40rem]:min-w-(--table-min-w) @max-[40rem]:[&_td,&_th]:px-2",
+          )}
           style={
             minWidth == null
               ? undefined
-              : ({ "--table-min-w": `${minWidth}px` } as React.CSSProperties)
+              : ({
+                  "--table-min-w": `${minWidth}px`,
+                  "--table-min-w-m": `${narrowMinWidth}px`,
+                } as React.CSSProperties)
           }
         >
           <TableHeader>
@@ -111,7 +133,7 @@ export function DataTable<TData extends RowData>({
                     className={cn(
                       getMobileColumnClassName(header.column.columnDef.meta),
                       explicitSizes.has(header.column.id) &&
-                        "w-(--col-w-m) md:w-(--col-w)",
+                        "w-(--col-w-m) @min-[40rem]:w-(--col-w)",
                     )}
                     style={{
                       ...UNPINNED_CELL_STYLE,
