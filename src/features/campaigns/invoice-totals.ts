@@ -2,6 +2,7 @@ import {
   deriveVatTreatment,
   type VatTreatment,
 } from "@/features/self-billed-invoices/vat-treatment";
+import { MAX_AMOUNT_CENTS, toMajor } from "@/lib/money";
 
 export const NL_VAT_RATE_PERCENT = 21;
 
@@ -62,4 +63,17 @@ export function campaignInvoiceTotals({
     platformFee: platformFeeAmount,
     total: subtotal + platformFeeAmount,
   };
+}
+
+export function invoiceTotalLimitMessage(campaign: {
+  lineItems: Parameters<typeof invoiceLineFromLineItem>[0][];
+  platformFeeAmount: number;
+}): string | null {
+  const { total } = campaignInvoiceTotals({
+    lines: campaign.lineItems.map(invoiceLineFromLineItem),
+    platformFeeAmount: campaign.platformFeeAmount,
+  });
+  return total > MAX_AMOUNT_CENTS
+    ? `Invoice total can be at most ${toMajor(MAX_AMOUNT_CENTS).toLocaleString("en-US")}`
+    : null;
 }
