@@ -79,6 +79,7 @@ export function DeliverablesTable({
     <>
       <DataTable
         table={table}
+        isRowClickable={(row) => row.original.deliverable != null}
         onRowClick={(row) => {
           if (!row.original.deliverable) return;
           router.push(
@@ -97,6 +98,7 @@ export function DeliverablesTable({
         <ActionBarSelection>{selected.length} selected</ActionBarSelection>
         <ActionBarGroup>
           <ActionBarItem
+            onSelect={(event) => event.preventDefault()}
             disabled={approvePending}
             onClick={() =>
               confirmApprove({

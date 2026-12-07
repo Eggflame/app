@@ -26,6 +26,7 @@ import { adminReleaseSinglePayoutAction } from "@/features/payouts/actions";
 interface PayoutRowMenuProps {
   payoutId: string;
   creatorName: string;
+  campaignName: string;
   amountFormatted: string;
   selfBilledInvoiceUrl: string | null;
   releasable: boolean;
@@ -34,6 +35,7 @@ interface PayoutRowMenuProps {
 export function PayoutRowMenu({
   payoutId,
   creatorName,
+  campaignName,
   amountFormatted,
   selfBilledInvoiceUrl,
   releasable,
@@ -78,7 +80,7 @@ export function PayoutRowMenu({
           <Button
             variant="ghost"
             size="icon-sm"
-            aria-label="Open menu"
+            aria-label={`Actions for ${creatorName}, ${campaignName}`}
             className="text-muted-foreground"
             disabled={isPending}
           >

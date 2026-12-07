@@ -49,6 +49,8 @@ Every list view follows the same per-feature layout: `columns.tsx` (column defs)
 
 Load-bearing decision: row navigation is owned by a single `onRowClick` on the `<DataTable>` wrapper. Cells render plain content and never links or router-push handlers.
 
+Keyboard: `<DataTable>` makes each clickable row a tab stop that opens on Enter, so no cell needs a link. Name each row menu button after its row, as in "Actions for Vectorbase 2.0 launch".
+
 Tried and reverted: a `<Link>`-based row pattern (`getRowHref` / `<RowLink>`) was tried and reverted. It required every cell to know about routing, broke visual consistency of cell content, and added a context provider per row. `onRowClick` is the canonical approach.
 
 Accepted tradeoff: middle-click/cmd-click does not open a new tab. If a table needs that, add an explicit "open in new tab" affordance in the actions column rather than reintroducing per-cell links.

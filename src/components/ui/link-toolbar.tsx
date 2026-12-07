@@ -138,6 +138,7 @@ export function LinkFloatingToolbar({
           variant: "ghost",
         })}
         type="button"
+        aria-label="Remove link"
         {...unlinkButtonProps}
       >
         <Unlink width={18} />

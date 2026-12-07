@@ -24,7 +24,7 @@ function Label({
     >
       {children}
       {required ? (
-        <span aria-hidden="true" className="-ml-1.5 text-muted-foreground/70">
+        <span aria-hidden="true" className="-ml-1.5 text-muted-foreground">
           *
         </span>
       ) : null}

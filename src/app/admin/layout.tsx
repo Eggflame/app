@@ -25,6 +25,12 @@ async function Layout(props: Props) {
       <TimezoneSync current={tzCookie} />
       <BreadcrumbProvider>
         <SidebarProvider>
+          <a
+            href="#main-content"
+            className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:rounded-md focus:bg-background focus:px-3 focus:py-2 focus:text-sm focus:shadow-md focus:ring-2 focus:ring-ring"
+          >
+            Skip to content
+          </a>
           <AppSidebar notifications={<NotificationBell userId={user.id} />} />
           <SidebarInset>
             <header className="sticky top-0 z-30 flex h-14 shrink-0 items-center gap-3 border-b border-sidebar-border bg-sidebar px-4 md:hidden">
@@ -33,7 +39,11 @@ async function Layout(props: Props) {
                 <AdminBrand />
               </div>
             </header>
-            <div className="p-6 max-w-[1400px] mx-auto w-full">
+            <div
+              id="main-content"
+              tabIndex={-1}
+              className="p-6 max-w-[1400px] mx-auto w-full outline-none"
+            >
               <AdminBreadcrumb />
               <PageTransition>{props.children}</PageTransition>
             </div>

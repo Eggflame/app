@@ -42,7 +42,10 @@ export function BrandBreadcrumb({
     const loading = !label && isIdSegment(segment);
     const displayLabel =
       label || segment.charAt(0).toUpperCase() + segment.slice(1);
-    return { segment, displayLabel, loading, path };
+    const named = Boolean(
+      loading || overrides[segment] || campaignNames[segment],
+    );
+    return { segment, displayLabel, loading, named, path };
   });
 
   if (crumbs.length <= 1) return null;
@@ -53,9 +56,13 @@ export function BrandBreadcrumb({
         {crumbs.map((crumb, index) => (
           <Fragment key={crumb.path}>
             {index > 0 && <BreadcrumbSeparator />}
-            <BreadcrumbItem>
+            <BreadcrumbItem
+              className={crumb.named ? "max-w-fit flex-1" : undefined}
+            >
               {index === crumbs.length - 1 ? (
-                <BreadcrumbPage>
+                <BreadcrumbPage
+                  title={crumb.loading ? undefined : crumb.displayLabel}
+                >
                   {crumb.loading ? (
                     <Skeleton className="h-4 w-24" />
                   ) : (
@@ -64,7 +71,10 @@ export function BrandBreadcrumb({
                 </BreadcrumbPage>
               ) : (
                 <BreadcrumbLink asChild>
-                  <Link href={crumb.path}>
+                  <Link
+                    href={crumb.path}
+                    title={crumb.loading ? undefined : crumb.displayLabel}
+                  >
                     {crumb.loading ? (
                       <Skeleton className="h-4 w-24" />
                     ) : (

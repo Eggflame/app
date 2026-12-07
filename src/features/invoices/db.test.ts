@@ -275,14 +275,14 @@ describe("toEnrichedInvoice", () => {
   });
 
   describe("nullable Stripe mirror fields", () => {
-    it("coalesces null amounts to 0", () => {
+    it("keeps an unsynced amount due as null and coalesces amount paid to 0", () => {
       const out = toEnrichedInvoice(
         buildInvoice({
           stripeInvoiceAmountDue: null,
           stripeInvoiceAmountPaid: null,
         }),
       );
-      expect(out.amountDue).toBe(0);
+      expect(out.amountDue).toBeNull();
       expect(out.amountPaid).toBe(0);
     });
 

@@ -118,6 +118,11 @@ function AccountPasswordForm() {
       toast.success("Password changed");
     },
     onError: ({ error }) => {
+      const message = error.validationErrors?.currentPassword?._errors?.[0];
+      if (message) {
+        form.setError("currentPassword", { message }, { shouldFocus: true });
+        return;
+      }
       toast.error(error.serverError ?? "Failed to change password");
     },
   });
