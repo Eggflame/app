@@ -1,8 +1,10 @@
 import { describe, expect, it } from "vitest";
 import {
   type AdminPayoutRow,
+  columns,
   rowReleasableGate,
 } from "@/features/payouts/components/admin/columns";
+import { selectCellLabel } from "@/test/helpers";
 
 function makeRow(
   campaign: Partial<AdminPayoutRow["campaign"]>,
@@ -81,5 +83,13 @@ describe("rowReleasableGate", () => {
       reason:
         "The brand invoice was refunded or credited. Review the campaign before releasing payouts.",
     });
+  });
+});
+
+describe("select column", () => {
+  it("names each row checkbox after its creator and campaign", () => {
+    expect(selectCellLabel(columns[0], makeRow({}))).toBe(
+      "Select payout to Creator One for Launch",
+    );
   });
 });

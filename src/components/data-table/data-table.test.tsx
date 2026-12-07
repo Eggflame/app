@@ -26,16 +26,17 @@ const columns: ColumnDef<Row>[] = [
 
 const data: Row[] = [
   { id: "1", name: "Acme Launch", status: "Active", created: "Dec 1" },
+  { id: "2", name: "Beta Launch", status: "Draft", created: "Dec 2" },
 ];
 
-function Harness() {
+function Harness(props: Omit<Parameters<typeof DataTable<Row>>[0], "table">) {
   const table = useTable({
     features: dataTableFeatures,
     data,
     columns,
     getRowId: (row) => row.id,
   });
-  return <DataTable table={table} />;
+  return <DataTable table={table} {...props} />;
 }
 
 describe("DataTable on a phone", () => {
@@ -43,10 +44,10 @@ describe("DataTable on a phone", () => {
 
   it("hides opted-in columns below md in the header and every row", () => {
     const hidden = html.match(/<(?:th|td)[^>]*max-md:hidden[^>]*>[^<]*/g);
-    expect(hidden).toHaveLength(2);
+    expect(hidden).toHaveLength(3);
     expect(
       hidden?.every(
-        (cell) => cell.includes("Created") || cell.includes("Dec 1"),
+        (cell) => cell.includes("Created") || cell.includes("Dec "),
       ),
     ).toBe(true);
   });
@@ -56,5 +57,31 @@ describe("DataTable on a phone", () => {
     const visible = cells.filter((cell) => !cell.includes("max-md:hidden"));
     expect(visible.some((cell) => cell.includes("Acme Launch"))).toBe(true);
     expect(visible.some((cell) => cell.includes("Active"))).toBe(true);
+  });
+});
+
+describe("DataTable rows and the keyboard", () => {
+  const focusableRows = (html: string) =>
+    html.match(/<tr[^>]*tabindex="0"[^>]*>.*?<\/tr>/g) ?? [];
+
+  it("makes no row a tab stop without a row click", () => {
+    expect(focusableRows(renderToString(<Harness />))).toHaveLength(0);
+  });
+
+  it("makes each clickable row a tab stop", () => {
+    const html = renderToString(<Harness onRowClick={() => {}} />);
+    expect(focusableRows(html)).toHaveLength(2);
+  });
+
+  it("skips rows that cannot open", () => {
+    const html = renderToString(
+      <Harness
+        onRowClick={() => {}}
+        isRowClickable={(row) => row.original.status === "Active"}
+      />,
+    );
+    const rows = focusableRows(html);
+    expect(rows).toHaveLength(1);
+    expect(rows[0]).toContain("Acme Launch");
   });
 });

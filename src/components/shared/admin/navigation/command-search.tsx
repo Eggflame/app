@@ -13,6 +13,7 @@ import {
   Workflow,
 } from "lucide-react";
 import { useRouter } from "next/navigation";
+import { useAction } from "next-safe-action/hooks";
 import { useCallback, useEffect, useState } from "react";
 import {
   CommandDialog,
@@ -24,6 +25,7 @@ import {
   CommandSeparator,
 } from "@/components/ui/command";
 import { SidebarMenuButton } from "@/components/ui/sidebar";
+import { adminSearchRecordsAction } from "@/features/admins/actions";
 
 const NAV_ITEMS = [
   { label: "Home", icon: Home, href: "/admin" },
@@ -41,9 +43,36 @@ const NAV_ITEMS = [
   { label: "Members", icon: Users, href: "/admin/settings/members" },
 ];
 
+const RECORD_GROUPS = [
+  { key: "brands", heading: "Brands", icon: Building2 },
+  { key: "creators", heading: "Creators", icon: UserRound },
+  { key: "campaigns", heading: "Campaigns", icon: Workflow },
+  { key: "invoices", heading: "Invoices", icon: FileText },
+] as const;
+
 export function CommandSearch() {
   const [open, setOpen] = useState(false);
+  const [query, setQuery] = useState("");
   const router = useRouter();
+  const { execute, result, input, isPending, reset } = useAction(
+    adminSearchRecordsAction,
+  );
+  const trimmed = query.trim();
+  const searchable = trimmed.length >= 2;
+  const settled = !isPending && input?.query === trimmed;
+  const hits = searchable ? result.data : undefined;
+
+  useEffect(() => {
+    if (!searchable) return;
+    const timer = setTimeout(() => execute({ query: trimmed }), 200);
+    return () => clearTimeout(timer);
+  }, [searchable, trimmed, execute]);
+
+  useEffect(() => {
+    if (open) return;
+    setQuery("");
+    reset();
+  }, [open, reset]);
 
   useEffect(() => {
     function onKeyDown(e: KeyboardEvent) {
@@ -75,9 +104,39 @@ export function CommandSearch() {
         <span>Search…</span>
       </SidebarMenuButton>
       <CommandDialog open={open} onOpenChange={setOpen}>
-        <CommandInput placeholder="Type a command or search..." />
+        <CommandInput
+          placeholder="Search records or go to a page…"
+          value={query}
+          onValueChange={setQuery}
+          maxLength={100}
+        />
         <CommandList>
-          <CommandEmpty>No results found.</CommandEmpty>
+          <CommandEmpty>
+            {searchable && !settled ? "Searching…" : "No results found."}
+          </CommandEmpty>
+          {hits &&
+            RECORD_GROUPS.map(
+              (group) =>
+                hits[group.key].length > 0 && (
+                  <CommandGroup key={group.key} heading={group.heading}>
+                    {hits[group.key].map((hit) => (
+                      <CommandItem
+                        key={hit.href}
+                        value={`${hit.label} ${hit.detail ?? ""} ${hit.href}`}
+                        onSelect={() => navigate(hit.href)}
+                      >
+                        <group.icon className="mr-2 size-4 text-muted-foreground" />
+                        <span className="truncate">{hit.label}</span>
+                        {hit.detail && (
+                          <span className="ml-auto truncate text-xs text-muted-foreground">
+                            {hit.detail}
+                          </span>
+                        )}
+                      </CommandItem>
+                    ))}
+                  </CommandGroup>
+                ),
+            )}
           <CommandGroup heading="Navigation">
             {NAV_ITEMS.map((item) => (
               <CommandItem key={item.href} onSelect={() => navigate(item.href)}>

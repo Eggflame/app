@@ -92,6 +92,7 @@ export function InlineEditPopover({
           </h2>
           {multiline ? (
             <Textarea
+              aria-label={title}
               value={draft}
               onChange={(event) => updateDraft(event.target.value)}
               rows={3}
@@ -107,6 +108,7 @@ export function InlineEditPopover({
             />
           ) : (
             <Input
+              aria-label={title}
               value={draft}
               onChange={(event) => updateDraft(event.target.value)}
               placeholder={placeholder}

@@ -97,7 +97,7 @@ export const sessionActionClient = createClient((actor) => {
   return { user: actor.user, session: actor.session };
 });
 
-export const adminActionClient = createClient((actor) => {
+export const adminContextClient = createClient((actor) => {
   requireAdmin(actor);
   return {
     user: actor.user,
@@ -105,6 +105,8 @@ export const adminActionClient = createClient((actor) => {
     platform: actor.platform,
   };
 });
+
+export const adminActionClient = adminContextClient;
 
 export const creatorContextClient = createClient(async (actor) => {
   requireSession(actor);

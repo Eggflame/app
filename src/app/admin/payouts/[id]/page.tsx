@@ -15,7 +15,7 @@ import { getPayoutById } from "@/features/payouts/db";
 import { payoutDisplayStatus } from "@/features/payouts/display-status";
 import {
   canReleaseBeforeInvoicePaid,
-  releasablePayoutGate,
+  releaseBlockers,
 } from "@/features/payouts/eligibility";
 import { requireAdmin } from "@/lib/auth-helpers";
 import { formatCurrency, formatDate } from "@/lib/format";
@@ -57,7 +57,6 @@ export default async function AdminPayoutDetailPage({
   const lineItemAmount = payout.lineItem?.amount ?? 0;
   const currency = payout.currency || payout.campaign.currency || "EUR";
   const released = !!payout.stripeTransferId;
-  const invoicePaid = invoice?.stripeInvoiceStatus === "paid";
   const status = payoutDisplayStatus({
     stripeTransferId: payout.stripeTransferId,
     invoiceStatus: invoice?.stripeInvoiceStatus,
@@ -92,12 +91,9 @@ export default async function AdminPayoutDetailPage({
     deliverable: payout.lineItem?.deliverable ?? null,
     lineItem: { amount: lineItemAmount },
   };
-  const gate = locked
-    ? ({
-        eligible: false,
-        reason: lockedReleaseMessage(payout.campaign),
-      } as const)
-    : releasablePayoutGate(gateInput);
+  const blockers = locked
+    ? [lockedReleaseMessage(payout.campaign)]
+    : releaseBlockers(gateInput);
   const releasableBeforePaid =
     !locked && canReleaseBeforeInvoicePaid({ ...gateInput, currency });
 
@@ -133,11 +129,10 @@ export default async function AdminPayoutDetailPage({
 
       {!released && (
         <PayoutReleaseFooter
-          gate={gate}
+          blockers={blockers}
           payoutId={payout.id}
           creatorName={creatorName}
           amountFormatted={formatCurrency(lineItemAmount, currency)}
-          invoicePaid={invoicePaid}
           releasableBeforePaid={releasableBeforePaid}
         />
       )}

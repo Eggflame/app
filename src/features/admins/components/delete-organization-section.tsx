@@ -18,11 +18,6 @@ import {
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipTrigger,
-} from "@/components/ui/tooltip";
 import { adminDeleteOrganizationAction } from "@/features/admins/actions";
 
 interface DeleteOrganizationSectionProps {
@@ -67,16 +62,22 @@ export function DeleteOrganizationSection({
       description={`Permanently remove this ${type} and all related data. This cannot be undone.`}
       action={
         blocker ? (
-          <Tooltip>
-            <TooltipTrigger asChild>
-              <span>
-                <Button variant="destructive" className="px-4" disabled>
-                  Delete {type}
-                </Button>
-              </span>
-            </TooltipTrigger>
-            <TooltipContent>{blocker}</TooltipContent>
-          </Tooltip>
+          <div className="flex items-center gap-3">
+            <p
+              id="delete-organization-blocker"
+              className="text-right text-sm text-muted-foreground"
+            >
+              {blocker}
+            </p>
+            <Button
+              variant="destructive"
+              className="shrink-0 px-4"
+              disabled
+              aria-describedby="delete-organization-blocker"
+            >
+              Delete {type}
+            </Button>
+          </div>
         ) : (
           <AlertDialog>
             <AlertDialogTrigger asChild>

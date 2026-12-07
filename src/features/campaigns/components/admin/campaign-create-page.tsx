@@ -502,7 +502,10 @@ export function CampaignCreatePage({
                       handleBrandChange(v ? (v as CampaignCreateBrand).id : "")
                     }
                   >
-                    <ComboboxInput placeholder="Select a brand…" />
+                    <ComboboxInput
+                      aria-label="Brand"
+                      placeholder="Select a brand…"
+                    />
                     <ComboboxContent>
                       <ComboboxList>
                         {(b: CampaignCreateBrand) => (

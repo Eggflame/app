@@ -5,10 +5,48 @@ import { prisma } from "../helpers/db";
 import {
   type SeedBrandOptions,
   seedBillableCampaign,
+  seedBrand,
+  seedCampaign,
+  seedCreator,
   seedPayoutScenario,
+  uniqueSuffix,
 } from "../helpers/seed";
-import { confirm, expectToast, statusBadge } from "../helpers/ui";
+import { confirm, expectToast, filterByName, statusBadge } from "../helpers/ui";
 import { deliverPlatformWebhook, stripeEvent } from "../helpers/webhooks";
+
+interface SeedListedInvoiceOptions {
+  brandName?: string;
+  campaignName?: string;
+  status?: string;
+  amountDueCents?: number;
+}
+
+/** A plain invoice row for list-page specs; skips Stripe since only its DB fields render. */
+async function seedListedInvoice(options: SeedListedInvoiceOptions = {}) {
+  const suffix = uniqueSuffix();
+  const brand = await seedBrand({
+    name: options.brandName ?? `Seed Brand ${suffix}`,
+  });
+  const creator = await seedCreator();
+  const campaign = await seedCampaign(
+    brand.brandId,
+    [{ creatorId: creator.creatorId, amountCents: 50_000 }],
+    { name: options.campaignName },
+  );
+
+  const invoice = await prisma.invoice.create({
+    data: {
+      stripeInvoiceId: `in_seed_${suffix}`,
+      brandId: brand.brandId,
+      campaignId: campaign.campaignId,
+      currency: campaign.currency,
+      stripeInvoiceStatus: options.status ?? "open",
+      stripeInvoiceAmountDue: options.amountDueCents ?? 50_000,
+    },
+  });
+
+  return { brand, campaign, invoice };
+}
 
 /** Activation runs through the UI so the invoice under test is the real one. */
 async function seedActivatedCampaign(
@@ -300,5 +338,42 @@ test.describe("brand VAT", () => {
       page.getByRole("main").getByText("Awaiting payment", { exact: true }),
     ).toBeVisible();
     await expect(page.getByRole("main").getByText(/VAT/)).not.toBeVisible();
+  });
+  test("an open invoice with no synced amount shows a placeholder, not a zero", async ({
+    page,
+  }) => {
+    const suffix = uniqueSuffix();
+    const brandName = `Unsynced Brand ${suffix}`;
+    const { invoice } = await seedListedInvoice({ brandName });
+    await prisma.invoice.update({
+      where: { id: invoice.id },
+      data: { stripeInvoiceAmountDue: null },
+    });
+
+    await page.goto("/admin/invoices");
+    await filterByName(page, suffix);
+    const amount = page
+      .getByRole("row", { name: new RegExp(brandName) })
+      .getByRole("cell")
+      .last();
+    await expect(amount).toHaveText("–");
+  });
+
+  test("an invoice page with no synced amount shows a placeholder, not a zero", async ({
+    page,
+  }) => {
+    const { invoice } = await seedListedInvoice();
+    await prisma.invoice.update({
+      where: { id: invoice.id },
+      data: { stripeInvoiceAmountDue: null, stripeInvoiceTax: 10_500 },
+    });
+
+    await page.goto(`/admin/invoices/${invoice.id}`);
+    await expect(page.getByRole("definition").first()).toHaveText(
+      /^–Awaiting payment/,
+    );
+    await expect(
+      page.getByRole("row", { name: /Total/ }).getByRole("cell").last(),
+    ).toHaveText("–");
   });
 });

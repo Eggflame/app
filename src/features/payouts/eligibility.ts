@@ -40,32 +40,29 @@ export function isInvoiceRefundedOrCredited(
   );
 }
 
+export function releaseBlockers(input: ReleasablePayoutGateInput): string[] {
+  if (input.payout.stripeTransferId) return ["Payout already released"];
+  const blockers: string[] = [];
+  if (input.deliverable?.status !== "approved") {
+    blockers.push("Approve the deliverable before releasing this payout");
+  }
+  if (input.invoice?.stripeInvoiceStatus !== "paid") {
+    blockers.push("Invoice must be paid first");
+  }
+  if (isInvoiceRefundedOrCredited(input.invoice)) {
+    blockers.push(INVOICE_ADJUSTED_REASON);
+  }
+  if ((input.lineItem?.amount ?? 0) <= 0) {
+    blockers.push("Payout amount must be greater than 0");
+  }
+  return blockers;
+}
+
 export function releasablePayoutGate(
   input: ReleasablePayoutGateInput,
 ): PayoutEligibility {
-  if (input.payout.stripeTransferId) {
-    return { eligible: false, reason: "Payout already released" };
-  }
-  if (input.deliverable?.status !== "approved") {
-    return {
-      eligible: false,
-      reason: "Approve the deliverable before releasing this payout",
-    };
-  }
-  if (input.invoice?.stripeInvoiceStatus !== "paid") {
-    return { eligible: false, reason: "Invoice must be paid first" };
-  }
-  if (isInvoiceRefundedOrCredited(input.invoice)) {
-    return { eligible: false, reason: INVOICE_ADJUSTED_REASON };
-  }
-  const amount = input.lineItem?.amount ?? 0;
-  if (amount <= 0) {
-    return {
-      eligible: false,
-      reason: "Payout amount must be greater than 0",
-    };
-  }
-  return { eligible: true };
+  const [reason] = releaseBlockers(input);
+  return reason ? { eligible: false, reason } : { eligible: true };
 }
 
 export function canReleaseBeforeInvoicePaid(

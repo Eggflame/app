@@ -65,13 +65,13 @@ export function ChannelRowsEditor<T extends FieldValues>({
 }: ChannelRowsEditorProps<T>) {
   const { fields, append, remove } = useFieldArray({ control, name });
   const gridCols = showFollowers
-    ? "grid-cols-[minmax(0,8rem)_minmax(0,1fr)_96px_36px] sm:grid-cols-[200px_1fr_140px_40px]"
-    : "grid-cols-[minmax(0,8rem)_minmax(0,1fr)_36px] sm:grid-cols-[200px_1fr_40px]";
+    ? "grid-cols-[minmax(0,8rem)_minmax(0,1fr)_96px_36px] @2xl:grid-cols-[200px_minmax(0,1fr)_140px_40px]"
+    : "grid-cols-[minmax(0,8rem)_minmax(0,1fr)_36px] @2xl:grid-cols-[200px_minmax(0,1fr)_40px]";
   const rowPath = (index: number, key: string) =>
     `${name}.${index}.${key}` as FieldPath<T>;
 
   return (
-    <div className="rounded-md border">
+    <div className="@container rounded-md border">
       <div
         className={cn(
           "grid gap-2 border-b px-2 py-2 font-[family-name:var(--font-sans)] text-[11px] font-semibold tracking-[0.18em] text-muted-foreground sm:gap-3 sm:px-3",

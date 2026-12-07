@@ -14,10 +14,7 @@ export default async function AdminInvoicesPage() {
 
   return (
     <div className="container mx-auto space-y-6">
-      <Heading
-        title="Invoices"
-        description="Manage invoices sent to brands and payouts to creators."
-      />
+      <Heading title="Invoices" description="Manage invoices sent to brands." />
 
       <InvoiceTable data={enriched} />
     </div>
