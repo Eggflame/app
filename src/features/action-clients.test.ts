@@ -20,6 +20,7 @@ const EXPECTED: Record<string, Client> = {
   "admins/actions/admin-delete-organization.ts": "adminActionClient",
   "admins/actions/admin-invite-member.ts": "adminActionClient",
   "admins/actions/admin-remove-member.ts": "adminActionClient",
+  "admins/actions/admin-search-records.ts": "adminActionClient",
   "admins/actions/admin-update-organization.ts": "adminActionClient",
   "api-keys/actions/admin-revoke-api-key.ts": "adminActionClient",
   "api-keys/actions/create-api-key.ts": "organizationActionClient",
