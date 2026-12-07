@@ -56,7 +56,7 @@ export function BrandBreadcrumb({
         {crumbs.map((crumb, index) => (
           <Fragment key={crumb.path}>
             {index > 0 && <BreadcrumbSeparator />}
-            <BreadcrumbItem className={crumb.named ? "shrink" : undefined}>
+            <BreadcrumbItem className={crumb.named ? "max-w-fit flex-1" : undefined}>
               {index === crumbs.length - 1 ? (
                 <BreadcrumbPage title={crumb.displayLabel}>
                   {crumb.loading ? (
