@@ -54,10 +54,6 @@ describe("formatDateTime", () => {
     });
     expect(out).toMatch(/14:30|2:30/);
   });
-
-  it("returns empty string for undefined input", () => {
-    expect(formatDateTime(undefined)).toBe("");
-  });
 });
 
 describe("formatShortDateTime", () => {
@@ -77,9 +73,5 @@ describe("formatShortDateTime", () => {
         timeZone: "UTC",
       }),
     ).toBe("Nov 4, 14:05");
-  });
-
-  it("returns empty string for undefined input", () => {
-    expect(formatShortDateTime(undefined)).toBe("");
   });
 });

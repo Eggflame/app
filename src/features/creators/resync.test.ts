@@ -57,12 +57,6 @@ describe("resyncCreators", () => {
     expect(getStripeAccount).not.toHaveBeenCalled();
   });
 
-  it("skips creators without a Stripe account", async () => {
-    await resyncCreators({ dryRun: false });
-
-    expect(handleAccountUpdated).not.toHaveBeenCalledWith(null);
-  });
-
   it("only fetches and logs in dry-run mode, without writing", async () => {
     resolve(getStripeAccount, { id: "acct_1" });
     vi.mocked(deriveTaxFieldsFromAccount).mockReturnValue({

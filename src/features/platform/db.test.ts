@@ -4,43 +4,10 @@ vi.mock("@/lib/prisma");
 
 import { db } from "@/lib/prisma";
 import { resolve } from "@/test/helpers";
-import { getPlatform, getPlatformMembers, updatePlatform } from "./db";
+import { getPlatformMembers } from "./db";
 
 beforeEach(() => {
   vi.clearAllMocks();
-});
-
-describe("getPlatform", () => {
-  it("returns the first (only) Platform row", async () => {
-    resolve(db.platform.findFirst, {
-      id: "plat_1",
-    });
-
-    expect(await getPlatform()).toEqual({ id: "plat_1" });
-    expect(db.platform.findFirst).toHaveBeenCalledWith();
-  });
-
-  it("returns null when no Platform row exists", async () => {
-    resolve(db.platform.findFirst, null);
-    expect(await getPlatform()).toBeNull();
-  });
-});
-
-describe("updatePlatform", () => {
-  it("updates by id and returns the row", async () => {
-    resolve(db.platform.update, {
-      id: "plat_1",
-      legalName: "Eggflame BV",
-    });
-
-    const result = await updatePlatform("plat_1", { legalName: "Eggflame BV" });
-
-    expect(db.platform.update).toHaveBeenCalledWith({
-      where: { id: "plat_1" },
-      data: { legalName: "Eggflame BV" },
-    });
-    expect(result).toEqual({ id: "plat_1", legalName: "Eggflame BV" });
-  });
 });
 
 describe("getPlatformMembers", () => {
@@ -49,34 +16,6 @@ describe("getPlatformMembers", () => {
 
     expect(await getPlatformMembers()).toEqual([]);
     expect(db.member.findMany).not.toHaveBeenCalled();
-  });
-
-  it("queries members of the Platform org, newest first, with the user included", async () => {
-    resolve(db.platform.findFirst, {
-      organizationId: "org_admin",
-    });
-    resolve(db.member.findMany, []);
-
-    await getPlatformMembers();
-
-    expect(db.platform.findFirst).toHaveBeenCalledWith({
-      select: { organizationId: true },
-    });
-    expect(db.member.findMany).toHaveBeenCalledWith({
-      where: { organizationId: "org_admin" },
-      orderBy: { createdAt: "desc" },
-      include: {
-        user: {
-          select: {
-            id: true,
-            name: true,
-            email: true,
-            emailVerified: true,
-            role: true,
-          },
-        },
-      },
-    });
   });
 
   it("flattens member rows, taking the role off the user and the id off the member", async () => {

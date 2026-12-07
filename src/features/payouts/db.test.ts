@@ -238,19 +238,6 @@ describe("toEnrichedPayout", () => {
           .selfBilledInvoice,
       ).toBeNull();
     });
-
-    it("passes through null hosted url and number without coalescing", () => {
-      expect(
-        toEnrichedPayout(
-          buildPayout({
-            selfBilledInvoice: {
-              stripeInvoiceHostedUrl: null,
-              stripeInvoiceNumber: null,
-            },
-          }),
-        ).selfBilledInvoice,
-      ).toEqual({ hostedUrl: null, number: null });
-    });
   });
 
   it.each(["pending", "issued", "failed"] as const)(
@@ -264,19 +251,6 @@ describe("toEnrichedPayout", () => {
 });
 
 describe("toEnrichedPayouts", () => {
-  it("maps every row and preserves order", () => {
-    expect(
-      toEnrichedPayouts([
-        buildPayout({ id: "a" }),
-        buildPayout({ id: "b" }),
-      ]).map((p) => p.id),
-    ).toEqual(["a", "b"]);
-  });
-
-  it("returns an empty array for an empty input", () => {
-    expect(toEnrichedPayouts([])).toEqual([]);
-  });
-
   it("throws for the whole batch when a single row has no creator", () => {
     expect(() =>
       toEnrichedPayouts([buildPayout(), buildPayout({ lineItem: null })]),

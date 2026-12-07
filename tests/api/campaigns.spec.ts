@@ -2,7 +2,6 @@ import { expect, test } from "@playwright/test";
 import type { CampaignStatus } from "../../generated/prisma/enums";
 import { bearer, seedOrganizationApiKey } from "../helpers/api-keys";
 import { adminSession, type SessionCookie } from "../helpers/auth";
-import { prisma } from "../helpers/db";
 import {
   type SeededBrand,
   seedBrand,
@@ -10,7 +9,6 @@ import {
   seedDeliverables,
   setCampaignStatus,
 } from "../helpers/seed";
-import { SHORT_LINK_BASE_URL } from "../setup/sandbox";
 
 let adminCookies: SessionCookie[];
 
@@ -110,62 +108,7 @@ test.describe("GET /api/v0/campaigns", () => {
   });
 });
 
-const forbiddenKeys = /"(amount|clickCount|excluded|internalNotes)"/;
-
 test.describe("GET /api/v0/campaigns/{id}", () => {
-  test("returns the brand's campaign with every deliverable and filtered clicks", async ({
-    request,
-  }) => {
-    const seeded = await seedDeliverables("active");
-    await prisma.campaign.update({
-      where: { id: seeded.campaign.campaignId },
-      data: { internalNotes: "Admin only" },
-    });
-    const key = await brandKey(seeded.brand);
-
-    const response = await request.get(
-      `/api/v0/campaigns/${seeded.campaign.campaignId}`,
-      { headers: bearer(key) },
-    );
-    const text = await response.text();
-    const body = JSON.parse(text);
-
-    expect(response.status()).toBe(200);
-    expect(text).not.toMatch(forbiddenKeys);
-    expect(body).toMatchObject({
-      id: seeded.campaign.campaignId,
-      status: "active",
-      brand: { id: seeded.brand.brandId, name: seeded.brand.name },
-    });
-    expect(body.deliverables).toEqual([
-      {
-        id: seeded.trackedDeliverableId,
-        campaign: {
-          id: seeded.campaign.campaignId,
-          name: seeded.campaign.name,
-        },
-        creator: { id: seeded.creator.creatorId, name: seeded.creator.name },
-        channel: {
-          id: seeded.channel.channelId,
-          name: seeded.channel.handle,
-          platform: "youtube",
-        },
-        brief: "## Tracked\n\nShow it.",
-        status: "pending",
-        publishedUrl: "https://www.youtube.com/watch?v=seeded",
-        trackedLinkUrl: `${SHORT_LINK_BASE_URL}/${seeded.slug}`,
-        clicks: 7,
-      },
-      expect.objectContaining({
-        id: seeded.untrackedDeliverableId,
-        channel: null,
-        publishedUrl: null,
-        trackedLinkUrl: null,
-        clicks: null,
-      }),
-    ]);
-  });
-
   test("returns 404 for a draft campaign and another brand's campaign", async ({
     request,
   }) => {

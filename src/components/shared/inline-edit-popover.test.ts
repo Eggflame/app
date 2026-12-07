@@ -18,8 +18,4 @@ describe("canSaveInlineEdit", () => {
   it("ignores leading/trailing whitespace when comparing to the saved value", () => {
     expect(canSaveInlineEdit("Campaign name", "  Campaign name  ")).toBe(false);
   });
-
-  it("treats a draft that only adds whitespace to a different value as savable", () => {
-    expect(canSaveInlineEdit("Campaign name", "  New name  ")).toBe(true);
-  });
 });

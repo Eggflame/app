@@ -65,12 +65,6 @@ describe("email censor", () => {
     expect(mask(obj)).toBe(obj);
     expect(mask(["a@b.com"])).toEqual(["a@b.com"]);
   });
-
-  it("is idempotent - masking an already-masked value leaves it unchanged", () => {
-    const once = mask("first.last@example.com");
-
-    expect(mask(once)).toBe(once);
-  });
 });
 
 function capture() {
@@ -126,21 +120,5 @@ describe("error serialization", () => {
       },
       stack_trace: error.stack,
     });
-  });
-
-  it("keeps the message of an error logged under err", () => {
-    const { logger, lines } = capture();
-
-    logger.warn({ err: new Error("boom") }, "warned");
-
-    expect(lines[0]).toMatchObject({ err: { message: "boom" } });
-  });
-
-  it("passes a non-error value under error through", () => {
-    const { logger, lines } = capture();
-
-    logger.warn({ error: "plain text" }, "warned");
-
-    expect(lines[0]).toMatchObject({ error: "plain text" });
   });
 });

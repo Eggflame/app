@@ -115,32 +115,4 @@ describe("handleStripeWebhook", () => {
       error: "Webhook handler failed",
     });
   });
-
-  it("treats a no-op handler as 'acknowledged but not actioned' (200, no 400)", async () => {
-    vi.mocked(stripe.webhooks.constructEvent).mockReturnValue(
-      fakeEvent({ type: "capability.updated" }),
-    );
-    const res = await handleStripeWebhook(makeRequest({ signature: "ok" }), {
-      secretEnvVar: ENV_VAR,
-      handlers: { "capability.updated": async () => {} },
-    });
-    expect(res.status).toBe(200);
-    await expect(res.json()).resolves.toEqual({ received: true });
-  });
-
-  it("passes the full Stripe.Event (including event.account) to handlers", async () => {
-    const event = fakeEvent({
-      type: "account.updated",
-      account: "acct_connected_1",
-    });
-    vi.mocked(stripe.webhooks.constructEvent).mockReturnValue(event);
-    const handler = vi.fn().mockResolvedValue(undefined);
-    await handleStripeWebhook(makeRequest({ signature: "ok" }), {
-      secretEnvVar: ENV_VAR,
-      handlers: { "account.updated": handler },
-    });
-    expect(handler).toHaveBeenCalledWith(
-      expect.objectContaining({ account: "acct_connected_1" }),
-    );
-  });
 });

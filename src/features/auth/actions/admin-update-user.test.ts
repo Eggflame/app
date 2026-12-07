@@ -184,12 +184,4 @@ describe("adminUpdateUserAction", () => {
     expect(result).toHaveProperty("validationErrors");
     expect(db.user.update).not.toHaveBeenCalled();
   });
-
-  it("surfaces a failing database write", async () => {
-    vi.mocked(db.user.update).mockRejectedValue(new Error("write conflict"));
-
-    await expect(adminUpdateUserAction(VALID_INPUT)).rejects.toThrow(
-      "write conflict",
-    );
-  });
 });

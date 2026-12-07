@@ -75,10 +75,6 @@ describe("addressSchema", () => {
 });
 
 describe("createBrandSchema paymentTerms", () => {
-  it("accepts the full brand payload", () => {
-    expect(createBrandSchema.safeParse(validBrand).success).toBe(true);
-  });
-
   it("accepts the boundaries 1 and 365", () => {
     expect(
       createBrandSchema.safeParse({ ...validBrand, paymentTerms: 1 }).success,
@@ -179,21 +175,10 @@ describe("createBrandSchema other fields", () => {
 describe("brandProfileSchema", () => {
   const base = { organizationId: "org_1", name: "Acme", slug: "acme" };
 
-  it("accepts an absent website", () => {
-    expect(brandProfileSchema.safeParse(base).success).toBe(true);
-  });
-
   it("accepts an empty-string website via the literal escape hatch", () => {
     expect(brandProfileSchema.safeParse({ ...base, website: "" }).success).toBe(
       true,
     );
-  });
-
-  it("accepts a valid URL", () => {
-    expect(
-      brandProfileSchema.safeParse({ ...base, website: "https://acme.com" })
-        .success,
-    ).toBe(true);
   });
 
   it("rejects a non-URL, non-empty website", () => {

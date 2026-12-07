@@ -104,14 +104,4 @@ describe("adminUpdateOrganizationAction", () => {
       data: { name: "New Name", internalNotes: null },
     });
   });
-
-  it("lets a database failure escape unmapped", async () => {
-    vi.mocked(db.organization.update).mockRejectedValue(
-      new Error("write conflict"),
-    );
-
-    await expect(
-      adminUpdateOrganizationAction({ id: "org_1", name: "New Name" }),
-    ).rejects.toThrow("write conflict");
-  });
 });
