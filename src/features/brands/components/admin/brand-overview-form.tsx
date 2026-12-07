@@ -20,7 +20,6 @@ import {
   FieldSet,
 } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
-import { Separator } from "@/components/ui/separator";
 import { TaxIdTypeCombobox } from "@/components/ui/tax-id-type-combobox";
 import { DEFAULT_PAYMENT_TERMS_DAYS } from "@/config/money";
 import { adminUpdateOrganizationAction } from "@/features/admins/actions";
@@ -175,7 +174,7 @@ export function BrandOverviewForm({
   });
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-8">
+    <form onSubmit={handleSubmit} className="space-y-10">
       <SectionShell
         title="Details"
         description="Name and notes only admins see."
@@ -209,9 +208,6 @@ export function BrandOverviewForm({
           </FieldGroup>
         </FieldSet>
       </SectionShell>
-
-      <Separator />
-
       <SectionShell
         title="Stripe customer"
         description="A Stripe customer record exists for this brand and is used to issue invoices."
@@ -241,9 +237,6 @@ export function BrandOverviewForm({
           ) : null}
         </div>
       </SectionShell>
-
-      <Separator />
-
       <SectionShell
         title="Billing address"
         description="Where invoices will be addressed. Synced to Stripe."
@@ -283,9 +276,6 @@ export function BrandOverviewForm({
           </FieldGroup>
         </FieldSet>
       </SectionShell>
-
-      <Separator />
-
       <SectionShell
         title="Tax & invoicing"
         description="Tax identification and how invoices are issued."

@@ -1,6 +1,5 @@
 import { SectionShell } from "@/components/shared/admin/shared/section-shell";
 import { PageTitle } from "@/components/shared/page-title";
-import { Separator } from "@/components/ui/separator";
 import { AccountSettings } from "@/features/account/components/account-settings";
 import { ApiKeySettings } from "@/features/api-keys/components/api-key-settings";
 import type { ApiKeyRow } from "@/features/api-keys/db";
@@ -61,9 +60,6 @@ export function BrandSettingsView({
           taxIdType={taxIdType}
         />
       </SectionShell>
-
-      <Separator />
-
       <SectionShell
         title="Payment terms"
         description="Eggflame sets the payment terms and the currency."
@@ -83,27 +79,18 @@ export function BrandSettingsView({
           </div>
         </div>
       </SectionShell>
-
-      <Separator />
-
       <SectionShell
         title="Team"
         description="Every member sees all campaigns and invoices."
       >
         <TeamSettings members={members} locale={locale} />
       </SectionShell>
-
-      <Separator />
-
       <SectionShell
         title="API keys"
         description="Keys give read access to this brand's data through the Eggflame API."
       >
         <ApiKeySettings keys={apiKeys} locale={locale} />
       </SectionShell>
-
-      <Separator />
-
       <SectionShell title="Account" description="Your name and password.">
         <AccountSettings userName={userName} />
       </SectionShell>

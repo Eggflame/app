@@ -23,7 +23,6 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Separator } from "@/components/ui/separator";
 import { adminUpdateOrganizationAction } from "@/features/admins/actions";
 import { InternalNotesField } from "@/features/admins/components/internal-notes-field";
 import {
@@ -150,7 +149,7 @@ export function CreatorOverviewForm({
   });
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-8">
+    <form onSubmit={handleSubmit} className="space-y-10">
       <SectionShell
         title="Details"
         description="Name and notes only admins see."
@@ -188,9 +187,6 @@ export function CreatorOverviewForm({
           </FieldGroup>
         </FieldSet>
       </SectionShell>
-
-      <Separator />
-
       <SectionShell
         title="Channels & reach"
         description="Where this creator publishes content and audience size."
@@ -201,9 +197,6 @@ export function CreatorOverviewForm({
           showFollowers
         />
       </SectionShell>
-
-      <Separator />
-
       <SectionShell
         title="Payout mode"
         description="How payouts are released after deliverables are approved."
@@ -235,9 +228,6 @@ export function CreatorOverviewForm({
           </FieldGroup>
         </FieldSet>
       </SectionShell>
-
-      <Separator />
-
       <StripeConnectSection
         stripeAccountId={stripeAccountId}
         stripeAccountUrl={stripeAccountUrl}

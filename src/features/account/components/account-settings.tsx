@@ -21,7 +21,6 @@ import {
   FieldSet,
 } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
-import { Separator } from "@/components/ui/separator";
 import { changeAccountPasswordAction } from "@/features/account/actions/change-password";
 import { updateAccountNameAction } from "@/features/account/actions/update-name";
 import {
@@ -41,7 +40,6 @@ export function AccountSettings({ userName }: { userName: string }) {
   return (
     <div className="flex max-w-sm flex-col gap-6">
       <AccountNameForm defaultName={userName} />
-      <Separator />
       <AccountPasswordForm />
     </div>
   );

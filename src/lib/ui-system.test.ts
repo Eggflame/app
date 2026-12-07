@@ -58,3 +58,26 @@ describe("type scale", () => {
     expect(spaced).toEqual(["@utility caps"]);
   });
 });
+
+describe("spacing rhythm", () => {
+  const source = (file: string) =>
+    sources.find((entry) => entry.file === file)?.text ?? "";
+  const gapOf = (text: string, anchor: string) =>
+    Number(text.slice(text.indexOf(anchor)).match(/(?<![\w:-])gap-(\d+)/)?.[1]);
+
+  it("sets the gap between fields to at least twice the label gap", () => {
+    const field = source("components/ui/field.tsx");
+    const labelGap = gapOf(field, "const fieldVariants");
+    const fieldGap = gapOf(field, "function FieldGroup");
+    expect(labelGap).toBeGreaterThan(0);
+    expect(fieldGap).toBeGreaterThanOrEqual(labelGap * 2);
+  });
+
+  it("puts no Separator between page sections", () => {
+    expect(
+      filesMatching(/<Separator \/>/).filter((file) =>
+        /SectionShell|Section\b/.test(source(file)),
+      ),
+    ).toEqual([]);
+  });
+});

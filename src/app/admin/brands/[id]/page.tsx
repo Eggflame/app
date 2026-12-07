@@ -3,7 +3,6 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { cache } from "react";
 import { SectionShell } from "@/components/shared/admin/shared/section-shell";
-import { Separator } from "@/components/ui/separator";
 import { stripeDashboardUrl } from "@/config/stripe";
 import { DeleteOrganizationSection } from "@/features/admins/components/delete-organization-section";
 import { OrganizationDetailTabs } from "@/features/admins/components/organization-detail-tabs";
@@ -82,7 +81,7 @@ export default async function BrandDetailPage({
         </Link>
       }
       overview={
-        <div className="space-y-8">
+        <div className="space-y-10">
           <BrandOverviewForm
             organizationId={org.id}
             name={org.name}
@@ -101,7 +100,6 @@ export default async function BrandDetailPage({
             currencyLocked={currencyLocked}
             paymentTerms={brand.paymentTerms}
           />
-          <Separator />
           <SectionShell
             title="API keys"
             description="Members create keys in their Settings. Revoking a key blocks it right away."
@@ -112,7 +110,6 @@ export default async function BrandDetailPage({
               locale={locale}
             />
           </SectionShell>
-          <Separator />
           <DeleteOrganizationSection
             organizationId={org.id}
             organizationName={org.name}
