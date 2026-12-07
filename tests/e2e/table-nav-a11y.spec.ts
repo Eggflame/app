@@ -53,6 +53,22 @@ test("keeps the status filter in the URL", async ({ page }) => {
   await expect(main.getByText(READ)).toBeVisible();
 });
 
+test("ignores a status in the URL that is not an option", async ({ page }) => {
+  await page.goto("/admin/notifications?status=bogus,");
+  const main = page.getByRole("main");
+  await expect(page).toHaveURL("/admin/notifications");
+  await expect(main.getByText(UNREAD)).toBeVisible();
+  await expect(main.getByText(READ)).toBeVisible();
+});
+
+test("names the unread marker", async ({ page }) => {
+  await page.goto("/admin/notifications");
+  const row = page.getByRole("main").getByRole("row").filter({
+    hasText: UNREAD,
+  });
+  await expect(row.getByRole("img", { name: "Unread" })).toBeVisible();
+});
+
 test("puts search before the status filter", async ({ page }) => {
   await page.goto("/admin/notifications");
   const controls = page

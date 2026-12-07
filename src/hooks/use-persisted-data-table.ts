@@ -116,11 +116,11 @@ export function usePersistedDataTable<TData extends RowData>(
   }));
 
   const [urlColumnFilters] = React.useState<ColumnFiltersState>(() => {
-    const multiSelectColumns = filterableColumns.map((column) => ({
+    const urlFilterColumns = filterableColumns.map((column) => ({
       id: column.id ?? "",
-      multiSelect: Boolean(column.meta?.options),
+      options: column.meta?.options?.map((option) => option.value),
     }));
-    return parseUrlColumnFilters(searchParams, multiSelectColumns);
+    return parseUrlColumnFilters(searchParams, urlFilterColumns);
   });
 
   const [sorting, setSortingState] = React.useState<SortingState>(

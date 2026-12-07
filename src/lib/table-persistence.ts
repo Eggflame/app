@@ -17,9 +17,9 @@ export interface TableDefaults {
   columnVisibility: ColumnVisibilityState;
 }
 
-export interface MultiSelectColumn {
+export interface UrlFilterColumn {
   id: string;
-  multiSelect: boolean;
+  options?: string[];
 }
 
 type StorageLike = Pick<Storage, "getItem" | "setItem" | "removeItem">;
@@ -100,16 +100,16 @@ export function mergePersistedTableState(
 
 export function parseUrlColumnFilters(
   searchParams: URLSearchParams,
-  columns: MultiSelectColumn[],
+  columns: UrlFilterColumn[],
 ): ColumnFiltersState {
   const filters: ColumnFiltersState = [];
-  for (const column of columns) {
-    const raw = searchParams.get(column.id);
-    if (raw === null || raw === "") continue;
-    filters.push({
-      id: column.id,
-      value: column.multiSelect ? raw.split(",").filter(Boolean) : raw,
-    });
+  for (const { id, options } of columns) {
+    const raw = searchParams.get(id);
+    if (!raw) continue;
+    const value = options
+      ? raw.split(",").filter((token) => options.includes(token))
+      : raw;
+    if (value.length > 0) filters.push({ id, value });
   }
   return filters;
 }
