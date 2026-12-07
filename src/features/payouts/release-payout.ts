@@ -36,6 +36,7 @@ import { issueForPayout } from "@/features/self-billed-invoices/issue-for-payout
 import { deriveVatTreatment } from "@/features/self-billed-invoices/vat-treatment";
 import { describeStripeFailureOrRef, isStripeError } from "@/lib/action-errors";
 import { logger } from "@/lib/logger";
+import { MAX_AMOUNT_CENTS, toMajor } from "@/lib/money";
 import { stripeIdempotencyKey } from "@/lib/stripe-idempotency";
 
 // See docs/domain/billing.md and docs/domain/self-billed-invoices.md
@@ -327,6 +328,13 @@ async function prepareTransfer(
       kind: settlement.kind,
       payoutId: payout.id,
       reason: settlement.reason,
+    };
+  }
+  if (settlement.amountCents > MAX_AMOUNT_CENTS) {
+    return {
+      kind: "ineligible",
+      payoutId: payout.id,
+      reason: `Payout amount can be at most ${toMajor(MAX_AMOUNT_CENTS).toLocaleString("en-US")}`,
     };
   }
 
