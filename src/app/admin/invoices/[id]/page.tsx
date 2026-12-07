@@ -30,7 +30,7 @@ export async function generateMetadata({
   const invoice = await loadInvoice(id);
   if (!invoice) return { title: "Invoices" };
   return {
-    title: `${invoice.brand.organization.name}, ${invoice.campaign.name} · Invoices`,
+    title: `${invoice.campaign.name}, ${invoice.brand.organization.name} · Invoices`,
   };
 }
 
@@ -67,19 +67,19 @@ export default async function AdminInvoiceDetailPage({
 
   return (
     <div className="container mx-auto space-y-6">
-      <BreadcrumbOverride segment={id} label={enriched.brand.name} />
+      <BreadcrumbOverride segment={id} label={enriched.campaign.name} />
 
       <EntityHeader
-        name={enriched.brand.name}
-        nameHref={`/admin/brands/${enriched.brand.organizationId}`}
+        name={enriched.campaign.name}
+        nameHref={`/admin/campaigns/${enriched.campaign.id}`}
         status={enriched.status}
         statusKind="invoice"
         fact={
           <TextLink
-            href={`/admin/campaigns/${enriched.campaign.id}`}
+            href={`/admin/brands/${enriched.brand.organizationId}`}
             className="hover:text-foreground"
           >
-            {enriched.campaign.name}
+            {enriched.brand.name}
           </TextLink>
         }
         createdAt={formatDate(enriched.createdAt, { locale })}
