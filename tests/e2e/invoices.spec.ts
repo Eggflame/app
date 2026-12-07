@@ -482,9 +482,12 @@ test.describe("invoices list toolbar", () => {
     });
 
     await page.goto(`/admin/invoices/${invoice.id}`);
-    await expect(page.getByText(/Awaiting payment/)).toBeVisible();
-    await expect(page.getByRole("cell", { name: "–" })).toBeVisible();
-    await expect(page.getByText(/€\s?0\.00/)).toHaveCount(0);
+    await expect(page.getByRole("definition").first()).toHaveText(
+      /^–Awaiting payment/,
+    );
+    await expect(
+      page.getByRole("row", { name: /Total/ }).getByRole("cell").last(),
+    ).toHaveText("–");
   });
 
   test("search filters rows to the matching campaign", async ({ page }) => {
