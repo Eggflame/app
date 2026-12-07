@@ -3,6 +3,8 @@
 import {
   BanknoteArrowDown,
   Building2,
+  Clapperboard,
+  FileText,
   Home,
   Landmark,
   UserRound,
@@ -39,23 +41,10 @@ const navMain = [
     url: "/admin/campaigns",
     icon: Workflow,
   },
-  {
-    title: "Organizations",
-    icon: Building2,
-    items: [
-      { title: "Brands", url: "/admin/brands" },
-      { title: "Creators", url: "/admin/creators" },
-    ],
-  },
-
-  {
-    title: "Finances",
-    icon: BanknoteArrowDown,
-    items: [
-      { title: "Invoices", url: "/admin/invoices" },
-      { title: "Payouts", url: "/admin/payouts" },
-    ],
-  },
+  { title: "Brands", url: "/admin/brands", icon: Building2 },
+  { title: "Creators", url: "/admin/creators", icon: Clapperboard },
+  { title: "Invoices", url: "/admin/invoices", icon: FileText },
+  { title: "Payouts", url: "/admin/payouts", icon: BanknoteArrowDown },
 ];
 
 const accountMenu = [
