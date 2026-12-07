@@ -37,7 +37,7 @@ export type CreatorRow = {
   deleteBlocker: string | null;
 };
 
-const creatorColumns: ColumnDef<CreatorRow>[] = [
+export const creatorColumns: ColumnDef<CreatorRow>[] = [
   {
     id: "name",
     accessorKey: "name",

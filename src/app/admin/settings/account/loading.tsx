@@ -36,7 +36,9 @@ export default function Loading() {
           title="Appearance"
           description="Choose how Eggflame looks on this device."
         >
-          <FieldSkeleton label="Theme" control="max-w-sm" />
+          <div className="max-w-sm">
+            <FieldSkeleton label="Theme" />
+          </div>
         </SectionShell>
       </div>
     </LoadingPage>
