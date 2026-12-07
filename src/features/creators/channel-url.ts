@@ -185,6 +185,13 @@ export function parseChannelHandleInput(
   return { handle: url.hostname, url: hrefOf(url) };
 }
 
+export function channelDisplayHandle(
+  platform: ChannelPlatform,
+  handle: string,
+): string {
+  return parseChannelHandleInput(platform, handle).handle;
+}
+
 /**
  * Resolve the URL a channel links to. A URL-shaped handle prefers the stored
  * URL (which keeps the full path) over the handle itself; a plain handle

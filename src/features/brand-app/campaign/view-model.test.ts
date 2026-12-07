@@ -382,7 +382,7 @@ describe("buildBrandCampaignViewModel and visibility filtering", () => {
       DELIVERABLE_PALETTE[2],
     ]);
     expect(vm.untrackedDeliverables).toEqual([
-      { id: "del_untracked", label: "Elena Costa, LinkedIn" },
+      { id: "del_untracked", creatorName: "Elena Costa", channel: "linkedin" },
     ]);
     expect(vm.postsPublished).toEqual({ published: 3, total: 4 });
     expect(vm.targetDateIso).toBe("2026-11-15T00:00:00.000Z");
@@ -400,7 +400,8 @@ describe("buildBrandCampaignViewModel and visibility filtering", () => {
       publishedMarkers: [
         {
           deliverableId: "del_earliest",
-          label: "Priya Raman, YouTube",
+          creatorName: "Priya Raman",
+          channel: "youtube",
           color: DELIVERABLE_PALETTE[0],
         },
       ],
@@ -417,7 +418,8 @@ describe("buildBrandCampaignViewModel and visibility filtering", () => {
       publishedMarkers: [
         {
           deliverableId: "del_untracked",
-          label: "Elena Costa, LinkedIn",
+          creatorName: "Elena Costa",
+          channel: "linkedin",
           color: null,
         },
       ],
@@ -628,7 +630,11 @@ describe("buildBrandCampaignViewModel posts and invoice", () => {
   it("lists only published posts as not tracked", () => {
     const vm = buildBrandCampaignViewModel(makeDetail(), TODAY);
     expect(vm.untrackedDeliverables).toEqual([
-      { id: "del_pub_untracked", label: "Elena Costa, LinkedIn" },
+      {
+        id: "del_pub_untracked",
+        creatorName: "Elena Costa",
+        channel: "linkedin",
+      },
     ]);
   });
 

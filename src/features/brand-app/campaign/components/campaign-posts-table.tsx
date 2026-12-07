@@ -15,6 +15,7 @@ import { formatDateCellText } from "@/components/shared/date-cell";
 import { EmptyState } from "@/components/shared/empty-state";
 import { IdentityCell } from "@/components/shared/identity-cell";
 import { Placeholder } from "@/components/shared/placeholder";
+import { PlatformLabel } from "@/components/shared/platform-icon";
 import { StatusBadge } from "@/components/shared/status-badge";
 import {
   Table,
@@ -243,7 +244,11 @@ export function CampaignPostsTable({
                         <div className="min-w-0 flex-1">
                           <IdentityCell
                             primary={post.creatorName}
-                            secondary={post.channelLabel}
+                            secondary={
+                              post.channel && (
+                                <PlatformLabel platform={post.channel} />
+                              )
+                            }
                           />
                           <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 lg:hidden">
                             <StatusBadge status={post.status} kind="post" />

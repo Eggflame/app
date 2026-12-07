@@ -6,6 +6,7 @@ import { EmptyState } from "@/components/shared/empty-state";
 import { BreadcrumbOverride } from "@/components/shared/navigation/breadcrumb-context";
 import { PageTitle } from "@/components/shared/page-title";
 import { Placeholder } from "@/components/shared/placeholder";
+import { PlatformLabel } from "@/components/shared/platform-icon";
 import { RowLink } from "@/components/shared/row-link";
 import { StatusBadge } from "@/components/shared/status-badge";
 import { Button } from "@/components/ui/button";
@@ -260,8 +261,14 @@ export function CampaignDetail({
                       aria-hidden
                     />
                     <span className="truncate text-foreground">
-                      {series.label}
+                      {series.creatorName}
                     </span>
+                    {series.channel && (
+                      <PlatformLabel
+                        platform={series.channel}
+                        className="text-muted-foreground"
+                      />
+                    )}
                     <span className="font-mono tabular-nums text-muted-foreground">
                       {series.totalClicks.toLocaleString("en-US")}
                     </span>
@@ -281,11 +288,17 @@ export function CampaignDetail({
               )}
             </div>
             {campaign.untrackedDeliverables.length > 0 && (
-              <p className="text-xs text-muted-foreground md:text-right">
-                Not tracked:{" "}
-                {campaign.untrackedDeliverables
-                  .map((item) => item.label)
-                  .join(" · ")}
+              <p className="flex flex-wrap items-center gap-x-1.5 gap-y-1 text-xs text-muted-foreground md:text-right">
+                Not tracked:
+                {campaign.untrackedDeliverables.map((item) => (
+                  <span
+                    key={item.id}
+                    className="inline-flex items-center gap-1.5"
+                  >
+                    {item.creatorName}
+                    {item.channel && <PlatformLabel platform={item.channel} />}
+                  </span>
+                ))}
               </p>
             )}
           </div>

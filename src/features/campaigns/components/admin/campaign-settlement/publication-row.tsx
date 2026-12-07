@@ -3,20 +3,13 @@
 import { ArrowUpRight, Pencil } from "lucide-react";
 import { useState } from "react";
 import { ChannelHandleLink } from "@/components/shared/channel-handle-link";
-import {
-  PLATFORM_LABELS,
-  PlatformIcon,
-} from "@/components/shared/platform-icon";
 import { Button } from "@/components/ui/button";
 import {
   Popover,
   PopoverContent,
   PopoverTrigger,
 } from "@/components/ui/popover";
-import {
-  detectPlatformFromPostUrl,
-  formatPostUrlText,
-} from "@/features/deliverables/post-url";
+import { formatPostUrlText } from "@/features/deliverables/post-url";
 import type {
   DeliverablePublication,
   PublicationChannel,
@@ -78,7 +71,6 @@ export function PublicationRow({
   }
 
   const { channel } = current;
-  const platform = detectPlatformFromPostUrl(current.url) ?? channel?.platform;
 
   return (
     <LabeledRow
@@ -126,23 +118,12 @@ export function PublicationRow({
         <ArrowUpRight className="mt-0.5 size-3.5 shrink-0 text-muted-foreground" />
       </a>
       <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-small text-muted-foreground">
-        {channel && platform && (
-          <span className="flex min-w-0 max-w-full items-center gap-1.5">
-            <span
-              role="img"
-              aria-label={PLATFORM_LABELS[platform]}
-              className="flex shrink-0"
-            >
-              <PlatformIcon platform={platform} size={14} />
-            </span>
-            <ChannelHandleLink
-              platform={channel.platform}
-              handle={channel.handle}
-              url={channel.url}
-              title={channel.handle}
-              className="truncate"
-            />
-          </span>
+        {channel && (
+          <ChannelHandleLink
+            platform={channel.platform}
+            handle={channel.handle}
+            url={channel.url}
+          />
         )}
         <span className="shrink-0">
           Published {formatDate(current.publishedAt)}

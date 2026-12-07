@@ -26,16 +26,6 @@ export const DELIVERABLE_PALETTE = [
   "var(--chart-series-8)",
 ] as const;
 
-export const CHANNEL_LABELS: Record<ChannelPlatform, string> = {
-  youtube: "YouTube",
-  instagram: "Instagram",
-  tiktok: "TikTok",
-  twitter: "X",
-  substack: "Substack",
-  linkedin: "LinkedIn",
-  other: "Other",
-};
-
 export function deliverableColor(index: number): string {
   return DELIVERABLE_PALETTE[index % DELIVERABLE_PALETTE.length];
 }
@@ -180,8 +170,6 @@ export type BrandPostRow = {
   id: string;
   creatorName: string;
   channel: ChannelPlatform | null;
-  channelLabel: string | null;
-  label: string;
   status: BrandPostStatus;
   deadlineIso: string | null;
   publishedAtIso: string | null;
@@ -248,7 +236,6 @@ export type TrackedDeliverableSeries = {
   id: string;
   creatorName: string;
   channel: ChannelPlatform | null;
-  label: string;
   color: string;
   totalClicks: number;
   isPublished: boolean;
@@ -257,12 +244,14 @@ export type TrackedDeliverableSeries = {
 
 export type UntrackedDeliverableNote = {
   id: string;
-  label: string;
+  creatorName: string;
+  channel: ChannelPlatform | null;
 };
 
 export type PublishMarker = {
   deliverableId: string;
-  label: string;
+  creatorName: string;
+  channel: ChannelPlatform | null;
   color: string | null;
 };
 
@@ -293,13 +282,6 @@ export type BrandCampaignViewModel = {
   posts: BrandPostRow[];
 };
 
-export function deliverableDisplayLabel(
-  creatorName: string,
-  channel: ChannelPlatform | null,
-): string {
-  return channel ? `${creatorName}, ${CHANNEL_LABELS[channel]}` : creatorName;
-}
-
 export function buildBrandCampaignViewModel(
   detail: BrandCampaignDetailData,
   today: Date = new Date(),
@@ -313,7 +295,6 @@ export function buildBrandCampaignViewModel(
     id: string;
     creatorName: string;
     channel: ChannelPlatform | null;
-    label: string;
     publishedUrl: string | null;
     publishedAt: Date | null;
     deadline: Date | null;
@@ -337,7 +318,6 @@ export function buildBrandCampaignViewModel(
         id: deliverable?.id ?? item.id,
         creatorName,
         channel,
-        label: deliverableDisplayLabel(creatorName, channel),
         publishedUrl,
         publishedAt: deliverable?.publishedAt ?? null,
         deadline: deliverable?.deadline ?? null,
@@ -377,7 +357,6 @@ export function buildBrandCampaignViewModel(
         id: item.id,
         creatorName: item.creatorName,
         channel: item.channel,
-        label: item.label,
         color,
         totalClicks: item.filteredClickCount ?? 0,
         isPublished: item.isPublished,
@@ -391,14 +370,16 @@ export function buildBrandCampaignViewModel(
 
   const untrackedDeliverables: UntrackedDeliverableNote[] = rawDeliverables
     .filter((d) => d.trackedLinkId === null && d.isPublished)
-    .map((d) => ({ id: d.id, label: d.label }));
+    .map((d) => ({
+      id: d.id,
+      creatorName: d.creatorName,
+      channel: d.channel,
+    }));
 
   const posts: BrandPostRow[] = rawDeliverables.map((item) => ({
     id: item.id,
     creatorName: item.creatorName,
     channel: item.channel,
-    channelLabel: item.channel ? CHANNEL_LABELS[item.channel] : null,
-    label: item.label,
     status: deliverableBrandStatus(item, today),
     deadlineIso: item.deadline?.toISOString() ?? null,
     publishedAtIso: item.publishedAt?.toISOString() ?? null,
@@ -458,7 +439,8 @@ export function buildBrandCampaignViewModel(
       const day = utcDayKey(item.publishedAt);
       const marker: PublishMarker = {
         deliverableId: item.id,
-        label: item.label,
+        creatorName: item.creatorName,
+        channel: item.channel,
         color: colorByDeliverableId.get(item.id) ?? null,
       };
       const existing = markersByDay.get(day);

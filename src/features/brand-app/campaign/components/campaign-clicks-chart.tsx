@@ -3,6 +3,7 @@
 import type * as React from "react";
 import { useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Bar, BarChart, CartesianGrid, XAxis, YAxis } from "recharts";
+import { PlatformLabel } from "@/components/shared/platform-icon";
 import {
   type ChartConfig,
   ChartContainer,
@@ -147,7 +148,7 @@ export function CampaignClicksChart({
     };
     for (const series of trackedDeliverables) {
       config[seriesKey(series.id)] = {
-        label: series.label,
+        label: series.creatorName,
         color: series.color,
       };
     }
@@ -433,7 +434,12 @@ export function CampaignClicksChart({
                               style={{ backgroundColor: series.color }}
                               aria-hidden
                             />
-                            <span className="truncate">{series.label}</span>
+                            <span className="truncate">
+                              {series.creatorName}
+                            </span>
+                            {series.channel && (
+                              <PlatformLabel platform={series.channel} />
+                            )}
                           </span>
                           <span className="font-mono font-medium tabular-nums text-foreground">
                             {clicks.toLocaleString("en-US")}
@@ -457,7 +463,10 @@ export function CampaignClicksChart({
                             }}
                             aria-hidden
                           />
-                          <span>Published: {marker.label}</span>
+                          <span>Published: {marker.creatorName}</span>
+                          {marker.channel && (
+                            <PlatformLabel platform={marker.channel} />
+                          )}
                         </div>
                       ))}
                     </div>
