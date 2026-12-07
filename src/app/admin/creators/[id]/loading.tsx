@@ -46,7 +46,7 @@ function ChannelRowSkeleton() {
 
 function StripeStageSkeleton() {
   return (
-    <div className="flex items-center gap-2.5 border-b border-border/60 px-4 py-2.5 last:border-b-0">
+    <div className="flex items-center gap-2.5 border-b border-border px-4 py-2.5 last:border-b-0">
       <Skeleton className="size-4 shrink-0 rounded-full" />
       <Skeleton className="h-3.5 w-40" />
     </div>
@@ -63,7 +63,7 @@ export default function Loading() {
         </div>
       </div>
 
-      <div className="border-b border-border/60">
+      <div className="border-b border-border">
         <div className="flex gap-1 -mb-px">
           <Skeleton className="h-9 w-20 rounded-md" />
           <Skeleton className="h-9 w-20 rounded-md" />
@@ -109,7 +109,7 @@ export default function Loading() {
 
         <OverviewSection titleWidth="w-28" descLines={1}>
           <div className="overflow-hidden rounded-lg border bg-card/50">
-            <div className="flex items-center justify-between gap-4 border-b border-border/60 px-4 py-3">
+            <div className="flex items-center justify-between gap-4 border-b border-border px-4 py-3">
               <div className="flex items-center gap-2.5">
                 <Skeleton className="size-2 rounded-full" />
                 <Skeleton className="h-3.5 w-28" />

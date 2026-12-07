@@ -2,7 +2,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 
 function DetailRowsCard({ rows }: { rows: number }) {
   return (
-    <div className="divide-y divide-border/60">
+    <div className="divide-y divide-border">
       {Array.from({ length: rows }, (_, i) => `row-${i}`).map((key) => (
         <div
           key={key}

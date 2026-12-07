@@ -49,7 +49,7 @@ export default function Loading() {
         </div>
       </div>
 
-      <div className="border-b border-border/60">
+      <div className="border-b border-border">
         <div className="flex gap-1 -mb-px">
           <Skeleton className="h-9 w-20 rounded-md" />
           <Skeleton className="h-9 w-20 rounded-md" />
