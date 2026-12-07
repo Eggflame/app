@@ -37,26 +37,6 @@ export async function waitForHydration(page: Page): Promise<void> {
   ).toHaveCount(0);
 }
 
-/**
- * Radix opens a tooltip on pointer movement, and React does not replay
- * pointer events that land before the trigger hydrates, so a hover right
- * after `page.goto` can be lost. Moving away and hovering again until the
- * tooltip shows covers that window.
- */
-export async function expectTooltip(
-  page: Page,
-  trigger: Locator,
-  text: string | RegExp,
-): Promise<void> {
-  await expect(async () => {
-    await page.mouse.move(0, 0);
-    await trigger.hover();
-    await expect(page.getByRole("tooltip")).toHaveText(text, {
-      timeout: 1_000,
-    });
-  }).toPass();
-}
-
 export function searchInput(page: Page): Locator {
   return page.getByRole("main").getByPlaceholder(/^Search /);
 }
