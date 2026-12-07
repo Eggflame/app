@@ -1,6 +1,7 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
+import { cn } from "@/lib/utils";
 
 const SRC = join(process.cwd(), "src");
 const css = readFileSync(join(SRC, "app/globals.css"), "utf8");
@@ -292,12 +293,13 @@ describe("contrast", () => {
           ...surfaces.map((surface) => ["muted-foreground", "accent", surface]),
           ["nav-on-foreground", "nav-on", "sidebar"],
           ["primary-foreground", "primary"],
-          ...roles.flatMap((role) => [
-            [`${role}-text`, "background"],
-            [`${role}-text`, "card"],
-            [`${role}-text`, `${role}-tint`, "background"],
-            [`${role}-text`, `${role}-tint`, "card"],
-          ]),
+          ["destructive-foreground", "destructive"],
+          ...roles.flatMap((role) =>
+            surfaces.flatMap((surface) => [
+              [`${role}-text`, surface],
+              [`${role}-text`, `${role}-tint`, surface],
+            ]),
+          ),
         ]),
       ).toEqual([]);
     },
@@ -320,6 +322,14 @@ describe("contrast", () => {
       ).toEqual([]);
     },
   );
+
+  it("keeps dividers at full border strength", () => {
+    expect(filesMatching(/\b(border|divide)-border\/\d/)).toEqual([]);
+  });
+
+  it("keeps destructive button text readable on hover", () => {
+    expect(filesMatching(/hover:bg-destructive-border/)).toEqual([]);
+  });
 
   it("keeps dark dividers and surface steps visible", () => {
     expect(
@@ -354,6 +364,12 @@ describe("contrast", () => {
 describe("links and blocking text", () => {
   const source = (file: string) =>
     sources.find((entry) => entry.file === file)?.text ?? "";
+
+  it("keeps the link underline when a colour class follows", () => {
+    expect(cn("text-link", "text-foreground")).toBe(
+      "text-link text-foreground",
+    );
+  });
 
   it("underlines text links at rest", () => {
     expect(

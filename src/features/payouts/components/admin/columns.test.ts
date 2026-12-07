@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { statusLabel } from "@/components/shared/status-registry";
 import {
   type AdminPayoutRow,
   columns,
@@ -91,5 +92,20 @@ describe("select column", () => {
     expect(selectCellLabel(columns[0], makeRow({}))).toBe(
       "Select payout to Creator One for Launch",
     );
+  });
+});
+
+describe("status column", () => {
+  it('the payouts list shows a blocked payout as "Blocked", not "Ready to release"', () => {
+    const column = columns.find((c) => c.id === "payoutStatus") as unknown as {
+      accessorFn: (row: AdminPayoutRow) => "pending";
+    };
+    const row = makeRow({});
+    row.invoice = {
+      ...(row.invoice as NonNullable<AdminPayoutRow["invoice"]>),
+      amountCredited: 1_000,
+    };
+
+    expect(statusLabel("payout", column.accessorFn(row))).toBe("Blocked");
   });
 });

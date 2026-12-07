@@ -432,3 +432,44 @@ describe("channelDisplayHandle", () => {
     expect(channelDisplayHandle("other", "priyaraman")).toBe("priyaraman");
   });
 });
+
+describe("YouTube and LinkedIn named pages", () => {
+  it.each([
+    ["youtube", "https://youtube.com/c/PriyaRaman", "PriyaRaman"],
+    ["youtube", "https://youtube.com/user/priyaraman", "priyaraman"],
+    ["linkedin", "https://linkedin.com/company/acme", "acme"],
+    ["youtube", "https://youtube.com/channel/UCabc123", "youtube.com"],
+  ] as const)(
+    "labels %s %s and still links to that page",
+    (platform, url, label) => {
+      const parsed = parseChannelHandleInput(platform, url);
+
+      expect(parsed).toEqual({ handle: label, url });
+      expect(resolveChannelUrl(platform, parsed.handle, parsed.url)).toBe(url);
+      expect(channelDisplayHandle(platform, url)).toBe(label);
+    },
+  );
+
+  it("drops the stored page once the handle changes", () => {
+    expect(
+      resolveChannelUrl("linkedin", "other", "https://linkedin.com/company/a"),
+    ).toBe("https://linkedin.com/in/other");
+  });
+
+  it.each([
+    ["youtube", "https://m.youtube.com/@priyaraman"],
+    ["twitter", "https://mobile.twitter.com/priyaraman"],
+  ] as const)("reads a %s handle from %s", (platform, url) => {
+    expect(channelDisplayHandle(platform, url)).toBe("priyaraman");
+  });
+
+  it.each([
+    ["youtube", "https://youtube.com/%E0%A4%A"],
+    ["youtube", "https://youtube.com/c/%E0%A4%A"],
+    ["linkedin", "https://linkedin.com/in/%E0%A4%A"],
+    ["substack", "https://substack.com/%E0%A4%A"],
+    ["substack", "https://open.substack.com/pub/%E0%A4%A"],
+  ] as const)("does not throw on a broken %s escape in %s", (platform, url) => {
+    expect(() => channelDisplayHandle(platform, url)).not.toThrow();
+  });
+});

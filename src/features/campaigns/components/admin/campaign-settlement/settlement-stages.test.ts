@@ -284,6 +284,45 @@ describe("deriveSettlementStages: selfBilled", () => {
   );
 });
 
+describe("a fully reversed transfer", () => {
+  const reversedPayout = {
+    ...releasedPayout,
+    transferAmountReversed: releasedPayout.transferAmount,
+  };
+
+  it("a fully reversed payout shows a Reversed stage, not Released", () => {
+    const stages = deriveSettlementStages(
+      makeSettlementRow({ ...approvedRow, payout: reversedPayout }),
+      params(),
+    );
+    expect(stages.released).toEqual({
+      state: "error",
+      fact: "$2,592.48 reversed",
+      transferUrl: "https://dashboard.stripe.com/connect/transfers/tr_1",
+    });
+    expect(stages.selfBilled).toEqual({ state: "pending", fact: null });
+  });
+
+  it("a fully reversed payout says the transfer was reversed, not paid", () => {
+    expect(
+      deriveRailAmount(makeSettlementRow({ payout: reversedPayout })),
+    ).toEqual({
+      caption: "Transfer to Creator One reversed",
+      tone: "destructive",
+      struck: false,
+    });
+  });
+
+  it("a partly reversed payout still shows Released and paid", () => {
+    const row = makeSettlementRow({
+      ...approvedRow,
+      payout: { ...releasedPayout, transferAmountReversed: 1_000 },
+    });
+    expect(deriveSettlementStages(row, params()).released.state).toBe("done");
+    expect(deriveRailAmount(row).caption).toBe("Paid to Creator One");
+  });
+});
+
 describe("deriveRailAmount", () => {
   it.each([
     {

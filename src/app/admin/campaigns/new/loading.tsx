@@ -3,6 +3,7 @@ import { Heading } from "@/components/shared/navigation/heading";
 import {
   ControlSkeleton,
   FieldSkeleton,
+  LoadingPage,
   NotesSkeleton,
 } from "@/components/shared/skeletons";
 import { FieldGroup } from "@/components/ui/field";
@@ -10,7 +11,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 
 export default function Loading() {
   return (
-    <div className="space-y-10 pb-32">
+    <LoadingPage className="space-y-10 pb-32">
       <Heading title="New campaign" description="Draft until created" />
       <SectionShell title="Details">
         <FieldGroup>
@@ -39,6 +40,6 @@ export default function Loading() {
         <Skeleton className="h-40 w-full rounded-lg sm:h-33" />
       </SectionShell>
       <NotesSkeleton />
-    </div>
+    </LoadingPage>
   );
 }

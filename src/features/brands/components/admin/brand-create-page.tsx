@@ -4,6 +4,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { useRouter } from "next/navigation";
 import { useAction } from "next-safe-action/hooks";
 import * as React from "react";
+import { useEffect } from "react";
 import { Controller, useForm } from "react-hook-form";
 import { toast } from "sonner";
 import { RichTextEditor } from "@/components/rich-text/rich-text-editor";
@@ -82,6 +83,10 @@ export function BrandCreatePage() {
     defaultValues: emptyDefaults(),
     mode: "onBlur",
   });
+  const countryValue = form.watch("billingAddress.country");
+  useEffect(() => {
+    if (countryValue && form.getValues("taxId")) form.trigger("taxId");
+  }, [countryValue, form]);
 
   const hasSubmittedRef = React.useRef(false);
 
@@ -260,10 +265,18 @@ export function BrandCreatePage() {
               <Controller
                 control={form.control}
                 name="taxId"
-                render={({ field }) => (
-                  <Field>
+                render={({ field, fieldState }) => (
+                  <Field data-invalid={fieldState.invalid || undefined}>
                     <FieldLabel htmlFor="taxId">Tax ID</FieldLabel>
-                    <Input {...field} id="taxId" value={field.value ?? ""} />
+                    <Input
+                      {...field}
+                      id="taxId"
+                      value={field.value ?? ""}
+                      aria-invalid={fieldState.invalid}
+                    />
+                    {fieldState.error && (
+                      <FieldError>{fieldState.error.message}</FieldError>
+                    )}
                   </Field>
                 )}
               />

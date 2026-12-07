@@ -16,11 +16,11 @@ export function OnboardingPayoutsStep({ onBack }: { onBack: () => void }) {
   return (
     <>
       <div className="flex flex-col gap-4">
-        <ul className="border-t border-border/60">
+        <ul className="border-t border-border">
           {CHECKLIST.map((item) => (
             <li
               key={item.title}
-              className="flex h-12 items-center justify-between gap-4 border-b border-border/60"
+              className="flex h-12 items-center justify-between gap-4 border-b border-border"
             >
               <span className="text-sm font-medium">{item.title}</span>
               <span className="text-right text-small text-muted-foreground">

@@ -1,11 +1,15 @@
 import { SectionShell } from "@/components/shared/admin/shared/section-shell";
 import { Heading } from "@/components/shared/navigation/heading";
-import { ControlSkeleton, FieldSkeleton } from "@/components/shared/skeletons";
+import {
+  ControlSkeleton,
+  FieldSkeleton,
+  LoadingPage,
+} from "@/components/shared/skeletons";
 import { FieldGroup } from "@/components/ui/field";
 
 export default function Loading() {
   return (
-    <div className="container mx-auto space-y-6">
+    <LoadingPage className="container mx-auto space-y-6">
       <Heading
         title="Account"
         description="Your name, password and appearance."
@@ -35,6 +39,6 @@ export default function Loading() {
           <FieldSkeleton label="Theme" control="max-w-sm" />
         </SectionShell>
       </div>
-    </div>
+    </LoadingPage>
   );
 }

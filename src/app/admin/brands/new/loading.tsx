@@ -3,13 +3,14 @@ import { Heading } from "@/components/shared/navigation/heading";
 import {
   AddressSkeleton,
   FieldSkeleton,
+  LoadingPage,
   NotesSkeleton,
 } from "@/components/shared/skeletons";
 import { FieldGroup } from "@/components/ui/field";
 
 export default function Loading() {
   return (
-    <div className="space-y-10 pb-32">
+    <LoadingPage className="space-y-10 pb-32">
       <Heading title="New brand" description="Draft until created" />
       <SectionShell
         title="Identity"
@@ -54,6 +55,6 @@ export default function Loading() {
         </FieldGroup>
       </SectionShell>
       <NotesSkeleton />
-    </div>
+    </LoadingPage>
   );
 }

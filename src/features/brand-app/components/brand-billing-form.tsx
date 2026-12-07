@@ -3,6 +3,7 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Loader2 } from "lucide-react";
 import { useAction } from "next-safe-action/hooks";
+import { useEffect } from "react";
 import { Controller, useForm } from "react-hook-form";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -74,6 +75,9 @@ export function BrandBillingForm({
 
   const countryValue = form.watch("billingAddress.country");
   const taxRequired = isEuTaxCountry(countryValue);
+  useEffect(() => {
+    if (countryValue && form.getValues("taxId")) form.trigger("taxId");
+  }, [countryValue, form]);
 
   async function onSubmit(values: BrandBillingInfoInput) {
     await executeAsync(values);
