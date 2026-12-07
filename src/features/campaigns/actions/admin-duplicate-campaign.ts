@@ -12,6 +12,7 @@ import {
   ensureDraftInvoice,
   isStripeDraftInvoiceError,
 } from "@/features/campaigns/draft-invoice";
+import { amountLimitMessage } from "@/features/campaigns/schema";
 import {
   BRAND_WITHOUT_STRIPE_CUSTOMER_MESSAGE,
   brandHasStripeCustomer,
@@ -32,18 +33,24 @@ export const adminDuplicateCampaignAction = adminActionClient
       throw new ActionError(BRAND_WITHOUT_STRIPE_CUSTOMER_MESSAGE);
     }
 
-    const campaign = await createCampaign(source.brandId, {
-      name: `${source.name} (copy)`,
-      brief: source.brief ?? undefined,
-      status: "draft",
+    const amounts = {
       platformFeeAmount: toMajor(source.platformFeeAmount),
       platformFeePercent: source.platformFeePercent,
-      paymentTermsDays: source.paymentTermsDays,
       lineItems: source.lineItems.map((item) => ({
         description: item.description,
         amount: toMajor(item.amount),
         creatorId: item.creatorId,
       })),
+    };
+    const overLimit = amountLimitMessage(amounts);
+    if (overLimit) throw new ActionError(overLimit);
+
+    const campaign = await createCampaign(source.brandId, {
+      name: `${source.name} (copy)`,
+      brief: source.brief ?? undefined,
+      status: "draft",
+      paymentTermsDays: source.paymentTermsDays,
+      ...amounts,
     });
 
     try {

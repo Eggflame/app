@@ -88,6 +88,30 @@ describe("adminDuplicateCampaignAction", () => {
     expect(ensureDraftInvoice).not.toHaveBeenCalled();
   });
 
+  it("duplicating a campaign with an amount above the limit is refused", async () => {
+    resolve(
+      db.campaign.findUnique,
+      sourceCampaign({
+        lineItems: [
+          {
+            id: "li_1",
+            description: "Reel",
+            amount: 100_000_000,
+            creatorId: "crt_1",
+          },
+        ],
+      }),
+    );
+
+    const result = await adminDuplicateCampaignAction({ id: "cmp_1" });
+
+    expect(result).toEqual({
+      serverError: "Line 1 amount can be at most 999,999.99",
+    });
+    expect(db.campaign.create).not.toHaveBeenCalled();
+    expect(ensureDraftInvoice).not.toHaveBeenCalled();
+  });
+
   it("creates a draft copy with a suffixed name, the line items, fee and brief", async () => {
     await adminDuplicateCampaignAction({ id: "cmp_1" });
 
