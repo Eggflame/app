@@ -1,0 +1,106 @@
+import type { Page } from "@playwright/test";
+import { expect, test } from "../fixtures";
+import { prisma } from "../helpers/db";
+import {
+  seedBrand,
+  seedCampaign,
+  seedChannel,
+  seedCreator,
+  uniqueSuffix,
+} from "../helpers/seed";
+
+const MAX_NAME = 120;
+
+function longName(prefix: string) {
+  return `${prefix} ${uniqueSuffix()} `.padEnd(MAX_NAME, "Longname ");
+}
+
+async function seedLongNames() {
+  const brand = await seedBrand({ name: longName("Brand") });
+  const creator = await seedCreator();
+  const channel = await seedChannel(creator.creatorId, {
+    platform: "youtube",
+    handle: "@averyveryverylongcreatorhandlethatkeepsgoing",
+  });
+  const campaign = await seedCampaign(
+    brand.brandId,
+    [{ creatorId: creator.creatorId, description: longName("Brief") }],
+    { name: longName("Campaign") },
+  );
+  const deliverable = await prisma.deliverable.update({
+    where: { lineItemId: campaign.lineItemIds[0] },
+    data: {
+      channelId: channel.channelId,
+      publishedUrl: "https://www.youtube.com/watch?v=seeded",
+      publishedAt: new Date("2026-11-18T12:00:00Z"),
+    },
+    select: { id: true },
+  });
+  return {
+    brandPath: `/admin/brands/${brand.organizationId}`,
+    campaignPath: `/admin/campaigns/${campaign.campaignId}`,
+    deliverablePath: `/admin/campaigns/${campaign.campaignId}/deliverables/${deliverable.id}`,
+  };
+}
+
+async function expectOneLineBreadcrumb(page: Page) {
+  const list = page
+    .getByRole("navigation", { name: "breadcrumb" })
+    .locator("ol");
+  await expect(list.locator("[aria-current=page]")).not.toBeEmpty();
+  const layout = await list.evaluate((ol) => {
+    const tops = [...ol.children].map((li) =>
+      Math.round(li.getBoundingClientRect().top + li.clientHeight / 2),
+    );
+    return {
+      lines: new Set(tops).size,
+      pageOverflow:
+        document.documentElement.scrollWidth -
+        document.documentElement.clientWidth,
+      title: ol.querySelector("[aria-current=page]")?.getAttribute("title"),
+    };
+  });
+  expect(layout.lines).toBe(1);
+  expect(layout.pageOverflow).toBeLessThanOrEqual(0);
+  return layout.title;
+}
+
+test.describe("long names on narrow screens", () => {
+  for (const width of [375, 768]) {
+    test(`keeps the breadcrumb on one line at ${width}`, async ({ page }) => {
+      const seeded = await seedLongNames();
+      await page.setViewportSize({ width, height: 800 });
+
+      for (const path of [
+        seeded.brandPath,
+        seeded.campaignPath,
+        seeded.deliverablePath,
+      ]) {
+        await page.goto(path);
+        const title = await expectOneLineBreadcrumb(page);
+        expect(title?.length).toBeGreaterThanOrEqual(MAX_NAME - 1);
+      }
+    });
+  }
+
+  for (const width of [320, 375]) {
+    test(`keeps the publication handle clear of the date at ${width}`, async ({
+      page,
+    }) => {
+      const seeded = await seedLongNames();
+      await page.setViewportSize({ width, height: 800 });
+      await page.goto(seeded.deliverablePath);
+
+      const row = page.getByTestId("deliverable-publication");
+      const handle = row.getByRole("link", { name: /averyvery/ });
+      const date = row.getByText(/^Published /);
+      await expect(date).toBeVisible();
+      const handleBox = await handle.boundingBox();
+      const dateBox = await date.boundingBox();
+      expect(handleBox && dateBox).toBeTruthy();
+      expect((handleBox?.x ?? 0) + (handleBox?.width ?? 0)).toBeLessThanOrEqual(
+        dateBox?.x ?? 0,
+      );
+    });
+  }
+});

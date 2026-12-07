@@ -140,9 +140,13 @@ export function PublicationRow({
                 platform={channel.platform}
                 handle={channel.handle}
                 url={channel.url}
+                title={channel.handle}
+                className="truncate"
               />
             </span>
-            <span aria-hidden>·</span>
+            <span aria-hidden className="shrink-0">
+              ·
+            </span>
           </>
         )}
         <span className="shrink-0">
