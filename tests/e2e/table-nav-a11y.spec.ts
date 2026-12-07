@@ -1,5 +1,7 @@
 import { expect, test } from "../fixtures";
 import { prisma } from "../helpers/db";
+import { seedBrand, seedCampaign } from "../helpers/seed";
+import { searchInput } from "../helpers/ui";
 import { ADMIN_EMAIL } from "../setup/sandbox";
 
 const UNREAD = "Table a11y unread";
@@ -51,6 +53,32 @@ test("keeps the status filter in the URL", async ({ page }) => {
   await main.getByRole("button", { name: "Reset filters" }).click();
   await expect(page).toHaveURL("/admin/notifications");
   await expect(main.getByText(READ)).toBeVisible();
+});
+
+test("opens a row clicked as soon as the filter applies", async ({ page }) => {
+  const brand = await seedBrand();
+  const campaign = await seedCampaign(brand.brandId, []);
+  await seedCampaign(brand.brandId, []);
+  const detail = `/admin/campaigns/${campaign.campaignId}`;
+  await page.route(`**${detail}*`, async (route) => {
+    await new Promise((done) => setTimeout(done, 500));
+    await route.continue();
+  });
+  await page.goto("/admin/campaigns");
+  const rows = page.getByRole("main").locator("tbody");
+  await expect(rows).toBeVisible();
+
+  await rows.evaluate((body, name) => {
+    new MutationObserver((_, observer) => {
+      const [row, ...rest] = body.querySelectorAll("tr");
+      if (rest.length > 0 || !row?.textContent?.includes(name)) return;
+      observer.disconnect();
+      queueMicrotask(() => row.click());
+    }).observe(body, { childList: true, subtree: true });
+  }, campaign.name);
+  await searchInput(page).fill(campaign.name);
+
+  await expect(page).toHaveURL(detail);
 });
 
 test("ignores a status in the URL that is not an option", async ({ page }) => {

@@ -10,7 +10,7 @@ import {
   useTable,
 } from "@tanstack/react-table";
 import { useSearchParams } from "next/navigation";
-import { parseAsString, useQueryStates } from "nuqs";
+import { createSerializer, parseAsString } from "nuqs";
 import * as React from "react";
 
 import { useTableQueryState } from "@/hooks/use-table-query-state";
@@ -138,21 +138,19 @@ export function usePersistedDataTable<TData extends RowData>(
   const [columnVisibility, setColumnVisibilityState] =
     React.useState<ColumnVisibilityState>(defaults.columnVisibility);
 
-  const [, setUrlFilters] = useQueryStates(
-    Object.fromEntries(
-      filterableColumns.map((column) => [column.id ?? "", parseAsString]),
-    ),
-    { history: "replace", scroll: false, shallow: true },
-  );
-
   React.useEffect(() => {
-    void setUrlFilters(
-      toUrlColumnFilters(
-        filterableColumns.map((column) => column.id ?? ""),
-        columnFilters,
-      ),
+    const ids = filterableColumns.map((column) => column.id ?? "");
+    const serialize = createSerializer(
+      Object.fromEntries(ids.map((id) => [id, parseAsString])),
     );
-  }, [columnFilters, filterableColumns, setUrlFilters]);
+    // Next.js drops a pending navigation on replaceState, so this write cannot
+    // wait in the nuqs queue. The microtask lets Next.js patch history first.
+    queueMicrotask(() => {
+      const current = window.location.pathname + window.location.search;
+      const next = serialize(current, toUrlColumnFilters(ids, columnFilters));
+      if (next !== current) window.history.replaceState(null, "", next);
+    });
+  }, [columnFilters, filterableColumns]);
 
   const visibleData = React.useMemo(
     () => (filterData ? filterData(data, columnFilters) : data),
