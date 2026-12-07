@@ -12,8 +12,9 @@ import {
 
 /**
  * Compares the events the two webhook routes handle with what the Stripe
- * account of `STRIPE_API_KEY` sends: webhook endpoints and v2 event
- * destinations for the platform route, only the latter for the Connect route. Read only. Exits with code 1
+ * account of `STRIPE_API_KEY` sends: webhook endpoints and snapshot event
+ * destinations for the platform route, thin event destinations for the
+ * Connect route. Read only. Exits with code 1
  * when an event is missing, when a route has no enabled endpoint, or when a
  * destination does not listen to `@self`.
  *
@@ -28,6 +29,7 @@ async function main() {
       url: endpoint.url,
       status: endpoint.status,
       enabledEvents: endpoint.enabled_events,
+      eventsFrom: endpoint.application ? ["@accounts"] : ["@self"],
     });
   }
 
@@ -37,19 +39,20 @@ async function main() {
   })) {
     const url = destination.webhook_endpoint?.url;
     if (!url) continue;
-    connect.push({
+    (destination.event_payload === "thin" ? connect : platform).push({
       url,
       status: destination.status,
       enabledEvents: destination.enabled_events,
-      eventsFrom: destination.events_from,
+      eventsFrom: destination.events_from ?? [],
     });
   }
 
   const reports = [
-    ...findWebhookGaps("/api/stripe/webhook", PLATFORM_WEBHOOK_EVENTS, [
-      ...platform,
-      ...connect,
-    ]).map((report) => ({ route: "platform", ...report })),
+    ...findWebhookGaps(
+      "/api/stripe/webhook",
+      PLATFORM_WEBHOOK_EVENTS,
+      platform,
+    ).map((report) => ({ route: "platform", ...report })),
     ...findWebhookGaps(
       "/api/stripe/webhook/connect",
       CONNECT_WEBHOOK_EVENTS,

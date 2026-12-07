@@ -2,7 +2,7 @@ export type WebhookSubscription = {
   url: string;
   status: string;
   enabledEvents: string[];
-  eventsFrom?: string[];
+  eventsFrom: string[];
 };
 
 export function findWebhookGaps(
@@ -16,8 +16,9 @@ export function findWebhookGaps(
         status === "enabled" && new URL(url).pathname === path,
     )
     .map(({ url, enabledEvents, eventsFrom }) => {
-      const fromSelf = eventsFrom?.includes("@self") ?? true;
-      const enabled = new Set(fromSelf ? enabledEvents : []);
+      const enabled = new Set(
+        eventsFrom.includes("@self") ? enabledEvents : [],
+      );
       return {
         url: url as string | null,
         missing: enabled.has("*")

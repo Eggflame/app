@@ -9,6 +9,7 @@ const endpoint = (enabledEvents: string[], rest = {}) => ({
   url,
   status: "enabled",
   enabledEvents,
+  eventsFrom: ["@self"],
   ...rest,
 });
 
