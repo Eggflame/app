@@ -37,7 +37,7 @@ export default function Loading() {
         title="Line items"
         description="Pick a brand first. Currency and tax follow the brand."
       >
-        <Skeleton className="h-40 w-full rounded-lg sm:h-33" />
+        <Skeleton className="h-37.5 w-full rounded-lg sm:h-33" />
       </SectionShell>
       <NotesSkeleton />
     </LoadingPage>

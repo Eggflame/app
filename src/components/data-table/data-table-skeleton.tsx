@@ -54,17 +54,20 @@ export function DataTableSkeleton({
     <ControlSkeleton className="h-8 w-40 lg:w-56" />
   );
 
-  const minWidths = {
-    "--table-min-w": `${getFixedTableMinWidth(columns)}px`,
-    "--table-min-w-m": `${getFixedTableMinWidth(
-      columns
-        .filter((column) => !column.hideOnMobile)
-        .map((column) => ({
-          size: column.mobileSize ?? column.size,
-          minSize: NARROW_FLEXIBLE_COLUMN_MIN_WIDTH,
-        })),
-    )}px`,
-  } as React.CSSProperties;
+  const isFixed = columns.some((column) => column.size != null);
+  const minWidths = isFixed
+    ? ({
+        "--table-min-w": `${getFixedTableMinWidth(columns)}px`,
+        "--table-min-w-m": `${getFixedTableMinWidth(
+          columns
+            .filter((column) => !column.hideOnMobile)
+            .map((column) => ({
+              size: column.mobileSize ?? column.size,
+              minSize: NARROW_FLEXIBLE_COLUMN_MIN_WIDTH,
+            })),
+        )}px`,
+      } as React.CSSProperties)
+    : undefined;
 
   return (
     <div className="@container flex w-full flex-col gap-2.5 overflow-auto">
@@ -85,7 +88,10 @@ export function DataTableSkeleton({
       )}
       <div className="overflow-hidden rounded-lg border border-border">
         <Table
-          className="table-fixed min-w-(--table-min-w-m) @min-[40rem]:min-w-(--table-min-w) @max-[40rem]:[&_td,&_th]:px-2"
+          className={cn(
+            isFixed && "table-fixed",
+            "min-w-(--table-min-w-m) @min-[40rem]:min-w-(--table-min-w) @max-[40rem]:[&_td,&_th]:px-2",
+          )}
           style={minWidths}
         >
           <TableHeader>

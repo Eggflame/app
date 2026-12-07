@@ -8,7 +8,7 @@ export default function Loading() {
       <Heading title="Creators" description="Manage your creators and users." />
       <DataTableSkeleton
         columns={[
-          { label: "Creator" },
+          { label: "Creator", minSize: 220 },
           { label: "Stage", size: 140, mobileSize: 108 },
           { label: "Channels", size: 128, hideOnMobile: true },
           { label: "Region", size: 120, hideOnMobile: true },
