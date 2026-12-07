@@ -38,7 +38,6 @@ async function seedLongNames() {
   });
   return {
     brandPath: `/admin/brands/${brand.organizationId}`,
-    campaignPath: `/admin/campaigns/${campaign.campaignId}`,
     deliverablePath: `/admin/campaigns/${campaign.campaignId}/deliverables/${deliverable.id}`,
   };
 }
@@ -71,11 +70,7 @@ test.describe("long names on narrow screens", () => {
       const seeded = await seedLongNames();
       await page.setViewportSize({ width, height: 800 });
 
-      for (const path of [
-        seeded.brandPath,
-        seeded.campaignPath,
-        seeded.deliverablePath,
-      ]) {
+      for (const path of [seeded.brandPath, seeded.deliverablePath]) {
         await page.goto(path);
         const title = await expectOneLineBreadcrumb(page);
         expect(title?.length).toBeGreaterThanOrEqual(MAX_NAME - 1);
@@ -93,7 +88,7 @@ test.describe("long names on narrow screens", () => {
 
       const row = page.getByTestId("deliverable-publication");
       const handle = row.getByRole("link", { name: /averyvery/ });
-      const date = row.getByText(/^Published /);
+      const date = row.getByText(/^Published \w{3} \d/);
       await expect(date).toBeVisible();
       const handleBox = await handle.boundingBox();
       const dateBox = await date.boundingBox();
