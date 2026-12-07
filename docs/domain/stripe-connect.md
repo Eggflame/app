@@ -35,7 +35,7 @@ Two endpoints, two signing secrets. Both verify `stripe-signature`; a verified e
 
 `POST /api/stripe/webhook` (`src/app/api/stripe/webhook/route.ts`), verified with `STRIPE_PLATFORM_WEBHOOK_SECRET`. The events to enable on each endpoint are in `src/config/stripe-webhook-events.ts`. `pnpm script:check-webhook-events` compares them with the Stripe account.
 
-Stripe is the source of truth for a brand invoice: the `Invoice.stripeInvoice*` columns are a cache of Stripe's object, never an independent state machine. Six of the seven events re-fetch the invoice from Stripe (`stripe.invoices.retrieve`, not the event payload) and write the fresh values onto the matching row via `syncInvoiceFromStripe`; re-fetching rather than trusting the payload means an out-of-order or replayed event still converges on whatever Stripe currently says.
+Stripe is the source of truth for a brand invoice: the `Invoice.stripeInvoice*` columns are a cache of Stripe's object, never an independent state machine. Six of the seven `invoice.*` events re-fetch the invoice from Stripe (`stripe.invoices.retrieve`, not the event payload) and write the fresh values onto the matching row via `syncInvoiceFromStripe`; re-fetching rather than trusting the payload means an out-of-order or replayed event still converges on whatever Stripe currently says.
 
 | Event | What it does |
 | --- | --- |

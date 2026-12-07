@@ -12,8 +12,8 @@ import {
 
 /**
  * Compares the events the two webhook routes handle with what the Stripe
- * account of `STRIPE_API_KEY` sends: webhook endpoints for the platform route,
- * v2 event destinations for the Connect route. Read only. Exits with code 1
+ * account of `STRIPE_API_KEY` sends: webhook endpoints and v2 event
+ * destinations for the platform route, only the latter for the Connect route. Read only. Exits with code 1
  * when an event is missing, when a route has no enabled endpoint, or when a
  * destination does not listen to `@self`.
  *
@@ -46,11 +46,10 @@ async function main() {
   }
 
   const reports = [
-    ...findWebhookGaps(
-      "/api/stripe/webhook",
-      PLATFORM_WEBHOOK_EVENTS,
-      platform,
-    ).map((report) => ({ route: "platform", ...report })),
+    ...findWebhookGaps("/api/stripe/webhook", PLATFORM_WEBHOOK_EVENTS, [
+      ...platform,
+      ...connect,
+    ]).map((report) => ({ route: "platform", ...report })),
     ...findWebhookGaps(
       "/api/stripe/webhook/connect",
       CONNECT_WEBHOOK_EVENTS,
