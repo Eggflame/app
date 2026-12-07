@@ -60,4 +60,26 @@ describe("createPayoutColumns", () => {
 
     expect(renderToString(createElement("div", null, cell))).toContain("Reel");
   });
+
+  it("sorts and names the row menu by creator and line item", () => {
+    const columns = createPayoutColumns({
+      currency: "EUR",
+      selectable: false,
+      releaseLock: null,
+    });
+    const creator = columns.find((column) => column.id === "creator");
+    const actions = columns.find((column) => column.id === "actions");
+    if (!creator || !("accessorFn" in creator)) throw new Error("no accessor");
+    if (typeof actions?.cell !== "function") throw new Error("no actions cell");
+    const original = makeSettlementRow({
+      creatorName: "Priya Raman",
+      brief: "Reel",
+    });
+    const menu = actions.cell({ row: { original } } as never);
+
+    expect(creator.accessorFn?.(original, 0)).toBe("Priya Raman Reel");
+    expect(renderToString(createElement("div", null, menu))).toContain(
+      'aria-label="Actions for Priya Raman: Reel, ',
+    );
+  });
 });
