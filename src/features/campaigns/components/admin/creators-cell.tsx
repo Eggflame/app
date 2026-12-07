@@ -13,8 +13,7 @@ import { cn, getInitials } from "@/lib/utils";
 
 const MAX_AVATARS = 3;
 
-const STACKED =
-  "size-7 ring-2 ring-(--row-bg) transition-[--tw-ring-color] duration-100";
+const STACKED = "size-7 ring-2 ring-(--row-bg) transition-shadow duration-100";
 
 function CreatorAvatar({
   creator,
