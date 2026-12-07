@@ -11,13 +11,15 @@ export const saveCreatorOnboarding = async ({
   creatorId,
   organizationId,
   creatorName,
-  country,
+  taxCountry,
+  selfBillingAgreedAt,
   channels,
 }: {
   creatorId: string;
   organizationId: string;
   creatorName: string;
-  country: string;
+  taxCountry: string | undefined;
+  selfBillingAgreedAt: Date | undefined;
   channels: { platform: ChannelPlatform; handle: string; url: string | null }[];
 }) => {
   await db.$transaction([
@@ -27,7 +29,7 @@ export const saveCreatorOnboarding = async ({
     }),
     db.creator.update({
       where: { id: creatorId },
-      data: { taxCountry: country, selfBillingAgreedAt: new Date() },
+      data: { taxCountry, selfBillingAgreedAt },
     }),
     db.channel.deleteMany({ where: { creatorId } }),
     db.channel.createMany({
