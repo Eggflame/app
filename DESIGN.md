@@ -317,6 +317,10 @@ exceptions. Roles map directly to shadcn/ui token names.
   in lightness as well as hue, so they stay apart under deuteranopia. The dark
   theme has its own eight, each at 3:1 or more on every dark surface. The
   light eight do not all reach 3:1 on the card.
+- **Platform logos:** YouTube, Instagram, Substack and LinkedIn take their
+  brand colour from the `logo-*` tokens. X and TikTok take the text colour.
+  Substack orange is darker in the light theme, because the brand orange is
+  under 3:1 on white.
 
 Dark theme keeps identical hue roles at inverted lightness: background
 `oklch(0.115 0.003 60)`, sidebar `0.135`, cards `0.17`, popovers `0.205`,

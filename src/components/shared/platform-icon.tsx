@@ -20,6 +20,13 @@ const PLATFORM_ICONS: Partial<Record<ChannelPlatform, SvgComponent>> = {
   linkedin: LinkedInIcon,
 };
 
+const PLATFORM_FILLS: Partial<Record<ChannelPlatform, string>> = {
+  youtube: "fill-logo-youtube",
+  instagram: "fill-logo-instagram",
+  substack: "fill-logo-substack",
+  linkedin: "fill-logo-linkedin",
+};
+
 export const PLATFORM_LABELS: Record<ChannelPlatform, string> = {
   youtube: "YouTube",
   instagram: "Instagram",
@@ -75,7 +82,11 @@ export function PlatformIcon({
     <Icon
       width={size}
       height={size}
-      className={cn("inline-block shrink-0 fill-muted-foreground", className)}
+      className={cn(
+        "inline-block shrink-0",
+        PLATFORM_FILLS[platform] ?? "fill-current",
+        className,
+      )}
       aria-hidden
     />
   );
