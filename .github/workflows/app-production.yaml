@@ -24,6 +24,7 @@ jobs:
         secrets: inherit
         with:
             service: production
+            flags: "--service-account=run-app-prod@eggflame.iam.gserviceaccount.com"
             promote_from: devserver
             env_vars: |
                 NODE_ENV=production
