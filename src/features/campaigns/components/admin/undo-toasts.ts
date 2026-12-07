@@ -2,10 +2,20 @@ import { toast } from "sonner";
 import { adminSetCampaignArchivedAction } from "@/features/campaigns/actions";
 import { adminUnapproveDeliverableAction } from "@/features/deliverables/actions";
 
-function undoToast(message: string, onUndo: () => void) {
+function undoToast(message: string, onUndo: () => Promise<void>) {
+  let clicked = false;
+  const onClick = async () => {
+    if (clicked) return;
+    clicked = true;
+    try {
+      await onUndo();
+    } catch {
+      toast.error("Undo failed. Refresh and check.");
+    }
+  };
   toast.success(message, {
     duration: 10_000,
-    action: { label: "Undo", onClick: onUndo },
+    action: { label: "Undo", onClick },
   });
 }
 

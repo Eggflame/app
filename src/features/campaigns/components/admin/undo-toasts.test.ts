@@ -90,3 +90,25 @@ describe("archivedToast", () => {
     expect(toast.success).toHaveBeenLastCalledWith("Campaign unarchived");
   });
 });
+
+describe("the Undo button", () => {
+  it("reports a network error instead of rejecting", async () => {
+    vi.mocked(adminSetCampaignArchivedAction).mockRejectedValue(
+      new Error("offline"),
+    );
+    archivedToast("cmp_1", AT);
+
+    await clickUndo();
+
+    expect(toast.error).toHaveBeenCalledWith("Undo failed. Refresh and check.");
+  });
+
+  it("runs once on a double click", async () => {
+    resolve(adminSetCampaignArchivedAction, { data: { id: "cmp_1" } });
+    archivedToast("cmp_1", AT);
+
+    await Promise.all([clickUndo(), clickUndo()]);
+
+    expect(adminSetCampaignArchivedAction).toHaveBeenCalledTimes(1);
+  });
+});
