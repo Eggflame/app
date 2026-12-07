@@ -13,4 +13,4 @@ Tell us what you found, how to reproduce it, and what an attacker could do with 
 
 In scope: this repository, the app at `app.eggflame.com`, and the short link redirect service in `services/redirect/`.
 
-Do not test against production data or real Stripe accounts. Run the app locally with `pnpm sandbox start`, which seeds fake data and fakes Stripe.
+Do not test against production data or real Stripe accounts. Run the app locally: `pnpm install`, `pnpm db:generate`, then `pnpm sandbox start`. The sandbox seeds fake data and fakes Stripe.
