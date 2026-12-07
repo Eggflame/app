@@ -607,6 +607,7 @@ export function CampaignCreatePage({
         </SectionShell>
 
         <SectionShell
+          wide
           title="Line items"
           description={
             selectedBrand

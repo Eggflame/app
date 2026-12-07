@@ -34,6 +34,7 @@ export default function Loading() {
         </div>
       </SectionShell>
       <SectionShell
+        wide
         title="Line items"
         description="Pick a brand first. Currency and tax follow the brand."
       >

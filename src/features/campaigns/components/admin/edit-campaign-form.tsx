@@ -370,6 +370,7 @@ export function EditCampaignForm({
         </SectionShell>
 
         <SectionShell
+          wide
           title="Line items"
           description={`One row per creator engagement, billed in ${currency}. Tax comes from the brand.`}
         >
