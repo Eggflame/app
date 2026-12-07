@@ -200,6 +200,7 @@ describe("releasePayout", () => {
       payoutId: "po_1",
       reason: "Payout amount can be at most 999,999.99",
     });
+    expect(db.deliverable.updateMany).not.toHaveBeenCalled();
     expect(recordPayoutTransferAttempt).not.toHaveBeenCalled();
     expect(createStripeTransfer).not.toHaveBeenCalled();
   });
