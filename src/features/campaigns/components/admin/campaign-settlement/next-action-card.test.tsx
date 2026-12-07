@@ -116,7 +116,12 @@ describe("NextActionCard", () => {
   });
 
   it('a partly reversed transfer is counted once in "paid to" at its line amount', () => {
-    const html = card(paid(), [released(20_000, 5_000, "a")]);
+    const row = released(20_000, 5_000, "a");
+    const withVat = {
+      ...row,
+      payout: row.payout && { ...row.payout, transferAmount: 24_200 },
+    };
+    const html = card(paid(), [withVat]);
     expect(html).toContain("€200.00 paid to 1 creator.");
   });
 
