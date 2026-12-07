@@ -2,13 +2,15 @@ import type { Page } from "@playwright/test";
 import { expect, test } from "../fixtures";
 import { prisma } from "../helpers/db";
 import { seedPayoutScenario } from "../helpers/seed";
-import { waitForHydration } from "../helpers/ui";
 
 const WIDTHS = [768, 1024];
 const THEMES = ["light", "dark"] as const;
 
-async function layoutProblems(page: Page): Promise<string[]> {
-  return page.evaluate(() => {
+async function layoutProblems(
+  page: Page,
+  expectsMoney: boolean,
+): Promise<string[]> {
+  return page.evaluate((expectsMoney) => {
     const problems: string[] = [];
     const root = document.documentElement;
     if (root.scrollWidth > root.clientWidth) {
@@ -18,13 +20,27 @@ async function layoutProblems(page: Page): Promise<string[]> {
     }
     const main = document.querySelector("main");
     if (!main) return [...problems, "no main element"];
+    for (const input of main.querySelectorAll<HTMLElement>("input, textarea")) {
+      const { width } = input.getBoundingClientRect();
+      if (input.offsetParent && width < 64) {
+        problems.push(
+          `a field named "${input.getAttribute("name")}" is ${width}px wide`,
+        );
+      }
+    }
     const money = /[€$£]\s?\d/;
+    let amounts = 0;
     for (const el of main.querySelectorAll<HTMLElement>("*")) {
       const ownText = [...el.childNodes]
         .filter((node) => node.nodeType === Node.TEXT_NODE)
         .map((node) => node.textContent)
         .join("");
       if (!money.test(ownText)) continue;
+      amounts += 1;
+      if (el.scrollWidth > el.clientWidth + 1) {
+        problems.push(`"${ownText.trim()}" is cut off inside its own box`);
+        continue;
+      }
       const rect = el.getBoundingClientRect();
       for (
         let box: HTMLElement | null = el.parentElement;
@@ -32,10 +48,11 @@ async function layoutProblems(page: Page): Promise<string[]> {
         box = box.parentElement
       ) {
         const style = getComputedStyle(box);
-        const clips = style.overflowX !== "visible";
+        const clips = ["hidden", "clip"].includes(style.overflowX);
         const bordered =
           Number.parseFloat(style.borderLeftWidth) > 0 &&
           Number.parseFloat(style.borderRightWidth) > 0;
+        if (style.overflowX === "auto" || style.overflowX === "scroll") break;
         if (!clips && !bordered) continue;
         const boxRect = box.getBoundingClientRect();
         if (rect.left < boxRect.left - 1 || rect.right > boxRect.right + 1) {
@@ -44,51 +61,57 @@ async function layoutProblems(page: Page): Promise<string[]> {
         }
       }
     }
+    if (expectsMoney && amounts === 0) problems.push("shows no amounts");
     return problems;
-  });
+  }, expectsMoney);
 }
 
 test.describe("admin detail and settings pages between breakpoints", () => {
-  test("show every amount in full and never scroll sideways", async ({
-    page,
-    stripe,
-  }) => {
-    const scenario = await seedPayoutScenario(stripe, {
-      amountCents: 1_850_000,
-    });
-    const invoice = await prisma.invoice.findFirstOrThrow({
-      where: { stripeInvoiceId: scenario.stripeInvoiceId },
-    });
-    const creator = await prisma.creator.findUniqueOrThrow({
-      where: { id: scenario.creator.creatorId },
-    });
-    const routes = [
-      `/admin/invoices/${invoice.id}`,
-      `/admin/payouts/${scenario.payoutId}`,
-      `/admin/brands/${scenario.brand.organizationId}`,
-      `/admin/creators/${creator.organizationId}`,
-      "/admin/settings/legal-entity",
-      "/admin/settings/account",
-      "/admin/settings/members",
-    ];
+  for (const theme of THEMES) {
+    for (const width of WIDTHS) {
+      test(`show every amount in full and never scroll sideways at ${width} in ${theme}`, async ({
+        page,
+        stripe,
+      }) => {
+        const scenario = await seedPayoutScenario(stripe, {
+          amountCents: 1_850_000,
+        });
+        const invoice = await prisma.invoice.findFirstOrThrow({
+          where: { stripeInvoiceId: scenario.stripeInvoiceId },
+        });
+        const creator = await prisma.creator.findUniqueOrThrow({
+          where: { id: scenario.creator.creatorId },
+        });
+        const deliverable = await prisma.deliverable.findUniqueOrThrow({
+          where: { lineItemId: scenario.lineItemId },
+        });
+        const campaign = `/admin/campaigns/${scenario.campaign.campaignId}`;
+        const routes: [string, boolean][] = [
+          [`/admin/invoices/${invoice.id}`, true],
+          [`/admin/payouts/${scenario.payoutId}`, true],
+          [campaign, true],
+          [`${campaign}/deliverables/${deliverable.id}`, true],
+          [`/admin/brands/${scenario.brand.organizationId}`, false],
+          [`/admin/creators/${creator.organizationId}`, false],
+          ["/admin/settings/legal-entity", false],
+          ["/admin/settings/account", false],
+          ["/admin/settings/members", false],
+        ];
 
-    const failures: string[] = [];
-    for (const theme of THEMES) {
-      await page.emulateMedia({ colorScheme: theme });
-      for (const width of WIDTHS) {
+        await page.emulateMedia({ colorScheme: theme });
         await page.setViewportSize({ width, height: 900 });
-        for (const route of routes) {
+        const failures: string[] = [];
+        for (const [route, expectsMoney] of routes) {
           await page.goto(route);
-          await waitForHydration(page);
           await expect(page.locator("html")).toHaveClass(
             new RegExp(`\\b${theme}\\b`),
           );
-          for (const problem of await layoutProblems(page)) {
-            failures.push(`${route} at ${width} in ${theme}: ${problem}`);
+          for (const problem of await layoutProblems(page, expectsMoney)) {
+            failures.push(`${route}: ${problem}`);
           }
         }
-      }
+        expect(failures).toEqual([]);
+      });
     }
-    expect(failures).toEqual([]);
-  });
+  }
 });

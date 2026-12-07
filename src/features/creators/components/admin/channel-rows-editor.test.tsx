@@ -44,7 +44,7 @@ describe("ChannelRowsEditor", () => {
     const html = renderToString(<Harness />);
 
     expect(html).toContain(
-      "grid-cols-[minmax(0,8rem)_minmax(0,1fr)_36px] sm:grid-cols-[minmax(0,200px)_minmax(0,1fr)_40px]",
+      "grid-cols-[minmax(0,8rem)_minmax(0,1fr)_36px] @2xl:grid-cols-[200px_minmax(0,1fr)_40px]",
     );
     expect(html).toContain("text-base md:text-sm");
     expect(html).toMatch(/aria-label="Open channel"[^>]*size-9/);
