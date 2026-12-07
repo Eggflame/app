@@ -578,6 +578,12 @@ old "always-open editor with conditional Save/Cancel" pattern is retired.
   scoped to just that field. Shared implementation lives in
   `InlineEditPopover` (`src/components/shared/inline-edit-popover.tsx`); Save
   only enables once the value has actually changed and isn't empty.
+- **Date field:** every date field is the shared `DatePicker`
+  (`src/components/shared/date-picker.tsx`), never a native date input. The
+  trigger is a 32px control that shows the date through `formatDate`, with a
+  clear button inside it when the field is optional. The calendar spends
+  colour on two things only: the chosen day is filled with `primary`, and
+  today is set in `primary-text`.
 - **Batched form:** for anything with more than a couple of fields, or fields
   that are meaningfully related (a brief and its notes, a full brand or
   campaign record). The whole section is a form; changes accumulate locally

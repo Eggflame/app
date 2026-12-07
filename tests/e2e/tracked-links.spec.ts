@@ -41,7 +41,7 @@ test.describe("tracked links", () => {
     await expect(destinationInput).toBeVisible();
     await expect(
       page.getByRole("main").getByLabel("Deadline", { exact: true }),
-    ).toHaveRole("textbox");
+    ).toHaveRole("button");
     await expect(copyButton(page, creatorName)).toHaveCount(0);
 
     const mint = page.getByRole("button", {

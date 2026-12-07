@@ -16,6 +16,7 @@ import {
 } from "@/components/rich-text/draft-store";
 import { RichTextEditor } from "@/components/rich-text/rich-text-editor";
 import { SectionShell } from "@/components/shared/admin/shared/section-shell";
+import { DatePicker } from "@/components/shared/date-picker";
 import { EmptyState } from "@/components/shared/empty-state";
 import { FormShell } from "@/components/shared/form-shell";
 import { Heading } from "@/components/shared/navigation/heading";
@@ -425,11 +426,13 @@ export function CampaignCreatePage({
                   <FieldLabel htmlFor="targetDate">
                     Target go-live date
                   </FieldLabel>
-                  <Input
+                  <DatePicker
                     id="targetDate"
-                    type="date"
                     className="max-w-48"
-                    {...field}
+                    clearable
+                    value={field.value}
+                    onChange={field.onChange}
+                    onBlur={field.onBlur}
                     aria-invalid={fieldState.invalid || undefined}
                   />
                   {fieldState.error?.message ? (

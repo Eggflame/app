@@ -7,11 +7,10 @@ import { Controller, useForm } from "react-hook-form";
 import { toast } from "sonner";
 import { z } from "zod";
 import { RichTextEditor } from "@/components/rich-text/rich-text-editor";
+import { DatePicker } from "@/components/shared/date-picker";
 import { FormShell } from "@/components/shared/form-shell";
 import { StatusBadge } from "@/components/shared/status-badge";
-import { Button } from "@/components/ui/button";
 import { Field, FieldError, FieldLabel } from "@/components/ui/field";
-import { Input } from "@/components/ui/input";
 import {
   campaignDateSchema,
   formatCampaignDateInput,
@@ -159,26 +158,15 @@ function BriefEditor({
                 <FieldLabel htmlFor="deliverable-deadline" className="sr-only">
                   Deadline
                 </FieldLabel>
-                <div className="flex items-center gap-2">
-                  <Input
-                    id="deliverable-deadline"
-                    type="date"
-                    className="h-8 w-40"
-                    {...field}
-                    aria-invalid={fieldState.invalid || undefined}
-                  />
-                  {field.value && (
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="xs"
-                      className="text-muted-foreground"
-                      onClick={() => field.onChange("")}
-                    >
-                      Clear
-                    </Button>
-                  )}
-                </div>
+                <DatePicker
+                  id="deliverable-deadline"
+                  className="w-48"
+                  clearable
+                  value={field.value}
+                  onChange={field.onChange}
+                  onBlur={field.onBlur}
+                  aria-invalid={fieldState.invalid || undefined}
+                />
                 {fieldState.error?.message ? (
                   <FieldError>{fieldState.error.message}</FieldError>
                 ) : null}

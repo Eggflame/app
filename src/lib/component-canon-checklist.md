@@ -22,6 +22,7 @@ exception list in `src/lib/component-canon.ts`.
 - [ ] One or two independent scalar fields edit through `InlineEditPopover`
 - [ ] Multi-field sections edit through `useEditFormShell` + `FormShell`,
       batched, never per-field autosave
+- [ ] Date fields use `DatePicker`, never a native date input
 
 ## Footers and actions
 
