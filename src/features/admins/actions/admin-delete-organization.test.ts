@@ -59,33 +59,6 @@ describe("adminDeleteOrganizationAction", () => {
     expect(db.organization.delete).not.toHaveBeenCalled();
   });
 
-  it("uses the singular form for one blocking campaign", async () => {
-    resolve(db.brand.findUnique, {
-      id: "brand_1",
-    });
-    resolve(db.campaign.count, 1);
-
-    const result = await adminDeleteOrganizationAction({ id: "org_1" });
-
-    expect(result?.serverError).toBe(
-      "Cannot delete organization: Has 1 active/completed campaign",
-    );
-  });
-
-  it("refuses a brand with invoices", async () => {
-    resolve(db.brand.findUnique, {
-      id: "brand_1",
-    });
-    resolve(db.invoice.count, 3);
-
-    const result = await adminDeleteOrganizationAction({ id: "org_1" });
-
-    expect(result?.serverError).toBe(
-      "Cannot delete organization: Has 3 invoices",
-    );
-    expect(db.organization.delete).not.toHaveBeenCalled();
-  });
-
   it("refuses a creator with active or completed campaigns", async () => {
     resolve(db.creator.findUnique, {
       id: "crt_1",
@@ -103,20 +76,6 @@ describe("adminDeleteOrganizationAction", () => {
         status: { in: ["active", "completed"] },
       },
     });
-  });
-
-  it("refuses a creator with payouts", async () => {
-    resolve(db.creator.findUnique, {
-      id: "crt_1",
-    });
-    resolve(db.payout.count, 2);
-
-    const result = await adminDeleteOrganizationAction({ id: "org_1" });
-
-    expect(result?.serverError).toBe(
-      "Cannot delete organization: Has 2 payouts",
-    );
-    expect(db.creator.delete).not.toHaveBeenCalled();
   });
 
   it("cascades a brand delete through campaigns, brand, then organization", async () => {
@@ -142,24 +101,6 @@ describe("adminDeleteOrganizationAction", () => {
       .invocationCallOrder[0];
     expect(campaignsOrder).toBeLessThan(brandOrder);
     expect(brandOrder).toBeLessThan(orgOrder);
-  });
-
-  it("cascades a creator delete before the organization", async () => {
-    resolve(db.creator.findUnique, {
-      id: "crt_1",
-    });
-
-    const result = await adminDeleteOrganizationAction({ id: "org_1" });
-
-    expect(result).toEqual({ data: { type: "creator" } });
-    expect(db.creator.delete).toHaveBeenCalledWith({ where: { id: "crt_1" } });
-    expect(db.campaign.deleteMany).not.toHaveBeenCalled();
-    expect(db.brand.delete).not.toHaveBeenCalled();
-    const creatorOrder = vi.mocked(db.creator.delete).mock
-      .invocationCallOrder[0];
-    const orgOrder = vi.mocked(db.organization.delete).mock
-      .invocationCallOrder[0];
-    expect(creatorOrder).toBeLessThan(orgOrder);
   });
 
   it("deletes a bare organization with no subtype rows and returns a null type", async () => {

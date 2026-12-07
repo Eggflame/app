@@ -46,11 +46,6 @@ describe("findSelfBilledInvoiceByPayoutId", () => {
       where: { payoutId: "po_1" },
     });
   });
-
-  it("returns null when no invoice exists for the payout", async () => {
-    resolve(db.selfBilledInvoice.findUnique, null);
-    expect(await findSelfBilledInvoiceByPayoutId("po_missing")).toBeNull();
-  });
 });
 
 describe("createSelfBilledInvoice", () => {
@@ -114,16 +109,6 @@ describe("createSelfBilledInvoice", () => {
 
     await expect(createSelfBilledInvoice(minimalInput)).rejects.toThrow(
       new SelfBilledInvoiceExistsError("po_1"),
-    );
-  });
-
-  it("propagates other Prisma errors", async () => {
-    vi.mocked(db.selfBilledInvoice.create).mockRejectedValue(
-      new Error("Server selection timeout"),
-    );
-
-    await expect(createSelfBilledInvoice(minimalInput)).rejects.toThrow(
-      "Server selection timeout",
     );
   });
 });

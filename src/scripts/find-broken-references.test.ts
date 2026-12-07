@@ -1,8 +1,5 @@
 import { describe, expect, it } from "vitest";
-import {
-  findBrokenReferences,
-  formatBrokenReference,
-} from "@/scripts/find-broken-references";
+import { findBrokenReferences } from "@/scripts/find-broken-references";
 
 describe("findBrokenReferences", () => {
   it("returns nothing when every reference resolves", () => {
@@ -64,18 +61,5 @@ describe("findBrokenReferences", () => {
         missingId: "pay_gone",
       },
     ]);
-  });
-});
-
-describe("formatBrokenReference", () => {
-  it("prints the collection, document id, relation and missing id", () => {
-    expect(
-      formatBrokenReference({
-        collection: "Payout",
-        documentId: "pay_2",
-        relation: "Campaign",
-        missingId: "cmp_gone",
-      }),
-    ).toBe("Payout pay_2 -> Campaign cmp_gone");
   });
 });

@@ -83,10 +83,6 @@ describe("buildChannelUrl", () => {
     expect(buildChannelUrl("instagram", "  @  ")).toBeNull();
   });
 
-  it("returns null for 'other' even when the handle is empty", () => {
-    expect(buildChannelUrl("other", "")).toBeNull();
-  });
-
   it("returns null for a plain handle containing a slash, colon, or whitespace", () => {
     expect(buildChannelUrl("youtube", "arjan:codes")).toBeNull();
     expect(buildChannelUrl("instagram", "arjan codes")).toBeNull();

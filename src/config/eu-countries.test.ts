@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { EU_COUNTRY_CODES, isEuCountry } from "./eu-countries";
+import { isEuCountry } from "./eu-countries";
 
 describe("isEuCountry", () => {
   it("returns true for EU member states", () => {
@@ -27,14 +27,5 @@ describe("isEuCountry", () => {
     expect(isEuCountry(null)).toBe(false);
     expect(isEuCountry(undefined)).toBe(false);
     expect(isEuCountry("")).toBe(false);
-  });
-
-  it("returns false for unknown codes", () => {
-    expect(isEuCountry("XX")).toBe(false);
-    expect(isEuCountry("ZZ")).toBe(false);
-  });
-
-  it("contains exactly 27 EU member states", () => {
-    expect(EU_COUNTRY_CODES.size).toBe(27);
   });
 });

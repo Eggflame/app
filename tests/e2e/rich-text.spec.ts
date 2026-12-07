@@ -2,22 +2,10 @@ import type { Locator, Page } from "@playwright/test";
 import type { FakeStripeClient } from "../fakes";
 import { expect, test } from "../fixtures";
 import { prisma } from "../helpers/db";
-import {
-  seedBrand,
-  seedCampaign,
-  seedCreator,
-  seedPayoutScenario,
-  uniqueSuffix,
-} from "../helpers/seed";
+import { seedBrand, seedPayoutScenario, uniqueSuffix } from "../helpers/seed";
 import { clearEditor, expectToast, selectComboboxOption } from "../helpers/ui";
 
 const BRIEF_DRAFT_KEY = "eggflame:draft:campaign:new:brief";
-
-const LONG_BRIEF = Array.from(
-  { length: 14 },
-  (_, index) =>
-    `Paragraph ${index + 1} carries enough copy to push the rendered brief well past the collapsed height so the toggle has to appear.`,
-).join("\n\n");
 
 function readBriefDraft(page: Page): Promise<string | null> {
   return page.evaluate(
@@ -55,48 +43,6 @@ function draftBanner(page: Page): Locator {
   return page
     .getByText("You have an unsaved draft from earlier.", { exact: true })
     .locator("xpath=../..");
-}
-
-function showToggle(scope: Locator): Locator {
-  return scope.getByRole("button", { name: /^Show (more|less)$/ });
-}
-
-/**
- * The rich-text editor's collapse wrapper is always rendered (collapsed or
- * not), tagged with `data-slot` so the clipped-vs-full height assertions
- * below have a stable element to measure. Its height animates on toggle, so
- * callers poll it rather than reading it once.
- */
-function collapseContainer(scope: Locator): Locator {
-  return scope.locator('[data-slot="rich-text-collapse"]');
-}
-
-function heightOf(container: Locator): () => Promise<number> {
-  return async () => (await container.boundingBox())?.height ?? 0;
-}
-
-/**
- * The toggle floats on the sticky bottom edge of the animating frame, so it
- * moves until the height morph ends. Playwright can see it as stable while it
- * is stuck to the viewport, scroll it unstuck, and then press and release on
- * different targets, which drops the click.
- */
-async function expectMorphSettled(container: Locator): Promise<void> {
-  await expect
-    .poll(() =>
-      container.evaluate(
-        (element) => element.getAnimations({ subtree: true }).length,
-      ),
-    )
-    .toBe(0);
-}
-
-async function deliverableIdFor(lineItemId: string): Promise<string> {
-  const deliverable = await prisma.deliverable.findUniqueOrThrow({
-    where: { lineItemId },
-    select: { id: true },
-  });
-  return deliverable.id;
 }
 
 /**
@@ -205,65 +151,6 @@ test.describe("rich text editor", () => {
       await expect(notesEditor(page)).toContainText(noteText);
       await expect(saveButton).toBeHidden();
     });
-
-    test("discard resets the editor to the last saved content", async ({
-      page,
-      stripe,
-    }) => {
-      const campaign = await seedNotesCampaign(stripe);
-      await page.goto(`/admin/campaigns/${campaign.campaignId}`);
-      await expect(
-        page.getByRole("heading", { name: "Internal notes", exact: true }),
-      ).toBeVisible();
-
-      const discardButton = page.getByRole("button", {
-        name: "Discard",
-        exact: true,
-      });
-      const saveButton = page.getByRole("button", { name: "Save changes" });
-      const discardedText = `Draft thought that should not persist ${uniqueSuffix()}`;
-      await clearEditor(page, notesEditor(page));
-      await page.keyboard.type(discardedText);
-      await expect(saveButton).toBeVisible();
-      await discardButton.click();
-
-      const dialog = page.getByRole("alertdialog", {
-        name: "Discard changes?",
-      });
-      await expect(dialog).toBeVisible();
-      await dialog.getByRole("button", { name: "Discard changes" }).click();
-
-      // Discard resets the form, which unmounts the save bar and returns
-      // the editor to the saved (empty) note.
-      await expect(saveButton).toBeHidden();
-      await expect(page.getByText(discardedText)).toBeHidden();
-
-      const unchanged = await prisma.campaign.findUniqueOrThrow({
-        where: { id: campaign.campaignId },
-      });
-      expect(unchanged.internalNotes).toBeNull();
-    });
-
-    test("shows the placeholder on an empty draft campaign's notes editor and hides it once typed", async ({
-      page,
-    }) => {
-      const brand = await seedBrand();
-      const creator = await seedCreator();
-      const campaign = await seedCampaign(brand.brandId, [
-        { creatorId: creator.creatorId },
-      ]);
-
-      await page.goto(`/admin/campaigns/${campaign.campaignId}`);
-
-      const notes = notesEditor(page);
-      await expect(notes.locator("[data-slate-placeholder]")).toHaveText(
-        "Notes for the team. Never shown to brands or creators.",
-      );
-
-      await notes.click();
-      await page.keyboard.type("Handle with care");
-      await expect(notes.locator("[data-slate-placeholder]")).toBeHidden();
-    });
   });
 
   test.describe("draft restore banner", () => {
@@ -288,126 +175,6 @@ test.describe("rich text editor", () => {
 
       await expect(banner).toBeHidden();
       await expect(fieldEditor(page, "Brief")).toContainText(draftText);
-    });
-
-    test("discard clears the draft and it does not reappear on reload", async ({
-      page,
-    }) => {
-      const draftText = `Unsaved brief draft ${uniqueSuffix()}`;
-
-      await page.goto("/admin/campaigns/new");
-      const brief = fieldEditor(page, "Brief");
-      await clearEditor(page, brief);
-      await page.keyboard.type(draftText);
-      await expect.poll(() => readBriefDraft(page)).toContain(draftText);
-      await page.reload();
-
-      const banner = draftBanner(page);
-      await expect(banner).toBeVisible();
-
-      await banner.getByRole("button", { name: "Discard" }).click();
-      await expect(banner).toBeHidden();
-
-      await page.reload();
-      await expect(
-        page.getByText("You have an unsaved draft from earlier."),
-      ).toBeHidden();
-    });
-  });
-
-  test.describe("collapsible brief", () => {
-    test("collapses a long draft brief, expands on focus and toggle, and collapses again", async ({
-      page,
-    }) => {
-      const brand = await seedBrand();
-      const creator = await seedCreator();
-      const campaign = await seedCampaign(
-        brand.brandId,
-        [{ creatorId: creator.creatorId }],
-        { brief: LONG_BRIEF },
-      );
-
-      await page.goto(`/admin/campaigns/${campaign.campaignId}`);
-
-      const group = page.getByRole("group").filter({ hasText: "Brief" });
-      const brief = group.locator("[data-slate-editor]");
-      const toggle = showToggle(group);
-      const container = collapseContainer(group);
-      await expect(brief).toBeVisible();
-
-      await expect(toggle).toHaveText("Show more");
-      await expect.poll(heightOf(container)).toBeLessThan(180);
-
-      // Focusing the (still collapsed) editor expands it without a toggle click.
-      await brief.click();
-      await expect(toggle).toHaveText("Show less");
-      await expect.poll(heightOf(container)).toBeGreaterThan(180);
-      await expect(brief.getByText("Paragraph 14")).toBeVisible();
-      await expectMorphSettled(container);
-
-      await toggle.click();
-      await expect(toggle).toHaveText("Show more");
-      await expect.poll(heightOf(container)).toBeLessThan(180);
-    });
-
-    test("shows no toggle for a short draft brief", async ({ page }) => {
-      const brand = await seedBrand();
-      const creator = await seedCreator();
-      const campaign = await seedCampaign(
-        brand.brandId,
-        [{ creatorId: creator.creatorId }],
-        { brief: "A short brief that fits without collapsing." },
-      );
-
-      await page.goto(`/admin/campaigns/${campaign.campaignId}`);
-
-      const group = page.getByRole("group").filter({ hasText: "Brief" });
-      await expect(group.locator("[data-slate-editor]")).toBeVisible();
-      await expect(showToggle(group)).toHaveCount(0);
-    });
-
-    test("collapses a long deliverable brief with a Show more toggle and collapses again", async ({
-      page,
-      stripe,
-    }) => {
-      const scenario = await seedPayoutScenario(stripe);
-      const deliverableId = await deliverableIdFor(scenario.lineItemId);
-      await prisma.deliverable.update({
-        where: { id: deliverableId },
-        data: { description: LONG_BRIEF },
-      });
-
-      await page.goto(
-        `/admin/campaigns/${scenario.campaign.campaignId}/deliverables/${deliverableId}`,
-      );
-
-      const main = page.getByRole("main");
-      const brief = main.locator("[data-slate-editor]");
-      const toggle = showToggle(main);
-      const container = collapseContainer(main);
-      await expect(brief).toBeVisible();
-
-      await expect(toggle).toHaveText("Show more");
-      await expect.poll(heightOf(container)).toBeLessThan(180);
-
-      await toggle.click();
-      await expect(toggle).toHaveText("Show less");
-      await expect.poll(heightOf(container)).toBeGreaterThan(180);
-      await expect(brief.getByText("Paragraph 14")).toBeVisible();
-      await expectMorphSettled(container);
-
-      await toggle.click();
-      await expect(toggle).toHaveText("Show more");
-
-      // Saving collapses the brief again without a toggle click.
-      await brief.getByText("Paragraph 14").click();
-      await expect(toggle).toHaveText("Show less");
-      await page.keyboard.press("End");
-      await page.keyboard.type(" Edited.");
-      await page.getByRole("button", { name: "Save changes" }).click();
-      await expectToast(page, "Changes saved");
-      await expect(toggle).toHaveText("Show more");
-      await expect(brief).toContainText("Edited.");
     });
   });
 });

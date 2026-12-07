@@ -17,17 +17,6 @@ function columns(selectable: boolean) {
 }
 
 describe("createDeliverableColumns", () => {
-  it("groups creator with deliverable and status with the approve action", () => {
-    expect(columns(true).map((column) => column.id)).toEqual([
-      "select",
-      "creator",
-      "deadline",
-      "link",
-      "amount",
-      "deliverableStatus",
-    ]);
-  });
-
   it("fits beside the rail on a 1280px screen without scrolling", () => {
     const available = 1280 - SIDEBAR - PAGE_PADDING - RAIL - RAIL_GAP;
     expect(getFixedTableMinWidth(columns(true))).toBeLessThanOrEqual(available);

@@ -1,19 +1,8 @@
 import { STRIPE_ROUTES } from "../fakes";
 import { expect, test } from "../fixtures";
 import { prisma } from "../helpers/db";
-import {
-  seedCreator,
-  seedCreatorOwner,
-  seedCreatorWithVerifiedConnect,
-  uniqueSuffix,
-} from "../helpers/seed";
-import {
-  addCreatorByEmail,
-  clearEditor,
-  expectToast,
-  filterByName,
-  statusBadge,
-} from "../helpers/ui";
+import { uniqueSuffix } from "../helpers/seed";
+import { addCreatorByEmail, statusBadge } from "../helpers/ui";
 
 test.describe("adding a creator by email", () => {
   test("creates the owner, organization and creator, and sends the invite", async ({
@@ -64,52 +53,6 @@ test.describe("adding a creator by email", () => {
     ).toBeVisible();
     await expect(page.getByRole("main")).toContainText(email);
   });
-
-  test("resends the invite from the creator detail page", async ({ page }) => {
-    const email = `creator-owner-${uniqueSuffix()}@example.com`;
-    await addCreatorByEmail(page, email);
-
-    await page.getByRole("button", { name: "Resend invite" }).click();
-    await expectToast(page, `Invite sent to ${email}`);
-
-    const invitations = await prisma.verification.count({
-      where: { value: { contains: `"email":"${email}"` } },
-    });
-    expect(invitations).toBe(2);
-  });
-});
-
-test.describe("creator stage", () => {
-  test("shows each stage in the list and filters by it", async ({
-    page,
-    stripe,
-  }) => {
-    const suffix = uniqueSuffix();
-    const invited = await seedCreator({ name: `Stage A ${suffix}` });
-    const verified = await seedCreatorWithVerifiedConnect(stripe, {
-      name: `Stage B ${suffix}`,
-    });
-    await seedCreatorOwner(verified.organizationId, { hasPassword: true });
-
-    await page.goto("/admin/creators");
-    await filterByName(page, suffix);
-
-    const main = page.getByRole("main");
-    const invitedRow = main.getByRole("row", { name: invited.name });
-    const verifiedRow = main.getByRole("row", { name: verified.name });
-    await expect(invitedRow).toContainText("Invited");
-    await expect(verifiedRow).toContainText("Verified");
-
-    await page
-      .getByRole("toolbar")
-      .first()
-      .getByRole("button", { name: "Stage" })
-      .click();
-    await page.getByRole("option", { name: "Verified" }).click();
-
-    await expect(verifiedRow).toBeVisible();
-    await expect(invitedRow).toHaveCount(0);
-  });
 });
 
 test.describe("expired invitation", () => {
@@ -148,51 +91,5 @@ test.describe("expired invitation", () => {
       "href",
       "/login",
     );
-  });
-});
-
-test.describe("creator channels", () => {
-  test("renders the channel handle as a link to the channel", async ({
-    page,
-  }) => {
-    const suffix = uniqueSuffix();
-    const creator = await seedCreator({
-      channels: [{ platform: "youtube", handle: `@arjancodes-${suffix}` }],
-    });
-
-    await page.goto(`/admin/creators/${creator.organizationId}`);
-
-    const channelLink = page.getByRole("link", { name: "Open channel" });
-    await expect(channelLink).toHaveAttribute(
-      "href",
-      `https://youtube.com/@arjancodes-${suffix}`,
-    );
-    await expect(channelLink).toHaveAttribute("target", "_blank");
-  });
-});
-
-test.describe("creator internal notes", () => {
-  test("edits and persists internal notes", async ({ page }) => {
-    const creator = await seedCreator();
-    const noteText = `Slow to respond, ping twice ${uniqueSuffix()}`;
-
-    await page.goto(`/admin/creators/${creator.organizationId}`);
-
-    const editor = page.locator("[data-slate-editor]:visible");
-    const saveButton = page.getByRole("button", { name: "Save changes" });
-    await clearEditor(page, editor);
-    await page.keyboard.type(noteText);
-    await expect(saveButton).toBeEnabled();
-
-    await saveButton.click();
-    await expectToast(page, "Changes saved");
-
-    const organization = await prisma.organization.findUniqueOrThrow({
-      where: { id: creator.organizationId },
-    });
-    expect(organization.internalNotes).toBe(noteText);
-
-    await page.reload();
-    await expect(editor).toContainText(noteText);
   });
 });

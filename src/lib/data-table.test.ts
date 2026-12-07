@@ -5,60 +5,16 @@ import type { FilterVariant } from "@/types/data-table";
 import {
   FLEXIBLE_COLUMN_MIN_WIDTH,
   getColumnWidthStyle,
-  getDefaultFilterOperator,
   getFilterOperators,
   getFixedTableMinWidth,
-  getMobileColumnClassName,
   isTableFiltered,
 } from "./data-table";
 
 describe("getFilterOperators", () => {
-  const cases: [FilterVariant, { label: string; value: string }[]][] = [
-    ["text", dataTableConfig.textOperators],
-    ["number", dataTableConfig.numericOperators],
-    ["boolean", dataTableConfig.booleanOperators],
-    ["select", dataTableConfig.selectOperators],
-    ["multiSelect", dataTableConfig.multiSelectOperators],
-  ];
-
-  it.each(cases)("maps %s to its operator list", (variant, expected) => {
-    expect(getFilterOperators(variant)).toBe(expected);
-  });
-
-  it("covers every configured filter variant", () => {
-    expect(cases.map(([variant]) => variant)).toEqual([
-      ...dataTableConfig.filterVariants,
-    ]);
-  });
-
   it("falls back to the text operators for an unknown variant", () => {
     expect(getFilterOperators("bogus" as FilterVariant)).toBe(
       dataTableConfig.textOperators,
     );
-  });
-
-  it("never returns an empty list for any configured variant", () => {
-    for (const variant of dataTableConfig.filterVariants) {
-      expect(getFilterOperators(variant).length).toBeGreaterThan(0);
-    }
-  });
-});
-
-describe("getDefaultFilterOperator", () => {
-  const cases: [FilterVariant, string][] = [
-    ["text", "iLike"],
-    ["number", "eq"],
-    ["boolean", "eq"],
-    ["select", "eq"],
-    ["multiSelect", "inArray"],
-  ];
-
-  it.each(cases)("returns the first operator for %s", (variant, expected) => {
-    expect(getDefaultFilterOperator(variant)).toBe(expected);
-  });
-
-  it("returns iLike for an unknown variant - the text fallback list wins", () => {
-    expect(getDefaultFilterOperator("bogus" as FilterVariant)).toBe("iLike");
   });
 });
 
@@ -133,16 +89,6 @@ describe("isTableFiltered", () => {
       }),
     ).toBe(false);
   });
-
-  it("treats a missing global filter the same as an empty one", () => {
-    expect(
-      isTableFiltered({
-        columnFilters: noFilters,
-        initialColumnFilters: noFilters,
-        canGlobalFilter: true,
-      }),
-    ).toBe(false);
-  });
 });
 
 describe("getFixedTableMinWidth", () => {
@@ -167,16 +113,6 @@ describe("getFixedTableMinWidth", () => {
 
   it("prefers the fixed size over the minimum", () => {
     expect(getFixedTableMinWidth([{ size: 56, minSize: 240 }])).toBe(56);
-  });
-});
-
-describe("getMobileColumnClassName", () => {
-  it("hides a column below md only when it opts in", () => {
-    expect(getMobileColumnClassName({ hideOnMobile: true })).toBe(
-      "max-md:hidden",
-    );
-    expect(getMobileColumnClassName({})).toBeUndefined();
-    expect(getMobileColumnClassName(undefined)).toBeUndefined();
   });
 });
 

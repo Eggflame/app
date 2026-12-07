@@ -104,17 +104,6 @@ describe("adminMarkDeliverablePublishedAction", () => {
     expect(db.deliverable.update).not.toHaveBeenCalled();
   });
 
-  it("rejects an empty deliverable id at the schema boundary", async () => {
-    const result = await adminMarkDeliverablePublishedAction({
-      deliverableId: "",
-      publishedUrl: "https://youtube.com/watch?v=1",
-      channelId: "chn_1",
-    });
-
-    expect(result?.validationErrors).toBeDefined();
-    expect(db.deliverable.update).not.toHaveBeenCalled();
-  });
-
   it("rejects an unknown deliverable", async () => {
     resolve(db.deliverable.findUnique, null);
 

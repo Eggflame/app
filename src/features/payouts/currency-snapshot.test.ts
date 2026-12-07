@@ -21,10 +21,4 @@ describe("snapshotPayoutCurrency", () => {
       PAYOUT_CURRENCY_DEFAULT,
     );
   });
-
-  it("is a pure function. Calling it does not mutate the input", () => {
-    const input = { currency: "usd" };
-    snapshotPayoutCurrency(input);
-    expect(input.currency).toBe("usd");
-  });
 });

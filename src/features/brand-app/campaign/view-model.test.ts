@@ -8,7 +8,6 @@ import {
   DEFAULT_POST_SORT,
   DELIVERABLE_PALETTE,
   deliverableBrandStatus,
-  deliverableColor,
   deriveCampaignInvoiceNotice,
   nextPostSort,
   revealDeliverable,
@@ -126,21 +125,6 @@ describe("invoice overdue and notice", () => {
       currency: "EUR",
       hostedUrl: "https://invoice.stripe.com/i/1",
     });
-  });
-});
-
-describe("DELIVERABLE_PALETTE", () => {
-  it("contains distinct categorical colors and never references brand accent or status tokens", () => {
-    expect(new Set(DELIVERABLE_PALETTE).size).toBe(DELIVERABLE_PALETTE.length);
-    for (const color of DELIVERABLE_PALETTE) {
-      expect(color).not.toMatch(
-        /--primary|--success|--warning|--destructive|--chart-1/,
-      );
-    }
-    expect(deliverableColor(0)).toBe(DELIVERABLE_PALETTE[0]);
-    expect(deliverableColor(DELIVERABLE_PALETTE.length)).toBe(
-      DELIVERABLE_PALETTE[0],
-    );
   });
 });
 

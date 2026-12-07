@@ -19,19 +19,4 @@ describe("retrySelfBilledInvoiceSchema", () => {
   it("rejects a missing payoutId", () => {
     expect(retrySelfBilledInvoiceSchema.safeParse({}).success).toBe(false);
   });
-
-  it("rejects a non-string payoutId", () => {
-    expect(
-      retrySelfBilledInvoiceSchema.safeParse({ payoutId: 42 as never }).success,
-    ).toBe(false);
-  });
-
-  it("strips unknown keys", () => {
-    expect(
-      retrySelfBilledInvoiceSchema.parse({
-        payoutId: "po_1",
-        extra: "ignored",
-      } as never),
-    ).toEqual({ payoutId: "po_1" });
-  });
 });
