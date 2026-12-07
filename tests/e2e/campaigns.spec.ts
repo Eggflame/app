@@ -823,7 +823,10 @@ test.describe("campaign detail tabs", () => {
       }),
     ).toBe(0);
 
+    const approvedNotice = toast(page, `Approved ${topName}'s deliverable`);
+    await expect(approvedNotice).toHaveCount(0);
     await topRow.getByRole("button", approve).click();
+    await expect(approvedNotice).toBeVisible();
     await expect(topApproved).toBeVisible();
 
     const status = panel.getByRole("button", { name: "Status" });
