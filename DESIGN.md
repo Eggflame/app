@@ -690,7 +690,7 @@ described above, not gated behind the overflow menu.
 ## Detail Header
 
 Every detail page (invoice, payout, campaign, brand, creator, deliverable)
-opens with the same `EntityHeader` (`src/components/shared/admin/shared/entity-header.tsx`),
+opens with the same `EntityHeader` (`src/components/shared/entity-header.tsx`),
 never a page-specific header. No avatar: every organization and person on
 these pages is identified by initials only, there is no uploaded logo or
 photo anywhere in the product, so a monogram chip would be decoration, not
