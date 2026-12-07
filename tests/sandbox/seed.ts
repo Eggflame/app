@@ -14,7 +14,7 @@ import {
 import { BRAND_DEMO_EMAIL, BRAND_DEMO_PASSWORD } from "./brand-demo";
 import { DEMO_FILE, SANDBOX_DIR } from "./paths";
 import { waitUntilAnswers } from "./process";
-import { isScenarioName, scenarios } from "./scenarios";
+import { CREATOR_DEMO_EMAIL, isScenarioName, scenarios } from "./scenarios";
 
 const collectionList = z.object({
   cursor: z.object({
@@ -51,9 +51,10 @@ const main = async () => {
   const seeded = await scenarios[scenario](stripe);
 
   await waitUntilAnswers(`${BASE_URL}/login`, 180_000);
-  const [adminCookies, brandCookies] = await Promise.all([
+  const [adminCookies, brandCookies, creatorCookies] = await Promise.all([
     signInAsAdmin(),
     signInWithEmail(BRAND_DEMO_EMAIL, BRAND_DEMO_PASSWORD),
+    signInWithEmail(CREATOR_DEMO_EMAIL, BRAND_DEMO_PASSWORD),
   ]);
   const session = adminCookies.find(({ name }) =>
     name.includes("session_token"),
@@ -66,6 +67,12 @@ const main = async () => {
   );
   if (!brandSession) {
     throw new Error("brand sign-in returned no session cookie");
+  }
+  const creatorSession = creatorCookies.find(({ name }) =>
+    name.includes("session_token"),
+  );
+  if (!creatorSession) {
+    throw new Error("creator sign-in returned no session cookie");
   }
 
   const demo = {
@@ -86,6 +93,12 @@ const main = async () => {
         password: BRAND_DEMO_PASSWORD,
         cookie: brandSession,
         landing: "/brand",
+      },
+      creator: {
+        email: CREATOR_DEMO_EMAIL,
+        password: BRAND_DEMO_PASSWORD,
+        cookie: creatorSession,
+        landing: "/creator",
       },
     },
     seeded,
