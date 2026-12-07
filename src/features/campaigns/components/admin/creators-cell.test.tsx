@@ -48,11 +48,11 @@ describe("CreatorsCell", () => {
     );
   });
 
-  it("falls back to one initial when a creator has no image", () => {
+  it("falls back to two initials with a deterministic tint when a creator has no image", () => {
     const html = render(2);
-    expect(html).toContain(">A<");
-    expect(html).not.toContain(">AB<");
-    expect(html).not.toContain(">AE<");
+    expect(html).toContain(">AB<");
+    expect(html).toContain(">AE<");
+    expect(html).toContain("--tint:var(--chart-series-");
   });
 
   it("holds no link and no button, so the row click stays the one way in", () => {

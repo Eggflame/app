@@ -44,21 +44,22 @@ const WAITING_ON_TONE: Record<NonNullable<WaitingOn>["kind"], WaitingOnTone> = {
 
 const TONE_VISUALS: Record<
   WaitingOnTone,
-  { icon: LucideIcon; iconClass: string; textClass: string }
+  { icon: LucideIcon; tileClass: string; textClass: string }
 > = {
   destructive: {
     icon: TriangleAlert,
-    iconClass: "text-destructive-text",
-    textClass: "font-medium text-destructive-text",
+    tileClass: "bg-destructive text-destructive-foreground",
+    textClass: "font-medium text-foreground",
   },
   primary: {
     icon: ArrowRight,
-    iconClass: "text-primary-text",
+    tileClass: "bg-foreground text-background",
     textClass: "font-medium text-foreground",
   },
   muted: {
     icon: Clock,
-    iconClass: "text-muted-foreground/70",
+    tileClass:
+      "bg-secondary text-muted-foreground ring-1 ring-inset ring-input",
     textClass: "text-muted-foreground",
   },
 };
@@ -95,10 +96,17 @@ function WaitingOnText({ value }: { value: NonNullable<WaitingOn> }) {
 export function WaitingOnCell({ value }: { value: WaitingOn }) {
   if (!value) return <Placeholder tone="muted" />;
   const tone = WAITING_ON_TONE[value.kind];
-  const { icon: Icon, iconClass, textClass } = TONE_VISUALS[tone];
+  const { icon: Icon, tileClass, textClass } = TONE_VISUALS[tone];
   return (
-    <div className="flex min-w-0 items-center gap-1.5" data-tone={tone}>
-      <Icon aria-hidden className={cn("size-3.5 shrink-0", iconClass)} />
+    <div className="flex min-w-0 items-center gap-2" data-tone={tone}>
+      <span
+        className={cn(
+          "flex size-5 shrink-0 items-center justify-center rounded-sm",
+          tileClass,
+        )}
+      >
+        <Icon aria-hidden className="size-3" strokeWidth={2.5} />
+      </span>
       <span className={cn("truncate", textClass)}>
         <WaitingOnText value={value} />
       </span>

@@ -231,10 +231,10 @@ test.describe("campaign lifecycle", () => {
     const avatars = group.locator('[data-slot="avatar"]');
     const first = await avatars.nth(0).boundingBox();
     const second = await avatars.nth(1).boundingBox();
-    expect((first?.x ?? 0) + (first?.width ?? 0) - (second?.x ?? 0)).toBe(8);
+    expect((first?.x ?? 0) + (first?.width ?? 0) - (second?.x ?? 0)).toBe(4);
 
     const initials = group.locator('[data-slot="avatar-fallback"]');
-    await expect(initials).toHaveText(["A", "B", "C"]);
+    await expect(initials).toHaveText(["AS", "BO", "CM"]);
     for (const index of [0, 1, 2]) {
       const initialRight = await initials.nth(index).evaluate((element) => {
         const range = document.createRange();

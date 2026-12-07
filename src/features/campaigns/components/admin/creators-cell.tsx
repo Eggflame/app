@@ -1,5 +1,6 @@
 "use client";
 
+import type { CSSProperties } from "react";
 import { ChannelHandle } from "@/components/shared/channel-handle-link";
 import { Placeholder } from "@/components/shared/placeholder";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
@@ -12,8 +13,15 @@ import type { TableCreator } from "@/features/campaigns/table-creators";
 import { cn, getInitials } from "@/lib/utils";
 
 const MAX_AVATARS = 3;
+const TINT_COUNT = 8;
 
 const STACKED = "size-7 ring-2 ring-(--row-bg) transition-shadow duration-100";
+
+function tintOf(id: string): string {
+  let sum = 0;
+  for (const char of id) sum += char.charCodeAt(0);
+  return `var(--chart-series-${(sum % TINT_COUNT) + 1})`;
+}
 
 function CreatorAvatar({
   creator,
@@ -26,14 +34,13 @@ function CreatorAvatar({
     <Avatar className={stacked ? STACKED : undefined}>
       {creator.image && <AvatarImage src={creator.image} alt="" />}
       <AvatarFallback
+        style={{ "--tint": tintOf(creator.id) } as CSSProperties}
         className={cn(
-          "bg-secondary font-semibold text-foreground",
+          "bg-[color-mix(in_oklab,var(--tint)_22%,var(--card))] font-semibold text-foreground ring-1 ring-inset ring-[color-mix(in_oklab,var(--tint)_55%,transparent)]",
           stacked ? "text-micro" : "text-xs",
         )}
       >
-        {stacked
-          ? getInitials(creator.name).charAt(0)
-          : getInitials(creator.name)}
+        {getInitials(creator.name)}
       </AvatarFallback>
     </Avatar>
   );
@@ -51,7 +58,7 @@ export function CreatorsCell({ creators }: { creators: TableCreator[] }) {
           aria-label={creators.map((creator) => creator.name).join(", ")}
           // biome-ignore lint/a11y/noNoninteractiveTabindex: the card opens on focus, and a button here would swallow the row click
           tabIndex={0}
-          className="inline-flex items-center -space-x-2 rounded-full align-middle outline-none focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+          className="inline-flex items-center -space-x-1 rounded-full align-middle outline-none focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:ring-offset-2 focus-visible:ring-offset-background"
         >
           {shown.map((creator) => (
             <CreatorAvatar key={creator.id} creator={creator} stacked />
@@ -59,7 +66,7 @@ export function CreatorsCell({ creators }: { creators: TableCreator[] }) {
           {rest > 0 && (
             <span
               className={cn(
-                "relative flex min-w-7 items-center justify-center rounded-full bg-muted px-1 text-micro font-semibold tabular-nums text-muted-foreground",
+                "relative flex min-w-7 items-center justify-center rounded-full border border-input bg-secondary px-1 text-micro font-semibold tabular-nums text-foreground",
                 STACKED,
               )}
             >
