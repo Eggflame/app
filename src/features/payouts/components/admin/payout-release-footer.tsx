@@ -19,13 +19,13 @@ export function PayoutReleaseFooter({
 }) {
   const lines = blockers.length > 0 ? blockers : ["Ready to release."];
   return (
-    <StickyFooter variant="actions" className="justify-end">
+    <StickyFooter variant="actions">
       <ul
         id="payout-release-status"
-        className="space-y-0.5 text-sm text-foreground"
+        className="mr-auto space-y-0.5 text-sm text-foreground sm:mr-0"
       >
         {lines.map((line) => (
-          <li key={line} className="flex items-center justify-end gap-1.5">
+          <li key={line} className="flex items-center gap-1.5 sm:justify-end">
             {blockers.length > 0 && (
               <TriangleAlert
                 className="size-4 shrink-0 text-warning"
