@@ -141,7 +141,7 @@ export function EditCampaignForm({
     mode: "onBlur",
   });
 
-  const { fields, append, insert, remove } = useFieldArray({
+  const { fields, append, remove } = useFieldArray({
     control: form.control,
     name: "lineItems",
   });
@@ -359,7 +359,6 @@ export function EditCampaignForm({
             control={form.control}
             fields={fields}
             append={append}
-            insert={insert}
             remove={remove}
             creators={creators}
             campaignCurrency={currency}

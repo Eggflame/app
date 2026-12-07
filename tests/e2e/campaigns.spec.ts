@@ -234,7 +234,7 @@ test.describe("campaign lifecycle", () => {
     await expect(feeInput).toHaveValue("80");
   });
 
-  test("each line item has its own remove button, and removing a filled line can be undone", async ({
+  test("each line item has its own remove button, and removing a filled line asks first", async ({
     page,
     stripe,
   }) => {
@@ -252,6 +252,7 @@ test.describe("campaign lifecycle", () => {
     const addLine = page.getByRole("button", { name: "Add line" });
     await addLine.click();
     await addLine.click();
+    await addLine.click();
     const descriptions = page.getByPlaceholder("e.g. YouTube integration");
     await descriptions.nth(0).fill("First reel");
     await page.getByPlaceholder("0.00").nth(0).fill("100");
@@ -259,25 +260,28 @@ test.describe("campaign lifecycle", () => {
 
     await page.getByPlaceholder("Select creator").first().click();
     await page.getByPlaceholder("Select creator").first().fill(creator.name);
-    await expect(
-      page.getByRole("option", { name: new RegExp(creator.name) }),
-    ).toBeVisible();
     await expect(page.getByText("Remove row")).toHaveCount(0);
-    await page.keyboard.press("Escape");
+    await page.getByRole("option", { name: new RegExp(creator.name) }).click();
 
-    await expect(
-      page.getByRole("button", { name: "Remove line 2" }),
-    ).toBeVisible();
+    await page.getByRole("button", { name: "Remove line 3" }).click();
+    await expect(page.getByRole("alertdialog")).toHaveCount(0);
+    await expect(descriptions).toHaveCount(2);
+    await expect(addLine).toBeFocused();
+
     await page.getByRole("button", { name: "Remove line 1" }).click();
+    const dialog = page.getByRole("alertdialog", { name: "Remove line 1?" });
+    await dialog.getByRole("button", { name: "Cancel" }).click();
+    await expect(
+      page.getByRole("button", { name: "Remove line 1" }),
+    ).toBeFocused();
+    await expect(descriptions).toHaveCount(2);
+    await expect(descriptions.nth(0)).toHaveValue("First reel");
+
+    await page.getByRole("button", { name: "Remove line 1" }).click();
+    await dialog.getByRole("button", { name: "Remove" }).click();
     await expect(descriptions).toHaveCount(1);
     await expect(descriptions.first()).toHaveValue("Second reel");
     await expect(addLine).toBeFocused();
-
-    await page.getByRole("button", { name: "Undo" }).click();
-    await expect(descriptions).toHaveCount(2);
-    await expect(descriptions.nth(0)).toHaveValue("First reel");
-    await expect(page.getByPlaceholder("0.00").nth(0)).toHaveValue("100");
-    await expect(descriptions.nth(1)).toHaveValue("Second reel");
   });
 
   test("saves a fee-only draft but refuses to activate it without a creator line item", async ({

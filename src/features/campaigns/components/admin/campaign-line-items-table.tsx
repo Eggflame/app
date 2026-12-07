@@ -8,12 +8,11 @@ import {
   type FieldArrayWithId,
   type FieldValues,
   type UseFieldArrayAppend,
-  type UseFieldArrayInsert,
   type UseFieldArrayRemove,
   useController,
   useWatch,
 } from "react-hook-form";
-import { toast } from "sonner";
+import { ConfirmDialog } from "@/components/shared/confirm-dialog";
 import {
   MoneyInput,
   MoneyInputController,
@@ -83,8 +82,6 @@ interface EditableProps<T extends FieldValues> {
   // a blank row, so `any` is the pragmatic boundary here.
   // biome-ignore lint/suspicious/noExplicitAny: see note above
   append: UseFieldArrayAppend<any, "lineItems">;
-  // biome-ignore lint/suspicious/noExplicitAny: same boundary as `append`
-  insert: UseFieldArrayInsert<any, "lineItems">;
   remove: UseFieldArrayRemove;
   creators: CampaignTableCreator[];
   campaignCurrency: string;
@@ -335,7 +332,6 @@ export function CampaignLineItemsTableEditable<T extends FieldValues>(
     control,
     fields,
     append,
-    insert,
     remove,
     creators,
     campaignCurrency,
@@ -380,17 +376,23 @@ export function CampaignLineItemsTableEditable<T extends FieldValues>(
   });
 
   const addLineRef = useRef<HTMLButtonElement>(null);
+  const lineRemovedRef = useRef(false);
+  const [confirmRemoveIndex, setConfirmRemoveIndex] = useState<number | null>(
+    null,
+  );
 
   function removeLine(index: number) {
-    const line = lineItemsValue[index];
     remove(index);
     addLineRef.current?.focus();
-    if (!line?.creatorId && !line?.description && !Number(line?.amount)) {
-      return;
+  }
+
+  function requestRemoveLine(index: number) {
+    const line = lineItemsValue[index];
+    if (line?.creatorId || line?.description || Number(line?.amount)) {
+      setConfirmRemoveIndex(index);
+    } else {
+      removeLine(index);
     }
-    toast(`Line ${index + 1} removed`, {
-      action: { label: "Undo", onClick: () => insert(index, line) },
-    });
   }
 
   function changeFeePercent(percent: number | null) {
@@ -406,8 +408,8 @@ export function CampaignLineItemsTableEditable<T extends FieldValues>(
         <colgroup>
           <col className="w-[36%]" />
           <col />
-          <col className="w-40 sm:w-[216px]" />
-          <col className="w-10 sm:w-11" />
+          <col className="w-[216px]" />
+          <col className="w-11" />
         </colgroup>
         <thead className="border-b text-[11px] font-semibold tracking-[0.18em] text-muted-foreground">
           <tr>
@@ -416,7 +418,9 @@ export function CampaignLineItemsTableEditable<T extends FieldValues>(
             <Th align="right" required>
               AMOUNT
             </Th>
-            <Th />
+            <th>
+              <span className="sr-only">Actions</span>
+            </th>
           </tr>
         </thead>
         <tbody>
@@ -469,7 +473,7 @@ export function CampaignLineItemsTableEditable<T extends FieldValues>(
                     size="icon"
                     aria-label={`Remove line ${index + 1}`}
                     className="text-muted-foreground hover:text-destructive"
-                    onClick={() => removeLine(index)}
+                    onClick={() => requestRemoveLine(index)}
                   >
                     <Trash2 />
                   </Button>
@@ -527,6 +531,7 @@ export function CampaignLineItemsTableEditable<T extends FieldValues>(
                 />
               </div>
             </td>
+            <td />
           </tr>
           <tr>
             <td
@@ -540,6 +545,7 @@ export function CampaignLineItemsTableEditable<T extends FieldValues>(
               currency={campaignCurrency}
               className="pt-1 pb-1 text-muted-foreground"
             />
+            <td />
           </tr>
           {brandVatTreatment === "nl_vat" && (
             <tr>
@@ -554,6 +560,7 @@ export function CampaignLineItemsTableEditable<T extends FieldValues>(
                 currency={campaignCurrency}
                 className="pt-1 pb-3 text-muted-foreground"
               />
+              <td />
             </tr>
           )}
           <tr className="border-t">
@@ -565,9 +572,33 @@ export function CampaignLineItemsTableEditable<T extends FieldValues>(
               currency={campaignCurrency}
               className="py-3 text-base font-semibold"
             />
+            <td />
           </tr>
         </tfoot>
       </table>
+      <ConfirmDialog
+        open={confirmRemoveIndex !== null}
+        onOpenChange={(open) => {
+          if (!open) setConfirmRemoveIndex(null);
+        }}
+        title={`Remove line ${(confirmRemoveIndex ?? 0) + 1}?`}
+        description="The creator, description and amount on this line are removed."
+        confirmLabel="Remove"
+        onCloseAutoFocus={(event) => {
+          if (!lineRemovedRef.current) return;
+          lineRemovedRef.current = false;
+          event.preventDefault();
+          addLineRef.current?.focus();
+        }}
+        variant="destructive"
+        onConfirm={() => {
+          if (confirmRemoveIndex !== null) {
+            removeLine(confirmRemoveIndex);
+            lineRemovedRef.current = true;
+          }
+          setConfirmRemoveIndex(null);
+        }}
+      />
     </div>
   );
 }

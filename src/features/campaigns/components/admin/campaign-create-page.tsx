@@ -192,7 +192,7 @@ export function CampaignCreatePage({
     void setInitialBrandId(null);
   }, [initialBrandId, brands, form, setInitialBrandId]);
 
-  const { fields, append, insert, remove, replace } = useFieldArray({
+  const { fields, append, remove, replace } = useFieldArray({
     control: form.control,
     name: "lineItems",
   });
@@ -621,7 +621,6 @@ export function CampaignCreatePage({
               control={form.control}
               fields={fields}
               append={append}
-              insert={insert}
               remove={remove}
               creators={creators satisfies CampaignTableCreator[]}
               campaignCurrency={currency}
