@@ -126,3 +126,22 @@ test("the amount input refuses a keystroke above the limit", async ({
   await input.fill("9999999");
   await expect(input).toHaveValue("999999");
 });
+
+test("a stored amount above the limit names the field to fix on save", async ({
+  page,
+  stripe,
+}) => {
+  const { draft } = await seedLargestAmounts(stripe);
+  await prisma.campaignLineItem.updateMany({
+    where: { campaignId: draft.campaignId },
+    data: { amount: AMOUNT_CENTS + 1 },
+  });
+  await page.goto(`/admin/campaigns/${draft.campaignId}`);
+  const message = page.getByText("Line 1 amount can be at most 999,999.99");
+  await expect(message).toBeVisible();
+  await page.getByRole("textbox", { name: "Campaign name" }).fill("Renamed");
+  await expect(message).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "Save changes" }),
+  ).toBeDisabled();
+});

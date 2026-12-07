@@ -65,6 +65,7 @@ import {
   platformFeeCents,
 } from "@/features/campaigns/platform-fee";
 import {
+  amountLimitMessage,
   amountSchema,
   campaignDateSchema,
   createCampaignSchema,
@@ -265,10 +266,18 @@ export function CampaignCreatePage({
   );
   const activateReady =
     draftReady && hasLineItems && allLineItemsValid && totalCents > 0;
+  const amountProblem = amountLimitMessage({
+    lineItems: lineItemsValue,
+    platformFeeAmount: platformFeeValue,
+    platformFeePercent,
+  });
   const ready =
-    (status === "active" ? activateReady : draftReady) && !brandBlocked;
+    (status === "active" ? activateReady : draftReady) &&
+    !brandBlocked &&
+    !amountProblem;
 
   const readinessMessage = (() => {
+    if (amountProblem) return amountProblem;
     if (brandBlocked) return "Resolve the brand's billing setup to continue.";
     if (status !== "active") {
       return draftReady
