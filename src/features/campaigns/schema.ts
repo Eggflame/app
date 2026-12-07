@@ -12,7 +12,7 @@ export const CAMPAIGN_STATUSES = [
 export const campaignStatusSchema = z.enum(CAMPAIGN_STATUSES);
 
 const MAX_AMOUNT = toMajor(MAX_AMOUNT_CENTS);
-const MAX_AMOUNT_MESSAGE = "Amount can be at most 999,999.99";
+const MAX_AMOUNT_MESSAGE = `Amount can be at most ${MAX_AMOUNT.toLocaleString("en-US")}`;
 
 export const amountSchema = z.number().max(MAX_AMOUNT, MAX_AMOUNT_MESSAGE);
 

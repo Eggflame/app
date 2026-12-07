@@ -1,4 +1,5 @@
 import type { Page } from "@playwright/test";
+import type { FakeStripeClient } from "../fakes";
 import { expect, test } from "../fixtures";
 import { prisma } from "../helpers/db";
 import { seedCampaign, seedPayoutScenario } from "../helpers/seed";
@@ -55,37 +56,42 @@ async function clippedAmounts(page: Page, scrollTables: boolean) {
   );
 }
 
-for (const width of [375, 1280]) {
-  test(`the largest amount fits its cell at 375 and 1280: ${width}`, async ({
-    page,
-    stripe,
-  }) => {
-    const scenario = await seedPayoutScenario(stripe, {
-      amountCents: AMOUNT_CENTS,
-    });
-    const draft = await seedCampaign(scenario.brand.brandId, [
-      { creatorId: scenario.creator.creatorId, amountCents: AMOUNT_CENTS },
-    ]);
-    await prisma.campaign.update({
-      where: { id: draft.campaignId },
-      data: { platformFeeAmount: AMOUNT_CENTS },
-    });
-    await prisma.invoice.updateMany({
-      where: { stripeInvoiceId: scenario.stripeInvoiceId },
-      data: { stripeInvoiceAmountDue: AMOUNT_CENTS },
-    });
-    const campaign = `/admin/campaigns/${scenario.campaign.campaignId}`;
-    const routes: [string, boolean][] = [
-      ["/admin/campaigns?perPage=100", false],
-      ["/admin/invoices?perPage=100", false],
-      ["/admin/payouts?perPage=100", false],
-      [campaign, false],
-      [`${campaign}?tab=payouts`, false],
-      [`/admin/campaigns/${draft.campaignId}`, true],
-    ];
+async function seedLargestAmounts(stripe: FakeStripeClient) {
+  const scenario = await seedPayoutScenario(stripe, {
+    amountCents: AMOUNT_CENTS,
+  });
+  const draft = await seedCampaign(scenario.brand.brandId, [
+    { creatorId: scenario.creator.creatorId, amountCents: AMOUNT_CENTS },
+  ]);
+  await prisma.campaign.update({
+    where: { id: draft.campaignId },
+    data: { platformFeeAmount: AMOUNT_CENTS },
+  });
+  await prisma.invoice.updateMany({
+    where: { stripeInvoiceId: scenario.stripeInvoiceId },
+    data: { stripeInvoiceAmountDue: AMOUNT_CENTS },
+  });
+  const campaign = `/admin/campaigns/${scenario.campaign.campaignId}`;
+  const routes: [string, boolean][] = [
+    ["/admin/campaigns?perPage=100", false],
+    ["/admin/invoices?perPage=100", false],
+    ["/admin/payouts?perPage=100", false],
+    [campaign, false],
+    [`${campaign}?tab=payouts`, false],
+    [`/admin/campaigns/${draft.campaignId}`, true],
+  ];
 
+  return { draft, routes };
+}
+
+test("the largest amount fits its cell at 375 and 1280", async ({
+  page,
+  stripe,
+}) => {
+  const { routes } = await seedLargestAmounts(stripe);
+  const failures: string[] = [];
+  for (const width of [375, 1280]) {
     await page.setViewportSize({ width, height: 900 });
-    const failures: string[] = [];
     for (const [route, scrollTables] of routes) {
       await page.goto(route);
       await page
@@ -100,9 +106,26 @@ for (const width of [375, 1280]) {
         )
         .catch(() => {});
       for (const problem of await clippedAmounts(page, scrollTables)) {
-        failures.push(`${route}: ${problem}`);
+        failures.push(`${width} ${route}: ${problem}`);
       }
     }
-    expect(failures).toEqual([]);
-  });
-}
+  }
+  expect(failures).toEqual([]);
+});
+
+test("the amount input refuses a keystroke above the limit", async ({
+  page,
+  stripe,
+}) => {
+  const { draft } = await seedLargestAmounts(stripe);
+  await page.goto(`/admin/campaigns/${draft.campaignId}`);
+  const input = page.getByRole("textbox", { name: "Amount, line 1" });
+  await input.click();
+  await input.press("End");
+  await input.press("Backspace");
+  await input.press("Backspace");
+  await input.press("Backspace");
+  await expect(input).toHaveValue("999999");
+  await input.press("9");
+  await expect(input).toHaveValue("999999");
+});
