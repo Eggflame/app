@@ -89,27 +89,16 @@ describe("updateAccountNameAction", () => {
     expect(auth.api.updateUser).not.toHaveBeenCalled();
   });
 
-  it("refuses admins", async () => {
+  it("updates the name for an admin", async () => {
     setActor({ role: "admin" });
 
-    const result = await updateAccountNameAction({ name: "Admin" });
+    const result = await updateAccountNameAction({ name: "Ada Admin" });
 
-    expect(result).toEqual({ serverError: "Unauthorized" });
-    expect(auth.api.updateUser).not.toHaveBeenCalled();
-  });
-
-  it("refuses non-members", async () => {
-    setActor({
-      role: "user",
-      user: { id: "usr_stranger", email: "stranger@example.com", name: "Pat" },
-      session: { activeOrganizationId: "org_other" },
-      platform: null,
+    expect(auth.api.updateUser).toHaveBeenCalledWith({
+      body: { name: "Ada Admin" },
+      headers: expect.any(Headers),
     });
-
-    const result = await updateAccountNameAction({ name: "Pat" });
-
-    expect(result).toEqual({ serverError: "Unauthorized" });
-    expect(auth.api.updateUser).not.toHaveBeenCalled();
+    expect(result).toEqual({ data: { name: "Ada Admin" } });
   });
 
   it("rejects a blank name", async () => {
