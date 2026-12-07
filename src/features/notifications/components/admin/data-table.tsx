@@ -105,7 +105,10 @@ export function NotificationsDataTable({ data }: Props) {
         <DataTableToolbar table={table} />
       </DataTable>
 
-      <ActionBar open={selectionCount > 0}>
+      <ActionBar
+        open={selectionCount > 0}
+        onEscapeKeyDown={() => table.resetRowSelection()}
+      >
         <ActionBarSelection>{selectionCount} selected</ActionBarSelection>
         <ActionBarGroup>
           <ActionBarItem

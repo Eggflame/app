@@ -236,7 +236,7 @@ export function EditCampaignForm({
   }
 
   return (
-    <div className="space-y-6 pb-32">
+    <div className="space-y-6">
       <form
         id={FORM_ID}
         onSubmit={form.handleSubmit(onSubmit)}

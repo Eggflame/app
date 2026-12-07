@@ -9,7 +9,7 @@ import {
 } from "nuqs";
 import * as React from "react";
 
-import { useDebouncedCallback } from "@/hooks/use-debounced-callback";
+import { useDeferredUrlWrite } from "@/hooks/use-deferred-url-write";
 
 interface UseTableQueryStateProps {
   pageKey: string;
@@ -58,7 +58,7 @@ export function useTableQueryState({
     [pagination, setPage, setPerPage],
   );
 
-  const [searchValue, setSearchValue] = useQueryState(
+  const [searchValue] = useQueryState(
     searchKey,
     parseAsString.withOptions(queryStateOptions),
   );
@@ -67,10 +67,7 @@ export function useTableQueryState({
     searchValue ?? "",
   );
 
-  const debouncedSetSearchValue = useDebouncedCallback((value: string) => {
-    void setPage(1);
-    void setSearchValue(value.length > 0 ? value : null);
-  }, debounceMs);
+  const writeUrl = useDeferredUrlWrite(debounceMs);
 
   const onGlobalFilterChange = React.useCallback(
     (updaterOrValue: Updater<string>) => {
@@ -80,11 +77,11 @@ export function useTableQueryState({
             ? (updaterOrValue as (old: string) => string)(prev)
             : updaterOrValue;
         const next = raw ?? "";
-        debouncedSetSearchValue(next);
+        writeUrl({ [searchKey]: next || null, [pageKey]: null });
         return next;
       });
     },
-    [debouncedSetSearchValue],
+    [writeUrl, searchKey, pageKey],
   );
 
   return {

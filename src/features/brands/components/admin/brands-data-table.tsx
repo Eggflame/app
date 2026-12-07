@@ -32,7 +32,7 @@ export type BrandRow = {
   deleteBlocker: string | null;
 };
 
-const brandColumns: ColumnDef<BrandRow>[] = [
+export const brandColumns: ColumnDef<BrandRow>[] = [
   {
     id: "name",
     accessorKey: "name",

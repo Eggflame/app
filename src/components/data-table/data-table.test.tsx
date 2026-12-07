@@ -31,13 +31,18 @@ const data: Row[] = [
 
 function Harness({
   rows = data,
+  sorting = [],
   ...props
-}: Omit<Parameters<typeof DataTable<Row>>[0], "table"> & { rows?: Row[] }) {
+}: Omit<Parameters<typeof DataTable<Row>>[0], "table"> & {
+  rows?: Row[];
+  sorting?: { id: string; desc: boolean }[];
+}) {
   const table = useTable({
     features: dataTableFeatures,
     data: rows,
     columns,
     getRowId: (row) => row.id,
+    initialState: { sorting },
   });
   return <DataTable table={table} {...props} />;
 }
@@ -124,5 +129,37 @@ describe("DataTable with zero rows", () => {
     );
     expect(html).toContain("No rows yet");
     expect(html).not.toContain("<th");
+  });
+});
+
+describe("DataTable sort state", () => {
+  const sortedHeaders = (sorting: { id: string; desc: boolean }[]) =>
+    renderToString(<Harness sorting={sorting} />).match(
+      /<th[^>]*aria-sort="[^"]*"[^>]*>[^<]*/g,
+    ) ?? [];
+
+  it("sets aria-sort on the sorted column only", () => {
+    const ascending = sortedHeaders([{ id: "name", desc: false }]);
+    expect(ascending).toHaveLength(1);
+    expect(ascending[0]).toContain('aria-sort="ascending"');
+    expect(ascending[0]).toMatch(/>Name$/);
+
+    const descending = sortedHeaders([{ id: "status", desc: true }]);
+    expect(descending).toHaveLength(1);
+    expect(descending[0]).toContain('aria-sort="descending"');
+    expect(descending[0]).toMatch(/>Status$/);
+  });
+
+  it("marks only the first sort column when two columns sort", () => {
+    const headers = sortedHeaders([
+      { id: "status", desc: false },
+      { id: "name", desc: true },
+    ]);
+    expect(headers).toHaveLength(1);
+    expect(headers[0]).toMatch(/>Status$/);
+  });
+
+  it("sets no aria-sort on an unsorted table", () => {
+    expect(sortedHeaders([])).toHaveLength(0);
   });
 });

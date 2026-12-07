@@ -8,6 +8,7 @@ import {
   mergeSorting,
   parseUrlColumnFilters,
   readStoredTableState,
+  toUrlColumnFilters,
   writeStoredTableState,
 } from "./table-persistence";
 
@@ -150,25 +151,70 @@ describe("mergePersistedTableState", () => {
 });
 
 describe("parseUrlColumnFilters", () => {
+  const options = ["draft", "open"];
+
   it("splits a multi-select column's value on commas", () => {
     const params = new URLSearchParams("status=draft,open");
-    expect(
-      parseUrlColumnFilters(params, [{ id: "status", multiSelect: true }]),
-    ).toEqual([{ id: "status", value: ["draft", "open"] }]);
+    expect(parseUrlColumnFilters(params, [{ id: "status", options }])).toEqual([
+      { id: "status", value: ["draft", "open"] },
+    ]);
   });
 
   it("keeps a single-value column as a plain string", () => {
     const params = new URLSearchParams("name=Acme");
+    expect(parseUrlColumnFilters(params, [{ id: "name" }])).toEqual([
+      { id: "name", value: "Acme" },
+    ]);
+  });
+
+  it.each(["status=,", "status=bogus"])("applies no filter for %s", (query) => {
     expect(
-      parseUrlColumnFilters(params, [{ id: "name", multiSelect: false }]),
-    ).toEqual([{ id: "name", value: "Acme" }]);
+      parseUrlColumnFilters(new URLSearchParams(query), [
+        { id: "status", options },
+      ]),
+    ).toEqual([]);
+  });
+
+  it("drops empty and unknown values and keeps the known ones", () => {
+    const params = new URLSearchParams("status=,open,bogus,");
+    expect(parseUrlColumnFilters(params, [{ id: "status", options }])).toEqual([
+      { id: "status", value: ["open"] },
+    ]);
   });
 
   it("skips columns absent from the URL", () => {
     const params = new URLSearchParams("");
-    expect(
-      parseUrlColumnFilters(params, [{ id: "status", multiSelect: true }]),
-    ).toEqual([]);
+    expect(parseUrlColumnFilters(params, [{ id: "status", options }])).toEqual(
+      [],
+    );
+  });
+});
+
+describe("toUrlColumnFilters", () => {
+  const columns = [
+    { id: "status", options: ["unread", "read"] },
+    { id: "title" },
+  ];
+  const ids = columns.map((column) => column.id);
+
+  it("writes a status filter that parseUrlColumnFilters reads back", () => {
+    const filters: ColumnFiltersState = [
+      { id: "status", value: ["unread", "read"] },
+      { id: "title", value: "two words" },
+    ];
+    const params = new URLSearchParams(
+      Object.entries(toUrlColumnFilters(ids, filters)) as [string, string][],
+    );
+
+    expect(params.get("status")).toBe("unread,read");
+    expect(parseUrlColumnFilters(params, columns)).toEqual(filters);
+  });
+
+  it("removes the parameter of a cleared filter", () => {
+    expect(toUrlColumnFilters(ids, [{ id: "status", value: [] }])).toEqual({
+      status: null,
+      title: null,
+    });
   });
 });
 

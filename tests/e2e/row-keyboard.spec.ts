@@ -27,7 +27,7 @@ test("opens a campaign from the list with the keyboard only", async ({
   await expect(menu).toBeFocused();
   await page.keyboard.press("Enter");
   await expect(page.getByRole("menu")).toBeVisible();
-  await expect(page).toHaveURL("/admin/campaigns");
+  await expect(page).toHaveURL(/\/admin\/campaigns\?name=[^/]*$/);
   await page.keyboard.press("Escape");
   await expect(menu).toBeFocused();
   await page.keyboard.press("Shift+Tab");

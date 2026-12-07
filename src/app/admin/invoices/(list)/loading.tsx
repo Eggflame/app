@@ -11,7 +11,7 @@ export default function Loading() {
           { label: "Campaign", minSize: 240, twoLines: true },
           { label: "Status", size: 140, mobileSize: 120 },
           { label: "Due", size: 130, hideOnMobile: true },
-          { label: "Amount", size: 140, mobileSize: 112, right: true },
+          { label: "Amount", size: 140, mobileSize: 120, right: true },
         ]}
         filters={["w-24"]}
       />
