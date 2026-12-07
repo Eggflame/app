@@ -275,29 +275,47 @@ describe("getPendingPayoutsSummary", () => {
     });
   });
 
-  it("sums the gross amount, adding 21% VAT for Dutch VAT creators", async () => {
+  type SummaryRow = {
+    currency?: string;
+    amount?: number;
+    taxIdTypes?: string[];
+    taxCountry?: string;
+    deliverable?: string;
+    amountRefunded?: number | null;
+    amountCredited?: number | null;
+  };
+  const summaryRow = ({
+    currency = "eur",
+    amount = 10_000,
+    taxIdTypes = [],
+    taxCountry = "DE",
+    deliverable = "approved",
+    amountRefunded = null,
+    amountCredited = null,
+  }: SummaryRow = {}) => ({
+    currency,
+    lineItem: {
+      amount,
+      deliverable: { status: deliverable },
+      creator: { taxIdTypes, taxCountry },
+    },
+    campaign: {
+      invoices: [
+        {
+          stripeInvoiceStatus: "paid",
+          fundsAvailableAt: null,
+          amountRefunded,
+          amountCredited,
+        },
+      ],
+    },
+  });
+
+  it("an approved payout on a paid, unadjusted invoice is counted at its gross amount", async () => {
     resolve(db.payout.findMany, [
-      {
-        currency: "eur",
-        lineItem: {
-          amount: 100_000,
-          creator: { taxIdTypes: ["eu_vat"], taxCountry: "NL" },
-        },
-      },
-      {
-        currency: "eur",
-        lineItem: {
-          amount: 40_000,
-          creator: { taxIdTypes: [], taxCountry: "NL" },
-        },
-      },
-      {
-        currency: "eur",
-        lineItem: {
-          amount: 10_000,
-          creator: { taxIdTypes: ["eu_vat"], taxCountry: "DE" },
-        },
-      },
+      summaryRow({ amount: 100_000, taxIdTypes: ["eu_vat"], taxCountry: "NL" }),
+      summaryRow({ amount: 40_000, taxCountry: "NL" }),
+      summaryRow({ amount: 10_000, taxIdTypes: ["eu_vat"], taxCountry: "DE" }),
     ]);
 
     const summary = await getPendingPayoutsSummary();
@@ -309,6 +327,50 @@ describe("getPendingPayoutsSummary", () => {
       totalsByCurrency: { EUR: 171_000 },
     });
   });
+
+  it("reads the latest paid invoice of each campaign", async () => {
+    resolve(db.payout.findMany, []);
+
+    await getPendingPayoutsSummary();
+
+    expect(
+      vi.mocked(db.payout.findMany).mock.calls[0][0]?.select?.campaign,
+    ).toMatchObject({
+      select: {
+        invoices: {
+          where: { stripeInvoiceStatus: "paid" },
+          orderBy: { createdAt: "desc" },
+          take: 1,
+        },
+      },
+    });
+  });
+
+  it.each([
+    [
+      "a blocked payout (refunded brand invoice)",
+      summaryRow({ amountRefunded: 5_000 }),
+    ],
+    [
+      "a blocked payout (credited brand invoice)",
+      summaryRow({ amountCredited: 5_000 }),
+    ],
+    ["a payout that waits on sign-off", summaryRow({ deliverable: "pending" })],
+    ["a payout with amount 0", summaryRow({ amount: 0 })],
+  ])(
+    "%s is not counted and not reserved in the balance chart",
+    async (_, row) => {
+      resolve(db.payout.findMany, [row, summaryRow({ amount: 20_000 })]);
+
+      const summary = await getPendingPayoutsSummary();
+
+      expect(summary).toMatchObject({
+        count: 1,
+        total: 20_000,
+        totalsByCurrency: { EUR: 20_000 },
+      });
+    },
+  );
 });
 
 describe("getCampaignIdsWithAvailableFunds", () => {

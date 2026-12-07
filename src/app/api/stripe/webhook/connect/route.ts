@@ -1,6 +1,10 @@
 import type Stripe from "stripe";
+import type { CONNECT_WEBHOOK_EVENTS } from "@/config/stripe-webhook-events";
 import { handleAccountUpdated } from "@/features/creators/webhooks";
-import { handleStripeV2Webhook } from "@/lib/stripe-v2-webhook";
+import {
+  handleStripeV2Webhook,
+  type StripeV2WebhookHandler,
+} from "@/lib/stripe-v2-webhook";
 
 /**
  * Connect webhook for creator accounts. Uses its own signing secret
@@ -21,7 +25,7 @@ import { handleStripeV2Webhook } from "@/lib/stripe-v2-webhook";
  * included so a re-collection of requirements (which should flip the creator
  * back to unverified) also re-derives.
  *
- * The Stripe event destination should be subscribed to exactly these types; the
+ * The Stripe event destination should be subscribed to these types; the
  * shared handler acknowledges (200) any other verified type without processing
  * — including the always-sent `v2.core.event_destination.ping` — so Stripe
  * doesn't retry deliveries it can't act on.
@@ -55,6 +59,9 @@ export async function POST(req: Request) {
       "v2.core.account[requirements].updated": resyncAccount,
       "v2.core.account[identity].updated": resyncAccount,
       "v2.core.account[defaults].updated": resyncAccount,
-    },
+    } satisfies Record<
+      (typeof CONNECT_WEBHOOK_EVENTS)[number],
+      StripeV2WebhookHandler
+    >,
   });
 }

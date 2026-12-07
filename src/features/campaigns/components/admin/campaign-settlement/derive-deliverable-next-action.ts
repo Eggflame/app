@@ -1,7 +1,9 @@
 import type { CampaignStatus } from "@/features/campaigns/status";
+import { INVOICE_ADJUSTED_REASON } from "@/features/payouts/eligibility";
 import { formatDate } from "@/lib/format";
 import { willAutoRelease } from "./derive-row-action";
 import type { Tone } from "./rail-card";
+import { isRowPayoutReleased } from "./row-status";
 import type { SettlementRow } from "./types";
 
 export type DeliverableCta = "approve" | "release" | "retry";
@@ -51,6 +53,7 @@ export function deriveDeliverableNextAction(
     | "payout"
     | "eligible"
     | "invoicePaid"
+    | "invoiceAdjusted"
     | "fundsAvailableAt"
     | "payoutMode"
     | "creatorName"
@@ -67,6 +70,17 @@ export function deriveDeliverableNextAction(
     amountLabel: string;
   },
 ): DeliverableNextAction {
+  if (row.payout?.transferId && !isRowPayoutReleased(row)) {
+    return {
+      tone: "error",
+      eyebrow: "Reversed",
+      title: "Payout reversed",
+      description:
+        "Stripe reversed the transfer. Pay the creator again outside the app.",
+      cta: null,
+      step: "released",
+    };
+  }
   if (row.payout?.selfBilling === "failed") {
     return {
       tone: "error",
@@ -108,9 +122,11 @@ export function deriveDeliverableNextAction(
       title: "Approve the deliverable",
       description: willAutoRelease(row)
         ? `Approving releases ${amountLabel} to ${row.creatorName} immediately.`
-        : row.invoicePaid
-          ? "The invoice is paid. Release the payout by hand after approving."
-          : `The payout stays queued until ${brandName} pays the invoice.`,
+        : row.invoiceAdjusted
+          ? INVOICE_ADJUSTED_REASON
+          : row.invoicePaid
+            ? "The invoice is paid. Release the payout by hand after approving."
+            : `The payout stays queued until ${brandName} pays the invoice.`,
       cta: "approve",
       step: "approved",
     };
@@ -130,7 +146,9 @@ export function deriveDeliverableNextAction(
       tone: "waiting",
       eyebrow: "Action needed",
       title: "Payout can't be released",
-      description: "The payout amount must be greater than 0.",
+      description: row.invoiceAdjusted
+        ? INVOICE_ADJUSTED_REASON
+        : "The payout amount must be greater than 0.",
       cta: null,
       step: "released",
     };

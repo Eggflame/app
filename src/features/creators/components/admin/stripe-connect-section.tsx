@@ -46,7 +46,7 @@ export function StripeConnectSection({
       description="Account used to send payouts to this creator."
     >
       <div className="rounded-lg border bg-card/50">
-        <div className="flex items-center justify-between gap-4 border-b border-border/60 px-4 py-3">
+        <div className="flex items-center justify-between gap-4 border-b border-border px-4 py-3">
           <div className="flex items-center gap-2.5">
             <StatusDot tone={overall.tone} />
             <span className="text-sm font-medium">{overall.label}</span>
@@ -63,7 +63,7 @@ export function StripeConnectSection({
             </a>
           ) : null}
         </div>
-        <ul className="divide-y divide-border/60">
+        <ul className="divide-y divide-border">
           <Stage label="Account created" complete={isConnected} />
           <Stage
             label="Onboarding details submitted"
@@ -82,7 +82,7 @@ export function StripeConnectSection({
           />
         </ul>
         {taxIdTypes.length > 0 ? (
-          <div className="flex flex-wrap items-center gap-2 border-t border-border/60 px-4 py-3 text-sm">
+          <div className="flex flex-wrap items-center gap-2 border-t border-border px-4 py-3 text-sm">
             <span className="text-muted-foreground">
               {VAT_TREATMENT_LABEL[vatTreatment]}
             </span>

@@ -156,7 +156,7 @@ Two endpoints (platform account, Connect), each independently signature-verified
 - `transfer.reversed` stores `Payout.transferAmountReversed` and `transferReversedAt`. The payout keeps its `stripeTransferId`.
 - Each handler re-reads Stripe and writes absolute values, so redelivery and out-of-order delivery converge, and it notifies admins (with the campaign link) only when a stored amount rises.
 
-Endpoint setup, subscribed event lists, and the Connect v2-vs-v1 rationale live in [`./stripe-connect.md`](./stripe-connect.md).
+Endpoint setup, the subscribed event check, and the Connect v2-vs-v1 rationale live in [`./stripe-connect.md`](./stripe-connect.md).
 
 ## Money reconciliation
 

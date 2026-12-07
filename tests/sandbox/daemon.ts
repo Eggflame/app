@@ -3,6 +3,7 @@ import path from "node:path";
 import { MongoMemoryReplSet } from "mongodb-memory-server";
 import { type FakeServices, startFakeServices } from "../fakes";
 import { MONGO_REPLICA_SET } from "../setup/sandbox";
+import { acquireSlot, SLOT_COUNT } from "../setup/slots";
 import {
   SANDBOX_BASE_URL,
   SANDBOX_DATABASE_URL,
@@ -117,6 +118,11 @@ const startApp = async () => {
 };
 
 const main = async () => {
+  const release = await acquireSlot({
+    onWait: () => log(`all ${SLOT_COUNT} sandbox slots are busy, waiting`),
+  });
+  process.on("exit", release);
+
   const startedAt = Date.now();
 
   log(`starting fake external services on port ${SANDBOX_FAKE_PORT}`);

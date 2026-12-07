@@ -2,13 +2,14 @@ import {
   ActivitySkeleton,
   ControlSkeleton,
   EntityHeaderSkeleton,
+  LoadingPage,
   RailStagesSkeleton,
   TextSkeleton,
 } from "@/components/shared/skeletons";
 
 export default function Loading() {
   return (
-    <div className="container mx-auto space-y-6">
+    <LoadingPage className="container mx-auto space-y-6">
       <EntityHeaderSkeleton status />
       <div className="flex flex-col gap-8 lg:grid lg:grid-cols-[minmax(0,1fr)_19rem] lg:items-start">
         <div className="contents lg:block lg:min-w-0 lg:space-y-8">
@@ -46,6 +47,6 @@ export default function Loading() {
           </section>
         </div>
       </div>
-    </div>
+    </LoadingPage>
   );
 }
