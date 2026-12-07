@@ -221,3 +221,39 @@ describe("links and blocking text", () => {
     expect(source(file)).not.toMatch(/text-(xs|micro|small)\b/);
   });
 });
+
+describe("fewer boxes", () => {
+  const source = (file: string) =>
+    sources.find((entry) => entry.file === file)?.text ?? "";
+
+  it("shows every empty state through EmptyState", () => {
+    expect(filesMatching(/>\s*(No|Nothing)\b[^<>{}]*\byet\b/)).toEqual([]);
+    expect(filesMatching(/EmptyRows/)).toEqual([]);
+    expect(
+      filesMatching(/@\/components\/ui\/empty"/, [
+        "components/shared/empty-state.tsx",
+      ]),
+    ).toEqual([]);
+  });
+
+  it("puts no box around a detail list", () => {
+    for (const file of [
+      "features/invoices/components/admin/invoice-detail-body.tsx",
+      "features/payouts/components/admin/payout-detail-body.tsx",
+    ]) {
+      expect(source(file)).not.toMatch(/<(dl|div|p)\b[^>]*rounded-lg border/);
+    }
+  });
+
+  it("divides the campaign rail with spacing and gives it one key figure", () => {
+    const dir = "features/campaigns/components/admin/campaign-settlement";
+    expect(source(`${dir}/rail-card.tsx`)).not.toContain("border-t");
+    expect(source(`${dir}/money-rows.tsx`).match(/text-base/g)).toHaveLength(1);
+  });
+
+  it("leaves the red on the brand invoices table to the status", () => {
+    expect(
+      source("features/brand-app/components/brand-invoices-columns.tsx"),
+    ).not.toContain("text-destructive");
+  });
+});

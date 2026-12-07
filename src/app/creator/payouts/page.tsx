@@ -1,5 +1,6 @@
+import { Banknote } from "lucide-react";
+import { EmptyState } from "@/components/shared/empty-state";
 import { PageTitle } from "@/components/shared/page-title";
-import { EmptyRows } from "@/features/creator-app/components/empty-rows";
 import { PayoutsTable } from "@/features/creator-app/components/payouts-table";
 import { formatTotals } from "@/features/creator-app/components/work-stats";
 import { getReleasedPayouts } from "@/features/creator-app/db";
@@ -38,9 +39,11 @@ export default async function CreatorPayoutsPage() {
       {rows.length > 0 ? (
         <PayoutsTable rows={rows} locale={locale} />
       ) : (
-        <EmptyRows
-          title="No payouts yet"
-          hint="Payouts appear here once your approved work is paid."
+        <EmptyState
+          variant="panel"
+          icon={Banknote}
+          message="No payouts yet"
+          description="Payouts appear here once your approved work is paid."
         />
       )}
     </div>

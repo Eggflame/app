@@ -29,10 +29,13 @@ const data: Row[] = [
   { id: "2", name: "Beta Launch", status: "Draft", created: "Dec 2" },
 ];
 
-function Harness(props: Omit<Parameters<typeof DataTable<Row>>[0], "table">) {
+function Harness({
+  rows = data,
+  ...props
+}: Omit<Parameters<typeof DataTable<Row>>[0], "table"> & { rows?: Row[] }) {
   const table = useTable({
     features: dataTableFeatures,
-    data,
+    data: rows,
     columns,
     getRowId: (row) => row.id,
   });
@@ -111,5 +114,15 @@ describe("DataTable rows and the keyboard", () => {
     const rows = focusableRows(html);
     expect(rows).toHaveLength(1);
     expect(rows[0]).toContain("Acme Launch");
+  });
+});
+
+describe("DataTable with zero rows", () => {
+  it("shows the empty state without a header", () => {
+    const html = renderToString(
+      <Harness rows={[]} emptyState={{ message: "No rows yet" }} />,
+    );
+    expect(html).toContain("No rows yet");
+    expect(html).not.toContain("<th");
   });
 });

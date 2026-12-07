@@ -8,7 +8,6 @@ import { Placeholder } from "@/components/shared/placeholder";
 import { StatusBadge } from "@/components/shared/status-badge";
 import { Button } from "@/components/ui/button";
 import type { ColumnDef } from "@/lib/table-features";
-import { cn } from "@/lib/utils";
 import { utcShortDayOptions } from "../home";
 import type { BrandInvoiceRow } from "../invoices";
 
@@ -92,12 +91,7 @@ export function BrandInvoiceDue({
       title={
         row.issuedAt ? `Issued ${shortDay(row.issuedAt, locale)}` : undefined
       }
-      className={cn(
-        "font-mono text-xs tabular-nums",
-        row.isOverdue
-          ? "font-medium text-destructive"
-          : "text-muted-foreground",
-      )}
+      className="font-mono text-xs tabular-nums text-muted-foreground"
     >
       {shortDay(row.dueDate, locale)}
     </span>

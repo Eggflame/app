@@ -1,7 +1,8 @@
 "use client";
 
-import { ExternalLink } from "lucide-react";
+import { ExternalLink, Link2 } from "lucide-react";
 import { useMemo, useState } from "react";
+import { EmptyState } from "@/components/shared/empty-state";
 import { BreadcrumbOverride } from "@/components/shared/navigation/breadcrumb-context";
 import { PageTitle } from "@/components/shared/page-title";
 import { Placeholder } from "@/components/shared/placeholder";
@@ -91,7 +92,9 @@ export function CampaignDetail({
       })
     : null;
   const noticeAmountLabel =
-    notice && notice.amountDueCents !== null
+    notice &&
+    notice.amountDueCents !== null &&
+    notice.amountDueCents !== campaign.campaignTotal.amountDueCents
       ? formatCurrency(notice.amountDueCents, notice.currency, locale)
       : null;
 
@@ -221,10 +224,12 @@ export function CampaignDetail({
       </div>
 
       {campaign.posts.length > 0 && !hasTrackedDeliverables && (
-        <p className="rounded-xl border border-border bg-card/40 px-4 py-3 text-sm text-muted-foreground">
-          No tracked links on this campaign yet. Clicks will appear here once a
-          link is added.
-        </p>
+        <EmptyState
+          variant="panel"
+          icon={Link2}
+          message="No tracked links yet"
+          description="Clicks will appear here once a link is added."
+        />
       )}
 
       {hasTrackedDeliverables && (

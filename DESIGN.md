@@ -555,7 +555,8 @@ per column.
     `DataTable` swaps between a search icon ("No results", filtered) and an
     inbox icon ("No data yet", unfiltered) based on `columnFilters`, and the
     dashboard cards use a context icon (bell for notifications, megaphone for
-    campaigns). Replaces two anti-patterns that used to be hand-rolled per
+    campaigns). A `DataTable` with zero rows shows the panel without its
+    border and without the table header. Replaces two anti-patterns that used to be hand-rolled per
     call site: the dead stretched `<div className="... rounded-lg border
     py-8 ...">` box, and the data table's bare `"No results."` text cell with
     no border, icon, or affordance at all.

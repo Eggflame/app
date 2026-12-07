@@ -98,6 +98,7 @@ export function DataTable<TData extends RowData>({
     canGlobalFilter,
   });
   const showPagination = table.getPageCount() > 1;
+  const { rows } = table.getRowModel();
 
   return (
     <div
@@ -109,54 +110,54 @@ export function DataTable<TData extends RowData>({
     >
       {children}
       <div className="overflow-hidden rounded-lg border border-border/60">
-        <Table
-          className={cn(
-            isFixed && "table-fixed",
-            "min-w-(--table-min-w-m) @min-[40rem]:min-w-(--table-min-w) @max-[40rem]:[&_td,&_th]:px-2",
-          )}
-          style={
-            minWidth == null
-              ? undefined
-              : ({
-                  "--table-min-w": `${minWidth}px`,
-                  "--table-min-w-m": `${narrowMinWidth}px`,
-                } as React.CSSProperties)
-          }
-        >
-          <TableHeader>
-            {table.getHeaderGroups().map((headerGroup) => (
-              <TableRow key={headerGroup.id}>
-                {headerGroup.headers.map((header) => (
-                  <TableHead
-                    key={header.id}
-                    colSpan={header.colSpan}
-                    className={cn(
-                      getMobileColumnClassName(header.column.columnDef.meta),
-                      explicitSizes.has(header.column.id) &&
-                        "w-(--col-w-m) @min-[40rem]:w-(--col-w)",
-                    )}
-                    style={{
-                      ...UNPINNED_CELL_STYLE,
-                      ...(getColumnWidthStyle(
-                        explicitSizes.get(header.column.id),
-                        header.column.columnDef.meta?.mobileSize,
-                      ) as React.CSSProperties),
-                    }}
-                  >
-                    {header.isPlaceholder
-                      ? null
-                      : flexRender(
-                          header.column.columnDef.header,
-                          header.getContext(),
-                        )}
-                  </TableHead>
-                ))}
-              </TableRow>
-            ))}
-          </TableHeader>
-          <TableBody>
-            {table.getRowModel().rows?.length ? (
-              table.getRowModel().rows.map((row) => {
+        {rows.length > 0 ? (
+          <Table
+            className={cn(
+              isFixed && "table-fixed",
+              "min-w-(--table-min-w-m) @min-[40rem]:min-w-(--table-min-w) @max-[40rem]:[&_td,&_th]:px-2",
+            )}
+            style={
+              minWidth == null
+                ? undefined
+                : ({
+                    "--table-min-w": `${minWidth}px`,
+                    "--table-min-w-m": `${narrowMinWidth}px`,
+                  } as React.CSSProperties)
+            }
+          >
+            <TableHeader>
+              {table.getHeaderGroups().map((headerGroup) => (
+                <TableRow key={headerGroup.id}>
+                  {headerGroup.headers.map((header) => (
+                    <TableHead
+                      key={header.id}
+                      colSpan={header.colSpan}
+                      className={cn(
+                        getMobileColumnClassName(header.column.columnDef.meta),
+                        explicitSizes.has(header.column.id) &&
+                          "w-(--col-w-m) @min-[40rem]:w-(--col-w)",
+                      )}
+                      style={{
+                        ...UNPINNED_CELL_STYLE,
+                        ...(getColumnWidthStyle(
+                          explicitSizes.get(header.column.id),
+                          header.column.columnDef.meta?.mobileSize,
+                        ) as React.CSSProperties),
+                      }}
+                    >
+                      {header.isPlaceholder
+                        ? null
+                        : flexRender(
+                            header.column.columnDef.header,
+                            header.getContext(),
+                          )}
+                    </TableHead>
+                  ))}
+                </TableRow>
+              ))}
+            </TableHeader>
+            <TableBody>
+              {rows.map((row) => {
                 const clickable =
                   onRowClick != null && (isRowClickable?.(row) ?? true);
                 return (
@@ -207,41 +208,35 @@ export function DataTable<TData extends RowData>({
                     ))}
                   </TableRow>
                 );
-              })
-            ) : (
-              <TableRow>
-                <TableCell colSpan={table.getVisibleLeafColumns().length}>
-                  <EmptyState
-                    variant="panel"
-                    className="border-0"
-                    icon={
-                      isFiltered
-                        ? (filteredEmptyState?.icon ?? SearchX)
-                        : (emptyState?.icon ?? Inbox)
-                    }
-                    message={
-                      isFiltered
-                        ? (filteredEmptyState?.message ?? "No results")
-                        : (emptyState?.message ?? "No data yet")
-                    }
-                    description={
-                      isFiltered
-                        ? filteredEmptyState
-                          ? filteredEmptyState.description
-                          : "Try adjusting your filters."
-                        : emptyState?.description
-                    }
-                    action={
-                      isFiltered
-                        ? filteredEmptyState?.action
-                        : emptyState?.action
-                    }
-                  />
-                </TableCell>
-              </TableRow>
-            )}
-          </TableBody>
-        </Table>
+              })}
+            </TableBody>
+          </Table>
+        ) : (
+          <EmptyState
+            variant="panel"
+            className="border-0"
+            icon={
+              isFiltered
+                ? (filteredEmptyState?.icon ?? SearchX)
+                : (emptyState?.icon ?? Inbox)
+            }
+            message={
+              isFiltered
+                ? (filteredEmptyState?.message ?? "No results")
+                : (emptyState?.message ?? "No data yet")
+            }
+            description={
+              isFiltered
+                ? filteredEmptyState
+                  ? filteredEmptyState.description
+                  : "Try adjusting your filters."
+                : emptyState?.description
+            }
+            action={
+              isFiltered ? filteredEmptyState?.action : emptyState?.action
+            }
+          />
+        )}
       </div>
       {showPagination && (
         <div className="flex flex-col gap-2.5">

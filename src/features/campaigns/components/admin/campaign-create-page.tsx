@@ -1,7 +1,7 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
-import { ArrowUpRight } from "lucide-react";
+import { ArrowUpRight, Building2, ListPlus } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useAction } from "next-safe-action/hooks";
@@ -16,9 +16,9 @@ import {
 } from "@/components/rich-text/draft-store";
 import { RichTextEditor } from "@/components/rich-text/rich-text-editor";
 import { SectionShell } from "@/components/shared/admin/shared/section-shell";
+import { EmptyState } from "@/components/shared/empty-state";
 import { FormShell } from "@/components/shared/form-shell";
 import { Heading } from "@/components/shared/navigation/heading";
-import { TextLink } from "@/components/shared/text-link";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -29,6 +29,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
+import { Button } from "@/components/ui/button";
 import {
   Combobox,
   ComboboxContent,
@@ -463,18 +464,17 @@ export function CampaignCreatePage({
         >
           <div className="space-y-6">
             {brands.length === 0 ? (
-              <div className="rounded-lg border border-dashed py-10 text-center">
-                <p className="text-sm font-medium">No brands yet</p>
-                <p className="mt-1 text-xs text-muted-foreground">
-                  Create one to start a campaign{" "}
-                  <TextLink
-                    href="/admin/brands/new"
-                    className="text-foreground"
-                  >
-                    →
-                  </TextLink>
-                </p>
-              </div>
+              <EmptyState
+                variant="panel"
+                icon={Building2}
+                message="No brands yet"
+                description="Create one to start a campaign."
+                action={
+                  <Button asChild variant="outline" size="sm">
+                    <Link href="/admin/brands/new">New brand</Link>
+                  </Button>
+                }
+              />
             ) : !selectedBrand ? (
               <Controller
                 control={form.control}
@@ -601,12 +601,12 @@ export function CampaignCreatePage({
           }
         >
           {!selectedBrand ? (
-            <div className="rounded-lg border border-dashed py-10 text-center">
-              <p className="text-sm font-medium">No line items yet</p>
-              <p className="mx-auto mt-1 max-w-sm text-xs text-muted-foreground">
-                Pick a brand above. Line items unlock once a brand is selected.
-              </p>
-            </div>
+            <EmptyState
+              variant="panel"
+              icon={ListPlus}
+              message="No line items yet"
+              description="Pick a brand above. Line items unlock once a brand is selected."
+            />
           ) : (
             <CampaignLineItemsTableEditable
               control={form.control}

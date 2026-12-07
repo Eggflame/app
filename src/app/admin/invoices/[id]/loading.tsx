@@ -21,7 +21,7 @@ export default function Loading() {
               <Skeleton className="h-3.5 w-40" />
             </div>
             <div className="space-y-4">
-              <div className="divide-y divide-border/60 rounded-lg border bg-card/50">
+              <div className="divide-y divide-border/60">
                 {Array.from({ length: 3 }, (_, i) => `dl-${i}`).map((key) => (
                   <div
                     key={key}
@@ -33,7 +33,7 @@ export default function Loading() {
                 ))}
               </div>
 
-              <div className="overflow-hidden rounded-lg border bg-card/50">
+              <div>
                 <div className="divide-y divide-border/60">
                   {Array.from({ length: 2 }, (_, i) => `li-${i}`).map((key) => (
                     <div
@@ -67,7 +67,7 @@ export default function Loading() {
               <Skeleton className="h-3.5 w-28" />
               <Skeleton className="h-3.5 w-48" />
             </div>
-            <div className="divide-y divide-border/60 rounded-lg border bg-card/50">
+            <div className="divide-y divide-border/60">
               {Array.from({ length: 3 }, (_, i) => `payout-${i}`).map((key) => (
                 <div
                   key={key}

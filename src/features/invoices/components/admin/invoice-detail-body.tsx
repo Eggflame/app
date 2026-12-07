@@ -48,7 +48,7 @@ export function InvoiceDetailBody({
           invoice.description || "Issued to the brand for this campaign."
         }
       >
-        <dl className="divide-y divide-border/60 rounded-lg border bg-card/50 text-sm">
+        <dl className="divide-y divide-border/60 text-sm">
           <DetailRow label="Amount">
             <div className="flex flex-col items-end leading-tight">
               <span
@@ -79,12 +79,12 @@ export function InvoiceDetailBody({
           )}
         </dl>
 
-        <div className="overflow-hidden rounded-lg border bg-card/50">
+        <div>
           <table className="w-full text-sm">
             <tbody className="divide-y divide-border/60">
               {invoice.lineItems.map((li) => (
                 <tr key={li.id}>
-                  <td className="px-4 py-2.5">
+                  <td className="py-2.5">
                     <div className="flex flex-col leading-tight">
                       <span className="font-medium">{li.creatorName}</span>
                       <span className="text-xs text-muted-foreground">
@@ -92,16 +92,14 @@ export function InvoiceDetailBody({
                       </span>
                     </div>
                   </td>
-                  <td className="px-4 py-2.5 text-right font-mono tabular-nums">
+                  <td className="py-2.5 text-right font-mono tabular-nums">
                     {formatCurrency(li.amountCents, invoice.currency)}
                   </td>
                 </tr>
               ))}
               <tr>
-                <td className="px-4 py-2.5 text-muted-foreground">
-                  Platform fee
-                </td>
-                <td className="px-4 py-2.5 text-right font-mono tabular-nums text-muted-foreground">
+                <td className="py-2.5 text-muted-foreground">Platform fee</td>
+                <td className="py-2.5 text-right font-mono tabular-nums text-muted-foreground">
                   {formatCurrency(
                     invoice.campaign.platformFeeCents,
                     invoice.currency,
@@ -110,10 +108,10 @@ export function InvoiceDetailBody({
               </tr>
               {hasVat && (
                 <tr>
-                  <td className="px-4 py-2.5 text-muted-foreground">
+                  <td className="py-2.5 text-muted-foreground">
                     VAT {NL_VAT_RATE_PERCENT}%
                   </td>
-                  <td className="px-4 py-2.5 text-right font-mono tabular-nums text-muted-foreground">
+                  <td className="py-2.5 text-right font-mono tabular-nums text-muted-foreground">
                     {formatCurrency(invoice.taxCents ?? 0, invoice.currency)}
                   </td>
                 </tr>
@@ -121,8 +119,8 @@ export function InvoiceDetailBody({
             </tbody>
             <tfoot>
               <tr className="border-t">
-                <td className="px-4 py-2.5 font-medium">Total</td>
-                <td className="px-4 py-2.5 text-right font-mono tabular-nums font-medium">
+                <td className="py-2.5 font-medium">Total</td>
+                <td className="py-2.5 text-right font-mono tabular-nums font-medium">
                   {hasVat && invoice.amountDue === null
                     ? PLACEHOLDER_GLYPH
                     : formatCurrency(
@@ -138,7 +136,7 @@ export function InvoiceDetailBody({
         </div>
 
         {payouts.length > 0 && (
-          <div className="flex justify-end px-1 text-xs text-muted-foreground">
+          <div className="flex justify-end text-xs text-muted-foreground">
             <TextLink
               href={`/admin/campaigns/${invoice.campaign.id}`}
               className="hover:text-foreground"

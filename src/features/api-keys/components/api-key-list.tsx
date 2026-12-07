@@ -1,4 +1,5 @@
-import { Loader2 } from "lucide-react";
+import { KeyRound, Loader2 } from "lucide-react";
+import { EmptyState } from "@/components/shared/empty-state";
 import { Button } from "@/components/ui/button";
 import type { ApiKeyRow } from "@/features/api-keys/db";
 import { formatUtcShortDay } from "@/features/brand-app/home";
@@ -17,7 +18,14 @@ export function ApiKeyList({
   onRevoke,
 }: ApiKeyListProps) {
   if (keys.length === 0) {
-    return <p className="text-xs text-muted-foreground">No API keys yet.</p>;
+    return (
+      <EmptyState
+        variant="panel"
+        icon={KeyRound}
+        message="No API keys yet"
+        description="Create a key above to call the API."
+      />
+    );
   }
 
   return (
