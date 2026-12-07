@@ -37,7 +37,7 @@ export function CreatorSidebar() {
       </SidebarHeader>
       <SidebarContent>
         <Suspense fallback={null}>
-          <NavMain items={navMain} />
+          <NavMain groups={[{ items: navMain }]} />
         </Suspense>
       </SidebarContent>
       <SidebarFooter className="mt-auto">

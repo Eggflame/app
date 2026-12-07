@@ -23,7 +23,15 @@ test("the collapsed sidebar reaches every admin list by keyboard and shows the c
   await page.keyboard.press("ControlOrMeta+b");
   const sidebar = page.locator('[data-slot="sidebar"]').first();
   await expect(sidebar).toHaveAttribute("data-state", "collapsed");
-  const menu = sidebar.locator('[data-slot="sidebar-menu"]').nth(1);
+  const menu = sidebar.getByRole("navigation", { name: "Main" });
+  await expect(menu.getByRole("list")).toHaveCount(3);
+  await expect(
+    menu.getByRole("list", { name: "Work" }).getByRole("link"),
+  ).toHaveText(["Campaigns", "Brands", "Creators"]);
+  await expect(
+    menu.getByRole("list", { name: "Money" }).getByRole("link"),
+  ).toHaveText(["Invoices", "Payouts"]);
+  await expect(menu.getByText("Work", { exact: true })).toBeHidden();
 
   for (const [name, href] of DESTINATIONS) {
     const link = menu.getByRole("link", { name });
