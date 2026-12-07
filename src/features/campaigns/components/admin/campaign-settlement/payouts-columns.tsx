@@ -107,6 +107,9 @@ export function createPayoutColumns({
                 </span>
               </>
             }
+            secondaryClassName={cn(
+              !row.original.brief && "@min-[40rem]:hidden",
+            )}
           />
         );
       },
