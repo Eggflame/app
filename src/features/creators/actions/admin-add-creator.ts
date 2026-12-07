@@ -10,6 +10,7 @@ import { createCreator } from "@/features/creators/db";
 import { addCreatorSchema } from "@/features/creators/schema";
 import { auth } from "@/lib/auth";
 import { logger } from "@/lib/logger";
+import { clampName } from "@/lib/name-length";
 import { ActionError, adminActionClient } from "@/lib/safe-action";
 import { resolveUniqueSlug } from "@/lib/slug";
 
@@ -43,7 +44,7 @@ export const adminAddCreatorAction = adminActionClient
       async (candidate) => !!(await getOrganizationBySlug(candidate)),
     );
     const organization = await auth.api.createOrganization({
-      body: { name: email, slug, userId },
+      body: { name: clampName(email), slug, userId },
     });
     if (!organization) {
       throw new ActionError("Failed to create organization");

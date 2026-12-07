@@ -60,6 +60,16 @@ describe("adminAddCreatorAction", () => {
     expect(loggedText(logger)).not.toContain(email);
   });
 
+  it("shortens a long email to fit the organization name limit", async () => {
+    const long = `${"a".repeat(64)}@${"b".repeat(60)}.io`;
+
+    await adminAddCreatorAction({ email: long });
+
+    expect(auth.api.createOrganization).toHaveBeenCalledWith({
+      body: expect.objectContaining({ name: long.slice(0, 120) }),
+    });
+  });
+
   it("sends the invitation magic link with the expired-invitation error redirect", async () => {
     await adminAddCreatorAction({ email });
 

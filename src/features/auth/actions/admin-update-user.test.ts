@@ -89,6 +89,16 @@ describe("adminUpdateUserAction", () => {
     expect(text).not.toContain(NEW_EMAIL);
   });
 
+  it("matches and renames the organization within the name limit", async () => {
+    const long = `${"a".repeat(64)}@${"b".repeat(60)}.io`;
+
+    await adminUpdateUserAction({ ...VALID_INPUT, email: long });
+
+    expect(db.organization.updateMany).toHaveBeenCalledWith(
+      expect.objectContaining({ data: { name: long.slice(0, 120) } }),
+    );
+  });
+
   it("carries the placeholder name along when it is still the old email", async () => {
     await adminUpdateUserAction({ ...VALID_INPUT, name: OLD_EMAIL });
 
