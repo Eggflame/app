@@ -128,7 +128,7 @@ test.describe("brand deletion", () => {
   }) => {
     const { brand } = await seedPayoutScenario(stripe);
 
-    await page.goto(`/admin/brands/${brand.brandId}`);
+    await page.goto(`/admin/brands/${brand.organizationId}`);
     const remove = page.getByRole("button", { name: "Delete brand" });
     await expect(remove).toBeDisabled();
     await expect(
