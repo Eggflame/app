@@ -17,8 +17,17 @@ import {
 } from "@/lib/organization-roles";
 import { db } from "@/lib/prisma";
 
+const organizationPlugin = organization({
+  allowUserToCreateOrganization: false,
+  ac: organizationAccessControl,
+  roles: organizationRoles,
+});
+
 const authSetup = () =>
   betterAuth({
+    disabledPaths: Object.values(organizationPlugin.endpoints)
+      .map((endpoint): unknown => endpoint.path)
+      .filter((path): path is string => typeof path === "string"),
     database: prismaAdapter(db, {
       provider: "mongodb",
     }),
@@ -35,6 +44,7 @@ const authSetup = () =>
     ),
     emailAndPassword: {
       enabled: true,
+      disableSignUp: true,
       minPasswordLength: 8,
       maxPasswordLength: 128,
       requireEmailVerification: true,
@@ -52,11 +62,7 @@ const authSetup = () =>
     },
     plugins: [
       admin(),
-      organization({
-        allowUserToCreateOrganization: false,
-        ac: organizationAccessControl,
-        roles: organizationRoles,
-      }),
+      organizationPlugin,
       magicLink({
         sendMagicLink: async ({ email: to, url }) => {
           const html = await pretty(await render(InvitationEmail({ url })));
