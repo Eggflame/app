@@ -97,8 +97,9 @@ export function InviteMemberDialog({
         <DialogHeader>
           <DialogTitle>Invite a member</DialogTitle>
           <DialogDescription>
-            Add someone to the Eggflame team. They&rsquo;ll receive a sign-in
-            link by email.
+            Add someone to{" "}
+            {userRole === "admin" ? "the Eggflame team" : "this organization"}.
+            They&rsquo;ll receive a sign-in link by email.
           </DialogDescription>
         </DialogHeader>
         <form
