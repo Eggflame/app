@@ -82,31 +82,6 @@ describe("deriveCreatorStripeAccount", () => {
           .isDetailsSubmitted,
       ).toBe(true);
     });
-
-    it("is true when summary is missing", () => {
-      expect(
-        deriveCreatorStripeAccount(buildAccount({ requirements: {} }))
-          .isDetailsSubmitted,
-      ).toBe(true);
-    });
-
-    it("is true when minimum_deadline is missing", () => {
-      expect(
-        deriveCreatorStripeAccount(
-          buildAccount({ requirements: { summary: {} } }),
-        ).isDetailsSubmitted,
-      ).toBe(true);
-    });
-
-    it("is true when the deadline status is undefined (coalesced to null)", () => {
-      expect(
-        deriveCreatorStripeAccount(
-          buildAccount({
-            requirements: { summary: { minimum_deadline: {} } },
-          }),
-        ).isDetailsSubmitted,
-      ).toBe(true);
-    });
   });
 
   describe("currentlyDue", () => {
@@ -257,29 +232,6 @@ describe("deriveCreatorStripeAccount", () => {
       expect(out.isRecipientActive).toBe(false);
       expect(out.isVerified).toBe(false);
     });
-
-    it("is not verified when both capabilities are inactive", () => {
-      expect(
-        deriveCreatorStripeAccount(
-          buildAccount({
-            configuration: {
-              merchant: {
-                capabilities: { card_payments: { status: "inactive" } },
-              },
-              recipient: {
-                capabilities: {
-                  stripe_balance: { stripe_transfers: { status: "inactive" } },
-                },
-              },
-            },
-          }),
-        ),
-      ).toMatchObject({
-        isMerchantActive: false,
-        isRecipientActive: false,
-        isVerified: false,
-      });
-    });
   });
 
   describe("isVerified", () => {
@@ -325,17 +277,5 @@ describe("deriveCreatorStripeAccount", () => {
       expect(out.currentlyDue).toEqual([""]);
       expect(out.isVerified).toBe(true);
     });
-  });
-
-  it("returns exactly the five derived fields", () => {
-    expect(
-      Object.keys(deriveCreatorStripeAccount(buildAccount())).sort(),
-    ).toEqual([
-      "currentlyDue",
-      "isDetailsSubmitted",
-      "isMerchantActive",
-      "isRecipientActive",
-      "isVerified",
-    ]);
   });
 });

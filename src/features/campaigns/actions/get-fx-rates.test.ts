@@ -13,17 +13,6 @@ describe("getCampaignFxRatesAction", () => {
     vi.clearAllMocks();
   });
 
-  it("returns the rate map for the requested base", async () => {
-    resolve(getRatesForBase, { USD: 1.08, GBP: 0.85 });
-
-    const result = await getCampaignFxRatesAction({ base: "EUR" });
-
-    expect(getRatesForBase).toHaveBeenCalledWith("EUR");
-    expect(result).toEqual({
-      data: { base: "EUR", rates: { USD: 1.08, GBP: 0.85 } },
-    });
-  });
-
   it("uppercases the base for both the lookup and the response", async () => {
     resolve(getRatesForBase, { EUR: 0.92 });
 

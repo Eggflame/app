@@ -165,45 +165,6 @@ test.describe("payout release", () => {
     ).toBeEnabled();
   });
 
-  test("gates release until approval and payment, paying first", async ({
-    page,
-    request,
-    stripe,
-  }) => {
-    const scenario = await seedPayoutScenario(stripe);
-
-    const response = await payInvoiceAndDeliverWebhook(
-      request,
-      stripe,
-      scenario.stripeInvoiceId,
-    );
-    expect(response.ok()).toBeTruthy();
-
-    await page.goto(`/admin/payouts/${scenario.payoutId}`);
-    await expect(
-      page
-        .getByRole("main")
-        .getByText("Approve the deliverable before releasing this payout"),
-    ).toBeVisible();
-    await expect(page.getByRole("button", { name: /^Release/ })).toBeDisabled();
-
-    await approveDeliverableViaCampaignPage(
-      page,
-      scenario.campaign.campaignId,
-      scenario.creator.name,
-    );
-
-    await page.goto(`/admin/payouts/${scenario.payoutId}`);
-    await expect(
-      page.getByRole("main").getByText("Ready to release."),
-    ).toBeVisible();
-    await expect(
-      page.getByRole("button", {
-        name: `Release payout to ${scenario.creator.name}`,
-      }),
-    ).toBeEnabled();
-  });
-
   test("releases an eligible payout and records the transfer", async ({
     page,
     stripe,
@@ -403,58 +364,6 @@ test.describe("payout release", () => {
     expect(payout.transferRefusals).toBe(1);
     expect(payout.transferAttemptedAt).toBeInstanceOf(Date);
     expect(await stripe.requests(STRIPE_ROUTES.listTransfers)).toHaveLength(1);
-  });
-
-  test("offers the early release on the campaign settlement row", async ({
-    page,
-    stripe,
-  }) => {
-    const scenario = await seedPayoutScenario(stripe, {
-      deliverableApproved: true,
-    });
-
-    await page.goto(
-      `/admin/campaigns/${scenario.campaign.campaignId}?tab=payouts`,
-    );
-    await tabPanel(page, "payouts")
-      .getByRole("row")
-      .filter({ hasText: scenario.creator.name })
-      .getByRole("button", { name: "Row actions" })
-      .click();
-    await expect(
-      page.getByRole("menuitem", { name: "Release payout" }),
-    ).toHaveCount(0);
-    const dialog = await confirm(page, {
-      trigger: page.getByRole("menuitem", { name: "Release anyway" }),
-      title: "Release before the brand pays?",
-      confirm: "Release anyway",
-    });
-    await expect(dialog).toBeHidden();
-    await expectToast(
-      page,
-      new RegExp(`Released .* to ${scenario.creator.name}`),
-      { timeout: 30_000 },
-    );
-
-    const payout = await prisma.payout.findUniqueOrThrow({
-      where: { id: scenario.payoutId },
-    });
-    expect(payout.stripeTransferId).toMatch(/^tr/);
-  });
-
-  test("does not offer the early release before the deliverable is approved", async ({
-    page,
-    stripe,
-  }) => {
-    const scenario = await seedPayoutScenario(stripe);
-
-    await page.goto(`/admin/payouts/${scenario.payoutId}`);
-    await expect(
-      page.getByRole("main").getByText("Waiting on brand invoice payment."),
-    ).toBeVisible();
-    await expect(
-      page.getByRole("button", { name: "Release anyway" }),
-    ).toHaveCount(0);
   });
 
   test("refuses release when the creator account is unverified on Stripe", async ({

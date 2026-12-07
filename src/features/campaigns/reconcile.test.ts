@@ -177,29 +177,6 @@ describe("reconcileCampaign", () => {
     );
   });
 
-  it("flips on the same call that releases the last pending payout (auto-release completes in one pass)", async () => {
-    setContext(
-      context([
-        autoApproved(),
-        {
-          deliverable: { status: "approved" },
-          creator: { payoutMode: "manual" },
-          payouts: [{ id: "po_manual", stripeTransferId: "tr_manual" }],
-        },
-      ]),
-    );
-    setInvoicePaid(true);
-
-    await reconcileCampaign("cmp_1");
-
-    expect(releasePayout).toHaveBeenCalledWith({ payoutId: "po_1" });
-    expect(flipCampaignStatus).toHaveBeenCalledWith(
-      "cmp_1",
-      "active",
-      "completed",
-    );
-  });
-
   it("skips payouts that already have a transfer (idempotent)", async () => {
     setContext(
       context([

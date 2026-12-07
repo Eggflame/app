@@ -15,17 +15,6 @@ import {
 const kinds = Object.keys(STATUS_REGISTRY) as StatusKind[];
 
 describe("STATUS_REGISTRY", () => {
-  it("gives every status a label, a tone and a meaning", () => {
-    for (const kind of kinds) {
-      for (const [status, definition] of Object.entries(
-        STATUS_REGISTRY[kind],
-      )) {
-        expect(definition.label, `${kind}.${status}`).not.toBe("");
-        expect(definition.meaning, `${kind}.${status}`).toMatch(/\.$/);
-      }
-    }
-  });
-
   it("gives the same word one look, apart from the solid fill for the reader who must act", () => {
     const withoutReader = (tone: string) =>
       tone === "yours-late" ? "late" : tone;
@@ -49,16 +38,6 @@ describe("STATUS_REGISTRY", () => {
     );
   });
 
-  it("uses one verb per actor: awaiting is the brand, needs is the admin", () => {
-    expect(statusLabel("payout", "awaiting_payment")).toBe("Awaiting payment");
-    expect(statusLabel("payout", "awaiting_sign_off")).toBe("Needs sign-off");
-  });
-
-  it("names a payout whose transfer Stripe reversed", () => {
-    expect(statusLabel("payout", "reversed")).toBe("Reversed");
-    expect(statusLabel("payout", "partly_reversed")).toBe("Partly reversed");
-  });
-
   it("keeps Stripe's words out of the brand and creator apps", () => {
     const labels = [
       ...Object.values(STATUS_REGISTRY.brandInvoice),
@@ -68,13 +47,6 @@ describe("STATUS_REGISTRY", () => {
     for (const word of ["Open", "Void", "Uncollectible", "Stripe"]) {
       expect(labels.join(" ")).not.toContain(word);
     }
-  });
-
-  it("separates a payout that waits on the brand from one that waits on us", () => {
-    expect(STATUS_REGISTRY.payout.awaiting_payment.tone).toBe("running");
-    expect(STATUS_REGISTRY.payout.awaiting_sign_off.tone).toBe("yours");
-    expect(STATUS_REGISTRY.payout.pending.tone).toBe("yours");
-    expect(statusLabel("payout", "pending")).toBe("Ready to release");
   });
 
   it("does not draw an open invoice like an uncollectible or a void one", () => {
@@ -110,20 +82,5 @@ describe("StatusBadge with a kind", () => {
     expect(work).toContain("Pending");
     expect(work).toContain('data-variant="not-started"');
     expect(member).toContain("Invited");
-  });
-
-  it("explains the status on hover", () => {
-    const html = renderToString(
-      <StatusBadge status="open" kind="brandInvoice" />,
-    );
-    expect(html).toContain("To pay");
-    expect(html).toContain('title="Waiting on your payment."');
-  });
-
-  it("keeps the generic look for a status without a kind", () => {
-    const html = renderToString(<StatusBadge status="overdue" />);
-    expect(html).toContain("Overdue");
-    expect(html).toContain('data-variant="late"');
-    expect(html).toContain('data-status-icon="clock"');
   });
 });

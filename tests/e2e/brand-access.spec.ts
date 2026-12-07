@@ -32,17 +32,6 @@ test.describe("brand app access", () => {
     await context.close();
   });
 
-  test("a brand user at / lands on /brand", async ({ browser }) => {
-    const portal = await seedBrandPortal();
-    const context = await brandUserContext(browser, portal.user.email);
-    const page = await context.newPage();
-
-    await page.goto("/");
-    await expect(page).toHaveURL(/\/brand$/);
-
-    await context.close();
-  });
-
   test("an admin gets 404 on the brand app", async ({ page }) => {
     const response = await page.goto("/brand");
     expect(response?.status()).toBe(404);

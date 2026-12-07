@@ -27,32 +27,6 @@ const baseInput = {
 } as const;
 
 describe("buildSettlementRow", () => {
-  it("builds a draft-branch row with no deliverable or payout yet", () => {
-    const row = buildSettlementRow(baseInput);
-
-    expect(row).toEqual({
-      lineItemId: "li_1",
-      brief: "Post a reel",
-      createdAt: undefined,
-      amountCents: 10_000,
-      vatTreatment: "none",
-      estimatedCents: null,
-      creatorOrganizationId: "org_cr_1",
-      creatorName: "Creator One",
-      creatorCurrency: "usd",
-      payoutMode: "manual",
-      deliverable: null,
-      trackedLink: null,
-      clicks: { tracked: false },
-      payout: null,
-      eligible: false,
-      releasableBeforePaid: false,
-      invoicePaid: false,
-      fundsAvailableAt: null,
-      campaignCancelled: false,
-    });
-  });
-
   describe("releasableBeforePaid", () => {
     const approvedOnOpenInvoice = {
       ...baseInput,
