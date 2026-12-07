@@ -44,15 +44,15 @@ const tables: [
   columns: Column[],
   hidden?: string,
 ][] = [
-  ["brands/loading.tsx", "", brandColumns],
-  ["creators/loading.tsx", "", creatorColumns, "payoutMode"],
-  ["campaigns/loading.tsx", "", campaignColumns, "createdAt"],
-  ["invoices/loading.tsx", "", invoiceColumns, "createdAt"],
-  ["payouts/loading.tsx", "", payoutColumns, "releasedAt"],
+  ["brands/(list)/loading.tsx", "", brandColumns],
+  ["creators/(list)/loading.tsx", "", creatorColumns, "payoutMode"],
+  ["campaigns/(list)/loading.tsx", "", campaignColumns, "createdAt"],
+  ["invoices/(list)/loading.tsx", "", invoiceColumns, "createdAt"],
+  ["payouts/(list)/loading.tsx", "", payoutColumns, "releasedAt"],
   ["notifications/loading.tsx", "", notificationColumns],
   ["settings/members/loading.tsx", "", createMembersColumns(() => {})],
   [
-    "campaigns/[id]/loading.tsx",
+    "campaigns/[id]/(overview)/loading.tsx",
     "",
     createDeliverableColumns({
       ...settlement,
@@ -61,7 +61,7 @@ const tables: [
     }),
   ],
   [
-    "campaigns/[id]/loading.tsx",
+    "campaigns/[id]/(overview)/loading.tsx",
     "payouts",
     createPayoutColumns({ ...settlement, releaseLock: null }),
   ],
