@@ -3,13 +3,14 @@
 import { ArrowUpRight, Pencil } from "lucide-react";
 import { useState } from "react";
 import { ChannelHandleLink } from "@/components/shared/channel-handle-link";
+import { PlatformIcon } from "@/components/shared/platform-icon";
 import { Button } from "@/components/ui/button";
 import {
   Popover,
   PopoverContent,
   PopoverTrigger,
 } from "@/components/ui/popover";
-import { formatPostUrlText } from "@/features/deliverables/post-url";
+import { postLinkLabel } from "@/features/deliverables/post-url";
 import type {
   DeliverablePublication,
   PublicationChannel,
@@ -71,6 +72,7 @@ export function PublicationRow({
   }
 
   const { channel } = current;
+  const post = postLinkLabel(current.url);
 
   return (
     <LabeledRow
@@ -109,13 +111,11 @@ export function PublicationRow({
         href={current.url}
         target="_blank"
         rel="noreferrer"
-        title={current.url}
-        className="flex w-fit max-w-full items-start gap-0.5 text-sm font-medium text-link"
+        className="flex w-fit max-w-full items-center gap-1.5 text-sm font-medium text-link"
       >
-        <span className="line-clamp-2 min-w-0 break-all">
-          {formatPostUrlText(current.url)}
-        </span>
-        <ArrowUpRight className="mt-0.5 size-3.5 shrink-0 text-muted-foreground" />
+        {post.platform && <PlatformIcon platform={post.platform} size={14} />}
+        <span className="min-w-0 truncate">{post.label}</span>
+        <ArrowUpRight className="size-3.5 shrink-0 text-muted-foreground" />
       </a>
       <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-small text-muted-foreground">
         {channel && (

@@ -9,9 +9,7 @@ function publicationCell(page: Page): Locator {
 }
 
 function postLink(cell: Locator, url: string): Locator {
-  const { host, pathname } = new URL(url);
-  const shortened = `${host.replace(/^www\./, "")}${pathname === "/" ? "" : pathname}`;
-  return cell.getByRole("link", { name: shortened });
+  return cell.locator(`a[href="${url}"]`);
 }
 
 function approveButton(page: Page): Locator {
@@ -137,7 +135,7 @@ test.describe("deliverable publication facts", () => {
 
     await expectToast(page, "Post URL updated");
     const cell = publicationCell(page);
-    await expect(cell.getByRole("img", { name: "Substack" })).toBeVisible();
+    await expect(cell).toContainText("Substack post");
     await expect(cell).toContainText(first.handle);
     await expect(postLink(cell, substackUrl)).toHaveAttribute(
       "href",

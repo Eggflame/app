@@ -37,13 +37,32 @@ export function resolveChannelForPostUrl(
   };
 }
 
-export function formatPostUrlText(url: string): string {
-  try {
-    const parsed = new URL(url.trim());
-    const host = parsed.host.replace(/^www\./, "");
-    const path = parsed.pathname === "/" ? "" : parsed.pathname;
-    return `${host}${path}${parsed.search}${parsed.hash}`;
-  } catch {
-    return url;
-  }
+const POST_KINDS: Partial<Record<ChannelPlatform, string>> = {
+  youtube: "YouTube video",
+  instagram: "Instagram post",
+  tiktok: "TikTok video",
+  twitter: "X post",
+  linkedin: "LinkedIn post",
+  substack: "Substack post",
+};
+
+export function postLinkLabel(url: string): {
+  platform: ChannelPlatform | null;
+  label: string;
+} {
+  const platform = detectPlatformFromPostUrl(url);
+  const kind = platform && POST_KINDS[platform];
+  if (!platform || !kind) return { platform: null, label: "View post" };
+  const { hostname, pathname } = new URL(url.trim());
+  const [first, second] = pathname.split("/").filter(Boolean);
+  const subdomain = hostname
+    .toLowerCase()
+    .match(/^([^.]+)\.substack\.com$/)?.[1];
+  const handle =
+    platform === "substack"
+      ? subdomain !== "www" && subdomain !== "open" && subdomain
+      : first?.startsWith("@") || second === "status"
+        ? first
+        : null;
+  return { platform, label: handle ? `${handle} · ${kind}` : kind };
 }
