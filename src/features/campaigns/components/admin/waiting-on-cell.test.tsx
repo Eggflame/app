@@ -29,16 +29,16 @@ describe("WaitingOnCell", () => {
   });
 
   it.each([
-    [{ kind: "fix-invoice" }, "destructive"],
-    [{ kind: "fix-self-billing" }, "destructive"],
-    [{ kind: "blocked", count: 2 }, "destructive"],
-    [{ kind: "release", count: 1 }, "primary"],
-    [{ kind: "review", count: 2 }, "primary"],
-    [{ kind: "invoice" }, "muted"],
-  ] as const)("shows %o in the %s tone", (value, tone) => {
-    expect(renderToString(<WaitingOnCell value={value} />)).toContain(
-      `data-tone="${tone}"`,
-    );
+    [{ kind: "fix-invoice" }, "destructive", "bg-destructive"],
+    [{ kind: "fix-self-billing" }, "destructive", "bg-destructive"],
+    [{ kind: "blocked", count: 2 }, "destructive", "bg-destructive"],
+    [{ kind: "release", count: 1 }, "primary", "bg-foreground"],
+    [{ kind: "review", count: 2 }, "primary", "bg-foreground"],
+    [{ kind: "invoice" }, "muted", "bg-secondary"],
+  ] as const)("shows %o in the %s tone with a %s tile", (value, tone, tile) => {
+    const html = renderToString(<WaitingOnCell value={value} />);
+    expect(html).toContain(`data-tone="${tone}"`);
+    expect(html).toMatch(new RegExp(`<span class="[^"]*\\b${tile}\\b`));
   });
 
   it("gives each tone its own icon shape, hidden from screen readers", () => {

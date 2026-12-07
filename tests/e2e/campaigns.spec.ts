@@ -264,7 +264,7 @@ test.describe("campaign lifecycle", () => {
 
     await card.getByText(creators[0].name).click();
     await expect(card).toBeVisible();
-    await expect(page).toHaveURL(/\/admin\/campaigns$/);
+    await expect(page).toHaveURL(/\/admin\/campaigns(\?|$)/);
 
     await group.click();
     await expect(page).toHaveURL(
@@ -272,7 +272,7 @@ test.describe("campaign lifecycle", () => {
     );
   });
 
-  test("the creators card scrolls inside the viewport for a long list, and Enter on the row opens the campaign", async ({
+  test("the creators card scrolls inside the viewport for a long list and scrolls by arrow keys, and Enter on the group or the row opens the campaign", async ({
     page,
   }) => {
     const brand = await seedBrand();
@@ -299,10 +299,24 @@ test.describe("campaign lifecycle", () => {
     expect(
       await card.evaluate((node) => node.scrollHeight > node.clientHeight),
     ).toBe(true);
-    await card.getByText(creators[15].name).scrollIntoViewIfNeeded();
+    await page.getByPlaceholder("Search campaigns...").hover();
+    await expect(card).toBeHidden();
+    const group = row.getByRole("img");
+    await group.focus();
+    await expect(card).toContainText(creators[0].name);
+    for (let step = 0; step < 20; step++)
+      await page.keyboard.press("ArrowDown");
     await expect(card.getByText(creators[15].name)).toBeInViewport();
+    await expect(page).toHaveURL(/\/admin\/campaigns(\?|$)/);
 
-    await row.focus();
+    await page.keyboard.press("Enter");
+    await expect(page).toHaveURL(
+      new RegExp(`/admin/campaigns/${campaign.campaignId}`),
+    );
+
+    await page.goto("/admin/campaigns");
+    const sameRow = await filterByName(page, campaign.name);
+    await sameRow.focus();
     await page.keyboard.press("Enter");
     await expect(page).toHaveURL(
       new RegExp(`/admin/campaigns/${campaign.campaignId}`),

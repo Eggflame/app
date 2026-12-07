@@ -42,6 +42,19 @@ describe("CreatorsCell", () => {
     expect(html).toMatch(/>\+<!-- -->2<\/span>/);
   });
 
+  it("lets the +N chip grow past the avatar width for large counts", () => {
+    const many = Array.from({ length: 103 }, (_, index) => ({
+      id: `cr_${index}`,
+      name: `Creator ${index}`,
+      image: null,
+      channels: [],
+    }));
+    const html = renderToString(<CreatorsCell creators={many} />);
+    const chip = html.match(/<span class="([^"]*)">\+<!-- -->100<\/span>/);
+    expect(chip?.[1]).toContain("min-w-7");
+    expect(chip?.[1]).not.toMatch(/(^|\s)(size|w)-7(\s|$)/);
+  });
+
   it("names every creator for screen readers, the hidden ones too", () => {
     expect(render(5)).toContain(
       'role="img" aria-label="Austin Builds, Amsterdam Eats, Priya Raman, Jonas Weber, Elena Costa"',
@@ -52,7 +65,9 @@ describe("CreatorsCell", () => {
     const html = render(2);
     expect(html).toContain(">AB<");
     expect(html).toContain(">AE<");
-    expect(html).toContain("--tint:var(--chart-series-");
+    expect(html).toContain("--tint:var(--chart-series-5)");
+    expect(html).toContain("--tint:var(--chart-series-6)");
+    expect(render(2)).toBe(html);
   });
 
   it("holds no link and no button, so the row click stays the one way in", () => {

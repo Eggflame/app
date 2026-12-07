@@ -1,6 +1,6 @@
 "use client";
 
-import type { CSSProperties } from "react";
+import { type CSSProperties, type KeyboardEvent, useRef } from "react";
 import { ChannelHandle } from "@/components/shared/channel-handle-link";
 import { Placeholder } from "@/components/shared/placeholder";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
@@ -15,7 +15,8 @@ import { cn, getInitials } from "@/lib/utils";
 const MAX_AVATARS = 3;
 const TINT_COUNT = 8;
 
-const STACKED = "size-7 ring-2 ring-(--row-bg) transition-shadow duration-100";
+const STACKED =
+  "h-7 min-w-7 ring-2 ring-(--row-bg) transition-shadow duration-100";
 
 function tintOf(id: string): string {
   let sum = 0;
@@ -31,7 +32,7 @@ function CreatorAvatar({
   stacked?: boolean;
 }) {
   return (
-    <Avatar className={stacked ? STACKED : undefined}>
+    <Avatar className={stacked ? cn("w-7", STACKED) : undefined}>
       {creator.image && <AvatarImage src={creator.image} alt="" />}
       <AvatarFallback
         style={{ "--tint": tintOf(creator.id) } as CSSProperties}
@@ -47,9 +48,16 @@ function CreatorAvatar({
 }
 
 export function CreatorsCell({ creators }: { creators: TableCreator[] }) {
+  const card = useRef<HTMLDivElement>(null);
   if (creators.length === 0) return <Placeholder tone="muted" />;
   const shown = creators.slice(0, MAX_AVATARS);
   const rest = creators.length - shown.length;
+  function scrollCard(event: KeyboardEvent) {
+    const step = { ArrowDown: 48, ArrowUp: -48 }[event.key];
+    if (!step) return;
+    event.preventDefault();
+    card.current?.scrollBy({ top: step });
+  }
   return (
     <HoverCard openDelay={150} closeDelay={100}>
       <HoverCardTrigger asChild>
@@ -58,6 +66,7 @@ export function CreatorsCell({ creators }: { creators: TableCreator[] }) {
           aria-label={creators.map((creator) => creator.name).join(", ")}
           // biome-ignore lint/a11y/noNoninteractiveTabindex: the card opens on focus, and a button here would swallow the row click
           tabIndex={0}
+          onKeyDown={scrollCard}
           className="inline-flex items-center -space-x-1 rounded-full align-middle outline-none focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:ring-offset-2 focus-visible:ring-offset-background"
         >
           {shown.map((creator) => (
@@ -66,7 +75,7 @@ export function CreatorsCell({ creators }: { creators: TableCreator[] }) {
           {rest > 0 && (
             <span
               className={cn(
-                "relative flex min-w-7 items-center justify-center rounded-full border border-input bg-secondary px-1 text-micro font-semibold tabular-nums text-foreground",
+                "relative flex items-center justify-center rounded-full border border-input bg-secondary px-1 text-micro font-semibold tabular-nums text-foreground",
                 STACKED,
               )}
             >
@@ -76,6 +85,7 @@ export function CreatorsCell({ creators }: { creators: TableCreator[] }) {
         </span>
       </HoverCardTrigger>
       <HoverCardContent
+        ref={card}
         className="max-h-[min(20rem,var(--radix-hover-card-content-available-height))] overflow-y-auto"
         onClick={(event) => event.stopPropagation()}
       >

@@ -180,9 +180,10 @@ export function DataTable<TData extends RowData>({
                     onKeyDown={
                       clickable
                         ? (event) => {
+                            const target = event.target as HTMLElement;
                             if (
                               event.key === "Enter" &&
-                              event.target === event.currentTarget
+                              !target.closest(INTERACTIVE_SELECTORS)
                             ) {
                               onRowClick(row);
                             }
