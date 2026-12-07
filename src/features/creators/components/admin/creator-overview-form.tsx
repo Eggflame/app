@@ -35,12 +35,16 @@ import type { CreatorStripeAccount } from "@/features/creators/stripe-account";
 import type { VatTreatment } from "@/features/self-billed-invoices/vat-treatment";
 import type { ChannelPlatform } from "@/generated/prisma/enums";
 import { useEditFormShell } from "@/hooks/use-edit-form-shell";
+import { NAME_MAX_LENGTH, NAME_TOO_LONG_MESSAGE } from "@/lib/name-length";
 import { ChannelRowsEditor } from "./channel-rows-editor";
 import { StripeConnectSection } from "./stripe-connect-section";
 
 const schema = z.object({
   id: z.string(),
-  name: z.string().min(2, "Name must be at least 2 characters"),
+  name: z
+    .string()
+    .min(2, "Name must be at least 2 characters")
+    .max(NAME_MAX_LENGTH, NAME_TOO_LONG_MESSAGE),
   internalNotes: z.string(),
   payoutMode: z.enum(["auto", "manual"]),
   channels: z.array(channelEntrySchema),

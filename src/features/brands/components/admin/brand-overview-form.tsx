@@ -28,11 +28,15 @@ import { InternalNotesField } from "@/features/admins/components/internal-notes-
 import { adminSaveBillingInfoAction } from "@/features/brands/actions";
 import { isEuTaxCountry } from "@/features/brands/eu-tax";
 import { useEditFormShell } from "@/hooks/use-edit-form-shell";
+import { NAME_MAX_LENGTH, NAME_TOO_LONG_MESSAGE } from "@/lib/name-length";
 import { cn } from "@/lib/utils";
 
 const schema = z
   .object({
-    name: z.string().min(2, "Name must be at least 2 characters"),
+    name: z
+      .string()
+      .min(2, "Name must be at least 2 characters")
+      .max(NAME_MAX_LENGTH, NAME_TOO_LONG_MESSAGE),
     internalNotes: z.string(),
     billingEmail: z.email("Invalid email address"),
     line1: z.string().min(1, "Address line 1 is required"),
