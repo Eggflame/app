@@ -20,7 +20,7 @@ export default function Loading() {
         </aside>
         <div className="min-w-0 space-y-8">
           <Tabs value="deliverables" className="w-full space-y-6">
-            <div className="border-b border-border/60">
+            <div className="border-b border-border">
               <TabsList className="justify-start -mb-px" variant="line">
                 <TabsTrigger value="deliverables">
                   Deliverables

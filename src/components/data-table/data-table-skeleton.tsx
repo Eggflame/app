@@ -83,7 +83,7 @@ export function DataTableSkeleton({
           </div>
         </div>
       )}
-      <div className="overflow-hidden rounded-lg border border-border/60">
+      <div className="overflow-hidden rounded-lg border border-border">
         <Table
           className="table-fixed min-w-(--table-min-w-m) @min-[40rem]:min-w-(--table-min-w) @max-[40rem]:[&_td,&_th]:px-2"
           style={minWidths}

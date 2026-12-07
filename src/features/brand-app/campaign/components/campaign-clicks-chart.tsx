@@ -411,7 +411,7 @@ export function CampaignClicksChart({
               );
 
               return (
-                <div className="grid min-w-44 gap-2 rounded-lg border border-border/60 bg-popover px-3 py-2 text-xs text-popover-foreground shadow-xl">
+                <div className="grid min-w-44 gap-2 rounded-lg border border-border bg-popover px-3 py-2 text-xs text-popover-foreground shadow-xl">
                   <div className="flex items-center justify-between gap-4 font-medium">
                     <span>
                       {formatDay(datum.day)}
@@ -449,7 +449,7 @@ export function CampaignClicksChart({
                     </div>
                   )}
                   {publishedToday.length > 0 && (
-                    <div className="border-t border-border/60 pt-1.5 text-muted-foreground">
+                    <div className="border-t border-border pt-1.5 text-muted-foreground">
                       {publishedToday.map((marker) => (
                         <div
                           key={marker.deliverableId}
