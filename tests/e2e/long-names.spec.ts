@@ -90,12 +90,19 @@ test.describe("long names on narrow screens", () => {
       const handle = row.getByRole("link", { name: /averyvery/ });
       const date = row.getByText(/^Published \w{3} \d/);
       await expect(date).toBeVisible();
-      const handleBox = await handle.boundingBox();
-      const dateBox = await date.boundingBox();
-      expect(handleBox && dateBox).toBeTruthy();
-      expect((handleBox?.x ?? 0) + (handleBox?.width ?? 0)).toBeLessThanOrEqual(
-        dateBox?.x ?? 0,
-      );
+      const [a, b] = await Promise.all([
+        handle.boundingBox(),
+        date.boundingBox(),
+      ]);
+      if (!a || !b) throw new Error("publication row did not render");
+      const overlaps =
+        a.x < b.x + b.width &&
+        b.x < a.x + a.width &&
+        a.y < b.y + b.height &&
+        b.y < a.y + a.height;
+      expect(overlaps).toBe(false);
+      expect(a.width).toBeGreaterThanOrEqual(64);
+      expect(a.x + a.width).toBeLessThanOrEqual(width);
     });
   }
 });
