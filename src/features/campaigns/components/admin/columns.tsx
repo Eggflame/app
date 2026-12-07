@@ -149,7 +149,7 @@ export const columns: ColumnDef<CampaignRow>[] = [
     cell: ({ row }) => <CreatorsCell creators={row.original.creators} />,
     enableSorting: false,
     meta: { label: "Creators", hideOnMobile: true },
-    size: 132,
+    size: 148,
   },
   {
     id: "lastActivity",

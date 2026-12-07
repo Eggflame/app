@@ -13,24 +13,22 @@ import { cn, getInitials } from "@/lib/utils";
 
 const MAX_AVATARS = 3;
 
-const STACK_RING = "ring-2 ring-background";
+const STACKED = "size-7 ring-2 ring-background";
 
 function CreatorAvatar({
   creator,
-  size,
-  className,
+  stacked = false,
 }: {
   creator: TableCreator;
-  size: "sm" | "default";
-  className?: string;
+  stacked?: boolean;
 }) {
   return (
-    <Avatar size={size} className={className}>
+    <Avatar className={stacked ? STACKED : undefined}>
       {creator.image && <AvatarImage src={creator.image} alt="" />}
       <AvatarFallback
         className={cn(
           "bg-secondary font-semibold text-foreground",
-          size === "sm" ? "text-micro" : "text-xs",
+          stacked ? "text-micro" : "text-xs",
         )}
       >
         {getInitials(creator.name)}
@@ -51,21 +49,16 @@ export function CreatorsCell({ creators }: { creators: TableCreator[] }) {
           aria-label={creators.map((creator) => creator.name).join(", ")}
           // biome-ignore lint/a11y/noNoninteractiveTabindex: the card opens on focus, and a button here would swallow the row click
           tabIndex={0}
-          className="inline-flex items-center -space-x-1.5 rounded-full align-middle outline-none focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+          className="inline-flex items-center -space-x-1 rounded-full align-middle outline-none focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:ring-offset-2 focus-visible:ring-offset-background"
         >
           {shown.map((creator) => (
-            <CreatorAvatar
-              key={creator.id}
-              creator={creator}
-              size="sm"
-              className={STACK_RING}
-            />
+            <CreatorAvatar key={creator.id} creator={creator} stacked />
           ))}
           {rest > 0 && (
             <span
               className={cn(
-                "relative flex h-6 min-w-6 items-center justify-center rounded-full bg-muted px-1 text-micro font-semibold tabular-nums text-muted-foreground",
-                STACK_RING,
+                "relative flex min-w-7 items-center justify-center rounded-full bg-muted px-1 text-micro font-semibold tabular-nums text-muted-foreground",
+                STACKED,
               )}
             >
               +{rest}
@@ -77,7 +70,7 @@ export function CreatorsCell({ creators }: { creators: TableCreator[] }) {
         <ul className="flex flex-col gap-3">
           {creators.map((creator) => (
             <li key={creator.id} className="flex min-w-0 items-start gap-2.5">
-              <CreatorAvatar creator={creator} size="default" />
+              <CreatorAvatar creator={creator} />
               <div className="min-w-0 flex-1">
                 <div
                   className="truncate font-medium text-foreground"
