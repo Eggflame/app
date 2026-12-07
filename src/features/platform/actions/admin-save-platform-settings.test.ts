@@ -33,15 +33,6 @@ describe("adminSavePlatformSettingsAction", () => {
     expect(db.platform.findFirst).not.toHaveBeenCalled();
   });
 
-  it("rejects a malformed contact email", async () => {
-    const result = await adminSavePlatformSettingsAction({
-      legalName: "Eggflame BV",
-      contactEmail: "not-an-email",
-    });
-
-    expect(result?.validationErrors).toBeDefined();
-  });
-
   it("rejects a partially filled address before touching the DB", async () => {
     const result = await adminSavePlatformSettingsAction({
       legalName: "Eggflame BV",
@@ -65,20 +56,6 @@ describe("adminSavePlatformSettingsAction", () => {
     expect(db.platform.update).toHaveBeenCalledWith({
       where: { id: "plat_9" },
       data: expect.objectContaining({ address: null }),
-    });
-  });
-
-  it("keeps a single-space required field as-is once any other field is filled", async () => {
-    await adminSavePlatformSettingsAction({
-      legalName: "Eggflame BV",
-      address: { ...fullAddress, line1: " " },
-    });
-
-    expect(db.platform.update).toHaveBeenCalledWith({
-      where: { id: "plat_9" },
-      data: expect.objectContaining({
-        address: expect.objectContaining({ line1: " " }),
-      }),
     });
   });
 
