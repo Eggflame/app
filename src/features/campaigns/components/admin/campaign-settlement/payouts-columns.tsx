@@ -93,6 +93,7 @@ export function createPayoutColumns({
       ),
       cell: ({ row }) => <AmountCell row={row.original} currency={currency} />,
       size: 140,
+      meta: { mobileSize: 112 },
     },
     {
       id: "payoutStatus",

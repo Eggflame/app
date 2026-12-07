@@ -94,6 +94,7 @@ export function createColumns(
           <CreatorsCell names={creatorNames(row.original)} />
         ),
       size: 220,
+      meta: { hideOnMobile: true },
     },
     {
       id: "createdAt",
@@ -103,6 +104,7 @@ export function createColumns(
       ),
       cell: ({ row }) => <DateCell date={row.original.createdAt} />,
       size: 130,
+      meta: { hideOnMobile: true },
     },
   ];
 }

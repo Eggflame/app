@@ -68,6 +68,12 @@ async function layoutProblems(
           `a table is ${table.offsetWidth}px wide in a ${box.clientWidth}px box`,
         );
       }
+      for (const th of table.querySelectorAll<HTMLElement>("thead th *")) {
+        if (th.children.length > 0 || !th.offsetParent) continue;
+        if (th.scrollWidth > th.clientWidth + 1) {
+          problems.push(`the "${th.textContent?.trim()}" header is cut off`);
+        }
+      }
     }
     if (expectsMoney && amounts === 0) problems.push("shows no amounts");
     return problems;
@@ -93,14 +99,37 @@ test.describe("admin detail and settings pages between breakpoints", () => {
         const deliverable = await prisma.deliverable.findUniqueOrThrow({
           where: { lineItemId: scenario.lineItemId },
         });
+        const platform = await prisma.platform.findFirstOrThrow();
+        const longEmail = `a-colleague-with-a-long-address-${Date.now()}@example.com`;
+        await prisma.member.create({
+          data: {
+            organization: { connect: { id: platform.organizationId } },
+            role: "member",
+            createdAt: new Date(),
+            user: {
+              create: { email: longEmail, name: longEmail, role: "admin" },
+            },
+          },
+        });
         const campaign = `/admin/campaigns/${scenario.campaign.campaignId}`;
         const routes: [string, boolean, boolean][] = [
           [`/admin/invoices/${invoice.id}`, true, true],
           [`/admin/payouts/${scenario.payoutId}`, true, true],
           [campaign, true, true],
+          [`${campaign}?tab=payouts`, true, false],
           [`${campaign}/deliverables/${deliverable.id}`, true, true],
           [`/admin/brands/${scenario.brand.organizationId}`, false, true],
           [`/admin/creators/${creator.organizationId}`, false, false],
+          [
+            `/admin/brands/${scenario.brand.organizationId}?tab=campaigns`,
+            false,
+            true,
+          ],
+          [
+            `/admin/creators/${creator.organizationId}?tab=campaigns`,
+            false,
+            true,
+          ],
           ["/admin/settings/legal-entity", false, true],
           ["/admin/settings/account", false, true],
           ["/admin/settings/members", false, true],

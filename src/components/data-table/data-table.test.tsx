@@ -76,6 +76,11 @@ describe("DataTable in a narrow container", () => {
     expect(html).not.toMatch(/<table[^>]*style="[^"]*(?<!-)min-width/);
   });
 
+  it("keeps a narrow minimum width from the columns it shows below 40rem", () => {
+    expect(html).toContain("--table-min-w-m:216px");
+    expect(html).toMatch(/<table[^>]*class="[^"]*min-w-\(--table-min-w-m\)/);
+  });
+
   it("tightens cell padding below 40rem", () => {
     expect(html).toMatch(
       /<table[^>]*@max-\[40rem\]:\[&amp;_td,&amp;_th\]:px-2/,
