@@ -266,11 +266,14 @@ export function CampaignCreatePage({
   );
   const activateReady =
     draftReady && hasLineItems && allLineItemsValid && totalCents > 0;
-  const amountProblem = amountLimitMessage({
-    lineItems: lineItemsValue,
-    platformFeeAmount: platformFeeValue,
-    platformFeePercent,
-  });
+  const amountProblem = amountLimitMessage(
+    {
+      lineItems: lineItemsValue,
+      platformFeeAmount: platformFeeValue,
+      platformFeePercent,
+    },
+    brandVatTreatment,
+  );
   const ready =
     (status === "active" ? activateReady : draftReady) &&
     !brandBlocked &&

@@ -171,6 +171,25 @@ test("a stored amount above the limit names the field to fix on save", async ({
   ).toBeDisabled();
 });
 
+test("an invoice total above the limit blocks saving", async ({
+  page,
+  stripe,
+}) => {
+  const { draft } = await seedLargestAmounts(stripe);
+  await prisma.campaign.update({
+    where: { id: draft.campaignId },
+    data: { platformFeeAmount: 100 },
+  });
+  await page.goto(`/admin/campaigns/${draft.campaignId}`);
+  await page.getByRole("textbox", { name: "Campaign name" }).fill("Renamed");
+  await expect(
+    page.getByText("Invoice total can be at most 999,999.99"),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "Save changes" }),
+  ).toBeDisabled();
+});
+
 test("the payouts tab and line items fit a 375 screen", async ({
   page,
   stripe,

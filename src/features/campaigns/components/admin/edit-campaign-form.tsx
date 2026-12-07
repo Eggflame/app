@@ -209,11 +209,14 @@ export function EditCampaignForm({
   const isValid = form.formState.isValid;
   const isSubmitting = status === "executing";
   const hasLineItems = fields.length > 0;
-  const amountProblem = amountLimitMessage({
-    lineItems: form.watch("lineItems"),
-    platformFeeAmount: form.watch("platformFeeAmount"),
-    platformFeePercent: form.watch("platformFeePercent"),
-  });
+  const amountProblem = amountLimitMessage(
+    {
+      lineItems: form.watch("lineItems"),
+      platformFeeAmount: form.watch("platformFeeAmount"),
+      platformFeePercent: form.watch("platformFeePercent"),
+    },
+    vatTreatment,
+  );
   const activatable =
     hasLineItems &&
     invoiceTotal > 0 &&
@@ -418,7 +421,9 @@ export function EditCampaignForm({
           onDiscard={discardChanges}
           discardDisabled={isSubmitting}
           submitLabel="Save changes"
-          submitDisabled={!isValid || isSubmitting || brandBlocked}
+          submitDisabled={
+            !isValid || isSubmitting || brandBlocked || Boolean(amountProblem)
+          }
           submitPending={isSubmitting}
           submitFormId={FORM_ID}
         />

@@ -75,8 +75,14 @@ export function invoiceTotalLimitMessage(campaign: {
     lines: campaign.lineItems.map(invoiceLineFromLineItem),
     platformFeeAmount: campaign.platformFeeAmount,
   });
-  const charged = grossCents(total, deriveBrandVatTreatment(campaign.brand));
-  return charged > MAX_AMOUNT_CENTS
+  return chargedLimitMessage(total, deriveBrandVatTreatment(campaign.brand));
+}
+
+export function chargedLimitMessage(
+  netTotalCents: number,
+  treatment: VatTreatment,
+): string | null {
+  return grossCents(netTotalCents, treatment) > MAX_AMOUNT_CENTS
     ? `Invoice total can be at most ${toMajor(MAX_AMOUNT_CENTS).toLocaleString("en-US")}`
     : null;
 }

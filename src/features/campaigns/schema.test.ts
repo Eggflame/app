@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  amountLimitMessage,
   campaignDateSchema,
   campaignStatusSchema,
   createCampaignSchema,
@@ -328,5 +329,39 @@ describe("amount limit", () => {
         platformFeePercent: 100,
       }),
     ).toEqual([false, false]);
+  });
+});
+
+describe("amountLimitMessage", () => {
+  it.each<
+    [string, Parameters<typeof amountLimitMessage>[0], "none" | "nl_vat"]
+  >([
+    [
+      "two lines",
+      { lineItems: [{ amount: 600_000 }, { amount: 600_000 }] },
+      "none",
+    ],
+    ["brand VAT", { lineItems: [{ amount: 900_000 }] }, "nl_vat"],
+    [
+      "the percentage fee",
+      { lineItems: [{ amount: 900_000 }], platformFeePercent: 25 },
+      "none",
+    ],
+  ])(
+    "refuses an invoice total above the limit through %s",
+    (_name, amounts, treatment) => {
+      expect(amountLimitMessage(amounts, treatment)).toBe(
+        "Invoice total can be at most 999,999.99",
+      );
+    },
+  );
+
+  it("accepts an invoice total at the limit", () => {
+    expect(
+      amountLimitMessage(
+        { lineItems: [{ amount: 999_999 }], platformFeeAmount: 0.99 },
+        "none",
+      ),
+    ).toBeNull();
   });
 });

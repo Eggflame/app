@@ -2,6 +2,7 @@
 
 import { redirect } from "next/navigation";
 import { z } from "zod";
+import { deriveBrandVatTreatment } from "@/features/brands/vat-treatment";
 import {
   createCampaign,
   deleteCampaignById,
@@ -42,7 +43,10 @@ export const adminDuplicateCampaignAction = adminActionClient
         creatorId: item.creatorId,
       })),
     };
-    const overLimit = amountLimitMessage(amounts);
+    const overLimit = amountLimitMessage(
+      { ...amounts, platformFeePercent: null },
+      deriveBrandVatTreatment(source.brand),
+    );
     if (overLimit) throw new ActionError(overLimit);
 
     const campaign = await createCampaign(source.brandId, {

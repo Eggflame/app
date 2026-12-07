@@ -1,6 +1,10 @@
 import { z } from "zod";
-import { lineItemsSubtotalCents } from "@/features/campaigns/invoice-totals";
-import { platformFeeFromPercent } from "@/features/campaigns/platform-fee";
+import type { BrandVatTreatment } from "@/features/brands/vat-treatment";
+import {
+  chargedLimitMessage,
+  lineItemsSubtotalCents,
+} from "@/features/campaigns/invoice-totals";
+import { platformFeeCents } from "@/features/campaigns/platform-fee";
 import { MAX_AMOUNT_CENTS, toCents, toMajor } from "@/lib/money";
 import { NAME_MAX_LENGTH, NAME_TOO_LONG_MESSAGE } from "@/lib/name-length";
 
@@ -24,34 +28,41 @@ type CampaignAmounts = {
   platformFeePercent?: number | null;
 };
 
-function platformFeeLimitMessage({
+function amountsInCents({
   lineItems = [],
   platformFeeAmount = 0,
   platformFeePercent,
-}: CampaignAmounts): string | null {
-  const fee =
-    typeof platformFeePercent === "number"
-      ? toMajor(
-          platformFeeFromPercent(
-            lineItemsSubtotalCents(
-              lineItems.map((item) => ({
-                amountCents: toCents(item.amount ?? 0),
-              })),
-            ),
-            platformFeePercent,
-          ),
-        )
-      : platformFeeAmount;
-  return fee > MAX_AMOUNT ? `Platform fee ${AT_MOST}` : null;
+}: CampaignAmounts) {
+  const subtotalCents = lineItemsSubtotalCents(
+    lineItems.map((item) => ({ amountCents: toCents(item.amount ?? 0) })),
+  );
+  const feeCents = platformFeeCents({
+    subtotalCents,
+    platformFeePercent,
+    platformFeeAmount: toCents(platformFeeAmount),
+  });
+  return { subtotalCents, feeCents };
 }
 
-export function amountLimitMessage(data: CampaignAmounts): string | null {
+function platformFeeLimitMessage(data: CampaignAmounts): string | null {
+  return amountsInCents(data).feeCents > MAX_AMOUNT_CENTS
+    ? `Platform fee ${AT_MOST}`
+    : null;
+}
+
+export function amountLimitMessage(
+  data: CampaignAmounts,
+  brandVatTreatment: BrandVatTreatment,
+): string | null {
   const line = (data.lineItems ?? []).findIndex(
     (item) => (item.amount ?? 0) > MAX_AMOUNT,
   );
-  return line === -1
-    ? platformFeeLimitMessage(data)
-    : `Line ${line + 1} amount ${AT_MOST}`;
+  if (line !== -1) return `Line ${line + 1} amount ${AT_MOST}`;
+  const { subtotalCents, feeCents } = amountsInCents(data);
+  return (
+    platformFeeLimitMessage(data) ??
+    chargedLimitMessage(subtotalCents + feeCents, brandVatTreatment)
+  );
 }
 
 function limitPlatformFee(data: CampaignAmounts, ctx: z.RefinementCtx) {
