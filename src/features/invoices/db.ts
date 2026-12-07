@@ -24,7 +24,7 @@ export type EnrichedInvoice = {
     creatorId: string;
     creatorName: string;
   }[];
-  amountDue: number;
+  amountDue: number | null;
   amountPaid: number;
   taxCents: number | null;
   currency: string;
@@ -277,7 +277,7 @@ export function toEnrichedInvoice(
       creatorId: li.creator.id,
       creatorName: li.creator.organization.name,
     })),
-    amountDue: invoice.stripeInvoiceAmountDue ?? 0,
+    amountDue: invoice.stripeInvoiceAmountDue,
     amountPaid: invoice.stripeInvoiceAmountPaid ?? 0,
     taxCents: invoice.stripeInvoiceTax,
     currency: invoice.currency,

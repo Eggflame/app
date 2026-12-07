@@ -18,7 +18,7 @@ async function releaseThroughUi(
   creatorName: string,
 ): Promise<void> {
   await creatorRow(page, creatorName)
-    .getByRole("button", { name: "Row actions" })
+    .getByRole("button", { name: /^Actions for / })
     .click();
   await confirm(page, {
     trigger: page.getByRole("menuitem", { name: "Release payout" }),
@@ -151,7 +151,7 @@ test.describe("self-billed invoices", () => {
 
     await page.reload();
     await creatorRow(page, scenario.creator.name)
-      .getByRole("button", { name: "Row actions" })
+      .getByRole("button", { name: /^Actions for / })
       .click();
     await page
       .getByRole("menuitem", { name: "Retry self-billed invoice" })

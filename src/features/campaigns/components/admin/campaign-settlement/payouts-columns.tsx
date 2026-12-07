@@ -71,7 +71,8 @@ export function createPayoutColumns({
           selectColumn({
             gate: (row: SettlementRow) => releaseGate(row, releaseLock),
             allLabel: "Select all releasable payouts",
-            rowLabel: "Select payout",
+            rowLabel: (row) =>
+              `Select payout to ${[row.creatorName, row.brief.trim()].filter(Boolean).join(": ")}`,
           }),
         ]
       : []),
@@ -208,7 +209,7 @@ function PayoutRowMenu({
           <Button
             variant="ghost"
             size="icon-sm"
-            aria-label="Row actions"
+            aria-label={`Actions for ${row.creatorName}, ${amountLabel}`}
             className="text-muted-foreground"
             disabled={release.isPending || retry.isPending}
           >

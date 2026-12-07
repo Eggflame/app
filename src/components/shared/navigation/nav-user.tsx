@@ -61,9 +61,14 @@ function UserIdentity(identity: NavUserIdentity) {
     <>
       <UserAvatar {...identity} />
       <div className="grid min-w-0 flex-1 text-left text-sm leading-tight">
-        <span className="truncate font-semibold">{identity.label}</span>
+        <span className="truncate font-semibold" title={identity.label}>
+          {identity.label}
+        </span>
         {identity.email && (
-          <span className="truncate text-xs text-muted-foreground">
+          <span
+            className="truncate text-xs text-muted-foreground"
+            title={identity.email}
+          >
             {identity.email}
           </span>
         )}
@@ -105,6 +110,7 @@ export function NavUser({ children }: { children?: ReactNode }) {
           <DropdownMenuTrigger asChild>
             <SidebarMenuButton
               size="lg"
+              title={primaryLabel}
               className="data-[state=open]:bg-sidebar-accent data-[state=open]:text-sidebar-accent-foreground"
             >
               <UserIdentity {...identity} />

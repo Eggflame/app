@@ -36,8 +36,8 @@ export const sessionActionClient = actionClient.use(async ({ next }) => {
   return next({ ctx: { user: session.user, session: session.session } });
 });
 
-export const adminActionClient = sessionActionClient
-  .use(async ({ next, ctx }) => {
+export const adminContextClient = sessionActionClient.use(
+  async ({ next, ctx }) => {
     if (ctx.user.role !== "admin") {
       throw new ActionError("Unauthorized");
     }
@@ -47,14 +47,16 @@ export const adminActionClient = sessionActionClient
       : null;
 
     return next({ ctx: { platform } });
-  })
-  .use(async ({ next }) => {
-    const result = await next();
-    if (result.success || result.navigationKind === "redirect") {
-      revalidatePath("/admin", "layout");
-    }
-    return result;
-  });
+  },
+);
+
+export const adminActionClient = adminContextClient.use(async ({ next }) => {
+  const result = await next();
+  if (result.success || result.navigationKind === "redirect") {
+    revalidatePath("/admin", "layout");
+  }
+  return result;
+});
 
 export const creatorContextClient = sessionActionClient.use(
   async ({ next, ctx }) => {

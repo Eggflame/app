@@ -33,7 +33,7 @@ import { awaitRedirect } from "@/lib/await-redirect";
 
 type FormValues = CreateBrandInput;
 
-function emptyDefaults(): FormValues {
+export function emptyDefaults(): FormValues {
   return {
     name: "",
     ownerEmail: "",
@@ -60,6 +60,15 @@ function withBillingEmailDefault(values: FormValues): FormValues {
   return { ...values, billingEmail: values.ownerEmail };
 }
 
+export function countMissingFields(values: FormValues) {
+  const parsed = createBrandSchema.safeParse(withBillingEmailDefault(values));
+  if (parsed.success) return 0;
+  const paths = parsed.error.issues.map((issue) => issue.path.join("."));
+  return new Set(
+    values.billingEmail ? paths : paths.filter((p) => p !== "billingEmail"),
+  ).size;
+}
+
 export function BrandCreatePage() {
   const router = useRouter();
 
@@ -82,9 +91,8 @@ export function BrandCreatePage() {
 
   const isPending = status === "executing";
   const values = form.watch();
-  const parsed = createBrandSchema.safeParse(withBillingEmailDefault(values));
-  const isValid = parsed.success;
-  const missingCount = parsed.success ? 0 : parsed.error.issues.length;
+  const missingCount = countMissingFields(values);
+  const isValid = missingCount === 0;
   const readinessMessage = isValid
     ? "Ready to create"
     : `Fill in ${missingCount} required field${missingCount === 1 ? "" : "s"} to create`;
@@ -224,8 +232,11 @@ export function BrandCreatePage() {
                 name="currency"
                 render={({ field, fieldState }) => (
                   <Field data-invalid={fieldState.invalid || undefined}>
-                    <FieldLabel required>Currency</FieldLabel>
+                    <FieldLabel htmlFor="currency" required>
+                      Currency
+                    </FieldLabel>
                     <CurrencyCombobox
+                      id="currency"
                       value={field.value}
                       onChange={field.onChange}
                       invalid={fieldState.invalid}
@@ -264,8 +275,8 @@ export function BrandCreatePage() {
                 name="taxId"
                 render={({ field }) => (
                   <Field>
-                    <FieldLabel>Tax ID</FieldLabel>
-                    <Input {...field} value={field.value ?? ""} />
+                    <FieldLabel htmlFor="taxId">Tax ID</FieldLabel>
+                    <Input {...field} id="taxId" value={field.value ?? ""} />
                   </Field>
                 )}
               />
@@ -274,8 +285,9 @@ export function BrandCreatePage() {
                 name="taxIdType"
                 render={({ field, fieldState }) => (
                   <Field data-invalid={fieldState.invalid || undefined}>
-                    <FieldLabel>Tax ID type</FieldLabel>
+                    <FieldLabel htmlFor="taxIdType">Tax ID type</FieldLabel>
                     <TaxIdTypeCombobox
+                      id="taxIdType"
                       value={field.value ?? ""}
                       onChange={field.onChange}
                       invalid={fieldState.invalid}

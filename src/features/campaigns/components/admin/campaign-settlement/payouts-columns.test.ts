@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
+import { selectCellLabel } from "@/test/helpers";
 import { makeSettlementRow } from "./fixtures";
-import { releaseGate } from "./payouts-columns";
+import { createPayoutColumns, releaseGate } from "./payouts-columns";
 
 describe("releaseGate", () => {
   it.each([
@@ -20,4 +21,24 @@ describe("releaseGate", () => {
       expect(releaseGate(row, releaseLock)).toEqual(expected);
     },
   );
+});
+
+describe("createPayoutColumns", () => {
+  it("names each row checkbox after its creator and deliverable", () => {
+    const [select] = createPayoutColumns({
+      currency: "EUR",
+      selectable: true,
+      releaseLock: null,
+    });
+    const row = makeSettlementRow({
+      creatorName: "Priya Raman",
+      brief: "Reel",
+    });
+    expect(selectCellLabel(select, row)).toBe(
+      "Select payout to Priya Raman: Reel",
+    );
+    expect(selectCellLabel(select, { ...row, brief: "" })).toBe(
+      "Select payout to Priya Raman",
+    );
+  });
 });

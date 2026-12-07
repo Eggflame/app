@@ -235,13 +235,15 @@ export function EditCampaignForm({
                 name="brandId"
                 render={({ field, fieldState }) => (
                   <Field data-invalid={fieldState.invalid}>
-                    <FieldLabel required>Brand</FieldLabel>
+                    <FieldLabel htmlFor="brand" required>
+                      Brand
+                    </FieldLabel>
                     <Select
                       onValueChange={field.onChange}
                       value={field.value}
                       disabled={initialData.status !== "draft"}
                     >
-                      <SelectTrigger aria-label="Brand">
+                      <SelectTrigger id="brand">
                         <SelectValue placeholder="Select brand" />
                       </SelectTrigger>
                       <SelectContent>
@@ -300,9 +302,10 @@ export function EditCampaignForm({
                 name="referenceId"
                 render={({ field, fieldState }) => (
                   <Field data-invalid={fieldState.invalid}>
-                    <FieldLabel>Reference ID</FieldLabel>
+                    <FieldLabel htmlFor="referenceId">Reference ID</FieldLabel>
                     <Input
                       {...field}
+                      id="referenceId"
                       value={field.value || ""}
                       placeholder="e.g. PO-2024-001"
                     />

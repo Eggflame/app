@@ -48,12 +48,14 @@ function DetailSection({
   content?: React.ReactNode;
 }) {
   return (
-    <section className="grid gap-x-12 gap-y-4 md:grid-cols-[260px_1fr]">
-      <div className="space-y-2">
-        <Skeleton className="h-3.5 w-24" />
-        <Skeleton className="h-3.5 w-52" />
+    <section className="@container">
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-x-12 gap-y-4 @2xl:grid-cols-[260px_minmax(0,1fr)]">
+        <div className="space-y-2">
+          <Skeleton className="h-3.5 w-24" />
+          <Skeleton className="h-3.5 w-52" />
+        </div>
+        {content ?? <DetailRowsCard rows={rows ?? 0} />}
       </div>
-      {content ?? <DetailRowsCard rows={rows ?? 0} />}
     </section>
   );
 }
@@ -74,12 +76,14 @@ export default function Loading() {
       <div className="space-y-8">
         <DetailSection rows={2} />
 
-        <section className="grid gap-x-12 gap-y-4 md:grid-cols-[260px_1fr]">
-          <div className="space-y-2">
-            <Skeleton className="h-3.5 w-28" />
-            <Skeleton className="h-3.5 w-56" />
+        <section className="@container">
+          <div className="grid grid-cols-[minmax(0,1fr)] gap-x-12 gap-y-4 @2xl:grid-cols-[260px_minmax(0,1fr)]">
+            <div className="space-y-2">
+              <Skeleton className="h-3.5 w-28" />
+              <Skeleton className="h-3.5 w-56" />
+            </div>
+            <LinkCard />
           </div>
-          <LinkCard />
         </section>
 
         <DetailSection content={<SingleLineCard />} />
