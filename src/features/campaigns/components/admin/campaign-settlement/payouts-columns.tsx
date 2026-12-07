@@ -117,6 +117,7 @@ export function createPayoutColumns({
       },
       sortFn: (a, b) => releaseRank(a.original) - releaseRank(b.original),
       size: 200,
+      meta: { mobileSize: 88 },
     },
     {
       id: "actions",

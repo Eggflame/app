@@ -145,3 +145,32 @@ test("a stored amount above the limit names the field to fix on save", async ({
     page.getByRole("button", { name: "Save changes" }),
   ).toBeDisabled();
 });
+
+test("the payouts tab and line items fit a 375 screen", async ({
+  page,
+  stripe,
+}) => {
+  const { draft, routes } = await seedLargestAmounts(stripe);
+  await page.setViewportSize({ width: 375, height: 800 });
+  const targets = [
+    routes.find(([route]) => route.endsWith("?tab=payouts"))?.[0] ?? "",
+    `/admin/campaigns/${draft.campaignId}`,
+  ];
+  for (const route of targets) {
+    await page.goto(route);
+    await expect(page.locator("main table:visible").first()).toBeVisible();
+    const scrolling = await page.evaluate(() =>
+      [...document.querySelectorAll("main table")]
+        .filter((table) => table.getClientRects().length > 0)
+        .map((table) => {
+          const box = table.parentElement?.closest("div") as HTMLElement;
+          return Math.max(
+            table.getBoundingClientRect().width - box.clientWidth,
+            box.scrollWidth - box.clientWidth,
+          );
+        })
+        .filter((overflow) => overflow > 1),
+    );
+    expect(scrolling, route).toEqual([]);
+  }
+});
