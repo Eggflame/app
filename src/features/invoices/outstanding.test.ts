@@ -59,6 +59,15 @@ describe("summarizeOutstandingInvoices", () => {
     });
   });
 
+  it("adds no currency for an invoice whose amount has not synced", () => {
+    expect(
+      summarizeOutstandingInvoices([
+        invoice("open", null, "eur"),
+        invoice("open", 10_000, "usd"),
+      ]),
+    ).toEqual({ count: 2, total: 10_000, currency: "USD", otherCurrencies: 0 });
+  });
+
   it("reports zero when nothing is outstanding", () => {
     expect(summarizeOutstandingInvoices([invoice("paid", 5_000)])).toEqual({
       count: 0,

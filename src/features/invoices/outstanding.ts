@@ -45,11 +45,11 @@ export function summarizeOutstandingInvoices(
   const outstanding = invoices.filter(isOutstandingInvoice);
   const totalsByCurrency = new Map<string, number>();
   for (const invoice of outstanding) {
-    if (invoice.status === "draft") continue;
+    if (invoice.status === "draft" || invoice.amountDue === null) continue;
     const currency = invoice.currency.toUpperCase();
     totalsByCurrency.set(
       currency,
-      (totalsByCurrency.get(currency) ?? 0) + (invoice.amountDue ?? 0),
+      (totalsByCurrency.get(currency) ?? 0) + invoice.amountDue,
     );
   }
   let currency = "EUR";

@@ -472,6 +472,21 @@ test.describe("invoices list toolbar", () => {
     await expect(amount).toHaveText("–");
   });
 
+  test("an invoice page with no synced amount shows a placeholder, not a zero", async ({
+    page,
+  }) => {
+    const { invoice } = await seedListedInvoice();
+    await prisma.invoice.update({
+      where: { id: invoice.id },
+      data: { stripeInvoiceAmountDue: null, stripeInvoiceTax: 10_500 },
+    });
+
+    await page.goto(`/admin/invoices/${invoice.id}`);
+    await expect(page.getByText(/Awaiting payment/)).toBeVisible();
+    await expect(page.getByRole("cell", { name: "–" })).toBeVisible();
+    await expect(page.getByText(/€\s?0\.00/)).toHaveCount(0);
+  });
+
   test("search filters rows to the matching campaign", async ({ page }) => {
     const suffix = uniqueSuffix();
     const matchCampaign = `Toolbar Match Campaign ${suffix}`;
