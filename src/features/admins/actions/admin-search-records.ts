@@ -1,8 +1,8 @@
 "use server";
 
 import { searchRecords, searchRecordsSchema } from "@/features/admins/search";
-import { adminActionClient } from "@/lib/safe-action";
+import { adminContextClient } from "@/lib/safe-action";
 
-export const adminSearchRecordsAction = adminActionClient
+export const adminSearchRecordsAction = adminContextClient
   .inputSchema(searchRecordsSchema)
   .action(({ parsedInput }) => searchRecords(parsedInput.query));

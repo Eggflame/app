@@ -54,29 +54,31 @@ export function CommandSearch() {
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
   const router = useRouter();
-  const { execute, result, isPending } = useAction(adminSearchRecordsAction);
-  const searchable = query.trim().length >= 2;
+  const { execute, result, input, isPending, reset } = useAction(
+    adminSearchRecordsAction,
+  );
+  const trimmed = query.trim();
+  const searchable = trimmed.length >= 2;
+  const settled = !isPending && input?.query === trimmed;
   const hits = searchable ? result.data : undefined;
 
   useEffect(() => {
     if (!searchable) return;
-    const timer = setTimeout(() => execute({ query }), 200);
+    const timer = setTimeout(() => execute({ query: trimmed }), 200);
     return () => clearTimeout(timer);
-  }, [searchable, query, execute]);
+  }, [searchable, trimmed, execute]);
 
-  const changeOpen = useCallback((next: boolean) => {
-    setOpen(next);
-    if (!next) setQuery("");
-  }, []);
+  useEffect(() => {
+    if (open) return;
+    setQuery("");
+    reset();
+  }, [open, reset]);
 
   useEffect(() => {
     function onKeyDown(e: KeyboardEvent) {
       if (e.key === "k" && (e.metaKey || e.ctrlKey)) {
         e.preventDefault();
-        setOpen((prev) => {
-          if (prev) setQuery("");
-          return !prev;
-        });
+        setOpen((prev) => !prev);
       }
     }
     document.addEventListener("keydown", onKeyDown);
@@ -85,10 +87,10 @@ export function CommandSearch() {
 
   const navigate = useCallback(
     (href: string) => {
-      changeOpen(false);
+      setOpen(false);
       router.push(href);
     },
-    [router, changeOpen],
+    [router],
   );
 
   return (
@@ -101,15 +103,16 @@ export function CommandSearch() {
         <Search />
         <span>Search…</span>
       </SidebarMenuButton>
-      <CommandDialog open={open} onOpenChange={changeOpen}>
+      <CommandDialog open={open} onOpenChange={setOpen}>
         <CommandInput
           placeholder="Search records or go to a page…"
           value={query}
           onValueChange={setQuery}
+          maxLength={100}
         />
         <CommandList>
           <CommandEmpty>
-            {searchable && isPending ? "Searching…" : "No results found."}
+            {searchable && !settled ? "Searching…" : "No results found."}
           </CommandEmpty>
           {hits &&
             RECORD_GROUPS.map(
@@ -119,8 +122,7 @@ export function CommandSearch() {
                     {hits[group.key].map((hit) => (
                       <CommandItem
                         key={hit.href}
-                        value={hit.href}
-                        keywords={[query]}
+                        value={`${hit.label} ${hit.detail ?? ""} ${hit.href}`}
                         onSelect={() => navigate(hit.href)}
                       >
                         <group.icon className="mr-2 size-4 text-muted-foreground" />

@@ -5,7 +5,7 @@ import { waitForHydration } from "../helpers/ui";
 test("command search finds a brand and its campaigns by name", async ({
   page,
 }) => {
-  const word = `Zephyr${uniqueSuffix().replace(/[^0-9a-z]/gi, "")}`;
+  const word = `Zephyr${uniqueSuffix().replace(/\D/g, "")}`;
   const brand = await seedBrand({ name: `${word} Labs` });
   const campaign = await seedCampaign(brand.brandId, [], {
     name: `${word} spring launch`,
@@ -44,6 +44,10 @@ test("command search finds a brand and its campaigns by name", async ({
   await page.keyboard.press("ControlOrMeta+k");
   await expect(input).toHaveValue("");
   await input.fill(word);
+  await expect(brandHit).toBeVisible();
+  await input.pressSequentially(" labs");
+  await expect(dialog.getByText("Searching…")).toHaveCount(0);
+  await expect(campaignHit).toHaveCount(0);
   await expect(brandHit).toBeVisible();
   await input.press("Enter");
   await expect(page).toHaveURL(`/admin/brands/${brand.organizationId}`);
