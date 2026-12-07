@@ -8,7 +8,7 @@ interface InputProps extends React.ComponentProps<"input"> {
 }
 
 const baseInputClasses =
-  "h-(--control-height) rounded-md border border-input dark:bg-input/11 bg-transparent px-2.5 py-1 text-base shadow-xs transition-[color,box-shadow] file:h-7 file:text-sm file:font-medium md:text-sm file:text-foreground placeholder:text-muted-foreground w-full min-w-0 outline-none file:inline-flex file:border-0 file:bg-transparent disabled:pointer-events-none disabled:cursor-not-allowed disabled:opacity-50 focus-visible:border-ring focus-visible:ring-ring/50 focus-visible:ring-2 aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 aria-invalid:border-destructive dark:aria-invalid:border-destructive/50 aria-invalid:ring-[3px] [&::-webkit-outer-spin-button]:[-webkit-appearance:none] [&::-webkit-outer-spin-button]:m-0 [&::-webkit-inner-spin-button]:[-webkit-appearance:none] [&::-webkit-inner-spin-button]:m-0 [&[type=number]]:[-moz-appearance:textfield]";
+  "h-(--control-height) rounded-md border border-input dark:bg-input/11 bg-transparent px-2.5 py-1 text-base shadow-xs transition-[color,box-shadow] file:h-7 file:text-sm file:font-medium md:text-sm file:text-foreground placeholder:text-muted-foreground w-full min-w-0 outline-none file:inline-flex file:border-0 file:bg-transparent disabled:pointer-events-none disabled:cursor-not-allowed disabled:opacity-50 focus-visible:border-ring focus-visible:ring-ring/50 focus-visible:ring-2 aria-invalid:ring-destructive-tint aria-invalid:border-destructive aria-invalid:ring-[3px] [&::-webkit-outer-spin-button]:[-webkit-appearance:none] [&::-webkit-outer-spin-button]:m-0 [&::-webkit-inner-spin-button]:[-webkit-appearance:none] [&::-webkit-inner-spin-button]:m-0 [&[type=number]]:[-moz-appearance:textfield]";
 
 function Input({
   className,
@@ -34,7 +34,7 @@ function Input({
       className={cn(
         "flex h-(--control-height) w-full items-stretch rounded-md border border-input dark:bg-input/11 bg-transparent text-base md:text-sm shadow-xs transition-[color,box-shadow] overflow-hidden",
         "focus-within:border-ring focus-within:ring-ring/50 focus-within:ring-2",
-        "has-[input[aria-invalid=true]]:border-destructive has-[input[aria-invalid=true]]:ring-destructive/20 dark:has-[input[aria-invalid=true]]:ring-destructive/40 has-[input[aria-invalid=true]]:ring-[3px]",
+        "has-[input[aria-invalid=true]]:border-destructive has-[input[aria-invalid=true]]:ring-destructive-tint has-[input[aria-invalid=true]]:ring-[3px]",
         "has-[input:disabled]:pointer-events-none has-[input:disabled]:cursor-not-allowed has-[input:disabled]:opacity-50",
         className,
       )}

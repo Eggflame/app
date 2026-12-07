@@ -104,7 +104,7 @@ export function PayoutSetupCard({
     <Card
       className={cn(
         "gap-0 py-0 rounded-lg shadow-none hover:shadow-none",
-        state === "action-needed" && "border-warning/50",
+        state === "action-needed" && "border-warning-border",
       )}
     >
       <div className="flex items-start justify-between gap-4 p-4">

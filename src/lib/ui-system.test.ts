@@ -81,3 +81,112 @@ describe("spacing rhythm", () => {
     ).toEqual([]);
   });
 });
+
+describe("status colours", () => {
+  const block = (selector: string) =>
+    css.match(new RegExp(`\\n${selector} \\{([^}]*)\\}`))?.[1] ?? "";
+  const light = block(":root");
+  const dark = block("\\.dark");
+  const theme = block("@theme");
+  const token = (body: string, name: string) =>
+    body.match(new RegExp(`--${name}: ([^;]+);`))?.[1];
+  const oklch = (value = "") => {
+    const [l, c, h] = (value.match(/[\d.]+/g) ?? []).map(Number);
+    const a = c * Math.cos((h * Math.PI) / 180);
+    const b = c * Math.sin((h * Math.PI) / 180);
+    return { h, lab: [l, a, b] };
+  };
+  const toLinear = ([l, a, b]: number[]) => {
+    const x = (l + 0.3963377774 * a + 0.2158037573 * b) ** 3;
+    const y = (l - 0.1055613458 * a - 0.0638541728 * b) ** 3;
+    const z = (l - 0.0894841775 * a - 1.291485548 * b) ** 3;
+    return [
+      4.0767416621 * x - 3.3077115913 * y + 0.2309699292 * z,
+      -1.2684380046 * x + 2.6097574011 * y - 0.3413193965 * z,
+      -0.0041960863 * x - 0.7034186147 * y + 1.707614701 * z,
+    ];
+  };
+  const toLab = ([r, g, b]: number[]) => {
+    const x = Math.cbrt(0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b);
+    const y = Math.cbrt(0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * b);
+    const z = Math.cbrt(0.0883024619 * r + 0.2817188376 * g + 0.6299787005 * b);
+    return [
+      0.2104542553 * x + 0.793617785 * y - 0.0040720468 * z,
+      1.9779984951 * x - 2.428592205 * y + 0.4505937099 * z,
+      0.0259040371 * x + 0.7827717662 * y - 0.808675766 * z,
+    ];
+  };
+  const deuteranopia = (lab: number[]) => {
+    const [r, g, b] = toLinear(lab);
+    return toLab(
+      [
+        0.367322 * r + 0.860646 * g - 0.227968 * b,
+        0.280085 * r + 0.672501 * g + 0.047413 * b,
+        -0.01182 * r + 0.04294 * g + 0.968881 * b,
+      ].map((channel) => Math.max(0, channel)),
+    );
+  };
+  const distance = (a: number[], b: number[]) =>
+    Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
+
+  it("defines solid, tint, border and text tokens for every role in both themes", () => {
+    const missing = ["success", "warning", "destructive", "info", "neutral"]
+      .flatMap((role) => [
+        role,
+        `${role}-tint`,
+        `${role}-border`,
+        `${role}-text`,
+      ])
+      .filter(
+        (name) =>
+          !token(light, name) ||
+          !token(dark, name) ||
+          token(theme, `color-${name}`) !== `var(--${name})`,
+      );
+    expect(missing).toEqual([]);
+  });
+
+  it("sets no opacity on a status colour class", () => {
+    expect(
+      filesMatching(/(success|warning|destructive|info|neutral)(-[a-z]+)?\/\d/),
+    ).toEqual([]);
+  });
+
+  it("uses no raw palette colour class", () => {
+    expect(
+      filesMatching(
+        /(bg|text|border|ring|fill|stroke)-(red|orange|amber|yellow|lime|green|emerald|teal|cyan|sky|blue|indigo|violet|purple|pink|rose|slate|gray|zinc|stone)-\d{2,3}/,
+      ),
+    ).toEqual([]);
+  });
+
+  it.each([
+    ["light", light],
+    ["dark", dark],
+  ])("keeps destructive apart from primary in the %s theme", (_, body) => {
+    const primary = oklch(token(body, "primary"));
+    const destructive = oklch(token(body, "destructive"));
+    const hueGap = Math.abs(primary.h - destructive.h);
+    expect(
+      Math.min(hueGap, 360 - hueGap) >= 25 ||
+        distance(primary.lab, destructive.lab) >= 0.15,
+    ).toBe(true);
+  });
+
+  it("takes chart series from tokens that stay apart under deuteranopia", () => {
+    expect(filesMatching(/["'`]oklch\(/)).toEqual([]);
+
+    const series = [...light.matchAll(/--chart-series-\d: ([^;]+);/g)].map(
+      ([, value]) => oklch(value).lab,
+    );
+    expect(series).toHaveLength(8);
+    for (const [index, a] of series.entries()) {
+      for (const b of series.slice(index + 1)) {
+        expect(distance(a, b)).toBeGreaterThanOrEqual(0.1);
+        expect(
+          distance(deuteranopia(a), deuteranopia(b)),
+        ).toBeGreaterThanOrEqual(0.1);
+      }
+    }
+  });
+});

@@ -29,16 +29,30 @@ colors:
   muted-foreground: "oklch(0.45 0.02 260)"
   accent: "oklch(0.15 0.005 48 / 0.07)"
   accent-foreground: "oklch(0.207 0.004 48.53)"
-  # Status tones: danger, warning, ok. Neutral uses accent and foreground.
-  destructive: "oklch(0.51 0.2 25)"
+  # Status roles. Each has four tokens: solid, tint, border, text.
+  destructive: "oklch(0.51 0.2 10)"
   destructive-foreground: "oklch(1 0 0)"
-  destructive-tint: "oklch(0.6 0.2 25 / 0.18)"
+  destructive-tint: "oklch(0.6 0.2 10 / 0.16)"
+  destructive-border: "oklch(0.51 0.2 10 / 0.4)"
+  destructive-text: "oklch(0.51 0.2 10)"
   warning: "oklch(0.5 0.13 62)"
   warning-foreground: "oklch(1 0 0)"
   warning-tint: "oklch(0.75 0.15 70 / 0.26)"
+  warning-border: "oklch(0.5 0.13 62 / 0.5)"
+  warning-text: "oklch(0.5 0.13 62)"
   success: "oklch(0.42 0.12 160)"
   success-foreground: "oklch(1 0 0)"
   success-tint: "oklch(0.62 0.14 162 / 0.22)"
+  success-border: "oklch(0.42 0.12 160 / 0.4)"
+  success-text: "oklch(0.42 0.12 160)"
+  info: "oklch(0.47 0.13 255)"
+  info-tint: "oklch(0.6 0.13 255 / 0.16)"
+  info-border: "oklch(0.47 0.13 255 / 0.4)"
+  info-text: "oklch(0.47 0.13 255)"
+  neutral: "oklch(0.45 0.005 60)"
+  neutral-tint: "oklch(0.15 0.005 48 / 0.07)"
+  neutral-border: "oklch(0.15 0.005 48 / 0.25)"
+  neutral-text: "oklch(0.45 0.02 260)"
   # Lines & focus (alpha-tinted)
   border: "oklch(0.15 0.005 48 / 0.1)"
   input: "oklch(0.15 0.005 48 / 0.47)"
@@ -49,6 +63,14 @@ colors:
   chart-3: "oklch(0.907 0.145 94.75)"
   chart-4: "oklch(0.861 0 89.88)"
   chart-5: "oklch(0.207 0.004 48.53)"
+  chart-series-1: "oklch(0.7 0.16 240)"
+  chart-series-2: "oklch(0.82 0.16 90)"
+  chart-series-3: "oklch(0.5 0.16 270)"
+  chart-series-4: "oklch(0.82 0.13 315)"
+  chart-series-5: "oklch(0.58 0.1 210)"
+  chart-series-6: "oklch(0.74 0.13 15)"
+  chart-series-7: "oklch(0.5 0.1 135)"
+  chart-series-8: "oklch(0.62 0.13 75)"
   # Sidebar / navigation shell
   sidebar: "oklch(0.99 0.001 90)"
   sidebar-foreground: "oklch(0.207 0.004 48.53)"
@@ -275,7 +297,12 @@ exceptions. Roles map directly to shadcn/ui token names.
   only a blue (`info`) or green (`success`) icon, because colour only stands
   out when most rows have none. Amber (`warning`) is not a status colour:
   people read it as "caution, about to change", not as "late". It stays for
-  warnings outside badges. `info` is an icon colour only and has no tint.
+  warnings outside badges.
+- **Status tokens:** each role (`success`, `warning`, `destructive`, `info`,
+  `neutral`) has a solid, a `-tint`, a `-border` and a `-text` token in both
+  themes. Never put an opacity suffix on a status colour. `destructive` sits
+  26° of hue away from Ember, so an overdue mark never reads as the primary
+  button. `src/lib/ui-system.test.ts` checks all three rules.
 - **Border / Input (`oklch(... / 0.1)` and `/ 0.47`):** Lines are alpha-tinted
   ink, never solid gray, so they stay quiet on any surface. In dark mode they
   become alpha-tinted white (`input` is `/ 0.38`). `input` reaches 3:1 against
@@ -283,7 +310,9 @@ exceptions. Roles map directly to shadcn/ui token names.
 - **Charts:** `chart-1` is the brand Ember; `chart-2`–`chart-5` add a muted blue,
   warm yellow, light gray, and ink for categorical series. A series whose fill
   is under 3:1 against the card (the balance chart's Pending) gets a
-  `muted-foreground` outline on its bar and legend mark.
+  `muted-foreground` outline on its bar and legend mark. A chart with one
+  series per deliverable takes `chart-series-1` to `chart-series-8`. They step
+  in lightness as well as hue, so they stay apart under deuteranopia.
 
 Dark theme keeps identical hue roles at inverted lightness: background
 `oklch(0.155 0.003 60)`, sidebar `0.165`, cards `0.185`, popovers `0.22`,
@@ -410,7 +439,7 @@ All components are shadcn/ui (`radix-vega` style, `neutral` base), built with th
   view. Row verbs are small, outlined and never coloured.
 - **Inputs:** 36px tall, `rounded-md`, transparent (`dark:bg-input/11`),
   `shadow-xs`, hairline `border-input`. Focus shows `border-ring` +
-  `ring-ring/50 ring-2`; invalid shows `ring-destructive/20 ring-[3px]`. Support
+  `ring-ring/50 ring-2`; invalid shows `ring-destructive-tint ring-[3px]`. Support
   `startAdornment`/`endAdornment` via an input-group wrapper with divider
   borders.
 - **Cards:** `bg-card`, `rounded-xl` (12px), 24px padding, a hairline border
@@ -452,9 +481,9 @@ All components are shadcn/ui (`radix-vega` style, `neutral` base), built with th
 
 **Recurring patterns:** focus rings are always `ring-ring/50` at `ring-[3px]`
 (buttons/badges) or `ring-2` (inputs); invalid state is
-`aria-invalid:ring-destructive/20 dark:.../40`; status pill backgrounds use the
-`-tint` tokens, and other color is modulated with opacity suffixes
-(`/10 /15 /20 /30 /50 /80`) instead of new tokens; transitions run
+`aria-invalid:ring-destructive-tint`; status colours use their `-tint` and
+`-border` tokens, and neutral colour is modulated with opacity suffixes
+(`/10 /15 /20 /30 /50 /80`); transitions run
 100–150ms on `color`/`box-shadow`.
 
 ## Table Cells & Display Primitives

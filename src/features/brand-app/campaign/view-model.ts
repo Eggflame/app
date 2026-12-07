@@ -16,14 +16,14 @@ import {
 import type { BrandCampaignDetailData, BrandCampaignListItem } from "./db";
 
 export const DELIVERABLE_PALETTE = [
-  "oklch(0.70 0.14 235)",
-  "oklch(0.72 0.13 185)",
-  "oklch(0.70 0.14 295)",
-  "oklch(0.79 0.12 88)",
-  "oklch(0.72 0.14 345)",
-  "oklch(0.68 0.13 275)",
-  "oklch(0.76 0.13 125)",
-  "oklch(0.74 0.11 210)",
+  "var(--chart-series-1)",
+  "var(--chart-series-2)",
+  "var(--chart-series-3)",
+  "var(--chart-series-4)",
+  "var(--chart-series-5)",
+  "var(--chart-series-6)",
+  "var(--chart-series-7)",
+  "var(--chart-series-8)",
 ] as const;
 
 export const CHANNEL_LABELS: Record<ChannelPlatform, string> = {

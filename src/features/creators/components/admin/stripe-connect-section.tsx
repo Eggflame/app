@@ -118,7 +118,7 @@ function Stage({
         className={cn(
           "flex size-4 shrink-0 items-center justify-center rounded-full border",
           complete
-            ? "border-success bg-success/10 text-success"
+            ? "border-success bg-success-tint text-success"
             : "border-border bg-transparent",
         )}
       >

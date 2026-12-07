@@ -1,5 +1,5 @@
 import { cva } from "class-variance-authority";
 
 export const inlineSuggestionVariants = cva(
-  "in-data-[inline-suggestion=insert]:bg-emerald-100! in-data-[inline-suggestion=remove]:bg-red-100! in-data-[inline-suggestion=insert]:text-emerald-700! in-data-[inline-suggestion=remove]:text-red-700! data-[inline-suggestion=insert]:bg-emerald-100! data-[inline-suggestion=remove]:bg-red-100! data-[inline-suggestion=insert]:text-emerald-700! data-[inline-suggestion=remove]:text-red-700!",
+  "in-data-[inline-suggestion=insert]:bg-success-tint! in-data-[inline-suggestion=remove]:bg-destructive-tint! in-data-[inline-suggestion=insert]:text-success-text! in-data-[inline-suggestion=remove]:text-destructive-text! data-[inline-suggestion=insert]:bg-success-tint! data-[inline-suggestion=remove]:bg-destructive-tint! data-[inline-suggestion=insert]:text-success-text! data-[inline-suggestion=remove]:text-destructive-text!",
 );

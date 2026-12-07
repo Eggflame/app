@@ -67,7 +67,7 @@ export function MemberActions({
       <AlertDialog open={removeOpen} onOpenChange={setRemoveOpen}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogMedia className="bg-destructive/10 text-destructive">
+            <AlertDialogMedia className="bg-destructive-tint text-destructive">
               <Trash2 />
             </AlertDialogMedia>
             <AlertDialogTitle>Remove member?</AlertDialogTitle>
@@ -169,7 +169,7 @@ export function InvitationActions({
                   variant="ghost"
                   size="icon-sm"
                   aria-label="Cancel invitation"
-                  className="text-muted-foreground hover:text-destructive hover:bg-destructive/10"
+                  className="text-muted-foreground hover:text-destructive hover:bg-destructive-tint"
                   disabled={disabled}
                 >
                   <Trash2 />
@@ -180,7 +180,7 @@ export function InvitationActions({
           </Tooltip>
           <AlertDialogContent>
             <AlertDialogHeader>
-              <AlertDialogMedia className="bg-destructive/10 text-destructive">
+              <AlertDialogMedia className="bg-destructive-tint text-destructive">
                 <Trash2 />
               </AlertDialogMedia>
               <AlertDialogTitle>Cancel invitation?</AlertDialogTitle>

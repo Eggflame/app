@@ -226,7 +226,7 @@ export function DeliverableDetail({
     ) : next.cta === "retry" ? (
       <Button
         variant="outline"
-        className="w-full border-destructive/40 text-destructive hover:bg-destructive/10 hover:text-destructive"
+        className="w-full border-destructive-border text-destructive hover:bg-destructive-tint hover:text-destructive"
         disabled={retry.isPending}
         onClick={() => {
           if (row.payout) retry.execute({ payoutId: row.payout.id });

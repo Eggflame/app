@@ -53,7 +53,7 @@ export function AdminDeleteOrgCell({
       <AlertDialog open={deleteOpen} onOpenChange={setDeleteOpen}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogMedia className="bg-destructive/10 text-destructive">
+            <AlertDialogMedia className="bg-destructive-tint text-destructive">
               <AlertTriangle />
             </AlertDialogMedia>
             <AlertDialogTitle>Delete this {type}?</AlertDialogTitle>

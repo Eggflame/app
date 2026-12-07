@@ -1,7 +1,7 @@
 import { cva } from "class-variance-authority";
 
 export const badgeVariants = cva(
-  "h-[22px] gap-1.5 rounded-full border border-transparent px-[9px] text-xs font-semibold transition-all has-data-[icon=inline-end]:pr-1.5 has-data-[icon=inline-start]:pl-1.5 [&>svg]:size-3! inline-flex items-center justify-center w-fit whitespace-nowrap shrink-0 [&>svg]:pointer-events-none focus-visible:border-ring focus-visible:ring-ring/50 focus-visible:ring-[3px] aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 aria-invalid:border-destructive overflow-hidden group/badge",
+  "h-[22px] gap-1.5 rounded-full border border-transparent px-[9px] text-xs font-semibold transition-all has-data-[icon=inline-end]:pr-1.5 has-data-[icon=inline-start]:pl-1.5 [&>svg]:size-3! inline-flex items-center justify-center w-fit whitespace-nowrap shrink-0 [&>svg]:pointer-events-none focus-visible:border-ring focus-visible:ring-ring/50 focus-visible:ring-[3px] aria-invalid:ring-destructive-tint aria-invalid:border-destructive overflow-hidden group/badge",
   {
     variants: {
       variant: {
@@ -17,10 +17,10 @@ export const badgeVariants = cva(
         destructive:
           "border-destructive text-destructive [a]:hover:bg-destructive [a]:hover:text-destructive-foreground",
         "not-started":
-          "border-dashed border-foreground/30 bg-transparent text-muted-foreground",
-        running: "border-foreground/25 bg-transparent text-foreground",
+          "border-dashed border-neutral-border bg-transparent text-neutral-text",
+        running: "border-neutral-border bg-transparent text-foreground",
         done: "bg-transparent text-foreground",
-        stopped: "bg-foreground/10 text-muted-foreground",
+        stopped: "bg-neutral-tint text-neutral-text",
         late: "bg-destructive-tint text-destructive",
         failed: "bg-destructive-tint text-destructive",
         yours: "bg-foreground text-background",
