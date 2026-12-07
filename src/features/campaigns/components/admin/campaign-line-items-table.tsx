@@ -406,8 +406,8 @@ export function CampaignLineItemsTableEditable<T extends FieldValues>(
         <colgroup>
           <col className="w-[36%]" />
           <col />
-          <col className="w-[216px]" />
-          <col className="w-11" />
+          <col className="w-40 sm:w-[216px]" />
+          <col className="w-10 sm:w-11" />
         </colgroup>
         <thead className="border-b text-[11px] font-semibold tracking-[0.18em] text-muted-foreground">
           <tr>
