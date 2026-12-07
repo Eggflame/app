@@ -112,7 +112,7 @@ export function CampaignRowMenu({
           <Button
             variant="ghost"
             size="icon-sm"
-            aria-label="Open menu"
+            aria-label={`Actions for ${campaignName}`}
             className="text-muted-foreground"
             disabled={isPending}
           >

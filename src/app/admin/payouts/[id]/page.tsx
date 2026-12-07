@@ -1,5 +1,7 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { cache } from "react";
 import { EntityHeader } from "@/components/shared/admin/shared/entity-header";
 import { BreadcrumbOverride } from "@/components/shared/navigation/breadcrumb-context";
 import { PLACEHOLDER_GLYPH } from "@/components/shared/placeholder";
@@ -13,12 +15,29 @@ import { getPayoutById } from "@/features/payouts/db";
 import { payoutDisplayStatus } from "@/features/payouts/display-status";
 import {
   canReleaseBeforeInvoicePaid,
-  releasablePayoutGate,
+  releaseBlockers,
 } from "@/features/payouts/eligibility";
 import { requireAdmin } from "@/lib/auth-helpers";
 import { formatCurrency, formatDate } from "@/lib/format";
 import { convertCents } from "@/lib/fx";
 import { getLocale } from "@/lib/locale";
+
+const loadPayout = cache(getPayoutById);
+
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ id: string }>;
+}): Promise<Metadata> {
+  await requireAdmin();
+  const { id } = await params;
+  const payout = await loadPayout(id);
+  if (!payout) return { title: "Payouts" };
+  const creatorName = payout.lineItem?.creator?.organization.name;
+  return {
+    title: `${creatorName ? `${creatorName}, ` : ""}${payout.campaign.name} · Payouts`,
+  };
+}
 
 export default async function AdminPayoutDetailPage({
   params,
@@ -28,7 +47,7 @@ export default async function AdminPayoutDetailPage({
   await requireAdmin();
 
   const { id } = await params;
-  const [payout, locale] = await Promise.all([getPayoutById(id), getLocale()]);
+  const [payout, locale] = await Promise.all([loadPayout(id), getLocale()]);
   if (!payout) notFound();
 
   const invoice = payout.campaign.invoices[0] ?? null;
@@ -38,7 +57,6 @@ export default async function AdminPayoutDetailPage({
   const lineItemAmount = payout.lineItem?.amount ?? 0;
   const currency = payout.currency || payout.campaign.currency || "EUR";
   const released = !!payout.stripeTransferId;
-  const invoicePaid = invoice?.stripeInvoiceStatus === "paid";
   const status = payoutDisplayStatus({
     stripeTransferId: payout.stripeTransferId,
     invoiceStatus: invoice?.stripeInvoiceStatus,
@@ -73,12 +91,9 @@ export default async function AdminPayoutDetailPage({
     deliverable: payout.lineItem?.deliverable ?? null,
     lineItem: { amount: lineItemAmount },
   };
-  const gate = locked
-    ? ({
-        eligible: false,
-        reason: lockedReleaseMessage(payout.campaign),
-      } as const)
-    : releasablePayoutGate(gateInput);
+  const blockers = locked
+    ? [lockedReleaseMessage(payout.campaign)]
+    : releaseBlockers(gateInput);
   const releasableBeforePaid =
     !locked && canReleaseBeforeInvoicePaid({ ...gateInput, currency });
 
@@ -114,11 +129,10 @@ export default async function AdminPayoutDetailPage({
 
       {!released && (
         <PayoutReleaseFooter
-          gate={gate}
+          blockers={blockers}
           payoutId={payout.id}
           creatorName={creatorName}
           amountFormatted={formatCurrency(lineItemAmount, currency)}
-          invoicePaid={invoicePaid}
           releasableBeforePaid={releasableBeforePaid}
         />
       )}

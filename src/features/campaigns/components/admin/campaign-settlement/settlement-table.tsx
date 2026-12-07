@@ -24,7 +24,7 @@ export function selectColumn({
 }: {
   gate: (row: SettlementRow) => SelectionGate;
   allLabel: string;
-  rowLabel: string;
+  rowLabel: (row: SettlementRow) => string;
 }): ColumnDef<SettlementRow> {
   return {
     id: "select",
@@ -59,7 +59,7 @@ export function selectColumn({
           checked={row.getIsSelected()}
           disabled={!result.eligible}
           onCheckedChange={(value) => row.toggleSelected(value === true)}
-          aria-label={rowLabel}
+          aria-label={rowLabel(row.original)}
         />
       );
       if (result.eligible) return checkbox;

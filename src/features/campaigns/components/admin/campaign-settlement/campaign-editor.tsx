@@ -21,7 +21,7 @@ import {
 import { SectionLabel } from "./section-label";
 
 export const EDITOR_CONTAINER_CLASS =
-  "border-input/50 bg-transparent hover:border-input hover:bg-muted/40 dark:hover:bg-input/30";
+  "border-input bg-transparent hover:bg-muted/40 dark:hover:bg-input/11";
 
 const EditorContext = createContext<{
   control: Control<CampaignEditorValues>;
@@ -146,6 +146,7 @@ export function CampaignBriefField() {
           name="brief"
           render={({ field }) => (
             <RichTextEditor
+              label="Brief"
               key={`brief-${resetKey}`}
               defaultMarkdown={field.value}
               onMarkdownChange={field.onChange}
@@ -210,6 +211,7 @@ export function CampaignNotesField() {
           name="internalNotes"
           render={({ field }) => (
             <RichTextEditor
+              label="Internal notes"
               key={`notes-${resetKey}`}
               defaultMarkdown={field.value}
               onMarkdownChange={field.onChange}

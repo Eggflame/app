@@ -57,6 +57,8 @@ export function InviteMemberDialog({
   children,
 }: InviteMemberDialogProps) {
   const [open, setOpen] = useState(false);
+  const audience =
+    userRole === "admin" ? "the Eggflame team" : "this organization";
 
   const form = useForm<FormValues>({
     resolver: zodResolver(inviteMemberSchema),
@@ -97,8 +99,8 @@ export function InviteMemberDialog({
         <DialogHeader>
           <DialogTitle>Invite a member</DialogTitle>
           <DialogDescription>
-            Add someone to this organization. They&rsquo;ll receive a sign-in
-            link by email.
+            Add someone to {audience}. They&rsquo;ll receive a sign-in link by
+            email.
           </DialogDescription>
         </DialogHeader>
         <form
@@ -173,8 +175,7 @@ export function InviteMemberDialog({
                       Send sign-in invitation email
                     </div>
                     <p className="text-xs text-muted-foreground">
-                      They&rsquo;ll get a magic link to access this
-                      organization.
+                      They&rsquo;ll get a magic link to access {audience}.
                     </p>
                   </div>
                 </label>

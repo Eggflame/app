@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { Heading } from "@/components/shared/navigation/heading";
 import { CampaignsDataTable as DataTable } from "@/features/campaigns/components/admin/data-table";
 import {
@@ -6,6 +7,8 @@ import {
 } from "@/features/campaigns/db";
 import { deriveWaitingOn } from "@/features/campaigns/waiting-on";
 import { requireAdmin } from "@/lib/auth-helpers";
+
+export const metadata: Metadata = { title: "Campaigns" };
 
 export default async function CampaignsPage() {
   await requireAdmin();

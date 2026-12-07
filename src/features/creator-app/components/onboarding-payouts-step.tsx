@@ -29,7 +29,7 @@ export function OnboardingPayoutsStep({ onBack }: { onBack: () => void }) {
             </li>
           ))}
         </ul>
-        <p className="text-xs text-muted-foreground/70">
+        <p className="text-xs text-muted-foreground">
           Stripe verifies your identity and bank account. Eggflame never sees
           your bank login. If the Stripe page times out, come back here and
           click again.

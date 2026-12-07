@@ -12,7 +12,7 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from "@/components/ui/popover";
-import { SidebarMenuButton } from "@/components/ui/sidebar";
+import { SidebarMenuButton, useSidebar } from "@/components/ui/sidebar";
 import {
   adminMarkAllNotificationsReadAction,
   adminMarkNotificationReadAction,
@@ -30,6 +30,7 @@ type Props = {
 export function NotificationBellPopover({ items, unreadCount }: Props) {
   const [open, setOpen] = useState(false);
   const router = useRouter();
+  const { isMobile } = useSidebar();
 
   const markOne = useAction(adminMarkNotificationReadAction);
   const markAll = useAction(adminMarkAllNotificationsReadAction);
@@ -76,7 +77,12 @@ export function NotificationBellPopover({ items, unreadCount }: Props) {
           )}
         </SidebarMenuButton>
       </PopoverTrigger>
-      <PopoverContent side="right" align="start" className="w-96 p-0">
+      <PopoverContent
+        side={isMobile ? "bottom" : "right"}
+        align="start"
+        collisionPadding={8}
+        className="max-h-(--radix-popover-content-available-height) w-96 max-w-[calc(100vw-1rem)] p-0"
+      >
         <div className="flex items-center justify-between border-b px-3 py-2">
           <div className="text-sm font-medium">Notifications</div>
           <Button
@@ -89,7 +95,7 @@ export function NotificationBellPopover({ items, unreadCount }: Props) {
             Mark all read
           </Button>
         </div>
-        <div className="max-h-96 overflow-y-auto">
+        <div className="max-h-96 min-h-0 flex-1 overflow-y-auto">
           {items.length === 0 ? (
             <div className="px-3 py-8 text-center text-sm text-muted-foreground">
               You're all caught up.

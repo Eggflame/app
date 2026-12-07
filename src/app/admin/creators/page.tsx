@@ -1,9 +1,12 @@
+import type { Metadata } from "next";
 import { Heading } from "@/components/shared/navigation/heading";
 import { deriveDeleteBlocker } from "@/features/admins/db";
 import { CreatorsDataTable } from "@/features/creators/components/admin/creators-data-table";
 import { getCreatorsForAdminTable } from "@/features/creators/db";
 import { deriveCreatorStage } from "@/features/creators/stage";
 import { requireAdmin } from "@/lib/auth-helpers";
+
+export const metadata: Metadata = { title: "Creators" };
 
 const PLATFORM_ORDER: Record<string, number> = {
   youtube: 0,

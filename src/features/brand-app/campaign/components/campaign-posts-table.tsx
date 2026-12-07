@@ -277,12 +277,12 @@ export function CampaignPostsTable({
                           />
                         </a>
                       ) : (
-                        <Placeholder tone="faint" />
+                        <Placeholder tone="muted" />
                       )}
                     </TableCell>
                     <TableCell className="pr-1 text-right max-lg:pl-1.5">
                       {post.clicks === null && post.status !== "published" ? (
-                        <Placeholder tone="faint" />
+                        <Placeholder tone="muted" />
                       ) : post.clicks === null ? (
                         <span className="text-xs text-muted-foreground lg:text-sm">
                           Not tracked
@@ -360,7 +360,7 @@ export function CampaignPostsTable({
                                 Not tracked
                               </p>
                             ) : (
-                              <Placeholder tone="faint" />
+                              <Placeholder tone="muted" />
                             )}
                           </div>
                         </div>
