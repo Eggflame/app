@@ -14,11 +14,15 @@ describe("canApprove", () => {
 
 describe("canUnapprove", () => {
   it("allows while no payout transfer exists", () => {
-    expect(canUnapprove({ payoutTransferId: null })).toBe(true);
+    expect(
+      canUnapprove({ payoutTransferId: null, transferAttempted: false }),
+    ).toBe(true);
   });
 
   it("freezes once a payout transfer has fired", () => {
-    expect(canUnapprove({ payoutTransferId: "tr_123" })).toBe(false);
+    expect(
+      canUnapprove({ payoutTransferId: "tr_123", transferAttempted: true }),
+    ).toBe(false);
   });
 });
 

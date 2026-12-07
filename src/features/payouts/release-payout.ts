@@ -4,6 +4,7 @@ import {
   lockedReleaseMessage,
 } from "@/features/campaigns/lock";
 import { getCreatorStripeAccount } from "@/features/creators/stripe-account";
+import { claimDeliverableForRelease } from "@/features/deliverables/db";
 import { getLatestInvoiceForCampaign } from "@/features/invoices/db";
 import { emitAdminEvent } from "@/features/notifications/admin";
 import {
@@ -235,6 +236,14 @@ function invoiceAdjusted(payoutId: string): ReleasePayoutResult {
   };
 }
 
+function deliverableNotApproved(payoutId: string) {
+  return {
+    kind: "deferred" as const,
+    payoutId,
+    reason: "Deliverable must be approved before this payout can be released",
+  };
+}
+
 function checkPreconditions(loaded: Loaded): Eligible | ReleasePayoutResult {
   const { payout } = loaded;
   if (!payout.lineItem) {
@@ -245,11 +254,7 @@ function checkPreconditions(loaded: Loaded): Eligible | ReleasePayoutResult {
     };
   }
   if (payout.lineItem.deliverable?.status !== "approved") {
-    return {
-      kind: "deferred",
-      payoutId: payout.id,
-      reason: "Deliverable must be approved before this payout can be released",
-    };
+    return deliverableNotApproved(payout.id);
   }
   if (!payout.lineItem.creator?.stripeAccountId) {
     return {
@@ -441,6 +446,9 @@ async function executeTransfer(
   const stripeAccountId = creator.stripeAccountId;
   const refusals = payout.transferRefusals ?? 0;
 
+  if (!(await claimDeliverableForRelease(payout.lineItem.id))) {
+    return deliverableNotApproved(payout.id);
+  }
   await recordPayoutTransferAttempt(payout.id);
 
   let transfer: Awaited<ReturnType<typeof createStripeTransfer>>;

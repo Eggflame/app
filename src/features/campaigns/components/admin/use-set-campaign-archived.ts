@@ -3,6 +3,7 @@
 import { useTransition } from "react";
 import { toast } from "sonner";
 import { adminSetCampaignArchivedAction } from "@/features/campaigns/actions";
+import { archivedToast } from "./undo-toasts";
 
 export function useSetCampaignArchived(campaignId: string) {
   const [isPending, startTransition] = useTransition();
@@ -17,7 +18,11 @@ export function useSetCampaignArchived(campaignId: string) {
         toast.error(result?.serverError ?? "Failed to update campaign");
         return;
       }
-      toast.success(archived ? "Campaign archived" : "Campaign unarchived");
+      if (result.data.archivedAt) {
+        archivedToast(campaignId, result.data.archivedAt);
+        return;
+      }
+      toast.success("Campaign unarchived");
     });
   }
 

@@ -122,7 +122,12 @@ class App {
     if (this.locked) return false;
     if (!this.approved[line]) return false;
     const payout = this.payouts.find((candidate) => candidate.line === line);
-    if (!canUnapprove({ payoutTransferId: payout?.transferId ?? null })) {
+    if (
+      !canUnapprove({
+        payoutTransferId: payout?.transferId ?? null,
+        transferAttempted: payout?.attempted ?? false,
+      })
+    ) {
       return false;
     }
     this.approved[line] = false;
@@ -623,8 +628,10 @@ function commandsFor(lineCount: number): fc.Arbitrary<Command>[] {
       "unapprove",
       line,
       (spec, app, i) => {
+        const attempted = app.payouts.some((p) => p.line === i && p.attempted);
         const applied = app.unapprove(i);
-        const expected = !locked(spec) && spec.approved[i] && !spec.released[i];
+        const expected =
+          !locked(spec) && spec.approved[i] && !spec.released[i] && !attempted;
         expect(applied).toBe(expected);
         if (expected) spec.approved[i] = false;
       },
