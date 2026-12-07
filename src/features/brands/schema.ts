@@ -34,7 +34,7 @@ const billingFieldsShape = {
   taxIdType: z.string().optional(),
 };
 
-function refuseUnsupportedTaxId(
+export function refuseUnsupportedTaxId(
   val: { billingAddress: { country: string }; taxId?: string },
   ctx: z.RefinementCtx,
 ) {

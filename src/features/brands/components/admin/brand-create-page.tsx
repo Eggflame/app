@@ -6,6 +6,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useAction } from "next-safe-action/hooks";
 import * as React from "react";
+import { useEffect } from "react";
 import { Controller, useForm } from "react-hook-form";
 import { toast } from "sonner";
 import { RichTextEditor } from "@/components/rich-text/rich-text-editor";
@@ -82,6 +83,10 @@ export function BrandCreatePage() {
     defaultValues: emptyDefaults(),
     mode: "onBlur",
   });
+  const countryValue = form.watch("billingAddress.country");
+  useEffect(() => {
+    if (countryValue && form.getValues("taxId")) form.trigger("taxId");
+  }, [countryValue, form]);
 
   const hasSubmittedRef = React.useRef(false);
 
