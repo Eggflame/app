@@ -404,8 +404,8 @@ export function CampaignLineItemsTableEditable<T extends FieldValues>(
   }
 
   return (
-    <div className="rounded-lg border">
-      <table className="w-full table-fixed border-collapse text-sm">
+    <div className="relative overflow-x-auto rounded-lg border">
+      <table className="w-full min-w-[600px] table-fixed border-collapse text-sm">
         <colgroup>
           <col className="w-[36%]" />
           <col />
