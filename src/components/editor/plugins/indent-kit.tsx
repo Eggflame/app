@@ -20,7 +20,7 @@ export const IndentKit = [
     options: {
       offset: 24,
     },
-  }).overrideEditor(({ editor, tf: { apply, escape, tab } }) => ({
+  }).overrideEditor(({ editor, tf: { apply, escape: onEscape, tab } }) => ({
     transforms: {
       apply(operation) {
         escaped.delete(editor);
@@ -28,7 +28,7 @@ export const IndentKit = [
       },
       escape() {
         escaped.add(editor);
-        return escape();
+        return onEscape();
       },
       tab(options) {
         if (escaped.delete(editor)) return false;
