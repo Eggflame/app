@@ -30,6 +30,16 @@ describe("adminUpdateOrganizationAction", () => {
     expect(db.organization.findUnique).not.toHaveBeenCalled();
   });
 
+  it("rejects a name longer than 120 characters at the schema boundary", async () => {
+    const result = await adminUpdateOrganizationAction({
+      id: "org_1",
+      name: "a".repeat(121),
+    });
+
+    expect(result).toHaveProperty("validationErrors");
+    expect(db.organization.update).not.toHaveBeenCalled();
+  });
+
   it("rejects an unknown organization", async () => {
     resolve(db.organization.findUnique, null);
 

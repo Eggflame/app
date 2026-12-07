@@ -14,6 +14,7 @@ import { updateUserSchema } from "@/features/auth/schema";
 import { auth } from "@/lib/auth";
 import { hasPassword } from "@/lib/auth-helpers";
 import { logger } from "@/lib/logger";
+import { clampName } from "@/lib/name-length";
 import { ActionError, adminActionClient } from "@/lib/safe-action";
 
 export const adminUpdateUserAction = adminActionClient
@@ -48,8 +49,8 @@ export const adminUpdateUserAction = adminActionClient
     });
     await renameOwnedOrganizations({
       userId,
-      fromName: user.email,
-      toName: email,
+      fromName: clampName(user.email),
+      toName: clampName(email),
     });
 
     if (!(await hasPassword(userId))) {

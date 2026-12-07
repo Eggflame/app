@@ -21,6 +21,7 @@ import { SectionShell } from "@/components/shared/admin/shared/section-shell";
 import { ConfirmDialog } from "@/components/shared/confirm-dialog";
 import { DatePicker } from "@/components/shared/date-picker";
 import { FormShell } from "@/components/shared/form-shell";
+import { NameInput } from "@/components/shared/name-input";
 import { Button } from "@/components/ui/button";
 import {
   Field,
@@ -271,7 +272,7 @@ export function EditCampaignForm({
                 render={({ field, fieldState }) => (
                   <Field data-invalid={fieldState.invalid}>
                     <FieldLabel htmlFor="name">Campaign name</FieldLabel>
-                    <Input id="name" {...field} />
+                    <NameInput id="name" {...field} />
                     <FieldError errors={[fieldState.error]} />
                   </Field>
                 )}

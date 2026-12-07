@@ -10,6 +10,7 @@ import { z } from "zod";
 import { SectionShell } from "@/components/shared/admin/shared/section-shell";
 import { BillingAddressFields } from "@/components/shared/billing-address-fields";
 import { FormShell } from "@/components/shared/form-shell";
+import { NameInput } from "@/components/shared/name-input";
 import { CurrencyCombobox } from "@/components/ui/currency-combobox";
 import {
   Field,
@@ -28,11 +29,15 @@ import { adminSaveBillingInfoAction } from "@/features/brands/actions";
 import { isEuTaxCountry } from "@/features/brands/eu-tax";
 import { refuseUnsupportedTaxId } from "@/features/brands/schema";
 import { useEditFormShell } from "@/hooks/use-edit-form-shell";
+import { NAME_MAX_LENGTH, NAME_TOO_LONG_MESSAGE } from "@/lib/name-length";
 import { cn } from "@/lib/utils";
 
 const schema = z
   .object({
-    name: z.string().min(2, "Name must be at least 2 characters"),
+    name: z
+      .string()
+      .min(2, "Name must be at least 2 characters")
+      .max(NAME_MAX_LENGTH, NAME_TOO_LONG_MESSAGE),
     internalNotes: z.string(),
     billingEmail: z.email("Invalid email address"),
     line1: z.string().min(1, "Address line 1 is required"),
@@ -197,7 +202,7 @@ export function BrandOverviewForm({
                   <FieldLabel htmlFor="name" required>
                     Name
                   </FieldLabel>
-                  <Input {...field} id="name" placeholder="Brand name" />
+                  <NameInput {...field} id="name" placeholder="Brand name" />
                   <FieldError errors={[fieldState.error]} />
                 </Field>
               )}
