@@ -1,3 +1,4 @@
+import { deriveBrandVatTreatment } from "@/features/brands/vat-treatment";
 import {
   deriveVatTreatment,
   type VatTreatment,
@@ -66,6 +67,7 @@ export function campaignInvoiceTotals({
 }
 
 export function invoiceTotalLimitMessage(campaign: {
+  brand: Parameters<typeof deriveBrandVatTreatment>[0];
   lineItems: Parameters<typeof invoiceLineFromLineItem>[0][];
   platformFeeAmount: number;
 }): string | null {
@@ -73,7 +75,8 @@ export function invoiceTotalLimitMessage(campaign: {
     lines: campaign.lineItems.map(invoiceLineFromLineItem),
     platformFeeAmount: campaign.platformFeeAmount,
   });
-  return total > MAX_AMOUNT_CENTS
+  const charged = grossCents(total, deriveBrandVatTreatment(campaign.brand));
+  return charged > MAX_AMOUNT_CENTS
     ? `Invoice total can be at most ${toMajor(MAX_AMOUNT_CENTS).toLocaleString("en-US")}`
     : null;
 }
