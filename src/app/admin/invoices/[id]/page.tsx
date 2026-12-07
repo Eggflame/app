@@ -30,7 +30,7 @@ export async function generateMetadata({
   const invoice = await loadInvoice(id);
   if (!invoice) return { title: "Invoices" };
   return {
-    title: `${invoice.brand.organization.name}, ${invoice.campaign.name} · Invoices`,
+    title: `${invoice.campaign.name}, ${invoice.brand.organization.name} · Invoices`,
   };
 }
 

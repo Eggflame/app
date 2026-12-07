@@ -375,8 +375,14 @@ test.describe("brand VAT", () => {
         .locator("[aria-current=page]"),
     ).toHaveText(campaign.name);
     await expect(
+      page.getByRole("heading", { level: 1 }).getByRole("link"),
+    ).toHaveAttribute("href", `/admin/campaigns/${campaign.campaignId}`);
+    await expect(
       page.getByRole("main").getByRole("link", { name: brand.name }),
-    ).toBeVisible();
+    ).toHaveAttribute("href", `/admin/brands/${brand.organizationId}`);
+    await expect(page).toHaveTitle(
+      `${campaign.name}, ${brand.name} · Invoices | Eggflame`,
+    );
   });
 
   test("an invoice page with no synced amount shows a placeholder, not a zero", async ({
