@@ -1,6 +1,10 @@
+import { existsSync } from "node:fs";
+import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { CORE_SPECS, isGuard, scopeOf, specsFor } from "./affected";
 import { onlySpecs } from "./shards";
+
+const PLAIN = "export const Bell = () => <span>Notifications</span>;";
 
 describe("scopeOf", () => {
   it.each([
@@ -16,34 +20,65 @@ describe("scopeOf", () => {
     ["a workflow", [".github/workflows/devserver.yaml"]],
     ["the e2e setup", ["tests/setup/sandbox.ts"]],
     ["a root layout", ["src/app/admin/layout.tsx"]],
+    ["a page, which checks auth", ["src/app/admin/campaigns/page.tsx"]],
     [
       "one isolated file next to a money file",
-      ["src/app/admin/campaigns/page.tsx", "src/features/payouts/stripe.ts"],
+      [
+        "src/features/campaigns/components/a.tsx",
+        "src/features/payouts/stripe.ts",
+      ],
     ],
   ])("runs everything for %s", (_name, files) => {
-    expect(scopeOf(files)).toEqual({ full: true });
+    expect(scopeOf(files, () => PLAIN)).toEqual({ full: true });
+  });
+
+  it.each([
+    ["toCents(amount)"],
+    ["await stripe.payouts.create()"],
+    ["const brand = await requireBrand()"],
+    ["<PayoutButton />"],
+    ["campaign settlement"],
+  ])("runs everything for a component that names %s", (source) => {
+    expect(
+      scopeOf(["src/features/campaigns/components/a.tsx"], () => source),
+    ).toEqual({ full: true });
+  });
+
+  it("runs everything for a deleted component", () => {
+    expect(
+      scopeOf(["src/features/campaigns/components/a.tsx"], () => undefined),
+    ).toEqual({ full: true });
   });
 
   it("narrows UI areas and keeps changed tests", () => {
     expect(
-      scopeOf([
-        "src/app/admin/campaigns/[id]/page.tsx",
-        "src/features/notifications/components/bell.tsx",
-        "src/features/campaigns/components/admin/table.test.tsx",
-        "tests/e2e/campaigns.spec.ts",
-        "docs/roadmap.md",
-      ]),
+      scopeOf(
+        [
+          "src/features/campaigns/components/admin/list.tsx",
+          "src/features/notifications/components/bell.tsx",
+          "src/features/campaigns/components/admin/table.test.tsx",
+          "tests/e2e/campaigns.spec.ts",
+          "docs/roadmap.md",
+        ],
+        () => PLAIN,
+      ),
     ).toEqual({
       full: false,
       areas: ["campaigns", "notifications"],
       specs: ["tests/e2e/campaigns.spec.ts"],
       units: [
-        "src/app/admin/campaigns/[id]/page.tsx",
+        "src/features/campaigns/components/admin/list.tsx",
         "src/features/notifications/components/bell.tsx",
         "src/features/campaigns/components/admin/table.test.tsx",
       ],
     });
   });
+});
+
+it.each(CORE_SPECS)("core spec %s exists", (spec) => {
+  expect(existsSync(path.resolve(import.meta.dirname, "../..", spec))).toBe(
+    true,
+  );
 });
 
 describe("specsFor", () => {

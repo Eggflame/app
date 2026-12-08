@@ -13,7 +13,7 @@ import path from "node:path";
 
 const ROOT = path.resolve(__dirname, "../..");
 
-/** UI areas without money or auth logic. Every other source path runs the full suite. */
+/** Feature areas whose components may narrow. Every other source path runs the full suite. */
 const AREAS = [
   "brand-app",
   "brands",
@@ -43,11 +43,13 @@ const IGNORED = /^(docs\/|\.vscode\/)|\.md$/;
 const SCANS_FILES =
   /readFileSync|readdirSync|globSync|readdir\(|glob\(|execFileSync/;
 
-const areaOf = (file: string): string | undefined => {
-  const match =
-    /^src\/app\/(?:admin|brand|creator)\/([^/]+)\//.exec(file) ??
-    /^src\/features\/([^/]+)\/components\//.exec(file);
-  const area = match?.[1];
+/** A component that names money or auth runs the full suite, wherever it lives. */
+const MONEY_OR_AUTH =
+  /cents|toMajor|stripe|payout|invoice|settle|transfer|\bfees?\b|refund|require[A-Z]|session|\bauth|organizationId/i;
+
+const areaOf = (file: string, source: string | undefined) => {
+  const area = /^src\/features\/([^/]+)\/components\//.exec(file)?.[1];
+  if (source === undefined || MONEY_OR_AUTH.test(source)) return undefined;
   return AREAS.find((known) => known === area);
 };
 
@@ -55,7 +57,10 @@ type Scope =
   | { full: true }
   | { full: false; areas: string[]; specs: string[]; units: string[] };
 
-export const scopeOf = (changed: string[]): Scope => {
+export const scopeOf = (
+  changed: string[],
+  sourceOf: (file: string) => string | undefined,
+): Scope => {
   const areas = new Set<string>();
   const specs = new Set<string>();
   const units = new Set<string>();
@@ -69,7 +74,7 @@ export const scopeOf = (changed: string[]): Scope => {
       units.add(file);
       continue;
     }
-    const area = areaOf(file);
+    const area = areaOf(file, sourceOf(file));
     if (!area) return { full: true };
     areas.add(area);
     units.add(file);
@@ -112,7 +117,9 @@ const read = (file: string) => readFileSync(path.join(ROOT, file), "utf8");
 
 const main = ([kind]: string[]) => {
   const changed = readFileSync(0, "utf8").split("\n").filter(Boolean);
-  const scope = scopeOf(changed);
+  const scope = scopeOf(changed, (file) =>
+    existsSync(path.join(ROOT, file)) ? read(file) : undefined,
+  );
   if (scope.full) return;
   if (kind === "e2e") {
     const specs = Object.fromEntries(
