@@ -107,7 +107,12 @@ function callsGuard(file: string, source: string, guard: string): boolean {
   const block = component?.body as Node | undefined;
   if (block?.type !== "BlockStatement") return false;
   const guards = importedGuards(body);
-  return (block.body as Node[])
+  const statements = block.body as Node[];
+  const branch = statements.findIndex(
+    (s) => !["VariableDeclaration", "ExpressionStatement"].includes(s.type),
+  );
+  return statements
+    .slice(0, branch === -1 ? undefined : branch)
     .flatMap(awaitedCalls)
     .some((call) => guards.get(name(call.callee)) === guard);
 }
@@ -145,7 +150,7 @@ function unguardedPages(files: Files): string[] {
       });
       if (behindLayout && loadsNothing(page, files[page])) return [];
       return [
-        `${page} does not call ${guard}(). Add \`await ${guard}()\` from @/lib/auth-helpers as a top-level statement of its default export. A layout guard covers only a page that imports nothing but next/navigation, because Next.js does not run a layout again on client navigation.`,
+        `${page} does not call ${guard}(). Add \`await ${guard}()\` from @/lib/auth-helpers to its default export, before any branch, try or return. A layout guard covers only a page that imports nothing but next/navigation, because Next.js does not run a layout again on client navigation.`,
       ];
     });
 }
@@ -212,6 +217,23 @@ describe("page role guards", () => {
       `import { requireAdmin } from "@/lib/auth-helpers";
        export default async function Page({ preview }) {
          if (preview) { await requireAdmin(); }
+         return <div />;
+       }`,
+    ],
+    [
+      "a guard in a try",
+      `import { requireAdmin } from "@/lib/auth-helpers";
+       export default async function Page() {
+         try { await requireAdmin(); } catch {}
+         return <div />;
+       }`,
+    ],
+    [
+      "a guard after an early return",
+      `import { requireAdmin } from "@/lib/auth-helpers";
+       export default async function Page({ preview }) {
+         if (preview) return <div />;
+         await requireAdmin();
          return <div />;
        }`,
     ],

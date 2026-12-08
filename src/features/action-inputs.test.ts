@@ -8,12 +8,16 @@ vi.mock("@/lib/stripe");
 vi.mock("@/lib/logger");
 vi.mock("@/lib/auth", () => ({ auth: { api: {} } }));
 vi.mock("@/lib/safe-action", () => {
-  type Mounted = { client: string; schemas: unknown[] };
+  type Mounted = { client: string; schemas: unknown[]; bound?: boolean };
   const builder = (mounted: Mounted): object => ({
     inputSchema: (schema: unknown) =>
       builder({ ...mounted, schemas: [...mounted.schemas, schema] }),
     bindArgsSchemas: (schemas: unknown[]) =>
-      builder({ ...mounted, schemas: [...mounted.schemas, ...schemas] }),
+      builder({
+        ...mounted,
+        bound: true,
+        schemas: [...mounted.schemas, ...schemas],
+      }),
     metadata: () => builder(mounted),
     use: () => builder(mounted),
     action: () => mounted,
@@ -37,7 +41,7 @@ const FEATURES_DIR = join(process.cwd(), "src/features");
 const ADMIN_CLIENTS = ["adminActionClient", "adminContextClient"];
 const OWNER_ID = /^(organi[sz]ation|org|creator|brand)_?(ids?|slug)$/i;
 
-type Mounted = { client: string; schemas: unknown[] };
+type Mounted = { client: string; schemas: unknown[]; bound?: boolean };
 
 function ownerIds(schema: unknown, seen = new Set<unknown>()): string[] {
   if (typeof schema !== "object" || !schema || seen.has(schema)) return [];
@@ -56,8 +60,14 @@ function ownerIds(schema: unknown, seen = new Set<unknown>()): string[] {
   ];
 }
 
-function violations(file: string, { client, schemas }: Mounted): string[] {
+function violations(file: string, action: Mounted): string[] {
+  const { client, schemas, bound } = action;
   if (ADMIN_CLIENTS.includes(client)) return [];
+  if (bound) {
+    return [
+      `${file}: a ${client} action uses bindArgsSchemas, which takes values this test cannot name. Put them in inputSchema.`,
+    ];
+  }
   if (schemas.some((schema) => !(schema instanceof z.ZodType))) {
     return [
       `${file}: pass a zod schema object to inputSchema, so this test can read its keys.`,
@@ -146,6 +156,12 @@ describe("action inputs take no organization or creator id", () => {
 
   it("fails a schema it cannot read", () => {
     const action = { client: "creatorActionClient", schemas: [async () => {}] };
+    expect(violations("x.ts", action)).toHaveLength(1);
+  });
+
+  it("fails bound arguments", () => {
+    const schemas = [z.string()];
+    const action = { client: "brandActionClient", schemas, bound: true };
     expect(violations("x.ts", action)).toHaveLength(1);
   });
 
