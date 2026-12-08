@@ -1,0 +1,26 @@
+#!/usr/bin/env bash
+set -euo pipefail
+image=$1
+artifact="app-image-$(git rev-parse 'HEAD^{tree}')"
+run="repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+for attempt in $(seq 1 200); do
+	if [[ $(gh api "$run/artifacts?name=$artifact" --jq .total_count) -gt 0 ]]; then
+		dir=$(mktemp -d)
+		gh run download "$GITHUB_RUN_ID" --name "$artifact" --dir "$dir"
+		skopeo copy --quiet "oci-archive:$dir/app-image.tar" "docker-daemon:$image"
+		echo "Manifest digest: $(skopeo inspect --format '{{.Digest}}' "oci-archive:$dir/app-image.tar")"
+		rm -rf "$dir"
+		exit 0
+	fi
+	if ((attempt % 5 == 0)); then
+		state=$(gh api "$run/attempts/$GITHUB_RUN_ATTEMPT/jobs?per_page=100" \
+			--jq '.jobs[] | select(.name == "app-image") | .conclusion // ""')
+		if [[ -n $state && $state != success ]]; then
+			echo "The app-image job finished with $state." >&2
+			exit 1
+		fi
+	fi
+	sleep 3
+done
+echo "No $artifact after 10 minutes." >&2
+exit 1

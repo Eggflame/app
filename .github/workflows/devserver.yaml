@@ -118,7 +118,9 @@ jobs:
             - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
             - uses: ./.github/actions/setup-pnpm
             - run: pnpm install --frozen-lockfile
-            - uses: ./.github/actions/app-image
+            - run: .github/scripts/load-app-image.sh eggflame-app:ci
+              env:
+                  GH_TOKEN: ${{ github.token }}
             - name: Query the database through the built image
               run: scripts/smoke-image.sh eggflame-app:ci
 
@@ -143,10 +145,11 @@ jobs:
             - run: pnpm db:generate
             - uses: ./.github/actions/e2e-tools
             - run: pnpm exec tsx tests/setup/shards.ts plan ${{ matrix.shard }}/4 shard.txt
-            - uses: ./.github/actions/app-image
             - run: pnpm test:e2e --test-list shard.txt
               env:
                   E2E_APP_IMAGE: eggflame-app:ci
+                  E2E_APP_IMAGE_LOADER: .github/scripts/load-app-image.sh
+                  GH_TOKEN: ${{ github.token }}
             - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
               if: ${{ !cancelled() }}
               with:
