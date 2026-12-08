@@ -5,7 +5,7 @@ service=$1
 previous=$2
 deployed=$3
 where=(--region "${REGION:?}" --project "${PROJECT_ID:?}")
-if [[ -z $previous || -z $deployed ]]; then
+if [[ -z $previous || -z $deployed || $previous == "$deployed" ]]; then
 	echo "::error::No revision to roll back to. $service still serves ${deployed:-the new revision}."
 	exit 1
 fi

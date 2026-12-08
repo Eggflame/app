@@ -16,6 +16,8 @@ Every database also needs the partial unique index on `payout.stripeTransferId`,
 
 A fix for `main` that cannot wait goes on a branch named `hotfix/<topic>`. Its pull request runs only the critical e2e specs, so it can merge in a few minutes. The merge deploys to the devserver as usual, then runs the full e2e suite against the same image. If that suite fails, or the devserver health check fails, the workflow sends all devserver traffic back to the revision that served before and the run fails. Never release a commit whose devserver run rolled back: its image still exists and a release would copy it to production. The next merge to `main` routes the devserver back to its newest revision.
 
+To prove the rollback without broken code on `main`, run "Eggflame - Devserver" by hand on `main` with a `drill`: `unhealthy` fails the health check, `e2e-failure` runs the full e2e suite and fails it. The run redeploys `main` as a new revision and must end with `app-rollback` sending traffic back to the revision that served before.
+
 A fix that must reach production before what is on `main` is a hotfix release from a `hotfix/vX.Y.Z` branch cut from the last tag (see the `release` skill). Its twin pull request into `main` takes the hotfix lane.
 
 ## When a release does not deploy

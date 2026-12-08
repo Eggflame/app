@@ -59,3 +59,9 @@ it("fails when no revision served before", () => {
   expect(status).toBe(1);
   expect(updates).toEqual([]);
 });
+
+it("fails when the deploy made no new revision", () => {
+  const { status, updates } = rollBack("rev-2", "rev-2", "rev-2");
+  expect(status).toBe(1);
+  expect(updates).toEqual([]);
+});
