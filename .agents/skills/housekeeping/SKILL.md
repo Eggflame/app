@@ -50,9 +50,7 @@ in both passes, and #880 in a full pass over the whole repo.
 
 ### #877 Access
 
-- Each page is behind `requireAdmin`, `requireBrand` or `requireCreator` (`src/lib/auth-helpers.ts`).
-- Every brand or creator query takes the organization or creator from the session, never from the input.
-- No secret is in a `NEXT_PUBLIC_` variable.
+- A brand or creator query by a record id from the input also filters on the session's organization or creator.
 
 ### #878 Structure and queries
 
