@@ -1,7 +1,6 @@
 ---
 name: Feature or chore
 about: Something to build or change. Use no real data.
-labels: enhancement
 ---
 
 ## Problem

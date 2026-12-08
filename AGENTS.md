@@ -29,6 +29,7 @@ This file holds what is true for everyone who works here, human or agent. Your o
 - `pnpm verify`: runs db:generate, then lint, typecheck and unit tests in parallel.
 - `pnpm sandbox start`: this checkout's own copy of the app as a production build, with seeded data and fake Stripe (`--dev` for hot reload). `pnpm sandbox:shots` takes screenshots of any routes at desktop and phone size, in light and dark. Use the `sandbox` skill to look at a UI or flow change.
 - `pnpm build`
+- `pnpm worktrees:clean`: lists the worktrees of merged or closed work that hold nothing unsaved. It deletes only with `--apply`.
 - `services/redirect/` is a separate package with its own lockfile and scripts. Run `pnpm install`, `pnpm typecheck` and `pnpm test` inside it. The root commands and `tsconfig.json` do not see it.
 
 ## Structure
@@ -48,9 +49,10 @@ This file holds what is true for everyone who works here, human or agent. Your o
 - Mount every server action on a client from `src/lib/safe-action.ts`. `src/features/action-clients.test.ts` pins each action file to its client and lists the clients, so add a new action to its table.
 - Money is stored as integer cents. Cross between form values and cents only with `toCents` and `toMajor` in `src/lib/money.ts`.
 - Stripe is the source of truth for invoices and transfers. Call Stripe first, then mirror to the database. Build idempotency keys with `stripeIdempotencyKey` in `src/lib/stripe-idempotency.ts`. Tests assert the exact key, because it makes a retry safe.
-- The Stripe API version is pinned in `src/config/stripe-api-version.ts`. Fakes and fixtures must match it, so a `stripe` update comes with the fake updated.
+- The Stripe API version is pinned in `src/config/stripe-api-version.ts`. Fakes and fixtures must match it, so a `stripe` update comes with the fake updated. When the fake or the Stripe calls change, run `pnpm test:contract` (CI does not; see `docs/engineering/testing.md`), and say so if you could not.
 - Use a dependency already in `package.json`, or the platform, before you add one. A dependency of `services/redirect/` goes in its own `package.json`.
 - Check a UI or flow change in the running app with the `sandbox` skill.
+- Repo skills live in `.agents/skills/`; `.claude/skills` is a symlink to it.
 - Unit tests mock `@/lib/prisma`, `@/lib/stripe`, `@/lib/logger` and `@/lib/safe-action` with `vi.mock` and no factory. The shared mocks live in `src/lib/__mocks__/`. Build fixtures with `resolve()` from `src/test/helpers.ts`.
 - `src/lib/component-canon.test.ts` enforces shared UI components such as `StatusBadge` and `EntityHeader`. See `src/lib/component-canon-checklist.md`.
 - Data tables navigate with one `onRowClick` on the table. Cells never hold links.
