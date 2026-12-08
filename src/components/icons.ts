@@ -1,9 +1,8 @@
-export type { Icon, IconWeight } from "@phosphor-icons/react";
+export type { Icon } from "@phosphor-icons/react";
 export {
   ArchiveIcon,
   ArrowCounterClockwiseIcon as RetryIcon,
   ArrowDownIcon as SortDescendingIcon,
-  ArrowLeftIcon as BackIcon,
   ArrowRightIcon as NextIcon,
   ArrowSquareOutIcon as ExternalLinkIcon,
   ArrowUpIcon as SortAscendingIcon,
