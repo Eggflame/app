@@ -16,8 +16,7 @@ every change. Run it:
 - in a full housekeeping pass over the whole repo,
 - when asked for an audit.
 
-Fix what's small and clearly better. Anything bigger becomes an issue (see
-"Tracking work in GitHub issues" in eggflame-guidelines), one per problem.
+Fix what's small and clearly better. Anything bigger becomes an issue, one per problem.
 
 ## Setup
 
