@@ -13,7 +13,6 @@ export interface PullRequest {
 
 export interface Facts {
   dirty: boolean;
-  unpushed: boolean;
   inMain: boolean;
   busy: boolean;
   pullRequests: PullRequest[];
@@ -59,6 +58,9 @@ export const judge = (
   if (worktree.locked) return { remove: false, reason: "locked" };
   if (facts.busy) return { remove: false, reason: "a process runs in it" };
   if (facts.dirty) return { remove: false, reason: "uncommitted changes" };
+  if (worktree.branch === "main") {
+    return { remove: false, reason: "default branch" };
+  }
   if (!worktree.branch) {
     return facts.inMain
       ? { remove: true }
@@ -75,10 +77,9 @@ export const judge = (
   if (!facts.inMain && finished.length === 0) {
     return { remove: false, reason: "not merged" };
   }
-  const pushed =
+  const landed =
     facts.inMain ||
-    !facts.unpushed ||
     finished.some(({ headRefOid }) => headRefOid === worktree.head);
-  if (!pushed) return { remove: false, reason: "unpushed commits" };
+  if (!landed) return { remove: false, reason: "commits after the PR" };
   return { remove: true };
 };

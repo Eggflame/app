@@ -87,8 +87,8 @@ npx -y lighthouse@12 <baseUrl>/admin --quiet \
 Check `finalDisplayedUrl` in the report: a redirect to `/login` means the
 cookie didn't take. Read the failing audits, not just the scores.
 
-- **Performance scores from the sandbox mean nothing:** it runs `next dev`.
-  Use the report for what doesn't depend on the build: images without a
+- **Performance scores from the sandbox are rough:** it is a local build
+  with fake services, and under `--dev` they mean nothing. Use the report for what doesn't depend on the build: images without a
   size or at the wrong size (`next/image` handles both), a page that loads
   a big client bundle it doesn't use (the Plate editor or `recharts` on a
   page that could load them dynamically, a `"use client"` higher up than
@@ -121,9 +121,10 @@ editor all need to keep working with it.
   The sandbox's browser asks for reduced motion, but Lighthouse doesn't: a
   `color-contrast` failure on a heading or card there may be the fade
   caught midway. Check it with axe before reporting it.
-- The sandbox stops after 30 minutes without `next dev` output. An audit
-  that suddenly fails to connect: `pnpm sandbox start` again (ids change
-  on a restart: read `demo.json` again).
+- The sandbox stops after 5 idle minutes, and `next start` logs nothing per
+  request. For a long audit, start it with `SANDBOX_IDLE_MINUTES=60 pnpm
+  sandbox start`. An audit that suddenly fails to connect: `pnpm sandbox
+  start` again (ids change on a restart: read `demo.json` again).
 - A route opened as the wrong persona is a 404 or a redirect, which
   `axe-check.ts` would audit as if it were the page. Check each persona's
   routes with `sandbox:shots` first; it fails on both.

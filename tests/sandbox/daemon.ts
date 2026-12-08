@@ -1,4 +1,5 @@
 import { type ChildProcess, spawn } from "node:child_process";
+import { existsSync } from "node:fs";
 import { readFile, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { MongoMemoryReplSet } from "mongodb-memory-server";
@@ -122,7 +123,8 @@ const readStamp = async () => {
 const build = async () => {
   for (;;) {
     const current = sourceFingerprint(ROOT_DIR);
-    if (current === fingerprint || current === (await readStamp())) {
+    const built = existsSync(path.join(ROOT_DIR, BUILD_DIST_DIR, "BUILD_ID"));
+    if (built && (current === fingerprint || current === (await readStamp()))) {
       fingerprint = current;
       return;
     }
@@ -171,14 +173,18 @@ const markReady = () => {
 
 const stopApp = () =>
   new Promise<void>((resolve) => {
-    if (!app || app.exitCode !== null) return resolve();
+    if (!app || app.exitCode !== null || app.signalCode !== null) {
+      return resolve();
+    }
     app.once("exit", () => resolve());
     app.kill("SIGTERM");
   });
 
 let rebuilding: Promise<void> | undefined;
+let rebuildRequested = false;
 
 const rebuild = async () => {
+  await writeState({ mode: MODE, fingerprint, generation, ready: false });
   restartingApp = true;
   await stopApp();
   restartingApp = false;
@@ -218,10 +224,19 @@ const main = async () => {
   }, 30_000).unref();
 };
 
+const rebuildWhileRequested = async () => {
+  while (rebuildRequested && !shuttingDown) {
+    rebuildRequested = false;
+    await rebuild();
+  }
+};
+
 process.on("SIGUSR2", () => {
-  if (MODE !== "build" || generation === 0 || rebuilding) return;
+  if (MODE !== "build" || generation === 0 || shuttingDown) return;
   log("rebuild requested");
-  rebuilding = rebuild()
+  rebuildRequested = true;
+  if (rebuilding) return;
+  rebuilding = rebuildWhileRequested()
     .catch(async (error) => {
       console.error("[sandbox] rebuild failed", error);
       await shutdown(1);

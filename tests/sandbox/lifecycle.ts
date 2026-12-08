@@ -1,6 +1,6 @@
 import { spawn } from "node:child_process";
 import { mkdirSync, openSync } from "node:fs";
-import { readFile, rm, stat, writeFile } from "node:fs/promises";
+import { readFile, rename, rm, stat, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
 import { z } from "zod";
@@ -47,8 +47,11 @@ const readState = async () => {
   return state.success ? state.data : undefined;
 };
 
-export const writeState = (state: DaemonState) =>
-  writeFile(STATE_FILE, JSON.stringify(state));
+export const writeState = async (state: DaemonState) => {
+  const draft = `${STATE_FILE}.${process.pid}`;
+  await writeFile(draft, JSON.stringify(state));
+  await rename(draft, STATE_FILE);
+};
 
 export const runningDemo = async () => {
   const demo = demoSchema.safeParse(await readJson(DEMO_FILE));
@@ -169,18 +172,21 @@ export const start = async (mode: Mode) => {
     console.error(
       `[sandbox] booting (${mode === "dev" ? "next dev" : "next build + next start"}), log at ${LOG_FILE}`,
     );
-    return waitUntilReady(await spawnDaemon(mode), 0);
+    pid = await spawnDaemon(mode);
   }
 
-  if (
-    state?.mode === "build" &&
-    state.ready &&
-    state.fingerprint !== sourceFingerprint(ROOT_DIR)
-  ) {
+  let afterGeneration = 0;
+  for (;;) {
+    const demo = await waitUntilReady(pid, afterGeneration);
+    const ready = await readState();
+    if (
+      ready?.mode !== "build" ||
+      ready.fingerprint === sourceFingerprint(ROOT_DIR)
+    ) {
+      return demo;
+    }
     console.error("[sandbox] the code changed, rebuilding");
+    afterGeneration = ready.generation;
     process.kill(pid, "SIGUSR2");
-    return waitUntilReady(pid, state.generation);
   }
-
-  return waitUntilReady(pid, 0);
 };

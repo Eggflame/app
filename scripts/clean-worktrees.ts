@@ -18,6 +18,9 @@ const git = (cwd: string, args: string[]) =>
 
 const processDirectories = () => {
   const result = spawnSync("lsof", ["-d", "cwd", "-Fn"], { encoding: "utf8" });
+  if (result.error || !result.stdout) {
+    throw new Error("lsof failed, so busy worktrees cannot be told apart");
+  }
   return result.stdout
     .split("\n")
     .filter((line) => line.startsWith("n"))
@@ -27,7 +30,9 @@ const processDirectories = () => {
 const isInside = (dir: string, root: string) =>
   dir === root || dir.startsWith(`${root}${path.sep}`);
 
-const pullRequests = (cwd: string): PullRequest[] => {
+const loadPullRequests = (cwd: string): PullRequest[] => {
+  const fetched = git(cwd, ["fetch", "--quiet", "origin", "main"]);
+  if (fetched.status !== 0) throw new Error("git fetch origin main failed");
   const output = execFileSync(
     "gh",
     [
@@ -69,14 +74,13 @@ const run = () => {
     "rev-parse",
     "--show-toplevel",
   ]).stdout.trim();
-  git(self, ["fetch", "--quiet", "origin", "main"]);
   const worktrees = parseWorktrees(
     git(self, ["worktree", "list", "--porcelain"]).stdout,
   );
   const main = worktrees[0]?.path ?? self;
-  const prs = pullRequests(self);
   const cwds = processDirectories();
 
+  let prs: PullRequest[] | undefined;
   let freed = 0;
   for (const worktree of worktrees) {
     const busy = cwds.some((dir) => isInside(dir, worktree.path));
@@ -94,20 +98,13 @@ const run = () => {
       continue;
     }
 
+    prs ??= loadPullRequests(self);
+    const status = git(worktree.path, ["status", "--porcelain"]);
     const verdict = judge(
       worktree,
       {
         busy,
-        dirty:
-          git(worktree.path, ["status", "--porcelain"]).stdout.trim() !== "",
-        unpushed:
-          git(worktree.path, [
-            "rev-list",
-            "--max-count=1",
-            "HEAD",
-            "--not",
-            "--remotes",
-          ]).stdout.trim() !== "",
+        dirty: status.status !== 0 || status.stdout.trim() !== "",
         inMain:
           git(worktree.path, [
             "merge-base",

@@ -12,7 +12,6 @@ const worktree: Worktree = {
 
 const facts = (overrides: Partial<Facts> = {}): Facts => ({
   dirty: false,
-  unpushed: true,
   inMain: false,
   busy: false,
   pullRequests: [
@@ -59,19 +58,14 @@ describe("judge", () => {
       }),
     ],
     ["not merged", worktree, facts({ pullRequests: [] })],
+    ["commits after the PR", { ...worktree, head: "newer" }, facts()],
     [
-      "unpushed commits",
-      { ...worktree, head: "newer" },
-      facts({ unpushed: true }),
+      "default branch",
+      { ...worktree, branch: "main" },
+      facts({ inMain: true, pullRequests: [] }),
     ],
   ])("keeps it when: %s", (reason, tree, known) => {
     expect(judge(tree, known, keep)).toEqual({ remove: false, reason });
-  });
-
-  it("removes a merged branch with local commits that are on a remote", () => {
-    expect(
-      judge({ ...worktree, head: "newer" }, facts({ unpushed: false }), keep),
-    ).toEqual({ remove: true });
   });
 
   it("removes a clean detached HEAD that main contains", () => {
