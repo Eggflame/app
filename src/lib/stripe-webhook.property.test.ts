@@ -144,6 +144,32 @@ describe.each(DISPATCHERS)("%s webhook dispatcher", (_name, dispatch) => {
     );
   });
 
+  it("answers 500 exactly when the handler of a validly signed event throws", async () => {
+    await fc.assert(
+      fc.asyncProperty(
+        fc.string({ maxLength: 12 }),
+        fc.jsonValue({ maxDepth: 2 }),
+        fc.boolean(),
+        async (id, data, handlerFails) => {
+          handler.mockReset();
+          if (handlerFails) handler.mockRejectedValue(new Error("boom"));
+          const body = JSON.stringify({
+            id,
+            object:
+              dispatch === handleStripeWebhook ? "event" : "v2.core.event",
+            type: HANDLED,
+            data,
+          });
+          const response = await deliver(dispatch, body, sign(body));
+
+          expect(handler).toHaveBeenCalledOnce();
+          expect(response.status).toBe(handlerFails ? 500 : 200);
+        },
+      ),
+      RUNS,
+    );
+  });
+
   it("acknowledges a validly signed event of a type it does not handle", async () => {
     await fc.assert(
       fc.asyncProperty(
