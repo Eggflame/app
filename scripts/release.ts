@@ -154,7 +154,7 @@ export const envReads = (text: string) =>
 const unique = (values: string[]) => [...new Set(values)].sort();
 
 const eventNames = (source: string) =>
-  [...source.matchAll(/"([a-z0-9_]+(?:\.[^"]+)+)"/g)].map((match) => match[1]);
+  [...source.matchAll(/"([a-z0-9_]+(?:\.[^".]+)+)"/g)].map((match) => match[1]);
 
 export const productionChanges = ({
   envExampleDiff,
