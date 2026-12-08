@@ -153,14 +153,6 @@ describe("status colours", () => {
     ).toEqual([]);
   });
 
-  it("uses no raw palette colour class", () => {
-    expect(
-      filesMatching(
-        /(bg|text|border|ring|fill|stroke)-(red|orange|amber|yellow|lime|green|emerald|teal|cyan|sky|blue|indigo|violet|purple|pink|rose|slate|gray|zinc|stone)-\d{2,3}/,
-      ),
-    ).toEqual([]);
-  });
-
   it.each([
     ["light", light],
     ["dark", dark],

@@ -41,7 +41,7 @@ production ran it.
 
 ## Until checked
 
-Each group goes when its issue turns it into a check. Apply #876 to #879
+Each group goes when its issue turns it into a check. Apply #876 to #878
 in both passes, and #880 in a full pass over the whole repo.
 
 ### #876 Money
@@ -60,13 +60,6 @@ in both passes, and #880 in a full pass over the whole repo.
 - No database call in a loop: use one query with `in`.
 - No list without a limit over something that grows.
 - No unused parameter.
-
-### #879 UI tokens and wording
-
-- Colours are theme tokens (`src/app/globals.css`, `DESIGN.md`; emails use `src/emails/tokens.ts`), never a hex, `oklch()` or a palette class.
-- An arbitrary value (`text-[13px]`, `p-[20px]`) needs a reason.
-- Words are the terms in `docs/GLOSSARY.md`, never its banned synonyms.
-- A page that loads shows a `Skeleton` in the shape of what comes (`loading.tsx`).
 
 ### #880 Upkeep
 

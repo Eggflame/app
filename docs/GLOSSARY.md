@@ -17,3 +17,7 @@ Canonical terms for Eggflame's domain models, UI copy, and APIs. Use the exact t
 | **Filtered clicks** | Bot-filtered click count (`filteredClickCount`), the only click metric shown in surfaces or summed across a campaign. | Showing raw `clickCount` outside the admin bot-delta note, or ranking CPC across channels |
 | **API key** | Organization-scoped read-only secret for `/api/v0` that belongs to the organization and never expires until revoked. | `token`, `access token`, `user key` |
 | **Status label** | The word a user reads for a state, defined once per kind of object in the status registry. An admin reads a payout as `Awaiting payment` (the brand must pay), `Needs sign-off` (approve the deliverable), `Ready to release`, or `Released`. A brand reads its invoice as `To pay`, `Overdue`, `Paid`, or `Closed`. | Writing a status word at a call site, calling a payout `Pending` in the admin app, using `Awaiting` for something the reader must do, or showing Stripe's `open`, `void`, or `uncollectible` to a brand or creator |
+
+Set phrases that are not synonyms: `Stripe account`, `bank account`, `connected account`, `payment account`.
+
+A test reads this table and fails on UI text with a banned word. It reads the backticked words at the start of an "Avoid" cell. It skips a word that is also a term.

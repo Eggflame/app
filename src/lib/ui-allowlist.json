@@ -1,0 +1,396 @@
+{
+  "issue": "#888",
+  "tokens": {
+    "palette": {
+      "components/ui/alert-dialog.tsx": ["bg-black/60"],
+      "components/ui/dialog.tsx": ["bg-black/60"],
+      "components/ui/sheet.tsx": ["bg-black/10"]
+    },
+    "colour": {
+      "components/ui/chart.tsx": ["#ccc", "#fff"],
+      "components/ui/kbd-node-static.tsx": [
+        "rgb(193,_200,_205)",
+        "rgb(248,_249,_250)",
+        "rgb(26,_29,_30)",
+        "rgb(76,_81,_85)",
+        "rgba(255,_255,_255,_0.1)"
+      ],
+      "components/ui/kbd-node.tsx": [
+        "rgb(193,_200,_205)",
+        "rgb(248,_249,_250)",
+        "rgb(26,_29,_30)",
+        "rgb(76,_81,_85)",
+        "rgba(255,_255,_255,_0.1)"
+      ]
+    },
+    "arbitrary": {
+      "app/(auth)/layout.tsx": [
+        "animate-[breathe_8s_ease-in-out_infinite]",
+        "bg-[radial-gradient(ellipse_at_30%_50%,_var(--tw-gradient-stops))]"
+      ],
+      "app/admin/campaigns/[id]/(overview)/loading.tsx": [
+        "xl:grid-cols-[minmax(0,1fr)_19rem]"
+      ],
+      "app/admin/campaigns/[id]/(overview)/page.tsx": [
+        "xl:grid-cols-[minmax(0,1fr)_19rem]"
+      ],
+      "app/admin/campaigns/[id]/deliverables/[deliverableId]/loading.tsx": [
+        "lg:grid-cols-[minmax(0,1fr)_19rem]",
+        "max-w-[35rem]"
+      ],
+      "app/admin/layout.tsx": ["max-w-[1400px]"],
+      "app/brand/layout.tsx": ["max-w-[1080px]"],
+      "app/creator/layout.tsx": ["max-w-[960px]"],
+      "components/data-table/data-table-faceted-filter.tsx": ["max-h-[300px]"],
+      "components/data-table/data-table-toolbar.tsx": ["w-[120px]"],
+      "components/data-table/data-table.tsx": [
+        "[--row-bg:var(--background)]",
+        "data-[state=selected]:[--row-bg:var(--muted)]",
+        "focus-visible:[--row-bg:color-mix(in_oklab,var(--muted)_50%,var(--background))]",
+        "has-[button:hover]:[--row-bg:var(--background)]",
+        "hover:[--row-bg:color-mix(in_oklab,var(--muted)_50%,var(--background))]"
+      ],
+      "components/rich-text/plate-rich-text-editor.tsx": [
+        "grid-rows-[0fr]",
+        "group-focus-within/rich-text:grid-rows-[1fr]",
+        "mask-[linear-gradient(to_bottom,black_calc(100%-4rem),transparent)]",
+        "mask-position-[0_-4rem]",
+        "mask-position-[0_0]",
+        "mask-size-[100%_calc(100%+4rem)]"
+      ],
+      "components/shared/admin/dashboard/balance-chart.tsx": [
+        "[&:has([data-segment]:hover)_[data-segment]:not(:hover)_path]:[fill-opacity:0.4]",
+        "rounded-[2px]"
+      ],
+      "components/shared/admin/shared/detail-row.tsx": [
+        "grid-cols-[minmax(140px,_1fr)_2fr]"
+      ],
+      "components/shared/admin/shared/section-shell.tsx": [
+        "@2xl:grid-cols-[200px_minmax(0,1fr)]",
+        "grid-cols-[minmax(0,1fr)]"
+      ],
+      "components/shared/admin/shared/tab-count.tsx": [
+        "h-[18px]",
+        "min-w-[18px]"
+      ],
+      "components/shared/navigation/mode-toggle.tsx": ["size-[1.2rem]"],
+      "components/shared/skeletons.tsx": ["h-[0.8em]", "size-[17px]"],
+      "components/shared/status-badge.tsx": ["gap-[5px]", "pl-[7px]"],
+      "components/shared/tabs-skeleton.tsx": [
+        "after:bottom-[-5px]",
+        "h-[calc(100%-1px)]",
+        "p-[3px]"
+      ],
+      "components/ui/action-bar.tsx": [
+        "[animation-timing-function:cubic-bezier(0.16,1,0.3,1)]"
+      ],
+      "components/ui/alert-dialog.tsx": [
+        "data-[size=default]:max-w-[calc(100%-2rem)]",
+        "data-[size=sm]:max-w-[calc(100%-2rem)]",
+        "grid-cols-[auto_1fr]"
+      ],
+      "components/ui/badge-variants.ts": [
+        "focus-visible:ring-[3px]",
+        "h-[22px]",
+        "px-[9px]"
+      ],
+      "components/ui/breadcrumb.tsx": ["focus-visible:ring-[3px]"],
+      "components/ui/button-variants.ts": [
+        "active:scale-[0.98]",
+        "aria-invalid:ring-[3px]",
+        "focus-visible:ring-[3px]",
+        "rounded-[min(var(--radius-md),8px)]"
+      ],
+      "components/ui/calendar.tsx": [
+        "[--cell-size:--spacing(8)]",
+        "font-[inherit]",
+        "group-data-[focused=true]/day:ring-[3px]"
+      ],
+      "components/ui/card.tsx": [
+        "has-data-[slot=card-action]:grid-cols-[1fr_auto]",
+        "has-data-[slot=card-description]:grid-rows-[auto_auto]"
+      ],
+      "components/ui/chart.tsx": ["border-[1.5px]", "rounded-[2px]"],
+      "components/ui/checkbox.tsx": [
+        "aria-invalid:ring-[3px]",
+        "focus-visible:ring-[3px]"
+      ],
+      "components/ui/code-node-static.tsx": ["px-[0.3em]", "py-[0.2em]"],
+      "components/ui/code-node.tsx": ["px-[0.3em]", "py-[0.2em]"],
+      "components/ui/combobox.tsx": [
+        "max-h-[min(calc(--spacing(72)---spacing(9)),calc(var(--available-height)---spacing(9)))]",
+        "min-w-[calc(var(--anchor-width)+--spacing(7))]"
+      ],
+      "components/ui/dialog.tsx": ["max-w-[calc(100%-2rem)]"],
+      "components/ui/editor-static.tsx": [
+        "**:data-slate-placeholder:top-[auto_!important]",
+        "max-h-[min(70vh,320px)]",
+        "sm:px-[max(64px,calc(50%-350px))]"
+      ],
+      "components/ui/editor.tsx": [
+        "border-[1.5px]",
+        "h-[650px]",
+        "has-data-readonly:focus-within:[box-shadow:none]",
+        "max-h-[min(70vh,320px)]",
+        "sm:px-[max(64px,calc(50%-350px))]"
+      ],
+      "components/ui/heading-node-static.tsx": [
+        "mt-[0.75em]",
+        "mt-[1.4em]",
+        "mt-[1.6em]",
+        "mt-[1em]"
+      ],
+      "components/ui/heading-node.tsx": [
+        "mt-[0.75em]",
+        "mt-[1.4em]",
+        "mt-[1.6em]",
+        "mt-[1em]"
+      ],
+      "components/ui/inline-combobox.tsx": [
+        "h-[28px]",
+        "max-h-[288px]",
+        "min-h-[1lh]",
+        "w-[300px]"
+      ],
+      "components/ui/input-group.tsx": [
+        "[&>kbd]:rounded-[calc(var(--radius)-5px)]",
+        "has-[>button]:ml-[-0.25rem]",
+        "has-[>button]:mr-[-0.25rem]",
+        "has-[>kbd]:ml-[-0.15rem]",
+        "has-[>kbd]:mr-[-0.15rem]",
+        "has-[[data-slot=input-group-control]:focus-visible]:ring-[3px]",
+        "has-[[data-slot][aria-invalid=true]]:ring-[3px]",
+        "rounded-[calc(var(--radius)-5px)]"
+      ],
+      "components/ui/input.tsx": [
+        "[&::-webkit-inner-spin-button]:[-webkit-appearance:none]",
+        "[&::-webkit-outer-spin-button]:[-webkit-appearance:none]",
+        "[&[type=number]]:[-moz-appearance:textfield]",
+        "aria-invalid:ring-[3px]",
+        "has-[input[aria-invalid=true]]:ring-[3px]"
+      ],
+      "components/ui/kbd-node-static.tsx": [
+        "dark:shadow-[rgba(255,_255,_255,_0.1)_0px_0.5px_0px_0px_inset,_rgb(26,_29,_30)_0px_1px_5px_0px_inset,_rgb(76,_81,_85)_0px_0px_0px_0.5px,_rgb(76,_81,_85)_0px_2px_1px_-1px,_rgb(76,_81,_85)_0px_1px_0px_0px]",
+        "shadow-[rgba(255,_255,_255,_0.1)_0px_0.5px_0px_0px_inset,_rgb(248,_249,_250)_0px_1px_5px_0px_inset,_rgb(193,_200,_205)_0px_0px_0px_0.5px,_rgb(193,_200,_205)_0px_2px_1px_-1px,_rgb(193,_200,_205)_0px_1px_0px_0px]"
+      ],
+      "components/ui/kbd-node.tsx": [
+        "dark:shadow-[rgba(255,_255,_255,_0.1)_0px_0.5px_0px_0px_inset,_rgb(26,_29,_30)_0px_1px_5px_0px_inset,_rgb(76,_81,_85)_0px_0px_0px_0.5px,_rgb(76,_81,_85)_0px_2px_1px_-1px,_rgb(76,_81,_85)_0px_1px_0px_0px]",
+        "shadow-[rgba(255,_255,_255,_0.1)_0px_0.5px_0px_0px_inset,_rgb(248,_249,_250)_0px_1px_5px_0px_inset,_rgb(193,_200,_205)_0px_0px_0px_0.5px,_rgb(193,_200,_205)_0px_2px_1px_-1px,_rgb(193,_200,_205)_0px_1px_0px_0px]"
+      ],
+      "components/ui/link-toolbar.tsx": ["h-[28px]", "w-[330px]"],
+      "components/ui/select.tsx": [
+        "data-[size=sm]:rounded-[min(var(--radius-md),10px)]"
+      ],
+      "components/ui/sidebar.tsx": [
+        "data-[side=left]:group-data-[collapsible=offcanvas]:left-[calc(var(--sidebar-width)*-1)]",
+        "data-[side=right]:group-data-[collapsible=offcanvas]:right-[calc(var(--sidebar-width)*-1)]",
+        "group-data-[collapsible=icon]:w-[calc(var(--sidebar-width-icon)+(--spacing(4)))]",
+        "group-data-[collapsible=icon]:w-[calc(var(--sidebar-width-icon)+(--spacing(4))+2px)]",
+        "hover:shadow-[0_0_0_1px_var(--sidebar-accent)]",
+        "shadow-[0_0_0_1px_var(--sidebar-border)]"
+      ],
+      "components/ui/skeleton.tsx": [
+        "animate-[shimmer_1.5s_ease-in-out_infinite]",
+        "bg-[length:200%_100%]"
+      ],
+      "components/ui/sonner.tsx": ["![transform:none]", "before:w-[3px]"],
+      "components/ui/sticky-footer.tsx": ["grid-rows-[0fr]", "grid-rows-[1fr]"],
+      "components/ui/switch.tsx": [
+        "data-[size=default]:h-[18.4px]",
+        "data-[size=default]:w-[32px]",
+        "data-[size=sm]:h-[14px]",
+        "data-[size=sm]:w-[24px]",
+        "group-data-[size=default]/switch:data-checked:translate-x-[calc(100%-2px)]",
+        "group-data-[size=sm]/switch:data-checked:translate-x-[calc(100%-2px)]"
+      ],
+      "components/ui/tabs.tsx": [
+        "focus-visible:ring-[3px]",
+        "group-data-horizontal/tabs:after:bottom-[-5px]",
+        "h-[calc(100%-1px)]",
+        "p-[3px]"
+      ],
+      "components/ui/toolbar.tsx": ["focus-visible:ring-[3px]"],
+      "components/ui/tooltip.tsx": [
+        "rounded-[2px]",
+        "translate-y-[calc(-50%_-_2px)]"
+      ],
+      "emails/components/email-layout.tsx": ["max-w-[560px]", "text-[13px]"],
+      "emails/invitation-email.tsx": [
+        "text-[13px]",
+        "text-[14px]",
+        "text-[15px]",
+        "text-[22px]"
+      ],
+      "emails/reset-password-email.tsx": [
+        "text-[13px]",
+        "text-[14px]",
+        "text-[15px]",
+        "text-[22px]"
+      ],
+      "features/auth/components/ui/create-password-form.tsx": ["max-w-[400px]"],
+      "features/brand-app/campaign/components/campaign-clicks-chart.tsx": [
+        "h-[240px]",
+        "rounded-[2px]"
+      ],
+      "features/brand-app/campaign/components/campaign-detail.tsx": [
+        "rounded-[2px]"
+      ],
+      "features/brand-app/campaign/components/campaign-posts-table.tsx": [
+        "grid-cols-[minmax(0,1fr)]",
+        "lg:grid-cols-[minmax(0,1fr)_minmax(220px,300px)]",
+        "lg:min-w-[680px]",
+        "lg:w-[104px]",
+        "lg:w-[164px]",
+        "w-[128px]",
+        "w-[148px]",
+        "w-[84px]",
+        "w-[92px]"
+      ],
+      "features/brand-app/campaign/components/campaigns-table.tsx": [
+        "lg:min-w-[640px]",
+        "w-[140px]",
+        "w-[220px]"
+      ],
+      "features/brand-app/components/brand-home-view.tsx": [
+        "grid-cols-[72px_minmax(130px,1.1fr)_96px_minmax(150px,1.3fr)_100px_110px]",
+        "xl:grid-cols-[minmax(220px,1.5fr)_minmax(140px,0.95fr)_minmax(170px,1.15fr)_auto]"
+      ],
+      "features/brand-app/components/home-campaign-sparkline.tsx": [
+        "max-w-[210px]"
+      ],
+      "features/campaigns/components/admin/campaign-line-items-table.tsx": [
+        "@max-[46rem]:grid-cols-[minmax(0,1fr)_auto]",
+        "order-[9998]",
+        "pr-[11px]",
+        "pr-[19px]"
+      ],
+      "features/campaigns/components/admin/campaign-settlement/deliverable-detail.tsx": [
+        "lg:grid-cols-[minmax(0,1fr)_19rem]",
+        "max-md:pb-[calc(1rem+env(safe-area-inset-bottom))]",
+        "max-w-[35rem]"
+      ],
+      "features/campaigns/components/admin/campaign-settlement/settlement-rail.tsx": [
+        "animate-[wait-pulse_2.4s_ease-in-out_infinite]",
+        "size-[17px]"
+      ],
+      "features/campaigns/components/admin/campaign-settlement/tracked-link.tsx": [
+        "max-w-[35rem]"
+      ],
+      "features/campaigns/components/admin/creators-cell.tsx": [
+        "bg-[color-mix(in_oklab,var(--tint)_22%,var(--card))]",
+        "max-h-[min(20rem,var(--radix-hover-card-content-available-height))]",
+        "ring-[color-mix(in_oklab,var(--tint)_55%,transparent)]"
+      ],
+      "features/creator-app/components/onboarding-channel-rows.tsx": [
+        "grid-cols-[128px_1fr_28px]",
+        "min-h-[200px]"
+      ],
+      "features/creator-app/components/onboarding-wizard.tsx": [
+        "gap-[18px]",
+        "h-[60px]",
+        "max-w-[432px]",
+        "min-h-[260px]",
+        "w-[108px]"
+      ],
+      "features/creator-app/components/payout-setup-card.tsx": [
+        "animate-[wait-pulse_2.4s_ease-in-out_infinite]"
+      ],
+      "features/creator-app/components/payouts-table.tsx": ["min-w-[520px]"],
+      "features/creator-app/components/settings/settings-section.tsx": [
+        "grid-cols-[minmax(0,1fr)]",
+        "md:grid-cols-[220px_minmax(0,1fr)]"
+      ],
+      "features/creator-app/components/work-table.tsx": [
+        "min-w-[640px]",
+        "w-[30%]"
+      ],
+      "features/creators/components/admin/channel-rows-editor.tsx": [
+        "@2xl:grid-cols-[200px_minmax(0,1fr)_140px_40px]",
+        "@2xl:grid-cols-[200px_minmax(0,1fr)_40px]",
+        "@max-[26rem]:grid-cols-[minmax(0,1fr)_96px_36px]",
+        "grid-cols-[minmax(0,8rem)_minmax(0,1fr)_36px]",
+        "grid-cols-[minmax(0,8rem)_minmax(0,1fr)_96px_36px]"
+      ],
+      "features/deliverables/components/daily-clicks-chart.tsx": ["h-[220px]"],
+      "features/notifications/components/notification-bell-popover.tsx": [
+        "max-w-[calc(100vw-1rem)]"
+      ]
+    }
+  },
+  "wording": {
+    "app/admin/creators/[id]/loading.tsx": [
+      "Account used to send payouts to this creator."
+    ],
+    "app/admin/settings/account/loading.tsx": ["Account"],
+    "app/admin/settings/account/page.tsx": ["Account · Settings", "Account"],
+    "app/creator/settings/page.tsx": [
+      "Every member has full access to this account.",
+      "Account"
+    ],
+    "components/shared/admin/navigation/command-search.tsx": ["Account"],
+    "components/shared/admin/navigation/sidebar.tsx": ["Account"],
+    "components/shared/organization-detail-skeleton.tsx": ["Role"],
+    "emails/invitation-email.tsx": [
+      "Click the button below to sign in to your Eggflame account."
+    ],
+    "features/admins/components/invite-member-dialog.tsx": ["Role"],
+    "features/admins/components/people-columns.tsx": ["Role"],
+    "features/auth/components/ui/forgot-password-form.tsx": [
+      "If an account exists with that email address, we sent a link to reset your password."
+    ],
+    "features/auth/components/ui/login-form.tsx": [
+      "Enter your email below to login to your account"
+    ],
+    "features/brand-app/components/brand-settings-view.tsx": ["Account"],
+    "features/campaigns/components/admin/campaign-settlement/next-action-card.tsx": [
+      "A creator payout was already released, so the campaign cannot return to draft. Bill"
+    ],
+    "features/campaigns/components/admin/campaign-settlement/post-url-form.tsx": [
+      "Failed to save the post URL",
+      "Post URL",
+      "Post URL for",
+      "Post URL updated",
+      "Edit post URL"
+    ],
+    "features/campaigns/components/admin/campaign-settlement/publication-row.tsx": [
+      "Published post"
+    ],
+    "features/creator-app/components/payout-setup-card.tsx": [
+      "Account created"
+    ],
+    "features/creators/components/admin/stripe-connect-section.tsx": [
+      "Account used to send payouts to this creator.",
+      "Account created"
+    ],
+    "features/creators/stripe-account.ts": ["Failed to fetch account status"],
+    "features/deliverables/actions/admin-mark-deliverable-published.ts": [
+      "Pick a channel for this post"
+    ],
+    "features/deliverables/post-url.ts": ["View post"],
+    "features/team/components/team-settings.tsx": [
+      "You are the only member on this account.",
+      "will lose access to this account."
+    ]
+  },
+  "withoutLoadingScreen": {
+    "#769": [
+      "app/(creator-onboarding)/creator/onboarding",
+      "app/brand/campaigns/[id]",
+      "app/brand/campaigns",
+      "app/brand/invoices",
+      "app/brand",
+      "app/brand/settings",
+      "app/creator/campaigns",
+      "app/creator",
+      "app/creator/payouts",
+      "app/creator/settings"
+    ],
+    "auth forms with nothing to wait for": [
+      "app/(auth)/forgot-password",
+      "app/(auth)/invitation-expired",
+      "app/(auth)/login",
+      "app/(auth)/reset-password",
+      "app/(auth)/set-password"
+    ]
+  }
+}
