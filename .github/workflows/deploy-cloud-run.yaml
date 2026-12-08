@@ -53,6 +53,17 @@ jobs:
                   DEPLOY_SERVICE_ACCOUNT: ${{ vars.DEPLOY_SERVICE_ACCOUNT }}
               run: test -n "$DEPLOY_SERVICE_ACCOUNT"
 
+            - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+              if: inputs.context == '.'
+            - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+              if: inputs.context == '.'
+              with:
+                  node-version-file: .node-version
+                  cache: pnpm
+            - name: Build the standalone app before any deploy credentials exist
+              if: inputs.context == '.'
+              run: scripts/build-standalone.sh
+
             - name: Authenticate with Google Cloud
               id: auth
               uses: google-github-actions/auth@7c6bc770dae815cd3e89ee6cdf493a5fab2cc093 # v3.0.0
@@ -83,23 +94,12 @@ jobs:
                       echo "::notice::No image at $SOURCE. Building from source."
                   fi
 
-            - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
-              if: steps.promote.outputs.promoted != 'true' && inputs.context == '.'
-            - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
-              if: steps.promote.outputs.promoted != 'true' && inputs.context == '.'
-              with:
-                  node-version-file: .node-version
-                  cache: pnpm
-            - name: Build the standalone app
-              if: steps.promote.outputs.promoted != 'true' && inputs.context == '.'
-              run: scripts/build-standalone.sh
-
             - name: Build and Push Container
               if: steps.promote.outputs.promoted != 'true'
               env:
                   CONTEXT: ${{ inputs.context }}
               run: |
-                  docker build --tag "$IMAGE:${{ github.sha }}" --tag "$IMAGE:latest" "$CONTEXT"
+                  docker build --provenance=false --sbom=false --tag "$IMAGE:${{ github.sha }}" --tag "$IMAGE:latest" "$CONTEXT"
                   docker push --all-tags "$IMAGE"
 
             - name: Deploy to Cloud Run

@@ -87,7 +87,7 @@ jobs:
                   node-version-file: .node-version
                   cache: pnpm
             - run: scripts/build-standalone.sh
-            - run: docker build -t eggflame-app .
+            - run: docker build --provenance=false --sbom=false -t eggflame-app .
 
     e2e:
         needs: changes
