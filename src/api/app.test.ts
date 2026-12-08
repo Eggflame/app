@@ -2,9 +2,11 @@ import { createRoute, z } from "@hono/zod-openapi";
 import { describe, expect, it, vi } from "vitest";
 import { app } from "@/api/app";
 import { logger } from "@/lib/logger";
+import { db } from "@/lib/prisma";
 
 vi.mock("@/lib/auth");
 vi.mock("@/lib/logger");
+vi.mock("@/lib/prisma");
 
 app.get("/boom", () => {
   throw new Error("secret failure detail");
@@ -21,11 +23,26 @@ app.openapi(
 );
 
 describe("public API v0", () => {
-  it("responds to health without a key", async () => {
+  it("responds to health without a key after it pings the database", async () => {
+    vi.mocked(db.$runCommandRaw).mockResolvedValueOnce({ ok: 1 });
+
     const response = await app.request("/api/v0/health");
 
     expect(response.status).toBe(200);
     expect(await response.json()).toEqual({ status: "ok" });
+    expect(db.$runCommandRaw).toHaveBeenCalledWith({ ping: 1 });
+    expect(response.headers.get("Cache-Control")).toBe("no-store");
+  });
+
+  it("returns 503 from health and hides the error when the database fails", async () => {
+    vi.mocked(db.$runCommandRaw).mockRejectedValueOnce(
+      new Error("Prisma Client could not locate the Query Engine"),
+    );
+
+    const response = await app.request("/api/v0/health");
+
+    expect(response.status).toBe(503);
+    expect(await response.json()).toEqual({ status: "unavailable" });
   });
 
   it("serves an OpenAPI 3.1 document with the bearer scheme", async () => {

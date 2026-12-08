@@ -7,7 +7,7 @@ while IFS= read -r file || [[ -n $file ]]; do
 	[[ -z $file ]] && continue
 
 	case $file in
-	.github/workflows/* | .github/scripts/changed-paths.sh)
+	.github/workflows/* | .github/actions/* | .github/scripts/changed-paths.sh)
 		all=true
 		;;
 	esac
@@ -17,11 +17,12 @@ while IFS= read -r file || [[ -n $file ]]; do
 	esac
 
 	case $file in
-	pnpm-lock.yaml) cache=true ;;
+	pnpm-lock.yaml | services/redirect/pnpm-lock.yaml) cache=true ;;
 	esac
 
 	case $file in
-	Dockerfile | .dockerignore | scripts/build-standalone.sh) app_image=true ;;
+	Dockerfile | .dockerignore | scripts/build-standalone.sh | scripts/smoke-image.sh | scripts/check-health.sh | tests/fakes/* | \
+		prisma/* | next.config.ts | package.json | pnpm-lock.yaml) app_image=true ;;
 	esac
 
 	case $file in

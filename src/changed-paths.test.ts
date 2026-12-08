@@ -77,6 +77,11 @@ it.each([
     },
   ],
   [
+    "image smoke test scripts",
+    ["scripts/smoke-image.sh", "scripts/check-health.sh"],
+    { ...none, codeql: true, app_checks: true, app_image: true },
+  ],
+  [
     "other scripts",
     ["scripts/deploy-production.sh"],
     { ...none, codeql: true, app_checks: true },
@@ -89,7 +94,7 @@ it.each([
   [
     "redirect npm bump",
     ["services/redirect/package.json", "services/redirect/pnpm-lock.yaml"],
-    { ...none, codeql: true, redirect: true },
+    { ...none, codeql: true, redirect: true, cache: true },
   ],
   [
     "redirect Docker bump",
@@ -99,12 +104,31 @@ it.each([
   [
     "app npm bump",
     ["package.json", "pnpm-lock.yaml"],
-    { ...none, codeql: true, app_checks: true, app_deploy: true, cache: true },
+    {
+      ...none,
+      codeql: true,
+      app_checks: true,
+      app_image: true,
+      app_deploy: true,
+      cache: true,
+    },
+  ],
+  [
+    "image inputs",
+    ["prisma/schema.prisma", "next.config.ts"],
+    {
+      ...none,
+      codeql: true,
+      app_checks: true,
+      app_image: true,
+      app_deploy: true,
+    },
   ],
   ["devserver workflow", [".github/workflows/devserver.yaml"], every],
   ["deploy workflow", [".github/workflows/deploy-cloud-run.yaml"], every],
   ["production workflow", [".github/workflows/production.yaml"], every],
   ["path script", [".github/scripts/changed-paths.sh"], every],
+  ["composite action", [".github/actions/setup-pnpm/action.yml"], every],
 ])("%s", (_name, files, expected) => {
   expect(jobsFor(...files)).toEqual(expected);
 });
