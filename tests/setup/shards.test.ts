@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { parseShard, planShards, testsOf } from "./shards";
+import durations from "./e2e-durations.json";
+import { criticalTests, parseShard, planShards, testsOf } from "./shards";
 
 describe("testsOf", () => {
   it("names each test the way a Playwright test list does", () => {
@@ -71,5 +72,29 @@ describe("parseShard", () => {
 
   it.each(["0/4", "5/4", "2", "a/b"])("refuses %s", (value) => {
     expect(() => parseShard(value)).toThrow();
+  });
+});
+
+describe("criticalTests", () => {
+  const keys = [
+    "[browser] › tests/e2e/payouts.spec.ts › pays",
+    "[browser] › tests/e2e/campaigns.spec.ts › plans",
+    "[api] › tests/api/session.spec.ts › signs in",
+  ];
+
+  it("keeps only the tests of the listed specs", () => {
+    expect(
+      criticalTests(keys, ["tests/e2e/payouts.spec.ts", "tests/api/"]),
+    ).toEqual([keys[0], keys[2]]);
+  });
+
+  it("refuses a listed spec that matches no test", () => {
+    expect(() =>
+      criticalTests(keys, ["tests/e2e/payouts.spec.ts", "tests/e2e/gone.ts"]),
+    ).toThrow("tests/e2e/gone.ts");
+  });
+
+  it("lists only specs that the suite has", () => {
+    expect(criticalTests(Object.keys(durations)).length).toBeGreaterThan(0);
   });
 });

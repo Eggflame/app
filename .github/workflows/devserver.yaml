@@ -31,6 +31,7 @@ jobs:
             redirect: ${{ steps.paths.outputs.redirect }}
             cache: ${{ steps.paths.outputs.cache }}
             codeql: ${{ steps.paths.outputs.codeql }}
+            hotfix: ${{ steps.hotfix.outputs.hotfix }}
         steps:
             - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
               with:
@@ -58,6 +59,13 @@ jobs:
                   else
                       echo .github/workflows/devserver.yaml
                   fi | tee /dev/stderr | .github/scripts/changed-paths.sh | tee -a "$GITHUB_OUTPUT"
+            - id: hotfix
+              if: github.event_name == 'pull_request'
+              env:
+                  HEAD_REF: ${{ github.head_ref }}
+                  HEAD_REPO: ${{ github.event.pull_request.head.repo.full_name }}
+                  BASE_REF: ${{ github.base_ref }}
+              run: .github/scripts/is-hotfix.sh "$HEAD_REF" "$HEAD_REPO" "$BASE_REF" | tee -a "$GITHUB_OUTPUT"
 
     quality:
         needs: changes
@@ -140,27 +148,14 @@ jobs:
                 shard: [1, 2, 3, 4]
         steps:
             - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-            - uses: ./.github/actions/setup-pnpm
-            - run: pnpm install --frozen-lockfile
-            - run: pnpm db:generate
-            - uses: ./.github/actions/e2e-tools
-            - run: pnpm exec tsx tests/setup/shards.ts plan ${{ matrix.shard }}/4 shard.txt
-            - run: pnpm test:e2e --test-list shard.txt
-              env:
-                  E2E_APP_IMAGE: eggflame-app:ci
-                  E2E_APP_IMAGE_LOADER: .github/scripts/load-app-image.sh
-                  GH_TOKEN: ${{ github.token }}
-            - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-              if: ${{ !cancelled() }}
+            - uses: ./.github/actions/e2e-shard
               with:
-                  name: blob-report-${{ matrix.shard }}
-                  path: blob-report/
-                  retention-days: 1
-                  if-no-files-found: ignore
+                  shard: ${{ matrix.shard }}
+                  critical: ${{ needs.changes.outputs.hotfix }}
 
     e2e-report:
-        needs: e2e
-        if: ${{ !cancelled() && needs.e2e.result == 'failure' }}
+        needs: [e2e, hotfix-e2e]
+        if: ${{ !cancelled() && (needs.e2e.result == 'failure' || needs.hotfix-e2e.result == 'failure') }}
         runs-on: ubuntu-latest
         timeout-minutes: 10
         steps:
@@ -218,6 +213,7 @@ jobs:
         outputs:
             run_id: ${{ steps.find.outputs.run_id }}
             artifact: ${{ steps.find.outputs.artifact }}
+            hotfix: ${{ steps.find.outputs.hotfix }}
         steps:
             - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
             - name: Find the image a pull request built and tested for this tree
@@ -226,8 +222,10 @@ jobs:
                   GH_TOKEN: ${{ github.token }}
               run: |
                   tree=$(git rev-parse 'HEAD^{tree}')
-                  head=$(gh api "repos/$GITHUB_REPOSITORY/commits/$GITHUB_SHA/pulls" \
-                      --jq '[.[] | select(.merged_at != null)][0].head.sha // ""') || head=
+                  pr=$(gh api "repos/$GITHUB_REPOSITORY/commits/$GITHUB_SHA/pulls" \
+                      --jq '[.[] | select(.merged_at != null)][0] // {} | [.head.sha, .head.ref, .head.repo.full_name, .base.ref] | map(. // "") | @tsv') || pr=
+                  IFS=$'\t' read -r head head_ref head_repo base_ref <<< "$pr" || true
+                  .github/scripts/is-hotfix.sh "$head_ref" "$head_repo" "$base_ref" >> "$GITHUB_OUTPUT"
                   run_id=
                   if [[ -n $head ]]; then
                       run_id=$(.github/scripts/find-pr-image.sh "$tree" "$head")
@@ -253,6 +251,7 @@ jobs:
             service: devserver
             image_run_id: ${{ needs.tested-image.outputs.run_id }}
             image_artifact: ${{ needs.tested-image.outputs.artifact }}
+            rollback_point: true
             flags: "--service-account=run-app-dev@eggflame.iam.gserviceaccount.com"
             env_vars: |
                 NODE_ENV=development
@@ -279,6 +278,56 @@ jobs:
             - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
             - name: Query the database through the deployed devserver
               run: scripts/check-health.sh https://app-dev.eggflame.com
+
+    hotfix-e2e:
+        needs: [tested-image, app-deploy-check]
+        if: needs.tested-image.outputs.hotfix == 'true'
+        runs-on: ubuntu-latest
+        timeout-minutes: 20
+        permissions:
+            contents: read
+            actions: read
+        env:
+            E2E_MONGO_DB_PATH: /dev/shm
+        strategy:
+            fail-fast: false
+            matrix:
+                shard: [1, 2, 3, 4]
+        steps:
+            - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+            - uses: ./.github/actions/e2e-shard
+              with:
+                  shard: ${{ matrix.shard }}
+                  image: ${{ needs.tested-image.outputs.run_id && 'eggflame-app:ci' || '' }}
+                  image-run-id: ${{ needs.tested-image.outputs.run_id }}
+
+    app-rollback:
+        needs: [tested-image, app-deploy, app-deploy-check, hotfix-e2e]
+        if: >-
+            !cancelled() && needs.app-deploy.result == 'success' &&
+            (needs.app-deploy-check.result != 'success' ||
+            (needs.tested-image.outputs.hotfix == 'true' && needs.hotfix-e2e.result != 'success'))
+        runs-on: ubuntu-latest
+        timeout-minutes: 5
+        environment: devserver
+        permissions:
+            contents: read
+            id-token: write
+        env:
+            PROJECT_ID: eggflame
+            REGION: europe-west1
+        steps:
+            - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+            - uses: google-github-actions/auth@7c6bc770dae815cd3e89ee6cdf493a5fab2cc093 # v3.0.0
+              with:
+                  project_id: ${{ env.PROJECT_ID }}
+                  workload_identity_provider: ${{ secrets.WIF_PROVIDER }}
+                  service_account: ${{ vars.DEPLOY_SERVICE_ACCOUNT }}
+            - name: Send devserver traffic back to the revision that served before
+              env:
+                  PREVIOUS: ${{ needs.app-deploy.outputs.previous_revision }}
+                  DEPLOYED: ${{ needs.app-deploy.outputs.revision }}
+              run: .github/scripts/rollback-traffic.sh devserver "$PREVIOUS" "$DEPLOYED"
 
     redirect-deploy:
         needs: redirect-quality

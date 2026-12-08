@@ -1,13 +1,15 @@
 #!/usr/bin/env bash
+# APP_IMAGE_RUN_ID loads the image that an earlier run uploaded, such as the pull request run of a merged commit.
 set -euo pipefail
 image=$1
 artifact="app-image-$(git rev-parse 'HEAD^{tree}')"
-run="repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+source_run=${APP_IMAGE_RUN_ID:-$GITHUB_RUN_ID}
+run="repos/$GITHUB_REPOSITORY/actions/runs/$source_run"
 for attempt in $(seq 1 200); do
 	if [[ $(gh api "$run/artifacts?name=$artifact" --jq .total_count) -gt 0 ]]; then
 		dir=$(mktemp -d)
 		for try in $(seq 1 10); do
-			gh run download "$GITHUB_RUN_ID" --name "$artifact" --dir "$dir" && break
+			gh run download "$source_run" --name "$artifact" --dir "$dir" && break
 			((try < 10)) || exit 1
 			sleep 2
 		done
@@ -15,6 +17,10 @@ for attempt in $(seq 1 200); do
 		echo "Manifest digest: $(skopeo inspect --format '{{.Digest}}' "oci-archive:$dir/app-image.tar")"
 		rm -rf "$dir"
 		exit 0
+	fi
+	if [[ $source_run != "$GITHUB_RUN_ID" ]]; then
+		echo "Run $source_run has no $artifact." >&2
+		exit 1
 	fi
 	if ((attempt % 5 == 0)); then
 		state=$(gh api "$run/attempts/$GITHUB_RUN_ATTEMPT/jobs?per_page=100" \
