@@ -1,38 +1,7 @@
-# Dependencies and build output (reinstalled/rebuilt inside the image)
-node_modules
-.next
-tsconfig.tsbuildinfo
-
-# Version control and CI
-.git
-.github
-
-# Secrets — never copy local env files into the build context
-.env*
-
-# Repo docs and planning material not needed to build the app
-*.md
-
-# OS cruft
-.DS_Store
-
-# Tests, docs and tooling the build does not read
-tests
-scripts
-docs
-.agents
-.claude
-.sandbox
-.vscode
-.idea
-playwright-report
-test-results
-playwright.config.ts
-vitest.config.ts
-biome.json
-**/*.test.ts
-**/*.test.tsx
-**/*.spec.ts
-**/*.spec.tsx
-Dockerfile
-.dockerignore
+# The image holds only the host-built standalone app. See scripts/build-standalone.sh.
+*
+!.next/standalone
+!.next/static
+!public
+**/.env*
+.next/standalone/.next/cache
