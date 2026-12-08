@@ -274,3 +274,4 @@ Verified on 2026-12-03 (`tests/contract/test-clock.contract.test.ts`): a test cl
 ### When a test fails
 
 Stripe changed, or our belief was wrong. Fix the belief where it lives: the matching fake in `tests/fakes/`, the unit mocks, and the domain doc. Then keep the contract test as the proof.
+
