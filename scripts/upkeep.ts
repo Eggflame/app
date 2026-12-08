@@ -22,16 +22,11 @@ type Audit = {
     }
   >;
 };
-type Alert = {
-  html_url: string;
-  dependency: { package: { name: string }; manifest_path: string };
-  security_advisory: { severity: string; summary: string };
-};
 type PullRequest = { title: string; url: string };
 
 export type Findings = {
   packages: { dir: string; outdated: Outdated; audit: Audit }[];
-  alerts: Alert[];
+  alerts: unknown[];
   pullRequests: PullRequest[];
 };
 
@@ -94,11 +89,10 @@ export function report({ packages, alerts, pullRequests }: Findings): {
     ),
     ...section(
       "Open Dependabot alerts",
-      "Fix each one, or file an issue that says why not.",
-      bySeverity(alerts, (a) => a.security_advisory.severity).map(
-        (a) =>
-          `- ${a.security_advisory.severity}: ${plain(a.dependency.package.name)} in ${plain(a.dependency.manifest_path)}. ${plain(a.security_advisory.summary)} ${a.html_url}`,
-      ),
+      "Fix each one, or file an issue that says why not. This repository is public, so the details stay on the Security tab.",
+      alerts.length
+        ? [`- ${alerts.length} open, under Security → Dependabot`]
+        : [],
     ),
     ...section(
       "New major versions",

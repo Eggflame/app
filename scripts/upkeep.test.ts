@@ -106,9 +106,14 @@ describe("upkeep report", () => {
   it("lists advisories worst first, alerts, deprecations and open PRs", () => {
     expect(clean).toBe(false);
     expect(body.indexOf("cross-spawn")).toBeLessThan(body.indexOf("minimatch"));
-    expect(body).toContain("security/dependabot/8");
+    expect(body).toContain("- 1 open, under Security → Dependabot");
     expect(body).toContain("- `@react-email/components` in `.`");
     expect(body).toContain("- `Bump zod` https://github.com/o/r/pull/1");
+  });
+
+  it("copies no detail of a private alert into the public issue", () => {
+    expect(body).not.toContain("js-yaml");
+    expect(body).not.toContain("security/dependabot/8");
   });
 
   it("keeps outside text in code spans, so it notifies nobody", () => {
