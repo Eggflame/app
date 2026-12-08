@@ -39,10 +39,11 @@ export const sourceFingerprint = (root: string): string => {
       { cwd: root, encoding: "utf8" },
     ).trim();
     if (existsSync(realIndex)) {
-      const { atime, mtime } = statSync(realIndex);
+      const { atimeMs, mtimeMs } = statSync(realIndex);
       copyFileSync(realIndex, index);
       // Git re-reads a same-size edit only if the file is not older than its index.
-      utimesSync(index, atime, mtime);
+      // Whole seconds, rounded down: a Date can round up into the next second.
+      utimesSync(index, Math.floor(atimeMs / 1000), Math.floor(mtimeMs / 1000));
     }
     git(["add", "--all"]);
     const entries = git(["ls-tree", git(["write-tree"])])
