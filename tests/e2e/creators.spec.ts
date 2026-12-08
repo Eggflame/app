@@ -104,6 +104,6 @@ test("the channel editor keeps the handle field usable on a phone", async ({
   for (const width of [375, 440]) {
     await page.setViewportSize({ width, height: 812 });
     await expect(handle).toBeVisible();
-    expect((await handle.boundingBox())?.width).toBeGreaterThanOrEqual(100);
+    expect((await handle.boundingBox())?.width).toBeGreaterThanOrEqual(120);
   }
 });
