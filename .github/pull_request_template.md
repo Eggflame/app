@@ -6,9 +6,10 @@ Closes #<issue>
 
 ## Evidence
 
-- **Checks:** <typecheck, lint, unit, integration: pass, or the exact failure>
+- **Checks:** <`pnpm verify`, and e2e where it applies: pass, or the exact failure>
 - **Proof:** <what you ran and saw: the reproduction before and after, or the flow you drove>
-- **Recording:** <`![flow](./flow.webm)` per changed flow. Omit without a UI change.>
+- **Recording:** <one recording or before-and-after screenshots per changed flow. Omit without a UI change.>
+- **Housekeeping:** <what the pass changed, or "nothing to tidy">
 - **Open items:** <review findings not fixed, one line each, or "none">
 
 ## Risk

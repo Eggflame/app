@@ -98,7 +98,7 @@ Then write the flow. Do not click through a flow by hand with agent-browser.
 
 ## Show it
 
-Show the files in the thread with the `file-pr` skill's `evidence-page.py`. A path alone is not evidence.
+Show the files in the thread. A path alone is not evidence.
 
 ## When it fails
 
