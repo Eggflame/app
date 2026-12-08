@@ -31,6 +31,7 @@ import {
 import type { AdminNotificationItem } from "@/features/notifications/db";
 import { notificationHref } from "@/features/notifications/routing";
 import { usePersistedDataTable } from "@/hooks/use-persisted-data-table";
+import { whenSucceeded } from "@/lib/when-succeeded";
 import { columns } from "./columns";
 
 interface Props {
@@ -60,7 +61,6 @@ export function NotificationsDataTable({ data }: Props) {
   const markRead = useAction(adminBulkMarkNotificationsReadAction, {
     onSuccess: ({ data: result }) => {
       if (!result) return;
-      toast.success(`Marked ${result.count} as read.`);
       table.resetRowSelection();
     },
     onError: ({ error }) =>
@@ -70,9 +70,6 @@ export function NotificationsDataTable({ data }: Props) {
   const del = useAction(adminBulkDeleteNotificationsAction, {
     onSuccess: ({ data: result }) => {
       if (!result) return;
-      toast.success(
-        `Deleted ${result.count} notification${result.count === 1 ? "" : "s"}.`,
-      );
       table.resetRowSelection();
       setDeleteOpen(false);
     },
@@ -113,7 +110,14 @@ export function NotificationsDataTable({ data }: Props) {
         <ActionBarGroup>
           <ActionBarItem
             disabled={markRead.isExecuting}
-            onClick={() => markRead.execute({ ids: selectedIds })}
+            onClick={() =>
+              whenSucceeded(
+                markRead.executeAsync({ ids: selectedIds }),
+                (result) => {
+                  if (result) toast.success(`Marked ${result.count} as read.`);
+                },
+              )
+            }
           >
             Mark as read
           </ActionBarItem>
@@ -145,7 +149,17 @@ export function NotificationsDataTable({ data }: Props) {
             </AlertDialogCancel>
             <AlertDialogAction
               disabled={del.isExecuting}
-              onClick={() => del.execute({ ids: selectedIds })}
+              onClick={() =>
+                whenSucceeded(
+                  del.executeAsync({ ids: selectedIds }),
+                  (result) => {
+                    if (result)
+                      toast.success(
+                        `Deleted ${result.count} notification${result.count === 1 ? "" : "s"}.`,
+                      );
+                  },
+                )
+              }
             >
               {del.isExecuting && (
                 <SpinnerIcon className="size-3.5 animate-spin" />

@@ -29,6 +29,7 @@ import {
   type ChangePasswordInput,
   changePasswordSchema,
 } from "@/features/account/schema";
+import { whenSucceeded } from "@/lib/when-succeeded";
 
 const EMPTY_PASSWORD: ChangePasswordInput = {
   currentPassword: "",
@@ -56,7 +57,6 @@ function AccountNameForm({ defaultName }: { defaultName: string }) {
   const { executeAsync, isPending } = useAction(updateAccountNameAction, {
     onSuccess: ({ data }) => {
       if (data) form.reset({ name: data.name });
-      toast.success("Name saved");
     },
     onError: ({ error }) => {
       toast.error(error.serverError ?? "Could not save your name");
@@ -64,7 +64,9 @@ function AccountNameForm({ defaultName }: { defaultName: string }) {
   });
 
   async function onSubmit(values: AccountNameInput) {
-    await executeAsync(values);
+    await whenSucceeded(executeAsync(values), () =>
+      toast.success("Name saved"),
+    );
   }
 
   return (
@@ -113,7 +115,6 @@ function AccountPasswordForm() {
   const { executeAsync, isPending } = useAction(changeAccountPasswordAction, {
     onSuccess: () => {
       form.reset(EMPTY_PASSWORD);
-      toast.success("Password changed");
     },
     onError: ({ error }) => {
       const message = error.validationErrors?.currentPassword?._errors?.[0];
@@ -126,7 +127,9 @@ function AccountPasswordForm() {
   });
 
   async function onSubmit(values: ChangePasswordInput) {
-    await executeAsync(values);
+    await whenSucceeded(executeAsync(values), () =>
+      toast.success("Password changed"),
+    );
   }
 
   return (

@@ -40,6 +40,7 @@ import {
 } from "@/features/admins/actions";
 import type { Person } from "@/features/admins/components/people-columns";
 import { DeleteUserDialog } from "@/features/auth/components/admin/delete-user-dialog";
+import { whenSucceeded } from "@/lib/when-succeeded";
 
 export function MemberActions({
   person,
@@ -53,13 +54,10 @@ export function MemberActions({
   const [removeOpen, setRemoveOpen] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
 
-  const { execute: removeMember, isPending: isRemoving } = useAction(
+  const { executeAsync: removeMember, isPending: isRemoving } = useAction(
     adminRemoveMemberAction,
     {
-      onSuccess: () => {
-        toast.success("Member removed");
-        setRemoveOpen(false);
-      },
+      onSuccess: () => setRemoveOpen(false),
       onError: ({ error }) =>
         toast.error(error.serverError ?? "Failed to remove member"),
     },
@@ -87,7 +85,10 @@ export function MemberActions({
               variant="destructive"
               disabled={disabled}
               onClick={() =>
-                removeMember({ organizationId, memberId: person.id })
+                whenSucceeded(
+                  removeMember({ organizationId, memberId: person.id }),
+                  () => toast.success("Member removed"),
+                )
               }
             >
               Remove member
@@ -151,10 +152,9 @@ export function InvitationActions({
 }: {
   person: Extract<Person, { kind: "invitation" }>;
 }) {
-  const { execute: cancelInvite, isPending: isCanceling } = useAction(
+  const { executeAsync: cancelInvite, isPending: isCanceling } = useAction(
     adminCancelInvitationAction,
     {
-      onSuccess: () => toast.success("Invitation canceled"),
       onError: ({ error }) =>
         toast.error(error.serverError ?? "Failed to cancel invitation"),
     },
@@ -198,7 +198,11 @@ export function InvitationActions({
               <AlertDialogCancel>Keep invitation</AlertDialogCancel>
               <AlertDialogAction
                 variant="destructive"
-                onClick={() => cancelInvite({ invitationId: person.id })}
+                onClick={() =>
+                  whenSucceeded(cancelInvite({ invitationId: person.id }), () =>
+                    toast.success("Invitation canceled"),
+                  )
+                }
               >
                 Cancel invitation
               </AlertDialogAction>

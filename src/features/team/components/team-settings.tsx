@@ -25,6 +25,7 @@ import {
   type InviteTeammateInput,
   inviteTeammateSchema,
 } from "@/features/team/schema";
+import { whenSucceeded } from "@/lib/when-succeeded";
 
 interface TeamSettingsProps {
   members: TeamMemberRow[];
@@ -60,7 +61,6 @@ function InviteTeammateForm() {
   const { executeAsync, isPending } = useAction(inviteTeammateAction, {
     onSuccess: () => {
       form.reset({ email: "" });
-      toast.success("Invitation sent");
     },
     onError: ({ error }) => {
       toast.error(error.serverError ?? "Failed to invite teammate");
@@ -68,7 +68,9 @@ function InviteTeammateForm() {
   });
 
   async function onSubmit(values: InviteTeammateInput) {
-    await executeAsync(values);
+    await whenSucceeded(executeAsync(values), () =>
+      toast.success("Invitation sent"),
+    );
   }
 
   return (
@@ -120,11 +122,6 @@ function TeamMemberItem({
   locale: string;
 }) {
   const { executeAsync, isPending } = useAction(removeTeammateAction, {
-    onSuccess: () => {
-      toast.success(
-        member.isPending ? "Invitation cancelled" : "Member removed",
-      );
-    },
     onError: ({ error }) => {
       toast.error(
         error.serverError ??
@@ -136,7 +133,11 @@ function TeamMemberItem({
   });
 
   async function handleRemove() {
-    await executeAsync({ memberId: member.id });
+    await whenSucceeded(executeAsync({ memberId: member.id }), () =>
+      toast.success(
+        member.isPending ? "Invitation cancelled" : "Member removed",
+      ),
+    );
   }
 
   const displayName = member.isPending

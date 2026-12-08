@@ -25,6 +25,7 @@ import { resolveChannelForPostUrl } from "@/features/deliverables/post-url";
 import type { PublicationChannel } from "@/features/deliverables/publication";
 import { markDeliverablePublishedSchema } from "@/features/deliverables/schema";
 import { cn } from "@/lib/utils";
+import { whenSucceeded } from "@/lib/when-succeeded";
 import { EDITOR_CONTAINER_CLASS } from "./campaign-editor";
 import { SectionLabel } from "./section-label";
 import { firstValidationMessage } from "./tracked-link";
@@ -67,9 +68,6 @@ export function PostUrlForm({
   const save = useAction(adminMarkDeliverablePublishedAction, {
     onSuccess: ({ data }) => {
       if (!data) return;
-      toast.success(
-        mode === "publish" ? "Deliverable published" : "Post URL updated",
-      );
       setUrl("");
       setChannelDraft("");
       onSaved(data);
@@ -183,11 +181,21 @@ export function PostUrlForm({
       onSubmit={(event) => {
         event.preventDefault();
         if (!canSubmit) return;
-        save.execute({
-          deliverableId,
-          publishedUrl: trimmed,
-          ...(needsChannel ? { channelId: pickedChannelId } : {}),
-        });
+        whenSucceeded(
+          save.executeAsync({
+            deliverableId,
+            publishedUrl: trimmed,
+            ...(needsChannel ? { channelId: pickedChannelId } : {}),
+          }),
+          (data) => {
+            if (data)
+              toast.success(
+                mode === "publish"
+                  ? "Deliverable published"
+                  : "Post URL updated",
+              );
+          },
+        );
       }}
     >
       {isEdit ? (
