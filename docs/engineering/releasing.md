@@ -14,6 +14,44 @@ Every database needs the partial unique index on `payout.lineItemId` (see [`../d
 
 Every database also needs the partial unique index on `payout.stripeTransferId`, so one Stripe transfer belongs to one payout. Run `pnpm script:find-duplicate-payout-transfers` first. It lists transfers held by more than one payout and exits 1 while any exist; an admin resolves those by hand. Then run `pnpm script:create-payout-transfer-index`, which refuses to run while duplicates exist. Both are safe to run again.
 
+## Prepare a release
+
+`pnpm release:prepare` checks the commit, picks the version, lists what production must change first and creates a draft release. `--dry-run` creates nothing, and `--check` checks the production deploy after publishing. Only the maintainer publishes, and only the maintainer changes production.
+
+The script bumps the last number of the version. Pass `--version` for a minor or major step only when the maintainer says so, and leave `version` in `package.json` alone.
+
+The report cannot see settings outside the repo. Read the diff for new Stripe features that need a live dashboard setting, and for new service accounts, roles, Cloud Run settings, GitHub environments or required reviewers.
+
+Never move or reuse a published tag: production may already run it. Fix the cause in a pull request and prepare the next version. A failed deploy leaves the previous version running.
+
+## Judge the risk
+
+Judge the tree diff from the base of the report (`git diff <tag> <sha>`), not the commit list: after a hotfix the list holds twins. Read the diff by area. For a large diff, give each area to a worker with `git diff <tag> <sha> -- <paths>` and the questions, and have it report findings with file and PR.
+
+| Area | Paths | Ask |
+| --- | --- | --- |
+| Money | `src/features/{payouts,invoices,self-billed-invoices,money-reconciler}/`, every `stripe.ts` and `webhooks.ts`, `src/app/api/stripe/`, `src/lib/money.ts`, `src/lib/stripe-idempotency.ts`, `src/config/stripe-api-version.ts` | Can a retry, a webhook or a changed idempotency key move money twice or not at all? Do records made by the old code still pass the new rules? |
+| Data | `prisma/schema.prisma`, `src/scripts/` | Do documents written by the old code still read? Does the old revision still work after the new scripts ran? |
+| Deploy path | `.github/workflows/*production*`, `.github/workflows/deploy-cloud-run.yaml`, `Dockerfile`, `services/redirect/Dockerfile`, `next.config.ts` | The devserver does not test the production jobs: the release is their first run. |
+| Access | `src/features/auth/`, `src/lib/auth.ts`, `src/lib/auth-helpers.ts`, `src/lib/organization-roles.ts`, `src/api/`, `src/lib/safe-action.ts`, `src/proxy.ts` | Can someone get in who could not before, or is a user locked out? |
+| Redirect | `services/redirect/` | Do live short links still resolve? |
+
+Then give a verdict:
+
+- **Low:** UI, copy and docs only, or a small fix with tests.
+- **Medium:** behavior changes in one money or access path, or a
+  schema change the old revision can read.
+- **High:** any of: a change outside the repo before publishing, a schema
+  change the old revision cannot read, a first run of a changed
+  production job, many money paths at once, or weeks of work in one
+  release. Suggest how to cut the risk: release a smaller commit first,
+  or run the scripts and the outside changes a day early.
+
+For each point, name the PR, why it is risky, what to watch after the
+deploy (log query, page, Stripe dashboard), and if a rollback to the
+previous revision is safe. A rollback is not safe once the new code has
+written data the old code cannot read, or has moved money.
+
 ## Hotfixes
 
 A fix for `main` that cannot wait goes on a branch named `hotfix/<topic>`. Its pull request runs only the critical e2e specs, so it can merge in a few minutes. The merge deploys to the devserver as usual, then runs the full e2e suite against the same image. If that suite fails, or the devserver health check fails, the workflow sends all devserver traffic back to the revision that served before and the run fails. Never release a commit whose devserver run rolled back: its image still exists and a release would copy it to production. The next merge to `main` routes the devserver back to its newest revision, and runs the full suite again because a hotfix merged since the last passing run. A lookup that fails also runs the full suite. While the full suite runs, later merges wait to deploy. To retry a failed run, re-run all jobs: re-running only the failed jobs can turn the run green and leave the old revision serving.
@@ -22,7 +60,7 @@ Any branch named `hotfix/` takes the lane. That is a trust choice: the full suit
 
 To prove the rollback without broken code on `main`, run "Eggflame - Devserver" by hand on `main` with a `drill`: `unhealthy` fails the health check, `e2e-failure` runs the full e2e suite and fails it. The run redeploys `main` as a new revision and must end with `app-rollback` sending traffic back to the revision that served before. After a merge that changes neither the image nor the deploy, such as docs, the drill takes the tested image of the last commit that did.
 
-A fix that must reach production before what is on `main` is a hotfix release from a `hotfix/vX.Y.Z` branch cut from the last tag (see the `release` skill). Its twin pull request into `main` takes the hotfix lane.
+A fix that must reach production before what is on `main` is a hotfix release from a `hotfix/vX.Y.Z` branch cut from the last tag, only when the maintainer asks for one. Push the branch with the fix and its test, then prepare the release with `--target hotfix/vX.Y.Z`. It has no devserver image, so the release builds from source. Open a twin pull request with the same fix into `main` from a `hotfix/<topic>` branch, which takes the hotfix lane.
 
 ## When a release does not deploy
 
