@@ -53,27 +53,31 @@ jobs:
                   DEPLOY_SERVICE_ACCOUNT: ${{ vars.DEPLOY_SERVICE_ACCOUNT }}
               run: test -n "$DEPLOY_SERVICE_ACCOUNT"
 
+            - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+              if: inputs.context == '.'
+            - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+              if: inputs.context == '.'
+              with:
+                  node-version-file: .node-version
+                  cache: pnpm
+            - name: Build the standalone app before any deploy credentials exist
+              if: inputs.context == '.'
+              run: scripts/build-standalone.sh
+
             - name: Authenticate with Google Cloud
+              id: auth
               uses: google-github-actions/auth@7c6bc770dae815cd3e89ee6cdf493a5fab2cc093 # v3.0.0
               with:
                   project_id: ${{ env.PROJECT_ID }}
                   workload_identity_provider: ${{ secrets.WIF_PROVIDER }}
                   service_account: ${{ vars.DEPLOY_SERVICE_ACCOUNT }}
-
-            - uses: google-github-actions/setup-gcloud@aa5489c8933f4cc7a4f7d45035b3b1440c9c10db # v3.0.1
-
-            - name: Get Access Token
-              id: access-token
-              run: |
-                  token="$(gcloud auth print-access-token)"
-                  echo "::add-mask::$token"
-                  echo "access-token=$token" >> "$GITHUB_OUTPUT"
+                  token_format: access_token
 
             - name: Docker Auth
               uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
               with:
                   username: oauth2accesstoken
-                  password: ${{ steps.access-token.outputs.access-token }}
+                  password: ${{ steps.auth.outputs.access_token }}
                   registry: ${{ env.REGION }}-docker.pkg.dev
 
             - name: Promote the image built for this commit
@@ -90,24 +94,13 @@ jobs:
                       echo "::notice::No image at $SOURCE. Building from source."
                   fi
 
-            - name: Set up Docker Buildx
-              if: steps.promote.outputs.promoted != 'true'
-              uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
-
             - name: Build and Push Container
               if: steps.promote.outputs.promoted != 'true'
-              uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
-              with:
-                  context: ${{ inputs.context }}
-                  push: true
-                  provenance: false
-                  sbom: false
-                  tags: |
-                      ${{ env.IMAGE }}:latest
-                      ${{ env.IMAGE }}:${{ github.sha }}
-                  cache-from: |
-                      type=registry,ref=${{ env.IMAGE }}:buildcache
-                  cache-to: type=registry,ref=${{ env.IMAGE }}:buildcache,mode=max,image-manifest=true,oci-mediatypes=true,ignore-error=true
+              env:
+                  CONTEXT: ${{ inputs.context }}
+              run: |
+                  docker build --provenance=false --sbom=false --tag "$IMAGE:${{ github.sha }}" --tag "$IMAGE:latest" "$CONTEXT"
+                  docker push --all-tags "$IMAGE"
 
             - name: Deploy to Cloud Run
               uses: google-github-actions/deploy-cloudrun@2028e2d7d30a78c6910e0632e48dd561b064884d # v3.0.1

@@ -66,6 +66,19 @@ workdir=$(mktemp -d)
 trap 'rm -rf "$workdir"' EXIT
 git -C "$repo_root" archive "$commit" | tar -x -C "$workdir"
 
+if [[ $target == app && -x "$workdir/scripts/build-standalone.sh" ]]; then
+	node_image=$(sed -n 's/^ARG NODE_IMAGE=//p' "$workdir/Dockerfile")
+	pnpm_version=$(sed -n 's/.*"packageManager": "\(pnpm@[^"]*\)".*/\1/p' "$workdir/package.json")
+	docker run --rm \
+		--platform linux/amd64 \
+		--user "$(id -u):$(id -g)" \
+		--env HOME=/tmp \
+		--volume "$workdir:/app" \
+		--workdir /app \
+		"$node_image" \
+		npm exec --yes --package="$pnpm_version" -- scripts/build-standalone.sh
+fi
+
 gcloud auth configure-docker "$REGISTRY" --quiet
 docker buildx build \
 	--platform linux/amd64 \
