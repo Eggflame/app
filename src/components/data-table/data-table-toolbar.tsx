@@ -104,7 +104,7 @@ function SearchInput({
   onValueChange: (value: string) => void;
 }) {
   const ref = React.useRef<HTMLInputElement>(null);
-  const typedRef = React.useRef<string | null>(null);
+  const [typed, setTyped] = React.useState<string | null>(null);
 
   React.useLayoutEffect(() => {
     const input = ref.current;
@@ -113,15 +113,15 @@ function SearchInput({
       input === document.activeElement ||
       input.value !== input.defaultValue
     ) {
-      typedRef.current = input.value;
+      setTyped(input.value);
     }
   }, []);
 
-  React.useEffect(() => {
-    if (typedRef.current === null) return;
-    onValueChange(typedRef.current);
-    typedRef.current = null;
-  }, [onValueChange]);
+  React.useLayoutEffect(() => {
+    if (typed === null) return;
+    onValueChange(typed);
+    setTyped(null);
+  }, [typed, onValueChange]);
 
   return (
     <Input
