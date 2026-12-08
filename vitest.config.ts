@@ -18,6 +18,7 @@ export default defineConfig({
       "tests/contract/guard.test.ts",
       "tests/fakes/**/*.test.ts",
       "tests/setup/**/*.test.ts",
+      "tests/sandbox/**/*.test.ts",
       "scripts/**/*.test.ts",
     ],
   },

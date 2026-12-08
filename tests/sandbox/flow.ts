@@ -8,6 +8,7 @@ import {
   type Theme,
   type ViewportName,
 } from "./browser";
+import { start } from "./lifecycle";
 
 interface FlowOptions {
   name: string;
@@ -34,6 +35,7 @@ export const runFlow = async (
 ): Promise<void> => {
   const startedAt = Date.now();
   await mkdir(out, { recursive: true });
+  await start("build");
   const [demo, browser] = await Promise.all([readDemo(), launch()]);
   const context = await openContext(browser, demo, {
     persona,

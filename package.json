@@ -18,6 +18,7 @@
     "test:e2e:ui": "playwright test --ui",
     "sandbox": "tsx tests/sandbox/cli.ts",
     "sandbox:shots": "tsx tests/sandbox/shots.ts",
+    "worktrees:clean": "tsx scripts/clean-worktrees.ts",
     "db:generate": "prisma generate",
     "db:push": "prisma db push",
     "db:migrate": "prisma migrate dev",

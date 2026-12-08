@@ -36,6 +36,10 @@ git worktree; nobody edits the main checkout directly.
   `git worktree prune`, and `git pull` on `main` in the main checkout. Run
   `pnpm install` there too when the pull changed `pnpm-lock.yaml`, and
   `pnpm db:generate` when it changed `prisma/schema.prisma`.
+- `pnpm worktrees:clean` lists the worktrees of merged or closed work that
+  hold nothing unsaved, and their size. `--build-output` lists only the
+  build output (`.next`, `.sandbox/next`) of idle worktrees. Both delete only with `--apply`, and
+  deleting data needs the maintainer's yes.
 
 ## Read the domain first
 

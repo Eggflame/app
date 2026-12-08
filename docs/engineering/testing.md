@@ -163,17 +163,23 @@ Hard-won rules from flake-hunting. [`tests/helpers/ui.ts`](../../tests/helpers/u
 The sandbox is a long-lived copy of the app for people and agents who want to look at a change. It uses the same fixture layer as the e2e suite: the env module, the fakes and the seed helpers under `tests/`. The code lives in [`tests/sandbox/`](../../tests/sandbox).
 
 ```bash
-pnpm sandbox start            # boot it, or print demo.json if it already runs
+pnpm sandbox start [--dev]    # boot it, or print demo.json if it already runs
 pnpm sandbox status           # print demo.json, or "not running" with exit 1
 pnpm sandbox reset [scenario] # empty the database, seed the scenario (default: default)
 pnpm sandbox open <route> [--persona <name>] # open a route in agent-browser, print the snapshot
 pnpm sandbox stop             # stop everything and remove demo.json
-pnpm sandbox:shots --out <absolute dir> [--persona admin|brand|creator] [--record] <route>...
+pnpm sandbox:shots --out <absolute dir> [--persona admin|brand|creator] [--record] [--stop] <route>...
 ```
 
-`start` spawns one detached daemon. It runs an in-memory MongoDB replica set, the fake services, the redirect service and `next dev --turbo`, so file changes hot reload. The app, the database and the redirect service boot at the same time. A warm start takes about 7 seconds. The daemon pid is in `.sandbox/daemon.pid` and its output is in `.sandbox/sandbox.log`.
+`start` spawns one detached daemon. It runs an in-memory MongoDB replica set, the fake services, the redirect service and the app. The app, the database and the redirect service boot at the same time. The daemon pid is in `.sandbox/daemon.pid`, its mode and build state in `.sandbox/daemon.json`, and its output in `.sandbox/sandbox.log`.
 
-The sandbox stops itself after 30 minutes without `next dev` output. Set `SANDBOX_IDLE_MINUTES` to change that. Run `pnpm sandbox start` to boot it again.
+By default the app is a production build: `next build` into `.sandbox/next`, then `next start`. Several worktrees run sandboxes at once, and `next dev` keeps compiling and holds over 1 GB per sandbox, while `next start` needs about 350 MB after one build of about 20 seconds. The build has its own `distDir` (`NEXT_DIST_DIR` in `next.config.ts`), because `next build` for the e2e suite writes `.next` with other ports inlined. `tsconfig.json` lists the type globs of that `distDir`, or every build rewrites it.
+
+`start`, `open`, `sandbox:shots` and `runFlow` rebuild when the code changed. [`tests/sandbox/fingerprint.ts`](../../tests/sandbox/fingerprint.ts) hashes the working tree (tracked and untracked files, without docs, tests and Markdown), and the daemon compares it with `.sandbox/build-fingerprint`. A rebuild restarts only the app, so the database and its seeded ids stay.
+
+`start --dev` runs `next dev --turbo` instead, so file changes hot reload. Use it when a person watches a page while you edit. A running build sandbox restarts in dev mode, with a fresh database.
+
+The sandbox stops itself after 5 minutes without use: no sandbox command and no `next dev` output. Set `SANDBOX_IDLE_MINUTES` to change that. `sandbox:shots --stop` stops it after the screenshots.
 
 `sandbox:shots` writes a full-page PNG per route, size (desktop 1440x900, phone 375x667) and theme (light, dark), named `<route>--<size>--<theme>.png`. It waits until each page is ready. It exits with 1 and names the element when a page or a scroll container scrolls sideways. `--record` adds a scroll-through `.webm` per route and size.
 
@@ -186,7 +192,7 @@ A sandbox in the main checkout uses the e2e ports plus 100, and MongoDB uses the
 | Port (main checkout) | What                         |
 | -------------------- | ---------------------------- |
 | 27032                | MongoDB, db `eggflame_sandbox` |
-| 3210                 | App (`next dev`)             |
+| 3210                 | App                          |
 | 3212                 | Fake external services       |
 | 3214                 | Redirect service             |
 

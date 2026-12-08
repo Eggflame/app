@@ -18,6 +18,7 @@ const nextConfig: NextConfig = {
   experimental: {
     typedEnv: true,
   },
+  distDir: process.env.NEXT_DIST_DIR || ".next",
   output: "standalone",
   poweredByHeader: false,
   allowedDevOrigins: process.env.SANDBOX_DEV_ORIGIN
