@@ -1,14 +1,14 @@
 import {
-  Archive,
-  ArrowRight,
-  CircleCheck,
-  CircleDashed,
-  CircleSlash,
-  Clock,
-  Contrast,
-  type LucideIcon,
-  TriangleAlert,
-} from "lucide-react";
+  ArchiveIcon,
+  CancelIcon,
+  DraftIcon,
+  type Icon,
+  NextIcon,
+  PartialIcon,
+  PendingIcon,
+  SuccessIcon,
+  WarningIcon,
+} from "@/components/icons";
 import { StatusFlip } from "@/components/shared/motion";
 import {
   resolveStatusVisual,
@@ -22,15 +22,15 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
 
-const ICONS: Record<StatusIcon, LucideIcon> = {
-  dashed: CircleDashed,
-  half: Contrast,
-  check: CircleCheck,
-  slash: CircleSlash,
-  archive: Archive,
-  clock: Clock,
-  alert: TriangleAlert,
-  arrow: ArrowRight,
+const ICONS: Record<StatusIcon, Icon> = {
+  dashed: DraftIcon,
+  half: PartialIcon,
+  check: SuccessIcon,
+  slash: CancelIcon,
+  archive: ArchiveIcon,
+  clock: PendingIcon,
+  alert: WarningIcon,
+  arrow: NextIcon,
 };
 
 interface StatusBadgeProps {
@@ -65,7 +65,7 @@ export function StatusBadge({ status, kind, className }: StatusBadgeProps) {
         <Icon
           aria-hidden
           data-status-icon={iconName}
-          strokeWidth={2.5}
+          weight="bold"
           className={cn("size-3 shrink-0", visual.iconClass)}
         />
         {definition?.label ?? toSentenceCase(status)}

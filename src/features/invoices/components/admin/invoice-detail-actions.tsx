@@ -1,15 +1,15 @@
 "use client";
 
-import {
-  Ban,
-  Download,
-  ExternalLink,
-  Loader2,
-  MoreVertical,
-} from "lucide-react";
 import { useAction } from "next-safe-action/hooks";
 import { useState } from "react";
 import { toast } from "sonner";
+import {
+  CancelIcon,
+  DownloadIcon,
+  ExternalLinkIcon,
+  MoreIcon,
+  SpinnerIcon,
+} from "@/components/icons";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -67,7 +67,7 @@ export function InvoiceDetailActions({
       <div className="flex items-center gap-2">
         <Button variant="outline" size="sm" asChild>
           <a href={stripeUrl} target="_blank" rel="noopener noreferrer">
-            <ExternalLink />
+            <ExternalLinkIcon />
             View on Stripe
           </a>
         </Button>
@@ -81,14 +81,14 @@ export function InvoiceDetailActions({
                 aria-label="Invoice actions"
                 className="text-muted-foreground"
               >
-                <MoreVertical className="size-4" />
+                <MoreIcon className="size-4" />
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" className="min-w-44">
               {invoicePdf && (
                 <DropdownMenuItem asChild>
                   <a href={invoicePdf} target="_blank" rel="noreferrer">
-                    <Download />
+                    <DownloadIcon />
                     Download PDF
                   </a>
                 </DropdownMenuItem>
@@ -100,7 +100,7 @@ export function InvoiceDetailActions({
                     variant="destructive"
                     onSelect={() => setConfirmVoid(true)}
                   >
-                    <Ban />
+                    <CancelIcon />
                     Void invoice
                   </DropdownMenuItem>
                 </>
@@ -136,7 +136,7 @@ export function InvoiceDetailActions({
               }}
             >
               {voidInv.isPending && (
-                <Loader2 className="size-3.5 animate-spin" />
+                <SpinnerIcon className="size-3.5 animate-spin" />
               )}
               Void
             </AlertDialogAction>

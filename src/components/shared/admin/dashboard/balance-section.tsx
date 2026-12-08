@@ -1,4 +1,4 @@
-import { ExternalLink } from "lucide-react";
+import { ExternalLinkIcon } from "@/components/icons";
 import { BalanceChart } from "@/components/shared/admin/dashboard/balance-chart";
 import { DashboardSection } from "@/components/shared/admin/dashboard/dashboard-section";
 import { stripeDashboardUrl } from "@/config/stripe";
@@ -21,7 +21,7 @@ export function BalanceSection({
       className="inline-flex items-center gap-1 text-small text-muted-foreground transition-colors hover:text-foreground"
     >
       View in Stripe
-      <ExternalLink className="size-3.5" />
+      <ExternalLinkIcon className="size-3.5" />
     </a>
   );
 

@@ -4,8 +4,8 @@ import {
   useLinkToolbarButton,
   useLinkToolbarButtonState,
 } from "@platejs/link/react";
-import { Link } from "lucide-react";
 import type * as React from "react";
+import { LinkIcon } from "@/components/icons";
 
 import { ToolbarButton } from "./toolbar";
 
@@ -17,7 +17,7 @@ export function LinkToolbarButton(
 
   return (
     <ToolbarButton {...props} {...buttonProps} data-plate-focus tooltip="Link">
-      <Link />
+      <LinkIcon />
     </ToolbarButton>
   );
 }

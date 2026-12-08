@@ -1,7 +1,7 @@
 "use client";
 
-import { ExternalLink, Link2 } from "lucide-react";
 import { useMemo, useState } from "react";
+import { ExternalLinkIcon, LinkIcon } from "@/components/icons";
 import { EmptyState } from "@/components/shared/empty-state";
 import { BreadcrumbOverride } from "@/components/shared/navigation/breadcrumb-context";
 import { PageTitle } from "@/components/shared/page-title";
@@ -131,7 +131,7 @@ export function CampaignDetail({
                 rel="noopener noreferrer"
               >
                 <span>Pay invoice</span>
-                <ExternalLink className="size-3.5" aria-hidden />
+                <ExternalLinkIcon className="size-3.5" aria-hidden />
               </a>
             </Button>
           )}
@@ -216,7 +216,7 @@ export function CampaignDetail({
                   rel="noopener noreferrer"
                 >
                   View invoice
-                  <ExternalLink className="size-3.5" aria-hidden />
+                  <ExternalLinkIcon className="size-3.5" aria-hidden />
                 </RowLink>
               )}
             </div>
@@ -227,7 +227,7 @@ export function CampaignDetail({
       {campaign.posts.length > 0 && !hasTrackedDeliverables && (
         <EmptyState
           variant="panel"
-          icon={Link2}
+          icon={LinkIcon}
           message="No tracked links yet"
           description="Clicks will appear here once a link is added."
         />

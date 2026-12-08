@@ -1,8 +1,8 @@
 "use client";
 
-import { ExternalLink, Loader2 } from "lucide-react";
 import { useAction } from "next-safe-action/hooks";
 import { toast } from "sonner";
+import { ExternalLinkIcon, SpinnerIcon } from "@/components/icons";
 import { Button } from "@/components/ui/button";
 import { connectStripeAction } from "@/features/creator-app/actions/connect-stripe";
 
@@ -39,7 +39,7 @@ export function ConnectStripeButton({
       className={className}
     >
       {label}
-      {isBusy ? <Loader2 className="animate-spin" /> : <ExternalLink />}
+      {isBusy ? <SpinnerIcon className="animate-spin" /> : <ExternalLinkIcon />}
     </Button>
   );
 }

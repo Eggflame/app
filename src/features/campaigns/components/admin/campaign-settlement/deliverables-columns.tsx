@@ -1,10 +1,10 @@
 "use client";
 
-import { Check, Link2, Loader2 } from "lucide-react";
 import { useAction } from "next-safe-action/hooks";
 import { useState } from "react";
 import { toast } from "sonner";
 import { DataTableColumnHeader } from "@/components/data-table/data-table-column-header";
+import { SpinnerIcon } from "@/components/icons";
 import { ConfirmDialog } from "@/components/shared/confirm-dialog";
 import { CopyButton } from "@/components/shared/copy-button";
 import { DateCell } from "@/components/shared/date-cell";
@@ -273,7 +273,6 @@ function AddLinkCell({
           size="xs"
           className="text-muted-foreground"
         >
-          <Link2 className="size-3.5" />
           Add link
         </Button>
       </PopoverTrigger>
@@ -328,7 +327,7 @@ function AddLinkCell({
               size="sm"
               disabled={trimmed === "" || create.isPending}
             >
-              {create.isPending && <Loader2 className="animate-spin" />}
+              {create.isPending && <SpinnerIcon className="animate-spin" />}
               Add link
             </Button>
           </div>
@@ -393,7 +392,7 @@ function ApproveButton({
           willAutoRelease(row) ? setConfirmingApprove(true) : runApprove()
         }
       >
-        {pending ? <Loader2 className="animate-spin" /> : <Check />}
+        {pending && <SpinnerIcon className="animate-spin" />}
         Approve
       </Button>
       {confirmingApprove && (

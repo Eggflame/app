@@ -1,6 +1,6 @@
 import { formatDistanceToNowStrict } from "date-fns";
-import { ArrowRight, Megaphone } from "lucide-react";
 import Link from "next/link";
+import { CampaignsIcon, NextIcon } from "@/components/icons";
 import { DashboardSection } from "@/components/shared/admin/dashboard/dashboard-section";
 import { EmptyState } from "@/components/shared/empty-state";
 import { StatusBadge } from "@/components/shared/status-badge";
@@ -26,14 +26,14 @@ export function OpenCampaignsCard({
           className="inline-flex items-center gap-1 text-small text-muted-foreground transition-colors hover:text-foreground"
         >
           View all
-          <ArrowRight className="size-3.5" />
+          <NextIcon className="size-3.5" />
         </Link>
       }
     >
       {campaigns.length === 0 ? (
         <EmptyState
           variant="panel"
-          icon={Megaphone}
+          icon={CampaignsIcon}
           message="No open campaigns."
           className="flex-1"
         />

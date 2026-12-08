@@ -1,10 +1,10 @@
 "use client";
 
-import { Landmark, UserRound, Users } from "lucide-react";
 import Link from "next/link";
 import type * as React from "react";
 import { type ReactNode, Suspense } from "react";
 import Favicon from "@/app/icon.svg";
+import { AccountIcon, LegalEntityIcon, MembersIcon } from "@/components/icons";
 import { AdminBrand } from "@/components/shared/admin/navigation/admin-brand";
 import { CommandSearch } from "@/components/shared/admin/navigation/command-search";
 import { adminNavGroups } from "@/components/shared/admin/navigation/nav-groups";
@@ -22,13 +22,13 @@ import {
 } from "@/components/ui/sidebar";
 
 const accountMenu = [
-  { title: "Account", href: "/admin/settings/account", icon: UserRound },
+  { title: "Account", href: "/admin/settings/account", icon: AccountIcon },
   {
     title: "Legal entity",
     href: "/admin/settings/legal-entity",
-    icon: Landmark,
+    icon: LegalEntityIcon,
   },
-  { title: "Members", href: "/admin/settings/members", icon: Users },
+  { title: "Members", href: "/admin/settings/members", icon: MembersIcon },
 ];
 
 type AppSidebarProps = React.ComponentProps<typeof Sidebar> & {

@@ -433,7 +433,7 @@ Don't mix radii arbitrarily within one composition.
 
 All components are shadcn/ui (`radix-vega` style, `neutral` base), built with the
 `cn()` helper, `data-slot` attributes, and CVA variant maps kept in dedicated
-`*-variants.ts` files. Icons are **lucide-react**, auto-sized by their container
+`*-variants.ts` files. Icons are **Phosphor**, imported from `@/components/icons` and auto-sized by their container
 (`size-4` in buttons, `size-3` in badges).
 
 - **Buttons:** `rounded-md` (8px), 13px weight 600, `0 12px` padding, default
@@ -454,7 +454,7 @@ All components are shadcn/ui (`radix-vega` style, `neutral` base), built with th
   `CardFooter`. A `size="sm"` prop compacts padding and title.
 - **Dialogs:** centered, `rounded-2xl` (14px), `p-6`, `ring-1 ring-border shadow-2xl`,
   `zoom-in-95`/fade animation, `bg-black/60` overlay. Close is a `ghost`
-  `icon-sm` button (lucide `XIcon`) top-right with an `sr-only` label.
+  `icon-sm` button (`CloseIcon`) top-right with an `sr-only` label.
 - **Tables:** `text-sm`, `overflow-x-auto`. Header `bg-muted/30`; `TableHead` is
   `caps text-muted-foreground`, 44px
   tall. Rows hover `bg-muted/50`, selected `bg-muted`; cells 48px, `px-3 py-2`.
@@ -532,8 +532,9 @@ per column.
   `size`. `DataTable` sums these into a table minimum width, so a narrow
   container scrolls the table instead of crushing the flexible column to zero.
 - **Icons in cells:** an icon appears in a cell only when it is the value
-  (a platform logo, a flag), a warning, or an external-link mark. An icon
-  never labels text.
+  (a platform logo, a flag), a warning, an external-link mark, or the
+  Next up status tile, whose fill tells blocked, your action and waiting
+  apart. Any other icon never labels text.
 - **Placeholder (`Placeholder`):** the single glyph for "this value is
   absent," an **en dash** (`–`), never an em dash (banned everywhere in this
   codebase). Two tones cover every existing call site: `default` (bare) and
@@ -560,7 +561,7 @@ per column.
     ballooning row or card height. Every `panel` call site passes an `icon`:
     `DataTable` swaps between a search icon ("No results", filtered) and an
     inbox icon ("No data yet", unfiltered) based on `columnFilters`, and the
-    dashboard cards use a context icon (bell for notifications, megaphone for
+    dashboard cards use a context icon (bell for notifications, campaigns icon for
     campaigns). A `DataTable` with zero rows shows the panel without its
     border and without the table header. Replaces two anti-patterns that used to be hand-rolled per
     call site: the dead stretched `<div className="... rounded-lg border
@@ -622,7 +623,7 @@ chrome to compensate for the row being short. Everything that isn't the
 primary (a "view externally" link, a rare record-scoped action, every
 destructive transition) follows as one tightly-spaced secondary cluster: a
 muted `link`-variant button (e.g. "View on Stripe") plus a single `ghost`
-icon-only overflow trigger (`MoreVertical`, `DropdownMenu`) holding
+icon-only overflow trigger (`MoreIcon`, `DropdownMenu`) holding
 everything else. That's two visual groups, primary and secondary cluster,
 not three or four unrelated widgets spread across the row. Rare actions
 belong inside the menu, not beside it as their own button: editing a draft
@@ -689,7 +690,7 @@ described above, not gated behind the overflow menu.
 ## Detail Header
 
 Every detail page (invoice, payout, campaign, brand, creator, deliverable)
-opens with the same `EntityHeader` (`src/components/shared/admin/shared/entity-header.tsx`),
+opens with the same `EntityHeader` (`src/components/shared/entity-header.tsx`),
 never a page-specific header. No avatar: every organization and person on
 these pages is identified by initials only, there is no uploaded logo or
 photo anywhere in the product, so a monogram chip would be decoration, not
@@ -727,9 +728,9 @@ information. The slot set is title plus four optional pieces:
   would get too narrow, for the record-scoped
   controls described under "Editing & Actions": buttons (e.g.
   deliverable's "Approve deliverable"), an overflow trigger alone (e.g.
-  campaign's `MoreVertical` cancel/copy-link menu), or a button plus
+  campaign's `MoreIcon` cancel/copy-link menu), or a button plus
   overflow (invoice's outline "View on Stripe" button, its most-used
-  action kept one click away, followed by a `MoreVertical` menu holding
+  action kept one click away, followed by a `MoreIcon` menu holding
   Download PDF and Void invoice when either applies). Optional, empty on
   pages with no header-level actions (payout uses the sticky footer
   instead).
@@ -812,8 +813,8 @@ primitive.
 
 ## Iconography
 
-Icons come from **lucide-react** (`iconLibrary: "lucide"`), line-based to match
-the system's hairline borders and restrained tone. Let container components size
+Icons come from **Phosphor** through the map in `@/components/icons`, in the
+`regular` weight, with `fill` for the active nav item. Let container components size
 them (buttons `size-4`, badges/small controls `size-3`) rather than setting sizes
 ad hoc, and pair interactive icons with accessible labels (`sr-only` text) as the
 dialog close button does.

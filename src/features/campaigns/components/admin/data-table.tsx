@@ -1,10 +1,10 @@
 "use client";
 
-import { Archive, Megaphone, Plus } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { DataTable } from "@/components/data-table/data-table";
 import { DataTableToolbar } from "@/components/data-table/data-table-toolbar";
+import { AddIcon, ArchiveIcon, CampaignsIcon } from "@/components/icons";
 import { EmptyState } from "@/components/shared/empty-state";
 import { Button } from "@/components/ui/button";
 import { usePersistedDataTable } from "@/hooks/use-persisted-data-table";
@@ -38,7 +38,7 @@ export function CampaignsDataTable({ data }: DataTableProps) {
   const addCampaignButton = (
     <Button asChild>
       <Link href="/admin/campaigns/new">
-        <Plus data-icon="inline-start" />
+        <AddIcon data-icon="inline-start" />
         <span className="hidden sm:inline">Add campaign</span>
       </Link>
     </Button>
@@ -47,7 +47,7 @@ export function CampaignsDataTable({ data }: DataTableProps) {
   if (data.length === 0) {
     return (
       <EmptyState
-        icon={Megaphone}
+        icon={CampaignsIcon}
         message="No campaigns yet"
         action={addCampaignButton}
       />
@@ -60,7 +60,7 @@ export function CampaignsDataTable({ data }: DataTableProps) {
       onRowClick={(row) => router.push(`/admin/campaigns/${row.original.id}`)}
       filteredEmptyState={
         isArchivedOnlyFilter(table.state.columnFilters)
-          ? { icon: Archive, message: "No archived campaigns" }
+          ? { icon: ArchiveIcon, message: "No archived campaigns" }
           : undefined
       }
     >

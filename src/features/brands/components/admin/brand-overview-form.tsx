@@ -1,12 +1,12 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
-import { ExternalLink } from "lucide-react";
 import { useAction } from "next-safe-action/hooks";
 import { useEffect, useState } from "react";
 import { Controller, useForm } from "react-hook-form";
 import { toast } from "sonner";
 import { z } from "zod";
+import { ExternalLinkIcon } from "@/components/icons";
 import { SectionShell } from "@/components/shared/admin/shared/section-shell";
 import { BillingAddressFields } from "@/components/shared/billing-address-fields";
 import { FormShell } from "@/components/shared/form-shell";
@@ -245,7 +245,7 @@ export function BrandOverviewForm({
               className="inline-flex items-center gap-1.5 font-mono text-xs text-muted-foreground transition-colors hover:text-foreground"
             >
               {stripeCustomerId}
-              <ExternalLink className="size-3" />
+              <ExternalLinkIcon className="size-3" />
             </a>
           ) : null}
         </div>
@@ -375,6 +375,7 @@ export function BrandOverviewForm({
                         )
                       }
                       placeholder="30"
+                      className="max-w-32"
                     />
                     <FieldError errors={[fieldState.error]} />
                   </Field>

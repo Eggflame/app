@@ -1,8 +1,8 @@
 "use client";
 
-import { XIcon } from "lucide-react";
 import { Dialog as DialogPrimitive } from "radix-ui";
 import type * as React from "react";
+import { CloseIcon } from "@/components/icons";
 import { Button } from "@/components/ui/button";
 import { useReturnFocus } from "@/hooks/use-return-focus";
 import { cn } from "@/lib/utils";
@@ -78,7 +78,7 @@ function DialogContent({
               className="absolute top-4 right-4"
               size="icon-sm"
             >
-              <XIcon />
+              <CloseIcon />
               <span className="sr-only">Close</span>
             </Button>
           </DialogPrimitive.Close>

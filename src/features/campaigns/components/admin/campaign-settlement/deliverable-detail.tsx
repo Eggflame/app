@@ -1,11 +1,11 @@
 "use client";
 
-import { Check, Loader2, Lock, MoreVertical, Undo2 } from "lucide-react";
 import { useAction } from "next-safe-action/hooks";
 import { useRef, useState } from "react";
 import { toast } from "sonner";
-import { EntityHeader } from "@/components/shared/admin/shared/entity-header";
+import { LockIcon, MoreIcon, SpinnerIcon, UndoIcon } from "@/components/icons";
 import { ConfirmDialog } from "@/components/shared/confirm-dialog";
+import { EntityHeader } from "@/components/shared/entity-header";
 import { StatusBadge } from "@/components/shared/status-badge";
 import { TextLink } from "@/components/shared/text-link";
 import { Button } from "@/components/ui/button";
@@ -207,11 +207,7 @@ export function DeliverableDetail({
         disabled={approve.isPending}
         onClick={() => (autoRelease ? setConfirming("approve") : runApprove())}
       >
-        {approve.isPending ? (
-          <Loader2 className="size-4 animate-spin" />
-        ) : (
-          <Check className="size-3.5" />
-        )}
+        {approve.isPending && <SpinnerIcon className="size-4 animate-spin" />}
         Approve deliverable
       </Button>
     ) : next.cta === "release" ? (
@@ -220,7 +216,7 @@ export function DeliverableDetail({
         disabled={release.isPending}
         onClick={() => setConfirming("release")}
       >
-        {release.isPending && <Loader2 className="size-4 animate-spin" />}
+        {release.isPending && <SpinnerIcon className="size-4 animate-spin" />}
         Release {amountLabel}
       </Button>
     ) : next.cta === "retry" ? (
@@ -232,7 +228,7 @@ export function DeliverableDetail({
           if (row.payout) retry.execute({ payoutId: row.payout.id });
         }}
       >
-        {retry.isPending && <Loader2 className="size-4 animate-spin" />}
+        {retry.isPending && <SpinnerIcon className="size-4 animate-spin" />}
         Retry invoice
       </Button>
     ) : undefined;
@@ -293,14 +289,14 @@ export function DeliverableDetail({
                   className="text-muted-foreground"
                   disabled={unapprove.isPending}
                 >
-                  <MoreVertical className="size-4" />
+                  <MoreIcon className="size-4" />
                 </Button>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end">
                 <DropdownMenuItem
                   onSelect={() => unapprove.execute({ deliverableId })}
                 >
-                  <Undo2 />
+                  <UndoIcon />
                   Undo approval
                 </DropdownMenuItem>
               </DropdownMenuContent>
@@ -311,7 +307,7 @@ export function DeliverableDetail({
 
       {lockNotice && (
         <div className="flex items-start gap-3 rounded-lg border bg-muted/40 px-4 py-3 text-sm">
-          <Lock className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
+          <LockIcon className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
           <p className="min-w-0 flex-1">{lockNotice}</p>
           <TextLink
             href={`/admin/campaigns/${campaignId}`}

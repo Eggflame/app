@@ -1,6 +1,6 @@
 "use client";
 
-import { Loader2 } from "lucide-react";
+import { SpinnerIcon } from "@/components/icons";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -44,7 +44,7 @@ export function TrackedLinkResetDialog({
               onConfirm();
             }}
           >
-            {pending && <Loader2 className="size-4 animate-spin" />}
+            {pending && <SpinnerIcon className="size-4 animate-spin" />}
             Reset clicks
           </AlertDialogAction>
         </AlertDialogFooter>

@@ -1,7 +1,7 @@
 "use client";
 
-import { ArrowUpRight } from "lucide-react";
 import { useState } from "react";
+import { ExternalLinkIcon } from "@/components/icons";
 import { CopyButton } from "@/components/shared/copy-button";
 import { formatShortDateTime } from "@/lib/format";
 import { SectionLabel } from "./section-label";
@@ -47,7 +47,7 @@ export function ActivityLog({ events }: { events: ActivityEvent[] }) {
                 className="inline-flex shrink-0 items-center gap-0.5 text-xs text-muted-foreground transition-colors hover:text-foreground text-link"
               >
                 {event.action.label}
-                <ArrowUpRight className="size-3" />
+                <ExternalLinkIcon className="size-3" />
               </a>
             )}
             <span className="ml-auto shrink-0 font-mono text-xs tabular-nums text-muted-foreground">

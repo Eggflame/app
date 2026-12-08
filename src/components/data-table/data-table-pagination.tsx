@@ -1,10 +1,10 @@
 import type { RowData } from "@tanstack/react-table";
 import {
-  ChevronLeft,
-  ChevronRight,
-  ChevronsLeft,
-  ChevronsRight,
-} from "lucide-react";
+  ChevronLeftIcon,
+  ChevronRightIcon,
+  FirstPageIcon,
+  LastPageIcon,
+} from "@/components/icons";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -71,7 +71,7 @@ export function DataTablePagination<TData extends RowData>({
             onClick={() => table.setPageIndex(0)}
             disabled={!table.getCanPreviousPage()}
           >
-            <ChevronsLeft />
+            <FirstPageIcon />
           </Button>
           <Button
             aria-label="Go to previous page"
@@ -81,7 +81,7 @@ export function DataTablePagination<TData extends RowData>({
             onClick={() => table.previousPage()}
             disabled={!table.getCanPreviousPage()}
           >
-            <ChevronLeft />
+            <ChevronLeftIcon />
           </Button>
           <Button
             aria-label="Go to next page"
@@ -91,7 +91,7 @@ export function DataTablePagination<TData extends RowData>({
             onClick={() => table.nextPage()}
             disabled={!table.getCanNextPage()}
           >
-            <ChevronRight />
+            <ChevronRightIcon />
           </Button>
           <Button
             aria-label="Go to last page"
@@ -101,7 +101,7 @@ export function DataTablePagination<TData extends RowData>({
             onClick={() => table.setPageIndex(table.getPageCount() - 1)}
             disabled={!table.getCanNextPage()}
           >
-            <ChevronsRight />
+            <LastPageIcon />
           </Button>
         </div>
       </div>

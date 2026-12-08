@@ -1,11 +1,11 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Loader2 } from "lucide-react";
 import { useAction } from "next-safe-action/hooks";
 import { useId, useState } from "react";
 import { Controller, useForm } from "react-hook-form";
 import { toast } from "sonner";
+import { SpinnerIcon } from "@/components/icons";
 import { CopyButton } from "@/components/shared/copy-button";
 import { Button } from "@/components/ui/button";
 import {
@@ -104,7 +104,9 @@ function CreateApiKeyForm({ onCreated }: { onCreated: (key: string) => void }) {
                     className="flex-1"
                   />
                   <Button type="submit" variant="outline" disabled={isPending}>
-                    {isPending && <Loader2 className="size-4 animate-spin" />}
+                    {isPending && (
+                      <SpinnerIcon className="size-4 animate-spin" />
+                    )}
                     Create key
                   </Button>
                 </div>

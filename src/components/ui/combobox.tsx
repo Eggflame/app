@@ -1,7 +1,7 @@
 "use client";
 
 import { Combobox as ComboboxPrimitive } from "@base-ui/react";
-import { CheckIcon, ChevronDownIcon, XIcon } from "lucide-react";
+import { CheckIcon, ChevronDownIcon, CloseIcon } from "@/components/icons";
 import {
   InputGroup,
   InputGroupAddon,
@@ -38,7 +38,7 @@ function ComboboxClear({ className, ...props }: ComboboxPrimitive.Clear.Props) {
       className={cn(className)}
       {...props}
     >
-      <XIcon className="pointer-events-none" />
+      <CloseIcon className="pointer-events-none" />
     </ComboboxPrimitive.Clear>
   );
 }

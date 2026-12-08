@@ -1,25 +1,24 @@
 "use client";
 
 import { ListStyleType, someList, toggleList } from "@platejs/list";
-import {
-  BoldIcon,
-  Heading1Icon,
-  Heading2Icon,
-  Heading3Icon,
-  ItalicIcon,
-  ListIcon,
-  ListOrderedIcon,
-  MinusIcon,
-  QuoteIcon,
-} from "lucide-react";
 import { KEYS, type TElement } from "platejs";
 import {
   useEditorRef,
   useEditorSelector,
   useSelectionFragmentProp,
 } from "platejs/react";
-
 import { getBlockType, setBlockType } from "@/components/editor/transforms";
+import {
+  BoldIcon,
+  BulletListIcon,
+  DividerIcon,
+  Heading1Icon,
+  Heading2Icon,
+  Heading3Icon,
+  ItalicIcon,
+  NumberedListIcon,
+  QuoteIcon,
+} from "@/components/icons";
 import {
   RedoToolbarButton,
   UndoToolbarButton,
@@ -116,13 +115,13 @@ export function EditorFixedToolbarButtons() {
           listStyleType={ListStyleType.Disc}
           tooltip="Bulleted list"
         >
-          <ListIcon />
+          <BulletListIcon />
         </ListToolbarButton>
         <ListToolbarButton
           listStyleType={ListStyleType.Decimal}
           tooltip="Numbered list"
         >
-          <ListOrderedIcon />
+          <NumberedListIcon />
         </ListToolbarButton>
         <TodoListToolbarButton />
       </ToolbarGroup>
@@ -131,7 +130,7 @@ export function EditorFixedToolbarButtons() {
           <QuoteIcon />
         </BlockToolbarButton>
         <ToolbarButton tooltip="Divider" onClick={() => insertDivider(editor)}>
-          <MinusIcon />
+          <DividerIcon />
         </ToolbarButton>
         <LinkToolbarButton />
       </ToolbarGroup>

@@ -9,28 +9,25 @@ import {
 import type { ChannelPlatform } from "@/generated/prisma/enums";
 import { cn } from "@/lib/utils";
 
-interface ChannelHandleLinkProps {
+interface ChannelHandleProps {
   platform: ChannelPlatform;
   handle: string;
-  url?: string | null;
   className?: string;
   logo?: boolean;
 }
 
-export function ChannelHandleLink({
+const LAYOUT = "inline-flex min-w-0 max-w-full items-center gap-1 align-bottom";
+
+function HandleContent({
   platform,
-  handle,
-  url,
-  className,
-  logo = true,
-}: ChannelHandleLinkProps) {
-  const href = resolveChannelUrl(platform, handle, url);
-  const text = channelDisplayHandle(platform, handle);
-  const layout = cn(
-    "inline-flex min-w-0 max-w-full items-center gap-1 align-bottom",
-    className,
-  );
-  const content = (
+  text,
+  logo,
+}: {
+  platform: ChannelPlatform;
+  text: string;
+  logo: boolean;
+}) {
+  return (
     <>
       {logo && (
         <>
@@ -41,13 +38,29 @@ export function ChannelHandleLink({
       <span className="truncate">{text}</span>
     </>
   );
-  if (!href) {
-    return (
-      <span className={layout} title={text}>
-        {content}
-      </span>
-    );
-  }
+}
+
+export function ChannelHandle({
+  platform,
+  handle,
+  className,
+  logo = true,
+}: ChannelHandleProps) {
+  const text = channelDisplayHandle(platform, handle);
+  return (
+    <span className={cn(LAYOUT, className)} title={text}>
+      <HandleContent platform={platform} text={text} logo={logo} />
+    </span>
+  );
+}
+
+export function ChannelHandleLink({
+  url,
+  ...props
+}: ChannelHandleProps & { url?: string | null }) {
+  const href = resolveChannelUrl(props.platform, props.handle, url);
+  if (!href) return <ChannelHandle {...props} />;
+  const text = channelDisplayHandle(props.platform, props.handle);
   return (
     <a
       href={href}
@@ -56,10 +69,15 @@ export function ChannelHandleLink({
       title={text}
       className={cn(
         "text-link transition-colors hover:text-foreground",
-        layout,
+        LAYOUT,
+        props.className,
       )}
     >
-      {content}
+      <HandleContent
+        platform={props.platform}
+        text={text}
+        logo={props.logo ?? true}
+      />
     </a>
   );
 }

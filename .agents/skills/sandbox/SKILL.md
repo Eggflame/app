@@ -84,9 +84,9 @@ Then write the flow. Do not click through a flow by hand with agent-browser.
 |---|---|---|
 | `admin` | `admin@eggflame.com` | `/admin` |
 | `brand` | `maya@vectorbase.dev`, owner of Vectorbase | `/brand` |
+| `creator` | `noa@creator.test`, Noa Fischer, booked by Northwind Labs | `/creator` |
 
-- There is no creator persona. To verify `/creator`, add one to the `default` scenario in `tests/sandbox/scenarios.ts` and `tests/sandbox/seed.ts`.
-- The `default` scenario seeds Acme Brand, Sandbox Creator and the active campaign "Acme Launch" with an open invoice and a pending payout, plus the Vectorbase brand demo.
+- The `default` scenario seeds Acme Brand, Sandbox Creator and the active campaign "Acme Launch" with an open invoice and a pending payout, plus the Vectorbase brand demo and the Noa Fischer creator demo: a Markdown brief, an overdue, a published and approved, and a paid deliverable.
 - A flow changes the data. Run `pnpm sandbox reset` before a flow that needs the seeded start. Read `demo.json` again after it.
 - To drive fake Stripe (pay an invoice, set the balance, fail the next call), post to `<fakeServicesUrl>/__control/<operation>`. The operations are in `tests/fakes/control.ts`.
 

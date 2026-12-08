@@ -1,5 +1,5 @@
-import { Plus } from "lucide-react";
 import Link from "next/link";
+import { AddIcon } from "@/components/icons";
 import { Button } from "@/components/ui/button";
 
 export function NewCampaignButton({ brandId }: { brandId?: string }) {
@@ -12,7 +12,7 @@ export function NewCampaignButton({ brandId }: { brandId?: string }) {
             : "/admin/campaigns/new"
         }
       >
-        <Plus data-icon="inline-start" />
+        <AddIcon data-icon="inline-start" />
         <span className="hidden sm:inline">New Campaign</span>
       </Link>
     </Button>

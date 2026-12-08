@@ -26,6 +26,16 @@
           "fix": "safe",
           "level": "error"
         }
+      },
+      "style": {
+        "noRestrictedImports": {
+          "level": "error",
+          "options": {
+            "paths": {
+              "lucide-react": "Import icons from @/components/icons. The app uses Phosphor."
+            }
+          }
+        }
       }
     },
     "domains": {

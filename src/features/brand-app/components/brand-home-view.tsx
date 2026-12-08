@@ -1,5 +1,11 @@
-import { ChevronRight, ExternalLink, FileText, Megaphone } from "lucide-react";
 import Link from "next/link";
+import {
+  CampaignsIcon,
+  ChevronRightIcon,
+  ExternalLinkIcon,
+  NextIcon,
+  PostIcon,
+} from "@/components/icons";
 import { EmptyState } from "@/components/shared/empty-state";
 import { PageTitle } from "@/components/shared/page-title";
 import { Placeholder } from "@/components/shared/placeholder";
@@ -99,7 +105,7 @@ export function BrandHomeView({
                           rel="noopener noreferrer"
                         >
                           Pay invoice
-                          <ExternalLink className="size-3.5" aria-hidden />
+                          <ExternalLinkIcon className="size-3.5" aria-hidden />
                         </a>
                       </Button>
                     )}
@@ -118,14 +124,14 @@ export function BrandHomeView({
           </BrandSectionHeading>
           <RowLink href="/brand/campaigns">
             All campaigns
-            <ChevronRight className="size-3.5" aria-hidden />
+            <NextIcon className="size-3.5" />
           </RowLink>
         </div>
 
         {activeCampaigns.length === 0 ? (
           <EmptyState
             variant="panel"
-            icon={Megaphone}
+            icon={CampaignsIcon}
             message="No active campaigns"
             description="When a campaign goes live, you will see its progress and daily clicks here."
           />
@@ -205,7 +211,7 @@ export function BrandHomeView({
                         Not tracked
                       </span>
                     )}
-                    <ChevronRight className="size-4 text-muted-foreground/60 transition-transform group-hover:translate-x-0.5 group-hover:text-foreground shrink-0" />
+                    <ChevronRightIcon className="size-4 text-muted-foreground/60 transition-transform group-hover:translate-x-0.5 group-hover:text-foreground shrink-0" />
                   </div>
                 </Link>
               );
@@ -219,7 +225,7 @@ export function BrandHomeView({
         {latestPosts.length === 0 ? (
           <EmptyState
             variant="panel"
-            icon={FileText}
+            icon={PostIcon}
             message="No published posts yet"
             description="Published posts across your campaigns will appear here."
           />
@@ -251,7 +257,7 @@ export function BrandHomeView({
                   rel="noopener noreferrer"
                 >
                   View post
-                  <ExternalLink className="size-3.5" aria-hidden />
+                  <ExternalLinkIcon className="size-3.5" aria-hidden />
                 </RowLink>
               ) : (
                 <Placeholder tone="muted" />

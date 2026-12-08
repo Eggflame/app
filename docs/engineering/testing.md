@@ -168,7 +168,7 @@ pnpm sandbox status           # print demo.json, or "not running" with exit 1
 pnpm sandbox reset [scenario] # empty the database, seed the scenario (default: default)
 pnpm sandbox open <route> [--persona <name>] # open a route in agent-browser, print the snapshot
 pnpm sandbox stop             # stop everything and remove demo.json
-pnpm sandbox:shots --out <absolute dir> [--persona admin|brand] [--record] <route>...
+pnpm sandbox:shots --out <absolute dir> [--persona admin|brand|creator] [--record] <route>...
 ```
 
 `start` spawns one detached daemon. It runs an in-memory MongoDB replica set, the fake services, the redirect service and `next dev --turbo`, so file changes hot reload. The app, the database and the redirect service boot at the same time. A warm start takes about 7 seconds. The daemon pid is in `.sandbox/daemon.pid` and its output is in `.sandbox/sandbox.log`.
@@ -194,12 +194,13 @@ In a worktree the order is block+10 MongoDB, block+11 app, block+12 fake service
 
 The URLs use `127.0.0.1`, the same host the e2e fixtures sign in on. `next dev` blocks its dev resources for any host but `localhost`, so the sandbox sets `SANDBOX_DEV_ORIGIN=127.0.0.1` and `next.config.ts` passes it to `allowedDevOrigins`. Without it the page never hydrates. The e2e production build never sets it.
 
-Read `.sandbox/demo.json` before you verify. It holds the URLs, the scenario name, the `admin` and `brand` personas (email, password, session cookie and landing page) and the `seeded` ids of the brand, creator and campaign. `reset` rewrites it, because the session cookie changes.
+Read `.sandbox/demo.json` before you verify. It holds the URLs, the scenario name, the `admin`, `brand` and `creator` personas (email, password, session cookie and landing page) and the `seeded` ids of the brand, creator and campaign. `reset` rewrites it, because the session cookie changes.
 
 The `default` scenario in [`tests/sandbox/scenarios.ts`](../../tests/sandbox/scenarios.ts) seeds:
 
 - the admin `admin@eggflame.com` / `HelloWorld123!`, persona `admin`
 - the brand owner `maya@vectorbase.dev` of Vectorbase, persona `brand`, who lands on `/brand`
+- the creator `noa@creator.test` (Noa Fischer), persona `creator`, who lands on `/creator`, with work for the brand "Northwind Labs"
 - the brand "Acme Brand" with a fake Stripe customer
 - the creator "Sandbox Creator", verified on Connect
 - the active campaign "Acme Launch" that links them, with an open brand invoice and a pending payout

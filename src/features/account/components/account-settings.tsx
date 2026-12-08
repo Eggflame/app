@@ -1,7 +1,6 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Loader2 } from "lucide-react";
 import { useAction } from "next-safe-action/hooks";
 import { useId } from "react";
 import {
@@ -11,6 +10,7 @@ import {
   useForm,
 } from "react-hook-form";
 import { toast } from "sonner";
+import { SpinnerIcon } from "@/components/icons";
 import { Button } from "@/components/ui/button";
 import {
   Field,
@@ -95,7 +95,7 @@ function AccountNameForm({ defaultName }: { defaultName: string }) {
       </FieldSet>
       <div>
         <Button type="submit" variant="outline" disabled={isPending}>
-          {isPending && <Loader2 className="size-4 animate-spin" />}
+          {isPending && <SpinnerIcon className="size-4 animate-spin" />}
           Save name
         </Button>
       </div>
@@ -160,7 +160,7 @@ function AccountPasswordForm() {
       </FieldSet>
       <div>
         <Button type="submit" variant="outline" disabled={isPending}>
-          {isPending && <Loader2 className="size-4 animate-spin" />}
+          {isPending && <SpinnerIcon className="size-4 animate-spin" />}
           Change password
         </Button>
       </div>

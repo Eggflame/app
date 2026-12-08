@@ -1,7 +1,6 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
-import { ArrowUpRight, Building2, ListPlus } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useAction } from "next-safe-action/hooks";
@@ -10,6 +9,7 @@ import * as React from "react";
 import { Controller, useFieldArray, useForm, useWatch } from "react-hook-form";
 import { toast } from "sonner";
 import { z } from "zod";
+import { AddIcon, BrandsIcon, ExternalLinkIcon } from "@/components/icons";
 import {
   clearRichTextDraft,
   draftStorageKey,
@@ -426,7 +426,7 @@ export function CampaignCreatePage({
                     id="referenceId"
                     {...field}
                     placeholder="e.g. PO-123"
-                    className="font-mono"
+                    className="max-w-sm font-mono"
                   />
                   <FieldDescription>Appears on the invoice.</FieldDescription>
                 </Field>
@@ -484,7 +484,7 @@ export function CampaignCreatePage({
             {brands.length === 0 ? (
               <EmptyState
                 variant="panel"
-                icon={Building2}
+                icon={BrandsIcon}
                 message="No brands yet"
                 description="Create one to start a campaign."
                 action={
@@ -555,7 +555,7 @@ export function CampaignCreatePage({
                         className="inline-flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground"
                       >
                         View brand
-                        <ArrowUpRight className="size-3" />
+                        <ExternalLinkIcon className="size-3" />
                       </Link>
                     </div>
                   </div>
@@ -621,7 +621,7 @@ export function CampaignCreatePage({
           {!selectedBrand ? (
             <EmptyState
               variant="panel"
-              icon={ListPlus}
+              icon={AddIcon}
               message="No line items yet"
               description="Pick a brand above. Line items unlock once a brand is selected."
             />

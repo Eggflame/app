@@ -1,9 +1,9 @@
 "use client";
 
-import { ChevronsUpDown, LogOut, SunMoon } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useTheme } from "next-themes";
 import { type ReactNode, useState } from "react";
+import { ChevronUpDownIcon, SignOutIcon, ThemeIcon } from "@/components/icons";
 import { useNavUser } from "@/components/shared/navigation/nav-user-provider";
 import {
   AlertDialog,
@@ -114,7 +114,7 @@ export function NavUser({ children }: { children?: ReactNode }) {
               className="data-[state=open]:bg-sidebar-accent data-[state=open]:text-sidebar-accent-foreground"
             >
               <UserIdentity {...identity} />
-              <ChevronsUpDown className="ml-auto size-4" />
+              <ChevronUpDownIcon className="ml-auto size-4" />
             </SidebarMenuButton>
           </DropdownMenuTrigger>
           <DropdownMenuContent
@@ -137,7 +137,7 @@ export function NavUser({ children }: { children?: ReactNode }) {
             )}
             <DropdownMenuSub>
               <DropdownMenuSubTrigger>
-                <SunMoon />
+                <ThemeIcon />
                 Theme
               </DropdownMenuSubTrigger>
               <DropdownMenuSubContent>
@@ -161,7 +161,7 @@ export function NavUser({ children }: { children?: ReactNode }) {
                 setShowLogoutDialog(true);
               }}
             >
-              <LogOut />
+              <SignOutIcon />
               Log out
             </DropdownMenuItem>
           </DropdownMenuContent>

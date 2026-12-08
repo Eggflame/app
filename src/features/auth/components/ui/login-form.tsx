@@ -1,13 +1,13 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Loader2 } from "lucide-react";
 import * as motion from "motion/react-client";
 import { useRouter } from "next/navigation";
 import { useAction } from "next-safe-action/hooks";
 import { Controller, useForm } from "react-hook-form";
 import { toast } from "sonner";
 import { z } from "zod";
+import { SpinnerIcon } from "@/components/icons";
 import { PageTitle } from "@/components/shared/page-title";
 import { TextLink } from "@/components/shared/text-link";
 import { Button } from "@/components/ui/button";
@@ -142,7 +142,7 @@ export function LoginForm({ className }: React.ComponentProps<"div">) {
               <Field>
                 <Button type="submit" className="w-full" disabled={isPending}>
                   {isPending ? (
-                    <Loader2 className="mr-2 size-4 animate-spin" />
+                    <SpinnerIcon className="mr-2 size-4 animate-spin" />
                   ) : null}
                   Login
                 </Button>

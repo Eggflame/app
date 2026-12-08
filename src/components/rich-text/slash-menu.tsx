@@ -1,22 +1,21 @@
 "use client";
 
 import { SlashInputPlugin, SlashPlugin } from "@platejs/slash-command/react";
-import {
-  Heading1Icon,
-  Heading2Icon,
-  Heading3Icon,
-  ListIcon,
-  ListOrderedIcon,
-  MinusIcon,
-  PilcrowIcon,
-  QuoteIcon,
-  SquareIcon,
-} from "lucide-react";
 import { KEYS, type TComboboxInputElement } from "platejs";
 import type { PlateEditor, PlateElementProps } from "platejs/react";
 import { PlateElement } from "platejs/react";
-
 import { setBlockType } from "@/components/editor/transforms";
+import {
+  BulletListIcon,
+  DividerIcon,
+  Heading1Icon,
+  Heading2Icon,
+  Heading3Icon,
+  NumberedListIcon,
+  ParagraphIcon,
+  QuoteIcon,
+  TodoListIcon,
+} from "@/components/icons";
 import {
   InlineCombobox,
   InlineComboboxContent,
@@ -41,7 +40,7 @@ const items: {
   keywords?: string[];
 }[] = [
   {
-    icon: <PilcrowIcon />,
+    icon: <ParagraphIcon />,
     keywords: ["paragraph"],
     label: "Text",
     value: KEYS.p,
@@ -55,19 +54,19 @@ const items: {
   { icon: <Heading2Icon />, keywords: ["h2"], label: "Heading 2", value: "h2" },
   { icon: <Heading3Icon />, keywords: ["h3"], label: "Heading 3", value: "h3" },
   {
-    icon: <ListIcon />,
+    icon: <BulletListIcon />,
     keywords: ["unordered", "ul", "-"],
     label: "Bulleted list",
     value: KEYS.ul,
   },
   {
-    icon: <ListOrderedIcon />,
+    icon: <NumberedListIcon />,
     keywords: ["ordered", "ol", "1"],
     label: "Numbered list",
     value: KEYS.ol,
   },
   {
-    icon: <SquareIcon />,
+    icon: <TodoListIcon />,
     keywords: ["checklist", "task", "checkbox", "todo"],
     label: "To-do list",
     value: KEYS.listTodo,
@@ -79,7 +78,7 @@ const items: {
     value: KEYS.blockquote,
   },
   {
-    icon: <MinusIcon />,
+    icon: <DividerIcon />,
     keywords: ["hr", "rule", "line", "separator"],
     label: "Divider",
     value: KEYS.hr,

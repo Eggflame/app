@@ -1,6 +1,5 @@
 "use client";
 
-import { HandCoins, Loader2 } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useAction } from "next-safe-action/hooks";
@@ -8,6 +7,7 @@ import { useMemo, useState } from "react";
 import { toast } from "sonner";
 import { DataTable } from "@/components/data-table/data-table";
 import { DataTableToolbar } from "@/components/data-table/data-table-toolbar";
+import { PayoutsIcon, SpinnerIcon } from "@/components/icons";
 import { EmptyState } from "@/components/shared/empty-state";
 import { hasAmbiguousCurrencySymbols } from "@/components/shared/money-cell";
 import {
@@ -96,7 +96,7 @@ export function PayoutsDataTable({ data }: PayoutsDataTableProps) {
   if (data.length === 0) {
     return (
       <EmptyState
-        icon={HandCoins}
+        icon={PayoutsIcon}
         message="No payouts yet"
         description={
           <>
@@ -156,7 +156,7 @@ export function PayoutsDataTable({ data }: PayoutsDataTableProps) {
                 })
               }
             >
-              {isExecuting && <Loader2 className="size-3.5 animate-spin" />}
+              {isExecuting && <SpinnerIcon className="size-3.5 animate-spin" />}
               Release {selectionCount}
             </AlertDialogAction>
           </AlertDialogFooter>

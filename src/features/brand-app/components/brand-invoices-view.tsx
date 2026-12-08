@@ -1,11 +1,11 @@
 "use client";
 
 import { useTable } from "@tanstack/react-table";
-import { ReceiptText } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useMemo } from "react";
 import { DataTable } from "@/components/data-table/data-table";
+import { InvoicesIcon } from "@/components/icons";
 import {
   hasAmbiguousCurrencySymbols,
   MoneyCell,
@@ -137,7 +137,7 @@ export function BrandInvoicesView({
           router.push(`/brand/campaigns/${row.original.campaignId}`)
         }
         emptyState={{
-          icon: ReceiptText,
+          icon: InvoicesIcon,
           message: "No invoices yet",
           description: "Invoices appear here once a campaign starts.",
         }}

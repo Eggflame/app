@@ -70,7 +70,8 @@ visible change carries before-and-after evidence (`file-pr` skill).
 
 - Before adding a dependency, check `package.json`. The UI has shadcn/ui
   components in `src/components/ui/`, Radix and Base UI underneath,
-  `lucide-react` icons, `sonner` toasts, react-hook-form with zod for
+  Phosphor icons from `@/components/icons` (regular weight, fill for the
+  active nav item), `sonner` toasts, react-hook-form with zod for
   forms, `@tanstack/react-table` for tables, Plate for rich text,
   `recharts` for charts, `date-fns` for dates and `nuqs` for URL state.
 - Use an existing dependency (or the platform) when it can do the job

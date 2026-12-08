@@ -1,8 +1,8 @@
 "use client";
 
-import { Plus, X } from "lucide-react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { type Control, type FieldPath, useFieldArray } from "react-hook-form";
+import { CloseIcon } from "@/components/icons";
 import { useMotionTransition } from "@/components/shared/motion";
 import { Button } from "@/components/ui/button";
 import type { CompleteOnboardingInput } from "@/features/creator-app/onboarding-schema";
@@ -59,7 +59,7 @@ export function OnboardingChannelRows({
                   aria-label="Remove channel"
                   className="mt-1 size-7 text-muted-foreground"
                 >
-                  <X />
+                  <CloseIcon />
                 </Button>
               ) : null}
             </div>
@@ -73,7 +73,6 @@ export function OnboardingChannelRows({
         onClick={() => append({ platform: "youtube", handle: "", url: "" })}
         className="self-start text-muted-foreground"
       >
-        <Plus />
         Add channel
       </Button>
     </div>

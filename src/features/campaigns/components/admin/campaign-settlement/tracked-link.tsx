@@ -1,9 +1,9 @@
 "use client";
 
-import { Link2, Loader2, RotateCcw, Trash2 } from "lucide-react";
 import { useAction, useOptimisticAction } from "next-safe-action/hooks";
 import { useState } from "react";
 import { toast } from "sonner";
+import { DeleteIcon, RetryIcon, SpinnerIcon } from "@/components/icons";
 import { CopyButton } from "@/components/shared/copy-button";
 import { InlineEditPopover } from "@/components/shared/inline-edit-popover";
 import {
@@ -204,10 +204,8 @@ export function TrackedLink({
               disabled={trimmed === "" || create.isPending}
               aria-label={`Mint short link for ${creatorName}`}
             >
-              {create.isPending ? (
-                <Loader2 className="size-3.5 animate-spin" />
-              ) : (
-                <Link2 className="size-3.5" />
+              {create.isPending && (
+                <SpinnerIcon className="size-3.5 animate-spin" />
               )}
               Mint
             </Button>
@@ -237,7 +235,7 @@ export function TrackedLink({
             aria-label={`Reset clicks for ${creatorName}`}
             onClick={() => setResetOpen(true)}
           >
-            <RotateCcw className="size-3.5" />
+            <RetryIcon className="size-3.5" />
           </Button>
         )}
         <span className="ml-1.5 text-sm text-muted-foreground tabular-nums">
@@ -271,7 +269,7 @@ export function TrackedLink({
                   aria-label={`Delete short link for ${creatorName}`}
                   onClick={() => setDeleteOpen(true)}
                 >
-                  <Trash2 className="size-3.5" />
+                  <DeleteIcon className="size-3.5" />
                 </Button>
               </>
             )
@@ -335,7 +333,7 @@ export function TrackedLink({
                   }}
                 >
                   {remove.isPending && (
-                    <Loader2 className="size-4 animate-spin" />
+                    <SpinnerIcon className="size-4 animate-spin" />
                   )}
                   Delete link
                 </AlertDialogAction>

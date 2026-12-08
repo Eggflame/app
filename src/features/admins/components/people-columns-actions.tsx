@@ -1,9 +1,14 @@
 "use client";
 
-import { MoreVertical, Pencil, Trash2, UserMinus } from "lucide-react";
 import { useAction } from "next-safe-action/hooks";
 import { useState } from "react";
 import { toast } from "sonner";
+import {
+  DeleteIcon,
+  EditIcon,
+  MoreIcon,
+  RemoveMemberIcon,
+} from "@/components/icons";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -68,7 +73,7 @@ export function MemberActions({
         <AlertDialogContent>
           <AlertDialogHeader>
             <AlertDialogMedia className="bg-destructive-tint text-destructive">
-              <Trash2 />
+              <DeleteIcon />
             </AlertDialogMedia>
             <AlertDialogTitle>Remove member?</AlertDialogTitle>
             <AlertDialogDescription>
@@ -99,12 +104,12 @@ export function MemberActions({
               className="text-muted-foreground"
               disabled={disabled}
             >
-              <MoreVertical />
+              <MoreIcon />
             </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end">
             <DropdownMenuItem onSelect={onEdit}>
-              <Pencil />
+              <EditIcon />
               Edit user
             </DropdownMenuItem>
             <DropdownMenuItem
@@ -114,7 +119,7 @@ export function MemberActions({
                 setRemoveOpen(true);
               }}
             >
-              <UserMinus />
+              <RemoveMemberIcon />
               Remove from organization
             </DropdownMenuItem>
             <DropdownMenuSeparator />
@@ -125,7 +130,7 @@ export function MemberActions({
                 setDeleteOpen(true);
               }}
             >
-              <Trash2 />
+              <DeleteIcon />
               Delete user
             </DropdownMenuItem>
           </DropdownMenuContent>
@@ -172,7 +177,7 @@ export function InvitationActions({
                   className="text-muted-foreground hover:text-destructive hover:bg-destructive-tint"
                   disabled={disabled}
                 >
-                  <Trash2 />
+                  <DeleteIcon />
                 </Button>
               </AlertDialogTrigger>
             </TooltipTrigger>
@@ -181,7 +186,7 @@ export function InvitationActions({
           <AlertDialogContent>
             <AlertDialogHeader>
               <AlertDialogMedia className="bg-destructive-tint text-destructive">
-                <Trash2 />
+                <DeleteIcon />
               </AlertDialogMedia>
               <AlertDialogTitle>Cancel invitation?</AlertDialogTitle>
               <AlertDialogDescription>

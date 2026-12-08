@@ -1,21 +1,21 @@
 "use client";
 
-import {
-  BanknoteArrowDown,
-  Building2,
-  Clapperboard,
-  FileText,
-  Home,
-  Landmark,
-  Plus,
-  Search,
-  UserRound,
-  Users,
-  Workflow,
-} from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useAction } from "next-safe-action/hooks";
 import { useCallback, useEffect, useState } from "react";
+import {
+  AccountIcon,
+  AddIcon,
+  BrandsIcon,
+  CampaignsIcon,
+  CreatorsIcon,
+  HomeIcon,
+  InvoicesIcon,
+  LegalEntityIcon,
+  MembersIcon,
+  PayoutsIcon,
+  SearchIcon,
+} from "@/components/icons";
 import {
   CommandDialog,
   CommandEmpty,
@@ -29,26 +29,26 @@ import { SidebarMenuButton } from "@/components/ui/sidebar";
 import { adminSearchRecordsAction } from "@/features/admins/actions";
 
 const NAV_ITEMS = [
-  { label: "Home", icon: Home, href: "/admin" },
-  { label: "Brands", icon: Building2, href: "/admin/brands" },
-  { label: "Creators", icon: Clapperboard, href: "/admin/creators" },
-  { label: "Campaigns", icon: Workflow, href: "/admin/campaigns" },
-  { label: "Invoices", icon: FileText, href: "/admin/invoices" },
-  { label: "Payouts", icon: BanknoteArrowDown, href: "/admin/payouts" },
-  { label: "Account", icon: UserRound, href: "/admin/settings/account" },
+  { label: "Home", icon: HomeIcon, href: "/admin" },
+  { label: "Brands", icon: BrandsIcon, href: "/admin/brands" },
+  { label: "Creators", icon: CreatorsIcon, href: "/admin/creators" },
+  { label: "Campaigns", icon: CampaignsIcon, href: "/admin/campaigns" },
+  { label: "Invoices", icon: InvoicesIcon, href: "/admin/invoices" },
+  { label: "Payouts", icon: PayoutsIcon, href: "/admin/payouts" },
+  { label: "Account", icon: AccountIcon, href: "/admin/settings/account" },
   {
     label: "Legal entity",
-    icon: Landmark,
+    icon: LegalEntityIcon,
     href: "/admin/settings/legal-entity",
   },
-  { label: "Members", icon: Users, href: "/admin/settings/members" },
+  { label: "Members", icon: MembersIcon, href: "/admin/settings/members" },
 ];
 
 const RECORD_GROUPS = [
-  { key: "brands", heading: "Brands", icon: Building2 },
-  { key: "creators", heading: "Creators", icon: UserRound },
-  { key: "campaigns", heading: "Campaigns", icon: Workflow },
-  { key: "invoices", heading: "Invoices", icon: FileText },
+  { key: "brands", heading: "Brands", icon: BrandsIcon },
+  { key: "creators", heading: "Creators", icon: CreatorsIcon },
+  { key: "campaigns", heading: "Campaigns", icon: CampaignsIcon },
+  { key: "invoices", heading: "Invoices", icon: InvoicesIcon },
 ] as const;
 
 export function CommandSearch() {
@@ -101,7 +101,7 @@ export function CommandSearch() {
         onClick={() => setOpen(true)}
         className="border border-input bg-transparent text-muted-foreground shadow-xs dark:bg-input/11 group-data-[collapsible=icon]:border-transparent group-data-[collapsible=icon]:bg-transparent group-data-[collapsible=icon]:shadow-none"
       >
-        <Search />
+        <SearchIcon />
         <span>Search…</span>
       </SidebarMenuButton>
       <CommandDialog open={open} onOpenChange={setOpen}>
@@ -149,15 +149,15 @@ export function CommandSearch() {
           <CommandSeparator />
           <CommandGroup heading="Quick Actions">
             <CommandItem onSelect={() => navigate("/admin/brands/new")}>
-              <Plus className="mr-2 size-4 text-muted-foreground" />
+              <AddIcon className="mr-2 size-4 text-muted-foreground" />
               New Brand
             </CommandItem>
             <CommandItem onSelect={() => navigate("/admin/creators?new=1")}>
-              <Plus className="mr-2 size-4 text-muted-foreground" />
+              <AddIcon className="mr-2 size-4 text-muted-foreground" />
               New Creator
             </CommandItem>
             <CommandItem onSelect={() => navigate("/admin/campaigns/new")}>
-              <Plus className="mr-2 size-4 text-muted-foreground" />
+              <AddIcon className="mr-2 size-4 text-muted-foreground" />
               New Campaign
             </CommandItem>
           </CommandGroup>

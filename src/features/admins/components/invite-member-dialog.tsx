@@ -1,12 +1,12 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Loader2 } from "lucide-react";
 import { useAction } from "next-safe-action/hooks";
 import { useState } from "react";
 import { Controller, useForm } from "react-hook-form";
 import { toast } from "sonner";
 import { z } from "zod";
+import { SpinnerIcon } from "@/components/icons";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import {
@@ -189,7 +189,7 @@ export function InviteMemberDialog({
               </Button>
             </DialogClose>
             <Button type="submit" disabled={isPending} className="px-4">
-              {isPending && <Loader2 className="size-4 animate-spin" />}
+              {isPending && <SpinnerIcon className="size-4 animate-spin" />}
               Send invitation
             </Button>
           </DialogFooter>

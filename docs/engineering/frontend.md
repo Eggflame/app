@@ -18,8 +18,8 @@ Propose deviations explicitly rather than drifting from these defaults.
 ## Page composition
 
 - Files under `src/app/` do data fetching and computation only. Presentational JSX and pure helpers live in feature components (`features/<feature>/components/`) or pure modules (`features/<feature>/display.ts`), composed by the page.
+- `EntityHeader` (`src/components/shared/entity-header.tsx`): the one header for every detail page. No avatar; nothing in the product has a real uploaded image, only derived initials, so a monogram chip added visual weight without adding information. One optional `status` slot renders the shared `StatusBadge` for lifecycle entities (invoice, payout, campaign, deliverable); brand and creator pass no status and render no badge, since the sidebar and breadcrumbs already identify them as a brand or creator. The subtitle is a typed `fact?: ReactNode` plus `createdAt?: string` (preformatted), never a free-form subtitle node, so it's structurally impossible to pass more than one fact plus the creation date; amounts, FX estimates, and payout method live in the page's cards, not the header. Optional `titleAction` (e.g. an `InlineEditPopover` rename pencil) and a single `actions` slot (buttons or an overflow trigger). Used on all six detail pages: invoice, payout, campaign, brand, creator, deliverable. See `DESIGN.md`'s "Detail Header" section for the full slot contract.
 - Shared detail primitives live in `src/components/shared/admin/shared/`:
-  - `EntityHeader` (`entity-header.tsx`): the one header for every detail page. No avatar; nothing in the product has a real uploaded image, only derived initials, so a monogram chip added visual weight without adding information. One optional `status` slot renders the shared `StatusBadge` for lifecycle entities (invoice, payout, campaign, deliverable); brand and creator pass no status and render no badge, since the sidebar and breadcrumbs already identify them as a brand or creator. The subtitle is a typed `fact?: ReactNode` plus `createdAt?: string` (preformatted), never a free-form subtitle node, so it's structurally impossible to pass more than one fact plus the creation date; amounts, FX estimates, and payout method live in the page's cards, not the header. Optional `titleAction` (e.g. an `InlineEditPopover` rename pencil) and a single `actions` slot (buttons or an overflow trigger). Used on all six detail pages: invoice, payout, campaign, brand, creator, deliverable. See `DESIGN.md`'s "Detail Header" section for the full slot contract.
   - `DetailRow` (`detail-row.tsx`): the `<dl>` grid row (label left, value right) inside detail section cards.
 
 ## Type scale
@@ -67,6 +67,6 @@ Stack: react-hook-form + Zod for client validation, next-safe-action for server 
 - Wrap every field in `Field` -> `FieldLabel` -> input -> `FieldError`.
 - The `Field` components are lightweight, slot-based layout primitives that pair with `Controller`. They are NOT the shadcn `Form`/`FormField` components.
 - Use `executeAsync` (not `execute`) from `useAction` so the submit handler can await the result.
-- `isPending` disables the submit button and shows a `Loader2` spinner.
+- `isPending` disables the submit button and shows a `SpinnerIcon`.
 - Action errors surface via `toast.error(...)` in the `onError` callback, not inline.
 - For multi-step forms, skip submission when the form is not dirty (`form.formState.isDirty`).

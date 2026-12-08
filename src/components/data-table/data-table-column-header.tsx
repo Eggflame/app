@@ -2,12 +2,12 @@
 
 import type { CellData, RowData } from "@tanstack/react-table";
 import {
-  ChevronDown,
-  ChevronsUpDown,
-  ChevronUp,
-  EyeOff,
-  X,
-} from "lucide-react";
+  ChevronUpDownIcon,
+  CloseIcon,
+  HideIcon,
+  SortAscendingIcon,
+  SortDescendingIcon,
+} from "@/components/icons";
 
 import {
   DropdownMenu,
@@ -72,11 +72,11 @@ export function DataTableColumnHeader<
       <span className="min-w-0 truncate">{label}</span>
       {column.getCanSort() &&
         (column.getIsSorted() === "desc" ? (
-          <ChevronDown />
+          <SortDescendingIcon />
         ) : column.getIsSorted() === "asc" ? (
-          <ChevronUp />
+          <SortAscendingIcon />
         ) : (
-          <ChevronsUpDown className="opacity-0 transition-opacity @max-[40rem]:hidden group-hover:opacity-100 group-focus-visible:opacity-100 group-data-[state=open]:opacity-100" />
+          <ChevronUpDownIcon className="opacity-0 transition-opacity @max-[40rem]:hidden group-hover:opacity-100 group-focus-visible:opacity-100 group-data-[state=open]:opacity-100" />
         ))}
     </DropdownMenuTrigger>
   );
@@ -98,7 +98,7 @@ export function DataTableColumnHeader<
               checked={column.getIsSorted() === "asc"}
               onClick={() => column.toggleSorting(false)}
             >
-              <ChevronUp />
+              <SortAscendingIcon />
               Asc
             </DropdownMenuCheckboxItem>
             <DropdownMenuCheckboxItem
@@ -106,7 +106,7 @@ export function DataTableColumnHeader<
               checked={column.getIsSorted() === "desc"}
               onClick={() => column.toggleSorting(true)}
             >
-              <ChevronDown />
+              <SortDescendingIcon />
               Desc
             </DropdownMenuCheckboxItem>
             {column.getIsSorted() && (
@@ -114,7 +114,7 @@ export function DataTableColumnHeader<
                 className="pl-2 [&_svg]:text-muted-foreground"
                 onClick={() => column.clearSorting()}
               >
-                <X />
+                <CloseIcon />
                 Reset
               </DropdownMenuItem>
             )}
@@ -126,7 +126,7 @@ export function DataTableColumnHeader<
             checked={!column.getIsVisible()}
             onClick={() => column.toggleVisibility(false)}
           >
-            <EyeOff />
+            <HideIcon />
             Hide
           </DropdownMenuCheckboxItem>
         )}

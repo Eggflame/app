@@ -1,6 +1,6 @@
 "use client";
 
-import { Check, ExternalLink } from "lucide-react";
+import { CheckIcon, ExternalLinkIcon } from "@/components/icons";
 import { SectionShell } from "@/components/shared/admin/shared/section-shell";
 import { Badge } from "@/components/ui/badge";
 import { NL_VAT_RATE_PERCENT } from "@/features/campaigns/invoice-totals";
@@ -59,7 +59,7 @@ export function StripeConnectSection({
               className="inline-flex items-center gap-1.5 font-mono text-xs text-muted-foreground hover:text-foreground transition-colors"
             >
               {stripeAccountId}
-              <ExternalLink className="size-3" />
+              <ExternalLinkIcon className="size-3" />
             </a>
           ) : null}
         </div>
@@ -122,7 +122,7 @@ function Stage({
             : "border-border bg-transparent",
         )}
       >
-        {complete && <Check className="size-2.5" strokeWidth={3} />}
+        {complete && <CheckIcon className="size-2.5" weight="bold" />}
       </span>
       <span className={cn(complete ? "text-foreground" : "")}>{label}</span>
     </li>

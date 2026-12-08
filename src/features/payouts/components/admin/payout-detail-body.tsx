@@ -1,5 +1,5 @@
-import { ArrowUpRight, FileText } from "lucide-react";
 import Link from "next/link";
+import { ExternalLinkIcon } from "@/components/icons";
 import { DetailRow } from "@/components/shared/admin/shared/detail-row";
 import { SectionShell } from "@/components/shared/admin/shared/section-shell";
 import { StatusBadge } from "@/components/shared/status-badge";
@@ -78,7 +78,7 @@ export function PayoutDetailBody({
           "Line-item payout owed to the creator."
         }
       >
-        <dl className="divide-y divide-border text-sm">
+        <dl className="max-w-xl divide-y divide-border text-sm">
           <DetailRow label="Creator amount">
             <div className="flex flex-col items-end leading-tight">
               <span className="font-mono tabular-nums font-medium">
@@ -132,10 +132,9 @@ export function PayoutDetailBody({
         {invoice ? (
           <Link
             href={`/admin/invoices/${invoice.id}`}
-            className="flex items-center justify-between gap-4 rounded-lg border bg-card/50 px-4 py-3 text-sm transition-colors hover:bg-muted/40"
+            className="flex max-w-xl items-center justify-between gap-4 rounded-lg border bg-card/50 px-4 py-3 text-sm transition-colors hover:bg-muted/40"
           >
             <div className="flex items-center gap-3">
-              <FileText className="size-4 text-muted-foreground" />
               <div className="flex flex-col leading-tight">
                 <span className="font-medium">
                   {payout.campaign.brand.organization.name}
@@ -178,7 +177,7 @@ export function PayoutDetailBody({
         description="Stripe Connect transfer from the platform to the creator's connected account."
       >
         {released ? (
-          <dl className="divide-y divide-border text-sm">
+          <dl className="max-w-xl divide-y divide-border text-sm">
             <DetailRow label="Transfer ID">
               <CardLink
                 href={stripeDashboardUrl(
@@ -228,7 +227,7 @@ export function PayoutDetailBody({
         }
       >
         {sbi ? (
-          <dl className="divide-y divide-border text-sm">
+          <dl className="max-w-xl divide-y divide-border text-sm">
             {sbi.stripeInvoiceNumber && (
               <DetailRow label="Number">
                 {sbi.stripeInvoiceHostedUrl ? (
@@ -305,7 +304,7 @@ function CardLink({
       className="inline-flex items-center gap-0.5 text-xs text-muted-foreground transition-colors hover:text-foreground text-link"
     >
       {children}
-      <ArrowUpRight className="size-3" />
+      <ExternalLinkIcon className="size-3" />
     </a>
   );
 }
