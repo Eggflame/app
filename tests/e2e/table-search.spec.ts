@@ -1,12 +1,13 @@
 import type { Page } from "@playwright/test";
 import { expect, test } from "../fixtures";
-import { seedBrand, seedCampaign } from "../helpers/seed";
+import { seedBrand, seedCampaign, seedPayoutScenario } from "../helpers/seed";
 import { filterByName, searchInput } from "../helpers/ui";
 
 async function searchBeforeScriptsRun(
   page: Page,
   type: () => Promise<void>,
   afterLoad?: () => Promise<void>,
+  url = "/admin/campaigns",
 ) {
   let release = () => {};
   const gate = new Promise<void>((resolve) => {
@@ -16,7 +17,7 @@ async function searchBeforeScriptsRun(
     await gate;
     await route.continue();
   });
-  const navigation = page.goto("/admin/campaigns");
+  const navigation = page.goto(url);
   await type();
   release();
   await navigation;
@@ -55,7 +56,7 @@ for (const saved of [false, true]) {
   });
 }
 
-test("does not put a saved search into a box focused before the page is ready", async ({
+test("replaces the saved search when typing into a box focused before the page is ready", async ({
   page,
 }) => {
   const [earlier, wanted] = await seedTwoCampaigns();
@@ -70,4 +71,36 @@ test("does not put a saved search into a box focused before the page is ready", 
 
   await expect(searchInput(page)).toHaveValue(wanted.name);
   await expect(campaignRow(page, wanted.name)).toBeVisible();
+});
+
+test("keeps the saved search when the box is only focused before the page is ready", async ({
+  page,
+}) => {
+  const [earlier, other] = await seedTwoCampaigns();
+  await page.goto("/admin/campaigns");
+  await filterByName(page, earlier.name);
+
+  await searchBeforeScriptsRun(page, () => searchInput(page).focus());
+  await page.keyboard.press("Enter");
+  await page.reload();
+
+  await expect(searchInput(page)).toHaveValue(earlier.name);
+  await expect(campaignRow(page, other.name)).toBeHidden();
+});
+
+test("keeps the page number when the box is only focused before the page is ready", async ({
+  page,
+  stripe,
+}) => {
+  await seedPayoutScenario(stripe);
+  await seedPayoutScenario(stripe);
+
+  await searchBeforeScriptsRun(
+    page,
+    () => searchInput(page).focus(),
+    () => page.keyboard.press("Enter"),
+    "/admin/invoices?perPage=1&page=2",
+  );
+
+  await expect(page).toHaveURL(/\/admin\/invoices\?perPage=1&page=2$/);
 });

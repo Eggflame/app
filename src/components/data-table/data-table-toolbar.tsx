@@ -104,24 +104,23 @@ function SearchInput({
   onValueChange: (value: string) => void;
 }) {
   const ref = React.useRef<HTMLInputElement>(null);
-  const [typed, setTyped] = React.useState<string | null>(null);
+  const [early, setEarly] = React.useState<
+    { typed: string } | "focused" | null
+  >(null);
 
   React.useLayoutEffect(() => {
     const input = ref.current;
     if (!input) return;
-    if (
-      input === document.activeElement ||
-      input.value !== input.defaultValue
-    ) {
-      setTyped(input.value);
-    }
+    if (input.value !== input.defaultValue) setEarly({ typed: input.value });
+    else if (input === document.activeElement) setEarly("focused");
   }, []);
 
   React.useLayoutEffect(() => {
-    if (typed === null) return;
-    onValueChange(typed);
-    setTyped(null);
-  }, [typed, onValueChange]);
+    if (early === null) return;
+    if (early === "focused") ref.current?.select();
+    else onValueChange(early.typed);
+    setEarly(null);
+  }, [early, onValueChange]);
 
   return (
     <Input
