@@ -30,6 +30,7 @@ import { adminReleaseSinglePayoutAction } from "@/features/payouts/actions";
 import { adminRetrySelfBilledInvoiceAction } from "@/features/self-billed-invoices/actions";
 import { formatCurrency, formatDate } from "@/lib/format";
 import { cn } from "@/lib/utils";
+import { whenSucceeded } from "@/lib/when-succeeded";
 import { ActivityLog } from "./activity-log";
 import { DeliverableBrief } from "./deliverable-brief";
 import {
@@ -113,7 +114,6 @@ export function DeliverableDetail({
 
   const approve = useAction(adminApproveDeliverableAction, {
     onSuccess: () => {
-      toast.success(`Approved ${row.creatorName}'s deliverable`);
       setSessionEvents((prev) => [
         ...prev.filter((event) => event.id !== "approved"),
         { id: "approved", at: new Date(), label: "Deliverable approved" },
@@ -124,7 +124,6 @@ export function DeliverableDetail({
   });
   const unapprove = useAction(adminUnapproveDeliverableAction, {
     onSuccess: () => {
-      toast.success(`Reverted ${row.creatorName}'s deliverable to pending`);
       setSessionEvents((prev) => [
         ...prev,
         {
@@ -138,12 +137,10 @@ export function DeliverableDetail({
       toast.error(error.serverError ?? "Failed to un-approve deliverable"),
   });
   const release = useAction(adminReleaseSinglePayoutAction, {
-    onSuccess: () => toast.success(`Released payout to ${row.creatorName}`),
     onError: ({ error }) =>
       toast.error(error.serverError ?? "Failed to release payout"),
   });
   const retry = useAction(adminRetrySelfBilledInvoiceAction, {
-    onSuccess: () => toast.success("Self-billed invoice issued"),
     onError: ({ error }) =>
       toast.error(error.serverError ?? "Failed to retry self-billed invoice"),
   });
@@ -197,7 +194,10 @@ export function DeliverableDetail({
     amountLabel,
   });
 
-  const runApprove = () => approve.execute({ deliverableId });
+  const runApprove = () =>
+    whenSucceeded(approve.executeAsync({ deliverableId }), () =>
+      toast.success(`Approved ${row.creatorName}'s deliverable`),
+    );
   const showUndo = active && !locked && approved && !released;
 
   const cta =
@@ -225,7 +225,10 @@ export function DeliverableDetail({
         className="w-full border-destructive-border text-destructive hover:bg-destructive-tint hover:text-destructive"
         disabled={retry.isPending}
         onClick={() => {
-          if (row.payout) retry.execute({ payoutId: row.payout.id });
+          if (row.payout)
+            whenSucceeded(retry.executeAsync({ payoutId: row.payout.id }), () =>
+              toast.success("Self-billed invoice issued"),
+            );
         }}
       >
         {retry.isPending && <SpinnerIcon className="size-4 animate-spin" />}
@@ -294,7 +297,15 @@ export function DeliverableDetail({
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end">
                 <DropdownMenuItem
-                  onSelect={() => unapprove.execute({ deliverableId })}
+                  onSelect={() =>
+                    whenSucceeded(
+                      unapprove.executeAsync({ deliverableId }),
+                      () =>
+                        toast.success(
+                          `Reverted ${row.creatorName}'s deliverable to pending`,
+                        ),
+                    )
+                  }
                 >
                   <UndoIcon />
                   Undo approval
@@ -421,7 +432,11 @@ export function DeliverableDetail({
           description={`This transfers ${amountLabel} to ${row.creatorName} via Stripe. This action cannot be undone.`}
           confirmLabel="Release now"
           onConfirm={() => {
-            if (row.payout) release.execute({ payoutId: row.payout.id });
+            if (row.payout)
+              whenSucceeded(
+                release.executeAsync({ payoutId: row.payout.id }),
+                () => toast.success(`Released payout to ${row.creatorName}`),
+              );
             setConfirming(null);
           }}
           isPending={release.isPending}

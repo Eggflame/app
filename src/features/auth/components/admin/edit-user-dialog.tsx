@@ -26,6 +26,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { adminUpdateUserAction } from "@/features/auth/actions";
 import { updateUserSchema } from "@/features/auth/schema";
+import { whenSucceeded } from "@/lib/when-succeeded";
 
 type FormValues = z.infer<typeof updateUserSchema>;
 
@@ -65,13 +66,10 @@ export function EditUserDialog({
     }
   }, [user, form]);
 
-  const { execute: updateUser, isPending: isSaving } = useAction(
+  const { executeAsync: updateUser, isPending: isSaving } = useAction(
     adminUpdateUserAction,
     {
-      onSuccess: () => {
-        toast.success("User updated");
-        onOpenChange(false);
-      },
+      onSuccess: () => onOpenChange(false),
       onError: ({ error }) => {
         const emailError = error.validationErrors?.email?._errors?.[0];
         if (emailError) {
@@ -84,7 +82,7 @@ export function EditUserDialog({
   );
 
   function onSubmit(values: FormValues) {
-    updateUser(values);
+    whenSucceeded(updateUser(values), () => toast.success("User updated"));
   }
 
   if (!user) return null;

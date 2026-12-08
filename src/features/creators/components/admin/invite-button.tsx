@@ -6,6 +6,7 @@ import { toast } from "sonner";
 import { SpinnerIcon } from "@/components/icons";
 import { Button } from "@/components/ui/button";
 import { resendInvitationAction } from "@/features/auth/actions";
+import { whenSucceeded } from "@/lib/when-succeeded";
 
 export function InviteButton({
   email,
@@ -16,11 +17,8 @@ export function InviteButton({
 }) {
   const [sent, setSent] = useState(sentBefore);
 
-  const { execute, isPending } = useAction(resendInvitationAction, {
-    onSuccess: () => {
-      setSent(true);
-      toast.success(`Invite sent to ${email}`);
-    },
+  const { executeAsync, isPending } = useAction(resendInvitationAction, {
+    onSuccess: () => setSent(true),
     onError: ({ error }) => {
       toast.error(error.serverError ?? "Failed to send invite");
     },
@@ -32,7 +30,11 @@ export function InviteButton({
       variant="outline"
       size="sm"
       disabled={isPending}
-      onClick={() => execute({ email })}
+      onClick={() =>
+        whenSucceeded(executeAsync({ email }), () =>
+          toast.success(`Invite sent to ${email}`),
+        )
+      }
     >
       {isPending && <SpinnerIcon className="size-4 animate-spin" />}
       {sent ? "Resend invite" : "Send invite"}

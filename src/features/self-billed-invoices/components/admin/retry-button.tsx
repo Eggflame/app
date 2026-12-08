@@ -5,6 +5,7 @@ import { toast } from "sonner";
 import { SpinnerIcon } from "@/components/icons";
 import { Button } from "@/components/ui/button";
 import { adminRetrySelfBilledInvoiceAction } from "@/features/self-billed-invoices/actions";
+import { whenSucceeded } from "@/lib/when-succeeded";
 
 interface RetrySelfBilledInvoiceButtonProps {
   payoutId: string;
@@ -17,18 +18,24 @@ export function RetrySelfBilledInvoiceButton({
   label = "Retry self-billed invoice",
   size = "sm",
 }: RetrySelfBilledInvoiceButtonProps) {
-  const { execute, isPending } = useAction(adminRetrySelfBilledInvoiceAction, {
-    onSuccess: () => toast.success("Self-billed invoice issued"),
-    onError: ({ error }) => {
-      toast.error(error.serverError ?? "Failed to retry self-billed invoice");
+  const { executeAsync, isPending } = useAction(
+    adminRetrySelfBilledInvoiceAction,
+    {
+      onError: ({ error }) => {
+        toast.error(error.serverError ?? "Failed to retry self-billed invoice");
+      },
     },
-  });
+  );
 
   return (
     <Button
       variant="outline"
       size={size}
-      onClick={() => execute({ payoutId })}
+      onClick={() =>
+        whenSucceeded(executeAsync({ payoutId }), () =>
+          toast.success("Self-billed invoice issued"),
+        )
+      }
       disabled={isPending}
     >
       {isPending && <SpinnerIcon className="size-3.5 animate-spin" />}

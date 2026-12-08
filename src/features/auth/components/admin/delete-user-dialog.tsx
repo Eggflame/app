@@ -15,6 +15,7 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { adminDeleteUserAction } from "@/features/auth/actions";
+import { whenSucceeded } from "@/lib/when-succeeded";
 
 interface DeleteUserDialogProps {
   user: { id: string; name: string | null; email: string } | null;
@@ -27,14 +28,14 @@ export function DeleteUserDialog({
   open,
   onOpenChange,
 }: DeleteUserDialogProps) {
-  const { execute: deleteUser, isPending } = useAction(adminDeleteUserAction, {
-    onSuccess: () => {
-      toast.success("User deleted");
-      onOpenChange(false);
+  const { executeAsync: deleteUser, isPending } = useAction(
+    adminDeleteUserAction,
+    {
+      onSuccess: () => onOpenChange(false),
+      onError: ({ error }) =>
+        toast.error(error.serverError ?? "Failed to delete user"),
     },
-    onError: ({ error }) =>
-      toast.error(error.serverError ?? "Failed to delete user"),
-  });
+  );
 
   if (!user) return null;
 
@@ -57,7 +58,11 @@ export function DeleteUserDialog({
           <AlertDialogAction
             variant="destructive"
             disabled={isPending}
-            onClick={() => deleteUser({ userId: user.id })}
+            onClick={() =>
+              whenSucceeded(deleteUser({ userId: user.id }), () =>
+                toast.success("User deleted"),
+              )
+            }
           >
             Delete user
           </AlertDialogAction>

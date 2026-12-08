@@ -23,6 +23,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { adminDeleteOrganizationAction } from "@/features/admins/actions";
+import { whenSucceeded } from "@/lib/when-succeeded";
 
 export function AdminDeleteOrgCell({
   id,
@@ -38,10 +39,9 @@ export function AdminDeleteOrgCell({
   const [deleteOpen, setDeleteOpen] = useState(false);
   const typeLabel = type === "brand" ? "Brand" : "Creator";
 
-  const { execute: deleteOrg, isPending: isDeleting } = useAction(
+  const { executeAsync: deleteOrg, isPending: isDeleting } = useAction(
     adminDeleteOrganizationAction,
     {
-      onSuccess: () => toast.success(`${typeLabel} deleted`),
       onError: ({ error }) => {
         toast.error(error.serverError ?? `Failed to delete ${type}`);
       },
@@ -67,7 +67,11 @@ export function AdminDeleteOrgCell({
             <AlertDialogCancel>Cancel</AlertDialogCancel>
             <AlertDialogAction
               variant="destructive"
-              onClick={() => deleteOrg({ id })}
+              onClick={() =>
+                whenSucceeded(deleteOrg({ id }), () =>
+                  toast.success(`${typeLabel} deleted`),
+                )
+              }
             >
               Delete {type}
             </AlertDialogAction>
