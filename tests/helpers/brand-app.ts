@@ -1,6 +1,6 @@
 import type { Browser, BrowserContext } from "@playwright/test";
 import { hashPassword } from "better-auth/crypto";
-import { BASE_URL } from "../setup/sandbox";
+import { CONTEXT_OPTIONS } from "../setup/sandbox";
 import { applySessionCookies, signInWithEmail } from "./auth";
 import { prisma } from "./db";
 import { seedBrand, seedCampaign, seedCreator, uniqueSuffix } from "./seed";
@@ -87,7 +87,7 @@ export async function brandUserContext(
   browser: Browser,
   email: string,
 ): Promise<BrowserContext> {
-  const context = await browser.newContext({ baseURL: BASE_URL });
+  const context = await browser.newContext(CONTEXT_OPTIONS);
   await applySessionCookies(
     context,
     await signInWithEmail(email, BRAND_USER_PASSWORD),

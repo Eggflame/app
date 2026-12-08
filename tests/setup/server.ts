@@ -5,55 +5,58 @@
  * so a global setup cannot provision the database the app needs to boot. This
  * wrapper owns the whole sandbox instead, in strict order:
  *
- *   1. boot an in-memory MongoDB replica set on a fixed port
- *   2. `prisma db push` so every index from the schema exists, then the
- *      partial unique indexes on `payout.lineItemId` and `payout.stripeTransferId`
- *      the schema cannot express
- *   3. seed the admin user the specs log in as
- *   4. start the fake external services (Stripe) on the fake-services port
- *   5. install and start the redirect service on the short-link port, reading
- *      the same database (`services/redirect` is a standalone package with its
- *      own lockfile, so its dependencies are not in the root install)
- *   6. `next build` (the app under test is always a production build)
- *   7. `next start`
+ *   1. boot one MongoDB replica set, on `E2E_MONGO_DB_PATH` when set (a tmpfs
+ *      in CI)
+ *   2. into worker 0's database: `prisma db push`, the partial unique indexes
+ *      on `payout.lineItemId` and `payout.stripeTransferId` the schema cannot
+ *      express, and the admin user the specs log in as
+ *   3. clone that database, indexes included, for every other worker
+ *   4. per worker: a fake Stripe and a redirect service on that database
+ *   5. `next build` once (the app under test is always a production build)
+ *   6. per worker: `next start` on that worker's database and fakes
+ *   7. the proxy on the public port, which routes by `WORKER_HEADER`
  *
  * Everything runs against dummy secrets from `tests/setup/sandbox.ts`; no
  * external service is contacted. Playwright terminates this process when the
- * run finishes, and the signal handlers below stop MongoDB and the app.
+ * run finishes, and the signal handlers below stop every child.
  */
 
 import { type ChildProcess, spawn } from "node:child_process";
+import { mkdtempSync } from "node:fs";
+import type { Server } from "node:http";
+import path from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
+import { MongoClient } from "mongodb";
 import { MongoMemoryReplSet } from "mongodb-memory-server";
 import { type FakeServices, startFakeServices } from "../fakes";
+import { cloneDatabase } from "./database";
+import { startProxy } from "./proxy";
 import {
-  DATABASE_URL,
-  FAKE_PORT,
-  MONGO_DB_NAME,
+  APP_PORT,
   MONGO_PORT,
   MONGO_REPLICA_SET,
-  SHORT_LINK_BASE_URL,
-  SHORT_LINK_PORT,
+  type Stack,
   sandboxEnv,
+  stackEnv,
+  stackFor,
+  WORKERS,
 } from "./sandbox";
 import { acquireSlot, SLOT_COUNT } from "./slots";
 
 const env = { ...process.env, ...sandboxEnv };
 
 const REDIRECT_SERVICE_DIR = "services/redirect";
+const NEXT_BIN = "node_modules/.bin/next";
 
-const redirectEnv = {
-  ...env,
-  MONGODB_URL: DATABASE_URL,
-  MONGODB_DB: MONGO_DB_NAME,
-  PORT: String(SHORT_LINK_PORT),
-};
+const stacks = Array.from({ length: WORKERS }, (_, index) => stackFor(index));
 
 let replSet: MongoMemoryReplSet | undefined;
-let fakes: FakeServices | undefined;
-let redirect: ChildProcess | undefined;
-let app: ChildProcess | undefined;
+let proxy: Server | undefined;
+const fakes: FakeServices[] = [];
+const children: ChildProcess[] = [];
 let shuttingDown = false;
+
+const log = (message: string) => console.log(`[e2e] ${message}`);
 
 const run = (command: string, args: string[], cwd?: string) =>
   new Promise<void>((resolve, reject) => {
@@ -67,79 +70,137 @@ const run = (command: string, args: string[], cwd?: string) =>
     );
   });
 
-const waitForRedirectService = async () => {
-  for (let attempt = 0; attempt < 60; attempt += 1) {
+const waitUntilAnswers = async (url: string) => {
+  for (let attempt = 0; attempt < 240; attempt += 1) {
     try {
-      const response = await fetch(`${SHORT_LINK_BASE_URL}/health`);
-      if (response.ok) return;
+      const response = await fetch(url);
+      if (response.status < 500) return;
     } catch {
       // still binding
     }
     await delay(250);
   }
 
-  throw new Error(
-    `the redirect service never answered on ${SHORT_LINK_BASE_URL}/health`,
-  );
+  throw new Error(`${url} never answered`);
 };
 
 const shutdown = async (code: number) => {
   if (shuttingDown) return;
   shuttingDown = true;
 
-  app?.kill("SIGTERM");
-  redirect?.kill("SIGTERM");
-  await fakes?.stop();
+  for (const child of children) child.kill("SIGTERM");
+  proxy?.close();
+  await Promise.all(fakes.map((fake) => fake.stop()));
   await replSet?.stop();
 
   process.exit(code);
 };
 
-const main = async () => {
-  const release = await acquireSlot({
-    onWait: () =>
-      console.log(`[e2e] all ${SLOT_COUNT} sandbox slots are busy, waiting`),
-  });
-  process.on("exit", release);
+const keep = (child: ChildProcess) => {
+  children.push(child);
+  child.on("exit", (code) => shutdown(code ?? 0));
+  return child;
+};
 
-  console.log(`[e2e] starting MongoDB replica set on port ${MONGO_PORT}`);
+const startDatabase = async () => {
+  const root = process.env.E2E_MONGO_DB_PATH;
+  log(`starting MongoDB replica set on port ${MONGO_PORT}`);
   replSet = await MongoMemoryReplSet.create({
-    replSet: { name: MONGO_REPLICA_SET, count: 1, dbName: MONGO_DB_NAME },
-    instanceOpts: [{ port: MONGO_PORT }],
+    replSet: { name: MONGO_REPLICA_SET, count: 1, dbName: stacks[0].dbName },
+    instanceOpts: [
+      {
+        port: MONGO_PORT,
+        ...(root && { dbPath: mkdtempSync(path.join(root, "mongo-")) }),
+      },
+    ],
   });
+};
 
-  console.log(`[e2e] pushing the Prisma schema to ${DATABASE_URL}`);
+const prepareDatabases = async () => {
+  log(`pushing the Prisma schema to ${stacks[0].databaseUrl}`);
   await run("pnpm", ["exec", "prisma", "db", "push", "--skip-generate"]);
   await run("pnpm", ["script:create-payout-line-item-index"]);
   await run("pnpm", ["script:create-payout-transfer-index"]);
 
-  console.log("[e2e] seeding the admin user");
+  log("seeding the admin user");
   await run("pnpm", ["exec", "tsx", "tests/setup/seed-admin.ts"]);
 
-  console.log(`[e2e] starting fake external services on port ${FAKE_PORT}`);
-  fakes = await startFakeServices(FAKE_PORT);
+  const client = await MongoClient.connect(stacks[0].databaseUrl);
+  try {
+    const template = client.db(stacks[0].dbName);
+    await Promise.all(
+      stacks
+        .slice(1)
+        .map((stack) => cloneDatabase(template, client.db(stack.dbName))),
+    );
+  } finally {
+    await client.close();
+  }
+  log(`cloned the database for ${WORKERS} workers`);
+};
 
-  console.log("[e2e] installing the redirect service");
+const startRedirect = async (stack: Stack) => {
+  keep(
+    spawn(
+      "node",
+      ["--experimental-strip-types", `${REDIRECT_SERVICE_DIR}/src/server.ts`],
+      {
+        env: {
+          ...env,
+          MONGODB_URL: stack.databaseUrl,
+          MONGODB_DB: stack.dbName,
+          PORT: String(stack.shortLinkPort),
+        },
+        stdio: "inherit",
+      },
+    ),
+  );
+  await waitUntilAnswers(`${stack.shortLinkBaseUrl}/health`);
+};
+
+const startApp = async (stack: Stack) => {
+  keep(
+    spawn(NEXT_BIN, ["start"], {
+      env: { ...process.env, ...stackEnv(stack) },
+      stdio: "inherit",
+    }),
+  );
+  await waitUntilAnswers(`${stack.appUrl}/login`);
+};
+
+const main = async () => {
+  const release = await acquireSlot({
+    onWait: () => log(`all ${SLOT_COUNT} sandbox slots are busy, waiting`),
+  });
+  process.on("exit", release);
+
+  await startDatabase();
+
   // A full install, not --prod: the sandbox shares the working tree with local
   // development, and a prod-only install would prune the service's dev deps
   // and break `pnpm test` in services/redirect until the next install.
-  await run("pnpm", ["install", "--frozen-lockfile"], REDIRECT_SERVICE_DIR);
+  log("installing the redirect service");
+  await Promise.all([
+    prepareDatabases(),
+    run("pnpm", ["install", "--frozen-lockfile"], REDIRECT_SERVICE_DIR),
+  ]);
 
-  console.log(`[e2e] starting the redirect service on port ${SHORT_LINK_PORT}`);
-  redirect = spawn(
-    "node",
-    ["--experimental-strip-types", `${REDIRECT_SERVICE_DIR}/src/server.ts`],
-    { env: redirectEnv, stdio: "inherit" },
-  );
-  redirect.on("exit", (code) => shutdown(code ?? 0));
-  await waitForRedirectService();
+  for (const stack of stacks) {
+    fakes.push(await startFakeServices(stack.fakePort));
+  }
+  await Promise.all(stacks.map(startRedirect));
 
-  console.log("[e2e] building the app");
+  log("building the app");
   await run("pnpm", ["exec", "tsx", "tests/setup/build.ts"]);
 
-  console.log("[e2e] starting the app");
-  app = spawn("pnpm", ["exec", "next", "start"], { env, stdio: "inherit" });
-  app.on("exit", (code) => shutdown(code ?? 0));
+  log(`starting ${WORKERS} app servers`);
+  await Promise.all(stacks.map(startApp));
+
+  proxy = await startProxy(
+    APP_PORT,
+    stacks.map((stack) => stack.appUrl),
+  );
+  log(`serving ${WORKERS} workers on port ${APP_PORT}`);
 };
 
 for (const signal of ["SIGINT", "SIGTERM"] as const) {

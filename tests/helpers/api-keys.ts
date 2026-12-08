@@ -1,4 +1,4 @@
-import { BASE_URL } from "../setup/sandbox";
+import { BASE_URL, WORKER_HEADERS } from "../setup/sandbox";
 import { cookieHeader, parseSetCookie, type SessionCookie } from "./auth";
 import { seedOrganizationMember } from "./seed";
 
@@ -12,6 +12,7 @@ export function postAuth(
     headers: {
       "Content-Type": "application/json",
       Origin: BASE_URL,
+      ...WORKER_HEADERS,
       cookie: cookieHeader(cookies),
     },
     body: JSON.stringify(body),

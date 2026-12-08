@@ -1,14 +1,14 @@
 import { expect, test } from "../fixtures";
 import { BRAND_USER_PASSWORD, seedBrandPortal } from "../helpers/brand-app";
 import { waitForHydration } from "../helpers/ui";
-import { BASE_URL } from "../setup/sandbox";
+import { CONTEXT_OPTIONS } from "../setup/sandbox";
 
 test.describe("brand sign-in", () => {
   test("a brand user signs in and sees Home with the active campaign", async ({
     browser,
   }) => {
     const portal = await seedBrandPortal();
-    const context = await browser.newContext({ baseURL: BASE_URL });
+    const context = await browser.newContext(CONTEXT_OPTIONS);
     const page = await context.newPage();
 
     await page.goto("/login");

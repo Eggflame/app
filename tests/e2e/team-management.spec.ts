@@ -3,7 +3,7 @@ import { brandUserContext, seedBrandPortal } from "../helpers/brand-app";
 import { prisma } from "../helpers/db";
 import { uniqueSuffix } from "../helpers/seed";
 import { confirm, expectToast, waitForHydration } from "../helpers/ui";
-import { BASE_URL } from "../setup/sandbox";
+import { BASE_URL, CONTEXT_OPTIONS } from "../setup/sandbox";
 
 const MAGIC_LINK_PREFIX = "magic-link:";
 const TEAMMATE_PASSWORD = "Teammate-Pass1!";
@@ -68,7 +68,7 @@ test.describe("team management", () => {
     const callbackURL = encodeURIComponent("/set-password");
     const link = `${BASE_URL}/api/auth/magic-link/verify?token=${token}&callbackURL=${callbackURL}`;
 
-    const inviteeContext = await browser.newContext({ baseURL: BASE_URL });
+    const inviteeContext = await browser.newContext(CONTEXT_OPTIONS);
     const inviteePage = await inviteeContext.newPage();
     await inviteePage.goto(link);
     await expect(inviteePage).toHaveURL(/\/set-password/);

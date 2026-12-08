@@ -2,7 +2,25 @@ import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
-import { linkedWorktreeBlock, portBlockFor } from "./sandbox";
+import {
+  SANDBOX_APP_PORT,
+  SANDBOX_FAKE_PORT,
+  SANDBOX_MONGO_PORT,
+  SANDBOX_SHORT_LINK_PORT,
+} from "../sandbox/env";
+import {
+  APP_PORT,
+  DATABASE_URL,
+  FAKE_PORT,
+  linkedWorktreeBlock,
+  MAX_WORKERS,
+  MONGO_DB_NAME,
+  MONGO_PORT,
+  PORT_BLOCK,
+  portBlockFor,
+  SHORT_LINK_PORT,
+  stackFor,
+} from "./sandbox";
 
 const paths = Array.from(
   { length: 200 },
@@ -45,5 +63,51 @@ describe("linkedWorktreeBlock", () => {
     const root = makeRoot();
     writeFileSync(path.join(root, ".git"), "gitdir: /elsewhere");
     expect(linkedWorktreeBlock(root)).toBe(portBlockFor(root));
+  });
+});
+
+describe("stackFor", () => {
+  const portsOf = (stack: ReturnType<typeof stackFor>) => [
+    stack.appPort,
+    stack.fakePort,
+    stack.shortLinkPort,
+  ];
+
+  it("gives every worker its own ports, apart from the proxy, MongoDB and the sandbox", () => {
+    const stacks = Array.from({ length: MAX_WORKERS }, (_, index) =>
+      stackFor(index),
+    );
+    const ports = [MONGO_PORT, APP_PORT, ...stacks.flatMap(portsOf)];
+    expect(new Set(ports).size).toBe(ports.length);
+    const sandbox = [
+      SANDBOX_MONGO_PORT,
+      SANDBOX_APP_PORT,
+      SANDBOX_FAKE_PORT,
+      SANDBOX_SHORT_LINK_PORT,
+    ];
+    expect(ports.filter((port) => sandbox.includes(port))).toEqual([]);
+    if (PORT_BLOCK) {
+      for (const port of ports) {
+        expect(port - PORT_BLOCK).toBeGreaterThanOrEqual(0);
+        expect(port - PORT_BLOCK).toBeLessThan(20);
+      }
+    }
+  });
+
+  it("keeps worker 0 on the ports and database the sandbox seed overrides", () => {
+    expect(stackFor(0)).toMatchObject({
+      fakePort: FAKE_PORT,
+      shortLinkPort: SHORT_LINK_PORT,
+      dbName: MONGO_DB_NAME,
+      databaseUrl: DATABASE_URL,
+    });
+  });
+
+  it("gives every worker its own database", () => {
+    const names = Array.from(
+      { length: MAX_WORKERS },
+      (_, index) => stackFor(index).dbName,
+    );
+    expect(new Set(names).size).toBe(MAX_WORKERS);
   });
 });
