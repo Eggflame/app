@@ -81,6 +81,7 @@ jobs:
         steps:
             - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
             - uses: ./.github/actions/setup-pnpm
+            - run: echo NEXT_PUBLIC_APP_URL=https://baked.example.com > .env.production
             - run: scripts/build-standalone.sh
             - run: docker build --provenance=false --sbom=false -t eggflame-app .
             - name: Pack the image that the tests run and a merge deploys
