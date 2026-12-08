@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-all=false app_checks=false app_image=false app_deploy=false redirect=false cache=false
+all=false app_checks=false app_image=false app_deploy=false redirect=false cache=false codeql=false
 
 while IFS= read -r file || [[ -n $file ]]; do
 	[[ -z $file ]] && continue
@@ -25,6 +25,12 @@ while IFS= read -r file || [[ -n $file ]]; do
 	esac
 
 	case $file in
+	*.md | docs/* | .vscode/* | .github/dependabot.yml | \
+		.gitignore | .dockerignore | env.example | Dockerfile | docker-compose.yml) ;;
+	*) codeql=true ;;
+	esac
+
+	case $file in
 	*.md | docs/* | .vscode/* | .github/* | services/redirect/* | \
 		.gitignore | .dockerignore | env.example | Dockerfile | docker-compose.yml) ;;
 	*) app_checks=true ;;
@@ -38,7 +44,7 @@ while IFS= read -r file || [[ -n $file ]]; do
 done
 
 if [[ $all == true ]]; then
-	app_checks=true app_image=true app_deploy=true redirect=true cache=true
+	app_checks=true app_image=true app_deploy=true redirect=true cache=true codeql=true
 fi
 
 echo "app_checks=$app_checks"
@@ -46,3 +52,4 @@ echo "app_image=$app_image"
 echo "app_deploy=$app_deploy"
 echo "redirect=$redirect"
 echo "cache=$cache"
+echo "codeql=$codeql"

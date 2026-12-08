@@ -4,9 +4,11 @@ on:
     pull_request:
     push:
         branches: ["main"]
+    schedule:
+        - cron: "23 4 * * 1"
 
 concurrency:
-    group: ${{ github.workflow }}-${{ github.ref }}
+    group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}
     cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 permissions:
@@ -25,6 +27,7 @@ jobs:
             app_deploy: ${{ steps.paths.outputs.app_deploy }}
             redirect: ${{ steps.paths.outputs.redirect }}
             cache: ${{ steps.paths.outputs.cache }}
+            codeql: ${{ steps.paths.outputs.codeql }}
         steps:
             - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
               with:
@@ -34,6 +37,10 @@ jobs:
                   EVENT: ${{ github.event_name }}
                   GH_TOKEN: ${{ github.token }}
               run: |
+                  if [[ $EVENT == schedule ]]; then
+                      echo "codeql=true" | tee -a "$GITHUB_OUTPUT"
+                      exit 0
+                  fi
                   if [[ $EVENT == pull_request ]]; then
                       base=HEAD^1
                   else
@@ -136,7 +143,7 @@ jobs:
 
     redirect-quality:
         needs: changes
-        if: needs.changes.outputs.redirect == 'true'
+        if: github.event_name != 'schedule' && needs.changes.outputs.redirect == 'true'
         runs-on: ubuntu-latest
         timeout-minutes: 10
         defaults:
@@ -224,3 +231,32 @@ jobs:
                   path: .next/cache
                   key: next-build-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}
             - run: pnpm exec tsx tests/setup/build.ts
+
+    codeql:
+        needs: changes
+        if: github.event_name != 'pull_request' || needs.changes.outputs.codeql == 'true'
+        runs-on: ubuntu-latest
+        timeout-minutes: 20
+        permissions:
+            contents: read
+            security-events: write
+        strategy:
+            fail-fast: false
+            matrix:
+                language: [actions, javascript-typescript]
+        steps:
+            - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+            - uses: github/codeql-action/init@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
+              with:
+                  languages: ${{ matrix.language }}
+                  build-mode: none
+                  config: |
+                      paths-ignore:
+                          - tests/**
+                          - src/test/**
+                          - "**/*.test.ts"
+                          - "**/*.test.tsx"
+                          - "**/__mocks__/**"
+            - uses: github/codeql-action/analyze@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
+              with:
+                  category: /language:${{ matrix.language }}

@@ -27,6 +27,7 @@ const none = {
   app_deploy: false,
   redirect: false,
   cache: false,
+  codeql: false,
 };
 
 const every = {
@@ -35,6 +36,7 @@ const every = {
   app_deploy: true,
   redirect: true,
   cache: true,
+  codeql: true,
 };
 
 it.each([
@@ -43,11 +45,19 @@ it.each([
   [
     "app source",
     ["src/app/page.tsx"],
-    { ...none, app_checks: true, app_deploy: true },
+    { ...none, codeql: true, app_checks: true, app_deploy: true },
   ],
-  ["e2e specs", ["tests/e2e/login.spec.ts"], { ...none, app_checks: true }],
-  ["unit tests", ["src/lib/money.test.ts"], { ...none, app_checks: true }],
-  ["lint config", ["biome.json"], { ...none, app_checks: true }],
+  [
+    "e2e specs",
+    ["tests/e2e/login.spec.ts"],
+    { ...none, codeql: true, app_checks: true },
+  ],
+  [
+    "unit tests",
+    ["src/lib/money.test.ts"],
+    { ...none, codeql: true, app_checks: true },
+  ],
+  ["lint config", ["biome.json"], { ...none, codeql: true, app_checks: true }],
   [
     "Dockerfile",
     ["Dockerfile"],
@@ -61,22 +71,22 @@ it.each([
   [
     "redirect service",
     ["services/redirect/src/server.ts"],
-    { ...none, redirect: true },
+    { ...none, codeql: true, redirect: true },
   ],
   [
     "redirect npm bump",
     ["services/redirect/package.json", "services/redirect/pnpm-lock.yaml"],
-    { ...none, redirect: true },
+    { ...none, codeql: true, redirect: true },
   ],
   [
     "redirect Docker bump",
     ["services/redirect/Dockerfile"],
-    { ...none, redirect: true },
+    { ...none, codeql: true, redirect: true },
   ],
   [
     "app npm bump",
     ["package.json", "pnpm-lock.yaml"],
-    { ...none, app_checks: true, app_deploy: true, cache: true },
+    { ...none, codeql: true, app_checks: true, app_deploy: true, cache: true },
   ],
   ["devserver workflow", [".github/workflows/devserver.yaml"], every],
   ["deploy workflow", [".github/workflows/deploy-cloud-run.yaml"], every],
