@@ -7,3 +7,4 @@ export const MAX_AMOUNT_CENTS = 99_999_999;
 
 export const toCents = (major: number): number => Math.round(major * 100);
 export const toMajor = (cents: number): number => cents / 100;
+
