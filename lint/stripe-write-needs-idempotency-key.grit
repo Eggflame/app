@@ -13,7 +13,7 @@ JsCallExpression(callee=$callee, arguments=$arguments) as $call where {
         $shorthand <: r"idempotencyKey"
       }
     },
-    $arguments <: r"(?s).*:\s*undefined\s*,?\s*\)"
+    $arguments <: r"(?s).*(?::\s*undefined\s*,?\s*\)|idempotencyKey\s*:\s*undefined\b.*|\?\s*undefined\s*:\s*\{\s*idempotencyKey\b.*)"
   },
   register_diagnostic(span=$call, message="A retry of this Stripe write can run it twice. Pass { idempotencyKey } as the last argument, built with stripeIdempotencyKey from @/lib/stripe-idempotency.")
 }

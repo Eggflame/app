@@ -1,11 +1,11 @@
 language js
 
 or {
-  `$value * 100`,
-  `100 * $value`,
-  `$value / 100`,
+  `$value * $factor` where { $factor <: r"(?:100(?:\.0+)?|1e2)" },
+  `$factor * $value` where { $factor <: r"(?:100(?:\.0+)?|1e2)" },
+  `$value / $factor` where { $factor <: r"(?:100(?:\.0+)?|1e2)" },
   JsAssignmentExpression() as $assignment where {
-    $assignment <: r"(?s).*[*/]=\s*100"
+    $assignment <: r"(?s).*[*/]=\s*(?:100(?:\.0+)?|1e2)"
   }
 } as $expression where {
   $filename <: r".*/src/.*",

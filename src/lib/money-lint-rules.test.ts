@@ -3,6 +3,7 @@ import {
   copyFileSync,
   mkdirSync,
   mkdtempSync,
+  readFileSync,
   rmSync,
   writeFileSync,
 } from "node:fs";
@@ -20,6 +21,8 @@ const RULES = {
 const FAILS: Record<keyof typeof RULES, string[]> = {
   "stripe-write-needs-idempotency-key": [
     "stripe.transfers.create(params);",
+    "stripe.transfers.create(params, { idempotencyKey: undefined });",
+    "stripe.transfers.create(params, key ? undefined : { idempotencyKey: key });",
     "stripe.transfers.update(id, { metadata });",
     "stripe.invoices.pay(id, {}, { stripeAccount });",
     "stripe.invoices.finalizeInvoice(id, {}, options);",
@@ -37,6 +40,9 @@ const FAILS: Record<keyof typeof RULES, string[]> = {
     "const b = 100 * major;",
     "const c = cents / 100;",
     "total /= 100;",
+    "const d = major * 100.0;",
+    "const e = major * 1e2;",
+    "const f = cents / 100.0;",
   ],
 };
 
@@ -98,6 +104,17 @@ beforeAll(() => {
 afterAll(() => rmSync(dir, { recursive: true, force: true }));
 
 describe("money lint rules", () => {
+  it("are switched on in biome.json", () => {
+    const { plugins } = JSON.parse(
+      readFileSync(join(ROOT, "biome.json"), "utf8"),
+    );
+    expect(plugins).toEqual(
+      expect.arrayContaining(
+        Object.keys(RULES).map((rule) => `./lint/${rule}.grit`),
+      ),
+    );
+  });
+
   for (const [rule, cases] of Object.entries(FAILS)) {
     it.each(cases.map((source, index) => [source, index]))(
       `${rule} fails on %s`,
