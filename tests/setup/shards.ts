@@ -90,16 +90,20 @@ export const planShards = (
   return shards.map((shard) => shard.keys.sort());
 };
 
-/** The hotfix lane's smoke suite: sign-in, billing, money and core routes. */
+/** The hotfix lane's smoke suite: sign-in, access, billing, money and core routes. */
 export const CRITICAL_SPECS = [
   "tests/api/",
+  "tests/e2e/amount-limit.spec.ts",
   "tests/e2e/auth.spec.ts",
   "tests/e2e/billing-info.spec.ts",
+  "tests/e2e/brand-access.spec.ts",
   "tests/e2e/brand-sign-in.spec.ts",
   "tests/e2e/invoices.spec.ts",
+  "tests/e2e/members.spec.ts",
   "tests/e2e/page-titles.spec.ts",
   "tests/e2e/payouts.spec.ts",
   "tests/e2e/self-billed.spec.ts",
+  "tests/e2e/team-management.spec.ts",
 ];
 
 const fileOf = (key: string) => key.split(" › ")[1] ?? "";

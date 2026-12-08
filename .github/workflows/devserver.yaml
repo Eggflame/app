@@ -216,7 +216,7 @@ jobs:
 
     tested-image:
         needs: changes
-        if: (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && needs.changes.outputs.app_deploy == 'true'
+        if: (github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main')) && needs.changes.outputs.app_deploy == 'true'
         runs-on: ubuntu-latest
         timeout-minutes: 5
         permissions:
@@ -250,7 +250,10 @@ jobs:
                   if [[ -n $head ]]; then
                       run_id=$(.github/scripts/find-pr-image.sh "$tree" "$head")
                   fi
-                  if [[ -z $run_id ]]; then
+                  if [[ -z $run_id && -n $DRILL ]]; then
+                      echo "::error::No tested image for tree $tree. A drill deploys only a tested image, so it never replaces the image a release promotes."
+                      exit 1
+                  elif [[ -z $run_id ]]; then
                       echo "::notice::No tested image for tree $tree. The deploy builds from source."
                   fi
                   {
