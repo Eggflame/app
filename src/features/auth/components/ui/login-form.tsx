@@ -27,6 +27,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { loginAction } from "@/features/auth/actions";
 import { cn } from "@/lib/utils";
+import { whenSucceeded } from "@/lib/when-succeeded";
 
 const formSchema = z.object({
   email: z.email("Enter a valid email address"),
@@ -49,7 +50,6 @@ export function LoginForm({ className }: React.ComponentProps<"div">) {
 
   const { executeAsync, isPending } = useAction(loginAction, {
     onSuccess: () => {
-      toast.success("Logged in successfully");
       router.push("/");
     },
     onError: ({ error }) => {
@@ -58,7 +58,9 @@ export function LoginForm({ className }: React.ComponentProps<"div">) {
   });
 
   async function onSubmit(data: z.infer<typeof formSchema>) {
-    await executeAsync(data);
+    await whenSucceeded(executeAsync(data), () =>
+      toast.success("Logged in successfully"),
+    );
   }
 
   return (

@@ -13,6 +13,7 @@ import {
 import { updateCountryAction } from "@/features/creator-app/actions/update-country";
 import { countrySchema } from "@/features/creator-app/schema";
 import { STRIPE_CONNECT_COUNTRY_OPTIONS } from "@/features/creators/stripe-supported-countries";
+import { whenSucceeded } from "@/lib/when-succeeded";
 
 export function CountryField({
   defaultValue,
@@ -24,10 +25,9 @@ export function CountryField({
   const [country, setCountry] = useState(defaultValue ?? "");
   const [saved, setSaved] = useState(defaultValue ?? "");
   const [error, setError] = useState<string>();
-  const { execute } = useAction(updateCountryAction, {
+  const { executeAsync } = useAction(updateCountryAction, {
     onSuccess: ({ data }) => {
       if (data) setSaved(data.country);
-      toast.success("Country saved");
     },
     onError: ({ error }) => {
       setCountry(saved);
@@ -44,7 +44,9 @@ export function CountryField({
     setError(undefined);
     if (parsed.data.country === country) return;
     setCountry(parsed.data.country);
-    execute(parsed.data);
+    whenSucceeded(executeAsync(parsed.data), () =>
+      toast.success("Country saved"),
+    );
   };
 
   return (

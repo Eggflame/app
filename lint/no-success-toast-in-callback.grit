@@ -1,0 +1,10 @@
+language js
+
+JsCallExpression() as $call where {
+  $call <: r"(?s)(?:toast(?:\.success|\.warning|\.info|\.message)?|\w+Toast)\(.*",
+  $call <: within or {
+    JsPropertyObjectMember() as $member,
+    JsMethodObjectMember() as $member
+  } where { $member <: r"(?s)(?:async\s+)?(?:onSuccess|onSettled)\b.*" },
+  register_diagnostic(span=$call, message="A refresh can unmount the component before this callback runs. Show success feedback with whenSucceeded(executeAsync(input), ...) from @/lib/when-succeeded.")
+}

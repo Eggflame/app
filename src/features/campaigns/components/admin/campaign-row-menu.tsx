@@ -35,6 +35,7 @@ import {
 } from "@/features/campaigns/actions";
 import { useSetCampaignArchived } from "@/features/campaigns/components/admin/use-set-campaign-archived";
 import { awaitRedirect } from "@/lib/await-redirect";
+import { whenSucceeded } from "@/lib/when-succeeded";
 
 interface CampaignRowMenuProps {
   campaignId: string;
@@ -67,7 +68,6 @@ export function CampaignRowMenu({
   }
 
   const deleteAction = useAction(adminDeleteCampaignAction, {
-    onSuccess: () => toast.success("Campaign deleted successfully"),
     onError: ({ error }) => {
       toast.error(error.serverError ?? "Failed to delete campaign");
     },
@@ -99,7 +99,12 @@ export function CampaignRowMenu({
             <AlertDialogAction
               variant="destructive"
               disabled={deleteAction.isPending}
-              onClick={() => deleteAction.execute({ id: campaignId, brandId })}
+              onClick={() =>
+                whenSucceeded(
+                  deleteAction.executeAsync({ id: campaignId, brandId }),
+                  () => toast.success("Campaign deleted successfully"),
+                )
+              }
             >
               Delete campaign
             </AlertDialogAction>

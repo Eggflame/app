@@ -23,6 +23,7 @@ import {
   type BrandBillingInfoInput,
   brandBillingInfoSchema,
 } from "@/features/brands/schema";
+import { whenSucceeded } from "@/lib/when-succeeded";
 import { brandUpdateBillingInfoAction } from "../actions/update-billing-info";
 
 interface BrandBillingFormProps {
@@ -66,7 +67,6 @@ export function BrandBillingForm({
   const { executeAsync, isPending } = useAction(brandUpdateBillingInfoAction, {
     onSuccess: () => {
       form.reset(form.getValues());
-      toast.success("Billing details saved");
     },
     onError: ({ error }) => {
       toast.error(error.serverError ?? "Failed to save billing details");
@@ -80,7 +80,9 @@ export function BrandBillingForm({
   }, [countryValue, form]);
 
   async function onSubmit(values: BrandBillingInfoInput) {
-    await executeAsync(values);
+    await whenSucceeded(executeAsync(values), () =>
+      toast.success("Billing details saved"),
+    );
   }
 
   return (

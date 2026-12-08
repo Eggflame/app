@@ -34,6 +34,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { adminInviteMemberAction } from "@/features/admins/actions";
+import { whenSucceeded } from "@/lib/when-succeeded";
 
 const inviteMemberSchema = z.object({
   name: z.string().min(1, "Name is required"),
@@ -72,10 +73,6 @@ export function InviteMemberDialog({
 
   const { executeAsync, isPending } = useAction(adminInviteMemberAction, {
     onSuccess: () => {
-      const sendInvite = form.getValues("sendInvite");
-      toast.success(
-        sendInvite ? "Member invited. Sign-in email sent" : "Member invited",
-      );
       form.reset();
       setOpen(false);
     },
@@ -85,11 +82,19 @@ export function InviteMemberDialog({
   });
 
   async function onSubmit(values: FormValues) {
-    await executeAsync({
-      organizationId,
-      userRole,
-      ...values,
-    });
+    await whenSucceeded(
+      executeAsync({
+        organizationId,
+        userRole,
+        ...values,
+      }),
+      () =>
+        toast.success(
+          values.sendInvite
+            ? "Member invited. Sign-in email sent"
+            : "Member invited",
+        ),
+    );
   }
 
   return (

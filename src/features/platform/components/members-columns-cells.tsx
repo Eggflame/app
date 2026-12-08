@@ -15,6 +15,7 @@ import {
 import { resendInvitationAction } from "@/features/auth/actions/resend-invitation";
 import { DeleteUserDialog } from "@/features/auth/components/admin/delete-user-dialog";
 import type { PlatformMember } from "@/features/platform/db";
+import { whenSucceeded } from "@/lib/when-succeeded";
 
 export function MemberActionsCell({
   member,
@@ -25,10 +26,9 @@ export function MemberActionsCell({
 }) {
   const [deleteOpen, setDeleteOpen] = useState(false);
 
-  const { execute: resend, isPending: isResending } = useAction(
+  const { executeAsync: resend, isPending: isResending } = useAction(
     resendInvitationAction,
     {
-      onSuccess: () => toast.success(`Invitation resent to ${member.email}`),
       onError: ({ error }) =>
         toast.error(error.serverError ?? "Failed to resend invitation"),
     },
@@ -54,7 +54,13 @@ export function MemberActionsCell({
             Edit user
           </DropdownMenuItem>
           {!member.emailVerified && (
-            <DropdownMenuItem onSelect={() => resend({ email: member.email })}>
+            <DropdownMenuItem
+              onSelect={() =>
+                whenSucceeded(resend({ email: member.email }), () =>
+                  toast.success(`Invitation resent to ${member.email}`),
+                )
+              }
+            >
               <EmailIcon />
               Resend invite
             </DropdownMenuItem>

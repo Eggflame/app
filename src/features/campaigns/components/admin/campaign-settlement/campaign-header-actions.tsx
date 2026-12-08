@@ -42,6 +42,7 @@ import { useSetCampaignArchived } from "@/features/campaigns/components/admin/us
 import type { CampaignStatus } from "@/features/campaigns/status";
 import { adminVoidInvoiceAction } from "@/features/invoices/actions";
 import { awaitRedirect } from "@/lib/await-redirect";
+import { whenSucceeded } from "@/lib/when-succeeded";
 
 export type CampaignHeaderActionAvailability = {
   duplicate: boolean;
@@ -112,19 +113,13 @@ export function CampaignHeaderActions({
   }
 
   const voidInvoice = useAction(adminVoidInvoiceAction, {
-    onSuccess: () => {
-      toast.success("Invoice voided, campaign back in draft");
-      setVoidOpen(false);
-    },
+    onSuccess: () => setVoidOpen(false),
     onError: ({ error }) =>
       toast.error(error.serverError ?? "Failed to void invoice"),
   });
 
   const cancelCampaign = useAction(adminTransitionCampaignStatusAction, {
-    onSuccess: () => {
-      toast.success("Campaign cancelled");
-      setCancelOpen(false);
-    },
+    onSuccess: () => setCancelOpen(false),
     onError: ({ error }) =>
       toast.error(error.serverError ?? "Failed to cancel campaign"),
   });
@@ -258,7 +253,12 @@ export function CampaignHeaderActions({
               disabled={voidInvoice.isPending}
               onClick={(e) => {
                 e.preventDefault();
-                if (invoice) voidInvoice.execute({ invoiceId: invoice.id });
+                if (invoice)
+                  whenSucceeded(
+                    voidInvoice.executeAsync({ invoiceId: invoice.id }),
+                    () =>
+                      toast.success("Invoice voided, campaign back in draft"),
+                  );
               }}
             >
               {voidInvoice.isPending && (
@@ -289,7 +289,13 @@ export function CampaignHeaderActions({
               disabled={cancelCampaign.isPending}
               onClick={(e) => {
                 e.preventDefault();
-                cancelCampaign.execute({ campaignId, newStatus: "cancelled" });
+                whenSucceeded(
+                  cancelCampaign.executeAsync({
+                    campaignId,
+                    newStatus: "cancelled",
+                  }),
+                  () => toast.success("Campaign cancelled"),
+                );
               }}
             >
               {cancelCampaign.isPending && (

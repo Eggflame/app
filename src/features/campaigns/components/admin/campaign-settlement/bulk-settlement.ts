@@ -42,8 +42,8 @@ interface BulkResult {
 /**
  * Shared success/partial-failure toast copy for the bulk deliverable-approve
  * and payout-release actions, whose `{ attempted, succeeded, failed }` result
- * shape is otherwise duplicated at every call site. Spread into `useAction`
- * or `useOptimisticAction` options.
+ * shape is otherwise duplicated at every call site. Pass `onError` to the
+ * hook and `report` to `whenSucceeded`.
  */
 function bulkSettlementToasts({
   verb,
@@ -55,7 +55,7 @@ function bulkSettlementToasts({
   errorMessage: string;
 }) {
   return {
-    onSuccess: ({ data }: { data?: BulkResult }) => {
+    report: (data?: BulkResult) => {
       if (!data) return;
       if (data.failed.length > 0) {
         toast.warning(

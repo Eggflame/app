@@ -69,6 +69,7 @@ import type { Campaign } from "@/generated/prisma/client";
 import { useDirtyGuard } from "@/hooks/use-dirty-guard";
 import { formatCurrency } from "@/lib/format";
 import { toMajor } from "@/lib/money";
+import { whenSucceeded } from "@/lib/when-succeeded";
 
 type BrandWithOrg = {
   paymentTerms: number | null;
@@ -179,7 +180,7 @@ export function EditCampaignForm({
   const [editorResetKey, setEditorResetKey] = React.useState(0);
   const [formError, setFormError] = React.useState<string | null>(null);
 
-  const { execute, status } = useAction(adminUpdateCampaignAction, {
+  const { executeAsync, status } = useAction(adminUpdateCampaignAction, {
     onExecute: () => {
       setFormError(null);
     },
@@ -188,7 +189,6 @@ export function EditCampaignForm({
       clearRichTextDraft(briefDraftKey);
       clearRichTextDraft(notesDraftKey);
       setEditorResetKey((key) => key + 1);
-      toast.success("Campaign updated successfully");
     },
     onError: ({ error }) => {
       setFormError(error.serverError ?? "Failed to update campaign");
@@ -197,14 +197,17 @@ export function EditCampaignForm({
 
   function onSubmit(values: FormValues) {
     const { id, brandId, targetDate, ...data } = values;
-    execute({
-      id,
-      brandId,
-      data: {
-        ...data,
-        targetDate: targetDate || null,
-      },
-    });
+    whenSucceeded(
+      executeAsync({
+        id,
+        brandId,
+        data: {
+          ...data,
+          targetDate: targetDate || null,
+        },
+      }),
+      () => toast.success("Campaign updated successfully"),
+    );
   }
 
   const isDirty = form.formState.isDirty;

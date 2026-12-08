@@ -42,12 +42,10 @@ describe("releasePayoutsConfirm", () => {
 
 describe("approveDeliverableToasts", () => {
   it("warns with the failure count on a partial failure", () => {
-    approveDeliverableToasts.onSuccess({
-      data: {
-        attempted: 3,
-        succeeded: 2,
-        failed: [{ reason: "Not approved yet" }],
-      },
+    approveDeliverableToasts.report({
+      attempted: 3,
+      succeeded: 2,
+      failed: [{ reason: "Not approved yet" }],
     });
     expect(toast.warning).toHaveBeenCalledWith("Approved 2 of 3 · 1 failed", {
       description: "Not approved yet",
@@ -57,7 +55,7 @@ describe("approveDeliverableToasts", () => {
   it("does nothing when there is no data", () => {
     vi.mocked(toast.success).mockClear();
     vi.mocked(toast.warning).mockClear();
-    approveDeliverableToasts.onSuccess({ data: undefined });
+    approveDeliverableToasts.report(undefined);
     expect(toast.success).not.toHaveBeenCalled();
     expect(toast.warning).not.toHaveBeenCalled();
   });
@@ -72,18 +70,16 @@ describe("approveDeliverableToasts", () => {
 
 describe("releasePayoutToasts", () => {
   it("names each refused creator and the reason", () => {
-    releasePayoutToasts.onSuccess({
-      data: {
-        attempted: 2,
-        succeeded: 0,
-        failed: [
-          { creatorName: "Creator One", reason: "This campaign is archived" },
-          {
-            creatorName: "Creator Two",
-            reason: "The brand invoice must be paid",
-          },
-        ],
-      },
+    releasePayoutToasts.report({
+      attempted: 2,
+      succeeded: 0,
+      failed: [
+        { creatorName: "Creator One", reason: "This campaign is archived" },
+        {
+          creatorName: "Creator Two",
+          reason: "The brand invoice must be paid",
+        },
+      ],
     });
     expect(toast.warning).toHaveBeenCalledWith("Released 0 of 2 · 2 failed", {
       description:

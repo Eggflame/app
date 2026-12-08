@@ -37,6 +37,7 @@ import {
   fillDailyClicks,
 } from "@/features/deliverables/tracked-link-daily-clicks";
 import { cn } from "@/lib/utils";
+import { whenSucceeded } from "@/lib/when-succeeded";
 import { EDITOR_CONTAINER_CLASS } from "./campaign-editor";
 import { LabeledRow } from "./labeled-row";
 import { TrackedLinkDestinationDialog } from "./tracked-link-destination-dialog";
@@ -100,7 +101,6 @@ export function TrackedLink({
     onSuccess: () => {
       setDraft("");
       setDeleted(false);
-      toast.success("Short link minted");
     },
     onError: ({ error }) => {
       const message = firstValidationMessage(error.validationErrors);
@@ -119,7 +119,6 @@ export function TrackedLink({
   const edit = useOptimisticAction(adminEditTrackedLinkDestinationAction, {
     currentState: { destinationUrl: current?.destinationUrl ?? "" },
     updateFn: (_state, input) => ({ destinationUrl: input.destinationUrl }),
-    onSuccess: () => toast.success("Short link destination updated"),
     onError: ({ error }) =>
       toast.error(
         error.serverError ??
@@ -132,7 +131,6 @@ export function TrackedLink({
     onSuccess: () => {
       setDeleted(true);
       setDeleteOpen(false);
-      toast.success("Short link deleted");
     },
     onError: ({ error }) =>
       toast.error(error.serverError ?? "Failed to delete the short link"),
@@ -147,7 +145,6 @@ export function TrackedLink({
     }),
     onSuccess: () => {
       setResetOpen(false);
-      toast.success("Clicks reset");
     },
     onError: ({ error }) =>
       toast.error(error.serverError ?? "Failed to reset the clicks"),
@@ -179,7 +176,10 @@ export function TrackedLink({
               setDraftError(message);
               return;
             }
-            create.execute({ deliverableId, destinationUrl: trimmed });
+            whenSucceeded(
+              create.executeAsync({ deliverableId, destinationUrl: trimmed }),
+              () => toast.success("Short link minted"),
+            );
           }}
         >
           <InputGroup className={cn("h-11 rounded-lg", EDITOR_CONTAINER_CLASS)}>
@@ -295,10 +295,13 @@ export function TrackedLink({
             }}
             onConfirm={() => {
               if (pendingDestination === null) return;
-              edit.execute({
-                deliverableId,
-                destinationUrl: pendingDestination,
-              });
+              whenSucceeded(
+                edit.executeAsync({
+                  deliverableId,
+                  destinationUrl: pendingDestination,
+                }),
+                () => toast.success("Short link destination updated"),
+              );
               setPendingDestination(null);
             }}
             currentUrl={destination}
@@ -307,7 +310,11 @@ export function TrackedLink({
           <TrackedLinkResetDialog
             open={resetOpen}
             onOpenChange={setResetOpen}
-            onConfirm={() => reset.execute({ deliverableId })}
+            onConfirm={() =>
+              whenSucceeded(reset.executeAsync({ deliverableId }), () =>
+                toast.success("Clicks reset"),
+              )
+            }
             pending={reset.isPending}
           />
           <AlertDialog open={deleteOpen} onOpenChange={setDeleteOpen}>
@@ -329,7 +336,9 @@ export function TrackedLink({
                   disabled={remove.isPending}
                   onClick={(e) => {
                     e.preventDefault();
-                    remove.execute({ deliverableId });
+                    whenSucceeded(remove.executeAsync({ deliverableId }), () =>
+                      toast.success("Short link deleted"),
+                    );
                   }}
                 >
                   {remove.isPending && (

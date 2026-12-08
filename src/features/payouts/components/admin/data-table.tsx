@@ -28,6 +28,7 @@ import {
 } from "@/components/ui/alert-dialog";
 import { adminBulkReleasePayoutsAction } from "@/features/payouts/actions";
 import { usePersistedDataTable } from "@/hooks/use-persisted-data-table";
+import { whenSucceeded } from "@/lib/when-succeeded";
 import type { ExtendedColumnSort } from "@/types/data-table";
 import { type AdminPayoutRow, columns } from "./columns";
 
@@ -62,36 +63,47 @@ export function PayoutsDataTable({ data }: PayoutsDataTableProps) {
 
   const [confirmOpen, setConfirmOpen] = useState(false);
 
-  const { execute, isExecuting } = useAction(adminBulkReleasePayoutsAction, {
-    onSuccess: ({ data: result }) => {
-      if (!result) return;
-      table.resetRowSelection();
-      setConfirmOpen(false);
-      if (result.failed.length === 0) {
-        toast.success(`Released ${result.succeeded} of ${result.attempted}.`);
-      } else {
-        toast.warning(
-          `Released ${result.succeeded} of ${result.attempted}. ${result.failed.length} failed.`,
-          {
-            description: (
-              <ul className="mt-2 space-y-1 text-xs">
-                {result.failed.map((f) => (
-                  <li key={f.payoutId}>
-                    <span className="font-medium">{f.creatorName}:</span>{" "}
-                    {f.reason}
-                  </li>
-                ))}
-              </ul>
-            ),
-            duration: 15000,
-          },
-        );
-      }
+  function reportRelease(result?: {
+    attempted: number;
+    succeeded: number;
+    failed: { payoutId: string; creatorName: string; reason: string }[];
+  }) {
+    if (!result) return;
+    if (result.failed.length === 0) {
+      toast.success(`Released ${result.succeeded} of ${result.attempted}.`);
+    } else {
+      toast.warning(
+        `Released ${result.succeeded} of ${result.attempted}. ${result.failed.length} failed.`,
+        {
+          description: (
+            <ul className="mt-2 space-y-1 text-xs">
+              {result.failed.map((f) => (
+                <li key={f.payoutId}>
+                  <span className="font-medium">{f.creatorName}:</span>{" "}
+                  {f.reason}
+                </li>
+              ))}
+            </ul>
+          ),
+          duration: 15000,
+        },
+      );
+    }
+  }
+
+  const { executeAsync, isExecuting } = useAction(
+    adminBulkReleasePayoutsAction,
+    {
+      onSuccess: ({ data: result }) => {
+        if (!result) return;
+        table.resetRowSelection();
+        setConfirmOpen(false);
+      },
+      onError: ({ error }) => {
+        toast.error(error.serverError ?? "Bulk release failed");
+      },
     },
-    onError: ({ error }) => {
-      toast.error(error.serverError ?? "Bulk release failed");
-    },
-  });
+  );
 
   if (data.length === 0) {
     return (
@@ -151,9 +163,12 @@ export function PayoutsDataTable({ data }: PayoutsDataTableProps) {
             <AlertDialogAction
               disabled={isExecuting}
               onClick={() =>
-                execute({
-                  payoutIds: selectedRows.map((r) => r.original.id),
-                })
+                whenSucceeded(
+                  executeAsync({
+                    payoutIds: selectedRows.map((r) => r.original.id),
+                  }),
+                  reportRelease,
+                )
               }
             >
               {isExecuting && <SpinnerIcon className="size-3.5 animate-spin" />}
