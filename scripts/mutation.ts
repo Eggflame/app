@@ -59,6 +59,7 @@ const run = spawnSync(
   ["run", ...(globs.length ? ["--mutate", globs.join(",")] : [])],
   { stdio: "inherit" },
 );
+if (run.error) fail(`Stryker did not start: ${run.error.message}`);
 if (run.status !== 0 || !existsSync(REPORT)) process.exit(run.status || 1);
 
 const report: Report = JSON.parse(readFileSync(REPORT, "utf8"));

@@ -11,6 +11,8 @@ Survived src/features/payouts/stripe.ts:29:15 ObjectLiteral: { campaign_id: camp
 Survived src/features/payouts/stripe.ts:34:7 ConditionalExpression: sourceTransactionId => true
 Survived src/features/payouts/stripe.ts:34:7 ConditionalExpression: sourceTransactionId => false
 NoCoverage src/features/payouts/stripe.ts:34:28 BlockStatement: { params.source_transaction = sourceTransactionId; } => {}
+Survived src/features/payouts/release-payout.ts:377:7 LogicalOperator: !sourceTransactionId || sourceAmountCents == null => !sourceTransactionId && sourceAmountCents == null
+Survived src/features/payouts/release-payout.ts:377:31 ConditionalExpression: sourceAmountCents == null => false
 ```
 
 #869
