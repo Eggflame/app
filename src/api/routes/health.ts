@@ -39,6 +39,7 @@ app.openapi(
     },
   }),
   async (c) => {
+    c.header("Cache-Control", "no-store");
     try {
       await db.$runCommandRaw({ ping: 1 });
     } catch (err) {

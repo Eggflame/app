@@ -31,6 +31,7 @@ describe("public API v0", () => {
     expect(response.status).toBe(200);
     expect(await response.json()).toEqual({ status: "ok" });
     expect(db.$runCommandRaw).toHaveBeenCalledWith({ ping: 1 });
+    expect(response.headers.get("Cache-Control")).toBe("no-store");
   });
 
   it("returns 503 from health and hides the error when the database fails", async () => {
