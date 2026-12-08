@@ -1,4 +1,4 @@
-import { createServer, type Server } from "node:http";
+import { createServer, get, type Server } from "node:http";
 import type { AddressInfo } from "node:net";
 import { afterEach, describe, expect, it } from "vitest";
 import { startProxy, workerFor } from "./proxy";
@@ -58,5 +58,28 @@ describe("startProxy", () => {
     }
 
     expect(connections).toBe(3);
+  });
+
+  it("keeps the browser connection open when it closes the upstream one", async () => {
+    const app = createServer((_, response) => response.end("ok"));
+    await new Promise<void>((resolve) => app.listen(0, "127.0.0.1", resolve));
+    servers.push(app);
+    const proxy = await startProxy(0, [`http://127.0.0.1:${portOf(app)}`]);
+    servers.push(proxy);
+
+    const connection = await new Promise<string | undefined>(
+      (resolve, reject) => {
+        get(
+          `http://127.0.0.1:${portOf(proxy)}/`,
+          { headers: { [WORKER_HEADER]: "0", connection: "keep-alive" } },
+          (response) => {
+            response.resume();
+            resolve(response.headers.connection);
+          },
+        ).on("error", reject);
+      },
+    );
+
+    expect(connection).not.toBe("close");
   });
 });

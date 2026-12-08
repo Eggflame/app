@@ -955,7 +955,7 @@ test.describe("campaign detail tabs", () => {
       await expect(async () => {
         if (!(await item.isVisible())) await status.click();
         await item.click({ timeout: 2_000 });
-      }).toPass();
+      }).toPass({ timeout: 15_000 });
     }
     const otherName = topName === first.name ? second.name : first.name;
     await expect(topRow).toContainText(otherName);

@@ -55,7 +55,7 @@ export async function filterByName(
     await input.fill(value);
     await expect(input).toHaveValue(value, { timeout: 1_000 });
     await expect(row).toBeVisible({ timeout: 5_000 });
-  }).toPass();
+  }).toPass({ timeout: 15_000 });
   await expect(input).toHaveValue(value);
   return row;
 }

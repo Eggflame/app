@@ -9,6 +9,15 @@ import { WORKER_HEADER } from "./sandbox";
 
 export const READY_PATH = "/__e2e/ready";
 
+const HOP_BY_HOP = new Set(["connection", "keep-alive"]);
+
+const endToEnd = (rawHeaders: string[]): string[] =>
+  rawHeaders.flatMap((value, i) =>
+    i % 2 === 0 && !HOP_BY_HOP.has(value.toLowerCase())
+      ? [value, rawHeaders[i + 1] ?? ""]
+      : [],
+  );
+
 /**
  * Picks the worker a request belongs to. A request without the header fails
  * loudly instead of reaching another worker's database.
@@ -59,7 +68,7 @@ export const startProxy = (
       },
       (response) => {
         outgoing.writeHead(response.statusCode ?? 502, [
-          ...response.rawHeaders,
+          ...endToEnd(response.rawHeaders),
           WORKER_HEADER,
           String(index),
         ]);
