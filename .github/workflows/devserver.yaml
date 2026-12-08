@@ -2,13 +2,21 @@ name: Eggflame - Devserver
 
 on:
     pull_request:
+    merge_group:
     push:
         branches: ["main"]
     schedule:
         - cron: "23 4 * * 1"
+    workflow_dispatch:
+        inputs:
+            drill:
+                description: Redeploy main to the devserver and fail one check on purpose, to prove the rollback.
+                required: true
+                type: choice
+                options: [unhealthy, e2e-failure]
 
 concurrency:
-    group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}
+    group: ${{ github.workflow }}-${{ (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && 'deploy' || format('{0}-{1}', github.event_name, github.ref) }}
     cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 permissions:
@@ -31,6 +39,8 @@ jobs:
             redirect: ${{ steps.paths.outputs.redirect }}
             cache: ${{ steps.paths.outputs.cache }}
             codeql: ${{ steps.paths.outputs.codeql }}
+            hotfix: ${{ steps.hotfix.outputs.hotfix }}
+            base: ${{ steps.paths.outputs.base }}
         steps:
             - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
               with:
@@ -39,43 +49,76 @@ jobs:
               env:
                   EVENT: ${{ github.event_name }}
                   GH_TOKEN: ${{ github.token }}
+                  QUEUE_BASE: ${{ github.event.merge_group.base_sha }}
               run: |
                   set -o pipefail
                   if [[ $EVENT == schedule ]]; then
                       echo "codeql=true" | tee -a "$GITHUB_OUTPUT"
                       exit 0
                   fi
+                  if [[ $EVENT == workflow_dispatch ]]; then
+                      echo "app_deploy=true" | tee -a "$GITHUB_OUTPUT"
+                      exit 0
+                  fi
                   if [[ $EVENT == pull_request ]]; then
                       base=HEAD^1
+                  elif [[ $EVENT == merge_group ]]; then
+                      base=$QUEUE_BASE
+                      if ! git fetch --depth=1 origin "$base"; then
+                          base=
+                      fi
                   else
                       base=$(gh run list --workflow devserver.yaml --branch main --event push --status success --limit 1 --json headSha --jq '.[0].headSha // ""')
                       if [[ -n $base ]] && ! git fetch --depth=1 origin "$base"; then
                           base=
                       fi
+                      echo "base=$base" >> "$GITHUB_OUTPUT"
                   fi
                   if [[ -n $base ]]; then
                       git diff --no-renames --name-only "$base" HEAD
                   else
                       echo .github/workflows/devserver.yaml
                   fi | tee /dev/stderr | .github/scripts/changed-paths.sh | tee -a "$GITHUB_OUTPUT"
+            - id: hotfix
+              if: github.event_name == 'pull_request'
+              env:
+                  HEAD_REF: ${{ github.head_ref }}
+                  HEAD_REPO: ${{ github.event.pull_request.head.repo.full_name }}
+                  BASE_REF: ${{ github.base_ref }}
+              run: .github/scripts/is-hotfix.sh "$HEAD_REF" "$HEAD_REPO" "$BASE_REF" | tee -a "$GITHUB_OUTPUT"
 
     quality:
         needs: changes
-        if: github.event_name == 'pull_request' && needs.changes.outputs.app_checks == 'true'
+        if: (github.event_name == 'pull_request' || github.event_name == 'merge_group') && needs.changes.outputs.app_checks == 'true'
         runs-on: ubuntu-latest
         timeout-minutes: 10
         steps:
             - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+              with:
+                  fetch-depth: 2
             - uses: ./.github/actions/setup-pnpm
             - run: pnpm install --frozen-lockfile
             - run: pnpm db:generate
             - run: pnpm lint
             - run: pnpm typecheck
-            - run: pnpm test
+            - name: Run the unit tests this change affects, or all of them
+              env:
+                  EVENT: ${{ github.event_name }}
+              run: |
+                  set -o pipefail
+                  if [[ $EVENT == pull_request ]]; then
+                      git diff --no-renames --name-only HEAD^1 HEAD | pnpm exec tsx tests/setup/affected.ts unit > units.txt
+                  fi
+                  if [[ -s units.txt ]]; then
+                      mapfile -t units < units.txt
+                      pnpm exec vitest related --run "${units[@]}"
+                  else
+                      pnpm test
+                  fi
 
     app-image:
         needs: changes
-        if: github.event_name == 'pull_request' && (needs.changes.outputs.app_checks == 'true' || needs.changes.outputs.app_image == 'true')
+        if: (github.event_name == 'pull_request' || github.event_name == 'merge_group') && (needs.changes.outputs.app_checks == 'true' || needs.changes.outputs.app_image == 'true')
         runs-on: ubuntu-latest
         timeout-minutes: 20
         steps:
@@ -126,7 +169,7 @@ jobs:
 
     preview:
         needs: changes
-        if: github.event.pull_request.head.repo.full_name == github.repository && github.actor != 'dependabot[bot]' && needs.changes.outputs.app_deploy == 'true'
+        if: github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.user.login != 'dependabot[bot]' && needs.changes.outputs.app_deploy == 'true'
         permissions:
             contents: read
             id-token: write
@@ -137,7 +180,7 @@ jobs:
 
     e2e:
         needs: changes
-        if: github.event_name == 'pull_request' && needs.changes.outputs.app_checks == 'true'
+        if: (github.event_name == 'pull_request' || github.event_name == 'merge_group') && needs.changes.outputs.app_checks == 'true'
         runs-on: ubuntu-latest
         timeout-minutes: 20
         permissions:
@@ -151,27 +194,16 @@ jobs:
                 shard: [1, 2, 3, 4]
         steps:
             - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-            - uses: ./.github/actions/setup-pnpm
-            - run: pnpm install --frozen-lockfile
-            - run: pnpm db:generate
-            - uses: ./.github/actions/e2e-tools
-            - run: pnpm exec tsx tests/setup/shards.ts plan ${{ matrix.shard }}/4 shard.txt
-            - run: pnpm test:e2e --test-list shard.txt
-              env:
-                  E2E_APP_IMAGE: eggflame-app:ci
-                  E2E_APP_IMAGE_LOADER: .github/scripts/load-app-image.sh
-                  GH_TOKEN: ${{ github.token }}
-            - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-              if: ${{ !cancelled() }}
               with:
-                  name: blob-report-${{ matrix.shard }}
-                  path: blob-report/
-                  retention-days: 1
-                  if-no-files-found: ignore
+                  fetch-depth: 2
+            - uses: ./.github/actions/e2e-shard
+              with:
+                  shard: ${{ matrix.shard }}
+                  critical: ${{ needs.changes.outputs.hotfix }}
 
     e2e-report:
-        needs: e2e
-        if: ${{ !cancelled() && needs.e2e.result == 'failure' }}
+        needs: [e2e, hotfix-e2e]
+        if: ${{ !cancelled() && (needs.e2e.result == 'failure' || needs.hotfix-e2e.result == 'failure') }}
         runs-on: ubuntu-latest
         timeout-minutes: 10
         steps:
@@ -199,6 +231,19 @@ jobs:
                   retention-days: 30
                   if-no-files-found: ignore
 
+    gate:
+        needs: [changes, quality, app-image, app-image-smoke, e2e, redirect-quality, codeql]
+        if: ${{ always() && (github.event_name == 'pull_request' || github.event_name == 'merge_group') }}
+        runs-on: ubuntu-latest
+        timeout-minutes: 2
+        steps:
+            - name: Fail when a needed job failed or was cancelled
+              env:
+                  RESULTS: ${{ join(needs.*.result, ' ') }}
+              run: |
+                  echo "$RESULTS"
+                  [[ " $RESULTS " != *" failure "* && " $RESULTS " != *" cancelled "* ]]
+
     redirect-quality:
         needs: changes
         if: github.event_name != 'schedule' && needs.changes.outputs.redirect == 'true'
@@ -215,11 +260,11 @@ jobs:
             - run: pnpm typecheck
             - run: pnpm test
             - run: docker build -t eggflame-redirect .
-              if: github.event_name == 'pull_request'
+              if: github.event_name != 'push'
 
     tested-image:
         needs: changes
-        if: github.event_name == 'push' && needs.changes.outputs.app_deploy == 'true'
+        if: (github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main')) && needs.changes.outputs.app_deploy == 'true'
         runs-on: ubuntu-latest
         timeout-minutes: 5
         permissions:
@@ -229,21 +274,36 @@ jobs:
         outputs:
             run_id: ${{ steps.find.outputs.run_id }}
             artifact: ${{ steps.find.outputs.artifact }}
+            hotfix: ${{ steps.find.outputs.hotfix }}
         steps:
             - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-            - name: Find the image a pull request built and tested for this tree
+            - name: Find the image the merge queue or a pull request built and tested for this tree
               id: find
               env:
                   GH_TOKEN: ${{ github.token }}
+                  DRILL: ${{ inputs.drill }}
+                  EVENT: ${{ github.event_name }}
+                  BASE: ${{ needs.changes.outputs.base }}
               run: |
+                  set -o pipefail
                   tree=$(git rev-parse 'HEAD^{tree}')
-                  head=$(gh api "repos/$GITHUB_REPOSITORY/commits/$GITHUB_SHA/pulls" \
-                      --jq '[.[] | select(.merged_at != null)][0].head.sha // ""') || head=
-                  run_id=
-                  if [[ -n $head ]]; then
-                      run_id=$(.github/scripts/find-pr-image.sh "$tree" "$head")
-                  fi
+                  if [[ $EVENT == push ]]; then
+                      .github/scripts/full-e2e-after-deploy.sh "$BASE" "$GITHUB_SHA"
+                  else
+                      echo "hotfix=$([[ $DRILL == e2e-failure ]] && echo true || echo false)"
+                  fi | tee -a "$GITHUB_OUTPUT"
+                  run_id=$(.github/scripts/find-pr-image.sh "$tree" "$GITHUB_SHA" merge_group)
                   if [[ -z $run_id ]]; then
+                      head=$(gh api "repos/$GITHUB_REPOSITORY/commits/$GITHUB_SHA/pulls" \
+                          --jq '[.[] | select(.merged_at != null)][0].head.sha // ""') || head=
+                      if [[ -n $head ]]; then
+                          run_id=$(.github/scripts/find-pr-image.sh "$tree" "$head")
+                      fi
+                  fi
+                  if [[ -z $run_id && -n $DRILL ]]; then
+                      echo "::error::No tested image for tree $tree. A drill deploys only a tested image, so it never replaces the image a release promotes."
+                      exit 1
+                  elif [[ -z $run_id ]]; then
                       echo "::notice::No tested image for tree $tree. The deploy builds from source."
                   fi
                   {
@@ -253,7 +313,7 @@ jobs:
 
     app-deploy:
         needs: [changes, tested-image]
-        if: github.event_name == 'push' && needs.changes.outputs.app_deploy == 'true'
+        if: (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && needs.changes.outputs.app_deploy == 'true'
         permissions:
             contents: "read"
             id-token: "write"
@@ -264,7 +324,8 @@ jobs:
             service: devserver
             image_run_id: ${{ needs.tested-image.outputs.run_id }}
             image_artifact: ${{ needs.tested-image.outputs.artifact }}
-            flags: "--service-account=run-app-dev@eggflame.iam.gserviceaccount.com"
+            rollback_point: true
+            flags: --service-account=run-app-dev@eggflame.iam.gserviceaccount.com ${{ inputs.drill && format('--revision-suffix=drill-{0}-{1}', github.run_id, github.run_attempt) || '' }}
             env_vars: |
                 NODE_ENV=development
                 BETTER_AUTH_URL=https://app-dev.eggflame.com
@@ -288,8 +349,62 @@ jobs:
         timeout-minutes: 5
         steps:
             - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+            - run: .github/scripts/drill.sh unhealthy
+              env:
+                  DRILL: ${{ inputs.drill }}
             - name: Query the database through the deployed devserver
               run: scripts/check-health.sh https://app-dev.eggflame.com
+
+    hotfix-e2e:
+        needs: [tested-image, app-deploy-check]
+        if: (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && needs.tested-image.outputs.hotfix == 'true'
+        runs-on: ubuntu-latest
+        timeout-minutes: 20
+        permissions:
+            contents: read
+            actions: read
+        env:
+            E2E_MONGO_DB_PATH: /dev/shm
+        strategy:
+            fail-fast: false
+            matrix:
+                shard: [1, 2, 3, 4]
+        steps:
+            - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+            - uses: ./.github/actions/e2e-shard
+              with:
+                  shard: ${{ matrix.shard }}
+                  image: ${{ needs.tested-image.outputs.run_id && 'eggflame-app:ci' || '' }}
+                  image-run-id: ${{ needs.tested-image.outputs.run_id }}
+            - if: matrix.shard == 1
+              run: .github/scripts/drill.sh e2e-failure
+              env:
+                  DRILL: ${{ inputs.drill }}
+
+    app-rollback:
+        needs: [tested-image, app-deploy, app-deploy-check, hotfix-e2e]
+        if: ${{ !cancelled() && (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && needs.app-deploy.result == 'success' && (needs.app-deploy-check.result != 'success' || (needs.tested-image.outputs.hotfix == 'true' && needs.hotfix-e2e.result != 'success')) }}
+        runs-on: ubuntu-latest
+        timeout-minutes: 5
+        environment: devserver
+        permissions:
+            contents: read
+            id-token: write
+        env:
+            PROJECT_ID: eggflame
+            REGION: europe-west1
+        steps:
+            - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+            - uses: google-github-actions/auth@7c6bc770dae815cd3e89ee6cdf493a5fab2cc093 # v3.0.0
+              with:
+                  project_id: ${{ env.PROJECT_ID }}
+                  workload_identity_provider: ${{ secrets.WIF_PROVIDER }}
+                  service_account: ${{ vars.DEPLOY_SERVICE_ACCOUNT }}
+            - name: Send devserver traffic back to the revision that served before
+              env:
+                  PREVIOUS: ${{ needs.app-deploy.outputs.previous_revision }}
+                  DEPLOYED: ${{ needs.app-deploy.outputs.revision }}
+              run: .github/scripts/rollback-traffic.sh devserver "$PREVIOUS" "$DEPLOYED"
 
     redirect-deploy:
         needs: redirect-quality
@@ -372,7 +487,7 @@ jobs:
 
     codeql:
         needs: changes
-        if: github.event_name != 'pull_request' || needs.changes.outputs.codeql == 'true'
+        if: github.event_name == 'push' || github.event_name == 'schedule' || (github.event_name == 'pull_request' && needs.changes.outputs.codeql == 'true')
         runs-on: ubuntu-latest
         timeout-minutes: 20
         permissions:

@@ -3,6 +3,8 @@ name: Eggflame - PR Preview Cleanup
 on:
     pull_request:
         types: [closed]
+    schedule:
+        - cron: "17 3 * * *"
     workflow_dispatch:
 
 concurrency:
@@ -14,7 +16,7 @@ permissions:
 
 jobs:
     sweep:
-        if: github.event_name == 'workflow_dispatch' || (github.event.pull_request.head.repo.full_name == github.repository && github.actor != 'dependabot[bot]')
+        if: github.event_name == 'workflow_dispatch' || github.event_name == 'schedule' || (github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.user.login != 'dependabot[bot]')
         runs-on: ubuntu-latest
         timeout-minutes: 10
         environment: preview

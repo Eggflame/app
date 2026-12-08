@@ -145,12 +145,13 @@ work.
   so and stop: the maintainer reviews it and tries it. Open a PR only when
   asked for one (`file-pr` skill). Never open a PR and merge it on your
   own.
-- **Then merge it yourself once CI passes:** after opening a PR you were
-  asked for, watch it and merge it as soon as all its CI jobs pass,
-  without asking again. Failed checks get fixed, not merged. The merge
-  deploys the devserver (`devserver.yaml`); that is expected. Don't use GitHub's
-  auto-merge (`gh pr merge --auto`): it would merge before CI finishes
-  when `main` has no required status checks.
+- **Then merge it yourself through the merge queue:** after opening a PR
+  you were asked for, merge main into it if it is behind, then run
+  `gh pr merge <N> --squash` without asking again. It queues the PR once
+  the required `gate` check passes, and the queue lands it after `gate`
+  passes again on the merged result. Failed checks get fixed, not merged.
+  Never use `--admin`: it skips the queue and `gate`. The merge deploys
+  the devserver (`devserver.yaml`); that is expected.
 - Production is never part of a merge: releases are the `release` skill,
   and agents never publish one, deploy by hand or touch production data.
 - After merging a PR, clean up its worktree and branch and pull `main` in

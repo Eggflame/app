@@ -23,8 +23,10 @@ Asked only how risky a release is: do steps 1 to 4 and report.
 - The runs for that commit passed: `gh run list --commit <sha>` shows the
   devserver deploys (and the CI run of its PR). A cancelled devserver run
   is fine when a newer merge replaced it; the release then builds from
-  source. If one is still running, wait for it (`gh run watch <id>
-  --exit-status`). A failed run stops the release: report it, don't
+  source. A run whose `app-rollback` job ran means the devserver went back
+  to the previous revision: don't release that commit, nor a later one
+  until a devserver run after it passed. If one is still running, wait
+  for it (`gh run watch <id> --exit-status`). A failed run stops the release: report it, don't
   release around it.
 - Anything admins, brands or creators would notice since the last
   release? If not (docs, chores, tests only), don't release; say so.
@@ -136,7 +138,9 @@ A fix that can't wait for what's on `main` is released from a branch
 
 - `git worktree add .claude/worktrees/hotfix-vX.Y.Z -b hotfix/vX.Y.Z
   <last tag>`, make the fix there (with its test), and open a PR into
-  `main` with the same fix so it isn't lost.
+  `main` with the same fix so it isn't lost. Name that PR's branch
+  `hotfix/<topic>` so it takes the hotfix lane
+  (`docs/engineering/releasing.md`).
 - Draft the release with `--target hotfix/vX.Y.Z`'s SHA. The notes say
   which release it is on top of and that it's cut from the branch, not
   from `main`, as the earlier hotfixes do.

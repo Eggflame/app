@@ -1,0 +1,63 @@
+name: Run an E2E shard
+description: Run one of four duration-balanced shards of the Playwright suite against the app image and upload its blob report. Run after a checkout with fetch-depth 2.
+
+inputs:
+    shard:
+        description: The shard number, 1 to 4.
+        required: true
+    critical:
+        description: true runs only the critical specs of the hotfix lane.
+        required: false
+        default: "false"
+    image:
+        description: The app image to test. Empty builds the app from source.
+        required: false
+        default: eggflame-app:ci
+    image-run-id:
+        description: The run that uploaded the image. Empty waits for this run's app-image job.
+        required: false
+        default: ""
+
+runs:
+    using: composite
+    steps:
+        - uses: ./.github/actions/setup-pnpm
+        - shell: bash
+          run: pnpm install --frozen-lockfile
+        - shell: bash
+          run: pnpm db:generate
+        - uses: ./.github/actions/e2e-tools
+        - name: Plan the critical specs, the specs this change affects, or all of them
+          id: plan
+          shell: bash
+          env:
+              SHARD: ${{ inputs.shard }}
+              CRITICAL: ${{ inputs.critical }}
+              EVENT: ${{ github.event_name }}
+          run: |
+              set -o pipefail
+              if [[ $CRITICAL == true ]]; then
+                  pnpm exec tsx tests/setup/shards.ts plan "$SHARD/4" shard.txt --critical
+              else
+                  : > specs.txt
+                  if [[ $EVENT == pull_request ]]; then
+                      git diff --no-renames --name-only HEAD^1 HEAD | pnpm exec tsx tests/setup/affected.ts e2e | tee specs.txt
+                  fi
+                  pnpm exec tsx tests/setup/shards.ts plan "$SHARD/4" shard.txt specs.txt
+              fi
+              echo "tests=$(grep -c . shard.txt || true)" >> "$GITHUB_OUTPUT"
+        - shell: bash
+          if: steps.plan.outputs.tests != '0'
+          run: pnpm test:e2e --test-list shard.txt
+          env:
+              E2E_APP_IMAGE: ${{ inputs.image }}
+              E2E_APP_IMAGE_LOADER: .github/scripts/load-app-image.sh
+              APP_IMAGE_RUN_ID: ${{ inputs.image-run-id }}
+              GH_TOKEN: ${{ github.token }}
+        - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+          if: ${{ !cancelled() }}
+          with:
+              name: blob-report-${{ inputs.shard }}
+              path: blob-report/
+              retention-days: 1
+              if-no-files-found: ignore

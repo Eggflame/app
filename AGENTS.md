@@ -40,10 +40,12 @@ The ops console for an influencer marketing agency: admins run campaigns, invoic
 
 ## Shipping
 
-- `devserver.yaml` runs on pull requests and on `main`. `.github/scripts/changed-paths.sh` decides which jobs run from the changed files.
-- On a pull request it runs the app checks (lint, typecheck, unit tests, the Playwright suite), the app image build when `Dockerfile` or `.dockerignore` changes, and the redirect checks. A change to any workflow file runs every job.
-- A merge to `main` deploys the app and the redirect service to their devservers on Cloud Run.
+- `devserver.yaml` runs on pull requests, in the merge queue and on `main`. Its `gate` job is the required check. `.github/scripts/changed-paths.sh` decides which jobs run from the changed files.
+- `main` takes changes only through the merge queue. Merge with `gh pr merge <N> --squash`; never `--admin`, which skips the queue and `gate`.
+- On a pull request it runs the app checks (lint, typecheck, unit tests, the Playwright suite; a UI-only change runs only its affected tests, see `tests/setup/affected.ts`), the app image build when `Dockerfile` or `.dockerignore` changes, and the redirect checks. A change to any workflow file runs every job. The merge queue always runs the full suite.
+- A merge to `main` deploys the app and the redirect service to their devservers on Cloud Run. When the devserver health check fails, the devserver goes back to the revision that served before.
 - A pull request from a branch in this repo deploys a preview of the app. See `docs/engineering/previews.md`.
+- Hotfix lane: a pull request from a `hotfix/` branch of this repo into `main` runs only the critical e2e specs (`CRITICAL_SPECS` in `tests/setup/shards.ts`). Its merge runs the full suite after the devserver deploy, and a failure sends the devserver back to the previous revision.
 - CodeQL (`actions`, `javascript-typescript`) runs in the same workflow: on pull requests that change code or workflows, on every push to `main`, and weekly. The weekly run starts nothing else.
 - A published GitHub release deploys both to production (`production.yaml`). See `docs/engineering/releasing.md`.
 - Agents never deploy, publish releases or touch production data by hand.

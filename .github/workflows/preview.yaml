@@ -17,6 +17,8 @@ jobs:
         environment:
             name: preview
             url: ${{ steps.deploy.outputs.url }}
+        outputs:
+            url: ${{ steps.deploy.outputs.url }}
         concurrency:
             group: preview-${{ github.event.pull_request.number }}
             cancel-in-progress: true
@@ -24,7 +26,6 @@ jobs:
             contents: read
             id-token: write
             actions: read
-            pull-requests: write
         steps:
             - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
             - name: Require a deploy account for this environment
@@ -79,15 +80,24 @@ jobs:
                           --data-binary @- "$URL/api/auth/sign-in/email")
                   echo "Admin sign-in: HTTP $status"
                   [[ $status == 200 ]]
+
+    comment:
+        needs: deploy
+        runs-on: ubuntu-latest
+        timeout-minutes: 5
+        permissions:
+            pull-requests: write
+        steps:
             - name: Post the preview URL on the PR
               env:
                   GH_TOKEN: ${{ github.token }}
-                  URL: ${{ steps.deploy.outputs.url }}
+                  URL: ${{ needs.deploy.outputs.url }}
                   PR: ${{ github.event.pull_request.number }}
+                  SHA: ${{ github.event.pull_request.head.sha }}
               run: |
                   marker='<!-- pr-preview -->'
                   body=$(printf '%s\n**Preview:** %s\n\nCommit %s. Sign in as `admin@preview.eggflame.test` with the preview admin password. The data is seeded again on each cold start. Stripe and email are off.' \
-                      "$marker" "$URL" "${{ github.event.pull_request.head.sha }}")
+                      "$marker" "$URL" "$SHA")
                   id=$(gh api "repos/$GITHUB_REPOSITORY/issues/$PR/comments" --paginate \
                       --jq ".[] | select(.user.login == \"github-actions[bot]\" and (.body | startswith(\"$marker\"))) | .id" | head -1)
                   if [[ -n $id ]]; then

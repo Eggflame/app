@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
-# Deploys a PR preview as a tagged revision with no traffic. The preview has no secrets: its database is an in-memory MongoDB sidecar seeded from SEED_FILE, Stripe has a dummy key and mail goes to the log.
 set -euo pipefail
 : "${TAG:?}" "${IMAGE:?}" "${SEED_FILE:?}" "${MONGO_IMAGE:?}"
 service=preview
 region=europe-west1
 project=eggflame
+gcloud_args=(--quiet --region "$region" --project "$project")
 
-service_url=$(gcloud run services describe "$service" --region "$region" --project "$project" --format 'value(status.url)')
+service_url=$(gcloud run services describe "$service" "${gcloud_args[@]}" --format 'value(status.url)')
 url="https://$TAG---${service_url#https://}"
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
@@ -26,9 +26,32 @@ jq -n --arg url "$url" --arg secret "$(openssl rand -hex 32)" '{
 jq -n --rawfile seed "$SEED_FILE" --rawfile init scripts/preview-mongo.sh \
 	'{PREVIEW_SEED: $seed, PREVIEW_INIT: $init}' >"$work/mongo.yaml"
 
-for attempt in 1 2 3 4 5; do
-	if gcloud run deploy "$service" --quiet --region "$region" --project "$project" \
-		--no-traffic --tag "$TAG" --max-instances 1 \
+transient() {
+	grep -qiE 'conflict|aborted|unavailable|in progress|deadline|try again|internal error|429|503' "$work/err"
+}
+
+retry() {
+	local attempt
+	for attempt in 1 2 3 4 5; do
+		if "$@" 2>"$work/err"; then
+			cat "$work/err" >&2
+			return 0
+		fi
+		cat "$work/err" >&2
+		if ! transient || ((attempt == 5)); then
+			return 1
+		fi
+		echo "Attempt $attempt failed with a transient error. Retrying in $((attempt * 5)) s." >&2
+		sleep $((attempt * 5))
+	done
+}
+
+suffix="$TAG-$(openssl rand -hex 3)"
+revision="$service-$suffix"
+deploy() {
+	gcloud run deploy "$service" "${gcloud_args[@]}" \
+		--no-traffic --revision-suffix "$suffix" \
+		--max-instances 1 --min-instances 0 --cpu-throttling --no-cpu-boost \
 		--service-account "run-app-preview@$project.iam.gserviceaccount.com" \
 		--labels "pr=${TAG#pr-}" \
 		--add-volume name=mongo,type=in-memory,size-limit=384Mi \
@@ -39,15 +62,17 @@ for attempt in 1 2 3 4 5; do
 		--command bash --args=-c,'eval "$PREVIEW_INIT"' \
 		--env-vars-file "$work/mongo.yaml" \
 		--add-volume-mount volume=mongo,mount-path=/data/db \
-		--startup-probe tcpSocket.port=27017,periodSeconds=1,timeoutSeconds=1,failureThreshold=60; then
-		break
-	fi
-	((attempt < 5)) || exit 1
-	echo "Deploy attempt $attempt failed. Retrying in $((attempt * 5)) s." >&2
-	sleep $((attempt * 5))
-done
+		--startup-probe tcpSocket.port=27017,periodSeconds=2,timeoutSeconds=1,failureThreshold=60
+}
 
-served=$(gcloud run services describe "$service" --region "$region" --project "$project" --format json |
+if ! retry deploy; then
+	echo "::error::Revision $revision did not start. Its container logs are in Cloud Logging under service $service." >&2
+	gcloud run revisions delete "$revision" "${gcloud_args[@]}" >/dev/null 2>&1 || true
+	exit 1
+fi
+retry gcloud run services update-traffic "$service" "${gcloud_args[@]}" --update-tags "$TAG=$revision"
+
+served=$(gcloud run services describe "$service" "${gcloud_args[@]}" --format json |
 	jq -r --arg tag "$TAG" '.status.traffic[] | select(.tag == $tag) | .url')
 [[ $served == "$url" ]] || {
 	echo "Tag $TAG serves $served, expected $url." >&2

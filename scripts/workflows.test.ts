@@ -5,7 +5,7 @@ import { parse } from "yaml";
 
 const FORK_GUARD = [
   "github.event.pull_request.head.repo.full_name == github.repository",
-  "github.actor != 'dependabot[bot]'",
+  "github.event.pull_request.user.login != 'dependabot[bot]'",
 ];
 const NON_PR_EVENT =
   /^github\.event_name == '(push|schedule|workflow_dispatch)'$/;

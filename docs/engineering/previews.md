@@ -9,7 +9,9 @@ Each pull request from a branch in this repo gets its own URL, `https://pr-<numb
 - **Email:** nothing. Without Scaleway keys the app writes mail to the log.
 - **Secrets:** none of the devserver or production secrets. The service account `run-app-preview` has no roles. The only secret is the preview admin password, in the `preview` GitHub environment.
 
-Sign in as `admin@preview.eggflame.test` with that password.
+Sign in as `admin@preview.eggflame.test` with that password. Every preview is public and shares that one password, so a preview holds only seed data, never real data.
+
+The seed is an environment variable of the revision, so anyone who can read the service in GCP sees the admin password hash.
 
 ## Cost
 
@@ -17,4 +19,8 @@ The `preview` Cloud Run service scales to zero, has at most one instance per rev
 
 ## Cleanup
 
-When a PR closes, `preview-cleanup.yaml` removes the tags and revisions of every closed PR. Run it by hand to sweep again.
+When a PR closes, and once a day, `preview-cleanup.yaml` removes the tags and revisions of every closed PR. A failed deploy deletes its own revision.
+
+## One-time setup
+
+The `preview` service, the `preview` image repository with its 7-day cleanup policy, the service accounts `deploy-preview` (deploys through Workload Identity Federation, only from the `preview` GitHub environment) and `run-app-preview` (no roles), and the `preview` GitHub environment with the variable `DEPLOY_SERVICE_ACCOUNT` and the secret `PREVIEW_ADMIN_PASSWORD` exist already. Change them only with the maintainer.

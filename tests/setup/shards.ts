@@ -3,6 +3,8 @@
  * `--shard` cuts by test count, and one spec file holds a quarter of the run.
  *
  *   tsx tests/setup/shards.ts plan 2/4 shard.txt   writes shard 2's test list
+ *   tsx tests/setup/shards.ts plan 2/4 shard.txt specs.txt   only from those spec files
+ *   tsx tests/setup/shards.ts plan 2/4 shard.txt --critical   only CRITICAL_SPECS
  *   tsx tests/setup/shards.ts update report.json   refreshes the durations
  *
  * `plan` feeds `playwright test --test-list shard.txt`. `update` reads a JSON
@@ -89,6 +91,37 @@ export const planShards = (
   return shards.map((shard) => shard.keys.sort());
 };
 
+/** The hotfix lane's smoke suite: sign-in, access, billing, money and core routes. */
+export const CRITICAL_SPECS = [
+  "tests/api/",
+  "tests/e2e/amount-limit.spec.ts",
+  "tests/e2e/auth.spec.ts",
+  "tests/e2e/billing-info.spec.ts",
+  "tests/e2e/brand-access.spec.ts",
+  "tests/e2e/brand-sign-in.spec.ts",
+  "tests/e2e/invoices.spec.ts",
+  "tests/e2e/members.spec.ts",
+  "tests/e2e/page-titles.spec.ts",
+  "tests/e2e/payouts.spec.ts",
+  "tests/e2e/self-billed.spec.ts",
+  "tests/e2e/team-management.spec.ts",
+];
+
+const fileOf = (key: string) => key.split(" › ")[1] ?? "";
+
+/** Throws when a listed spec matches no test, so a rename cannot empty the suite. */
+export const criticalTests = (keys: string[], specs = CRITICAL_SPECS) => {
+  const missing = specs.filter(
+    (spec) => !keys.some((key) => fileOf(key).startsWith(spec)),
+  );
+  if (missing.length) {
+    throw new Error(`critical specs match no test: ${missing.join(", ")}`);
+  }
+  return keys.filter((key) =>
+    specs.some((spec) => fileOf(key).startsWith(spec)),
+  );
+};
+
 export const parseShard = (value: string) => {
   const match = /^(\d+)\/(\d+)$/.exec(value);
   const current = Number(match?.[1]);
@@ -101,6 +134,15 @@ export const parseShard = (value: string) => {
 
 const readDurations = (): Durations =>
   JSON.parse(readFileSync(DURATIONS_FILE, "utf8"));
+
+/** Keeps the tests of the listed spec files. An empty list keeps every test. */
+export const onlySpecs = (keys: string[], specs: string[]) =>
+  specs.length
+    ? keys.filter((key) => specs.includes(key.split(" › ")[1]))
+    : keys;
+
+const readList = (file: string | undefined) =>
+  file ? readFileSync(file, "utf8").split("\n").filter(Boolean) : [];
 
 const listTests = () =>
   testsOf(
@@ -117,9 +159,16 @@ const listTests = () =>
   ).map(({ key }) => key);
 
 const main = ([command, ...args]: string[]) => {
-  if (command === "plan" && args.length === 2) {
+  const critical = args[2] === "--critical";
+  if (command === "plan" && (args.length === 2 || args.length === 3)) {
     const { current, total } = parseShard(args[0]);
-    const shard = planShards(listTests(), readDurations(), total)[current - 1];
+    const tests = critical
+      ? criticalTests(listTests())
+      : onlySpecs(listTests(), readList(args[2]));
+    const shard = planShards(tests, readDurations(), total)[current - 1];
+    if (critical && !shard.length) {
+      throw new Error(`shard ${current}/${total} is empty`);
+    }
     writeFileSync(args[1], `${shard.join("\n")}\n`);
     console.log(`[e2e] shard ${current}/${total}: ${shard.length} tests`);
     return;
@@ -135,7 +184,9 @@ const main = ([command, ...args]: string[]) => {
     console.log(`[e2e] recorded ${Object.keys(durations).length} durations`);
     return;
   }
-  throw new Error("usage: shards.ts plan <n/total> <file> | update <report>");
+  throw new Error(
+    "usage: shards.ts plan <n/total> <file> [specs | --critical] | update <report>",
+  );
 };
 
 if (require.main === module) main(process.argv.slice(2));
