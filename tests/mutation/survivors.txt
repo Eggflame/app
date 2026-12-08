@@ -1,0 +1,1056 @@
+Survived src/features/campaigns/actions/admin-campaign.ts:82:7 LogicalOperator: live && stripeInvoice => live || stripeInvoice
+Survived src/features/campaigns/actions/admin-campaign.ts:83:9 ConditionalExpression: stripeInvoice.status === "open" => true
+NoCoverage src/features/campaigns/actions/admin-campaign.ts:90:12 BlockStatement: { throw new Error( `Invoice is ${stripeInvoice.status} and cannot be voided`,... => {}
+NoCoverage src/features/campaigns/actions/admin-campaign.ts:92:9 StringLiteral: `Invoice is ${stripeInvoice.status} and cannot be voided` => ``
+Survived src/features/campaigns/actions/admin-campaign.ts:122:11 ConditionalExpression: !draftCampaign => false
+NoCoverage src/features/campaigns/actions/admin-campaign.ts:122:27 BlockStatement: { throw new Error("Campaign vanished immediately after creation"); } => {}
+NoCoverage src/features/campaigns/actions/admin-campaign.ts:123:25 StringLiteral: "Campaign vanished immediately after creation" => ""
+Survived src/features/campaigns/actions/admin-campaign.ts:131:11 ConditionalExpression: isStripeDraftInvoiceError(error) => true
+NoCoverage src/features/campaigns/actions/admin-campaign.ts:147:25 BlockStatement: { logger.error( { error, campaignId: campaign.id }, "Failed to remove the Str... => {}
+NoCoverage src/features/campaigns/actions/admin-campaign.ts:149:13 ObjectLiteral: { error, campaignId: campaign.id } => {}
+NoCoverage src/features/campaigns/actions/admin-campaign.ts:150:13 StringLiteral: "Failed to remove the Stripe invoice while rolling back a failed create-and-a... => ""
+Survived src/features/campaigns/actions/admin-campaign.ts:209:7 ConditionalExpression: data.referenceId === undefined => true
+Survived src/features/campaigns/actions/admin-campaign.ts:209:7 EqualityOperator: data.referenceId === undefined => data.referenceId !== undefined
+Survived src/features/campaigns/actions/admin-campaign.ts:209:7 ConditionalExpression: data.referenceId === undefined => false
+Survived src/features/campaigns/actions/admin-campaign.ts:215:7 ConditionalExpression: data.paymentTermsDays === undefined => false
+Survived src/features/campaigns/actions/admin-campaign.ts:247:5 ConditionalExpression: data.referenceId !== undefined && (data.referenceId || null) !== (existing.re... => false
+Survived src/features/campaigns/actions/admin-campaign.ts:248:37 LogicalOperator: existing.referenceId || null => existing.referenceId && null
+NoCoverage src/features/campaigns/actions/admin-campaign.ts:249:5 BlockStatement: { return true; } => {}
+NoCoverage src/features/campaigns/actions/admin-campaign.ts:250:12 BooleanLiteral: true => false
+Survived src/features/campaigns/actions/admin-campaign.ts:253:5 ConditionalExpression: data.platformFeeAmount !== undefined && toCents(data.platformFeeAmount) !== e... => false
+Survived src/features/campaigns/actions/admin-campaign.ts:255:5 BlockStatement: { return true; } => {}
+Survived src/features/campaigns/actions/admin-campaign.ts:259:5 ConditionalExpression: data.paymentTermsDays !== undefined => true
+Survived src/features/campaigns/actions/admin-campaign.ts:274:7 ConditionalExpression: incoming.length !== current.length => false
+Survived src/features/campaigns/actions/admin-campaign.ts:275:7 MethodExpression: incoming.some((key, index) => key !== current[index]) => incoming.every((key, index) => key !== current[index])
+Survived src/features/campaigns/actions/admin-campaign.ts:323:9 ConditionalExpression: brandChanged => true
+Survived src/features/campaigns/actions/admin-campaign.ts:331:9 ConditionalExpression: isStripeDraftInvoiceError(error) => true
+Survived src/features/campaigns/actions/admin-campaign.ts:355:43 ObjectLiteral: { amountCents: item.amount } => {}
+Survived src/features/campaigns/actions/admin-campaign.ts:375:9 ConditionalExpression: result.kind === "not_found" => false
+Survived src/features/campaigns/actions/admin-campaign.ts:375:25 StringLiteral: "not_found" => ""
+NoCoverage src/features/campaigns/actions/admin-campaign.ts:375:38 BlockStatement: { throw new ActionError("Campaign not found"); } => {}
+NoCoverage src/features/campaigns/actions/admin-campaign.ts:376:29 StringLiteral: "Campaign not found" => ""
+Survived src/features/campaigns/actions/admin-campaign.ts:378:9 ConditionalExpression: result.kind === "activating" => false
+Survived src/features/campaigns/actions/admin-campaign.ts:378:25 StringLiteral: "activating" => ""
+NoCoverage src/features/campaigns/actions/admin-campaign.ts:378:39 BlockStatement: { throw new ActionError(CAMPAIGN_BEING_ACTIVATED_MESSAGE); } => {}
+NoCoverage src/features/campaigns/actions/admin-campaign.ts:379:7 CallExpression: throw new ActionError(CAMPAIGN_BEING_ACTIVATED_MESSAGE); => ;
+Survived src/features/campaigns/actions/admin-campaign.ts:389:9 ConditionalExpression: result.kind === "line_item_not_in_campaign" => false
+Survived src/features/campaigns/actions/admin-campaign.ts:389:25 StringLiteral: "line_item_not_in_campaign" => ""
+NoCoverage src/features/campaigns/actions/admin-campaign.ts:389:54 BlockStatement: { throw new ActionError("A line item does not belong to this campaign."); } => {}
+NoCoverage src/features/campaigns/actions/admin-campaign.ts:390:29 StringLiteral: "A line item does not belong to this campaign." => ""
+Survived src/features/campaigns/actions/admin-campaign.ts:414:22 ConditionalExpression: existing.brandId !== parsedInput.brandId => false
+Survived src/features/campaigns/actions/admin-campaign.ts:434:11 ConditionalExpression: isStripeDraftInvoiceError(error) => true
+Survived src/features/campaigns/actions/admin-duplicate-campaign.ts:28:25 ObjectLiteral: { id: z.string() } => {}
+Survived src/features/campaigns/actions/admin-duplicate-campaign.ts:65:11 ConditionalExpression: !draftCampaign => false
+NoCoverage src/features/campaigns/actions/admin-duplicate-campaign.ts:65:27 BlockStatement: { throw new Error("Campaign vanished immediately after creation"); } => {}
+NoCoverage src/features/campaigns/actions/admin-duplicate-campaign.ts:66:25 StringLiteral: "Campaign vanished immediately after creation" => ""
+Survived src/features/campaigns/actions/admin-duplicate-campaign.ts:74:11 ConditionalExpression: isStripeDraftInvoiceError(error) => true
+Survived src/features/campaigns/activate.ts:164:21 ObjectLiteral: { kind: "continue" } => {}
+Survived src/features/campaigns/activate.ts:164:29 StringLiteral: "continue" => ""
+Survived src/features/campaigns/activate.ts:166:48 ObjectLiteral: { kind: "continue" } => {}
+Survived src/features/campaigns/activate.ts:166:56 StringLiteral: "continue" => ""
+Survived src/features/campaigns/activate.ts:188:7 ConditionalExpression: createdDeliverables > 0 => true
+Survived src/features/campaigns/activate.ts:188:7 ConditionalExpression: createdDeliverables > 0 => false
+Survived src/features/campaigns/activate.ts:188:7 EqualityOperator: createdDeliverables > 0 => createdDeliverables >= 0
+Survived src/features/campaigns/activate.ts:188:7 EqualityOperator: createdDeliverables > 0 => createdDeliverables <= 0
+Survived src/features/campaigns/activate.ts:188:32 BlockStatement: { logger.warn( { campaignId: campaign.id, createdDeliverables }, "Activation ... => {}
+Survived src/features/campaigns/activate.ts:190:7 ObjectLiteral: { campaignId: campaign.id, createdDeliverables } => {}
+Survived src/features/campaigns/activate.ts:191:7 StringLiteral: "Activation safety net created missing deliverables" => ""
+Survived src/features/campaigns/activate.ts:196:7 ConditionalExpression: !current => false
+NoCoverage src/features/campaigns/activate.ts:196:24 ObjectLiteral: { kind: "failed", reason: "Campaign not found" } => {}
+NoCoverage src/features/campaigns/activate.ts:196:32 StringLiteral: "failed" => ""
+NoCoverage src/features/campaigns/activate.ts:196:50 StringLiteral: "Campaign not found" => ""
+Survived src/features/campaigns/activate.ts:215:7 ConditionalExpression: !activated => false
+NoCoverage src/features/campaigns/activate.ts:215:19 BlockStatement: { throw new Error("Activated campaign vanished between flip and re-read"); } => {}
+NoCoverage src/features/campaigns/activate.ts:216:21 StringLiteral: "Activated campaign vanished between flip and re-read" => ""
+Survived src/features/campaigns/activate.ts:220:5 ObjectLiteral: { invoiceId: issued.invoice.id, stripeInvoiceId: issued.invoice.stripeInvoice... => {}
+Survived src/features/campaigns/activate.ts:228:5 StringLiteral: "Campaign activated: invoice and payouts created" => ""
+Survived src/features/campaigns/activate.ts:286:9 ConditionalExpression: !lineItem.creator?.stripeAccountId => false
+Survived src/features/campaigns/activate.ts:286:10 OptionalChaining: lineItem.creator?.stripeAccountId => lineItem.creator.stripeAccountId
+NoCoverage src/features/campaigns/activate.ts:286:45 BlockStatement: { return { kind: "failed", reason: `Creator "${lineItem.creator?.organization... => {}
+NoCoverage src/features/campaigns/activate.ts:287:14 ObjectLiteral: { kind: "failed", reason: `Creator "${lineItem.creator?.organization.name ?? ... => {}
+NoCoverage src/features/campaigns/activate.ts:288:15 StringLiteral: "failed" => ""
+NoCoverage src/features/campaigns/activate.ts:289:17 StringLiteral: `Creator "${lineItem.creator?.organization.name ?? lineItem.creatorId}" does ... => ``
+NoCoverage src/features/campaigns/activate.ts:289:29 LogicalOperator: lineItem.creator?.organization.name ?? lineItem.creatorId => lineItem.creator?.organization.name && lineItem.creatorId
+NoCoverage src/features/campaigns/activate.ts:289:29 OptionalChaining: lineItem.creator?.organization => lineItem.creator.organization
+Survived src/features/campaigns/activate.ts:302:10 ObjectLiteral: { kind: "continue" } => {}
+Survived src/features/campaigns/activate.ts:302:18 StringLiteral: "continue" => ""
+Survived src/features/campaigns/cancel.ts:62:31 ArrayDeclaration: [] => ["Stryker was here"]
+Survived src/features/campaigns/cancel.ts:70:9 ObjectLiteral: { error, campaignId, invoiceId: invoice.id } => {}
+Survived src/features/campaigns/cancel.ts:71:9 StringLiteral: "Failed to refresh invoice from Stripe before cancelling campaign" => ""
+Survived src/features/campaigns/cancel.ts:113:9 ObjectLiteral: { error, campaignId, invoiceId: invoice.id } => {}
+Survived src/features/campaigns/cancel.ts:114:9 StringLiteral: "Failed to void Stripe invoice while cancelling campaign" => ""
+Survived src/features/campaigns/cancel.ts:141:5 ObjectLiteral: { campaignId, invoiceCount: campaign.invoices.length, payoutCount: campaign.p... => {}
+Survived src/features/campaigns/cancel.ts:146:5 StringLiteral: "Campaign cancelled: invoices unwound and pending payouts removed" => ""
+Survived src/features/campaigns/cancel.ts:173:26 Regex: /\.+$/ => /\.+/
+Survived src/features/campaigns/cancel.ts:173:26 Regex: /\.+$/ => /\.$/
+Survived src/features/campaigns/db.ts:26:23 ConditionalExpression: statuses.length > 0 => true
+Survived src/features/campaigns/db.ts:26:23 EqualityOperator: statuses.length > 0 => statuses.length >= 0
+Survived src/features/campaigns/db.ts:28:14 ObjectLiteral: { createdAt: "desc" } => {}
+Survived src/features/campaigns/db.ts:28:27 StringLiteral: "desc" => ""
+Survived src/features/campaigns/db.ts:30:13 ObjectLiteral: { id: true, name: true, status: true, createdAt: true, brand: { select: { org... => {}
+Survived src/features/campaigns/db.ts:31:11 BooleanLiteral: true => false
+Survived src/features/campaigns/db.ts:32:13 BooleanLiteral: true => false
+Survived src/features/campaigns/db.ts:33:15 BooleanLiteral: true => false
+Survived src/features/campaigns/db.ts:34:18 BooleanLiteral: true => false
+Survived src/features/campaigns/db.ts:35:14 ObjectLiteral: { select: { organization: { select: { name: true } } } } => {}
+Survived src/features/campaigns/db.ts:35:24 ObjectLiteral: { organization: { select: { name: true } } } => {}
+Survived src/features/campaigns/db.ts:35:40 ObjectLiteral: { select: { name: true } } => {}
+Survived src/features/campaigns/db.ts:35:50 ObjectLiteral: { name: true } => {}
+Survived src/features/campaigns/db.ts:35:58 BooleanLiteral: true => false
+NoCoverage src/features/campaigns/db.ts:41:54 BlockStatement: { return await db.campaign.findMany({ select: { id: true, name: true, status:... => {}
+NoCoverage src/features/campaigns/db.ts:42:37 ObjectLiteral: { select: { id: true, name: true, status: true, currency: true, platformFeeAm... => {}
+NoCoverage src/features/campaigns/db.ts:43:13 ObjectLiteral: { id: true, name: true, status: true, currency: true, platformFeeAmount: true... => {}
+NoCoverage src/features/campaigns/db.ts:44:11 BooleanLiteral: true => false
+NoCoverage src/features/campaigns/db.ts:45:13 BooleanLiteral: true => false
+NoCoverage src/features/campaigns/db.ts:46:15 BooleanLiteral: true => false
+NoCoverage src/features/campaigns/db.ts:47:17 BooleanLiteral: true => false
+NoCoverage src/features/campaigns/db.ts:48:26 BooleanLiteral: true => false
+NoCoverage src/features/campaigns/db.ts:49:18 BooleanLiteral: true => false
+NoCoverage src/features/campaigns/db.ts:50:18 BooleanLiteral: true => false
+NoCoverage src/features/campaigns/db.ts:51:19 BooleanLiteral: true => false
+NoCoverage src/features/campaigns/db.ts:52:16 BooleanLiteral: true => false
+NoCoverage src/features/campaigns/db.ts:53:14 ObjectLiteral: { select: { organization: { select: { name: true } } } } => {}
+NoCoverage src/features/campaigns/db.ts:53:24 ObjectLiteral: { organization: { select: { name: true } } } => {}
+NoCoverage src/features/campaigns/db.ts:53:40 ObjectLiteral: { select: { name: true } } => {}
+NoCoverage src/features/campaigns/db.ts:53:50 ObjectLiteral: { name: true } => {}
+NoCoverage src/features/campaigns/db.ts:53:58 BooleanLiteral: true => false
+NoCoverage src/features/campaigns/db.ts:54:18 ObjectLiteral: { select: { amount: true, updatedAt: true, creator: { select: tableCreatorSel... => {}
+NoCoverage src/features/campaigns/db.ts:55:17 ObjectLiteral: { amount: true, updatedAt: true, creator: { select: tableCreatorSelect }, del... => {}
+NoCoverage src/features/campaigns/db.ts:56:19 BooleanLiteral: true => false
+NoCoverage src/features/campaigns/db.ts:57:22 BooleanLiteral: true => false
+NoCoverage src/features/campaigns/db.ts:58:20 ObjectLiteral: { select: tableCreatorSelect } => {}
+NoCoverage src/features/campaigns/db.ts:59:24 ObjectLiteral: { select: { status: true, updatedAt: true } } => {}
+NoCoverage src/features/campaigns/db.ts:59:34 ObjectLiteral: { status: true, updatedAt: true } => {}
+NoCoverage src/features/campaigns/db.ts:59:44 BooleanLiteral: true => false
+NoCoverage src/features/campaigns/db.ts:59:61 BooleanLiteral: true => false
+NoCoverage src/features/campaigns/db.ts:60:20 ObjectLiteral: { select: { stripeTransferId: true, selfBillingStatus: true, updatedAt: true,... => {}
+NoCoverage src/features/campaigns/db.ts:61:21 ObjectLiteral: { stripeTransferId: true, selfBillingStatus: true, updatedAt: true, } => {}
+NoCoverage src/features/campaigns/db.ts:62:33 BooleanLiteral: true => false
+NoCoverage src/features/campaigns/db.ts:63:34 BooleanLiteral: true => false
+NoCoverage src/features/campaigns/db.ts:64:26 BooleanLiteral: true => false
+NoCoverage src/features/campaigns/db.ts:66:22 ObjectLiteral: { createdAt: "desc" } => {}
+NoCoverage src/features/campaigns/db.ts:66:35 StringLiteral: "desc" => ""
+NoCoverage src/features/campaigns/db.ts:70:17 ObjectLiteral: { select: { stripeInvoiceStatus: true, fundsAvailableAt: true, amountRefunded... => {}
+NoCoverage src/features/campaigns/db.ts:71:17 ObjectLiteral: { stripeInvoiceStatus: true, fundsAvailableAt: true, amountRefunded: true, am... => {}
+NoCoverage src/features/campaigns/db.ts:72:32 BooleanLiteral: true => false
+NoCoverage src/features/campaigns/db.ts:73:29 BooleanLiteral: true => false
+NoCoverage src/features/campaigns/db.ts:74:27 BooleanLiteral: true => false
+NoCoverage src/features/campaigns/db.ts:75:27 BooleanLiteral: true => false
+NoCoverage src/features/campaigns/db.ts:76:22 BooleanLiteral: true => false
+NoCoverage src/features/campaigns/db.ts:78:18 ObjectLiteral: { createdAt: "desc" } => {}
+NoCoverage src/features/campaigns/db.ts:78:31 StringLiteral: "desc" => ""
+NoCoverage src/features/campaigns/db.ts:82:14 ObjectLiteral: { createdAt: "desc" } => {}
+NoCoverage src/features/campaigns/db.ts:82:27 StringLiteral: "desc" => ""
+NoCoverage src/features/campaigns/db.ts:98:79 BlockStatement: { const timestamps = [ campaign.updatedAt, ...campaign.lineItems.flatMap((li)... => {}
+NoCoverage src/features/campaigns/db.ts:99:22 ArrayDeclaration: [ campaign.updatedAt, ...campaign.lineItems.flatMap((li) => [ li.updatedAt, .... => []
+NoCoverage src/features/campaigns/db.ts:101:35 ArrowFunction: (li) => [ li.updatedAt, ...(li.deliverable ? [li.deliverable.updatedAt] : [])... => () => undefined
+NoCoverage src/features/campaigns/db.ts:101:43 ArrayDeclaration: [ li.updatedAt, ...(li.deliverable ? [li.deliverable.updatedAt] : []), ...li.... => []
+NoCoverage src/features/campaigns/db.ts:103:28 ArrayDeclaration: [li.deliverable.updatedAt] => []
+NoCoverage src/features/campaigns/db.ts:103:57 ArrayDeclaration: [] => ["Stryker was here"]
+NoCoverage src/features/campaigns/db.ts:104:25 ArrowFunction: (p) => p.updatedAt => () => undefined
+NoCoverage src/features/campaigns/db.ts:106:30 ArrowFunction: (invoice) => invoice.updatedAt => () => undefined
+NoCoverage src/features/campaigns/db.ts:108:19 MethodExpression: Math.max(...timestamps.map((t) => t.getTime())) => Math.min(...timestamps.map(t => t.getTime()))
+NoCoverage src/features/campaigns/db.ts:108:46 ArrowFunction: (t) => t.getTime() => () => undefined
+Survived src/features/campaigns/db.ts:112:39 ObjectLiteral: { where: { id } } => {}
+Survived src/features/campaigns/db.ts:112:48 ObjectLiteral: { id } => {}
+Survived src/features/campaigns/db.ts:116:39 ObjectLiteral: { where: { id }, include: { brand: true }, } => {}
+Survived src/features/campaigns/db.ts:117:12 ObjectLiteral: { id } => {}
+Survived src/features/campaigns/db.ts:118:14 ObjectLiteral: { brand: true } => {}
+Survived src/features/campaigns/db.ts:118:23 BooleanLiteral: true => false
+Survived src/features/campaigns/db.ts:123:39 ObjectLiteral: { where: { id }, include: { brand: { include: { organization: true } }, lineI... => {}
+Survived src/features/campaigns/db.ts:124:12 ObjectLiteral: { id } => {}
+Survived src/features/campaigns/db.ts:125:14 ObjectLiteral: { brand: { include: { organization: true } }, lineItems: true, } => {}
+Survived src/features/campaigns/db.ts:126:14 ObjectLiteral: { include: { organization: true } } => {}
+Survived src/features/campaigns/db.ts:126:25 ObjectLiteral: { organization: true } => {}
+Survived src/features/campaigns/db.ts:126:41 BooleanLiteral: true => false
+Survived src/features/campaigns/db.ts:127:18 BooleanLiteral: true => false
+Survived src/features/campaigns/db.ts:133:39 ObjectLiteral: { where: { id }, include: { brand: { include: { organization: true } }, lineI... => {}
+Survived src/features/campaigns/db.ts:134:12 ObjectLiteral: { id } => {}
+Survived src/features/campaigns/db.ts:135:14 ObjectLiteral: { brand: { include: { organization: true } }, lineItems: { include: { creator... => {}
+Survived src/features/campaigns/db.ts:136:14 ObjectLiteral: { include: { organization: true } } => {}
+Survived src/features/campaigns/db.ts:136:25 ObjectLiteral: { organization: true } => {}
+Survived src/features/campaigns/db.ts:136:41 BooleanLiteral: true => false
+Survived src/features/campaigns/db.ts:137:18 ObjectLiteral: { include: { creator: { include: { organization: true } } }, } => {}
+Survived src/features/campaigns/db.ts:138:18 ObjectLiteral: { creator: { include: { organization: true } } } => {}
+Survived src/features/campaigns/db.ts:138:29 ObjectLiteral: { include: { organization: true } } => {}
+Survived src/features/campaigns/db.ts:138:40 ObjectLiteral: { organization: true } => {}
+Survived src/features/campaigns/db.ts:138:56 BooleanLiteral: true => false
+Survived src/features/campaigns/db.ts:145:39 ObjectLiteral: { where: { id }, select: { id: true, status: true, currency: true, lineItems:... => {}
+Survived src/features/campaigns/db.ts:146:12 ObjectLiteral: { id } => {}
+Survived src/features/campaigns/db.ts:147:13 ObjectLiteral: { id: true, status: true, currency: true, lineItems: { select: { id: true } }, } => {}
+Survived src/features/campaigns/db.ts:148:11 BooleanLiteral: true => false
+Survived src/features/campaigns/db.ts:149:15 BooleanLiteral: true => false
+Survived src/features/campaigns/db.ts:150:17 BooleanLiteral: true => false
+Survived src/features/campaigns/db.ts:151:18 ObjectLiteral: { select: { id: true } } => {}
+Survived src/features/campaigns/db.ts:151:28 ObjectLiteral: { id: true } => {}
+Survived src/features/campaigns/db.ts:151:34 BooleanLiteral: true => false
+Survived src/features/campaigns/db.ts:157:39 ObjectLiteral: { where: { id }, include: { invoices: true, payouts: true }, } => {}
+Survived src/features/campaigns/db.ts:158:12 ObjectLiteral: { id } => {}
+Survived src/features/campaigns/db.ts:159:14 ObjectLiteral: { invoices: true, payouts: true } => {}
+Survived src/features/campaigns/db.ts:159:26 BooleanLiteral: true => false
+Survived src/features/campaigns/db.ts:159:41 BooleanLiteral: true => false
+NoCoverage src/features/campaigns/db.ts:250:79 BlockStatement: { return await db.campaign.findUnique({ where: { id: campaignId }, select: { ... => {}
+NoCoverage src/features/campaigns/db.ts:251:39 ObjectLiteral: { where: { id: campaignId }, select: { status: true, archivedAt: true, lineIt... => {}
+NoCoverage src/features/campaigns/db.ts:252:12 ObjectLiteral: { id: campaignId } => {}
+NoCoverage src/features/campaigns/db.ts:253:13 ObjectLiteral: { status: true, archivedAt: true, lineItems: { select: { deliverable: { selec... => {}
+NoCoverage src/features/campaigns/db.ts:254:15 BooleanLiteral: true => false
+NoCoverage src/features/campaigns/db.ts:255:19 BooleanLiteral: true => false
+NoCoverage src/features/campaigns/db.ts:256:18 ObjectLiteral: { select: { deliverable: { select: { status: true } }, creator: { select: { p... => {}
+NoCoverage src/features/campaigns/db.ts:257:17 ObjectLiteral: { deliverable: { select: { status: true } }, creator: { select: { payoutMode:... => {}
+NoCoverage src/features/campaigns/db.ts:258:24 ObjectLiteral: { select: { status: true } } => {}
+NoCoverage src/features/campaigns/db.ts:258:34 ObjectLiteral: { status: true } => {}
+NoCoverage src/features/campaigns/db.ts:258:44 BooleanLiteral: true => false
+NoCoverage src/features/campaigns/db.ts:259:20 ObjectLiteral: { select: { payoutMode: true } } => {}
+NoCoverage src/features/campaigns/db.ts:259:30 ObjectLiteral: { payoutMode: true } => {}
+NoCoverage src/features/campaigns/db.ts:259:44 BooleanLiteral: true => false
+NoCoverage src/features/campaigns/db.ts:260:20 ObjectLiteral: { select: { id: true, stripeTransferId: true, stripeTransferAmount: true, tra... => {}
+NoCoverage src/features/campaigns/db.ts:261:21 ObjectLiteral: { id: true, stripeTransferId: true, stripeTransferAmount: true, transferAmoun... => {}
+NoCoverage src/features/campaigns/db.ts:262:19 BooleanLiteral: true => false
+NoCoverage src/features/campaigns/db.ts:263:33 BooleanLiteral: true => false
+NoCoverage src/features/campaigns/db.ts:264:37 BooleanLiteral: true => false
+NoCoverage src/features/campaigns/db.ts:265:39 BooleanLiteral: true => false
+Survived src/features/campaigns/db.ts:277:39 ObjectLiteral: { where: { id: campaignId }, select: { platformFeeAmount: true, lineItems: { ... => {}
+Survived src/features/campaigns/db.ts:278:12 ObjectLiteral: { id: campaignId } => {}
+Survived src/features/campaigns/db.ts:279:13 ObjectLiteral: { platformFeeAmount: true, lineItems: { select: { amount: true, creator: { se... => {}
+Survived src/features/campaigns/db.ts:280:26 BooleanLiteral: true => false
+Survived src/features/campaigns/db.ts:281:18 ObjectLiteral: { select: { amount: true, creator: { select: creatorVatSelect }, }, } => {}
+Survived src/features/campaigns/db.ts:282:17 ObjectLiteral: { amount: true, creator: { select: creatorVatSelect }, } => {}
+Survived src/features/campaigns/db.ts:283:19 BooleanLiteral: true => false
+Survived src/features/campaigns/db.ts:284:20 ObjectLiteral: { select: creatorVatSelect } => {}
+Survived src/features/campaigns/db.ts:292:39 ObjectLiteral: { where: { id }, select: { id: true, brandId: true, currency: true, name: tru... => {}
+Survived src/features/campaigns/db.ts:293:12 ObjectLiteral: { id } => {}
+Survived src/features/campaigns/db.ts:294:13 ObjectLiteral: { id: true, brandId: true, currency: true, name: true, referenceId: true, pla... => {}
+Survived src/features/campaigns/db.ts:295:11 BooleanLiteral: true => false
+Survived src/features/campaigns/db.ts:296:16 BooleanLiteral: true => false
+Survived src/features/campaigns/db.ts:297:17 BooleanLiteral: true => false
+Survived src/features/campaigns/db.ts:298:13 BooleanLiteral: true => false
+Survived src/features/campaigns/db.ts:299:20 BooleanLiteral: true => false
+Survived src/features/campaigns/db.ts:300:26 BooleanLiteral: true => false
+Survived src/features/campaigns/db.ts:301:25 BooleanLiteral: true => false
+Survived src/features/campaigns/db.ts:302:27 BooleanLiteral: true => false
+Survived src/features/campaigns/db.ts:303:15 BooleanLiteral: true => false
+Survived src/features/campaigns/db.ts:304:19 BooleanLiteral: true => false
+Survived src/features/campaigns/db.ts:305:28 BooleanLiteral: true => false
+Survived src/features/campaigns/db.ts:306:14 ObjectLiteral: { select: { stripeCustomerId: true, billingAddress: true, taxId: true, paymen... => {}
+Survived src/features/campaigns/db.ts:307:17 ObjectLiteral: { stripeCustomerId: true, billingAddress: true, taxId: true, paymentTerms: tr... => {}
+Survived src/features/campaigns/db.ts:308:29 BooleanLiteral: true => false
+Survived src/features/campaigns/db.ts:309:27 BooleanLiteral: true => false
+Survived src/features/campaigns/db.ts:310:18 BooleanLiteral: true => false
+Survived src/features/campaigns/db.ts:311:25 BooleanLiteral: true => false
+Survived src/features/campaigns/db.ts:314:18 ObjectLiteral: { select: { amount: true, creatorId: true, creator: { select: creatorVatSelec... => {}
+Survived src/features/campaigns/db.ts:315:17 ObjectLiteral: { amount: true, creatorId: true, creator: { select: creatorVatSelect }, } => {}
+Survived src/features/campaigns/db.ts:316:19 BooleanLiteral: true => false
+Survived src/features/campaigns/db.ts:317:22 BooleanLiteral: true => false
+Survived src/features/campaigns/db.ts:318:20 ObjectLiteral: { select: creatorVatSelect } => {}
+NoCoverage src/features/campaigns/db.ts:329:68 BlockStatement: { return await db.campaign.findUnique({ where: { id }, include: { brand: { in... => {}
+NoCoverage src/features/campaigns/db.ts:330:39 ObjectLiteral: { where: { id }, include: { brand: { include: { organization: true } }, lineI... => {}
+NoCoverage src/features/campaigns/db.ts:331:12 ObjectLiteral: { id } => {}
+NoCoverage src/features/campaigns/db.ts:332:14 ObjectLiteral: { brand: { include: { organization: true } }, lineItems: { include: { creator... => {}
+NoCoverage src/features/campaigns/db.ts:333:14 ObjectLiteral: { include: { organization: true } } => {}
+NoCoverage src/features/campaigns/db.ts:333:25 ObjectLiteral: { organization: true } => {}
+NoCoverage src/features/campaigns/db.ts:333:41 BooleanLiteral: true => false
+NoCoverage src/features/campaigns/db.ts:334:18 ObjectLiteral: { include: { creator: { include: { organization: true } }, deliverable: { sel... => {}
+NoCoverage src/features/campaigns/db.ts:335:18 ObjectLiteral: { creator: { include: { organization: true } }, deliverable: { select: { id: ... => {}
+NoCoverage src/features/campaigns/db.ts:336:20 ObjectLiteral: { include: { organization: true } } => {}
+NoCoverage src/features/campaigns/db.ts:336:31 ObjectLiteral: { organization: true } => {}
+NoCoverage src/features/campaigns/db.ts:336:47 BooleanLiteral: true => false
+NoCoverage src/features/campaigns/db.ts:337:24 ObjectLiteral: { select: { id: true, status: true, description: true, createdAt: true, updat... => {}
+NoCoverage src/features/campaigns/db.ts:338:21 ObjectLiteral: { id: true, status: true, description: true, createdAt: true, updatedAt: true... => {}
+NoCoverage src/features/campaigns/db.ts:339:19 BooleanLiteral: true => false
+NoCoverage src/features/campaigns/db.ts:340:23 BooleanLiteral: true => false
+NoCoverage src/features/campaigns/db.ts:341:28 BooleanLiteral: true => false
+NoCoverage src/features/campaigns/db.ts:342:26 BooleanLiteral: true => false
+NoCoverage src/features/campaigns/db.ts:343:26 BooleanLiteral: true => false
+NoCoverage src/features/campaigns/db.ts:344:28 ObjectLiteral: { select: { slug: true, destinationUrl: true, clickCount: true, filteredClick... => {}
+NoCoverage src/features/campaigns/db.ts:345:25 ObjectLiteral: { slug: true, destinationUrl: true, clickCount: true, filteredClickCount: tru... => {}
+NoCoverage src/features/campaigns/db.ts:346:25 BooleanLiteral: true => false
+NoCoverage src/features/campaigns/db.ts:347:35 BooleanLiteral: true => false
+NoCoverage src/features/campaigns/db.ts:348:31 BooleanLiteral: true => false
+NoCoverage src/features/campaigns/db.ts:349:39 BooleanLiteral: true => false
+NoCoverage src/features/campaigns/db.ts:352:27 BooleanLiteral: true => false
+NoCoverage src/features/campaigns/db.ts:353:26 BooleanLiteral: true => false
+NoCoverage src/features/campaigns/db.ts:354:29 BooleanLiteral: true => false
+NoCoverage src/features/campaigns/db.ts:355:28 BooleanLiteral: true => false
+NoCoverage src/features/campaigns/db.ts:356:25 BooleanLiteral: true => false
+NoCoverage src/features/campaigns/db.ts:357:24 ObjectLiteral: { select: { platform: true, handle: true } } => {}
+NoCoverage src/features/campaigns/db.ts:357:34 ObjectLiteral: { platform: true, handle: true } => {}
+NoCoverage src/features/campaigns/db.ts:357:46 BooleanLiteral: true => false
+NoCoverage src/features/campaigns/db.ts:357:60 BooleanLiteral: true => false
+NoCoverage src/features/campaigns/db.ts:361:18 ObjectLiteral: { createdAt: "asc" } => {}
+NoCoverage src/features/campaigns/db.ts:361:31 StringLiteral: "asc" => ""
+Survived src/features/campaigns/db.ts:393:11 ConditionalExpression: typeof campaignData.platformFeePercent === "number" => true
+Survived src/features/campaigns/db.ts:396:11 ConditionalExpression: typeof campaignData.paymentTermsDays === "number" => true
+Survived src/features/campaigns/db.ts:399:11 ConditionalExpression: campaignData.targetDate !== undefined => true
+Survived src/features/campaigns/db.ts:414:14 ObjectLiteral: { brand: { include: { organization: true } }, lineItems: true, } => {}
+Survived src/features/campaigns/db.ts:415:14 ObjectLiteral: { include: { organization: true } } => {}
+Survived src/features/campaigns/db.ts:415:25 ObjectLiteral: { organization: true } => {}
+Survived src/features/campaigns/db.ts:415:41 BooleanLiteral: true => false
+Survived src/features/campaigns/db.ts:416:18 BooleanLiteral: true => false
+Survived src/features/campaigns/db.ts:422:3 MethodExpression: (brief ?? "").trim() => brief ?? ""
+Survived src/features/campaigns/db.ts:422:13 StringLiteral: "" => "Stryker was here!"
+Survived src/features/campaigns/db.ts:433:3 ConditionalExpression: incoming !== undefined => true
+Survived src/features/campaigns/db.ts:446:3 ConditionalExpression: brandId !== existing.brandId => false
+Survived src/features/campaigns/db.ts:448:4 ConditionalExpression: data.brief !== undefined => true
+Survived src/features/campaigns/db.ts:450:3 ConditionalExpression: data.referenceId !== undefined => false
+Survived src/features/campaigns/db.ts:452:3 ConditionalExpression: data.platformFeeAmount !== undefined => false
+Survived src/features/campaigns/db.ts:453:3 ConditionalExpression: data.platformFeePercent !== undefined => false
+Survived src/features/campaigns/db.ts:454:3 ConditionalExpression: data.paymentTermsDays !== undefined => false
+Survived src/features/campaigns/db.ts:468:7 ConditionalExpression: existing.status === "draft" => true
+Survived src/features/campaigns/db.ts:534:7 ConditionalExpression: data.referenceId !== undefined => false
+Survived src/features/campaigns/db.ts:544:7 ConditionalExpression: data.targetDate !== undefined => false
+Survived src/features/campaigns/db.ts:544:38 BlockStatement: { scalarData.targetDate = parseCampaignDate(data.targetDate); } => {}
+Survived src/features/campaigns/db.ts:555:7 MethodExpression: incoming.filter((li) => li.id !== undefined) => incoming
+Survived src/features/campaigns/db.ts:555:31 ConditionalExpression: li.id !== undefined => true
+Survived src/features/campaigns/db.ts:601:56 ObjectLiteral: { where: { id }, include: { brand: { include: { organization: true } } }, } => {}
+Survived src/features/campaigns/db.ts:602:12 ObjectLiteral: { id } => {}
+Survived src/features/campaigns/db.ts:603:14 ObjectLiteral: { brand: { include: { organization: true } } } => {}
+Survived src/features/campaigns/db.ts:603:23 ObjectLiteral: { include: { organization: true } } => {}
+Survived src/features/campaigns/db.ts:603:34 ObjectLiteral: { organization: true } => {}
+Survived src/features/campaigns/db.ts:603:50 BooleanLiteral: true => false
+Survived src/features/campaigns/db.ts:609:48 ObjectLiteral: { where: { id, brandId }, } => {}
+Survived src/features/campaigns/db.ts:610:12 ObjectLiteral: { id, brandId } => {}
+Survived src/features/campaigns/draft-invoice.ts:39:17 StringLiteral: "StripeDraftInvoiceError" => ""
+Survived src/features/campaigns/invoice-totals.ts:44:38 LogicalOperator: item.creator ?? {} => item.creator && {}
+Survived src/features/campaigns/platform-fee.ts:10:19 ConditionalExpression: text === "" => false
+Survived src/features/campaigns/platform-fee.ts:10:28 StringLiteral: "" => "Stryker was here!"
+Survived src/features/campaigns/platform-fee.ts:38:10 ConditionalExpression: percent === null => true
+Survived src/features/campaigns/platform-fee.ts:68:74 ObjectLiteral: { platformFeePercent: null, subtotalCents: 0, } => {}
+Survived src/features/campaigns/platform-fee.ts:74:5 LogicalOperator: data.platformFeePercent !== undefined || data.platformFeeAmount !== undefined => data.platformFeePercent !== undefined && data.platformFeeAmount !== undefined
+Survived src/features/campaigns/platform-fee.ts:74:5 ConditionalExpression: data.platformFeePercent !== undefined => false
+Survived src/features/campaigns/platform-fee.ts:75:5 ConditionalExpression: data.platformFeeAmount !== undefined => false
+Survived src/features/campaigns/reconcile.ts:34:17 ObjectLiteral: { campaignId } => {}
+Survived src/features/campaigns/reconcile.ts:34:33 StringLiteral: "reconcileCampaign: campaign not found" => ""
+Survived src/features/campaigns/reconcile.ts:40:7 ObjectLiteral: { campaignId } => {}
+Survived src/features/campaigns/reconcile.ts:41:7 StringLiteral: "reconcileCampaign: campaign is archived, skipping auto-release and auto-comp... => ""
+Survived src/features/campaigns/reconcile.ts:55:19 OptionalChaining: lineItem.deliverable?.status => lineItem.deliverable.status
+NoCoverage src/features/campaigns/reconcile.ts:55:51 StringLiteral: "pending" => ""
+Survived src/features/campaigns/reconcile.ts:70:9 ConditionalExpression: flipped > 0 => false
+Survived src/features/campaigns/reconcile.ts:70:9 ConditionalExpression: flipped > 0 => true
+Survived src/features/campaigns/reconcile.ts:70:9 EqualityOperator: flipped > 0 => flipped <= 0
+Survived src/features/campaigns/reconcile.ts:70:9 EqualityOperator: flipped > 0 => flipped >= 0
+Survived src/features/campaigns/reconcile.ts:70:22 BlockStatement: { logger.info( { campaignId }, "Campaign auto-completed: all deliverables app... => {}
+Survived src/features/campaigns/reconcile.ts:72:9 ObjectLiteral: { campaignId } => {}
+Survived src/features/campaigns/reconcile.ts:73:9 StringLiteral: "Campaign auto-completed: all deliverables approved, invoice paid, and every ... => ""
+Survived src/features/campaigns/reconcile.ts:81:7 OptionalChaining: lineItem.deliverable?.status => lineItem.deliverable.status
+Survived src/features/campaigns/reconcile.ts:82:7 OptionalChaining: lineItem.creator?.payoutMode => lineItem.creator.payoutMode
+Survived src/features/campaigns/reconcile.ts:88:7 CallExpression: logReleaseResult(result, campaignId); => ;
+Survived src/features/campaigns/reconcile.ts:89:11 ConditionalExpression: hasTransfer(result) => true
+Survived src/features/campaigns/reconcile.ts:92:21 BlockStatement: { logger.error( { error, payoutId: payout.id, campaignId }, "Auto-release thr... => {}
+Survived src/features/campaigns/reconcile.ts:94:9 ObjectLiteral: { error, payoutId: payout.id, campaignId } => {}
+Survived src/features/campaigns/reconcile.ts:95:9 StringLiteral: "Auto-release threw unexpectedly; continuing with remaining payouts" => ""
+Survived src/features/campaigns/replacement-gate.ts:27:15 StringLiteral: `Only an active campaign can get a replacement invoice. This one is ${status}.` => ``
+Survived src/features/campaigns/replacement-gate.ts:33:15 StringLiteral: "Unarchive the campaign before issuing a replacement invoice." => ""
+Survived src/features/campaigns/replacement-gate.ts:50:11 StringLiteral: `The current invoice is ${latestInvoiceStatus}. A replacement is only possibl... => ``
+Survived src/features/campaigns/replacement-gate.ts:51:11 StringLiteral: "The campaign has no invoice to replace." => ""
+Survived src/features/campaigns/replacement-invoice.ts:49:7 ConditionalExpression: !latest => false
+NoCoverage src/features/campaigns/replacement-invoice.ts:49:16 BlockStatement: { return { kind: "failed", reason: "The campaign has no invoice to replace.",... => {}
+NoCoverage src/features/campaigns/replacement-invoice.ts:50:12 ObjectLiteral: { kind: "failed", reason: "The campaign has no invoice to replace.", } => {}
+NoCoverage src/features/campaigns/replacement-invoice.ts:51:13 StringLiteral: "failed" => ""
+NoCoverage src/features/campaigns/replacement-invoice.ts:52:15 StringLiteral: "The campaign has no invoice to replace." => ""
+Survived src/features/campaigns/replacement-invoice.ts:103:5 ObjectLiteral: { campaignId, replacedInvoiceId: current.id, invoiceId: invoice.id, stripeInv... => {}
+Survived src/features/campaigns/replacement-invoice.ts:109:5 StringLiteral: "Replacement brand invoice issued" => ""
+Survived src/features/campaigns/schema.ts:23:56 StringLiteral: `Amount ${AT_MOST}` => ``
+Survived src/features/campaigns/schema.ts:32:15 ArrayDeclaration: [] => ["Stryker was here"]
+NoCoverage src/features/campaigns/schema.ts:57:35 ArrayDeclaration: [] => ["Stryker was here"]
+Survived src/features/campaigns/schema.ts:58:15 EqualityOperator: (item.amount ?? 0) > MAX_AMOUNT => (item.amount ?? 0) >= MAX_AMOUNT
+Survived src/features/campaigns/schema.ts:71:18 ObjectLiteral: { code: "custom", path: ["platformFeeAmount"], message } => {}
+Survived src/features/campaigns/schema.ts:71:26 StringLiteral: "custom" => ""
+Survived src/features/campaigns/schema.ts:71:42 ArrayDeclaration: ["platformFeeAmount"] => []
+Survived src/features/campaigns/schema.ts:71:43 StringLiteral: "platformFeeAmount" => ""
+Survived src/features/campaigns/schema.ts:86:16 EqualityOperator: Math.abs(Math.round(value * 100) - value * 100) < 1e-6 => Math.abs(Math.round(value * 100) - value * 100) <= 1e-6
+Survived src/features/campaigns/schema.ts:91:11 StringLiteral: "Enter a number of days" => ""
+Survived src/features/campaigns/schema.ts:114:20 StringLiteral: "asc" => ""
+Survived src/features/campaigns/schema.ts:115:45 StringLiteral: "updatedAt" => ""
+Survived src/features/campaigns/schema.ts:127:12 MethodExpression: z.string().max(50_000) => z.string().min(50_000)
+Survived src/features/campaigns/schema.ts:128:20 MethodExpression: z.string().max(50_000) => z.string().min(50_000)
+Survived src/features/campaigns/schema.ts:144:34 StringLiteral: "Amount must be at least 0.01" => ""
+Survived src/features/campaigns/schema.ts:145:32 StringLiteral: "Creator is required" => ""
+Survived src/features/campaigns/schema.ts:159:42 StringLiteral: "Fee must be non-negative" => ""
+Survived src/features/campaigns/status.ts:55:7 ConditionalExpression: input.deliverableStatuses.length === 0 => false
+Survived src/features/campaigns/status.ts:61:42 MethodExpression: released.every(Boolean) => released.some(Boolean)
+Survived src/features/campaigns/stripe-customer-gate.ts:2:3 StringLiteral: "This brand has no Stripe customer yet. Add one in the brand's billing settin... => ""
+Survived src/features/campaigns/table-creators.ts:4:35 ObjectLiteral: { id: true, organization: { select: { name: true, logo: true } }, channels: {... => {}
+Survived src/features/campaigns/table-creators.ts:5:7 BooleanLiteral: true => false
+Survived src/features/campaigns/table-creators.ts:6:17 ObjectLiteral: { select: { name: true, logo: true } } => {}
+Survived src/features/campaigns/table-creators.ts:6:27 ObjectLiteral: { name: true, logo: true } => {}
+Survived src/features/campaigns/table-creators.ts:6:35 BooleanLiteral: true => false
+Survived src/features/campaigns/table-creators.ts:6:47 BooleanLiteral: true => false
+Survived src/features/campaigns/table-creators.ts:7:13 ObjectLiteral: { select: { id: true, platform: true, handle: true }, orderBy: { createdAt: "... => {}
+Survived src/features/campaigns/table-creators.ts:8:13 ObjectLiteral: { id: true, platform: true, handle: true } => {}
+Survived src/features/campaigns/table-creators.ts:8:19 BooleanLiteral: true => false
+Survived src/features/campaigns/table-creators.ts:8:35 BooleanLiteral: true => false
+Survived src/features/campaigns/table-creators.ts:8:49 BooleanLiteral: true => false
+Survived src/features/campaigns/table-creators.ts:9:14 ObjectLiteral: { createdAt: "asc" } => {}
+Survived src/features/campaigns/table-creators.ts:9:27 StringLiteral: "asc" => ""
+NoCoverage src/features/campaigns/use-campaign-fx-rates.ts:15:34 BlockStatement: { const [fxRates, setFxRates] = React.useState<Record<string, number> | null>... => {}
+NoCoverage src/features/campaigns/use-campaign-fx-rates.ts:20:59 ObjectLiteral: { onSuccess: ({ data, input }) => { if ( baseCurrency && input.base.toUpperCa... => {}
+NoCoverage src/features/campaigns/use-campaign-fx-rates.ts:21:37 BlockStatement: { if ( baseCurrency && input.base.toUpperCase() !== baseCurrency.toUpperCase(... => {}
+NoCoverage src/features/campaigns/use-campaign-fx-rates.ts:23:9 ConditionalExpression: baseCurrency && input.base.toUpperCase() !== baseCurrency.toUpperCase() => true
+NoCoverage src/features/campaigns/use-campaign-fx-rates.ts:23:9 ConditionalExpression: baseCurrency && input.base.toUpperCase() !== baseCurrency.toUpperCase() => false
+NoCoverage src/features/campaigns/use-campaign-fx-rates.ts:23:9 LogicalOperator: baseCurrency && input.base.toUpperCase() !== baseCurrency.toUpperCase() => baseCurrency || input.base.toUpperCase() !== baseCurrency.toUpperCase()
+NoCoverage src/features/campaigns/use-campaign-fx-rates.ts:24:9 ConditionalExpression: input.base.toUpperCase() !== baseCurrency.toUpperCase() => true
+NoCoverage src/features/campaigns/use-campaign-fx-rates.ts:24:9 EqualityOperator: input.base.toUpperCase() !== baseCurrency.toUpperCase() => input.base.toUpperCase() === baseCurrency.toUpperCase()
+NoCoverage src/features/campaigns/use-campaign-fx-rates.ts:24:9 MethodExpression: input.base.toUpperCase() => input.base.toLowerCase()
+NoCoverage src/features/campaigns/use-campaign-fx-rates.ts:24:38 MethodExpression: baseCurrency.toUpperCase() => baseCurrency.toLowerCase()
+NoCoverage src/features/campaigns/use-campaign-fx-rates.ts:25:9 BlockStatement: { return; } => {}
+NoCoverage src/features/campaigns/use-campaign-fx-rates.ts:28:18 LogicalOperator: data?.rates ?? null => data?.rates && null
+NoCoverage src/features/campaigns/use-campaign-fx-rates.ts:28:18 OptionalChaining: data?.rates => data.rates
+NoCoverage src/features/campaigns/use-campaign-fx-rates.ts:37:25 BlockStatement: { if (!baseCurrency) { fetchedBaseRef.current = null; setFxRates(null); retur... => {}
+NoCoverage src/features/campaigns/use-campaign-fx-rates.ts:38:9 BooleanLiteral: !baseCurrency => baseCurrency
+NoCoverage src/features/campaigns/use-campaign-fx-rates.ts:38:9 ConditionalExpression: !baseCurrency => true
+NoCoverage src/features/campaigns/use-campaign-fx-rates.ts:38:9 ConditionalExpression: !baseCurrency => false
+NoCoverage src/features/campaigns/use-campaign-fx-rates.ts:38:24 BlockStatement: { fetchedBaseRef.current = null; setFxRates(null); return; } => {}
+NoCoverage src/features/campaigns/use-campaign-fx-rates.ts:40:7 CallExpression: setFxRates(null); => ;
+NoCoverage src/features/campaigns/use-campaign-fx-rates.ts:43:9 ConditionalExpression: fetchedBaseRef.current === baseCurrency => true
+NoCoverage src/features/campaigns/use-campaign-fx-rates.ts:43:9 ConditionalExpression: fetchedBaseRef.current === baseCurrency => false
+NoCoverage src/features/campaigns/use-campaign-fx-rates.ts:43:9 EqualityOperator: fetchedBaseRef.current === baseCurrency => fetchedBaseRef.current !== baseCurrency
+NoCoverage src/features/campaigns/use-campaign-fx-rates.ts:45:5 CallExpression: setFxRates(null); => ;
+NoCoverage src/features/campaigns/use-campaign-fx-rates.ts:46:13 ObjectLiteral: { base: baseCurrency } => {}
+NoCoverage src/features/campaigns/use-campaign-fx-rates.ts:47:6 ArrayDeclaration: [baseCurrency] => []
+Survived src/features/campaigns/void-revert.ts:56:15 StringLiteral: "Campaign is archived. Unarchive it to revert it to draft." => ""
+Survived src/features/campaigns/void-revert.ts:80:7 ConditionalExpression: attempted.length > 0 => true
+Survived src/features/campaigns/void-revert.ts:80:7 EqualityOperator: attempted.length > 0 => attempted.length >= 0
+Survived src/features/campaigns/void-revert.ts:104:11 ConditionalExpression: ensured.kind === "failed" => true
+Survived src/features/campaigns/void-revert.ts:124:5 ObjectLiteral: { campaignId, payoutCount: campaign.payouts.length } => {}
+Survived src/features/campaigns/void-revert.ts:125:5 StringLiteral: "Campaign reverted to draft after its invoice was voided" => ""
+Survived src/features/campaigns/waiting-on.ts:58:13 ConditionalExpression: li.deliverable != null => true
+Survived src/features/campaigns/waiting-on.ts:60:7 ConditionalExpression: input.status === "active" => true
+Survived src/features/campaigns/waiting-on.ts:79:9 ConditionalExpression: input.archived => false
+Survived src/features/campaigns/waiting-on.ts:83:7 OptionalChaining: input.invoice?.stripeInvoiceStatus => input.invoice.stripeInvoiceStatus
+Survived src/features/campaigns/waiting-on.ts:87:7 ConditionalExpression: !input.archived && isInvoiceRefundedOrCredited(input.invoice) => true
+Survived src/features/campaigns/waiting-on.ts:87:7 LogicalOperator: !input.archived && isInvoiceRefundedOrCredited(input.invoice) => !input.archived || isInvoiceRefundedOrCredited(input.invoice)
+Survived src/features/campaigns/waiting-on.ts:88:21 MethodExpression: input.lineItems.filter( (li) => li.payout && !li.payout.stripeTransferId && l... => input.lineItems
+Survived src/features/campaigns/waiting-on.ts:90:9 ConditionalExpression: li.payout && !li.payout.stripeTransferId && li.deliverable?.status === "appro... => true
+Survived src/features/campaigns/waiting-on.ts:90:9 LogicalOperator: li.payout && !li.payout.stripeTransferId && li.deliverable?.status === "appro... => li.payout && !li.payout.stripeTransferId && li.deliverable?.status === "appro...
+Survived src/features/campaigns/waiting-on.ts:90:9 ConditionalExpression: li.payout && !li.payout.stripeTransferId && li.deliverable?.status === "appro... => true
+Survived src/features/campaigns/waiting-on.ts:90:9 LogicalOperator: li.payout && !li.payout.stripeTransferId && li.deliverable?.status === "appro... => li.payout && !li.payout.stripeTransferId || li.deliverable?.status === "appro...
+Survived src/features/campaigns/waiting-on.ts:90:9 ConditionalExpression: li.payout && !li.payout.stripeTransferId => true
+Survived src/features/campaigns/waiting-on.ts:90:9 LogicalOperator: li.payout && !li.payout.stripeTransferId => li.payout || !li.payout.stripeTransferId
+Survived src/features/campaigns/waiting-on.ts:92:9 ConditionalExpression: li.deliverable?.status === "approved" => true
+Survived src/features/campaigns/waiting-on.ts:92:9 OptionalChaining: li.deliverable?.status => li.deliverable.status
+Survived src/features/campaigns/waiting-on.ts:93:9 ConditionalExpression: li.amount > 0 => true
+Survived src/features/campaigns/waiting-on.ts:93:9 EqualityOperator: li.amount > 0 => li.amount >= 0
+Survived src/features/campaigns/waiting-on.ts:95:9 ConditionalExpression: blocked.length > 0 => true
+Survived src/features/campaigns/waiting-on.ts:95:9 EqualityOperator: blocked.length > 0 => blocked.length >= 0
+Survived src/features/invoices/actions/admin-void-invoice.ts:34:9 ConditionalExpression: !synced => false
+NoCoverage src/features/invoices/actions/admin-void-invoice.ts:34:40 StringLiteral: "Invoice not found" => ""
+Survived src/features/invoices/actions/admin-void-invoice.ts:80:7 ObjectLiteral: { invoiceId, campaignId: invoice.campaignId, revert: revert.kind } => {}
+Survived src/features/invoices/actions/admin-void-invoice.ts:81:7 StringLiteral: "Invoice voided by admin" => ""
+Survived src/features/invoices/adjustments.ts:19:5 ConditionalExpression: typeof charge.payment_intent === "string" => true
+Survived src/features/invoices/adjustments.ts:44:5 ConditionalExpression: typeof invoice === "string" => true
+Survived src/features/invoices/adjustments.ts:75:5 ConditionalExpression: invoice.amountRefunded === fresh.amountRefunded => true
+Survived src/features/invoices/adjustments.ts:83:17 LogicalOperator: invoice.stripeInvoiceNumber ?? invoice.stripeInvoiceId => invoice.stripeInvoiceNumber && invoice.stripeInvoiceId
+Survived src/features/invoices/adjustments.ts:88:17 LogicalOperator: invoice.amountRefunded ?? 0 => invoice.amountRefunded && 0
+Survived src/features/invoices/adjustments.ts:93:17 LogicalOperator: invoice.amountCredited ?? 0 => invoice.amountCredited && 0
+Survived src/features/invoices/adjustments.ts:98:9 ConditionalExpression: current === previous => false
+Survived src/features/invoices/adjustments.ts:109:5 ObjectLiteral: { invoiceId: invoice.id, campaignId: invoice.campaignId, ...fresh, } => {}
+Survived src/features/invoices/adjustments.ts:114:5 StringLiteral: "Mirrored invoice refunds and credit notes" => ""
+Survived src/features/invoices/adjustments.ts:122:21 OptionalChaining: charge?.amount_refunded => charge.amount_refunded
+NoCoverage src/features/invoices/db.ts:92:75 BlockStatement: { return await db.invoice.create({ data }); } => {}
+NoCoverage src/features/invoices/db.ts:93:34 ObjectLiteral: { data } => {}
+Survived src/features/invoices/db.ts:128:38 ObjectLiteral: { where: { id }, include: invoiceInclude, } => {}
+Survived src/features/invoices/db.ts:129:12 ObjectLiteral: { id } => {}
+NoCoverage src/features/invoices/db.ts:141:69 BlockStatement: { return await db.invoice.findFirst({ where: { campaignId, stripeInvoiceStatu... => {}
+NoCoverage src/features/invoices/db.ts:142:37 ObjectLiteral: { where: { campaignId, stripeInvoiceStatus: "paid" }, select: { id: true }, } => {}
+NoCoverage src/features/invoices/db.ts:143:12 ObjectLiteral: { campaignId, stripeInvoiceStatus: "paid" } => {}
+NoCoverage src/features/invoices/db.ts:143:47 StringLiteral: "paid" => ""
+NoCoverage src/features/invoices/db.ts:144:13 ObjectLiteral: { id: true } => {}
+NoCoverage src/features/invoices/db.ts:144:19 BooleanLiteral: true => false
+Survived src/features/invoices/db.ts:151:13 ObjectLiteral: { id: true, stripeInvoiceNumber: true, stripeInvoiceVoidedAt: true, updatedAt... => {}
+Survived src/features/invoices/db.ts:152:11 BooleanLiteral: true => false
+Survived src/features/invoices/db.ts:153:28 BooleanLiteral: true => false
+Survived src/features/invoices/db.ts:154:30 BooleanLiteral: true => false
+Survived src/features/invoices/db.ts:155:18 BooleanLiteral: true => false
+NoCoverage src/features/invoices/db.ts:162:72 BlockStatement: { return await db.invoice.findMany({ where: { campaignId }, select: { id: tru... => {}
+NoCoverage src/features/invoices/db.ts:163:36 ObjectLiteral: { where: { campaignId }, select: { id: true, stripeInvoiceId: true, stripeInv... => {}
+NoCoverage src/features/invoices/db.ts:164:12 ObjectLiteral: { campaignId } => {}
+NoCoverage src/features/invoices/db.ts:165:13 ObjectLiteral: { id: true, stripeInvoiceId: true, stripeInvoiceNumber: true, stripeInvoiceSt... => {}
+NoCoverage src/features/invoices/db.ts:166:11 BooleanLiteral: true => false
+NoCoverage src/features/invoices/db.ts:167:24 BooleanLiteral: true => false
+NoCoverage src/features/invoices/db.ts:168:28 BooleanLiteral: true => false
+NoCoverage src/features/invoices/db.ts:169:28 BooleanLiteral: true => false
+NoCoverage src/features/invoices/db.ts:170:31 BooleanLiteral: true => false
+NoCoverage src/features/invoices/db.ts:171:32 BooleanLiteral: true => false
+NoCoverage src/features/invoices/db.ts:172:28 BooleanLiteral: true => false
+NoCoverage src/features/invoices/db.ts:173:30 BooleanLiteral: true => false
+NoCoverage src/features/invoices/db.ts:174:29 BooleanLiteral: true => false
+NoCoverage src/features/invoices/db.ts:175:17 BooleanLiteral: true => false
+NoCoverage src/features/invoices/db.ts:176:18 BooleanLiteral: true => false
+NoCoverage src/features/invoices/db.ts:177:18 BooleanLiteral: true => false
+NoCoverage src/features/invoices/db.ts:179:14 ObjectLiteral: { createdAt: "desc" } => {}
+NoCoverage src/features/invoices/db.ts:179:27 StringLiteral: "desc" => ""
+Survived src/features/invoices/db.ts:201:13 ObjectLiteral: { id: true, stripeInvoiceId: true, stripeInvoiceStatus: true, stripeInvoicePa... => {}
+Survived src/features/invoices/db.ts:202:11 BooleanLiteral: true => false
+Survived src/features/invoices/db.ts:203:24 BooleanLiteral: true => false
+Survived src/features/invoices/db.ts:204:28 BooleanLiteral: true => false
+Survived src/features/invoices/db.ts:205:28 BooleanLiteral: true => false
+Survived src/features/invoices/db.ts:206:29 BooleanLiteral: true => false
+Survived src/features/invoices/db.ts:207:31 BooleanLiteral: true => false
+Survived src/features/invoices/db.ts:208:25 BooleanLiteral: true => false
+Survived src/features/invoices/db.ts:209:17 BooleanLiteral: true => false
+Survived src/features/invoices/db.ts:210:18 BooleanLiteral: true => false
+Survived src/features/invoices/db.ts:211:25 BooleanLiteral: true => false
+Survived src/features/invoices/db.ts:212:23 BooleanLiteral: true => false
+Survived src/features/invoices/db.ts:213:23 BooleanLiteral: true => false
+NoCoverage src/features/invoices/db.ts:242:40 BlockStatement: { return await db.invoice.findMany({ include: invoiceInclude, orderBy: { crea... => {}
+NoCoverage src/features/invoices/db.ts:243:36 ObjectLiteral: { include: invoiceInclude, orderBy: { createdAt: "desc" }, } => {}
+NoCoverage src/features/invoices/db.ts:245:14 ObjectLiteral: { createdAt: "desc" } => {}
+NoCoverage src/features/invoices/db.ts:245:27 StringLiteral: "desc" => ""
+NoCoverage src/features/invoices/db.ts:295:22 BlockStatement: { return invoices.map(toEnrichedInvoice); } => {}
+Survived src/features/invoices/display.ts:47:7 ConditionalExpression: status && (KNOWN_STATUSES as Set<string>).has(status) => true
+Survived src/features/invoices/display.ts:47:7 LogicalOperator: status && (KNOWN_STATUSES as Set<string>).has(status) => status || (KNOWN_STATUSES as Set<string>).has(status)
+Survived src/features/invoices/display.ts:50:10 StringLiteral: "unknown" => ""
+Survived src/features/invoices/display.ts:111:25 BooleanLiteral: false => true
+Survived src/features/invoices/display.ts:118:25 BooleanLiteral: false => true
+Survived src/features/invoices/display.ts:145:46 EqualityOperator: dueDate.getTime() < now.getTime() => dueDate.getTime() <= now.getTime()
+Survived src/features/invoices/display.ts:167:49 ObjectLiteral: { locale } => {}
+Survived src/features/invoices/display.ts:175:41 ObjectLiteral: { locale } => {}
+Survived src/features/invoices/display.ts:175:81 ObjectLiteral: { locale } => {}
+Survived src/features/invoices/display.ts:176:41 ObjectLiteral: { locale } => {}
+Survived src/features/invoices/display.ts:178:50 ObjectLiteral: { locale } => {}
+NoCoverage src/features/invoices/display.ts:179:5 ConditionalExpression: case "void": return "Voided"; => case "void":
+NoCoverage src/features/invoices/display.ts:180:14 StringLiteral: "Voided" => ""
+NoCoverage src/features/invoices/display.ts:181:5 ConditionalExpression: case "uncollectible": return "Marked uncollectible"; => case "uncollectible":
+NoCoverage src/features/invoices/display.ts:182:14 StringLiteral: "Marked uncollectible" => ""
+Survived src/features/invoices/outstanding.ts:57:15 BooleanLiteral: true => false
+Survived src/features/invoices/outstanding.ts:59:18 EqualityOperator: candidateTotal > total => candidateTotal >= total
+Survived src/features/invoices/stripe.ts:23:19 MethodExpression: reference?.trim() => reference
+Survived src/features/invoices/stripe.ts:25:43 MethodExpression: trimmed.slice(0, 140) => trimmed
+Survived src/features/invoices/stripe.ts:103:19 MethodExpression: (invoice.lines?.data ?? []) .map((line) => line.parent?.invoice_item_details?... => (invoice.lines?.data ?? []).map(line => line.parent?.invoice_item_details?.in...
+Survived src/features/invoices/stripe.ts:103:20 OptionalChaining: invoice.lines?.data => invoice.lines.data
+NoCoverage src/features/invoices/stripe.ts:103:43 ArrayDeclaration: [] => ["Stryker was here"]
+Survived src/features/invoices/stripe.ts:104:20 OptionalChaining: line.parent?.invoice_item_details?.invoice_item => line.parent?.invoice_item_details.invoice_item
+Survived src/features/invoices/stripe.ts:104:20 OptionalChaining: line.parent?.invoice_item_details => line.parent.invoice_item_details
+Survived src/features/invoices/stripe.ts:105:35 ConditionalExpression: typeof id === "string" => true
+Survived src/features/invoices/stripe.ts:188:7 ObjectLiteral: { error, stripeInvoiceId } => {}
+Survived src/features/invoices/stripe.ts:189:7 StringLiteral: "Failed to retrieve Stripe invoice" => ""
+Survived src/features/invoices/webhooks.ts:25:5 ObjectLiteral: { invoiceId: invoice.id, campaignId: invoice.campaignId } => {}
+Survived src/features/invoices/webhooks.ts:26:5 StringLiteral: "Invoice paid, reconciling campaign" => ""
+Survived src/features/invoices/webhooks.ts:79:5 ObjectLiteral: { invoiceId: invoice.id, campaignId: invoice.campaignId, ...result } => {}
+Survived src/features/invoices/webhooks.ts:80:5 StringLiteral: "Processed invoice.voided" => ""
+Survived src/features/payouts/actions/admin-bulk-release-payouts.ts:68:15 ConditionalExpression: campaignId => true
+NoCoverage src/features/payouts/actions/admin-bulk-release-payouts.ts:77:50 StringLiteral: "Unknown creator" => ""
+NoCoverage src/features/payouts/actions/admin-bulk-release-payouts.ts:78:60 StringLiteral: "Unexpected failure" => ""
+NoCoverage src/features/payouts/actions/admin-bulk-release-payouts.ts:86:23 BlockStatement: { logger.error( { error, campaignId }, "reconcileCampaign after bulk payout r... => {}
+NoCoverage src/features/payouts/actions/admin-bulk-release-payouts.ts:88:11 ObjectLiteral: { error, campaignId } => {}
+NoCoverage src/features/payouts/actions/admin-bulk-release-payouts.ts:89:11 StringLiteral: "reconcileCampaign after bulk payout release threw" => ""
+Survived src/features/payouts/actions/admin-link-payout-transfer.ts:24:21 BlockStatement: { logger.error( { error, campaignId: result.campaignId, payoutId: result.payo... => {}
+Survived src/features/payouts/actions/admin-link-payout-transfer.ts:26:9 ObjectLiteral: { error, campaignId: result.campaignId, payoutId: result.payoutId, } => {}
+Survived src/features/payouts/actions/admin-link-payout-transfer.ts:31:9 StringLiteral: "reconcileCampaign after linking a transfer threw" => ""
+NoCoverage src/features/payouts/actions/admin-release-single-payout.ts:31:23 BlockStatement: { logger.error( { error, campaignId: campaign.id, payoutId: parsedInput.payou... => {}
+NoCoverage src/features/payouts/actions/admin-release-single-payout.ts:33:11 ObjectLiteral: { error, campaignId: campaign.id, payoutId: parsedInput.payoutId } => {}
+NoCoverage src/features/payouts/actions/admin-release-single-payout.ts:34:11 StringLiteral: "reconcileCampaign after manual payout release threw" => ""
+Survived src/features/payouts/balance-segments.ts:123:9 ConditionalExpression: isStripeHeldSettlementCurrency(currency) => true
+Survived src/features/payouts/balance-segments.ts:128:9 ConditionalExpression: estimatedCents != null => true
+Survived src/features/payouts/balance-segments.ts:156:15 MethodExpression: settling.filter((payouts) => payouts.settlesIn === currency) => settling
+Survived src/features/payouts/balance-segments.ts:156:44 ConditionalExpression: payouts.settlesIn === currency => true
+Survived src/features/payouts/balance-segments.ts:161:9 ConditionalExpression: segments.shortfallCents > 0 => false
+Survived src/features/payouts/balance-segments.ts:170:27 UnaryOperator: -1 => +1
+Survived src/features/payouts/balance-segments.ts:170:36 StringLiteral: ", " => ""
+Survived src/features/payouts/balance-segments.ts:170:60 UnaryOperator: -1 => +1
+NoCoverage src/features/payouts/balance-segments.ts:171:22 StringLiteral: "" => "Stryker was here!"
+Survived src/features/payouts/balance-shortfall.ts:24:7 ConditionalExpression: neededCents <= 0 => false
+Survived src/features/payouts/balance-shortfall.ts:24:7 EqualityOperator: neededCents <= 0 => neededCents < 0
+Survived src/features/payouts/db.ts:124:3 ConditionalExpression: typeof error === "object" && error !== null => true
+Survived src/features/payouts/db.ts:124:3 LogicalOperator: typeof error === "object" && error !== null => typeof error === "object" || error !== null
+Survived src/features/payouts/db.ts:124:3 ConditionalExpression: typeof error === "object" => true
+Survived src/features/payouts/db.ts:125:3 ConditionalExpression: error !== null => true
+NoCoverage src/features/payouts/db.ts:180:66 BlockStatement: { return await db.payout.findMany({ where: { campaignId }, include: payoutInc... => {}
+NoCoverage src/features/payouts/db.ts:181:35 ObjectLiteral: { where: { campaignId }, include: payoutInclude, orderBy: { createdAt: "desc"... => {}
+NoCoverage src/features/payouts/db.ts:182:12 ObjectLiteral: { campaignId } => {}
+NoCoverage src/features/payouts/db.ts:184:14 ObjectLiteral: { createdAt: "desc" } => {}
+NoCoverage src/features/payouts/db.ts:184:27 StringLiteral: "desc" => ""
+NoCoverage src/features/payouts/db.ts:189:51 BlockStatement: { return await db.payout.findMany({ include: { campaign: adminPayoutCampaignS... => {}
+NoCoverage src/features/payouts/db.ts:190:35 ObjectLiteral: { include: { campaign: adminPayoutCampaignSelect, lineItem: { select: { id: t... => {}
+NoCoverage src/features/payouts/db.ts:191:14 ObjectLiteral: { campaign: adminPayoutCampaignSelect, lineItem: { select: { id: true, descri... => {}
+NoCoverage src/features/payouts/db.ts:193:17 ObjectLiteral: { select: { id: true, description: true, amount: true, deliverable: { select:... => {}
+NoCoverage src/features/payouts/db.ts:194:17 ObjectLiteral: { id: true, description: true, amount: true, deliverable: { select: { status:... => {}
+NoCoverage src/features/payouts/db.ts:195:15 BooleanLiteral: true => false
+NoCoverage src/features/payouts/db.ts:196:24 BooleanLiteral: true => false
+NoCoverage src/features/payouts/db.ts:197:19 BooleanLiteral: true => false
+NoCoverage src/features/payouts/db.ts:198:24 ObjectLiteral: { select: { status: true } } => {}
+NoCoverage src/features/payouts/db.ts:198:34 ObjectLiteral: { status: true } => {}
+NoCoverage src/features/payouts/db.ts:198:44 BooleanLiteral: true => false
+NoCoverage src/features/payouts/db.ts:199:20 ObjectLiteral: { select: { id: true, currency: true, organization: { select: { name: true, s... => {}
+NoCoverage src/features/payouts/db.ts:200:21 ObjectLiteral: { id: true, currency: true, organization: { select: { name: true, slug: true ... => {}
+NoCoverage src/features/payouts/db.ts:201:19 BooleanLiteral: true => false
+NoCoverage src/features/payouts/db.ts:202:25 BooleanLiteral: true => false
+NoCoverage src/features/payouts/db.ts:203:29 ObjectLiteral: { select: { name: true, slug: true } } => {}
+NoCoverage src/features/payouts/db.ts:203:39 ObjectLiteral: { name: true, slug: true } => {}
+NoCoverage src/features/payouts/db.ts:203:47 BooleanLiteral: true => false
+NoCoverage src/features/payouts/db.ts:203:59 BooleanLiteral: true => false
+NoCoverage src/features/payouts/db.ts:208:26 ObjectLiteral: { select: { stripeInvoiceId: true, stripeInvoiceNumber: true, stripeInvoiceHo... => {}
+NoCoverage src/features/payouts/db.ts:209:17 ObjectLiteral: { stripeInvoiceId: true, stripeInvoiceNumber: true, stripeInvoiceHostedUrl: t... => {}
+NoCoverage src/features/payouts/db.ts:210:28 BooleanLiteral: true => false
+NoCoverage src/features/payouts/db.ts:211:32 BooleanLiteral: true => false
+NoCoverage src/features/payouts/db.ts:212:35 BooleanLiteral: true => false
+NoCoverage src/features/payouts/db.ts:213:29 BooleanLiteral: true => false
+NoCoverage src/features/payouts/db.ts:217:14 ObjectLiteral: { createdAt: "desc" } => {}
+NoCoverage src/features/payouts/db.ts:217:27 StringLiteral: "desc" => ""
+Survived src/features/payouts/db.ts:236:13 ObjectLiteral: { id: true, campaignId: true, lineItem: { select: { creator: { select: { orga... => {}
+Survived src/features/payouts/db.ts:237:11 BooleanLiteral: true => false
+Survived src/features/payouts/db.ts:238:19 BooleanLiteral: true => false
+Survived src/features/payouts/db.ts:239:17 ObjectLiteral: { select: { creator: { select: { organization: { select: { name: true } } } }... => {}
+Survived src/features/payouts/db.ts:240:17 ObjectLiteral: { creator: { select: { organization: { select: { name: true } } } }, } => {}
+Survived src/features/payouts/db.ts:241:20 ObjectLiteral: { select: { organization: { select: { name: true } } } } => {}
+Survived src/features/payouts/db.ts:241:30 ObjectLiteral: { organization: { select: { name: true } } } => {}
+Survived src/features/payouts/db.ts:241:46 ObjectLiteral: { select: { name: true } } => {}
+Survived src/features/payouts/db.ts:241:56 ObjectLiteral: { name: true } => {}
+Survived src/features/payouts/db.ts:241:64 BooleanLiteral: true => false
+NoCoverage src/features/payouts/db.ts:249:59 BlockStatement: { const payout = await db.payout.findUnique({ where: { id: payoutId }, select... => {}
+NoCoverage src/features/payouts/db.ts:250:45 ObjectLiteral: { where: { id: payoutId }, select: { campaign: { select: { id: true } } }, } => {}
+NoCoverage src/features/payouts/db.ts:251:12 ObjectLiteral: { id: payoutId } => {}
+NoCoverage src/features/payouts/db.ts:252:13 ObjectLiteral: { campaign: { select: { id: true } } } => {}
+NoCoverage src/features/payouts/db.ts:252:25 ObjectLiteral: { select: { id: true } } => {}
+NoCoverage src/features/payouts/db.ts:252:35 ObjectLiteral: { id: true } => {}
+NoCoverage src/features/payouts/db.ts:252:41 BooleanLiteral: true => false
+NoCoverage src/features/payouts/db.ts:254:10 LogicalOperator: payout?.campaign ?? null => payout?.campaign && null
+NoCoverage src/features/payouts/db.ts:254:10 OptionalChaining: payout?.campaign => payout.campaign
+Survived src/features/payouts/db.ts:259:12 ObjectLiteral: { id: payoutId } => {}
+Survived src/features/payouts/db.ts:261:17 ObjectLiteral: { include: { creator: { include: { organization: true } }, deliverable: { sel... => {}
+Survived src/features/payouts/db.ts:262:18 ObjectLiteral: { creator: { include: { organization: true } }, deliverable: { select: { stat... => {}
+Survived src/features/payouts/db.ts:263:20 ObjectLiteral: { include: { organization: true } } => {}
+Survived src/features/payouts/db.ts:263:31 ObjectLiteral: { organization: true } => {}
+Survived src/features/payouts/db.ts:263:47 BooleanLiteral: true => false
+Survived src/features/payouts/db.ts:264:24 ObjectLiteral: { select: { status: true } } => {}
+Survived src/features/payouts/db.ts:264:34 ObjectLiteral: { status: true } => {}
+Survived src/features/payouts/db.ts:264:44 BooleanLiteral: true => false
+Survived src/features/payouts/db.ts:282:26 BooleanLiteral: true => false
+NoCoverage src/features/payouts/db.ts:287:62 BlockStatement: { return await db.payout.findUnique({ where: { id: payoutId }, include: { lin... => {}
+NoCoverage src/features/payouts/db.ts:288:37 ObjectLiteral: { where: { id: payoutId }, include: { lineItem: { include: { creator: { inclu... => {}
+NoCoverage src/features/payouts/db.ts:289:12 ObjectLiteral: { id: payoutId } => {}
+NoCoverage src/features/payouts/db.ts:290:14 ObjectLiteral: { lineItem: { include: { creator: { include: { organization: true } } }, }, c... => {}
+NoCoverage src/features/payouts/db.ts:291:17 ObjectLiteral: { include: { creator: { include: { organization: true } } }, } => {}
+NoCoverage src/features/payouts/db.ts:292:18 ObjectLiteral: { creator: { include: { organization: true } } } => {}
+NoCoverage src/features/payouts/db.ts:292:29 ObjectLiteral: { include: { organization: true } } => {}
+NoCoverage src/features/payouts/db.ts:292:40 ObjectLiteral: { organization: true } => {}
+NoCoverage src/features/payouts/db.ts:292:56 BooleanLiteral: true => false
+NoCoverage src/features/payouts/db.ts:294:17 BooleanLiteral: true => false
+Survived src/features/payouts/db.ts:396:14 ObjectLiteral: { campaign: adminPayoutCampaignSelect, lineItem: { select: { id: true, descri... => {}
+Survived src/features/payouts/db.ts:398:17 ObjectLiteral: { select: { id: true, description: true, amount: true, deliverable: { select:... => {}
+Survived src/features/payouts/db.ts:399:17 ObjectLiteral: { id: true, description: true, amount: true, deliverable: { select: { status:... => {}
+Survived src/features/payouts/db.ts:400:15 BooleanLiteral: true => false
+Survived src/features/payouts/db.ts:401:24 BooleanLiteral: true => false
+Survived src/features/payouts/db.ts:402:19 BooleanLiteral: true => false
+Survived src/features/payouts/db.ts:403:24 ObjectLiteral: { select: { status: true } } => {}
+Survived src/features/payouts/db.ts:403:34 ObjectLiteral: { status: true } => {}
+Survived src/features/payouts/db.ts:403:44 BooleanLiteral: true => false
+Survived src/features/payouts/db.ts:404:20 ObjectLiteral: { select: { id: true, organizationId: true, stripeAccountId: true, currency: ... => {}
+Survived src/features/payouts/db.ts:405:21 ObjectLiteral: { id: true, organizationId: true, stripeAccountId: true, currency: true, orga... => {}
+Survived src/features/payouts/db.ts:406:19 BooleanLiteral: true => false
+Survived src/features/payouts/db.ts:407:31 BooleanLiteral: true => false
+Survived src/features/payouts/db.ts:408:32 BooleanLiteral: true => false
+Survived src/features/payouts/db.ts:409:25 BooleanLiteral: true => false
+Survived src/features/payouts/db.ts:410:29 ObjectLiteral: { select: { name: true, slug: true } } => {}
+Survived src/features/payouts/db.ts:410:39 ObjectLiteral: { name: true, slug: true } => {}
+Survived src/features/payouts/db.ts:410:47 BooleanLiteral: true => false
+Survived src/features/payouts/db.ts:410:59 BooleanLiteral: true => false
+Survived src/features/payouts/db.ts:416:26 ObjectLiteral: { select: { stripeInvoiceId: true, stripeInvoiceNumber: true, stripeInvoiceSt... => {}
+Survived src/features/payouts/db.ts:417:17 ObjectLiteral: { stripeInvoiceId: true, stripeInvoiceNumber: true, stripeInvoiceStatus: true... => {}
+Survived src/features/payouts/db.ts:418:28 BooleanLiteral: true => false
+Survived src/features/payouts/db.ts:419:32 BooleanLiteral: true => false
+Survived src/features/payouts/db.ts:420:32 BooleanLiteral: true => false
+Survived src/features/payouts/db.ts:421:35 BooleanLiteral: true => false
+Survived src/features/payouts/db.ts:422:29 BooleanLiteral: true => false
+Survived src/features/payouts/db.ts:423:32 BooleanLiteral: true => false
+Survived src/features/payouts/db.ts:424:32 BooleanLiteral: true => false
+Survived src/features/payouts/db.ts:425:34 BooleanLiteral: true => false
+Survived src/features/payouts/db.ts:426:29 BooleanLiteral: true => false
+Survived src/features/payouts/db.ts:452:11 ArrayDeclaration: [{ stripeTransferId: null }, { stripeTransferId: { isSet: false } }] => []
+Survived src/features/payouts/db.ts:452:12 ObjectLiteral: { stripeTransferId: null } => {}
+Survived src/features/payouts/db.ts:452:40 ObjectLiteral: { stripeTransferId: { isSet: false } } => {}
+Survived src/features/payouts/db.ts:452:60 ObjectLiteral: { isSet: false } => {}
+Survived src/features/payouts/db.ts:452:69 BooleanLiteral: false => true
+Survived src/features/payouts/db.ts:462:17 BooleanLiteral: true => false
+Survived src/features/payouts/db.ts:463:17 ObjectLiteral: { select: { amount: true, deliverable: { select: { status: true } }, creator:... => {}
+Survived src/features/payouts/db.ts:464:17 ObjectLiteral: { amount: true, deliverable: { select: { status: true } }, creator: { select:... => {}
+Survived src/features/payouts/db.ts:465:19 BooleanLiteral: true => false
+Survived src/features/payouts/db.ts:466:24 ObjectLiteral: { select: { status: true } } => {}
+Survived src/features/payouts/db.ts:466:34 ObjectLiteral: { status: true } => {}
+Survived src/features/payouts/db.ts:466:44 BooleanLiteral: true => false
+Survived src/features/payouts/db.ts:467:20 ObjectLiteral: { select: creatorVatSelect } => {}
+Survived src/features/payouts/db.ts:474:21 ObjectLiteral: { stripeInvoiceStatus: true, fundsAvailableAt: true, amountRefunded: true, am... => {}
+Survived src/features/payouts/db.ts:475:36 BooleanLiteral: true => false
+Survived src/features/payouts/db.ts:476:33 BooleanLiteral: true => false
+Survived src/features/payouts/db.ts:477:31 BooleanLiteral: true => false
+Survived src/features/payouts/db.ts:478:31 BooleanLiteral: true => false
+Survived src/features/payouts/db.ts:490:17 ObjectLiteral: { stripeTransferId: null } => {}
+Survived src/features/payouts/db.ts:492:22 OptionalChaining: p.lineItem?.deliverable => p.lineItem.deliverable
+Survived src/features/payouts/db.ts:499:16 LogicalOperator: p.currency || "EUR" => p.currency && "EUR"
+NoCoverage src/features/payouts/db.ts:499:30 StringLiteral: "EUR" => ""
+Survived src/features/payouts/db.ts:504:11 OptionalChaining: p.lineItem?.amount => p.lineItem.amount
+Survived src/features/payouts/db.ts:505:30 OptionalChaining: p.lineItem?.creator => p.lineItem.creator
+Survived src/features/payouts/db.ts:509:25 StringLiteral: "EUR" => ""
+Survived src/features/payouts/db.ts:512:9 EqualityOperator: t > primaryTotal => t >= primaryTotal
+Survived src/features/payouts/db.ts:512:9 ConditionalExpression: t > primaryTotal => true
+Survived src/features/payouts/db.ts:521:22 ConditionalExpression: totalsByCurrency.size > 1 => true
+Survived src/features/payouts/db.ts:521:22 EqualityOperator: totalsByCurrency.size > 1 => totalsByCurrency.size <= 1
+Survived src/features/payouts/db.ts:521:22 EqualityOperator: totalsByCurrency.size > 1 => totalsByCurrency.size >= 1
+Survived src/features/payouts/db.ts:521:22 ConditionalExpression: totalsByCurrency.size > 1 => false
+NoCoverage src/features/payouts/db.ts:521:50 ArithmeticOperator: totalsByCurrency.size - 1 => totalsByCurrency.size + 1
+Survived src/features/payouts/db.ts:536:36 ObjectLiteral: { where: { stripeTransferId }, include: { campaign: { select: { id: true, nam... => {}
+Survived src/features/payouts/db.ts:537:12 ObjectLiteral: { stripeTransferId } => {}
+Survived src/features/payouts/db.ts:538:14 ObjectLiteral: { campaign: { select: { id: true, name: true } } } => {}
+Survived src/features/payouts/db.ts:538:26 ObjectLiteral: { select: { id: true, name: true } } => {}
+Survived src/features/payouts/db.ts:538:36 ObjectLiteral: { id: true, name: true } => {}
+Survived src/features/payouts/db.ts:538:42 BooleanLiteral: true => false
+Survived src/features/payouts/db.ts:538:54 BooleanLiteral: true => false
+Survived src/features/payouts/db.ts:572:13 LogicalOperator: fxFields && fxFields => fxFields || fxFields
+NoCoverage src/features/payouts/db.ts:702:3 BlockStatement: { return await db.payout.update({ where: { id: payoutId }, data: fxFields, }); } => {}
+NoCoverage src/features/payouts/db.ts:703:33 ObjectLiteral: { where: { id: payoutId }, data: fxFields, } => {}
+NoCoverage src/features/payouts/db.ts:704:12 ObjectLiteral: { id: payoutId } => {}
+NoCoverage src/features/payouts/db.ts:712:3 BlockStatement: { return await db.payout.update({ where: { id: payoutId }, data: { selfBillin... => {}
+NoCoverage src/features/payouts/db.ts:713:33 ObjectLiteral: { where: { id: payoutId }, data: { selfBillingStatus: status }, } => {}
+NoCoverage src/features/payouts/db.ts:714:12 ObjectLiteral: { id: payoutId } => {}
+NoCoverage src/features/payouts/db.ts:715:11 ObjectLiteral: { selfBillingStatus: status } => {}
+Survived src/features/payouts/eligibility.ts:75:8 OptionalChaining: input.lineItem?.amount => input.lineItem.amount
+Survived src/features/payouts/eligibility.ts:96:142 StringLiteral: ", " => ""
+Survived src/features/payouts/link-transfer.ts:85:27 OptionalChaining: payout.lineItem?.creator?.stripeAccountId => payout.lineItem?.creator.stripeAccountId
+Survived src/features/payouts/link-transfer.ts:85:27 OptionalChaining: payout.lineItem?.creator => payout.lineItem.creator
+Survived src/features/payouts/link-transfer.ts:112:9 OptionalChaining: transfer.destination?.id => transfer.destination.id
+NoCoverage src/features/payouts/link-transfer.ts:115:56 StringLiteral: "no account" => ""
+Survived src/features/payouts/link-transfer.ts:137:14 StringLiteral: "issue" => ""
+Survived src/features/payouts/link-transfer.ts:191:7 ObjectLiteral: { error, payoutId, transferId } => {}
+Survived src/features/payouts/link-transfer.ts:192:7 StringLiteral: "Self-billed invoice issuance failed after linking a transfer" => ""
+NoCoverage src/features/payouts/record-transfer.ts:32:19 BlockStatement: { logger.warn( { error, payoutId, transferId: transfer.id }, "Could not read ... => {}
+NoCoverage src/features/payouts/record-transfer.ts:34:7 ObjectLiteral: { error, payoutId, transferId: transfer.id } => {}
+NoCoverage src/features/payouts/record-transfer.ts:35:7 StringLiteral: "Could not read creator settlement after successful Transfer" => ""
+Survived src/features/payouts/record-transfer.ts:48:7 ConditionalExpression: !recorded => false
+Survived src/features/payouts/record-transfer.ts:48:18 BlockStatement: { throw new Error( `Transfer ${transfer.id} is already linked to another payo... => {}
+Survived src/features/payouts/record-transfer.ts:50:7 StringLiteral: `Transfer ${transfer.id} is already linked to another payout, so payout ${pay... => ``
+Survived src/features/payouts/record-transfer.ts:54:10 ObjectLiteral: { creatorAmountCents, creatorCurrency } => {}
+Survived src/features/payouts/release-payout.ts:84:67 BlockStatement: { return ( result.kind === "released" || result.kind === "already_released" |... => {}
+Survived src/features/payouts/release-payout.ts:86:5 LogicalOperator: result.kind === "released" || result.kind === "already_released" || result.ki... => (result.kind === "released" || result.kind === "already_released") && result....
+Survived src/features/payouts/release-payout.ts:86:5 ConditionalExpression: result.kind === "released" || result.kind === "already_released" || result.ki... => true
+Survived src/features/payouts/release-payout.ts:86:5 ConditionalExpression: result.kind === "released" || result.kind === "already_released" || result.ki... => false
+Survived src/features/payouts/release-payout.ts:86:5 ConditionalExpression: result.kind === "released" || result.kind === "already_released" => false
+Survived src/features/payouts/release-payout.ts:86:5 LogicalOperator: result.kind === "released" || result.kind === "already_released" => result.kind === "released" && result.kind === "already_released"
+Survived src/features/payouts/release-payout.ts:86:5 EqualityOperator: result.kind === "released" => result.kind !== "released"
+Survived src/features/payouts/release-payout.ts:86:5 ConditionalExpression: result.kind === "released" => false
+Survived src/features/payouts/release-payout.ts:86:21 StringLiteral: "released" => ""
+Survived src/features/payouts/release-payout.ts:87:5 EqualityOperator: result.kind === "already_released" => result.kind !== "already_released"
+Survived src/features/payouts/release-payout.ts:87:5 ConditionalExpression: result.kind === "already_released" => false
+Survived src/features/payouts/release-payout.ts:87:21 StringLiteral: "already_released" => ""
+Survived src/features/payouts/release-payout.ts:88:5 EqualityOperator: result.kind === "issuance_failed" => result.kind !== "issuance_failed"
+Survived src/features/payouts/release-payout.ts:88:5 ConditionalExpression: result.kind === "issuance_failed" => false
+Survived src/features/payouts/release-payout.ts:88:21 StringLiteral: "issuance_failed" => ""
+Survived src/features/payouts/release-payout.ts:250:7 ConditionalExpression: !payout.lineItem => false
+NoCoverage src/features/payouts/release-payout.ts:250:25 BlockStatement: { return { kind: "ineligible", payoutId: payout.id, reason: "Payout has no as... => {}
+NoCoverage src/features/payouts/release-payout.ts:251:12 ObjectLiteral: { kind: "ineligible", payoutId: payout.id, reason: "Payout has no associated ... => {}
+NoCoverage src/features/payouts/release-payout.ts:252:13 StringLiteral: "ineligible" => ""
+NoCoverage src/features/payouts/release-payout.ts:254:15 StringLiteral: "Payout has no associated line item" => ""
+Survived src/features/payouts/release-payout.ts:257:7 OptionalChaining: payout.lineItem.deliverable?.status => payout.lineItem.deliverable.status
+Survived src/features/payouts/release-payout.ts:260:7 ConditionalExpression: !payout.lineItem.creator?.stripeAccountId => false
+Survived src/features/payouts/release-payout.ts:260:8 OptionalChaining: payout.lineItem.creator?.stripeAccountId => payout.lineItem.creator.stripeAccountId
+NoCoverage src/features/payouts/release-payout.ts:260:50 BlockStatement: { return { kind: "ineligible", payoutId: payout.id, reason: "Creator does not... => {}
+NoCoverage src/features/payouts/release-payout.ts:261:12 ObjectLiteral: { kind: "ineligible", payoutId: payout.id, reason: "Creator does not have a S... => {}
+NoCoverage src/features/payouts/release-payout.ts:262:13 StringLiteral: "ineligible" => ""
+NoCoverage src/features/payouts/release-payout.ts:264:15 StringLiteral: "Creator does not have a Stripe account connected" => ""
+Survived src/features/payouts/release-payout.ts:267:7 ConditionalExpression: payout.lineItem.amount <= 0 => false
+Survived src/features/payouts/release-payout.ts:267:7 EqualityOperator: payout.lineItem.amount <= 0 => payout.lineItem.amount < 0
+NoCoverage src/features/payouts/release-payout.ts:267:36 BlockStatement: { return { kind: "ineligible", payoutId: payout.id, reason: "Payout amount mu... => {}
+NoCoverage src/features/payouts/release-payout.ts:268:12 ObjectLiteral: { kind: "ineligible", payoutId: payout.id, reason: "Payout amount must be gre... => {}
+NoCoverage src/features/payouts/release-payout.ts:269:13 StringLiteral: "ineligible" => ""
+NoCoverage src/features/payouts/release-payout.ts:271:15 StringLiteral: "Payout amount must be greater than zero" => ""
+NoCoverage src/features/payouts/release-payout.ts:287:19 BlockStatement: { logger.error( { error, payoutId: payout.id, creatorId: creator.id }, "Faile... => {}
+NoCoverage src/features/payouts/release-payout.ts:289:7 ObjectLiteral: { error, payoutId: payout.id, creatorId: creator.id } => {}
+NoCoverage src/features/payouts/release-payout.ts:290:7 StringLiteral: "Failed to verify creator Stripe account" => ""
+NoCoverage src/features/payouts/release-payout.ts:292:12 ObjectLiteral: { kind: "ineligible", payoutId: payout.id, reason: `Could not verify creator ... => {}
+NoCoverage src/features/payouts/release-payout.ts:293:13 StringLiteral: "ineligible" => ""
+NoCoverage src/features/payouts/release-payout.ts:295:15 StringLiteral: `Could not verify creator "${creator.organization.name}" on Stripe` => ``
+Survived src/features/payouts/release-payout.ts:315:25 ConditionalExpression: payout.currency || payout.campaign.currency || "EUR" => true
+Survived src/features/payouts/release-payout.ts:315:25 ConditionalExpression: payout.currency || payout.campaign.currency || "EUR" => false
+Survived src/features/payouts/release-payout.ts:315:25 LogicalOperator: payout.currency || payout.campaign.currency || "EUR" => (payout.currency || payout.campaign.currency) && "EUR"
+Survived src/features/payouts/release-payout.ts:315:25 LogicalOperator: payout.currency || payout.campaign.currency => payout.currency && payout.campaign.currency
+Survived src/features/payouts/release-payout.ts:315:25 ConditionalExpression: payout.currency || payout.campaign.currency => false
+NoCoverage src/features/payouts/release-payout.ts:315:72 StringLiteral: "EUR" => ""
+Survived src/features/payouts/release-payout.ts:377:7 LogicalOperator: !sourceTransactionId || sourceAmountCents == null => !sourceTransactionId && sourceAmountCents == null
+Survived src/features/payouts/release-payout.ts:377:31 ConditionalExpression: sourceAmountCents == null => false
+Survived src/features/payouts/release-payout.ts:410:9 ConditionalExpression: !isStripeError(error) => false
+Survived src/features/payouts/release-payout.ts:413:7 StringLiteral: "Looking up an earlier Stripe Transfer failed" => ""
+Survived src/features/payouts/release-payout.ts:416:7 ObjectLiteral: { error, ref, payoutId: payout.id, stripeAccountId } => {}
+Survived src/features/payouts/release-payout.ts:417:7 StringLiteral: "Looking up an earlier Stripe Transfer failed" => ""
+Survived src/features/payouts/release-payout.ts:424:5 ObjectLiteral: { payoutId: payout.id, transferId: transfer.id, stripeAccountId } => {}
+Survived src/features/payouts/release-payout.ts:425:5 StringLiteral: "Linked a Stripe Transfer from an earlier attempt that was never recorded" => ""
+Survived src/features/payouts/release-payout.ts:439:13 BlockStatement: { return ( error.type === "StripeInvalidRequestError" && /must not exceed the... => {}
+Survived src/features/payouts/release-payout.ts:441:5 ConditionalExpression: error.type === "StripeInvalidRequestError" && /must not exceed the source amo... => false
+Survived src/features/payouts/release-payout.ts:441:5 ConditionalExpression: error.type === "StripeInvalidRequestError" => true
+Survived src/features/payouts/release-payout.ts:441:5 EqualityOperator: error.type === "StripeInvalidRequestError" => error.type !== "StripeInvalidRequestError"
+Survived src/features/payouts/release-payout.ts:441:20 StringLiteral: "StripeInvalidRequestError" => ""
+Survived src/features/payouts/release-payout.ts:442:47 LogicalOperator: error.message ?? "" => error.message && ""
+NoCoverage src/features/payouts/release-payout.ts:442:64 StringLiteral: "" => "Stryker was here!"
+Survived src/features/payouts/release-payout.ts:479:9 ConditionalExpression: refused && isSourceAmountRefusal(error) => false
+Survived src/features/payouts/release-payout.ts:479:50 BlockStatement: { logger.warn( { error, payoutId: payout.id, amountCents, currency, sourceTra... => {}
+Survived src/features/payouts/release-payout.ts:481:9 ObjectLiteral: { error, payoutId: payout.id, amountCents, currency, sourceTransactionId, } => {}
+Survived src/features/payouts/release-payout.ts:488:9 StringLiteral: "Stripe Transfer refused: it would exceed the source charge. The next attempt... => ""
+Survived src/features/payouts/release-payout.ts:494:11 StringLiteral: "Stripe refused the transfer because it exceeds the card charge. Retry the re... => ""
+Survived src/features/payouts/release-payout.ts:499:49 ObjectLiteral: { availableCents, neededCents: amountCents, currency, } => {}
+Survived src/features/payouts/release-payout.ts:503:13 ObjectLiteral: { availableCents, shortfallCents: amountCents, currency } => {}
+Survived src/features/payouts/release-payout.ts:506:9 LogicalOperator: payout.campaign.invoices[0]?.fundsAvailableAt ?? null => payout.campaign.invoices[0]?.fundsAvailableAt && null
+Survived src/features/payouts/release-payout.ts:509:9 ObjectLiteral: { error, payoutId: payout.id, amountCents, currency, stripeAccountId, } => {}
+Survived src/features/payouts/release-payout.ts:516:9 StringLiteral: "Stripe Transfer deferred: platform balance insufficient" => ""
+Survived src/features/payouts/release-payout.ts:526:7 ObjectLiteral: { error, ref, payoutId: payout.id, amountCents, currency, stripeAccountId, } => {}
+Survived src/features/payouts/release-payout.ts:534:7 StringLiteral: "Stripe Transfer creation failed" => ""
+Survived src/features/payouts/release-payout.ts:581:9 ObjectLiteral: { payoutId: payout.id, transferId } => {}
+Survived src/features/payouts/release-payout.ts:582:9 StringLiteral: "Self-billed invoice already started by an overlapping release" => ""
+Survived src/features/payouts/release-payout.ts:587:7 ObjectLiteral: { error, payoutId: payout.id, transferId } => {}
+Survived src/features/payouts/release-payout.ts:588:7 StringLiteral: "Self-billed invoice issuance failed after successful Transfer" => ""
+Survived src/features/payouts/release-payout.ts:593:7 StringLiteral: "Self-billed invoice issuance failed" => ""
+Survived src/features/payouts/release-payout.ts:594:7 StringLiteral: "Transfer succeeded but the self-billed invoice could not be issued. The payo... => ""
+Survived src/features/payouts/release-payout.ts:608:12 StringLiteral: `Self-billed invoice issuance failed for ${payout.campaign.name}` => ``
+Survived src/features/payouts/release-payout.ts:609:11 StringLiteral: `${adminReason}. The Transfer succeeded; the payout is marked retryable.` => ``
+Survived src/features/payouts/release-payout.ts:629:3 BlockStatement: { switch (result.kind) { case "released": logger.info( { payoutId: result.pay... => {}
+NoCoverage src/features/payouts/release-payout.ts:631:5 ConditionalExpression: case "released": logger.info( { payoutId: result.payoutId, transferId: result... => case "released":
+Survived src/features/payouts/release-payout.ts:631:10 StringLiteral: "released" => ""
+NoCoverage src/features/payouts/release-payout.ts:633:9 ObjectLiteral: { payoutId: result.payoutId, transferId: result.transferId, campaignId, } => {}
+NoCoverage src/features/payouts/release-payout.ts:638:9 StringLiteral: "Automatic payout released to creator" => ""
+NoCoverage src/features/payouts/release-payout.ts:641:5 ConditionalExpression: case "already_released": logger.info( { payoutId: result.payoutId }, "Auto-re... => case "already_released":
+Survived src/features/payouts/release-payout.ts:641:10 StringLiteral: "already_released" => ""
+NoCoverage src/features/payouts/release-payout.ts:643:9 ObjectLiteral: { payoutId: result.payoutId } => {}
+NoCoverage src/features/payouts/release-payout.ts:644:9 StringLiteral: "Auto-release skipped: payout already released" => ""
+NoCoverage src/features/payouts/release-payout.ts:647:5 ConditionalExpression: case "deferred": logger.info( { payoutId: result.payoutId, reason: result.rea... => case "deferred":
+Survived src/features/payouts/release-payout.ts:647:10 StringLiteral: "deferred" => ""
+NoCoverage src/features/payouts/release-payout.ts:649:9 ObjectLiteral: { payoutId: result.payoutId, reason: result.reason } => {}
+NoCoverage src/features/payouts/release-payout.ts:650:9 StringLiteral: "Auto-release deferred" => ""
+Survived src/features/payouts/release-payout.ts:653:5 ConditionalExpression: case "ineligible": logger.warn( { payoutId: result.payoutId, reason: result.r... => case "ineligible":
+Survived src/features/payouts/release-payout.ts:653:10 StringLiteral: "ineligible" => ""
+Survived src/features/payouts/release-payout.ts:655:9 ObjectLiteral: { payoutId: result.payoutId, reason: result.reason } => {}
+Survived src/features/payouts/release-payout.ts:656:9 StringLiteral: "Auto-release skipped: payout ineligible" => ""
+NoCoverage src/features/payouts/release-payout.ts:659:5 ConditionalExpression: case "issuance_failed": logger.error( { payoutId: result.payoutId, transferId... => case "issuance_failed":
+NoCoverage src/features/payouts/release-payout.ts:659:10 StringLiteral: "issuance_failed" => ""
+NoCoverage src/features/payouts/release-payout.ts:661:9 ObjectLiteral: { payoutId: result.payoutId, transferId: result.transferId, reason: result.re... => {}
+NoCoverage src/features/payouts/release-payout.ts:666:9 StringLiteral: "Auto-release: Transfer succeeded but self-billed invoice issuance failed" => ""
+NoCoverage src/features/payouts/release-payout.ts:669:5 ConditionalExpression: case "transfer_failed": logger.error( { payoutId: result.payoutId, reason: re... => case "transfer_failed":
+NoCoverage src/features/payouts/release-payout.ts:669:10 StringLiteral: "transfer_failed" => ""
+NoCoverage src/features/payouts/release-payout.ts:671:9 ObjectLiteral: { payoutId: result.payoutId, reason: result.reason } => {}
+NoCoverage src/features/payouts/release-payout.ts:672:9 StringLiteral: "Auto-release: Stripe Transfer creation failed" => ""
+Survived src/features/payouts/schema.ts:13:31 StringLiteral: "Payout ID is required" => ""
+Survived src/features/payouts/schema.ts:17:12 Regex: /^tr_[A-Za-z0-9]+$/ => /tr_[A-Za-z0-9]+$/
+Survived src/features/payouts/schema.ts:17:12 Regex: /^tr_[A-Za-z0-9]+$/ => /^tr_[A-Za-z0-9]$/
+Survived src/features/payouts/schema.ts:17:33 StringLiteral: "Enter a Stripe transfer ID, like tr_123" => ""
+NoCoverage src/features/payouts/settlement-currency.ts:25:7 MethodExpression: currency.toUpperCase() => currency.toLowerCase()
+Survived src/features/payouts/settlement-math.ts:28:5 LogicalOperator: receivedCents < 0 || invoiceTotalExcludingTaxCents < 0 => receivedCents < 0 && invoiceTotalExcludingTaxCents < 0
+Survived src/features/payouts/settlement-math.ts:28:5 ConditionalExpression: receivedCents < 0 || invoiceTotalExcludingTaxCents < 0 => false
+Survived src/features/payouts/settlement-math.ts:28:5 ConditionalExpression: receivedCents < 0 => false
+Survived src/features/payouts/settlement-math.ts:28:5 EqualityOperator: receivedCents < 0 => receivedCents <= 0
+Survived src/features/payouts/settlement-math.ts:29:5 EqualityOperator: invoiceTotalExcludingTaxCents < 0 => invoiceTotalExcludingTaxCents <= 0
+Survived src/features/payouts/settlement-math.ts:29:5 ConditionalExpression: invoiceTotalExcludingTaxCents < 0 => false
+Survived src/features/payouts/settlement-math.ts:56:5 LogicalOperator: !Number.isSafeInteger(receivedCents) || !Number.isSafeInteger(brandInvoiceTot... => (!Number.isSafeInteger(receivedCents) || !Number.isSafeInteger(brandInvoiceTo...
+Survived src/features/payouts/settlement-math.ts:56:5 LogicalOperator: !Number.isSafeInteger(receivedCents) || !Number.isSafeInteger(brandInvoiceTot... => !Number.isSafeInteger(receivedCents) && !Number.isSafeInteger(brandInvoiceTot...
+Survived src/features/payouts/settlement-math.ts:56:5 ConditionalExpression: !Number.isSafeInteger(receivedCents) || !Number.isSafeInteger(brandInvoiceTot... => false
+Survived src/features/payouts/settlement-math.ts:56:5 ConditionalExpression: !Number.isSafeInteger(receivedCents) || !Number.isSafeInteger(brandInvoiceTot... => false
+Survived src/features/payouts/settlement-math.ts:59:5 BlockStatement: { throw new Error("proportionalSplit: amounts must be integer cents"); } => {}
+Survived src/features/payouts/settlement-math.ts:60:21 StringLiteral: "proportionalSplit: amounts must be integer cents" => ""
+Survived src/features/payouts/settlement-math.ts:62:7 ConditionalExpression: brandInvoiceTotalCents <= 0 => false
+Survived src/features/payouts/settlement-math.ts:62:7 EqualityOperator: brandInvoiceTotalCents <= 0 => brandInvoiceTotalCents < 0
+Survived src/features/payouts/settlement-math.ts:62:36 BlockStatement: { throw new Error( `proportionalSplit: brandInvoiceTotalCents must be > 0, go... => {}
+Survived src/features/payouts/settlement-math.ts:64:7 StringLiteral: `proportionalSplit: brandInvoiceTotalCents must be > 0, got ${brandInvoiceTot... => ``
+Survived src/features/payouts/settlement-math.ts:67:39 ConditionalExpression: receivedCents < 0 => false
+Survived src/features/payouts/settlement-math.ts:68:21 StringLiteral: "proportionalSplit: negative amount" => ""
+Survived src/features/payouts/settlement.ts:63:7 ConditionalExpression: !brandInvoice?.stripeInvoiceId => false
+Survived src/features/payouts/settlement.ts:63:8 OptionalChaining: brandInvoice?.stripeInvoiceId => brandInvoice.stripeInvoiceId
+NoCoverage src/features/payouts/settlement.ts:63:39 BlockStatement: { return { kind: "deferred", reason: "Brand-side Stripe invoice not yet avail... => {}
+NoCoverage src/features/payouts/settlement.ts:64:12 ObjectLiteral: { kind: "deferred", reason: "Brand-side Stripe invoice not yet available", } => {}
+NoCoverage src/features/payouts/settlement.ts:65:13 StringLiteral: "deferred" => ""
+NoCoverage src/features/payouts/settlement.ts:66:15 StringLiteral: "Brand-side Stripe invoice not yet available" => ""
+Survived src/features/payouts/settlement.ts:75:13 OptionalChaining: campaignData?.lineItems => campaignData.lineItems
+NoCoverage src/features/payouts/settlement.ts:75:40 ArrayDeclaration: [] => ["Stryker was here"]
+Survived src/features/payouts/settlement.ts:76:24 OptionalChaining: campaignData?.platformFeeAmount => campaignData.platformFeeAmount
+Survived src/features/payouts/settlement.ts:82:15 StringLiteral: "Campaign has no positive brand-invoice total" => ""
+NoCoverage src/features/payouts/settlement.ts:104:21 BlockStatement: { logger.error( { error, payoutId, stripeInvoiceId: brandInvoice.stripeInvoic... => {}
+NoCoverage src/features/payouts/settlement.ts:106:9 ObjectLiteral: { error, payoutId, stripeInvoiceId: brandInvoice.stripeInvoiceId } => {}
+NoCoverage src/features/payouts/settlement.ts:107:9 StringLiteral: "Failed to read brand-invoice settlement" => ""
+NoCoverage src/features/payouts/settlement.ts:109:14 ObjectLiteral: { kind: "deferred", reason: "Could not read brand-invoice settlement from Str... => {}
+NoCoverage src/features/payouts/settlement.ts:110:15 StringLiteral: "deferred" => ""
+NoCoverage src/features/payouts/settlement.ts:111:17 StringLiteral: "Could not read brand-invoice settlement from Stripe" => ""
+Survived src/features/payouts/settlement.ts:114:9 ConditionalExpression: !settlement => false
+NoCoverage src/features/payouts/settlement.ts:114:22 BlockStatement: { return { kind: "deferred", reason: "Brand-invoice charge has not settled ye... => {}
+NoCoverage src/features/payouts/settlement.ts:115:14 ObjectLiteral: { kind: "deferred", reason: "Brand-invoice charge has not settled yet. Retry ... => {}
+NoCoverage src/features/payouts/settlement.ts:116:15 StringLiteral: "deferred" => ""
+NoCoverage src/features/payouts/settlement.ts:118:11 StringLiteral: "Brand-invoice charge has not settled yet. Retry once the BalanceTransaction ... => ""
+Survived src/features/payouts/settlement.ts:146:9 ConditionalExpression: charge && isCardPayment(charge) => true
+Survived src/features/payouts/settlement.ts:146:9 LogicalOperator: charge && isCardPayment(charge) => charge || isCardPayment(charge)
+Survived src/features/payouts/settlement.ts:150:27 OptionalChaining: chargeBalanceTransaction?.amount => chargeBalanceTransaction.amount
+NoCoverage src/features/payouts/settlement.ts:152:19 BlockStatement: { logger.warn( { error, payoutId, stripeInvoiceId: brandInvoice.stripeInvoice... => {}
+NoCoverage src/features/payouts/settlement.ts:154:7 ObjectLiteral: { error, payoutId, stripeInvoiceId: brandInvoice.stripeInvoiceId } => {}
+NoCoverage src/features/payouts/settlement.ts:155:7 StringLiteral: "Could not resolve brand-invoice charge; releasing without source_transaction" => ""
+Survived src/features/payouts/settlement.ts:217:7 ConditionalExpression: !charge => false
+NoCoverage src/features/payouts/settlement.ts:217:23 BooleanLiteral: false => true
+Survived src/features/payouts/settlement.ts:218:16 OptionalChaining: charge.payment_method_details?.type => charge.payment_method_details.type
+Survived src/features/payouts/settlement.ts:219:10 ConditionalExpression: type === "card" || type === "card_present" => true
+NoCoverage src/features/payouts/settlement.ts:219:29 ConditionalExpression: type === "card_present" => false
+NoCoverage src/features/payouts/settlement.ts:219:29 EqualityOperator: type === "card_present" => type !== "card_present"
+NoCoverage src/features/payouts/settlement.ts:219:38 StringLiteral: "card_present" => ""
+Survived src/features/payouts/settlement.ts:244:19 OptionalChaining: payments?.data => payments.data
+NoCoverage src/features/payouts/settlement.ts:244:37 ArrayDeclaration: [] => ["Stryker was here"]
+Survived src/features/payouts/settlement.ts:247:5 LogicalOperator: entries.find((e) => e.is_default && e.status !== "canceled") ?? entries.find(... => (entries.find(e => e.is_default && e.status !== "canceled") ?? entries.find(e...
+Survived src/features/payouts/settlement.ts:247:5 LogicalOperator: entries.find((e) => e.is_default && e.status !== "canceled") ?? entries.find(... => entries.find(e => e.is_default && e.status !== "canceled") && entries.find(e ...
+Survived src/features/payouts/settlement.ts:247:18 ArrowFunction: (e) => e.is_default && e.status !== "canceled" => () => undefined
+Survived src/features/payouts/settlement.ts:247:25 ConditionalExpression: e.is_default && e.status !== "canceled" => true
+Survived src/features/payouts/settlement.ts:247:25 LogicalOperator: e.is_default && e.status !== "canceled" => e.is_default || e.status !== "canceled"
+Survived src/features/payouts/settlement.ts:247:25 ConditionalExpression: e.is_default && e.status !== "canceled" => false
+Survived src/features/payouts/settlement.ts:247:41 EqualityOperator: e.status !== "canceled" => e.status === "canceled"
+Survived src/features/payouts/settlement.ts:247:41 ConditionalExpression: e.status !== "canceled" => true
+Survived src/features/payouts/settlement.ts:247:54 StringLiteral: "canceled" => ""
+NoCoverage src/features/payouts/settlement.ts:248:18 ArrowFunction: (e) => e.status !== "canceled" => () => undefined
+NoCoverage src/features/payouts/settlement.ts:248:25 ConditionalExpression: e.status !== "canceled" => true
+NoCoverage src/features/payouts/settlement.ts:248:25 ConditionalExpression: e.status !== "canceled" => false
+NoCoverage src/features/payouts/settlement.ts:248:25 EqualityOperator: e.status !== "canceled" => e.status === "canceled"
+NoCoverage src/features/payouts/settlement.ts:248:38 StringLiteral: "canceled" => ""
+Survived src/features/payouts/settlement.ts:252:7 ConditionalExpression: charge => false
+NoCoverage src/features/payouts/settlement.ts:252:22 ConditionalExpression: typeof charge === "string" => true
+NoCoverage src/features/payouts/settlement.ts:252:22 ConditionalExpression: typeof charge === "string" => false
+NoCoverage src/features/payouts/settlement.ts:252:22 EqualityOperator: typeof charge === "string" => typeof charge !== "string"
+NoCoverage src/features/payouts/settlement.ts:252:40 StringLiteral: "string" => ""
+Survived src/features/payouts/settlement.ts:254:7 ConditionalExpression: !pi || typeof pi === "string" => false
+Survived src/features/payouts/settlement.ts:254:7 LogicalOperator: !pi || typeof pi === "string" => !pi && typeof pi === "string"
+Survived src/features/payouts/settlement.ts:254:14 ConditionalExpression: typeof pi === "string" => false
+Survived src/features/payouts/settlement.ts:254:28 StringLiteral: "string" => ""
+Survived src/features/payouts/settlement.ts:256:7 ConditionalExpression: !latest => false
+Survived src/features/payouts/settlement.ts:257:10 ConditionalExpression: typeof latest === "string" => true
+Survived src/features/payouts/settlement.ts:275:7 ConditionalExpression: !balanceTransaction => false
+Survived src/features/payouts/stripe.ts:26:15 MethodExpression: currency.toLowerCase() => currency.toUpperCase()
+Survived src/features/payouts/stripe.ts:28:13 ArrayDeclaration: ["destination_payment"] => []
+Survived src/features/payouts/stripe.ts:28:14 StringLiteral: "destination_payment" => ""
+Survived src/features/payouts/stripe.ts:29:15 ObjectLiteral: { campaign_id: campaignId, payout_id: payoutId, } => {}
+Survived src/features/payouts/stripe.ts:34:7 ConditionalExpression: sourceTransactionId => true
+Survived src/features/payouts/stripe.ts:34:7 ConditionalExpression: sourceTransactionId => false
+NoCoverage src/features/payouts/stripe.ts:34:28 BlockStatement: { params.source_transaction = sourceTransactionId; } => {}
+Survived src/features/payouts/stripe.ts:86:19 BlockStatement: { await stripe.transfers.update(transferId, { metadata: { self_billed_invoice... => {}
+Survived src/features/payouts/stripe.ts:87:45 ObjectLiteral: { metadata: { self_billed_invoice_id: stripeInvoiceId, self_billed_invoice_ac... => {}
+Survived src/features/payouts/stripe.ts:88:15 ObjectLiteral: { self_billed_invoice_id: stripeInvoiceId, self_billed_invoice_account: strip... => {}
+NoCoverage src/features/payouts/stripe.ts:103:19 BlockStatement: { await stripe.transfers.update(transferId, { metadata: { campaign_id: campai... => {}
+NoCoverage src/features/payouts/stripe.ts:104:45 ObjectLiteral: { metadata: { campaign_id: campaignId, payout_id: payoutId }, } => {}
+NoCoverage src/features/payouts/stripe.ts:105:15 ObjectLiteral: { campaign_id: campaignId, payout_id: payoutId } => {}
+Survived src/features/payouts/stripe.ts:112:20 BlockStatement: { try { const balance = await stripe.balance.retrieve(); const entry = balanc... => {}
+Survived src/features/payouts/stripe.ts:113:7 BlockStatement: { const balance = await stripe.balance.retrieve(); const entry = balance.avai... => {}
+Survived src/features/payouts/stripe.ts:116:7 ArrowFunction: (b) => b.currency === currency.toLowerCase() => () => undefined
+Survived src/features/payouts/stripe.ts:116:14 ConditionalExpression: b.currency === currency.toLowerCase() => true
+Survived src/features/payouts/stripe.ts:116:14 ConditionalExpression: b.currency === currency.toLowerCase() => false
+Survived src/features/payouts/stripe.ts:116:14 EqualityOperator: b.currency === currency.toLowerCase() => b.currency !== currency.toLowerCase()
+Survived src/features/payouts/stripe.ts:116:29 MethodExpression: currency.toLowerCase() => currency.toUpperCase()
+Survived src/features/payouts/stripe.ts:118:12 OptionalChaining: entry?.amount => entry.amount
+Survived src/features/payouts/stripe.ts:118:12 LogicalOperator: entry?.amount ?? 0 => entry?.amount && 0
+NoCoverage src/features/payouts/stripe.ts:119:19 BlockStatement: { logger.warn({ error, currency }, "Failed to read Stripe balance"); return 0; } => {}
+NoCoverage src/features/payouts/stripe.ts:120:17 ObjectLiteral: { error, currency } => {}
+NoCoverage src/features/payouts/stripe.ts:120:38 StringLiteral: "Failed to read Stripe balance" => ""
+NoCoverage src/features/payouts/stripe.ts:133:87 BlockStatement: { try { const balance = await stripe.balance.retrieve(); return { available: ... => {}
+NoCoverage src/features/payouts/stripe.ts:134:7 BlockStatement: { const balance = await stripe.balance.retrieve(); return { available: toCurr... => {}
+NoCoverage src/features/payouts/stripe.ts:136:12 ObjectLiteral: { available: toCurrencyRecord(balance.available), pending: toCurrencyRecord(b... => {}
+NoCoverage src/features/payouts/stripe.ts:140:19 BlockStatement: { logger.warn({ error }, "Failed to read Stripe balance"); return null; } => {}
+NoCoverage src/features/payouts/stripe.ts:141:17 ObjectLiteral: { error } => {}
+NoCoverage src/features/payouts/stripe.ts:141:28 StringLiteral: "Failed to read Stripe balance" => ""
+NoCoverage src/features/payouts/stripe.ts:148:27 BlockStatement: { const record: Record<string, number> = {}; for (const entry of amounts) { c... => {}
+NoCoverage src/features/payouts/stripe.ts:150:32 BlockStatement: { const currency = entry.currency.toUpperCase(); record[currency] = (record[c... => {}
+NoCoverage src/features/payouts/stripe.ts:151:22 MethodExpression: entry.currency.toUpperCase() => entry.currency.toLowerCase()
+NoCoverage src/features/payouts/stripe.ts:152:24 ArithmeticOperator: (record[currency] ?? 0) + entry.amount => (record[currency] ?? 0) - entry.amount
+NoCoverage src/features/payouts/stripe.ts:152:25 LogicalOperator: record[currency] ?? 0 => record[currency] && 0
+NoCoverage src/features/payouts/stripe.ts:159:29 BlockStatement: { return await stripe.transfers.retrieve(transferId, { expand: ["destination_... => {}
+NoCoverage src/features/payouts/stripe.ts:160:54 ObjectLiteral: { expand: ["destination_payment"], } => {}
+NoCoverage src/features/payouts/stripe.ts:161:13 ArrayDeclaration: ["destination_payment"] => []
+NoCoverage src/features/payouts/stripe.ts:161:14 StringLiteral: "destination_payment" => ""
+Survived src/features/payouts/stripe.ts:182:58 ObjectLiteral: { expand: ["payments.data.payment.payment_intent"], } => {}
+Survived src/features/payouts/stripe.ts:183:13 ArrayDeclaration: ["payments.data.payment.payment_intent"] => []
+Survived src/features/payouts/stripe.ts:183:14 StringLiteral: "payments.data.payment.payment_intent" => ""
+Survived src/features/payouts/stripe.ts:191:50 ObjectLiteral: { expand: ["balance_transaction", "payment_method_details"], } => {}
+Survived src/features/payouts/stripe.ts:192:13 ArrayDeclaration: ["balance_transaction", "payment_method_details"] => []
+Survived src/features/payouts/stripe.ts:192:14 StringLiteral: "balance_transaction" => ""
+Survived src/features/payouts/stripe.ts:192:37 StringLiteral: "payment_method_details" => ""
+Survived src/features/payouts/transfer-math.ts:12:7 LogicalOperator: campaignPlatformFeeAmount <= 0 || payoutLineItemAmounts.length === 0 => campaignPlatformFeeAmount <= 0 && payoutLineItemAmounts.length === 0
+Survived src/features/payouts/transfer-math.ts:12:7 ConditionalExpression: campaignPlatformFeeAmount <= 0 || payoutLineItemAmounts.length === 0 => false
+Survived src/features/payouts/transfer-math.ts:12:7 EqualityOperator: campaignPlatformFeeAmount <= 0 => campaignPlatformFeeAmount < 0
+Survived src/features/payouts/transfer-math.ts:12:7 ConditionalExpression: campaignPlatformFeeAmount <= 0 => false
+Survived src/features/payouts/transfer-math.ts:12:41 ConditionalExpression: payoutLineItemAmounts.length === 0 => false
+Survived src/features/payouts/transfer-math.ts:12:77 BlockStatement: { return payoutLineItemAmounts.map(() => 0); } => {}
+Survived src/features/payouts/transfer-math.ts:23:7 ConditionalExpression: drift !== 0 && shares.length > 0 => true
+Survived src/features/payouts/transfer-math.ts:23:7 LogicalOperator: drift !== 0 && shares.length > 0 => drift !== 0 || shares.length > 0
+Survived src/features/payouts/transfer-math.ts:23:7 ConditionalExpression: drift !== 0 => true
+Survived src/features/payouts/transfer-math.ts:23:22 ConditionalExpression: shares.length > 0 => true
+Survived src/features/payouts/transfer-math.ts:23:22 EqualityOperator: shares.length > 0 => shares.length >= 0
+Survived src/features/payouts/transfer-refusal.ts:19:5 ConditionalExpression: error.statusCode !== undefined => true
+Survived src/features/payouts/transfer-state.ts:11:5 ConditionalExpression: stripeTransferAmount != null => true
+Survived src/features/payouts/transfer-state.ts:13:5 ConditionalExpression: transferAmountReversed != null => true
+Survived src/features/payouts/unrecorded-transfers.ts:29:29 OptionalChaining: payout.lineItem?.creator => payout.lineItem.creator
+Survived src/features/payouts/unrecorded-transfers.ts:29:29 OptionalChaining: payout.lineItem?.creator?.stripeAccountId => payout.lineItem?.creator.stripeAccountId
+Survived src/features/payouts/unrecorded-transfers.ts:32:9 ObjectLiteral: { campaignId, payoutId: payout.id } => {}
+Survived src/features/payouts/unrecorded-transfers.ts:33:9 StringLiteral: "Cannot look up a Stripe Transfer for a payout whose creator has no Stripe ac... => ""
+Survived src/features/payouts/unrecorded-transfers.ts:51:9 ObjectLiteral: { campaignId, payoutId: payout.id, transferId: transfer.id } => {}
+Survived src/features/payouts/unrecorded-transfers.ts:52:9 StringLiteral: "Linked a Stripe Transfer from an earlier attempt that was never recorded" => ""
+Survived src/features/payouts/unrecorded-transfers.ts:57:9 ObjectLiteral: { error, campaignId, payoutId: payout.id } => {}
+Survived src/features/payouts/unrecorded-transfers.ts:58:9 StringLiteral: "Looking up an earlier Stripe Transfer failed" => ""
+Survived src/features/payouts/webhooks.ts:59:5 ObjectLiteral: { payoutId: payout.id, transferId: transfer.id, amount: transfer.amount, curr... => {}
+Survived src/features/payouts/webhooks.ts:65:5 StringLiteral: "Transfer updated" => ""
+Survived src/features/payouts/webhooks.ts:80:5 ObjectLiteral: { campaignIds } => {}
+Survived src/features/payouts/webhooks.ts:81:5 StringLiteral: "Balance available, reconciling campaigns waiting on funds" => ""
+Survived src/features/payouts/webhooks.ts:106:20 LogicalOperator: payout.transferAmountReversed ?? 0 => payout.transferAmountReversed && 0
+Survived src/features/payouts/webhooks.ts:117:5 ObjectLiteral: { payoutId: payout.id, transferId, amountReversed: current } => {}
+Survived src/features/payouts/webhooks.ts:118:5 StringLiteral: "Mirrored transfer reversal" => ""
+Survived src/features/self-billed-invoices/actions/admin-retry.ts:41:9 ObjectLiteral: { payoutId } => {}
+Survived src/features/self-billed-invoices/actions/admin-retry.ts:42:9 StringLiteral: "Retry: self-billed invoice issued successfully" => ""
+Survived src/features/self-billed-invoices/db.ts:29:11 StringLiteral: `Payout ${payoutId} already has a self-billed invoice` => ``
+Survived src/features/self-billed-invoices/db.ts:30:17 StringLiteral: "SelfBilledInvoiceExistsError" => ""
+Survived src/features/self-billed-invoices/db.ts:35:3 ConditionalExpression: typeof error === "object" && error !== null && (error as { code?: unknown }).... => true
+Survived src/features/self-billed-invoices/db.ts:35:3 LogicalOperator: typeof error === "object" && error !== null && (error as { code?: unknown }).... => typeof error === "object" && error !== null || (error as { code?: unknown; })...
+Survived src/features/self-billed-invoices/db.ts:35:3 LogicalOperator: typeof error === "object" && error !== null => typeof error === "object" || error !== null
+Survived src/features/self-billed-invoices/db.ts:35:3 ConditionalExpression: typeof error === "object" && error !== null => true
+Survived src/features/self-billed-invoices/db.ts:35:3 ConditionalExpression: typeof error === "object" => true
+Survived src/features/self-billed-invoices/db.ts:36:3 ConditionalExpression: error !== null => true
+Survived src/features/self-billed-invoices/db.ts:37:3 ConditionalExpression: (error as { code?: unknown }).code === "P2002" => true
+Survived src/features/self-billed-invoices/issue-for-payout.ts:89:7 ConditionalExpression: !payout => false
+NoCoverage src/features/self-billed-invoices/issue-for-payout.ts:89:16 BlockStatement: { throw new Error(`Payout ${payoutId} not found`); } => {}
+NoCoverage src/features/self-billed-invoices/issue-for-payout.ts:90:21 StringLiteral: `Payout ${payoutId} not found` => ``
+Survived src/features/self-billed-invoices/issue-for-payout.ts:117:7 ConditionalExpression: !payout => false
+NoCoverage src/features/self-billed-invoices/issue-for-payout.ts:117:16 BlockStatement: { throw new Error(`Payout ${payoutId} not found`); } => {}
+NoCoverage src/features/self-billed-invoices/issue-for-payout.ts:118:21 StringLiteral: `Payout ${payoutId} not found` => ``
+Survived src/features/self-billed-invoices/issue-for-payout.ts:125:19 OptionalChaining: payout.lineItem?.creator => payout.lineItem.creator
+Survived src/features/self-billed-invoices/issue-for-payout.ts:126:7 ConditionalExpression: !creator?.stripeAccountId => false
+Survived src/features/self-billed-invoices/issue-for-payout.ts:126:8 OptionalChaining: creator?.stripeAccountId => creator.stripeAccountId
+NoCoverage src/features/self-billed-invoices/issue-for-payout.ts:126:34 BlockStatement: { throw new Error(`Payout ${payoutId} creator has no stripeAccountId`); } => {}
+NoCoverage src/features/self-billed-invoices/issue-for-payout.ts:127:21 StringLiteral: `Payout ${payoutId} creator has no stripeAccountId` => ``
+Survived src/features/self-billed-invoices/issue-for-payout.ts:130:5 LogicalOperator: payout.creatorCurrencyAmount != null && payout.creatorCurrency => payout.creatorCurrencyAmount != null || payout.creatorCurrency
+Survived src/features/self-billed-invoices/issue-for-payout.ts:130:5 ConditionalExpression: payout.creatorCurrencyAmount != null => true
+Survived src/features/self-billed-invoices/issue-for-payout.ts:141:5 LogicalOperator: payout.vatTreatmentOverride && isVatTreatment(payout.vatTreatmentOverride) => payout.vatTreatmentOverride || isVatTreatment(payout.vatTreatmentOverride)
+Survived src/features/self-billed-invoices/issue-for-payout.ts:145:7 ConditionalExpression: !lineItem => false
+NoCoverage src/features/self-billed-invoices/issue-for-payout.ts:145:18 BlockStatement: { throw new Error(`Payout ${payoutId} has no line item`); } => {}
+NoCoverage src/features/self-billed-invoices/issue-for-payout.ts:146:21 StringLiteral: `Payout ${payoutId} has no line item` => ``
+Survived src/features/self-billed-invoices/issue-for-payout.ts:167:16 LogicalOperator: platform.address ?? null => platform.address && null
+Survived src/features/self-billed-invoices/issue-for-payout.ts:243:19 BlockStatement: { logger.error( { error, payoutId, transferId, stripeInvoiceId }, "Failed to ... => {}
+Survived src/features/self-billed-invoices/issue-for-payout.ts:245:7 ObjectLiteral: { error, payoutId, transferId, stripeInvoiceId } => {}
+Survived src/features/self-billed-invoices/issue-for-payout.ts:246:7 StringLiteral: "Failed to tag Stripe Transfer with self-billed invoice metadata" => ""
+Survived src/features/self-billed-invoices/issue.ts:123:20 MethodExpression: lineItem.currency.toLowerCase() => lineItem.currency.toUpperCase()
+Survived src/features/self-billed-invoices/issue.ts:165:26 LogicalOperator: invoice.status ?? "draft" => invoice.status && "draft"
+Survived src/features/self-billed-invoices/issue.ts:165:44 StringLiteral: "draft" => ""
+Survived src/features/self-billed-invoices/issue.ts:175:5 ObjectLiteral: { payoutId: payout.id, stripeInvoiceId: invoice.id, stripeAccountId, vatTreat... => {}
+Survived src/features/self-billed-invoices/issue.ts:181:5 StringLiteral: "Created self-billed creator invoice draft" => ""
+Survived src/features/self-billed-invoices/issue.ts:232:20 LogicalOperator: paid.total_taxes ?? finalized.total_taxes => paid.total_taxes && finalized.total_taxes
+Survived src/features/self-billed-invoices/issue.ts:237:5 ObjectLiteral: { payoutId: draft.payoutId, stripeInvoiceId: invoiceId, stripeAccountId, } => {}
+Survived src/features/self-billed-invoices/issue.ts:242:5 StringLiteral: "Issued self-billed creator invoice" => ""
+Survived src/features/self-billed-invoices/vat-treatment.ts:31:20 ArrayDeclaration: [] => ["Stryker was here"]
+Survived src/lib/fx.ts:16:21 StringLiteral: `Frankfurter request failed: ${res.status}` => ``
+Survived src/lib/fx.ts:60:16 ConditionalExpression: rate == null => true
+Survived src/lib/nl-vat-tax-rate.ts:20:46 OptionalChaining: rate.metadata?.role => rate.metadata.role
+Survived src/lib/stripe-v2-webhook.ts:44:18 StringLiteral: `${opts.secretEnvVar} is not set` => ``
+Survived src/lib/stripe-v2-webhook.ts:46:7 ObjectLiteral: { error: "Server misconfigured" } => {}
+Survived src/lib/stripe-v2-webhook.ts:46:16 StringLiteral: "Server misconfigured" => ""
+Survived src/lib/stripe-v2-webhook.ts:55:18 ObjectLiteral: { err } => {}
+Survived src/lib/stripe-v2-webhook.ts:55:27 StringLiteral: "Stripe v2 webhook signature verification failed" => ""
+Survived src/lib/stripe-v2-webhook.ts:60:5 ObjectLiteral: { type: notification.type, id: notification.id } => {}
+Survived src/lib/stripe-v2-webhook.ts:61:5 StringLiteral: "Stripe v2 webhook received" => ""
+Survived src/lib/stripe-v2-webhook.ts:67:7 ObjectLiteral: { type: notification.type, id: notification.id } => {}
+Survived src/lib/stripe-v2-webhook.ts:68:7 StringLiteral: "No handler for event type; acknowledging without processing" => ""
+Survived src/lib/stripe-v2-webhook.ts:76:18 ObjectLiteral: { err, type: notification.type } => {}
+Survived src/lib/stripe-v2-webhook.ts:76:52 StringLiteral: "V2 webhook handler error" => ""
+Survived src/lib/stripe-webhook.ts:38:18 StringLiteral: `${opts.secretEnvVar} is not set` => ``
+Survived src/lib/stripe-webhook.ts:40:7 ObjectLiteral: { error: "Server misconfigured" } => {}
+Survived src/lib/stripe-webhook.ts:40:16 StringLiteral: "Server misconfigured" => ""
+Survived src/lib/stripe-webhook.ts:49:18 ObjectLiteral: { err } => {}
+Survived src/lib/stripe-webhook.ts:49:27 StringLiteral: "Stripe webhook signature verification failed" => ""
+Survived src/lib/stripe-webhook.ts:54:5 ObjectLiteral: { type: event.type, id: event.id, account: event.account } => {}
+Survived src/lib/stripe-webhook.ts:55:5 StringLiteral: "Stripe webhook received" => ""
+Survived src/lib/stripe-webhook.ts:61:7 ObjectLiteral: { type: event.type, id: event.id, account: event.account } => {}
+Survived src/lib/stripe-webhook.ts:62:7 StringLiteral: "No handler for event type; acknowledging without processing" => ""
+Survived src/lib/stripe-webhook.ts:70:18 ObjectLiteral: { err, type: event.type } => {}
+Survived src/lib/stripe-webhook.ts:70:45 StringLiteral: "Webhook handler error" => ""
+Survived src/lib/stripe.ts:25:38 StringLiteral: "sk_live_" => ""
+Survived src/lib/stripe.ts:56:1 AssignmentOperator: globalForStripe.stripe ??= new Stripe(`${process.env.STRIPE_API_KEY}`, { apiV... => globalForStripe.stripe &&= new Stripe(`${process.env.STRIPE_API_KEY}`, { apiV...
+Survived src/lib/stripe.ts:56:72 ObjectLiteral: { apiVersion: STRIPE_API_VERSION, ...stripeBaseUrlOverrides(), } => {}

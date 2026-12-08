@@ -78,6 +78,28 @@ fc.assert(property, { seed: 1809259779, path: "41:0:1", endOnFailure: true });
 
 `path` jumps straight to the shrunk counterexample. Drop both once the bug is fixed. To pin one input for ever, add it as `examples: [[...]]` in the same options.
 
+## Mutation testing
+
+Stryker changes the source in small ways, one mutant at a time, and runs the Vitest tests that cover it. A mutant that no test fails on is a bug the suite would miss. It does not run the Playwright suite.
+
+```bash
+pnpm test:mutation                              # the default set in stryker.config.json
+pnpm test:mutation src/features/payouts         # one directory or file
+pnpm test:mutation --update-baseline            # the default set, and rewrite the baseline
+```
+
+Stryker edits the files in the checkout and restores them at the end, because its copy mode needs a TypeScript API that TypeScript 7 does not have. So the command runs only in a linked git worktree or in GitHub Actions. Do not edit source while it runs. After a killed run, restore the files from `.stryker-tmp/backup-*`.
+
+[`mutation.yaml`](../../.github/workflows/mutation.yaml) runs the default set weekly and by hand, and uploads `reports/mutation/` as an artifact. It never runs on pull requests or in the merge queue, and no check depends on its score.
+
+The score is the share of mutants a test detected. [`tests/mutation/baseline.json`](../../tests/mutation/baseline.json) holds it per module and per file, and each run prints the current score next to it. [`tests/mutation/survivors.txt`](../../tests/mutation/survivors.txt) lists the undetected mutants, and [`tests/mutation/invariants.md`](../../tests/mutation/invariants.md) the ones that touch a money invariant. Property tests draw random inputs, so a mutant on a boundary can flip between runs.
+
+To read a surviving mutant, open `reports/mutation/index.html` and find it in its file:
+
+- `Survived`: tests ran the code and still passed. Ask which behavior the change breaks, and assert that behavior.
+- `NoCoverage`: no test ran the code.
+- The change cannot alter any result (a log field, a redundant `?.`): leave it. Do not add a test that only pins the implementation.
+
 ## End-to-end tests (Playwright)
 
 **Config:** [`playwright.config.ts`](../../playwright.config.ts). `pnpm test:e2e` is the whole story: no local MongoDB, no Stripe account, no env file needed.

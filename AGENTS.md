@@ -9,6 +9,7 @@ The ops console for an influencer marketing agency: admins run campaigns, invoic
 - `pnpm typecheck`: runs `next typegen`, then `tsc`.
 - `pnpm lint`: Biome, then knip for unused files, exports and dependencies (config in `knip.json`). `pnpm format` writes Biome fixes.
 - `pnpm test`: Vitest. No database, Stripe or network needed.
+- `pnpm test:mutation [path]`: Stryker, in a linked worktree only. See `docs/engineering/testing.md` § Mutation testing.
 - `pnpm verify`: runs db:generate, then lint, typecheck and unit tests in parallel. Work is done when it passes.
 - `pnpm sandbox start`: this checkout's own copy of the app as a production build, with seeded data and fake Stripe (`--dev` for hot reload). `pnpm sandbox:shots` takes screenshots of any routes at desktop and phone size, in light and dark. Use the `sandbox` skill to look at a UI or flow change.
 - `pnpm build`
