@@ -14,7 +14,7 @@ export default function Loading() {
           { size: 32 },
           { size: 24 },
           { label: "Notification", twoLines: true },
-          { label: "Received" },
+          { label: "Received", hideOnMobile: true },
         ]}
         rows={3}
         filters={["w-24"]}

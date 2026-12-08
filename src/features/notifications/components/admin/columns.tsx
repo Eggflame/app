@@ -77,7 +77,7 @@ export const columns: ColumnDef<AdminNotificationItem>[] = [
       <DataTableColumnHeader column={column} label="Notification" />
     ),
     cell: ({ row }) => (
-      <div className="max-w-xl whitespace-normal">
+      <div className="max-w-xl whitespace-normal wrap-anywhere">
         <div className="text-xs text-muted-foreground">
           {TYPE_LABELS[row.original.type] ?? row.original.type}
         </div>
@@ -94,6 +94,9 @@ export const columns: ColumnDef<AdminNotificationItem>[] = [
             {row.original.body}
           </div>
         )}
+        <div className="mt-1 text-xs text-muted-foreground @min-[40rem]:hidden">
+          {formatDateTime(row.original.createdAt)}
+        </div>
       </div>
     ),
     meta: {
@@ -114,6 +117,6 @@ export const columns: ColumnDef<AdminNotificationItem>[] = [
         {formatDateTime(row.original.createdAt)}
       </span>
     ),
-    meta: { label: "Received" },
+    meta: { label: "Received", hideOnMobile: true },
   },
 ];
