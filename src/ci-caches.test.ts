@@ -8,8 +8,9 @@ const read = (file: string) => readFileSync(path.join(ROOT, file), "utf8");
 const CACHE_WRITERS = [
   /actions\/cache@/,
   /actions\/cache\/save@/,
-  /^\s*cache: (npm|pnpm|yarn)/m,
+  /^\s*cache: ["']?(npm|pnpm|yarn|true)\b/m,
   /package-manager-cache: true/,
+  /type=gha/,
 ];
 
 const jobsOf = (workflow: string) => {
@@ -17,6 +18,7 @@ const jobsOf = (workflow: string) => {
   const parts = body.split(/^ {4}([\w-]+):$/m).slice(1);
   const jobs: Record<string, string> = {};
   for (let i = 0; i < parts.length; i += 2) jobs[parts[i]] = parts[i + 1];
+  if (Object.keys(jobs).length === 0) throw new Error("no jobs found");
   return jobs;
 };
 
@@ -42,6 +44,18 @@ describe("CI caches", () => {
 
   it.each(actions)("%s never saves a cache", (file) => {
     for (const writer of CACHE_WRITERS) expect(read(file)).not.toMatch(writer);
+  });
+
+  it("saves caches only from main pushes and the weekly schedule", () => {
+    expect(jobsOf(read(".github/workflows/devserver.yaml")).cache).toMatch(
+      /^ {8}if: github\.event_name == 'schedule' \|\| \(github\.event_name == 'push' && needs\.changes\.outputs\.cache == 'true'\)$/m,
+    );
+  });
+
+  it("turns off the implicit setup-node cache", () => {
+    expect(read(".github/actions/setup-pnpm/action.yml")).toMatch(
+      /package-manager-cache: false/,
+    );
   });
 
   it("runs E2E on the bare runner, not in a container", () => {

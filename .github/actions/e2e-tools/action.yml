@@ -10,6 +10,10 @@ outputs:
         value: ${{ steps.keys.outputs.mongodb-path }}
     mongodb-key:
         value: ${{ steps.keys.outputs.mongodb-key }}
+    playwright-hit:
+        value: ${{ steps.playwright.outputs.cache-hit }}
+    mongodb-hit:
+        value: ${{ steps.mongodb.outputs.cache-hit }}
 
 runs:
     using: composite
@@ -28,11 +32,13 @@ runs:
                   echo "mongodb-path=$mongodb_path"
                   echo "mongodb-key=mongodb-$platform-$mongodb"
               } | tee -a "$GITHUB_OUTPUT"
-        - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        - id: playwright
+          uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
           with:
               path: ${{ steps.keys.outputs.playwright-path }}
               key: ${{ steps.keys.outputs.playwright-key }}
-        - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        - id: mongodb
+          uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
           with:
               path: ${{ steps.keys.outputs.mongodb-path }}
               key: ${{ steps.keys.outputs.mongodb-key }}

@@ -8,6 +8,9 @@ outputs:
     store-key:
         description: The cache key of the pnpm store for the current lockfiles.
         value: ${{ steps.store.outputs.key }}
+    store-hit:
+        description: Whether the store was restored from the exact key.
+        value: ${{ steps.restore.outputs.cache-hit }}
 
 runs:
     using: composite
@@ -16,6 +19,7 @@ runs:
         - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
           with:
               node-version-file: .node-version
+              package-manager-cache: false
         - id: store
           shell: bash
           env:
@@ -23,7 +27,8 @@ runs:
           run: |
               echo "path=$(pnpm store path --silent)" >> "$GITHUB_OUTPUT"
               echo "key=$KEY" >> "$GITHUB_OUTPUT"
-        - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        - id: restore
+          uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
           with:
               path: ${{ steps.store.outputs.path }}
               key: ${{ steps.store.outputs.key }}

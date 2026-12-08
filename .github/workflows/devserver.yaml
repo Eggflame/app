@@ -117,7 +117,10 @@ jobs:
                   sparse-checkout: pnpm-lock.yaml
                   sparse-checkout-cone-mode: false
             - id: playwright
-              run: echo "version=$(grep -oE -m1 "^  '@playwright/test@[0-9.]+'" pnpm-lock.yaml | grep -oE '[0-9]+\.[0-9]+\.[0-9]+')" | tee -a "$GITHUB_OUTPUT"
+              run: |
+                  version=$(grep -oE -m1 "^  '@playwright/test@[^'(]+'" pnpm-lock.yaml | cut -d@ -f3 | tr -d "'")
+                  test -n "$version"
+                  echo "version=$version" | tee -a "$GITHUB_OUTPUT"
             - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
               with:
                   pattern: blob-report-*
@@ -201,6 +204,9 @@ jobs:
         if: github.event_name == 'schedule' || (github.event_name == 'push' && needs.changes.outputs.cache == 'true')
         runs-on: ubuntu-latest
         timeout-minutes: 15
+        concurrency:
+            group: ${{ github.workflow }}-cache-${{ github.ref }}
+            cancel-in-progress: false
         permissions:
             contents: read
             actions: write
@@ -213,15 +219,20 @@ jobs:
               working-directory: services/redirect
             - id: tools
               uses: ./.github/actions/e2e-tools
-            - uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+            - if: steps.pnpm.outputs.store-hit != 'true'
+              run: pnpm store prune
+            - if: steps.pnpm.outputs.store-hit != 'true'
+              uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
               with:
                   path: ${{ steps.pnpm.outputs.store-path }}
                   key: ${{ steps.pnpm.outputs.store-key }}
-            - uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+            - if: steps.tools.outputs.playwright-hit != 'true'
+              uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
               with:
                   path: ${{ steps.tools.outputs.playwright-path }}
                   key: ${{ steps.tools.outputs.playwright-key }}
-            - uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+            - if: steps.tools.outputs.mongodb-hit != 'true'
+              uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
               with:
                   path: ${{ steps.tools.outputs.mongodb-path }}
                   key: ${{ steps.tools.outputs.mongodb-key }}
@@ -230,11 +241,14 @@ jobs:
                   GH_TOKEN: ${{ github.token }}
                   KEEP: ${{ steps.pnpm.outputs.store-key }} ${{ steps.tools.outputs.playwright-key }} ${{ steps.tools.outputs.mongodb-key }}
               run: |
-                  gh cache list --ref "$GITHUB_REF" --limit 100 --json id,key \
-                      --jq '.[] | select(.key | test("^(pnpm-store|playwright-chromium|mongodb)-(Linux|macOS|Windows)-")) | "\(.id) \(.key)"' |
-                      while read -r id key; do
-                          [[ " $KEEP " == *" $key "* ]] || gh cache delete "$id"
-                      done
+                  caches=$(gh cache list --ref "$GITHUB_REF" --limit 100 --json id,key \
+                      --jq '.[] | select(.key | test("^(pnpm-store|playwright-chromium|mongodb)-(Linux|macOS|Windows)-")) | "\(.id) \(.key)"')
+                  for key in $KEEP; do
+                      grep -q " $key$" <<< "$caches" || { echo "::warning::$key was not saved, so no cache is deleted"; exit 0; }
+                  done
+                  while read -r id key; do
+                      [[ " $KEEP " == *" $key "* ]] || gh cache delete "$id"
+                  done <<< "$caches"
 
     codeql:
         needs: changes
