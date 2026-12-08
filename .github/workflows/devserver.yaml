@@ -84,6 +84,7 @@ jobs:
             - uses: ./.github/actions/next-cache
             - name: Pull the base image while the app builds
               run: docker pull --quiet "$(sed -n 's/^ARG NODE_IMAGE=//p' Dockerfile)" > /dev/null 2>&1 &
+            - run: echo NEXT_PUBLIC_APP_URL=https://baked.example.com > .env.production
             - run: scripts/build-standalone.sh
             - run: docker build --provenance=false --sbom=false -t eggflame-app .
             - name: Pack the image that the tests run and a merge deploys
@@ -387,3 +388,38 @@ jobs:
             - uses: github/codeql-action/analyze@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
               with:
                   category: /language:${{ matrix.language }}
+
+    temp-promote-proof:
+        if: github.event_name == 'pull_request'
+        runs-on: ubuntu-latest
+        timeout-minutes: 10
+        permissions:
+            contents: read
+            actions: read
+        services:
+            registry:
+                image: registry:2
+                ports: ["5000:5000"]
+        steps:
+            - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+              with:
+                  persist-credentials: false
+            - id: find
+              env:
+                  GH_TOKEN: ${{ github.token }}
+              run: |
+                  tree=f8f63706632c242ab4b03a05eaa3c3318c0d9620
+                  run_id=$(.github/scripts/find-pr-image.sh "$tree" 501defab61ebc2de75691069c546188b5884cd79)
+                  echo "Found run $run_id"
+                  { echo "run_id=$run_id"; echo "artifact=app-image-$tree"; } >> "$GITHUB_OUTPUT"
+            - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+              with:
+                  name: ${{ steps.find.outputs.artifact }}
+                  run-id: ${{ steps.find.outputs.run_id }}
+                  github-token: ${{ github.token }}
+            - run: |
+                  digest=$(skopeo inspect --format '{{.Digest}}' oci-archive:app-image.tar)
+                  skopeo copy --quiet --preserve-digests --dest-tls-verify=false oci-archive:app-image.tar docker://localhost:5000/devserver:test
+                  pushed=$(skopeo inspect --tls-verify=false --format '{{.Digest}}' docker://localhost:5000/devserver:test)
+                  echo "archive $digest, registry $pushed"
+                  [[ $pushed == "$digest" ]]
