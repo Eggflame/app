@@ -30,6 +30,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { adminVoidInvoiceAction } from "@/features/invoices/actions";
 import { invoiceActionAvailability } from "@/features/invoices/display";
+import { whenSucceeded } from "@/lib/when-succeeded";
 
 interface InvoiceDetailActionsProps {
   invoiceId: string;
@@ -47,14 +48,7 @@ export function InvoiceDetailActions({
   const [confirmVoid, setConfirmVoid] = useState(false);
 
   const voidInv = useAction(adminVoidInvoiceAction, {
-    onSuccess: ({ data }) => {
-      toast.success(
-        data?.reverted
-          ? "Invoice voided, campaign back in draft"
-          : "Invoice voided",
-      );
-      setConfirmVoid(false);
-    },
+    onSuccess: () => setConfirmVoid(false),
     onError: ({ error }) =>
       toast.error(error.serverError ?? "Failed to void invoice"),
   });
@@ -132,7 +126,13 @@ export function InvoiceDetailActions({
               disabled={voidInv.isPending}
               onClick={(e) => {
                 e.preventDefault();
-                voidInv.execute({ invoiceId });
+                whenSucceeded(voidInv.executeAsync({ invoiceId }), (data) =>
+                  toast.success(
+                    data?.reverted
+                      ? "Invoice voided, campaign back in draft"
+                      : "Invoice voided",
+                  ),
+                );
               }}
             >
               {voidInv.isPending && (

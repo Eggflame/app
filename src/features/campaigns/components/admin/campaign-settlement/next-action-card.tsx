@@ -36,6 +36,7 @@ import {
 } from "@/features/payouts/eligibility";
 import { RetrySelfBilledInvoiceButton } from "@/features/self-billed-invoices/components/admin/retry-button";
 import { formatCurrency, formatDate } from "@/lib/format";
+import { whenSucceeded } from "@/lib/when-succeeded";
 import { deriveNextAction } from "./derive-next-action";
 import { RailCard, type Tone, ToneEyebrow } from "./rail-card";
 import { isRowPayoutReleased } from "./row-status";
@@ -489,7 +490,6 @@ function PreviousInvoicesList({
 
 function RetryInvoiceCreationButton({ campaignId }: { campaignId: string }) {
   const retryInvoice = useAction(adminRetryCampaignInvoiceAction, {
-    onSuccess: () => toast.success("Invoice created on Stripe"),
     onError: ({ error }) =>
       toast.error(error.serverError ?? "Failed to create invoice"),
   });
@@ -500,7 +500,11 @@ function RetryInvoiceCreationButton({ campaignId }: { campaignId: string }) {
       title="Retry invoice creation?"
       description="This re-runs the Stripe invoice creation that activation attempted. If a draft invoice already exists on Stripe it will be reused, not duplicated."
       confirmLabel="Retry invoice creation"
-      onConfirm={() => retryInvoice.execute({ campaignId })}
+      onConfirm={() =>
+        whenSucceeded(retryInvoice.executeAsync({ campaignId }), () =>
+          toast.success("Invoice created on Stripe"),
+        )
+      }
       isPending={pending}
       trigger={
         <Button variant="outline">
@@ -528,10 +532,9 @@ function IssueReplacementInvoiceButton({
   const pending = issue.isPending;
 
   const issueReplacement = async () => {
-    const result = await issue.executeAsync({ campaignId });
-    if (!result?.serverError && !result?.validationErrors) {
-      toast.success("Replacement invoice sent");
-    }
+    await whenSucceeded(issue.executeAsync({ campaignId }), () =>
+      toast.success("Replacement invoice sent"),
+    );
   };
 
   return (

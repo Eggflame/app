@@ -13,6 +13,7 @@ import { Button } from "@/components/ui/button";
 import { Field, FieldGroup, FieldLabel, FieldSet } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { setPasswordAction } from "@/features/auth/actions";
+import { whenSucceeded } from "@/lib/when-succeeded";
 
 const PASSWORD_CHECKS = [
   { label: "At least 8 characters", test: (v: string) => v.length >= 8 },
@@ -66,7 +67,6 @@ export function CreatePasswordForm({
 
   const { executeAsync, isPending } = useAction(setPasswordAction, {
     onSuccess: () => {
-      toast.success("Password set successfully");
       router.push(homePath);
     },
     onError: ({ error }) => {
@@ -87,7 +87,9 @@ export function CreatePasswordForm({
   const confirmPasswordValue = form.watch("confirmPassword");
 
   async function onSubmit(values: CreatePasswordValues) {
-    await executeAsync(values);
+    await whenSucceeded(executeAsync(values), () =>
+      toast.success("Password set successfully"),
+    );
   }
 
   return (

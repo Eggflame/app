@@ -34,6 +34,7 @@ import { ReleaseAnywayDialog } from "@/features/payouts/components/admin/release
 import { adminRetrySelfBilledInvoiceAction } from "@/features/self-billed-invoices/actions";
 import type { ColumnDef } from "@/lib/table-features";
 import { cn } from "@/lib/utils";
+import { whenSucceeded } from "@/lib/when-succeeded";
 import { statusPhrase, statusToneClass } from "./row-status";
 import { type SelectionGate, selectColumn } from "./settlement-table";
 import type { SettlementRow } from "./types";
@@ -213,12 +214,10 @@ function PayoutRowMenu({
   const [releasingAnyway, setReleasingAnyway] = useState(false);
 
   const release = useAction(adminReleaseSinglePayoutAction, {
-    onSuccess: () => toast.success(`Released payout to ${row.creatorName}`),
     onError: ({ error }) =>
       toast.error(error.serverError ?? "Failed to release payout"),
   });
   const retry = useAction(adminRetrySelfBilledInvoiceAction, {
-    onSuccess: () => toast.success("Self-billed invoice issued"),
     onError: ({ error }) =>
       toast.error(error.serverError ?? "Failed to retry self-billed invoice"),
   });
@@ -263,7 +262,11 @@ function PayoutRowMenu({
           )}
           {showRetry && payout && (
             <DropdownMenuItem
-              onSelect={() => retry.execute({ payoutId: payout.id })}
+              onSelect={() =>
+                whenSucceeded(retry.executeAsync({ payoutId: payout.id }), () =>
+                  toast.success("Self-billed invoice issued"),
+                )
+              }
             >
               <RetryIcon />
               Retry self-billed invoice
@@ -305,7 +308,9 @@ function PayoutRowMenu({
           description={`This transfers ${amountLabel} to ${row.creatorName} via Stripe. This action cannot be undone.`}
           confirmLabel="Release now"
           onConfirm={() => {
-            release.execute({ payoutId: payout.id });
+            whenSucceeded(release.executeAsync({ payoutId: payout.id }), () =>
+              toast.success(`Released payout to ${row.creatorName}`),
+            );
             setConfirming(false);
           }}
           isPending={release.isPending}

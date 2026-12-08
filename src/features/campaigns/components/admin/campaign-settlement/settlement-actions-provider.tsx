@@ -16,6 +16,7 @@ import {
   adminBulkApproveDeliverablesAction,
 } from "@/features/deliverables/actions";
 import { adminBulkReleasePayoutsAction } from "@/features/payouts/actions";
+import { whenSucceeded } from "@/lib/when-succeeded";
 import {
   approveDeliverablesConfirm,
   approveDeliverableToasts,
@@ -68,20 +69,12 @@ export function SettlementActionsProvider({
   const bulkApprove = useOptimisticAction(adminBulkApproveDeliverablesAction, {
     currentState: { approvingIds: [] as string[] },
     updateFn: (_state, input) => ({ approvingIds: input.deliverableIds }),
-    ...approveDeliverableToasts,
+    onError: approveDeliverableToasts.onError,
   });
-  const bulkRelease = useAction(
-    adminBulkReleasePayoutsAction,
-    releasePayoutToasts,
-  );
+  const bulkRelease = useAction(adminBulkReleasePayoutsAction, {
+    onError: releasePayoutToasts.onError,
+  });
   const approve = useAction(adminApproveDeliverableAction, {
-    onSuccess: ({ data, input }) =>
-      approvedToast({
-        deliverableId: input.deliverableId,
-        creatorName: creatorNames.current.get(input.deliverableId) ?? "",
-        approvedAt: data.approvedAt,
-        transferFired: data.transferFired,
-      }),
     onError: ({ error }) =>
       toast.error(error.serverError ?? "Failed to approve deliverable"),
   });
@@ -102,13 +95,24 @@ export function SettlementActionsProvider({
           requestConfirm(
             approveDeliverablesConfirm(deliverableIds.length, autoRelease),
             () => {
-              bulkApprove.execute({ deliverableIds });
+              whenSucceeded(
+                bulkApprove.executeAsync({ deliverableIds }),
+                approveDeliverableToasts.report,
+              );
               onConfirmed?.();
             },
           ),
         approveOne: ({ deliverableId, creatorName }) => {
           creatorNames.current.set(deliverableId, creatorName);
-          approve.execute({ deliverableId });
+          whenSucceeded(approve.executeAsync({ deliverableId }), (data) => {
+            if (!data) return;
+            approvedToast({
+              deliverableId,
+              creatorName: creatorNames.current.get(deliverableId) ?? "",
+              approvedAt: data.approvedAt,
+              transferFired: data.transferFired,
+            });
+          });
         },
         approvePending: bulkApprove.isPending,
         approvingIds,
@@ -116,7 +120,10 @@ export function SettlementActionsProvider({
           requestConfirm(
             releasePayoutsConfirm(payoutIds.length, sumLabel, creatorNames),
             () => {
-              bulkRelease.execute({ payoutIds });
+              whenSucceeded(
+                bulkRelease.executeAsync({ payoutIds }),
+                releasePayoutToasts.report,
+              );
               onConfirmed?.();
             },
           ),

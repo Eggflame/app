@@ -19,6 +19,7 @@ import {
 } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
 import { adminDeleteOrganizationAction } from "@/features/admins/actions";
+import { whenSucceeded } from "@/lib/when-succeeded";
 
 interface DeleteOrganizationSectionProps {
   organizationId: string;
@@ -47,11 +48,7 @@ export function DeleteOrganizationSection({
   const router = useRouter();
   const typeLabel = type === "brand" ? "Brand" : "Creator";
 
-  const { execute, isPending } = useAction(adminDeleteOrganizationAction, {
-    onSuccess: ({ data }) => {
-      toast.success(`${typeLabel} deleted`);
-      router.push(data?.type === "brand" ? "/admin/brands" : "/admin/creators");
-    },
+  const { executeAsync, isPending } = useAction(adminDeleteOrganizationAction, {
     onError: ({ error }) =>
       toast.error(error.serverError ?? `Failed to delete ${type}`),
   });
@@ -109,7 +106,19 @@ export function DeleteOrganizationSection({
                 <AlertDialogCancel>Cancel</AlertDialogCancel>
                 <AlertDialogAction
                   variant="destructive"
-                  onClick={() => execute({ id: organizationId })}
+                  onClick={() =>
+                    whenSucceeded(
+                      executeAsync({ id: organizationId }),
+                      (data) => {
+                        toast.success(`${typeLabel} deleted`);
+                        router.push(
+                          data?.type === "brand"
+                            ? "/admin/brands"
+                            : "/admin/creators",
+                        );
+                      },
+                    )
+                  }
                 >
                   Delete {type}
                 </AlertDialogAction>

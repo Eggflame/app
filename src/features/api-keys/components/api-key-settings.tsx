@@ -24,6 +24,7 @@ import {
   type CreateApiKeyInput,
   createApiKeySchema,
 } from "@/features/api-keys/schema";
+import { whenSucceeded } from "@/lib/when-succeeded";
 
 interface ApiKeySettingsProps {
   keys: ApiKeyRow[];
@@ -34,9 +35,6 @@ export function ApiKeySettings({ keys, locale }: ApiKeySettingsProps) {
   const [createdKey, setCreatedKey] = useState<string | null>(null);
 
   const revoke = useAction(revokeApiKeyAction, {
-    onSuccess: () => {
-      toast.success("API key revoked");
-    },
     onError: ({ error }) => {
       toast.error(error.serverError ?? "Could not revoke the key");
     },
@@ -53,7 +51,11 @@ export function ApiKeySettings({ keys, locale }: ApiKeySettingsProps) {
         keys={keys}
         locale={locale}
         revokingId={revoke.isPending ? (revoke.input?.keyId ?? null) : null}
-        onRevoke={(keyId) => revoke.execute({ keyId })}
+        onRevoke={(keyId) =>
+          whenSucceeded(revoke.executeAsync({ keyId }), () =>
+            toast.success("API key revoked"),
+          )
+        }
       />
     </div>
   );

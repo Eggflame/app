@@ -124,7 +124,7 @@ test.describe("admin detail and settings pages between breakpoints", () => {
           [`${campaign}?tab=payouts`, true, false],
           [`${campaign}/deliverables/${deliverable.id}`, true, true],
           [`/admin/brands/${scenario.brand.organizationId}`, false, true],
-          [`/admin/creators/${creator.organizationId}`, false, false],
+          [`/admin/creators/${creator.organizationId}`, false, true],
           [
             `/admin/brands/${scenario.brand.organizationId}?tab=campaigns`,
             false,

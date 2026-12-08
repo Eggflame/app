@@ -22,6 +22,7 @@ import {
   type PlatformSettingsInput,
   platformSettingsSchema,
 } from "@/features/platform/schema";
+import { whenSucceeded } from "@/lib/when-succeeded";
 
 interface PlatformSettingsFormProps {
   platform: {
@@ -62,7 +63,6 @@ export function PlatformSettingsForm({ platform }: PlatformSettingsFormProps) {
   const { executeAsync, status } = useAction(adminSavePlatformSettingsAction, {
     onSuccess: () => {
       form.reset(form.getValues());
-      toast.success("Platform settings saved");
     },
     onError: ({ error }) => {
       toast.error(error.serverError ?? "Failed to save platform settings");
@@ -75,7 +75,9 @@ export function PlatformSettingsForm({ platform }: PlatformSettingsFormProps) {
 
   async function onSubmit(values: PlatformSettingsInput) {
     if (!isDirty) return;
-    await executeAsync(values);
+    await whenSucceeded(executeAsync(values), () =>
+      toast.success("Platform settings saved"),
+    );
   }
 
   return (
