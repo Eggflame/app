@@ -363,3 +363,38 @@ jobs:
             - uses: github/codeql-action/analyze@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
               with:
                   category: /language:${{ matrix.language }}
+
+    temp-promote-proof:
+        if: github.event_name == 'pull_request'
+        runs-on: ubuntu-latest
+        timeout-minutes: 10
+        permissions:
+            contents: read
+            actions: read
+        services:
+            registry:
+                image: registry:2
+                ports: ["5000:5000"]
+        steps:
+            - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+              with:
+                  persist-credentials: false
+            - id: find
+              env:
+                  GH_TOKEN: ${{ github.token }}
+              run: |
+                  tree=4dbb932848a70b0751ffe7ee872850fce28a0522
+                  run_id=$(.github/scripts/find-pr-image.sh "$tree")
+                  echo "Found run $run_id"
+                  { echo "run_id=$run_id"; echo "artifact=app-image-$tree"; } >> "$GITHUB_OUTPUT"
+            - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+              with:
+                  name: ${{ steps.find.outputs.artifact }}
+                  run-id: ${{ steps.find.outputs.run_id }}
+                  github-token: ${{ github.token }}
+            - run: |
+                  digest=$(skopeo inspect --format '{{.Digest}}' oci-archive:app-image.tar)
+                  skopeo copy --quiet --preserve-digests --dest-tls-verify=false oci-archive:app-image.tar docker://localhost:5000/devserver:test
+                  pushed=$(skopeo inspect --tls-verify=false --format '{{.Digest}}' docker://localhost:5000/devserver:test)
+                  echo "archive $digest, registry $pushed"
+                  [[ $pushed == "$digest" ]]
