@@ -84,6 +84,7 @@ export async function tagTransferWithSelfBilledInvoice({
   stripeInvoiceId: string;
   stripeAccountId: string;
 }): Promise<void> {
+  // biome-ignore lint/plugin: existing case, see #884
   await stripe.transfers.update(transferId, {
     metadata: {
       self_billed_invoice_id: stripeInvoiceId,
@@ -101,6 +102,7 @@ export async function tagTransferWithPayout({
   campaignId: string;
   payoutId: string;
 }): Promise<void> {
+  // biome-ignore lint/plugin: existing case, see #884
   await stripe.transfers.update(transferId, {
     metadata: { campaign_id: campaignId, payout_id: payoutId },
   });

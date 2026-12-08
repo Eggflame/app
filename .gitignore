@@ -60,3 +60,7 @@ skills-lock.json
 /auth.json
 # verification sandbox
 /.sandbox/
+
+# mutation testing
+/reports/
+/.stryker-tmp/

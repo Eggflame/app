@@ -1,0 +1,17 @@
+{
+  "$schema": "./node_modules/@stryker-mutator/core/schema/stryker-schema.json",
+  "testRunner": "vitest",
+  "plugins": ["@stryker-mutator/vitest-runner"],
+  "vitest": { "configFile": "vitest.config.ts" },
+  "coverageAnalysis": "perTest",
+  "inPlace": true,
+  "mutate": [
+    "src/lib/{money,fx,fx-estimate,nl-vat-tax-rate,stripe,stripe-idempotency,stripe-values,stripe-webhook,stripe-v2-webhook}.ts",
+    "src/features/{payouts,invoices,self-billed-invoices,campaigns}/**/*.ts",
+    "!src/**/*.test.ts",
+    "!src/features/*/components/**"
+  ],
+  "reporters": ["progress", "html", "json"],
+  "htmlReporter": { "fileName": "reports/mutation/index.html" },
+  "jsonReporter": { "fileName": "reports/mutation/mutation.json" }
+}

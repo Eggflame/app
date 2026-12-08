@@ -85,6 +85,7 @@ export function OnboardingWizard({
         <motion.div
           className="h-full bg-primary"
           initial={false}
+          // biome-ignore lint/plugin: progress width in percent, not money
           animate={{ width: `${(step / TOTAL_STEPS) * 100}%` }}
           transition={transition}
         />

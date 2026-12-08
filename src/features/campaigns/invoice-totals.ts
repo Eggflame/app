@@ -11,6 +11,7 @@ export const NL_VAT_INCLUSIVE_LABEL = `incl. ${NL_VAT_RATE_PERCENT}% VAT`;
 
 export function vatCents(netCents: number, treatment: VatTreatment): number {
   if (treatment !== "nl_vat") return 0;
+  // biome-ignore lint/plugin: VAT percentage of a cents amount, not a unit conversion
   return Math.round((netCents * NL_VAT_RATE_PERCENT) / 100);
 }
 

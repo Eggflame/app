@@ -41,29 +41,20 @@ production ran it.
 
 ## Until checked
 
-Each group goes when its issue turns it into a check. Apply #876 to #879
+Each group goes when its issue turns it into a check. Apply #876 to #878
 in both passes, and #880 in a full pass over the whole repo.
 
 ### #876 Money
 
-- Every Stripe write carries a key from `stripeIdempotencyKey`, and the test asserts the exact key.
+- A test asserts the exact idempotency key of each new Stripe write.
 
 ### #877 Access
 
-- Each page is behind `requireAdmin`, `requireBrand` or `requireCreator` (`src/lib/auth-helpers.ts`).
-- Every brand or creator query takes the organization or creator from the session, never from the input.
-- No secret is in a `NEXT_PUBLIC_` variable.
+- A brand or creator query by a record id from the input also filters on the session's organization or creator.
 
 ### #878 Structure and queries
 
 - No `db.ts` function is called once per item in a loop or a map. The lint rule sees only direct `db.` and `tx.` calls.
-
-### #879 UI tokens and wording
-
-- Colours are theme tokens (`src/app/globals.css`, `DESIGN.md`; emails use `src/emails/tokens.ts`), never a hex, `oklch()` or a palette class.
-- An arbitrary value (`text-[13px]`, `p-[20px]`) needs a reason.
-- Words are the terms in `docs/GLOSSARY.md`, never its banned synonyms.
-- A page that loads shows a `Skeleton` in the shape of what comes (`loading.tsx`).
 
 ### #880 Upkeep
 

@@ -194,6 +194,7 @@ function toBalanceRow(
 ): BalanceRow {
   const segment = (cents: number): BalanceSegment => ({
     amountLabel: formatCurrency(cents, segments.currency),
+    // biome-ignore lint/plugin: existing case, see #884
     amount: cents / 100,
   });
 

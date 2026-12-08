@@ -26,6 +26,7 @@ export async function updateBuyerCustomerEmail({
   customerId: string;
   email: string;
 }): Promise<void> {
+  // biome-ignore lint/plugin: existing case, see #884
   await stripe.customers.update(
     customerId,
     { email },
@@ -88,6 +89,7 @@ export const createStripeAccount = async ({
   organizationId: string;
   organizationName: string;
 }) => {
+  // biome-ignore lint/plugin: existing case, see #884
   return stripe.v2.core.accounts.create(
     buildCreatorAccountCreateParams({
       country,
@@ -124,6 +126,7 @@ export const createStripeAccountOnboardingLink = async ({
   returnUrl: string;
   refreshUrl: string;
 }) => {
+  // biome-ignore lint/plugin: existing case, see #884
   return stripe.v2.core.accountLinks.create({
     account: stripeAccountId,
     use_case: {

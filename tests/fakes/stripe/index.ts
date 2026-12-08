@@ -29,6 +29,8 @@ export { type BalanceAmount, setBalance, setBalancePending } from "./payments";
 export type { StripeStore } from "./store";
 export { seedTransfer, type TransferSeed } from "./transfers";
 
+export const FAKE_STRIPE_API_VERSION = "2026-11-18.endive";
+
 /**
  * The Stripe fake: its route table, its authentication rule, its error shape
  * and the store behind them. Seeding and the other state changes tests drive

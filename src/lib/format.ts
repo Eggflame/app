@@ -90,9 +90,11 @@ export function formatCurrency(
         currency: code,
       });
     } catch {
+      // biome-ignore lint/plugin: existing case, see #884
       return `${getCurrencySymbol(code)} ${(amountCents / 100).toFixed(2)}`;
     }
     currencyFormatterCache.set(cacheKey, formatter);
   }
+  // biome-ignore lint/plugin: existing case, see #884
   return formatter.format(amountCents / 100);
 }

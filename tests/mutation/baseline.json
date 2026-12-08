@@ -1,0 +1,474 @@
+{
+  "modules": {
+    "src/features/campaigns": {
+      "score": 78.41,
+      "detected": 1576,
+      "survived": 265,
+      "noCoverage": 169
+    },
+    "src/features/invoices": {
+      "score": 84.44,
+      "detected": 521,
+      "survived": 59,
+      "noCoverage": 37
+    },
+    "src/features/payouts": {
+      "score": 74.81,
+      "detected": 1357,
+      "survived": 292,
+      "noCoverage": 165
+    },
+    "src/features/self-billed-invoices": {
+      "score": 85.66,
+      "detected": 245,
+      "survived": 33,
+      "noCoverage": 8
+    },
+    "src/lib": {
+      "score": 87.56,
+      "detected": 197,
+      "survived": 28,
+      "noCoverage": 0
+    }
+  },
+  "files": {
+    "src/features/campaigns/actions/admin-campaign.ts": {
+      "score": 87.87,
+      "detected": 297,
+      "survived": 26,
+      "noCoverage": 15
+    },
+    "src/features/campaigns/actions/admin-duplicate-campaign.ts": {
+      "score": 88.37,
+      "detected": 38,
+      "survived": 3,
+      "noCoverage": 2
+    },
+    "src/features/campaigns/actions/admin-set-campaign-archived.ts": {
+      "score": 100,
+      "detected": 20,
+      "survived": 0,
+      "noCoverage": 0
+    },
+    "src/features/campaigns/actions/get-fx-rates.ts": {
+      "score": 100,
+      "detected": 6,
+      "survived": 0,
+      "noCoverage": 0
+    },
+    "src/features/campaigns/activate.ts": {
+      "score": 83.87,
+      "detected": 156,
+      "survived": 19,
+      "noCoverage": 11
+    },
+    "src/features/campaigns/cancel.ts": {
+      "score": 91.59,
+      "detected": 98,
+      "survived": 9,
+      "noCoverage": 0
+    },
+    "src/features/campaigns/db.ts": {
+      "score": 60.49,
+      "detected": 346,
+      "survived": 116,
+      "noCoverage": 110
+    },
+    "src/features/campaigns/display-status.ts": {
+      "score": 100,
+      "detected": 2,
+      "survived": 0,
+      "noCoverage": 0
+    },
+    "src/features/campaigns/draft-invoice.ts": {
+      "score": 98.15,
+      "detected": 53,
+      "survived": 1,
+      "noCoverage": 0
+    },
+    "src/features/campaigns/invoice-totals.ts": {
+      "score": 97.06,
+      "detected": 33,
+      "survived": 1,
+      "noCoverage": 0
+    },
+    "src/features/campaigns/lock.ts": {
+      "score": 100,
+      "detected": 17,
+      "survived": 0,
+      "noCoverage": 0
+    },
+    "src/features/campaigns/platform-fee.ts": {
+      "score": 90.79,
+      "detected": 69,
+      "survived": 7,
+      "noCoverage": 0
+    },
+    "src/features/campaigns/reconcile.ts": {
+      "score": 67.21,
+      "detected": 41,
+      "survived": 19,
+      "noCoverage": 1
+    },
+    "src/features/campaigns/replacement-gate.ts": {
+      "score": 89.19,
+      "detected": 33,
+      "survived": 4,
+      "noCoverage": 0
+    },
+    "src/features/campaigns/replacement-invoice.ts": {
+      "score": 86.54,
+      "detected": 45,
+      "survived": 3,
+      "noCoverage": 4
+    },
+    "src/features/campaigns/schema.ts": {
+      "score": 84.11,
+      "detected": 90,
+      "survived": 16,
+      "noCoverage": 1
+    },
+    "src/features/campaigns/status.ts": {
+      "score": 95.45,
+      "detected": 42,
+      "survived": 2,
+      "noCoverage": 0
+    },
+    "src/features/campaigns/stripe-customer-gate.ts": {
+      "score": 50,
+      "detected": 1,
+      "survived": 1,
+      "noCoverage": 0
+    },
+    "src/features/campaigns/table-creators.ts": {
+      "score": 43.48,
+      "detected": 10,
+      "survived": 13,
+      "noCoverage": 0
+    },
+    "src/features/campaigns/use-campaign-fx-rates.ts": {
+      "score": 0,
+      "detected": 0,
+      "survived": 0,
+      "noCoverage": 25
+    },
+    "src/features/campaigns/void-revert.ts": {
+      "score": 93.18,
+      "detected": 82,
+      "survived": 6,
+      "noCoverage": 0
+    },
+    "src/features/campaigns/waiting-on.ts": {
+      "score": 83.62,
+      "detected": 97,
+      "survived": 19,
+      "noCoverage": 0
+    },
+    "src/features/invoices/actions/admin-issue-replacement-invoice.ts": {
+      "score": 100,
+      "detected": 9,
+      "survived": 0,
+      "noCoverage": 0
+    },
+    "src/features/invoices/actions/admin-retry-campaign-invoice.ts": {
+      "score": 100,
+      "detected": 30,
+      "survived": 0,
+      "noCoverage": 0
+    },
+    "src/features/invoices/actions/admin-void-invoice.ts": {
+      "score": 92.45,
+      "detected": 49,
+      "survived": 3,
+      "noCoverage": 1
+    },
+    "src/features/invoices/adjustments.ts": {
+      "score": 86.67,
+      "detected": 65,
+      "survived": 10,
+      "noCoverage": 0
+    },
+    "src/features/invoices/db.ts": {
+      "score": 56.41,
+      "detected": 66,
+      "survived": 20,
+      "noCoverage": 31
+    },
+    "src/features/invoices/display.ts": {
+      "score": 87.29,
+      "detected": 103,
+      "survived": 11,
+      "noCoverage": 4
+    },
+    "src/features/invoices/outstanding.ts": {
+      "score": 95.45,
+      "detected": 42,
+      "survived": 2,
+      "noCoverage": 0
+    },
+    "src/features/invoices/payment-terms.ts": {
+      "score": 100,
+      "detected": 12,
+      "survived": 0,
+      "noCoverage": 0
+    },
+    "src/features/invoices/stripe.ts": {
+      "score": 90.99,
+      "detected": 101,
+      "survived": 9,
+      "noCoverage": 1
+    },
+    "src/features/invoices/sync.ts": {
+      "score": 100,
+      "detected": 12,
+      "survived": 0,
+      "noCoverage": 0
+    },
+    "src/features/invoices/webhooks.ts": {
+      "score": 88.89,
+      "detected": 32,
+      "survived": 4,
+      "noCoverage": 0
+    },
+    "src/features/payouts/actions/admin-bulk-release-payouts.ts": {
+      "score": 86.67,
+      "detected": 39,
+      "survived": 1,
+      "noCoverage": 5
+    },
+    "src/features/payouts/actions/admin-link-payout-transfer.ts": {
+      "score": 82.35,
+      "detected": 14,
+      "survived": 3,
+      "noCoverage": 0
+    },
+    "src/features/payouts/actions/admin-release-single-payout.ts": {
+      "score": 89.66,
+      "detected": 26,
+      "survived": 0,
+      "noCoverage": 3
+    },
+    "src/features/payouts/balance-segments.ts": {
+      "score": 92.8,
+      "detected": 116,
+      "survived": 8,
+      "noCoverage": 1
+    },
+    "src/features/payouts/balance-shortfall.ts": {
+      "score": 90,
+      "detected": 18,
+      "survived": 2,
+      "noCoverage": 0
+    },
+    "src/features/payouts/currency-snapshot.ts": {
+      "score": 100,
+      "detected": 8,
+      "survived": 0,
+      "noCoverage": 0
+    },
+    "src/features/payouts/db.ts": {
+      "score": 66.67,
+      "detected": 304,
+      "survived": 92,
+      "noCoverage": 60
+    },
+    "src/features/payouts/display-status.ts": {
+      "score": 100,
+      "detected": 30,
+      "survived": 0,
+      "noCoverage": 0
+    },
+    "src/features/payouts/eligibility.ts": {
+      "score": 98.13,
+      "detected": 105,
+      "survived": 2,
+      "noCoverage": 0
+    },
+    "src/features/payouts/link-transfer.ts": {
+      "score": 93.46,
+      "detected": 100,
+      "survived": 6,
+      "noCoverage": 1
+    },
+    "src/features/payouts/record-transfer.ts": {
+      "score": 46.15,
+      "detected": 6,
+      "survived": 4,
+      "noCoverage": 3
+    },
+    "src/features/payouts/release-payout.ts": {
+      "score": 68.18,
+      "detected": 225,
+      "survived": 68,
+      "noCoverage": 37
+    },
+    "src/features/payouts/schema.ts": {
+      "score": 76.47,
+      "detected": 13,
+      "survived": 4,
+      "noCoverage": 0
+    },
+    "src/features/payouts/settlement-currency.ts": {
+      "score": 87.5,
+      "detected": 7,
+      "survived": 0,
+      "noCoverage": 1
+    },
+    "src/features/payouts/settlement-math.ts": {
+      "score": 72.31,
+      "detected": 47,
+      "survived": 18,
+      "noCoverage": 0
+    },
+    "src/features/payouts/settlement.ts": {
+      "score": 65.17,
+      "detected": 116,
+      "survived": 30,
+      "noCoverage": 32
+    },
+    "src/features/payouts/stripe.ts": {
+      "score": 37.33,
+      "detected": 28,
+      "survived": 25,
+      "noCoverage": 22
+    },
+    "src/features/payouts/transfer-math.ts": {
+      "score": 69.44,
+      "detected": 25,
+      "survived": 11,
+      "noCoverage": 0
+    },
+    "src/features/payouts/transfer-refusal.ts": {
+      "score": 95.65,
+      "detected": 22,
+      "survived": 1,
+      "noCoverage": 0
+    },
+    "src/features/payouts/transfer-state.ts": {
+      "score": 93.55,
+      "detected": 29,
+      "survived": 2,
+      "noCoverage": 0
+    },
+    "src/features/payouts/unrecorded-transfers.ts": {
+      "score": 78.38,
+      "detected": 29,
+      "survived": 8,
+      "noCoverage": 0
+    },
+    "src/features/payouts/webhooks.ts": {
+      "score": 87.72,
+      "detected": 50,
+      "survived": 7,
+      "noCoverage": 0
+    },
+    "src/features/self-billed-invoices/actions/admin-retry.ts": {
+      "score": 92.31,
+      "detected": 24,
+      "survived": 2,
+      "noCoverage": 0
+    },
+    "src/features/self-billed-invoices/db.ts": {
+      "score": 71.88,
+      "detected": 23,
+      "survived": 9,
+      "noCoverage": 0
+    },
+    "src/features/self-billed-invoices/footer.ts": {
+      "score": 100,
+      "detected": 5,
+      "survived": 0,
+      "noCoverage": 0
+    },
+    "src/features/self-billed-invoices/issue-for-payout.ts": {
+      "score": 75.29,
+      "detected": 64,
+      "survived": 13,
+      "noCoverage": 8
+    },
+    "src/features/self-billed-invoices/issue.ts": {
+      "score": 89.74,
+      "detected": 70,
+      "survived": 8,
+      "noCoverage": 0
+    },
+    "src/features/self-billed-invoices/line-description.ts": {
+      "score": 100,
+      "detected": 4,
+      "survived": 0,
+      "noCoverage": 0
+    },
+    "src/features/self-billed-invoices/schemas.ts": {
+      "score": 100,
+      "detected": 3,
+      "survived": 0,
+      "noCoverage": 0
+    },
+    "src/features/self-billed-invoices/stripe.ts": {
+      "score": 100,
+      "detected": 28,
+      "survived": 0,
+      "noCoverage": 0
+    },
+    "src/features/self-billed-invoices/vat-treatment.ts": {
+      "score": 96,
+      "detected": 24,
+      "survived": 1,
+      "noCoverage": 0
+    },
+    "src/lib/fx-estimate.ts": {
+      "score": 100,
+      "detected": 11,
+      "survived": 0,
+      "noCoverage": 0
+    },
+    "src/lib/fx.ts": {
+      "score": 96.08,
+      "detected": 49,
+      "survived": 2,
+      "noCoverage": 0
+    },
+    "src/lib/money.ts": {
+      "score": 100,
+      "detected": 4,
+      "survived": 0,
+      "noCoverage": 0
+    },
+    "src/lib/nl-vat-tax-rate.ts": {
+      "score": 94.74,
+      "detected": 18,
+      "survived": 1,
+      "noCoverage": 0
+    },
+    "src/lib/stripe-idempotency.ts": {
+      "score": 100,
+      "detected": 6,
+      "survived": 0,
+      "noCoverage": 0
+    },
+    "src/lib/stripe-v2-webhook.ts": {
+      "score": 74.42,
+      "detected": 32,
+      "survived": 11,
+      "noCoverage": 0
+    },
+    "src/lib/stripe-values.ts": {
+      "score": 100,
+      "detected": 11,
+      "survived": 0,
+      "noCoverage": 0
+    },
+    "src/lib/stripe-webhook.ts": {
+      "score": 74.42,
+      "detected": 32,
+      "survived": 11,
+      "noCoverage": 0
+    },
+    "src/lib/stripe.ts": {
+      "score": 91.89,
+      "detected": 34,
+      "survived": 3,
+      "noCoverage": 0
+    }
+  }
+}

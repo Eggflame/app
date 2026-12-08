@@ -1,0 +1,10 @@
+language js
+
+JsPropertyObjectMember(name=$name, value=$value) as $member where {
+  $filename <: r".*/src/.*",
+  $filename <: not r".*\.test\.tsx?",
+  $name <: r"idempotencyKey",
+  $value <: r"(?s)[\x22'\x60].*",
+  $value <: not r"(?s)\x60\$\{idempotencyKey\}.*",
+  register_diagnostic(span=$member, message="Do not write an idempotency key by hand. Build it with stripeIdempotencyKey from @/lib/stripe-idempotency.")
+}
