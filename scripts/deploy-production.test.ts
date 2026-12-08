@@ -1,5 +1,11 @@
 import { spawnSync } from "node:child_process";
-import { chmodSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import {
+  chmodSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { beforeEach, describe, expect, it } from "vitest";
@@ -106,6 +112,41 @@ describe("deploy-production.sh", () => {
       "gcloud run services update-traffic production --to-latest --project eggflame --region europe-west1",
     );
     expect(log).not.toMatch(/--set-env-vars|--update-env-vars|--set-secrets/);
+  });
+
+  it("builds the app's standalone output in a linux/amd64 Node container before it packs the image", () => {
+    writeFileSync(
+      join(repo, "Dockerfile"),
+      "ARG NODE_IMAGE=node:26-trixie-slim@sha256:abc\n",
+    );
+    writeFileSync(
+      join(repo, "package.json"),
+      '{ "packageManager": "pnpm@10.33.4" }\n',
+    );
+    mkdirSync(join(repo, "scripts"));
+    writeFileSync(join(repo, "scripts", "build-standalone.sh"), "");
+    chmodSync(join(repo, "scripts", "build-standalone.sh"), 0o755);
+    git("switch", "--quiet", "hotfix");
+    git("add", ".");
+    git("commit", "--quiet", "-m", "standalone");
+    git("tag", "v1.0.2");
+
+    const result = deploy(["app", "v1.0.2"], "v1.0.2");
+
+    expect(result.status).toBe(0);
+    const log = recorded();
+    const run = log.indexOf("docker run --rm --platform linux/amd64");
+    expect(run).toBeGreaterThan(-1);
+    expect(run).toBeLessThan(log.indexOf("docker buildx build"));
+    expect(log).toMatch(
+      /node:26-trixie-slim@sha256:abc npm exec --yes --package=pnpm@10\.33\.4 -- scripts\/build-standalone\.sh/,
+    );
+  });
+
+  it("builds an app tag without the standalone script from its Dockerfile alone", () => {
+    deploy(["app", "v1.0.1"], "v1.0.1");
+
+    expect(recorded()).not.toContain("docker run");
   });
 
   it("builds the redirect service from its own folder", () => {

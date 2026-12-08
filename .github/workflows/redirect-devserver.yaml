@@ -39,6 +39,7 @@ jobs:
             - run: pnpm typecheck
             - run: pnpm test
             - run: docker build -t eggflame-redirect .
+              if: github.event_name == 'pull_request'
 
     deploy:
         if: github.event_name == 'push'

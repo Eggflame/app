@@ -11,6 +11,7 @@ on:
             - "!docs/**"
             - "!tests/**"
             - "!scripts/**"
+            - "scripts/build-standalone.sh"
             - "!.vscode/**"
             - "!.gitignore"
             - "!env.example"
