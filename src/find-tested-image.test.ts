@@ -1,12 +1,23 @@
 import { spawnSync } from "node:child_process";
-import { chmodSync, copyFileSync, mkdtempSync, writeFileSync } from "node:fs";
+import {
+  chmodSync,
+  copyFileSync,
+  mkdtempSync,
+  readFileSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { expect, it } from "vitest";
 
 const SCRIPTS = path.resolve(import.meta.dirname, "../.github/scripts");
 
-type Commit = { tree: string; parents: string[]; files: string[] };
+type Commit = {
+  tree: string;
+  parents: string[];
+  files: string[];
+  renamedFrom?: string[];
+};
 
 const find = (
   commits: Record<string, Commit>,
@@ -31,7 +42,7 @@ const find = (
 url=$2 jq=$4
 [[ $url == */pulls ]] && { echo '[]' | jq -r "$jq"; exit; }
 sha=\${url##*/}
-answer=$(jq -c --arg sha "$sha" '.commits[$sha] // empty | {commit: {tree: {sha: .tree}}, parents: [.parents[] | {sha: .}], files: [.files[] | {filename: .}]}' ${answers})
+answer=$(jq -c --arg sha "$sha" '.commits[$sha] // empty | {commit: {tree: {sha: .tree}}, parents: [.parents[] | {sha: .}], files: ([.files[] | {filename: .}] + [(.renamedFrom // [])[] | {filename: "docs/renamed.md", previous_filename: .}])}' ${answers})
 [[ -n $answer ]] || exit 1
 jq -r "$jq" <<< "$answer"
 `,
@@ -95,6 +106,33 @@ it("stops at a commit that changes the image or the deploy", () => {
       "artifact=app-image-t2",
     ]);
   }
+});
+
+it("stops at a commit that moves app code out of the app", () => {
+  expect(
+    find(
+      {
+        ...docsOnTopOfApp,
+        head: { ...docsOnTopOfApp.head, renamedFrom: ["src/lib/money.ts"] },
+      },
+      { t1: "11" },
+      "unhealthy",
+    ),
+  ).toEqual(["run_id=", "artifact=app-image-t2"]);
+});
+
+it("lets the workflow go on only when the script found a run", () => {
+  const check = readFileSync(
+    path.resolve(import.meta.dirname, "../.github/workflows/devserver.yaml"),
+    "utf8",
+  ).match(/^\s*(.*\$image.*) && exit 0$/m)?.[1];
+  expect(check).toBeDefined();
+  const found = (image: string) =>
+    spawnSync("bash", ["-c", `${check}`, "_"], {
+      env: { ...process.env, image },
+    }).status;
+  expect(found("run_id=\nartifact=app-image-t2")).toBe(1);
+  expect(found("run_id=11\nartifact=app-image-t1")).toBe(0);
 });
 
 it("stops at a merge commit or a commit it cannot read", () => {

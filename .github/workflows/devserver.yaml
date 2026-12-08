@@ -283,7 +283,7 @@ jobs:
                   fi | tee -a "$GITHUB_OUTPUT"
                   image=$(.github/scripts/find-tested-image.sh "$GITHUB_SHA" "$tree" "$DRILL")
                   tee -a "$GITHUB_OUTPUT" <<< "$image"
-                  [[ $image == *run_id=?* ]] && exit 0
+                  grep -qE '^run_id=[0-9]+$' <<< "$image" && exit 0
                   if [[ -n $DRILL ]]; then
                       echo "::error::No tested image for tree $tree or for an earlier tree with the same app. A drill deploys only a tested image, so it never replaces the image a release promotes."
                       exit 1

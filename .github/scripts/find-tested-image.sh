@@ -21,15 +21,15 @@ found() {
 	exit 0
 }
 head_tree=$tree
-for _ in {1..20}; do
+for step in {1..20}; do
 	run=$(lookup)
 	[[ -n $run ]] && found "$run"
-	[[ -n $drill ]] || break
-	info=$(gh api "repos/$repo/commits/$commit" \
-		--jq '[(.parents | length), (.parents[0].sha // ""), (.files | length), ([.files[].filename] | join(","))] | @tsv') || break
-	IFS=$'\t' read -r parents parent files paths <<< "$info"
+	[[ -n $drill && $step -lt 20 ]] || break
+	info=$(gh api "repos/$repo/commits/$commit" --jq '[(.parents | length), (.parents[0].sha // ""), (.files | length)] | @tsv') || break
+	IFS=$'\t' read -r parents parent files <<< "$info"
 	[[ $parents == 1 && $files -lt 300 ]] || break
-	flags=$(tr , '\n' <<< "$paths" | "$here/changed-paths.sh") || break
+	paths=$(gh api "repos/$repo/commits/$commit" --jq '.files[] | .filename, (.previous_filename // empty)') || break
+	flags=$("$here/changed-paths.sh" <<< "$paths") || break
 	[[ $flags == *app_image=true* || $flags == *app_deploy=true* ]] && break
 	echo "$commit changes neither the image nor the deploy, so the drill may use the image of $parent." >&2
 	commit=$parent
