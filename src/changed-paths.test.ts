@@ -66,6 +66,22 @@ it.each([
     { ...none, app_image: true, app_deploy: true },
   ],
   [
+    "standalone build script",
+    ["scripts/build-standalone.sh"],
+    {
+      ...none,
+      codeql: true,
+      app_checks: true,
+      app_image: true,
+      app_deploy: true,
+    },
+  ],
+  [
+    "other scripts",
+    ["scripts/deploy-production.sh"],
+    { ...none, codeql: true, app_checks: true },
+  ],
+  [
     "redirect service",
     ["services/redirect/src/server.ts"],
     { ...none, codeql: true, redirect: true },

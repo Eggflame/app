@@ -21,7 +21,7 @@ while IFS= read -r file || [[ -n $file ]]; do
 	esac
 
 	case $file in
-	Dockerfile | .dockerignore) app_image=true ;;
+	Dockerfile | .dockerignore | scripts/build-standalone.sh) app_image=true ;;
 	esac
 
 	case $file in
@@ -38,6 +38,7 @@ while IFS= read -r file || [[ -n $file ]]; do
 	esac
 
 	case $file in
+	scripts/build-standalone.sh) app_deploy=true ;;
 	*.md | *.test.ts | *.test.tsx | docs/* | tests/* | scripts/* | .vscode/* | .github/* | services/redirect/* | \
 		.gitignore | env.example | docker-compose.yml | biome.json | playwright.config.ts | vitest.config.ts) ;;
 	*) app_deploy=true ;;
