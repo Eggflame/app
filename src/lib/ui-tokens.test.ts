@@ -39,6 +39,25 @@ describe.each([
   });
 });
 
+describe("edge cases", () => {
+  it("reads named colours and single-quoted classes", () => {
+    const found = tokenViolations(
+      `<path fill="white" className={cn('p-[20px]', 'text-red-500')} />`,
+    );
+    expect(found.colour).toEqual(['fill="white"']);
+    expect(found.arbitrary).toEqual(["p-[20px]"]);
+    expect(found.palette).toEqual(["text-red-500"]);
+  });
+
+  it("reads numbers and anchors as something other than colours", () => {
+    expect(
+      tokenViolations(
+        '<a href="#face" fill="url(#fade)">Invoice #1001, issue #114</a>',
+      ).colour,
+    ).toEqual([]);
+  });
+});
+
 describe("theme tokens in src", () => {
   const files = sourceFiles(/\.(tsx?|css)$/).filter(
     ({ file }) => !TOKEN_FILES.includes(file),

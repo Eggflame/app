@@ -14,7 +14,10 @@ const PALETTE =
 const BLACK_WHITE =
   /^!?(?:bg|text|border(?:-[trblxyse])?|ring|ring-offset|fill|stroke|from|via|to|outline|divide|shadow|decoration|caret|accent|placeholder)-(?:white|black)(?![\w-])/;
 const COLOUR =
-  /#(?:[0-9a-fA-F]{8}|[0-9a-fA-F]{6}|[0-9a-fA-F]{3,4})(?![\w-])|(?<![a-zA-Z])(?:rgba?|hsla?|hwb|lab|lch|oklab|oklch)\([^)"'`]*\)/g;
+  /(?<!url\(|href=")#(?!(?!(\d)\1\1)\d{3,4}(?![\w-]))(?:[0-9a-fA-F]{8}|[0-9a-fA-F]{6}|[0-9a-fA-F]{3,4})(?![\w-])|(?<![a-zA-Z])(?:rgba?|hsla?|hwb|lab|lch|oklab|oklch)\([^)"'`]*\)/g;
+const NAMED_COLOUR =
+  /(?<![\w-])(?:color|background|backgroundColor|borderColor|fill|stroke)(?:: |=)"(?:white|black|red|green|blue|yellow|orange|purple|pink|gr[ae]y)"/g;
+const SINGLE_QUOTED = /(?<=^|[([{,?:\s])'([^'\s][^'\n]*)'(?=$|[)\]},;:\s])/gm;
 const ARBITRARY = /^!?-?(?:[a-z@][\w@/.]*-)+\[.*\](?:\/[\w.%[\]]+)?!?$/;
 const ARBITRARY_PROPERTY = /^!?\[-{0,2}[a-z][a-z-]*:.+\]!?$/;
 const NOT_A_SIZE = /(?:^|-)transition-\[[a-z, -]+\]$|-\[var\(--[\w-]+\)\]$/;
@@ -39,10 +42,10 @@ function utilityOf(candidate: string): string {
 
 export function tokenViolations(source: string): Record<TokenRule, string[]> {
   const code = withoutComments(source);
-  const candidates = code.split(/[\s"`]+/).map((candidate) => ({
-    candidate: candidate.replace(/^'+|[',;]+$/g, ""),
-    utility: utilityOf(candidate.replace(/^'+|[',;]+$/g, "")),
-  }));
+  const candidates = code
+    .replace(SINGLE_QUOTED, '"$1"')
+    .split(/[\s"`]+/)
+    .map((candidate) => ({ candidate, utility: utilityOf(candidate) }));
   const unique = (values: string[]) => [...new Set(values)].sort();
   return {
     palette: unique(
@@ -52,7 +55,10 @@ export function tokenViolations(source: string): Record<TokenRule, string[]> {
         )
         .map(({ candidate }) => candidate),
     ),
-    colour: unique(code.match(COLOUR) ?? []),
+    colour: unique([
+      ...[...code.matchAll(COLOUR)].map(([value]) => value),
+      ...(code.match(NAMED_COLOUR) ?? []),
+    ]),
     arbitrary: unique(
       candidates
         .filter(

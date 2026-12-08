@@ -1,14 +1,19 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { sourceFiles } from "@/test/source-files";
-import { bannedIn, bannedTerms, setPhrases, uiText } from "@/test/ui-text";
+import {
+  allowedForBrand,
+  bannedIn,
+  bannedTerms,
+  setPhrases,
+  uiText,
+} from "@/test/ui-text";
 import allowlist from "./ui-allowlist.json";
 
 const glossary = readFileSync("docs/GLOSSARY.md", "utf8");
 const terms = bannedTerms(glossary);
 const phrases = setPhrases(glossary);
 const NOT_UI = /^(api|app\/api|scripts)\//;
-const BRAND_UI = /^(app\/brand|features\/brand-app)\//;
 
 const flagged = (source: string) =>
   uiText(source, "tsx").flatMap((text) =>
@@ -24,6 +29,12 @@ describe("the glossary rule", () => {
     ).toEqual(["receipt", "slip"]);
     expect(terms.length).toBeGreaterThan(0);
     expect(phrases.length).toBeGreaterThan(0);
+  });
+
+  it("lets only brand-facing files say the brand's word", () => {
+    const [post] = bannedIn("A post", terms, phrases);
+    expect(allowedForBrand("features/brand-app/view.tsx", post)).toBe(true);
+    expect(allowedForBrand("features/deliverables/view.tsx", post)).toBe(false);
   });
 
   it("flags banned words in each kind of UI text", () => {
@@ -52,7 +63,7 @@ describe("UI text in src", () => {
     .flatMap(({ file, source }) =>
       uiText(source, file.endsWith(".tsx") ? "tsx" : "ts").flatMap((text) =>
         bannedIn(text, terms, phrases)
-          .filter((banned) => !(banned.brandMaySay && BRAND_UI.test(file)))
+          .filter((banned) => !allowedForBrand(file, banned))
           .map((banned) => ({ file, text, banned })),
       ),
     );

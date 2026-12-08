@@ -136,3 +136,7 @@ export function bannedIn(
     new RegExp(`(?<![\\w-])${term}s?(?![\\w-])`, "i").test(rest),
   );
 }
+
+export function allowedForBrand(file: string, banned: GlossaryTerm): boolean {
+  return banned.brandMaySay && /^(app\/brand|features\/brand-app)\//.test(file);
+}

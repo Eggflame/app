@@ -8,7 +8,7 @@ export function pagesWithoutLoading(
     .filter(
       ({ file, source }) =>
         posix.basename(file) === "page.tsx" &&
-        /\breturn\b/.test(source) &&
+        !(/\bredirect\(/.test(source) && !/\/>|<\//.test(source)) &&
         !names.has(posix.join(posix.dirname(file), "loading.tsx")),
     )
     .map(({ file }) => posix.dirname(file));

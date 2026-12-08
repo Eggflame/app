@@ -22,6 +22,14 @@ describe("the loading screen rule", () => {
     ).toEqual([]);
   });
 
+  it("flags an arrow page with no return statement", () => {
+    expect(
+      pagesWithoutLoading([
+        { ...page, source: "export default () => <Things />;" },
+      ]),
+    ).toEqual(["app/admin/things"]);
+  });
+
   it("skips a page that only redirects", () => {
     expect(
       pagesWithoutLoading([
