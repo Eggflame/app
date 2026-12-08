@@ -15,7 +15,6 @@ export default defineConfig({
     isolate: false,
     setupFiles: ["src/test/setup.ts"],
     pool: "threads",
-    maxWorkers: process.env.CI ? "100%" : undefined,
     include: [
       "src/**/*.{test,spec}.{ts,tsx}",
       "tests/contract/guard.test.ts",
