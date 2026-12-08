@@ -1,5 +1,5 @@
 name: Run an E2E shard
-description: Run one of four duration-balanced shards of the Playwright suite against the app image and upload its blob report. Run after checkout.
+description: Run one of four duration-balanced shards of the Playwright suite against the app image and upload its blob report. Run after a checkout with fetch-depth 2.
 
 inputs:
     shard:
@@ -27,17 +27,27 @@ runs:
         - shell: bash
           run: pnpm db:generate
         - uses: ./.github/actions/e2e-tools
-        - shell: bash
+        - name: Plan the critical specs, the specs this change affects, or all of them
+          id: plan
+          shell: bash
           env:
               SHARD: ${{ inputs.shard }}
               CRITICAL: ${{ inputs.critical }}
+              EVENT: ${{ github.event_name }}
           run: |
+              set -o pipefail
               if [[ $CRITICAL == true ]]; then
                   pnpm exec tsx tests/setup/shards.ts plan "$SHARD/4" shard.txt --critical
               else
-                  pnpm exec tsx tests/setup/shards.ts plan "$SHARD/4" shard.txt
+                  : > specs.txt
+                  if [[ $EVENT == pull_request ]]; then
+                      git diff --no-renames --name-only HEAD^1 HEAD | pnpm exec tsx tests/setup/affected.ts e2e | tee specs.txt
+                  fi
+                  pnpm exec tsx tests/setup/shards.ts plan "$SHARD/4" shard.txt specs.txt
               fi
+              echo "tests=$(grep -c . shard.txt || true)" >> "$GITHUB_OUTPUT"
         - shell: bash
+          if: steps.plan.outputs.tests != '0'
           run: pnpm test:e2e --test-list shard.txt
           env:
               E2E_APP_IMAGE: ${{ inputs.image }}

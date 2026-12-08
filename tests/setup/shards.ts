@@ -3,6 +3,7 @@
  * `--shard` cuts by test count, and one spec file holds a quarter of the run.
  *
  *   tsx tests/setup/shards.ts plan 2/4 shard.txt   writes shard 2's test list
+ *   tsx tests/setup/shards.ts plan 2/4 shard.txt specs.txt   only from those spec files
  *   tsx tests/setup/shards.ts plan 2/4 shard.txt --critical   only CRITICAL_SPECS
  *   tsx tests/setup/shards.ts update report.json   refreshes the durations
  *
@@ -134,6 +135,15 @@ export const parseShard = (value: string) => {
 const readDurations = (): Durations =>
   JSON.parse(readFileSync(DURATIONS_FILE, "utf8"));
 
+/** Keeps the tests of the listed spec files. An empty list keeps every test. */
+export const onlySpecs = (keys: string[], specs: string[]) =>
+  specs.length
+    ? keys.filter((key) => specs.includes(key.split(" › ")[1]))
+    : keys;
+
+const readList = (file: string | undefined) =>
+  file ? readFileSync(file, "utf8").split("\n").filter(Boolean) : [];
+
 const listTests = () =>
   testsOf(
     JSON.parse(
@@ -150,14 +160,15 @@ const listTests = () =>
 
 const main = ([command, ...args]: string[]) => {
   const critical = args[2] === "--critical";
-  if (
-    command === "plan" &&
-    (args.length === 2 || (args.length === 3 && critical))
-  ) {
+  if (command === "plan" && (args.length === 2 || args.length === 3)) {
     const { current, total } = parseShard(args[0]);
-    const keys = critical ? criticalTests(listTests()) : listTests();
-    const shard = planShards(keys, readDurations(), total)[current - 1];
-    if (!shard.length) throw new Error(`shard ${current}/${total} is empty`);
+    const tests = critical
+      ? criticalTests(listTests())
+      : onlySpecs(listTests(), readList(args[2]));
+    const shard = planShards(tests, readDurations(), total)[current - 1];
+    if (critical && !shard.length) {
+      throw new Error(`shard ${current}/${total} is empty`);
+    }
     writeFileSync(args[1], `${shard.join("\n")}\n`);
     console.log(`[e2e] shard ${current}/${total}: ${shard.length} tests`);
     return;
@@ -174,7 +185,7 @@ const main = ([command, ...args]: string[]) => {
     return;
   }
   throw new Error(
-    "usage: shards.ts plan <n/total> <file> [--critical] | update <report>",
+    "usage: shards.ts plan <n/total> <file> [specs | --critical] | update <report>",
   );
 };
 
