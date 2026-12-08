@@ -10,7 +10,7 @@ The ops console for an influencer marketing agency: admins run campaigns, invoic
 - `pnpm lint`: Biome, then knip for unused files, exports and dependencies (config in `knip.json`). `pnpm format` writes Biome fixes.
 - `pnpm test`: Vitest. No database, Stripe or network needed.
 - `pnpm verify`: runs db:generate, lint, typecheck and unit tests in CI order. It stops at the first failure. Work is done when it passes.
-- `pnpm sandbox start`: this checkout's own copy of the app, with seeded data, fake Stripe and hot reload. `pnpm sandbox:shots` takes screenshots of any routes at desktop and phone size, in light and dark. Use the `sandbox` skill to look at a UI or flow change.
+- `pnpm sandbox start`: this checkout's own copy of the app as a production build, with seeded data and fake Stripe (`--dev` for hot reload). `pnpm sandbox:shots` takes screenshots of any routes at desktop and phone size, in light and dark. Use the `sandbox` skill to look at a UI or flow change.
 - `pnpm build`
 - `services/redirect/` is a separate package with its own lockfile and scripts. Run `pnpm install`, `pnpm typecheck` and `pnpm test` inside it. The root commands and `tsconfig.json` do not see it.
 
@@ -40,9 +40,11 @@ The ops console for an influencer marketing agency: admins run campaigns, invoic
 
 ## Shipping
 
-- Pull requests run `app-ci.yaml`: lint, typecheck, unit tests and the Playwright suite. Changes under `services/redirect/` run `redirect-devserver.yaml` instead.
-- A merge to `main` deploys the app to the devserver on Cloud Run (`app-devserver.yaml`) and the redirect service to its devserver (`redirect-devserver.yaml`).
-- A published GitHub release deploys both to production (`app-production.yaml`, `redirect-production.yaml`). See `docs/engineering/releasing.md`.
+- `devserver.yaml` runs on pull requests and on `main`. `.github/scripts/changed-paths.sh` decides which jobs run from the changed files.
+- On a pull request it runs the app checks (lint, typecheck, unit tests, the Playwright suite), the app image build when `Dockerfile` or `.dockerignore` changes, and the redirect checks. A change to any workflow file runs every job.
+- A merge to `main` deploys the app and the redirect service to their devservers on Cloud Run.
+- CodeQL (`actions`, `javascript-typescript`) runs in the same workflow: on pull requests that change code or workflows, on every push to `main`, and weekly. The weekly run starts nothing else.
+- A published GitHub release deploys both to production (`production.yaml`). See `docs/engineering/releasing.md`.
 - Agents never deploy, publish releases or touch production data by hand.
 
 <!-- BEGIN:nextjs-agent-rules -->

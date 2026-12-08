@@ -1,0 +1,267 @@
+name: Eggflame - Devserver
+
+on:
+    pull_request:
+    push:
+        branches: ["main"]
+    schedule:
+        - cron: "23 4 * * 1"
+
+concurrency:
+    group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}
+    cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+    contents: read
+
+jobs:
+    changes:
+        runs-on: ubuntu-latest
+        timeout-minutes: 5
+        permissions:
+            contents: read
+            actions: read
+        outputs:
+            app_checks: ${{ steps.paths.outputs.app_checks }}
+            app_image: ${{ steps.paths.outputs.app_image }}
+            app_deploy: ${{ steps.paths.outputs.app_deploy }}
+            redirect: ${{ steps.paths.outputs.redirect }}
+            cache: ${{ steps.paths.outputs.cache }}
+            codeql: ${{ steps.paths.outputs.codeql }}
+        steps:
+            - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+              with:
+                  fetch-depth: 2
+            - id: paths
+              env:
+                  EVENT: ${{ github.event_name }}
+                  GH_TOKEN: ${{ github.token }}
+              run: |
+                  set -o pipefail
+                  if [[ $EVENT == schedule ]]; then
+                      echo "codeql=true" | tee -a "$GITHUB_OUTPUT"
+                      exit 0
+                  fi
+                  if [[ $EVENT == pull_request ]]; then
+                      base=HEAD^1
+                  else
+                      base=$(gh run list --workflow devserver.yaml --branch main --event push --status success --limit 1 --json headSha --jq '.[0].headSha // ""')
+                      if [[ -n $base ]] && ! git fetch --depth=1 origin "$base"; then
+                          base=
+                      fi
+                  fi
+                  if [[ -n $base ]]; then
+                      git diff --no-renames --name-only "$base" HEAD
+                  else
+                      echo .github/workflows/devserver.yaml
+                  fi | tee /dev/stderr | .github/scripts/changed-paths.sh | tee -a "$GITHUB_OUTPUT"
+
+    quality:
+        needs: changes
+        if: github.event_name == 'pull_request' && needs.changes.outputs.app_checks == 'true'
+        runs-on: ubuntu-latest
+        timeout-minutes: 10
+        steps:
+            - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+            - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+            - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+              with:
+                  node-version-file: .node-version
+                  cache: pnpm
+            - run: pnpm install --frozen-lockfile
+            - run: pnpm db:generate
+            - run: pnpm lint
+            - run: pnpm typecheck
+            - run: pnpm test
+
+    app-image:
+        needs: changes
+        if: github.event_name == 'pull_request' && needs.changes.outputs.app_image == 'true'
+        runs-on: ubuntu-latest
+        timeout-minutes: 20
+        steps:
+            - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+            - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+            - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+              with:
+                  node-version-file: .node-version
+                  cache: pnpm
+            - run: scripts/build-standalone.sh
+            - run: docker build -t eggflame-app .
+
+    e2e:
+        needs: changes
+        if: github.event_name == 'pull_request' && needs.changes.outputs.app_checks == 'true'
+        runs-on: ubuntu-latest
+        timeout-minutes: 20
+        container: mcr.microsoft.com/playwright:v1.65.1-noble
+        strategy:
+            fail-fast: false
+            matrix:
+                shard: [1, 2, 3]
+        steps:
+            - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+            - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+            - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+              with:
+                  node-version-file: .node-version
+            - run: pnpm install --frozen-lockfile
+            - run: pnpm db:generate
+            - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+              with:
+                  path: .next/cache
+                  key: next-build-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}
+            - run: pnpm test:e2e --shard=${{ matrix.shard }}/3
+            - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+              if: ${{ !cancelled() }}
+              with:
+                  name: blob-report-${{ matrix.shard }}
+                  path: blob-report/
+                  retention-days: 1
+                  if-no-files-found: ignore
+
+    e2e-report:
+        needs: e2e
+        if: ${{ !cancelled() && needs.e2e.result == 'failure' }}
+        runs-on: ubuntu-latest
+        timeout-minutes: 10
+        steps:
+            - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+            - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+            - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+              with:
+                  node-version-file: .node-version
+                  cache: pnpm
+            - run: pnpm install --frozen-lockfile
+            - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+              with:
+                  pattern: blob-report-*
+                  path: blob-report
+                  merge-multiple: true
+            - run: pnpm exec playwright merge-reports --reporter html ./blob-report
+              if: ${{ hashFiles('blob-report/**') != '' }}
+            - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+              if: ${{ hashFiles('blob-report/**') != '' }}
+              with:
+                  name: playwright-report
+                  path: playwright-report/
+                  retention-days: 30
+                  if-no-files-found: ignore
+
+    redirect-quality:
+        needs: changes
+        if: github.event_name != 'schedule' && needs.changes.outputs.redirect == 'true'
+        runs-on: ubuntu-latest
+        timeout-minutes: 10
+        defaults:
+            run:
+                working-directory: services/redirect
+        steps:
+            - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+            - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+            - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+              with:
+                  node-version-file: .node-version
+                  cache: pnpm
+                  cache-dependency-path: services/redirect/pnpm-lock.yaml
+            - run: pnpm install --frozen-lockfile
+            - run: pnpm lint
+            - run: pnpm typecheck
+            - run: pnpm test
+            - run: docker build -t eggflame-redirect .
+              if: github.event_name == 'pull_request'
+
+    app-deploy:
+        needs: changes
+        if: github.event_name == 'push' && needs.changes.outputs.app_deploy == 'true'
+        permissions:
+            contents: "read"
+            id-token: "write"
+        uses: ./.github/workflows/deploy-cloud-run.yaml
+        secrets: inherit
+        with:
+            service: devserver
+            flags: "--service-account=run-app-dev@eggflame.iam.gserviceaccount.com"
+            env_vars: |
+                NODE_ENV=development
+                BETTER_AUTH_URL=https://app-dev.eggflame.com
+                NEXT_PUBLIC_APP_URL=https://app-dev.eggflame.com
+                NEXT_PUBLIC_API_URL=https://api-dev.eggflame.com
+                SHORT_LINK_BASE_URL=https://go-dev.eggflame.com
+            secrets: |
+                DATABASE_URL=projects/431240483292/secrets/DEV_MONGODB_DATABASE_URI:latest
+                BETTER_AUTH_SECRET=projects/431240483292/secrets/DEV_BETTER_AUTH_SECRET:latest
+                STRIPE_API_KEY=projects/431240483292/secrets/SANDBOX_STRIPE_API_KEY:latest
+                STRIPE_PLATFORM_WEBHOOK_SECRET=projects/431240483292/secrets/SANDBOX_STRIPE_WEBHOOK_SECRET:latest
+                STRIPE_CONNECT_WEBHOOK_SECRET=projects/431240483292/secrets/SANDBOX_STRIPE_CONNECT_WEBHOOK_SECRET:latest
+                SCW_ACCESS_KEY=projects/431240483292/secrets/DEV_SCW_ACCESS_KEY:latest
+                SCW_SECRET_KEY=projects/431240483292/secrets/DEV_SCW_SECRET_KEY:latest
+                SCW_DEFAULT_ORGANIZATION_ID=projects/431240483292/secrets/SCW_DEFAULT_ORGANIZATION_ID:latest
+                SCW_DEFAULT_PROJECT_ID=projects/431240483292/secrets/SCW_DEFAULT_PROJECT_ID:latest
+
+    redirect-deploy:
+        needs: redirect-quality
+        if: github.event_name == 'push'
+        permissions:
+            contents: "read"
+            id-token: "write"
+        uses: ./.github/workflows/deploy-cloud-run.yaml
+        secrets: inherit
+        with:
+            service: redirect-devserver
+            context: services/redirect
+            flags: "--concurrency=80 --service-account=run-redirect-dev@eggflame.iam.gserviceaccount.com"
+            env_vars: |
+                NODE_ENV=development
+                MONGODB_DB=dev
+            secrets: |
+                MONGODB_URL=projects/431240483292/secrets/DEV_MONGODB_DATABASE_URI:latest
+
+    cache:
+        needs: changes
+        if: github.event_name == 'push' && needs.changes.outputs.cache == 'true'
+        runs-on: ubuntu-latest
+        timeout-minutes: 15
+        steps:
+            - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+            - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+            - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+              with:
+                  node-version-file: .node-version
+                  cache: pnpm
+            - run: pnpm install --frozen-lockfile
+            - run: pnpm db:generate
+            - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+              with:
+                  path: .next/cache
+                  key: next-build-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}
+            - run: pnpm exec tsx tests/setup/build.ts
+
+    codeql:
+        needs: changes
+        if: github.event_name != 'pull_request' || needs.changes.outputs.codeql == 'true'
+        runs-on: ubuntu-latest
+        timeout-minutes: 20
+        permissions:
+            contents: read
+            security-events: write
+        strategy:
+            fail-fast: false
+            matrix:
+                language: [actions, javascript-typescript]
+        steps:
+            - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+            - uses: github/codeql-action/init@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
+              with:
+                  languages: ${{ matrix.language }}
+                  build-mode: none
+                  config: |
+                      paths-ignore:
+                          - tests/**
+                          - src/test/**
+                          - "**/*.test.ts"
+                          - "**/*.test.tsx"
+                          - "**/__mocks__/**"
+            - uses: github/codeql-action/analyze@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
+              with:
+                  category: /language:${{ matrix.language }}

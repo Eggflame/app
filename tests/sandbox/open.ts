@@ -2,6 +2,7 @@ import { spawnSync } from "node:child_process";
 import { TIMEZONE_COOKIE_NAME } from "@/config/app";
 import { READY_EXPRESSION, readDemo } from "./browser";
 import { SANDBOX_APP_PORT } from "./env";
+import { start } from "./lifecycle";
 
 const USAGE = "usage: pnpm sandbox open <route> [--persona <name>]";
 
@@ -27,6 +28,7 @@ export const open = async (args: string[]): Promise<string> => {
     throw new Error("agent-browser is not on PATH, install it first");
   }
 
+  await start("build");
   const { baseUrl, personas } = await readDemo();
   const cookie = personas[persona]?.cookie;
   if (!cookie) throw new Error(`no persona "${persona}" in demo.json`);
@@ -53,6 +55,7 @@ export const open = async (args: string[]): Promise<string> => {
     "--url",
     baseUrl,
     "--httpOnly",
+    ...(cookie.name.startsWith("__Secure-") ? ["--secure"] : []),
   );
   call(
     "cookies",

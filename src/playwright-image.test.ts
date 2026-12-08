@@ -6,7 +6,7 @@ const ROOT = path.resolve(import.meta.dirname, "..");
 
 it("runs e2e in the Playwright image that matches @playwright/test", () => {
   const workflow = readFileSync(
-    path.join(ROOT, ".github/workflows/app-ci.yaml"),
+    path.join(ROOT, ".github/workflows/devserver.yaml"),
     "utf8",
   );
   const { version } = JSON.parse(

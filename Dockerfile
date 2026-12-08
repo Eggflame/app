@@ -9,7 +9,6 @@ ENV NEXT_TELEMETRY_DISABLED=1
 ENV PORT=8080
 ENV HOSTNAME="0.0.0.0"
 COPY public ./public
-COPY prisma ./prisma
 COPY --chown=node:node .next/standalone ./
 COPY --chown=node:node .next/static ./.next/static
 USER node

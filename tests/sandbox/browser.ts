@@ -8,6 +8,7 @@ import {
 } from "@playwright/test";
 import { z } from "zod";
 import { TIMEZONE_COOKIE_NAME } from "@/config/app";
+import { touchActivity } from "./activity";
 import { DEMO_FILE } from "./paths";
 
 export const VIEWPORTS = {
@@ -29,8 +30,10 @@ const demoSchema = z.object({
 
 export type Demo = z.infer<typeof demoSchema>;
 
-export const readDemo = async (): Promise<Demo> =>
-  demoSchema.parse(JSON.parse(await readFile(DEMO_FILE, "utf8")));
+export const readDemo = async (): Promise<Demo> => {
+  await touchActivity();
+  return demoSchema.parse(JSON.parse(await readFile(DEMO_FILE, "utf8")));
+};
 
 export const launch = (): Promise<Browser> => chromium.launch();
 
@@ -59,7 +62,12 @@ export const openContext = async (
       : undefined,
   });
   await context.addCookies([
-    { ...cookie, url: demo.baseUrl },
+    {
+      ...cookie,
+      domain: new URL(demo.baseUrl).hostname,
+      path: "/",
+      secure: cookie.name.startsWith("__Secure-"),
+    },
     {
       name: TIMEZONE_COOKIE_NAME,
       value: Intl.DateTimeFormat().resolvedOptions().timeZone,

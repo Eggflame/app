@@ -5,26 +5,32 @@ description: Look at a change in the running Eggflame app. One command takes scr
 
 # Sandbox
 
-The sandbox is this worktree's own copy of the app: `next dev` with hot reload, an in-memory MongoDB, fake Stripe and seeded data. `docs/engineering/testing.md` explains how it works.
+The sandbox is this worktree's own copy of the app: a production build, an in-memory MongoDB, fake Stripe and seeded data. `docs/engineering/testing.md` explains how it works.
 
 ## Start
 
 A fresh worktree, or a pull that changed `prisma/`, needs `pnpm install && pnpm db:generate` first.
 
 ```sh
-pnpm sandbox start   # about 7 s warm, or instant when it runs already
+pnpm sandbox start         # build + start, about 35 s, or instant when it runs already
+pnpm sandbox start --dev   # next dev with hot reload, only while a person watches
 ```
 
-- A cold start compiles the app first and can take 2 minutes. It has not hung.
+- You rarely need `start`: `sandbox:shots`, `sandbox open` and flows start the sandbox themselves.
+- They also rebuild after you edit code, in 10 to 20 s, and keep the seeded data. Never restart the sandbox to see an edit.
 - It prints `.sandbox/demo.json`: `baseUrl`, `fakeServicesUrl`, the `personas` and the `seeded` ids.
 - Each worktree gets its own ports. Never set a port and never copy a URL from another worktree.
-- It stops itself after 30 minutes without `next dev` output. Set `SANDBOX_IDLE_MINUTES` to change that. Start it again when you need it.
+- It stops itself after 5 minutes without use. Set `SANDBOX_IDLE_MINUTES` to change that.
 - Never use `pnpm dev` to verify. It needs a real `.env` and database.
+
+## Stop
+
+Other worktrees run sandboxes too. When your checks are done, stop yours: add `--stop` to the last `sandbox:shots` call, or run `pnpm sandbox stop`.
 
 ## Look: screenshots
 
 ```sh
-pnpm sandbox:shots --out <absolute dir> [--persona brand] [--record] /admin/payouts /admin/campaigns/<id>
+pnpm sandbox:shots --out <absolute dir> [--persona brand] [--record] [--stop] /admin/payouts /admin/campaigns/<id>
 ```
 
 - One PNG per route, size and theme: `<route>--<desktop|phone>--<light|dark>.png`. Desktop is 1440x900 and phone is 375x667.
@@ -32,7 +38,7 @@ pnpm sandbox:shots --out <absolute dir> [--persona brand] [--record] /admin/payo
 - It exits 1 when a page answers HTTP 400 or more, redirects (a wrong persona gets a 404), or scrolls sideways. It prints each problem.
 - `--record` adds a scroll-through `.webm` per route and size.
 - Pass every route in one call. Ten routes take about 7 s.
-- For before and after, run it once before your first edit and once after, into two folders.
+- For before and after, run it once before your first edit and once after, into two folders. The second run rebuilds by itself. Add `--stop` to it when you are done.
 
 ## Act: a flow
 
@@ -96,6 +102,6 @@ Show the files in the thread with the `file-pr` skill's `evidence-page.py`. A pa
 
 ## When it fails
 
-- `start` fails or hangs: read `.sandbox/sandbox.log`.
+- `start` fails or hangs: read `.sandbox/sandbox.log`. A build error shows there.
 - `pnpm sandbox:shots` exits 1 with a list of problems: an HTTP error, a redirect, or an element that scrolls sideways. Fix the route, the persona or the layout, then run it again.
 - A flow times out after 10 s on one step: the selector or the app is wrong. Run `pnpm sandbox open <route>` to see the real roles and labels.

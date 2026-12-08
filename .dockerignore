@@ -3,6 +3,5 @@
 !.next/standalone
 !.next/static
 !public
-!prisma
 **/.env*
 .next/standalone/.next/cache

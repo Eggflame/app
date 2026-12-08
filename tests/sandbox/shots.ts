@@ -14,6 +14,7 @@ import {
   type ViewportName,
   visit,
 } from "./browser";
+import { start, stop } from "./lifecycle";
 
 const PAGES_AT_ONCE = 8;
 
@@ -23,6 +24,7 @@ const { values, positionals: routes } = parseArgs({
     out: { type: "string" },
     persona: { type: "string", default: "admin" },
     record: { type: "boolean", default: false },
+    stop: { type: "boolean", default: false },
   },
 });
 
@@ -155,6 +157,7 @@ const record = async (
 };
 
 const main = async (out: string) => {
+  await start("build");
   const startedAt = Date.now();
   const demo = await readDemo();
   await mkdir(out, { recursive: true });
@@ -182,12 +185,13 @@ const main = async (out: string) => {
 const out = values.out;
 if (!out || !path.isAbsolute(out) || routes.length === 0) {
   console.error(
-    "usage: pnpm sandbox:shots --out <absolute dir> [--persona admin|brand|creator] [--record] <route>...",
+    "usage: pnpm sandbox:shots --out <absolute dir> [--persona admin|brand|creator] [--record] [--stop] <route>...",
   );
   process.exit(2);
 }
 
 main(out)
+  .finally(() => (values.stop ? stop() : undefined))
   .then((problems) => {
     if (problems.length === 0) return;
     console.error(`\nProblems:\n${problems.join("\n")}`);

@@ -36,6 +36,10 @@ git worktree; nobody edits the main checkout directly.
   `git worktree prune`, and `git pull` on `main` in the main checkout. Run
   `pnpm install` there too when the pull changed `pnpm-lock.yaml`, and
   `pnpm db:generate` when it changed `prisma/schema.prisma`.
+- `pnpm worktrees:clean` lists the worktrees of merged or closed work that
+  hold nothing unsaved, and their size. `--build-output` lists only the
+  build output (`.next`, `.sandbox/next`) of idle worktrees. Both delete only with `--apply`, and
+  deleting data needs the maintainer's yes.
 
 ## Read the domain first
 
@@ -144,8 +148,7 @@ work.
 - **Then merge it yourself once CI passes:** after opening a PR you were
   asked for, watch it and merge it as soon as all its CI jobs pass,
   without asking again. Failed checks get fixed, not merged. The merge
-  deploys the devserver (`app-devserver.yaml`, and `redirect-devserver.yaml`
-  for `services/redirect/`); that is expected. Don't use GitHub's
+  deploys the devserver (`devserver.yaml`); that is expected. Don't use GitHub's
   auto-merge (`gh pr merge --auto`): it would merge before CI finishes
   when `main` has no required status checks.
 - Production is never part of a merge: releases are the `release` skill,

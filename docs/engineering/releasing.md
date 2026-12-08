@@ -1,10 +1,10 @@
 # Releasing
 
-Publishing a GitHub release deploys production through the workflow `.github/workflows/app-production.yaml`.
+Publishing a GitHub release deploys production through the workflow `.github/workflows/production.yaml`.
 
 Production runs the image that the devserver ran. A merge to `main` builds one image per commit and deploys it to the devserver. A release copies the image of the released commit to production, with the same digest, and does not build again. The image holds no environment values: Cloud Run sets them at run time, so never add a build argument or an env file that differs per environment.
 
-A release builds from source only when no image exists for its commit. That happens when the commit changed only files that the devserver workflow ignores, or when a newer merge cancelled its devserver build. The redirect service has an image only for commits that changed `services/redirect/`, so most releases build it.
+A release builds from source only when no image exists for its commit. That happens when the commit changed only files that the devserver workflow ignores, or when a newer merge replaced its devserver deploy while it waited in the queue. The redirect service has an image only for commits that changed `services/redirect/`, so most releases build it.
 
 Before you publish, run `pnpm script:check-references` against the production database and fix every broken reference it reports. Also run `pnpm script:check-webhook-events` with the production Stripe key and enable every event it reports.
 
@@ -16,7 +16,7 @@ Every database also needs the partial unique index on `payout.stripeTransferId`,
 
 Both fallbacks deploy only a release tag, never a branch. Only a person runs them.
 
-**The release event did not start a deploy, but GitHub Actions works.** Start the workflows by hand: in GitHub Actions, open "Eggflame - App Production Deployment" and "Eggflame - Redirect Production Deployment", choose Run workflow, and pick the release tag under "Use workflow from". The run deploys that tag's commit, the same way a published release does. A run from a branch fails in its first job, before the deploy job starts, so it cannot cancel a running deploy. GitHub runs the workflow file from the chosen tag, so this works only for tags cut after the manual trigger was added.
+**The release event did not start a deploy, but GitHub Actions works.** Start the workflow by hand: in GitHub Actions, open "Eggflame - Production", choose Run workflow, and pick the release tag under "Use workflow from". The run deploys that tag's commit, the same way a published release does. A run from a branch fails in its first job, before the deploy job starts, so it cannot cancel a running deploy. GitHub runs the workflow file from the chosen tag, so this works only for tags cut after the manual trigger was added.
 
 **GitHub Actions is down.** Deploy from your own machine with `gcloud` and Docker:
 
