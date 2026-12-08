@@ -6,7 +6,11 @@ run="repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
 for attempt in $(seq 1 200); do
 	if [[ $(gh api "$run/artifacts?name=$artifact" --jq .total_count) -gt 0 ]]; then
 		dir=$(mktemp -d)
-		gh run download "$GITHUB_RUN_ID" --name "$artifact" --dir "$dir"
+		for try in $(seq 1 10); do
+			gh run download "$GITHUB_RUN_ID" --name "$artifact" --dir "$dir" && break
+			((try < 10)) || exit 1
+			sleep 2
+		done
 		skopeo copy --quiet "oci-archive:$dir/app-image.tar" "docker-daemon:$image"
 		echo "Manifest digest: $(skopeo inspect --format '{{.Digest}}' "oci-archive:$dir/app-image.tar")"
 		rm -rf "$dir"
