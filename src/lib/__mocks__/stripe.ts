@@ -1,11 +1,7 @@
 import type Stripe from "stripe";
 import { vi } from "vitest";
 
-const actual =
-  await vi.importActual<typeof import("@/lib/stripe")>("@/lib/stripe");
-
-export const stripeEpochToDate = actual.stripeEpochToDate;
-export const stripeInvoiceTaxCents = actual.stripeInvoiceTaxCents;
+export { stripeEpochToDate, stripeInvoiceTaxCents } from "../stripe-values";
 
 const mocks = new Map<string, ReturnType<typeof vi.fn>>();
 
