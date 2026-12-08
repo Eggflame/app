@@ -1,13 +1,13 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Check, Eye, EyeOff, Loader2 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useAction } from "next-safe-action/hooks";
 import { useState } from "react";
 import { Controller, useForm } from "react-hook-form";
 import { toast } from "sonner";
 import { z } from "zod";
+import { CheckIcon, HideIcon, ShowIcon, SpinnerIcon } from "@/components/icons";
 import { PageTitle } from "@/components/shared/page-title";
 import { Button } from "@/components/ui/button";
 import { Field, FieldGroup, FieldLabel, FieldSet } from "@/components/ui/field";
@@ -124,9 +124,9 @@ export function CreatePasswordForm({
                       }
                     >
                       {showPassword ? (
-                        <EyeOff className="size-4" />
+                        <HideIcon className="size-4" />
                       ) : (
-                        <Eye className="size-4" />
+                        <ShowIcon className="size-4" />
                       )}
                     </button>
                   </div>
@@ -174,7 +174,7 @@ export function CreatePasswordForm({
                             : "bg-muted-foreground/20"
                         }`}
                       >
-                        {passed && <Check className="size-3" />}
+                        {passed && <CheckIcon className="size-3" />}
                       </div>
                       <span
                         className={`text-sm ${passed ? "text-foreground" : "text-muted-foreground"}`}
@@ -189,7 +189,7 @@ export function CreatePasswordForm({
 
             <Button type="submit" className="w-full" disabled={isPending}>
               {isPending ? (
-                <Loader2 className="mr-2 size-4 animate-spin" />
+                <SpinnerIcon className="mr-2 size-4 animate-spin" />
               ) : null}
               Set Password
             </Button>

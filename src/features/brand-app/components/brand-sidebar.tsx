@@ -1,8 +1,13 @@
 "use client";
 
-import { FileText, Home, Settings, Workflow } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import {
+  CampaignsIcon,
+  HomeIcon,
+  InvoicesIcon,
+  SettingsIcon,
+} from "@/components/icons";
 import Brand from "@/components/shared/navigation/brand";
 import { NavUser } from "@/components/shared/navigation/nav-user";
 import {
@@ -61,7 +66,7 @@ export function BrandSidebar({
             <SidebarMenuItem>
               <SidebarMenuButton tooltip="Home" isActive={isHome} asChild>
                 <Link href="/brand" onClick={closeMobile}>
-                  <Home />
+                  <HomeIcon weight={isHome ? "fill" : "regular"} />
                   <span>Home</span>
                 </Link>
               </SidebarMenuButton>
@@ -74,7 +79,9 @@ export function BrandSidebar({
                 asChild
               >
                 <Link href="/brand/campaigns" onClick={closeMobile}>
-                  <Workflow />
+                  <CampaignsIcon
+                    weight={isCampaignsIndex ? "fill" : "regular"}
+                  />
                   <span>Campaigns</span>
                 </Link>
               </SidebarMenuButton>
@@ -104,7 +111,7 @@ export function BrandSidebar({
                 asChild
               >
                 <Link href="/brand/invoices" onClick={closeMobile}>
-                  <FileText />
+                  <InvoicesIcon weight={isInvoices ? "fill" : "regular"} />
                   <span>Invoices</span>
                   {unpaidInvoiceCount > 0 && (
                     <span className="ml-auto inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-foreground/[0.08] px-1.5 text-xs font-semibold tabular-nums text-foreground">
@@ -123,7 +130,7 @@ export function BrandSidebar({
                 asChild
               >
                 <Link href="/brand/settings" onClick={closeMobile}>
-                  <Settings />
+                  <SettingsIcon weight={isSettings ? "fill" : "regular"} />
                   <span>Settings</span>
                 </Link>
               </SidebarMenuButton>

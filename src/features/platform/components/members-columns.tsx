@@ -1,6 +1,5 @@
 "use client";
 
-import { Text } from "lucide-react";
 import { DataTableColumnHeader } from "@/components/data-table/data-table-column-header";
 import { DateCell } from "@/components/shared/date-cell";
 import { IdentityCell } from "@/components/shared/identity-cell";
@@ -29,7 +28,6 @@ export function createMembersColumns(
         label: "Member",
         placeholder: "Search members...",
         variant: "text",
-        icon: Text,
       },
       enableColumnFilter: true,
     },

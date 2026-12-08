@@ -1,5 +1,5 @@
-import { ArrowUpRight, FileText } from "lucide-react";
 import Link from "next/link";
+import { ExternalLinkIcon } from "@/components/icons";
 import { DetailRow } from "@/components/shared/admin/shared/detail-row";
 import { SectionShell } from "@/components/shared/admin/shared/section-shell";
 import { StatusBadge } from "@/components/shared/status-badge";
@@ -135,7 +135,6 @@ export function PayoutDetailBody({
             className="flex max-w-xl items-center justify-between gap-4 rounded-lg border bg-card/50 px-4 py-3 text-sm transition-colors hover:bg-muted/40"
           >
             <div className="flex items-center gap-3">
-              <FileText className="size-4 text-muted-foreground" />
               <div className="flex flex-col leading-tight">
                 <span className="font-medium">
                   {payout.campaign.brand.organization.name}
@@ -305,7 +304,7 @@ function CardLink({
       className="inline-flex items-center gap-0.5 text-xs text-muted-foreground transition-colors hover:text-foreground text-link"
     >
       {children}
-      <ArrowUpRight className="size-3" />
+      <ExternalLinkIcon className="size-3" />
     </a>
   );
 }

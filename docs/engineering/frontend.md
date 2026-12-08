@@ -67,6 +67,6 @@ Stack: react-hook-form + Zod for client validation, next-safe-action for server 
 - Wrap every field in `Field` -> `FieldLabel` -> input -> `FieldError`.
 - The `Field` components are lightweight, slot-based layout primitives that pair with `Controller`. They are NOT the shadcn `Form`/`FormField` components.
 - Use `executeAsync` (not `execute`) from `useAction` so the submit handler can await the result.
-- `isPending` disables the submit button and shows a `Loader2` spinner.
+- `isPending` disables the submit button and shows a `SpinnerIcon`.
 - Action errors surface via `toast.error(...)` in the `onError` callback, not inline.
 - For multi-step forms, skip submission when the form is not dirty (`form.formState.isDirty`).

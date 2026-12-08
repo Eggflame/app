@@ -1,10 +1,10 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Loader2 } from "lucide-react";
 import { useAction } from "next-safe-action/hooks";
 import { Controller, useForm } from "react-hook-form";
 import { toast } from "sonner";
+import { SpinnerIcon } from "@/components/icons";
 import { SectionShell } from "@/components/shared/admin/shared/section-shell";
 import { BillingAddressFields } from "@/components/shared/billing-address-fields";
 import { Button } from "@/components/ui/button";
@@ -152,7 +152,7 @@ export function PlatformSettingsForm({ platform }: PlatformSettingsFormProps) {
             disabled={!isValid || isSubmitting || !isDirty}
             className="px-4"
           >
-            {isSubmitting && <Loader2 className="size-4 animate-spin" />}
+            {isSubmitting && <SpinnerIcon className="size-4 animate-spin" />}
             Save changes
           </Button>
         }

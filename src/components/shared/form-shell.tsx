@@ -1,7 +1,7 @@
 "use client";
 
-import { Loader2 } from "lucide-react";
 import * as React from "react";
+import { SpinnerIcon } from "@/components/icons";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -104,7 +104,7 @@ export function FormShell({
             </Button>
             <Button type="submit" form={submitFormId} disabled={submitDisabled}>
               {submitPending ? (
-                <Loader2 className="mr-1.5 size-4 animate-spin" />
+                <SpinnerIcon className="mr-1.5 size-4 animate-spin" />
               ) : null}
               {submitLabel}
             </Button>

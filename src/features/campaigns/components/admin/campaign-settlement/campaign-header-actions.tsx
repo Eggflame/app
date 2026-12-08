@@ -1,21 +1,20 @@
 "use client";
 
-import {
-  Archive,
-  ArchiveRestore,
-  ArrowUpRight,
-  Ban,
-  Copy,
-  CopyPlus,
-  FileText,
-  Loader2,
-  MoreVertical,
-  Trash2,
-  XCircle,
-} from "lucide-react";
 import { useAction } from "next-safe-action/hooks";
 import { useState } from "react";
 import { toast } from "sonner";
+import {
+  ArchiveIcon,
+  CancelIcon,
+  CopyIcon,
+  DeleteIcon,
+  DuplicateIcon,
+  ExternalLinkIcon,
+  InvoicesIcon,
+  MoreIcon,
+  SpinnerIcon,
+  UnarchiveIcon,
+} from "@/components/icons";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -149,19 +148,19 @@ export function CampaignHeaderActions({
             aria-label="Campaign actions"
             disabled={duplicate.isPending || archive.isPending}
           >
-            <MoreVertical className="size-4" />
+            <MoreIcon className="size-4" />
           </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" className="min-w-44">
           {availability.duplicate && (
             <DropdownMenuItem onSelect={duplicateCampaign}>
-              <CopyPlus />
+              <DuplicateIcon />
               Duplicate
             </DropdownMenuItem>
           )}
           {(availability.archive || availability.unarchive) && (
             <DropdownMenuItem onSelect={() => archive.setArchived(!archived)}>
-              {archived ? <ArchiveRestore /> : <Archive />}
+              {archived ? <UnarchiveIcon /> : <ArchiveIcon />}
               {archived ? "Unarchive" : "Archive"}
             </DropdownMenuItem>
           )}
@@ -172,11 +171,11 @@ export function CampaignHeaderActions({
           {availability.viewStripeInvoice && stripeInvoiceUrl && (
             <DropdownMenuItem asChild>
               <a href={stripeInvoiceUrl} target="_blank" rel="noreferrer">
-                <FileText />
+                <InvoicesIcon />
                 {invoice?.status === "draft"
                   ? "View Stripe draft"
                   : "View Stripe invoice"}
-                <ArrowUpRight className="ml-auto size-3.5 text-muted-foreground" />
+                <ExternalLinkIcon className="ml-auto size-3.5 text-muted-foreground" />
               </a>
             </DropdownMenuItem>
           )}
@@ -189,7 +188,7 @@ export function CampaignHeaderActions({
                 toast.success("Campaign link copied");
               }}
             >
-              <Copy />
+              <CopyIcon />
               Copy campaign link
             </DropdownMenuItem>
           )}
@@ -203,7 +202,7 @@ export function CampaignHeaderActions({
                   variant="destructive"
                   onSelect={() => setVoidOpen(true)}
                 >
-                  <Ban />
+                  <CancelIcon />
                   Void invoice
                 </DropdownMenuItem>
               )}
@@ -212,7 +211,7 @@ export function CampaignHeaderActions({
                   variant="destructive"
                   onSelect={() => setCancelOpen(true)}
                 >
-                  <XCircle />
+                  <CancelIcon />
                   Cancel campaign
                 </DropdownMenuItem>
               )}
@@ -225,7 +224,7 @@ export function CampaignHeaderActions({
                 variant="destructive"
                 onSelect={() => setDeleteOpen(true)}
               >
-                <Trash2 />
+                <DeleteIcon />
                 Delete draft
               </DropdownMenuItem>
             </>
@@ -263,7 +262,7 @@ export function CampaignHeaderActions({
               }}
             >
               {voidInvoice.isPending && (
-                <Loader2 className="size-4 animate-spin" />
+                <SpinnerIcon className="size-4 animate-spin" />
               )}
               Void invoice
             </AlertDialogAction>
@@ -294,7 +293,7 @@ export function CampaignHeaderActions({
               }}
             >
               {cancelCampaign.isPending && (
-                <Loader2 className="size-4 animate-spin" />
+                <SpinnerIcon className="size-4 animate-spin" />
               )}
               Cancel campaign
             </AlertDialogAction>

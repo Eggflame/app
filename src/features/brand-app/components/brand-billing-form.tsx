@@ -1,11 +1,11 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Loader2 } from "lucide-react";
 import { useAction } from "next-safe-action/hooks";
 import { useEffect } from "react";
 import { Controller, useForm } from "react-hook-form";
 import { toast } from "sonner";
+import { SpinnerIcon } from "@/components/icons";
 import { Button } from "@/components/ui/button";
 import { CountryCombobox } from "@/components/ui/country-combobox";
 import {
@@ -276,7 +276,7 @@ export function BrandBillingForm({
 
       <div>
         <Button type="submit" variant="outline" disabled={isPending}>
-          {isPending && <Loader2 className="size-4 animate-spin" />}
+          {isPending && <SpinnerIcon className="size-4 animate-spin" />}
           Save changes
         </Button>
       </div>

@@ -1,7 +1,7 @@
 "use client";
 
-import { Loader2 } from "lucide-react";
 import type { ReactNode } from "react";
+import { SpinnerIcon } from "@/components/icons";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -57,7 +57,7 @@ export function ConfirmDialog({
             onClick={onConfirm}
             disabled={isPending}
           >
-            {isPending ? <Loader2 className="size-4 animate-spin" /> : null}
+            {isPending ? <SpinnerIcon className="size-4 animate-spin" /> : null}
             {confirmLabel}
           </AlertDialogAction>
         </AlertDialogFooter>

@@ -1,10 +1,10 @@
 "use client";
 
-import { ArrowRight, Bell, Check } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useAction } from "next-safe-action/hooks";
 import { useState } from "react";
+import { NextIcon, NotificationsIcon } from "@/components/icons";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -65,7 +65,7 @@ export function NotificationBellPopover({ items, unreadCount }: Props) {
               : "Notifications"
           }
         >
-          <Bell />
+          <NotificationsIcon />
           {unreadCount > 0 && (
             <Badge
               variant="destructive"
@@ -91,7 +91,6 @@ export function NotificationBellPopover({ items, unreadCount }: Props) {
             disabled={unreadCount === 0 || markAll.isExecuting}
             onClick={handleMarkAll}
           >
-            <Check className="mr-1 size-3.5" />
             Mark all read
           </Button>
         </div>
@@ -168,7 +167,7 @@ export function NotificationBellPopover({ items, unreadCount }: Props) {
             className="flex items-center justify-center gap-1 px-3 py-2 text-xs text-muted-foreground hover:bg-accent hover:text-foreground"
           >
             See all notifications
-            <ArrowRight className="size-3" />
+            <NextIcon className="size-3" />
           </Link>
         </div>
       </PopoverContent>

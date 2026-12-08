@@ -1,8 +1,8 @@
 "use client";
 
-import { Loader2 } from "lucide-react";
 import { useAction } from "next-safe-action/hooks";
 import { toast } from "sonner";
+import { SpinnerIcon } from "@/components/icons";
 import { Button } from "@/components/ui/button";
 import { adminRetrySelfBilledInvoiceAction } from "@/features/self-billed-invoices/actions";
 
@@ -31,7 +31,7 @@ export function RetrySelfBilledInvoiceButton({
       onClick={() => execute({ payoutId })}
       disabled={isPending}
     >
-      {isPending && <Loader2 className="size-3.5 animate-spin" />}
+      {isPending && <SpinnerIcon className="size-3.5 animate-spin" />}
       {label}
     </Button>
   );

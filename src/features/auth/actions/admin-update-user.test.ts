@@ -130,6 +130,34 @@ describe("adminUpdateUserAction", () => {
     });
   });
 
+  it("revokes the pending password reset links when the email changes", async () => {
+    await adminUpdateUserAction(VALID_INPUT);
+
+    expect(db.verification.deleteMany).toHaveBeenCalledWith({
+      where: { value: "usr_1", identifier: { startsWith: "reset-password:" } },
+    });
+  });
+
+  it("changes the email and revokes the reset links in one transaction", async () => {
+    vi.mocked(db.user.update).mockReturnValueOnce("update-user" as never);
+    vi.mocked(db.verification.deleteMany).mockReturnValueOnce(
+      "delete-tokens" as never,
+    );
+
+    await adminUpdateUserAction(VALID_INPUT);
+
+    expect(db.$transaction).toHaveBeenCalledExactlyOnceWith([
+      "update-user",
+      "delete-tokens",
+    ]);
+  });
+
+  it("keeps the password reset links when the email is unchanged", async () => {
+    await adminUpdateUserAction({ ...VALID_INPUT, email: OLD_EMAIL });
+
+    expect(db.verification.deleteMany).not.toHaveBeenCalled();
+  });
+
   it("re-sends the invitation when the user has no password", async () => {
     await adminUpdateUserAction(VALID_INPUT);
 

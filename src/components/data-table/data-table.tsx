@@ -1,9 +1,9 @@
 "use client";
 
 import { flexRender, type RowData } from "@tanstack/react-table";
-import { Inbox, type LucideIcon, SearchX } from "lucide-react";
 import type * as React from "react";
 import { DataTablePagination } from "@/components/data-table/data-table-pagination";
+import { EmptyIcon, type Icon, NoResultsIcon } from "@/components/icons";
 import { EmptyState } from "@/components/shared/empty-state";
 import {
   Table,
@@ -32,7 +32,7 @@ const INTERACTIVE_SELECTORS =
   "a, button, input, select, textarea, [role='checkbox'], [role='menuitem']";
 
 interface DataTableEmptyState {
-  icon?: LucideIcon;
+  icon?: Icon;
   message: string;
   description?: string;
   action?: React.ReactNode;
@@ -225,8 +225,8 @@ export function DataTable<TData extends RowData>({
             className="border-0"
             icon={
               isFiltered
-                ? (filteredEmptyState?.icon ?? SearchX)
-                : (emptyState?.icon ?? Inbox)
+                ? (filteredEmptyState?.icon ?? NoResultsIcon)
+                : (emptyState?.icon ?? EmptyIcon)
             }
             message={
               isFiltered

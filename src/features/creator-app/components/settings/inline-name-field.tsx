@@ -1,11 +1,11 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Loader2 } from "lucide-react";
 import { useAction } from "next-safe-action/hooks";
 import { useId } from "react";
 import { Controller, useForm } from "react-hook-form";
 import { toast } from "sonner";
+import { SpinnerIcon } from "@/components/icons";
 import { NameInput } from "@/components/shared/name-input";
 import { Field, FieldError, FieldLabel } from "@/components/ui/field";
 import { updateCreatorNameAction } from "@/features/creator-app/actions/update-creator-name";
@@ -58,7 +58,7 @@ export function InlineNameField({ defaultValue }: { defaultValue: string }) {
               aria-invalid={fieldState.invalid || undefined}
               endAdornment={
                 isPending ? (
-                  <Loader2 className="size-3.5 animate-spin text-muted-foreground" />
+                  <SpinnerIcon className="size-3.5 animate-spin text-muted-foreground" />
                 ) : undefined
               }
             />

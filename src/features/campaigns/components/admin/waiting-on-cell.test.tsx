@@ -51,7 +51,7 @@ describe("WaitingOnCell", () => {
     ).map((value) => {
       const html = renderToString(<WaitingOnCell value={value} />);
       expect(html).toMatch(/<svg[^>]*aria-hidden="true"/);
-      return html.match(/lucide-[\w-]+/)?.[0];
+      return html.match(/<path d="([^"]+)"/)?.[1];
     });
     expect(new Set(icons).size).toBe(3);
   });

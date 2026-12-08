@@ -1,6 +1,5 @@
 "use client";
 
-import { Plus, Trash2 } from "lucide-react";
 import { useRef, useState } from "react";
 import {
   type Control,
@@ -12,6 +11,7 @@ import {
   useController,
   useWatch,
 } from "react-hook-form";
+import { DeleteIcon } from "@/components/icons";
 import { ConfirmDialog } from "@/components/shared/confirm-dialog";
 import {
   MoneyInput,
@@ -498,7 +498,7 @@ export function CampaignLineItemsTableEditable<T extends FieldValues>(
                       requestRemoveLine(index, event.currentTarget)
                     }
                   >
-                    <Trash2 />
+                    <DeleteIcon />
                   </Button>
                 </td>
               </tr>
@@ -519,7 +519,6 @@ export function CampaignLineItemsTableEditable<T extends FieldValues>(
                   append({ description: "", amount: 0, creatorId: "" })
                 }
               >
-                <Plus className="size-3.5" />
                 Add line
               </Button>
             </td>

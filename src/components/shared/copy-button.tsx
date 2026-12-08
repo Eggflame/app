@@ -1,8 +1,8 @@
 "use client";
 
-import { Check, Copy } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
+import { CheckIcon, CopyIcon } from "@/components/icons";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
@@ -38,9 +38,9 @@ export function CopyButton({
       }}
     >
       {copied ? (
-        <Check className="size-3.5 text-success" />
+        <CheckIcon className="size-3.5 text-success" />
       ) : (
-        <Copy className="size-3.5" />
+        <CopyIcon className="size-3.5" />
       )}
     </Button>
   );

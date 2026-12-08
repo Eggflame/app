@@ -1,6 +1,5 @@
 "use client";
 
-import { Plus } from "lucide-react";
 import { useCallback, useMemo, useState } from "react";
 import { DataTable } from "@/components/data-table/data-table";
 import { DataTableToolbar } from "@/components/data-table/data-table-toolbar";
@@ -52,10 +51,7 @@ export function MembersDataTable({ data, organizationId }: Props) {
       <DataTable table={table} onRowClick={(row) => openEditor(row.original)}>
         <DataTableToolbar table={table}>
           <InviteMemberDialog organizationId={organizationId} userRole="admin">
-            <Button size="sm">
-              <Plus data-icon="inline-start" />
-              Invite member
-            </Button>
+            <Button size="sm">Invite member</Button>
           </InviteMemberDialog>
         </DataTableToolbar>
       </DataTable>

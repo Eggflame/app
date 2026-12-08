@@ -1,8 +1,8 @@
 "use client";
 
 import type { RowData } from "@tanstack/react-table";
-import { Check, Settings2 } from "lucide-react";
 import * as React from "react";
+import { CheckIcon, ColumnsIcon } from "@/components/icons";
 import { Button } from "@/components/ui/button";
 import {
   Command,
@@ -52,7 +52,7 @@ export function DataTableViewOptions<TData extends RowData>({
           className="ml-auto hidden h-8 font-normal lg:flex"
           disabled={disabled}
         >
-          <Settings2 className="text-muted-foreground" />
+          <ColumnsIcon className="text-muted-foreground" />
           View
         </Button>
       </PopoverTrigger>
@@ -72,7 +72,7 @@ export function DataTableViewOptions<TData extends RowData>({
                   <span className="truncate">
                     {column.columnDef.meta?.label ?? column.id}
                   </span>
-                  <Check
+                  <CheckIcon
                     className={cn(
                       "ml-auto size-4 shrink-0",
                       column.getIsVisible() ? "opacity-100" : "opacity-0",

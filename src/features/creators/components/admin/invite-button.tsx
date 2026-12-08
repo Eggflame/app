@@ -1,9 +1,9 @@
 "use client";
 
-import { Loader2, Send } from "lucide-react";
 import { useAction } from "next-safe-action/hooks";
 import { useState } from "react";
 import { toast } from "sonner";
+import { SpinnerIcon } from "@/components/icons";
 import { Button } from "@/components/ui/button";
 import { resendInvitationAction } from "@/features/auth/actions";
 
@@ -34,11 +34,7 @@ export function InviteButton({
       disabled={isPending}
       onClick={() => execute({ email })}
     >
-      {isPending ? (
-        <Loader2 className="size-4 animate-spin" />
-      ) : (
-        <Send data-icon="inline-start" />
-      )}
+      {isPending && <SpinnerIcon className="size-4 animate-spin" />}
       {sent ? "Resend invite" : "Send invite"}
     </Button>
   );

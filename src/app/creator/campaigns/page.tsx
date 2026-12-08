@@ -1,4 +1,4 @@
-import { Megaphone } from "lucide-react";
+import { CampaignsIcon } from "@/components/icons";
 import { EmptyState } from "@/components/shared/empty-state";
 import { PageTitle } from "@/components/shared/page-title";
 import { WorkTable } from "@/features/creator-app/components/work-table";
@@ -23,7 +23,7 @@ export default async function CreatorCampaignsPage() {
       ) : (
         <EmptyState
           variant="panel"
-          icon={Megaphone}
+          icon={CampaignsIcon}
           message="Nothing booked yet"
           description="Campaigns you are booked on appear here."
         />

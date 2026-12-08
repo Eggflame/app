@@ -1,4 +1,4 @@
-import { Check } from "lucide-react";
+import { CheckIcon } from "@/components/icons";
 import { Card } from "@/components/ui/card";
 import { ConnectStripeButton } from "@/features/creator-app/components/connect-stripe-button";
 import type { PayoutSetupState } from "@/features/creator-app/payout-setup";
@@ -161,7 +161,7 @@ function StepBadge({ status, number }: { status: StepStatus; number: number }) {
   if (status === "done") {
     return (
       <span className={cn(base, "bg-success text-success-foreground")}>
-        <Check className="size-3" strokeWidth={3} />
+        <CheckIcon className="size-3" weight="bold" />
       </span>
     );
   }

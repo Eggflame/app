@@ -1,11 +1,10 @@
 "use client";
 
 import type { RowData } from "@tanstack/react-table";
-import { X } from "lucide-react";
 import * as React from "react";
-
 import { DataTableFacetedFilter } from "@/components/data-table/data-table-faceted-filter";
 import { DataTableViewOptions } from "@/components/data-table/data-table-view-options";
+import { CloseIcon } from "@/components/icons";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { isTableFiltered } from "@/lib/data-table";
@@ -84,7 +83,7 @@ export function DataTableToolbar<TData extends RowData>({
             className="border-dashed"
             onClick={onReset}
           >
-            <X />
+            <CloseIcon />
             Reset
           </Button>
         )}

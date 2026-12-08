@@ -1,6 +1,5 @@
 "use client";
 
-import { Text } from "lucide-react";
 import { DataTableColumnHeader } from "@/components/data-table/data-table-column-header";
 import { Checkbox } from "@/components/ui/checkbox";
 import type { AdminNotificationItem } from "@/features/notifications/db";
@@ -101,7 +100,6 @@ export const columns: ColumnDef<AdminNotificationItem>[] = [
       label: "Notification",
       placeholder: "Search notifications...",
       variant: "text",
-      icon: Text,
     },
     enableColumnFilter: true,
   },

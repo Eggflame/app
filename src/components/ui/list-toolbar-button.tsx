@@ -4,8 +4,8 @@ import {
   useIndentTodoToolBarButton,
   useIndentTodoToolBarButtonState,
 } from "@platejs/list/react";
-import { ListTodoIcon } from "lucide-react";
 import type * as React from "react";
+import { TodoListIcon } from "@/components/icons";
 
 import { ToolbarButton } from "./toolbar";
 
@@ -17,7 +17,7 @@ export function TodoListToolbarButton(
 
   return (
     <ToolbarButton {...props} {...buttonProps} tooltip="Todo">
-      <ListTodoIcon />
+      <TodoListIcon />
     </ToolbarButton>
   );
 }

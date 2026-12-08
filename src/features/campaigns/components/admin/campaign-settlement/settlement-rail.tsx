@@ -1,8 +1,13 @@
 "use client";
 
-import { AlertTriangle, ArrowUpRight, Clock, Loader2 } from "lucide-react";
 import { motion } from "motion/react";
 import type { ReactNode } from "react";
+import {
+  ExternalLinkIcon,
+  PendingIcon,
+  SpinnerIcon,
+  WarningIcon,
+} from "@/components/icons";
 import { TextLink } from "@/components/shared/text-link";
 import { cn } from "@/lib/utils";
 import type { SettlementStages } from "./settlement-stages";
@@ -181,10 +186,10 @@ export function StageDot({ state }: { state: StageDotState }) {
         <span className="size-1.5 rounded-full bg-primary" />
       )}
       {state === "waiting" && (
-        <Clock className="size-2.5 animate-[wait-pulse_2.4s_ease-in-out_infinite] motion-reduce:animate-none" />
+        <PendingIcon className="size-2.5 animate-[wait-pulse_2.4s_ease-in-out_infinite] motion-reduce:animate-none" />
       )}
-      {state === "error" && <AlertTriangle className="size-2.5" />}
-      {state === "loading" && <Loader2 className="size-2.5 animate-spin" />}
+      {state === "error" && <WarningIcon className="size-2.5" />}
+      {state === "loading" && <SpinnerIcon className="size-2.5 animate-spin" />}
     </span>
   );
 }
@@ -239,7 +244,7 @@ function RailLink({ href, children }: { href: string; children: ReactNode }) {
       className="mt-0.5 flex w-fit items-center gap-0.5 text-xs text-muted-foreground transition-colors hover:text-foreground text-link"
     >
       {children}
-      <ArrowUpRight className="size-3" />
+      <ExternalLinkIcon className="size-3" />
     </a>
   );
 }

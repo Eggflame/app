@@ -1,7 +1,6 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Loader2 } from "lucide-react";
 import { useAction } from "next-safe-action/hooks";
 import * as React from "react";
 import {
@@ -12,6 +11,7 @@ import {
 } from "react-hook-form";
 import { toast } from "sonner";
 import { z } from "zod";
+import { SpinnerIcon } from "@/components/icons";
 import {
   clearRichTextDraft,
   draftStorageKey,
@@ -509,7 +509,7 @@ function ActivateOrDeleteFooter({
           isPending={pending}
           trigger={
             <Button disabled={pending}>
-              {pending && <Loader2 className="size-4 animate-spin" />}
+              {pending && <SpinnerIcon className="size-4 animate-spin" />}
               Activate campaign
             </Button>
           }

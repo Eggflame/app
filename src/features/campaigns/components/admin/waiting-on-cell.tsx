@@ -1,11 +1,11 @@
 "use client";
 
 import {
-  ArrowRight,
-  Clock,
-  type LucideIcon,
-  TriangleAlert,
-} from "lucide-react";
+  type Icon as IconType,
+  NextIcon,
+  PendingIcon,
+  WarningIcon,
+} from "@/components/icons";
 import { Placeholder } from "@/components/shared/placeholder";
 import type { WaitingOn } from "@/features/campaigns/waiting-on";
 import { cn } from "@/lib/utils";
@@ -44,20 +44,20 @@ const WAITING_ON_TONE: Record<NonNullable<WaitingOn>["kind"], WaitingOnTone> = {
 
 const TONE_VISUALS: Record<
   WaitingOnTone,
-  { icon: LucideIcon; tileClass: string; textClass: string }
+  { icon: IconType; tileClass: string; textClass: string }
 > = {
   destructive: {
-    icon: TriangleAlert,
+    icon: WarningIcon,
     tileClass: "bg-destructive text-destructive-foreground",
     textClass: "font-medium text-foreground",
   },
   primary: {
-    icon: ArrowRight,
+    icon: NextIcon,
     tileClass: "bg-foreground text-background",
     textClass: "font-medium text-foreground",
   },
   muted: {
-    icon: Clock,
+    icon: PendingIcon,
     tileClass:
       "bg-secondary text-muted-foreground ring-1 ring-inset ring-input",
     textClass: "text-muted-foreground",
@@ -105,7 +105,7 @@ export function WaitingOnCell({ value }: { value: WaitingOn }) {
           tileClass,
         )}
       >
-        <Icon aria-hidden className="size-3" strokeWidth={2.5} />
+        <Icon aria-hidden className="size-3" weight="bold" />
       </span>
       <span className={cn("truncate", textClass)}>
         <WaitingOnText value={value} />

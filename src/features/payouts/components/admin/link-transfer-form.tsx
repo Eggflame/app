@@ -1,12 +1,12 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Loader2 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useAction } from "next-safe-action/hooks";
 import { Controller, useForm } from "react-hook-form";
 import { toast } from "sonner";
 import type { z } from "zod";
+import { SpinnerIcon } from "@/components/icons";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Field, FieldError, FieldLabel } from "@/components/ui/field";
@@ -75,7 +75,7 @@ export function LinkTransferForm({
                 className="font-mono"
               />
               <Button type="submit" variant="outline" disabled={isPending}>
-                {isPending && <Loader2 className="size-3.5 animate-spin" />}
+                {isPending && <SpinnerIcon className="size-3.5 animate-spin" />}
                 Link
               </Button>
             </div>

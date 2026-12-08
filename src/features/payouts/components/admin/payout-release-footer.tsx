@@ -1,4 +1,4 @@
-import { TriangleAlert } from "lucide-react";
+import { WarningIcon } from "@/components/icons";
 import { Button } from "@/components/ui/button";
 import { StickyFooter } from "@/components/ui/sticky-footer";
 import { ReleaseAnywayButton } from "@/features/payouts/components/admin/release-anyway-button";
@@ -27,7 +27,7 @@ export function PayoutReleaseFooter({
         {lines.map((line) => (
           <li key={line} className="flex items-center gap-1.5 sm:justify-end">
             {blockers.length > 0 && (
-              <TriangleAlert
+              <WarningIcon
                 className="size-4 shrink-0 text-warning"
                 aria-hidden
               />

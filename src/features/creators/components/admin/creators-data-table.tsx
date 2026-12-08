@@ -1,10 +1,10 @@
 "use client";
 
-import { Text, Users } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { DataTable } from "@/components/data-table/data-table";
 import { DataTableColumnHeader } from "@/components/data-table/data-table-column-header";
 import { DataTableToolbar } from "@/components/data-table/data-table-toolbar";
+import { CreatorsIcon } from "@/components/icons";
 import { ActiveCampaignsCell } from "@/components/shared/active-campaigns-cell";
 import { DateCell } from "@/components/shared/date-cell";
 import { EmptyState } from "@/components/shared/empty-state";
@@ -49,7 +49,6 @@ export const creatorColumns: ColumnDef<CreatorRow>[] = [
       label: "Creator",
       placeholder: "Search creators...",
       variant: "text",
-      icon: Text,
     },
     enableColumnFilter: true,
     minSize: 220,
@@ -191,7 +190,7 @@ export function CreatorsDataTable({ data }: { data: CreatorRow[] }) {
   if (data.length === 0) {
     return (
       <EmptyState
-        icon={Users}
+        icon={CreatorsIcon}
         message="No creators yet"
         action={<AddCreatorDialog />}
       />

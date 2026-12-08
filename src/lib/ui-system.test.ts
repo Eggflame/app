@@ -392,7 +392,7 @@ describe("links and blocking text", () => {
     "features/payouts/components/admin/payout-release-footer.tsx",
     "components/ui/sticky-footer.tsx",
   ])("shows the blocking reason in %s at 14 px with a warning icon", (file) => {
-    expect(source(file)).toContain("TriangleAlert");
+    expect(source(file)).toContain("WarningIcon");
     expect(source(file)).toContain("text-sm text-foreground");
     expect(source(file)).not.toMatch(/text-(xs|micro|small)\b/);
   });
