@@ -1,7 +1,5 @@
 #!/usr/bin/env bash
-# Prints the id of the newest successful pull request run from this repository that built the app image for the given tree at the given pull request head.
 # The head check stops another branch from uploading an image under this tree's name. Fork runs are skipped: their workflow code is untrusted.
-# Prints nothing when no run matches or the GitHub API fails, so the deploy builds from source.
 set -uo pipefail
 tree=$1
 head=$2
