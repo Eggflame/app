@@ -18,10 +18,10 @@ export const workerFor = (
   workers: number,
 ): number | undefined => {
   const raw = headers[WORKER_HEADER];
-  const index = Number(Array.isArray(raw) ? raw[0] : raw);
-  return Number.isInteger(index) && index >= 0 && index < workers
-    ? index
-    : undefined;
+  const value = Array.isArray(raw) ? raw[0] : raw;
+  if (!value || !/^\d+$/.test(value)) return undefined;
+  const index = Number(value);
+  return index < workers ? index : undefined;
 };
 
 /**

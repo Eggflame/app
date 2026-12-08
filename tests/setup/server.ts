@@ -22,8 +22,9 @@
  */
 
 import { type ChildProcess, spawn } from "node:child_process";
-import { mkdtempSync } from "node:fs";
+import { mkdtempSync, rmSync } from "node:fs";
 import type { Server } from "node:http";
+import { cpus } from "node:os";
 import path from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
 import { MongoClient } from "mongodb";
@@ -84,6 +85,8 @@ const waitUntilAnswers = async (url: string) => {
   throw new Error(`${url} never answered`);
 };
 
+let dbPath: string | undefined;
+
 const shutdown = async (code: number) => {
   if (shuttingDown) return;
   shuttingDown = true;
@@ -92,25 +95,31 @@ const shutdown = async (code: number) => {
   proxy?.close();
   await Promise.all(fakes.map((fake) => fake.stop()));
   await replSet?.stop();
+  if (dbPath) rmSync(dbPath, { recursive: true, force: true });
 
   process.exit(code);
 };
 
 const keep = (child: ChildProcess) => {
   children.push(child);
-  child.on("exit", (code) => shutdown(code ?? 0));
+  child.on("exit", (code) => shutdown(code ?? 1));
+  child.on("error", (error) => {
+    console.error("[e2e] a child process failed", error);
+    void shutdown(1);
+  });
   return child;
 };
 
 const startDatabase = async () => {
   const root = process.env.E2E_MONGO_DB_PATH;
+  if (root) dbPath = mkdtempSync(path.join(root, "mongo-"));
   log(`starting MongoDB replica set on port ${MONGO_PORT}`);
   replSet = await MongoMemoryReplSet.create({
     replSet: { name: MONGO_REPLICA_SET, count: 1, dbName: stacks[0].dbName },
     instanceOpts: [
       {
         port: MONGO_PORT,
-        ...(root && { dbPath: mkdtempSync(path.join(root, "mongo-")) }),
+        ...(dbPath && { dbPath }),
       },
     ],
   });
@@ -169,6 +178,7 @@ const startApp = async (stack: Stack) => {
 };
 
 const main = async () => {
+  log(`host: ${cpus().length} x ${cpus()[0]?.model}`);
   const release = await acquireSlot({
     onWait: () => log(`all ${SLOT_COUNT} sandbox slots are busy, waiting`),
   });

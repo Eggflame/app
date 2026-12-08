@@ -11,6 +11,10 @@ describe("workerFor", () => {
     ["no header", {}],
     ["a worker the sandbox did not start", { [WORKER_HEADER]: "4" }],
     ["a header that is not a number", { [WORKER_HEADER]: "one" }],
+    ["an empty header", { [WORKER_HEADER]: "" }],
+    ["a blank header", { [WORKER_HEADER]: " " }],
+    ["a negative worker", { [WORKER_HEADER]: "-1" }],
+    ["a fractional worker", { [WORKER_HEADER]: "1.5" }],
   ])("refuses %s", (_, headers) => {
     expect(workerFor(headers, 4)).toBeUndefined();
   });
