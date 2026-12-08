@@ -12,7 +12,11 @@ const REPO = "Eggflame/app";
 const HEAD = "abc123";
 const TRUSTED = `pull_request\tsuccess\t.github/workflows/devserver.yaml\t${REPO}\t${HEAD}`;
 
-const findWith = (runs: Record<string, string>, apiFails = false) => {
+const findWith = (
+  runs: Record<string, string>,
+  apiFails = false,
+  event = "pull_request",
+) => {
   const bin = mkdtempSync(path.join(tmpdir(), "gh-stub-"));
   const cases = Object.entries(runs)
     .map(([id, line]) => `*/actions/runs/${id}) printf '%s\\n' '${line}' ;;`)
@@ -28,7 +32,7 @@ esac
 `,
   );
   chmodSync(path.join(bin, "gh"), 0o755);
-  return execFileSync("bash", [SCRIPT, "tree", HEAD], {
+  return execFileSync("bash", [SCRIPT, "tree", HEAD, event], {
     env: {
       ...process.env,
       PATH: `${bin}:${process.env.PATH}`,
@@ -87,4 +91,21 @@ it("never picks a run that another branch started with this tree's name", () => 
 
 it("prints nothing when the GitHub API fails", () => {
   expect(findWith({ 7: TRUSTED }, true)).toBe("");
+});
+
+it("picks the merge queue run that built the landed commit, even while it finishes", () => {
+  const queue = (conclusion: string) =>
+    `merge_group\t${conclusion}\t.github/workflows/devserver.yaml\t${REPO}\t${HEAD}`;
+  expect(findWith({ 7: queue("success") }, false, "merge_group")).toBe("7");
+  expect(findWith({ 7: queue("") }, false, "merge_group")).toBe("7");
+  expect(findWith({ 7: queue("failure") }, false, "merge_group")).toBe("");
+  expect(findWith({ 7: TRUSTED }, false, "merge_group")).toBe("");
+});
+
+it("never picks an unfinished pull request run", () => {
+  expect(
+    findWith({
+      7: `pull_request\t\t.github/workflows/devserver.yaml\t${REPO}\t${HEAD}`,
+    }),
+  ).toBe("");
 });

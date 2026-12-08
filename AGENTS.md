@@ -40,8 +40,8 @@ The ops console for an influencer marketing agency: admins run campaigns, invoic
 
 ## Shipping
 
-- `devserver.yaml` runs on pull requests and on `main`. `.github/scripts/changed-paths.sh` decides which jobs run from the changed files.
-- On a pull request it runs the app checks (lint, typecheck, unit tests, the Playwright suite), the app image build when `Dockerfile` or `.dockerignore` changes, and the redirect checks. A change to any workflow file runs every job.
+- `devserver.yaml` runs on pull requests, in the merge queue and on `main`. Its `gate` job is the required check. `.github/scripts/changed-paths.sh` decides which jobs run from the changed files.
+- On a pull request it runs the app checks (lint, typecheck, unit tests, the Playwright suite; a UI-only change runs only its affected tests, see `tests/setup/affected.ts`), the app image build when `Dockerfile` or `.dockerignore` changes, and the redirect checks. A change to any workflow file runs every job. The merge queue always runs the full suite.
 - A merge to `main` deploys the app and the redirect service to their devservers on Cloud Run.
 - CodeQL (`actions`, `javascript-typescript`) runs in the same workflow: on pull requests that change code or workflows, on every push to `main`, and weekly. The weekly run starts nothing else.
 - A published GitHub release deploys both to production (`production.yaml`). See `docs/engineering/releasing.md`.

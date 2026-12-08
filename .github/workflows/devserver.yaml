@@ -2,6 +2,7 @@ name: Eggflame - Devserver
 
 on:
     pull_request:
+    merge_group:
     push:
         branches: ["main"]
     schedule:
@@ -39,6 +40,7 @@ jobs:
               env:
                   EVENT: ${{ github.event_name }}
                   GH_TOKEN: ${{ github.token }}
+                  QUEUE_BASE: ${{ github.event.merge_group.base_sha }}
               run: |
                   set -o pipefail
                   if [[ $EVENT == schedule ]]; then
@@ -47,6 +49,11 @@ jobs:
                   fi
                   if [[ $EVENT == pull_request ]]; then
                       base=HEAD^1
+                  elif [[ $EVENT == merge_group ]]; then
+                      base=$QUEUE_BASE
+                      if ! git fetch --depth=1 origin "$base"; then
+                          base=
+                      fi
                   else
                       base=$(gh run list --workflow devserver.yaml --branch main --event push --status success --limit 1 --json headSha --jq '.[0].headSha // ""')
                       if [[ -n $base ]] && ! git fetch --depth=1 origin "$base"; then
@@ -61,21 +68,36 @@ jobs:
 
     quality:
         needs: changes
-        if: github.event_name == 'pull_request' && needs.changes.outputs.app_checks == 'true'
+        if: (github.event_name == 'pull_request' || github.event_name == 'merge_group') && needs.changes.outputs.app_checks == 'true'
         runs-on: ubuntu-latest
         timeout-minutes: 10
         steps:
             - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+              with:
+                  fetch-depth: 2
             - uses: ./.github/actions/setup-pnpm
             - run: pnpm install --frozen-lockfile
             - run: pnpm db:generate
             - run: pnpm lint
             - run: pnpm typecheck
-            - run: pnpm test
+            - name: Run the unit tests this change affects, or all of them
+              env:
+                  EVENT: ${{ github.event_name }}
+              run: |
+                  set -o pipefail
+                  if [[ $EVENT == pull_request ]]; then
+                      git diff --no-renames --name-only HEAD^1 HEAD | pnpm exec tsx tests/setup/affected.ts unit > units.txt
+                  fi
+                  if [[ -s units.txt ]]; then
+                      mapfile -t units < units.txt
+                      pnpm exec vitest related --run "${units[@]}"
+                  else
+                      pnpm test
+                  fi
 
     app-image:
         needs: changes
-        if: github.event_name == 'pull_request' && (needs.changes.outputs.app_checks == 'true' || needs.changes.outputs.app_image == 'true')
+        if: (github.event_name == 'pull_request' || github.event_name == 'merge_group') && (needs.changes.outputs.app_checks == 'true' || needs.changes.outputs.app_image == 'true')
         runs-on: ubuntu-latest
         timeout-minutes: 20
         steps:
@@ -126,7 +148,7 @@ jobs:
 
     e2e:
         needs: changes
-        if: github.event_name == 'pull_request' && needs.changes.outputs.app_checks == 'true'
+        if: (github.event_name == 'pull_request' || github.event_name == 'merge_group') && needs.changes.outputs.app_checks == 'true'
         runs-on: ubuntu-latest
         timeout-minutes: 20
         permissions:
@@ -140,12 +162,26 @@ jobs:
                 shard: [1, 2, 3, 4]
         steps:
             - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+              with:
+                  fetch-depth: 2
             - uses: ./.github/actions/setup-pnpm
             - run: pnpm install --frozen-lockfile
             - run: pnpm db:generate
             - uses: ./.github/actions/e2e-tools
-            - run: pnpm exec tsx tests/setup/shards.ts plan ${{ matrix.shard }}/4 shard.txt
+            - name: Plan the specs this change affects, or all of them
+              id: plan
+              env:
+                  EVENT: ${{ github.event_name }}
+              run: |
+                  set -o pipefail
+                  : > specs.txt
+                  if [[ $EVENT == pull_request ]]; then
+                      git diff --no-renames --name-only HEAD^1 HEAD | pnpm exec tsx tests/setup/affected.ts e2e | tee specs.txt
+                  fi
+                  pnpm exec tsx tests/setup/shards.ts plan ${{ matrix.shard }}/4 shard.txt specs.txt
+                  echo "tests=$(grep -c . shard.txt || true)" >> "$GITHUB_OUTPUT"
             - run: pnpm test:e2e --test-list shard.txt
+              if: steps.plan.outputs.tests != '0'
               env:
                   E2E_APP_IMAGE: eggflame-app:ci
                   E2E_APP_IMAGE_LOADER: .github/scripts/load-app-image.sh
@@ -188,6 +224,19 @@ jobs:
                   retention-days: 30
                   if-no-files-found: ignore
 
+    gate:
+        needs: [changes, quality, app-image, app-image-smoke, e2e, redirect-quality, codeql]
+        if: ${{ !cancelled() && (github.event_name == 'pull_request' || github.event_name == 'merge_group') }}
+        runs-on: ubuntu-latest
+        timeout-minutes: 2
+        steps:
+            - name: Fail when a needed job failed or was cancelled
+              env:
+                  RESULTS: ${{ join(needs.*.result, ' ') }}
+              run: |
+                  echo "$RESULTS"
+                  [[ " $RESULTS " != *" failure "* && " $RESULTS " != *" cancelled "* ]]
+
     redirect-quality:
         needs: changes
         if: github.event_name != 'schedule' && needs.changes.outputs.redirect == 'true'
@@ -204,7 +253,7 @@ jobs:
             - run: pnpm typecheck
             - run: pnpm test
             - run: docker build -t eggflame-redirect .
-              if: github.event_name == 'pull_request'
+              if: github.event_name != 'push'
 
     tested-image:
         needs: changes
@@ -220,17 +269,19 @@ jobs:
             artifact: ${{ steps.find.outputs.artifact }}
         steps:
             - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-            - name: Find the image a pull request built and tested for this tree
+            - name: Find the image the merge queue or a pull request built and tested for this tree
               id: find
               env:
                   GH_TOKEN: ${{ github.token }}
               run: |
                   tree=$(git rev-parse 'HEAD^{tree}')
-                  head=$(gh api "repos/$GITHUB_REPOSITORY/commits/$GITHUB_SHA/pulls" \
-                      --jq '[.[] | select(.merged_at != null)][0].head.sha // ""') || head=
-                  run_id=
-                  if [[ -n $head ]]; then
-                      run_id=$(.github/scripts/find-pr-image.sh "$tree" "$head")
+                  run_id=$(.github/scripts/find-pr-image.sh "$tree" "$GITHUB_SHA" merge_group)
+                  if [[ -z $run_id ]]; then
+                      head=$(gh api "repos/$GITHUB_REPOSITORY/commits/$GITHUB_SHA/pulls" \
+                          --jq '[.[] | select(.merged_at != null)][0].head.sha // ""') || head=
+                      if [[ -n $head ]]; then
+                          run_id=$(.github/scripts/find-pr-image.sh "$tree" "$head")
+                      fi
                   fi
                   if [[ -z $run_id ]]; then
                       echo "::notice::No tested image for tree $tree. The deploy builds from source."
@@ -361,7 +412,7 @@ jobs:
 
     codeql:
         needs: changes
-        if: github.event_name != 'pull_request' || needs.changes.outputs.codeql == 'true'
+        if: github.event_name == 'push' || github.event_name == 'schedule' || (github.event_name == 'pull_request' && needs.changes.outputs.codeql == 'true')
         runs-on: ubuntu-latest
         timeout-minutes: 20
         permissions:

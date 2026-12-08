@@ -3,6 +3,7 @@
  * `--shard` cuts by test count, and one spec file holds a quarter of the run.
  *
  *   tsx tests/setup/shards.ts plan 2/4 shard.txt   writes shard 2's test list
+ *   tsx tests/setup/shards.ts plan 2/4 shard.txt specs.txt   only from those spec files
  *   tsx tests/setup/shards.ts update report.json   refreshes the durations
  *
  * `plan` feeds `playwright test --test-list shard.txt`. `update` reads a JSON
@@ -102,6 +103,15 @@ export const parseShard = (value: string) => {
 const readDurations = (): Durations =>
   JSON.parse(readFileSync(DURATIONS_FILE, "utf8"));
 
+/** Keeps the tests of the listed spec files. An empty list keeps every test. */
+export const onlySpecs = (keys: string[], specs: string[]) =>
+  specs.length
+    ? keys.filter((key) => specs.includes(key.split(" › ")[1]))
+    : keys;
+
+const readList = (file: string | undefined) =>
+  file ? readFileSync(file, "utf8").split("\n").filter(Boolean) : [];
+
 const listTests = () =>
   testsOf(
     JSON.parse(
@@ -117,9 +127,10 @@ const listTests = () =>
   ).map(({ key }) => key);
 
 const main = ([command, ...args]: string[]) => {
-  if (command === "plan" && args.length === 2) {
+  if (command === "plan" && (args.length === 2 || args.length === 3)) {
     const { current, total } = parseShard(args[0]);
-    const shard = planShards(listTests(), readDurations(), total)[current - 1];
+    const tests = onlySpecs(listTests(), readList(args[2]));
+    const shard = planShards(tests, readDurations(), total)[current - 1];
     writeFileSync(args[1], `${shard.join("\n")}\n`);
     console.log(`[e2e] shard ${current}/${total}: ${shard.length} tests`);
     return;
@@ -135,7 +146,9 @@ const main = ([command, ...args]: string[]) => {
     console.log(`[e2e] recorded ${Object.keys(durations).length} durations`);
     return;
   }
-  throw new Error("usage: shards.ts plan <n/total> <file> | update <report>");
+  throw new Error(
+    "usage: shards.ts plan <n/total> <file> [specs] | update <report>",
+  );
 };
 
 if (require.main === module) main(process.argv.slice(2));
