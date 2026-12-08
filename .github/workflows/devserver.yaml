@@ -14,6 +14,9 @@ concurrency:
 permissions:
     contents: read
 
+env:
+    MONGOMS_DISABLE_POSTINSTALL: "1"
+
 jobs:
     changes:
         runs-on: ubuntu-latest
@@ -63,11 +66,7 @@ jobs:
         timeout-minutes: 10
         steps:
             - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-            - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
-            - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-              with:
-                  node-version-file: .node-version
-                  cache: pnpm
+            - uses: ./.github/actions/setup-pnpm
             - run: pnpm install --frozen-lockfile
             - run: pnpm db:generate
             - run: pnpm lint
@@ -86,11 +85,7 @@ jobs:
                     - 27017:27017
         steps:
             - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-            - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
-            - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-              with:
-                  node-version-file: .node-version
-                  cache: pnpm
+            - uses: ./.github/actions/setup-pnpm
             - run: scripts/build-standalone.sh
             - run: docker build --provenance=false --sbom=false -t eggflame-app .
             - name: Query the database through the built image
@@ -101,23 +96,16 @@ jobs:
         if: github.event_name == 'pull_request' && needs.changes.outputs.app_checks == 'true'
         runs-on: ubuntu-latest
         timeout-minutes: 20
-        container: mcr.microsoft.com/playwright:v1.65.1-noble
         strategy:
             fail-fast: false
             matrix:
                 shard: [1, 2, 3]
         steps:
             - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-            - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
-            - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-              with:
-                  node-version-file: .node-version
+            - uses: ./.github/actions/setup-pnpm
             - run: pnpm install --frozen-lockfile
             - run: pnpm db:generate
-            - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-              with:
-                  path: .next/cache
-                  key: next-build-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}
+            - uses: ./.github/actions/e2e-tools
             - run: pnpm test:e2e --shard=${{ matrix.shard }}/3
             - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
               if: ${{ !cancelled() }}
@@ -134,18 +122,20 @@ jobs:
         timeout-minutes: 10
         steps:
             - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-            - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
-            - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
               with:
-                  node-version-file: .node-version
-                  cache: pnpm
-            - run: pnpm install --frozen-lockfile
+                  sparse-checkout: pnpm-lock.yaml
+                  sparse-checkout-cone-mode: false
+            - id: playwright
+              run: |
+                  version=$(grep -oE -m1 "^  '@playwright/test@[^'(]+'" pnpm-lock.yaml | cut -d@ -f3 | tr -d "'")
+                  test -n "$version"
+                  echo "version=$version" | tee -a "$GITHUB_OUTPUT"
             - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
               with:
                   pattern: blob-report-*
                   path: blob-report
                   merge-multiple: true
-            - run: pnpm exec playwright merge-reports --reporter html ./blob-report
+            - run: npx --yes playwright@${{ steps.playwright.outputs.version }} merge-reports --reporter html ./blob-report
               if: ${{ hashFiles('blob-report/**') != '' }}
             - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
               if: ${{ hashFiles('blob-report/**') != '' }}
@@ -165,12 +155,7 @@ jobs:
                 working-directory: services/redirect
         steps:
             - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-            - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
-            - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-              with:
-                  node-version-file: .node-version
-                  cache: pnpm
-                  cache-dependency-path: services/redirect/pnpm-lock.yaml
+            - uses: ./.github/actions/setup-pnpm
             - run: pnpm install --frozen-lockfile
             - run: pnpm lint
             - run: pnpm typecheck
@@ -235,23 +220,54 @@ jobs:
 
     cache:
         needs: changes
-        if: github.event_name == 'push' && needs.changes.outputs.cache == 'true'
+        if: github.event_name == 'schedule' || (github.event_name == 'push' && needs.changes.outputs.cache == 'true')
         runs-on: ubuntu-latest
         timeout-minutes: 15
+        concurrency:
+            group: ${{ github.workflow }}-cache-${{ github.ref }}
+            cancel-in-progress: false
+        permissions:
+            contents: read
+            actions: write
         steps:
             - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-            - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
-            - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-              with:
-                  node-version-file: .node-version
-                  cache: pnpm
+            - id: pnpm
+              uses: ./.github/actions/setup-pnpm
             - run: pnpm install --frozen-lockfile
-            - run: pnpm db:generate
-            - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+            - run: pnpm install --frozen-lockfile
+              working-directory: services/redirect
+            - id: tools
+              uses: ./.github/actions/e2e-tools
+            - if: steps.pnpm.outputs.store-hit != 'true'
+              run: pnpm store prune
+            - if: steps.pnpm.outputs.store-hit != 'true'
+              uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
               with:
-                  path: .next/cache
-                  key: next-build-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}
-            - run: pnpm exec tsx tests/setup/build.ts
+                  path: ${{ steps.pnpm.outputs.store-path }}
+                  key: ${{ steps.pnpm.outputs.store-key }}
+            - if: steps.tools.outputs.playwright-hit != 'true'
+              uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+              with:
+                  path: ${{ steps.tools.outputs.playwright-path }}
+                  key: ${{ steps.tools.outputs.playwright-key }}
+            - if: steps.tools.outputs.mongodb-hit != 'true'
+              uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+              with:
+                  path: ${{ steps.tools.outputs.mongodb-path }}
+                  key: ${{ steps.tools.outputs.mongodb-key }}
+            - name: Delete superseded caches
+              env:
+                  GH_TOKEN: ${{ github.token }}
+                  KEEP: ${{ steps.pnpm.outputs.store-key }} ${{ steps.tools.outputs.playwright-key }} ${{ steps.tools.outputs.mongodb-key }}
+              run: |
+                  caches=$(gh cache list --ref "$GITHUB_REF" --limit 100 --json id,key \
+                      --jq '.[] | select(.key | test("^(pnpm-store|playwright-chromium|mongodb)-(Linux|macOS|Windows)-")) | "\(.id) \(.key)"')
+                  for key in $KEEP; do
+                      grep -q " $key$" <<< "$caches" || { echo "::warning::$key was not saved, so no cache is deleted"; exit 0; }
+                  done
+                  while read -r id key; do
+                      [[ " $KEEP " == *" $key "* ]] || gh cache delete "$id"
+                  done <<< "$caches"
 
     codeql:
         needs: changes

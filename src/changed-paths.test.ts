@@ -94,7 +94,7 @@ it.each([
   [
     "redirect npm bump",
     ["services/redirect/package.json", "services/redirect/pnpm-lock.yaml"],
-    { ...none, codeql: true, redirect: true },
+    { ...none, codeql: true, redirect: true, cache: true },
   ],
   [
     "redirect Docker bump",
@@ -128,6 +128,7 @@ it.each([
   ["deploy workflow", [".github/workflows/deploy-cloud-run.yaml"], every],
   ["production workflow", [".github/workflows/production.yaml"], every],
   ["path script", [".github/scripts/changed-paths.sh"], every],
+  ["composite action", [".github/actions/setup-pnpm/action.yml"], every],
 ])("%s", (_name, files, expected) => {
   expect(jobsFor(...files)).toEqual(expected);
 });

@@ -9,6 +9,7 @@
     "tests/sandbox/seed.ts",
     "tests/sandbox/flow.ts",
     "tests/setup/seed-admin.ts",
+    "tests/setup/build.ts",
     "tests/fakes/serve.ts",
     ".agents/skills/*/*.ts"
   ],

@@ -1,0 +1,35 @@
+name: Set up pnpm
+description: Install pnpm and Node, and restore the pnpm store that the main branch saves. Never saves a cache.
+
+outputs:
+    store-path:
+        description: The pnpm store directory.
+        value: ${{ steps.store.outputs.path }}
+    store-key:
+        description: The cache key of the pnpm store for the current lockfiles.
+        value: ${{ steps.store.outputs.key }}
+    store-hit:
+        description: Whether the store was restored from the exact key.
+        value: ${{ steps.restore.outputs.cache-hit }}
+
+runs:
+    using: composite
+    steps:
+        - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+          with:
+              node-version-file: .node-version
+              package-manager-cache: false
+        - id: store
+          shell: bash
+          env:
+              KEY: pnpm-store-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('pnpm-lock.yaml', 'services/redirect/pnpm-lock.yaml') }}
+          run: |
+              echo "path=$(pnpm store path --silent)" >> "$GITHUB_OUTPUT"
+              echo "key=$KEY" >> "$GITHUB_OUTPUT"
+        - id: restore
+          uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+          with:
+              path: ${{ steps.store.outputs.path }}
+              key: ${{ steps.store.outputs.key }}
+              restore-keys: pnpm-store-${{ runner.os }}-${{ runner.arch }}-
