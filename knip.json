@@ -7,6 +7,7 @@
     "tests/sandbox/seed.ts",
     "tests/sandbox/flow.ts",
     "tests/setup/seed-admin.ts",
+    "tests/setup/build.ts",
     ".agents/skills/*/*.ts"
   ],
   "ignore": ["services/**"],
