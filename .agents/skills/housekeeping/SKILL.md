@@ -46,7 +46,7 @@ in both passes, and #880 in a full pass over the whole repo.
 
 ### #876 Money
 
-- Every Stripe write carries a key from `stripeIdempotencyKey`, and the test asserts the exact key.
+- A test asserts the exact idempotency key of each new Stripe write.
 
 ### #877 Access
 

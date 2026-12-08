@@ -1,0 +1,15 @@
+language js
+
+or {
+  `$value * 100`,
+  `100 * $value`,
+  `$value / 100`,
+  JsAssignmentExpression() as $assignment where {
+    $assignment <: r"(?s).*[*/]=\s*100"
+  }
+} as $expression where {
+  $filename <: r".*/src/.*",
+  $filename <: not r".*\.test\.tsx?",
+  $filename <: not r".*/src/lib/money\.ts",
+  register_diagnostic(span=$expression, message="Cross between form values and cents with toCents or toMajor from @/lib/money. For arithmetic that is not a cents conversion, add a biome-ignore lint/plugin comment that says why.")
+}

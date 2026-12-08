@@ -109,10 +109,13 @@ function AmountText({
       <span className="inline-flex border border-transparent pl-2 pr-2.5">
         <span>{getCurrencySymbol(currency)}</span>
         <span className="pl-1.5">
-          {(cents / 100).toLocaleString(undefined, {
-            minimumFractionDigits: 2,
-            maximumFractionDigits: 2,
-          })}
+          {
+            // biome-ignore lint/plugin: existing case, see #884
+            (cents / 100).toLocaleString(undefined, {
+              minimumFractionDigits: 2,
+              maximumFractionDigits: 2,
+            })
+          }
         </span>
       </span>
     </td>

@@ -83,6 +83,7 @@ export const platformFeePercentSchema = z
   .min(0, "Percentage must be between 0 and 100")
   .max(100, "Percentage must be between 0 and 100")
   .refine(
+    // biome-ignore lint/plugin: existing case, see #884
     (value) => Math.abs(Math.round(value * 100) - value * 100) < 1e-6,
     "Use at most two decimals",
   );

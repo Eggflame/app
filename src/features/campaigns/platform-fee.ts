@@ -15,6 +15,7 @@ export function platformFeeFromPercent(
   subtotalCents: number,
   percent: number,
 ): number {
+  // biome-ignore lint/plugin: percent to basis points, not a unit conversion
   return Math.round((subtotalCents * Math.round(percent * 100)) / 10_000);
 }
 

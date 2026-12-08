@@ -65,6 +65,7 @@ export async function buildStripeInvoiceSpec(
     vatTreatment === "nl_vat"
       ? await ensureNlVatTaxRate({
           inclusive: false,
+          // biome-ignore lint/plugin: existing case, see #884
           idempotencyKey: "platform-nl-vat-tax-rate",
         })
       : undefined;
