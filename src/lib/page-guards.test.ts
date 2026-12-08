@@ -32,14 +32,6 @@ const GUARDED_BY: Record<string, string> = { requireRecord: "requireAdmin" };
 type Node = { type: string; [key: string]: unknown };
 type Files = Record<string, string>;
 
-function isNode(value: unknown): value is Node {
-  return typeof (value as Node | null)?.type === "string";
-}
-
-function children(node: Node): Node[] {
-  return Object.values(node).flat().filter(isNode);
-}
-
 function parse(file: string, source: string): Node[] {
   return (parseSync(file, source).program as unknown as { body: Node[] }).body;
 }
@@ -83,12 +75,19 @@ function defaultExport(body: Node[]): Node | undefined {
   }
 }
 
-function awaitedCalls(node: Node): Node[] {
-  if (node.type === "AwaitExpression") {
-    const argument = node.argument as Node;
-    if (argument.type !== "CallExpression") return awaitedCalls(argument);
-    const callee = argument.callee as Node;
-    const [first] = argument.arguments as Node[];
+function awaitedCalls(statement: Node): Node[] {
+  const expressions =
+    statement.type === "VariableDeclaration"
+      ? (statement.declarations as Node[]).map((d) => d.init as Node | null)
+      : statement.type === "ExpressionStatement"
+        ? [statement.expression as Node]
+        : [];
+  return expressions.flatMap((expression) => {
+    if (expression?.type !== "AwaitExpression") return [];
+    const call = expression.argument as Node;
+    if (call.type !== "CallExpression") return [];
+    const callee = call.callee as Node;
+    const [first] = call.arguments as Node[];
     if (
       name(callee.object) === "Promise" &&
       name(callee.property) === "all" &&
@@ -98,20 +97,19 @@ function awaitedCalls(node: Node): Node[] {
         (element) => element?.type === "CallExpression",
       );
     }
-    return [argument];
-  }
-  if (/Function/.test(node.type)) return [];
-  return children(node).flatMap(awaitedCalls);
+    return [call];
+  });
 }
 
 function callsGuard(file: string, source: string, guard: string): boolean {
   const body = parse(file, source);
   const component = defaultExport(body);
-  if (!component?.body) return false;
+  const block = component?.body as Node | undefined;
+  if (block?.type !== "BlockStatement") return false;
   const guards = importedGuards(body);
-  return awaitedCalls(component.body as Node).some(
-    (call) => guards.get(name(call.callee)) === guard,
-  );
+  return (block.body as Node[])
+    .flatMap(awaitedCalls)
+    .some((call) => guards.get(name(call.callee)) === guard);
 }
 
 function loadsNothing(file: string, source: string): boolean {
@@ -147,7 +145,7 @@ function unguardedPages(files: Files): string[] {
       });
       if (behindLayout && loadsNothing(page, files[page])) return [];
       return [
-        `${page} does not call ${guard}(). Add \`await ${guard}()\` from @/lib/auth-helpers to its default export. A layout guard covers only a page that imports nothing but next/navigation, because Next.js does not run a layout again on client navigation.`,
+        `${page} does not call ${guard}(). Add \`await ${guard}()\` from @/lib/auth-helpers as a top-level statement of its default export. A layout guard covers only a page that imports nothing but next/navigation, because Next.js does not run a layout again on client navigation.`,
       ];
     });
 }
@@ -208,6 +206,14 @@ describe("page role guards", () => {
       "a guard without await",
       `import { requireAdmin } from "@/lib/auth-helpers";
        export default function Page() { requireAdmin(); return <div />; }`,
+    ],
+    [
+      "a guard behind a condition",
+      `import { requireAdmin } from "@/lib/auth-helpers";
+       export default async function Page({ preview }) {
+         if (preview) { await requireAdmin(); }
+         return <div />;
+       }`,
     ],
     [
       "a guard in a comment",

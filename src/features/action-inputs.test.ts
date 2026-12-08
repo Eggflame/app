@@ -35,7 +35,7 @@ vi.mock("@/lib/safe-action", () => {
 
 const FEATURES_DIR = join(process.cwd(), "src/features");
 const ADMIN_CLIENTS = ["adminActionClient", "adminContextClient"];
-const OWNER_ID = /^(organi[sz]ation|org|creator|brand)_?ids?$/i;
+const OWNER_ID = /^(organi[sz]ation|org|creator|brand)_?(ids?|slug)$/i;
 
 type Mounted = { client: string; schemas: unknown[] };
 
@@ -69,6 +69,15 @@ function violations(file: string, { client, schemas }: Mounted): string[] {
   );
 }
 
+function unmounted(file: string, module: object): string[] {
+  return Object.entries(module)
+    .filter(([, value]) => !(value as Partial<Mounted> | null)?.client)
+    .map(
+      ([name]) =>
+        `${file} exports ${name} without an action client. Mount it on a client from @/lib/safe-action, or move it out of actions/.`,
+    );
+}
+
 function actionFiles(): string[] {
   return readdirSync(FEATURES_DIR, { recursive: true, encoding: "utf8" })
     .map((file) => file.replaceAll("\\", "/"))
@@ -80,10 +89,12 @@ function actionFiles(): string[] {
 
 describe("action inputs take no organization or creator id", () => {
   const mounted: [string, Mounted][] = [];
+  const raw: string[] = [];
 
   beforeAll(async () => {
     for (const file of actionFiles()) {
       const module = await import(join(FEATURES_DIR, file));
+      raw.push(...unmounted(file, module));
       for (const value of Object.values(module)) {
         const action = value as Mounted;
         if (action?.client) mounted.push([file, action]);
@@ -97,6 +108,11 @@ describe("action inputs take no organization or creator id", () => {
     );
     const brand = mounted.find(([, a]) => a.client === "brandActionClient");
     expect(brand?.[1].schemas.length).toBeGreaterThan(0);
+  });
+
+  it("exports only actions mounted on a client", () => {
+    expect(raw).toEqual([]);
+    expect(unmounted("x.ts", { save: async () => {} })).toHaveLength(1);
   });
 
   it("holds for every action outside the admin clients", () => {
