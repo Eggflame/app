@@ -21,7 +21,8 @@ while IFS= read -r file || [[ -n $file ]]; do
 	esac
 
 	case $file in
-	Dockerfile | .dockerignore | scripts/build-standalone.sh) app_image=true ;;
+	Dockerfile | .dockerignore | scripts/build-standalone.sh | scripts/smoke-image.sh | scripts/check-health.sh | tests/fakes/* | \
+		prisma/* | next.config.ts | package.json | pnpm-lock.yaml) app_image=true ;;
 	esac
 
 	case $file in

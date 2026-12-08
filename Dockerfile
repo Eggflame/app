@@ -8,6 +8,8 @@ ENV NODE_ENV=production
 ENV NEXT_TELEMETRY_DISABLED=1
 ENV PORT=8080
 ENV HOSTNAME="0.0.0.0"
+# The generated Prisma client looks for its engine at the absolute build path, which only exists on the build host.
+ENV PRISMA_QUERY_ENGINE_LIBRARY=/app/generated/prisma/libquery_engine-debian-openssl-3.0.x.so.node
 COPY public ./public
 COPY --chown=node:node .next/standalone ./
 COPY --chown=node:node .next/static ./.next/static
