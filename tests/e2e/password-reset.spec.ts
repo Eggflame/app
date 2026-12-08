@@ -2,7 +2,11 @@ import type { Page } from "@playwright/test";
 import { expect, test } from "../fixtures";
 import { prisma } from "../helpers/db";
 import { uniqueSuffix } from "../helpers/seed";
-import { addCreatorByEmail, waitForHydration } from "../helpers/ui";
+import {
+  addCreatorByEmail,
+  expectToast,
+  waitForHydration,
+} from "../helpers/ui";
 import { BASE_URL } from "../setup/sandbox";
 
 async function resetPassword(page: Page, email: string, password: string) {
@@ -31,12 +35,16 @@ async function resetPassword(page: Page, email: string, password: string) {
   await expect(page).toHaveURL(/\/login$/);
 }
 
-async function logIn(page: Page, email: string, password: string) {
+async function submitLogin(page: Page, email: string, password: string) {
   await page.goto("/login");
   await waitForHydration(page);
   await page.getByLabel("Email").fill(email);
   await page.getByLabel("Password", { exact: true }).fill(password);
   await page.getByRole("button", { name: "Login" }).click();
+}
+
+async function logIn(page: Page, email: string, password: string) {
+  await submitLogin(page, email, password);
   await expect(page).toHaveURL(/\/creator\/onboarding$/);
   await expect(page.getByText("Invalid email or password")).toHaveCount(0);
 }
@@ -71,6 +79,8 @@ test.describe("password reset before opening the invite", () => {
       where: { email },
       data: { emailVerified: false },
     });
+    await submitLogin(creatorPage, email, "Stuck-Pass1!");
+    await expectToast(creatorPage, "Invalid email or password");
 
     await resetPassword(creatorPage, email, "Fresh-Pass1!");
     await logIn(creatorPage, email, "Fresh-Pass1!");
