@@ -41,6 +41,7 @@ The ops console for an influencer marketing agency: admins run campaigns, invoic
 ## Shipping
 
 - `devserver.yaml` runs on pull requests, in the merge queue and on `main`. Its `gate` job is the required check. `.github/scripts/changed-paths.sh` decides which jobs run from the changed files.
+- `main` takes changes only through the merge queue. Merge with `gh pr merge <N> --squash`; never `--admin`, which skips the queue and `gate`.
 - On a pull request it runs the app checks (lint, typecheck, unit tests, the Playwright suite; a UI-only change runs only its affected tests, see `tests/setup/affected.ts`), the app image build when `Dockerfile` or `.dockerignore` changes, and the redirect checks. A change to any workflow file runs every job. The merge queue always runs the full suite.
 - A merge to `main` deploys the app and the redirect service to their devservers on Cloud Run. When the devserver health check fails, the devserver goes back to the revision that served before.
 - Hotfix lane: a pull request from a `hotfix/` branch of this repo into `main` runs only the critical e2e specs (`CRITICAL_SPECS` in `tests/setup/shards.ts`). Its merge runs the full suite after the devserver deploy, and a failure sends the devserver back to the previous revision.
