@@ -3,6 +3,8 @@
   "entry": [
     "src/scripts/*.ts",
     "vitest.contract.config.ts",
+    "tests/isolation/vitest.config.ts",
+    "tests/isolation/fixtures/*.leak.ts",
     "tests/sandbox/daemon.ts",
     "tests/sandbox/seed.ts",
     "tests/sandbox/flow.ts",

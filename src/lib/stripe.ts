@@ -1,6 +1,8 @@
 import Stripe from "stripe";
 import { STRIPE_API_VERSION } from "@/config/stripe-api-version";
 
+export { stripeEpochToDate, stripeInvoiceTaxCents } from "./stripe-values";
+
 /**
  * Optional redirect of the SDK to another origin, used by the e2e sandbox to
  * point it at a fake Stripe server. When `STRIPE_API_BASE_URL` is unset no
@@ -57,16 +59,3 @@ globalForStripe.stripe ??= new Stripe(`${process.env.STRIPE_API_KEY}`, {
 });
 
 export const stripe = globalForStripe.stripe;
-
-/** Stripe timestamps are Unix seconds; convert to a Date, or null when absent. */
-export function stripeEpochToDate(
-  seconds: number | null | undefined,
-): Date | null {
-  return typeof seconds === "number" ? new Date(seconds * 1000) : null;
-}
-
-export function stripeInvoiceTaxCents(invoice: {
-  total_taxes?: { amount: number }[] | null;
-}): number {
-  return (invoice.total_taxes ?? []).reduce((sum, tax) => sum + tax.amount, 0);
-}

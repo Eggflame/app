@@ -33,5 +33,5 @@
     ".sandbox/next/dev/types/**/*.ts",
     "**/*.mts"
   ],
-  "exclude": ["node_modules", "services", ".sandbox/next"]
+  "exclude": ["node_modules", "services", ".sandbox/next", "dogfood-output"]
 }

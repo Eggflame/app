@@ -12,11 +12,14 @@ export default defineConfig({
   },
   test: {
     environment: "node",
+    isolate: false,
+    setupFiles: ["src/test/setup.ts"],
     pool: "threads",
     include: [
       "src/**/*.{test,spec}.{ts,tsx}",
       "tests/contract/guard.test.ts",
       "tests/fakes/**/*.test.ts",
+      "tests/isolation/*.test.ts",
       "tests/setup/**/*.test.ts",
       "tests/sandbox/**/*.test.ts",
       "scripts/**/*.test.ts",

@@ -4,11 +4,12 @@ import {
   mkdirSync,
   mkdtempSync,
   readFileSync,
+  rmSync,
   writeFileSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { beforeEach, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 
 const script = join(import.meta.dirname, "deploy-production.sh");
 
@@ -23,7 +24,7 @@ const stub = (name: string, body: string) => {
   const path = join(bin, name);
   writeFileSync(
     path,
-    `#!/usr/bin/env bash\necho "${name} $*" >> "${calls}"\n${body}\n`,
+    `#!/usr/bin/env bash\necho "${name} $*" >> "$CALLS"\n${body}\n`,
   );
   chmodSync(path, 0o755);
 };
@@ -33,23 +34,26 @@ const deploy = (args: string[], answer = "") =>
     cwd: repo,
     input: `${answer}\n`,
     encoding: "utf8",
-    env: { ...process.env, PATH: `${bin}:${process.env.PATH}` },
+    env: {
+      ...process.env,
+      CALLS: calls,
+      PATH: `${bin}:${process.env.PATH}`,
+    },
   });
 
 const recorded = () => readFileSync(calls, "utf8");
 
-beforeEach(() => {
+beforeAll(() => {
   repo = mkdtempSync(join(tmpdir(), "deploy-repo-"));
   bin = mkdtempSync(join(tmpdir(), "deploy-bin-"));
   calls = join(bin, "calls.log");
-  writeFileSync(calls, "");
   stub(
     "gcloud",
     `[[ "$1 $2 $3" == "run services describe" ]] && echo production-00042-abc; exit 0`,
   );
   stub(
     "docker",
-    `for last; do :; done; echo "context marker: $(cat "$last/marker.txt" 2>/dev/null)" >> "${calls}"`,
+    `for last; do :; done; echo "context marker: $(cat "$last/marker.txt" 2>/dev/null)" >> "$CALLS"`,
   );
 
   git("init", "--quiet", "--initial-branch=main");
@@ -64,6 +68,15 @@ beforeEach(() => {
   git("tag", "v1.0.1");
   git("switch", "--quiet", "main");
   writeFileSync(join(repo, "marker.txt"), "dirty");
+});
+
+beforeEach(() => {
+  writeFileSync(calls, "");
+});
+
+afterAll(() => {
+  rmSync(repo, { recursive: true, force: true });
+  rmSync(bin, { recursive: true, force: true });
 });
 
 describe("deploy-production.sh", () => {
