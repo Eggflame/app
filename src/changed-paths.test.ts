@@ -77,6 +77,11 @@ it.each([
     },
   ],
   [
+    "image smoke test scripts",
+    ["scripts/smoke-image.sh", "scripts/check-health.sh"],
+    { ...none, codeql: true, app_checks: true, app_image: true },
+  ],
+  [
     "other scripts",
     ["scripts/deploy-production.sh"],
     { ...none, codeql: true, app_checks: true },
@@ -99,7 +104,25 @@ it.each([
   [
     "app npm bump",
     ["package.json", "pnpm-lock.yaml"],
-    { ...none, codeql: true, app_checks: true, app_deploy: true, cache: true },
+    {
+      ...none,
+      codeql: true,
+      app_checks: true,
+      app_image: true,
+      app_deploy: true,
+      cache: true,
+    },
+  ],
+  [
+    "image inputs",
+    ["prisma/schema.prisma", "next.config.ts"],
+    {
+      ...none,
+      codeql: true,
+      app_checks: true,
+      app_image: true,
+      app_deploy: true,
+    },
   ],
   ["devserver workflow", [".github/workflows/devserver.yaml"], every],
   ["deploy workflow", [".github/workflows/deploy-cloud-run.yaml"], every],

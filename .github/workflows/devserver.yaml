@@ -79,6 +79,11 @@ jobs:
         if: github.event_name == 'pull_request' && needs.changes.outputs.app_image == 'true'
         runs-on: ubuntu-latest
         timeout-minutes: 20
+        services:
+            mongo:
+                image: mongo:8@sha256:a387ca714af4a646dc05ae2006998315875726f93be45fe83be5f7076b636afa
+                ports:
+                    - 27017:27017
         steps:
             - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
             - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
@@ -88,6 +93,8 @@ jobs:
                   cache: pnpm
             - run: scripts/build-standalone.sh
             - run: docker build --provenance=false --sbom=false -t eggflame-app .
+            - name: Query the database through the built image
+              run: scripts/smoke-image.sh eggflame-app
 
     e2e:
         needs: changes
@@ -198,6 +205,15 @@ jobs:
                 SCW_SECRET_KEY=projects/431240483292/secrets/DEV_SCW_SECRET_KEY:latest
                 SCW_DEFAULT_ORGANIZATION_ID=projects/431240483292/secrets/SCW_DEFAULT_ORGANIZATION_ID:latest
                 SCW_DEFAULT_PROJECT_ID=projects/431240483292/secrets/SCW_DEFAULT_PROJECT_ID:latest
+
+    app-deploy-check:
+        needs: app-deploy
+        runs-on: ubuntu-latest
+        timeout-minutes: 5
+        steps:
+            - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+            - name: Query the database through the deployed devserver
+              run: scripts/check-health.sh https://app-dev.eggflame.com
 
     redirect-deploy:
         needs: redirect-quality
