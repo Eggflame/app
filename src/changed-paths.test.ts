@@ -45,25 +45,25 @@ it.each([
   [
     "app source",
     ["src/app/page.tsx"],
-    { ...none, codeql: true, app_checks: true, app_deploy: true },
+    { ...none, codeql: true, app_checks: true, app_deploy: true, cache: true },
   ],
   ["e2e specs", ["tests/e2e/login.spec.ts"], { ...none, app_checks: true }],
   ["unit tests", ["src/lib/money.test.ts"], { ...none, app_checks: true }],
   [
     "shared mocks",
     ["src/lib/__mocks__/prisma.ts"],
-    { ...none, app_checks: true, app_deploy: true },
+    { ...none, app_checks: true, app_deploy: true, cache: true },
   ],
   ["lint config", ["biome.json"], { ...none, codeql: true, app_checks: true }],
   [
     "Dockerfile",
     ["Dockerfile"],
-    { ...none, app_image: true, app_deploy: true },
+    { ...none, app_image: true, app_deploy: true, cache: true },
   ],
   [
     ".dockerignore",
     [".dockerignore"],
-    { ...none, app_image: true, app_deploy: true },
+    { ...none, app_image: true, app_deploy: true, cache: true },
   ],
   [
     "standalone build script",
@@ -74,6 +74,7 @@ it.each([
       app_checks: true,
       app_image: true,
       app_deploy: true,
+      cache: true,
     },
   ],
   [
@@ -122,6 +123,7 @@ it.each([
       app_checks: true,
       app_image: true,
       app_deploy: true,
+      cache: true,
     },
   ],
   ["devserver workflow", [".github/workflows/devserver.yaml"], every],

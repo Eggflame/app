@@ -522,18 +522,24 @@ function IssueReplacementInvoiceButton({
   totalLabel: string;
 }) {
   const issue = useAction(adminIssueReplacementInvoiceAction, {
-    onSuccess: () => toast.success("Replacement invoice sent"),
     onError: ({ error }) =>
       toast.error(error.serverError ?? "Failed to issue replacement invoice"),
   });
   const pending = issue.isPending;
+
+  const issueReplacement = async () => {
+    const result = await issue.executeAsync({ campaignId });
+    if (!result?.serverError && !result?.validationErrors) {
+      toast.success("Replacement invoice sent");
+    }
+  };
 
   return (
     <ConfirmDialog
       title="Issue replacement invoice?"
       description={`This creates, finalizes and emails a new ${totalLabel} invoice to ${brandName}. The voided invoice stays in history. Payouts and deliverables are not changed.`}
       confirmLabel="Issue replacement invoice"
-      onConfirm={() => issue.execute({ campaignId })}
+      onConfirm={issueReplacement}
       isPending={pending}
       trigger={
         <Button>

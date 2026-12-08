@@ -1,5 +1,5 @@
 import { type Browser, expect } from "@playwright/test";
-import { BASE_URL } from "../setup/sandbox";
+import { CONTEXT_OPTIONS } from "../setup/sandbox";
 import { prisma } from "./db";
 import { seedBrand, seedCampaign, uniqueSuffix } from "./seed";
 import { waitForHydration } from "./ui";
@@ -15,7 +15,7 @@ export async function signInAsInvitedCreator(browser: Browser, email: string) {
   });
   const token = invitation.identifier.slice("magic-link:".length);
 
-  const context = await browser.newContext({ baseURL: BASE_URL });
+  const context = await browser.newContext(CONTEXT_OPTIONS);
   const page = await context.newPage();
   await page.goto(
     `/api/auth/magic-link/verify?token=${token}&callbackURL=${encodeURIComponent("/set-password")}&errorCallbackURL=${encodeURIComponent("/invitation-expired")}`,

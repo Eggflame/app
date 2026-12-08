@@ -15,7 +15,12 @@
 
 import type { BrowserContext } from "@playwright/test";
 import { TIMEZONE_COOKIE_NAME } from "@/config/app";
-import { ADMIN_EMAIL, ADMIN_PASSWORD, BASE_URL } from "../setup/sandbox";
+import {
+  ADMIN_EMAIL,
+  ADMIN_PASSWORD,
+  BASE_URL,
+  WORKER_HEADERS,
+} from "../setup/sandbox";
 
 const BROWSER_TIMEZONE = Intl.DateTimeFormat().resolvedOptions().timeZone;
 
@@ -43,6 +48,7 @@ export async function signInWithEmail(
     headers: {
       "Content-Type": "application/json",
       Origin: BASE_URL,
+      ...WORKER_HEADERS,
     },
     body: JSON.stringify({ email, password }),
   });

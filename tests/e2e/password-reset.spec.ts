@@ -7,7 +7,7 @@ import {
   expectToast,
   waitForHydration,
 } from "../helpers/ui";
-import { BASE_URL } from "../setup/sandbox";
+import { CONTEXT_OPTIONS } from "../setup/sandbox";
 
 async function resetPassword(page: Page, email: string, password: string) {
   await page.goto("/forgot-password");
@@ -56,7 +56,7 @@ test.describe("password reset before opening the invite", () => {
   }) => {
     const email = `reset-invited-${uniqueSuffix()}@example.com`;
     await addCreatorByEmail(page, email);
-    const context = await browser.newContext({ baseURL: BASE_URL });
+    const context = await browser.newContext(CONTEXT_OPTIONS);
     const creatorPage = await context.newPage();
 
     await resetPassword(creatorPage, email, "Reset-Pass1!");
@@ -71,7 +71,7 @@ test.describe("password reset before opening the invite", () => {
   }) => {
     const email = `reset-stuck-${uniqueSuffix()}@example.com`;
     await addCreatorByEmail(page, email);
-    const context = await browser.newContext({ baseURL: BASE_URL });
+    const context = await browser.newContext(CONTEXT_OPTIONS);
     const creatorPage = await context.newPage();
 
     await resetPassword(creatorPage, email, "Stuck-Pass1!");

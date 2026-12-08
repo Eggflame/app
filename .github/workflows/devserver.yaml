@@ -81,6 +81,9 @@ jobs:
         steps:
             - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
             - uses: ./.github/actions/setup-pnpm
+            - uses: ./.github/actions/next-cache
+            - name: Pull the base image while the app builds
+              run: docker pull --quiet "$(sed -n 's/^ARG NODE_IMAGE=//p' Dockerfile)" > /dev/null 2>&1 &
             - run: scripts/build-standalone.sh
             - run: docker build --provenance=false --sbom=false -t eggflame-app .
             - name: Pack the image that the tests run and a merge deploys
@@ -127,18 +130,21 @@ jobs:
         permissions:
             contents: read
             actions: read
+        env:
+            E2E_MONGO_DB_PATH: /dev/shm
         strategy:
             fail-fast: false
             matrix:
-                shard: [1, 2, 3]
+                shard: [1, 2, 3, 4]
         steps:
             - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
             - uses: ./.github/actions/setup-pnpm
             - run: pnpm install --frozen-lockfile
             - run: pnpm db:generate
             - uses: ./.github/actions/e2e-tools
+            - run: pnpm exec tsx tests/setup/shards.ts plan ${{ matrix.shard }}/4 shard.txt
             - uses: ./.github/actions/app-image
-            - run: pnpm test:e2e --shard=${{ matrix.shard }}/3
+            - run: pnpm test:e2e --test-list shard.txt
               env:
                   E2E_APP_IMAGE: eggflame-app:ci
             - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -310,6 +316,10 @@ jobs:
               working-directory: services/redirect
             - id: tools
               uses: ./.github/actions/e2e-tools
+            - id: next
+              uses: ./.github/actions/next-cache
+            - if: steps.next.outputs.hit != 'true'
+              run: scripts/build-standalone.sh
             - if: steps.pnpm.outputs.store-hit != 'true'
               run: pnpm store prune
             - if: steps.pnpm.outputs.store-hit != 'true'
@@ -327,13 +337,18 @@ jobs:
               with:
                   path: ${{ steps.tools.outputs.mongodb-path }}
                   key: ${{ steps.tools.outputs.mongodb-key }}
+            - if: steps.next.outputs.hit != 'true'
+              uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+              with:
+                  path: ${{ steps.next.outputs.path }}
+                  key: ${{ steps.next.outputs.key }}
             - name: Delete superseded caches
               env:
                   GH_TOKEN: ${{ github.token }}
-                  KEEP: ${{ steps.pnpm.outputs.store-key }} ${{ steps.tools.outputs.playwright-key }} ${{ steps.tools.outputs.mongodb-key }}
+                  KEEP: ${{ steps.pnpm.outputs.store-key }} ${{ steps.tools.outputs.playwright-key }} ${{ steps.tools.outputs.mongodb-key }} ${{ steps.next.outputs.key }}
               run: |
                   caches=$(gh cache list --ref "$GITHUB_REF" --limit 100 --json id,key \
-                      --jq '.[] | select(.key | test("^(pnpm-store|playwright-chromium|mongodb)-(Linux|macOS|Windows)-")) | "\(.id) \(.key)"')
+                      --jq '.[] | select(.key | test("^(pnpm-store|playwright-chromium|mongodb|next-build)-(Linux|macOS|Windows)-")) | "\(.id) \(.key)"')
                   for key in $KEEP; do
                       grep -q " $key$" <<< "$caches" || { echo "::warning::$key was not saved, so no cache is deleted"; exit 0; }
                   done

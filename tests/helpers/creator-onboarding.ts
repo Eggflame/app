@@ -1,5 +1,5 @@
 import { type Browser, expect, type Page } from "@playwright/test";
-import { BASE_URL } from "../setup/sandbox";
+import { CONTEXT_OPTIONS } from "../setup/sandbox";
 import { prisma } from "./db";
 import { waitForHydration } from "./ui";
 
@@ -17,7 +17,7 @@ export async function setPasswordFromInvitation(
   });
   const token = invitation.identifier.slice("magic-link:".length);
 
-  const context = await browser.newContext({ baseURL: BASE_URL });
+  const context = await browser.newContext(CONTEXT_OPTIONS);
   const creatorPage = await context.newPage();
 
   await creatorPage.goto(

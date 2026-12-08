@@ -46,6 +46,10 @@ while IFS= read -r file || [[ -n $file ]]; do
 	esac
 done
 
+if [[ $app_deploy == true ]]; then
+	cache=true
+fi
+
 if [[ $all == true ]]; then
 	app_checks=true app_image=true app_deploy=true redirect=true cache=true codeql=true
 fi

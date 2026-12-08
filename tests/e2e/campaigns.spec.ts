@@ -951,8 +951,11 @@ test.describe("campaign detail tabs", () => {
 
     const status = panel.getByRole("button", { name: "Status" });
     for (const direction of ["Desc", "Asc"]) {
-      await status.click();
-      await page.getByRole("menuitemcheckbox", { name: direction }).click();
+      const item = page.getByRole("menuitemcheckbox", { name: direction });
+      await expect(async () => {
+        if (!(await item.isVisible())) await status.click();
+        await item.click({ timeout: 2_000 });
+      }).toPass({ timeout: 15_000 });
     }
     const otherName = topName === first.name ? second.name : first.name;
     await expect(topRow).toContainText(otherName);

@@ -5,7 +5,7 @@ import { applySessionCookies, signInWithEmail } from "../helpers/auth";
 import { prisma } from "../helpers/db";
 import { uniqueSuffix } from "../helpers/seed";
 import { toast, waitForHydration } from "../helpers/ui";
-import { BASE_URL } from "../setup/sandbox";
+import { CONTEXT_OPTIONS } from "../setup/sandbox";
 
 const PASSWORD = "Admin-Pass1!";
 const NEW_PASSWORD = "Admin-Pass2!";
@@ -53,7 +53,7 @@ test.describe("account settings", () => {
 
   test("an admin changes their password", async ({ browser }) => {
     const email = await seedAdminUser();
-    const context = await browser.newContext({ baseURL: BASE_URL });
+    const context = await browser.newContext(CONTEXT_OPTIONS);
     await applySessionCookies(context, await signInWithEmail(email, PASSWORD));
     const page = await context.newPage();
     await page.goto("/admin/settings/account");
@@ -69,7 +69,7 @@ test.describe("account settings", () => {
   test("an error toast stays below the header until closed by keyboard", async ({
     browser,
   }) => {
-    const context = await browser.newContext({ baseURL: BASE_URL });
+    const context = await browser.newContext(CONTEXT_OPTIONS);
     const page = await context.newPage();
     await page.clock.install();
     await page.goto("/login");

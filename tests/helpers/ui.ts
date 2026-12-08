@@ -45,13 +45,18 @@ export async function filterByName(
   page: Page,
   value: string,
 ): Promise<Locator> {
-  await searchInput(page).fill(value);
+  const input = searchInput(page);
   const row = page
     .getByRole("main")
     .getByRole("row")
     .filter({ hasText: value })
     .first();
-  await expect(row).toBeVisible();
+  await expect(async () => {
+    await input.fill(value);
+    await expect(input).toHaveValue(value, { timeout: 1_000 });
+    await expect(row).toBeVisible({ timeout: 5_000 });
+  }).toPass({ timeout: 15_000 });
+  await expect(input).toHaveValue(value);
   return row;
 }
 

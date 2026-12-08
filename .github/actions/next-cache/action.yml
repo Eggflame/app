@@ -1,0 +1,29 @@
+name: Restore the Next.js build cache
+description: Restore the newest .next/cache that the main branch saves, so next build starts warm. Never saves a cache.
+
+outputs:
+    path:
+        value: .next/cache
+    key:
+        value: ${{ steps.key.outputs.key }}
+    hit:
+        value: ${{ steps.restore.outputs.cache-hit }}
+
+runs:
+    using: composite
+    steps:
+        - id: key
+          shell: bash
+          env:
+              PREFIX: next-build-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('pnpm-lock.yaml') }}-
+          run: |
+              echo "prefix=$PREFIX" >> "$GITHUB_OUTPUT"
+              echo "key=$PREFIX$GITHUB_SHA" >> "$GITHUB_OUTPUT"
+        - id: restore
+          uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+          with:
+              path: .next/cache
+              key: ${{ steps.key.outputs.key }}
+              restore-keys: |
+                  ${{ steps.key.outputs.prefix }}
+                  next-build-${{ runner.os }}-${{ runner.arch }}-
