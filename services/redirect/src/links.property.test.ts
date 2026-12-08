@@ -124,6 +124,29 @@ describe("redirect slugs under fuzzed requests", () => {
     vi.restoreAllMocks();
   });
 
+  it("set no cookie on a hit or a miss", async () => {
+    await fc.assert(
+      fc.asyncProperty(
+        fc.oneof(fc.constant(`/${SLUG}`), requestPath),
+        method,
+        fc.boolean(),
+        async (path, requestMethod, browser) => {
+          const { db } = memoryDb();
+          const response = await createApp(createLinkLookup(db)).request(path, {
+            method: requestMethod,
+            headers: {
+              cookie: "session=abc",
+              ...(browser ? { "sec-fetch-mode": "navigate" } : {}),
+            },
+          });
+
+          expect(response.headers.get("set-cookie")).toBeNull();
+        },
+      ),
+      { numRuns: 200 },
+    );
+  });
+
   it("answer a miss with a defined response and write nothing", async () => {
     await fc.assert(
       fc.asyncProperty(

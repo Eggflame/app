@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("@/lib/logger");
 
+import { logger } from "@/lib/logger";
 import { stripe } from "@/lib/stripe";
 import { handleStripeV2Webhook } from "./stripe-v2-webhook";
 import { handleStripeWebhook } from "./stripe-webhook";
@@ -68,7 +69,8 @@ function stripeCouldSend(body: string): boolean {
   if (parsed === null) return false;
   const { type } = parsed as { type?: unknown };
   if (type === undefined) return true;
-  return typeof type === "string" && !(type in {});
+  if (typeof type === "string") return !(type in {});
+  return typeof type !== "object" || type === null;
 }
 
 const anyBody = fc.oneof(
@@ -91,7 +93,6 @@ const forgery: fc.Arbitrary<Forgery> = fc.oneof(
     .map<Forgery>((hex) => () => `t=${now()},v1=${hex}`),
   fc
     .string({ maxLength: 20 })
-    .filter((secret) => secret !== SECRET)
     .map<Forgery>((secret) => (body) => sign(body, `whsec_${secret}x`)),
   fc
     .string({ minLength: 1, maxLength: 20 })
@@ -206,13 +207,36 @@ describe("signed bodies that break the dispatcher", () => {
     expect([200, 400, 500]).toContain(response.status);
   });
 
-  it.fails.each(DISPATCHERS)(
-    '%s answers 500 for the unhandled type "__proto__" (#857)',
-    async (_name, dispatch) => {
-      const body = '{"type":"__proto__"}';
+  const unhandled = DISPATCHERS.flatMap(([name, dispatch]) =>
+    ["__proto__", "valueOf", "hasOwnProperty", "constructor"].map(
+      (type) => [name, type, dispatch] as const,
+    ),
+  );
+
+  it.fails.each(unhandled)(
+    '%s does not treat the type "%s" as unhandled (#857)',
+    async (_name, type, dispatch) => {
+      const body = JSON.stringify({
+        object: dispatch === handleStripeWebhook ? "event" : "v2.core.event",
+        type,
+      });
       const response = await deliver(dispatch, body, sign(body));
 
       expect(response.status).toBe(200);
+      expect(logger.warn).toHaveBeenCalled();
+    },
+  );
+
+  it.fails.each(DISPATCHERS)(
+    '%s runs the handler for the array type ["invoice.paid"] (#857)',
+    async (_name, dispatch) => {
+      const body = JSON.stringify({
+        object: dispatch === handleStripeWebhook ? "event" : "v2.core.event",
+        type: [HANDLED],
+      });
+      await deliver(dispatch, body, sign(body));
+
+      expect(handler).not.toHaveBeenCalled();
     },
   );
 });

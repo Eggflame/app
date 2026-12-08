@@ -14,6 +14,8 @@ const RUNS = { numRuns: 300 };
 const INTERNAL = "MongoServerError: internal-detail at db.eggflame.internal";
 const OBJECT_ID = "6650f1c2a4b3c2d1e0f9a8b7";
 
+const OPEN_PAGES = ["/api/v0", "/api/v0/openapi"];
+
 const documented = await (await app.request("/api/v0/openapi")).json();
 
 const routes = Object.entries(
@@ -151,6 +153,132 @@ function healthyDatabase() {
 
 beforeEach(healthyDatabase);
 
+const OWN = { organizationId: "org_1", id: OBJECT_ID, marker: "own-record" };
+const FOREIGN = {
+  organizationId: "org_2",
+  id: "6650f1c2a4b3c2d1e0f9a8ff",
+  marker: "foreign-record",
+};
+
+function rowOf({ id, marker, organizationId }: typeof OWN) {
+  const campaign = { id, name: marker };
+  const createdAt = new Date("2026-03-02T09:00:00.000Z");
+  const party = { id: marker, organization: { name: marker } };
+  const shared = { id, organizationId, campaignId: id, createdAt };
+  return {
+    campaign: {
+      ...shared,
+      name: marker,
+      status: "active",
+      currency: "EUR",
+      brief: null,
+      activatedAt: null,
+      completedAt: null,
+      brand: party,
+    },
+    deliverable: {
+      ...shared,
+      description: marker,
+      status: "pending",
+      publishedUrl: null,
+      channel: null,
+      trackedLink: null,
+      lineItem: { campaign, creator: party },
+    },
+    invoice: {
+      ...shared,
+      campaign,
+      currency: marker,
+      stripeInvoiceNumber: marker,
+      stripeInvoiceStatus: "open",
+      stripeInvoiceAmountDue: 100,
+      stripeInvoiceAmountPaid: 0,
+      stripeInvoiceTax: 0,
+      stripeInvoiceHostedUrl: null,
+      stripeInvoicePdf: null,
+      stripeInvoiceDueDate: null,
+      stripeInvoicePaidAt: null,
+      stripeInvoiceVoidedAt: null,
+    },
+    payout: {
+      ...shared,
+      campaign,
+      stripeTransferId: null,
+      stripeTransferAmount: null,
+      stripeTransferCurrency: null,
+      creatorCurrencyAmount: null,
+      creatorCurrency: null,
+      selfBilledInvoice: null,
+    },
+  };
+}
+
+function valuesOf(where: unknown, name: string): unknown[] {
+  if (typeof where !== "object" || where === null) return [];
+  return Object.entries(where).flatMap(([key, value]) =>
+    key === name && typeof value === "string" ? [value] : valuesOf(value, name),
+  );
+}
+
+function twoOrganizations() {
+  const matching = (model: keyof ReturnType<typeof rowOf>, args: unknown) => {
+    const { where } = args as { where: { id?: unknown } };
+    return [OWN, FOREIGN]
+      .filter((owner) =>
+        valuesOf(where, "organizationId").every(
+          (value) => value === owner.organizationId,
+        ),
+      )
+      .filter((owner) =>
+        valuesOf(where, "campaignId").every((value) => value === owner.id),
+      )
+      .filter((owner) => typeof where.id !== "string" || where.id === owner.id)
+      .map((owner) => rowOf(owner)[model]);
+  };
+  const many = (model: keyof ReturnType<typeof rowOf>) =>
+    (async (args: unknown) => matching(model, args)) as never;
+  const first = (model: keyof ReturnType<typeof rowOf>) =>
+    (async (args: unknown) => matching(model, args)[0] ?? null) as never;
+
+  vi.mocked(db.campaign.findMany).mockImplementation(many("campaign"));
+  vi.mocked(db.campaign.findFirst).mockImplementation(first("campaign"));
+  vi.mocked(db.deliverable.findMany).mockImplementation(many("deliverable"));
+  vi.mocked(db.deliverable.findFirst).mockImplementation(first("deliverable"));
+  vi.mocked(db.invoice.findMany).mockImplementation(many("invoice"));
+  vi.mocked(db.payout.findMany).mockImplementation(many("payout"));
+}
+
+const scopedPath = fc.oneof(
+  fc.constantFrom("/api/v0/campaigns", "/api/v0/invoices", "/api/v0/payouts"),
+  fc
+    .tuple(
+      fc.constantFrom("campaigns", "deliverables"),
+      fc.constantFrom(OWN.id, FOREIGN.id),
+    )
+    .map(([resource, id]) => `/api/v0/${resource}/${id}`),
+);
+
+const forged = (names: string[], value: string) =>
+  fc
+    .subarray(names)
+    .map((chosen) => chosen.map((name) => [name, value] as [string, string]));
+
+const hostileParams = fc
+  .tuple(
+    forged(
+      [
+        "org",
+        "organization",
+        "organizationId",
+        "organization-id",
+        "referenceId",
+      ],
+      FOREIGN.organizationId,
+    ),
+    forged(["id", "brandId", "creatorId", "campaignId", "cursor"], FOREIGN.id),
+  )
+  .map(([organizations, ids]) => [...organizations, ...ids]);
+
 describe("public API v0 under fuzzed requests", () => {
   it("answers every request with a documented status and envelope", async () => {
     expect(routes.length).toBeGreaterThan(5);
@@ -163,10 +291,12 @@ describe("public API v0 under fuzzed requests", () => {
         const route = routes.find(({ pattern }) => pattern.test(pathname));
         const read = fuzzed.method === "GET" || fuzzed.method === "HEAD";
 
-        if (!read || !route) {
-          expect([200, 404]).toContain(response.status);
-        } else if (pathname !== "/api/v0/openapi") {
+        if (read && route) {
           expect([...route.statuses, 404]).toContain(response.status);
+        } else if (read && OPEN_PAGES.includes(pathname)) {
+          expect(response.status).toBe(200);
+        } else {
+          expect(response.status).toBe(404);
         }
 
         if (fuzzed.method === "HEAD" || response.status === 200) return;
@@ -228,5 +358,52 @@ describe("public API v0 under fuzzed requests", () => {
       ),
       RUNS,
     );
+  });
+
+  it("never answers with another organization's data", async () => {
+    twoOrganizations();
+
+    await fc.assert(
+      fc.asyncProperty(
+        fc.constantFrom("brand", "creator"),
+        scopedPath,
+        hostileParams,
+        async (who, path, params) => {
+          actAs(who);
+          const search = new URLSearchParams(params);
+          const response = await app.request(`${path}?${search}`, {
+            headers: {
+              ...Object.fromEntries(
+                params.map(([key, value]) => [`x-${key}`, value]),
+              ),
+              authorization: "Bearer key",
+            },
+          });
+
+          expect(await response.text()).not.toContain(FOREIGN.marker);
+        },
+      ),
+      RUNS,
+    );
+  });
+
+  it("answers with the caller's own data, so the check above means something", async () => {
+    twoOrganizations();
+
+    for (const [who, path] of [
+      ["brand", "/api/v0/campaigns"],
+      ["brand", `/api/v0/campaigns/${OWN.id}`],
+      ["brand", `/api/v0/deliverables/${OWN.id}`],
+      ["brand", "/api/v0/invoices"],
+      ["creator", "/api/v0/payouts"],
+    ] as const) {
+      actAs(who);
+      const response = await app.request(path, {
+        headers: { authorization: "Bearer key" },
+      });
+
+      expect(response.status).toBe(200);
+      expect(await response.text()).toContain(OWN.marker);
+    }
   });
 });
