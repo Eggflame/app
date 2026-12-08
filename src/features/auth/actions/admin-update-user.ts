@@ -5,6 +5,7 @@ import { returnValidationErrors } from "next-safe-action";
 import { renameOwnedOrganizations } from "@/features/admins/db";
 import {
   belongsToOrganizationWithPaymentAccount,
+  deletePasswordResetTokens,
   getUserByEmail,
   getUserById,
   updateUser,
@@ -47,6 +48,7 @@ export const adminUpdateUserAction = adminActionClient
       name: name === user.email ? email : name,
       email,
     });
+    await deletePasswordResetTokens(userId);
     await renameOwnedOrganizations({
       userId,
       fromName: clampName(user.email),
