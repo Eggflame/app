@@ -1,3 +1,4 @@
+// biome-ignore-all lint/plugin/no-html-in-route-file: #891 moves this markup into feature components
 import Link from "next/link";
 import Brand from "@/components/shared/navigation/brand";
 import { ModeToggle } from "@/components/shared/navigation/mode-toggle";

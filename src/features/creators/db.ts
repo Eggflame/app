@@ -75,6 +75,7 @@ export function deriveOwedByCreator(
 
 /** Creators list page: stage facts, region, channels, payout mode, active campaigns, and delete blocker. */
 export const getCreatorsForAdminTable = async () => {
+  // biome-ignore lint/plugin/no-unbounded-find-many: #891 pages this list
   return await db.creator.findMany({
     select: {
       id: true,
@@ -116,6 +117,7 @@ export const getCreatorsForAdminTable = async () => {
 };
 
 export const getCreatorsVatByIds = async (ids: string[]) => {
+  // biome-ignore lint/plugin/no-unbounded-find-many: one row per given id
   return await db.creator.findMany({
     where: { id: { in: ids } },
     select: { id: true, ...creatorVatSelect },
@@ -165,6 +167,7 @@ export const createChannels = async (data: Prisma.ChannelCreateManyInput[]) => {
 };
 
 export const getCreatorsWithStripeAccounts = async () => {
+  // biome-ignore lint/plugin/no-unbounded-find-many: #891 pages this list
   const creators = await db.creator.findMany({
     where: { stripeAccountId: { not: null } },
     select: {
@@ -191,6 +194,7 @@ export const getCreatorsWithStripeAccounts = async () => {
  * (this file) so every picker shares one rule.
  */
 export const getCreatorsForCampaignCreate = async () => {
+  // biome-ignore lint/plugin/no-unbounded-find-many: #891 pages this list
   const rows = await db.creator.findMany({
     select: {
       id: true,
@@ -222,6 +226,7 @@ export const getCreatorsForCampaignCreate = async () => {
 };
 
 export const getOwedPayoutsForCreator = async (creatorId: string) => {
+  // biome-ignore lint/plugin/no-unbounded-find-many: unpaid payouts of one creator
   return await db.payout.findMany({
     where: {
       stripeTransferId: null,
@@ -271,6 +276,7 @@ export const getCreatorDetail = async (organizationId: string) => {
 
   if (!org?.creator) return null;
 
+  // biome-ignore lint/plugin/no-unbounded-find-many: #891 pages this list
   const campaigns = await db.campaign.findMany({
     where: {
       lineItems: { some: { creatorId: org.creator.id } },

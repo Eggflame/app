@@ -23,6 +23,7 @@ export default defineConfig({
       "tests/setup/**/*.test.ts",
       "tests/sandbox/**/*.test.ts",
       "scripts/**/*.test.ts",
+      "lint/**/*.test.ts",
     ],
   },
 });

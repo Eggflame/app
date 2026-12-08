@@ -56,10 +56,7 @@ in both passes, and #880 in a full pass over the whole repo.
 
 ### #878 Structure and queries
 
-- No feature reaches into another feature's `db.ts` without a reason.
-- No database call in a loop: use one query with `in`.
-- No list without a limit over something that grows.
-- No unused parameter.
+- No `db.ts` function is called once per item in a loop or a map. The lint rule sees only direct `db.` and `tx.` calls.
 
 ### #879 UI tokens and wording
 

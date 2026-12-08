@@ -1,0 +1,26 @@
+language js
+
+or {
+  or {
+    JsForOfStatement(body=$body),
+    JsForInStatement(body=$body),
+    JsForStatement(body=$body),
+    JsWhileStatement(body=$body),
+    JsDoWhileStatement(body=$body)
+  } where {
+    $body <: contains bubble JsAwaitExpression(argument=$query) as $hit where {
+      $query <: r"(?s)(?:db|tx)\s*\.\s*\$?\w+\b.*",
+      register_diagnostic(span=$hit, message="This awaits one database call per item. Load all items with one query (where: { id: { in: ids } }), or write them with one updateMany, createMany or db.$transaction([...]).")
+    }
+  },
+  JsCallExpression(callee=JsStaticMemberExpression(member=$method), arguments=$body) as $loop where {
+    $method <: r"map|flatMap|forEach",
+    not $loop <: within JsCallExpression(callee=$outer) where {
+      $outer <: r"(?:db|tx)\.\$transaction"
+    },
+    $body <: contains bubble JsCallExpression(callee=JsStaticMemberExpression(object=$client)) as $hit where {
+      $client <: r"(?:db|tx)\.\w+",
+      register_diagnostic(span=$hit, message="This runs one database call per item. Load all items with one query (where: { id: { in: ids } }), or write them with one updateMany, createMany or db.$transaction([...]).")
+    }
+  }
+}

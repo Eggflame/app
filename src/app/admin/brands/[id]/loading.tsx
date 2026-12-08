@@ -1,3 +1,4 @@
+// biome-ignore-all lint/plugin/no-html-in-route-file: #891 moves this markup into feature components
 import { SectionShell } from "@/components/shared/admin/shared/section-shell";
 import { OrganizationDetailSkeleton } from "@/components/shared/organization-detail-skeleton";
 import { AddressSkeleton, FieldSkeleton } from "@/components/shared/skeletons";

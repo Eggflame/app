@@ -1,6 +1,7 @@
 import { db } from "@/lib/prisma";
 
 export const getOrganizationTeamMembers = async (organizationId: string) => {
+  // biome-ignore lint/plugin/no-unbounded-find-many: members of one organization
   return await db.member.findMany({
     where: { organizationId },
     select: {

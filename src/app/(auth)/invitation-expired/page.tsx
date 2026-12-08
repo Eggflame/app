@@ -1,3 +1,4 @@
+// biome-ignore-all lint/plugin/no-html-in-route-file: #891 moves this markup into feature components
 import { InvitationExpiredCard } from "@/features/auth/components/ui/invitation-expired-card";
 
 export default async function InvitationExpiredPage({

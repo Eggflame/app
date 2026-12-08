@@ -8,6 +8,7 @@ const BRAND_VISIBLE_INVOICE_STATUSES = [
 ] as const;
 
 export const getBrandActiveCampaignNav = async (organizationId: string) => {
+  // biome-ignore lint/plugin/no-unbounded-find-many: active campaigns of one brand
   return await db.campaign.findMany({
     where: {
       brand: { organizationId },
@@ -31,6 +32,7 @@ export const getBrandUnpaidInvoiceCount = async (organizationId: string) => {
 };
 
 export const getBrandUnpaidInvoices = async (organizationId: string) => {
+  // biome-ignore lint/plugin/no-unbounded-find-many: open invoices of one brand
   return await db.invoice.findMany({
     where: {
       brand: { organizationId },
@@ -57,6 +59,7 @@ export const getBrandUnpaidInvoices = async (organizationId: string) => {
 export const getBrandActiveCampaignsForHome = async (
   organizationId: string,
 ) => {
+  // biome-ignore lint/plugin/no-unbounded-find-many: active campaigns of one brand
   return await db.campaign.findMany({
     where: {
       brand: { organizationId },
@@ -103,6 +106,7 @@ export const getBrandDailyClicksForLinks = async (
   to: Date,
 ) => {
   if (trackedLinkIds.length === 0) return [];
+  // biome-ignore lint/plugin/no-unbounded-find-many: daily clicks of the given links in one period
   return await db.trackedLinkDailyClicks.findMany({
     where: {
       trackedLinkId: { in: trackedLinkIds },
@@ -157,6 +161,7 @@ export const getBrandLatestPosts = async (organizationId: string, take = 5) => {
 };
 
 export const getBrandInvoices = async (organizationId: string) => {
+  // biome-ignore lint/plugin/no-unbounded-find-many: #891 pages this list
   return await db.invoice.findMany({
     where: {
       brand: { organizationId },

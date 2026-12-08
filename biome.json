@@ -5,7 +5,35 @@
     "clientKind": "git",
     "useIgnoreFile": true
   },
-  "plugins": ["./lint/no-success-toast-in-callback.grit"],
+  "plugins": [
+    "./lint/no-success-toast-in-callback.grit",
+    {
+      "path": "./lint/no-db-call-in-loop.grit",
+      "includes": [
+        "src/**",
+        "!src/scripts/**",
+        "!**/*.test.ts",
+        "!**/*.test.tsx",
+        "!src/lib/__mocks__/**"
+      ]
+    },
+    {
+      "path": "./lint/no-unbounded-find-many.grit",
+      "includes": [
+        "src/**",
+        "!src/scripts/**",
+        "!**/*.test.ts",
+        "!**/*.test.tsx",
+        "!src/lib/__mocks__/**"
+      ]
+    },
+    {
+      "path": "./lint/no-html-in-route-file.grit",
+      "includes": [
+        "src/app/**/{page,layout,loading,error,not-found,template,default,global-error,forbidden,unauthorized}.tsx"
+      ]
+    }
+  ],
   "files": {
     "ignoreUnknown": true,
     "includes": ["**", "!node_modules", "!.next", "!dist", "!build"]
@@ -26,7 +54,8 @@
         "noUnusedImports": {
           "fix": "safe",
           "level": "error"
-        }
+        },
+        "noUnusedFunctionParameters": "error"
       },
       "style": {
         "noRestrictedImports": {

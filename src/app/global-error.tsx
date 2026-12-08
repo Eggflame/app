@@ -1,3 +1,4 @@
+// biome-ignore-all lint/plugin/no-html-in-route-file: global-error replaces the root layout, so it renders bare markup
 "use client";
 
 export default function GlobalError({

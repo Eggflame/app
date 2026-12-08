@@ -49,6 +49,7 @@ const campaignSummary = {
 } as const;
 
 export const getCreatorWorkItems = async (creatorId: string) => {
+  // biome-ignore lint/plugin/no-unbounded-find-many: #891 pages this list
   return await db.campaignLineItem.findMany({
     where: {
       creatorId,
@@ -81,6 +82,7 @@ export const getCreatorWorkItems = async (creatorId: string) => {
 };
 
 export const getReleasedPayouts = async (creatorId: string) => {
+  // biome-ignore lint/plugin/no-unbounded-find-many: #891 pages this list
   return await db.payout.findMany({
     where: { lineItem: { is: { creatorId } }, stripeTransferId: { not: null } },
     select: {
@@ -101,6 +103,7 @@ export const getReleasedPayouts = async (creatorId: string) => {
 };
 
 export const getCreatorChannels = async (creatorId: string) => {
+  // biome-ignore lint/plugin/no-unbounded-find-many: channels of one creator
   const channels = await db.channel.findMany({
     where: { creatorId },
     select: {

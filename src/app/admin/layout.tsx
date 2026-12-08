@@ -1,3 +1,4 @@
+// biome-ignore-all lint/plugin/no-html-in-route-file: #891 moves this markup into feature components
 import { cookies } from "next/headers";
 import { AdminBrand } from "@/components/shared/admin/navigation/admin-brand";
 import { MobileSidebarTrigger } from "@/components/shared/admin/navigation/mobile-sidebar-trigger";

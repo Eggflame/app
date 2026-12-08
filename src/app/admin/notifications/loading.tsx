@@ -1,3 +1,4 @@
+// biome-ignore-all lint/plugin/no-html-in-route-file: #891 moves this markup into feature components
 import { DataTableSkeleton } from "@/components/data-table/data-table-skeleton";
 import { PageTitle } from "@/components/shared/page-title";
 import { LoadingPage, TextSkeleton } from "@/components/shared/skeletons";

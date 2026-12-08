@@ -32,6 +32,7 @@ export const getPlatformMembers = async (): Promise<PlatformMember[]> => {
     select: { organizationId: true },
   });
   if (!platform) return [];
+  // biome-ignore lint/plugin/no-unbounded-find-many: members of the platform organization
   const rows = await db.member.findMany({
     where: { organizationId: platform.organizationId },
     orderBy: { createdAt: "desc" },

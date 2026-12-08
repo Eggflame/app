@@ -5,6 +5,7 @@ import { db } from "@/lib/prisma";
 
 /** Idempotent create-if-missing safety net. Returns the number created. */
 export const ensureDeliverablesForCampaign = async (campaignId: string) => {
+  // biome-ignore lint/plugin/no-unbounded-find-many: line items of one campaign
   const missing = await db.campaignLineItem.findMany({
     where: { campaignId, deliverable: { is: null } },
     select: { id: true },
@@ -153,6 +154,7 @@ export const getTrackedLinkDailyClicks = async (
   trackedLinkId: string,
   from: Date,
 ) => {
+  // biome-ignore lint/plugin/no-unbounded-find-many: daily clicks of one link from one date
   return await db.trackedLinkDailyClicks.findMany({
     where: { trackedLinkId, day: { gte: from } },
     select: { day: true, clickCount: true, filteredClickCount: true },
@@ -278,6 +280,7 @@ export const mintTrackedLink = async (
 ) => {
   for (let attempt = 1; attempt <= MAX_SLUG_ATTEMPTS; attempt += 1) {
     try {
+      // biome-ignore lint/plugin/no-db-call-in-loop: retries a slug collision a fixed number of times
       return await db.trackedLink.create({
         data: {
           deliverableId,
