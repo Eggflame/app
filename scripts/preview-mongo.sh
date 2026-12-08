@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 set -euo pipefail
-mongod --replSet rs0 --bind_ip 127.0.0.1 --port 27017 --dbpath /data/db --wiredTigerCacheSizeGB 0.25 --quiet &
+mongod --replSet rs0 --bind_ip 127.0.0.1 --port 27017 --dbpath /data/db --wiredTigerCacheSizeGB 0.25 --setParameter indexBuildMinAvailableDiskSpaceMB=0 --quiet &
 mongod_pid=$!
 until mongosh --quiet --eval 'db.adminCommand({ ping: 1 })' >/dev/null 2>&1; do
 	kill -0 "$mongod_pid"
