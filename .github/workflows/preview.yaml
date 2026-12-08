@@ -1,0 +1,104 @@
+name: Eggflame - PR Preview
+
+on:
+    workflow_call:
+        secrets:
+            WIF_PROVIDER:
+                required: true
+
+env:
+    MONGOMS_DISABLE_POSTINSTALL: "1"
+    TAG: pr-${{ github.event.pull_request.number }}
+
+jobs:
+    deploy:
+        runs-on: ubuntu-latest
+        timeout-minutes: 15
+        environment:
+            name: preview
+            url: ${{ steps.deploy.outputs.url }}
+        outputs:
+            url: ${{ steps.deploy.outputs.url }}
+        concurrency:
+            group: preview-${{ github.event.pull_request.number }}
+            cancel-in-progress: true
+        permissions:
+            contents: read
+            id-token: write
+            actions: read
+        steps:
+            - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+            - name: Require a deploy account for this environment
+              env:
+                  DEPLOY_SERVICE_ACCOUNT: ${{ vars.DEPLOY_SERVICE_ACCOUNT }}
+              run: test -n "$DEPLOY_SERVICE_ACCOUNT"
+            - uses: ./.github/actions/setup-pnpm
+            - run: pnpm install --frozen-lockfile
+            - run: pnpm db:generate
+            - uses: ./.github/actions/e2e-tools
+            - name: Seed the preview database
+              env:
+                  PREVIEW_ADMIN_PASSWORD: ${{ secrets.PREVIEW_ADMIN_PASSWORD }}
+              run: pnpm exec tsx scripts/preview-seed.ts "$RUNNER_TEMP/seed.json"
+            - name: Wait for the image this run builds
+              env:
+                  GH_TOKEN: ${{ github.token }}
+              run: .github/scripts/load-app-image.sh "$RUNNER_TEMP/app-image.tar"
+            - name: Authenticate with Google Cloud
+              id: auth
+              uses: google-github-actions/auth@7c6bc770dae815cd3e89ee6cdf493a5fab2cc093 # v3.0.0
+              with:
+                  project_id: eggflame
+                  workload_identity_provider: ${{ secrets.WIF_PROVIDER }}
+                  service_account: ${{ vars.DEPLOY_SERVICE_ACCOUNT }}
+                  token_format: access_token
+            - name: Push the tested image
+              id: push
+              env:
+                  TOKEN: ${{ steps.auth.outputs.access_token }}
+                  REPOSITORY: europe-west1-docker.pkg.dev/eggflame/preview/app
+              run: |
+                  digest=$(skopeo inspect --format '{{.Digest}}' "oci-archive:$RUNNER_TEMP/app-image.tar")
+                  skopeo copy --quiet --preserve-digests --dest-creds "oauth2accesstoken:$TOKEN" \
+                      "oci-archive:$RUNNER_TEMP/app-image.tar" "docker://$REPOSITORY:$TAG"
+                  echo "image=$REPOSITORY@$digest" | tee -a "$GITHUB_OUTPUT"
+            - name: Deploy the preview revision
+              id: deploy
+              env:
+                  IMAGE: ${{ steps.push.outputs.image }}
+                  SEED_FILE: ${{ runner.temp }}/seed.json
+                  MONGO_IMAGE: docker.io/library/mongo:8@sha256:a387ca714af4a646dc05ae2006998315875726f93be45fe83be5f7076b636afa
+              run: .github/scripts/deploy-preview.sh
+            - name: Sign in on the preview
+              env:
+                  URL: ${{ steps.deploy.outputs.url }}
+                  PREVIEW_ADMIN_PASSWORD: ${{ secrets.PREVIEW_ADMIN_PASSWORD }}
+              run: |
+                  scripts/check-health.sh "$URL"
+                  pnpm exec tsx scripts/preview-sign-in.ts
+
+    comment:
+        needs: deploy
+        runs-on: ubuntu-latest
+        timeout-minutes: 5
+        permissions:
+            pull-requests: write
+        steps:
+            - name: Post the preview URL on the PR
+              env:
+                  GH_TOKEN: ${{ github.token }}
+                  URL: ${{ needs.deploy.outputs.url }}
+                  PR: ${{ github.event.pull_request.number }}
+                  SHA: ${{ github.event.pull_request.head.sha }}
+              run: |
+                  marker='<!-- pr-preview -->'
+                  body=$(printf '%s\n**Preview:** %s\n\nCommit %s. Sign in as `admin@preview.eggflame.test` with the preview admin password. The data is seeded again on each cold start. Stripe and email are off.' \
+                      "$marker" "$URL" "$SHA")
+                  id=$(gh api "repos/$GITHUB_REPOSITORY/issues/$PR/comments" --paginate \
+                      --jq ".[] | select(.user.login == \"github-actions[bot]\" and (.body | startswith(\"$marker\"))) | .id" | head -1)
+                  if [[ -n $id ]]; then
+                      gh api -X PATCH "repos/$GITHUB_REPOSITORY/issues/comments/$id" -f body="$body" > /dev/null
+                  else
+                      gh api "repos/$GITHUB_REPOSITORY/issues/$PR/comments" -f body="$body" > /dev/null
+                  fi
+                  echo "Preview: $URL" | tee -a "$GITHUB_STEP_SUMMARY"

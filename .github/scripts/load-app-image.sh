@@ -13,8 +13,12 @@ for attempt in $(seq 1 200); do
 			((try < 10)) || exit 1
 			sleep 2
 		done
-		skopeo copy --quiet "oci-archive:$dir/app-image.tar" "docker-daemon:$image"
 		echo "Manifest digest: $(skopeo inspect --format '{{.Digest}}' "oci-archive:$dir/app-image.tar")"
+		if [[ $image == *.tar ]]; then
+			mv "$dir/app-image.tar" "$image"
+		else
+			skopeo copy --quiet "oci-archive:$dir/app-image.tar" "docker-daemon:$image"
+		fi
 		rm -rf "$dir"
 		exit 0
 	fi

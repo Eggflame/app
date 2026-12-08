@@ -1,0 +1,163 @@
+import { readdirSync, readFileSync } from "node:fs";
+import { join } from "node:path";
+import { describe, expect, it } from "vitest";
+import { parse } from "yaml";
+
+const FORK_GUARD = [
+  "github.event.pull_request.head.repo.full_name == github.repository",
+  "github.event.pull_request.user.login != 'dependabot[bot]'",
+];
+const NON_PR_EVENT =
+  /^github\.event_name == '(push|schedule|workflow_dispatch)'$/;
+
+type Job = {
+  if?: string;
+  environment?: unknown;
+  permissions?: string | Record<string, string>;
+  secrets?: unknown;
+};
+type Workflow = {
+  on: string | string[] | Record<string, unknown>;
+  permissions?: Job["permissions"];
+  jobs: Record<string, Job>;
+};
+
+const dir = join(import.meta.dirname, "..", ".github", "workflows");
+const workflows = readdirSync(dir)
+  .filter((name) => name.endsWith(".yaml") || name.endsWith(".yml"))
+  .map((name) => ({
+    name,
+    workflow: parse(readFileSync(join(dir, name), "utf8")) as Workflow,
+  }));
+
+const triggers = (on: Workflow["on"]) =>
+  typeof on === "string" ? [on] : Array.isArray(on) ? on : Object.keys(on);
+
+const splitTopLevel = (expression: string, operator: "&&" | "||") => {
+  const parts: string[] = [];
+  let depth = 0;
+  let start = 0;
+  for (let i = 0; i < expression.length; i++) {
+    const char = expression[i];
+    if (char === "(") depth++;
+    if (char === ")") depth--;
+    if (depth === 0 && expression.startsWith(operator, i)) {
+      parts.push(expression.slice(start, i));
+      start = i + operator.length;
+      i += operator.length - 1;
+    }
+  }
+  parts.push(expression.slice(start));
+  return parts.map((part) => part.trim());
+};
+
+const unwrap = (expression: string): string => {
+  const trimmed = expression
+    .trim()
+    .replace(/^\$\{\{([\s\S]*)\}\}$/, "$1")
+    .trim();
+  if (!trimmed.startsWith("(") || !trimmed.endsWith(")")) return trimmed;
+  let depth = 0;
+  for (let i = 0; i < trimmed.length - 1; i++) {
+    if (trimmed[i] === "(") depth++;
+    if (trimmed[i] === ")") depth--;
+    if (depth === 0) return trimmed;
+  }
+  return unwrap(trimmed.slice(1, -1));
+};
+
+const blocksForks = (condition: string | undefined): boolean => {
+  if (!condition) return false;
+  return splitTopLevel(unwrap(condition), "||").every((term) => {
+    const conjuncts = splitTopLevel(unwrap(term), "&&").map(unwrap);
+    return (
+      FORK_GUARD.every((guard) => conjuncts.includes(guard)) ||
+      conjuncts.some((conjunct) => NON_PR_EVENT.test(conjunct)) ||
+      conjuncts.some(
+        (conjunct) => conjunct !== unwrap(term) && blocksForks(conjunct),
+      )
+    );
+  });
+};
+
+const writesIdToken = (permissions: Job["permissions"]) =>
+  permissions === "write-all" ||
+  (typeof permissions === "object" && permissions["id-token"] === "write");
+
+const isPrivileged = (job: Job, workflow: Workflow) =>
+  writesIdToken(job.permissions ?? workflow.permissions) ||
+  job.secrets !== undefined ||
+  job.environment !== undefined;
+
+describe("blocksForks", () => {
+  it("accepts the fork guard with more conditions", () => {
+    expect(
+      blocksForks(
+        `${FORK_GUARD.join(" && ")} && needs.changes.outputs.app_deploy == 'true'`,
+      ),
+    ).toBe(true);
+  });
+
+  it("accepts a job that runs only on a non-PR event", () => {
+    expect(blocksForks("github.event_name == 'push' && x == 'true'")).toBe(
+      true,
+    );
+    expect(
+      blocksForks(
+        `github.event_name == 'workflow_dispatch' || (${FORK_GUARD.join(" && ")})`,
+      ),
+    ).toBe(true);
+  });
+
+  it("rejects a job without a condition", () => {
+    expect(blocksForks(undefined)).toBe(false);
+  });
+
+  it("rejects a job that checks only for a pull request", () => {
+    expect(blocksForks("github.event_name == 'pull_request'")).toBe(false);
+  });
+
+  it("rejects a guard that an OR branch bypasses", () => {
+    expect(blocksForks(`${FORK_GUARD.join(" && ")} || x == 'true'`)).toBe(
+      false,
+    );
+  });
+
+  it("rejects half of the guard", () => {
+    expect(blocksForks(`${FORK_GUARD[1]} && x == 'true'`)).toBe(false);
+  });
+});
+
+describe("workflows", () => {
+  it.each(workflows)(
+    "$name never runs fork code with repo privileges",
+    ({ workflow }) => {
+      expect(triggers(workflow.on)).not.toContain("pull_request_target");
+      expect(triggers(workflow.on)).not.toContain("workflow_run");
+    },
+  );
+
+  const prJobs = workflows
+    .filter(({ workflow }) => triggers(workflow.on).includes("pull_request"))
+    .flatMap(({ name, workflow }) =>
+      Object.entries(workflow.jobs)
+        .filter(([, job]) => isPrivileged(job, workflow))
+        .map(([id, job]) => ({ label: `${name} ${id}`, job })),
+    );
+
+  it("finds the preview deploy among the privileged PR jobs", () => {
+    expect(prJobs.map(({ label }) => label)).toContain(
+      "devserver.yaml preview",
+    );
+    expect(prJobs.map(({ label }) => label)).toContain(
+      "preview-cleanup.yaml sweep",
+    );
+  });
+
+  it.each(prJobs)(
+    "$label gets credentials only for a PR from this repo",
+    ({ job }) => {
+      expect(blocksForks(job.if)).toBe(true);
+    },
+  );
+});

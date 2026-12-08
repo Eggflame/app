@@ -167,6 +167,17 @@ jobs:
             - name: Query the database through the built image
               run: scripts/smoke-image.sh eggflame-app:ci
 
+    preview:
+        needs: changes
+        if: github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.user.login != 'dependabot[bot]' && needs.changes.outputs.app_deploy == 'true'
+        permissions:
+            contents: read
+            id-token: write
+            actions: read
+            pull-requests: write
+        uses: ./.github/workflows/preview.yaml
+        secrets: inherit
+
     e2e:
         needs: changes
         if: (github.event_name == 'pull_request' || github.event_name == 'merge_group') && needs.changes.outputs.app_checks == 'true'

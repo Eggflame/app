@@ -7,9 +7,11 @@
 import { seedAdmin } from "../helpers/admin";
 import { ADMIN_EMAIL } from "./sandbox";
 
-seedAdmin()
+const email = process.env.SEED_ADMIN_EMAIL ?? ADMIN_EMAIL;
+
+seedAdmin({ email, password: process.env.SEED_ADMIN_PASSWORD })
   .then(() => {
-    console.log(`[e2e] seeded admin ${ADMIN_EMAIL}`);
+    console.log(`[e2e] seeded admin ${email}`);
     process.exit(0);
   })
   .catch((error) => {
