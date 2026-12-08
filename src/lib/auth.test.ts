@@ -34,6 +34,7 @@ describe("auth HTTP surface", () => {
     "/organization/update-member-role",
     "/organization/remove-member",
     "/organization/leave",
+    "/admin/update-user",
   ])("does not serve %s", async (path) => {
     const response = await post(path, { organizationId: "org_1" });
 

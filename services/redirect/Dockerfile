@@ -1,8 +1,8 @@
-ARG NODE_IMAGE=node:26-alpine@sha256:0b8e30cad39525bc7475b098af04fae90f37a981945a51bc129288087ec9129f
+ARG NODE_IMAGE=node:26-alpine@sha256:454d0b047f8c94058fee4e5c4c05c6ff84eb61989321c334cbb6f343f295a9eb
 
 FROM ${NODE_IMAGE} AS deps
 WORKDIR /app
-RUN npm install -g corepack@latest && corepack enable pnpm
+RUN npm install -g corepack@0.37.0 && corepack enable pnpm
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
 RUN pnpm install --frozen-lockfile --prod
 
