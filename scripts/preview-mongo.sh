@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# Runs inside the MongoDB sidecar of a PR preview. The database lives in memory, so every cold start seeds it again from PREVIEW_SEED.
 set -euo pipefail
 mongod --replSet rs0 --bind_ip 127.0.0.1 --port 27017 --dbpath /data/db --wiredTigerCacheSizeGB 0.25 --quiet &
 mongod_pid=$!
@@ -8,7 +7,9 @@ until mongosh --quiet --eval 'db.adminCommand({ ping: 1 })' >/dev/null 2>&1; do
 	sleep 0.2
 done
 mongosh --quiet --eval '
-if (db.adminCommand({ replSetGetStatus: 1 }).ok !== 1) {
+try {
+	rs.status();
+} catch {
 	rs.initiate({ _id: "rs0", members: [{ _id: 0, host: "127.0.0.1:27017" }] });
 }
 while (!db.hello().isWritablePrimary) sleep(100);
