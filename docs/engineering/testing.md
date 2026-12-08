@@ -17,6 +17,8 @@ A branch can read a cache only from itself or from `main`, and these jobs never 
 
 **Config:** [`vitest.config.ts`](../../vitest.config.ts). Node environment, `vite-tsconfig-paths` for the `@/*` aliases, and tests are colocated: `src/**/*.test.ts` next to the module under test. `pnpm test` also picks up `tests/fakes/**/*.test.ts`: the fake Stripe server ([`tests/fakes/fake-stripe.test.ts`](../../tests/fakes/fake-stripe.test.ts)) is itself unit-tested, because e2e assertions are only as trustworthy as the fake they run against.
 
+Test files share workers (`isolate: false`) so that each dependency loads once per worker. [`src/test/setup.ts`](../../src/test/setup.ts) resets source modules, env, timers and the `globalThis` singletons before each file. A dependency's own state survives into the next file, so a test that changes it must restore it.
+
 Unit tests never touch a database, Stripe, or the network. They cover pure modules directly and everything else through hoisted mocks at the `src/lib` seam.
 
 ### Pure modules
