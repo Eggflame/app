@@ -24,7 +24,7 @@ The ops console for an influencer marketing agency: admins run campaigns, invoic
 - `docs/PRODUCT.md` and `docs/GLOSSARY.md`: product principles, scope boundaries, and canonical domain terms.
 - `docs/roadmap.md`: the order of the work. `docs/decisions.md`: why it is in that order, as dated entries. `docs/*-design.md`: features still being designed.
 - `docs/domain/`: decisions per domain (`docs/domain/billing.md`, `docs/domain/campaigns.md`, `docs/domain/self-billed-invoices.md`, `docs/domain/stripe-connect.md`, `docs/domain/tracked-links.md`, `docs/domain/api.md`). Read the matching file before you change that domain.
-- `docs/engineering/`: conventions (`docs/engineering/frontend.md`, `docs/engineering/testing.md`, `docs/engineering/rich-text.md`, `docs/engineering/releasing.md`, `docs/engineering/logging.md`). `DESIGN.md` holds the design tokens.
+- `docs/engineering/`: conventions (`docs/engineering/frontend.md`, `docs/engineering/testing.md`, `docs/engineering/rich-text.md`, `docs/engineering/releasing.md`, `docs/engineering/logging.md`, `docs/engineering/previews.md`). `DESIGN.md` holds the design tokens.
 
 ## Conventions and gotchas
 
@@ -43,6 +43,7 @@ The ops console for an influencer marketing agency: admins run campaigns, invoic
 - `devserver.yaml` runs on pull requests and on `main`. `.github/scripts/changed-paths.sh` decides which jobs run from the changed files.
 - On a pull request it runs the app checks (lint, typecheck, unit tests, the Playwright suite), the app image build when `Dockerfile` or `.dockerignore` changes, and the redirect checks. A change to any workflow file runs every job.
 - A merge to `main` deploys the app and the redirect service to their devservers on Cloud Run.
+- A pull request from a branch in this repo deploys a preview of the app. See `docs/engineering/previews.md`.
 - CodeQL (`actions`, `javascript-typescript`) runs in the same workflow: on pull requests that change code or workflows, on every push to `main`, and weekly. The weekly run starts nothing else.
 - A published GitHub release deploys both to production (`production.yaml`). See `docs/engineering/releasing.md`.
 - Agents never deploy, publish releases or touch production data by hand.

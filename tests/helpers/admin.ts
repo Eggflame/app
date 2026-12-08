@@ -12,12 +12,18 @@ import { auth } from "@/lib/auth";
 import { db } from "@/lib/prisma";
 import { ADMIN_EMAIL, ADMIN_PASSWORD } from "../setup/sandbox";
 
-export async function seedAdmin(): Promise<void> {
+export async function seedAdmin({
+  email = ADMIN_EMAIL,
+  password = ADMIN_PASSWORD,
+}: {
+  email?: string;
+  password?: string;
+} = {}): Promise<void> {
   const { user } = await auth.api.createUser({
     body: {
       name: "Admin User",
-      password: ADMIN_PASSWORD,
-      email: ADMIN_EMAIL,
+      password,
+      email,
       role: "admin",
     },
   });
@@ -55,7 +61,7 @@ export async function seedAdmin(): Promise<void> {
   // Sign-in enforces `requireEmailVerification`, and there is no verification
   // flow in the sandbox, so the seeded admin is verified directly in the DB.
   await db.user.updateMany({
-    where: { email: ADMIN_EMAIL },
+    where: { email },
     data: { emailVerified: true },
   });
 }
