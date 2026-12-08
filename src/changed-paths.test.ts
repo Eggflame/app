@@ -77,6 +77,11 @@ it.each([
     },
   ],
   [
+    "image smoke test scripts",
+    ["scripts/smoke-image.sh", "scripts/check-health.sh"],
+    { ...none, codeql: true, app_checks: true, app_image: true },
+  ],
+  [
     "other scripts",
     ["scripts/deploy-production.sh"],
     { ...none, codeql: true, app_checks: true },
