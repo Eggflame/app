@@ -5,7 +5,7 @@ JsCallExpression(callee=JsStaticMemberExpression(object=$client, member=$method)
   $client <: r"(?:db|tx)\.\w+",
   not $args <: some JsObjectExpression(members=$members) where {
     $members <: some or {
-      JsPropertyObjectMember(name=$key) where { $key <: r"take" },
+      JsPropertyObjectMember(name=$key) where { $key <: r"[\"']?take[\"']?" },
       JsShorthandPropertyObjectMember(name=$key) where { $key <: r"take" }
     }
   },

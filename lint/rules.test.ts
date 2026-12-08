@@ -55,6 +55,7 @@ export const lookalike = () => db.campaign.findMany({ takeHome: 5 });
 import { db } from "@/lib/prisma";
 export const page = () => db.campaign.findMany({ take: 50 });
 export const short = (take: number) => db.campaign.findMany({ take });
+export const quoted = () => db.campaign.findMany({ "take": 50 });
 `,
   "src/app/demo-bad/page.tsx": `
 export default function Page() {

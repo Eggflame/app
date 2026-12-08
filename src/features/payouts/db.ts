@@ -308,7 +308,7 @@ export async function getPayoutForIssuance(payoutId: string) {
  * campaigns are locked, so the sweep skips them.
  */
 export async function getCampaignIdsWithAvailableFunds() {
-  // biome-ignore lint/plugin/no-unbounded-find-many: payouts not yet transferred
+  // biome-ignore lint/plugin/no-unbounded-find-many: the sweep needs every payout not yet transferred
   const payouts = await db.payout.findMany({
     where: {
       // A payout that never carried a transfer has no `stripeTransferId` field
@@ -453,7 +453,7 @@ export async function getPayoutById(id: string) {
  * the balance section below it uses the full per-currency breakdown.
  */
 export async function getPendingPayoutsSummary() {
-  // biome-ignore lint/plugin/no-unbounded-find-many: payouts not yet transferred
+  // biome-ignore lint/plugin/no-unbounded-find-many: the sweep needs every payout not yet transferred
   const candidates = await db.payout.findMany({
     where: {
       // A payout that never carried a transfer has no `stripeTransferId` field

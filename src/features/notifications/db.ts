@@ -46,7 +46,7 @@ export async function getAdminNotificationsForUser(
   const take =
     opts.limit === null ? undefined : (opts.limit ?? DEFAULT_LIST_LIMIT);
   const [rows, unreadCount] = await Promise.all([
-    // biome-ignore lint/plugin/no-unbounded-find-many: take is set unless the caller asks for all
+    // biome-ignore lint/plugin/no-unbounded-find-many: #891 pages this list; the admin page asks for all
     db.notification.findMany({
       where: { userId },
       orderBy: { createdAt: "desc" },

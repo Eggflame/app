@@ -40,7 +40,7 @@ while IFS= read -r file || [[ -n $file ]]; do
 
 	case $file in
 	scripts/build-standalone.sh) app_deploy=true ;;
-	*.md | *.test.ts | *.test.tsx | docs/* | tests/* | scripts/* | .vscode/* | .github/* | services/redirect/* | \
+	*.md | *.test.ts | *.test.tsx | docs/* | tests/* | scripts/* | lint/* | .vscode/* | .github/* | services/redirect/* | \
 		.gitignore | env.example | docker-compose.yml | biome.json | playwright.config.ts | vitest.config.ts) ;;
 	*) app_deploy=true ;;
 	esac
