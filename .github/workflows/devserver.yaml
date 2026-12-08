@@ -81,10 +81,17 @@ jobs:
         steps:
             - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
             - uses: ./.github/actions/setup-pnpm
-            - uses: ./.github/actions/next-cache
+            - id: next
+              uses: ./.github/actions/next-cache
             - name: Pull the base image while the app builds
               run: docker pull --quiet "$(sed -n 's/^ARG NODE_IMAGE=//p' Dockerfile)" > /dev/null 2>&1 &
             - run: scripts/build-standalone.sh
+            - name: TEMP save a PR cache to measure a warm build
+              if: steps.next.outputs.hit != 'true'
+              uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+              with:
+                  path: .next/cache
+                  key: ${{ steps.next.outputs.key }}-pr-temp
             - run: docker build --provenance=false --sbom=false -t eggflame-app .
             - name: Pack the image that the tests run and a merge deploys
               id: pack
