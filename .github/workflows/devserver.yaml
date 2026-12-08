@@ -104,6 +104,9 @@ jobs:
         needs: app-image
         runs-on: ubuntu-latest
         timeout-minutes: 10
+        permissions:
+            contents: read
+            actions: read
         services:
             mongo:
                 image: mongo:8@sha256:a387ca714af4a646dc05ae2006998315875726f93be45fe83be5f7076b636afa
@@ -118,10 +121,13 @@ jobs:
               run: scripts/smoke-image.sh eggflame-app:ci
 
     e2e:
-        needs: [changes, app-image]
+        needs: changes
         if: github.event_name == 'pull_request' && needs.changes.outputs.app_checks == 'true'
         runs-on: ubuntu-latest
         timeout-minutes: 20
+        permissions:
+            contents: read
+            actions: read
         strategy:
             fail-fast: false
             matrix:
