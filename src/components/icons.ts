@@ -1,85 +1,91 @@
-export type { Icon } from "@phosphor-icons/react";
-export {
-  ArchiveIcon,
-  ArrowCounterClockwiseIcon as RetryIcon,
-  ArrowDownIcon as SortDescendingIcon,
-  ArrowRightIcon as NextIcon,
-  ArrowSquareOutIcon as ExternalLinkIcon,
-  ArrowUpIcon as SortAscendingIcon,
-  ArrowUUpLeftIcon as UndoIcon,
-  ArrowUUpRightIcon as RedoIcon,
-  ArticleIcon as PostIcon,
-  BankIcon as LegalEntityIcon,
-  BellIcon as NotificationsIcon,
-  BoxArrowUpIcon as UnarchiveIcon,
-  CalendarBlankIcon as CalendarIcon,
-  CaretDoubleLeftIcon as FirstPageIcon,
-  CaretDoubleRightIcon as LastPageIcon,
-  CaretDownIcon as ChevronDownIcon,
-  CaretLeftIcon as ChevronLeftIcon,
-  CaretRightIcon as ChevronRightIcon,
-  CaretUpDownIcon as ChevronUpDownIcon,
-  CaretUpIcon as ChevronUpIcon,
-  CheckCircleIcon as SuccessIcon,
-  CheckIcon,
-  CircleDashedIcon as DraftIcon,
-  CircleHalfIcon as PartialIcon,
-  CircleNotchIcon as SpinnerIcon,
-  ClockIcon as PendingIcon,
-  CopyIcon,
-  CursorClickIcon as ClicksIcon,
-  DotsThreeVerticalIcon as MoreIcon,
-  DownloadSimpleIcon as DownloadIcon,
-  EnvelopeSimpleIcon as EmailIcon,
-  EyeIcon as ShowIcon,
-  EyeSlashIcon as HideIcon,
-  FilmSlateIcon as CreatorsIcon,
-  FunnelSimpleIcon as FilterIcon,
-  GearSixIcon as SettingsIcon,
-  GlobeIcon as WebsiteIcon,
-  HandCoinsIcon as PayoutsIcon,
-  HouseIcon as HomeIcon,
-  InfoIcon,
-  KeyIcon as ApiKeyIcon,
-  LinkBreakIcon as UnlinkIcon,
-  LinkIcon,
-  ListBulletsIcon as BulletListIcon,
-  ListChecksIcon as TodoListIcon,
-  ListIcon as MenuIcon,
-  ListNumbersIcon as NumberedListIcon,
-  LockIcon,
-  MagnifyingGlassIcon as SearchIcon,
-  MagnifyingGlassMinusIcon as NoResultsIcon,
-  MinusIcon as DividerIcon,
-  MoonIcon as DarkThemeIcon,
-  PaletteIcon as ThemeIcon,
-  PaperPlaneTiltIcon as SendIcon,
-  ParagraphIcon,
-  PencilSimpleIcon as EditIcon,
-  PlusIcon as AddIcon,
-  ProhibitIcon as CancelIcon,
-  QuotesIcon as QuoteIcon,
-  ReceiptIcon as InvoicesIcon,
-  SignOutIcon,
-  SlidersHorizontalIcon as ColumnsIcon,
-  SquareIcon,
-  StackPlusIcon as DuplicateIcon,
-  StorefrontIcon as BrandsIcon,
-  SunIcon as LightThemeIcon,
-  TextBIcon as BoldIcon,
-  TextHOneIcon as Heading1Icon,
-  TextHThreeIcon as Heading3Icon,
-  TextHTwoIcon as Heading2Icon,
-  TextItalicIcon as ItalicIcon,
-  TextTIcon as TextIcon,
-  TrashIcon as DeleteIcon,
-  TrayIcon as EmptyIcon,
-  TreeStructureIcon as CampaignsIcon,
-  UserCircleIcon as AccountIcon,
-  UserMinusIcon as RemoveMemberIcon,
-  UsersIcon as MembersIcon,
-  WarningIcon,
-  WarningOctagonIcon as ErrorIcon,
-  XCircleIcon as ClearIcon,
-  XIcon as CloseIcon,
-} from "@phosphor-icons/react/ssr";
+import type { IconProps, Icon as PhosphorIcon } from "@phosphor-icons/react";
+import * as Phosphor from "@phosphor-icons/react/ssr";
+import { createElement, type ReactElement } from "react";
+
+export type Icon = (props: IconProps) => ReactElement;
+
+function hidden(Base: PhosphorIcon): Icon {
+  return (props) => createElement(Base, { "aria-hidden": true, ...props });
+}
+
+export const AccountIcon = hidden(Phosphor.UserCircleIcon);
+export const AddIcon = hidden(Phosphor.PlusIcon);
+export const ApiKeyIcon = hidden(Phosphor.KeyIcon);
+export const ArchiveIcon = hidden(Phosphor.ArchiveIcon);
+export const BoldIcon = hidden(Phosphor.TextBIcon);
+export const BrandsIcon = hidden(Phosphor.StorefrontIcon);
+export const BulletListIcon = hidden(Phosphor.ListBulletsIcon);
+export const CalendarIcon = hidden(Phosphor.CalendarBlankIcon);
+export const CampaignsIcon = hidden(Phosphor.TreeStructureIcon);
+export const CancelIcon = hidden(Phosphor.ProhibitIcon);
+export const CheckIcon = hidden(Phosphor.CheckIcon);
+export const ChevronDownIcon = hidden(Phosphor.CaretDownIcon);
+export const ChevronLeftIcon = hidden(Phosphor.CaretLeftIcon);
+export const ChevronRightIcon = hidden(Phosphor.CaretRightIcon);
+export const ChevronUpDownIcon = hidden(Phosphor.CaretUpDownIcon);
+export const ChevronUpIcon = hidden(Phosphor.CaretUpIcon);
+export const ClearIcon = hidden(Phosphor.XCircleIcon);
+export const ClicksIcon = hidden(Phosphor.CursorClickIcon);
+export const CloseIcon = hidden(Phosphor.XIcon);
+export const ColumnsIcon = hidden(Phosphor.SlidersHorizontalIcon);
+export const CopyIcon = hidden(Phosphor.CopyIcon);
+export const CreatorsIcon = hidden(Phosphor.FilmSlateIcon);
+export const DarkThemeIcon = hidden(Phosphor.MoonIcon);
+export const DeleteIcon = hidden(Phosphor.TrashIcon);
+export const DividerIcon = hidden(Phosphor.MinusIcon);
+export const DownloadIcon = hidden(Phosphor.DownloadSimpleIcon);
+export const DraftIcon = hidden(Phosphor.CircleDashedIcon);
+export const DuplicateIcon = hidden(Phosphor.StackPlusIcon);
+export const EditIcon = hidden(Phosphor.PencilSimpleIcon);
+export const EmailIcon = hidden(Phosphor.EnvelopeSimpleIcon);
+export const EmptyIcon = hidden(Phosphor.TrayIcon);
+export const ErrorIcon = hidden(Phosphor.WarningOctagonIcon);
+export const ExternalLinkIcon = hidden(Phosphor.ArrowSquareOutIcon);
+export const FilterIcon = hidden(Phosphor.FunnelSimpleIcon);
+export const FirstPageIcon = hidden(Phosphor.CaretDoubleLeftIcon);
+export const Heading1Icon = hidden(Phosphor.TextHOneIcon);
+export const Heading2Icon = hidden(Phosphor.TextHTwoIcon);
+export const Heading3Icon = hidden(Phosphor.TextHThreeIcon);
+export const HideIcon = hidden(Phosphor.EyeSlashIcon);
+export const HomeIcon = hidden(Phosphor.HouseIcon);
+export const InfoIcon = hidden(Phosphor.InfoIcon);
+export const InvoicesIcon = hidden(Phosphor.ReceiptIcon);
+export const ItalicIcon = hidden(Phosphor.TextItalicIcon);
+export const LastPageIcon = hidden(Phosphor.CaretDoubleRightIcon);
+export const LegalEntityIcon = hidden(Phosphor.BankIcon);
+export const LightThemeIcon = hidden(Phosphor.SunIcon);
+export const LinkIcon = hidden(Phosphor.LinkIcon);
+export const LockIcon = hidden(Phosphor.LockIcon);
+export const MembersIcon = hidden(Phosphor.UsersIcon);
+export const MenuIcon = hidden(Phosphor.ListIcon);
+export const MoreIcon = hidden(Phosphor.DotsThreeVerticalIcon);
+export const NextIcon = hidden(Phosphor.ArrowRightIcon);
+export const NoResultsIcon = hidden(Phosphor.MagnifyingGlassMinusIcon);
+export const NotificationsIcon = hidden(Phosphor.BellIcon);
+export const NumberedListIcon = hidden(Phosphor.ListNumbersIcon);
+export const ParagraphIcon = hidden(Phosphor.ParagraphIcon);
+export const PartialIcon = hidden(Phosphor.CircleHalfIcon);
+export const PayoutsIcon = hidden(Phosphor.HandCoinsIcon);
+export const PendingIcon = hidden(Phosphor.ClockIcon);
+export const PostIcon = hidden(Phosphor.ArticleIcon);
+export const QuoteIcon = hidden(Phosphor.QuotesIcon);
+export const RedoIcon = hidden(Phosphor.ArrowUUpRightIcon);
+export const RemoveMemberIcon = hidden(Phosphor.UserMinusIcon);
+export const RetryIcon = hidden(Phosphor.ArrowCounterClockwiseIcon);
+export const SearchIcon = hidden(Phosphor.MagnifyingGlassIcon);
+export const SendIcon = hidden(Phosphor.PaperPlaneTiltIcon);
+export const SettingsIcon = hidden(Phosphor.GearSixIcon);
+export const ShowIcon = hidden(Phosphor.EyeIcon);
+export const SignOutIcon = hidden(Phosphor.SignOutIcon);
+export const SortAscendingIcon = hidden(Phosphor.ArrowUpIcon);
+export const SortDescendingIcon = hidden(Phosphor.ArrowDownIcon);
+export const SpinnerIcon = hidden(Phosphor.CircleNotchIcon);
+export const SuccessIcon = hidden(Phosphor.CheckCircleIcon);
+export const TextIcon = hidden(Phosphor.TextTIcon);
+export const ThemeIcon = hidden(Phosphor.PaletteIcon);
+export const TodoListIcon = hidden(Phosphor.ListChecksIcon);
+export const UnarchiveIcon = hidden(Phosphor.BoxArrowUpIcon);
+export const UndoIcon = hidden(Phosphor.ArrowUUpLeftIcon);
+export const UnlinkIcon = hidden(Phosphor.LinkBreakIcon);
+export const WarningIcon = hidden(Phosphor.WarningIcon);
+export const WebsiteIcon = hidden(Phosphor.GlobeIcon);

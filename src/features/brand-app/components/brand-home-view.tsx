@@ -3,6 +3,7 @@ import {
   CampaignsIcon,
   ChevronRightIcon,
   ExternalLinkIcon,
+  NextIcon,
   PostIcon,
 } from "@/components/icons";
 import { EmptyState } from "@/components/shared/empty-state";
@@ -123,7 +124,7 @@ export function BrandHomeView({
           </BrandSectionHeading>
           <RowLink href="/brand/campaigns">
             All campaigns
-            <ChevronRightIcon className="size-3.5" aria-hidden />
+            <NextIcon className="size-3.5" />
           </RowLink>
         </div>
 

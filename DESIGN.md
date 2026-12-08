@@ -561,7 +561,7 @@ per column.
     ballooning row or card height. Every `panel` call site passes an `icon`:
     `DataTable` swaps between a search icon ("No results", filtered) and an
     inbox icon ("No data yet", unfiltered) based on `columnFilters`, and the
-    dashboard cards use a context icon (bell for notifications, megaphone for
+    dashboard cards use a context icon (bell for notifications, campaigns icon for
     campaigns). A `DataTable` with zero rows shows the panel without its
     border and without the table header. Replaces two anti-patterns that used to be hand-rolled per
     call site: the dead stretched `<div className="... rounded-lg border
@@ -623,7 +623,7 @@ chrome to compensate for the row being short. Everything that isn't the
 primary (a "view externally" link, a rare record-scoped action, every
 destructive transition) follows as one tightly-spaced secondary cluster: a
 muted `link`-variant button (e.g. "View on Stripe") plus a single `ghost`
-icon-only overflow trigger (`MoreVertical`, `DropdownMenu`) holding
+icon-only overflow trigger (`MoreIcon`, `DropdownMenu`) holding
 everything else. That's two visual groups, primary and secondary cluster,
 not three or four unrelated widgets spread across the row. Rare actions
 belong inside the menu, not beside it as their own button: editing a draft
@@ -728,9 +728,9 @@ information. The slot set is title plus four optional pieces:
   would get too narrow, for the record-scoped
   controls described under "Editing & Actions": buttons (e.g.
   deliverable's "Approve deliverable"), an overflow trigger alone (e.g.
-  campaign's `MoreVertical` cancel/copy-link menu), or a button plus
+  campaign's `MoreIcon` cancel/copy-link menu), or a button plus
   overflow (invoice's outline "View on Stripe" button, its most-used
-  action kept one click away, followed by a `MoreVertical` menu holding
+  action kept one click away, followed by a `MoreIcon` menu holding
   Download PDF and Void invoice when either applies). Optional, empty on
   pages with no header-level actions (payout uses the sticky footer
   instead).

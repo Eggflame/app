@@ -14,7 +14,7 @@ import {
   NumberedListIcon,
   ParagraphIcon,
   QuoteIcon,
-  SquareIcon,
+  TodoListIcon,
 } from "@/components/icons";
 import {
   InlineCombobox,
@@ -66,7 +66,7 @@ const items: {
     value: KEYS.ol,
   },
   {
-    icon: <SquareIcon />,
+    icon: <TodoListIcon />,
     keywords: ["checklist", "task", "checkbox", "todo"],
     label: "To-do list",
     value: KEYS.listTodo,

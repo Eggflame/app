@@ -56,15 +56,13 @@ function collect<P extends { children?: React.ReactNode }>(
   if (Array.isArray(node))
     return node.flatMap((child) => collect(child, matches));
   if (!isValidElement<P>(node)) return [];
+  if (matches(node)) return [node, ...collect(node.props.children, matches)];
   const resolved =
     typeof node.type === "function" && node.type !== React.Fragment
       ? (node.type as (props: P) => React.ReactNode)(node.props)
       : null;
   if (resolved) return collect(resolved, matches);
-  return [
-    ...(matches(node) ? [node] : []),
-    ...collect(node.props.children, matches),
-  ];
+  return collect(node.props.children, matches);
 }
 
 const collectLinks = (node: React.ReactNode): LinkProps[] =>

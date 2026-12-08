@@ -146,7 +146,7 @@ export function LinkFloatingToolbar({
         aria-label="Remove link"
         {...unlinkButtonProps}
       >
-        <UnlinkIcon size={18} />
+        <UnlinkIcon />
       </button>
     </div>
   );
@@ -200,7 +200,7 @@ function LinkOpenButton() {
       target="_blank"
       rel="noopener"
     >
-      <ExternalLinkIcon size={18} />
+      <ExternalLinkIcon />
     </a>
   );
 }

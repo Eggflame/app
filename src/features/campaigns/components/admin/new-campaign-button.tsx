@@ -12,7 +12,7 @@ export function NewCampaignButton({ brandId }: { brandId?: string }) {
             : "/admin/campaigns/new"
         }
       >
-        <AddIcon data-icon="inline-start" className="sm:hidden" />
+        <AddIcon data-icon="inline-start" />
         <span className="hidden sm:inline">New Campaign</span>
       </Link>
     </Button>
