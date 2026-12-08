@@ -4,7 +4,7 @@ import path from "node:path";
 export const TITLE = "Weekly upkeep";
 export const HELD_MAJORS = ["prisma", "@prisma/*"];
 const PACKAGES = [".", "services/redirect"];
-const BOT = "app/github-actions";
+const BOT = "github-actions[bot]";
 
 type Outdated = Record<
   string,
@@ -152,18 +152,12 @@ type Gh = (args: string[]) => string;
 export function publish(gh: Gh, { clean, body }: ReturnType<typeof report>) {
   const open: { number: number; title: string }[] = JSON.parse(
     gh([
-      "issue",
-      "list",
-      "--author",
-      BOT,
-      "--state",
-      "open",
-      "--limit",
-      "100",
-      "--json",
-      "number,title",
+      "api",
+      "--paginate",
+      "--slurp",
+      `repos/{owner}/{repo}/issues?state=open&per_page=100&creator=${encodeURIComponent(BOT)}`,
     ]),
-  );
+  ).flat();
   const existing = open.find((issue) => issue.title === TITLE);
   if (existing) {
     gh(["issue", "edit", String(existing.number), "--body", body]);

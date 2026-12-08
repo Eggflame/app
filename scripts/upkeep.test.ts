@@ -150,7 +150,7 @@ describe("command output", () => {
 describe("upkeep issue", () => {
   const run = (open: { number: number; title: string }[], week: Findings) => {
     const gh = vi.fn((args: string[]) =>
-      args[1] === "list" ? JSON.stringify(open) : "",
+      args[0] === "api" ? JSON.stringify([open]) : "",
     );
     publish(gh, report(week));
     return gh.mock.calls.slice(1).map(([args]) => args.slice(0, 3));
