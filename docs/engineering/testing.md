@@ -9,9 +9,9 @@ pnpm test:e2e      # Playwright (boots the whole sandbox)
 pnpm test:e2e:ui   # Playwright UI mode
 ```
 
-CI ([`.github/workflows/app-ci.yaml`](../../.github/workflows/app-ci.yaml)) runs in parallel on every pull request: `quality` (lint, typecheck, unit tests) and `e2e`, the Playwright suite split into 3 shards. Each shard boots its own app, database and fake Stripe, so the serial suite stays serial within a shard. `e2e-report` merges the shards' blob reports into one `playwright-report` artifact. The standalone redirect service has its own checks in [`.github/workflows/redirect-devserver.yaml`](../../.github/workflows/redirect-devserver.yaml), since the root install and root config do not reach it.
+CI ([`.github/workflows/devserver.yaml`](../../.github/workflows/devserver.yaml)) runs in parallel on every pull request that changes app files: `quality` (lint, typecheck, unit tests) and `e2e`, the Playwright suite split into 3 shards. Each shard boots its own app, database and fake Stripe, so the serial suite stays serial within a shard. When a shard fails, `e2e-report` merges the shards' blob reports into one `playwright-report` artifact. `app-image` builds the app's Docker image when a pull request changes `Dockerfile` or `.dockerignore`. The standalone redirect service has its own `redirect-quality` job in the same workflow, since the root install and root config do not reach it.
 
-A branch can read a cache only from itself or from `main`, and these jobs never run on `main`. So [`.github/workflows/app-ci-cache.yaml`](../../.github/workflows/app-ci-cache.yaml) runs on `main` when `pnpm-lock.yaml` changes, and saves the pnpm store and the Next.js build cache there. Pull requests read the build cache and never save it. The `e2e` shards run in the `mcr.microsoft.com/playwright` image, which ships the browsers and their system packages. Inside it the pnpm store sits at another path than on the runner, so it cannot read the store cache from `main`; the shards install without that cache. its tag must match `@playwright/test`, which `src/playwright-image.test.ts` checks. MongoDB binaries are not cached, because the download is faster than the cache restore.
+A branch can read a cache only from itself or from `main`, and these jobs never run on `main`. So the `cache` job in the same workflow runs on `main` when `pnpm-lock.yaml` changes, and saves the pnpm store and the Next.js build cache there. Pull requests read the build cache and never save it. The `e2e` shards run in the `mcr.microsoft.com/playwright` image, which ships the browsers and their system packages. Inside it the pnpm store sits at another path than on the runner, so it cannot read the store cache from `main`; the shards install without that cache. its tag must match `@playwright/test`, which `src/playwright-image.test.ts` checks. MongoDB binaries are not cached, because the download is faster than the cache restore.
 
 ## Unit tests (Vitest)
 
@@ -163,17 +163,23 @@ Hard-won rules from flake-hunting. [`tests/helpers/ui.ts`](../../tests/helpers/u
 The sandbox is a long-lived copy of the app for people and agents who want to look at a change. It uses the same fixture layer as the e2e suite: the env module, the fakes and the seed helpers under `tests/`. The code lives in [`tests/sandbox/`](../../tests/sandbox).
 
 ```bash
-pnpm sandbox start            # boot it, or print demo.json if it already runs
+pnpm sandbox start [--dev]    # boot it, or print demo.json if it already runs
 pnpm sandbox status           # print demo.json, or "not running" with exit 1
 pnpm sandbox reset [scenario] # empty the database, seed the scenario (default: default)
 pnpm sandbox open <route> [--persona <name>] # open a route in agent-browser, print the snapshot
 pnpm sandbox stop             # stop everything and remove demo.json
-pnpm sandbox:shots --out <absolute dir> [--persona admin|brand|creator] [--record] <route>...
+pnpm sandbox:shots --out <absolute dir> [--persona admin|brand|creator] [--record] [--stop] <route>...
 ```
 
-`start` spawns one detached daemon. It runs an in-memory MongoDB replica set, the fake services, the redirect service and `next dev --turbo`, so file changes hot reload. The app, the database and the redirect service boot at the same time. A warm start takes about 7 seconds. The daemon pid is in `.sandbox/daemon.pid` and its output is in `.sandbox/sandbox.log`.
+`start` spawns one detached daemon. It runs an in-memory MongoDB replica set, the fake services, the redirect service and the app. The app, the database and the redirect service boot at the same time. The daemon pid is in `.sandbox/daemon.pid`, its mode and build state in `.sandbox/daemon.json`, and its output in `.sandbox/sandbox.log`.
 
-The sandbox stops itself after 30 minutes without `next dev` output. Set `SANDBOX_IDLE_MINUTES` to change that. Run `pnpm sandbox start` to boot it again.
+By default the app is a production build: `next build` into `.sandbox/next`, then `next start`. Several worktrees run sandboxes at once, and `next dev` keeps compiling and holds over 1 GB per sandbox, while `next start` needs about 350 MB after one build of about 20 seconds. The build has its own `distDir` (`NEXT_DIST_DIR` in `next.config.ts`), because `next build` for the e2e suite writes `.next` with other ports inlined. `tsconfig.json` lists the type globs of that `distDir`, or every build rewrites it.
+
+`start`, `open`, `sandbox:shots` and `runFlow` rebuild when the code changed. [`tests/sandbox/fingerprint.ts`](../../tests/sandbox/fingerprint.ts) hashes the working tree (tracked and untracked files, without docs, tests and Markdown), and the daemon compares it with `.sandbox/build-fingerprint`. A rebuild restarts only the app, so the database and its seeded ids stay.
+
+`start --dev` runs `next dev --turbo` instead, so file changes hot reload. Use it when a person watches a page while you edit. A running build sandbox restarts in dev mode, with a fresh database.
+
+The sandbox stops itself after 5 minutes without use: no sandbox command and no `next dev` output. Set `SANDBOX_IDLE_MINUTES` to change that. `sandbox:shots --stop` stops it after the screenshots.
 
 `sandbox:shots` writes a full-page PNG per route, size (desktop 1440x900, phone 375x667) and theme (light, dark), named `<route>--<size>--<theme>.png`. It waits until each page is ready. It exits with 1 and names the element when a page or a scroll container scrolls sideways. `--record` adds a scroll-through `.webm` per route and size.
 
@@ -186,7 +192,7 @@ A sandbox in the main checkout uses the e2e ports plus 100, and MongoDB uses the
 | Port (main checkout) | What                         |
 | -------------------- | ---------------------------- |
 | 27032                | MongoDB, db `eggflame_sandbox` |
-| 3210                 | App (`next dev`)             |
+| 3210                 | App                          |
 | 3212                 | Fake external services       |
 | 3214                 | Redirect service             |
 

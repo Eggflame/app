@@ -1,0 +1,56 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+all=false app_checks=false app_image=false app_deploy=false redirect=false cache=false codeql=false
+
+while IFS= read -r file || [[ -n $file ]]; do
+	[[ -z $file ]] && continue
+
+	case $file in
+	.github/workflows/* | .github/scripts/changed-paths.sh)
+		all=true
+		;;
+	esac
+
+	case $file in
+	services/redirect/*) redirect=true ;;
+	esac
+
+	case $file in
+	pnpm-lock.yaml) cache=true ;;
+	esac
+
+	case $file in
+	Dockerfile | .dockerignore) app_image=true ;;
+	esac
+
+	case $file in
+	*.md | docs/* | .vscode/* | .github/dependabot.yml | \
+		tests/* | src/test/* | *.test.ts | *.test.tsx | */__mocks__/* | \
+		.gitignore | .dockerignore | env.example | Dockerfile | docker-compose.yml) ;;
+	*) codeql=true ;;
+	esac
+
+	case $file in
+	*.md | docs/* | .vscode/* | .github/* | services/redirect/* | \
+		.gitignore | .dockerignore | env.example | Dockerfile | docker-compose.yml) ;;
+	*) app_checks=true ;;
+	esac
+
+	case $file in
+	*.md | *.test.ts | *.test.tsx | docs/* | tests/* | scripts/* | .vscode/* | .github/* | services/redirect/* | \
+		.gitignore | env.example | docker-compose.yml | biome.json | playwright.config.ts | vitest.config.ts) ;;
+	*) app_deploy=true ;;
+	esac
+done
+
+if [[ $all == true ]]; then
+	app_checks=true app_image=true app_deploy=true redirect=true cache=true codeql=true
+fi
+
+echo "app_checks=$app_checks"
+echo "app_image=$app_image"
+echo "app_deploy=$app_deploy"
+echo "redirect=$redirect"
+echo "cache=$cache"
+echo "codeql=$codeql"

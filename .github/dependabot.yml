@@ -45,7 +45,7 @@ updates:
           - /
           - /services/redirect
       schedule:
-          interval: monthly
+          interval: weekly
       groups:
           node-image:
               patterns:

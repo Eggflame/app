@@ -5,10 +5,9 @@ description: How to prepare a release of the Eggflame app — check main and its
 
 # Releasing the app
 
-Publishing a GitHub release deploys production: `app-production.yaml` and
-`redirect-production.yaml` copy the devserver image of the release's
-commit to Cloud Run, and build from source only when that image is
-missing. `docs/engineering/releasing.md` explains how, and what to do when
+Publishing a GitHub release deploys production: `production.yaml`
+copies the devserver image of the release's commit to Cloud Run, and
+builds from source only when that image is missing. `docs/engineering/releasing.md` explains how, and what to do when
 a release doesn't deploy.
 
 **Agents never publish a release** (`AGENTS.md`, "Shipping"), never run
@@ -34,8 +33,8 @@ Asked only how risky a release is: do steps 1 to 4 and report.
 
 - The base is the latest published release: `gh release list -L 1
   --exclude-drafts`. Not `git describe`: a hotfix tag is not on `main`.
-  Its `app-production.yaml` run passed (`gh run list --workflow
-  app-production.yaml -L 3`), so production runs that tag. If it failed,
+  Its `production.yaml` run passed (`gh run list --workflow
+  production.yaml -L 3`), so production runs that tag. If it failed,
   the base is the last release that deployed.
 - `git log --oneline <tag>..<sha>` lists what came since. After a hotfix
   it also lists the twins of the hotfix PRs. `git diff <tag> <sha>` is
@@ -119,9 +118,8 @@ gh release create vX.Y.Z --draft --target <sha> --title vX.Y.Z \
 
 Once the maintainer says it's published:
 
-- `gh run list --workflow app-production.yaml -L 1` and the same for
-  `redirect-production.yaml`, then `gh run watch <id> --exit-status` for
-  each (a few minutes when it promotes the image).
+- `gh run list --workflow production.yaml -L 1`, then `gh run watch <id>
+  --exit-status` (a few minutes when it promotes the image).
 - The deploy job's log says whether it promoted the devserver image or
   built from source. For the app, building from source means its image
   was missing: say so in your report. The redirect service usually

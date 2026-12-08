@@ -21,6 +21,7 @@ export default defineConfig({
       "tests/fakes/**/*.test.ts",
       "tests/isolation/*.test.ts",
       "tests/setup/**/*.test.ts",
+      "tests/sandbox/**/*.test.ts",
       "scripts/**/*.test.ts",
     ],
   },

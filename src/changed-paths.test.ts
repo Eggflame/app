@@ -1,0 +1,94 @@
+import { execFileSync } from "node:child_process";
+import path from "node:path";
+import { expect, it } from "vitest";
+
+const SCRIPT = path.resolve(
+  import.meta.dirname,
+  "../.github/scripts/changed-paths.sh",
+);
+
+const jobsFor = (...files: string[]) =>
+  Object.fromEntries(
+    execFileSync("bash", [SCRIPT], {
+      input: files.join("\n"),
+      encoding: "utf8",
+    })
+      .trim()
+      .split("\n")
+      .map((line) => {
+        const [key, value] = line.split("=");
+        return [key, value === "true"];
+      }),
+  );
+
+const none = {
+  app_checks: false,
+  app_image: false,
+  app_deploy: false,
+  redirect: false,
+  cache: false,
+  codeql: false,
+};
+
+const every = {
+  app_checks: true,
+  app_image: true,
+  app_deploy: true,
+  redirect: true,
+  cache: true,
+  codeql: true,
+};
+
+it.each([
+  ["docs only", ["docs/roadmap.md", "README.md"], none],
+  ["dependabot config", [".github/dependabot.yml"], none],
+  [
+    "app source",
+    ["src/app/page.tsx"],
+    { ...none, codeql: true, app_checks: true, app_deploy: true },
+  ],
+  ["e2e specs", ["tests/e2e/login.spec.ts"], { ...none, app_checks: true }],
+  ["unit tests", ["src/lib/money.test.ts"], { ...none, app_checks: true }],
+  [
+    "shared mocks",
+    ["src/lib/__mocks__/prisma.ts"],
+    { ...none, app_checks: true, app_deploy: true },
+  ],
+  ["lint config", ["biome.json"], { ...none, codeql: true, app_checks: true }],
+  [
+    "Dockerfile",
+    ["Dockerfile"],
+    { ...none, app_image: true, app_deploy: true },
+  ],
+  [
+    ".dockerignore",
+    [".dockerignore"],
+    { ...none, app_image: true, app_deploy: true },
+  ],
+  [
+    "redirect service",
+    ["services/redirect/src/server.ts"],
+    { ...none, codeql: true, redirect: true },
+  ],
+  [
+    "redirect npm bump",
+    ["services/redirect/package.json", "services/redirect/pnpm-lock.yaml"],
+    { ...none, codeql: true, redirect: true },
+  ],
+  [
+    "redirect Docker bump",
+    ["services/redirect/Dockerfile"],
+    { ...none, codeql: true, redirect: true },
+  ],
+  [
+    "app npm bump",
+    ["package.json", "pnpm-lock.yaml"],
+    { ...none, codeql: true, app_checks: true, app_deploy: true, cache: true },
+  ],
+  ["devserver workflow", [".github/workflows/devserver.yaml"], every],
+  ["deploy workflow", [".github/workflows/deploy-cloud-run.yaml"], every],
+  ["production workflow", [".github/workflows/production.yaml"], every],
+  ["path script", [".github/scripts/changed-paths.sh"], every],
+])("%s", (_name, files, expected) => {
+  expect(jobsFor(...files)).toEqual(expected);
+});

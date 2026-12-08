@@ -1,15 +1,5 @@
 minimumReleaseAge: 10080
 
-ignoredBuiltDependencies:
-  - sharp
-  - unrs-resolver
-
-onlyBuiltDependencies:
-  - '@prisma/engines'
-  - mongodb-memory-server
-  - msw
-  - prisma
-
 # Security fixes for transitive dependencies whose parents pin a vulnerable
 # version. Remove each once its parent moves past it (Prisma 7, a Better Auth
 # release that drops the mysql2 peer).
@@ -17,3 +7,23 @@ overrides:
   '@prisma/config>effect': ^3.22.1
   '@prisma/config>deepmerge-ts': ^8.0.2
   'better-auth>mysql2': ^3.23.1
+
+permissions:
+  '@prisma/client':
+    build: false
+  '@prisma/engines':
+    build: true
+  '@tanstack/react-table':
+    skills: false
+  esbuild:
+    build: false
+  mongodb-memory-server:
+    build: true
+  msw:
+    build: true
+  prisma:
+    build: true
+  sharp:
+    build: false
+  unrs-resolver:
+    build: false

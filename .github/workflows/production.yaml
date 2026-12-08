@@ -1,9 +1,12 @@
-name: Eggflame - App Production Deployment
+name: Eggflame - Production
 
 on:
     release:
         types: [published]
     workflow_dispatch:
+
+permissions:
+    contents: read
 
 jobs:
     require-tag:
@@ -15,7 +18,7 @@ jobs:
                   echo "::error::Production deploys only a release tag. Start this workflow from a tag, not $GITHUB_REF."
                   exit 1
 
-    deploy:
+    app-deploy:
         needs: require-tag
         permissions:
             contents: "read"
@@ -42,3 +45,21 @@ jobs:
                 SCW_SECRET_KEY=projects/431240483292/secrets/SCW_SECRET_KEY:latest
                 SCW_DEFAULT_ORGANIZATION_ID=projects/431240483292/secrets/SCW_DEFAULT_ORGANIZATION_ID:latest
                 SCW_DEFAULT_PROJECT_ID=projects/431240483292/secrets/SCW_DEFAULT_PROJECT_ID:latest
+
+    redirect-deploy:
+        needs: require-tag
+        permissions:
+            contents: "read"
+            id-token: "write"
+        uses: ./.github/workflows/deploy-cloud-run.yaml
+        secrets: inherit
+        with:
+            service: redirect
+            promote_from: redirect-devserver
+            context: services/redirect
+            flags: "--min-instances=1 --concurrency=80 --service-account=run-redirect-prod@eggflame.iam.gserviceaccount.com"
+            env_vars: |
+                NODE_ENV=production
+                MONGODB_DB=prod
+            secrets: |
+                MONGODB_URL=projects/431240483292/secrets/PROD_MONGODB_DATABASE_URI:latest
