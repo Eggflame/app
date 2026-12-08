@@ -205,6 +205,7 @@ jobs:
         permissions:
             contents: read
             actions: read
+            pull-requests: read
         outputs:
             run_id: ${{ steps.find.outputs.run_id }}
             artifact: ${{ steps.find.outputs.artifact }}
@@ -216,7 +217,12 @@ jobs:
                   GH_TOKEN: ${{ github.token }}
               run: |
                   tree=$(git rev-parse 'HEAD^{tree}')
-                  run_id=$(.github/scripts/find-pr-image.sh "$tree")
+                  head=$(gh api "repos/$GITHUB_REPOSITORY/commits/$GITHUB_SHA/pulls" \
+                      --jq '[.[] | select(.merged_at != null)][0].head.sha // ""') || head=
+                  run_id=
+                  if [[ -n $head ]]; then
+                      run_id=$(.github/scripts/find-pr-image.sh "$tree" "$head")
+                  fi
                   if [[ -z $run_id ]]; then
                       echo "::notice::No tested image for tree $tree. The deploy builds from source."
                   fi
@@ -384,8 +390,9 @@ jobs:
                   GH_TOKEN: ${{ github.token }}
               run: |
                   tree=4dbb932848a70b0751ffe7ee872850fce28a0522
-                  run_id=$(.github/scripts/find-pr-image.sh "$tree")
+                  run_id=$(.github/scripts/find-pr-image.sh "$tree" "$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/48078507173" --jq .head_sha)")
                   echo "Found run $run_id"
+                  [[ -n $run_id ]]
                   { echo "run_id=$run_id"; echo "artifact=app-image-$tree"; } >> "$GITHUB_OUTPUT"
             - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
               with:

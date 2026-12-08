@@ -9,9 +9,10 @@ const SCRIPT = path.resolve(
   "../.github/scripts/find-pr-image.sh",
 );
 const REPO = "Eggflame/app";
-const TRUSTED = `pull_request\tsuccess\t.github/workflows/devserver.yaml\t${REPO}`;
+const HEAD = "abc123";
+const TRUSTED = `pull_request\tsuccess\t.github/workflows/devserver.yaml\t${REPO}\t${HEAD}`;
 
-const findWith = (runs: Record<string, string>) => {
+const findWith = (runs: Record<string, string>, apiFails = false) => {
   const bin = mkdtempSync(path.join(tmpdir(), "gh-stub-"));
   const cases = Object.entries(runs)
     .map(([id, line]) => `*/actions/runs/${id}) printf '%s\\n' '${line}' ;;`)
@@ -19,6 +20,7 @@ const findWith = (runs: Record<string, string>) => {
   writeFileSync(
     path.join(bin, "gh"),
     `#!/usr/bin/env bash
+${apiFails ? "exit 1" : ""}
 case $2 in
 */actions/artifacts\\?*) printf '%s\\n' ${Object.keys(runs).join(" ")} ;;
 ${cases}
@@ -26,7 +28,7 @@ esac
 `,
   );
   chmodSync(path.join(bin, "gh"), 0o755);
-  return execFileSync("bash", [SCRIPT, "tree"], {
+  return execFileSync("bash", [SCRIPT, "tree", HEAD], {
     env: {
       ...process.env,
       PATH: `${bin}:${process.env.PATH}`,
@@ -44,7 +46,7 @@ it("picks a successful pull request run from this repository", () => {
 it("never picks a run from a fork", () => {
   expect(
     findWith({
-      7: `pull_request\tsuccess\t.github/workflows/devserver.yaml\tfork/app`,
+      7: `pull_request\tsuccess\t.github/workflows/devserver.yaml\tfork/app\t${HEAD}`,
     }),
   ).toBe("");
 });
@@ -52,7 +54,7 @@ it("never picks a run from a fork", () => {
 it("never picks a failed run", () => {
   expect(
     findWith({
-      7: `pull_request\tfailure\t.github/workflows/devserver.yaml\t${REPO}`,
+      7: `pull_request\tfailure\t.github/workflows/devserver.yaml\t${REPO}\t${HEAD}`,
     }),
   ).toBe("");
 });
@@ -60,8 +62,8 @@ it("never picks a failed run", () => {
 it("never picks a run of another workflow or event", () => {
   expect(
     findWith({
-      7: `pull_request\tsuccess\t.github/workflows/other.yaml\t${REPO}`,
-      8: `push\tsuccess\t.github/workflows/devserver.yaml\t${REPO}`,
+      7: `pull_request\tsuccess\t.github/workflows/other.yaml\t${REPO}\t${HEAD}`,
+      8: `push\tsuccess\t.github/workflows/devserver.yaml\t${REPO}\t${HEAD}`,
     }),
   ).toBe("");
 });
@@ -69,8 +71,20 @@ it("never picks a run of another workflow or event", () => {
 it("skips an untrusted run and takes the next trusted one", () => {
   expect(
     findWith({
-      7: `pull_request\tsuccess\t.github/workflows/devserver.yaml\tfork/app`,
+      7: `pull_request\tsuccess\t.github/workflows/devserver.yaml\tfork/app\t${HEAD}`,
       8: TRUSTED,
     }),
   ).toBe("8");
+});
+
+it("never picks a run that another branch started with this tree's name", () => {
+  expect(
+    findWith({
+      7: `pull_request\tsuccess\t.github/workflows/devserver.yaml\t${REPO}\tother-head`,
+    }),
+  ).toBe("");
+});
+
+it("prints nothing when the GitHub API fails", () => {
+  expect(findWith({ 7: TRUSTED }, true)).toBe("");
 });
