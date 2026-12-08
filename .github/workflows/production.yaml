@@ -23,6 +23,7 @@ jobs:
         permissions:
             contents: "read"
             id-token: "write"
+            actions: "read"
         uses: ./.github/workflows/deploy-cloud-run.yaml
         secrets: inherit
         with:
@@ -51,6 +52,7 @@ jobs:
         permissions:
             contents: "read"
             id-token: "write"
+            actions: "read"
         uses: ./.github/workflows/deploy-cloud-run.yaml
         secrets: inherit
         with:

@@ -40,6 +40,9 @@ docker run -d --name "$container" --network host \
 	"$image" >/dev/null
 
 scripts/check-health.sh "$url"
+served_url=$(curl -sf --max-time 10 "$url/api/v0/openapi" | jq -r '.servers[0].url')
+echo "NEXT_PUBLIC_APP_URL at runtime: $url, served: $served_url"
+[[ $served_url == "$url" ]] || { echo "The image has a NEXT_PUBLIC_APP_URL baked in at build time."; exit 1; }
 status=$(curl -s -o /dev/null --max-time 10 -w '%{http_code}' \
 	-H 'Content-Type: application/json' \
 	-H "Origin: $url" \

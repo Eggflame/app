@@ -7,6 +7,12 @@ cd "$(dirname "$0")/.."
 export MONGOMS_DISABLE_POSTINSTALL=1
 export NEXT_TELEMETRY_DISABLED=1
 
+# Next.js inlines NEXT_PUBLIC_* at build time. One image serves CI, the devserver and production, so each sets it at runtime.
+if [[ -n ${NEXT_PUBLIC_APP_URL:-} ]]; then
+	echo "Unset NEXT_PUBLIC_APP_URL: the image reads it at runtime."
+	exit 1
+fi
+
 pnpm install --frozen-lockfile
 pnpm db:generate
 # `next build` evaluates the env schema, so it needs a placeholder database URL.

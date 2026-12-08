@@ -2,7 +2,7 @@
 
 Publishing a GitHub release deploys production through the workflow `.github/workflows/production.yaml`.
 
-Production runs the image that the devserver ran. A merge to `main` builds one image per commit and deploys it to the devserver. A release copies the image of the released commit to production, with the same digest, and does not build again. The image holds no environment values: Cloud Run sets them at run time, so never add a build argument or an env file that differs per environment.
+Production runs the image that the devserver ran. A merge to `main` deploys one image per commit to the devserver: the image its pull request built and tested, when the merge commit has the same tree, or else a fresh build. A release copies the image of the released commit to production, with the same digest, and does not build again. The image holds no environment values: Cloud Run sets them at run time, so never add a build argument or an env file that differs per environment.
 
 A release builds from source only when no image exists for its commit. That happens when the commit changed only files that the devserver workflow ignores, or when a newer merge replaced its devserver deploy while it waited in the queue. The redirect service has an image only for commits that changed `services/redirect/`, so most releases build it.
 

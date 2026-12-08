@@ -17,12 +17,15 @@
  *   6. `next build` (the app under test is always a production build)
  *   7. `next start`
  *
+ * With `E2E_APP_IMAGE` set, steps 6 and 7 run that Docker image instead, so CI
+ * tests the image it deploys.
+ *
  * Everything runs against dummy secrets from `tests/setup/sandbox.ts`; no
  * external service is contacted. Playwright terminates this process when the
  * run finishes, and the signal handlers below stop MongoDB and the app.
  */
 
-import { type ChildProcess, spawn } from "node:child_process";
+import { type ChildProcess, spawn, spawnSync } from "node:child_process";
 import { setTimeout as delay } from "node:timers/promises";
 import { MongoMemoryReplSet } from "mongodb-memory-server";
 import { type FakeServices, startFakeServices } from "../fakes";
@@ -41,6 +44,8 @@ import { acquireSlot, SLOT_COUNT } from "./slots";
 const env = { ...process.env, ...sandboxEnv };
 
 const REDIRECT_SERVICE_DIR = "services/redirect";
+const APP_IMAGE = process.env.E2E_APP_IMAGE;
+const APP_CONTAINER = `e2e-app-${process.pid}`;
 
 const redirectEnv = {
   ...env,
@@ -88,6 +93,7 @@ const shutdown = async (code: number) => {
   shuttingDown = true;
 
   app?.kill("SIGTERM");
+  if (APP_IMAGE) spawnSync("docker", ["rm", "-f", APP_CONTAINER]);
   redirect?.kill("SIGTERM");
   await fakes?.stop();
   await replSet?.stop();
@@ -134,11 +140,30 @@ const main = async () => {
   redirect.on("exit", (code) => shutdown(code ?? 0));
   await waitForRedirectService();
 
-  console.log("[e2e] building the app");
-  await run("pnpm", ["exec", "tsx", "tests/setup/build.ts"]);
+  if (APP_IMAGE) {
+    console.log(`[e2e] starting the app from the image ${APP_IMAGE}`);
+    const envArgs = Object.entries(sandboxEnv).flatMap(([key, value]) => [
+      "-e",
+      `${key}=${value}`,
+    ]);
+    app = spawn(
+      "docker",
+      [
+        "run",
+        "--rm",
+        "--init",
+        "--network=host",
+        `--name=${APP_CONTAINER}`,
+      ].concat(envArgs, APP_IMAGE),
+      { stdio: "inherit" },
+    );
+  } else {
+    console.log("[e2e] building the app");
+    await run("pnpm", ["exec", "tsx", "tests/setup/build.ts"]);
 
-  console.log("[e2e] starting the app");
-  app = spawn("pnpm", ["exec", "next", "start"], { env, stdio: "inherit" });
+    console.log("[e2e] starting the app");
+    app = spawn("pnpm", ["exec", "next", "start"], { env, stdio: "inherit" });
+  }
   app.on("exit", (code) => shutdown(code ?? 0));
 };
 

@@ -14,6 +14,15 @@ on:
                 required: false
                 type: string
                 default: ""
+            image_run_id:
+                description: The run that uploaded a tested image to promote. Empty builds from source.
+                required: false
+                type: string
+                default: ""
+            image_artifact:
+                required: false
+                type: string
+                default: ""
             flags:
                 required: false
                 type: string
@@ -44,6 +53,7 @@ jobs:
         permissions:
             contents: "read"
             id-token: "write"
+            actions: "read"
         steps:
             - name: Checkout code
               uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -53,10 +63,18 @@ jobs:
                   DEPLOY_SERVICE_ACCOUNT: ${{ vars.DEPLOY_SERVICE_ACCOUNT }}
               run: test -n "$DEPLOY_SERVICE_ACCOUNT"
 
+            - name: Download the tested image
+              if: inputs.image_run_id != ''
+              uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+              with:
+                  name: ${{ inputs.image_artifact }}
+                  run-id: ${{ inputs.image_run_id }}
+                  github-token: ${{ github.token }}
+
             - uses: ./.github/actions/setup-pnpm
-              if: inputs.context == '.'
+              if: inputs.context == '.' && inputs.image_run_id == ''
             - name: Build the standalone app before any deploy credentials exist
-              if: inputs.context == '.'
+              if: inputs.context == '.' && inputs.image_run_id == ''
               run: scripts/build-standalone.sh
 
             - name: Authenticate with Google Cloud
@@ -75,6 +93,17 @@ jobs:
                   password: ${{ steps.auth.outputs.access_token }}
                   registry: ${{ env.REGION }}-docker.pkg.dev
 
+            - name: Push the tested image without a rebuild
+              id: tested
+              if: inputs.image_run_id != ''
+              run: |
+                  digest=$(skopeo inspect --format '{{.Digest}}' oci-archive:app-image.tar)
+                  skopeo copy --quiet --preserve-digests oci-archive:app-image.tar "docker://$IMAGE:${{ github.sha }}"
+                  skopeo copy --quiet --preserve-digests oci-archive:app-image.tar "docker://$IMAGE:latest"
+                  test "$(skopeo inspect --format '{{.Digest}}' "docker://$IMAGE:${{ github.sha }}")" = "$digest"
+                  echo "Promoted the image of run ${{ inputs.image_run_id }}: $IMAGE@$digest" | tee -a "$GITHUB_STEP_SUMMARY"
+                  echo "image=$IMAGE@$digest" >> "$GITHUB_OUTPUT"
+
             - name: Promote the image built for this commit
               id: promote
               if: inputs.promote_from != ''
@@ -90,7 +119,7 @@ jobs:
                   fi
 
             - name: Build and Push Container
-              if: steps.promote.outputs.promoted != 'true'
+              if: inputs.image_run_id == '' && steps.promote.outputs.promoted != 'true'
               env:
                   CONTEXT: ${{ inputs.context }}
               run: |
@@ -102,7 +131,7 @@ jobs:
               with:
                   service: ${{ inputs.service }}
                   region: ${{ env.REGION }}
-                  image: ${{ env.IMAGE }}:${{ github.sha }}
+                  image: ${{ steps.tested.outputs.image || format('{0}:{1}', env.IMAGE, github.sha) }}
                   flags: ${{ inputs.flags }}
                   env_vars: ${{ inputs.env_vars }}
                   secrets: ${{ inputs.secrets }}
