@@ -23,7 +23,9 @@ async function resetPassword(page: Page, email: string, password: string) {
 
   await page.goto(`/reset-password?token=${token}`);
   await waitForHydration(page);
-  await page.getByPlaceholder("Enter your new password", { exact: true }).fill(password);
+  await page
+    .getByPlaceholder("Enter your new password", { exact: true })
+    .fill(password);
   await page.getByPlaceholder("Re-enter your new password").fill(password);
   await page.getByRole("button", { name: "Reset Password" }).click();
   await expect(page).toHaveURL(/\/login$/);

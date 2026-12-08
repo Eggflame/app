@@ -59,6 +59,12 @@ const authSetup = () =>
           replyTo: "support@eggflame.com",
         });
       },
+      onPasswordReset: async ({ user }) => {
+        await db.user.update({
+          where: { id: user.id },
+          data: { emailVerified: true },
+        });
+      },
     },
     plugins: [
       admin(),
