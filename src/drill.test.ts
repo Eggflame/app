@@ -29,10 +29,12 @@ it("refuses an unknown drill or a drill off main", () => {
   expect(check("e2e-failure", "unhealthy", "refs/heads/feat/x")).toBe(1);
 });
 
-it("keeps drills out of the production deploy", () => {
-  for (const file of ["production.yaml", "deploy-cloud-run.yaml"]) {
-    expect(
-      readFileSync(path.join(ROOT, ".github/workflows", file), "utf8"),
-    ).not.toMatch(/drill/i);
-  }
+it("keeps drills and the rollback out of the production deploy", () => {
+  const workflow = (file: string) =>
+    readFileSync(path.join(ROOT, ".github/workflows", file), "utf8");
+  expect(workflow("production.yaml")).not.toMatch(/drill|rollback_point/i);
+  expect(workflow("deploy-cloud-run.yaml")).not.toMatch(/drill/i);
+  expect(workflow("deploy-cloud-run.yaml")).toMatch(
+    /rollback_point:[\s\S]*?default: false/,
+  );
 });

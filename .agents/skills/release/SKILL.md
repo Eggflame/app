@@ -24,8 +24,9 @@ Asked only how risky a release is: do steps 1 to 4 and report.
   devserver deploys (and the CI run of its PR). A cancelled devserver run
   is fine when a newer merge replaced it; the release then builds from
   source. A run whose `app-rollback` job ran means the devserver went back
-  to the previous revision: don't release that commit. If one is still running, wait for it (`gh run watch <id>
-  --exit-status`). A failed run stops the release: report it, don't
+  to the previous revision: don't release that commit, nor a later one
+  until a devserver run after it passed. If one is still running, wait
+  for it (`gh run watch <id> --exit-status`). A failed run stops the release: report it, don't
   release around it.
 - Anything admins, brands or creators would notice since the last
   release? If not (docs, chores, tests only), don't release; say so.

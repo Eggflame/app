@@ -10,7 +10,7 @@ if [[ -z $previous || -z $deployed || $previous == "$deployed" ]]; then
 	exit 1
 fi
 serving=$(gcloud run services describe "$service" "${where[@]}" --format json |
-	jq -r '.status.traffic | max_by(.percent) | .revisionName // ""')
+	"$(dirname "$0")/serving-revision.sh" | sed -n 's/^revision=//p')
 if [[ $serving != "$deployed" ]]; then
 	echo "::error::Rollback skipped: $service serves $serving, not $deployed, so a newer deploy replaced it."
 	exit 1
