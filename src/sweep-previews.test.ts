@@ -14,9 +14,16 @@ type Setup = {
   tags: string[];
   states: Record<string, string>;
   failDelete?: string;
+  latest?: string;
 };
 
-const sweep = ({ revisions, tags, states, failDelete = "" }: Setup) => {
+const sweep = ({
+  revisions,
+  tags,
+  states,
+  failDelete = "",
+  latest = "base",
+}: Setup) => {
   const bin = mkdtempSync(path.join(tmpdir(), "sweep-stub-"));
   const calls = path.join(bin, "calls");
   writeFileSync(calls, "");
@@ -26,6 +33,7 @@ const sweep = ({ revisions, tags, states, failDelete = "" }: Setup) => {
     })),
   );
   const serviceJson = JSON.stringify({
+    status: { latestCreatedRevisionName: latest },
     spec: {
       traffic: [
         { revisionName: "base", percent: 100 },
@@ -133,5 +141,22 @@ it("deletes the other revisions and fails when one delete fails", () => {
   expect(changes).toEqual([
     "run revisions delete preview-pr-1-aaa",
     "run revisions delete preview-pr-3-ccc",
+  ]);
+});
+
+it("keeps the latest created revision, which Cloud Run cannot delete", () => {
+  const { status, changes } = sweep({
+    revisions: [
+      { name: "preview-pr-1-aaa", pr: "1" },
+      { name: "preview-pr-1-bbb", pr: "1" },
+    ],
+    tags: ["pr-1"],
+    states: { "1": "closed" },
+    latest: "preview-pr-1-bbb",
+  });
+  expect(status).toBe(0);
+  expect(changes).toEqual([
+    "run services update-traffic preview --remove-tags pr-1",
+    "run revisions delete preview-pr-1-aaa",
   ]);
 });

@@ -8,8 +8,9 @@ gcloud_args=(--quiet --region "$region" --project "$project")
 
 revisions=$(gcloud run revisions list --service "$service" "${gcloud_args[@]}" --format json |
 	jq -r '.[] | select(.metadata.labels.pr) | "\(.metadata.labels.pr) \(.metadata.name)"')
-tags=$(gcloud run services describe "$service" "${gcloud_args[@]}" --format json |
-	jq -r '.spec.traffic[] | .tag // empty | select(test("^pr-[0-9]+$"))')
+described=$(gcloud run services describe "$service" "${gcloud_args[@]}" --format json)
+tags=$(jq -r '.spec.traffic[] | .tag // empty | select(test("^pr-[0-9]+$"))' <<<"$described")
+latest=$(jq -r '.status.latestCreatedRevisionName // empty' <<<"$described")
 
 prs=$({
 	cut -d' ' -f1 <<<"$revisions"
@@ -50,6 +51,10 @@ failed=0
 for pr in "${closed[@]}"; do
 	while read -r revision; do
 		[[ -n $revision ]] || continue
+		if [[ $revision == "$latest" ]]; then
+			echo "Kept $revision: Cloud Run never deletes the latest created revision. It has no tag, and the next deploy replaces it."
+			continue
+		fi
 		gcloud run revisions delete "$revision" "${gcloud_args[@]}" || {
 			echo "::warning::Could not delete revision $revision." >&2
 			failed=1
