@@ -226,7 +226,7 @@ jobs:
 
     gate:
         needs: [changes, quality, app-image, app-image-smoke, e2e, redirect-quality, codeql]
-        if: ${{ !cancelled() && (github.event_name == 'pull_request' || github.event_name == 'merge_group') }}
+        if: ${{ always() && (github.event_name == 'pull_request' || github.event_name == 'merge_group') }}
         runs-on: ubuntu-latest
         timeout-minutes: 2
         steps:
