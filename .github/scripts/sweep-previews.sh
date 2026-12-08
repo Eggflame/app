@@ -52,7 +52,7 @@ for pr in "${closed[@]}"; do
 	while read -r revision; do
 		[[ -n $revision ]] || continue
 		if [[ $revision == "$latest" ]]; then
-			echo "Kept $revision: Cloud Run never deletes the latest created revision. It has no tag, and the next deploy replaces it."
+			echo "Kept $revision: Cloud Run cannot delete the latest created revision. It has no tag, and the next deploy replaces it."
 			continue
 		fi
 		gcloud run revisions delete "$revision" "${gcloud_args[@]}" || {
