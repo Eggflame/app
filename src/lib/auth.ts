@@ -25,9 +25,12 @@ const organizationPlugin = organization({
 
 const authSetup = () =>
   betterAuth({
-    disabledPaths: Object.values(organizationPlugin.endpoints)
-      .map((endpoint): unknown => endpoint.path)
-      .filter((path): path is string => typeof path === "string"),
+    disabledPaths: [
+      ...Object.values(organizationPlugin.endpoints)
+        .map((endpoint): unknown => endpoint.path)
+        .filter((path): path is string => typeof path === "string"),
+      "/admin/update-user",
+    ],
     database: prismaAdapter(db, {
       provider: "mongodb",
     }),

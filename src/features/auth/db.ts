@@ -8,10 +8,16 @@ export const updateUser = async (id: string, data: Prisma.UserUpdateInput) => {
   });
 };
 
-export const deletePasswordResetTokens = async (userId: string) => {
-  await db.verification.deleteMany({
-    where: { value: userId, identifier: { startsWith: "reset-password:" } },
-  });
+export const updateUserEmailAndRevokePasswordResets = async (
+  id: string,
+  data: Prisma.UserUpdateInput,
+) => {
+  await db.$transaction([
+    db.user.update({ where: { id }, data }),
+    db.verification.deleteMany({
+      where: { value: id, identifier: { startsWith: "reset-password:" } },
+    }),
+  ]);
 };
 
 export const getUserById = async (id: string) => {

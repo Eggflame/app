@@ -5,10 +5,10 @@ import { returnValidationErrors } from "next-safe-action";
 import { renameOwnedOrganizations } from "@/features/admins/db";
 import {
   belongsToOrganizationWithPaymentAccount,
-  deletePasswordResetTokens,
   getUserByEmail,
   getUserById,
   updateUser,
+  updateUserEmailAndRevokePasswordResets,
 } from "@/features/auth/db";
 import { invitationMagicLinkBody } from "@/features/auth/invitation-link";
 import { updateUserSchema } from "@/features/auth/schema";
@@ -44,11 +44,10 @@ export const adminUpdateUserAction = adminActionClient
       });
     }
 
-    await updateUser(userId, {
+    await updateUserEmailAndRevokePasswordResets(userId, {
       name: name === user.email ? email : name,
       email,
     });
-    await deletePasswordResetTokens(userId);
     await renameOwnedOrganizations({
       userId,
       fromName: clampName(user.email),

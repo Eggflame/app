@@ -136,9 +136,20 @@ describe("adminUpdateUserAction", () => {
     expect(db.verification.deleteMany).toHaveBeenCalledWith({
       where: { value: "usr_1", identifier: { startsWith: "reset-password:" } },
     });
-    expect(
-      vi.mocked(db.verification.deleteMany).mock.invocationCallOrder[0],
-    ).toBeGreaterThan(vi.mocked(db.user.update).mock.invocationCallOrder[0]);
+  });
+
+  it("changes the email and revokes the reset links in one transaction", async () => {
+    vi.mocked(db.user.update).mockReturnValueOnce("update-user" as never);
+    vi.mocked(db.verification.deleteMany).mockReturnValueOnce(
+      "delete-tokens" as never,
+    );
+
+    await adminUpdateUserAction(VALID_INPUT);
+
+    expect(db.$transaction).toHaveBeenCalledExactlyOnceWith([
+      "update-user",
+      "delete-tokens",
+    ]);
   });
 
   it("keeps the password reset links when the email is unchanged", async () => {
