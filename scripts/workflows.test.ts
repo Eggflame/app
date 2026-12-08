@@ -160,4 +160,15 @@ describe("workflows", () => {
       expect(blocksForks(job.if)).toBe(true);
     },
   );
+
+  it("runs mutation testing only weekly or by hand", () => {
+    const running = workflows.filter(({ name }) =>
+      readFileSync(join(dir, name), "utf8").includes("test:mutation"),
+    );
+    expect(running.map(({ name }) => name)).toEqual(["mutation.yaml"]);
+    expect(triggers(running[0].workflow.on).sort()).toEqual([
+      "schedule",
+      "workflow_dispatch",
+    ]);
+  });
 });

@@ -831,3 +831,8 @@ file. That list is page-sweep debt; it shrinks as pages migrate and never
 grows for new code. Sweeping a page runs the checklist in
 `src/lib/component-canon-checklist.md` and clears the page's entry from the
 exception list.
+
+Three more tests hold the tokens, words and loading screens:
+`src/lib/ui-tokens.test.ts`, `src/lib/glossary.test.ts` and
+`src/lib/loading-screens.test.ts`. Their debt is in
+`src/lib/ui-allowlist.json` (#888, #769).

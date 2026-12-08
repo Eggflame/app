@@ -5,7 +5,12 @@
     "clientKind": "git",
     "useIgnoreFile": true
   },
-  "plugins": ["./lint/no-success-toast-in-callback.grit"],
+  "plugins": [
+    "./lint/no-success-toast-in-callback.grit",
+    "./lint/stripe-write-needs-idempotency-key.grit",
+    "./lint/no-hand-built-idempotency-key.grit",
+    "./lint/no-cents-arithmetic.grit"
+  ],
   "files": {
     "ignoreUnknown": true,
     "includes": ["**", "!node_modules", "!.next", "!dist", "!build"]

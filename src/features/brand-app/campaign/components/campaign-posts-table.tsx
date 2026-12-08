@@ -209,7 +209,8 @@ export function CampaignPostsTable({
               const isDimmed = openPostId !== null && !isOpen;
               const barPercent =
                 post.clicks !== null && post.clicks > 0 && maxClicks > 0
-                  ? Math.max(8, Math.round((post.clicks / maxClicks) * 100))
+                  ? // biome-ignore lint/plugin: bar width in percent, not money
+                    Math.max(8, Math.round((post.clicks / maxClicks) * 100))
                   : 0;
               const dateLabel = postDateLabel(post, locale);
 

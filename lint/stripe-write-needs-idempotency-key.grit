@@ -1,0 +1,19 @@
+language js
+
+JsCallExpression(callee=$callee, arguments=$arguments) as $call where {
+  $filename <: r".*/src/.*",
+  $filename <: not r".*\.test\.tsx?",
+  $callee <: r"(?s)(?:stripe|client)(?:\s*\??\.\s*\w+){2,}",
+  $callee <: not r"(?s).*\.\s*(?:retrieve\w*|list\w*|search|del|delete\w*)",
+  $callee <: not r"(?s)(?:stripe|client)\s*\.\s*webhooks\b.*",
+  or {
+    $arguments <: not contains or {
+      JsPropertyObjectMember(name=$name) where { $name <: r"idempotencyKey" },
+      JsShorthandPropertyObjectMember() as $shorthand where {
+        $shorthand <: r"idempotencyKey"
+      }
+    },
+    $arguments <: r"(?s).*(?::\s*undefined\s*,?\s*\)|idempotencyKey\s*:\s*undefined\b.*|\?\s*undefined\s*:\s*\{\s*idempotencyKey\b.*)"
+  },
+  register_diagnostic(span=$call, message="A retry of this Stripe write can run it twice. Pass { idempotencyKey } as the last argument, built with stripeIdempotencyKey from @/lib/stripe-idempotency.")
+}

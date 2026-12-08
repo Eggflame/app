@@ -73,13 +73,15 @@ export async function createStripeDraftInvoice(
     ? await stripe.invoices.create(params, {
         idempotencyKey: `${idempotencyKey}-create`,
       })
-    : await stripe.invoices.create(params);
+    : // biome-ignore lint/plugin: existing case, see #884
+      await stripe.invoices.create(params);
 
   if (idempotencyKey) {
     await stripe.invoiceItems.create(itemParams(invoice.id), {
       idempotencyKey: `${idempotencyKey}-item`,
     });
   } else {
+    // biome-ignore lint/plugin: existing case, see #884
     await stripe.invoiceItems.create(itemParams(invoice.id));
   }
 
@@ -106,6 +108,7 @@ export async function syncStripeDraftInvoice(
   const [firstItemId, ...extraItemIds] = itemIds;
 
   if (!firstItemId) {
+    // biome-ignore lint/plugin: existing case, see #884
     await stripe.invoiceItems.create({
       customer: spec.stripeCustomerId,
       invoice: stripeInvoiceId,
@@ -114,6 +117,7 @@ export async function syncStripeDraftInvoice(
       description: spec.description,
     });
   } else {
+    // biome-ignore lint/plugin: existing case, see #884
     await stripe.invoiceItems.update(firstItemId, {
       amount: spec.amountCents,
       description: spec.description,
@@ -124,6 +128,7 @@ export async function syncStripeDraftInvoice(
   }
 
   const customFields = customFieldsForReference(spec.reference);
+  // biome-ignore lint/plugin: existing case, see #884
   return await stripe.invoices.update(stripeInvoiceId, {
     custom_fields: customFields ?? "",
     default_tax_rates: spec.taxRateId ? [spec.taxRateId] : "",
@@ -154,17 +159,20 @@ export async function finalizeAndSendStripeInvoice(
       ? { idempotencyKey: `${idempotencyKey}-${suffix}` }
       : undefined;
 
+  // biome-ignore lint/plugin: existing case, see #884
   await stripe.invoices.update(
     stripeInvoiceId,
     { due_date: Math.floor(dueDate.getTime() / 1000) },
     reqOpts("due-date"),
   );
 
+  // biome-ignore lint/plugin: existing case, see #884
   const finalized = await stripe.invoices.finalizeInvoice(
     stripeInvoiceId,
     { auto_advance: true },
     reqOpts("finalize"),
   );
+  // biome-ignore lint/plugin: existing case, see #884
   await stripe.invoices.sendInvoice(finalized.id, {}, reqOpts("send"));
   return await stripe.invoices.retrieve(finalized.id);
 }
@@ -173,6 +181,7 @@ export async function voidStripeInvoice(
   stripeInvoiceId: string,
   idempotencyKey?: string,
 ) {
+  // biome-ignore lint/plugin: existing case, see #884
   return await stripe.invoices.voidInvoice(
     stripeInvoiceId,
     {},
