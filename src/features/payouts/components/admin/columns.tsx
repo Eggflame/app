@@ -109,6 +109,26 @@ function payoutStatusFromRow(row: AdminPayoutRow): PayoutDisplayStatus {
   });
 }
 
+function PayoutState({
+  row,
+  className,
+}: {
+  row: AdminPayoutRow;
+  className?: string;
+}) {
+  return (
+    <StateCell
+      status={payoutStatusFromRow(row)}
+      kind="payout"
+      className={className}
+    >
+      {row.payout.transferCreatedAt && (
+        <DateCell date={row.payout.transferCreatedAt} />
+      )}
+    </StateCell>
+  );
+}
+
 const PAYOUT_STATUS_PRIORITY: Record<PayoutDisplayStatus, number> = {
   blocked: 0,
   pending: 1,
@@ -209,10 +229,13 @@ export const columns: ColumnDef<AdminPayoutRow>[] = [
       <DataTableColumnHeader column={column} label="Creator" />
     ),
     cell: ({ row }) => (
-      <IdentityCell
-        primary={row.original.creator?.name ?? PLACEHOLDER_GLYPH}
-        secondary={row.original.campaign.name}
-      />
+      <div>
+        <IdentityCell
+          primary={row.original.creator?.name ?? PLACEHOLDER_GLYPH}
+          secondary={row.original.campaign.name}
+        />
+        <PayoutState row={row.original} className="mt-1 @min-[40rem]:hidden" />
+      </div>
     ),
     meta: {
       label: "Creator",
@@ -226,13 +249,7 @@ export const columns: ColumnDef<AdminPayoutRow>[] = [
     header: ({ column }) => (
       <DataTableColumnHeader column={column} label="Status" />
     ),
-    cell: ({ row }) => (
-      <StateCell status={payoutStatusFromRow(row.original)} kind="payout">
-        {row.original.payout.transferCreatedAt && (
-          <DateCell date={row.original.payout.transferCreatedAt} />
-        )}
-      </StateCell>
-    ),
+    cell: ({ row }) => <PayoutState row={row.original} />,
     sortFn: (a, b) => {
       const ap = PAYOUT_STATUS_PRIORITY[payoutStatusFromRow(a.original)];
       const bp = PAYOUT_STATUS_PRIORITY[payoutStatusFromRow(b.original)];
@@ -240,7 +257,7 @@ export const columns: ColumnDef<AdminPayoutRow>[] = [
     },
     filterFn: (row, id, value: string[]) => value.includes(row.getValue(id)),
     meta: {
-      mobileSize: 148,
+      hideOnMobile: true,
       label: "Status",
       variant: "multiSelect",
       options: PAYOUT_STATUS_OPTIONS,
@@ -278,7 +295,7 @@ export const columns: ColumnDef<AdminPayoutRow>[] = [
         )}
       </div>
     ),
-    meta: { label: "Creator amount", mobileSize: 100 },
+    meta: { label: "Creator amount", mobileSize: 136 },
     size: 140,
   },
   {

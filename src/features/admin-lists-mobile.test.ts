@@ -22,7 +22,10 @@ const deliverables = createDeliverableColumns({
   locked: false,
 });
 
-const lists: Record<string, { columns: AnyColumn[]; key: string[] }> = {
+const lists: Record<
+  string,
+  { columns: AnyColumn[]; key: string[]; statusUnderName?: boolean }
+> = {
   campaigns: { columns: campaigns as AnyColumn[], key: ["name", "total"] },
   invoices: {
     columns: invoices as AnyColumn[],
@@ -30,7 +33,8 @@ const lists: Record<string, { columns: AnyColumn[]; key: string[] }> = {
   },
   payouts: {
     columns: payouts as AnyColumn[],
-    key: ["creator", "payoutStatus", "creatorAmount"],
+    key: ["creator", "creatorAmount"],
+    statusUnderName: true,
   },
   deliverables: {
     columns: deliverables as AnyColumn[],
@@ -39,9 +43,11 @@ const lists: Record<string, { columns: AnyColumn[]; key: string[] }> = {
 };
 
 describe.each(Object.entries(lists))("%s list on a phone", (_name, list) => {
-  it("keeps name, status and amount visible", () => {
+  it("keeps name, status column and amount visible", () => {
     const ids = list.columns.map(columnId);
-    const status = ids.find((id) => id.toLowerCase().includes("status"));
+    const status = list.statusUnderName
+      ? undefined
+      : ids.find((id) => id.toLowerCase().includes("status"));
     for (const id of [...list.key, ...(status ? [status] : [])]) {
       const column = list.columns.find((c) => columnId(c) === id);
       expect(column, id).toBeDefined();
