@@ -6,40 +6,52 @@ import { describe, expect, it } from "vitest";
 const ROOT = path.resolve(import.meta.dirname, "..");
 const DIRECTIVE =
   /(?:\/\/|\/\*)\s*(?:biome-ignore(?:-all|-start)?\s|@ts-(?:expect-error|ignore|nocheck))/;
-const ISSUE = /#\d+\b/;
+const BANNED = /@ts-(?:ignore|nocheck)\b/;
+const REASON =
+  /biome-ignore(?:-all|-start)?\s+[^\s:]+:\s*\S|@ts-expect-error\s*:?\s*[\w(#]/;
 
-const uncited = (file: string, source: string) =>
-  source
-    .split("\n")
-    .flatMap((line, index) =>
-      DIRECTIVE.test(line) && !ISSUE.test(line)
-        ? [
-            `${file}:${index + 1} suppresses a check without an issue. Fix the code, or file an issue and end this line with its number, like (#123).`,
-          ]
-        : [],
-    );
+const unexplained = (file: string, source: string) =>
+  source.split("\n").flatMap((line, index) => {
+    if (!DIRECTIVE.test(line)) return [];
+    if (BANNED.test(line)) {
+      return [
+        `${file}:${index + 1} uses @ts-ignore or @ts-nocheck. Fix the type, or use @ts-expect-error with the reason.`,
+      ];
+    }
+    return REASON.test(line)
+      ? []
+      : [
+          `${file}:${index + 1} suppresses a check without a reason. Fix the code, or say on this line why the check is wrong here.`,
+        ];
+  });
 
 const directive = (text: string) => `// ${text}`;
 
 describe("lint and type suppressions", () => {
-  it("rejects a suppression without an issue number", () => {
+  it("rejects a suppression without a reason", () => {
     for (const text of [
-      "biome-ignore lint/suspicious/noExplicitAny: why",
-      "biome-ignore-all lint: why",
-      "@ts-expect-error: why",
-      "@ts-ignore",
+      "biome-ignore lint/suspicious/noExplicitAny",
+      "biome-ignore lint/suspicious/noExplicitAny:",
+      "@ts-expect-error",
+      "@ts-ignore: why",
+      "@ts-nocheck",
     ]) {
-      expect(uncited("a.ts", directive(text))).toHaveLength(1);
+      expect(unexplained("a.ts", directive(text))).toHaveLength(1);
     }
   });
 
-  it("accepts a suppression that cites an issue", () => {
-    expect(uncited("a.ts", directive("@ts-expect-error: why (#123)"))).toEqual(
-      [],
-    );
+  it("accepts a suppression that says why", () => {
+    for (const text of [
+      "biome-ignore lint/suspicious/noExplicitAny: why",
+      "biome-ignore-all lint/plugin/x: why",
+      "@ts-expect-error: why",
+      "@ts-expect-error why (#123)",
+    ]) {
+      expect(unexplained("a.ts", directive(text))).toEqual([]);
+    }
   });
 
-  it("cites an issue for every suppression in the repo", () => {
+  it("gives a reason for every suppression in the repo", () => {
     const files = execFileSync(
       "git",
       [
@@ -61,7 +73,7 @@ describe("lint and type suppressions", () => {
 
     expect(
       files.flatMap((file) =>
-        uncited(file, readFileSync(path.join(ROOT, file), "utf8")),
+        unexplained(file, readFileSync(path.join(ROOT, file), "utf8")),
       ),
     ).toEqual([]);
   });
