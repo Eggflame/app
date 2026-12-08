@@ -32,7 +32,7 @@ export const startProxy = (
   port: number,
   targets: readonly string[],
 ): Promise<Server> => {
-  const agent = new Agent({ keepAlive: true });
+  const agent = new Agent({ keepAlive: false });
 
   const server = createServer((incoming, outgoing) => {
     if (incoming.url === READY_PATH) {
@@ -52,7 +52,11 @@ export const startProxy = (
 
     const upstream = request(
       `${targets[index]}${incoming.url}`,
-      { method: incoming.method, headers: incoming.headers, agent },
+      {
+        method: incoming.method,
+        headers: { ...incoming.headers, connection: "close" },
+        agent,
+      },
       (response) => {
         outgoing.writeHead(response.statusCode ?? 502, [
           ...response.rawHeaders,
@@ -63,6 +67,7 @@ export const startProxy = (
       },
     );
     upstream.on("error", (error) => {
+      console.error(`[e2e] proxy ${incoming.method} ${incoming.url}`, error);
       if (!outgoing.headersSent) outgoing.writeHead(502);
       outgoing.end(String(error));
     });
