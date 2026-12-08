@@ -198,7 +198,7 @@ jobs:
 
     cache:
         needs: changes
-        if: github.event_name == 'pull_request' || github.event_name == 'schedule' || (github.event_name == 'push' && needs.changes.outputs.cache == 'true')
+        if: github.event_name == 'schedule' || (github.event_name == 'push' && needs.changes.outputs.cache == 'true')
         runs-on: ubuntu-latest
         timeout-minutes: 15
         permissions:
