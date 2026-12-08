@@ -281,24 +281,14 @@ jobs:
                   else
                       echo "hotfix=$([[ $DRILL == e2e-failure ]] && echo true || echo false)"
                   fi | tee -a "$GITHUB_OUTPUT"
-                  run_id=$(.github/scripts/find-pr-image.sh "$tree" "$GITHUB_SHA" merge_group)
-                  if [[ -z $run_id ]]; then
-                      head=$(gh api "repos/$GITHUB_REPOSITORY/commits/$GITHUB_SHA/pulls" \
-                          --jq '[.[] | select(.merged_at != null)][0].head.sha // ""') || head=
-                      if [[ -n $head ]]; then
-                          run_id=$(.github/scripts/find-pr-image.sh "$tree" "$head")
-                      fi
-                  fi
-                  if [[ -z $run_id && -n $DRILL ]]; then
-                      echo "::error::No tested image for tree $tree. A drill deploys only a tested image, so it never replaces the image a release promotes."
+                  image=$(.github/scripts/find-tested-image.sh "$GITHUB_SHA" "$tree" "$DRILL")
+                  tee -a "$GITHUB_OUTPUT" <<< "$image"
+                  [[ $image == *run_id=?* ]] && exit 0
+                  if [[ -n $DRILL ]]; then
+                      echo "::error::No tested image for tree $tree or for an earlier tree with the same app. A drill deploys only a tested image, so it never replaces the image a release promotes."
                       exit 1
-                  elif [[ -z $run_id ]]; then
-                      echo "::notice::No tested image for tree $tree. The deploy builds from source."
                   fi
-                  {
-                      echo "run_id=$run_id"
-                      echo "artifact=app-image-$tree"
-                  } | tee -a "$GITHUB_OUTPUT"
+                  echo "::notice::No tested image for tree $tree. The deploy builds from source."
 
     app-deploy:
         needs: [changes, tested-image]

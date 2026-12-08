@@ -18,7 +18,7 @@ A fix for `main` that cannot wait goes on a branch named `hotfix/<topic>`. Its p
 
 Any branch named `hotfix/` takes the lane. That is a trust choice: the full suite after the merge still catches what the critical specs miss.
 
-To prove the rollback without broken code on `main`, run "Eggflame - Devserver" by hand on `main` with a `drill`: `unhealthy` fails the health check, `e2e-failure` runs the full e2e suite and fails it. The run redeploys `main` as a new revision and must end with `app-rollback` sending traffic back to the revision that served before.
+To prove the rollback without broken code on `main`, run "Eggflame - Devserver" by hand on `main` with a `drill`: `unhealthy` fails the health check, `e2e-failure` runs the full e2e suite and fails it. The run redeploys `main` as a new revision and must end with `app-rollback` sending traffic back to the revision that served before. After a merge that changes neither the image nor the deploy, such as docs, the drill takes the tested image of the last commit that did.
 
 A fix that must reach production before what is on `main` is a hotfix release from a `hotfix/vX.Y.Z` branch cut from the last tag (see the `release` skill). Its twin pull request into `main` takes the hotfix lane.
 

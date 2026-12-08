@@ -1,0 +1,118 @@
+import { spawnSync } from "node:child_process";
+import { chmodSync, copyFileSync, mkdtempSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import path from "node:path";
+import { expect, it } from "vitest";
+
+const SCRIPTS = path.resolve(import.meta.dirname, "../.github/scripts");
+
+type Commit = { tree: string; parents: string[]; files: string[] };
+
+const find = (
+  commits: Record<string, Commit>,
+  images: Record<string, string>,
+  drill = "",
+) => {
+  const dir = mkdtempSync(path.join(tmpdir(), "find-tested-image-"));
+  for (const script of ["find-tested-image.sh", "changed-paths.sh"]) {
+    copyFileSync(path.join(SCRIPTS, script), path.join(dir, script));
+  }
+  const answers = path.join(dir, "answers");
+  writeFileSync(answers, JSON.stringify({ commits, images }));
+  writeFileSync(
+    path.join(dir, "find-pr-image.sh"),
+    `#!/usr/bin/env bash
+[[ $3 == merge_group ]] && jq -r --arg tree "$1" '.images[$tree] // ""' ${answers}
+`,
+  );
+  writeFileSync(
+    path.join(dir, "gh"),
+    `#!/usr/bin/env bash
+url=$2 jq=$4
+[[ $url == */pulls ]] && { echo '[]' | jq -r "$jq"; exit; }
+sha=\${url##*/}
+answer=$(jq -c --arg sha "$sha" '.commits[$sha] // empty | {commit: {tree: {sha: .tree}}, parents: [.parents[] | {sha: .}], files: [.files[] | {filename: .}]}' ${answers})
+[[ -n $answer ]] || exit 1
+jq -r "$jq" <<< "$answer"
+`,
+  );
+  for (const file of ["find-tested-image.sh", "find-pr-image.sh", "gh"]) {
+    chmodSync(path.join(dir, file), 0o755);
+  }
+  const result = spawnSync(
+    "bash",
+    [path.join(dir, "find-tested-image.sh"), "head", commits.head.tree, drill],
+    {
+      env: {
+        ...process.env,
+        PATH: `${dir}:${process.env.PATH}`,
+        GITHUB_REPOSITORY: "Eggflame/app",
+      },
+      encoding: "utf8",
+    },
+  );
+  return result.stdout.trim().split("\n");
+};
+
+const docsOnTopOfApp = {
+  head: { tree: "t2", parents: ["app"], files: ["docs/x.md", "AGENTS.md"] },
+  app: { tree: "t1", parents: ["older"], files: ["src/app/page.tsx"] },
+};
+
+it("finds the image tested for this tree", () => {
+  expect(find(docsOnTopOfApp, { t2: "22" })).toEqual([
+    "run_id=22",
+    "artifact=app-image-t2",
+  ]);
+});
+
+it("lets a drill use an older image when only docs changed since", () => {
+  expect(find(docsOnTopOfApp, { t1: "11" }, "e2e-failure")).toEqual([
+    "run_id=11",
+    "artifact=app-image-t1",
+  ]);
+});
+
+it("never uses an older image outside a drill", () => {
+  expect(find(docsOnTopOfApp, { t1: "11" })).toEqual([
+    "run_id=",
+    "artifact=app-image-t2",
+  ]);
+});
+
+it("stops at a commit that changes the image or the deploy", () => {
+  for (const file of [
+    "src/lib/money.ts",
+    "Dockerfile",
+    ".github/workflows/devserver.yaml",
+  ]) {
+    const commits = {
+      head: { tree: "t2", parents: ["app"], files: [file] },
+      app: { tree: "t1", parents: [], files: [] },
+    };
+    expect(find(commits, { t1: "11" }, "unhealthy")).toEqual([
+      "run_id=",
+      "artifact=app-image-t2",
+    ]);
+  }
+});
+
+it("stops at a merge commit or a commit it cannot read", () => {
+  expect(
+    find(
+      {
+        ...docsOnTopOfApp,
+        head: { ...docsOnTopOfApp.head, parents: ["app", "x"] },
+      },
+      { t1: "11" },
+      "unhealthy",
+    ),
+  ).toEqual(["run_id=", "artifact=app-image-t2"]);
+  expect(
+    find(
+      { head: { tree: "t2", parents: ["gone"], files: ["docs/x.md"] } },
+      { t1: "11" },
+      "unhealthy",
+    ),
+  ).toEqual(["run_id=", "artifact=app-image-t2"]);
+});
