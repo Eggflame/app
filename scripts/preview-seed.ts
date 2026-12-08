@@ -3,8 +3,8 @@ import { randomBytes } from "node:crypto";
 import { writeFile } from "node:fs/promises";
 import { BSON, type Db, MongoClient } from "mongodb";
 import { MongoMemoryReplSet } from "mongodb-memory-server";
+import { PREVIEW_ADMIN_EMAIL, previewPasswordProblems } from "./preview-admin";
 
-const PREVIEW_ADMIN_EMAIL = "admin@preview.eggflame.test";
 const DB_NAME = "preview";
 
 type CollectionSeed = { docs: unknown[]; indexes: unknown[] };
@@ -42,6 +42,12 @@ async function main() {
   if (!out || !password) {
     throw new Error(
       "Usage: PREVIEW_ADMIN_PASSWORD=… tsx scripts/preview-seed.ts <out.json>",
+    );
+  }
+  const problems = previewPasswordProblems(password);
+  if (problems.length > 0) {
+    throw new Error(
+      `PREVIEW_ADMIN_PASSWORD cannot sign in through the login form: ${problems.join("; ")}.`,
     );
   }
   const replSet = await MongoMemoryReplSet.create({

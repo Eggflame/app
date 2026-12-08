@@ -75,11 +75,7 @@ jobs:
                   PREVIEW_ADMIN_PASSWORD: ${{ secrets.PREVIEW_ADMIN_PASSWORD }}
               run: |
                   scripts/check-health.sh "$URL"
-                  status=$(jq -n --arg password "$PREVIEW_ADMIN_PASSWORD" '{email: "admin@preview.eggflame.test", password: $password}' |
-                      curl -s -o /dev/null --max-time 20 -w '%{http_code}' -H 'Content-Type: application/json' -H "Origin: $URL" \
-                          --data-binary @- "$URL/api/auth/sign-in/email")
-                  echo "Admin sign-in: HTTP $status"
-                  [[ $status == 200 ]]
+                  pnpm exec tsx scripts/preview-sign-in.ts
 
     comment:
         needs: deploy
