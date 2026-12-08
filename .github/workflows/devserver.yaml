@@ -90,7 +90,6 @@ jobs:
                   {
                       echo "artifact=app-image-$(git rev-parse 'HEAD^{tree}')"
                       echo "digest=$(skopeo inspect --format '{{.Digest}}' oci-archive:app-image.tar)"
-                      echo "id=$(docker image inspect --format '{{.Id}}' eggflame-app)"
                   } | tee -a "$GITHUB_OUTPUT" "$GITHUB_STEP_SUMMARY"
             - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
               with:
