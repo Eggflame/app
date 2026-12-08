@@ -6,6 +6,7 @@ type Props = {
 };
 
 export async function NotificationBell({ userId }: Props) {
-  const { items, unreadCount } = await getAdminNotificationsForUser(userId);
+  const notifications = await getAdminNotificationsForUser(userId);
+  const { items, unreadCount } = notifications;
   return <NotificationBellPopover items={items} unreadCount={unreadCount} />;
 }
