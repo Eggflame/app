@@ -21,6 +21,7 @@ import {
   campaignDisplayStatus,
 } from "@/features/campaigns/display-status";
 import type { CampaignStatus } from "@/features/campaigns/status";
+import type { TableCreator } from "@/features/campaigns/table-creators";
 import type { WaitingOn } from "@/features/campaigns/waiting-on";
 import type { ColumnDef } from "@/lib/table-features";
 
@@ -30,7 +31,7 @@ export type CampaignRow = {
   status: CampaignStatus;
   brandId: string;
   brandName: string | null;
-  creatorNames: string[];
+  creators: TableCreator[];
   waitingOn: WaitingOn;
   lastActivity: Date | null;
   createdAt: Date;
@@ -50,11 +51,15 @@ const CAMPAIGN_STATUS_PRIORITY: Record<
   [ARCHIVED_DISPLAY_STATUS]: 4,
 };
 
+function creatorNames(row: CampaignRow): string[] {
+  return row.creators.map((creator) => creator.name);
+}
+
 export const columns: ColumnDef<CampaignRow>[] = [
   {
     id: "name",
     accessorFn: (row) =>
-      `${row.name} ${row.brandName ?? ""} ${row.creatorNames.join(" ")}`,
+      `${row.name} ${row.brandName ?? ""} ${creatorNames(row).join(" ")}`,
     header: ({ column }) => (
       <DataTableColumnHeader column={column} label="Campaign" />
     ),
@@ -131,18 +136,18 @@ export const columns: ColumnDef<CampaignRow>[] = [
       options: WAITING_ON_OPTIONS,
     },
     enableColumnFilter: true,
-    size: 190,
+    size: 210,
   },
   {
     id: "creators",
-    accessorFn: (row) => row.creatorNames.join(", "),
+    accessorFn: (row) => creatorNames(row).join(", "),
     header: ({ column }) => (
       <DataTableColumnHeader column={column} label="Creators" />
     ),
-    cell: ({ row }) => <CreatorsCell names={row.original.creatorNames} />,
+    cell: ({ row }) => <CreatorsCell creators={row.original.creators} />,
     enableSorting: false,
     meta: { label: "Creators", hideOnMobile: true },
-    size: 170,
+    size: 148,
   },
   {
     id: "lastActivity",

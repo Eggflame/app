@@ -13,8 +13,8 @@ export default function Loading() {
         columns={[
           { label: "Campaign", minSize: 220, twoLines: true },
           { label: "Status", size: 124, mobileSize: 108 },
-          { label: "Next up", size: 190, hideOnMobile: true },
-          { label: "Creators", size: 170, hideOnMobile: true },
+          { label: "Next up", size: 210, hideOnMobile: true },
+          { label: "Creators", size: 148, hideOnMobile: true },
           { label: "Last activity", size: 124, hideOnMobile: true },
           { label: "Total", size: 136, mobileSize: 120, right: true },
           { size: 56, hideOnMobile: true },

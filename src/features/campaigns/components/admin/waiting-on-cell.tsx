@@ -1,5 +1,11 @@
 "use client";
 
+import {
+  type Icon as IconType,
+  NextIcon,
+  PendingIcon,
+  WarningIcon,
+} from "@/components/icons";
 import { Placeholder } from "@/components/shared/placeholder";
 import type { WaitingOn } from "@/features/campaigns/waiting-on";
 import { cn } from "@/lib/utils";
@@ -25,9 +31,38 @@ export const WAITING_ON_OPTIONS = [
   { label: "Brand payment", value: "invoice" },
 ];
 
-function isOwnAction(w: NonNullable<WaitingOn>): boolean {
-  return w.kind !== "invoice";
-}
+type WaitingOnTone = "destructive" | "primary" | "muted";
+
+const WAITING_ON_TONE: Record<NonNullable<WaitingOn>["kind"], WaitingOnTone> = {
+  "fix-invoice": "destructive",
+  "fix-self-billing": "destructive",
+  blocked: "destructive",
+  release: "primary",
+  review: "primary",
+  invoice: "muted",
+};
+
+const TONE_VISUALS: Record<
+  WaitingOnTone,
+  { icon: IconType; tileClass: string; textClass: string }
+> = {
+  destructive: {
+    icon: WarningIcon,
+    tileClass: "bg-destructive text-destructive-foreground",
+    textClass: "font-medium text-foreground",
+  },
+  primary: {
+    icon: NextIcon,
+    tileClass: "bg-foreground text-background",
+    textClass: "font-medium text-foreground",
+  },
+  muted: {
+    icon: PendingIcon,
+    tileClass:
+      "bg-secondary text-muted-foreground ring-1 ring-inset ring-input",
+    textClass: "text-muted-foreground",
+  },
+};
 
 function WaitingOnText({ value }: { value: NonNullable<WaitingOn> }) {
   switch (value.kind) {
@@ -60,16 +95,21 @@ function WaitingOnText({ value }: { value: NonNullable<WaitingOn> }) {
 
 export function WaitingOnCell({ value }: { value: WaitingOn }) {
   if (!value) return <Placeholder tone="muted" />;
+  const tone = WAITING_ON_TONE[value.kind];
+  const { icon: Icon, tileClass, textClass } = TONE_VISUALS[tone];
   return (
-    <div
-      className={cn(
-        "truncate",
-        isOwnAction(value)
-          ? "font-medium text-foreground"
-          : "text-muted-foreground",
-      )}
-    >
-      <WaitingOnText value={value} />
+    <div className="flex min-w-0 items-center gap-2" data-tone={tone}>
+      <span
+        className={cn(
+          "flex size-5 shrink-0 items-center justify-center rounded-sm",
+          tileClass,
+        )}
+      >
+        <Icon aria-hidden className="size-3" weight="bold" />
+      </span>
+      <span className={cn("truncate", textClass)}>
+        <WaitingOnText value={value} />
+      </span>
     </div>
   );
 }

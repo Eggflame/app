@@ -5,6 +5,10 @@ import {
   deriveCampaignLastActivity,
   getCampaignsForAdminTable,
 } from "@/features/campaigns/db";
+import {
+  toTableCreator,
+  uniqueCreators,
+} from "@/features/campaigns/table-creators";
 import { deriveWaitingOn } from "@/features/campaigns/waiting-on";
 import { requireAdmin } from "@/lib/auth-helpers";
 
@@ -30,11 +34,9 @@ export default async function CampaignsPage() {
       status: campaign.status,
       brandId: campaign.brandId,
       brandName: campaign.brand?.organization.name ?? null,
-      creatorNames: [
-        ...new Set(
-          campaign.lineItems.map((li) => li.creator.organization.name),
-        ),
-      ],
+      creators: uniqueCreators(
+        campaign.lineItems.map((li) => toTableCreator(li.creator)),
+      ),
       waitingOn: deriveWaitingOn({
         status: campaign.status,
         archived: campaign.archivedAt != null,

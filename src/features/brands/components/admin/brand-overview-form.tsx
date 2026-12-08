@@ -375,6 +375,7 @@ export function BrandOverviewForm({
                         )
                       }
                       placeholder="30"
+                      className="max-w-32"
                     />
                     <FieldError errors={[fieldState.error]} />
                   </Field>

@@ -6,6 +6,7 @@ import {
   type UpdateCampaignInput,
 } from "@/features/campaigns/schema";
 import type { CampaignStatus } from "@/features/campaigns/status";
+import { tableCreatorSelect } from "@/features/campaigns/table-creators";
 import { creatorVatSelect } from "@/features/self-billed-invoices/vat-treatment";
 import type { Prisma } from "@/generated/prisma/client";
 import { toCents } from "@/lib/money";
@@ -54,7 +55,7 @@ export const getCampaignsForAdminTable = async () => {
         select: {
           amount: true,
           updatedAt: true,
-          creator: { select: { organization: { select: { name: true } } } },
+          creator: { select: tableCreatorSelect },
           deliverable: { select: { status: true, updatedAt: true } },
           payouts: {
             select: {

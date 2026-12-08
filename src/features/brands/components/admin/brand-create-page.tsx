@@ -326,6 +326,7 @@ export function BrandCreatePage() {
                     name={field.name}
                     ref={field.ref}
                     aria-invalid={fieldState.invalid || undefined}
+                    className="max-w-32"
                   />
                   {fieldState.error?.message ? (
                     <FieldError>{fieldState.error.message}</FieldError>
