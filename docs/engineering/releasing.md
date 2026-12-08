@@ -22,9 +22,7 @@ Never move or reuse a published tag: production may already run it. Fix the caus
 
 ## Judge the risk
 
-Judge the tree diff from the base of the report (`git diff <tag> <sha>`), not the commit list: after a hotfix the list holds twins. Read the diff by area. For
-a large diff, give each area to a worker with `git diff <tag> <sha> --
-<paths>` and the questions, and have it report findings with file and PR.
+Judge the tree diff from the base of the report (`git diff <tag> <sha>`), not the commit list: after a hotfix the list holds twins. Read the diff by area. For a large diff, give each area to a worker with `git diff <tag> <sha> -- <paths>` and the questions, and have it report findings with file and PR.
 
 | Area | Paths | Ask |
 | --- | --- | --- |
