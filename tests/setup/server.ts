@@ -30,6 +30,7 @@ import { setTimeout as delay } from "node:timers/promises";
 import { MongoClient } from "mongodb";
 import { MongoMemoryReplSet } from "mongodb-memory-server";
 import { type FakeServices, startFakeServices } from "../fakes";
+import { type CpuSample, cpuBetween, sampleCpu } from "./cpu";
 import { cloneDatabase } from "./database";
 import { startProxy } from "./proxy";
 import {
@@ -86,10 +87,17 @@ const waitUntilAnswers = async (url: string) => {
 };
 
 let dbPath: string | undefined;
+let serving: CpuSample | undefined;
 
 const shutdown = async (code: number) => {
   if (shuttingDown) return;
   shuttingDown = true;
+  if (serving) {
+    const cpu = cpuBetween(serving, sampleCpu());
+    log(
+      `cpu over ${cpu.seconds}s of serving: host ${cpu.hostBusy}% busy, proxy and fakes ${cpu.selfOfOneCore}% of one core`,
+    );
+  }
 
   for (const child of children) child.kill("SIGTERM");
   proxy?.close();
@@ -211,6 +219,7 @@ const main = async () => {
     stacks.map((stack) => stack.appUrl),
   );
   log(`serving ${WORKERS} workers on port ${APP_PORT}`);
+  serving = sampleCpu();
 };
 
 for (const signal of ["SIGINT", "SIGTERM"] as const) {
