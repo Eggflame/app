@@ -291,7 +291,12 @@ describe("public API v0 under fuzzed requests", () => {
         const route = routes.find(({ pattern }) => pattern.test(pathname));
         const read = fuzzed.method === "GET" || fuzzed.method === "HEAD";
 
-        if (read && route) {
+        const rejected = ["invalid", "neither", "limited"];
+        const keyed = route && pathname !== "/api/v0/health";
+
+        if (read && keyed && rejected.includes(fuzzed.caller)) {
+          expect([401, 429, 404]).toContain(response.status);
+        } else if (read && route) {
           expect([...route.statuses, 404]).toContain(response.status);
         } else if (read && OPEN_PAGES.includes(pathname)) {
           expect(response.status).toBe(200);

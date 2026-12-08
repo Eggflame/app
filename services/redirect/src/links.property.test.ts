@@ -23,6 +23,11 @@ function memoryDb() {
     change: Change,
     upsert: boolean | undefined,
   ) => {
+    for (const value of Object.values(filter)) {
+      if (typeof value === "object" && !(value instanceof ObjectId)) {
+        if (!(value instanceof Date)) throw new Error("query operator");
+      }
+    }
     const rows = rowsOf(name);
     let row = rows.find((candidate) =>
       Object.entries(filter).every(([key, value]) => candidate[key] === value),

@@ -145,20 +145,25 @@ const hostileMarkdown = fc
   .array(fc.oneof(attack, syntax), { minLength: 1, maxLength: 5 })
   .map((parts) => parts.join(""));
 
-const FORBIDDEN_TAG = /^(script|iframe|object|embed|form|img|style|base)$/i;
+const ALLOWED_TAG =
+  /^(a|blockquote|br|button|code|div|em|h[1-6]|hr|li|ol|p|path|pre|s|span|strong|svg|u|ul)$/;
+
+const ALLOWED_ATTRIBUTE =
+  /^(data-[\w-]+|aria-[\w-]+|class|style|href|target|rel|role|type|contentEditable|xmlns|width|height|fill|viewBox|d)$/;
 
 function unsafeParts(html: string): string[] {
-  return [...html.matchAll(/<([a-z][\w-]*)([^>]*)>/gi)].flatMap(
+  return [...html.matchAll(/<([a-z][\w:-]*)([^>]*)>/gi)].flatMap(
     ([tag, name, attributes]) => {
       const badAttribute = [
         ...attributes.matchAll(/\s([^\s=/]+)(?:="([^"]*)")?/g),
       ].some(([, key, value = ""]) => {
-        if (/^on/i.test(key)) return true;
-        if (!/^(href|src|action|formaction)$/i.test(key)) return false;
+        if (!ALLOWED_ATTRIBUTE.test(key)) return true;
+        if (key === "style") return /url\(|expression/i.test(value);
+        if (key !== "href") return false;
         const url = value.replace(/[\0-\x20]/g, "");
         return /^[^/?#]*:/.test(url) && !/^(https?|mailto|tel):/i.test(url);
       });
-      return badAttribute || FORBIDDEN_TAG.test(name) ? [tag] : [];
+      return badAttribute || !ALLOWED_TAG.test(name) ? [tag] : [];
     },
   );
 }
@@ -184,12 +189,13 @@ describe("markdown codec under fuzzed input", () => {
     );
   });
 
-  it("never renders a script element, an event handler or a script link", () => {
+  it("renders only safe elements, before and after the value is saved twice", () => {
     fc.assert(
       fc.property(hostileMarkdown, (markdown) => {
         expect(unsafeParts(render(markdown))).toEqual([]);
+        expect(unsafeParts(render(roundTrip(roundTrip(markdown))))).toEqual([]);
       }),
-      { numRuns: 200 },
+      { numRuns: 150 },
     );
   });
 
