@@ -44,4 +44,3 @@ ENV PORT=8080
 ENV HOSTNAME="0.0.0.0"
 EXPOSE $PORT
 CMD ["node", "server.js"]
-LABEL probe="1"
