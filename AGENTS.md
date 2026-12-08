@@ -41,7 +41,7 @@ The ops console for an influencer marketing agency: admins run campaigns, invoic
 ## Shipping
 
 - `devserver.yaml` runs on pull requests and on `main`. `.github/scripts/changed-paths.sh` decides which jobs run from the changed files.
-- On a pull request it runs the app checks (lint, typecheck, unit tests, the Playwright suite) and the redirect checks.
+- On a pull request it runs the app checks (lint, typecheck, unit tests, the Playwright suite), the app image build when `Dockerfile` or `.dockerignore` changes, and the redirect checks. A change to any workflow file runs every job.
 - A merge to `main` deploys the app and the redirect service to their devservers on Cloud Run.
 - A published GitHub release deploys both to production (`production.yaml`). See `docs/engineering/releasing.md`.
 - Agents never deploy, publish releases or touch production data by hand.

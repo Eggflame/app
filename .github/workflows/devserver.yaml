@@ -6,7 +6,7 @@ on:
         branches: ["main"]
 
 concurrency:
-    group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
+    group: ${{ github.workflow }}-${{ github.ref }}
     cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 permissions:
@@ -16,8 +16,12 @@ jobs:
     changes:
         runs-on: ubuntu-latest
         timeout-minutes: 5
+        permissions:
+            contents: read
+            actions: read
         outputs:
             app_checks: ${{ steps.paths.outputs.app_checks }}
+            app_image: ${{ steps.paths.outputs.app_image }}
             app_deploy: ${{ steps.paths.outputs.app_deploy }}
             redirect: ${{ steps.paths.outputs.redirect }}
             cache: ${{ steps.paths.outputs.cache }}
@@ -28,17 +32,18 @@ jobs:
             - id: paths
               env:
                   EVENT: ${{ github.event_name }}
-                  BEFORE: ${{ github.event.before }}
+                  GH_TOKEN: ${{ github.token }}
               run: |
                   if [[ $EVENT == pull_request ]]; then
                       base=HEAD^1
-                  elif [[ $BEFORE =~ ^0+$ ]] || ! git fetch --depth=1 origin "$BEFORE"; then
-                      base=
                   else
-                      base=$BEFORE
+                      base=$(gh run list --workflow devserver.yaml --branch main --event push --status success --limit 1 --json headSha --jq '.[0].headSha // ""')
+                      if [[ -n $base ]] && ! git fetch --depth=1 origin "$base"; then
+                          base=
+                      fi
                   fi
                   if [[ -n $base ]]; then
-                      git diff --name-only "$base" HEAD
+                      git diff --no-renames --name-only "$base" HEAD
                   else
                       echo .github/workflows/devserver.yaml
                   fi | tee /dev/stderr | .github/scripts/changed-paths.sh | tee -a "$GITHUB_OUTPUT"
@@ -60,6 +65,15 @@ jobs:
             - run: pnpm lint
             - run: pnpm typecheck
             - run: pnpm test
+
+    app-image:
+        needs: changes
+        if: github.event_name == 'pull_request' && needs.changes.outputs.app_image == 'true'
+        runs-on: ubuntu-latest
+        timeout-minutes: 20
+        steps:
+            - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+            - run: docker build -t eggflame-app .
 
     e2e:
         needs: changes

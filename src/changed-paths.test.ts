@@ -23,9 +23,18 @@ const jobsFor = (...files: string[]) =>
 
 const none = {
   app_checks: false,
+  app_image: false,
   app_deploy: false,
   redirect: false,
   cache: false,
+};
+
+const every = {
+  app_checks: true,
+  app_image: true,
+  app_deploy: true,
+  redirect: true,
+  cache: true,
 };
 
 it.each([
@@ -39,28 +48,40 @@ it.each([
   ["e2e specs", ["tests/e2e/login.spec.ts"], { ...none, app_checks: true }],
   ["unit tests", ["src/lib/money.test.ts"], { ...none, app_checks: true }],
   ["lint config", ["biome.json"], { ...none, app_checks: true }],
-  ["Dockerfile", ["Dockerfile"], { ...none, app_deploy: true }],
+  [
+    "Dockerfile",
+    ["Dockerfile"],
+    { ...none, app_image: true, app_deploy: true },
+  ],
+  [
+    ".dockerignore",
+    [".dockerignore"],
+    { ...none, app_image: true, app_deploy: true },
+  ],
   [
     "redirect service",
     ["services/redirect/src/server.ts"],
     { ...none, redirect: true },
   ],
   [
-    "lockfile",
-    ["pnpm-lock.yaml"],
-    { app_checks: true, app_deploy: true, redirect: false, cache: true },
+    "redirect npm bump",
+    ["services/redirect/package.json", "services/redirect/pnpm-lock.yaml"],
+    { ...none, redirect: true },
   ],
   [
-    "devserver workflow",
-    [".github/workflows/devserver.yaml"],
-    { app_checks: true, app_deploy: true, redirect: true, cache: true },
+    "redirect Docker bump",
+    ["services/redirect/Dockerfile"],
+    { ...none, redirect: true },
   ],
   [
-    "deploy workflow",
-    [".github/workflows/deploy-cloud-run.yaml"],
-    { app_checks: true, app_deploy: true, redirect: true, cache: true },
+    "app npm bump",
+    ["package.json", "pnpm-lock.yaml"],
+    { ...none, app_checks: true, app_deploy: true, cache: true },
   ],
-  ["production workflow", [".github/workflows/production.yaml"], none],
+  ["devserver workflow", [".github/workflows/devserver.yaml"], every],
+  ["deploy workflow", [".github/workflows/deploy-cloud-run.yaml"], every],
+  ["production workflow", [".github/workflows/production.yaml"], every],
+  ["path script", [".github/scripts/changed-paths.sh"], every],
 ])("%s", (_name, files, expected) => {
   expect(jobsFor(...files)).toEqual(expected);
 });

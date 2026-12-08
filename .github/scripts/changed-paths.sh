@@ -1,13 +1,13 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-all=false app_checks=false app_deploy=false redirect=false cache=false
+all=false app_checks=false app_image=false app_deploy=false redirect=false cache=false
 
 while IFS= read -r file || [[ -n $file ]]; do
 	[[ -z $file ]] && continue
 
 	case $file in
-	.github/workflows/devserver.yaml | .github/workflows/deploy-cloud-run.yaml | .github/scripts/changed-paths.sh)
+	.github/workflows/* | .github/scripts/changed-paths.sh)
 		all=true
 		;;
 	esac
@@ -18,6 +18,10 @@ while IFS= read -r file || [[ -n $file ]]; do
 
 	case $file in
 	pnpm-lock.yaml) cache=true ;;
+	esac
+
+	case $file in
+	Dockerfile | .dockerignore) app_image=true ;;
 	esac
 
 	case $file in
@@ -34,10 +38,11 @@ while IFS= read -r file || [[ -n $file ]]; do
 done
 
 if [[ $all == true ]]; then
-	app_checks=true app_deploy=true redirect=true cache=true
+	app_checks=true app_image=true app_deploy=true redirect=true cache=true
 fi
 
 echo "app_checks=$app_checks"
+echo "app_image=$app_image"
 echo "app_deploy=$app_deploy"
 echo "redirect=$redirect"
 echo "cache=$cache"
