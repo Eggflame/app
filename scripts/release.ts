@@ -102,11 +102,13 @@ export const refuseUnhealthy = (
   commits: string[],
   pushRuns: DevserverRun[],
 ) => {
+  if (!pushRuns.some((run) => run.headSha === commits[0])) {
+    throw new Error(`${commits[0]} has no devserver run, so it is unchecked.`);
+  }
   let blockers: { run: DevserverRun; needs: string[] }[] = [];
   for (const sha of [...commits].reverse()) {
     for (const run of pushRuns.filter((r) => r.headSha === sha)) {
       if (run.status !== "completed") {
-        if (sha !== commits[0]) continue;
         throw new Error(
           `The devserver run of ${sha} is still running. Wait: gh run watch ${run.databaseId} --exit-status`,
         );
@@ -240,10 +242,13 @@ export const draftArgs = ({
     : []),
 ];
 
-export const deploySource = (job: Job) =>
-  job.steps?.some(
+export const deploySource = (job: Job) => {
+  const built = job.steps?.some(
     (step) =>
       step.name === "Build and Push Container" && step.conclusion === "success",
-  )
-    ? "built from source"
-    : "promoted the devserver image";
+  );
+  if (!built) return "promoted the devserver image";
+  return jobId(job) === "app-deploy"
+    ? "built from source because its devserver image was missing (report this)"
+    : "built from source (normal)";
+};

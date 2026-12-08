@@ -18,6 +18,10 @@ Every database also needs the partial unique index on `payout.stripeTransferId`,
 
 `pnpm release:prepare` checks the commit, picks the version, lists what production must change first and creates a draft release. `--dry-run` creates nothing, and `--check` checks the production deploy after publishing. Only the maintainer publishes, and only the maintainer changes production.
 
+The script bumps the last number of the version. Pass `--version` for a minor or major step only when the maintainer says so, and leave `version` in `package.json` alone.
+
+The report cannot see settings outside the repo. Read the diff for new Stripe features that need a live dashboard setting, and for new service accounts, roles, Cloud Run settings, GitHub environments or required reviewers.
+
 Never move or reuse a published tag: production may already run it. Fix the cause in a pull request and prepare the next version. A failed deploy leaves the previous version running.
 
 ## Judge the risk
@@ -56,7 +60,7 @@ Any branch named `hotfix/` takes the lane. That is a trust choice: the full suit
 
 To prove the rollback without broken code on `main`, run "Eggflame - Devserver" by hand on `main` with a `drill`: `unhealthy` fails the health check, `e2e-failure` runs the full e2e suite and fails it. The run redeploys `main` as a new revision and must end with `app-rollback` sending traffic back to the revision that served before. After a merge that changes neither the image nor the deploy, such as docs, the drill takes the tested image of the last commit that did.
 
-A fix that must reach production before what is on `main` is a hotfix release from a `hotfix/vX.Y.Z` branch cut from the last tag, only when the maintainer asks for one. Push the branch with the fix and its test, then run `pnpm release:prepare --target hotfix/vX.Y.Z`. It has no devserver image, so the release builds from source. Open a twin pull request with the same fix into `main` from a `hotfix/<topic>` branch, which takes the hotfix lane.
+A fix that must reach production before what is on `main` is a hotfix release from a `hotfix/vX.Y.Z` branch cut from the last tag, only when the maintainer asks for one. Push the branch with the fix and its test, then prepare the release with `--target hotfix/vX.Y.Z`. It has no devserver image, so the release builds from source. Open a twin pull request with the same fix into `main` from a `hotfix/<topic>` branch, which takes the hotfix lane.
 
 ## When a release does not deploy
 

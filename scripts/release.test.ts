@@ -136,6 +136,24 @@ describe("refuseUnhealthy", () => {
     ).toThrow("still running");
   });
 
+  it("waits for an older run that can still roll back", () => {
+    expect(() =>
+      refuseUnhealthy(
+        ["new", "old"],
+        [
+          push("new", "success", deployed),
+          { ...push("old", "", []), status: "in_progress" },
+        ],
+      ),
+    ).toThrow("still running");
+  });
+
+  it("refuses a commit that has no devserver run", () => {
+    expect(() =>
+      refuseUnhealthy(["new", "old"], [push("old", "success", deployed)]),
+    ).toThrow("no devserver run");
+  });
+
   it("allows a run that a newer merge cancelled", () => {
     expect(() =>
       refuseUnhealthy(["a"], [push("a", "cancelled", [])]),
@@ -198,6 +216,17 @@ describe("draftArgs", () => {
       "abc",
     ]);
   });
+
+  it("says in the notes that a hotfix is not from main", () => {
+    const args = draftArgs({
+      version: "v0.1.2",
+      sha: "abc",
+      base: "v0.1.1",
+      hotfixBranch: "hotfix/v0.1.2",
+    });
+    expect(args).toContain("--draft");
+    expect(args.at(-1)).toContain("on top of v0.1.1");
+  });
 });
 
 describe("deploySource", () => {
@@ -208,6 +237,6 @@ describe("deploySource", () => {
       steps: [{ name: "Build and Push Container", conclusion }],
     });
     expect(deploySource(job("skipped"))).toBe("promoted the devserver image");
-    expect(deploySource(job("success"))).toBe("built from source");
+    expect(deploySource(job("success"))).toContain("image was missing");
   });
 });
