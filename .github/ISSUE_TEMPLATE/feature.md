@@ -1,3 +1,8 @@
+---
+name: Feature or chore
+about: Something to build or change. Use no real data.
+---
+
 ## Problem
 
 <What the user faces today.>

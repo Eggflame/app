@@ -2,16 +2,34 @@
 
 The ops console for an influencer marketing agency: admins run campaigns, invoice brands and pay creators; creators use their own app at `/creator`. Next.js 16 (App Router, server actions via next-safe-action), React 19, Prisma 6 on MongoDB, Better Auth, Stripe Invoicing and Connect. Real money moves through Stripe, so take extra care in payment code.
 
+This file holds what is true for everyone who works here, human or agent. Your own instructions decide how you plan, when you open a PR and who approves a merge. The rules under "Rules for everyone" hold whatever those say.
+
+## For your workflow
+
+- Check command: `pnpm verify`. Work is done when it passes.
+- Money paths: `src/features/{payouts,invoices,self-billed-invoices,money-reconciler}/`, every `stripe.ts` and `webhooks.ts`, `src/app/api/stripe/`, `src/lib/money.ts`, `src/lib/stripe-idempotency.ts`, `src/config/stripe-api-version.ts`.
+- Deploys on merge: yes. A merge to `main` deploys the devserver. Production deploys only from a published GitHub release.
+
+## Rules for everyone
+
+- Merge only through the merge queue with `gh pr merge <N> --squash`. Never use `--admin`: it skips the queue and `gate`.
+- Agents never deploy, publish releases or touch production data by hand.
+- Issues, PRs and commits hold no real data: no real brand or creator names, email addresses, bank or tax details, amounts, Stripe ids, tokens or keys. Use the sandbox's seeded data.
+- A change to how money moves names the rule it follows in its `docs/domain/` file, or updates that file in the same PR.
+- When a check fails, follow its message. Do not add an exception to get past it.
+- Prefer a lint rule or a test over prose. When a machine can check a rule, write the check, not a line in this file, a skill or a doc. Its failure message says what to do instead. Keep prose for judgment that no check can make.
+
 ## Commands
 
-- `pnpm install`, then `pnpm db:generate`. Typecheck and tests need the generated Prisma client in `generated/prisma/`.
+- `pnpm install`, then `pnpm db:generate`, also in every new worktree. Typecheck and tests need the generated Prisma client in `generated/prisma/`.
 - `pnpm dev`: needs a `.env` from `env.example` and a MongoDB.
 - `pnpm typecheck`: runs `next typegen`, then `tsc`.
 - `pnpm lint`: Biome, then knip for unused files, exports and dependencies (config in `knip.json`). `pnpm format` writes Biome fixes.
 - `pnpm test`: Vitest. No database, Stripe or network needed.
-- `pnpm verify`: runs db:generate, then lint, typecheck and unit tests in parallel. Work is done when it passes.
+- `pnpm verify`: runs db:generate, then lint, typecheck and unit tests in parallel.
 - `pnpm sandbox start`: this checkout's own copy of the app as a production build, with seeded data and fake Stripe (`--dev` for hot reload). `pnpm sandbox:shots` takes screenshots of any routes at desktop and phone size, in light and dark. Use the `sandbox` skill to look at a UI or flow change.
 - `pnpm build`
+- `pnpm worktrees:clean`: lists the worktrees of merged or closed work that hold nothing unsaved. It deletes only with `--apply`.
 - `services/redirect/` is a separate package with its own lockfile and scripts. Run `pnpm install`, `pnpm typecheck` and `pnpm test` inside it. The root commands and `tsconfig.json` do not see it.
 
 ## Structure
@@ -31,7 +49,10 @@ The ops console for an influencer marketing agency: admins run campaigns, invoic
 - Mount every server action on a client from `src/lib/safe-action.ts`. `src/features/action-clients.test.ts` pins each action file to its client and lists the clients, so add a new action to its table.
 - Money is stored as integer cents. Cross between form values and cents only with `toCents` and `toMajor` in `src/lib/money.ts`.
 - Stripe is the source of truth for invoices and transfers. Call Stripe first, then mirror to the database. Build idempotency keys with `stripeIdempotencyKey` in `src/lib/stripe-idempotency.ts`. Tests assert the exact key, because it makes a retry safe.
-- The Stripe API version is pinned in `src/config/stripe-api-version.ts`. Fakes and fixtures must match it.
+- The Stripe API version is pinned in `src/config/stripe-api-version.ts`. Fakes and fixtures must match it, so a `stripe` update comes with the fake updated. When the fake or the Stripe calls change, run `pnpm test:contract` (CI does not; see `docs/engineering/testing.md`), and say so if you could not.
+- Use a dependency already in `package.json`, or the platform, before you add one. A dependency of `services/redirect/` goes in its own `package.json`.
+- Check a UI or flow change in the running app with the `sandbox` skill.
+- Repo skills live in `.agents/skills/`; `.claude/skills` is a symlink to it.
 - Unit tests mock `@/lib/prisma`, `@/lib/stripe`, `@/lib/logger` and `@/lib/safe-action` with `vi.mock` and no factory. The shared mocks live in `src/lib/__mocks__/`. Build fixtures with `resolve()` from `src/test/helpers.ts`.
 - `src/lib/component-canon.test.ts` enforces shared UI components such as `StatusBadge` and `EntityHeader`. See `src/lib/component-canon-checklist.md`.
 - Data tables navigate with one `onRowClick` on the table. Cells never hold links.
@@ -41,14 +62,12 @@ The ops console for an influencer marketing agency: admins run campaigns, invoic
 ## Shipping
 
 - `devserver.yaml` runs on pull requests, in the merge queue and on `main`. Its `gate` job is the required check. `.github/scripts/changed-paths.sh` decides which jobs run from the changed files.
-- `main` takes changes only through the merge queue. Merge with `gh pr merge <N> --squash`; never `--admin`, which skips the queue and `gate`.
 - On a pull request it runs the app checks (lint, typecheck, unit tests, the Playwright suite; a UI-only change runs only its affected tests, see `tests/setup/affected.ts`), the app image build when `Dockerfile` or `.dockerignore` changes, and the redirect checks. A change to any workflow file runs every job. The merge queue always runs the full suite.
 - A merge to `main` deploys the app and the redirect service to their devservers on Cloud Run. When the devserver health check fails, the devserver goes back to the revision that served before.
 - A pull request from a branch in this repo deploys a preview of the app. See `docs/engineering/previews.md`.
 - Hotfix lane: a pull request from a `hotfix/` branch of this repo into `main` runs only the critical e2e specs (`CRITICAL_SPECS` in `tests/setup/shards.ts`). Its merge runs the full suite after the devserver deploy, and a failure sends the devserver back to the previous revision.
 - CodeQL (`actions`, `javascript-typescript`) runs in the same workflow: on pull requests that change code or workflows, on every push to `main`, and weekly. The weekly run starts nothing else.
 - A published GitHub release deploys both to production (`production.yaml`). See `docs/engineering/releasing.md`.
-- Agents never deploy, publish releases or touch production data by hand.
 
 <!-- BEGIN:nextjs-agent-rules -->
 
