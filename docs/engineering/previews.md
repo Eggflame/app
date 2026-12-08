@@ -9,7 +9,7 @@ Each pull request from a branch in this repo gets its own URL, `https://pr-<numb
 - **Email:** nothing. Without Scaleway keys the app writes mail to the log.
 - **Secrets:** none of the devserver or production secrets. The service account `run-app-preview` has no roles. The only secret is the preview admin password, in the `preview` GitHub environment.
 
-Sign in as `admin@preview.eggflame.test` with that password. Every preview is public and shares that one password, so a preview holds only seed data, never real data.
+Sign in as `admin@preview.eggflame.test` with that password. A preview keeps the password it was deployed with, so after a change to the secret, rerun the `preview / deploy` job. The password must pass the login form rules. When it does not, the seed step fails and names the rule. Every preview is public and shares that one password, so a preview holds only seed data, never real data.
 
 The seed is an environment variable of the revision, so anyone who can read the service in GCP sees the admin password hash.
 
