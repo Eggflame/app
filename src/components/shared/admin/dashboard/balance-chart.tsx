@@ -129,7 +129,7 @@ function renderSegment(key: SeriesKey, patternId: string, props: unknown) {
       "Z",
     ].join(" ");
     return (
-      // biome-ignore lint/a11y/noStaticElementInteractions: hover-only chart segment, not a keyboard target
+      // biome-ignore lint/a11y/noStaticElementInteractions: hover-only chart segment, not a keyboard target (#886)
       <g data-segment onMouseEnter={onMouseEnter} onMouseLeave={onMouseLeave}>
         <rect x={x} y={y} width={width} height={height} fill="transparent" />
         <path

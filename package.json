@@ -7,7 +7,7 @@
     "dev": "next dev --turbo",
     "build": "next build",
     "start": "next start",
-    "lint": "biome check && knip",
+    "lint": "biome check --error-on-warnings && knip --treat-config-hints-as-errors",
     "typecheck": "next typegen && tsc --noEmit",
     "verify": "pnpm db:generate && pnpm run \"/^(lint|typecheck|test)$/\"",
     "format": "biome format --write",

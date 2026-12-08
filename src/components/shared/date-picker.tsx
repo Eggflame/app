@@ -92,7 +92,7 @@ export function DatePicker({
   }
 
   return (
-    // biome-ignore lint/a11y/noStaticElementInteractions: the wrapper only listens for focus leaving its controls, the portalled calendar included
+    // biome-ignore lint/a11y/noStaticElementInteractions: the wrapper only listens for focus leaving its controls, the portalled calendar included (#886)
     <div data-slot="date-picker" className={className} onBlur={handleBlur}>
       <Popover open={open} onOpenChange={setOpen}>
         <PopoverAnchor asChild>

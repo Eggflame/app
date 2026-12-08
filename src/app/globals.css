@@ -333,12 +333,15 @@
 
   @media (prefers-reduced-motion: reduce) {
     * {
+      /* biome-ignore lint/complexity/noImportantStyles: reduced motion must beat every utility class (#886) */
       animation-duration: 0.01ms !important;
+      /* biome-ignore lint/complexity/noImportantStyles: reduced motion must beat every utility class (#886) */
       transition-duration: 0.01ms !important;
     }
     ::view-transition-group(*),
     ::view-transition-old(*),
     ::view-transition-new(*) {
+      /* biome-ignore lint/complexity/noImportantStyles: reduced motion must beat the view transition styles (#886) */
       animation: none !important;
     }
   }

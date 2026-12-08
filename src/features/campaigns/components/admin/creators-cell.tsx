@@ -64,7 +64,7 @@ export function CreatorsCell({ creators }: { creators: TableCreator[] }) {
         <span
           role="img"
           aria-label={creators.map((creator) => creator.name).join(", ")}
-          // biome-ignore lint/a11y/noNoninteractiveTabindex: the card opens on focus, and a button here would swallow the row click
+          // biome-ignore lint/a11y/noNoninteractiveTabindex: the card opens on focus, and a button here would swallow the row click (#886)
           tabIndex={0}
           onKeyDown={scrollCard}
           className="inline-flex items-center -space-x-1 rounded-full align-middle outline-none focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:ring-offset-2 focus-visible:ring-offset-background"

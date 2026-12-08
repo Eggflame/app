@@ -35,14 +35,17 @@ for the rest. "Nothing to tidy" is a fine answer.
 ## Full pass: a folder, a feature or the repo
 
 Ask the same questions over the wider area. For the whole repo, also run
-the `ui-audit` skill and the #880 lines below. Ask the
+the `ui-audit` skill and work through the open "Weekly upkeep" issue
+(`.github/workflows/upkeep.yaml` writes it). Remove each `biome.json`
+override that lint passes without, and each setting or non-`pnpm` command
+in `.agents/skills/` and `AGENTS.md` that no longer exists. Ask the
 maintainer before you remove a `script:*` entry: only they know if
 production ran it.
 
 ## Until checked
 
-Each group goes when its issue turns it into a check. Apply #876 to #879
-in both passes, and #880 in a full pass over the whole repo.
+Each group goes when its issue turns it into a check. Apply them in both
+passes.
 
 ### #876 Money
 
@@ -67,16 +70,6 @@ in both passes, and #880 in a full pass over the whole repo.
 - An arbitrary value (`text-[13px]`, `p-[20px]`) needs a reason.
 - Words are the terms in `docs/GLOSSARY.md`, never its banned synonyms.
 - A page that loads shows a `Skeleton` in the shape of what comes (`loading.tsx`).
-
-### #880 Upkeep
-
-- Find out why an open Dependabot PR is red or waiting (`gh pr list --author app/dependabot`).
-- Each new major from `pnpm outdated </dev/null`, at the root and in `services/redirect/`, gets an issue. Prisma 7 waits for a MongoDB driver adapter.
-- Fix what `pnpm audit --prod </dev/null` (both packages) and the open Dependabot alerts report, or file an issue that says why not.
-- Remove each `biome-ignore`, `@ts-expect-error`, `biome.json` override, `knip.json` ignore, `src/lib/component-canon.ts` exception or skipped test that the checks pass without.
-- `better-auth` and `@better-auth/api-key` are pinned to the same exact version.
-- `.node-version` and the `Dockerfile`s change their Node major together, and `@types/node` follows it.
-- Each file, command or setting named in `.agents/skills/` and `AGENTS.md` still exists.
 
 ## Report
 

@@ -12,7 +12,7 @@ const main = async () => {
       await visit(page, route);
       await page.addScriptTag({ url: AXE });
       const violations = await page.evaluate(async () => {
-        // @ts-expect-error axe is loaded by the script tag
+        // @ts-expect-error axe is loaded by the script tag (#886)
         const result = await window.axe.run();
         return result.violations.map(
           (v: { id: string; impact: string; nodes: { target: string[] }[] }) =>

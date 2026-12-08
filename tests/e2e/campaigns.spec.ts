@@ -916,6 +916,7 @@ test.describe("campaign detail tabs", () => {
     );
 
     const topRow = panel.getByRole("row").nth(1);
+    // biome-ignore lint/performance/useDomNodeTextContent: the assertion reads the text a person sees (#886)
     const topName = (await topRow.innerText()).includes(first.name)
       ? first.name
       : second.name;
