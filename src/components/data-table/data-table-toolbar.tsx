@@ -66,11 +66,10 @@ export function DataTableToolbar<TData extends RowData>({
     >
       <div className="flex flex-1 flex-wrap items-center gap-2">
         {canGlobalFilter && (
-          <Input
+          <SearchInput
             placeholder={searchPlaceholder}
             value={(table.state.globalFilter as string) ?? ""}
-            onChange={(event) => table.setGlobalFilter(event.target.value)}
-            className="h-8 w-40 lg:w-56"
+            onValueChange={(value) => table.setGlobalFilter(value)}
           />
         )}
         {columns.map((column) => (
@@ -95,6 +94,46 @@ export function DataTableToolbar<TData extends RowData>({
     </div>
   );
 }
+function SearchInput({
+  value,
+  onValueChange,
+  ...props
+}: {
+  value: string;
+  placeholder?: string;
+  onValueChange: (value: string) => void;
+}) {
+  const ref = React.useRef<HTMLInputElement>(null);
+  const [typed, setTyped] = React.useState<string | null>(null);
+
+  React.useLayoutEffect(() => {
+    const input = ref.current;
+    if (!input) return;
+    if (
+      input === document.activeElement ||
+      input.value !== input.defaultValue
+    ) {
+      setTyped(input.value);
+    }
+  }, []);
+
+  React.useLayoutEffect(() => {
+    if (typed === null) return;
+    onValueChange(typed);
+    setTyped(null);
+  }, [typed, onValueChange]);
+
+  return (
+    <Input
+      {...props}
+      ref={ref}
+      value={value}
+      onChange={(event) => onValueChange(event.target.value)}
+      className="h-8 w-40 lg:w-56"
+    />
+  );
+}
+
 interface DataTableToolbarFilterProps<TData extends RowData> {
   column: DataTableColumn<TData>;
 }
@@ -111,11 +150,10 @@ function DataTableToolbarFilter<TData extends RowData>({
       switch (columnMeta.variant) {
         case "text":
           return (
-            <Input
+            <SearchInput
               placeholder={columnMeta.placeholder ?? columnMeta.label}
               value={(column.getFilterValue() as string) ?? ""}
-              onChange={(event) => column.setFilterValue(event.target.value)}
-              className="h-8 w-40 lg:w-56"
+              onValueChange={(value) => column.setFilterValue(value)}
             />
           );
 

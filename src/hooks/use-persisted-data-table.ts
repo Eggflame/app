@@ -159,7 +159,7 @@ export function usePersistedDataTable<TData extends RowData>(
     latestRef.current = { sorting, columnFilters, columnVisibility };
   });
 
-  React.useEffect(() => {
+  React.useLayoutEffect(() => {
     const stored = readStoredTableState(storageKey);
     if (!stored) return;
     const merged = mergePersistedTableState(
@@ -168,6 +168,7 @@ export function usePersistedDataTable<TData extends RowData>(
       urlColumnFilters,
       columnIds,
     );
+    latestRef.current = merged;
     setSortingState(merged.sorting);
     setColumnFiltersState(merged.columnFilters);
     setColumnVisibilityState(merged.columnVisibility);
