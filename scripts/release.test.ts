@@ -1,0 +1,242 @@
+import { describe, expect, it } from "vitest";
+import {
+  deploySource,
+  draftArgs,
+  type Job,
+  pickBase,
+  pickVersion,
+  productionChanges,
+  type Release,
+  refuseUnhealthy,
+} from "./release";
+
+const releases: Release[] = JSON.parse(
+  '[{"isDraft":false,"tagName":"v0.1.1"},{"isDraft":false,"tagName":"v0.1.0"},{"isDraft":false,"tagName":"v0.0.19"}]',
+);
+
+const run = (conclusion: string, status = "completed") => ({
+  databaseId: 1,
+  headSha: "abc",
+  status,
+  conclusion,
+});
+
+describe("pickBase", () => {
+  it("takes the latest release that deployed", () => {
+    expect(pickBase(releases, () => [run("success")])).toBe("v0.1.1");
+  });
+
+  it("passes over a release whose deploy failed", () => {
+    expect(
+      pickBase(releases, (tag) => [
+        run(tag === "v0.1.1" ? "failure" : "success"),
+      ]),
+    ).toBe("v0.1.0");
+  });
+
+  it("refuses to guess while the deploy is unfinished or missing", () => {
+    expect(() => pickBase(releases, () => [])).toThrow("unknown");
+    expect(() => pickBase(releases, () => [run("", "in_progress")])).toThrow(
+      "unknown",
+    );
+  });
+});
+
+describe("pickVersion", () => {
+  const tags = ["v0.1.1", "v0.1.0", "v0.0.9"];
+
+  it("bumps the last number of the highest version", () => {
+    expect(pickVersion({ releases, tags })).toBe("v0.1.2");
+  });
+
+  it("takes the version of a hotfix branch", () => {
+    expect(pickVersion({ releases, tags, hotfixBranch: "hotfix/v0.1.2" })).toBe(
+      "v0.1.2",
+    );
+  });
+
+  it("never reuses a tag or doubles a draft", () => {
+    expect(() => pickVersion({ releases, tags, requested: "v0.1.0" })).toThrow(
+      "exists",
+    );
+    expect(() =>
+      pickVersion({
+        releases: [...releases, { tagName: "v0.1.2", isDraft: true }],
+        tags,
+      }),
+    ).toThrow("draft");
+  });
+});
+
+const jobs = (recorded: string): Job[] =>
+  recorded.split("\n").map((line) => {
+    const [name, conclusion] = line.split("\t");
+    return { name, conclusion };
+  });
+
+const drillRollback = jobs(`changes\tsuccess
+tested-image\tsuccess
+app-deploy / deploy\tsuccess
+app-deploy-check\tsuccess
+hotfix-e2e (3)\tsuccess
+hotfix-e2e (1)\tfailure
+e2e-report\tsuccess
+app-rollback\tsuccess`);
+
+const deployed = jobs(`app-deploy / deploy\tsuccess
+app-deploy-check\tsuccess
+hotfix-e2e (1)\tsuccess
+app-rollback\tskipped`);
+
+const docsOnly = jobs(`changes\tsuccess
+app-deploy\tskipped
+app-deploy-check\tskipped
+app-rollback\tskipped`);
+
+const push = (headSha: string, conclusion: string, ran: Job[]) => ({
+  databaseId: 7,
+  headSha,
+  status: "completed",
+  conclusion,
+  jobs: ran,
+});
+
+describe("refuseUnhealthy", () => {
+  const rollback = push("bad", "failure", drillRollback);
+
+  it("refuses a rolled back commit", () => {
+    expect(() => refuseUnhealthy(["bad"], [rollback])).toThrow("rolled back");
+  });
+
+  it("refuses a later commit that did not deploy", () => {
+    expect(() =>
+      refuseUnhealthy(
+        ["docs", "bad"],
+        [push("docs", "success", docsOnly), rollback],
+      ),
+    ).toThrow("rolled back bad");
+  });
+
+  it("allows a later commit once a deploy passed", () => {
+    expect(() =>
+      refuseUnhealthy(
+        ["fix", "bad"],
+        [push("fix", "success", deployed), rollback],
+      ),
+    ).not.toThrow();
+  });
+
+  it("refuses a failed run and an unfinished one", () => {
+    const failed = jobs("redirect-deploy / deploy\tfailure");
+    expect(() =>
+      refuseUnhealthy(["a"], [push("a", "failure", failed)]),
+    ).toThrow("failed");
+    expect(() =>
+      refuseUnhealthy(["a"], [{ ...push("a", "", []), status: "in_progress" }]),
+    ).toThrow("still running");
+  });
+
+  it("waits for an older run that can still roll back", () => {
+    expect(() =>
+      refuseUnhealthy(
+        ["new", "old"],
+        [
+          push("new", "success", deployed),
+          { ...push("old", "", []), status: "in_progress" },
+        ],
+      ),
+    ).toThrow("still running");
+  });
+
+  it("refuses a commit that has no devserver run", () => {
+    expect(() =>
+      refuseUnhealthy(["new", "old"], [push("old", "success", deployed)]),
+    ).toThrow("no devserver run");
+  });
+
+  it("allows a run that a newer merge cancelled", () => {
+    expect(() =>
+      refuseUnhealthy(["a"], [push("a", "cancelled", [])]),
+    ).not.toThrow();
+  });
+});
+
+describe("productionChanges", () => {
+  it("lists variables, scripts, events and settings since the base", () => {
+    expect(
+      productionChanges({
+        envExampleDiff: `--- a/env.example
++++ b/env.example
+@@ -1,2 +1,4 @@
+ NODE_ENV=development
++# NEW_OPTIONAL=1
++NEW_SECRET=xxx
++# Origin of the links.`,
+        sourceDiff: `+++ b/src/lib/a.ts
++const a = process.env.NEW_READ;
++const b = process.env["BRACKET_READ"];
++const c = process.env.DATABASE_URL;
+-const d = process.env.REMOVED_READ;`,
+        baseReads: "v0.1.1:src/lib/b.ts:process.env.DATABASE_URL",
+        scripts:
+          "A\tsrc/scripts/backfill-x.ts\nM\tsrc/scripts/helper.ts\nA\tsrc/scripts/helper.test.ts",
+        packageJson: JSON.stringify({
+          scripts: { "script:backfill-x": "tsx src/scripts/backfill-x.ts" },
+        }),
+        baseEvents: '["invoice.paid", "invoice.sent"]',
+        events: '["invoice.paid", "v2.core.account[identity].updated"]',
+        files: [
+          ".github/workflows/production.yaml",
+          "services/redirect/Dockerfile",
+          "src/lib/a.ts",
+        ],
+      }),
+    ).toEqual({
+      env: ["BRACKET_READ", "NEW_OPTIONAL", "NEW_READ", "NEW_SECRET"],
+      scripts: ["new pnpm script:backfill-x", "changed src/scripts/helper.ts"],
+      addedEvents: ["v2.core.account[identity].updated"],
+      removedEvents: ["invoice.sent"],
+      infrastructure: [
+        ".github/workflows/production.yaml",
+        "services/redirect/Dockerfile",
+      ],
+    });
+  });
+});
+
+describe("draftArgs", () => {
+  it("only ever creates a draft of the checked commit", () => {
+    const args = draftArgs({ version: "v0.1.2", sha: "abc", base: "v0.1.1" });
+    expect(args.slice(0, 6)).toEqual([
+      "release",
+      "create",
+      "v0.1.2",
+      "--draft",
+      "--target",
+      "abc",
+    ]);
+  });
+
+  it("says in the notes that a hotfix is not from main", () => {
+    const args = draftArgs({
+      version: "v0.1.2",
+      sha: "abc",
+      base: "v0.1.1",
+      hotfixBranch: "hotfix/v0.1.2",
+    });
+    expect(args).toContain("--draft");
+    expect(args.at(-1)).toContain("on top of v0.1.1");
+  });
+});
+
+describe("deploySource", () => {
+  it("tells a promoted image from a build", () => {
+    const job = (conclusion: string) => ({
+      name: "app-deploy / deploy",
+      conclusion: "success",
+      steps: [{ name: "Build and Push Container", conclusion }],
+    });
+    expect(deploySource(job("skipped"))).toBe("promoted the devserver image");
+    expect(deploySource(job("success"))).toContain("image was missing");
+  });
+});

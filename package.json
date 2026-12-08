@@ -19,6 +19,7 @@
     "sandbox": "tsx tests/sandbox/cli.ts",
     "sandbox:shots": "tsx tests/sandbox/shots.ts",
     "worktrees:clean": "tsx scripts/clean-worktrees.ts",
+    "release:prepare": "tsx scripts/prepare-release.ts",
     "db:generate": "prisma generate",
     "db:push": "prisma db push",
     "db:migrate": "prisma migrate dev",
