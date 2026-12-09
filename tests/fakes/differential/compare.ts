@@ -6,7 +6,7 @@ export type ScenarioResult = { [step: string]: Observation };
 export type Results = { [scenario: string]: ScenarioResult };
 
 const STRIPE_ID =
-  /\b(acct|ch|py|tr|trr|in|ii|il|cus|txn|pi|inpay|pm|req|clock|txr|po|re|evt|src|seti|cn|card|ba|tok)_[A-Za-z0-9]+\b/g;
+  /\b(acct|ch|py|tr|trr|in|ii|il|cus|txn|pi|inpay|pm|req|clock|txr|po|re|evt|src|seti|cn|card|ba|tok|prod|price)_[A-Za-z0-9]+\b/g;
 const REQUEST_PREFIX = /^\[req_\w+\]\s*/;
 
 /**

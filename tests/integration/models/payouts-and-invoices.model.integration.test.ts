@@ -1,5 +1,6 @@
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
+import { adminTransitionCampaignStatusAction } from "@/features/campaigns/actions/admin-campaign";
 import { adminIssueReplacementInvoiceAction } from "@/features/invoices/actions/admin-issue-replacement-invoice";
 import { adminVoidInvoiceAction } from "@/features/invoices/actions/admin-void-invoice";
 import { adminBulkReleasePayoutsAction } from "@/features/payouts/actions/admin-bulk-release-payouts";
@@ -403,6 +404,37 @@ class IssueReplacement implements Command {
   }
 }
 
+/** Activation from campaigns.md: the minted draft is finalized, lines without a payout get one. */
+class Reactivate implements Command {
+  check(model: Readonly<Model>) {
+    return model.campaign === "draft";
+  }
+  async run(model: Model, real: Real) {
+    await step(model, real, async () => {
+      const result = await adminTransitionCampaignStatusAction({
+        campaignId: real.campaignId,
+        newStatus: "active",
+      });
+      expect(result?.data, JSON.stringify(result)).toBeDefined();
+      model.campaign = "active";
+      model.invoices[model.invoices.length - 1] = "open";
+      for (const line of model.lines) {
+        if (line.payout) continue;
+        Object.assign(line, {
+          payout: true,
+          released: false,
+          attempted: false,
+          refusals: 0,
+          tied: null,
+        });
+      }
+    });
+  }
+  toString() {
+    return "reactivate";
+  }
+}
+
 class StripeOutage implements Command {
   check(model: Readonly<Model>) {
     return !model.outage;
@@ -463,6 +495,7 @@ const commands = (lines: number) => {
     fc.constant(new VoidInApp()),
     fc.constant(new VoidInStripe()),
     fc.constant(new IssueReplacement()),
+    ...weighted(2, fc.constant(new Reactivate())),
     fc.constant(new StripeOutage()),
     ...weighted(
       3,
