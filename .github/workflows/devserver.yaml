@@ -436,16 +436,6 @@ jobs:
               uses: ./.github/actions/next-cache
             - if: steps.next.outputs.hit != 'true'
               run: scripts/build-standalone.sh
-            - id: vitest
-              uses: ./.github/actions/vitest-cache
-              with:
-                  restore: false
-            - run: pnpm db:generate
-            - run: pnpm test
-            - uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-              with:
-                  path: ${{ steps.vitest.outputs.path }}
-                  key: ${{ steps.vitest.outputs.key }}
             - if: steps.pnpm.outputs.store-hit != 'true'
               run: pnpm store prune
             - if: steps.pnpm.outputs.store-hit != 'true'
@@ -468,6 +458,16 @@ jobs:
               with:
                   path: ${{ steps.next.outputs.path }}
                   key: ${{ steps.next.outputs.key }}
+            - id: vitest
+              uses: ./.github/actions/vitest-cache
+              with:
+                  restore: false
+            - run: pnpm db:generate
+            - run: pnpm test
+            - uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+              with:
+                  path: ${{ steps.vitest.outputs.path }}
+                  key: ${{ steps.vitest.outputs.key }}
             - name: Delete superseded caches
               env:
                   GH_TOKEN: ${{ github.token }}
