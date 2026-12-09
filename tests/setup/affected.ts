@@ -1,15 +1,15 @@
 /**
- * Picks the tests a pull request runs from the files it changes. A change
- * that stays inside one UI area runs that area's tests and the money and
- * auth core; any other change prints nothing, which means the full suite.
- * The merge queue runs all unit and integration tests, and the full e2e
- * suite runs after the devserver deploy.
+ * Picks the e2e specs and integration tests a pull request runs from the
+ * files it changes. A change that stays inside one UI area runs that area's
+ * tests and the money and auth core; any other change prints nothing, which
+ * means the full suite. The merge queue runs all integration tests, and the
+ * full e2e suite runs after the devserver deploy. `unit-scope.ts` picks the
+ * unit tests.
  *
  *   git diff --name-only BASE HEAD | tsx tests/setup/affected.ts e2e
- *   git diff --name-only BASE HEAD | tsx tests/setup/affected.ts unit
  *   git diff --name-only BASE HEAD | tsx tests/setup/affected.ts integration
  *
- * `unit` and `integration` print the files to pass to `vitest related`.
+ * `integration` prints the files to pass to `vitest related`.
  */
 
 import { existsSync, readdirSync, readFileSync } from "node:fs";
@@ -44,8 +44,6 @@ export const CORE_SPECS = [
 const SPEC = /^tests\/(e2e|api)\/[^/]+\.spec\.ts$/;
 const UNIT_TEST = /\.test\.tsx?$/;
 const IGNORED = /^(docs\/|\.vscode\/)|\.md$/;
-const SCANS_FILES =
-  /readFileSync|readdirSync|globSync|readdir\(|glob\(|execFileSync/;
 
 /** A component that names money or auth runs the full suite, wherever it lives. */
 const MONEY_OR_AUTH =
@@ -107,11 +105,6 @@ export const specsFor = (
   return [...new Set([...CORE_SPECS, ...scope.specs, ...covering])].sort();
 };
 
-/** Tests outside the feature and page folders, and tests that read the repo, guard every change. */
-export const isGuard = (file: string, source: string) =>
-  !/^src\/(features\/[^/]+|app|components)\//.test(file) ||
-  SCANS_FILES.test(source);
-
 const filesUnder = (dir: string, pattern: RegExp): string[] =>
   readdirSync(path.join(ROOT, dir), { recursive: true, encoding: "utf8" })
     .map((file) => path.posix.join(dir, file.split(path.sep).join("/")))
@@ -141,15 +134,7 @@ const main = ([kind]: string[]) => {
     console.log(present.join("\n"));
     return;
   }
-  if (kind === "unit") {
-    const guards = ["src", "tests", "scripts"]
-      .flatMap((dir) => filesUnder(dir, UNIT_TEST))
-      .filter((file) => !file.includes("node_modules"))
-      .filter((file) => isGuard(file, read(file)));
-    console.log([...new Set([...present, ...guards])].sort().join("\n"));
-    return;
-  }
-  throw new Error("usage: affected.ts e2e|unit|integration < changed-files");
+  throw new Error("usage: affected.ts e2e|integration < changed-files");
 };
 
 if (require.main === module) main(process.argv.slice(2));

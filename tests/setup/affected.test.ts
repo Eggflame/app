@@ -1,7 +1,7 @@
 import { existsSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
-import { CORE_SPECS, isGuard, scopeOf, specsFor } from "./affected";
+import { CORE_SPECS, scopeOf, specsFor } from "./affected";
 import { onlySpecs } from "./shards";
 
 const PLAIN = "export const Bell = () => <span>Notifications</span>;";
@@ -122,19 +122,6 @@ describe("specsFor", () => {
         specs,
       ),
     ).toContain("tests/e2e/brands.spec.ts");
-  });
-});
-
-describe("isGuard", () => {
-  it.each([
-    ["src/lib/money.test.ts", "", true],
-    ["src/features/action-clients.test.ts", "", true],
-    ["src/docs.test.ts", "", true],
-    ["src/features/campaigns/db.test.ts", "", false],
-    ["src/app/admin/campaigns/page.test.ts", "", false],
-    ["src/app/globals.test.ts", "readFileSync(css)", true],
-  ])("%s is a guard: %s", (file, source, expected) => {
-    expect(isGuard(file, source)).toBe(expected);
   });
 });
 

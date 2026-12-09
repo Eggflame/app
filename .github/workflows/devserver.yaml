@@ -108,7 +108,7 @@ jobs:
               run: |
                   set -o pipefail
                   if [[ $EVENT == pull_request ]]; then
-                      git diff --no-renames --name-only HEAD^1 HEAD | pnpm exec tsx tests/setup/affected.ts unit > units.txt
+                      git diff --no-renames --name-only HEAD^1 HEAD | pnpm exec tsx tests/setup/unit-scope.ts > units.txt
                   fi
                   if [[ -s units.txt ]]; then
                       mapfile -t units < units.txt
