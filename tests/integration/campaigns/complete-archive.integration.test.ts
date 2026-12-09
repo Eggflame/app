@@ -143,31 +143,40 @@ describe("completing a campaign", () => {
 });
 
 describe("archiving a campaign", () => {
-  it("archives and unarchives a non-draft campaign", async () => {
-    const active = await activeCampaign();
+  it.each(["active", "completed", "cancelled"] as const)(
+    "archives and unarchives a %s campaign",
+    async (status) => {
+      const active = await activeCampaign();
+      if (status !== "active") {
+        await prisma.campaign.update({
+          where: { id: active.campaignId },
+          data: { status },
+        });
+      }
 
-    const archived = await adminSetCampaignArchivedAction({
-      campaignId: active.campaignId,
-      archived: true,
-    });
-    const archivedAt = (await campaign(active.campaignId)).archivedAt;
-    const unarchived = await adminSetCampaignArchivedAction({
-      campaignId: active.campaignId,
-      archived: false,
-      archivedAt: archivedAt ?? undefined,
-    });
+      const archived = await adminSetCampaignArchivedAction({
+        campaignId: active.campaignId,
+        archived: true,
+      });
+      const archivedAt = (await campaign(active.campaignId)).archivedAt;
+      const unarchived = await adminSetCampaignArchivedAction({
+        campaignId: active.campaignId,
+        archived: false,
+        archivedAt: archivedAt ?? undefined,
+      });
 
-    expect(archived?.data).toEqual({
-      id: active.campaignId,
-      archivedAt: archivedAt,
-    });
-    expect(archivedAt).toBeInstanceOf(Date);
-    expect(unarchived?.data).toEqual({
-      id: active.campaignId,
-      archivedAt: null,
-    });
-    expect((await campaign(active.campaignId)).archivedAt).toBeNull();
-  });
+      expect(archived?.data).toEqual({
+        id: active.campaignId,
+        archivedAt: archivedAt,
+      });
+      expect(archivedAt).toBeInstanceOf(Date);
+      expect(unarchived?.data).toEqual({
+        id: active.campaignId,
+        archivedAt: null,
+      });
+      expect((await campaign(active.campaignId)).archivedAt).toBeNull();
+    },
+  );
 
   it("refuses a draft", async () => {
     const draft = await draftCampaign();
@@ -229,13 +238,22 @@ describe("archiving a campaign", () => {
   });
 
   it("locks edits, approval and payout release until unarchived", async () => {
-    const active = await activeCampaign({ payoutMode: "auto" });
+    const active = await activeCampaign({
+      amounts: [300, 200],
+      payoutMode: "manual",
+    });
+    const [approved, pending] = (await campaignRows(active.campaignId))
+      .lineItems;
+    await adminApproveDeliverableAction({
+      deliverableId: approved.deliverable?.id ?? "",
+    });
     await payBrandInvoice(active.invoice.stripeInvoiceId);
     await adminSetCampaignArchivedAction({
       campaignId: active.campaignId,
       archived: true,
     });
     const rows = await campaignRows(active.campaignId);
+    const releasable = rows.payouts.find((p) => p.lineItemId === approved.id);
     fake.services.clearTraffic();
 
     const edit = await adminUpdateCampaignAction({
@@ -244,17 +262,29 @@ describe("archiving a campaign", () => {
       data: { name: "Renamed" },
     });
     const approve = await adminApproveDeliverableAction({
-      deliverableId: rows.lineItems[0].deliverable?.id ?? "",
+      deliverableId: pending.deliverable?.id ?? "",
     });
     const release = await adminReleaseSinglePayoutAction({
-      payoutId: rows.payouts[0].id,
+      payoutId: releasable?.id ?? "",
     });
 
     expect(edit?.serverError).toBe(LOCKED_CAMPAIGN_MESSAGE);
     expect(approve?.serverError).toBe(LOCKED_CAMPAIGN_MESSAGE);
-    expect(release?.serverError).toBeDefined();
+    expect(release?.serverError).toBe(
+      "This campaign is archived. Unarchive it to release payouts.",
+    );
     expect(fake.services.requests("POST /v1/transfers")).toEqual([]);
     expect(await campaignRows(active.campaignId)).toEqual(rows);
+
+    await adminSetCampaignArchivedAction({
+      campaignId: active.campaignId,
+      archived: false,
+      archivedAt: rows.archivedAt ?? undefined,
+    });
+    const unlocked = await adminReleaseSinglePayoutAction({
+      payoutId: releasable?.id ?? "",
+    });
+    expect(unlocked?.data?.amount).toBe(30_000);
   });
 
   it("an internal-notes edit still saves on an archived campaign", async () => {

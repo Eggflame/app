@@ -144,6 +144,13 @@ describe("activating a draft campaign", () => {
     });
 
     expect((await activate(draft.campaignId))?.data?.status).toBe("active");
+    expect(stripeInvoices(draft.customerId)).toEqual([
+      expect.objectContaining({
+        status: "open",
+        default_tax_rates: [],
+        footer: expect.stringContaining("Customer VAT ID: DE123456789"),
+      }),
+    ]);
   });
 });
 

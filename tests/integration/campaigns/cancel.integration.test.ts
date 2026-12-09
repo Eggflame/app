@@ -154,7 +154,7 @@ describe("cancelling an active campaign", () => {
     expect(stripeInvoices(draft.customerId)[0]?.status).toBe("draft");
   });
 
-  it("lets one of two overlapping cancels win, and voids once", async () => {
+  it("lets one of two overlapping cancels win, and voids on one key", async () => {
     const active = await activeCampaign();
 
     const results = await Promise.all([
